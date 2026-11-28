@@ -1,0 +1,64 @@
+name: Assemble serial 2026-11-28
+
+# One-shot assembler for docs/app/narrative/serial-2026-11-28.md.
+#
+# The instalment is committed in two byte-exact parts under
+# docs/app/narrative/.parts28/ and concatenated here in filename order with NO
+# separator. The split was made on a line boundary: part1 ends with the newline
+# that terminates its last line, and part2 begins with the blank line that
+# follows it, so `cat part1 part2` reproduces the source byte for byte.
+#
+# The parts were uploaded as git blobs and their SHAs were verified against
+# `git hash-object` of the local source before this workflow was written:
+#   part1  53073 bytes  cbdeb14eacc15cd536f39b9f237e97ec469332e4
+#   part2  36986 bytes  fb8764ffe8b89b19a1254459666eb8e6d06096b7
+#   whole  90059 bytes  e128946a5432ca9a4c39f26c4859d2838c25434b
+# The job prints `git hash-object` of the assembled file so the result can be
+# checked against e128946a without trusting this comment.
+#
+# TRIGGER: push of docs/app/narrative/.assemble-trigger-28 ONLY.
+
+on:
+  push:
+    paths:
+      - 'docs/app/narrative/.assemble-trigger-28'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Concatenate parts into the instalment
+        run: |
+          set -euo pipefail
+          PARTS=docs/app/narrative/.parts28
+          TARGET=docs/app/narrative/serial-2026-11-28.md
+          ls -la "$PARTS"
+          cat "$PARTS"/part1.md "$PARTS"/part2.md > /tmp/assembled.md
+          mv /tmp/assembled.md "$TARGET"
+          rm -rf "$PARTS"
+          rm -f docs/app/narrative/.assemble-trigger-28
+          echo "--- assembled ---"
+          wc -c -w "$TARGET"
+          echo "blob: $(git hash-object "$TARGET")"
+          echo "expect: e128946a5432ca9a4c39f26c4859d2838c25434b"
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "mem20-naration-bot"
+          git config user.email "noreply@github.com"
+          git add -A docs/app/narrative
+          if git diff --cached --quiet; then
+            echo "Nothing staged."
+            exit 0
+          fi
+          git commit -m "docs(narrative): assemble serial 2026-11-28 from parts"
+          git push

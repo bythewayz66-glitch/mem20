@@ -1446,3 +1446,51 @@ mismatched rows or section headers, no 487/129 left). `inputs.json` still
 valid JSON. Did not run `scripts/sweep-tool-counts.py --apply`: its dry run
 would rewrite dated chronicle titles ("270 tools, 27 domains") to live
 numbers, which would falsify historical records.
+
+## 2026-11-28 — Repair the 6 always-failing subsystem tools (fix-list item 2)
+
+Six MCP tools (`sensorymemoryingestz_status/_doctor`,
+`skillmemorytransferz_status/_doctor`,
+`personalcognitivesearchz_status/_doctor`) always returned
+`{"ok": false, "error": "No module named '<pkg>.domain'"}` because no
+`domain.py` existed for any of the three subsystems. The tools' `_load()`
+imports `<pkg>.domain`; the import failed at the package `__init__` too
+(`from . import domain`), so even `runtime.py` (`Service.status/doctor`)
+was broken. Branch `fix/six-subsystem-tools`, from origin/main 6149ce8.
+
+Decision 1 — where `domain.py` lives: in the canonical absorbed package
+dir named by `.mem20-absorbed-map.json`, mirroring the one working
+precedent (`mem20predictiverecallenginez`, whose `domain.py` lives in
+`candy/absorbed/mem20enginez__mem20predictiverecallenginez/...`):
+`mem20fabricz__mem20sensorymemoryingestz`,
+`mem20fabricz__mem20skillmemorytransferz`,
+`mem20famz__mem20personalcognitivesearchz`. No new top-level dir, and the
+tools files' `_load()` is NOT rewired — the absorbed finder already
+resolves these packages to those dirs, and the recall tool proves the
+layout works. The duplicate absorbed copies (facez/pipez sensory, simz
+skill) are not canonical per the map and were left alone.
+
+Decision 2 — what "6 peer judgements" means: the reports use the six real
+peer checks already defined in each package's `ecosystem.py` (each calls a
+real peer domain function and returns honest ok/error), plus real
+`memory_engine` health (`ingest_health` / `skills_health` /
+`search_health`) and a real read-only self-check (a persist=False ingest,
+a transferred-skills read, a real cognitive search). No peer judgement is
+invented. Where a peer is itself missing, the report says so — that is a
+separate repair job, not hidden: `mem20episodicmemorygraphz`,
+`mem20faultcontainmentcellsz`, `mem20memorytimemachinez` have no
+`domain.py` at all, and `mem20rewardforgez.domain` has no `compress`.
+The same gaps already make the reference tool
+`predictiverecallenginez_status` return `ok: false` live (verified via the
+real MCP client 2026-11-28: 4/6 peers ok, `context_compression` and
+`demand_forecast` fail honestly) — so the bar for "fixed" is the tool
+returning a real report through the real MCP path, with `ok` reflecting
+genuine peer health, exactly as the recall tool does. Inventing green
+peers would be fake code.
+
+Each new `domain.py` also exposes the real capability functions by
+delegating to `memory_engine` (`ingest`/`ingest_batch`,
+`export_skill`/`import_skill`/`transfer_skill`/`list_transferred_skills`,
+`cognitive_search`) — the docstrings in `memory_engine/ingest.py`,
+`skills.py`, `search.py` already name these three subsystems as formerly
+standalone capabilities now first-class in `memory_engine`.

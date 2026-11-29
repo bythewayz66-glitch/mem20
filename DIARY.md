@@ -868,3 +868,41 @@ not pushed, not deployed — Fix B builds on top, coordinator pushes/deploys):
   only — the BEAM re-test showed ~73% of evidence still missing at k=40
   and bigger-k noise worsened 3 questions; this fix does not claim to
   solve event ordering, only to put the proven lever inside mem20.
+
+## 2026-11-29 23:57 UTC — Standalone mem20simz rootdir failure fixed (the last error from the widen)
+
+The widen's honest remainder is closed: mem20simz/mem20simz/tests/test_domain.py
+::test_report_and_probe failed when run standalone with mem20simz as the pytest
+rootdir — ModuleNotFoundError: mem20sitemapz.policy at domain.py:26
+(estate_context imports it unconditionally). Root cause: mem20sitemapz is a
+src-layout project (policy.py at mem20sitemapz/src/mem20sitemapz/policy.py),
+and only the repo-root conftest puts sibling projects' package parents on
+sys.path (its step 4 _importable walk). The mem20simz package conftest only
+put the simz project root on the path and dropped the estate root, so
+standalone runs could not resolve any sibling src-layout import. (The
+sibling import on the line above it, mem20mixedinitiativefocusenginez,
+resolved standalone only because the ecosystem import installs the estate
+absorbed finder, which serves the candy/absorbed copy — mem20sitemapz has
+no absorbed copy, so nothing served it.)
+
+Fix (mem20simz/conftest.py): mirror the root conftest's step 4 in the
+package conftest — walk the estate-root project dirs and append each
+project's package parent (src/<name> first, else <name>) to sys.path,
+keeping the simz project root first. No behaviour change from the repo
+root; standalone now resolves exactly the way repo-root runs do.
+
+Verified: standalone (cd mem20simz) 7 passed, 0 failed (was 1 failed / 6
+passed); repo-root 6-file widen set still 65 passed, 0 failed; test_domain.py
+7 passed under --import-mode=importlib as well. No regressions: the
+whole-directory `pytest mem20simz` collection errors (same-basename
+test_domain.py import-file mismatch) and the 44 importlib-mode failures
+across the 5 other sim suites are pre-existing — reproduced identically
+with this change stashed. In importlib mode the change fixed 3 tests and
+broke 0 (47 failed / 21 passed before -> 44 failed / 24 passed after).
+
+New finding, not fixed here (needs a widen decision): the 5 other sim
+suites' tests import mem20simz.domain and expect it to expose each sim's
+own API (businessmodel revenue/cost/model_report, etc.), but the top-level
+domain only re-exports the counterfactual sim's functions — same family as
+the 42. Widening it means one namespace for 6 sims with possibly colliding
+names (e.g. probe), so it is recorded in failures.md for Jesse to call.

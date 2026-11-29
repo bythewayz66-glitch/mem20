@@ -163,5 +163,105 @@ def test_legacy_metadata_still_enforced():
     assert denied.startswith("Access denied"), denied
 
 
+def test_shared_recall_sentence_query_matches_fact():
+    # Issue #475: a natural-language sentence query must recall the fact,
+    # not just a single-keyword query. The old whole-query substring filter
+    # returned zero rows for this exact case.
+    call("_memory_namespace_create", {
+        "namespace": "recall-words", "owner": "owner-r", "acl": {},
+    })
+    call("_memory_shared_store", {
+        "namespace": "recall-words",
+        "content": "Confirmed: 41 * 7 = 287 / Gate code: ORBIT-3 (remembered)",
+        "actor": "owner-r", "epistemic_status": "agent_generated",
+    })
+
+    sentence = call("_memory_shared_recall", {
+        "namespace": "recall-words",
+        "query": "What is the gate code? Answer from what you remember.",
+        "actor": "owner-r",
+    })
+    assert "ORBIT-3" in sentence, sentence
+
+
+def test_shared_recall_single_word_query_still_works():
+    call("_memory_namespace_create", {
+        "namespace": "recall-words-kw", "owner": "owner-r", "acl": {},
+    })
+    call("_memory_shared_store", {
+        "namespace": "recall-words-kw",
+        "content": "Confirmed: 41 * 7 = 287 / Gate code: ORBIT-3 (remembered)",
+        "actor": "owner-r", "epistemic_status": "agent_generated",
+    })
+
+    keyword = call("_memory_shared_recall", {
+        "namespace": "recall-words-kw", "query": "ORBIT-3", "actor": "owner-r",
+    })
+    assert "ORBIT-3" in keyword, keyword
+
+
+def test_shared_recall_ranks_best_match_first():
+    call("_memory_namespace_create", {
+        "namespace": "recall-words-rank", "owner": "owner-r", "acl": {},
+    })
+    # Stored first (older) but matches 3 query words; must outrank the
+    # newer fact that matches only 1, even though recall is most-recent-first.
+    call("_memory_shared_store", {
+        "namespace": "recall-words-rank",
+        "content": "Gate code for the north gate is 9912",
+        "actor": "owner-r", "epistemic_status": "observed",
+    })
+    call("_memory_shared_store", {
+        "namespace": "recall-words-rank",
+        "content": "The garage door code is 4410",
+        "actor": "owner-r", "epistemic_status": "observed",
+    })
+
+    out = call("_memory_shared_recall", {
+        "namespace": "recall-words-rank",
+        "query": "What is the gate code for the north entrance?",
+        "actor": "owner-r",
+    })
+    assert "9912" in out and "4410" in out, out
+    assert out.index("9912") < out.index("4410"), out
+
+
+def test_shared_recall_no_match_says_no_memories_found():
+    call("_memory_namespace_create", {
+        "namespace": "recall-words-empty", "owner": "owner-r", "acl": {},
+    })
+    call("_memory_shared_store", {
+        "namespace": "recall-words-empty",
+        "content": "Confirmed: 41 * 7 = 287 / Gate code: ORBIT-3 (remembered)",
+        "actor": "owner-r", "epistemic_status": "agent_generated",
+    })
+
+    out = call("_memory_shared_recall", {
+        "namespace": "recall-words-empty",
+        "query": "purple elephant migration patterns",
+        "actor": "owner-r",
+    })
+    assert out.startswith("No memories found"), out
+    assert "ORBIT-3" not in out, out
+
+
+def test_shared_recall_caps_results_at_k_after_ranking():
+    call("_memory_namespace_create", {
+        "namespace": "recall-words-k", "owner": "owner-r", "acl": {},
+    })
+    for marker in ("cap-one", "cap-two", "cap-three"):
+        call("_memory_shared_store", {
+            "namespace": "recall-words-k",
+            "content": f"note {marker} about the launch",
+            "actor": "owner-r", "epistemic_status": "observed",
+        })
+
+    out = call("_memory_shared_recall", {
+        "namespace": "recall-words-k", "query": "cap", "actor": "owner-r", "k": 2,
+    })
+    assert "cap-three" in out and "cap-two" in out, out
+    assert "cap-one" not in out, out
+
+
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-v"]))

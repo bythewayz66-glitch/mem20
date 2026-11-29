@@ -290,7 +290,65 @@ def _namespace_access(namespace, actor, need, recall_fn):
 def _namespace_content_rows(namespace, recall_fn, k):
     topic = f"{_NAMESPACE_CONTENT_TOPIC}{namespace}"
     rows = [r for r in recall_fn(topic=topic, k=max(k * 20, 200)) if r.get("topic") == topic]
-    return rows[:k]
+    # Return the whole fetched pool, not rows[:k]: the caller filters and
+    # ranks first and caps at k after. Truncating here hid every match past
+    # the k most recent facts from the filter, so a sentence query could
+    # miss a fact that was in the store all along.
+    return rows
+
+
+# Function words that carry no recall signal in a natural-language query.
+# A sentence query like "What is the gate code?" must match on gate/code,
+# not on what/is/the — otherwise a fact containing "the" outranks the fact
+# containing the answer. Mirrors the engine's stopword set; kept local so
+# graph tuning cannot silently change recall behaviour.
+_QUERY_STOPWORDS = frozenset("""
+a an the and or but if then than that this these those is are was were be been
+being have has had do does did will would shall should can could may might must
+it its he she they them his her their we you i me my our your not no nor so as
+at by for from in into of on onto to with without about over under again further
+once here there when where why how what which who whom whose all any both each
+few more most other some such only own same too very just also while during
+before after because between out up down off through against among within
+""".split())
+
+
+def _shared_recall_query_words(query, tokenize):
+    """Content words of a query, for word-level shared-recall matching.
+
+    Tokenizes with the engine's own BM25 tokenizer (the same one the
+    index uses), drops stopwords, and drops single-character strays from
+    possessives ("gate's" -> "gate", "s") while keeping single digits
+    ("ORBIT-3" -> "orbit", "3").
+    """
+    words = []
+    for tok in tokenize(query):
+        if tok in _QUERY_STOPWORDS:
+            continue
+        if len(tok) == 1 and not tok.isdigit():
+            continue
+        if tok not in words:
+            words.append(tok)
+    return words
+
+
+def _shared_recall_rank(rows, query_words, tokenize):
+    """Rank namespace rows by how many query words each fact contains.
+
+    ANY-word matching with match-count ranking: a sentence query must find
+    the fact sharing the most words with it, not require every word (a
+    question's framing words are never in the fact), and must not let a
+    single-word overlap outrank a multi-word one. Ties keep fetch order
+    (recall is most-recent-first). Returns [(score, row)] with score > 0.
+    """
+    ranked = []
+    for row in rows:
+        tokens = set(tokenize(row.get("content", "")))
+        score = sum(1 for w in query_words if w in tokens)
+        if score > 0:
+            ranked.append((score, row))
+    ranked.sort(key=lambda item: -item[0])
+    return ranked
 
 
 # A recalled fact that does not say what KIND of claim it is is unusable: the
@@ -1875,7 +1933,7 @@ class MemoryToolsMixin:
 
         try:
             sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
-            from memory import recall
+            from memory import _bm25_tokens, recall
 
             allowed, reason, _ = _namespace_access(namespace, actor, "read", recall)
             if not allowed:
@@ -1886,9 +1944,22 @@ class MemoryToolsMixin:
             if not results:
                 return f"No memories found in namespace: {namespace}"
 
-            # Filter by query
-            filtered = [r for r in results if query.lower() in r.get('content', '').lower()]
-            
+            # Word-level matching, not whole-query substring: a sentence
+            # query ("What is the gate code? ...") never appears verbatim in
+            # a fact, so the old filter returned zero rows for any natural
+            # question. Rank by matched words, best first, capped at k.
+            query_words = _shared_recall_query_words(query, _bm25_tokens)
+            if query_words:
+                ranked = _shared_recall_rank(results, query_words, _bm25_tokens)
+                filtered = [row for _, row in ranked]
+            else:
+                # Degenerate query (all stopwords/punctuation): keep the old
+                # whole-query substring behaviour rather than matching nothing.
+                filtered = [r for r in results if query.lower() in r.get('content', '').lower()]
+
+            if not filtered:
+                return f"No memories found in namespace: {namespace} matching '{query}'"
+
             output = f"**Shared Recall: '{query}' from {namespace}** (actor: {actor})\n\n"
             for r in filtered[:k]:
                 output += _fact_line(r)

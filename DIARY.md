@@ -2,6 +2,31 @@
 
 Traceability log: what changed, when, and the evidence for it.
 
+## 2026-11-29 12:25 UTC — Fix #475: memory_shared_recall sentence queries return nothing (Jesse: "Fix 475")
+
+`_memory_shared_recall` filtered with whole-query substring, so any
+natural-language question ("What is the gate code? ...") matched zero
+rows even when the words were in the fact. Fixed with word-level
+matching: query tokenized with the engine's own `_bm25_tokens`
+(tokenizer shared with the BM25 index), stopwords dropped, rows scored
+by number of distinct query words present as whole tokens, best first,
+capped at k. ANY-word matching by design — a question's framing words
+are never in the fact, so ALL would still miss; ranking keeps the best
+fact on top. Single-word/keyword queries behave as before; a query
+with no content words falls back to the old substring match. Two
+adjacent defects fixed in the same change: `_namespace_content_rows`
+returned only the k most recent rows before filtering (matches past
+the first k were invisible), so the filter now runs over the whole
+fetched pool (up to 200) and the k cap applies after ranking; and an
+empty match printed a header with zero rows, so it now says plainly
+"No memories found in namespace: ... matching '...'".
+5 new tests in tests/test_namespace_acl.py (issue repro sentence query,
+keyword still works, best-match ranking, honest empty result, k cap
+after ranking); 14/14 pass. Full tests/ in mem20-venv: 186 passed /
+6 failed, the 6 being pre-existing test_llm_fallback failures,
+identical failing set on the clean tree (verified by stash comparison);
+mcp/tests unit 31 passed both ways. No regressions.
+
 ## 2026-11-29 11:30 UTC — Raise fact content cap 500 → 5000 on ingest/recall paths (Jesse: "Change 500 to 5000")
 
 LoCoMo's open-domain and multi-hop retrieval was capped by the 500-char

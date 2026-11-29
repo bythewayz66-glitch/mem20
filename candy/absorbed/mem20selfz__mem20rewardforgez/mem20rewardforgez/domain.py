@@ -2,7 +2,8 @@
 from __future__ import annotations
 import math
 from . import ecosystem
-__all__=["linear_reward","shaped_reward","normalize","reward_health","forge_report","probe","estate_context"]
+from .forges.mem20contextcompressionforgez.domain import compress, compression_ratio, extractive_summary, key_terms, forge_context, compression_report
+__all__=["linear_reward","shaped_reward","normalize","reward_health","forge_report","probe","estate_context","compress","compression_ratio","extractive_summary","key_terms","forge_context","compression_report"]
 
 def linear_reward(state, weights):
     return sum(weights.get(k, 0) * state.get(k, 0) for k in weights)

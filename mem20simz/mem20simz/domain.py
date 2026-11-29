@@ -1,8 +1,8 @@
 """mem20simz domain: simulator runtime integration with 6 peers."""
 from __future__ import annotations
 from . import ecosystem
-from .sims.mem20counterfactualmemorysimulatorz.domain import counterfactual, compare, outcome_probability
-__all__=["sim_report","probe","estate_context","counterfactual","compare","outcome_probability"]
+from .sims.mem20counterfactualmemorysimulatorz.domain import branch, replay, counterfactual, compare, outcome_probability, counterfactual_report
+__all__=["sim_report","probe","estate_context","branch","replay","counterfactual","compare","outcome_probability","counterfactual_report"]
 
 def sim_report():
     peers={

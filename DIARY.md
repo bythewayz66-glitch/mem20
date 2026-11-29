@@ -733,3 +733,47 @@ alone (old counts there are history, not current claims). Checks:
 scripts/ops/check-doc-counts.py passes (live pin 546/138, 85 live docs);
 index.html parses clean. GitHub workflows on a8d12ae: Pages deploy SUCCESS,
 Doc counts SUCCESS, Artifact Evidence Gate SUCCESS; verified live on mem20.com.
+
+## 2026-11-29 22:32 UTC — Widen top-level re-exports; 42 pre-existing suite failures cleared
+
+Jesse asked what was wrong with the remaining 42 failures and ordered them
+widened ("Yep widen"). Reproduced first: the 6-suite set measured 42 failed
+/ 21 passed on main @ a8d12ae. Two root causes, both pre-existing (parent
+fc0faa8 had >=49 in the same set; the #470 work fixed 7, broke 0):
+
+1. Missing re-exports. Tests import names from top-level domain/ecosystem
+modules where they were never re-exported: mem20simz.domain lacked
+branch/replay/counterfactual_report (real, in the counterfactual sim's
+domain.py); mem20rewardforgez.domain lacked extractive_summary/key_terms/
+forge_context/compression_report (real, in the contextcompression forge's
+domain.py — the selfz absorbed copy also lacked compress/compression_ratio,
+which the fabricz copy already had); mem20rewardforgez.ecosystem lacked
+the forge's six peer functions (stream_compressed, summary_quality,
+focus_retention, strategy_routing, budget_forecast, keep_routing);
+mem20simz.ecosystem lacked the sim's five (scenario_events,
+recovery_paths, healing_alternatives, demand_scenarios, scenario_routing).
+All widened by re-exporting the real implementations; no stubs, no fakes.
+Note the module-resolution trap found while reproducing: both rewardforgez
+absorbed copies' tests import the same top-level module name, so whichever
+copy pytest binds first wins in sys.modules — both copies had to be widened
+identically or the result would depend on collection order.
+
+2. Ecosystem peer calls returned ok=False. Every ecosystem _bootstrap()
+adds sys.path entries for top-level peer project dirs that no longer exist
+(peers live in candy/absorbed). Each _bootstrap() in the six ecosystem
+modules now installs the estate absorbed finder first (same parent-walking
+pattern as mem20_absorbed.ensure_import_paths), so peer imports resolve
+via .mem20-absorbed-map.json (rebased onto the local checkout). This
+also fixed mem20simz.tests.test_estate_context_real_integrations, which
+failed on a peer import inside estate_context.
+
+Results: 6 suites 42 failed / 21 passed -> 63 passed, 0 failed. The
+adjacent mem20simz/mem20simz/tests/test_domain.py (not in the 42) went
+5 failed -> 0 failed when run from the repo root; run standalone with
+mem20simz as rootdir its test_report_and_probe still fails on
+`mem20sitemapz.policy` because the repo-root conftest (which puts
+mem20sitemapz/src on sys.path) does not load — a pre-existing harness
+rootdir artifact, not a product bug, left as-is. Wider gates, all at
+baseline: mcp/tests 137 passed; memory_engine 225 passed / 1 skipped;
+scripts/surface_manifest.py --check OK 546 tools / 138 domains (unchanged,
+no generated pins to move). Commit 03f9f72.

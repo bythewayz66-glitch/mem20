@@ -5,7 +5,39 @@ from typing import Mapping,Sequence
 __all__=["causal_routing","scenario_events","recovery_paths","healing_alternatives","demand_scenarios","scenario_routing","probe"]
 _REPO_ROOT=pathlib.Path(__file__).resolve().parents[2]
 _PROJECTS=("mem20causalroutingbrainz","mem20eventstreamsuperhighwayz","mem20autonomousrecoverydirectorz","mem20selfhealingplansz","mem20causalroutingbrainz","mem20capabilitymarketplacez")
+def _ensure_absorbed_finder():
+    """Install the estate absorbed-package finder so peer subsystems resolve.
+
+    Peers live in candy/absorbed and are only importable through the finder
+    (see _mem20_absorbed_finder.py at the repo root); the sys.path entries
+    _bootstrap() adds below point at top-level project dirs that no longer
+    exist, so without this every peer call returns ok=False.
+    """
+    try:
+        import _mem20_absorbed_finder  # noqa: F401
+        return
+    except Exception:
+        pass
+    try:
+        import importlib.util
+        for par in pathlib.Path(__file__).resolve().parents:
+            candidate = par / "_mem20_absorbed_finder.py"
+            if candidate.is_file():
+                if str(par) not in sys.path:
+                    sys.path.insert(0, str(par))
+                try:
+                    import _mem20_absorbed_finder  # noqa: F401
+                except Exception:
+                    spec = importlib.util.spec_from_file_location("_mem20_absorbed_finder", candidate)
+                    if spec and spec.loader:
+                        mod = importlib.util.module_from_spec(spec)
+                        spec.loader.exec_module(mod)
+                        sys.modules.setdefault("_mem20_absorbed_finder", mod)
+                return
+    except Exception:
+        pass
 def _bootstrap():
+    _ensure_absorbed_finder()
     for name in reversed(_PROJECTS):
         p=str(_REPO_ROOT/name)
         if p in sys.path: sys.path.remove(p); sys.path.insert(0,p)

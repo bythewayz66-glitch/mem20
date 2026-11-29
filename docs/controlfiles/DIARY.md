@@ -1653,3 +1653,45 @@ history remain untouched (dated evidence, not checked by any test).
 
 Verification: `prove -Isdk/perl/lib sdk/perl/t/*.t` — 142/142 pass (05-surface
 77/77). Awaiting CI green on this commit before closing mem20 #470.
+
+## 2026-11-29 22:01 UTC — Site: stale tool counts fixed, Benchmarks updated to latest runs (Jesse direct order)
+
+Jesse: "get the site updated — every single occurrence of the wrong tool count adjusted
+to the right one." Verified first: `docs/surface.json` reads 546 tools / 138 domains,
+matching the live `tools/list` handshake at HEAD `d2d9077` (2026-11-29, jnet1); no
+tool-surface change since (HEAD `0a6cbdd` is CI-only). Package directories re-counted
+by hand: 69 at the repo root + 87 in `candy/` = 156, unchanged.
+
+What changed:
+- `docs/index.html`: the "Two different counts" note said "Do not read 135 and 156" —
+  now 138. FIG 09 LoCoMo table updated from the v1 numbers to the best run so far
+  (reader second pass, v2): overall 49.6, single-hop 48.3, multi-hop 20.3, temporal
+  34.1, open-domain 16.2, adversarial 89.0, retrieval 57.2; plus a plain-language note
+  on the v3 retrieval experiment (45.7, a regression — chunking was load-bearing) and
+  the v4 re-chunked re-run now in progress. LongMemEval table updated to the v4.1 run
+  (k=30 + aggregation prompt): overall 47.1, extraction 37.5, multi-session 27.8,
+  temporal 17.0, knowledge update 58.2, abstention 95.0, session recall 93.3. Weakest-spots
+  and "On the reader" notes updated to match (LoCoMo k=10, LongMemEval latest k=30).
+- The "In development" note for `mem20sensorymemoryingestz`,
+  `mem20skillmemorytransferz`, `mem20personalcognitivesearchz` was also stale: all three
+  gained `domain.py` files in 5deaaad (29 Nov), so "no domain.py anywhere in the tree"
+  was false. Reworded to the verified fact (files added 29 Nov; left out of the families
+  until their status checks are re-verified live). The sensory-ingest status check still
+  wants a live re-verify.
+- `docs/gtm/mem20-launch-copy.md` bumped v4 → v5: surface 527/135 → 546/138, handshake
+  citation moved to the 2026-11-29 live check at `d2d9077`, 527/135 now named as the
+  retired snapshot. Tagline updated.
+- `docs/benchmarks/locomo-2026-11-29.md` and `docs/benchmarks/longmemeval-2026-11-29.md`:
+  same-day update sections appended (v2/v3 and v3.1/v4.1 respectively).
+
+Deliberately NOT changed: dated records where the old count is history, not a current
+claim — DIARY.md and failures.md entries, audit/ and recon/ snapshots, dated ops reports,
+dated serials/chronicles/comic, finance inputs, pricing data, evidence JSON, and the
+launch deck's "487 tools across 129 domains ← corrected 2026-11-07" (a dated correction).
+Row-number "135" in `docs/TOOL-DOMAINS.md` and sample-count "(135)" in the benchmark
+experiment registry are not tool counts. The homepage itself was already at 546/138 in
+its main counts (updated by the memory-surface work earlier today); this change catches
+the stragglers.
+
+Checks: `scripts/ops/check-doc-counts.py` passes (live pin 546/138, 85 live docs, no
+retired band); `docs/index.html` parses clean.

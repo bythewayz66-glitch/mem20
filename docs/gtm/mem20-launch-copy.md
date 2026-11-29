@@ -1,12 +1,12 @@
-# mem20 — Launch Copy Pack (v4)
+# mem20 — Launch Copy Pack (v5)
 
 **Prepared by:** mem20 Content Creator · **Seat:** Brand & Positioning Strategist
-**Supersedes:** Launch Copy Pack v3 (`docs/gtm/mem20-launch-copy.md` @ `1264076698a0`, 2026-10-27 02:39 MDT)
-**Canonical repo:** https://github.com/bythewayz66-glitch/mem20 · **HEAD:** `cb1b555589e69b9bfcf43201c53353909e454e97` · `main` · **Version:** 4.0.0 · **License:** Apache-2.0 · **Python:** >=3.10
-**Canonical public URL:** https://mem20.com/ · **Verified:** 2026-11-27 (live MCP handshake on jnet1) · **Evidence:** live `tools/list` + `docs/surface.json` + `benchmarks/results/latest.json`
+**Supersedes:** Launch Copy Pack v4 (`docs/gtm/mem20-launch-copy.md` @ `cb1b555589e69b9bfcf43201c53353909e454e97`, 2026-11-27)
+**Canonical repo:** https://github.com/bythewayz66-glitch/mem20 · **HEAD:** `0a6cbdd01ea3da58016b739f3feb395b9b42ddb5` · `main` · **Version:** 4.0.0 · **License:** Apache-2.0 · **Python:** >=3.10
+**Canonical public URL:** https://mem20.com/ · **Verified:** 2026-11-29 (live MCP handshake on jnet1) · **Evidence:** live `tools/list` + `docs/surface.json` + `benchmarks/results/latest.json`
 
-> **What changed from v3, and why it had to change.**
-> **The surface is 527 tools across 135 domains, and 270 / 27 is now the retired snapshot.** A live MCP handshake at HEAD `8019c4f6` (2026-11-27, jnet1, `launcher.py` (run from the repo venv)) returns **527 unique tool names** in a single `tools/list` page, and `docs/surface.json` (generated from that live surface) lists **135 domain names** whose counts sum to 527. The retired **270** was the total at HEAD `12640766`; **268** was its domain-only subtotal; **27** was its mixin count.
+> **What changed from v4, and why it had to change.**
+> **The surface is 546 tools across 138 domains, and 527 / 135 is now the retired snapshot.** A live MCP handshake at HEAD `d2d9077` (2026-11-29, jnet1, `launcher.py` (run from the repo venv)) returns **546 unique tool names** in a single `tools/list` page, and `docs/surface.json` (generated from that live surface) lists **138 domain names** whose counts sum to 546. No tool-surface change since that handshake (HEAD `0a6cbdd` is CI-only). The retired **527** was the total at HEAD `8019c4f6`; **135** was its domain count. The retired **270** was the total at HEAD `12640766`; **268** was its domain-only subtotal; **27** was its mixin count.
 > **Every performance claim is now a measured row plus its caveat.** v3 said hybrid scores 1.000 direct / 0.800 multi-hop / 0.000 adversarial. True, but it read as though hybrid were the only mode with a hole. **All three retrieval modes score 0.000 on the adversarial class** — hybrid, keyword *and* semantic, each on n=3. Copy that implies uniform strength is the claim that gets a launch pulled, so the full table ships instead of a highlight.
 > **The install line now works.** v3's install was `pip install -r requirements.txt` \u2192 `python mcp/mcp_server.py`. At this HEAD that **fails to boot**: `mcp/tools/a2a_tools.py` imports `aiohttp` at module scope and `aiohttp` is not in `requirements.txt` (verified in a clean interpreter: `ModuleNotFoundError: No module named 'aiohttp'`). One extra `pip install aiohttp` line is documented below until the manifest is fixed. Shipping a copy-paste install that raises on import is worse than shipping no install line.
 > **The public URL changed.** `bythewayz66-glitch.github.io/mem20/` now **301-redirects to `http://mem20.org/`, which returns 404**. The site is live and correct at **https://mem20.com/** (HTTP 200, 36,627 bytes, md5 `f82e7f31acf861810b5ea0bb40ea197e` — byte-identical to `docs/index.html` at this HEAD). v3's cited URL is dead as written; this pack cites the one that resolves.
@@ -34,7 +34,7 @@ Short alt (nav bars, meta descriptions, social bios):
 > Auditable agent memory. Grounded vs simulated, enforced at the storage layer — not asked for in a prompt.
 
 Feature line (pairs with either of the above; never used as a strength claim on its own):
-> 527 tools across 135 domains · Apache-2.0 · Python 3.10+ · self-hosted · JSON-RPC 2.0 over stdio
+> 546 tools across 138 domains · Apache-2.0 · Python 3.10+ · self-hosted · JSON-RPC 2.0 over stdio
 
 ---
 

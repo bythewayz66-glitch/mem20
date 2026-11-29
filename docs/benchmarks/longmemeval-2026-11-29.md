@@ -125,3 +125,30 @@ Namespace **`benchmark_log`** (the LoCoMo benchmark-log store, reused),
 owner `locomo-benchmark-runner`, tags `longmemeval,<section>`: protocol,
 scores, comparison, defects, judge-fix. Verified retrievable via
 `memory_recall_hybrid`.
+
+## Update — 29 Nov 2026 (same day): abstention to 19/20, multi-session to 7/20
+
+**Abstention (reader v3 / v3.1).** The best ability in the first run was abstention
+(17/20), so the follow-up pushed it toward 20/20 without re-ingesting. v3 got 20/20
+on abstention but broke everything else (overall LLM F1 excl. abstention 0.054, down
+from 0.267) by answering too strictly. v3.1 recovered the balance: abstention
+**19/20**, overall judge 0.410, overall LLM F1 0.381. The one failure is a role-title
+substitution ("4" for a Software Engineer Manager when the facts say Senior Software
+Engineer). A scorer bug was fixed along the way (`is_abstention_gold` strips a leading
+"0. ").
+
+**Multi-session reasoning (reader v4 / v4.1 at k=30).** Diagnosis: a retrieval failure,
+not a reader failure — at k=10, session recall was 0.813 but turn recall only 0.515,
+and the golds are computed sums/counts, almost never quoted. Recall re-run at k=20
+then k=30 (same stores, no re-ingest): turn recall 0.515 → 0.790. Reader v4.1 adds an
+aggregation instruction to v3.1's prompt (list each item/amount, then add them; a
+computed total IS the answer when every component is present). Filed full-run result:
+multi-session **7/20** (6/20 in the multi-only run — DeepInfra at temperature 0 is not
+bit-deterministic; treat it as 6–7/20), overall judge **0.530**, overall LLM F1
+**0.471**, abstention still 19/20. Per-ability LLM F1: extraction 0.375, multi-session
+0.278, temporal 0.170, knowledge update 0.582, abstention 0.950. Retrieval at k=30:
+session recall 0.933, turn recall 0.762.
+
+**Still open:** the LongMemEval harness loader still chops turns at 500 chars on
+ingest (evidence turns average 1,206 chars), so a re-ingest with the 5000 cap is still
+needed before mem20 #480 can close.

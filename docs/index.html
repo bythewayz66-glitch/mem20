@@ -60,6 +60,7 @@
       <a href="series/comic/">The Comicbook Artist</a>
       <a href="series/chronicles/">Chronicles</a>
       <a href="#docs">Docs</a>
+      <a href="#benchmarks">Benchmarks</a>
       <a href="https://shop.mem20.com">Shop ↗</a>
       <a href="https://teamz.mem20.com/teamz/">Teamz ↗</a>
     </div>
@@ -555,6 +556,91 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
     </div>
   </div>
 </section>
+
+<section id="benchmarks">
+  <div class="wrap">
+    <p class="fig">FIG 09</p>
+    <h2 class="sec">Benchmarks, measured the same way</h2>
+    <p class="sec-lede">
+      mem20's memory has been run against two public memory benchmarks so far, and the full
+      protocol and scores are published below. These are our numbers only — what mem20 itself
+      scored, with the reader and the sample stated next to each score, so the numbers mean
+      something. The weak spots are listed too, not hidden.
+    </p>
+    <div class="tbl-wrap reveal">
+      <div class="hd">LoCoMo — 29 Nov 2026 · full set, 1,986 questions, 10 conversations</div>
+      <table class="spec">
+        <thead>
+          <tr><th>Kind of question</th><th>Score (out of 100)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Overall, with a real AI reader (DeepSeek V4 Flash)</td><td>49.2</td></tr>
+          <tr><td>Simple questions — one fact answers it</td><td>48.1</td></tr>
+          <tr><td>Two-step questions — needs two facts joined</td><td>19.7</td></tr>
+          <tr><td>Time questions — dates and "yesterday" worked out</td><td>33.2</td></tr>
+          <tr><td>Open questions — what someone would likely do or be</td><td>13.8</td></tr>
+          <tr><td>Trick questions — right answer is "I don't know"</td><td>89.0</td></tr>
+          <tr><td>Finding the facts (retrieval, out of 100 pieces of evidence)</td><td>57.2</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">
+      <span class="stamp" aria-hidden="true">✓</span><span>
+      First run scored 7.1 — but that run's reader was a word-matching program, not an AI, and it
+      scored zero on 73% of questions. A human reading the same facts scored 94 on a 10-question
+      spot check, so the run was repeated with a real reader on the exact same facts: $0.17, about
+      4 minutes. Full report:
+      <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/docs/benchmarks/locomo-2026-11-29.md">LoCoMo, 29 Nov 2026</a>.
+      </span>
+    </p>
+    <div class="tbl-wrap reveal" style="--i:1">
+      <div class="hd">LongMemEval — 29 Nov 2026 · 100 questions, 20 per ability (subset of 500 — see note)</div>
+      <table class="spec">
+        <thead>
+          <tr><th>Ability</th><th>Score (out of 100)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Overall, with a real AI reader (DeepSeek V4 Flash)</td><td>38.3</td></tr>
+          <tr><td>Finding a fact</td><td>35.3</td></tr>
+          <tr><td>Reasoning across sessions</td><td>10.8</td></tr>
+          <tr><td>Reasoning about time</td><td>11.5</td></tr>
+          <tr><td>Picking the updated fact over the stale one</td><td>48.9</td></tr>
+          <tr><td>Saying "I don't know" when the answer is absent</td><td>85.0</td></tr>
+          <tr><td>Finding the right sessions (retrieval, out of 100)</td><td>84.0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">
+      <span class="stamp" aria-hidden="true">✓</span><span>
+      Full report:
+      <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/docs/benchmarks/longmemeval-2026-11-29.md">LongMemEval, 29 Nov 2026</a>.
+      </span>
+    </p>
+    <div class="notes">
+      <p class="note">
+        <strong>On the LongMemEval sample.</strong> 100 questions, not the full 500: feeding all 500
+        histories into mem20 takes about 25 hours, because mem20 rebuilds its whole index every
+        time it saves something. Every history tested was complete, and the 100 were picked evenly,
+        20 per ability. A 100-question sample carries wide error bars (about ±11 points).
+      </p>
+      <p class="note">
+        <strong>On the reader.</strong> Both scores use DeepSeek V4 Flash answering from the 10
+        retrieved facts only. The judge column in the full reports is the same model marking its
+        own answers, so it reads generous — the scores above are the official word-overlap score,
+        not the judge.
+      </p>
+      <p class="note is-sim">
+        <strong>Weakest spots, stated plainly.</strong> LoCoMo open questions (13.8): the answers
+        are judgements, almost never quoted in the conversation, and the reader refused to answer
+        74% of them. LongMemEval reasoning across sessions (10.8): counting and adding up across
+        sessions needs more than 10 facts. These runs also found real defects — including a
+        ledger-rotation bug that made stores over 2,000 facts unrecallable, fixed the same day —
+        listed in full in the reports above. Three more benchmarks (BEAM, MemBench,
+        MemoryAgentBench) follow the same protocol.
+      </p>
+    </div>
+  </div>
+</section>
 </main>
 
 <footer>
@@ -566,6 +652,7 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       <a href="series/comic/">The Comicbook Artist</a>
       <a href="series/chronicles/">Chronicles</a>
       <a href="#docs">Docs</a>
+      <a href="#benchmarks">Benchmarks</a>
       <a href="dashboard.html">Dashboard</a>
       <a href="https://shop.mem20.com">shop.mem20.com</a>
       <a href="https://teamz.mem20.com/teamz/">teamz.mem20.com</a>

@@ -776,4 +776,4 @@ mem20sitemapz/src on sys.path) does not load — a pre-existing harness
 rootdir artifact, not a product bug, left as-is. Wider gates, all at
 baseline: mcp/tests 137 passed; memory_engine 225 passed / 1 skipped;
 scripts/surface_manifest.py --check OK 546 tools / 138 domains (unchanged,
-no generated pins to move). Commit 03f9f72.
+no generated pins to move). Commit e14c301.

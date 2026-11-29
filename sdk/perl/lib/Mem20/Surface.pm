@@ -23,8 +23,8 @@ use warnings;
 our $VERSION = '0.3.0';
 
 # The surface this SDK release was generated against.
-our $TOOL_COUNT   = 527;
-our $DOMAIN_COUNT = 135;
+our $TOOL_COUNT   = 546;
+our $DOMAIN_COUNT = 138;
 
 # Every tool name the server advertises, sorted. Sorted so a diff of this file
 # shows additions and removals rather than reshuffling.
@@ -65,7 +65,11 @@ our @TOOL_NAMES = qw(
     compoundingproductecosystemz_status contextcompressionforgez_doctor
     contextcompressionforgez_status corez_evaluate corez_infer corez_quantize
     corez_wiring corrigibility_capability_tier corrigibility_shutdown
-    counterfactualmemorysimulatorz_doctor counterfactualmemorysimulatorz_status
+    counterfactualmemorysimulatorz_branch counterfactualmemorysimulatorz_compare
+    counterfactualmemorysimulatorz_counterfactual
+    counterfactualmemorysimulatorz_doctor
+    counterfactualmemorysimulatorz_outcome_probability
+    counterfactualmemorysimulatorz_replay counterfactualmemorysimulatorz_status
     crdtcollaborationenginez_status crewz_govern crewz_ground crewz_guard
     crewz_status crossplatformmicrokernelz_doctor
     crossplatformmicrokernelz_status crossproductloyaltygraphz_doctor
@@ -87,7 +91,9 @@ our @TOOL_NAMES = qw(
     dynamicquestrewardcomposerz_status dynamicskillgraphz_doctor
     dynamicskillgraphz_status edgefleet_dispatch edgefleet_doctor
     edgefleet_node_register edgefleet_nodes_list edgefleet_predict
-    edgefleet_simulate edgefleet_status edgefleet_workload_submit fin_budget
+    edgefleet_simulate edgefleet_status edgefleet_workload_submit
+    episodicmemorygraphz_doctor episodicmemorygraphz_status
+    faultcontainmentcellsz_doctor faultcontainmentcellsz_status fin_budget
     fin_crypto_price fin_expense_track fin_financial_news fin_invoice
     fin_portfolio fin_stock_quote fin_tax_calc fs_archive_create
     fs_archive_extract fs_diff fs_disk_usage fs_list fs_metadata fs_permissions
@@ -127,6 +133,7 @@ our @TOOL_NAMES = qw(
     memory_self_audit memory_set_epistemic_status memory_shared_recall
     memory_shared_store memory_simulate_store memory_stats memory_status
     memory_store memory_timeline memory_triggers memory_unpin_block
+    memorytimemachinez_as_of memorytimemachinez_doctor memorytimemachinez_status
     milestoneriskpredictorz_status mkt_ab_test mkt_analytics
     mkt_competitor_analysis mkt_content_generate mkt_email_campaign
     mkt_hashtag_research mkt_seo_analyze mkt_social_analytics mkt_social_post
@@ -135,7 +142,8 @@ our @TOOL_NAMES = qw(
     opportunityradarz_status ops_cli_audit ops_registry ops_wiring
     outcomesimulationlabz_doctor outcomesimulationlabz_status
     personalautomationcanvasz_doctor personalautomationcanvasz_status
-    personalcognitivesearchz_doctor personalcognitivesearchz_status
+    personalcognitivesearchz_doctor personalcognitivesearchz_health
+    personalcognitivesearchz_search personalcognitivesearchz_status
     personalmodelevolutionz_doctor personalmodelevolutionz_status
     personalworkflowtwinz_doctor personalworkflowtwinz_status pipelinez_doctor
     pipelinez_status planetarybatchfabricz_doctor planetarybatchfabricz_status
@@ -177,18 +185,20 @@ our @TOOL_NAMES = qw(
     sensorymemoryingestz_status servicebundlingenginez_doctor
     servicebundlingenginez_status simz_doctor simz_status
     skillbasedprogressionbrainz_doctor skillbasedprogressionbrainz_status
-    skillmemorytransferz_doctor skillmemorytransferz_status
-    spatialcommanduniversez_doctor spatialcommanduniversez_status
-    specialistmodelforgez_doctor specialistmodelforgez_status
-    speculativeworkflowenginez_doctor speculativeworkflowenginez_status
-    stream_publish stream_recall stream_report stream_search stream_verify
-    studioz_doctor studioz_status styleguideagentz_doctor
-    styleguideagentz_status syntheticevaluatorarenaz_doctor
-    syntheticevaluatorarenaz_status temporal_doctor temporal_get temporal_ingest
-    temporal_put temporal_slices theory_of_mind_perspective
-    theory_of_mind_simulate toolchest_inventory toolchest_wiring tot_diagnose
-    tot_modeling tot_reason twinz_doctor twinz_status
-    uniteconomicsautopilotz_doctor uniteconomicsautopilotz_status
+    skillmemorytransferz_doctor skillmemorytransferz_export
+    skillmemorytransferz_health skillmemorytransferz_import
+    skillmemorytransferz_list skillmemorytransferz_status
+    skillmemorytransferz_transfer spatialcommanduniversez_doctor
+    spatialcommanduniversez_status specialistmodelforgez_doctor
+    specialistmodelforgez_status speculativeworkflowenginez_doctor
+    speculativeworkflowenginez_status stream_publish stream_recall stream_report
+    stream_search stream_verify studioz_doctor studioz_status
+    styleguideagentz_doctor styleguideagentz_status
+    syntheticevaluatorarenaz_doctor syntheticevaluatorarenaz_status
+    temporal_doctor temporal_get temporal_ingest temporal_put temporal_slices
+    theory_of_mind_perspective theory_of_mind_simulate toolchest_inventory
+    toolchest_wiring tot_diagnose tot_modeling tot_reason twinz_doctor
+    twinz_status uniteconomicsautopilotz_doctor uniteconomicsautopilotz_status
     unity_build_project unity_create_script unity_generate_asmdef unity_run_test
     unity_validate_project universalhealthnervoussystemz_doctor
     universalhealthnervoussystemz_status universalintegrationcompilerz_doctor
@@ -321,7 +331,12 @@ our %TOOL_DOMAIN = (
     'corez_wiring'                               => 'corez',
     'corrigibility_capability_tier'              => 'cognitive',
     'corrigibility_shutdown'                     => 'cognitive',
+    'counterfactualmemorysimulatorz_branch'      => 'mem20counterfactualmemorysimulatorz',
+    'counterfactualmemorysimulatorz_compare'     => 'mem20counterfactualmemorysimulatorz',
+    'counterfactualmemorysimulatorz_counterfactual' => 'mem20counterfactualmemorysimulatorz',
     'counterfactualmemorysimulatorz_doctor'      => 'mem20counterfactualmemorysimulatorz',
+    'counterfactualmemorysimulatorz_outcome_probability' => 'mem20counterfactualmemorysimulatorz',
+    'counterfactualmemorysimulatorz_replay'      => 'mem20counterfactualmemorysimulatorz',
     'counterfactualmemorysimulatorz_status'      => 'mem20counterfactualmemorysimulatorz',
     'crdtcollaborationenginez_status'            => 'mem20crdtcollaborationenginez',
     'crewz_govern'                               => 'crewz',
@@ -388,6 +403,10 @@ our %TOOL_DOMAIN = (
     'edgefleet_simulate'                         => 'edgefleet',
     'edgefleet_status'                           => 'edgefleet',
     'edgefleet_workload_submit'                  => 'edgefleet',
+    'episodicmemorygraphz_doctor'                => 'mem20episodicmemorygraphz',
+    'episodicmemorygraphz_status'                => 'mem20episodicmemorygraphz',
+    'faultcontainmentcellsz_doctor'              => 'mem20faultcontainmentcellsz',
+    'faultcontainmentcellsz_status'              => 'mem20faultcontainmentcellsz',
     'fin_budget'                                 => 'finance',
     'fin_crypto_price'                           => 'finance',
     'fin_expense_track'                          => 'finance',
@@ -529,6 +548,9 @@ our %TOOL_DOMAIN = (
     'memory_timeline'                            => 'memory',
     'memory_triggers'                            => 'memory',
     'memory_unpin_block'                         => 'memory',
+    'memorytimemachinez_as_of'                   => 'mem20memorytimemachinez',
+    'memorytimemachinez_doctor'                  => 'mem20memorytimemachinez',
+    'memorytimemachinez_status'                  => 'mem20memorytimemachinez',
     'milestoneriskpredictorz_status'             => 'mem20milestoneriskpredictorz',
     'mkt_ab_test'                                => 'marketing',
     'mkt_analytics'                              => 'marketing',
@@ -553,6 +575,8 @@ our %TOOL_DOMAIN = (
     'personalautomationcanvasz_doctor'           => 'mem20personalautomationcanvasz',
     'personalautomationcanvasz_status'           => 'mem20personalautomationcanvasz',
     'personalcognitivesearchz_doctor'            => 'mem20personalcognitivesearchz',
+    'personalcognitivesearchz_health'            => 'mem20personalcognitivesearchz',
+    'personalcognitivesearchz_search'            => 'mem20personalcognitivesearchz',
     'personalcognitivesearchz_status'            => 'mem20personalcognitivesearchz',
     'personalmodelevolutionz_doctor'             => 'mem20personalmodelevolutionz',
     'personalmodelevolutionz_status'             => 'mem20personalmodelevolutionz',
@@ -660,7 +684,12 @@ our %TOOL_DOMAIN = (
     'skillbasedprogressionbrainz_doctor'         => 'mem20skillbasedprogressionbrainz',
     'skillbasedprogressionbrainz_status'         => 'mem20skillbasedprogressionbrainz',
     'skillmemorytransferz_doctor'                => 'mem20skillmemorytransferz',
+    'skillmemorytransferz_export'                => 'mem20skillmemorytransferz',
+    'skillmemorytransferz_health'                => 'mem20skillmemorytransferz',
+    'skillmemorytransferz_import'                => 'mem20skillmemorytransferz',
+    'skillmemorytransferz_list'                  => 'mem20skillmemorytransferz',
     'skillmemorytransferz_status'                => 'mem20skillmemorytransferz',
+    'skillmemorytransferz_transfer'              => 'mem20skillmemorytransferz',
     'spatialcommanduniversez_doctor'             => 'mem20spatialcommanduniversez',
     'spatialcommanduniversez_status'             => 'mem20spatialcommanduniversez',
     'specialistmodelforgez_doctor'               => 'mem20specialistmodelforgez',
@@ -811,8 +840,8 @@ Mem20::Surface - the mem20 tool surface this SDK was generated against
 
 B<Generated file.> Do not edit by hand; run C<perl xt/gen-surface.pl>.
 
-Holds the full tool-name list (527 names) and the tool-to-domain map
-(135 domains) that C<Mem20::Client/verify_surface> compares a live
+Holds the full tool-name list (546 names) and the tool-to-domain map
+(138 domains) that C<Mem20::Client/verify_surface> compares a live
 C<tools/list> against. A count alone cannot say I<which> tool moved; this
 module can.
 

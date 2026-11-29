@@ -1625,3 +1625,31 @@ Open / deliberately not done:
 - status/doctor ok depends on the absorbed finder being installed (as the
   live server does); in a bare checkout without it the ecosystem peers
   fail — pre-existing behavior, not introduced here.
+
+## 2026-11-29 12:40 UTC — Perl SDK surface sync: 527/135 -> 546/138 (CI Tests fix)
+
+CI on bf23f22 (workflow pins) went green on MCP verify / PR Gate / Doc counts /
+Artifact Evidence Gate but red on CI / Tests: exactly one failure, the Perl SDK
+step `sdk/perl/t/05-surface.t` — "lib/Mem20/Surface.pm is stale; run: perl
+xt/gen-surface.pl". The 6-system wiring (1e846f0) regenerated docs/surface.json
+and web/src/data/tools.json but never regenerated the Perl SDK's generated
+manifest, so the checked-in Surface.pm still described the 527/135 surface.
+This was not a pre-existing failure: Tests passed on fc0faa8 and failed the same
+way on 57ce1c8, ae5127a and bf23f22.
+
+Fix (5 files, no code logic touched):
+- `perl sdk/perl/xt/gen-surface.pl` — rewrote lib/Mem20/Surface.pm: 546 tools,
+  138 domains.
+- 527 -> 546 / 135 -> 138 in the four SDK docs t/05-surface.t checks as live
+  documents: sdk/perl/README.md, lib/Mem20/Client.pm, lib/Mem20/Version.pm,
+  sdk/perl/AUDIT.md.
+
+Correction to the previous entry's "deliberately not done" list: AUDIT.md is NOT
+a dated snapshot for this purpose — t/05-surface.t greps its scope line and
+section heading for the live counts ("Target surface **546 tools across 138
+domains**", "## 1. The surface: 546 tools, 138 domains"), so leaving it at
+527/135 fails CI. docs/gtm/mem20-launch-copy.md and the narrative/deck/DIARY
+history remain untouched (dated evidence, not checked by any test).
+
+Verification: `prove -Isdk/perl/lib sdk/perl/t/*.t` — 142/142 pass (05-surface
+77/77). Awaiting CI green on this commit before closing mem20 #470.

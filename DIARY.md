@@ -72,3 +72,35 @@ bytes, faststart, sha256
 updated 18 MB -> 84 MB to match. Jesse ordered the swap directly Nov 28,
 2026 (Reviewer approval bypassed on his order); closes mem20 #472. Evidence
 for the swap commit: e33359914b38c035b52fbb65d45acff4f43b7f53
+
+## 2026-11-29 10:00 UTC — Ledger rotation fix, mem20 #476 (Jesse's order)
+
+Jesse: raise the 2,000-line rotation limit to 20,000, or make the archives
+available. Did both — the limit raise alone only postpones the cliff.
+
+The defect (found by the LoCoMo benchmark run, verified against code @
+c04a523): _append_ledger archived the whole ledger to
+backups/ledger_<ts>.jsonl past 2,000 lines, but _load_ledger read only the
+live file, so every rotated fact became unrecallable. The benchmark's first
+unified-store attempt silently lost 1,194 turns.
+
+Fix (e1bdd86): new LEDGER_MAX_LINES = 20000 used by _append_ledger; new
+_ledger_files() helper returns the archives (sorted by name, chronological)
+then the live file, and _load_ledger reads them all. Every recall path goes
+through _load_ledger, so archived facts are visible to recall, semantic /
+hybrid id resolution, and index health again. Side benefit: index_health
+previously undercounted the ledger after a rotation and reported drift that
+wasn't real.
+
+Tests: memory_engine/tests/test_ledger_rotation.py, 5 tests (no rotation at
+exactly 20,000 lines; rotation above it; archives load oldest-first; recall
+finds archived facts; rotation-then-recall keeps all 20,001 records).
+Regression-checked: 4 of the 5 fail on the old code. Full memory_engine
+suite: 216 passed, 1 skipped, 5 pre-existing failures (stale 487/129
+surface pin x2, event-time basis x2, contract name resolution x1) — all 5
+fail identically on the clean tree, untouched by this change.
+
+Live fleet ledger was at 615 lines when the defect was filed; rotation had
+not yet fired on the live store. Known follow-up, not fixed here:
+_stamp_grounded_record only stamps the live file, so stamping a fact that
+has rotated into an archive returns False.

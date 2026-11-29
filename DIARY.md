@@ -2,6 +2,30 @@
 
 Traceability log: what changed, when, and the evidence for it.
 
+## 2026-11-29 11:30 UTC — Raise fact content cap 500 → 5000 on ingest/recall paths (Jesse: "Change 500 to 5000")
+
+LoCoMo's open-domain and multi-hop retrieval was capped by the 500-char
+fact truncation: every recalled fact was cut to 500 chars (evidence turns
+average 1,206 chars), and the benchmark harness had to chunk turns into
+<=480-char pieces as a workaround. `remember()` itself never truncated on
+ingest — the ledger always held the full text; the caps were all on the
+recall/output side. Changed 500 → 5000 at six sites:
+`mcp/memory_tools.py:318` (`_fact_line`, the MCP recall renderer),
+`memory_engine/memory.py:1664` (`recall_graph`), `:3790`
+(`recall_semantic`), `:3872` (`recall_hybrid` BM25 half; the vector half
+goes through `recall_semantic`), `memory_engine/temporal.py:79,99`
+(`timeline`, grounded + simulated). Deliberately left: the summary/OCR/
+audio-transcription previews in `memory_tools.py` (display snippets, not
+fact content), the LoRA RAG `context` cap, and unrelated error-text caps.
+Tests (mem20-venv pytest, clean tree at fc24c21): baseline 5 failed /
+216 passed / 1 skipped in memory_engine (the 5 known pre-existing
+failures) and 69 passed in mcp/tests; after the change, identical —
+5 failed / 216 passed / 1 skipped, 69 passed. No new failures. (The 5
+pre-existing failures were fixed at root cause by a separate change,
+e941605, while this branch was in flight; rebased onto ae2f97d and
+re-tested there: memory_engine 225 passed / 1 skipped / 0 failed,
+mcp/tests 69 passed.)
+
 ## 2026-11-29 11:00 UTC — Benchmarks on mem20.com (Jesse direct order)
 
 mem20.com gets a FIG 09 "Benchmarks, measured the same way" section plus two

@@ -315,7 +315,7 @@ def _fact_line(r, prefix=""):
     pri = r.get("priority", "-")
     status = r.get("epistemic_status") or "unlabeled"
     mark = _EPISTEMIC_MARK.get(status, f"[{status}]")
-    content = r.get("content", "")[:500]
+    content = r.get("content", "")[:5000]
     return f"{prefix}[{ts}] {topic} (pri={pri}) {mark}\n   {content}\n\n"
 
 

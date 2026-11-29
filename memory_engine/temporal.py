@@ -76,7 +76,7 @@ def timeline(
         events.append(TimelineEvent(
             id=str(r.get("id", "")),
             topic=str(r.get("topic", topic)),
-            content=str(r.get("content", ""))[:500],
+            content=str(r.get("content", ""))[:5000],
             valid_from=str(vf),
             valid_to=r.get("valid_to"),
             action=str(action or "remember"),
@@ -96,7 +96,7 @@ def timeline(
             events.append(TimelineEvent(
                 id=str(r.get("id", "")),
                 topic=str(r.get("topic", topic)),
-                content=str(r.get("content", ""))[:500],
+                content=str(r.get("content", ""))[:5000],
                 valid_from=str(vf),
                 valid_to=r.get("valid_to"),
                 action=str(r.get("action") or "simulate"),

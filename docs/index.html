@@ -573,13 +573,13 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
           <tr><th>Kind of question</th><th>Score (out of 100)</th></tr>
         </thead>
         <tbody>
-          <tr><td>Overall, with a real AI reader (DeepSeek V4 Flash)</td><td>49.6</td></tr>
-          <tr><td>Simple questions — one fact answers it</td><td>48.3</td></tr>
-          <tr><td>Two-step questions — needs two facts joined</td><td>20.3</td></tr>
-          <tr><td>Time questions — dates and "yesterday" worked out</td><td>34.1</td></tr>
-          <tr><td>Open questions — what someone would likely do or be</td><td>16.2</td></tr>
-          <tr><td>Trick questions — right answer is "I don't know"</td><td>89.0</td></tr>
-          <tr><td>Finding the facts (retrieval, out of 100 pieces of evidence)</td><td>57.2</td></tr>
+          <tr><td>Overall, with a real AI reader (DeepSeek V4 Flash)</td><td>53.5</td></tr>
+          <tr><td>Simple questions — one fact answers it</td><td>56.9</td></tr>
+          <tr><td>Two-step questions — needs two facts joined</td><td>27.0</td></tr>
+          <tr><td>Time questions — dates and "yesterday" worked out</td><td>33.3</td></tr>
+          <tr><td>Open questions — what someone would likely do or be</td><td>21.8</td></tr>
+          <tr><td>Trick questions — right answer is "I don't know"</td><td>85.2</td></tr>
+          <tr><td>Finding the facts (retrieval, out of 100 pieces of evidence)</td><td>76.2</td></tr>
         </tbody>
       </table>
     </div>
@@ -598,9 +598,11 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       refused (same facts, same reader): 49.6 overall, open questions 16.2. Then a retrieval
       experiment — the fact-length cap raised from 500 to 5,000 characters, one fact per
       conversation turn: 45.7 overall. It went backwards, because the chunking had been doing
-      real work: with chunks, ten results carried about 24 turns each; without them, ten. A
-      re-chunked re-run at 2,000 characters per fact is running now, and this table will show
-      its numbers when they land.
+      real work: with chunks, ten results carried about 24 turns each; without them, ten. The
+      re-chunked re-run at 2,000 characters per fact landed at 53.5 overall — finding the
+      facts jumped to 76.2, open questions to 21.8. The one cost: trick questions slipped
+      89.0 to 85.2, because the richer context makes the reader answer a few it should
+      have refused.
       </span>
     </p>
     <div class="tbl-wrap reveal" style="--i:1">
@@ -642,9 +644,9 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
         reads generous — the scores above are the official word-overlap score, not the judge.
       </p>
       <p class="note is-sim">
-        <strong>Weakest spots, stated plainly.</strong> LoCoMo open questions (16.2): the answers
-        are judgements, almost never quoted in the conversation, and the reader refused to answer
-        two-thirds of them even after a second pass. LongMemEval reasoning across sessions (27.8):
+        <strong>Weakest spots, stated plainly.</strong> LoCoMo open questions (21.8): the answers
+        are judgements, almost never quoted in the conversation — the re-chunked run took it from
+        13.8 to 21.8, but it is still the weakest spot by far. LongMemEval reasoning across sessions (27.8):
         counting and adding up across sessions needed more than 10 facts — 30 helped, taking it
         from 10.8 to 27.8. These runs also found real defects — including a
         ledger-rotation bug that made stores over 2,000 facts unrecallable, fixed the same day —

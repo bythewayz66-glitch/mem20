@@ -1695,3 +1695,17 @@ the stragglers.
 
 Checks: `scripts/ops/check-doc-counts.py` passes (live pin 546/138, 85 live docs, no
 retired band); `docs/index.html` parses clean.
+
+## 2026-11-29 23:02 UTC — Site: Benchmarks updated to LoCoMo v4 (re-chunk worked)
+
+LoCoMo v4 (2,000-char multi-turn chunks, same 5000 cap, same fc0faa8 code as v3):
+overall F1 0.496 → 0.457 → **0.535**, judge 0.583 → 0.539 → **0.676**, recall@10
+0.572 → 0.477 → **0.762**. Open-domain 0.162 → 0.157 → **0.218**. One regression:
+adversarial 0.890 → 0.852 (richer context makes the reader answer ~17 more trick
+questions instead of abstaining). Jesse's fallback (re-ingest first and retest if no
+change) NOT triggered — v4 clearly beats v2. Full numbers in
+`docs/benchmarks/locomo-2026-11-29.md` (v4 section appended) and the FIG 09 table on
+mem20.com (53.5 / 56.9 / 27.0 / 33.3 / 21.8 / 85.2 / 76.2). Weakest-spots note updated
+(open 21.8, still weakest). All headline numbers re-verified from the scored files
+(`results_llm_scored_v4.jsonl`, `results_scored_v4.jsonl`) before publishing. Cost
+v4 $0.5949; cumulative LoCoMo LLM spend $0.9576.

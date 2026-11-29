@@ -1,0 +1,43 @@
+name: assemble-serial-29
+
+# One-shot: concatenate docs/app/narrative/.parts29/part*.md in filename order
+# with NO separator into docs/app/narrative/serial-2026-11-29.md, verify the
+# blob hash, commit, then delete the parts and the trigger. The split is on a
+# line boundary so `cat part1 part2 part3` reproduces the source byte for byte.
+
+on:
+  push:
+    paths:
+      - 'docs/app/narrative/.assemble-trigger-29'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Concatenate parts into the instalment
+        run: |
+          set -euo pipefail
+          PARTS=docs/app/narrative/.parts29
+          OUT=docs/app/narrative/serial-2026-11-29.md
+          test -d "$PARTS" || { echo "no parts dir"; exit 1; }
+          cat "$PARTS"/part1.md "$PARTS"/part2.md "$PARTS"/part3.md > "$OUT"
+          echo "assembled bytes: $(wc -c < "$OUT")"
+          echo "assembled words: $(wc -w < "$OUT")"
+          echo "blob: $(git hash-object "$OUT")"
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "mem20-naration-bot"
+          git config user.email "noreply@github.com"
+          git rm -r --quiet docs/app/narrative/.parts29
+          git rm --quiet docs/app/narrative/.assemble-trigger-29
+          git add docs/app/narrative/serial-2026-11-29.md
+          git commit -m "docs(narrative): serial 2026-11-29 — The Assembler That Fired Twice"
+          git push

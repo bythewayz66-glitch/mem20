@@ -120,3 +120,36 @@ Live fleet ledger was at 615 lines when the defect was filed; rotation had
 not yet fired on the live store. Known follow-up, not fixed here:
 _stamp_grounded_record only stamps the live file, so stamping a fact that
 has rotated into an archive returns False.
+
+## 2026-11-29 11:20 UTC — _stamp_grounded_record archive fix + 5 pre-existing memory_engine failures fixed (Jesse: "fix both")
+
+Jesse's order after the #476 report: fix the stamping follow-up AND the 5
+pre-existing suite failures. Both done in e941605.
+
+Stamp fix: _stamp_grounded_record read/wrote only the live ledger, so
+stamping a rotated fact silently returned False. It now iterates
+_ledger_files() and stamps the record in whichever file holds it, rewriting
+only that file. 4 new tests (archive stamp, live stamp, unknown id, public
+set_epistemic_status on an archived fact).
+
+The 5 failures, each at root cause:
+- test_contract RecursionError: __getattr__ used `from . import <submodule>`;
+  _handle_fromlist calls hasattr() on the package, and for a name that IS
+  its submodule ("ingest" is both module and function) that re-enters
+  __getattr__ forever. All lazy imports now use importlib.import_module.
+  Fixing this exposed a sixth breakage hiding behind it: consolidate.py
+  had a try: with no except (SyntaxError — the module would not import at
+  all). Added the except returning an error dict.
+- test_event_time_provenance x2: tests pointed sys.path at a top-level
+  mem20temporaldatabasefabricz/ that never existed in this checkout; the
+  only in-repo copy is the absorbed one under
+  candy/absorbed/mem20fabricz__mem20temporaldatabasefabricz/src. Tests now
+  point there (real code, behavior verified before the change).
+- test_integrations x2: surface pin was stale (487/129 vs live 527/135,
+  cross-check clean) and expected the six memory_engine tools in
+  unwired_tools — they are wired now. Pin moved to 527/135; the test
+  asserts the six tools absent from unwired_tools and present in the
+  generated catalog web/src/data/tools.json.
+
+Full memory_engine suite: 225 passed, 1 skipped, 0 failed (was 216
+passed / 5 failed). No pre-existing failures remain in this suite.

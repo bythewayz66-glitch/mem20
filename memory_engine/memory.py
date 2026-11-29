@@ -1661,7 +1661,7 @@ def recall_graph(entity: str, hops: int = 2, max_results: int = 20,
         facts_out.append({
             "id": fid, "ts": r.get("ts"), "topic": r.get("topic"),
             "tags": r.get("tags"), "priority": r.get("priority"),
-            "content": (r.get("content") or "")[:500],
+            "content": (r.get("content") or "")[:5000],
         })
 
     return {
@@ -3791,7 +3791,7 @@ def recall_semantic(query: str, k: int = 5, topic: str | None = None,
             "epistemic_status": full_rec.get("epistemic_status") or UNLABELED,
             "confidence": full_rec.get("confidence"),
             "source": full_rec.get("source"),
-            "content": full_rec.get("content", "")[:500],
+            "content": full_rec.get("content", "")[:5000],
         })
 
         if len(results) >= k:
@@ -3873,7 +3873,7 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
                             "epistemic_status": full_rec.get("epistemic_status") or UNLABELED,
                             "confidence": full_rec.get("confidence"),
                             "source": full_rec.get("source"),
-                            "content": full_rec.get("content", "")[:500],
+                            "content": full_rec.get("content", "")[:5000],
                             "_bm25_score": float(scores[idx]),
                         })
         except Exception as e:

@@ -518,18 +518,19 @@ class MemoryToolsMixin:
         self.tools["memory_recall_hybrid"] = mt.Tool(
             name="memory_recall_hybrid",
             title="Hybrid Memory Recall",
-            description="Hybrid BM25 + vector search with Reciprocal Rank Fusion and optional cross-encoder reranking",
+            description="Hybrid BM25 + vector search with Reciprocal Rank Fusion and optional cross-encoder reranking. With instructions_only=true, returns the standing instructions tagged at ingest instead of similarity search — the rule a user stated in an early turn is returned by type even when the question shares none of its words.",
             inputSchema={
                 "type": "object",
                 "properties": {
-                    "query": {"type": "string", "description": "Search query"},
+                    "query": {"type": "string", "description": "Search query (not needed with instructions_only=true)"},
                     "k": {"type": "integer", "default": 5, "minimum": 1, "maximum": 50},
                     "topic": {"type": "string", "description": "Filter by topic", "default": ""},
                     "tags": {"type": "string", "description": "Comma-separated tags", "default": ""},
                     "alpha": {"type": "number", "description": "Weight for vector search (1-alpha for BM25), 0.5 = equal", "default": 0.5},
                     "rerank": {"type": "boolean", "description": "Apply cross-encoder reranking", "default": True},
+                    "instructions_only": {"type": "boolean", "description": "Return standing instructions by type instead of similarity search; query is ignored", "default": False},
                 },
-                "required": ["query"],
+                "required": [],
             },
         )
         self.tools["memory_recall_graph"] = mt.Tool(
@@ -1105,20 +1106,35 @@ class MemoryToolsMixin:
         tags_str = args.get("tags", "")
         alpha = args.get("alpha", 0.5)
         rerank = args.get("rerank", True)
+        instructions_only = bool(args.get("instructions_only", False))
         tags = [t.strip() for t in tags_str.split(",") if t.strip()] if tags_str else []
 
-        if not query:
+        if not query and not instructions_only:
             return "Error: query is required"
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
-            from memory import recall_hybrid
-            
-            results = recall_hybrid(query, k, topic if topic else None, tags, alpha)
-            
+            m = _engine()
+            results = m.recall_hybrid(query, k, topic if topic else None, tags,
+                                      alpha, instructions_only=instructions_only)
+
+            if instructions_only:
+                if not results:
+                    return "No standing instructions found" + (
+                        f" for topic: '{topic}'" if topic else "")
+                output = ("**Standing instructions** (retrieved by type, oldest "
+                          f"first, k={k}" + (f", topic={topic}" if topic else "") + ")\n"
+                          "Apply any rule below that fits the current question; "
+                          "do not invent one that is not listed.\n\n")
+                for r in results:
+                    if "error" in r:
+                        output += f"Error: {r['error']}\n"
+                    else:
+                        output += _fact_line(r, prefix="[STANDING INSTRUCTION] ")
+                return output
+
             if not results:
                 return f"No hybrid matches for: '{query}'"
-            
+
             output = f"**Hybrid Recall: '{query}'** (k={k}, alpha={alpha}, rerank={rerank})\n\n"
             for r in results:
                 if "error" in r:
@@ -1127,7 +1143,8 @@ class MemoryToolsMixin:
                     vr = r.get('_vector_rank', 'N/A')
                     br = r.get('_bm25_rank', 'N/A')
                     ce = r.get('_ce_score', 'N/A')
-                    line = _fact_line(r, prefix=f"[{r.get('score', 0):.3f}] ")
+                    mark = "[STANDING INSTRUCTION] " if r.get("standing_instruction") else ""
+                    line = _fact_line(r, prefix=f"{mark}[{r.get('score', 0):.3f}] ")
                     # Keep the retrieval diagnostics, insert them under the label.
                     parts = line.split("\n", 1)
                     output += parts[0] + f"\n   V-rank: {vr}, BM25-rank: {br}, CE: {ce}\n" + parts[1]
@@ -1910,7 +1927,7 @@ class MemoryToolsMixin:
             if not allowed:
                 return f"Access denied: {reason}"
 
-            remember(
+            rec = remember(
                 topic=f"{_NAMESPACE_CONTENT_TOPIC}{namespace}",
                 content=content,
                 tags=tags + ["shared", namespace, f"actor_{actor}"],
@@ -1918,8 +1935,13 @@ class MemoryToolsMixin:
                 epistemic_status=epistemic_status
             )
 
+            note = ""
+            if ("standing-instruction" in (rec.get("tags") or [])
+                    and "standing-instruction" not in tags):
+                note = ("\nDetected as a standing instruction; tagged "
+                        "'standing-instruction' so it can be retrieved by type.")
             return (f"✅ Stored in shared namespace: {namespace}\nActor: {actor}\n"
-                    f"Tags: {tags}\nEpistemic status: {epistemic_status}")
+                    f"Tags: {tags}\nEpistemic status: {epistemic_status}{note}")
         except Exception as e:
             return f"Error storing in shared memory: {str(e)}"
     async def _memory_shared_recall(self, args: Dict) -> str:

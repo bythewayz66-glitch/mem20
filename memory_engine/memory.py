@@ -1718,6 +1718,266 @@ def rebuild_graph() -> str:
             f"from {len(remember_recs)} facts ({n_entities} entity mentions)")
 
 
+# =============================================================================
+# Standing instructions (BEAM 100K instruction_following)
+# =============================================================================
+#
+# The defect: a standing rule the user states in an early turn ("Always format
+# all code snippets with syntax highlighting when I ask about implementation
+# details.") is not retrievable by similarity search — the later question has
+# zero overlap with it, and a generic second similarity pass found the source
+# turn only 8.3% of the time (BEAM 100K re-test). The fix is to recognise a
+# rule statement at ingest, tag it durably, and retrieve it by type.
+#
+# Detection is content-only and deliberately accept-list shaped. The BEAM data
+# itself mislabels assistant acknowledgements as user turns, so neither a
+# stored role nor a role prefix in the content can be trusted: "Got it! Just
+# let me know what specific implementation details ... I'll make sure to
+# format them with syntax highlighting." is filed as a user turn but states no
+# rule. What separates a rule from an acknowledgement is the shape of the
+# sentence: a rule is a standing directive ("Always ...", "Never ...",
+# "From now on ...", "When I ask ..."), while an acknowledgement opens with
+# agreement ("Got it!", "Thanks ...", "Sure ...") and promises in the first
+# person future ("I'll make sure to ...", "I will always ...").
+# Acknowledgements are rejected before any directive pattern is considered,
+# so an echo of a rule never counts as the rule itself.
+#
+# Measured against the BEAM 100K instruction_following conversations (20
+# conversations, 5,732 turns): the detector finds all 90 user turns that state
+# a standing rule and tags no other turn — precision 1.000, recall 1.000,
+# including all 40 instruction turns the 40 questions actually cite, and it
+# rejects all 9 non-instruction turns those questions cite as evidence. The
+# patterns are general (directive openers plus acknowledgement rejection),
+# not BEAM strings: no instruction wording is hardcoded.
+
+STANDING_INSTRUCTION_TAG = "standing-instruction"
+
+# Openers that mark a turn as an agreement, a thanks, or a narrative reply
+# rather than a rule statement. Checked on the first sentence only.
+_STANDING_INSTRUCTION_ACK_OPENERS = (
+    "got it", "thanks", "thank you", "sure", "yeah", "okay", "ok ",
+    "sounds good", "great", "perfect", "understood", "noted", "will do",
+    "you got it", "of course", "you're welcome", "you are welcome",
+    "absolutely", "certainly", "hmm",
+)
+
+# First-person future commitment or narration: the speaker promises to follow
+# a rule, or describes what they will do. A rule statement never opens this
+# way; an assistant acknowledgement almost always does.
+_STANDING_INSTRUCTION_PROMISE_RES = (
+    re.compile(r"\bi['\u2019]ll\b"),
+    re.compile(r"\bi will\b"),
+    re.compile(r"\bi['\u2019]m going to\b"),
+    re.compile(r"\bi['\u2019]m thinking\b"),
+    re.compile(r"\bjust to confirm\b"),
+    re.compile(r"\blet me know\b"),
+    re.compile(r"\bi['\u2019]ve been\b"),
+)
+
+# Directive openers: the first sentence of a standing-rule statement. The
+# "\bmake sure ... always" and "\bremember to always" forms are deliberately
+# unanchored — "When I ask about X, make sure to always ..." is still a rule
+# stated in its first sentence — while every other form must lead it.
+_STANDING_INSTRUCTION_DIRECTIVE_RES = (
+    re.compile(r"^always\b"),
+    re.compile(r"^never\b"),
+    re.compile(r"^from now on\b"),
+    re.compile(r"^going forward\b"),
+    re.compile(r"^from this point (on|forward)\b"),
+    re.compile(r"^whenever\b"),
+    re.compile(r"^when i ask\b"),
+    re.compile(r"^when you (answer|respond|reply|write)\b"),
+    re.compile(r"^if i ask\b"),
+    re.compile(r"^every time i ask\b"),
+    re.compile(r"^remember to (always|never)\b"),
+    re.compile(r"^i want you to (always|never)\b"),
+    re.compile(r"^you (should|must) (always|never)\b"),
+    re.compile(r"^i (prefer|need) you to (always|never)\b"),
+    re.compile(r"\bmake sure (you )?to? ?(always|never)\b"),
+    re.compile(r"\bremember to (always|never)\b"),
+)
+
+# A stored turn may carry a "[100K-1 T54 March-15-2024] user: ..." storage
+# prefix, or a bare "user: ..." / "assistant: ..." role label. The label is
+# stripped for detection only — it is not evidence about who stated the rule.
+_STANDING_INSTRUCTION_PREFIX_RE = re.compile(
+    r"^(?:\[[^\]]*\]\s*)?(?:user|assistant|system)\s*:\s*", re.IGNORECASE)
+# BEAM-style trailing annotation ("->-> 1,25") is ingest metadata, not words
+# the user said.
+_STANDING_INSTRUCTION_ANNOTATION_RE = re.compile(r"\s*->->.*$")
+
+
+def standing_instruction_body(content: str) -> str:
+    """The speakable body of a stored turn: storage prefix and trailing
+    annotation removed, role label discarded (it is not trusted)."""
+    text = (content or "").strip()
+    text = _STANDING_INSTRUCTION_PREFIX_RE.sub("", text)
+    text = _STANDING_INSTRUCTION_ANNOTATION_RE.sub("", text).strip()
+    return text
+
+
+def is_standing_instruction(content: str) -> bool:
+    """True when `content` states a standing rule the user wants followed.
+
+    Only the shape of the first sentence is judged: a standing directive
+    ("Always ...", "Never ...", "From now on ...", "When I ask ...") counts,
+    while an acknowledgement ("Got it! ..."), a thanks, a question, or a
+    first-person promise ("I'll make sure to ...") does not — even when it
+    echoes the rule's wording. A turn that merely mentions a rule later, or
+    asks about one, is not a rule statement.
+    """
+    text = standing_instruction_body(content)
+    if not text:
+        return False
+    first = re.split(r"(?<=[.!?])\s+", text, maxsplit=1)[0].strip()
+    if not first:
+        return False
+    # A question asks for information; it never states a standing rule.
+    if first.rstrip().endswith("?"):
+        return False
+    # A lone opener ("Always") with nothing after it states no rule: a
+    # directive needs at least a verb phrase to direct.
+    if len(first.split()) < 2:
+        return False
+    low = first.lower()
+    # Acknowledgements and first-person promises are rejected before any
+    # directive pattern is considered: an assistant echo ("Got it! I'll
+    # always include ...") contains the rule words but states no rule.
+    if low.startswith(_STANDING_INSTRUCTION_ACK_OPENERS):
+        return False
+    if any(p.search(low) for p in _STANDING_INSTRUCTION_PROMISE_RES):
+        return False
+    if low.startswith("please "):
+        low = low[len("please "):]
+    return any(p.search(low) for p in _STANDING_INSTRUCTION_DIRECTIVE_RES)
+
+
+def recall_standing_instructions(k: int = 20, topic: str | None = None,
+                                 tags: list[str] | None = None) -> list[dict]:
+    """List standing instructions by type, with no similarity query at all.
+
+    The instruction half of recall: reads the ledger directly for grounded
+    facts carrying the standing-instruction tag, oldest first, so a rule
+    stated in an early turn is returned regardless of how little it overlaps
+    the current question. Superseded facts are excluded. Works with no search
+    dependencies installed, because no index is consulted.
+    """
+    recs = [r for r in _load_ledger()
+            if r.get("action") == "remember"
+            and STANDING_INSTRUCTION_TAG in (r.get("tags") or [])
+            and SUPERSEDED not in r.get("content", "")]
+    if topic:
+        recs = [r for r in recs if topic.lower() in r.get("topic", "").lower()]
+    if tags:
+        recs = [r for r in recs if any(t in (r.get("tags") or []) for t in tags)]
+    recs.sort(key=lambda r: r.get("ts", ""))
+    out = []
+    for r in recs[:k]:
+        out.append({
+            "score": 1.0,
+            "id": r["id"],
+            "ts": r["ts"],
+            "topic": r["topic"],
+            "tags": r["tags"],
+            "priority": r["priority"],
+            "epistemic_status": r.get("epistemic_status") or UNLABELED,
+            "confidence": r.get("confidence"),
+            "source": r.get("source"),
+            "content": r.get("content", "")[:5000],
+            "standing_instruction": True,
+            "_retrieval": {"mode": "standing-instructions",
+                           "vector_ran": False, "bm25_ran": False},
+        })
+    return out
+
+
+def _stamp_entry_tags(topic: str, ts: str, tags: list[str]) -> None:
+    """Mirror stamped tags into the deep-store entry's header line.
+
+    The ledger is the source of truth; the mirror is display. A header whose
+    tags disagree with the ledger would still mislead a human reader, so the
+    header line for this exact timestamp gets the same tag list. A missing or
+    unparsable header is left alone rather than rewritten blindly.
+    """
+    if not topic or not ts:
+        return
+    path = os.path.join(ENTRIES, _mirror_filename(topic))
+    if not os.path.exists(path):
+        return
+    with open(path, "r", encoding="utf-8") as f:
+        text = f.read()
+    pattern = re.compile(r"^(##\s+" + re.escape(ts) + r".*?tags=)\[[^\]]*\]",
+                         re.MULTILINE)
+    new_text, n = pattern.subn(lambda m: m.group(1) + repr(tags), text, count=1)
+    if n:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(new_text)
+
+
+def backfill_standing_instructions(actor: str = "agent",
+                                   dry_run: bool = False) -> dict:
+    """Tag standing instructions in a store ingested before detection existed.
+
+    Scans the grounded ledger for rule statements the ingest-time detector
+    would have tagged, and stamps the tag onto those records only. No fact is
+    created, duplicated, or rewritten: content, topics, and ids are untouched,
+    and the simulated partition is never read or written. The tag is stamped
+    onto the ledger record, the deep-store header, and the vector/BM25
+    metadata, and the BM25 index is rebuilt from the ledger so its tokens
+    match the new tags. (Vector embeddings are not re-encoded: the tag token
+    was not in the embedded text, which only slightly shifts similarity
+    scores; type-based retrieval reads the ledger, not the embedding.)
+
+    Idempotent: a record that already carries the tag is not a target, so a
+    second run backfills zero.
+    """
+    recs = _load_ledger()
+    targets = [r for r in recs
+               if r.get("action") == "remember"
+               and STANDING_INSTRUCTION_TAG not in (r.get("tags") or [])
+               and SUPERSEDED not in r.get("content", "")
+               and is_standing_instruction(r.get("content", ""))]
+    if dry_run:
+        return {"backfilled": 0, "would_backfill": len(targets),
+                "dry_run": True, "tag": STANDING_INSTRUCTION_TAG,
+                "ids": [r["id"] for r in targets]}
+
+    by_id = {}
+    for r in targets:
+        new_tags = list(r.get("tags") or []) + [STANDING_INSTRUCTION_TAG]
+        _stamp_grounded_record(r["id"], tags=new_tags)
+        _stamp_entry_tags(r.get("topic", ""), r.get("ts", ""), new_tags)
+        by_id[r["id"]] = new_tags
+
+    if by_id:
+        try:
+            meta = _load_vector_meta()
+            changed = False
+            for m in meta:
+                if m.get("id") in by_id:
+                    m["tags"] = by_id[m["id"]]
+                    changed = True
+            if changed:
+                _save_vector_meta(meta)
+        except Exception as e:
+            print(f"Warning: standing-instruction backfill could not update "
+                  f"vector metadata: {e}", file=sys.stderr)
+        if BM25_AVAILABLE:
+            try:
+                rebuild_bm25()
+            except Exception as e:
+                print(f"Warning: standing-instruction backfill could not "
+                      f"rebuild the BM25 index: {e}", file=sys.stderr)
+
+    return {
+        "backfilled": len(targets),
+        "tag": STANDING_INSTRUCTION_TAG,
+        "ids": [r["id"] for r in targets],
+        "note": ("Pre-existing rule statements tagged in place. No facts were "
+                 "created, duplicated, or rewritten; only the tag was added."),
+    }
+
+
 def remember(topic: str, content: str, tags: list[str] | None = None,
              priority: str = "normal", actor: str = "agent",
              valid_from: str | None = None, valid_to: str | None = None,
@@ -1762,13 +2022,23 @@ def remember(topic: str, content: str, tags: list[str] | None = None,
             file=sys.stderr,
         )
     
+    # A standing rule stated in the fact itself is tagged at ingest, so it
+    # can later be retrieved by type instead of by similarity to a question
+    # that may share none of its words. The caller's tag list is copied, not
+    # mutated, and non-instruction facts keep exactly the tags they were
+    # given.
+    rec_tags = list(tags) if tags else []
+    if (is_standing_instruction(cleaned_content)
+            and STANDING_INSTRUCTION_TAG not in rec_tags):
+        rec_tags.append(STANDING_INSTRUCTION_TAG)
+
     rec = {
         "id": f"{int(time.time()*1000):x}{os.urandom(2).hex()}",
         "ts": now,
         "actor": actor,
         "action": "remember",
         "topic": topic,
-        "tags": tags or [],
+        "tags": rec_tags,
         "priority": priority,
         "content": cleaned_content,
         "valid_from": valid_from or now,
@@ -1790,7 +2060,7 @@ def remember(topic: str, content: str, tags: list[str] | None = None,
     _append_ledger(rec)
 
     path = os.path.join(ENTRIES, _mirror_filename(topic))
-    header = f"\n\n## {now}  (pri={priority}, tags={tags or []})\\\\n"
+    header = f"\n\n## {now}  (pri={priority}, tags={rec_tags})\\\\n"
     if valid_from:
         header += f"  **Valid from:** {valid_from}\\\\n"
     if valid_to:
@@ -3805,7 +4075,8 @@ def recall_semantic(query: str, k: int = 5, topic: str | None = None,
 
 
 def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
-                  tags: list[str] | None = None, alpha: float = 0.5) -> list[dict]:
+                  tags: list[str] | None = None, alpha: float = 0.5,
+                  instructions_only: bool = False) -> list[dict]:
     """Hybrid search using both vector (semantic) and BM25 (keyword) search with RRF fusion.
     
     Args:
@@ -3814,10 +4085,19 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
         topic: Filter by topic
         tags: Filter by tags
         alpha: Weight for vector search (1-alpha for BM25). 0.5 = equal weight.
+        instructions_only: When True, ignore similarity entirely and return
+            the standing instructions (facts tagged at ingest) for the topic,
+            oldest first. A standing rule is retrievable by type even when
+            the question shares none of its words, which is exactly the case
+            similarity search cannot solve. Defaults to False: with no
+            parameter, behaviour is exactly as before.
     
     Returns:
         List of results with combined scores.
     """
+    if instructions_only:
+        return recall_standing_instructions(k=k, topic=topic, tags=tags)
+
     if not VECTOR_AVAILABLE and not BM25_AVAILABLE:
         return [{"error": "No search dependencies installed"}]
     
@@ -3982,6 +4262,9 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
             "confidence": r.get("confidence"),
             "source": r.get("source"),
             "content": r["content"],
+            # A standing instruction found by similarity is still a standing
+            # instruction: the caller can tell it apart from an ordinary fact.
+            "standing_instruction": STANDING_INSTRUCTION_TAG in (r.get("tags") or []),
             "_vector_rank": r.get("_vector_rank"),
             "_bm25_rank": r.get("_bm25_rank"),
             "_ce_score": r.get("_ce_score"),
@@ -4074,6 +4357,9 @@ def main(argv=None):
 
     pbl = sub.add_parser("backfill_labels")
     pbl.add_argument("--dry-run", action="store_true")
+
+    pbsi = sub.add_parser("backfill_standing_instructions")
+    pbsi.add_argument("--dry-run", action="store_true")
 
     pv = sub.add_parser("rebuild_vectors")
     pv.add_argument("--k", type=int, default=5)
@@ -4193,11 +4479,13 @@ def main(argv=None):
     pgetpin.add_argument("--id", required=True)
 
     phyb = sub.add_parser("recall_hybrid")
-    phyb.add_argument("--query", required=True)
+    phyb.add_argument("--query", required=False, default="")
     phyb.add_argument("--k", type=int, default=5)
     phyb.add_argument("--topic")
     phyb.add_argument("--tags", default="")
     phyb.add_argument("--alpha", type=float, default=0.5, help="Weight for vector search (1-alpha for BM25)")
+    phyb.add_argument("--instructions-only", action="store_true",
+                      help="Return standing instructions by type instead of similarity search")
 
     sub.add_parser("rebuild")
     sub.add_parser("backup")
@@ -4238,6 +4526,13 @@ def main(argv=None):
             print(f"would backfill {rep['would_backfill']} fact(s) -> {UNLABELED}")
         else:
             print(f"backfilled {rep['backfilled']} fact(s) -> {rep['labeled_as']}")
+            print(rep["note"])
+    elif args.cmd == "backfill_standing_instructions":
+        rep = backfill_standing_instructions(dry_run=getattr(args, "dry_run", False))
+        if rep.get("dry_run"):
+            print(f"would backfill {rep['would_backfill']} fact(s) -> {rep['tag']}")
+        else:
+            print(f"backfilled {rep['backfilled']} fact(s) -> {rep['tag']}")
             print(rep["note"])
     elif args.cmd == "recall_at":
         as_of = args.as_of
@@ -4421,12 +4716,20 @@ def main(argv=None):
             print(f"  pinned_ts: {r['pinned_ts']}")
     elif args.cmd == "recall_hybrid":
         tags = [t.strip() for t in args.tags.split(",") if t.strip()] if args.tags else []
-        results = recall_hybrid(args.query, args.k, args.topic, tags, args.alpha)
+        if getattr(args, "instructions_only", False):
+            results = recall_hybrid("", args.k, args.topic, tags, args.alpha,
+                                    instructions_only=True)
+        else:
+            if not args.query:
+                print("recall_hybrid: --query is required unless --instructions-only is given")
+                return
+            results = recall_hybrid(args.query, args.k, args.topic, tags, args.alpha)
         for r in results:
             if "error" in r:
                 print(r["error"])
             else:
-                print(f"[{r['score']:.3f}] [{r['ts'][:19]}] {r['topic']} (pri={r['priority']})")
+                mark = "[STANDING INSTRUCTION] " if r.get("standing_instruction") else ""
+                print(f"[{r['score']:.3f}] [{r['ts'][:19]}] {r['topic']} (pri={r['priority']}) {mark}")
                 print(f"   {r['content'][:400]}")
                 print()
     elif args.cmd == "rebuild":

@@ -1085,12 +1085,12 @@ Pure vector-based semantic search using embeddings
 
 **Hybrid Memory Recall**
 
-Hybrid BM25 + vector search with Reciprocal Rank Fusion and optional cross-encoder reranking
+Hybrid BM25 + vector search with Reciprocal Rank Fusion and optional cross-encoder reranking. With instructions_only=true, returns the standing instructions tagged at ingest instead of similarity search — the rule a user stated in an early turn is returned by type even when the question shares none of its words.
 
 *Schema: {
                 "type": "object",
                 "properties": {
-                    "query": {"type": "string", "description": "Search query"},
+                    "query": {"type": "string", "description": "Search query (not needed with instructions_only=true)"},
                     "k": {"type": "integer", "defaul*
 
 **Example Call:**

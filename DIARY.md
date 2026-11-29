@@ -777,3 +777,58 @@ rootdir artifact, not a product bug, left as-is. Wider gates, all at
 baseline: mcp/tests 137 passed; memory_engine 225 passed / 1 skipped;
 scripts/surface_manifest.py --check OK 546 tools / 138 domains (unchanged,
 no generated pins to move). Commit e14c301.
+
+## 2026-11-29 23:25 UTC — Standing instructions at ingest + recall by type (BEAM instruction_following, Fix A)
+
+BEAM 100K re-test proved the defect and that a generic second similarity pass
+is not the remedy: instruction_following nugget 11.2 -> 32.5 was a reader
+abstention effect, while the instruction pass found the source turn only 8.3%
+of the time (hit 10.0%). The "Always..." turn is not retrievable by similarity
+because the later question shares none of its words. Fix (local commit only;
+not pushed, not deployed — Fix B builds on top, coordinator pushes/deploys):
+
+- Detector in memory_engine/memory.py: is_standing_instruction(content)
+  judges only the first sentence's shape. Accept-list of standing directives
+  ("Always...", "Never...", "From now on...", "Whenever...", "When I ask...",
+  "make sure to always...", "I want you to always..."). Acknowledgements and
+  first-person promises ("Got it!...", "Thanks...", "I'll make sure to...",
+  "I will always...") are rejected BEFORE any directive pattern is
+  considered, so an assistant echo never counts as the rule. Content-only:
+  the BEAM data mislabels assistant acknowledgements as user turns, so no
+  role field or role prefix is trusted. No BEAM strings hardcoded.
+- Measured on the BEAM 100K ground truth (20 conversations, 5,732 turns,
+  stored form "[100K-1 T54 ...] user: ... ->-> ..."): precision 1.000,
+  recall 1.000 — all 90 user turns stating a standing rule found, 0 false
+  positives across the other 5,642 turns; all 40 question-source instruction
+  references (35 distinct turns) detected; all 9 non-instruction source
+  turns rejected.
+- remember() auto-tags a detected rule with the "standing-instruction" tag
+  (ledger + vector meta + BM25 corpus + mirror header); non-instruction
+  facts keep exactly the tags they were given. memory_shared_store reports
+  the detection; its output is byte-identical for non-instruction facts.
+- recall_hybrid(..., instructions_only=True) returns tagged instructions
+  oldest-first with no similarity query at all (ledger scan, works with no
+  search deps); default behaviour with no parameter is byte-identical
+  (same ids, order, scores). Normal hybrid results now also carry
+  standing_instruction so a reader can spot one; the MCP handler renders
+  "[STANDING INSTRUCTION]" and the tool schema gains the instructions_only
+  boolean (query no longer required). No new tool: surface stays 546/138.
+- Backfill: backfill_standing_instructions() (engine) + CLI
+  "memory.py backfill_standing_instructions [--dry-run]". Stamps the tag
+  onto ledger records, mirror headers, and vector/BM25 metadata, rebuilds
+  the BM25 index; no fact created, duplicated, or rewritten; idempotent.
+  Proven on a COPY of mem20-store-100K_1 (originals untouched, md5
+  verified): dry-run 3, backfill 3, second run 0, ledger still 190 records,
+  ack turn untagged, instructions-only recall returns all 3 rules.
+  Honest remainder: backfilled records' vector embeddings are not
+  re-encoded (the tag token was not in the embedded text) — harmless for
+  type-based retrieval, which reads the ledger, not the embedding.
+- Tests: 67 new engine tests (memory_engine/tests/test_standing_instructions.py)
+  + 9 new MCP tests (mcp/tests/test_standing_instructions_tools.py).
+  Suites: memory_engine 217 passed / 8 failed -> 286 passed / 6 failed /
+  1 skipped; mcp/tests 137 -> 146 passed. The 6 remaining failures are the
+  pre-existing container issue (no /usr/bin/python, only python3); the 2
+  that flipped to passing did so because the mcp SDK (+httpx2) was installed
+  into the user site to run mcp/tests, not because of this change.
+  docs/02-tools-reference.md description for memory_recall_hybrid updated
+  to match the new schema.

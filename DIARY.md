@@ -2,71 +2,355 @@
 
 Traceability log: what changed, when, and the evidence for it.
 
-## 2026-11-29 12:25 UTC — Fix #475: memory_shared_recall sentence queries return nothing (Jesse: "Fix 475")
+Scope note (backfill 2026-11-29): this repo's git history starts 2026-11-24 (first commit 9ede331). Everything before that comes from CHANGELOG.md (dated releases back to 2026-08-28) and docs/controlfiles/failures.md, not from git. v1.0.0 (initial release) and v2.0.0 (hardening baseline: Phase 7 hardening, modular MCP decomposition, 97 tools across 13 domains, health endpoint, audit response) are listed in CHANGELOG.md without dates and are recorded here without one. Times are UTC; MST is UTC-7. Entries that name their source chat or agent are outsourced work Jesse asked to have included; where provenance is unknown, only the work itself is recorded.
 
-`_memory_shared_recall` filtered with whole-query substring, so any
-natural-language question ("What is the gate code? ...") matched zero
-rows even when the words were in the fact. Fixed with word-level
-matching: query tokenized with the engine's own `_bm25_tokens`
-(tokenizer shared with the BM25 index), stopwords dropped, rows scored
-by number of distinct query words present as whole tokens, best first,
-capped at k. ANY-word matching by design — a question's framing words
-are never in the fact, so ALL would still miss; ranking keeps the best
-fact on top. Single-word/keyword queries behave as before; a query
-with no content words falls back to the old substring match. Two
-adjacent defects fixed in the same change: `_namespace_content_rows`
-returned only the k most recent rows before filtering (matches past
-the first k were invisible), so the filter now runs over the whole
-fetched pool (up to 200) and the k cap applies after ranking; and an
-empty match printed a header with zero rows, so it now says plainly
-"No memories found in namespace: ... matching '...'".
-5 new tests in tests/test_namespace_acl.py (issue repro sentence query,
-keyword still works, best-match ranking, honest empty result, k cap
-after ranking); 14/14 pass. Full tests/ in mem20-venv: 186 passed /
-6 failed, the 6 being pre-existing test_llm_fallback failures,
-identical failing set on the clean tree (verified by stash comparison);
-mcp/tests unit 31 passed both ways. No regressions.
+## 2026-08-28 — v2.1.0-rc2 frozen: pluggable integrations + standalone packaging
 
-## 2026-11-29 11:30 UTC — Raise fact content cap 500 → 5000 on ingest/recall paths (Jesse: "Change 500 to 5000")
+2.1 is the "pluggable integrations + standalone packaging" increment
+(CHANGELOG.md). Blender and Unity ship as separate optional modules
+(mcp/tools/blender_tools.py, mcp/tools/unity_tools.py), each degrading
+gracefully with an informative message when the external application is absent.
+Standalone packaging: requirements.txt (pinned core deps),
+requirements-optional.txt, pyproject.toml, systemd/mem20.service.template,
+install.sh (venv + deps + unit generation). LICENSE (MIT), .gitignore,
+CHANGELOG.md. The memory engine was brought into the repo as memory_engine/
+(code only; no user data). Step 16 instrumentation: /metrics exposes an event
+taxonomy and per-tool counters, plus cached contamination_rate and
+grounding_coverage. pytest suite (tests/) covering the contamination firewall,
+eval safety, dispatch, metrics. Fixed: eval() replaced with
+safe_eval_condition (AST-restricted) for world-model rules; contamination
+firewall — simulated records cannot reach grounded/BM25 indexes,
+audit_contamination() reports contamination_rate == 0.0. Hard-coded
+/opt/mem20/... and /root/.hermes/... defaults replaced with env-driven /
+~-relative defaults (MEM20_STORE_PATH, MEM20_COG_PATH, MEM20_ROADMAPS_DIR,
+MEM20_BLENDER_WORKDIR, MEM20_ENGINE_SRC).
+## 2026-09-04 — v2.2.0-dev: cognitive substrate + A2A tools
 
-LoCoMo's open-domain and multi-hop retrieval was capped by the 500-char
-fact truncation: every recalled fact was cut to 500 chars (evidence turns
-average 1,206 chars), and the benchmark harness had to chunk turns into
-<=480-char pieces as a workaround. `remember()` itself never truncated on
-ingest — the ledger always held the full text; the caps were all on the
-recall/output side. Changed 500 → 5000 at six sites:
-`mcp/memory_tools.py:318` (`_fact_line`, the MCP recall renderer),
-`memory_engine/memory.py:1664` (`recall_graph`), `:3790`
-(`recall_semantic`), `:3872` (`recall_hybrid` BM25 half; the vector half
-goes through `recall_semantic`), `memory_engine/temporal.py:79,99`
-(`timeline`, grounded + simulated). Deliberately left: the summary/OCR/
-audio-transcription previews in `memory_tools.py` (display snippets, not
-fact content), the LoRA RAG `context` cap, and unrelated error-text caps.
-Tests (mem20-venv pytest, clean tree at fc24c21): baseline 5 failed /
-216 passed / 1 skipped in memory_engine (the 5 known pre-existing
-failures) and 69 passed in mcp/tests; after the change, identical —
-5 failed / 216 passed / 1 skipped, 69 passed. No new failures. (The 5
-pre-existing failures were fixed at root cause by a separate change,
-e941605, while this branch was in flight; rebased onto ae2f97d and
-re-tested there: memory_engine 225 passed / 1 skipped / 0 failed,
-mcp/tests 69 passed.)
+2.2 is the "cognitive substrate + A2A inter-bot communication" increment
+(CHANGELOG.md). 28-layer cognitive substrate — 5-category reasoning framework
+with JSON schema + Pydantic models. Thought-process tools
+(mcp/tools/thought_process.py): ToT, Reflexion, Least-to-Most, ReAct, Beam
+Search, plus a cognitive_substrate paradigm invoker and
+get_cognitive_tree_state telemetry. A2A tools (mcp/tools/a2a_tools.py):
+a2a_list, a2a_call, a2a_discover, a2a_history, a2a_orchestrate. Cross-session
+Tree-of-Thought learning with persistent ToT state via SQLite (tot_state.db).
+Tool domain count 13 → 16; total tools ~80 → ~95.
+## 2026-09-20 — Incident fixes: LLM key path, A2A config, UCG query, demo.sh
 
-## 2026-11-29 11:00 UTC — Benchmarks on mem20.com (Jesse direct order)
+From docs/controlfiles/failures.md. mem20_imagination_dream refused with "No
+LLM API key configured": llm.py _ENV_CANDIDATES only read legacy .env paths,
+both empty; real keys live at /opt/mem20/secrets/.env, which was never read —
+added as first candidate, verified working via bridge. mem20_a2a_* MCP tools
+failed on missing ~/.hermes/config.yaml — bypassed for the mem20 bus
+(mem20crewz A2AClient + peers.yaml is the live fleet path); the MCP tool
+config gap was flagged separately. mem20ucgz text query returned empty for
+"who provides episodic memory graph?" — single-substring exact match plus a
+case-sensitive re.sub and "?" in the token; fixed with token-based query
+(stopwords + punctuation stripped) and IGNORECASE in the register script.
+demo.sh failed "fs-cv: command not found" (venv bin not on PATH) — demo now
+falls back to fs-cv and the CLI braid receipt moved to stderr so stdout stays
+pure JSON.
+## 2026-09-23 — fs-sense / UCG / braid fixes
 
-mem20.com gets a FIG 09 "Benchmarks, measured the same way" section plus two
-mem20-only full reports in docs/benchmarks/ (locomo-2026-11-29.md,
-longmemeval-2026-11-29.md). Our scores only, no competitors, per Jesse:
-LoCoMo full set 1,986 Q (DeepSeek reader overall F1 49.2, retrieval
-recall@10 57.2) and LongMemEval 100-Q subset (F1 38.3, session recall@10
-84.0), with the sample, reader and weak spots stated next to the scores
-(weakest: LoCoMo open-domain 13.8, LongMemEval multi-session 10.8).
-Numbers sourced from the Nov 29 benchmark runs, not copied from the
-competitor tables in the run reports.
+From docs/controlfiles/failures.md and docs/controlfiles/DIARY.md. fs-sense
+/twin and /exec failed on the 8784 server for two causes: braid_hook inserted
+/opt/mem20 on sys.path[0] and never removed it, so "from mem20langz import
+InMemorySaver" resolved to the namespace directory instead of the venv editable
+install; and SenseService.__init__ set self.twin = WorkflowTwin(), shadowing
+the twin() method. Fixed: the repo-root sys.path entry is removed in a
+finally, and the attribute renamed to self.workflow_twin; tests 8/8 + live HTTP
+re-verified. A2A fleet queries with natural wording ("who provides capability
+gap mapping") returned no match — exact-token semantics, verified intended
+behavior with token-aligned wording. UCG registration of accelerate/enroll
+descriptors 400'd ("capability signature verification failed") because the
+descriptors claimed signed: True while the estate UCG runs with no signing key
+— caps are honestly signed: False at the UCG manifest level; the per-device /
+per-human Ed25519 attestation inside the capability is what the trust bridge
+enforces. mem20mktz journal() returned no braid cid: import braid_python
+resolved to the repo-root Rust source dir as an empty namespace module; fixed
+by pip-installing the estate's own braid_python abi3 wheel into the mktz venv
+(mirror verbatim, no workaround) — journal now returns a cid with prove_cid
+True.
+## 2026-10-18 — v3.0.0 consolidation baseline
 
-Checks: docs/index.html parses clean (no unclosed tags); doc-count drift
-gate passes (live pin 527/135, 85 live docs scanned); all classes used
-exist in docs/assets/mem20-ds.css. Pages deploys docs/ on merge to main.
+Consolidation release (CHANGELOG.md): every outstanding agent branch merged
+into main, generated output out of the index, SDKs and benchmark suite
+published from main, tree guarded by CI. No capability removed — conflicts
+resolved as unions, repairs made in place. Benchmark suite on main
+(benchmarks/results/latest.json + latest.md, output of "mem20benchmarkz run":
+retrieval hit rate, MRR, leak rate, latency percentiles, trustworthiness axis
+with contamination 0.0 and stale pointers 0.000000); mem20api/ and
+mem20benchmarkz/ travel with it. Ruby SDK 0.2.0, C++ SDK documentation set,
+CI (.github/workflows/ci.yml: Python syntax gate + gitlink-guard failing on
+mode-160000 entries), Pages publishing (docs/ via GitHub Actions), repo
+governance files (CANONICAL.md, CODE_OF_CONDUCT.md, CONTRIBUTING.md,
+SECURITY.md, templates, CODEOWNERS), VERSION single-file marker. Tool counts
+reconciled to the single house number: 268 tools across 26 domains. Repository
+URLs moved from JaysonAIOnline/mem20 to bythewayz66-glitch/mem20. Dangling
+gitlinks removed (kanban-mcp, mem20oreo, mem20kilnz/engine pointed at commits
+that do not exist in this repository, so every recursive checkout failed).
+Commercial figures unchanged: TAM $1.28B / SAM $282M / SOM $1.68M, blended ACV
+$14,000.
+## 2026-10-31 — v3.1.0: retired jaysonai.online purge
 
+First release cut since v3.0.0, which pointed at a366ff74 and had drifted 93
+commits behind main (CHANGELOG.md). Retired infrastructure purged:
+jaysonai.online (including mem20., shop. and control.), the retired publish
+host and its publish gate — live references now say retired instead of pointing
+at them; historical records keep dated findings with a retirement note rather
+than being rewritten. Dependency bumps: vite 5.4.21 → 8.3.5 in /dashboard
+(#141), aiohttp >=3.9 → >=3.14.5 (#142). Daily-report record closed for
+2026-10-27 → 2026-10-31 (#143); Oct 28, 29, 30 filed as "Status: NOT FILED"
+gap records — no daily ops sweep was filed those dates, not backfilled. In the
+same window the [Unreleased] items landed: mcp/server.py became the
+authoritative implementation (was a bootstrap loader reconstructing itself from
+"git show 6a2bdaab…:mcp/server.py", which failed on "git clone --depth 1"
+checkouts), tool counts reconciled to 270 tools across 27 domains (docs had
+carried 257/26: the memory_* row listed 49 against 52 registered, and the 10
+lie_* tools were absent from every table), plus .github/workflows/mcp-verify.yml
+and verify_mcp.py.
+## 2026-11-04 — Session fixes: Godot, surface check, launch-gate, CLI gaps
+
+From docs/controlfiles/failures.md. Godot headless test failed with add_child()
+during _ready() — the HTTPRequest helper was parented inside a node still
+entering the tree; fixed by creating it unparented and waiting for the scene
+tree root (all 11 headless checks pass). surface_manifest.py --check failed
+under system python3 ("tools/list returned no response") because server deps
+live in .venv — _server_python() now prefers .venv/bin/python (both
+interpreters verify 311/39). Launch-gate flagged the served page because
+VERSION (4.0.0) was itself listed in RETIRED_VERSIONS —
+retired_versions_for(current) now filters the live version, regression test
+added. #218's criterion-4 defect fixed (97 shims + declared-entry-point
+detection) but six subsystems still have no usable CLI at all
+(mem20antiexploitationrewardshieldz, mem20capabilitymarketplacez,
+mem20connectormarketplacez, mem20demandforecastandcapacitybrainz,
+mem20faultcontainmentcellsz) — follow-up issue, #218 explicitly not claimed
+fully closed. mem20factoryz still fails criteria 6 and 7 (wiring /
+registration is estate-wide work); its stated defects (NotImplementedError
+stub, empty README) are fixed. The regenerated toolchest/inventory.json
+reflects this box (295 mem20* distributions installed); on a fresh clone it
+reports "degraded" until "make install-estate" runs — documented install-state
+semantics, not a regression.
+## 2026-11-06 — Conformance criterion 6; twinz/studioz domain.py; shared-tree race
+
+From docs/controlfiles/failures.md. Conformance criterion 6 still failed after
+adding genuine cross-module calls because the calls sat inside a multi-line dict
+literal and coverage only marked the assignment line — every mem20 call in
+estate_context() is now its own statement; the gate logs list each call site
+and report 7/7. Crew-runtime subsystems mem20twinz and mem20studioz had no
+package-level domain.py and no package-level tests/ directory, so the
+generated-package fixer could not apply — added a real domain.py, put the
+integration test in the existing tests/ directory, and registered the real
+--members CLI entry. Shared working tree race: staging only my files was not
+enough because another agent had already staged its mem20assistz files, so git
+commit swept them into 87f4d4e5 — lesson recorded: use "git commit --only
+<paths>" for every commit in a shared tree (swept files were byte-identical to
+the other agent's work, nothing lost).
+## 2026-11-07 — Subsystem build wave #300–#321
+
+From docs/controlfiles/failures.md. Twenty-two subsystem builds landed, with
+real defects found and fixed at root cause — mostly peer-API mismatches
+discovered by inspecting the real domains (wrong argument shapes, missing
+functions, dict-comparison TypeErrors on tied scores, fixed with deterministic
+tie-breaks by node id), estate-root namespace import issues (fixed with root
+__init__.py/__main__.py shims re-exporting the real implementation), and lazy
+__getattr__ recursion under pytest collection (fixed with
+importlib.import_module). Notable: #300 mem20causalroutingbrainz exposed a
+greenest_node dict-comparison TypeError; #305 mem20enginez and #306
+mem20episodicmemorygraphz needed the root-shim treatment; #307 mem20simz and
+#308 mem20labz preserved 10-scenario simulator semantics while enriching with
+real peer signals; #309 mem20pipez gated its 6-peer enrichment to explicit
+scope requests to stay inside the 5s Engine budget. User feedback applied from
+#317 onward: "stop using shared patterns, use real meaningful
+implementations" — peer integrations composed into domain outcomes (e.g. #317's
+production-control report) rather than only collecting probe signals.
+Cross-module calls remain real and covered for criterion 6.
+## 2026-11-08 — Subsystem builds #323–#350; es// sessions
+
+From docs/controlfiles/failures.md. Builds #323–#339 (stopped at 339) and
+#340–#350 landed. Estate-root conftest/path behavior caused pytest hangs
+without local pytest.ini/tests/conftest.py and robust imports in several
+subsystems — fixed per subsystem with real test-config/import fixes (no fake
+skips). Regression detected and fixed: #332 and #334 domain/test extensions
+were missing from disk later; restored and re-verified 7/7. #340
+mem20personalautomationcanvasz had an IndentationError in EventStore.__init__
+(detected via runtime status failure). #349:
+mem20faultcontainmentcellsz.domain had no probe() — replaced with job-fitting
+mem20autonomousrecoverydirectorz.probe(), re-verified 13 tests ok/6. #348
+mem20pipez adapted to its unusual crew-runtime layout without breaking legacy
+API/CLI/tests. Shared-file hazard: docs/app/README.md, mcp/server.py and
+gateway/mem20_gateway.py contained others' unrelated unstaged changes — staged
+HEAD + only own additions, then restored working-tree backups. mem20 context /
+self-model save-back tools were not exposed in the Code Mode catalog this
+session, so diary/failures were updated in-repo and only touched docs were
+committed.
+## 2026-11-09 — MCP startup failure; editable-install fix; pytest follow-up
+
+From docs/controlfiles/failures.md. mem20-mcp / Mem20MCPServer failed to start
+for two causes: mcp/tools/ops_tools.py did not re-export mixins that
+mcp/server.py imports from it (incl. DataLocalityOptimizerToolsMixin), and
+CrossProductLoyaltyGraphToolsMixin was imported/registered but missing from
+Mem20MCPServer bases — fixed by adding the re-exports and the missing base (no
+features disabled). Subsystem editable installs mem20enginez and mem20pipez
+failed (2/295) with "package directory mem20X/mem20X does not exist" —
+pyproject.toml listed packages=["mem20X","mem20X.mem20X"] without mapping;
+fixed with package-dir = {"mem20X" = "."} in both files; both install
+editable OK. Stale repo-wide/SDK/CI/finance counts (311/39, 306/38, etc.)
+realigned to live 487 tools / 129 domains, manifests regenerated,
+--check-docs OK. Pytest follow-up: gateway/mem20_gateway.py had a criterion-7
+registration block accidentally placed inside main() (SyntaxError) — moved into
+SUBSYSTEMS; mem20mktz braid_hook derived BRAID_AVAILABLE from _braid_status()
+while braid_bridge.available() was False — hook now uses the truthful check,
+and bundle.compose() no longer queries UCG with empty cap_ids (33 passed, 9
+skipped); mem20selfhealingruntimecivilizationz PlansEngineBridge assumed a
+mem20selfhealingplansz.Engine.execute(...) API that does not exist — added a
+real adapter producing failover/restart actions (53 passed).
+## 2026-11-11 — Keyless rewire; dreamer starvation incident
+
+From docs/controlfiles/failures.md. RPGZ live smoke failed twice (TimeoutError
+61.1s, 60.5s) — not a code defect: the mem20dreamz idle loop was running the
+keyless panel nonstop (4 concurrent 180s-timeout calls to local Ollama, both
+llama-server runners ~85% CPU, load average 12.6). Fix: systemctl stop
+mem20-dreamer, let the queue drain, retry → RPGZ-SMOKE-OK in 8.5s. Lesson
+recorded: on this CPU-only box the idle dream loop starves every other LLM
+consumer; stop it before latency-sensitive verification and report saturation
+instead of blaming the client. systemctl stop mem20-dreamer itself hit "State
+stop-sigterm timed out. Killing." — the process was mid-generation and did not
+handle SIGTERM until inference returned; restarts can take the full stop
+timeout (SIGKILL), not a crash. /usr/bin/time does not exist on this box —
+earlier benchmark attempts produced a self-inflicted false failure; date
+arithmetic used instead. docs/03-installation.md still claimed NVAPI_KEY was
+required — stale after the rewire; corrected to keyless-default with optional
+key.
+## 2026-11-14 — Assimilation pass; Tailscale file-transfer verification
+
+From docs/controlfiles/failures.md. Assimilation pass (glyph-cluster).
+Removing top-level symlinks for absorbed members left old mem20<member>z import
+paths unresolved — fixed with _mem20_absorbed_finder.py +
+.mem20-absorbed-map.json and a venv .pth for canonical resolution,
+bootstrapped in MCP/gateway. Absorbed ecosystem probe crashes: many absorbed
+ecosystem.py files caught CircuitOpen in a separate except block but could
+leave CircuitOpen unbound if the mem20faultcontainmentcellsz import failed —
+fixed in 57 files to handle by exception class name in the generic handler.
+Runtime API mismatches in absorbed/self integrations (mem20simz / mem20selfz /
+mem20twinz ecosystems referenced APIs not present on top-level runtime
+domains) — adapters updated to real submodule APIs; _bootstrap() in each
+ecosystem.py now adds absorbed directories and toolchest/src to sys.path. All
+three probes pass: mem20simz (58 peer checks), mem20twinz (34), mem20selfz
+(76). Test count/name drift from assimilation updated in affected runtime tests
+(assimilated invariants: absorbed discovery, >= counts, core+aggregated
+peers). Known residuals: some absorbed member/internal tests may still depend
+on environment-specific deps or pre-existing API mismatches; generated
+inventories/bench docs beyond sitemap and absorption docs may retain
+historical references. Gateway SUBSYSTEMS registry still contains entries for
+absorbed standalone subsystems (names preserved). Same day: userland↔phone
+file transfer over Tailscale verified — /opt/ftp/ created on first attempt;
+the existing /opt/fyp Tailscale upload frontend was already running and
+verified healthy (HTTP 200); recorded as pre-existing, not created this
+session.
+## 2026-11-16 — v4.0.0 release day: version bump, Kiln engine, fleet + Teamz
+
+v4.0.0 (CHANGELOG.md): site-wide version bump (VERSION, root pyproject.toml,
+README.md, docs/index.html); MCP server startup — tool mixin imports in
+mcp/server.py lazy-loaded on first server construction, core memory engine
+access deferred via lazy loaders; conftest.py package pre-imports opt-in by
+default (MEM20_PYTEST_PREIMPORT=1 to enable) with bounded timeout; v3 corpus
+shard generation triggered from reference/v3 cache per manifest. Fixed: MCP
+health endpoint honors MEM20_HEALTH_PORT=0 / disable flags without blocking
+stdio transport; MCP wiring/import hygiene; packaging/entrypoints/docs —
+mem20pipez/mem20kilnz root __main__ shims, documented mem20kilnz engine
+build, rank-bm25/cryptography deps, root cv extra. Follow-up the same day
+(failures.md): an intermediate edit state lost the mixin lazy-load refactor —
+restored with the lazy class builder; pytest collection still slow/hanging in
+places (blocker improved, not fully closed); v3 corpus build/validate
+completed after generating missing shards.
+
+Kiln engine, issue #229 (failures.md): the C++ engine source was tracked as a
+gitlink to JaysonAIOnline/mem20kilnz-engine that was never initialized,
+leaving mem20kilnz/engine/ empty and all tests failing at fixture setup
+(EngineMissing) — cloned the engine repo into /opt/mem20/mem20kilnz/engine/,
+installed libassimp-dev for FBX import, "make -j$(nproc)" clean build, 0
+warnings, 0 errors; full suite 279 passed, 7 skipped in 35.93s (skips are
+GUI/Vulkan fixtures); issue #229 resolved (commit 7196a10b, per failures.md).
+
+Fleetwide mem20 Phase 3 completed the same day (failures.md): isolated
+namespaces per bot — gateway namespace-create/get/list/delete, auto-create on
+agent registration, per-bot MEM20_STORE_PATH at ~/.mem20/fleet/<agent_name>/,
+gateway tests 33 passed, conformance 7/7. Teamz integration steps 6–9: fleet.py
+FleetClient, kanban sync, A2A setup, fleetwide rules — 13 new /v1/fleet/*
+endpoints; agent skill catalog (233 skills) attached to teamz (5 new
+/v1/skills/* endpoints); MCP surface verified 487 tools / 129 domains
+(verify_mcp.py PASS, surface_manifest.py --check-docs OK). MCP startup
+NameError (Mem20MCPServer not defined under runpy) fixed by writing the built
+class to module globals. Teamz Phase 6 multi-room orchestration (10/10
+subphases) and Phase 9/10 provider ecosystem + memory & knowledge completed
+the same day (107 frontend + 70 server tests pass).
+## 2026-11-24 — Repo history starts here: owner cleanup
+
+First commit in this repository's git history is 9ede331 (2026-11-24 21:50
+UTC): "Parameterize tools_preflight.py ROOT for CI checkouts (owner cleanup,
+2026-11-24)". This clone's history begins here — earlier commits referenced in
+later messages (e.g. the Nov 21 commit 7668e1d691 that the Nov 25 restore
+recovers modules from) are not present in this history, and anything before
+Nov 24 in this diary comes from CHANGELOG.md and docs/controlfiles/failures.md,
+not from git. Same day: chore 75458a7 deleted throwaway tmp_probe.txt (a
+verified probe file from Nov 1, 2026).
+## 2026-11-25 — Server restore: candy move undone, 19 unwired tools wired, surface 487 → 527
+
+Nov 25 session (commits 9d945dd–ba6a712, 891cc09, e2897f1, c41bd25). The Nov 23
+move of MCP tool modules into candy/mcp_tools/ broke server imports — the
+server could not start. Restored: 81 MCP tool modules moved back from
+candy/mcp_tools/ to mcp/tools/ (9d945dd); 4 modules deleted Nov 22–23
+(predictiverecall, sensorymemoryingest, skillmemorytransfer,
+personalcognitivesearch) recovered with exact contents from the Nov 21 commit
+7668e1d691 (56e33a1); lattice_tools.py and eventstream_tools.py restored as
+real modules with 10 declared tools (cd44c8f). Surface manifest regenerated
+from the live server: 487 tools / 129 domains, 19 unwired (7662a99). The 19
+unwired tools wired in (924418d): gateway 3, lattice 5, memory_engine 6,
+stream 5 — live surface 487 → 506 tools, 129 → 133 domains, 0 unwired;
+absorbed map re-pointed to candy/, gateway CAPABILITY.json restored,
+_bootstrap REPO_ROOT + shapeshift path fixed, surface + inventory + count docs
+regenerated. Candy copies removed (bc2fe45, c518130); candy/mcp_tools/ keeps
+only the 19 unmoved stub modules. Then assistz and schoolz tool modules
+written (21 tools) — live surface 527 tools / 135 domains (ba6a712). Lock
+re-pinned (891cc09): fastapi 0.161.1 → 0.162.7, starlette 1.9.0 → 0.46.2
+(inside requirements.txt ranges); 4 editable subsystems re-pinned to HEAD
+072fe6d9. mem20_absorbed wired up (e2897f1): server preamble uses
+ensure_import_paths(); /ready reports the absorbed member count from the map.
+Sitemap fix (c41bd25): root AGENTS.md is canonical (owner decision #5), not
+/root — generator fixed too so the next regen stays correct. Web shell
+published to docs/app (f5c2841). Context: Jesse handed mem20 operation to
+Teamz on Nov 25 (official handover; founder-only from here).
+## 2026-11-26 — Homepage rebuild, shop pricing ladder, Z Corps series home
+
+Homepage rebuilt per site audit (9d4db3d, 527/135/0); Running-products links
+pointed at control/shop.mem20.com (0dcf982). Shop: the v3 house pricing ladder
+shipped as four priced tier SKUs (a2acfba) — Team $6,000/yr, Business
+$18,000/yr, Scale $36,000/yr, Enterprise $80,000/yr. Z Corps cartoon series
+home added alongside comic and chronicles (83724f2); Jesse's answers folded
+into the series bible — 22-minute episode, Drift, Jayson 500 (30c2123);
+Episode 1 page said no episode had been produced yet — corrected, episode in
+production (290141d); Episode 1 live — full video on the cartoon page and hub
+(c4d7b7d). Stale 487/129 surface corrected to live 527/135 in INDEX, the 05
+tools reference, pricing README and finance inputs (7b4534e). Dependency bumps
+in /braid: toml, PyYAML >=6.0.3 → >=6.0.4, stripe >=17.0.0 → >=17.1.0
+(c2663c4, a0271b8, 2186369).
+## 2026-11-28 08:18 UTC — PR #469 mem20.com redesign merged
+
+Merge 3616b12 (branch redesign/lively-sites). The redesign: shop app.js and
+index.html (905b21c), shop fx.js and style.css (5920dd6), mem20.com design
+system CSS and fx.js (b8c75f6), landing page (109b342), shared DESIGN.md
+(a241c2b), 44px touch targets on coarse pointers and visible status dots in
+forced-colors (2fa0358). Jesse loves the redesign; the Reviewer re-evaluation
+was NEEDS CHANGES before accepting all six original checks as passed (sizes,
+emulation touch/forced-colors fixes, nav collapse ≤1024px acceptable,
+"Not selling yet" screenshot explained, contribution evidence fixed, _mock/
+deliberately left out). Remaining blockers at merge were not PR problems:
+merge state "unstable", the MCP handshake pin (527 vs live — pin fix tracked
+in issue #459, not landed yet), and the Tests failure (main-branch
+test_surface.py collection error, issue #454 — main red since Nov 23).
+Workflow files applied the same day: pr-gate preflight + 527/135 pins
+(3bb91df, 2a78a84, 22d8336).
 ## 2026-11-28 09:26 UTC — Nov 28 overnight fixes (bypass order, Jesse)
 
 Direct fixes pushed to main under Jesse's Nov 28 bypass order. Evidence SHAs:
@@ -85,7 +369,6 @@ Artifact Evidence Gate was failing on the bypass pushes (no SHA in their diffs);
 this entry supplies the evidence. CI Tests (green package set) still red on 8
 count-drift failures in mem20enginez / mem20fabricz / mem20graphz — under
 investigation.
-
 ## 2026-11-28 09:43 UTC — Green package set fix (CI Tests)
 
 Root cause: commit df78c415 rehomed the mem20*z subsystems into
@@ -95,7 +378,6 @@ which no longer exists. Fixed by pointing the registries at candy/ via the
 finder map (and restoring the mem20capabilitygapmapperz map entry). All 8
 failing tests now pass; green package set 233 passed, 0 failed. No test
 weakened, no count fudged. Evidence: 9d1854e6 -> 9d1854e6bbac56825e928131c7c707a995a0904d
-
 ## 2026-11-28 09:53 UTC — Green set rebase fix (CI-only failure)
 
 The 9d1854e6 registry fix passed locally (233/0) but failed in CI: the
@@ -104,7 +386,6 @@ was False for every member on the CI runner's checkout. Fixed by rebasing
 map paths onto the local checkout root (mirroring
 _mem20_absorbed_finder._rebase) in mem20enginez and mem20fabricz domain.py.
 Evidence for the earlier fix: 9d1854e6 -> 9d1854e6bbac56825e928131c7c707a995a0904d
-
 ## 2026-11-28 10:00 UTC — Perl SDK surface manifest regenerated (527/135)
 
 CI "Verify the Perl SDK" failed on sdk/perl/t/05-surface.t (1 of 77): the
@@ -115,7 +396,6 @@ for it) -- no new generator was needed. Ran it to regenerate Surface.pm and
 updated the prose counts the guard test asserts (README.md, AUDIT.md,
 lib/Mem20/Version.pm POD, lib/Mem20/Client.pm POD). Evidence for the prior
 fix: 30fd99f6a6af1743f47d805e3d24f26f23f3eb5f
-
 ## 2026-11-28 10:45 UTC — Z Corps cartoon card on the homepage (evidence for the card commit)
 
 The homepage now shows three series, not two: a Z Corps card (Property 03,
@@ -126,7 +406,17 @@ variant). Verified live at https://mem20.com/ ("Three series, one thesis"
 + "Z Corps"). Caveat: the episode file the card links to is still the
 truncated 18 MB encode that cannot play; the verified 81 MB v2 cut swap is
 separate open work (Phase C). Evidence for the card commit: c6eef45678bc7b2fe9f80b2c25fd20b839450f6b
+## 2026-11-28 21:30 UTC — domain.py for the three tool-less systems; comics #15; serial 2026-11-28
 
+fix(tools) 5deaaad adds domain.py for sensorymemoryingestz,
+skillmemorytransferz and personalcognitivesearchz — the three systems whose
+missing domain.py files the Nov 29 "Both" wiring later builds on. Comics: THE
+Z CORPS #15 "Ask Her What She Painted" (38pp, 78a8a61), reader pages
+regenerated from the corpus (17d422e), lettering collisions fixed on #15 p.33
+(dc576c9). Serial 2026-11-28 "The Quarantine That Became the Estate"
+(3b01e1f, trigger 66b59ee, assembled 6149ce8). Dependency bumps: toml 1.2.1 →
+1.2.3 (spec-1.1.0) in braid, PyYAML 6.0.3 → 6.0.4, stripe 17.0.0 → 17.1.0
+with the requirements.txt union resolved (ddcd53c, 245e3f2, 88d365d, d507e4a).
 ## 2026-11-29 01:57 UTC — Z Corps Episode 1 v2 cut swapped in (playable)
 
 The 18 MB episode-01.mp4 live on mem20.com/series/cartoon/ was a truncated
@@ -137,7 +427,26 @@ bytes, faststart, sha256
 updated 18 MB -> 84 MB to match. Jesse ordered the swap directly Nov 28,
 2026 (Reviewer approval bypassed on his order); closes mem20 #472. Evidence
 for the swap commit: e33359914b38c035b52fbb65d45acff4f43b7f53
+## 2026-11-29 04:36 UTC — CueLiez public URL live
 
+https://cueliez.mem20.com/ live Nov 28 ~21:36 MST: Cloudflare CNAME to the
+mem20-control tunnel + tunnel ingress to jnet1 :8896, with
+CUELIEZ_WEB_ALLOWED_ORIGINS updated on jnet1 (service restarted; tailnet
+origin still works). Verified live through the public URL: GET 200, sealed leg
+run 6 cues, verify ok true / hash_ok true. Built Nov 25 per Jesse's owner
+decisions (gated consent-required features incl. real face recognition with
+enrollment + matching, demographic inference behind its own gate; dishonesty
+observers, live AV, dashboard XSS fix, real web frontend). Note: CueLiez CI
+never passed (59 runs, 0 successes) — the live service is verified, the CI
+pipeline is not.
+## 2026-11-29 06:39 UTC — Teamz cross-links on all three sites (PR #474)
+
+Merge c04a523 (branch integrate/shared-nav). Shared nav and footer cross-link
+mem20.com, shop.mem20.com and teamz.mem20.com (f7a96a2, d7c6758). This is the
+mem20-side half of the Gamut reface integration (Teamz #22, mem20 #474);
+Jesse ordered review, merge and prune Nov 28 ~23:38 MST as a direct override
+of the Reviewer gate. Branches deleted after merge; UI redeployed and verified
+~23:50 MST.
 ## 2026-11-29 10:00 UTC — Ledger rotation fix, mem20 #476 (Jesse's order)
 
 Jesse: raise the 2,000-line rotation limit to 20,000, or make the archives
@@ -169,7 +478,88 @@ Live fleet ledger was at 615 lines when the defect was filed; rotation had
 not yet fired on the live store. Known follow-up, not fixed here:
 _stamp_grounded_record only stamps the live file, so stamping a fact that
 has rotated into an archive returns False.
+## 2026-11-29 10:02 UTC — Shop verified live on all three sites
 
+Verified Nov 29 ~03:02 MST: shop.mem20.com 200 with the Teamz links ×2 (nav +
+footer), mem20.com 200 with Teamz links ×2, teamz.mem20.com/teamz/ 200
+serving the new build assets; /opt/mem20 HEAD then c8fe1da; mem20shopz +
+teamz-ui services active; jnet1:8891 serves 200 with 2 teamz.mem20.com refs.
+Catalog 19/19 priced. The earlier "shop not live" open gate is closed. (The
+live checkout itself was proven earlier: the 409 fix landed and a live checkout
+returned HTTP 200 with a real live Stripe session.)
+## 2026-11-29 10:17 UTC — LoCoMo DeepSeek re-run (benchmarks chat)
+
+LoCoMo re-run with a DeepSeek reader (Jesse: "Do it with deepseek"), run in
+the benchmarks chat — outsourced, not in the main chat. Same 1,986 questions
+and same retrieved facts as the extractive run; answering only, no re-ingest.
+Extractive reader baseline: overall F1 0.071, recall@10 0.572. DeepSeek reader:
+overall F1 0.071 → 0.492 (best run after a second pass: 0.496); per category —
+single-hop 0.481 (was 0.085), temporal 0.332 (was 0.034), multi-hop 0.197
+(was 0.038), open-domain 0.138 (was 0.040), adversarial correct abstentions
+0.890 (was 0.096). DeepSeek self-judge 0.574 overall. Single-hop F1 beats
+every competitor in the Mem0-paper harness table; overall sits just under
+GPT-4 Turbo full-context (51.6) and ahead of GPT-3.5 RAG (39.7). Caveats:
+self-judge (same model); the reader still over-abstains (open-domain 74%,
+temporal 42%, multi-hop 39%). Cost $0.1674 total. Scores logged to mem20
+(namespace benchmark_log, 3 facts, verified retrievable); reports in
+~/workspace/benchmarks/locomo/ (report-llm-reader.md, plain-language report,
+1,986-row result files). The v3 re-run later the same day regressed to 0.457
+— see 21:55 UTC entry.
+## 2026-11-29 10:48 UTC — LongMemEval 100-Q subset (benchmarks chat)
+
+Stratified 100-question subset (20 per ability), complete histories, no
+history truncated — the full 500 is genuinely infeasible (~25h serial ingest;
+mem20 remember() rebuilds the whole FAISS/BM25/graph index per write).
+Dataset: LongMemEval S cleaned release. Ingest 100/100 histories, zero store
+failures, ~2h36m wall. Reader: DeepSeek V4 Flash via DeepInfra, answering
+from retrieved top-10 facts only; DeepSeek judge (not the official GPT-4o
+judge). Overall LLM F1 0.383, judge 0.420; extractive-reader comparison 0.076.
+Per ability (LLM F1 / judge): information_extraction 0.353 / 0.400,
+multi_session_reasoning 0.108 / 0.100 (weakest), temporal_reasoning 0.115 /
+0.150, knowledge_update 0.489 / 0.600 (strongest, session recall 1.000),
+abstention 0.850 (17/20). Retrieval: session_recall@10 0.840,
+turn_recall@10 0.668, has_answer 0.300, mean latency 0.169s, 10/10 facts
+every question. Judge bug found and fixed v1 → v2 (v1 marked "I don't know"
+correct against answerable golds, inflating judge 0.36 → 0.56; v1 reader had
+session dates stripped, making temporal questions unanswerable — v2 uses
+deterministic abstention verdicts and gives the reader fact dates + question
+date; v1 output preserved for audit). Defects noted: memory_import is a
+retrieval dead end; 500-char truncation cut a real value mid-number
+("$400,000" stored as "$400,0"); mem20 #477 (silent plain-text failures,
+is_error=false) still open. Same-day follow-ups: Jesse chose the v3.1 balanced
+reader ~11:24 UTC (overall 0.410 → 0.530, multi-session 2/20 → 7/20); v4.1
+@ k=30 (overall 47.1, multi-session 27.8, abstention 95.0). Scores logged to
+mem20 benchmark_log; reports in ~/workspace/benchmarks/longmemeval/.
+## 2026-11-29 10:50 UTC — BEAM benchmark started (benchmarks chat; still running)
+
+Third of five planned benchmarks (arXiv:2510.27246; HuggingFace
+Mohammadta/BEAM): 100 conversations, 2,000 questions, 10 abilities, tiers
+100K / 500K / 1M / 10M. Same protocol: DeepSeek reader via DeepInfra,
+per-history workspace-backed stores, scores to the mem20 benchmark_log
+namespace. Status at diary time: the 100K tier is done and scored
+(results_recall.jsonl, results_llm.jsonl, results_scored.jsonl, 400 rows
+each; manual_validation.txt covers all 10 abilities); the 500K ingest was
+still running (2 shards started 11:13 UTC); the first runner ended 11:34 UTC
+with no final answer or report, and a resume runner was spawned to finish
+from saved state (500K recall/reader/scoring, then 1M; 10M only if genuinely
+feasible). No BEAM scores have been reported yet. MemBench and
+MemoryAgentBench still pending; the final cross-benchmark comparison table
+still pending.
+## 2026-11-29 11:00 UTC — Benchmarks on mem20.com (Jesse direct order)
+
+mem20.com gets a FIG 09 "Benchmarks, measured the same way" section plus two
+mem20-only full reports in docs/benchmarks/ (locomo-2026-11-29.md,
+longmemeval-2026-11-29.md). Our scores only, no competitors, per Jesse:
+LoCoMo full set 1,986 Q (DeepSeek reader overall F1 49.2, retrieval
+recall@10 57.2) and LongMemEval 100-Q subset (F1 38.3, session recall@10
+84.0), with the sample, reader and weak spots stated next to the scores
+(weakest: LoCoMo open-domain 13.8, LongMemEval multi-session 10.8).
+Numbers sourced from the Nov 29 benchmark runs, not copied from the
+competitor tables in the run reports.
+
+Checks: docs/index.html parses clean (no unclosed tags); doc-count drift
+gate passes (live pin 527/135, 85 live docs scanned); all classes used
+exist in docs/assets/mem20-ds.css. Pages deploys docs/ on merge to main.
 ## 2026-11-29 11:20 UTC — _stamp_grounded_record archive fix + 5 pre-existing memory_engine failures fixed (Jesse: "fix both")
 
 Jesse's order after the #476 report: fix the stamping follow-up AND the 5
@@ -202,3 +592,144 @@ The 5 failures, each at root cause:
 
 Full memory_engine suite: 225 passed, 1 skipped, 0 failed (was 216
 passed / 5 failed). No pre-existing failures remain in this suite.
+## 2026-11-29 11:30 UTC — Raise fact content cap 500 → 5000 on ingest/recall paths (Jesse: "Change 500 to 5000")
+
+LoCoMo's open-domain and multi-hop retrieval was capped by the 500-char
+fact truncation: every recalled fact was cut to 500 chars (evidence turns
+average 1,206 chars), and the benchmark harness had to chunk turns into
+<=480-char pieces as a workaround. `remember()` itself never truncated on
+ingest — the ledger always held the full text; the caps were all on the
+recall/output side. Changed 500 → 5000 at six sites:
+`mcp/memory_tools.py:318` (`_fact_line`, the MCP recall renderer),
+`memory_engine/memory.py:1664` (`recall_graph`), `:3790`
+(`recall_semantic`), `:3872` (`recall_hybrid` BM25 half; the vector half
+goes through `recall_semantic`), `memory_engine/temporal.py:79,99`
+(`timeline`, grounded + simulated). Deliberately left: the summary/OCR/
+audio-transcription previews in `memory_tools.py` (display snippets, not
+fact content), the LoRA RAG `context` cap, and unrelated error-text caps.
+Tests (mem20-venv pytest, clean tree at fc24c21): baseline 5 failed /
+216 passed / 1 skipped in memory_engine (the 5 known pre-existing
+failures) and 69 passed in mcp/tests; after the change, identical —
+5 failed / 216 passed / 1 skipped, 69 passed. No new failures. (The 5
+pre-existing failures were fixed at root cause by a separate change,
+e941605, while this branch was in flight; rebased onto ae2f97d and
+re-tested there: memory_engine 225 passed / 1 skipped / 0 failed,
+mcp/tests 69 passed.)
+## 2026-11-29 12:09 UTC — Wire up the 6 missing memory systems (Jesse: "Both")
+
+Commits 1e846f0 (code) + 57ce1c8 (docs). Built by a coordinator subagent
+(outsourced) on Jesse's "Both" order. The 3 tool-less systems got MCP tools
+and the 3 domain-less systems got working surfaces from scratch: 19 new tools
+— skillmemorytransferz_export/_import/_transfer/_list/_health (5, wrapping
+memory_engine/skills.py), personalcognitivesearchz_search/_health (2, wrapping
+memory_engine/search.py), counterfactualmemorysimulatorz_branch/_replay/
+_counterfactual/_compare/_outcome_probability (5; counterfactual_report
+deliberately NOT exposed — it defaults to hardcoded demo data),
+episodicmemorygraphz_status/_doctor, faultcontainmentcellsz_status/_doctor,
+memorytimemachinez_status/_doctor (6, three new mixin files) plus
+memorytimemachinez_as_of (wrapping memory_engine.temporal.as_of). New
+domain.py: episodic (pure functions), fault (circuit breaker), time machine
+(snapshot/rewind/replay/diff/timeline/checkpoint_series/estate_context).
+Re-exports: compress/compression_ratio into rewardforgez.domain,
+DemandForecastAndCapacityBrain into causalroutingbrainz.domain,
+counterfactual/compare/outcome_probability into mem20simz.domain. Also fixed:
+the 3 broken status/doctor _load() helpers (pointed at nonexistent top-level
+dirs), import_skill dropping preconditions/effects/category, an episodic
+double-import, and a _toolchest_inventory_path() parents[2] bug in two
+domains. Surface 527/135 → 546 tools / 138 domains. Tests: mcp/tests 69 →
+137 passed, memory_engine 225 passed / 1 skipped, package suites 19 passed,
+surface --check OK; live HTTP check on jnet1: 546 tools, all 19 new tools
+present, sample calls isError=False. Honest remainder: 42 failures stay in 6
+sub-package suites (tests calling names never on top-level domains:
+branch/replay/counterfactual_report, extractive_summary/key_terms/
+forge_context, eco peers) — verified pre-existing (parent tree had ≥49 in the
+same set; this work fixed 7, broke 0). Widening top-level __all__ was
+deliberately not taken here — left as a design decision for Jesse.
+## 2026-11-29 12:25 UTC — Fix #475: memory_shared_recall sentence queries return nothing (Jesse: "Fix 475")
+
+`_memory_shared_recall` filtered with whole-query substring, so any
+natural-language question ("What is the gate code? ...") matched zero
+rows even when the words were in the fact. Fixed with word-level
+matching: query tokenized with the engine's own `_bm25_tokens`
+(tokenizer shared with the BM25 index), stopwords dropped, rows scored
+by number of distinct query words present as whole tokens, best first,
+capped at k. ANY-word matching by design — a question's framing words
+are never in the fact, so ALL would still miss; ranking keeps the best
+fact on top. Single-word/keyword queries behave as before; a query
+with no content words falls back to the old substring match. Two
+adjacent defects fixed in the same change: `_namespace_content_rows`
+returned only the k most recent rows before filtering (matches past
+the first k were invisible), so the filter now runs over the whole
+fetched pool (up to 200) and the k cap applies after ranking; and an
+empty match printed a header with zero rows, so it now says plainly
+"No memories found in namespace: ... matching '...'".
+5 new tests in tests/test_namespace_acl.py (issue repro sentence query,
+keyword still works, best-match ranking, honest empty result, k cap
+after ranking); 14/14 pass. Full tests/ in mem20-venv: 186 passed /
+6 failed, the 6 being pre-existing test_llm_fallback failures,
+identical failing set on the clean tree (verified by stash comparison);
+mcp/tests unit 31 passed both ways. No regressions.
+## 2026-11-29 12:41 UTC — Workflow pins + Perl SDK sync; mem20 #470 closed
+
+Workflow pins fbfa86a (12:24 UTC) + bf23f22 (12:35 UTC): mcp-verify.yml and
+finance-model-drift.yml 527/135 → 546/138, applied via the GitHub web UI —
+the shell OAuth token cannot push .github/workflows (no "workflow" scope).
+CI on the pin commits was red on one test only: sdk/perl/t/05-surface.t
+("Surface.pm is stale") — the wiring had regenerated docs/surface.json + web
+tools.json but not the Perl manifest. Fix d2d9077 (12:41 UTC): ran the
+sanctioned generator (perl sdk/perl/xt/gen-surface.pl → Surface.pm 546/138)
+and updated the 4 docs it checks (sdk/perl/README.md, lib/Mem20/Client.pm,
+lib/Mem20/Version.pm, sdk/perl/AUDIT.md); Perl suite 142/142. CI on d2d9077
+fully green: CI, MCP verify, PR Gate, Doc counts, Artifact Evidence Gate,
+Pages. /opt/mem20 synced to d2d9077, mcp-server restarted, verified live.
+mem20 #470 CLOSED ~12:45 UTC with a full evidence comment. Lesson recorded:
+when the surface count changes, ALL generated pins move together.
+## 2026-11-29 14:17 UTC — Z Corps comics #16 and #17
+
+THE Z CORPS #16 "She Painted the Door" (38pp, b519750), reader pages
+regenerated from the corpus (a0ba384); #17 "Where It Goes" (38pp, a95dc9b,
+17:19 UTC), reader pages regenerated (aeea001).
+## 2026-11-29 18:23 UTC — Serial 2026-11-29 "The Assembler That Fired Twice"
+
+One-shot assembler CI job (359933e) built the instalment from three parts
+(db5e998, 5e3bef4, b00c69d; trigger 7b7e941), assembled as 4988b01, then the
+job disarmed itself (0a6cbdd).
+## 2026-11-29 21:55 UTC — LoCoMo v3 verified a regression; Jesse orders v4 re-chunk + re-ingest fallback
+
+Playto independently recomputed the v3 scores from
+results_llm_scored_v3.jsonl (1,986 rows): overall F1 0.457, judge 0.539 —
+down from v2's 0.496. Per category (F1/judge): multi-hop 0.163/0.301,
+temporal 0.341/0.386, open-domain 0.157/0.208, single-hop 0.402/0.526,
+adversarial 0.895/0.895. Jesse picked "Re-chunk and re-run it" (~21:56 UTC):
+v4 chunks at 2,000 chars per fact, whole turns only, 5000 cap kept, same
+mem20 code as v3 (worktree/commit fc0faa8), fresh v4 stores, same DeepSeek
+reader pipeline as v2. He added a conditional fallback (~21:59 UTC): if the
+re-chunk shows no meaningful improvement over v2/v3, re-ingest the facts
+first from raw LoCoMo data into brand-new stores, verify fact integrity, then
+retest. Both running at diary time; no v4 scores yet.
+## 2026-11-29 22:02 UTC — Site counts fixed to 546/138; Benchmarks updated to best runs (PR #481)
+
+PR #481, merged a8d12ae (branch site/counts-546-benchmarks-v2, built in the
+LoCoMo chat — outsourced). Jesse ordered every wrong tool count on mem20.com
+fixed. Verified before editing: docs/surface.json reads 546 tools / 138
+domains, matching the live tools/list handshake at d2d9077; package
+directories re-counted by hand (69 root + 87 candy = 156, unchanged).
+Homepage main counts were already 546/138; stragglers fixed: "Two different
+counts" note 135 → 138; "In development" note corrected —
+sensorymemoryingestz, skillmemorytransferz and personalcognitivesearchz all
+gained domain.py in 5deaaad, so "no domain.py anywhere in the tree" was false
+(the three stay out of the families until their status checks are re-verified
+live); FIG 09 Benchmarks updated to best runs — LoCoMo v2 49.6 overall
+(single 48.3, multi 20.3, temporal 34.1, open 16.2, adversarial 89.0,
+retrieval 57.2) with a plain-language note on the v3 regression (45.7) and v4
+re-chunk running, LongMemEval v4.1 47.1 overall (extraction 37.5,
+multi-session 27.8, temporal 17.0, knowledge update 58.2, abstention 95.0,
+session recall 93.3; k=30 + aggregation prompt);
+docs/gtm/mem20-launch-copy.md bumped v4 → v5 (546/138, handshake cited at
+d2d9077, 527/135 named the retired snapshot); same-day update sections
+appended to docs/benchmarks/locomo-2026-11-29.md and
+docs/benchmarks/longmemeval-2026-11-29.md. Dated records deliberately left
+alone (old counts there are history, not current claims). Checks:
+scripts/ops/check-doc-counts.py passes (live pin 546/138, 85 live docs);
+index.html parses clean. GitHub workflows on a8d12ae: Pages deploy SUCCESS,
+Doc counts SUCCESS, Artifact Evidence Gate SUCCESS; verified live on mem20.com.

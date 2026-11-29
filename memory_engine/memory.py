@@ -1953,32 +1953,36 @@ def assess_confidence(fact_id: str, confidence: float, actor: str = "agent") -> 
 def _stamp_grounded_record(fact_id: str, **fields) -> bool:
     """Step 7 follow-up: stamp fields (e.g. epistemic_status) directly onto the
     ORIGINAL grounded record. The ledger is otherwise append-only; this is the single
-    sanctioned in-place update so set_epistemic_status is not merely event-sourced."""
-    if not os.path.exists(LEDGER):
-        return False
-    out_lines = []
-    updated = False
-    with open(LEDGER, "r", encoding="utf-8") as f:
-        for line in f:
-            s = line.strip()
-            if not s:
-                out_lines.append(line)
-                continue
-            try:
-                rec = json.loads(s)
-            except Exception:
-                out_lines.append(line)
-                continue
-            if rec.get("action") == "remember" and rec.get("id") == fact_id:
-                rec.update({k: v for k, v in fields.items() if v is not None})
-                updated = True
-                out_lines.append(json.dumps(rec, ensure_ascii=False) + "\n")
-            else:
-                out_lines.append(line)
-    if updated:
-        with open(LEDGER, "w", encoding="utf-8") as f:
-            f.writelines(out_lines)
-    return updated
+    sanctioned in-place update so set_epistemic_status is not merely event-sourced.
+
+    Searches the live ledger AND its rotated archives (mem20 #476 follow-up):
+    a fact that has rotated into backups/ is stamped in place in the archive
+    file that holds it, and only that file is rewritten."""
+    for path in _ledger_files():
+        out_lines = []
+        updated = False
+        with open(path, "r", encoding="utf-8") as f:
+            for line in f:
+                s = line.strip()
+                if not s:
+                    out_lines.append(line)
+                    continue
+                try:
+                    rec = json.loads(s)
+                except Exception:
+                    out_lines.append(line)
+                    continue
+                if rec.get("action") == "remember" and rec.get("id") == fact_id:
+                    rec.update({k: v for k, v in fields.items() if v is not None})
+                    updated = True
+                    out_lines.append(json.dumps(rec, ensure_ascii=False) + "\n")
+                else:
+                    out_lines.append(line)
+        if updated:
+            with open(path, "w", encoding="utf-8") as f:
+                f.writelines(out_lines)
+            return True
+    return False
 
 
 def _stamp_entry_epistemic_status(topic: str, new_status: str) -> None:

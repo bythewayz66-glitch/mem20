@@ -10,7 +10,7 @@ current ``main``. The branch's ``memory.py``/``cli.py`` were older than main's
 and were deliberately NOT taken; only the genuinely new work (the wiring module
 and these tests) is carried over, adapted to main's CLI surface (``status``
 rather than ``stats``) and extended with assertions against the live
-487-tool / 129-domain surface pin in ``docs/surface.json``.
+527-tool / 135-domain surface pin in ``docs/surface.json``.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ from memory_engine import integrations
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SURFACE_JSON = REPO_ROOT / "docs" / "surface.json"
+WEB_CATALOG = REPO_ROOT / "web" / "src" / "data" / "tools.json"
 
 
 @pytest.fixture()
@@ -133,9 +134,9 @@ def test_wiring_report_without_record_does_not_write(store):
 
 
 # ---------------------------------------------------------------------------
-# the live surface pin (487 tools / 129 domains)
+# the live surface pin (527 tools / 135 domains)
 # ---------------------------------------------------------------------------
-def test_surface_pin_is_the_live_487_tool_129_domain_surface():
+def test_surface_pin_is_the_live_527_tool_135_domain_surface():
     """The ported wiring is asserted against the surface main actually ships.
 
     ``docs/surface.json`` is generated from ``tools/list`` on the live server
@@ -144,11 +145,11 @@ def test_surface_pin_is_the_live_487_tool_129_domain_surface():
     the numbers are read from the file, never hardcoded here.
     """
     surface = json.loads(SURFACE_JSON.read_text())
-    assert surface["tools"] == 487
-    assert surface["domains"] == 129
-    assert len(surface["domain_names"]) == 129
-    assert len(surface["domain_counts"]) == 129
-    assert len(surface["domains_detail"]) == 129
+    assert surface["tools"] == 527
+    assert surface["domains"] == 135
+    assert len(surface["domain_names"]) == 135
+    assert len(surface["domain_counts"]) == 135
+    assert len(surface["domains_detail"]) == 135
 
     # The AST catalog and the live tools/list must agree, or the pin is a lie.
     cross = surface["cross_check"]
@@ -159,9 +160,17 @@ def test_surface_pin_is_the_live_487_tool_129_domain_surface():
 
 
 def test_surface_pin_declares_the_memory_engine_tools():
-    """The six memory_engine MCP tools are on the declared surface."""
+    """The six memory_engine MCP tools are on the declared surface.
+
+    They used to sit in ``unwired_tools`` (declared in source, registered by
+    no mixin); they are wired now, so they must be absent there and present in
+    the generated tool catalog instead. A tool that is neither would be
+    declared nowhere the estate can see.
+    """
     surface = json.loads(SURFACE_JSON.read_text())
-    declared = set(surface["unwired_tools"])
+    catalog = json.loads(WEB_CATALOG.read_text())
+    cataloged = {tool["n"] for tool in catalog["tools"]}
+    unwired = set(surface["unwired_tools"])
     for name in (
         "memory_engine_health",
         "memory_engine_recall",
@@ -170,7 +179,8 @@ def test_surface_pin_declares_the_memory_engine_tools():
         "memory_engine_namespace",
         "memory_engine_subsystem",
     ):
-        assert name in declared, f"{name} missing from the declared surface"
+        assert name not in unwired, f"{name} is declared but unwired"
+        assert name in cataloged, f"{name} missing from the declared surface"
 
 
 def test_wiring_report_agrees_with_the_surface_pin(store):

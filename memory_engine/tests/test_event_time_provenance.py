@@ -19,6 +19,14 @@ _REPO_ROOT = os.path.dirname(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 )
 
+# The temporal subsystem has no top-level directory in this checkout; the
+# only in-repo copy is the absorbed one under candy/. Its src layout holds
+# the package, so the src dir (not the package dir) goes on sys.path.
+_TEMPORAL_SRC = os.path.join(
+    _REPO_ROOT, "candy", "absorbed",
+    "mem20fabricz__mem20temporaldatabasefabricz", "src",
+)
+
 
 @pytest.fixture()
 def mem(tmp_path, monkeypatch):
@@ -104,7 +112,7 @@ class TestEventTimeValidation:
 
 class TestAdapterReadsTheBasis:
     def test_legacy_rows_without_the_field_count_as_assumed(self, mem):
-        sys.path.insert(0, os.path.join(_REPO_ROOT, "mem20temporaldatabasefabricz"))
+        sys.path.insert(0, _TEMPORAL_SRC)
         from mem20temporaldatabasefabricz.temporal.ledger_adapter import derive_intervals
 
         intervals = derive_intervals([
@@ -114,7 +122,7 @@ class TestAdapterReadsTheBasis:
         assert intervals[0].provenance["event_time_basis"] == "assumed_ingestion"
 
     def test_declared_field_survives_into_provenance(self, mem):
-        sys.path.insert(0, os.path.join(_REPO_ROOT, "mem20temporaldatabasefabricz"))
+        sys.path.insert(0, _TEMPORAL_SRC)
         from mem20temporaldatabasefabricz.temporal.ledger_adapter import derive_intervals
 
         intervals = derive_intervals([

@@ -28,6 +28,8 @@ def consolidate_topic(topic: str, *, keep: int = 5, epistemic_status: str = "obs
     eng = _engine()
     try:
         facts = eng.recall(topic=topic, k=max(keep * 4, 20))
+    except Exception as e:
+        return {"ok": False, "topic": topic, "error": str(e)}
     if len(facts) <= keep:
         return {"ok": True, "topic": topic, "kept": len(facts), "summarized": 0}
     # facts assumed newest-first; keep head, summarize tail

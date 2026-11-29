@@ -10,6 +10,11 @@ These tests use real files in an isolated tmp store and real engine calls —
 no mocks of the module under test. Seeding writes JSONL straight to disk
 instead of going through remember_fact so a 20,000-line ledger is cheap:
 remember_fact would rebuild the vector/BM25/graph indexes per write.
+
+TestStampReachesArchives covers the #476 follow-up: _stamp_grounded_record
+used to read/write only the live ledger, so stamping a fact that had rotated
+into backups/ silently returned False. It now stamps the record in whichever
+file holds it.
 """
 
 from __future__ import annotations
@@ -104,3 +109,43 @@ class TestArchivesAreRecallable:
         recalled = engine.recall(topic="t", k=20001)
         assert len(recalled) == 20001
         assert any(r["id"] == "fact-0" for r in recalled)
+
+
+class TestStampReachesArchives:
+    """_stamp_grounded_record used to read/write only the live ledger, so
+    stamping a fact that had rotated into backups/ silently returned False
+    (#476 follow-up). It must stamp the record in whichever file holds it."""
+
+    def test_stamp_archived_record_updates_the_archive(self, engine):
+        _seed(os.path.join(engine.BACKUP_DIR, "ledger_1700000000.jsonl"),
+              [_rec(0), _rec(1)])
+        _seed(engine.LEDGER, [_rec(2)])
+        assert engine._stamp_grounded_record("fact-0", epistemic_status="observed") is True
+        by_id = {r["id"]: r for r in engine._load_ledger()}
+        assert by_id["fact-0"]["epistemic_status"] == "observed"
+        assert "epistemic_status" not in by_id["fact-2"]
+        # Only the archive file was rewritten; the live file is untouched.
+        assert "observed" not in open(engine.LEDGER, encoding="utf-8").read()
+
+    def test_stamp_live_record_still_works(self, engine):
+        _seed(os.path.join(engine.BACKUP_DIR, "ledger_1700000000.jsonl"),
+              [_rec(0)])
+        _seed(engine.LEDGER, [_rec(1)])
+        assert engine._stamp_grounded_record("fact-1", epistemic_status="observed") is True
+        line = open(engine.LEDGER, encoding="utf-8").readline().strip()
+        assert json.loads(line)["epistemic_status"] == "observed"
+
+    def test_stamp_unknown_id_returns_false(self, engine):
+        _seed(engine.LEDGER, [_rec(0)])
+        assert engine._stamp_grounded_record("no-such-fact", epistemic_status="observed") is False
+
+    def test_set_epistemic_status_on_archived_fact(self, engine):
+        """The public path: set_epistemic_status finds the fact through the
+        archive-aware _load_ledger and stamps it in the archive."""
+        _seed(os.path.join(engine.BACKUP_DIR, "ledger_1700000000.jsonl"),
+              [_rec(0)])
+        _seed(engine.LEDGER, [_rec(1)])
+        result = engine.set_epistemic_status("fact-0", "observed")
+        assert result == {"id": "fact-0", "epistemic_status": "observed"}
+        by_id = {r["id"]: r for r in engine._load_ledger()}
+        assert by_id["fact-0"]["epistemic_status"] == "observed"

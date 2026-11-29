@@ -5,6 +5,7 @@ Public surface: everything in ``__all__``. Lazy exports keep import cheap.
 
 from __future__ import annotations
 
+import importlib
 from typing import Any
 
 from .api import EPISTEMIC_STATUSES, UNLABELED, Fact, HealthReport, MemoryEngine
@@ -100,8 +101,13 @@ __all__ = [
 
 
 def __getattr__(name: str) -> Any:
+    # importlib.import_module, never `from . import <submodule>`: the latter
+    # goes through _handle_fromlist, which calls hasattr() on this package —
+    # and for a name that IS its own submodule ("ingest" is both the module
+    # and the exported function), that re-enters __getattr__ forever and dies
+    # with RecursionError. import_module loads the submodule directly.
     if name in _ENGINE_EXPORTS:
-        from . import memory as _engine
+        _engine = importlib.import_module(".memory", __package__)
         try:
             return getattr(_engine, name)
         except AttributeError as exc:
@@ -109,29 +115,29 @@ def __getattr__(name: str) -> Any:
                 f"memory_engine declares {name!r} but memory does not define it"
             ) from exc
     if name in _PREDICTIVE_EXPORTS:
-        from . import predictive as m; return getattr(m, name)
+        return getattr(importlib.import_module(".predictive", __package__), name)
     if name in _TEMPORAL_EXPORTS:
-        from . import temporal as m; return getattr(m, name)
+        return getattr(importlib.import_module(".temporal", __package__), name)
     if name in _EPISODIC_EXPORTS:
-        from . import episodic as m; return getattr(m, name)
+        return getattr(importlib.import_module(".episodic", __package__), name)
     if name in _INGEST_EXPORTS:
-        from . import ingest as m; return getattr(m, name)
+        return getattr(importlib.import_module(".ingest", __package__), name)
     if name in _SKILLS_EXPORTS:
-        from . import skills as m; return getattr(m, name)
+        return getattr(importlib.import_module(".skills", __package__), name)
     if name in _SEARCH_EXPORTS:
-        from . import search as m; return getattr(m, name)
+        return getattr(importlib.import_module(".search", __package__), name)
     if name in _SESSION_EXPORTS:
-        from . import session as m; return getattr(m, name)
+        return getattr(importlib.import_module(".session", __package__), name)
     if name in _VERIFY_EXPORTS:
-        from . import verify as m; return getattr(m, name)
+        return getattr(importlib.import_module(".verify", __package__), name)
     if name in _CONTAINMENT_EXPORTS:
-        from . import containment as m; return getattr(m, name)
+        return getattr(importlib.import_module(".containment", __package__), name)
     if name in _FORGETTING_EXPORTS:
-        from . import forgetting as m; return getattr(m, name)
+        return getattr(importlib.import_module(".forgetting", __package__), name)
     if name in _WORKING_EXPORTS:
-        from . import working as m; return getattr(m, name)
+        return getattr(importlib.import_module(".working", __package__), name)
     if name in _CONSOLIDATE_EXPORTS:
-        from . import consolidate as m; return getattr(m, name)
+        return getattr(importlib.import_module(".consolidate", __package__), name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 

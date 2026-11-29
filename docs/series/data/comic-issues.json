@@ -11,8 +11,8 @@
     "planned": "canon exists, art not started"
   },
   "counts": {
-    "issues": 15,
-    "ready": 15
+    "issues": 16,
+    "ready": 16
   },
   "issues": [
     {
@@ -177,6 +177,17 @@
       "pages_url": "https://mem20.com/series/comic/issue-16.html",
       "pdf_url": "https://raw.githubusercontent.com/bythewayz66-glitch/mem20/main/comics/the-z-corps/issue-16/THE_Z_CORPS_16_SHE_PAINTED_THE_DOOR.pdf",
       "pdf_path": "comics/the-z-corps/issue-16/THE_Z_CORPS_16_SHE_PAINTED_THE_DOOR.pdf",
+      "window": null,
+      "source": null
+    },
+    {
+      "number": 17,
+      "title": "Where It Goes",
+      "state": "ready",
+      "pages": 38,
+      "pages_url": "https://mem20.com/series/comic/issue-17.html",
+      "pdf_url": "https://raw.githubusercontent.com/bythewayz66-glitch/mem20/main/comics/the-z-corps/issue-17/THE_Z_CORPS_17_WHERE_IT_GOES.pdf",
+      "pdf_path": "comics/the-z-corps/issue-17/THE_Z_CORPS_17_WHERE_IT_GOES.pdf",
       "window": null,
       "source": null
     }

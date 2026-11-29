@@ -61,3 +61,14 @@ variant). Verified live at https://mem20.com/ ("Three series, one thesis"
 + "Z Corps"). Caveat: the episode file the card links to is still the
 truncated 18 MB encode that cannot play; the verified 81 MB v2 cut swap is
 separate open work (Phase C). Evidence for the card commit: c6eef45678bc7b2fe9f80b2c25fd20b839450f6b
+
+## 2026-11-29 01:57 UTC — Z Corps Episode 1 v2 cut swapped in (playable)
+
+The 18 MB episode-01.mp4 live on mem20.com/series/cartoon/ was a truncated
+encode (ffprobe: moov atom not found) and could not play. Replaced it in
+place with the verified v2 cut: 1320.07s, 640x360 h264 + AAC, 84,090,504
+bytes, faststart, sha256
+231e1ad0a361c155b50812c36f74451f73ddbba9d78168e4b7e0c07d23f5b349. Download label
+updated 18 MB -> 84 MB to match. Jesse ordered the swap directly Nov 28,
+2026 (Reviewer approval bypassed on his order); closes mem20 #472. Evidence
+for the swap commit: e33359914b38c035b52fbb65d45acff4f43b7f53

@@ -136,6 +136,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 STORE_DIR = os.environ.get("MEM20_STORE_PATH") or os.path.expanduser("~/.mem20/store")
 MEM_DIR = os.path.dirname(STORE_DIR)        # parent of the store (holds MEMORY.md/USER.md)
 LEDGER = os.path.join(STORE_DIR, "ledger.jsonl")
+# Rotation threshold for the live ledger (mem20 #476): past this many lines
+# the live file is archived to backups/ledger_<ts>.jsonl. Raised from 2,000
+# to 20,000 — and _load_ledger reads the archives too, so rotation can no
+# longer make facts unrecallable.
+LEDGER_MAX_LINES = 20000
 ENTRIES = os.path.join(STORE_DIR, "entries")
 INDEX = os.path.join(STORE_DIR, "INDEX.md")
 BACKUP_DIR = os.path.join(STORE_DIR, "backups")
@@ -648,11 +653,11 @@ def _append_ledger(rec: dict) -> None:
     with open(LEDGER, "a", encoding="utf-8") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     # keep the ledger itself bounded but never lose events:
-    # rotate to timestamped archive if it exceeds 2000 lines
+    # rotate to timestamped archive if it exceeds LEDGER_MAX_LINES
     try:
         with open(LEDGER, "r", encoding="utf-8") as f:
             lines = f.readlines()
-        if len(lines) > 2000:
+        if len(lines) > LEDGER_MAX_LINES:
             os.makedirs(BACKUP_DIR, exist_ok=True)
             arch = os.path.join(BACKUP_DIR, f"ledger_{int(time.time())}.jsonl")
             shutil.move(LEDGER, arch)
@@ -787,19 +792,39 @@ def index_health() -> dict:
     return out
 
 
+def _ledger_files() -> list[str]:
+    """Live ledger plus its rotated archives, oldest first.
+
+    Archives are named ``ledger_<unix_ts>.jsonl`` by _append_ledger, so
+    sorting by name is chronological. The live file comes last: it holds
+    everything written since the most recent rotation. (mem20 #476 — before
+    this, _load_ledger read only the live file, so every fact that had
+    rotated into backups/ became unrecallable.)
+    """
+    files = []
+    if os.path.isdir(BACKUP_DIR):
+        files.extend(sorted(
+            os.path.join(BACKUP_DIR, name)
+            for name in os.listdir(BACKUP_DIR)
+            if name.startswith("ledger_") and name.endswith(".jsonl")
+        ))
+    if os.path.exists(LEDGER):
+        files.append(LEDGER)
+    return files
+
+
 def _load_ledger() -> list[dict]:
-    if not os.path.exists(LEDGER):
-        return []
     out = []
-    with open(LEDGER, "r", encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                out.append(json.loads(line))
-            except Exception:
-                continue
+    for path in _ledger_files():
+        with open(path, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    out.append(json.loads(line))
+                except Exception:
+                    continue
     return out
 
 

@@ -26,8 +26,9 @@ running-gags sheet.
 | [#12](issue-12/) | The Rerank That Ranked Nothing | 20 Oct 2026, the window is still empty | 38 |
 | [#13](issue-13/) | The Assembler and the Gate That Was Never Built | 21 Nov 2026, 16:11:08Z – 23:06:25Z | 38 |
 | [#15](issue-15/) | Ask Her What She Painted | 28 Nov 2026, the night of 04:11 → 04:12 | 38 |
+| [#16](issue-16/) | She Painted the Door | 29 Nov 2026, the night of 04:11 → 04:12 | 38 |
 
-> **Gap at #14.** Issue #14, *Destination*, was drawn and delivered as a standalone art package (cover, model sheet, 38 rendered pages, continuity tables) rather than committed to this corpus, so there is no `issue-14/` directory. Its scripted content — the van, the blank list line, Jme — is referenced throughout #15. The directory numbering here skips it rather than renumbering #15 down.
+> **Gap at #14.** Issue #14, *Destination*, was drawn and delivered as a standalone art package (cover, model sheet, 38 rendered pages, continuity tables) rather than committed to this corpus, so there is no `issue-14/` directory. Its scripted content — the van, the blank list line, Jme — is referenced throughout #15 and #16. The directory numbering here skips it rather than renumbering #15 down.
 
 ## Reference
 

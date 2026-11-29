@@ -69,9 +69,15 @@ def summarize(outputs):
 
 
 def _toolchest_inventory_path() -> Path:
-    root = Path(__file__).resolve().parents[2]
-    p = root / "toolchest" / "inventory.json"
-    return p if p.exists() else root / "toolchest" / "src" / "toolchest" / "inventory.json"
+    # Walk up from this file to the ancestor that actually contains
+    # toolchest/inventory.json. The old parents[2] guess resolves inside
+    # candy/absorbed/ for absorbed packages, where no inventory exists.
+    here = Path(__file__).resolve()
+    for ancestor in [here.parent, *here.parents]:
+        p = ancestor / "toolchest" / "inventory.json"
+        if p.exists():
+            return p
+    return here.parents[2] / "toolchest" / "src" / "toolchest" / "inventory.json"
 
 
 def estate_context(store_path: str | Path | None = None) -> dict:

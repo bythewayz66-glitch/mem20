@@ -1,7 +1,8 @@
 """Causal routing brain: causal inference for routing decisions, with estate report."""
 from __future__ import annotations
 from . import ecosystem
-__all__=["causal_effect","route_by_cause","confounder_adjust","intervention_value","causal_graph","routing_report","probe","estate_context"]
+from .brains.mem20demandforecastandcapacitybrainz.domain import DemandForecastAndCapacityBrain
+__all__=["causal_effect","route_by_cause","confounder_adjust","intervention_value","causal_graph","routing_report","probe","estate_context","DemandForecastAndCapacityBrain"]
 
 def causal_effect(treatment_outcomes, control_outcomes):
     if not treatment_outcomes or not control_outcomes: return 0.0

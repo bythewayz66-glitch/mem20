@@ -48,6 +48,10 @@ def import_skill(skill: dict[str, Any], *, actor: str = "agent", persist: bool =
                 name=name,
                 description=str(skill.get("description") or ""),
                 steps=list(skill.get("steps") or []),
+                preconditions=dict(skill.get("preconditions") or {}),
+                effects=dict(skill.get("effects") or {}),
+                category=str(skill.get("category") or "general"),
+                actor=actor,
             )
         except TypeError:
             procedural_add_skill(name, str(skill.get("description") or ""), list(skill.get("steps") or []))

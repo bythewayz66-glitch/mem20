@@ -2,6 +2,22 @@
 
 Traceability log: what changed, when, and the evidence for it.
 
+## 2026-11-29 11:00 UTC — Benchmarks on mem20.com (Jesse direct order)
+
+mem20.com gets a FIG 09 "Benchmarks, measured the same way" section plus two
+mem20-only full reports in docs/benchmarks/ (locomo-2026-11-29.md,
+longmemeval-2026-11-29.md). Our scores only, no competitors, per Jesse:
+LoCoMo full set 1,986 Q (DeepSeek reader overall F1 49.2, retrieval
+recall@10 57.2) and LongMemEval 100-Q subset (F1 38.3, session recall@10
+84.0), with the sample, reader and weak spots stated next to the scores
+(weakest: LoCoMo open-domain 13.8, LongMemEval multi-session 10.8).
+Numbers sourced from the Nov 29 benchmark runs, not copied from the
+competitor tables in the run reports.
+
+Checks: docs/index.html parses clean (no unclosed tags); doc-count drift
+gate passes (live pin 527/135, 85 live docs scanned); all classes used
+exist in docs/assets/mem20-ds.css. Pages deploys docs/ on merge to main.
+
 ## 2026-11-28 09:26 UTC — Nov 28 overnight fixes (bypass order, Jesse)
 
 Direct fixes pushed to main under Jesse's Nov 28 bypass order. Evidence SHAs:

@@ -1494,3 +1494,134 @@ delegating to `memory_engine` (`ingest`/`ingest_batch`,
 `cognitive_search`) — the docstrings in `memory_engine/ingest.py`,
 `skills.py`, `search.py` already name these three subsystems as formerly
 standalone capabilities now first-class in `memory_engine`.
+
+## 2026-11-29 12:08 UTC — Wire up the 6 missing memory systems (Jesse: "Both") — 19 new MCP tools, 546/138
+
+Jesse asked why the systems beyond the 7 assigned memory methods weren't set
+up for use, and ordered both halves: MCP tools for the 3 tool-less systems
+and a working surface for the 3 domain-less systems (mem20 #470 scope, plus
+the Part C MCP exposure the issue left as follow-on). Work was done by 8
+parallel workers under one coordinator, with strict file ownership; the
+coordinator did the final integration, surface regen, pins, verification,
+and the commits. NOT pushed, NOT deployed to jnet1, issue #470 NOT
+commented/closed — the parent reviews the diff and pushes, then verifies
+live first.
+
+Part A — MCP tools for the 3 tool-less systems (12 tools, all in existing
+mixin files; no server.py change needed — the dynamic _execute_tool fallback
+dispatches on the _<tool_name> convention):
+- skillmemorytransferz (5): export, import, transfer, list, health — wrap
+  memory_engine/skills.py directly. The status/doctor _load() pointed at a
+  nonexistent top-level dir; fixed to resolve the absorbed domain via
+  mem20_absorbed.ensure_import_paths().
+- personalcognitivesearchz (2): search, health — wrap
+  memory_engine/search.py. The search handler validates mode against the
+  enum (rejects unknown values instead of silently degrading to keyword)
+  and filters out fake {"error": ...} result rows; the description discloses
+  the keyword-mode topic-only limitation and the include_simulated keyword
+  path-only limitation.
+- counterfactualmemorysimulatorz (5): branch, replay, counterfactual,
+  compare, outcome_probability — wrap the sim's own domain
+  (mem20simz/mem20simz/sims/...); the old _load() imported mem20simz.domain,
+  which has no counterfactual_report. counterfactual_report is NOT exposed:
+  it defaults to hardcoded demo data.
+
+Part B — working surface for the 3 domain-less systems (3 new domain.py):
+- episodicmemorygraphz: pure in-memory domain functions (create_episode,
+  add_event, link_episodes, episode_graph, recall, timeline, graph_query,
+  neighbors, forget) + context_diff/entity_index (no test or caller defines
+  them; minimal honest shapes — diff mirrors the timemachine diff,
+  entity_index is {entity: [episode_ids]}) + episodic_report/probe/
+  estate_context (temp-DB EpisodicService + ecosystem.probe()).
+- faultcontainmentcellsz: FaultContainmentCells circuit breaker written
+  fresh from tests/test_domain.py (threshold, open/half-open/closed,
+  fail-fast "circuit open", now= for testable time) + CircuitOpen (a
+  RuntimeError subclass ~25 other ecosystems import from here) +
+  containment_report/probe from Engine.simulator() + estate_context.
+- memorytimemachinez: pure state-dict functions (snapshot, rewind, replay,
+  diff, timeline, checkpoint_series, estate_context, main) +
+  timemachine_report/probe. Also fixed __init__.py (dropped
+  `from .runtime import *` — no runtime.py ever existed) and __main__.py
+  (`from .domain import main`). This also repaired the skill-transfer
+  ecosystem's memory_timemachine peer and the focus engine's diff import.
+- rewardforgez: 2-line re-export of compress, compression_ratio from the
+  context-compression sub-forge (fabricz__ copy is the canonical one per
+  .mem20-absorbed-map.json).
+- causalroutingbrainz: 2-line re-export of DemandForecastAndCapacityBrain
+  from the brains subpackage.
+- mem20simz.domain: re-exported counterfactual, compare (verified the
+  forge_report peer failing first) and outcome_probability (same sims
+  module; fixes the causalrouting counterfactual_route peer).
+
+Coordinator fixes during integration (root cause, not scope creep):
+- import_skill silently dropped preconditions/effects/category from the
+  procedural copy (memory_engine/skills.py:52-58) although
+  procedural_add_skill already accepted them — now passed through (plus
+  actor); the pin test that documented the drop now asserts round-trip
+  fidelity, and the import tool description was corrected.
+- The episodic outer root shim (__init__.py, runtime.py, __main__.py) did a
+  pre-absorption double import (mem20episodicmemorygraphz.
+  mem20episodicmemorygraphz) that cannot resolve in the absorbed layout and
+  broke pytest collection of the whole suite (0 tests collected). Now
+  try-double-import, fall back to the single import with the finder
+  installed. Prescribed command now passes 7/7.
+- _toolchest_inventory_path() in the focus engine and agentoutputcompilerz
+  domains used parents[2], which resolves inside candy/absorbed/ for
+  absorbed packages — estate_context raised FileNotFoundError there. Both
+  now walk up to the ancestor containing toolchest/inventory.json (same fix
+  the three new domain.py files already used).
+
+Part C — MCP tools for the 3 newly-domained systems (7 tools, 3 new mixin
+files, all three wiring points each in mcp/server.py: _MIXIN_SPECS, the
+`if False:` static bases, _setup_tools()): episodicmemorygraphz_status/
+doctor, faultcontainmentcellsz_status/doctor, memorytimemachinez_status/
+doctor, plus memorytimemachinez_as_of wrapping memory_engine.temporal.as_of
+(verified signature first: as_of(when, *, topic, tags, k=20,
+include_simulated=False)).
+
+Verification (all from ~/workspace/mem20, venv python, temp stores only):
+- Predictive-recall probe: ok True, all 6 peers ok (context_compression
+  ratio 1.0, demand_forecast point 1.81); forge_report ok True, all 6
+  peers; transfer_report ok True, all 6 peers (episodic, timemachine,
+  containment all green now).
+- Package suites: episodic 7 + fault 7 + timemachine 5 = 19 passed.
+- mcp/tests: 137 passed (baseline 69; +68 new tests).
+- memory_engine suite: 225 passed, 1 skipped — same as baseline, no
+  regressions.
+- surface_manifest.py --check: OK: surface is 546 tools / 138 domains.
+- Live MCP client check over stdio (temp store): tools/list 546, all 19
+  new tools present; 10 tools/call executions, one per system, all
+  isError=False with real results (skill health ok, counterfactual branch
+  price 11/branch 1, outcome_probability 0.6, episodic/fault/timemachine
+  status ok True, as_of ok True count 0 on the empty store).
+- docs/finance/compute_model.py --check passes (tool surface 546/138).
+- toolchest/inventory.json regenerated with the repo's own refresh:
+  mcp=546 cli=26 subsystem=69 total=641 (cli 21->26 is 5 venv bins present
+  on this box; 0 entries removed).
+
+Pins moved 527/135 -> 546/138 everywhere the check enforces (surface pin
+test renamed + asserts, verify_mcp.py, both workflows, finance
+inputs.json + compute_model.py, all 12 CURRENT_DOCS files incl. the
+05-reference TOTAL row and the index.html count tiles) plus the ones the
+checker misses (compute_model.py assertion, index.html 135-domains copy
+lines, 05-reference "All 135 domains" target). README module counts also
+corrected to the measured values (MCP tool modules 157 -> 139 by
+`ls mcp/tools/*.py | wc -l`; tree line 44 -> 139 modules) — both were
+stale before this change.
+
+Open / deliberately not done:
+- Sub-package test files expect broader re-exports than authorized (e.g.
+  extractive_summary/key_terms on rewardforgez.domain; branch/replay/
+  outcome_probability/counterfactual_report on mem20simz.domain): 22
+  failures remain across those 6 suites (baseline 34 failed; this change
+  fixed 12, broke 0). Widening top-level __all__ to full sub-package APIs
+  is a design decision, not taken here.
+- Dated snapshots left untouched on purpose: docs/gtm/mem20-launch-copy.md
+  (at HEAD 8019c4f6, 2026-11-27), sdk/perl/AUDIT.md (2026-11-16 audit),
+  narrative/deck/DIARY history.
+- sensory-ingest test_eco_contain still fails under plain pytest on its
+  own ecosystem import path (was "missing domain", now a different import
+  failure); out of scope here.
+- status/doctor ok depends on the absorbed finder being installed (as the
+  live server does); in a bare checkout without it the ecosystem peers
+  fail — pre-existing behavior, not introduced here.

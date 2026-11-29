@@ -1,7 +1,7 @@
 {
   "format": "mem20-toolchest-inventory",
   "format_version": 1,
-  "generated_at": "2026-11-26T00:24:40.201238+00:00",
+  "generated_at": "2026-11-29T12:05:10.972656+00:00",
   "toolchest_version": "0.1.0",
   "host": "htch-runtime",
   "sources": [
@@ -10,10 +10,10 @@
     "native_subsystems"
   ],
   "counts": {
-    "mcp": 527,
-    "cli": 21,
+    "mcp": 546,
+    "cli": 26,
     "subsystem": 69,
-    "total": 617
+    "total": 641
   },
   "categories": {
     "agent-platform": {
@@ -23,7 +23,7 @@
       ]
     },
     "cli": {
-      "count": 21,
+      "count": 26,
       "subcategories": [
         "generic",
         "python-tooling",
@@ -43,7 +43,7 @@
       ]
     },
     "mcp": {
-      "count": 527,
+      "count": 546,
       "subcategories": [
         "a2a",
         "blender",
@@ -85,7 +85,7 @@
     "mem20bjorkz: not present on disk (AGENTS.md: 'if present')",
     "every Python subsystem carries a pyproject.toml",
     "non-Python SDK directories (packaging not applicable): mem20-sdk-godot, mem20-sdk-ruby, mem20-sdk-typescript",
-    "MCP registry read at runtime: True (527 tools)"
+    "MCP registry read at runtime: True (546 tools)"
   ],
   "entries": [
     {
@@ -14086,6 +14086,76 @@
       }
     },
     {
+      "id": "mcp:personalcognitivesearchz_search",
+      "kind": "mcp",
+      "name": "personalcognitivesearchz_search",
+      "category": "mcp",
+      "subcategory": "mcp-other",
+      "description": "Ranked search across grounded memory: hybrid (BM25 + vector RRF fusion) with a keyword fallback, results deduped and tagged with _source. One call instead of memory_recall_hybrid / memory_recall_semantic / memory_recall. Limits: keyword mode matches on the topic field only (substring on topic, not full-text over content), so a fact whose content matches but whose topic does not is invisible to it; include_simulated only affects the keyword path and is ignored by hybrid/semantic.",
+      "source": "mcp/mem20personalcognitivesearchz_tools.py",
+      "runtime_status": "ok",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20personalcognitivesearchz_tools.py",
+      "checks": [
+        {
+          "check": "server import",
+          "ok": true,
+          "detail": "mem20personalcognitivesearchz_tools.py registered"
+        },
+        {
+          "check": "description non-empty",
+          "ok": true,
+          "detail": "483 chars"
+        },
+        {
+          "check": "schema present",
+          "ok": true,
+          "detail": "5 input props"
+        }
+      ],
+      "meta": {
+        "input_schema_props": [
+          "query",
+          "k",
+          "topic",
+          "include_simulated",
+          "mode"
+        ],
+        "registering_module": "mem20personalcognitivesearchz_tools.py"
+      }
+    },
+    {
+      "id": "mcp:personalcognitivesearchz_health",
+      "kind": "mcp",
+      "name": "personalcognitivesearchz_health",
+      "category": "mcp",
+      "subcategory": "mcp-other",
+      "description": "Report the search index health: which retrieval halves are installed and whether the vector/BM25/graph indexes agree with the ledger.",
+      "source": "mcp/mem20personalcognitivesearchz_tools.py",
+      "runtime_status": "ok",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20personalcognitivesearchz_tools.py",
+      "checks": [
+        {
+          "check": "server import",
+          "ok": true,
+          "detail": "mem20personalcognitivesearchz_tools.py registered"
+        },
+        {
+          "check": "description non-empty",
+          "ok": true,
+          "detail": "133 chars"
+        },
+        {
+          "check": "schema present",
+          "ok": true,
+          "detail": "0 input props"
+        }
+      ],
+      "meta": {
+        "input_schema_props": [],
+        "registering_module": "mem20personalcognitivesearchz_tools.py"
+      }
+    },
+    {
       "id": "mcp:personalautomationcanvasz_status",
       "kind": "mcp",
       "name": "personalautomationcanvasz_status",
@@ -15289,6 +15359,178 @@
           "check": "description non-empty",
           "ok": true,
           "detail": "14 chars"
+        },
+        {
+          "check": "schema present",
+          "ok": true,
+          "detail": "0 input props"
+        }
+      ],
+      "meta": {
+        "input_schema_props": [],
+        "registering_module": "mem20skillmemorytransferz_tools.py"
+      }
+    },
+    {
+      "id": "mcp:skillmemorytransferz_export",
+      "kind": "mcp",
+      "name": "skillmemorytransferz_export",
+      "category": "mcp",
+      "subcategory": "mcp-other",
+      "description": "Export a procedural skill by name, from the procedural store or, failing that, from the newest matching grounded ledger fact. Read-only.",
+      "source": "mcp/mem20skillmemorytransferz_tools.py",
+      "runtime_status": "ok",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20skillmemorytransferz_tools.py",
+      "checks": [
+        {
+          "check": "server import",
+          "ok": true,
+          "detail": "mem20skillmemorytransferz_tools.py registered"
+        },
+        {
+          "check": "description non-empty",
+          "ok": true,
+          "detail": "136 chars"
+        },
+        {
+          "check": "schema present",
+          "ok": true,
+          "detail": "2 input props"
+        }
+      ],
+      "meta": {
+        "input_schema_props": [
+          "name",
+          "actor"
+        ],
+        "registering_module": "mem20skillmemorytransferz_tools.py"
+      }
+    },
+    {
+      "id": "mcp:skillmemorytransferz_import",
+      "kind": "mcp",
+      "name": "skillmemorytransferz_import",
+      "category": "mcp",
+      "subcategory": "mcp-other",
+      "description": "WRITE: import a skill dict into the shared procedural store and, by default, append it as a grounded ledger fact under topic skill:<name> labelled \"observed\". Importing a skill with an existing name silently overwrites it with no warning and no versioning. The procedural copy keeps the skill's preconditions, effects and category.",
+      "source": "mcp/mem20skillmemorytransferz_tools.py",
+      "runtime_status": "ok",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20skillmemorytransferz_tools.py",
+      "checks": [
+        {
+          "check": "server import",
+          "ok": true,
+          "detail": "mem20skillmemorytransferz_tools.py registered"
+        },
+        {
+          "check": "description non-empty",
+          "ok": true,
+          "detail": "331 chars"
+        },
+        {
+          "check": "schema present",
+          "ok": true,
+          "detail": "3 input props"
+        }
+      ],
+      "meta": {
+        "input_schema_props": [
+          "skill",
+          "persist",
+          "actor"
+        ],
+        "registering_module": "mem20skillmemorytransferz_tools.py"
+      }
+    },
+    {
+      "id": "mcp:skillmemorytransferz_transfer",
+      "kind": "mcp",
+      "name": "skillmemorytransferz_transfer",
+      "category": "mcp",
+      "subcategory": "mcp-other",
+      "description": "WRITE: export a skill by name and re-import it, copying it into the grounded ledger. Always persists; there is no persist=False path.",
+      "source": "mcp/mem20skillmemorytransferz_tools.py",
+      "runtime_status": "ok",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20skillmemorytransferz_tools.py",
+      "checks": [
+        {
+          "check": "server import",
+          "ok": true,
+          "detail": "mem20skillmemorytransferz_tools.py registered"
+        },
+        {
+          "check": "description non-empty",
+          "ok": true,
+          "detail": "133 chars"
+        },
+        {
+          "check": "schema present",
+          "ok": true,
+          "detail": "2 input props"
+        }
+      ],
+      "meta": {
+        "input_schema_props": [
+          "name",
+          "actor"
+        ],
+        "registering_module": "mem20skillmemorytransferz_tools.py"
+      }
+    },
+    {
+      "id": "mcp:skillmemorytransferz_list",
+      "kind": "mcp",
+      "name": "skillmemorytransferz_list",
+      "category": "mcp",
+      "subcategory": "mcp-other",
+      "description": "List transferred skills from grounded ledger facts under topic skill:. Read-only. A skill re-imported N times appears N times (one entry per ledger fact).",
+      "source": "mcp/mem20skillmemorytransferz_tools.py",
+      "runtime_status": "ok",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20skillmemorytransferz_tools.py",
+      "checks": [
+        {
+          "check": "server import",
+          "ok": true,
+          "detail": "mem20skillmemorytransferz_tools.py registered"
+        },
+        {
+          "check": "description non-empty",
+          "ok": true,
+          "detail": "154 chars"
+        },
+        {
+          "check": "schema present",
+          "ok": true,
+          "detail": "1 input props"
+        }
+      ],
+      "meta": {
+        "input_schema_props": [
+          "k"
+        ],
+        "registering_module": "mem20skillmemorytransferz_tools.py"
+      }
+    },
+    {
+      "id": "mcp:skillmemorytransferz_health",
+      "kind": "mcp",
+      "name": "skillmemorytransferz_health",
+      "category": "mcp",
+      "subcategory": "mcp-other",
+      "description": "Report skill-transfer health: count of transferred ledger facts (with duplicates) and the procedural+ledger backend. Read-only.",
+      "source": "mcp/mem20skillmemorytransferz_tools.py",
+      "runtime_status": "ok",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20skillmemorytransferz_tools.py",
+      "checks": [
+        {
+          "check": "server import",
+          "ok": true,
+          "detail": "mem20skillmemorytransferz_tools.py registered"
+        },
+        {
+          "check": "description non-empty",
+          "ok": true,
+          "detail": "127 chars"
         },
         {
           "check": "schema present",
@@ -18054,6 +18296,411 @@
       }
     },
     {
+      "id": "mcp:counterfactualmemorysimulatorz_branch",
+      "kind": "mcp",
+      "name": "counterfactualmemorysimulatorz_branch",
+      "category": "mcp",
+      "subcategory": "mcp-other",
+      "description": "Branch a memory: deep-copy it, merge the change into state, increment branch by 1. Returns the branched memory; the input is untouched. Pure in-memory what-if operation on the caller-supplied dicts: touches no store, performs no I/O, and nothing persists.",
+      "source": "mcp/mem20counterfactualmemorysimulatorz_tools.py",
+      "runtime_status": "ok",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20counterfactualmemorysimulatorz_tools.py",
+      "checks": [
+        {
+          "check": "server import",
+          "ok": true,
+          "detail": "mem20counterfactualmemorysimulatorz_tools.py registered"
+        },
+        {
+          "check": "description non-empty",
+          "ok": true,
+          "detail": "255 chars"
+        },
+        {
+          "check": "schema present",
+          "ok": true,
+          "detail": "2 input props"
+        }
+      ],
+      "meta": {
+        "input_schema_props": [
+          "memory",
+          "change"
+        ],
+        "registering_module": "mem20counterfactualmemorysimulatorz_tools.py"
+      }
+    },
+    {
+      "id": "mcp:counterfactualmemorysimulatorz_replay",
+      "kind": "mcp",
+      "name": "counterfactualmemorysimulatorz_replay",
+      "category": "mcp",
+      "subcategory": "mcp-other",
+      "description": "Replay steps over a memory: returns len(steps)+1 states, starting with the original and one state after each step. The input is untouched. Pure in-memory what-if operation on the caller-supplied dicts: touches no store, performs no I/O, and nothing persists.",
+      "source": "mcp/mem20counterfactualmemorysimulatorz_tools.py",
+      "runtime_status": "ok",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20counterfactualmemorysimulatorz_tools.py",
+      "checks": [
+        {
+          "check": "server import",
+          "ok": true,
+          "detail": "mem20counterfactualmemorysimulatorz_tools.py registered"
+        },
+        {
+          "check": "description non-empty",
+          "ok": true,
+          "detail": "258 chars"
+        },
+        {
+          "check": "schema present",
+          "ok": true,
+          "detail": "2 input props"
+        }
+      ],
+      "meta": {
+        "input_schema_props": [
+          "memory",
+          "steps"
+        ],
+        "registering_module": "mem20counterfactualmemorysimulatorz_tools.py"
+      }
+    },
+    {
+      "id": "mcp:counterfactualmemorysimulatorz_counterfactual",
+      "kind": "mcp",
+      "name": "counterfactualmemorysimulatorz_counterfactual",
+      "category": "mcp",
+      "subcategory": "mcp-other",
+      "description": "Build a counterfactual memory: stamp the intervention onto a copy of the original and merge intervention.change into state. The input is untouched. Pure in-memory what-if operation on the caller-supplied dicts: touches no store, performs no I/O, and nothing persists.",
+      "source": "mcp/mem20counterfactualmemorysimulatorz_tools.py",
+      "runtime_status": "ok",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20counterfactualmemorysimulatorz_tools.py",
+      "checks": [
+        {
+          "check": "server import",
+          "ok": true,
+          "detail": "mem20counterfactualmemorysimulatorz_tools.py registered"
+        },
+        {
+          "check": "description non-empty",
+          "ok": true,
+          "detail": "267 chars"
+        },
+        {
+          "check": "schema present",
+          "ok": true,
+          "detail": "2 input props"
+        }
+      ],
+      "meta": {
+        "input_schema_props": [
+          "original",
+          "intervention"
+        ],
+        "registering_module": "mem20counterfactualmemorysimulatorz_tools.py"
+      }
+    },
+    {
+      "id": "mcp:counterfactualmemorysimulatorz_compare",
+      "kind": "mcp",
+      "name": "counterfactualmemorysimulatorz_compare",
+      "category": "mcp",
+      "subcategory": "mcp-other",
+      "description": "Diff two memory states over the union of their keys: returns {key: {\"original\": v, \"counterfactual\": v}} for keys whose values differ, {} when identical. Pure in-memory what-if operation on the caller-supplied dicts: touches no store, performs no I/O, and nothing persists.",
+      "source": "mcp/mem20counterfactualmemorysimulatorz_tools.py",
+      "runtime_status": "ok",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20counterfactualmemorysimulatorz_tools.py",
+      "checks": [
+        {
+          "check": "server import",
+          "ok": true,
+          "detail": "mem20counterfactualmemorysimulatorz_tools.py registered"
+        },
+        {
+          "check": "description non-empty",
+          "ok": true,
+          "detail": "273 chars"
+        },
+        {
+          "check": "schema present",
+          "ok": true,
+          "detail": "2 input props"
+        }
+      ],
+      "meta": {
+        "input_schema_props": [
+          "original",
+          "counterfactual_state"
+        ],
+        "registering_module": "mem20counterfactualmemorysimulatorz_tools.py"
+      }
+    },
+    {
+      "id": "mcp:counterfactualmemorysimulatorz_outcome_probability",
+      "kind": "mcp",
+      "name": "counterfactualmemorysimulatorz_outcome_probability",
+      "category": "mcp",
+      "subcategory": "mcp-other",
+      "description": "Compute min(1, max(0, base_rate + effect)) from the memory's base_rate and the action's effect, clamped to [0, 1]. This is arithmetic on caller-supplied numbers, not a model: the result is only as meaningful as the base_rate/effect the caller invents. Pure in-memory what-if operation on the caller-supplied dicts: touches no store, performs no I/O, and nothing persists.",
+      "source": "mcp/mem20counterfactualmemorysimulatorz_tools.py",
+      "runtime_status": "ok",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20counterfactualmemorysimulatorz_tools.py",
+      "checks": [
+        {
+          "check": "server import",
+          "ok": true,
+          "detail": "mem20counterfactualmemorysimulatorz_tools.py registered"
+        },
+        {
+          "check": "description non-empty",
+          "ok": true,
+          "detail": "371 chars"
+        },
+        {
+          "check": "schema present",
+          "ok": true,
+          "detail": "2 input props"
+        }
+      ],
+      "meta": {
+        "input_schema_props": [
+          "memory",
+          "action"
+        ],
+        "registering_module": "mem20counterfactualmemorysimulatorz_tools.py"
+      }
+    },
+    {
+      "id": "mcp:episodicmemorygraphz_status",
+      "kind": "mcp",
+      "name": "episodicmemorygraphz_status",
+      "category": "mcp",
+      "subcategory": "mcp-other",
+      "description": "Report the episodic memory graph's real state: EpisodicService status on a temp DB plus the 6-peer ecosystem probe.",
+      "source": "mcp/mem20episodicmemorygraphz_tools.py",
+      "runtime_status": "ok",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20episodicmemorygraphz_tools.py",
+      "checks": [
+        {
+          "check": "server import",
+          "ok": true,
+          "detail": "mem20episodicmemorygraphz_tools.py registered"
+        },
+        {
+          "check": "description non-empty",
+          "ok": true,
+          "detail": "115 chars"
+        },
+        {
+          "check": "schema present",
+          "ok": true,
+          "detail": "0 input props"
+        }
+      ],
+      "meta": {
+        "input_schema_props": [],
+        "registering_module": "mem20episodicmemorygraphz_tools.py"
+      }
+    },
+    {
+      "id": "mcp:episodicmemorygraphz_doctor",
+      "kind": "mcp",
+      "name": "episodicmemorygraphz_doctor",
+      "category": "mcp",
+      "subcategory": "mcp-other",
+      "description": "Probe the episodic memory graph's 6 ecosystem peers.",
+      "source": "mcp/mem20episodicmemorygraphz_tools.py",
+      "runtime_status": "ok",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20episodicmemorygraphz_tools.py",
+      "checks": [
+        {
+          "check": "server import",
+          "ok": true,
+          "detail": "mem20episodicmemorygraphz_tools.py registered"
+        },
+        {
+          "check": "description non-empty",
+          "ok": true,
+          "detail": "52 chars"
+        },
+        {
+          "check": "schema present",
+          "ok": true,
+          "detail": "0 input props"
+        }
+      ],
+      "meta": {
+        "input_schema_props": [],
+        "registering_module": "mem20episodicmemorygraphz_tools.py"
+      }
+    },
+    {
+      "id": "mcp:faultcontainmentcellsz_status",
+      "kind": "mcp",
+      "name": "faultcontainmentcellsz_status",
+      "category": "mcp",
+      "subcategory": "mcp-other",
+      "description": "Report the fault containment cells' real state: Engine simulator scenarios, metrics, and memory_engine containment health.",
+      "source": "mcp/mem20faultcontainmentcellsz_tools.py",
+      "runtime_status": "ok",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20faultcontainmentcellsz_tools.py",
+      "checks": [
+        {
+          "check": "server import",
+          "ok": true,
+          "detail": "mem20faultcontainmentcellsz_tools.py registered"
+        },
+        {
+          "check": "description non-empty",
+          "ok": true,
+          "detail": "122 chars"
+        },
+        {
+          "check": "schema present",
+          "ok": true,
+          "detail": "0 input props"
+        }
+      ],
+      "meta": {
+        "input_schema_props": [],
+        "registering_module": "mem20faultcontainmentcellsz_tools.py"
+      }
+    },
+    {
+      "id": "mcp:faultcontainmentcellsz_doctor",
+      "kind": "mcp",
+      "name": "faultcontainmentcellsz_doctor",
+      "category": "mcp",
+      "subcategory": "mcp-other",
+      "description": "Probe the fault containment cells via the Engine simulator scenarios.",
+      "source": "mcp/mem20faultcontainmentcellsz_tools.py",
+      "runtime_status": "ok",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20faultcontainmentcellsz_tools.py",
+      "checks": [
+        {
+          "check": "server import",
+          "ok": true,
+          "detail": "mem20faultcontainmentcellsz_tools.py registered"
+        },
+        {
+          "check": "description non-empty",
+          "ok": true,
+          "detail": "69 chars"
+        },
+        {
+          "check": "schema present",
+          "ok": true,
+          "detail": "0 input props"
+        }
+      ],
+      "meta": {
+        "input_schema_props": [],
+        "registering_module": "mem20faultcontainmentcellsz_tools.py"
+      }
+    },
+    {
+      "id": "mcp:memorytimemachinez_status",
+      "kind": "mcp",
+      "name": "memorytimemachinez_status",
+      "category": "mcp",
+      "subcategory": "mcp-other",
+      "description": "Report the memory time machine's real state: pure-function self-check plus memory_engine temporal health.",
+      "source": "mcp/mem20memorytimemachinez_tools.py",
+      "runtime_status": "ok",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20memorytimemachinez_tools.py",
+      "checks": [
+        {
+          "check": "server import",
+          "ok": true,
+          "detail": "mem20memorytimemachinez_tools.py registered"
+        },
+        {
+          "check": "description non-empty",
+          "ok": true,
+          "detail": "105 chars"
+        },
+        {
+          "check": "schema present",
+          "ok": true,
+          "detail": "0 input props"
+        }
+      ],
+      "meta": {
+        "input_schema_props": [],
+        "registering_module": "mem20memorytimemachinez_tools.py"
+      }
+    },
+    {
+      "id": "mcp:memorytimemachinez_doctor",
+      "kind": "mcp",
+      "name": "memorytimemachinez_doctor",
+      "category": "mcp",
+      "subcategory": "mcp-other",
+      "description": "Probe the memory time machine's snapshot/rewind/replay/diff self-check.",
+      "source": "mcp/mem20memorytimemachinez_tools.py",
+      "runtime_status": "ok",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20memorytimemachinez_tools.py",
+      "checks": [
+        {
+          "check": "server import",
+          "ok": true,
+          "detail": "mem20memorytimemachinez_tools.py registered"
+        },
+        {
+          "check": "description non-empty",
+          "ok": true,
+          "detail": "71 chars"
+        },
+        {
+          "check": "schema present",
+          "ok": true,
+          "detail": "0 input props"
+        }
+      ],
+      "meta": {
+        "input_schema_props": [],
+        "registering_module": "mem20memorytimemachinez_tools.py"
+      }
+    },
+    {
+      "id": "mcp:memorytimemachinez_as_of",
+      "kind": "mcp",
+      "name": "memorytimemachinez_as_of",
+      "category": "mcp",
+      "subcategory": "mcp-other",
+      "description": "Recall grounded ledger state as of an ISO timestamp (omit when for now). Read-only; defaults to grounded-only.",
+      "source": "mcp/mem20memorytimemachinez_tools.py",
+      "runtime_status": "ok",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20memorytimemachinez_tools.py",
+      "checks": [
+        {
+          "check": "server import",
+          "ok": true,
+          "detail": "mem20memorytimemachinez_tools.py registered"
+        },
+        {
+          "check": "description non-empty",
+          "ok": true,
+          "detail": "110 chars"
+        },
+        {
+          "check": "schema present",
+          "ok": true,
+          "detail": "5 input props"
+        }
+      ],
+      "meta": {
+        "input_schema_props": [
+          "when",
+          "topic",
+          "tags",
+          "k",
+          "include_simulated"
+        ],
+        "registering_module": "mem20memorytimemachinez_tools.py"
+      }
+    },
+    {
       "id": "mcp:contextcompressionforgez_status",
       "kind": "mcp",
       "name": "contextcompressionforgez_status",
@@ -18517,7 +19164,7 @@
       "name": "fastapi",
       "category": "cli",
       "subcategory": "web-net",
-      "description": "fastapi: To use the fastapi command, please install \"fastapi[standard]\":  \tpip install \"fastapi[standard]\"",
+      "description": "fastapi \u00b7 runs with /home/hatch/workspace/mem20-venv/bin/python",
       "source": "/home/hatch/workspace/mem20-venv/bin/fastapi",
       "runtime_status": "ok",
       "runtime_detail": "script in /home/hatch/workspace/mem20-venv/bin",
@@ -18540,12 +19187,7 @@
         "executable": true,
         "size": 185,
         "symlink": false,
-        "resolved_target": "/home/hatch/workspace/mem20-venv/bin/fastapi",
-        "help": {
-          "sampled": true,
-          "ok": true,
-          "summary": "To use the fastapi command, please install \"fastapi[standard]\":  \tpip install \"fastapi[standard]\""
-        }
+        "resolved_target": "/home/hatch/workspace/mem20-venv/bin/fastapi"
       }
     },
     {
@@ -18724,6 +19366,38 @@
       }
     },
     {
+      "id": "cli:nltk",
+      "kind": "cli",
+      "name": "nltk",
+      "category": "cli",
+      "subcategory": "generic",
+      "description": "nltk \u00b7 runs with /home/hatch/workspace/mem20-venv/bin/python",
+      "source": "/home/hatch/workspace/mem20-venv/bin/nltk",
+      "runtime_status": "ok",
+      "runtime_detail": "script in /home/hatch/workspace/mem20-venv/bin",
+      "checks": [
+        {
+          "check": "path exists",
+          "ok": true,
+          "detail": "/home/hatch/workspace/mem20-venv/bin/nltk"
+        },
+        {
+          "check": "executable",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "meta": {
+        "bin_dir": "/home/hatch/workspace/mem20-venv/bin",
+        "type": "script",
+        "shebang": "/home/hatch/workspace/mem20-venv/bin/python",
+        "executable": true,
+        "size": 180,
+        "symlink": false,
+        "resolved_target": "/home/hatch/workspace/mem20-venv/bin/nltk"
+      }
+    },
+    {
       "id": "cli:numpy-config",
       "kind": "cli",
       "name": "numpy-config",
@@ -18830,7 +19504,7 @@
       "name": "pip3.12",
       "category": "cli",
       "subcategory": "python-tooling",
-      "description": "pip3.12: Usage:      pip3.12 <command> [options]  Commands:   install                     Install packages.   lock                        Generate a lock file.   download                    Download packages.   uninstall         ",
+      "description": "pip3.12 \u00b7 runs with /home/hatch/workspace/mem20-venv/bin/python",
       "source": "/home/hatch/workspace/mem20-venv/bin/pip3.12",
       "runtime_status": "ok",
       "runtime_detail": "script in /home/hatch/workspace/mem20-venv/bin",
@@ -18853,12 +19527,108 @@
         "executable": true,
         "size": 246,
         "symlink": false,
-        "resolved_target": "/home/hatch/workspace/mem20-venv/bin/pip3.12",
+        "resolved_target": "/home/hatch/workspace/mem20-venv/bin/pip3.12"
+      }
+    },
+    {
+      "id": "cli:py.test",
+      "kind": "cli",
+      "name": "py.test",
+      "category": "cli",
+      "subcategory": "python-tooling",
+      "description": "py.test \u00b7 runs with /home/hatch/workspace/mem20-venv/bin/python",
+      "source": "/home/hatch/workspace/mem20-venv/bin/py.test",
+      "runtime_status": "ok",
+      "runtime_detail": "script in /home/hatch/workspace/mem20-venv/bin",
+      "checks": [
+        {
+          "check": "path exists",
+          "ok": true,
+          "detail": "/home/hatch/workspace/mem20-venv/bin/py.test"
+        },
+        {
+          "check": "executable",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "meta": {
+        "bin_dir": "/home/hatch/workspace/mem20-venv/bin",
+        "type": "script",
+        "shebang": "/home/hatch/workspace/mem20-venv/bin/python",
+        "executable": true,
+        "size": 206,
+        "symlink": false,
+        "resolved_target": "/home/hatch/workspace/mem20-venv/bin/py.test"
+      }
+    },
+    {
+      "id": "cli:pygmentize",
+      "kind": "cli",
+      "name": "pygmentize",
+      "category": "cli",
+      "subcategory": "generic",
+      "description": "pygmentize: usage: pygmentize [-l LEXER | -g] [-F FILTER[:options]] [-f FORMATTER]                   [-O OPTION=value[,OPTION=value,...]] [-P OPTION=value]                   [-o OUTPUTFILE] [-v] [-s] [-x] [--json]                   ",
+      "source": "/home/hatch/workspace/mem20-venv/bin/pygmentize",
+      "runtime_status": "ok",
+      "runtime_detail": "script in /home/hatch/workspace/mem20-venv/bin",
+      "checks": [
+        {
+          "check": "path exists",
+          "ok": true,
+          "detail": "/home/hatch/workspace/mem20-venv/bin/pygmentize"
+        },
+        {
+          "check": "executable",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "meta": {
+        "bin_dir": "/home/hatch/workspace/mem20-venv/bin",
+        "type": "script",
+        "shebang": "/home/hatch/workspace/mem20-venv/bin/python",
+        "executable": true,
+        "size": 190,
+        "symlink": false,
+        "resolved_target": "/home/hatch/workspace/mem20-venv/bin/pygmentize",
         "help": {
           "sampled": true,
           "ok": true,
-          "summary": "Usage:      pip3.12 <command> [options]  Commands:   install                     Install packages.   lock                        Generate a lock file.   download                    Download packages.   uninstall         "
+          "summary": "usage: pygmentize [-l LEXER | -g] [-F FILTER[:options]] [-f FORMATTER]                   [-O OPTION=value[,OPTION=value,...]] [-P OPTION=value]                   [-o OUTPUTFILE] [-v] [-s] [-x] [--json]                   "
         }
+      }
+    },
+    {
+      "id": "cli:pytest",
+      "kind": "cli",
+      "name": "pytest",
+      "category": "cli",
+      "subcategory": "python-tooling",
+      "description": "pytest \u00b7 runs with /home/hatch/workspace/mem20-venv/bin/python",
+      "source": "/home/hatch/workspace/mem20-venv/bin/pytest",
+      "runtime_status": "ok",
+      "runtime_detail": "script in /home/hatch/workspace/mem20-venv/bin",
+      "checks": [
+        {
+          "check": "path exists",
+          "ok": true,
+          "detail": "/home/hatch/workspace/mem20-venv/bin/pytest"
+        },
+        {
+          "check": "executable",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "meta": {
+        "bin_dir": "/home/hatch/workspace/mem20-venv/bin",
+        "type": "script",
+        "shebang": "/home/hatch/workspace/mem20-venv/bin/python",
+        "executable": true,
+        "size": 206,
+        "symlink": false,
+        "resolved_target": "/home/hatch/workspace/mem20-venv/bin/pytest"
       }
     },
     {
@@ -18959,6 +19729,43 @@
           "sampled": true,
           "ok": true,
           "summary": "usage: /home/hatch/workspace/mem20-venv/bin/python3.12 [option] ... [-c cmd | -m mod | file | -] [arg] ... Options (and corresponding environment variables): -b     : issue warnings about converting bytes/bytearray to st"
+        }
+      }
+    },
+    {
+      "id": "cli:tqdm",
+      "kind": "cli",
+      "name": "tqdm",
+      "category": "cli",
+      "subcategory": "generic",
+      "description": "tqdm: Usage:   tqdm [--help | options]  Options:   -h, --help     Print this help and exit.   -v, --version  Print version and exit.   --desc=<desc>  : str, optional         Prefix for the progress bar.   --total=<total>  : in",
+      "source": "/home/hatch/workspace/mem20-venv/bin/tqdm",
+      "runtime_status": "ok",
+      "runtime_detail": "script in /home/hatch/workspace/mem20-venv/bin",
+      "checks": [
+        {
+          "check": "path exists",
+          "ok": true,
+          "detail": "/home/hatch/workspace/mem20-venv/bin/tqdm"
+        },
+        {
+          "check": "executable",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "meta": {
+        "bin_dir": "/home/hatch/workspace/mem20-venv/bin",
+        "type": "script",
+        "shebang": "/home/hatch/workspace/mem20-venv/bin/python",
+        "executable": true,
+        "size": 182,
+        "symlink": false,
+        "resolved_target": "/home/hatch/workspace/mem20-venv/bin/tqdm",
+        "help": {
+          "sampled": true,
+          "ok": true,
+          "summary": "Usage:   tqdm [--help | options]  Options:   -h, --help     Print this help and exit.   -v, --version  Print version and exit.   --desc=<desc>  : str, optional         Prefix for the progress bar.   --total=<total>  : in"
         }
       }
     },

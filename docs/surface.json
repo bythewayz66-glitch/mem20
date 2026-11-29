@@ -1,7 +1,7 @@
 {
   "cross_check": {
-    "ast_domains": 135,
-    "ast_tools": 527,
+    "ast_domains": 138,
+    "ast_tools": 546,
     "only_ast": [],
     "only_live": []
   },
@@ -53,7 +53,7 @@
     "mem20communitychallengeenginez": 2,
     "mem20compoundingproductecosystemz": 2,
     "mem20contextcompressionforgez": 2,
-    "mem20counterfactualmemorysimulatorz": 2,
+    "mem20counterfactualmemorysimulatorz": 7,
     "mem20crdtcollaborationenginez": 1,
     "mem20crossplatformmicrokernelz": 2,
     "mem20crossproductloyaltygraphz": 2,
@@ -66,13 +66,16 @@
     "mem20dynamicphasereplannerz": 1,
     "mem20dynamicquestrewardcomposerz": 2,
     "mem20dynamicskillgraphz": 2,
+    "mem20episodicmemorygraphz": 2,
+    "mem20faultcontainmentcellsz": 2,
+    "mem20memorytimemachinez": 3,
     "mem20milestoneriskpredictorz": 1,
     "mem20offerassemblyfabricz": 2,
     "mem20offergenomeenginez": 2,
     "mem20opportunityradarz": 2,
     "mem20outcomesimulationlabz": 2,
     "mem20personalautomationcanvasz": 2,
-    "mem20personalcognitivesearchz": 2,
+    "mem20personalcognitivesearchz": 4,
     "mem20personalmodelevolutionz": 2,
     "mem20personalworkflowtwinz": 2,
     "mem20pipelinez": 2,
@@ -107,7 +110,7 @@
     "mem20servicebundlingenginez": 2,
     "mem20simz": 2,
     "mem20skillbasedprogressionbrainz": 2,
-    "mem20skillmemorytransferz": 2,
+    "mem20skillmemorytransferz": 7,
     "mem20spatialcommanduniversez": 2,
     "mem20specialistmodelforgez": 2,
     "mem20speculativeworkflowenginez": 2,
@@ -203,6 +206,9 @@
     "mem20dynamicphasereplannerz",
     "mem20dynamicquestrewardcomposerz",
     "mem20dynamicskillgraphz",
+    "mem20episodicmemorygraphz",
+    "mem20faultcontainmentcellsz",
+    "mem20memorytimemachinez",
     "mem20milestoneriskpredictorz",
     "mem20offerassemblyfabricz",
     "mem20offergenomeenginez",
@@ -279,7 +285,7 @@
     "webscraping",
     "world"
   ],
-  "domains": 135,
+  "domains": 138,
   "domains_detail": [
     {
       "domain": "memory",
@@ -504,6 +510,26 @@
       "tools": 7
     },
     {
+      "domain": "mem20counterfactualmemorysimulatorz",
+      "modules": [
+        "mcp/tools/mem20counterfactualmemorysimulatorz_tools.py"
+      ],
+      "prefixes": [
+        "counterfactualmemorysimulatorz_*"
+      ],
+      "tools": 7
+    },
+    {
+      "domain": "mem20skillmemorytransferz",
+      "modules": [
+        "mcp/tools/mem20skillmemorytransferz_tools.py"
+      ],
+      "prefixes": [
+        "skillmemorytransferz_*"
+      ],
+      "tools": 7
+    },
+    {
       "domain": "search",
       "modules": [
         "mcp/tools/search_tools.py"
@@ -664,6 +690,16 @@
       "tools": 4
     },
     {
+      "domain": "mem20personalcognitivesearchz",
+      "modules": [
+        "mcp/tools/mem20personalcognitivesearchz_tools.py"
+      ],
+      "prefixes": [
+        "personalcognitivesearchz_*"
+      ],
+      "tools": 4
+    },
+    {
       "domain": "roadmap",
       "modules": [
         "mcp/roadmap_tools.py"
@@ -700,6 +736,16 @@
       ],
       "prefixes": [
         "autonomousdealdeskz_*"
+      ],
+      "tools": 3
+    },
+    {
+      "domain": "mem20memorytimemachinez",
+      "modules": [
+        "mcp/tools/mem20memorytimemachinez_tools.py"
+      ],
+      "prefixes": [
+        "memorytimemachinez_*"
       ],
       "tools": 3
     },
@@ -854,16 +900,6 @@
       "tools": 2
     },
     {
-      "domain": "mem20counterfactualmemorysimulatorz",
-      "modules": [
-        "mcp/tools/mem20counterfactualmemorysimulatorz_tools.py"
-      ],
-      "prefixes": [
-        "counterfactualmemorysimulatorz_*"
-      ],
-      "tools": 2
-    },
-    {
       "domain": "mem20crossplatformmicrokernelz",
       "modules": [
         "mcp/tools/mem20crossplatformmicrokernelz_tools.py"
@@ -964,6 +1000,26 @@
       "tools": 2
     },
     {
+      "domain": "mem20episodicmemorygraphz",
+      "modules": [
+        "mcp/tools/mem20episodicmemorygraphz_tools.py"
+      ],
+      "prefixes": [
+        "episodicmemorygraphz_*"
+      ],
+      "tools": 2
+    },
+    {
+      "domain": "mem20faultcontainmentcellsz",
+      "modules": [
+        "mcp/tools/mem20faultcontainmentcellsz_tools.py"
+      ],
+      "prefixes": [
+        "faultcontainmentcellsz_*"
+      ],
+      "tools": 2
+    },
+    {
       "domain": "mem20offerassemblyfabricz",
       "modules": [
         "mcp/tools/mem20offerassemblyfabricz_tools.py"
@@ -1010,16 +1066,6 @@
       ],
       "prefixes": [
         "personalautomationcanvasz_*"
-      ],
-      "tools": 2
-    },
-    {
-      "domain": "mem20personalcognitivesearchz",
-      "modules": [
-        "mcp/tools/mem20personalcognitivesearchz_tools.py"
-      ],
-      "prefixes": [
-        "personalcognitivesearchz_*"
       ],
       "tools": 2
     },
@@ -1344,16 +1390,6 @@
       "tools": 2
     },
     {
-      "domain": "mem20skillmemorytransferz",
-      "modules": [
-        "mcp/tools/mem20skillmemorytransferz_tools.py"
-      ],
-      "prefixes": [
-        "skillmemorytransferz_*"
-      ],
-      "tools": 2
-    },
-    {
       "domain": "mem20spatialcommanduniversez",
       "modules": [
         "mcp/tools/mem20spatialcommanduniversez_tools.py"
@@ -1646,6 +1682,6 @@
   ],
   "schema": 1,
   "source": "tools/list via launcher.py; domains and modules from the AST catalog generated by web/scripts/extract-tools.py",
-  "tools": 527,
+  "tools": 546,
   "unwired_tools": []
 }

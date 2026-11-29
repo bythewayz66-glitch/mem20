@@ -4074,11 +4074,80 @@ def recall_semantic(query: str, k: int = 5, topic: str | None = None,
     return results
 
 
+# =============================================================================
+# Chronological recall (BEAM 100K event_ordering)
+# =============================================================================
+#
+# The defect: the evidence for "in what order did I bring up X?" is 3-14
+# turns scattered across a ~290-turn conversation. A single verbatim
+# similarity query at k=10 finds almost none of it (recall 7.9% on the BEAM
+# 100K event_ordering set), and what it does find comes back in similarity
+# order, not time order, so the reader cannot reconstruct a sequence. The
+# harness-only re-test proved k=40 + chronological sort is a real partial
+# lever (nugget 7.8 -> 17.5, recall 7.9% -> 27.4%), with the honest caveat
+# that ~73% of the evidence is still missing at k=40 and a bigger k adds
+# noise that worsened 3 questions despite retrieving more evidence.
+#
+# Ordering key: ledger sequence. _load_ledger() returns the live ledger plus
+# its rotated archives oldest first, so a record's position among the
+# grounded `remember` records IS the order the turns were stored in, which
+# for a conversation ingested in turn order is the conversation's own order.
+# Verified on a real BEAM store (mem20-store-100K_1, 190 records): the
+# parsed turn ids rise strictly with ledger position, while the stored
+# `ts` is only the ingestion timestamp (all 190 within seconds on
+# 2026-11-29) and the stored date anchor is present on 3 of 188 turn
+# records — neither can order the conversation. The date is therefore never
+# used for ordering; it is reported as metadata only. A turn with no date
+# anchor, and a turn with no storage prefix at all, still orders correctly
+# because the ledger sequence is always present. No re-ingest is needed:
+# the sequence and the turn id both come from what is already stored.
+CHRONOLOGICAL_MIN_K = 40
+CHRONOLOGICAL_MAX_K = 50
+
+# Stored turn prefix: "[<size>-<conv> T<id> <date>] <role>: <text>". The date
+# is often absent ("[100K-1 T1 ]"), so the date group is optional and may be
+# empty; the turn id is always present when the prefix is.
+_TURN_PREFIX_RE = re.compile(r"^\[([^\]]*?)\s+T(\d+)(?:\s+([^\]]*))?\]")
+
+
+def parse_stored_turn(content: str) -> dict:
+    """Parse the storage prefix of a stored turn, if it has one.
+
+    Returns {"conversation": str | None, "turn_id": int | None,
+    "turn_date": str | None}. A turn with no prefix, or a prefix with no
+    date, is not an error: the missing fields are None and the caller orders
+    by ledger sequence instead.
+    """
+    m = _TURN_PREFIX_RE.match((content or "").strip())
+    if not m:
+        return {"conversation": None, "turn_id": None, "turn_date": None}
+    date = (m.group(3) or "").strip()
+    return {"conversation": m.group(1).strip() or None,
+            "turn_id": int(m.group(2)),
+            "turn_date": date or None}
+
+
+def _ledger_sequence_by_id() -> dict:
+    """Ledger position of every grounded `remember` record, oldest first.
+
+    Position 0 is the oldest stored fact. Because the ledger is append-only
+    in store order, this is the stored sequence of the conversation, and it
+    exists for every fact including turns with no date anchor and turns with
+    no storage prefix at all.
+    """
+    out = {}
+    for seq, r in enumerate(_load_ledger()):
+        if r.get("action") == "remember" and r.get("id"):
+            out[r["id"]] = seq
+    return out
+
+
 def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
                   tags: list[str] | None = None, alpha: float = 0.5,
-                  instructions_only: bool = False) -> list[dict]:
+                  instructions_only: bool = False,
+                  chronological: bool = False) -> list[dict]:
     """Hybrid search using both vector (semantic) and BM25 (keyword) search with RRF fusion.
-    
+
     Args:
         query: Search query
         k: Number of results
@@ -4090,13 +4159,37 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
             oldest first. A standing rule is retrievable by type even when
             the question shares none of its words, which is exactly the case
             similarity search cannot solve. Defaults to False: with no
+            parameter, behaviour is exactly as before. Takes precedence over
+            chronological: its results are already oldest first.
+        chronological: When True, retrieve for event ordering: the effective
+            breadth is at least CHRONOLOGICAL_MIN_K (40) facts — the breadth
+            the BEAM re-test showed actually surfaces scattered evidence —
+            and at most CHRONOLOGICAL_MAX_K (50), and the returned facts are
+            sorted oldest first by ledger sequence, not by similarity score.
+            A k above 40 raises the breadth up to the 50 ceiling; a k below
+            40 is raised to 40. Each result carries "sequence" (ledger
+            position), "turn_id" and "turn_date" parsed from the stored
+            prefix (either None when the stored turn has none), so a reader
+            can see the order and use it. The similarity scores are
+            preserved: the mode changes which facts are selected and the
+            order they are returned in, not how they are scored. Cross-encoder
+            reranking, when enabled, still selects the candidates; only the
+            final order is chronological. Defaults to False: with no
             parameter, behaviour is exactly as before.
-    
+
     Returns:
         List of results with combined scores.
     """
     if instructions_only:
         return recall_standing_instructions(k=k, topic=topic, tags=tags)
+
+    # Chronological mode retrieves wider than the requested k (the evidence
+    # for an ordering question is scattered; k=10 cannot name it) but never
+    # wider than the ceiling. In default mode this is exactly k, so the
+    # retrieval below is unchanged.
+    retrieval_k = k
+    if chronological:
+        retrieval_k = min(max(k, CHRONOLOGICAL_MIN_K), CHRONOLOGICAL_MAX_K)
 
     if not VECTOR_AVAILABLE and not BM25_AVAILABLE:
         return [{"error": "No search dependencies installed"}]
@@ -4108,7 +4201,7 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
     vector_error = None
     if VECTOR_AVAILABLE:
         try:
-            vector_results = recall_semantic(query, max(k * 3, 30), topic, tags)
+            vector_results = recall_semantic(query, max(retrieval_k * 3, 30), topic, tags)
         except IndexDriftError as e:
             vector_error = str(e)
         except Exception as e:
@@ -4125,7 +4218,7 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
                 scores = bm25.get_scores(query_tokens)
 
                 # Get top candidates
-                top_indices = np.argsort(scores)[::-1][:k * 3]
+                top_indices = np.argsort(scores)[::-1][:retrieval_k * 3]
 
                 by_id = _ledger_remember_by_id()
                 for idx in top_indices:
@@ -4246,9 +4339,11 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
                 r.pop("_final_score", None)
             print(f"Warning: cross-encoder reranking failed: {e}", file=sys.stderr)
     
-    # Return top k
+    # Return top retrieval_k, in similarity order — unless chronological
+    # mode re-sorts below. The cut uses retrieval_k (== k in default mode),
+    # so the default path is untouched.
     results = []
-    for r in sorted_results[:k]:
+    for r in sorted_results[:retrieval_k]:
         results.append({
             "score": r.get("_final_score", r["_rrf_score"]),
             "id": r["id"],
@@ -4269,6 +4364,27 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
             "_bm25_rank": r.get("_bm25_rank"),
             "_ce_score": r.get("_ce_score"),
         })
+
+    # Chronological mode: annotate every result with its ordering metadata
+    # and re-sort oldest first. The ordering key is the ledger sequence —
+    # the stored order, which exists for every fact. The parsed turn id is
+    # corroboration, not the key: most stored turns carry no date anchor and
+    # some carry no prefix at all, so neither the date nor the turn id can
+    # order the whole set. A fact whose id is somehow absent from the ledger
+    # map sorts last rather than being dropped or misplaced. Scores are
+    # preserved untouched: the reader sees both the similarity score and
+    # where the fact sits in time. In default mode this block does not run,
+    # so a plain call returns exactly what it returned before.
+    if chronological:
+        seq_by_id = _ledger_sequence_by_id()
+        for r in results:
+            turn = parse_stored_turn(r.get("content", ""))
+            r["sequence"] = seq_by_id.get(r["id"])
+            r["turn_id"] = turn["turn_id"]
+            r["turn_date"] = turn["turn_date"]
+        results.sort(key=lambda r: (r["sequence"] is None,
+                                    r["sequence"] if r["sequence"] is not None else 0,
+                                    r.get("ts", "")))
 
     # Report which halves actually contributed. Previously a dead vector index
     # was indistinguishable from a store with no semantic matches.
@@ -4299,6 +4415,11 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
         "cross_encoder_error": cross_encoder_error,
         "embedder_backend": embedder_backend(),
     }
+    if chronological:
+        retrieval["mode"] = "chronological"
+        retrieval["requested_k"] = k
+        retrieval["effective_k"] = retrieval_k
+        retrieval["ordering"] = "ledger-sequence"
     for r in results:
         r["_retrieval"] = retrieval
 

@@ -832,3 +832,39 @@ not pushed, not deployed — Fix B builds on top, coordinator pushes/deploys):
   into the user site to run mcp/tests, not because of this change.
   docs/02-tools-reference.md description for memory_recall_hybrid updated
   to match the new schema.
+
+- 2026-11-29: Chronological recall mode for event ordering (BEAM 100K,
+  Fix B, on top of Fix A bfd2a95). recall_hybrid(chronological=True)
+  retrieves at least 40 facts (CHRONOLOGICAL_MIN_K, ceiling
+  CHRONOLOGICAL_MAX_K=50, k above 40 raises breadth to the ceiling) and
+  returns them oldest first by ledger sequence, each carrying "sequence"
+  (ledger position), "turn_id" and "turn_date" parsed from the stored
+  "[<conv> T<id> <date>]" prefix, plus _retrieval mode/effective_k/
+  ordering. Ordering key is the ledger sequence, not the date or ts:
+  verified on mem20-store-100K_1 (190 records) that parsed turn ids rise
+  strictly with ledger position, while ts is only the ingestion timestamp
+  (all 190 within seconds) and the date anchor is present on 3 of 188
+  turns — so dateless and prefixless turns still order correctly and no
+  re-ingest is needed. Scores preserved; cross-encoder still selects,
+  only the final order is chronological. instructions_only takes
+  precedence (already oldest first). Default behaviour unchanged: plain
+  k=10 and k=40 calls on a COPY of mem20-store-100K_1 are identical to
+  pre-change snapshots (ids, order, scores); no chronological keys leak
+  into plain results. On that copy, question 100K_1_event_ordering_0
+  (source turns 4, 60, 116): plain k=10 recall 0/3, chronological
+  (k=10 requested, 40 effective) recall 3/3; same-k plain k=40 and
+  chronological return the same 40 ids in different order. No new tool:
+  surface stays 546/138 (test_surface passes). MCP memory_recall_hybrid
+  gains a chronological boolean; output header reports effective breadth
+  and each fact is labelled [T<n> <date>] or [seq n].
+- Tests: 17 new engine tests (memory_engine/tests/test_chronological_recall.py)
+  + 6 new MCP tests (mcp/tests/test_chronological_recall_tools.py).
+  Suites: memory_engine + mcp/tests 438 passed / 1 skipped BEFORE
+  (clean tree — corrects Fix A's claimed 432/6 baseline; the 6
+  container-issue failures are gone since the MCP SDK was installed into
+  the user site) -> 461 passed / 1 skipped AFTER, 0 failed.
+  docs/02-tools-reference.md description for memory_recall_hybrid updated
+  to match the new schema. Honest remainder: breadth is a partial lever
+  only — the BEAM re-test showed ~73% of evidence still missing at k=40
+  and bigger-k noise worsened 3 questions; this fix does not claim to
+  solve event ordering, only to put the proven lever inside mem20.

@@ -518,7 +518,7 @@ class MemoryToolsMixin:
         self.tools["memory_recall_hybrid"] = mt.Tool(
             name="memory_recall_hybrid",
             title="Hybrid Memory Recall",
-            description="Hybrid BM25 + vector search with Reciprocal Rank Fusion and optional cross-encoder reranking. With instructions_only=true, returns the standing instructions tagged at ingest instead of similarity search — the rule a user stated in an early turn is returned by type even when the question shares none of its words.",
+            description="Hybrid BM25 + vector search with Reciprocal Rank Fusion and optional cross-encoder reranking. With instructions_only=true, returns the standing instructions tagged at ingest instead of similarity search — the rule a user stated in an early turn is returned by type even when the question shares none of its words. With chronological=true, retrieves for event ordering: at least 40 facts (at most 50) returned oldest first by stored sequence, each labelled with its turn id / date where the stored turn has one — the evidence for an ordering question is scattered across the conversation and similarity order cannot reconstruct a sequence.",
             inputSchema={
                 "type": "object",
                 "properties": {
@@ -529,6 +529,7 @@ class MemoryToolsMixin:
                     "alpha": {"type": "number", "description": "Weight for vector search (1-alpha for BM25), 0.5 = equal", "default": 0.5},
                     "rerank": {"type": "boolean", "description": "Apply cross-encoder reranking", "default": True},
                     "instructions_only": {"type": "boolean", "description": "Return standing instructions by type instead of similarity search; query is ignored", "default": False},
+                    "chronological": {"type": "boolean", "description": "Event-ordering recall: retrieve at least 40 facts (k below 40 is raised to 40, ceiling 50) and return them oldest first by stored sequence, each labelled with its turn id / date where the stored turn has one. Use when the question asks in what order things happened. Scores are preserved; only selection breadth and return order change", "default": False},
                 },
                 "required": [],
             },
@@ -1107,6 +1108,7 @@ class MemoryToolsMixin:
         alpha = args.get("alpha", 0.5)
         rerank = args.get("rerank", True)
         instructions_only = bool(args.get("instructions_only", False))
+        chronological = bool(args.get("chronological", False))
         tags = [t.strip() for t in tags_str.split(",") if t.strip()] if tags_str else []
 
         if not query and not instructions_only:
@@ -1115,7 +1117,8 @@ class MemoryToolsMixin:
         try:
             m = _engine()
             results = m.recall_hybrid(query, k, topic if topic else None, tags,
-                                      alpha, instructions_only=instructions_only)
+                                      alpha, instructions_only=instructions_only,
+                                      chronological=chronological)
 
             if instructions_only:
                 if not results:
@@ -1134,6 +1137,36 @@ class MemoryToolsMixin:
 
             if not results:
                 return f"No hybrid matches for: '{query}'"
+
+            if chronological:
+                effective_k = k
+                if results and isinstance(results[0].get("_retrieval"), dict):
+                    effective_k = results[0]["_retrieval"].get(
+                        "effective_k", effective_k)
+                output = (f"**Chronological Recall: '{query}'** "
+                          f"(k={k} requested, {effective_k} retrieved, "
+                          f"{len(results)} returned oldest first by stored "
+                          f"sequence — use this order when the question asks "
+                          f"in what order things happened)\\n\\n")
+                for r in results:
+                    if "error" in r:
+                        output += f"Error: {r['error']}\n"
+                    else:
+                        tid = r.get("turn_id")
+                        if tid is not None:
+                            label = f"T{tid}"
+                            if r.get("turn_date"):
+                                label += f" {r['turn_date']}"
+                        else:
+                            label = f"seq {r.get('sequence')}"
+                        vr = r.get('_vector_rank', 'N/A')
+                        br = r.get('_bm25_rank', 'N/A')
+                        ce = r.get('_ce_score', 'N/A')
+                        line = _fact_line(
+                            r, prefix=f"[{label}] [{r.get('score', 0):.3f}] ")
+                        parts = line.split("\n", 1)
+                        output += parts[0] + f"\n   V-rank: {vr}, BM25-rank: {br}, CE: {ce}\n" + parts[1]
+                return output
 
             output = f"**Hybrid Recall: '{query}'** (k={k}, alpha={alpha}, rerank={rerank})\n\n"
             for r in results:

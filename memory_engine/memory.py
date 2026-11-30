@@ -4261,10 +4261,16 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
             11.3 points of recall here, because the verbatim-query
             semantic ranking pushes BM25's content-word matches down).
             The cross-encoder is likewise skipped in this mode, so a
-            future install of it cannot reintroduce the same verbatim-
-            query semantic re-ordering. (It is inert in this environment
-            in any case: CROSS_ENCODER_AVAILABLE is False in the mem20
-            venv, so the MCP rerank flag currently changes nothing.)
+            verbatim-query semantic rerank cannot reintroduce the signal
+            the measurement showed costs recall. The skip is load-bearing,
+            not belt-and-braces: the cross-encoder is inert in the local
+            mem20-venv (CROSS_ENCODER_AVAILABLE is False there), but the
+            deployed jnet1 venv DOES run it for plain calls (livecheck:
+            CE ~0.9995 blending into plain-call scores, CE None in this
+            mode), so without the skip it would re-order this mode's
+            selection on the deployed server too. Its effect there is
+            unmeasured — the local diagnostic could not measure it — and
+            the mode's measured selection is BM25 alone.
             This is the BEAM 100K v3 measured gain: all 230/230
             event_ordering source turns are user turns, while assistant
             turns are half the corpus and never evidence, so searching
@@ -4439,9 +4445,11 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
     # Optional cross-encoder reranking. Skipped in own_mentions mode: the
     # mode selects by BM25 alone (see the vector-half note above), and a
     # verbatim-query semantic rerank would reintroduce the signal the
-    # measurement showed costs recall. Inert in this environment in any
-    # case (CROSS_ENCODER_AVAILABLE is False), but the guard must not
-    # depend on that.
+    # measurement showed costs recall. The guard matters on the deployed
+    # server, where the cross-encoder DOES run for plain calls (it is
+    # inert only in the local mem20-venv, where CROSS_ENCODER_AVAILABLE
+    # is False) — without it, the deployed reranker would re-order this
+    # mode's selection too.
     #
     # Two properties are load-bearing here and were both missing before:
     #

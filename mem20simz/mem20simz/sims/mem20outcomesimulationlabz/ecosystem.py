@@ -19,7 +19,14 @@ def counterfactual()->dict:
     except Exception as exc: return {"ok":False,"subsystem":"mem20simz","error":f"{type(exc).__name__}: {exc}"}
 def business_twin()->dict:
     try:
-        from mem20twinz.domain import create_twin,twin_health
+        try:
+            from mem20twinz.twins.mem20realtimebusinesstwinz.domain import create_twin, twin_health
+        except Exception:
+            try:
+                from mem20twinz.twins.mem20executiondigitaltwinz.domain import create_twin
+                def twin_health(t): return True
+            except Exception:
+                from mem20twinz.domain import create_twin, twin_health
         t=create_twin("sim"); h=twin_health(t); return {"ok":True,"subsystem":"mem20twinz","healthy":h is not None}
     except Exception as exc: return {"ok":False,"subsystem":"mem20twinz","error":f"{type(exc).__name__}: {exc}"}
 def business_model()->dict:

@@ -2,7 +2,17 @@
 from __future__ import annotations
 from . import ecosystem
 from .sims.mem20counterfactualmemorysimulatorz.domain import branch, replay, counterfactual, compare, outcome_probability, counterfactual_report
-__all__=["sim_report","probe","estate_context","branch","replay","counterfactual","compare","outcome_probability","counterfactual_report"]
+from .sims.mem20businessmodelsimulatorz.domain import revenue, cost, profit, margin, break_even, scenario_sim, sensitivity, model_report
+from .sims.mem20ethicalincentivesimulatorz.domain import incentive, fairness_score, align_reward, simulate_incentives, ethical_violation
+from .sims.mem20gamebalancesimulatorz.domain import dps, ttk, economy_balance, difficulty_curve, win_rate
+from .sims.mem20outcomesimulationlabz.domain import simulate_once, monte_carlo, summarize, scenario_compare, risk_of_loss, simulation_report
+from .sims.mem20productledgrowthsimulatorz.domain import funnel, viral_coefficient, retention_curve, growth_score, simulate, plg_report
+__all__=["sim_report","probe","estate_context","branch","replay","counterfactual","compare","outcome_probability","counterfactual_report",
+"revenue","cost","profit","margin","break_even","scenario_sim","sensitivity","model_report",
+"incentive","fairness_score","align_reward","simulate_incentives","ethical_violation",
+"dps","ttk","economy_balance","difficulty_curve","win_rate",
+"simulate_once","monte_carlo","summarize","scenario_compare","risk_of_loss","simulation_report",
+"funnel","viral_coefficient","retention_curve","growth_score","simulate","plg_report"]
 
 def sim_report():
     peers={

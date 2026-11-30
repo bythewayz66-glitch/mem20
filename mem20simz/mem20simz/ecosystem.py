@@ -2,8 +2,14 @@
 from __future__ import annotations
 import pathlib,sys
 from typing import Mapping,Sequence
-__all__=["counterfactual_sim","business_twin","causal_routing","sim_events","sim_routing","sim_containment","probe","scenario_events","recovery_paths","healing_alternatives","demand_scenarios","scenario_routing"]
+__all__=["counterfactual_sim","business_twin","causal_routing","sim_events","sim_routing","sim_containment","probe","scenario_events","recovery_paths","healing_alternatives","demand_scenarios","scenario_routing",
+"demand_signal","counterfactual_scenarios","partnership_synergy","lifecycle_value","loyalty_graph","pipeline_signal",
+"counterfactual","business_model",
+"business_economics","lifecycle_retention","pipeline_conversion","loyalty_expansion","growth_forecast","funnel_events"]
 from .sims.mem20counterfactualmemorysimulatorz.ecosystem import scenario_events, recovery_paths, healing_alternatives, demand_scenarios, scenario_routing
+from .sims.mem20businessmodelsimulatorz.ecosystem import demand_signal, counterfactual_scenarios, partnership_synergy, lifecycle_value, loyalty_graph, pipeline_signal
+from .sims.mem20outcomesimulationlabz.ecosystem import counterfactual, business_model
+from .sims.mem20productledgrowthsimulatorz.ecosystem import business_economics, lifecycle_retention, pipeline_conversion, loyalty_expansion, growth_forecast, funnel_events
 _REPO_ROOT=pathlib.Path(__file__).resolve().parents[2]
 _PROJECTS=("mem20simz","mem20twinz","mem20causalroutingbrainz","mem20eventstreamsuperhighwayz","mem20capabilitymarketplacez","mem20faultcontainmentcellsz")
 def _ensure_absorbed_finder():

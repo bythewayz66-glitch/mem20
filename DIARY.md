@@ -906,3 +906,54 @@ own API (businessmodel revenue/cost/model_report, etc.), but the top-level
 domain only re-exports the counterfactual sim's functions — same family as
 the 42. Widening it means one namespace for 6 sims with possibly colliding
 names (e.g. probe), so it is recorded in failures.md for Jesse to call.
+
+## 2026-11-30 00:32 UTC — Widen mem20simz.domain/ecosystem to all 6 sims; 44 pre-existing sim failures cleared (Jesse: "Yes, widen the 5 sims too")
+
+The 5 other sim suites' tests import mem20simz.domain and expect it to
+expose each sim's own API, but the top level only re-exported the
+counterfactual sim's functions. Jesse approved widening them the same way
+as the 42-fix. Enumeration first: 30 domain names + 14 ecosystem names,
+all real implementations, zero collisions — flat re-export works. (The
+feared collision never materialised: model_report / simulation_report /
+plg_report are distinct names; simulate / simulate_incentives /
+simulate_once are distinct; probe and estate_context are NOT re-exported
+from the sims — the top level already defines its own and the tests use
+those.)
+
+- domain.py: businessmodel revenue/cost/profit/margin/break_even/
+  scenario_sim/sensitivity/model_report; ethical incentive/fairness_score/
+  align_reward/simulate_incentives/ethical_violation; gamebalance dps/ttk/
+  economy_balance/difficulty_curve/win_rate; outcome simulate_once/
+  monte_carlo/summarize/scenario_compare/risk_of_loss/simulation_report;
+  productled funnel/viral_coefficient/retention_curve/growth_score/
+  simulate/plg_report. __all__ 9 -> 39.
+- ecosystem.py: businessmodel demand_signal/counterfactual_scenarios/
+  partnership_synergy/lifecycle_value/loyalty_graph/pipeline_signal;
+  outcome counterfactual/business_model (business_twin/sim_events/
+  sim_routing/causal_routing already present); productled
+  business_economics/lifecycle_retention/pipeline_conversion/
+  loyalty_expansion/growth_forecast/funnel_events. __all__ 12 -> 26.
+- Root-cause fix inside the widen: outcome ecosystem business_twin()
+  imported create_twin from mem20twinz.domain, which has no such name
+  (create_twin lives in the twin submodules) — mirrored the top-level
+  ecosystem's fallback chain (realtimebusinesstwinz ->
+  executiondigitaltwinz -> mem20twinz.domain). productled
+  business_economics() failed the same way on `margin` and healed by the
+  widen itself. businessmodel demand_signal needs the absorbed finder,
+  which the top-level ecosystem import installs first — verified True
+  under pytest conditions, no bootstrap change needed. No absorbed-copy
+  widening: there is no second copy of mem20simz (candy entries are
+  mem20simz__<peer> composites, not mem20simz itself).
+
+Verified (reproduced baseline first): 7 sim files under
+--import-mode=importlib 44 failed / 24 passed -> 68 passed, 0 failed.
+Per-file after: top-level 7, counterfactual 12, businessmodel 14,
+ethical 5, gamebalance 5, outcome 13, productled 12. Wider gates:
+6-file widen set still 65 passed; standalone test_domain.py 7 passed;
+mcp/tests 152 passed (137 + BEAM Fix A/B's 15); memory_engine 309
+passed / 1 skipped (225 + BEAM's 84). Surface unchanged 546/138.
+Pre-existing drift left alone: surface_manifest --check reports
+web/src/data/tools.json stale — the only difference is
+memory_recall_hybrid gaining instructions_only + chronological, the BEAM
+Fix A/B schema change; counts identical, no tools added/removed. That
+regeneration belongs to the BEAM coordinator, not this change.

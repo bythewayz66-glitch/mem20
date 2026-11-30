@@ -1276,3 +1276,60 @@ connector's execute approval timed out on 30 Nov and was not retried
 without Jesse's go-ahead. The service is live on jnet1 and verified
 there; the public hostname flips to it once the Cloudflare changes
 are approved.
+
+## 2026-11-30 20:21 UTC — Shop copy rewritten to match the honest docs (Jesse: "fix the shop copy to match the docs")
+
+Jesse approved the shop-copy fix at 13:03 MST. A first worker was
+cancelled mid-job by a misunderstood "Stop" (Jesse meant "make the
+429s stop"); a resumed worker verified its uncommitted edits SKU by
+SKU against the docs pages, fixed the one gap it left (the stale
+catalog.json header comment), and finished the job.
+
+All ten unverified claims rewritten to the docs' honest wording,
+prices untouched (no amount_cents or price_id changed anywhere):
+store photo-memory is OCR-only, standup-memory stores notes as
+written (no decision/owner extraction), code-memory is Python-only
+with no line numbers, hosted-personal is a manually-provisioned
+private instance (no multi-tenant hosting code); shop
+control-plane-setup drops the alerts feature, memory-tiering drops
+the "2,000-fact recall bug" (rotation is 20,000 ledger lines;
+hot/warm/cold tiers are spec-only), ops-audit drops cost metering,
+asset-pipeline is two separate pipelines (Kiln records build
+outcomes), oncall-monthly has no incident system, migration has no
+migrator and its rollback plan is a process document, not code.
+catalog.json's header comment no longer claims 15 SKUs are unpriced
+(all 19 are priced). Every edited SKU keeps a two-sentence
+description (>=100 chars) and >=4 features.
+
+Commit bc1cd89 (3 files: catalog.json, store-products.json,
+catalog-store.json). Shop tests: 76 passed.
+
+Deploy found the live shop code on jnet1 reverted to an old snapshot
+(app.py, catalog.py, static/app.js, wiring.py all dated 13:15, before
+the store-branding / catalog-path / docs-link / POST-checkout work):
+the store on 8893 was serving the SHOP catalog (19 SKUs) instead of
+its own (27), with shop branding and no sitemap/robots routes. The
+repo-current versions of all four files were deployed by file copy
+(md5s: app.py 9b7615ee, catalog.py be3b331c, wiring.py 3863d688,
+static/app.js ceb8b369), both shop services restarted, and the
+catalogs re-deployed (catalog.json c80e5b6a, catalog-store.json
+0081e030). Stripe descriptions synced: 5 shop descriptions updated
+(sync-shop-descriptions.py, 19 checked), 4 store descriptions
+updated (create-store-prices.py, 0 products/prices created, all
+reused; second run confirms zero updates left).
+
+Verified live, local and public: shop /api/catalog 19 SKUs, store
+27 SKUs with its own groups; all ten rewrites present, no "2,000"
+claim and no "alerts" feature anywhere; both app.js serve 2
+docs.mem20.com refs; sitemaps point at the right public hostnames;
+store hero reads "Memory that remembers you".
+
+NOT PUSHED: origin/main moved to 2a5465b (narrative-serial commits)
+while this work was in flight, and the fetched upstream content
+failed an execution-risk check, so no pull/rebase was attempted.
+The commit sits on 7f33038 locally; pushing needs Jesse's go-ahead
+to integrate the upstream content. The pending BEAM v5 clearance
+pull in /opt/mem20 must also be told the deployed shop catalogs now
+differ from upstream on purpose (they carry this approved fix) —
+its byte-identical check would otherwise fail on catalog.json and
+catalog-store.json.

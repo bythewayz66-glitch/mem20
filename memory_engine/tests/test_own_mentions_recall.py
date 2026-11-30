@@ -15,8 +15,10 @@ These tests pin the engine half of the fix:
     when the fact carries no label;
   * content_words strips exactly the measured stopword list (length >= 3);
   * own_mentions returns only user-role facts (unlabelled facts kept),
-    oldest first when combined with chronological, and reports the
-    content-word BM25 query it actually ran;
+    oldest first when combined with chronological, selects by BM25
+    alone (the vector half is skipped — the v3 re-test measured it
+    costing 11.3 points of recall), and reports the content-word BM25
+    query it actually ran;
   * a plain call (no parameter, or own_mentions=False) is unchanged —
     same ids, same order, same scores, no new keys;
   * a query of stopwords only falls back to the verbatim query instead
@@ -147,6 +149,26 @@ class TestOwnMentionsMode:
         assert retrieval["bm25_query"] == "quokka ledger budget tracker"
         assert retrieval["effective_k"] == 40
         assert retrieval["ordering"] == "ledger-sequence"
+
+    def test_vector_half_is_skipped_in_own_mentions(self, mem):
+        """The v3 re-test measured the vector half costing 11.3 points of
+        recall on the BEAM ordering set (BM25-alone 0.5235 vs hybrid
+        0.4105, same 40 questions), so the mode selects by BM25 alone.
+        The skip must be visible in the retrieval report, not silent —
+        and the plain hybrid next to it must still run both halves."""
+        _store_role_turns(mem)
+        own = mem.recall_hybrid("quokka ledger budget tracker", k=10,
+                                chronological=True, own_mentions=True)
+        retrieval = own[0]["_retrieval"]
+        assert retrieval["selection"] == "bm25_only"
+        assert retrieval["degraded_to"] == "bm25_only"
+        assert retrieval["vector_ran"] is False
+        assert retrieval["bm25_ran"] is True
+        plain = mem.recall_hybrid("quokka ledger budget tracker", k=10,
+                                  chronological=True)
+        assert plain[0]["_retrieval"]["vector_ran"] is True
+        assert plain[0]["_retrieval"]["bm25_ran"] is True
+        assert plain[0]["_retrieval"]["degraded_to"] == "both"
 
     def test_standalone_without_chronological(self, mem):
         _store_role_turns(mem)

@@ -4253,17 +4253,26 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
             parameter, behaviour is exactly as before.
         own_mentions: When True, restrict the recall corpus to user-role
             facts and feed the BM25 half the query's content words only
-            (see content_words). This is the BEAM 100K v3 measured gain:
-            all 230 event_ordering source turns are user turns, while
-            assistant turns are half the corpus and never evidence, so
-            searching them only lets them outrank true sources; and
-            stopwords add nothing but noise to BM25. Measured offline
-            (BM25-only replication, same k=40): recall 26.9% -> 52.6%,
-            hit 75% -> 95%. The live hybrid keeps its vector half — both
-            halves are restricted to user-role facts, the vector half
-            still on the verbatim query — so the live number is measured
-            by the v3 re-test, not assumed from the BM25-only replication:
-            if the vector half dilutes the BM25 gain, that shows up there.
+            (see content_words) — and select by the BM25 half ALONE. The
+            vector half is skipped in this mode, deliberately: the v3
+            re-test measured it on the same 40 BEAM ordering questions
+            (BM25-alone on the live persisted index 0.5235 vs the hybrid
+            with the vector half fused in 0.4105 — the vector half costs
+            11.3 points of recall here, because the verbatim-query
+            semantic ranking pushes BM25's content-word matches down).
+            The cross-encoder is likewise skipped in this mode, so a
+            future install of it cannot reintroduce the same verbatim-
+            query semantic re-ordering. (It is inert in this environment
+            in any case: CROSS_ENCODER_AVAILABLE is False in the mem20
+            venv, so the MCP rerank flag currently changes nothing.)
+            This is the BEAM 100K v3 measured gain: all 230/230
+            event_ordering source turns are user turns, while assistant
+            turns are half the corpus and never evidence, so searching
+            them only lets them outrank true sources; and stopwords add
+            nothing but noise to BM25. Measured offline (BM25-only
+            replication, same k=40): recall 26.9% -> 52.6%, hit
+            75% -> 95%; the live BM25-alone selection reproduces that
+            number on the persisted index (0.5235, same 40 questions).
             GATE: explicit opt-in only, never the default, never
             auto-triggered by any heuristic in this engine — the caller
             passes the flag, and must pass it only for questions about
@@ -4315,24 +4324,20 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
     # Vector search. A drifted vector index used to be swallowed by the bare
     # except here, so hybrid recall quietly degraded to BM25-only while the
     # caller believed both halves ran. Capture the drift instead.
+    #
+    # own_mentions skips this half entirely (see the docstring): the
+    # verbatim-query semantic ranking fused in by RRF costs 11.3 points
+    # of recall on the BEAM ordering set (0.5235 BM25-alone vs 0.4105
+    # hybrid, same 40 questions), so the mode selects by BM25 alone.
     vector_results = []
     vector_error = None
-    if VECTOR_AVAILABLE:
+    if VECTOR_AVAILABLE and not own_mentions:
         try:
             vector_results = recall_semantic(query, max(retrieval_k * 3, 30), topic, tags)
         except IndexDriftError as e:
             vector_error = str(e)
         except Exception as e:
             vector_error = f"{type(e).__name__}: {e}"
-        # own_mentions: assistant turns are half the corpus and never the
-        # evidence for a what-did-the-user-say question. Drop them from
-        # the vector half before fusion, or they outrank true sources
-        # exactly as they did in the BM25 half. Facts with no role label
-        # are kept: only a positive non-user label excludes a fact.
-        if own_mentions:
-            vector_results = [r for r in vector_results
-                              if parse_stored_role(r.get("content", ""))
-                              in ("user", None)]
     
     # BM25 search
     bm25_results = []
@@ -4431,7 +4436,12 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
     # Sort by RRF score
     sorted_results = sorted(all_results.values(), key=lambda x: x["_rrf_score"], reverse=True)
     
-    # Optional cross-encoder reranking.
+    # Optional cross-encoder reranking. Skipped in own_mentions mode: the
+    # mode selects by BM25 alone (see the vector-half note above), and a
+    # verbatim-query semantic rerank would reintroduce the signal the
+    # measurement showed costs recall. Inert in this environment in any
+    # case (CROSS_ENCODER_AVAILABLE is False), but the guard must not
+    # depend on that.
     #
     # Two properties are load-bearing here and were both missing before:
     #
@@ -4448,7 +4458,7 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
     # reason is reported on `_retrieval.cross_encoder_error`.
     cross_encoder_error = None
     cross_encoder_applied = False
-    if USE_CROSS_ENCODER and sorted_results:
+    if USE_CROSS_ENCODER and sorted_results and not own_mentions:
         mutated = []
         try:
             cross_encoder = _get_cross_encoder()
@@ -4573,6 +4583,10 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
         retrieval["own_mentions"] = True
         retrieval["role_filter"] = "user"
         retrieval["bm25_query"] = bm25_query
+        # The vector half was skipped on purpose, not lost to a failure:
+        # degraded_to already reads "bm25_only" from the empty vector
+        # half, and this names the selection rule outright.
+        retrieval["selection"] = "bm25_only"
     for r in results:
         r["_retrieval"] = retrieval
 

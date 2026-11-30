@@ -907,7 +907,7 @@ domain only re-exports the counterfactual sim's functions — same family as
 the 42. Widening it means one namespace for 6 sims with possibly colliding
 names (e.g. probe), so it is recorded in failures.md for Jesse to call.
 
-## 2026-11-30 00:32 UTC — Widen mem20simz.domain/ecosystem to all 6 sims; 44 pre-existing sim failures cleared (Jesse: "Yes, widen the 5 sims too")
+## 2026-11-30 00:32 UTC — Widen mem20simz.domain/ecosystem to all 6 sims; 44 pre-existing sim failures cleared (Jesse: "Yes, widen the 5 sims too", commit 1e895cf, deployed to jnet1 and verified live)
 
 The 5 other sim suites' tests import mem20simz.domain and expect it to
 expose each sim's own API, but the top level only re-exported the

@@ -1059,3 +1059,22 @@ candidate. Known drift left for the coordinator: surface_manifest --check
 reports web/src/data/tools.json stale again (memory_recall_hybrid gained
 own_mentions); the regeneration is one generated file, as in the 00:42 UTC
 entry — not done here because the coordinator did not ask for it.
+
+## 2026-11-30 04:28 UTC — Regenerate web/src/data/tools.json (Jesse: "Yes, regenerate tools.json")
+
+Jesse approved regenerating the stale catalog after the BEAM v3 report
+flagged it as an open decision. The live surface had gained one parameter
+since the 00:42 UTC regen: memory_recall_hybrid gained own_mentions
+(commits 5a5d06f + 11caf51, deployed to jnet1 at c7b3db4). Ran
+`/home/hatch/workspace/mem20-venv/bin/python scripts/surface_manifest.py
+--write` — plain system python3 cannot run it (no MCP SDK in the system
+interpreter, so tools/list exits 1 with no response; the venv python is
+the fix). Only web/src/data/tools.json changed; docs/surface.json and
+docs/TOOL-DOMAINS.md were already current. Verified the diff from the
+parsed files, not the one-line raw diff: exactly one tool changed,
+memory_recall_hybrid, gaining own_mentions in its parameter list plus
+the matching description sentence; 546 tools / 138 domains, none added
+or removed. `surface_manifest.py --check` passes: 546 tools / 138
+domains. Committed only the generated file plus this entry and the
+failures.md note. The catalog is a source file for the web app; whether
+mem20.com picks it up needs a live check after the Pages deploy.

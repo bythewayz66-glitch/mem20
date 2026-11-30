@@ -1333,3 +1333,51 @@ pull in /opt/mem20 must also be told the deployed shop catalogs now
 differ from upstream on purpose (they carry this approved fix) —
 its byte-identical check would otherwise fail on catalog.json and
 catalog-store.json.
+
+## 2026-11-30 20:35 UTC — Employee Manual graph-recall error fixed, docs and code (Jesse: "Fix the docs now and the code too")
+
+Codex's review of the merged employee manual (PR #483) caught a real
+error: the manual claimed all six recall renderers print the epistemic
+mark via _fact_line, and §2.5 claimed every recall renderer prints the
+label. Both were false for memory_recall_graph — its handler rendered
+[topic] content truncated to 200 chars with no mark, and the engine's
+recall_graph returned facts with no epistemic_status field at all.
+40 of 107 Teamz agents use graph as their memory method, so the gap
+mattered.
+
+Fix A (commit f44b967, docs-only): corrected both claims to the
+pre-fix truth — five of the six render with _fact_line, graph recall
+is the exception, do not treat a graph-recall fact as labelled, and
+re-check with memory_recall or the veto before relying on one.
+
+Fix B (commit ad25af8, code): the engine stamps the stored
+epistemic_status on each returned graph fact (unlabeled when a record
+has none, mirroring the standing-instructions path), and the handler
+renders graph facts through _fact_line, the same renderer the other
+five recall tools use. The manual's two claims are restored to the
+post-fix truth in the same commit, so the docs match the code at
+every commit instead of going stale the moment the code landed. New
+test test_graph_recall_facts_carry_the_epistemic_mark proves the mark
+survives: engine facts carry the stored status and _fact_line prints
+[observed] for them.
+
+Tests: test_retrieval_graph.py 28 passed; full suite 187 passed
+with 6 pre-existing failures in test_llm_fallback.py (httpx
+InvalidURL, verified identical on clean HEAD — not this change).
+
+Deploy (surgical, not a file copy): the repo's memory.py and
+memory_tools.py also carry the BEAM v5 instruction-guided changes
+(commit 788d54c), which must not ship until the BEAM coordinator says
+so — so only the two Fix B lines were applied to /opt/mem20
+(memory.py md5 d8ec976b -> 8b5bf611, memory_tools.py ec8093c2 ->
+c7894126, both compile-checked), mcp-server.service restarted and
+healthy. Verified live through the real MCP path on jnet1: a
+memory_recall_graph call for 'mem20' returned 263 entities / 476
+facts, and the rendered facts now read "[2026-11-30T17:40:23]
+namespace_mem20agentz:teamz-team (pri=normal) [AGENT-GENERATED]".
+
+NOT PUSHED, same blocker as the shop-copy fix: origin/main moved to
+2a5465b and the fetched upstream content failed an execution-risk
+check, so no pull/rebase was attempted. Four local commits (shop copy
+bc1cd89, diary 16df81f, manual fix f44b967, code fix ad25af8) plus
+this diary commit wait on Jesse's go-ahead to integrate upstream.

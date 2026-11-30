@@ -28,8 +28,9 @@ running-gags sheet.
 | [#15](issue-15/) | Ask Her What She Painted | 28 Nov 2026, the night of 04:11 → 04:12 | 38 |
 | [#16](issue-16/) | She Painted the Door | 29 Nov 2026, the night of 04:11 → 04:12 | 38 |
 | [#17](issue-17/) | Where It Goes | 29 Nov 2026, 03:40 → 06:10 | 38 |
+| [#18](issue-18/) | Row Zero | 30 Nov 2026, 04:11 → 06:10 | 38 |
 
-> **Gap at #14.** Issue #14, *Destination*, was drawn and delivered as a standalone art package (cover, model sheet, 38 rendered pages, continuity tables) rather than committed to this corpus, so there is no `issue-14/` directory. Its scripted content — the van, the blank list line, Jme — is referenced throughout #15, #16 and #17. The directory numbering here skips it rather than renumbering #15 down.
+> **Gap at #14.** Issue #14, *Destination*, was drawn and delivered as a standalone art package (cover, model sheet, 38 rendered pages, continuity tables) rather than committed to this corpus, so there is no `issue-14/` directory. Its scripted content — the van, the blank list line, Jme — is referenced throughout #15, #16, #17 and #18. The directory numbering here skips it rather than renumbering #15 down.
 
 ## Reference
 

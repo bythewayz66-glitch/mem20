@@ -1003,3 +1003,59 @@ verified live against the deployed server on a transient store/instance
 (v1-style parse recovered all facts including the oldest; transient
 instance/store removed afterwards). Issue #485 closed with the fix
 commit and the live proof.
+
+## 2026-11-30 01:50 UTC — own_mentions mode for first-person ordering questions (BEAM 100K v3, Build 1)
+
+memory_recall_hybrid(..., chronological=true, own_mentions=true): restricts the
+recall corpus to user-role facts (parse_stored_role on the stored `] <role>:`
+label; unlabelled facts kept, only positively-labelled non-user facts dropped),
+feeds the BM25 half the query's content words only (stopword list verified
+byte-identical to the analyst's set), and selects by BM25 alone — the vector
+half is skipped in this mode, as is the cross-encoder rerank. Explicit opt-in
+only, never the default; no auto-trigger in the engine (the caller decides it
+is a question about what the USER said/did). Header gains ", user turns only".
+Commits: 5a5d06f (first build, hybrid structure), 11caf51 (BM25-only selection),
+c7b3db4 (comment-only correction). Pushed to origin main, deployed to jnet1
+(/opt/mem20 @ c7b3db4, mcp-server restarted, health ok). An intervening commit
+landed on main mid-job (5eca4b7, mem20schoolz purpose merge): verified pushed
+and tested (its 21 schoolz tests pass; touches no recall file) before stacking.
+
+Honest design record: the first build kept the hybrid structure and measured
+recall 0.4105 on the full 40 ordering questions — above the v2 chrono control
+(0.269) but 11.6 pts below the offline BM25-only prediction (0.526). A
+BM25-half-alone diagnostic on the live persisted indexes gave 0.5235, and a
+rerank-off rerun reproduced 0.4105 exactly, so the vector half via RRF is the
+diluter (the cross-encoder never ran locally — CROSS_ENCODER_AVAILABLE is False
+in the local mem20-venv — so RRF is the whole gap there). The mode was changed
+to BM25-only before the reader run; the superseded hybrid recall is preserved
+in the benchmark dir. A 10-question local check had shown the hybrid at 0.5367
+vs 0.5183 offline and did NOT generalise — a 10-question sample cannot clear
+a retrieval change; the full 40 is the gate. Correction recorded in c7b3db4:
+an earlier docstring said the cross-encoder "is inert in this environment" —
+true only for the local venv; the deployed jnet1 venv DOES run it for plain
+calls (livecheck: CE ~0.9995 blending into plain-call scores, CE None in this
+mode), which is why skipping the rerank in this mode is load-bearing there.
+
+Live proof (~/workspace/benchmarks/beam/retest_100k_v3/REPORT.md): ordering
+nugget 7.8 -> 17.5 (v1) -> 14.7 (v2) -> 21.9 (v3); recall 26.9 -> 50.0 (offline
+prediction 52.6, hit 95.0 exact, full recall 3/40 exact), chrono control in the
+same run reproduces v2 exactly (26.9), so the harness is sound; k=60 arm
+(MEASUREMENT ONLY) 58.3 recall / 97.5 hit. Instructions unchanged: nugget 43.8
+-> 43.8, instruction-pass recall 89.6 / hit 100.0. Reader cost $0.0146
+(DeepSeek V4 Flash via DeepInfra). Tests: 489 passed / 1 skipped, 0 failed
+(462 pre-existing + 27 new own_mentions tests). Verified live against the
+deployed server on a transient store/instance (own_mentions returned only the
+3 user turns of 6 interleaved, oldest first, V-rank inf / CE None; plain
+chronological returned both roles with real CE; instructions_only intact).
+
+What remains open: 42.6% of source turns share no content word with the
+question (unreachable by any term method — the novelty union, Build 2, is the
+proposal, unbuilt; its >=8 threshold needs a held-out 500K check); reader
+conversion of retrieved ordering evidence (3 questions with recall > 50% yet
+score 0, one abstaining at recall 0.556); the k=60 arm is recall-only so far;
+score-0 tie order (live np.argsort reversed vs the analyst's stable ledger
+order — one tie-boundary turn on the 10-question check) is a micro-fix
+candidate. Known drift left for the coordinator: surface_manifest --check
+reports web/src/data/tools.json stale again (memory_recall_hybrid gained
+own_mentions); the regeneration is one generated file, as in the 00:42 UTC
+entry — not done here because the coordinator did not ask for it.

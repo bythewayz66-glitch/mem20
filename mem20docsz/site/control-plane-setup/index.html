@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control Plane Setup — mem20 docs</title>
+<meta name="description" content="One screen to see every subsystem and its real status — probes that tell the truth, auth that keeps the wrong people out, and a control plane your team can actually operate.">
+<link rel="canonical" href="https://docs.mem20.com/control-plane-setup/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Inter:wght@400..700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/mem20-ds.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="/"><span class="logo-mark">m</span> mem20 <span class="docs-mark">docs</span></a>
+    <div class="nav-links">
+      <a href="/">All products</a>
+      <a href="https://mem20.com">mem20.com</a>
+      <a href="https://shop.mem20.com">Shop &#8599;</a>
+      <a href="https://store.mem20.com">Store &#8599;</a>
+    </div>
+  </div>
+</nav>
+<main id="main">
+<header class="hero"><div class="wrap hero-grid"><div class="hero-copy">
+<p class="eyebrow badge">Shop &middot; Operations</p>
+<h1>Control Plane Setup</h1>
+<p class="lede">One screen to see every subsystem and its real status — probes that tell the truth, auth that keeps the wrong people out, and a control plane your team can actually operate.</p>
+<div class="cta">
+<a class="btn btn-primary" href="https://shop.mem20.com">Buy — $6000</a>
+</div>
+<p class="price-line">One-time &middot; $6000</p>
+</div></div></header>
+<section><div class="wrap">
+<p class="fig">What you get</p>
+<h2 class="sec">What is included</h2>
+<ul><li>per-subsystem panels</li><li>REST-first probes with honest fallbacks</li><li>auth and access control</li><li>operator runbook included</li></ul>
+</div></section>
+<section><div class="wrap">
+<p class="fig">How it works</p>
+<h2 class="sec">How it works</h2>
+<p>One screen to see every subsystem and its real status. The control plane is mem20controlz: per-subsystem panels, REST-first probes with a CLI fallback when a service has no HTTP surface, and auth that is fail-closed — Cloudflare Access in front, plus an admin-password HMAC cookie, and a 503 with no secret rather than an open door.</p><p>Probes tell the truth or say they cannot: a probe that fails reports the failure, and the panel shows the subsystem's real status instead of a green light it has not earned. The operator runbook is included, written for your estate.</p>
+</div></section>
+<section><div class="wrap">
+<p class="fig">Using it</p>
+<h2 class="sec">What happens after you buy</h2>
+<ol><li>After checkout, the team installs the control plane on your server, registers your subsystems in it, and wires each probe.</li><li>Your team operates it from the one screen: status per subsystem, and the runbook for what to do when one goes red.</li></ol>
+</div></section>
+<section><div class="wrap">
+<p class="fig">Limits</p>
+<h2 class="sec">Limits, stated plainly</h2>
+<p class="sec-lede">Every product has edges. These are this one's, as they stand in the code today.</p>
+<ul><li>The control plane does not send alerts: there is no alerting or notification mechanism in it. Status is checked by opening the control plane — if you need to be told when a service stops being honest, say so at handover and the team will agree how that is covered.</li><li>The operator runbook is a human-authored document for your estate, not a generated artifact.</li></ul>
+</div></section>
+
+
+<section><div class="wrap">
+<p class="note"><strong>On the claims.</strong> Verified against the mem20 v4.0.0 codebase, 30 Nov 2026. Every page on this site was checked against the mem20 v4.0.0 codebase on 30 Nov 2026. Where a claim in the shop could not be verified in code, this page says what is real instead — it does not repeat the claim.</p>
+</div></section>
+</main>
+<footer>
+  <div class="wrap foot-in">
+    <a class="logo" href="/"><span class="logo-mark">m</span> mem20 docs</a>
+    <div class="foot-links">
+      <a href="/">All products</a>
+      <a href="https://mem20.com">mem20.com</a>
+      <a href="https://shop.mem20.com">shop.mem20.com</a>
+      <a href="https://store.mem20.com">store.mem20.com</a>
+      <a href="https://github.com/bythewayz66-glitch/mem20" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

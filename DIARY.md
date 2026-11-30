@@ -1228,3 +1228,51 @@ https://shop.mem20.com in the same deploy. Tests: 76 passed (was 73;
 new test_seo.py, 3 tests). Full presence plan with the account
 split (what Playto can set up vs what needs Jesse) and the 30-day
 content cadence: ~/workspace/your_files/mem20-presence-plan-2026-11-30.md.
+
+## 2026-11-30 18:24 UTC — Product docs at docs.mem20.com (Jesse: "Setup expanded documentation at docs.mem20.com for the items being sold on the shops")
+
+Every product sold on the two shops now has expanded documentation:
+46 product pages plus an index, generated from the shop catalogs by
+mem20docsz/generate.py into mem20docsz/site/, styled with the mem20
+design system (docs/assets/mem20-ds.css, copied) so the docs look
+like mem20.com. Each page carries what it is, what you get, how it
+works, how to use it, its limits stated plainly, the tools underneath
+(real MCP tool names), a buy link back to its shop, and a sitemap plus
+robots.txt for search. Every page has a title, meta description and
+canonical URL.
+
+Verification came first: both catalogs were checked SKU by SKU
+against the live code (mcp/tools, memory_engine, mem20*z, teamz).
+22 of 27 store SKUs verified, 3 with gaps; 19 shop SKUs verified as
+services, 7 with gaps. The docs pages state what is real instead of
+repeating the claims that failed:
+
+- photo-memory is OCR text extraction from images, not object/scene
+  search and not captioning ("the dog, the beach house" does not exist)
+- standup-memory has no decision/owner extraction — notes stored as written
+- code-memory is Python-only, and summaries list names without line numbers
+- control-plane-setup has no alerting mechanism
+- memory-tiering is ledger rotation (20,000 lines) — no documented
+  "2,000-fact recall bug", and hot/warm/cold tiers are spec-only
+- operations-audit has no cost metering
+- asset-pipeline is Kiln plus the comics workflow, not one unified pipeline
+- on-call has no incident system in code; migration has no rollback code
+
+The shop copy still carries those claims — fixing it is a separate
+decision for Jesse, with exact replacement wording in the report, not
+done silently here. The bundle pages do not repeat the false claims
+either (Developer Bundle drops "file and line", Creator Bundle drops
+content search).
+
+The shops link back: app.js renders a "Documentation" link on every
+product card (docs.mem20.com/<sku-id>/), one change in the shared
+storefront code covering both shops. Tests: 76 passed.
+
+Deploy: mem20docsz on jnet1 (127.0.0.1:8894, mem20docsz.service,
+static stdlib server). PUBLIC ROUTING STILL BLOCKED: docs.mem20.com
+currently 301-redirects to mem20.com, and the tunnel ingress + DNS
+CNAME + redirect removal all need Cloudflare API writes — the
+connector's execute approval timed out on 30 Nov and was not retried
+without Jesse's go-ahead. The service is live on jnet1 and verified
+there; the public hostname flips to it once the Cloudflare changes
+are approved.

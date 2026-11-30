@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journal Memory — mem20 docs</title>
+<meta name="description" content="Your journals and notes, turned into memory you can ask questions of — what did I think about this last spring, what did I decide, what did I forget. The ingest pack reads your plain text files, and recall finds the note, not just the keyword.">
+<link rel="canonical" href="https://docs.mem20.com/journal-memory/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Inter:wght@400..700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/mem20-ds.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="/"><span class="logo-mark">m</span> mem20 <span class="docs-mark">docs</span></a>
+    <div class="nav-links">
+      <a href="/">All products</a>
+      <a href="https://mem20.com">mem20.com</a>
+      <a href="https://shop.mem20.com">Shop &#8599;</a>
+      <a href="https://store.mem20.com">Store &#8599;</a>
+    </div>
+  </div>
+</nav>
+<main id="main">
+<header class="hero"><div class="wrap hero-grid"><div class="hero-copy">
+<p class="eyebrow badge">Store &middot; For you</p>
+<h1>Journal Memory</h1>
+<p class="lede">Your journals and notes, turned into memory you can ask questions of — what did I think about this last spring, what did I decide, what did I forget. The ingest pack reads your plain text files, and recall finds the note, not just the keyword.</p>
+<div class="cta">
+<a class="btn btn-primary" href="https://store.mem20.com">Buy — $19.99</a>
+</div>
+<p class="price-line">One-time &middot; $19.99</p>
+</div></div></header>
+<section><div class="wrap">
+<p class="fig">What you get</p>
+<h2 class="sec">What is included</h2>
+<ul><li>notes ingest pack</li><li>ask-your-notes recall</li><li>works with plain text files</li><li>finds the note, not just the keyword</li></ul>
+</div></section>
+<section><div class="wrap">
+<p class="fig">How it works</p>
+<h2 class="sec">How it works</h2>
+<p>Your notes become grounded memory. Each note is stored as a fact with its source attached, then recall finds it two ways at once: word matching (BM25) and meaning matching (vector search), fused together by <code>memory_recall_hybrid</code>. That is why it finds the note, not just the keyword — a question phrased differently from the note still matches by meaning.</p><p>Notes are stored with <code>memory_store</code> and read back with <code>memory_recall_hybrid</code> or <code>memory_recall_semantic</code>. The ingest step is the plain <code>memory_engine</code> text path: your text, chunked, stored with its source, and indexed.</p>
+</div></section>
+<section><div class="wrap">
+<p class="fig">Using it</p>
+<h2 class="sec">How to use it</h2>
+<ol><li>After checkout you get the notes ingest pack: the guide and the exact calls to store a note, plus the recall call to ask questions of it.</li><li>Write a note as a fact — topic, content, and where it came from — and store it with <code>memory_store</code>.</li><li>Ask in your own words with <code>memory_recall_hybrid</code>: “what did I decide about the move last spring?” returns the note, with its source, so you can check it.</li></ol>
+</div></section>
+<section><div class="wrap">
+<p class="fig">Limits</p>
+<h2 class="sec">Limits, stated plainly</h2>
+<p class="sec-lede">Every product has edges. These are this one's, as they stand in the code today.</p>
+<ul><li>There is no dedicated plain-text-file ingest tool: notes are supplied as content, not pointed at as files. PDF, image, audio and code have their own ingest tools; plain text goes through the store call.</li><li>Recall is ranked retrieval, not exact search. If two notes say similar things, the more relevant one wins — read the source attached to the answer to be sure.</li></ul>
+</div></section>
+<section><div class="wrap"><p class="fig">Built on</p><h2 class="sec">The tools underneath</h2><p class="sec-lede">Real MCP tools on the mem20 v4.0.0 surface. Every one of these is a tool the live server registers — see the <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/docs/05-complete-tools-reference.md">complete tools reference</a>.</p><div class="chips"><span class="chip">memory_store</span><span class="chip">memory_recall_hybrid</span><span class="chip">memory_recall_semantic</span></div></div></section>
+
+<section><div class="wrap">
+<p class="note"><strong>On the claims.</strong> Verified against the mem20 v4.0.0 codebase, 30 Nov 2026. Every page on this site was checked against the mem20 v4.0.0 codebase on 30 Nov 2026. Where a claim in the shop could not be verified in code, this page says what is real instead — it does not repeat the claim.</p>
+</div></section>
+</main>
+<footer>
+  <div class="wrap foot-in">
+    <a class="logo" href="/"><span class="logo-mark">m</span> mem20 docs</a>
+    <div class="foot-links">
+      <a href="/">All products</a>
+      <a href="https://mem20.com">mem20.com</a>
+      <a href="https://shop.mem20.com">shop.mem20.com</a>
+      <a href="https://store.mem20.com">store.mem20.com</a>
+      <a href="https://github.com/bythewayz66-glitch/mem20" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

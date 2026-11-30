@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personal Memory Vault — mem20 docs</title>
+<meta name="description" content="A private mem20 namespace of your own, set up for you — a place where your facts live, recallable by you and nobody else. It comes with a starter pack of memory basics and a plain-language guide, so you can start asking it things the same day.">
+<link rel="canonical" href="https://docs.mem20.com/personal-vault/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Inter:wght@400..700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/mem20-ds.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="/"><span class="logo-mark">m</span> mem20 <span class="docs-mark">docs</span></a>
+    <div class="nav-links">
+      <a href="/">All products</a>
+      <a href="https://mem20.com">mem20.com</a>
+      <a href="https://shop.mem20.com">Shop &#8599;</a>
+      <a href="https://store.mem20.com">Store &#8599;</a>
+    </div>
+  </div>
+</nav>
+<main id="main">
+<header class="hero"><div class="wrap hero-grid"><div class="hero-copy">
+<p class="eyebrow badge">Store &middot; For you</p>
+<h1>Personal Memory Vault</h1>
+<p class="lede">A private mem20 namespace of your own, set up for you — a place where your facts live, recallable by you and nobody else. It comes with a starter pack of memory basics and a plain-language guide, so you can start asking it things the same day.</p>
+<div class="cta">
+<a class="btn btn-primary" href="https://store.mem20.com">Buy — $14.99</a>
+</div>
+<p class="price-line">One-time &middot; $14.99</p>
+</div></div></header>
+<section><div class="wrap">
+<p class="fig">What you get</p>
+<h2 class="sec">What is included</h2>
+<ul><li>private namespace, just for you</li><li>recallable by you and nobody else</li><li>starter pack of memory basics</li><li>plain-language setup guide</li><li>ask it things the same day</li></ul>
+</div></section>
+<section><div class="wrap">
+<p class="fig">How it works</p>
+<h2 class="sec">How it works</h2>
+<p>A mem20 namespace is a named, access-controlled partition of the memory store. Your vault is created with <code>memory_namespace_create</code>, owned by you, with an access list that says who can read and who can write. Everything you store goes in under that namespace, and recall only ever searches inside it.</p><p>Storing is <code>memory_store</code> and <code>memory_shared_store</code>: each fact is written to the grounded ledger with an epistemic status — what kind of claim it is, and where it came from — so a fact and a guess never look the same later. Recall is <code>memory_recall</code> and <code>memory_shared_recall</code>, which match your question by words and meaning, not just keywords.</p><p>The store itself is a local ledger of JSON lines plus a vector index. Nothing leaves your machine unless you put it there: there is no cloud sync, no telemetry, and no account on our side that can read it.</p>
+</div></section>
+<section><div class="wrap">
+<p class="fig">Using it</p>
+<h2 class="sec">How to use it</h2>
+<ol><li>After checkout, the team creates your namespace and sends you its name and a plain-language setup guide.</li><li>Store facts with <code>memory_store</code> (or <code>memory_shared_store</code> with your namespace) — a topic, the content, and an epistemic status of <code>observed</code> for things that happened or <code>agent_generated</code> for things a model produced.</li><li>Ask it things with <code>memory_recall</code> or <code>memory_shared_recall</code>, passing your namespace and your question in plain words.</li><li>Start with the starter pack in the guide: a first dozen facts about you, so recall has something to find on day one.</li></ol>
+</div></section>
+<section><div class="wrap">
+<p class="fig">Limits</p>
+<h2 class="sec">Limits, stated plainly</h2>
+<p class="sec-lede">Every product has edges. These are this one's, as they stand in the code today.</p>
+<ul><li>Privacy rests on the namespace access list and the actor name you use — mem20 itself has no human-user login layer, so whoever holds your namespace name and can reach your server can read it. Keep the server private.</li><li>Recall matches by words and meaning; it is not a database query. A fact stored under different words than your question may rank below a closer match.</li></ul>
+</div></section>
+<section><div class="wrap"><p class="fig">Built on</p><h2 class="sec">The tools underneath</h2><p class="sec-lede">Real MCP tools on the mem20 v4.0.0 surface. Every one of these is a tool the live server registers — see the <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/docs/05-complete-tools-reference.md">complete tools reference</a>.</p><div class="chips"><span class="chip">memory_namespace_create</span><span class="chip">memory_namespace_list</span><span class="chip">memory_store</span><span class="chip">memory_recall</span><span class="chip">memory_shared_store</span><span class="chip">memory_shared_recall</span></div></div></section>
+
+<section><div class="wrap">
+<p class="note"><strong>On the claims.</strong> Verified against the mem20 v4.0.0 codebase, 30 Nov 2026. Every page on this site was checked against the mem20 v4.0.0 codebase on 30 Nov 2026. Where a claim in the shop could not be verified in code, this page says what is real instead — it does not repeat the claim.</p>
+</div></section>
+</main>
+<footer>
+  <div class="wrap foot-in">
+    <a class="logo" href="/"><span class="logo-mark">m</span> mem20 docs</a>
+    <div class="foot-links">
+      <a href="/">All products</a>
+      <a href="https://mem20.com">mem20.com</a>
+      <a href="https://shop.mem20.com">shop.mem20.com</a>
+      <a href="https://store.mem20.com">store.mem20.com</a>
+      <a href="https://github.com/bythewayz66-glitch/mem20" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

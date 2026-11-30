@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team Memory Namespace — mem20 docs</title>
+<meta name="description" content="One shared memory for your team, with access rules for who can read and write — up to five people, one namespace, no more &#x27;who knows this&#x27; in the group chat. A starter pack gets the team going the first week.">
+<link rel="canonical" href="https://docs.mem20.com/team-namespace/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Inter:wght@400..700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/mem20-ds.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="/"><span class="logo-mark">m</span> mem20 <span class="docs-mark">docs</span></a>
+    <div class="nav-links">
+      <a href="/">All products</a>
+      <a href="https://mem20.com">mem20.com</a>
+      <a href="https://shop.mem20.com">Shop &#8599;</a>
+      <a href="https://store.mem20.com">Store &#8599;</a>
+    </div>
+  </div>
+</nav>
+<main id="main">
+<header class="hero"><div class="wrap hero-grid"><div class="hero-copy">
+<p class="eyebrow badge">Store &middot; For small teams</p>
+<h1>Team Memory Namespace</h1>
+<p class="lede">One shared memory for your team, with access rules for who can read and write — up to five people, one namespace, no more &#x27;who knows this&#x27; in the group chat. A starter pack gets the team going the first week.</p>
+<div class="cta">
+<a class="btn btn-primary" href="https://store.mem20.com">Buy — $79</a>
+</div>
+<p class="price-line">One-time &middot; $79</p>
+</div></div></header>
+<section><div class="wrap">
+<p class="fig">What you get</p>
+<h2 class="sec">What is included</h2>
+<ul><li>shared namespace for up to 5 people</li><li>read / write / admin access rules</li><li>starter pack for the team</li><li>no more 'who knows this'</li></ul>
+</div></section>
+<section><div class="wrap">
+<p class="fig">How it works</p>
+<h2 class="sec">How it works</h2>
+<p>One shared memory for your team: a namespace created with <code>memory_namespace_create</code>, with an access list that maps each person to a rank — read (1), write (2), admin (3). Enforcement is real code, not a promise: <code>memory_shared_store</code> requires write rank and <code>memory_shared_recall</code> requires read rank, checked on every call.</p><p>Everyone on the team stores and recalls through the same namespace, so “who knows this?” has one answer: the namespace does. The starter pack gets the team going in the first week with a first set of shared facts and the calls to use them.</p>
+</div></section>
+<section><div class="wrap">
+<p class="fig">Using it</p>
+<h2 class="sec">How to use it</h2>
+<ol><li>After checkout, the team creates your namespace with its access list (up to five people) and sends you the starter pack.</li><li>Store shared facts with <code>memory_shared_store</code> (namespace, content, epistemic status, actor).</li><li>Recall them with <code>memory_shared_recall</code> (namespace, query, actor). Anyone with read rank sees the same memory.</li><li>An admin changes the access list when someone joins or leaves — remove a reader and they stop reading.</li></ol>
+</div></section>
+<section><div class="wrap">
+<p class="fig">Limits</p>
+<h2 class="sec">Limits, stated plainly</h2>
+<p class="sec-lede">Every product has edges. These are this one's, as they stand in the code today.</p>
+<ul><li>Access ranks are per namespace, not per fact: anyone with read rank on the namespace can read everything in it. Keep genuinely private facts in a private namespace, not the shared one.</li><li>Five people is the size this product is set up for. Larger teams need the Team tier on the main shop.</li></ul>
+</div></section>
+<section><div class="wrap"><p class="fig">Built on</p><h2 class="sec">The tools underneath</h2><p class="sec-lede">Real MCP tools on the mem20 v4.0.0 surface. Every one of these is a tool the live server registers — see the <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/docs/05-complete-tools-reference.md">complete tools reference</a>.</p><div class="chips"><span class="chip">memory_namespace_create</span><span class="chip">memory_shared_store</span><span class="chip">memory_shared_recall</span></div></div></section>
+
+<section><div class="wrap">
+<p class="note"><strong>On the claims.</strong> Verified against the mem20 v4.0.0 codebase, 30 Nov 2026. Every page on this site was checked against the mem20 v4.0.0 codebase on 30 Nov 2026. Where a claim in the shop could not be verified in code, this page says what is real instead — it does not repeat the claim.</p>
+</div></section>
+</main>
+<footer>
+  <div class="wrap foot-in">
+    <a class="logo" href="/"><span class="logo-mark">m</span> mem20 docs</a>
+    <div class="foot-links">
+      <a href="/">All products</a>
+      <a href="https://mem20.com">mem20.com</a>
+      <a href="https://shop.mem20.com">shop.mem20.com</a>
+      <a href="https://store.mem20.com">store.mem20.com</a>
+      <a href="https://github.com/bythewayz66-glitch/mem20" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

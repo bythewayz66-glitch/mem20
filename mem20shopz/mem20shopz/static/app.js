@@ -199,6 +199,14 @@ function skuCard(sku, canSell) {
     card.append(why);
   }
 
+  // Documentation: every product sold has a docs page at docs.mem20.com —
+  // what it is, what you get, how it works, and its limits.
+  const docs = document.createElement("a");
+  docs.className = "docs-link";
+  docs.href = `https://docs.mem20.com/${sku.id}/`;
+  docs.textContent = "Documentation ↗";
+  card.append(docs);
+
   const foot = document.createElement("div");
   foot.className = "card-foot";
 

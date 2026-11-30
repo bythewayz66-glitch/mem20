@@ -1,0 +1,19 @@
+[Unit]
+Description=mem20 product docs - docs.mem20.com, static site (127.0.0.1:8894)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=teamz
+Group=teamz
+WorkingDirectory=/opt/mem20/mem20docsz
+Environment=MEM20DOCS_DIR=/opt/mem20/mem20docsz/site
+ExecStart=/usr/bin/python3 /opt/mem20/mem20docsz/serve_docsz.py
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

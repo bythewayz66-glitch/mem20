@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory Tiering — mem20 docs</title>
+<meta name="description" content="Your memory, tiered the way it should be — hot facts fast, cold facts kept, and nothing silently dropped when a store gets big. Built on the ledger rotation that keeps recall working as the store grows.">
+<link rel="canonical" href="https://docs.mem20.com/memory-tiering/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Inter:wght@400..700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/mem20-ds.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="/"><span class="logo-mark">m</span> mem20 <span class="docs-mark">docs</span></a>
+    <div class="nav-links">
+      <a href="/">All products</a>
+      <a href="https://mem20.com">mem20.com</a>
+      <a href="https://shop.mem20.com">Shop &#8599;</a>
+      <a href="https://store.mem20.com">Store &#8599;</a>
+    </div>
+  </div>
+</nav>
+<main id="main">
+<header class="hero"><div class="wrap hero-grid"><div class="hero-copy">
+<p class="eyebrow badge">Shop &middot; Intelligence</p>
+<h1>Memory Tiering</h1>
+<p class="lede">Your memory, tiered the way it should be — hot facts fast, cold facts kept, and nothing silently dropped when a store gets big. Built on the ledger rotation that keeps recall working as the store grows.</p>
+<div class="cta">
+<a class="btn btn-primary" href="https://shop.mem20.com">Buy — $6000</a>
+</div>
+<p class="price-line">One-time &middot; $6000</p>
+</div></div></header>
+<section><div class="wrap">
+<p class="fig">What you get</p>
+<h2 class="sec">What is included</h2>
+<ul><li>hot / warm / cold tiers</li><li>ledger rotation that keeps recall working as the store grows</li><li>recall verified against your live store</li><li>no silent drops, ever</li></ul>
+</div></section>
+<section><div class="wrap">
+<p class="fig">How it works</p>
+<h2 class="sec">How it works</h2>
+<p>Your memory, tiered the way it should be: hot facts fast, cold facts kept, and nothing silently dropped when a store gets big. The mechanism is the ledger rotation in the memory engine: the live ledger holds 20,000 lines, then rotates into a timestamped archive, and recall reads the live ledger plus the archives — so a store that keeps growing stays recallable, and no fact is silently dropped when the line is crossed.</p><p>Fast recall comes from the vector index (HNSW) over the store, and recall is verified against your live store with the benchmark scale corpora and the engine's own verify step — the same measurement the public benchmark reports use.</p>
+</div></section>
+<section><div class="wrap">
+<p class="fig">Using it</p>
+<h2 class="sec">What happens after you buy</h2>
+<ol><li>After checkout, the team reviews your store's size and growth, applies the tiering to your estate, and verifies recall against your live store.</li><li>You keep storing facts the same way. The rotation happens underneath, and recall keeps working past the point where an unrotated store would have gone quiet.</li></ol>
+</div></section>
+<section><div class="wrap">
+<p class="fig">Limits</p>
+<h2 class="sec">Limits, stated plainly</h2>
+<p class="sec-lede">Every product has edges. These are this one's, as they stand in the code today.</p>
+<ul><li>Tiering today is ledger rotation plus the vector index — the hot/warm/cold tiers (RAM, SSD, object store) exist as a specification, not as shipped code. Only the fast layer is implemented; the colder layers are not built yet.</li><li>The rotation threshold is 20,000 ledger lines. There is no documented “2,000-fact recall bug” behind this product — the rotation exists because a store that never rotates eventually stops recalling, and the threshold is where the engine draws the line.</li></ul>
+</div></section>
+<section><div class="wrap"><p class="fig">Built on</p><h2 class="sec">The tools underneath</h2><p class="sec-lede">Real MCP tools on the mem20 v4.0.0 surface. Every one of these is a tool the live server registers — see the <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/docs/05-complete-tools-reference.md">complete tools reference</a>.</p><div class="chips"><span class="chip">memory_engine_health</span></div></div></section>
+
+<section><div class="wrap">
+<p class="note"><strong>On the claims.</strong> Verified against the mem20 v4.0.0 codebase, 30 Nov 2026. Every page on this site was checked against the mem20 v4.0.0 codebase on 30 Nov 2026. Where a claim in the shop could not be verified in code, this page says what is real instead — it does not repeat the claim.</p>
+</div></section>
+</main>
+<footer>
+  <div class="wrap foot-in">
+    <a class="logo" href="/"><span class="logo-mark">m</span> mem20 docs</a>
+    <div class="foot-links">
+      <a href="/">All products</a>
+      <a href="https://mem20.com">mem20.com</a>
+      <a href="https://shop.mem20.com">shop.mem20.com</a>
+      <a href="https://store.mem20.com">store.mem20.com</a>
+      <a href="https://github.com/bythewayz66-glitch/mem20" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

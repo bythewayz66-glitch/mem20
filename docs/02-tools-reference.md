@@ -1931,6 +1931,548 @@ Update a roadmap phase status
 ---
 
 
+## Schoolz Tools (19 tools)
+
+Training, certification, and onboarding content home: courses, lessons,
+exams, mentorship, skill levels 0–5, and hash-verified credentials.
+Domain logic lives in `mem20schoolz/mem20schoolz/domain.py`; the store
+defaults to `~/.mem20/mem20schoolz/state.json` (`MEM20_SCHOOLZ_STORE`
+overrides it). Seed the onboarding course from
+`docs/EMPLOYEE-MANUAL.md` with `python -m mem20schoolz seed`. There is
+no enrollment step — creating a learning path for a learner *is*
+enrollment. Credentials are honor-system: `mem20schoolz_list_exams`
+returns the full answer key; see `mem20schoolz/README.md`.
+
+### `mem20schoolz_status`
+
+**Schoolz Status**
+
+Report the school store counts.
+
+*No input parameters*
+
+**Example Call:**
+
+```json
+{
+  "name": "mem20schoolz_status",
+  "arguments": {}
+}
+```
+
+---
+
+### `mem20schoolz_doctor`
+
+**Schoolz Doctor**
+
+Probe the school store.
+
+*No input parameters*
+
+**Example Call:**
+
+```json
+{
+  "name": "mem20schoolz_doctor",
+  "arguments": {}
+}
+```
+
+---
+
+### `mem20schoolz_list_courses`
+
+**List Courses**
+
+List every course in the catalog.
+
+*No input parameters*
+
+**Example Call:**
+
+```json
+{
+  "name": "mem20schoolz_list_courses",
+  "arguments": {}
+}
+```
+
+---
+
+### `mem20schoolz_get_lesson`
+
+**Get Lesson**
+
+Return one lesson from one course.
+
+*Schema: {
+                "type": "object",
+                "properties": {
+                    "course_id": {"type": "string"},
+                    "lesson_id": {"type": "string"}
+                },
+                "required": ["course_id", "lesson_id"]
+            }*
+
+**Example Call:**
+
+```json
+{
+  "name": "mem20schoolz_get_lesson",
+  "arguments": {
+    "course_id": "course-1",
+    "lesson_id": "lesson-1"
+  }
+}
+```
+
+---
+
+### `mem20schoolz_create_course`
+
+**Create Course**
+
+Add a course with lessons [{title, content}].
+
+*Schema: {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string"},
+                    "skill": {"type": "string"},
+                    "lessons": {"type": "array"},
+                    "description": {"type": "string"}
+                },
+                "required": ["title", "skill", "lessons"]
+            }*
+
+**Example Call:**
+
+```json
+{
+  "name": "mem20schoolz_create_course",
+  "arguments": {
+    "title": "Memory tools",
+    "skill": "memory-tools",
+    "lessons": [{"title": "Storing a memory", "content": "Call memory_store."}]
+  }
+}
+```
+
+---
+
+### `mem20schoolz_create_learning_path`
+
+**Create Learning Path**
+
+Build a learning path for a learner toward a goal skill.
+
+*Schema: {
+                "type": "object",
+                "properties": {
+                    "learner": {"type": "string"},
+                    "goal": {"type": "string"},
+                    "course_ids": {"type": "array"}
+                },
+                "required": ["learner", "goal"]
+            }*
+
+**Example Call:**
+
+```json
+{
+  "name": "mem20schoolz_create_learning_path",
+  "arguments": {
+    "learner": "Nova",
+    "goal": "memory-tools"
+  }
+}
+```
+
+---
+
+### `mem20schoolz_track_progress`
+
+**Track Progress**
+
+Record a learner's progress on one lesson.
+
+*Schema: {
+                "type": "object",
+                "properties": {
+                    "learner": {"type": "string"},
+                    "course_id": {"type": "string"},
+                    "lesson_id": {"type": "string"},
+                    "status": {"type": "string"}
+                },
+                "required": ["learner", "course_id", "lesson_id"]
+            }*
+
+**Example Call:**
+
+```json
+{
+  "name": "mem20schoolz_track_progress",
+  "arguments": {
+    "learner": "Nova",
+    "course_id": "course-1",
+    "lesson_id": "lesson-1",
+    "status": "completed"
+  }
+}
+```
+
+---
+
+### `mem20schoolz_skill_level`
+
+**Skill Level**
+
+Level 0-5 for a skill, optionally for one learner.
+
+*Schema: {
+                "type": "object",
+                "properties": {
+                    "skill": {"type": "string"},
+                    "learner": {"type": "string"}
+                },
+                "required": ["skill"]
+            }*
+
+**Example Call:**
+
+```json
+{
+  "name": "mem20schoolz_skill_level",
+  "arguments": {
+    "skill": "memory-tools",
+    "learner": "Nova"
+  }
+}
+```
+
+---
+
+### `mem20schoolz_mentor_match`
+
+**Mentor Match**
+
+Find mentors who teach a skill.
+
+*Schema: {
+                "type": "object",
+                "properties": {
+                    "learner": {"type": "string"},
+                    "skill": {"type": "string"}
+                },
+                "required": ["learner", "skill"]
+            }*
+
+**Example Call:**
+
+```json
+{
+  "name": "mem20schoolz_mentor_match",
+  "arguments": {
+    "learner": "Nova",
+    "skill": "memory-tools"
+  }
+}
+```
+
+---
+
+### `mem20schoolz_evaluate_task`
+
+**Evaluate Task**
+
+Record an evaluation of a learner on a task (score 0-100).
+
+*Schema: {
+                "type": "object",
+                "properties": {
+                    "learner": {"type": "string"},
+                    "task": {"type": "string"},
+                    "score": {"type": "number"},
+                    "notes": {"type": "string"}
+                },
+                "required": ["learner", "task", "score"]
+            }*
+
+**Example Call:**
+
+```json
+{
+  "name": "mem20schoolz_evaluate_task",
+  "arguments": {
+    "learner": "Nova",
+    "task": "First fix",
+    "score": 90
+  }
+}
+```
+
+---
+
+### `mem20schoolz_progression_plan`
+
+**Progression Plan**
+
+A plan for a learner to reach a goal skill.
+
+*Schema: {
+                "type": "object",
+                "properties": {
+                    "learner": {"type": "string"},
+                    "goal": {"type": "string"}
+                },
+                "required": ["learner", "goal"]
+            }*
+
+**Example Call:**
+
+```json
+{
+  "name": "mem20schoolz_progression_plan",
+  "arguments": {
+    "learner": "Nova",
+    "goal": "memory-tools"
+  }
+}
+```
+
+---
+
+### `mem20schoolz_mentorship_hours`
+
+**Mentorship Hours**
+
+Total mentorship hours, optionally filtered.
+
+*Schema: {
+                "type": "object",
+                "properties": {
+                    "learner": {"type": "string"},
+                    "mentor": {"type": "string"}
+                },
+                "required": []
+            }*
+
+**Example Call:**
+
+```json
+{
+  "name": "mem20schoolz_mentorship_hours",
+  "arguments": {
+    "learner": "Nova"
+  }
+}
+```
+
+---
+
+### `mem20schoolz_register_mentor`
+
+**Register Mentor**
+
+Register a mentor and the skills they teach.
+
+*Schema: {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string"},
+                    "skills": {"type": "array"}
+                },
+                "required": ["name", "skills"]
+            }*
+
+**Example Call:**
+
+```json
+{
+  "name": "mem20schoolz_register_mentor",
+  "arguments": {
+    "name": "Ada",
+    "skills": ["memory-tools"]
+  }
+}
+```
+
+---
+
+### `mem20schoolz_log_session`
+
+**Log Session**
+
+Log a mentorship session.
+
+*Schema: {
+                "type": "object",
+                "properties": {
+                    "learner": {"type": "string"},
+                    "mentor": {"type": "string"},
+                    "skill": {"type": "string"},
+                    "hours": {"type": "number"}
+                },
+                "required": ["learner", "mentor", "skill", "hours"]
+            }*
+
+**Example Call:**
+
+```json
+{
+  "name": "mem20schoolz_log_session",
+  "arguments": {
+    "learner": "Nova",
+    "mentor": "mentor-1",
+    "skill": "memory-tools",
+    "hours": 1.5
+  }
+}
+```
+
+---
+
+### `mem20schoolz_list_exams`
+
+**List Exams**
+
+List every exam.
+
+*No input parameters*
+
+**Example Call:**
+
+```json
+{
+  "name": "mem20schoolz_list_exams",
+  "arguments": {}
+}
+```
+
+---
+
+### `mem20schoolz_create_exam`
+
+**Create Exam**
+
+Add an exam with questions [{prompt, choices, answer}].
+
+*Schema: {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string"},
+                    "skill": {"type": "string"},
+                    "questions": {"type": "array"},
+                    "course_id": {"type": "string"},
+                    "passing_score": {"type": "number"}
+                },
+                "required": ["title", "skill", "questions"]
+            }*
+
+**Example Call:**
+
+```json
+{
+  "name": "mem20schoolz_create_exam",
+  "arguments": {
+    "title": "Memory tools exam",
+    "skill": "memory-tools",
+    "questions": [{"prompt": "Which tool stores a grounded fact?", "choices": ["memory_store", "memory_simulate_store"], "answer": 0}]
+  }
+}
+```
+
+---
+
+### `mem20schoolz_take_exam`
+
+**Take Exam**
+
+Score answers {question_id: answer} against the exam key.
+
+*Schema: {
+                "type": "object",
+                "properties": {
+                    "learner": {"type": "string"},
+                    "exam_id": {"type": "string"},
+                    "answers": {"type": "object"}
+                },
+                "required": ["learner", "exam_id", "answers"]
+            }*
+
+**Example Call:**
+
+```json
+{
+  "name": "mem20schoolz_take_exam",
+  "arguments": {
+    "learner": "Nova",
+    "exam_id": "exam-1",
+    "answers": {"q1": 0}
+  }
+}
+```
+
+---
+
+### `mem20schoolz_issue_credential`
+
+**Issue Credential**
+
+Issue a credential for a passed exam.
+
+*Schema: {
+                "type": "object",
+                "properties": {
+                    "learner": {"type": "string"},
+                    "exam_id": {"type": "string"}
+                },
+                "required": ["learner", "exam_id"]
+            }*
+
+**Example Call:**
+
+```json
+{
+  "name": "mem20schoolz_issue_credential",
+  "arguments": {
+    "learner": "Nova",
+    "exam_id": "exam-1"
+  }
+}
+```
+
+---
+
+### `mem20schoolz_verify_credential`
+
+**Verify Credential**
+
+Check a credential id against the store and its hash.
+
+*Schema: {
+                "type": "object",
+                "properties": {
+                    "credential_id": {"type": "string"}
+                },
+                "required": ["credential_id"]
+            }*
+
+**Example Call:**
+
+```json
+{
+  "name": "mem20schoolz_verify_credential",
+  "arguments": {
+    "credential_id": "cred-0000000000000000"
+  }
+}
+```
+
+---
+
+
 ## Self-Model Tools (3 tools)
 
 ### `self_model_create`

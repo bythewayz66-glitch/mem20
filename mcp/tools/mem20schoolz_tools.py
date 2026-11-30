@@ -1,4 +1,4 @@
-"""mem20schoolz MCP tools — training, certification, apprenticeship."""
+"""mem20schoolz MCP tools — training, certification, and onboarding."""
 from __future__ import annotations
 import json,os,sys
 from typing import Any,Dict

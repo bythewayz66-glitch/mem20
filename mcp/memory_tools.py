@@ -518,7 +518,7 @@ class MemoryToolsMixin:
         self.tools["memory_recall_hybrid"] = mt.Tool(
             name="memory_recall_hybrid",
             title="Hybrid Memory Recall",
-            description="Hybrid BM25 + vector search with Reciprocal Rank Fusion and optional cross-encoder reranking. With instructions_only=true, returns the standing instructions tagged at ingest instead of similarity search — the rule a user stated in an early turn is returned by type even when the question shares none of its words. With chronological=true, retrieves for event ordering: at least 40 facts (at most 50) returned oldest first by stored sequence, each labelled with its turn id / date where the stored turn has one — the evidence for an ordering question is scattered across the conversation and similarity order cannot reconstruct a sequence. With own_mentions=true (use with chronological=true), restricts the corpus to user-role facts, feeds the BM25 half the query's content words only, and selects by BM25 alone — the vector half is skipped in this mode (on BEAM 100K it cost 11 points of recall vs BM25 alone) — for first-person ordering questions about what the USER said or did (all BEAM ordering questions contain 'I'); never the default, and wrong for any question that needs assistant turns.",
+            description="Hybrid BM25 + vector search with Reciprocal Rank Fusion and optional cross-encoder reranking. With instructions_only=true, returns the standing instructions tagged at ingest instead of similarity search — the rule a user stated in an early turn is returned by type even when the question shares none of its words. With chronological=true, retrieves for event ordering: at least 40 facts (at most 50) returned oldest first by stored sequence, each labelled with its turn id / date where the stored turn has one — the evidence for an ordering question is scattered across the conversation and similarity order cannot reconstruct a sequence. With own_mentions=true (use with chronological=true), restricts the corpus to user-role facts, feeds the BM25 half the query's content words only, and selects by BM25 alone — the vector half is skipped in this mode (on BEAM 100K it cost 11 points of recall vs BM25 alone) — for first-person ordering questions about what the USER said or did (all BEAM ordering questions contain 'I'); never the default, and wrong for any question that needs assistant turns. With instruction_guided=true, retrieves the content for a question through the standing instructions it must satisfy: one BM25-only content-word query for the question alone plus one more per retrieved rule for question + rule text, returned as the deduplicated union, base query first — the question is usually a paraphrase that avoids the key terms the rule names (version numbers, error codes, dates), so the rule text guides content retrieval; both roles are searched, the vector half is skipped (it dilutes BM25 here too), and with no standing instruction in the store it degrades to a single BM25-only content-word query; never the default.",
             inputSchema={
                 "type": "object",
                 "properties": {
@@ -531,6 +531,7 @@ class MemoryToolsMixin:
                     "instructions_only": {"type": "boolean", "description": "Return standing instructions by type instead of similarity search; query is ignored", "default": False},
                     "chronological": {"type": "boolean", "description": "Event-ordering recall: retrieve at least 40 facts (k below 40 is raised to 40, ceiling 50) and return them oldest first by stored sequence, each labelled with its turn id / date where the stored turn has one. Use when the question asks in what order things happened. Scores are preserved; only selection breadth and return order change", "default": False},
                     "own_mentions": {"type": "boolean", "description": "User-only ordering recall (use with chronological=true): restrict the corpus to user-role facts, feed the BM25 half the query's content words only, and select by BM25 alone (the vector half is skipped in this mode). Only correct for questions about what the USER said or did — first-person ordering questions. Never the default; never use for questions needing assistant turns", "default": False},
+                    "instruction_guided": {"type": "boolean", "description": "Instruction-guided content recall: retrieve the content for the question through the standing instructions it must satisfy — one BM25-only content-word query for the question alone plus one more per retrieved standing instruction for question + rule text, returned as the deduplicated union (base query first). Both roles are searched; the vector half is skipped (it dilutes BM25 on this task). Use when the question must satisfy a standing rule and the verbatim question does not find the answering facts. Never the default; instructions_only still takes precedence over it", "default": False},
                 },
                 "required": [],
             },
@@ -1111,6 +1112,7 @@ class MemoryToolsMixin:
         instructions_only = bool(args.get("instructions_only", False))
         chronological = bool(args.get("chronological", False))
         own_mentions = bool(args.get("own_mentions", False))
+        instruction_guided = bool(args.get("instruction_guided", False))
         tags = [t.strip() for t in tags_str.split(",") if t.strip()] if tags_str else []
 
         if not query and not instructions_only:
@@ -1121,7 +1123,8 @@ class MemoryToolsMixin:
             results = m.recall_hybrid(query, k, topic if topic else None, tags,
                                       alpha, instructions_only=instructions_only,
                                       chronological=chronological,
-                                      own_mentions=own_mentions)
+                                      own_mentions=own_mentions,
+                                      instruction_guided=instruction_guided)
 
             if instructions_only:
                 if not results:
@@ -1172,7 +1175,21 @@ class MemoryToolsMixin:
                         output += parts[0] + f"\n   V-rank: {vr}, BM25-rank: {br}, CE: {ce}\n" + parts[1]
                 return output
 
-            output = f"**Hybrid Recall: '{query}'** (k={k}, alpha={alpha}, rerank={rerank})\n\n"
+            if instruction_guided:
+                # Header names the mode and how many queries ran, so the
+                # reader (and the recall measurement) can tell guided
+                # evidence from plain hybrid evidence. The fact loop is
+                # shared: guided results carry the same fields (score is
+                # the raw BM25 score from the query that found the fact).
+                retrieval = results[0].get("_retrieval") or {}
+                output = (
+                    f"**Instruction-guided Recall: '{query}'** "
+                    f"(k={k} per query, {retrieval.get('queries', 1)} "
+                    f"queries: question + "
+                    f"{retrieval.get('rules_used', 0)} standing instructions, "
+                    f"BM25-only, content words)\n\n")
+            else:
+                output = f"**Hybrid Recall: '{query}'** (k={k}, alpha={alpha}, rerank={rerank})\n\n"
             for r in results:
                 if "error" in r:
                     output += f"Error: {r['error']}\n"

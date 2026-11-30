@@ -4216,11 +4216,157 @@ def _ledger_sequence_by_id() -> dict:
     return out
 
 
+def _bm25_top(query_text: str, limit: int, topic: str | None,
+              tags: list[str] | None,
+              role_filter: str | None = None) -> list[dict]:
+    """BM25-only top-`limit` facts for a query string, in BM25-score order.
+
+    The BM25 half of hybrid recall, factored out so a mode that runs
+    several BM25 queries (instruction_guided) can reuse it instead of
+    duplicating the index/score/filter loop. Returns the same result
+    dicts the inline block used to build (score, id, ts, topic, tags,
+    priority, epistemic_status, confidence, source, content,
+    _bm25_score). A failure prints the same warning the inline block
+    printed and returns the candidates collected so far (possibly []),
+    never raises. `role_filter="user"` keeps only facts positively
+    labelled as the user role or unlabelled ones — the own_mentions
+    rule, applied here so the caller does not re-implement it.
+    """
+    results: list[dict] = []
+    if not BM25_AVAILABLE:
+        return results
+    try:
+        bm25 = _get_bm25_index()
+        if bm25 is None:
+            return results
+        corpus = _load_bm25_corpus()
+        scores = bm25.get_scores(_bm25_tokens(query_text))
+        top_indices = np.argsort(scores)[::-1][:limit]
+        by_id = _ledger_remember_by_id()
+        for idx in top_indices:
+            if idx >= len(corpus):
+                continue
+            m = corpus[idx]
+            if topic and topic.lower() not in m.get("topic", "").lower():
+                continue
+            if tags and not any(t in m.get("tags", []) for t in tags):
+                continue
+            full_rec = by_id.get(m["id"])
+            if full_rec:
+                if role_filter == "user" and parse_stored_role(
+                        full_rec.get("content", "")) not in ("user", None):
+                    continue
+                results.append({
+                    "score": float(scores[idx]),
+                    "id": m["id"],
+                    "ts": m["ts"],
+                    "topic": m["topic"],
+                    "tags": m["tags"],
+                    "priority": m["priority"],
+                    # Both halves of the fusion must carry the label, or
+                    # a BM25-only hit would lose it while a vector hit kept it.
+                    "epistemic_status": full_rec.get("epistemic_status") or UNLABELED,
+                    "confidence": full_rec.get("confidence"),
+                    "source": full_rec.get("source"),
+                    "content": full_rec.get("content", "")[:5000],
+                    "_bm25_score": float(scores[idx]),
+                })
+    except Exception as e:
+        # A bare `pass` here hid a NameError on np.argsort for months: the
+        # BM25 half died on every query and hybrid search returned [] while
+        # looking healthy. Record the failure so it is visible.
+        bm25_error = f"{type(e).__name__}: {e}"
+        print(f"Warning: BM25 half of hybrid recall failed: {bm25_error}",
+              file=sys.stderr)
+    return results
+
+
+def _recall_instruction_guided(query: str, k: int, topic: str | None,
+                               tags: list[str] | None) -> list[dict]:
+    """Content recall guided by the standing instructions (see recall_hybrid).
+
+    Fetches the standing instructions first, then runs one BM25-only
+    content-word query for the question alone and one more per retrieved
+    rule for question + rule text, and returns the deduplicated union —
+    base query first, then one rule query at a time in rule order
+    (oldest rule first). The rule text is stripped to its speakable body
+    before it joins the query, so storage prefixes and the "->->"
+    annotation never become query tokens. A fact found by more than one
+    query is kept once, at its first (highest) position. The score on
+    each result is its raw BM25 score from the query that found it: the
+    per-query scores are not commensurate across queries, so no fused
+    score is invented. The vector half and the cross-encoder are both
+    skipped (see the recall_hybrid docstring for the measurement).
+    When the store holds no standing instruction the mode degrades to a
+    single BM25-only content-word query for the question alone, and the
+    report says rules_used 0 rather than pretending otherwise.
+    """
+    if not BM25_AVAILABLE:
+        return [{"error": "No search dependencies installed"}]
+    rules = recall_standing_instructions(k=k, topic=topic, tags=tags)
+    rule_bodies = [standing_instruction_body(r.get("content", ""))
+                   for r in rules]
+    queries = [query] + [f"{query} {body}" for body in rule_bodies
+                         if body.strip()]
+    seen: set[str] = set()
+    merged: list[dict] = []
+    per_query_counts: list[int] = []
+    for qi, qtext in enumerate(queries):
+        words = content_words(qtext)
+        bm25_query = " ".join(words) if words else qtext
+        found = _bm25_top(bm25_query, k, topic, tags)
+        per_query_counts.append(len(found))
+        for rank, r in enumerate(found):
+            if r["id"] in seen:
+                continue
+            seen.add(r["id"])
+            merged.append({
+                "score": r["_bm25_score"],
+                "id": r["id"],
+                "ts": r["ts"],
+                "topic": r["topic"],
+                "tags": r["tags"],
+                "priority": r["priority"],
+                "epistemic_status": r["epistemic_status"],
+                "confidence": r["confidence"],
+                "source": r["source"],
+                "content": r["content"],
+                "standing_instruction": STANDING_INSTRUCTION_TAG in (r.get("tags") or []),
+                "_vector_rank": float("inf"),
+                "_bm25_rank": rank,
+                "_ce_score": None,
+                "_guided_query": qi,
+            })
+    retrieval = {
+        "mode": "instruction_guided",
+        "vector_ran": False,
+        "bm25_ran": True,
+        "vector_error": None,
+        "vector_available": VECTOR_AVAILABLE,
+        "bm25_available": BM25_AVAILABLE,
+        "degraded_to": "bm25_only",
+        "cross_encoder": False,
+        "cross_encoder_error": None,
+        "embedder_backend": embedder_backend(),
+        "selection": "bm25_only",
+        "instruction_guided": True,
+        "rules_used": len(rules),
+        "queries": len(queries),
+        "bm25_query": " ".join(content_words(query)) or query,
+        "per_query_k": k,
+        "per_query_counts": per_query_counts,
+    }
+    for r in merged:
+        r["_retrieval"] = retrieval
+    return merged
+
+
 def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
                   tags: list[str] | None = None, alpha: float = 0.5,
                   instructions_only: bool = False,
                   chronological: bool = False,
-                  own_mentions: bool = False) -> list[dict]:
+                  own_mentions: bool = False,
+                  instruction_guided: bool = False) -> list[dict]:
     """Hybrid search using both vector (semantic) and BM25 (keyword) search with RRF fusion.
 
     Args:
@@ -4295,12 +4441,47 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
             combination is chronological=True + own_mentions=True.
             Defaults to False: with no parameter, behaviour is exactly
             as before.
+        instruction_guided: When True, retrieve the content for a
+            question through the standing instructions it must satisfy.
+            The mode first fetches the standing instructions
+            (recall_standing_instructions, oldest first), then runs a
+            BM25-only content-word query for the question alone and one
+            more per retrieved rule for question + rule text, and returns
+            the deduplicated union — base query first, then one rule
+            query at a time in rule order. The vector half is skipped
+            and the cross-encoder with it: the BEAM instruction set
+            measured the default hybrid at 0.176 material recall against
+            0.286 for BM25-only verbatim and 0.238 for BM25-only content
+            words, so the fusion dilutes here exactly as it did for
+            ordering. Expanding with ALL the rules in one bag is worse
+            still (0.149) — the wrong rules' words pull in wrong turns —
+            so the expansion is one query per rule, never a single
+            concatenated query; and no applicability matcher is
+            attempted, because word overlap picks the applicable rule
+            only 14/40 times (19/40 questions share no content word
+            with any retrieved rule). Both roles are searched: the
+            material a rule demands (a version number, an error code, a
+            narrator name) usually sits in an assistant turn, so the
+            own_mentions user-only filter would be wrong here. When the
+            store holds no standing instruction the mode degrades to a
+            single BM25-only content-word query (rules_used 0 in the
+            report). Measured offline on the BEAM 100K instruction set
+            (frozen material-turn ground truth): material recall
+            0.176 -> 0.537, hit 5/21 -> 18/21 at k=10 per query.
+            GATE: explicit opt-in only, never the default. Takes
+            precedence over chronological (the union is similarity
+            ordered per query, not ledger ordered); instructions_only
+            still takes precedence over it. Defaults to False: with no
+            parameter, behaviour is exactly as before.
 
     Returns:
         List of results with combined scores.
     """
     if instructions_only:
         return recall_standing_instructions(k=k, topic=topic, tags=tags)
+
+    if instruction_guided:
+        return _recall_instruction_guided(query, k, topic, tags)
 
     # Chronological mode retrieves wider than the requested k (the evidence
     # for an ordering question is scattered; k=10 cannot name it) but never
@@ -4345,67 +4526,14 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
         except Exception as e:
             vector_error = f"{type(e).__name__}: {e}"
     
-    # BM25 search
-    bm25_results = []
-    if BM25_AVAILABLE:
-        try:
-            bm25 = _get_bm25_index()
-            if bm25 is not None:
-                corpus = _load_bm25_corpus()
-                query_tokens = _bm25_tokens(bm25_query)
-                scores = bm25.get_scores(query_tokens)
-
-                # Get top candidates. In own_mentions mode the window is
-                # doubled: the role filter below drops roughly half the
-                # corpus (the assistant turns), and cutting at retrieval_k*3
-                # first could leave fewer than retrieval_k user facts to
-                # fuse. The wider window costs nothing — it is a slice of
-                # an already-computed score array.
-                top_indices = np.argsort(scores)[::-1][
-                    :retrieval_k * (6 if own_mentions else 3)]
-
-                by_id = _ledger_remember_by_id()
-                for idx in top_indices:
-                    if idx >= len(corpus):
-                        continue
-                    m = corpus[idx]
-
-                    # Apply filters
-                    if topic and topic.lower() not in m.get("topic", "").lower():
-                        continue
-                    if tags and not any(t in m.get("tags", []) for t in tags):
-                        continue
-
-                    full_rec = by_id.get(m["id"])
-                    if full_rec:
-                        # own_mentions: same role rule as the vector half —
-                        # drop facts positively labelled as a non-user role,
-                        # keep user-labelled and unlabelled facts.
-                        if own_mentions and parse_stored_role(
-                                full_rec.get("content", "")) not in ("user", None):
-                            continue
-                        bm25_results.append({
-                            "score": float(scores[idx]),
-                            "id": m["id"],
-                            "ts": m["ts"],
-                            "topic": m["topic"],
-                            "tags": m["tags"],
-                            "priority": m["priority"],
-                            # Both halves of the fusion must carry the label, or
-                            # a BM25-only hit would lose it while a vector hit kept it.
-                            "epistemic_status": full_rec.get("epistemic_status") or UNLABELED,
-                            "confidence": full_rec.get("confidence"),
-                            "source": full_rec.get("source"),
-                            "content": full_rec.get("content", "")[:5000],
-                            "_bm25_score": float(scores[idx]),
-                        })
-        except Exception as e:
-            # A bare `pass` here hid a NameError on np.argsort for months: the
-            # BM25 half died on every query and hybrid search returned [] while
-            # looking healthy. Record the failure so it is visible.
-            bm25_error = f"{type(e).__name__}: {e}"
-            print(f"Warning: BM25 half of hybrid recall failed: {bm25_error}",
-                  file=sys.stderr)
+    # BM25 search. In own_mentions mode the window is doubled: the role
+    # filter drops roughly half the corpus (the assistant turns), and
+    # cutting at retrieval_k*3 first could leave fewer than retrieval_k
+    # user facts to fuse. The wider window costs nothing — it is a slice
+    # of an already-computed score array.
+    bm25_results = _bm25_top(
+        bm25_query, retrieval_k * (6 if own_mentions else 3),
+        topic, tags, role_filter="user" if own_mentions else None)
     
     # Reciprocal Rank Fusion (RRF)
     # Combine vector and BM25 results

@@ -602,7 +602,8 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
     <p class="fig">FIG 09</p>
     <h2 class="sec">Benchmarks, measured the same way</h2>
     <p class="sec-lede">
-      mem20's memory has been run against two public memory benchmarks so far, and the full
+      mem20's memory has been run against six public memory benchmarks so far — three posted
+      below, one running, two not started yet — and the full
       protocol and scores are published below. These are our numbers only — what mem20 itself
       scored, with the reader and the sample stated next to each score, so the numbers mean
       something. The weak spots are listed too, not hidden.
@@ -725,6 +726,71 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/docs/benchmarks/longmemeval-2026-11-29.md">LongMemEval, 29 Nov 2026</a>.
       </span>
     </p>
+    <p class="src">
+      <span class="stamp" aria-hidden="true">✓</span><span>
+      Status, 30 Nov 2026, about 15:45 MST: a v5 re-ingest is in progress — 86 of 100
+      histories ingested, no new score yet; the v4.1 numbers above (overall 47.1, judge
+      0.530, F1 0.471) stand until it finishes. MemBench is running — its reader phase is
+      in progress, about 220 questions through in the current stretch, no scores yet.
+      MemoryAgentBench and AgentMemBench are not started.
+      </span>
+    </p>
+    <div class="tbl-wrap reveal" style="--i:2">
+      <div class="hd">BEAM — 30 Nov 2026 · full run, 1,800 questions, 90 conversations (100K + 500K + 1M tiers)</div>
+      <table class="spec">
+        <thead>
+          <tr><th>Tier</th><th>Score (out of 100)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Overall, full run, with a real AI reader (DeepSeek V4 Flash)</td><td>28.4</td></tr>
+          <tr><td>100K tier — 400 questions</td><td>30.4</td></tr>
+          <tr><td>500K tier — 700 questions</td><td>29.5</td></tr>
+          <tr><td>1M tier — 700 questions</td><td>26.1</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="tbl-wrap reveal" style="--i:3">
+      <div class="hd">BEAM 100K, worst-two-abilities subset — 30 Nov 2026 · 80 questions, 20 conversations</div>
+      <table class="spec">
+        <thead>
+          <tr><th>Ability</th><th>Score (out of 100)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Following standing instructions — v5, after the recall fix</td><td>62.5</td></tr>
+          <tr><td>Ordering events — v5 control run (best observed, v4: 22.6)</td><td>21.5</td></tr>
+          <tr><td>Subset overall (100K tier with the two retested abilities substituted)</td><td>36.9</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">
+      <span class="stamp" aria-hidden="true">✓</span><span>
+      The two BEAM numbers measure different things, so don't mix them up. 28.4 is the full
+      run: 1,800 questions across the 100K, 500K and 1M tiers, every ability. 36.9 is a
+      focused retest of only the full run's two worst 100K abilities — following standing
+      instructions and ordering events, 80 questions on 20 conversations — with the two
+      retested scores substituted into the 100K tier. The 10M tier (200 questions) was not
+      attempted: at mem20's write speed it would take 20–30 hours, and one 10M
+      conversation alone exceeds mem20's 20,000-fact ledger limit. The retest is the
+      interesting part. Following instructions scored 11.2 in the full run and sat at 43.8
+      through four rounds of fixes — because the reader was being shown the wrong facts:
+      the question is a paraphrase that avoids the key words, so the default search found
+      the answering material only 3.8% of the time, even though it was in the store. The
+      v5 fix searches once per standing instruction as well as once for the question, and
+      the material found jumped to 94.2% — instructions 43.8 to 62.5, the first real move
+      since v2. It cost $0.0181. The gain is genuine, checked three ways: all nine improved
+      questions have the answering material retrieved (zero gains on no evidence), and
+      abstentions fell 19 to 9 with none newly abstained. One honest qualification: on one
+      question the answer gives a year the evidence only implies from the conversation's
+      year, and the rubric checks the date format only, so that 1.0 overstates certainty.
+      One question got worse — with 29 facts in front of it the reader spread across more
+      goals and dropped the one detail that mattered. The ordering-events control run
+      scored 21.5 against v4's 22.6, but its evidence is byte-identical to v4's, so that
+      is reader noise, not a regression — 22.6 is still the best observed. A sibling fix,
+      judging which facts are relevant before answering, was tried and rejected: it made
+      instructions worse, 43.8 to 37.5. Full report:
+      <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/docs/benchmarks/beam-2026-11-30.md">BEAM, 30 Nov 2026</a>.
+      </span>
+    </p>
     <div class="notes">
       <p class="note">
         <strong>On the LongMemEval sample.</strong> 100 questions, not the full 500: feeding all 500
@@ -733,8 +799,9 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
         20 per ability. A 100-question sample carries wide error bars (about ±11 points).
       </p>
       <p class="note">
-        <strong>On the reader.</strong> Both benchmarks use DeepSeek V4 Flash answering from the
-        retrieved facts only — 20 per question for LoCoMo, 30 for the latest LongMemEval run.
+        <strong>On the reader.</strong> All three posted benchmarks use DeepSeek V4 Flash answering from the
+        retrieved facts only — 20 per question for LoCoMo, 30 for the latest LongMemEval run,
+        10 for BEAM.
         Since the v6 run the LoCoMo reader works through those facts step by step before
         answering; since v6b it no longer checks itself afterwards — the check made things
         worse; since the v7 run its prompt is short and direct, with three worked examples.
@@ -757,8 +824,8 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
         counting and adding up across sessions needed more than 10 facts — 30 helped, taking it
         from 10.8 to 27.8. These runs also found real defects — including a
         ledger-rotation bug that made stores over 2,000 facts unrecallable, fixed the same day —
-        listed in full in the reports above. Three more benchmarks (BEAM, MemBench,
-        MemoryAgentBench) follow the same protocol.
+        listed in full in the reports above. MemBench is running now, and MemoryAgentBench and
+        AgentMemBench follow the same protocol when they start.
       </p>
     </div>
   </div>

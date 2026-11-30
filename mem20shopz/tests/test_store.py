@@ -97,6 +97,24 @@ def test_store_bundles_are_genuinely_cheaper_than_their_members():
             assert by_id[member_id]["name"] in by_id[pack_id]["features"], (pack_id, member_id)
 
 
+def test_generated_store_catalog_matches_its_definitions():
+    """catalog-store.json is generated from store-products.json by
+    scripts/create-store-prices.py: same SKUs, same amounts, real price_ids."""
+    generated_path = Path(__file__).resolve().parents[1] / "mem20shopz" / "catalog-store.json"
+    if not generated_path.exists():
+        pytest.skip("catalog-store.json is generated when the store prices are created")
+    generated = json.loads(generated_path.read_text(encoding="utf-8"))
+    definitions = _definitions()
+    by_id = {s["id"]: s for s in generated["skus"]}
+    assert len(generated["skus"]) == len(definitions["skus"]) == 27
+    assert [g["id"] for g in generated["groups"]] == [g["id"] for g in definitions["groups"]]
+    for sku in definitions["skus"]:
+        made = by_id[sku["id"]]
+        assert made["price_id"].startswith("price_"), sku["id"]
+        assert made["amount_cents"] == sku["amount_cents"], sku["id"]
+        assert made["kind"] == sku["kind"], sku["id"]
+
+
 # --- catalog file override + declared groups -------------------------------
 
 

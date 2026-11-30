@@ -23,7 +23,7 @@ mem20-shop = "mem20shopz.__main__:main"
 packages = ["mem20shopz"]
 
 [tool.setuptools.package-data]
-mem20shopz = ["catalog.json", "static/*"]
+mem20shopz = ["catalog.json", "catalog-store.json", "static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

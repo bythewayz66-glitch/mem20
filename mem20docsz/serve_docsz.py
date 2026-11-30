@@ -5,12 +5,13 @@ Stdlib-only static server for the generated site/ next to this file:
 one page per product sold on the shops, plus the index and sitemap.
 No Node needed on the server.
 
-Binds 127.0.0.1:8894 by default; the Cloudflare tunnel carries it to
-docs.mem20.com. Logs go to stderr (journald via the systemd unit
-mem20docsz.service).
+Binds 0.0.0.0:8894 by default, like the other public frontends on
+this server (teamz-ui, cueliez); the Cloudflare tunnel carries it to
+docs.mem20.com. The site is public documentation with no secrets and
+no write paths, so there is nothing here to keep loopback-only.
 
 Env overrides: MEM20DOCS_DIR (default: site/ next to this file),
-MEM20DOCS_HOST (default 127.0.0.1), MEM20DOCS_PORT (default 8894).
+MEM20DOCS_HOST (default 0.0.0.0), MEM20DOCS_PORT (default 8894).
 """
 
 import os
@@ -20,7 +21,7 @@ from urllib.parse import urlsplit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.environ.get("MEM20DOCS_DIR", os.path.join(HERE, "site"))
-HOST = os.environ.get("MEM20DOCS_HOST", "127.0.0.1")
+HOST = os.environ.get("MEM20DOCS_HOST", "0.0.0.0")
 PORT = int(os.environ.get("MEM20DOCS_PORT", "8894"))
 
 

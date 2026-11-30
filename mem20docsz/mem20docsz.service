@@ -1,5 +1,5 @@
 [Unit]
-Description=mem20 product docs - docs.mem20.com, static site (127.0.0.1:8894)
+Description=mem20 product docs - docs.mem20.com, static site (0.0.0.0:8894)
 After=network-online.target
 Wants=network-online.target
 

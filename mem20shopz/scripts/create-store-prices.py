@@ -83,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
     groups = definitions["groups"]
     client = stripe.StripeClient(api_key=key)
 
-    existing_products = list(client.products.list(limit=100).auto_paging_iter())
+    existing_products = list(client.v1.products.list({"limit": 100}).auto_paging_iter())
     by_key = {
         (p.name, (p.metadata or {}).get("store"), (p.metadata or {}).get("sku_id")): p
         for p in existing_products
@@ -95,10 +95,12 @@ def main(argv: list[str] | None = None) -> int:
     for sku in skus:
         match = by_key.get((sku["name"], STORE, sku["id"]))
         if match is None:
-            product = client.products.create(
-                name=sku["name"],
-                description=sku["description"],
-                metadata={"store": STORE, "sku_id": sku["id"]},
+            product = client.v1.products.create(
+                {
+                    "name": sku["name"],
+                    "description": sku["description"],
+                    "metadata": {"store": STORE, "sku_id": sku["id"]},
+                }
             )
             created_products += 1
             print(f"created product {sku['id']}: {product.id}")
@@ -108,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
 
         want_recurring = {"interval": "month"} if sku["kind"] == "subscription" else None
         price = None
-        for candidate in client.prices.list(product=product.id, limit=100).auto_paging_iter():
+        for candidate in client.v1.prices.list({"product": product.id, "limit": 100}).auto_paging_iter():
             candidate_recurring = (
                 {"interval": candidate.recurring.interval} if candidate.recurring else None
             )
@@ -124,7 +126,7 @@ def main(argv: list[str] | None = None) -> int:
             }
             if want_recurring is not None:
                 payload["recurring"] = want_recurring
-            price = client.prices.create(**payload)
+            price = client.v1.prices.create(payload)
             created_prices += 1
             print(f"created price {sku['id']}: {price.id} (${sku['amount_cents'] / 100:,.2f})")
         else:
@@ -134,14 +136,16 @@ def main(argv: list[str] | None = None) -> int:
 
     webhook_secret = None
     webhook_status = "exists"
-    for endpoint in client.webhook_endpoints.list(limit=100).auto_paging_iter():
+    for endpoint in client.v1.webhook_endpoints.list({"limit": 100}).auto_paging_iter():
         if endpoint.url == WEBHOOK_URL:
             break
     else:
-        endpoint = client.webhook_endpoints.create(
-            url=WEBHOOK_URL,
-            enabled_events=["checkout.session.completed"],
-            description="store.mem20.com checkout webhook",
+        endpoint = client.v1.webhook_endpoints.create(
+            {
+                "url": WEBHOOK_URL,
+                "enabled_events": ["checkout.session.completed"],
+                "description": "store.mem20.com checkout webhook",
+            }
         )
         webhook_status = "created"
         webhook_secret = endpoint.secret

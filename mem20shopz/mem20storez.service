@@ -1,0 +1,29 @@
+[Unit]
+Description=mem20 store - second storefront for small buyers, Stripe Checkout, verified webhooks (127.0.0.1:8893)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/mem20/mem20shopz
+Environment=PATH=/root/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=PYTHONUNBUFFERED=1
+# The store's own Stripe webhook secret lives here (written by
+# scripts/create-store-prices.py at endpoint creation, never printed).
+EnvironmentFile=/opt/mem20/secrets/store.env
+Environment=MEM20SHOP_EVENTS_DB=/opt/mem20/store/store/events.sqlite3
+Environment=MEM20SHOP_CATALOG_PATH=/opt/mem20/mem20shopz/mem20shopz/catalog-store.json
+Environment=MEM20SHOP_PUBLIC_URL=https://store.mem20.com
+Environment=MEM20SHOP_BRAND=mem20.store
+Environment=MEM20SHOP_TITLE=mem20 store
+Environment=MEM20SHOP_HERO_TITLE=Memory that remembers you, <span class="grad">not just your company.</span>
+Environment=MEM20SHOP_HERO_LEDE=Every product here is real mem20 memory, priced for one person or a small team, provisioned by a verified payment webhook. If something is not buyable yet, this page says so plainly instead of taking your money for it.
+Environment=MEM20SHOP_META=Buy mem20 memory for one person or a small team. Prices and readiness are live, not promised.
+ExecStart=/root/.venv/bin/python -m mem20shopz --host 127.0.0.1 --port 8893
+Restart=on-failure
+RestartSec=5
+StandardOutput=append:/var/log/mem20storez.log
+StandardError=append:/var/log/mem20storez.log
+
+[Install]
+WantedBy=multi-user.target

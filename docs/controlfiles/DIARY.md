@@ -1709,3 +1709,21 @@ mem20.com (53.5 / 56.9 / 27.0 / 33.3 / 21.8 / 85.2 / 76.2). Weakest-spots note u
 (open 21.8, still weakest). All headline numbers re-verified from the scored files
 (`results_llm_scored_v4.jsonl`, `results_scored_v4.jsonl`) before publishing. Cost
 v4 $0.5949; cumulative LoCoMo LLM spend $0.9576.
+
+## 2026-11-30 01:58 UTC — Site: Benchmarks updated to LoCoMo v5 (k=20 + person summaries, new best)
+
+LoCoMo v5 (same fc0faa8 code as v3/v4, same 1,986 questions, same DeepSeek
+reader pipeline): v5a k=20 on the v4 stores 0.554, v5b person summaries at
+ingest 0.530, v5c combined 0.557 — new best overall. Overall F1 0.535 →
+**0.557**, judge 0.676 → **0.708**, recall@20 0.880, evidence hit 0.923.
+Per category: single-hop 0.594, multi-hop 0.329, temporal 0.327, open-domain
+0.187, adversarial 0.874. Honest regression: open-domain fell 0.218 → 0.187
+and was down in ALL three v5 runs — more context made the judgement questions
+worse, not better. Retrieval is no longer the bottleneck (evidence in front
+of the reader for ~9 questions in 10); the reader is. Full numbers in
+`docs/benchmarks/locomo-2026-11-29.md` (v5 section appended) and the FIG 09
+table on mem20.com (55.7 / 59.4 / 32.9 / 32.7 / 18.7 / 87.4 / 88.0 @20).
+Weakest-spots note and "On the reader" note updated (LoCoMo now 20 facts per
+question). All headline numbers re-verified from the scored files
+(`results_llm_scored_v5{a,b,c}.jsonl`, `results_scored_v5{a,b,c}.jsonl`) before
+publishing. Cost v5 ~$2.45; cumulative LoCoMo LLM spend ~$3.41.

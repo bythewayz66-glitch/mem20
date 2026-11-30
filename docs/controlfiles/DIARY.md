@@ -1769,3 +1769,40 @@ and the FIG 09 table on mem20.com (58.6 / 57.0 / 38.5 / 50.8 / 24.2 / 87.4 /
 weakest; reader no longer self-checks). All headline numbers re-verified
 from the scored files (`results_llm_scored_v6b.jsonl`, `results_llm_scored_v6b_pass1.jsonl`)
 before publishing. Cost v6b ~$0.13; cumulative LoCoMo LLM spend ~$5.59.
+
+## 2026-11-30 17:34 UTC — Site: Benchmarks updated to LoCoMo v7 (tuned prompt, new best) + judge restatement
+
+Two jobs, in order. (A) Judge-parser bug fixed and all runs restated: the
+Flash judge sometimes replies ": correct" and the old parser counted those as
+wrong, so every judge number was undercounted. Fixed in all six `judge_one`
+sites (llm_reader{,_v3,_v4,_v5a,_v5b,_v5c}.py) — strip leading
+punctuation/quotes before comparing — parser unit-checked, and every run's
+stored `judge_raw` re-parsed (`restate_judge.py`, full table in
+`~/workspace/benchmarks/locomo/judge-restatement.md`). No scored file was
+rewritten in place. Restated: v2 0.583 → 0.602, v3 0.539 → 0.551, v4 0.676 →
+0.691, v5a 0.716 → 0.736, v5b 0.669 → 0.688, v5c 0.708 → 0.730, v6 0.736 →
+0.762, v6b 0.763 → 0.791, v7probe 0.720 → 0.800, v7prompt 0.732 → 0.817,
+v7hybrid 0.755 → 0.779. F1 unaffected everywhere. Restatement logged to mem20
+namespace `benchmark_log` and verified retrievable (V-rank 0 and 1).
+
+(B) LoCoMo v7 (same fc0faa8 code, same v5c stores and k=20 recall, same 1,986
+questions, same DeepSeek reader model): three tests in sequence, as Jesse
+asked. Tuned prompt (short + 3 hand-written examples), variant C full run:
+overall F1 0.586 → **0.649**, judge 0.791 → **0.817 corrected**, recall@20
+0.880 unchanged. Per category: single-hop 0.649, multi-hop 0.466, temporal
+0.560, open-domain 0.333, adversarial 0.895 — every category moved, and
+single-hop is above the one-shot reader's 0.594 for the first time. Stronger
+model probe (DeepSeek V4 Pro, different 200-question slice): 0.654, about the
+same as the tuned prompt, so a full run (~$26.23) was not worth it yet. Real
+router: 0.578, below best — failed, will not ship. Honest read: the prompt
+was the bottleneck, not the model. Full numbers in
+`docs/benchmarks/locomo-2026-11-29.md` (v7 section appended, with the judge
+restatement table) and the FIG 09 table on mem20.com (64.9 / 64.9 / 46.6 /
+56.0 / 33.3 / 89.5 / 88.0 @20; earlier judge values on the page restated to
+the corrected numbers). Weakest-spots and "On the reader" notes updated (open
+33.3, still weakest; simple 64.9 now above the one-shot reader). All headline
+numbers re-verified from the scored files
+(`results_llm_scored_v7prompt.jsonl`, `results_llm_scored_v7probe.jsonl`,
+`results_llm_scored_v7hybrid.jsonl`) before publishing. Cost: all three v7
+tests ~$4.17; cumulative LoCoMo LLM spend ~$9.76. Gap to the 75 milestone:
+0.102.

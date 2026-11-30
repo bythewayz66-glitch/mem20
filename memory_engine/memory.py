@@ -1661,6 +1661,7 @@ def recall_graph(entity: str, hops: int = 2, max_results: int = 20,
         facts_out.append({
             "id": fid, "ts": r.get("ts"), "topic": r.get("topic"),
             "tags": r.get("tags"), "priority": r.get("priority"),
+            "epistemic_status": r.get("epistemic_status") or UNLABELED,
             "content": (r.get("content") or "")[:5000],
         })
 

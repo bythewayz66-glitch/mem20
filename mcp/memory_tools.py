@@ -1242,7 +1242,7 @@ class MemoryToolsMixin:
             if r["facts"]:
                 out += "\nFacts:\n"
                 for f in r["facts"]:
-                    out += (f"  [{f['topic']}] {f['content'][:200]}\n")
+                    out += _fact_line(f)
             return out
         except Exception as e:
             return f"Error in graph recall: {type(e).__name__}: {str(e)}"

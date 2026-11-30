@@ -175,6 +175,32 @@ def test_graph_recall_finds_related_entities(store):
     assert r["facts"], "graph recall returned entities but no facts"
 
 
+def test_graph_recall_facts_carry_the_epistemic_mark(store):
+    """Graph-recall facts must carry their epistemic mark.
+
+    recall_graph used to return facts with no epistemic_status, and the
+    handler rendered them as [topic] content with no label, so the manual's
+    claim that every recall renderer prints the mark was false for graph
+    recall. The engine now stamps the stored status (unlabeled when a
+    record has none), and the handler renders through _fact_line, the
+    same renderer the other five recall tools use.
+    """
+    _seed()
+    r = M.recall_graph("unity", hops=2)
+    assert r["found"] is True
+    assert r["facts"], "graph recall returned no facts"
+    assert all(f.get("epistemic_status") == "observed" for f in r["facts"]), \
+        "graph-recall facts must carry the stored epistemic status"
+
+    # The mark must survive rendering: _fact_line prints the stored status.
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "mcp"))
+    from memory_tools import _fact_line
+    rendered = "".join(_fact_line(f) for f in r["facts"])
+    assert "[observed]" in rendered
+    assert "[UNLABELED]" not in rendered
+
+
 def test_graph_recall_hop_distance_is_recorded(store):
     _seed()
     r = M.recall_graph("unity", hops=2)

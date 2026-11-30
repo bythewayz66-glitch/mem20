@@ -1119,3 +1119,52 @@ Commits: 0580721 (shop changes), 1969a12 + ad546c2 (price script fixes),
 c543eff (generated catalog), 3cf9661 (service unit, port 8893), 9ed84d5
 (quoted env values with spaces — systemd splits unquoted ones, which first
 shipped the title as bare "mem20").
+
+## 2026-11-30 16:30 UTC — instruction-guided content recall (BEAM 100K v5, lever 2 of 2; Jesse: "try them both")
+
+Fix A (v2) solved finding the RULE (instruction-pass recall 89.6%). The
+CONTENT pass still retrieved the answering facts at only 3.8% source
+recall / 17.6% frozen-material recall, so the reader abstained even with
+the rule in hand. New opt-in mode recall_hybrid(..., instruction_guided=
+true): fetch the standing instructions, then run one BM25-only
+content-word query for the question alone plus one more per retrieved
+rule for question + rule text, and return the deduplicated union (base
+query first). The vector half and the cross-encoder are both skipped (the
+hybrid dilutes BM25 here exactly as it did for ordering); both roles are
+searched (the material usually sits in an assistant turn); with no
+standing instruction the mode degrades to a single BM25-only content-word
+query. Per-rule expansion, not one bag (one bag scores 0.149, worse than
+the question alone); no applicability matcher (word overlap picks the
+applicable rule only 14/40). Rule text is stripped to its speakable body
+before it joins a query. Precedence: instructions_only >
+instruction_guided > chronological. Default recall unchanged. The inline
+BM25 half was extracted into _bm25_top() and reused by both paths (same
+dicts, same failure warning).
+
+Live proof (~/workspace/benchmarks/beam/retest_100k_v5_content/REPORT.md;
+40 instruction questions, fresh store copies, same DeepSeek reader +
+judge, v4 prompts byte-identical): content-pass source recall 0.038 ->
+0.942 (hit 3/40 -> 40/40), material recall 0.176 -> 0.546 (hit 5/21 ->
+18/21, matching the offline prediction within 1 pt); instruction nugget
+43.8 -> 62.5 (9 improved / 1 worsened / 30 unchanged vs v4); abstentions
+19 -> 9, none new; trap check 0 suspect zero-evidence gains (one
+qualified: 9_1's year is inferred from the conversation's year 2024,
+rubric is format-only). Ordering control 22.6 -> 21.5 on identical
+evidence (reader noise, no regression). Overall 100K 35.2 -> 36.9.
+Reader is now the binding constraint: 8 of the 9 remaining abstentions
+have material retrieved; 16_1 worsened 1.0 -> 0.0 because the larger
+(29-fact) evidence set lost the one nugget-relevant detail. 15 new tests;
+suites 504 passed / 1 skipped, 0 failed. tools.json regenerated (one
+tool changed: memory_recall_hybrid +instruction_guided). Issue #484
+commented with the result, left open (ability at 62.5, remaining work is
+reader-side). Cost $0.0181.
+
+Commit 788d54c, pushed to origin main, remote verified. DEPLOY BLOCKED:
+the /opt/mem20 pull fails — jnet1 has local modifications to four
+mem20shopz files (content already equals origin/main, store work
+deployed by file copy) plus untracked mem20shopz/mem20shopz/catalog-
+store.json, which the incoming range would overwrite. Nothing was
+stashed, committed, moved, or force-pulled. mcp-server not restarted,
+health not checked, transient-instance live check not run — open item
+once the jnet1 git state is cleared. Numbers above were measured on the
+local clone at the pushed commit.

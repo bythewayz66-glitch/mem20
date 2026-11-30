@@ -1168,3 +1168,33 @@ stashed, committed, moved, or force-pulled. mcp-server not restarted,
 health not checked, transient-instance live check not run — open item
 once the jnet1 git state is cleared. Numbers above were measured on the
 local clone at the pushed commit.
+
+## 2026-11-30 16:35 UTC — Expand what each product offers, cross-link the shops, products on mem20.com (Jesse: "expand on the what each product offers on both sites. And don't leave mem20.com out of it")
+
+The storefront never showed the features the catalogs already carried, so a
+buyer saw a name, one sentence and a price. Now every product on both shops
+says what it actually offers: app.js renders a "What you get" list from the
+SKU features, and the copy was expanded — shop 19/19 SKUs and store 27/27
+SKUs now have two-sentence descriptions (all >=100 chars) and >=4 features
+each, all mapped to real mem20 capabilities, prices untouched.
+
+Cross-links both ways: the main shop's nav and footer link to
+store.mem20.com ("For individuals and small teams"), the store links back to
+shop.mem20.com ("For companies and corps"), via MEM20SHOP_SISTER_URL /
+MEM20SHOP_SISTER_LABEL env (defaults are the main shop's; the store unit
+sets its own). mem20.com carries the products too: nav and footer link the
+store, FIG 05 gains a Store tile (port 8893) and an expanded Shop tile, and a
+new unnumbered "What you can buy" section lists both shops with their ranges
+and flagship products (no FIG renumbering).
+
+Stripe descriptions stay honest with the page: create-store-prices.py now
+updates an existing product's description when the definitions change, and a
+new scripts/sync-shop-descriptions.py does the same for the main shop's
+catalog (description-only, never creates products or prices, never touches
+amounts). Tests: 73 passed (was 69) — every SKU must carry expanded copy,
+and the sister link must render in both directions.
+
+Deploy: file-copy to /opt/mem20 (the jnet1 pull is still blocked by the
+local mem20shopz modifications noted in the previous entry), regenerate
+catalog-store.json on jnet1, sync both shops' Stripe descriptions, restart
+mem20shopz + mem20storez, verify all three sites live.

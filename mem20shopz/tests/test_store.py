@@ -51,6 +51,15 @@ def _definitions():
     return json.loads(STORE_PRODUCTS.read_text(encoding="utf-8"))
 
 
+def test_store_definitions_expand_what_each_product_offers():
+    """Every store product says what the buyer actually gets: a description
+    of at least two sentences and at least four 'What you get' features. The
+    storefront renders the features, so a thin entry would be a thin card."""
+    for sku in _definitions()["skus"]:
+        assert len(sku["description"]) >= 100, sku["id"]
+        assert len(sku["features"]) >= 4, sku["id"]
+
+
 def test_store_definitions_have_27_products_in_the_price_band():
     data = _definitions()
     skus = data["skus"]
@@ -196,6 +205,26 @@ def test_storefront_renders_the_main_shop_brand_by_default(client):
     assert 'mem20<span class="brand-dim">.shop</span>' in response.text
     assert "<title>mem20 shop</title>" in response.text
     assert "A working agent fleet" in response.text
+
+
+def test_storefront_links_to_the_sister_shop_by_default(client):
+    """The main shop points at the store, so a small buyer finds it."""
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "https://store.mem20.com" in response.text
+    assert "For individuals and small teams" in response.text
+
+
+def test_storefront_links_back_to_the_main_shop_from_the_environment(
+    client, monkeypatch
+):
+    """The store points back at the main shop, so a company finds it."""
+    monkeypatch.setenv("MEM20SHOP_SISTER_URL", "https://shop.mem20.com")
+    monkeypatch.setenv("MEM20SHOP_SISTER_LABEL", "For companies and corps ↗")
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "https://shop.mem20.com" in response.text
+    assert "For companies and corps" in response.text
 
 
 def test_storefront_renders_the_store_brand_from_the_environment(client, monkeypatch):

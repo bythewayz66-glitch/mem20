@@ -162,6 +162,12 @@ def branding() -> dict[str, str]:
         "hero_title": (os.environ.get("MEM20SHOP_HERO_TITLE") or HERO_TITLE_DEFAULT),
         "hero_lede": (os.environ.get("MEM20SHOP_HERO_LEDE") or HERO_LEDE_DEFAULT),
         "meta": (os.environ.get("MEM20SHOP_META") or META_DEFAULT),
+        # The sister shop: the main shop points at the store, the store
+        # points back at the main shop. Defaults are the main shop's.
+        "sister_url": (os.environ.get("MEM20SHOP_SISTER_URL") or "https://store.mem20.com").strip(),
+        "sister_label": (
+            os.environ.get("MEM20SHOP_SISTER_LABEL") or "For individuals and small teams ↗"
+        ).strip(),
     }
 
 
@@ -179,6 +185,14 @@ def _index_html() -> str:
     html = html.replace(HERO_TITLE_DEFAULT, b["hero_title"])
     html = html.replace(HERO_LEDE_DEFAULT, b["hero_lede"])
     html = html.replace(META_DEFAULT, b["meta"])
+    html = html.replace(
+        "<!--SISTER_LINK_NAV-->",
+        f'<a class="nav-link" href="{b["sister_url"]}">{b["sister_label"]}</a>',
+    )
+    html = html.replace(
+        "<!--SISTER_LINK_FOOT-->",
+        f'<a class="muted small" href="{b["sister_url"]}">{b["sister_label"]}</a>',
+    )
     return html
 
 

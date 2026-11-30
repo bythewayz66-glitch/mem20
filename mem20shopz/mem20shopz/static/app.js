@@ -172,6 +172,24 @@ function skuCard(sku, canSell) {
 
   card.append(kind, name, desc);
 
+  // What the product actually offers: the features the catalog carries.
+  // They were data-only until now; a buyer could not see them.
+  if (sku.features && sku.features.length) {
+    const offer = document.createElement("div");
+    offer.className = "offer";
+    const label = document.createElement("span");
+    label.className = "offer-label";
+    label.textContent = "What you get";
+    const list = document.createElement("ul");
+    for (const f of sku.features) {
+      const li = document.createElement("li");
+      li.textContent = f;
+      list.append(li);
+    }
+    offer.append(label, list);
+    card.append(offer);
+  }
+
   // The reason goes above the price row, not under it: it explains the price, and
   // leaving it last pushed it against the card edge and broke button alignment.
   if (!sku.configured && sku.unconfigured_reason) {

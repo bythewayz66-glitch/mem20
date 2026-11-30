@@ -108,6 +108,13 @@ def main(argv: list[str] | None = None) -> int:
         else:
             product = match
             print(f"reusing product {sku['id']}: {product.id}")
+            # Keep Stripe's copy of the description honest: the catalog
+            # definitions are the source of truth, and checkout shows it.
+            if (product.description or "") != sku["description"]:
+                product = client.v1.products.update(
+                    product.id, {"description": sku["description"]}
+                )
+                print(f"updated description {sku['id']}")
 
         want_recurring = {"interval": "month"} if sku["kind"] == "subscription" else None
         price = None

@@ -1,1 +1,427 @@
-{"_comment":["store.mem20.com catalog definitions: the small-buyer shop.","Every product is priced $14.99-$199 and maps to a real mem20 capability","(namespaces, ingest, recall, MCP, onbordz, skill transfer, counterfactual","sim, time machine, Kiln, Teamz agents, Z Corps comics). Nothing here is","a promise of a feature that does not exist.","Amounts are cents. kind is one_time or subscription.","This file is the human source of truth. scripts/create-store-prices.py","reads it, creates the Stripe Products and Prices idempotently, and writes","mem20shopz/catalog-store.json with the real price_ids filled in."],"groups":[{"blurb":"Memory for one person.","id":"personal","title":"For you"},{"blurb":"Give your code and your agents memory.","id":"developers","title":"For developers"},{"blurb":"Shared memory for a few people, not a corporation.","id":"teams","title":"For small teams"},{"blurb":"Make things with memory behind them.","id":"creative","title":"Creative"},{"blurb":"Several products together, for less than buying them apart.","id":"packages","title":"Bundles"},{"blurb":"We run it for you.","id":"hosted","title":"Hosted"}],"skus":[{"amount_cents":1499,"description":"A private mem20 namespace of your own, set up for you, with a starter pack and a plain-language guide.","features":["private namespace, just for you","starter pack of memory basics","plain-language setup guide"],"group":"personal","id":"personal-vault","kind":"one_time","name":"Personal Memory Vault"},{"amount_cents":1999,"description":"Your journals and notes, turned into memory you can ask questions of.","features":["notes ingest pack","ask-your-notes recall","works with plain text files"],"group":"personal","id":"journal-memory","kind":"one_time","name":"Journal Memory"},{"amount_cents":2499,"description":"Your books, articles and highlights as memory you can question.","features":["PDF ingest pack","semantic recall over your reading","keeps the source with every answer"],"group":"personal","id":"reading-memory","kind":"one_time","name":"Reading Memory"},{"amount_cents":2999,"description":"Your photos, captioned and searchable by what is in them.","features":["image ingest pack","search by what is in the photo","keeps the originals untouched"],"group":"personal","id":"photo-memory","kind":"one_time","name":"Photo Memory"},{"amount_cents":2999,"description":"Voice notes, transcribed into memory you can search.","features":["audio ingest pack","transcribed and searchable","works with phone voice notes"],"group":"personal","id":"voice-memory","kind":"one_time","name":"Voice Memory"},{"amount_cents":3900,"description":"Your memories on a timeline you can rewind to any date.","features":["as-of snapshots of your memory","rewind to any date","see what changed and when"],"group":"personal","id":"life-timeline","kind":"one_time","name":"Life Timeline"},{"amount_cents":4900,"description":"Connect mem20 to your agent or editor over MCP: config, guided setup and working examples.","features":["MCP server config for your tools","guided setup, step by step","example calls across the tool catalog"],"group":"developers","id":"mcp-starter","kind":"one_time","name":"MCP Starter Kit"},{"amount_cents":5900,"description":"Your codebase as memory: ingest your repo and ask it questions.","features":["code ingest pack","ask your repo questions","keeps file and line with every answer"],"group":"developers","id":"code-memory","kind":"one_time","name":"Code Memory"},{"amount_cents":3499,"description":"25 ready agent definitions from the Teamz template library, picked for small projects.","features":["25 agent definitions","prompts, skills and permissions included","drop into your own fleet"],"group":"developers","id":"agent-template-pack","kind":"one_time","name":"Agent Template Pack"},{"amount_cents":1999,"description":"The prompt blocks that make Teamz agents work, tuned for small jobs.","features":["blocked / memory / shell blocks","orchestrator prompt included","plain-language tuning notes"],"group":"developers","id":"prompt-pack","kind":"one_time","name":"Prompt Pack"},{"amount_cents":4499,"description":"Move a working skill from one of your agents to another, without rebuilding it.","features":["export and import a skill","keeps the skill's memory with it","health check after the move"],"group":"developers","id":"skill-transfer","kind":"one_time","name":"Skill Transfer"},{"amount_cents":3900,"description":"Search across everything mem20 knows about your project, in your own words.","features":["one search over all your memory","finds people, places and plans","shows its sources"],"group":"developers","id":"personal-search","kind":"one_time","name":"Personal Cognitive Search"},{"amount_cents":5499,"description":"Branch a memory, replay the decision, and compare what would have happened.","features":["branch any memory","replay with different choices","compare outcomes side by side"],"group":"developers","id":"what-if-sim","kind":"one_time","name":"What-If Simulator"},{"amount_cents":7900,"description":"One shared memory for your team, with access rules for who can read and write.","features":["shared namespace for up to 5 people","read / write / admin access rules","starter pack for the team"],"group":"teams","id":"team-namespace","kind":"one_time","name":"Team Memory Namespace"},{"amount_cents":5900,"description":"Meeting notes become decisions with owners, stored where the team can find them.","features":["decisions and owners, recorded","ask what was decided and when","works from plain notes"],"group":"teams","id":"standup-memory","kind":"one_time","name":"Standup Memory"},{"amount_cents":8900,"description":"A verified onboarding pack for each new hire, built from your live setup, not a stale doc.","features":["pack generated from your live system","verified, not copied from a doc","one pack per hire"],"group":"teams","id":"team-onboarding","kind":"one_time","name":"Team Onboarding Pack"},{"amount_cents":9900,"description":"Your team's facts as a graph you can walk: people, projects, decisions, connected.","features":["facts linked as a graph","walk from a person to their work","finds what connects two ideas"],"group":"teams","id":"team-graph","kind":"one_time","name":"Team Knowledge Graph"},{"amount_cents":14900,"description":"A real review of your team's memory: what is stored, what is stale, what is missing.","features":["full memory census","stale and missing, listed plainly","prioritised fix list"],"group":"teams","id":"team-audit","kind":"one_time","name":"Team Memory Audit"},{"amount_cents":9900,"description":"One Teamz agent working for your team, month to month, on your jobs.","features":["one agent, your jobs","skills and permissions set for you","cancel any time"],"group":"teams","id":"team-agent","kind":"subscription","name":"Team Agent, monthly"},{"amount_cents":4900,"description":"Kiln, mem20's own 3D modeler, set up with starter models and a first project.","features":["Kiln set up and working","starter models included","first project walkthrough"],"group":"creative","id":"kiln-starter","kind":"one_time","name":"Kiln 3D Starter"},{"amount_cents":1499,"description":"The Z Corps comics as digital files: the story so far, in one bundle.","features":["the published issues so far","high-resolution pages","read on any device"],"group":"creative","id":"zcorps-comics","kind":"one_time","name":"Z Corps Comic Bundle"},{"amount_cents":19900,"description":"Everything to produce your first Z Corps-style episode: the pipeline, the templates and a guided first cut.","features":["episode pipeline, working","scene and clip templates","guided first cut"],"group":"creative","id":"cartoon-starter","kind":"one_time","name":"Cartoon Episode Starter"},{"amount_cents":4900,"description":"Personal Memory Vault, Journal Memory and Reading Memory together: $59.97 of memory for $49.","features":["Personal Memory Vault","Journal Memory","Reading Memory"],"group":"packages","id":"pack-solo","kind":"one_time","name":"Solo Bundle"},{"amount_cents":12900,"description":"MCP Starter Kit, Code Memory, Agent Template Pack and Prompt Pack together: $162.98 of tools for $129.","features":["MCP Starter Kit","Code Memory","Agent Template Pack","Prompt Pack"],"group":"packages","id":"pack-developer","kind":"one_time","name":"Developer Bundle"},{"amount_cents":19900,"description":"Team Memory Namespace, Team Onboarding Pack and Team Knowledge Graph together: $267 of team memory for $199.","features":["Team Memory Namespace","Team Onboarding Pack","Team Knowledge Graph"],"group":"packages","id":"pack-team","kind":"one_time","name":"Small Team Bundle"},{"amount_cents":7499,"description":"Kiln 3D Starter, Z Corps Comic Bundle and Photo Memory together: $93.98 of creative memory for $74.99.","features":["Kiln 3D Starter","Z Corps Comic Bundle","Photo Memory"],"group":"packages","id":"pack-creator","kind":"one_time","name":"Creator Bundle"},{"amount_cents":2900,"description":"We run your mem20 for you: a private hosted instance, patched and backed up, set up by our team after checkout. Cancel any time.","features":["private hosted instance","patched and backed up","set up by our team after checkout","cancel any time"],"group":"hosted","id":"hosted-personal","kind":"subscription","name":"Hosted mem20"}]}
+{
+  "_comment": [
+    "store.mem20.com catalog definitions: the small-buyer shop.",
+    "Every product is priced $14.99-$199 and maps to a real mem20 capability",
+    "(namespaces, ingest, recall, MCP, onbordz, skill transfer, counterfactual",
+    "sim, time machine, Kiln, Teamz agents, Z Corps comics). Nothing here is",
+    "a promise of a feature that does not exist.",
+    "Amounts are cents. kind is one_time or subscription.",
+    "This file is the human source of truth. scripts/create-store-prices.py",
+    "reads it, creates the Stripe Products and Prices idempotently, and writes",
+    "mem20shopz/catalog-store.json with the real price_ids filled in."
+  ],
+  "groups": [
+    {
+      "blurb": "Memory for one person.",
+      "id": "personal",
+      "title": "For you"
+    },
+    {
+      "blurb": "Give your code and your agents memory.",
+      "id": "developers",
+      "title": "For developers"
+    },
+    {
+      "blurb": "Shared memory for a few people, not a corporation.",
+      "id": "teams",
+      "title": "For small teams"
+    },
+    {
+      "blurb": "Make things with memory behind them.",
+      "id": "creative",
+      "title": "Creative"
+    },
+    {
+      "blurb": "Several products together, for less than buying them apart.",
+      "id": "packages",
+      "title": "Bundles"
+    },
+    {
+      "blurb": "We run it for you.",
+      "id": "hosted",
+      "title": "Hosted"
+    }
+  ],
+  "skus": [
+    {
+      "amount_cents": 1499,
+      "description": "A private mem20 namespace of your own, set up for you \u2014 a place where your facts live, recallable by you and nobody else. It comes with a starter pack of memory basics and a plain-language guide, so you can start asking it things the same day.",
+      "features": [
+        "private namespace, just for you",
+        "recallable by you and nobody else",
+        "starter pack of memory basics",
+        "plain-language setup guide",
+        "ask it things the same day"
+      ],
+      "group": "personal",
+      "id": "personal-vault",
+      "kind": "one_time",
+      "name": "Personal Memory Vault"
+    },
+    {
+      "amount_cents": 1999,
+      "description": "Your journals and notes, turned into memory you can ask questions of \u2014 what did I think about this last spring, what did I decide, what did I forget. The ingest pack reads your plain text files, and recall finds the note, not just the keyword.",
+      "features": [
+        "notes ingest pack",
+        "ask-your-notes recall",
+        "works with plain text files",
+        "finds the note, not just the keyword"
+      ],
+      "group": "personal",
+      "id": "journal-memory",
+      "kind": "one_time",
+      "name": "Journal Memory"
+    },
+    {
+      "amount_cents": 2499,
+      "description": "Your books, articles and highlights as memory you can question \u2014 ask what that author argued, where you read it, and what it connects to. Every answer keeps its source, so you can check it.",
+      "features": [
+        "PDF ingest pack",
+        "semantic recall over your reading",
+        "keeps the source with every answer",
+        "ask across everything you have read"
+      ],
+      "group": "personal",
+      "id": "reading-memory",
+      "kind": "one_time",
+      "name": "Reading Memory"
+    },
+    {
+      "amount_cents": 2999,
+      "description": "Your photos, captioned and searchable by what is in them \u2014 the dog, the beach house, the whiteboard from that meeting. The originals stay untouched; memory only adds the words.",
+      "features": [
+        "image ingest pack",
+        "search by what is in the photo",
+        "keeps the originals untouched",
+        "captions you can correct"
+      ],
+      "group": "personal",
+      "id": "photo-memory",
+      "kind": "one_time",
+      "name": "Photo Memory"
+    },
+    {
+      "amount_cents": 2999,
+      "description": "Voice notes, transcribed into memory you can search \u2014 the idea you had in the car, the reminder you spoke while walking. Works with the voice notes already on your phone.",
+      "features": [
+        "audio ingest pack",
+        "transcribed and searchable",
+        "works with phone voice notes",
+        "searchable the same day"
+      ],
+      "group": "personal",
+      "id": "voice-memory",
+      "kind": "one_time",
+      "name": "Voice Memory"
+    },
+    {
+      "amount_cents": 3900,
+      "description": "Your memories on a timeline you can rewind to any date \u2014 see what you knew then, what changed, and when. As-of snapshots keep every version, so nothing is ever really lost.",
+      "features": [
+        "as-of snapshots of your memory",
+        "rewind to any date",
+        "see what changed and when",
+        "nothing ever really lost"
+      ],
+      "group": "personal",
+      "id": "life-timeline",
+      "kind": "one_time",
+      "name": "Life Timeline"
+    },
+    {
+      "amount_cents": 4900,
+      "description": "Connect mem20 to your agent or editor over MCP \u2014 the same 546-tool catalog our own agents use, reachable from the tools you already work in. Config, guided setup and working examples, so the first call works the first time.",
+      "features": [
+        "MCP server config for your tools",
+        "guided setup, step by step",
+        "example calls across the tool catalog",
+        "first call works the first time"
+      ],
+      "group": "developers",
+      "id": "mcp-starter",
+      "kind": "one_time",
+      "name": "MCP Starter Kit"
+    },
+    {
+      "amount_cents": 5900,
+      "description": "Your codebase as memory: ingest your repo and ask it questions \u2014 where is this handled, what calls this, why was it written this way. Every answer keeps its file and line, so you can go and look.",
+      "features": [
+        "code ingest pack",
+        "ask your repo questions",
+        "keeps file and line with every answer",
+        "works with the repo you already have"
+      ],
+      "group": "developers",
+      "id": "code-memory",
+      "kind": "one_time",
+      "name": "Code Memory"
+    },
+    {
+      "amount_cents": 3499,
+      "description": "25 ready agent definitions from the Teamz template library, picked for small projects \u2014 a researcher, a writer, a triage agent, a reviewer, and twenty-one more. Prompts, skills and permissions included, ready to drop into your own fleet.",
+      "features": [
+        "25 agent definitions",
+        "prompts, skills and permissions included",
+        "drop into your own fleet",
+        "picked for small projects"
+      ],
+      "group": "developers",
+      "id": "agent-template-pack",
+      "kind": "one_time",
+      "name": "Agent Template Pack"
+    },
+    {
+      "amount_cents": 1999,
+      "description": "The prompt blocks that make Teamz agents work, tuned for small jobs \u2014 the 'when you are blocked' block, the memory block, the shell block, and the orchestrator prompt itself. Plain-language tuning notes, so you can make them yours.",
+      "features": [
+        "blocked / memory / shell blocks",
+        "orchestrator prompt included",
+        "plain-language tuning notes",
+        "tuned for small jobs"
+      ],
+      "group": "developers",
+      "id": "prompt-pack",
+      "kind": "one_time",
+      "name": "Prompt Pack"
+    },
+    {
+      "amount_cents": 4499,
+      "description": "Move a working skill from one of your agents to another, without rebuilding it \u2014 the skill, its memory and its health check travel together. Export, import, verify: the skill works on the other side or it says why.",
+      "features": [
+        "export and import a skill",
+        "keeps the skill's memory with it",
+        "health check after the move",
+        "verified working, or it says why"
+      ],
+      "group": "developers",
+      "id": "skill-transfer",
+      "kind": "one_time",
+      "name": "Skill Transfer"
+    },
+    {
+      "amount_cents": 3900,
+      "description": "Search across everything mem20 knows about your project, in your own words \u2014 people, places, plans, decisions. One search, every namespace you own, with sources shown for everything it finds.",
+      "features": [
+        "one search over all your memory",
+        "finds people, places and plans",
+        "shows its sources",
+        "your words, not keywords"
+      ],
+      "group": "developers",
+      "id": "personal-search",
+      "kind": "one_time",
+      "name": "Personal Cognitive Search"
+    },
+    {
+      "amount_cents": 5499,
+      "description": "Branch a memory, replay the decision, and compare what would have happened \u2014 the counterfactual simulator that asks 'what if we'd done the other thing' and shows its work. Branches never touch your real memory.",
+      "features": [
+        "branch any memory",
+        "replay with different choices",
+        "compare outcomes side by side",
+        "your real memory stays untouched"
+      ],
+      "group": "developers",
+      "id": "what-if-sim",
+      "kind": "one_time",
+      "name": "What-If Simulator"
+    },
+    {
+      "amount_cents": 7900,
+      "description": "One shared memory for your team, with access rules for who can read and write \u2014 up to five people, one namespace, no more 'who knows this' in the group chat. A starter pack gets the team going the first week.",
+      "features": [
+        "shared namespace for up to 5 people",
+        "read / write / admin access rules",
+        "starter pack for the team",
+        "no more 'who knows this'"
+      ],
+      "group": "teams",
+      "id": "team-namespace",
+      "kind": "one_time",
+      "name": "Team Memory Namespace"
+    },
+    {
+      "amount_cents": 5900,
+      "description": "Meeting notes become decisions with owners, stored where the team can find them \u2014 ask what was decided, when, and by whom, weeks later, and get the answer with the note attached. Works from plain notes, no new tool to learn.",
+      "features": [
+        "decisions and owners, recorded",
+        "ask what was decided and when",
+        "works from plain notes",
+        "the note stays attached to the answer"
+      ],
+      "group": "teams",
+      "id": "standup-memory",
+      "kind": "one_time",
+      "name": "Standup Memory"
+    },
+    {
+      "amount_cents": 8900,
+      "description": "A verified onboarding pack for each new hire, built from your live setup, not a stale doc \u2014 the pack is generated by probing the system as it actually runs, then verified, then pinned. New hires start from the truth.",
+      "features": [
+        "pack generated from your live system",
+        "verified, not copied from a doc",
+        "one pack per hire",
+        "new hires start from the truth"
+      ],
+      "group": "teams",
+      "id": "team-onboarding",
+      "kind": "one_time",
+      "name": "Team Onboarding Pack"
+    },
+    {
+      "amount_cents": 9900,
+      "description": "Your team's facts as a graph you can walk: people, projects, decisions, connected \u2014 follow a person to their work, a decision to its reasons, an idea to what it connects to. The graph grows as the team works.",
+      "features": [
+        "facts linked as a graph",
+        "walk from a person to their work",
+        "finds what connects two ideas",
+        "grows as the team works"
+      ],
+      "group": "teams",
+      "id": "team-graph",
+      "kind": "one_time",
+      "name": "Team Knowledge Graph"
+    },
+    {
+      "amount_cents": 14900,
+      "description": "A real review of your team's memory: what is stored, what is stale, what is missing \u2014 a full census of the namespace, the stale entries listed plainly, and a prioritised fix list. You get the truth, not a score.",
+      "features": [
+        "full memory census",
+        "stale and missing, listed plainly",
+        "prioritised fix list",
+        "written report, not a score"
+      ],
+      "group": "teams",
+      "id": "team-audit",
+      "kind": "one_time",
+      "name": "Team Memory Audit"
+    },
+    {
+      "amount_cents": 9900,
+      "description": "One Teamz agent working for your team, month to month, on your jobs \u2014 skills and permissions set for you, memory of its own, and an orchestrator to check its work. Cancel any time.",
+      "features": [
+        "one agent, your jobs",
+        "skills and permissions set for you",
+        "cancel any time",
+        "memory of its own"
+      ],
+      "group": "teams",
+      "id": "team-agent",
+      "kind": "subscription",
+      "name": "Team Agent, monthly"
+    },
+    {
+      "amount_cents": 4900,
+      "description": "Kiln, mem20's own 3D modeler, set up with starter models and a first project \u2014 the native modeler, not a plugin, with a walkthrough that ends with a model you made. Your models stay yours.",
+      "features": [
+        "Kiln set up and working",
+        "starter models included",
+        "first project walkthrough",
+        "your models stay yours"
+      ],
+      "group": "creative",
+      "id": "kiln-starter",
+      "kind": "one_time",
+      "name": "Kiln 3D Starter"
+    },
+    {
+      "amount_cents": 1499,
+      "description": "The Z Corps comics as digital files: the story so far, in one bundle \u2014 the published issues, high-resolution pages, readable on any device. The same series the cartoon is being made from.",
+      "features": [
+        "the published issues so far",
+        "high-resolution pages",
+        "read on any device",
+        "the series behind the cartoon"
+      ],
+      "group": "creative",
+      "id": "zcorps-comics",
+      "kind": "one_time",
+      "name": "Z Corps Comic Bundle"
+    },
+    {
+      "amount_cents": 19900,
+      "description": "Everything to produce your first Z Corps-style episode: the pipeline, the templates and a guided first cut \u2014 the same pipeline that made episode one, 22 scenes and 132 clips. You end with a cut you can watch.",
+      "features": [
+        "episode pipeline, working",
+        "scene and clip templates",
+        "guided first cut",
+        "you end with a cut you can watch"
+      ],
+      "group": "creative",
+      "id": "cartoon-starter",
+      "kind": "one_time",
+      "name": "Cartoon Episode Starter"
+    },
+    {
+      "amount_cents": 4900,
+      "description": "Personal Memory Vault, Journal Memory and Reading Memory together: $59.97 of memory for $49. One person, three kinds of memory \u2014 your own namespace, your notes, and everything you have read.",
+      "features": [
+        "Personal Memory Vault",
+        "Journal Memory",
+        "Reading Memory",
+        "saves $10.97 against buying apart"
+      ],
+      "group": "packages",
+      "id": "pack-solo",
+      "kind": "one_time",
+      "name": "Solo Bundle"
+    },
+    {
+      "amount_cents": 12900,
+      "description": "MCP Starter Kit, Code Memory, Agent Template Pack and Prompt Pack together: $162.98 of tools for $129. Everything a developer needs to give their code and their agents memory.",
+      "features": [
+        "MCP Starter Kit",
+        "Code Memory",
+        "Agent Template Pack",
+        "Prompt Pack",
+        "saves $33.98 against buying apart"
+      ],
+      "group": "packages",
+      "id": "pack-developer",
+      "kind": "one_time",
+      "name": "Developer Bundle"
+    },
+    {
+      "amount_cents": 19900,
+      "description": "Team Memory Namespace, Team Onboarding Pack and Team Knowledge Graph together: $267 of team memory for $199. A small team, fully remembered \u2014 shared memory, verified onboarding, and the graph that connects it.",
+      "features": [
+        "Team Memory Namespace",
+        "Team Onboarding Pack",
+        "Team Knowledge Graph",
+        "saves $68.00 against buying apart"
+      ],
+      "group": "packages",
+      "id": "pack-team",
+      "kind": "one_time",
+      "name": "Small Team Bundle"
+    },
+    {
+      "amount_cents": 7499,
+      "description": "Kiln 3D Starter, Z Corps Comic Bundle and Photo Memory together: $93.98 of creative memory for $74.99. Make things, remember things, and keep the pictures that started it.",
+      "features": [
+        "Kiln 3D Starter",
+        "Z Corps Comic Bundle",
+        "Photo Memory",
+        "saves $18.99 against buying apart"
+      ],
+      "group": "packages",
+      "id": "pack-creator",
+      "kind": "one_time",
+      "name": "Creator Bundle"
+    },
+    {
+      "amount_cents": 2900,
+      "description": "We run your mem20 for you: a private hosted instance, patched and backed up, set up by our team after checkout. Your memory, on our server, looked after \u2014 cancel any time.",
+      "features": [
+        "private hosted instance",
+        "patched and backed up",
+        "set up by our team after checkout",
+        "cancel any time"
+      ],
+      "group": "hosted",
+      "id": "hosted-personal",
+      "kind": "subscription",
+      "name": "Hosted mem20"
+    }
+  ]
+}

@@ -41,6 +41,19 @@ def client(shop_env):
 # --- catalog ---------------------------------------------------------------
 
 
+def test_every_sku_expands_what_it_offers():
+    """Every product says what the buyer actually gets: a description of at
+    least two sentences and at least four 'What you get' features. The
+    storefront renders the features, so a thin entry would be a thin card."""
+    from mem20shopz import catalog
+
+    skus = catalog.all_skus()
+    assert len(skus) == 19
+    for sku in skus:
+        assert len(sku.description) >= 100, sku.id
+        assert len(sku.features) >= 4, sku.id
+
+
 def test_six_catalog_groups_exist():
     from mem20shopz import catalog
 

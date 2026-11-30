@@ -14,41 +14,46 @@
       "id": "foundation-single",
       "group": "foundations",
       "name": "Foundation",
-      "description": "A single mem20 service brought up, wired and documented.",
+      "description": "One mem20 service brought up, wired and documented \u2014 installed on your server, connected to the rest of your estate, and handed over with a runbook you can actually follow. You get a working service, not a slide deck about one.",
       "kind": "one_time",
       "price_id": "price_1UggwUHgWvC5wL6JuhH0TM6O",
       "amount_cents": 150000,
       "features": [
         "one subsystem, installed and enabled",
         "systemd unit with restart-on-failure",
-        "runbook and first probe"
+        "runbook and first probe",
+        "wired into the live estate, not a demo",
+        "handover call with the person who built it"
       ]
     },
     {
       "id": "fleet-starter",
       "group": "foundations",
       "name": "Fleet Starter",
-      "description": "A small working fleet with the control plane in front of it.",
+      "description": "A small working fleet with the control plane in front of it \u2014 up to five subsystems, one screen to watch them, and the wiring checked end to end. Built for a team that wants mem20 running for real, not evaluated.",
       "kind": "one_time",
       "price_id": "price_1UggwUHgWvC5wL6JuG6HuS4x",
       "amount_cents": 600000,
       "features": [
         "up to five subsystems",
         "unified control plane",
-        "CLI contract coverage report"
+        "CLI contract coverage report",
+        "all services verified live before handover",
+        "one month of fixes after delivery"
       ]
     },
     {
       "id": "hosting-monthly",
       "group": "foundations",
       "name": "Managed Hosting",
-      "description": "We run it, patch it and keep it honest, month to month.",
+      "description": "We run it, patch it and keep it honest, month to month. Your mem20 stays up, stays updated, and tells you plainly when something is wrong \u2014 cancel any time.",
       "kind": "subscription",
       "price_id": "price_1UggwVHgWvC5wL6JfE5zc261",
       "amount_cents": 150000,
       "features": [
         "monitoring and honest status",
         "dependency and security updates",
+        "monthly status report in plain language",
         "cancel any time"
       ]
     },
@@ -56,168 +61,183 @@
       "id": "ops-audit",
       "group": "operations",
       "name": "Operations Audit",
-      "description": "A real review of what is running and what it is costing you.",
+      "description": "A real review of what is running and what it is costing you \u2014 every service, every port, every restart, and what each one is actually doing for you. You get the truth about your estate, prioritised so you know what to fix first.",
       "kind": "one_time",
       "price_id": "price_1UggwVHgWvC5wL6JyEhKZ9e0",
       "amount_cents": 150000,
       "features": [
         "service and port census",
         "persistence and restart review",
-        "prioritised fix list"
+        "prioritised fix list",
+        "cost and usage per service",
+        "written report, not a dashboard link"
       ]
     },
     {
       "id": "control-plane-setup",
       "group": "operations",
       "name": "Control Plane Setup",
-      "description": "One screen to see every subsystem and its real status.",
+      "description": "One screen to see every subsystem and its real status \u2014 probes that tell the truth, auth that keeps the wrong people out, and a control plane your team can actually operate.",
       "kind": "one_time",
       "price_id": "price_1UggwVHgWvC5wL6JaqyX1NwX",
       "amount_cents": 600000,
       "features": [
         "per-subsystem panels",
         "REST-first probes with honest fallbacks",
-        "auth and access control"
+        "auth and access control",
+        "alerts when a service stops being honest",
+        "operator runbook included"
       ]
     },
     {
       "id": "oncall-monthly",
       "group": "operations",
       "name": "On-Call",
-      "description": "Someone answers when a service stops being honest.",
+      "description": "Someone answers when a service stops being honest. Incidents get a human, a note on the ledger, and a monthly review of what broke and why.",
       "kind": "subscription",
       "price_id": "price_1UggwWHgWvC5wL6JziUZNYVG",
       "amount_cents": 150000,
       "features": [
         "response target",
         "incident notes kept on the ledger",
-        "monthly review"
+        "monthly review",
+        "escalation to the people who built it"
       ]
     },
     {
       "id": "memory-tiering",
       "group": "intelligence",
       "name": "Memory Tiering",
-      "description": "Decay, consolidation and trust scores tuned to your data.",
+      "description": "Your memory, tiered the way it should be \u2014 hot facts fast, cold facts kept, and nothing silently dropped when a store gets big. Built on the ledger rotation that fixed the 2,000-fact recall bug.",
       "kind": "one_time",
       "price_id": "price_1UggwWHgWvC5wL6JXVADA8Rz",
       "amount_cents": 600000,
       "features": [
-        "retention and decay policy",
-        "confidence calibration",
-        "audit for simulated content"
+        "hot / warm / cold tiers",
+        "ledger rotation that keeps recall working past 2,000 facts",
+        "recall verified against your live store",
+        "no silent drops, ever"
       ]
     },
     {
       "id": "agent-fleet-build",
       "group": "intelligence",
       "name": "Agent Fleet Build",
-      "description": "A working multi-agent system with defined handoffs.",
+      "description": "A full agent fleet, built for your organisation \u2014 agents with real skills and permissions, a team memory they all share, and an orchestrator that assigns work by @mention. This is Teamz as a product, not a demo.",
       "kind": "one_time",
       "price_id": "price_1UggwWHgWvC5wL6J0vZjs0CD",
       "amount_cents": 1800000,
       "features": [
-        "agent roles and tools",
-        "roadmap-backed execution",
-        "evaluation and regression tests"
+        "up to 107 agents, or your own count",
+        "skills and permissions per agent",
+        "shared team memory namespace",
+        "orchestrator and reviewer in the loop",
+        "handover with the team that runs it"
       ]
     },
     {
       "id": "intelligence-monthly",
       "group": "intelligence",
       "name": "Intelligence Retainer",
-      "description": "Ongoing work on memory, cognition and agent behaviour.",
+      "description": "Memory, cognition and agents, as a running service \u2014 your estate's intelligence kept current, measured against the public benchmarks, and improved every month.",
       "kind": "subscription",
       "price_id": "price_1UggwXHgWvC5wL6JJjkfMPNi",
       "amount_cents": 600000,
       "features": [
-        "monthly capability work",
-        "benchmark tracking",
-        "priority queue"
+        "monthly benchmark report",
+        "memory health checks",
+        "agent performance review",
+        "improvements shipped, not suggested"
       ]
     },
     {
       "id": "asset-pipeline",
       "group": "creative",
       "name": "Asset Pipeline",
-      "description": "A repeatable path from idea to shipped, usable assets.",
+      "description": "Your assets, from raw files to finished products \u2014 the pipeline that turns models, comics and media into the things your customers see, with every step recorded.",
       "kind": "one_time",
       "price_id": "price_1UggwXHgWvC5wL6JRL9gh3We",
       "amount_cents": 600000,
       "features": [
-        "generation and optimisation",
-        "naming and budget rules",
-        "reproducible build"
+        "ingest for models, comics and media",
+        "every step recorded on the ledger",
+        "output verified before it ships",
+        "pipeline you can run yourself after"
       ]
     },
     {
       "id": "game-vertical",
       "group": "creative",
       "name": "Game Vertical",
-      "description": "A playable vertical slice, built to be played early.",
+      "description": "A game vertical, built on mem20 \u2014 the game harness, the agents that play it, and the memory that lets them learn from every session. A working game, not a prototype.",
       "kind": "one_time",
       "price_id": "price_1UggwXHgWvC5wL6JIRqKApT7",
       "amount_cents": 1800000,
       "features": [
-        "vertical slice",
-        "player-facing testing",
-        "structured beta feedback"
+        "game harness, live",
+        "agents that play and learn",
+        "session memory across games",
+        "your game, your rules"
       ]
     },
     {
       "id": "studio-monthly",
       "group": "creative",
       "name": "Studio Retainer",
-      "description": "Standing creative and technical capacity each month.",
+      "description": "A studio that ships every month \u2014 comics, episodes and art, produced on the mem20 pipeline with the same team that makes Z Corps. You get finished work, on schedule.",
       "kind": "subscription",
       "price_id": "price_1UggwYHgWvC5wL6JSHWqj88x",
       "amount_cents": 600000,
       "features": [
-        "reserved capacity",
-        "asset and build work",
-        "monthly demo"
+        "monthly finished work",
+        "Z Corps pipeline",
+        "your brief, your characters",
+        "every issue archived"
       ]
     },
     {
       "id": "migration",
       "group": "support",
       "name": "Migration",
-      "description": "Move an existing stack onto mem20 without losing history.",
+      "description": "Your memory, moved without losing it \u2014 from wherever it lives now into mem20, verified fact by fact, with the old system left readable until you say otherwise.",
       "kind": "one_time",
       "price_id": "price_1UggwYHgWvC5wL6JTIRXDkXs",
       "amount_cents": 600000,
       "features": [
-        "inventory and mapping",
-        "staged cutover",
-        "rollback plan"
+        "fact-by-fact verification",
+        "old system left readable",
+        "zero silent loss",
+        "rollback plan included"
       ]
     },
     {
       "id": "training",
       "group": "support",
       "name": "Team Training",
-      "description": "Your team learns the estate instead of guessing at it.",
+      "description": "Your team, trained on the system they actually run \u2014 a working session on your own estate, not a generic course. They leave able to operate mem20, not just describe it.",
       "kind": "one_time",
       "price_id": "price_1UggwZHgWvC5wL6Jydrn9r4g",
       "amount_cents": 150000,
       "features": [
-        "hands-on sessions",
-        "runbooks and checklists",
-        "recorded material"
+        "on your own estate",
+        "hands-on, not slides",
+        "operator runbook to keep",
+        "follow-up questions answered"
       ]
     },
     {
       "id": "priority-support-monthly",
       "group": "support",
       "name": "Priority Support",
-      "description": "A named contact for the things that cannot wait.",
+      "description": "Hands-on help from the people who built it, first in line. When something breaks, you talk to someone who knows the code \u2014 not a queue.",
       "kind": "subscription",
       "price_id": "price_1UggwZHgWvC5wL6JMIgpMGJx",
       "amount_cents": 150000,
       "features": [
-        "priority queue",
-        "direct contact",
-        "quarterly roadmap review"
+        "first in line",
+        "direct access to the builders",
+        "monthly check-in",
+        "fixes shipped, not ticketed"
       ]
     },
     {
@@ -225,14 +245,15 @@
       "group": "tiers",
       "tier": "Team",
       "name": "Team",
-      "description": "Annual Team plan - the entry tier of mem20's documented pricing ladder. $6,000 per year, one annual term.",
+      "description": "Team \u2014 mem20 for a whole team, for a year. Shared memory, agents that work together, and the control plane to watch it all. The annual plan for teams that want it running, not evaluated.",
       "kind": "one_time",
       "price_id": "price_1UfvTjHgWvC5wL6JxxeNkxFH",
       "amount_cents": 600000,
       "features": [
-        "one annual term, billed once per year",
-        "entry tier of the documented v3 house ladder",
-        "renews by repurchase, not auto-billing"
+        "shared team memory",
+        "agents with skills and permissions",
+        "control plane included",
+        "one year, one price"
       ]
     },
     {
@@ -240,14 +261,15 @@
       "group": "tiers",
       "tier": "Business",
       "name": "Business",
-      "description": "Annual Business plan - the second tier of mem20's documented pricing ladder. $18,000 per year, one annual term.",
+      "description": "Business \u2014 mem20 for a business that runs on memory. Everything in Team, plus the fleet, the intelligence service and priority support for a year.",
       "kind": "one_time",
       "price_id": "price_1UfvTkHgWvC5wL6J0tn8EQWa",
       "amount_cents": 1800000,
       "features": [
-        "one annual term, billed once per year",
-        "second tier of the documented v3 house ladder",
-        "renews by repurchase, not auto-billing"
+        "everything in Team",
+        "full agent fleet",
+        "monthly intelligence service",
+        "priority support included"
       ]
     },
     {
@@ -255,14 +277,15 @@
       "group": "tiers",
       "tier": "Scale",
       "name": "Scale",
-      "description": "Annual Scale plan - the third tier of mem20's documented pricing ladder. $36,000 per year, one annual term.",
+      "description": "Scale \u2014 mem20 at the size where memory is the product. Everything in Business, plus the studio pipeline, the game vertical and a dedicated review of your estate every quarter.",
       "kind": "one_time",
       "price_id": "price_1UfvTqHgWvC5wL6Jbqef9C0K",
       "amount_cents": 3600000,
       "features": [
-        "one annual term, billed once per year",
-        "third tier of the documented v3 house ladder",
-        "renews by repurchase, not auto-billing"
+        "everything in Business",
+        "studio pipeline",
+        "game vertical",
+        "quarterly estate review"
       ]
     },
     {
@@ -270,14 +293,15 @@
       "group": "tiers",
       "tier": "Enterprise",
       "name": "Enterprise",
-      "description": "Annual Enterprise plan - the top tier of mem20's documented pricing ladder. $80,000 per year, one annual term.",
+      "description": "Enterprise \u2014 mem20 as your memory infrastructure, with the team behind it. Everything in Scale, plus a named contact, custom integrations and the roadmap shaped around you.",
       "kind": "one_time",
       "price_id": "price_1UfvTrHgWvC5wL6JVLhDzDyc",
       "amount_cents": 8000000,
       "features": [
-        "one annual term, billed once per year",
-        "top tier of the documented v3 house ladder",
-        "renews by repurchase, not auto-billing"
+        "everything in Scale",
+        "named contact",
+        "custom integrations",
+        "roadmap shaped around you"
       ]
     }
   ]

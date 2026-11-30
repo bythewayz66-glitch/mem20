@@ -84,10 +84,11 @@ def main(argv: list[str] | None = None) -> int:
     client = stripe.StripeClient(api_key=key)
 
     existing_products = list(client.v1.products.list({"limit": 100}).auto_paging_iter())
-    by_key = {
-        (p.name, (p.metadata or {}).get("store"), (p.metadata or {}).get("sku_id")): p
-        for p in existing_products
-    }
+    by_key = {}
+    for p in existing_products:
+        # StripeObject metadata is not a dict: convert it before .get.
+        meta = p.metadata.to_dict() if p.metadata else {}
+        by_key[(p.name, meta.get("store"), meta.get("sku_id"))] = p
 
     out_skus = []
     created_products = 0

@@ -602,8 +602,8 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
     <p class="fig">FIG 09</p>
     <h2 class="sec">Benchmarks, measured the same way</h2>
     <p class="sec-lede">
-      mem20's memory has been run against six public memory benchmarks so far — three posted
-      below, one running, two not started yet — and the full
+      mem20's memory has been run against six public memory benchmarks so far — four posted
+      below, two not started yet — and the full
       protocol and scores are published below. These are our numbers only — what mem20 itself
       scored, with the reader and the sample stated next to each score, so the numbers mean
       something. The weak spots are listed too, not hidden.
@@ -728,11 +728,11 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
     </p>
     <p class="src">
       <span class="stamp" aria-hidden="true">✓</span><span>
-      Status, 30 Nov 2026, about 15:45 MST: a v5 re-ingest is in progress — 86 of 100
-      histories ingested, no new score yet; the v4.1 numbers above (overall 47.1, judge
-      0.530, F1 0.471) stand until it finishes. MemBench is running — its reader phase is
-      in progress, about 220 questions through in the current stretch, no scores yet.
-      MemoryAgentBench and AgentMemBench are not started.
+      Status, 30 Nov 2026: the LongMemEval v5 re-ingest was in progress at about 15:45 MST
+      (86 of 100 histories ingested, no new score yet); the v4.1 numbers above stand until
+      it finishes. MemBench is done — 68.6 overall, second of the eight systems compared,
+      with the honest caveats in its table below. MemoryAgentBench is next; AgentMemBench
+      follows it.
       </span>
     </p>
     <div class="tbl-wrap reveal" style="--i:2">
@@ -791,6 +791,47 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/docs/benchmarks/beam-2026-11-30.md">BEAM, 30 Nov 2026</a>.
       </span>
     </p>
+    <div class="tbl-wrap reveal" style="--i:4">
+      <div class="hd">MemBench — 30 Nov 2026 · the paper's own test in full, 1,039 questions, 94,527 turns ingested</div>
+      <table class="spec">
+        <thead>
+          <tr><th>Kind of question</th><th>Score (out of 100)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Overall, with a real AI reader (DeepSeek V4 Flash)</td><td>68.6</td></tr>
+          <tr><td>Normal-size conversations — 820 questions</td><td>71.2</td></tr>
+          <tr><td>Huge (~100K-token) conversations — 219 questions</td><td>58.9</td></tr>
+          <tr><td>Straight facts, stated once</td><td>70.8</td></tr>
+          <tr><td>Preferences worked out from many small clues</td><td>60.9</td></tr>
+          <tr><td>Changed facts — new answer over the stale one</td><td>91.1</td></tr>
+          <tr><td>Finding the facts (retrieval @10, out of 100)</td><td>83.7</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">
+      <span class="stamp" aria-hidden="true">✓</span><span>
+      MemBench makes up 500 fake people and writes long conversations about them, then asks
+      4-choice questions — pure guessing would get 25. mem20 got 68.6, second of the eight
+      systems compared: only the paper's best retrieval system beat it (79.4), and it tied
+      the system that stuffs the whole conversation into the model's head (68.5). But the
+      score comes with a catch, and the catch matters more than the score. When the memory
+      it needed was not in the ten facts it looked up, the reader still got the answer
+      right 58.6 times out of 100 — far better than guessing should allow. Checked by hand:
+      once it picked the most plausible-sounding city, once it picked the longest answer,
+      which happened to contain all the right items. So the 68.6 is partly memory and partly
+      a clever guesser taking a multiple-choice test; the memory itself is the 83.7, and
+      that is the number to trust. The weak spots are real: preferences worked out from
+      many small clues in the assistant's own conversations scored 55.8 on normal
+      conversations and 33.3 on the huge ones — mem20 stores conversations word for word
+      and does not summarise anything, so that kind of question is its weak spot — and with
+      100,000 words of noise, the right memory sometimes never surfaced at all: on the
+      noisy counting questions in the huge test it found the right memory zero times out of
+      11. Two warnings on the comparison: the paper's systems used a different AI model to
+      answer (Qwen2.5-7B, mem20 used DeepSeek), and they are complete agent systems while
+      mem20 is just the memory plus a reader. The whole test cost $0.088. Full report:
+      <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/docs/benchmarks/membench-2026-11-30.md">MemBench, 30 Nov 2026</a>.
+      </span>
+    </p>
     <div class="notes">
       <p class="note">
         <strong>On the LongMemEval sample.</strong> 100 questions, not the full 500: feeding all 500
@@ -799,9 +840,9 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
         20 per ability. A 100-question sample carries wide error bars (about ±11 points).
       </p>
       <p class="note">
-        <strong>On the reader.</strong> All three posted benchmarks use DeepSeek V4 Flash answering from the
+        <strong>On the reader.</strong> All four posted benchmarks use DeepSeek V4 Flash answering from the
         retrieved facts only — 20 per question for LoCoMo, 30 for the latest LongMemEval run,
-        10 for BEAM.
+        10 for BEAM and MemBench.
         Since the v6 run the LoCoMo reader works through those facts step by step before
         answering; since v6b it no longer checks itself afterwards — the check made things
         worse; since the v7 run its prompt is short and direct, with three worked examples.
@@ -824,8 +865,11 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
         counting and adding up across sessions needed more than 10 facts — 30 helped, taking it
         from 10.8 to 27.8. These runs also found real defects — including a
         ledger-rotation bug that made stores over 2,000 facts unrecallable, fixed the same day —
-        listed in full in the reports above. MemBench is running now, and MemoryAgentBench and
-        AgentMemBench follow the same protocol when they start.
+        listed in full in the reports above. MemBench's weak spot is the same shape in a
+        different test: preferences worked out from many small clues (55.8 on normal
+        conversations, 33.3 on the huge ones), and noisy evidence that never surfaces at
+        100K tokens. MemoryAgentBench and AgentMemBench follow the same protocol when
+        they start.
       </p>
     </div>
   </div>

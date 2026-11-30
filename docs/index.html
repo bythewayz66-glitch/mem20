@@ -614,12 +614,12 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
           <tr><th>Kind of question</th><th>Score (out of 100)</th></tr>
         </thead>
         <tbody>
-          <tr><td>Overall, with a real AI reader (DeepSeek V4 Flash)</td><td>58.6</td></tr>
-          <tr><td>Simple questions — one fact answers it</td><td>57.0</td></tr>
-          <tr><td>Two-step questions — needs two facts joined</td><td>38.5</td></tr>
-          <tr><td>Time questions — dates and "yesterday" worked out</td><td>50.8</td></tr>
-          <tr><td>Open questions — what someone would likely do or be</td><td>24.2</td></tr>
-          <tr><td>Trick questions — right answer is "I don't know"</td><td>87.4</td></tr>
+          <tr><td>Overall, with a real AI reader (DeepSeek V4 Flash)</td><td>64.9</td></tr>
+          <tr><td>Simple questions — one fact answers it</td><td>64.9</td></tr>
+          <tr><td>Two-step questions — needs two facts joined</td><td>46.6</td></tr>
+          <tr><td>Time questions — dates and "yesterday" worked out</td><td>56.0</td></tr>
+          <tr><td>Open questions — what someone would likely do or be</td><td>33.3</td></tr>
+          <tr><td>Trick questions — right answer is "I don't know"</td><td>89.5</td></tr>
           <tr><td>Finding the facts (retrieval @20, out of 100 pieces of evidence)</td><td>88.0</td></tr>
         </tbody>
       </table>
@@ -657,7 +657,7 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       reader instead of the facts: it works through the 20 facts step by step, drafts an
       answer, then checks that draft against the facts before giving it. 56.5 overall,
       the best yet — time questions jumped 32.7 to 43.7 and two-step questions 32.9 to
-      37.2, and the judge (did it get it right?) rose to 73.6. The cost: simple questions
+      37.2, and the judge (did it get it right?) rose to 76.2. The cost: simple questions
       slipped 59.4 to 56.9 — the reader over-thinks the easy ones now — trick questions
       87.4 to 85.2, and open questions are 18.4, basically flat. And the run's real
       finding: the checking step hurt more than it helped. The draft the reader wrote
@@ -670,13 +670,30 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       judged fresh and the refused ones given a second try. 58.6 overall, the best
       yet — time questions 43.7 to 50.8, open questions 18.4 to 24.2, the first real
       improvement there since the re-chunked run, trick questions back up to 87.4, and
-      the judge (did it get it right?) rose to 76.3. It cost $0.13, because the thinking
+      the judge (did it get it right?) rose to 79.1. It cost $0.13, because the thinking
       was already paid for — only the judging and the second tries were new. So the
       thinking works and the checking doesn't, proved three ways: one-shot 55.7,
       thinking plus checking 56.5, thinking alone 58.6. The self-check as it was
       written is done and won't come back. Simple questions are still flat at 57.0,
       below the 59.4 the one-shot reader had — the thinking reader over-thinks the
-      easy ones. That is the one category still waiting on a fix.
+      easy ones. That is the one category still waiting on a fix. Three more tests
+      the same day, in sequence, as Jesse asked. First the prompt was tuned — short
+      and direct, with three worked examples written by hand — same facts, same
+      reader, still thinking step by step and no self-check. 64.9 overall, the best
+      yet, and every kind of question moved: simple questions 57.0 to 64.9, above the
+      one-shot reader's 59.4 for the first time; two-step 38.5 to 46.6; time 50.8 to
+      56.0; open 24.2 to 33.3; trick 87.4 to 89.5. The judge rose to 81.7. Second,
+      a stronger model (DeepSeek V4 Pro) was tried on a 200-question slice with the
+      same tuned prompt: 65.4 — a slice, not a full run, and about the same as the
+      tuned prompt on the full set, so a full run at about $26 was not worth it yet.
+      Third, a real router that sends simple questions to the one-shot reader and
+      hard ones to the thinking reader: 57.8, below the best — it failed and will
+      not ship. One correction to the earlier numbers: the judge sometimes answers
+      ": correct", with a leading colon, and the old parser counted those as wrong,
+      so every judge number on this page was undercounted. Restated: v5c 70.8 to
+      73.0, v6 73.6 to 76.2, v6b 76.3 to 79.1. The word-overlap scores were never
+      affected. All three v7 tests cost $4.17 together; the total for LoCoMo so far
+      is $9.76. The gap to 75 is 10.2 points.
       </span>
     </p>
     <div class="tbl-wrap reveal" style="--i:1">
@@ -716,18 +733,23 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
         retrieved facts only — 20 per question for LoCoMo, 30 for the latest LongMemEval run.
         Since the v6 run the LoCoMo reader works through those facts step by step before
         answering; since v6b it no longer checks itself afterwards — the check made things
-        worse. The judge column in the full reports is the same model marking its own answers, so it
+        worse; since the v7 run its prompt is short and direct, with three worked examples.
+        The judge column in the full reports is the same model marking its own answers, so it
         reads generous — the scores above are the official word-overlap score, not the judge.
+        The judge numbers on this page were restated on 30 Nov after a parser fix: the judge
+        sometimes answers ": correct" and the old parser counted those as wrong (v5c 70.8 to
+        73.0, v6 73.6 to 76.2, v6b 76.3 to 79.1).
       </p>
       <p class="note is-sim">
-        <strong>Weakest spots, stated plainly.</strong> LoCoMo open questions (24.2): the answers
+        <strong>Weakest spots, stated plainly.</strong> LoCoMo open questions (33.3): the answers
         are judgements, almost never quoted in the conversation — the re-chunked run took it from
         13.8 to 21.8, but showing the reader more facts and adding person profiles both made it
         worse, down to 17.2–19.4 across the three v5 runs, and the reasoning reader with a
         self-check in v6 left it at 18.4. Dropping the check in v6b moved it to 24.2, the
-        first real improvement there since the re-chunked run. It is still the weakest spot
-        by far. Simple questions (57.0) are the one category still below the one-shot
-        reader's 59.4 — the thinking reader over-thinks the easy ones. LongMemEval reasoning across sessions (27.8):
+        first real improvement there since the re-chunked run, and the tuned prompt in v7
+        moved it again to 33.3. It is still the weakest spot by far. Simple questions (64.9)
+        are now above the one-shot reader's 59.4 for the first time — the tuned prompt fixed
+        the over-thinking the plain reasoning reader had on easy ones. LongMemEval reasoning across sessions (27.8):
         counting and adding up across sessions needed more than 10 facts — 30 helped, taking it
         from 10.8 to 27.8. These runs also found real defects — including a
         ledger-rotation bug that made stores over 2,000 facts unrecallable, fixed the same day —

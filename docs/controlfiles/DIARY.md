@@ -1727,3 +1727,23 @@ Weakest-spots note and "On the reader" note updated (LoCoMo now 20 facts per
 question). All headline numbers re-verified from the scored files
 (`results_llm_scored_v5{a,b,c}.jsonl`, `results_scored_v5{a,b,c}.jsonl`) before
 publishing. Cost v5 ~$2.45; cumulative LoCoMo LLM spend ~$3.41.
+
+## 2026-11-30 05:02 UTC — Site: Benchmarks updated to LoCoMo v6 (reasoning reader, new best)
+
+LoCoMo v6 (same fc0faa8 code, same v5c stores and k=20 recall reused, same
+1,986 questions, same DeepSeek reader model — only the reader method
+changed: reason step by step, draft, then self-check against the facts):
+overall F1 0.557 → **0.565**, judge 0.708 → **0.736**, recall@20 0.880 and
+evidence hit 0.923 unchanged. Per category: single-hop 0.569, multi-hop
+0.372, temporal 0.437, open-domain 0.184, adversarial 0.852. Honest read:
+reasoning moved time questions +0.110 and two-step +0.043, but the
+self-check dragged the score back down — the reasoning draft alone would
+have scored 0.581 with open-domain 0.229, the first open-domain improvement
+since v4; the check revised 382 answers (78 improved, 103 worsened). Next
+test the numbers point at: reasoning without the self-check. Full numbers
+in `docs/benchmarks/locomo-2026-11-29.md` (v6 section appended) and the FIG
+09 table on mem20.com (56.5 / 56.9 / 37.2 / 43.7 / 18.4 / 85.2 / 88.0 @20).
+Weakest-spots and "On the reader" notes updated (open 18.4, still weakest).
+All headline numbers re-verified from the scored files
+(`results_llm_scored_v6.jsonl`) before publishing. Cost v6 ~$2.05;
+cumulative LoCoMo LLM spend ~$5.46.

@@ -573,12 +573,12 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
           <tr><th>Kind of question</th><th>Score (out of 100)</th></tr>
         </thead>
         <tbody>
-          <tr><td>Overall, with a real AI reader (DeepSeek V4 Flash)</td><td>55.7</td></tr>
-          <tr><td>Simple questions — one fact answers it</td><td>59.4</td></tr>
-          <tr><td>Two-step questions — needs two facts joined</td><td>32.9</td></tr>
-          <tr><td>Time questions — dates and "yesterday" worked out</td><td>32.7</td></tr>
-          <tr><td>Open questions — what someone would likely do or be</td><td>18.7</td></tr>
-          <tr><td>Trick questions — right answer is "I don't know"</td><td>87.4</td></tr>
+          <tr><td>Overall, with a real AI reader (DeepSeek V4 Flash)</td><td>56.5</td></tr>
+          <tr><td>Simple questions — one fact answers it</td><td>56.9</td></tr>
+          <tr><td>Two-step questions — needs two facts joined</td><td>37.2</td></tr>
+          <tr><td>Time questions — dates and "yesterday" worked out</td><td>43.7</td></tr>
+          <tr><td>Open questions — what someone would likely do or be</td><td>18.4</td></tr>
+          <tr><td>Trick questions — right answer is "I don't know"</td><td>85.2</td></tr>
           <tr><td>Finding the facts (retrieval @20, out of 100 pieces of evidence)</td><td>88.0</td></tr>
         </tbody>
       </table>
@@ -612,7 +612,19 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       worse, not better — with more to read through, the reader's guesses get noisier.
       Finding the facts is no longer the bottleneck: with 20 facts the right evidence is
       in front of the reader for 89 in 100 questions, and it still scores 55.7. The
-      problem now is what the reader does with the facts.
+      problem now is what the reader does with the facts. So the next run changed the
+      reader instead of the facts: it works through the 20 facts step by step, drafts an
+      answer, then checks that draft against the facts before giving it. 56.5 overall,
+      the best yet — time questions jumped 32.7 to 43.7 and two-step questions 32.9 to
+      37.2, and the judge (did it get it right?) rose to 73.6. The cost: simple questions
+      slipped 59.4 to 56.9 — the reader over-thinks the easy ones now — trick questions
+      87.4 to 85.2, and open questions are 18.4, basically flat. And the run's real
+      finding: the checking step hurt more than it helped. The draft the reader wrote
+      after thinking it through, before it checked itself, would have scored 58.1, with
+      open questions at 22.9 — the first improvement there since the re-chunked run. The
+      self-check talked it out of good answers: of the 382 it changed, 103 got worse and
+      only 78 got better. Thinking step by step works; checking itself the way it was
+      asked to doesn't. The next test is the thinking without the check.
       </span>
     </p>
     <div class="tbl-wrap reveal" style="--i:1">
@@ -650,14 +662,17 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       <p class="note">
         <strong>On the reader.</strong> Both benchmarks use DeepSeek V4 Flash answering from the
         retrieved facts only — 20 per question for LoCoMo, 30 for the latest LongMemEval run.
-        The judge column in the full reports is the same model marking its own answers, so it
+        Since the v6 run the LoCoMo reader works through those facts step by step before
+        answering. The judge column in the full reports is the same model marking its own answers, so it
         reads generous — the scores above are the official word-overlap score, not the judge.
       </p>
       <p class="note is-sim">
-        <strong>Weakest spots, stated plainly.</strong> LoCoMo open questions (18.7): the answers
+        <strong>Weakest spots, stated plainly.</strong> LoCoMo open questions (18.4): the answers
         are judgements, almost never quoted in the conversation — the re-chunked run took it from
         13.8 to 21.8, but showing the reader more facts and adding person profiles both made it
-        worse, down to 17.2–19.4 across the three v5 runs. It is still the weakest spot by far. LongMemEval reasoning across sessions (27.8):
+        worse, down to 17.2–19.4 across the three v5 runs, and the reasoning reader in v6 left
+        it at 18.4 — though its unchecked draft would have been 22.9, the first improvement
+        there since the re-chunked run. It is still the weakest spot by far. LongMemEval reasoning across sessions (27.8):
         counting and adding up across sessions needed more than 10 facts — 30 helped, taking it
         from 10.8 to 27.8. These runs also found real defects — including a
         ledger-rotation bug that made stores over 2,000 facts unrecallable, fixed the same day —

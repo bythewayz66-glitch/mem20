@@ -1381,3 +1381,48 @@ NOT PUSHED, same blocker as the shop-copy fix: origin/main moved to
 check, so no pull/rebase was attempted. Four local commits (shop copy
 bc1cd89, diary 16df81f, manual fix f44b967, code fix ad25af8) plus
 this diary commit wait on Jesse's go-ahead to integrate upstream.
+
+## 2026-11-30 23:00 UTC — Decision rules at the decision point (Jesse: "do the decision point change now")
+
+Jesse (Nov 30, 15:43 MST) acted on the November paper roundup ("Agent
+memory is three systems, not one"): corrections stick as RULES at the
+decision point (Decision Context, Vahdat & Vaezipoor, arXiv 2611.08644 —
+95% compliance vs 55% for naive retrieval), not as facts in a retrieval
+store. The measured defect in mem20: on the BEAM knowledge_update slice
+(180 questions, baseline nugget 0.307) the reader abstained on 82
+questions (46%), and in 48 of those the updated turn WAS in the
+retrieved top 10 — it had the answer and abstained anyway. A further 42
+scored 0.0 by answering with the OLD value ($35 instead of $50, $500
+instead of $550). The failure is at the decision point, not in storage
+or retrieval.
+
+What shipped (memory_engine/memory.py + mcp/memory_tools.py, opt-in
+only, default behaviour unchanged): recall_decision_rules() returns the
+standing recency rule first ("If two memories below state different
+values for the same thing, the one from the later turn or session is
+the current value. Use it. Do not report the earlier value as current,
+and do not abstain merely because an earlier memory disagrees.") plus
+the stored standing instructions for the topic, retrieved by type,
+oldest first. memory_recall_hybrid gains a decision_rules flag; when
+true the MCP response opens with a Decision rules section ahead of the
+facts. No new tool (546 tools / 138 domains unchanged); the facts
+returned are identical with the flag on or off (pinned by test).
+
+Two things were measured and NOT built. A regex detector for "update
+turns" cannot be certified on BEAM data: change-verbs fire on ordinary
+turns as often as on updates, and explicit markers ("actually", "to
+clarify") matched 15 turns across 90 conversations of which none was a
+genuine correction — so no phrasing tagger ships. Decision Context
+compiles corrections with an LLM; this engine's write path is LLM-free
+by design, so LLM compilation is a separate decision, not smuggled in.
+Also found while testing: supersede() appends a marker row but never
+rewrites the original ledger record, so a superseded rule is still
+returned by type-based recall (and the replacement inherits the old
+tags). Pre-existing ledger semantics, not this change; needs its own
+issue and decision.
+
+Tests: memory_engine/tests/test_decision_rules.py (8) +
+mcp/tests/test_decision_rules_tools.py (5); full regression 379 passed,
+1 skipped. Validation re-tests (BEAM KU 180 + LongMemEval KU 20,
+before/after on the same questions) run in
+~/workspace/benchmarks/{beam,longmemeval}/retest_ku_rules/ after deploy.

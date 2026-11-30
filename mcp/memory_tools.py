@@ -518,7 +518,7 @@ class MemoryToolsMixin:
         self.tools["memory_recall_hybrid"] = mt.Tool(
             name="memory_recall_hybrid",
             title="Hybrid Memory Recall",
-            description="Hybrid BM25 + vector search with Reciprocal Rank Fusion and optional cross-encoder reranking. With instructions_only=true, returns the standing instructions tagged at ingest instead of similarity search — the rule a user stated in an early turn is returned by type even when the question shares none of its words. With chronological=true, retrieves for event ordering: at least 40 facts (at most 50) returned oldest first by stored sequence, each labelled with its turn id / date where the stored turn has one — the evidence for an ordering question is scattered across the conversation and similarity order cannot reconstruct a sequence. With own_mentions=true (use with chronological=true), restricts the corpus to user-role facts, feeds the BM25 half the query's content words only, and selects by BM25 alone — the vector half is skipped in this mode (on BEAM 100K it cost 11 points of recall vs BM25 alone) — for first-person ordering questions about what the USER said or did (all BEAM ordering questions contain 'I'); never the default, and wrong for any question that needs assistant turns. With instruction_guided=true, retrieves the content for a question through the standing instructions it must satisfy: one BM25-only content-word query for the question alone plus one more per retrieved rule for question + rule text, returned as the deduplicated union, base query first — the question is usually a paraphrase that avoids the key terms the rule names (version numbers, error codes, dates), so the rule text guides content retrieval; both roles are searched, the vector half is skipped (it dilutes BM25 here too), and with no standing instruction in the store it degrades to a single BM25-only content-word query; never the default.",
+            description="Hybrid BM25 + vector search with Reciprocal Rank Fusion and optional cross-encoder reranking. With instructions_only=true, returns the standing instructions tagged at ingest instead of similarity search — the rule a user stated in an early turn is returned by type even when the question shares none of its words. With chronological=true, retrieves for event ordering: at least 40 facts (at most 50) returned oldest first by stored sequence, each labelled with its turn id / date where the stored turn has one — the evidence for an ordering question is scattered across the conversation and similarity order cannot reconstruct a sequence. With own_mentions=true (use with chronological=true), restricts the corpus to user-role facts, feeds the BM25 half the query's content words only, and selects by BM25 alone — the vector half is skipped in this mode (on BEAM 100K it cost 11 points of recall vs BM25 alone) — for first-person ordering questions about what the USER said or did (all BEAM ordering questions contain 'I'); never the default, and wrong for any question that needs assistant turns. With instruction_guided=true, retrieves the content for a question through the standing instructions it must satisfy: one BM25-only content-word query for the question alone plus one more per retrieved rule for question + rule text, returned as the deduplicated union, base query first — the question is usually a paraphrase that avoids the key terms the rule names (version numbers, error codes, dates), so the rule text guides content retrieval; both roles are searched, the vector half is skipped (it dilutes BM25 here too), and with no standing instruction in the store it degrades to a single BM25-only content-word query; never the default. With decision_rules=true, prepends a Decision rules section ahead of the facts: the standing recency rule (when two memories state different values for the same thing, the later one is current — use it, do not report the earlier value as current, and do not abstain merely because an earlier memory disagrees) plus the stored standing instructions for the topic, retrieved by type. Use when the answer must resolve a correction or an updated value: without a rule at the decision point the reader abstains or answers with the stale value (BEAM knowledge_update: 46% abstentions, 48 of them with the updated turn already retrieved). Never the default; the facts returned are unchanged, only the rules section is added.",
             inputSchema={
                 "type": "object",
                 "properties": {
@@ -532,6 +532,7 @@ class MemoryToolsMixin:
                     "chronological": {"type": "boolean", "description": "Event-ordering recall: retrieve at least 40 facts (k below 40 is raised to 40, ceiling 50) and return them oldest first by stored sequence, each labelled with its turn id / date where the stored turn has one. Use when the question asks in what order things happened. Scores are preserved; only selection breadth and return order change", "default": False},
                     "own_mentions": {"type": "boolean", "description": "User-only ordering recall (use with chronological=true): restrict the corpus to user-role facts, feed the BM25 half the query's content words only, and select by BM25 alone (the vector half is skipped in this mode). Only correct for questions about what the USER said or did — first-person ordering questions. Never the default; never use for questions needing assistant turns", "default": False},
                     "instruction_guided": {"type": "boolean", "description": "Instruction-guided content recall: retrieve the content for the question through the standing instructions it must satisfy — one BM25-only content-word query for the question alone plus one more per retrieved standing instruction for question + rule text, returned as the deduplicated union (base query first). Both roles are searched; the vector half is skipped (it dilutes BM25 on this task). Use when the question must satisfy a standing rule and the verbatim question does not find the answering facts. Never the default; instructions_only still takes precedence over it", "default": False},
+                    "decision_rules": {"type": "boolean", "description": "Prepend a Decision rules section ahead of the facts: the standing recency rule (when two memories state different values for the same thing, the later one is current) plus the stored standing instructions for the topic, retrieved by type. Use when the answer must resolve a correction or an updated value — without a rule at the decision point the reader abstains or answers with the stale value. Never the default; the facts returned are unchanged, only the rules section is added. Has no effect with instructions_only=true (that response already is the stored rules)", "default": False},
                 },
                 "required": [],
             },
@@ -1113,6 +1114,7 @@ class MemoryToolsMixin:
         chronological = bool(args.get("chronological", False))
         own_mentions = bool(args.get("own_mentions", False))
         instruction_guided = bool(args.get("instruction_guided", False))
+        decision_rules = bool(args.get("decision_rules", False))
         tags = [t.strip() for t in tags_str.split(",") if t.strip()] if tags_str else []
 
         if not query and not instructions_only:
@@ -1125,6 +1127,32 @@ class MemoryToolsMixin:
                                       chronological=chronological,
                                       own_mentions=own_mentions,
                                       instruction_guided=instruction_guided)
+
+            # Decision rules (Decision Context, arXiv 2611.08644): the
+            # rules that govern how the retrieved memories are to be used
+            # arrive FIRST, as instructions at the decision point, ahead
+            # of the facts — never buried among them. The recency rule
+            # resolves the old-value/new-value conflict that made the
+            # BEAM knowledge_update reader abstain on 46% of questions;
+            # the stored standing instructions follow it, retrieved by
+            # type. Opt-in only, never the default, like instruction_guided
+            # and own_mentions. instructions_only is left alone: that
+            # response already IS the stored rules.
+            rules_prefix = ""
+            if decision_rules and not instructions_only:
+                rules = m.recall_decision_rules(
+                    topic=topic if topic else None, tags=tags)
+                stored = sum(1 for r in rules
+                             if r["rule_kind"] == "standing_instruction")
+                rules_prefix = (
+                    "**Decision rules** "
+                    f"({len(rules)} rules: 1 recency rule + {stored} stored "
+                    "standing instruction(s) — follow these when answering; "
+                    "a rule overrides any retrieved memory that says "
+                    "otherwise)\n")
+                for r in rules:
+                    rules_prefix += f"RULE: {r['rule']}\n"
+                rules_prefix += "\n"
 
             if instructions_only:
                 if not results:
@@ -1149,7 +1177,8 @@ class MemoryToolsMixin:
                 if results and isinstance(results[0].get("_retrieval"), dict):
                     effective_k = results[0]["_retrieval"].get(
                         "effective_k", effective_k)
-                output = (f"**Chronological Recall: '{query}'** "
+                output = (rules_prefix +
+                          f"**Chronological Recall: '{query}'** "
                           f"(k={k} requested, {effective_k} retrieved, "
                           f"{len(results)} returned oldest first by stored "
                           f"sequence — use this order when the question asks "
@@ -1183,13 +1212,15 @@ class MemoryToolsMixin:
                 # the raw BM25 score from the query that found the fact).
                 retrieval = results[0].get("_retrieval") or {}
                 output = (
+                    rules_prefix +
                     f"**Instruction-guided Recall: '{query}'** "
                     f"(k={k} per query, {retrieval.get('queries', 1)} "
                     f"queries: question + "
                     f"{retrieval.get('rules_used', 0)} standing instructions, "
                     f"BM25-only, content words)\n\n")
             else:
-                output = f"**Hybrid Recall: '{query}'** (k={k}, alpha={alpha}, rerank={rerank})\n\n"
+                output = (rules_prefix +
+                          f"**Hybrid Recall: '{query}'** (k={k}, alpha={alpha}, rerank={rerank})\n\n")
             for r in results:
                 if "error" in r:
                     output += f"Error: {r['error']}\n"

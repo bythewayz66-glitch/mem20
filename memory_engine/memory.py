@@ -1892,6 +1892,97 @@ def recall_standing_instructions(k: int = 20, topic: str | None = None,
     return out
 
 
+# =============================================================================
+# Decision rules (Decision Context: corrections as rules at the decision point)
+# =============================================================================
+#
+# The defect: a correction arrives in the store as one more fact, competing
+# with the stale fact it corrects. When the reader is handed both values
+# with no rule for which wins, it cannot resolve the conflict: on the BEAM
+# knowledge_update slice (180 questions, baseline nugget 0.307) the reader
+# abstained on 82 questions (46%), and in 48 of those the updated turn WAS
+# in the retrieved top 10 — it had the answer and abstained anyway. A
+# further 42 scored 0.0 by answering with the OLD value ($35 instead of
+# $50, $500 instead of $550, 5 hours instead of 4). The failure is at the
+# decision point, not in storage or retrieval.
+#
+# The mechanism follows Decision Context (Vahdat & Vaezipoor, arXiv
+# 2611.08644, Nov 2026): a correction is not a fact to retrieve, it is a
+# rule about what to do next time, and it has to arrive as an instruction
+# at the decision point, not as a paragraph in the context window. Their
+# Forge system reaches 95% compliance against 55% for naive retrieval on
+# DC-Bench by compiling corrections into imperative RULE directives and
+# injecting them where they apply. Two honest limits of this
+# implementation, measured before building it:
+#
+#  * No phrasing tagger for corrections is shipped. A regex detector for
+#    "update turns" was measured against the BEAM knowledge_update turns
+#    and cannot be certified: change-verbs ("adjusted to", "now reached",
+#    "recently improved to") fire on ordinary turns as often as on
+#    updates, and explicit markers ("actually", "to clarify") matched 15
+#    turns across 90 conversations of which none was a genuine
+#    correction. Decision Context compiles corrections with an LLM; this
+#    engine's write path is LLM-free by design, so LLM compilation is a
+#    separate decision, not smuggled in here.
+#  * The rule shipped here is therefore the resolution procedure itself,
+#    which needs no per-turn detection: when two retrieved memories state
+#    different values for the same thing, the later one is current. It is
+#    joined by the standing instructions already stored in the shop (the
+#    tagged rules from the BEAM v5 work), retrieved by type, oldest
+#    first. A correction phrased as a directive ("From now on, always
+#    use X") is already caught by is_standing_instruction and arrives
+#    here as a stored rule; a correction phrased as a new fact ("The
+#    deadline is now March 15") is resolved by the recency rule without
+#    any detection. The BEAM + LongMemEval knowledge_update re-tests
+#    measure whether that is enough; if it is not, the next lever is
+#    LLM compilation at ingest, not a regex.
+
+DECISION_RULE_RECENCY = (
+    "If two memories below state different values for the same thing, "
+    "the one from the later turn or session is the current value. Use it. "
+    "Do not report the earlier value as current, and do not abstain merely "
+    "because an earlier memory disagrees."
+)
+
+
+def recall_decision_rules(k: int = 20, topic: str | None = None,
+                          tags: list[str] | None = None) -> list[dict]:
+    """Rules for the decision point, retrieved by type, not by similarity.
+
+    Returns the standing recency rule first — it governs how every memory
+    below it is to be used — followed by the stored standing instructions
+    for the topic, oldest first (recall_standing_instructions). Each entry
+    carries "rule_kind" ("recency" or "standing_instruction") and the
+    speakable "rule" text, plus the stored record's id/ts for the stored
+    rules so a caller can cite them. The recency rule is always present:
+    a store with no stored rule still needs the conflict-resolution
+    procedure, and the caller must be able to tell that from a store
+    whose rules failed to load (which would return an error entry
+    instead). No similarity query runs: a rule is applicable by type and
+    topic, and the reader — not a word-overlap matcher — decides which
+    stored rule fits the question (the BEAM v5 measurement showed word
+    overlap picks the applicable rule only 14/40 times).
+    """
+    rules: list[dict] = [{
+        "rule_kind": "recency",
+        "rule": DECISION_RULE_RECENCY,
+        "id": "decision-rule:recency",
+        "ts": "",
+        "topic": topic or "",
+        "standing_instruction": False,
+    }]
+    for r in recall_standing_instructions(k=k, topic=topic, tags=tags):
+        rules.append({
+            "rule_kind": "standing_instruction",
+            "rule": standing_instruction_body(r.get("content", "")),
+            "id": r["id"],
+            "ts": r["ts"],
+            "topic": r.get("topic", ""),
+            "standing_instruction": True,
+        })
+    return rules
+
+
 def _stamp_entry_tags(topic: str, ts: str, tags: list[str]) -> None:
     """Mirror stamped tags into the deep-store entry's header line.
 

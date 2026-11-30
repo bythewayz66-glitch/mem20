@@ -974,3 +974,32 @@ in-progress header fix (mcp/memory_tools.py, test_chronological_recall_tools.py)
 was in the same working tree and was deliberately NOT touched or swept in.
 The catalog is a source file for the web app; whether mem20.com picks it
 up needs a live check after the Pages deploy.
+
+## 2026-11-30 00:48 UTC — Chronological recall header bug fixed(issue #485)
+
+The chronological header terminator in mcp/memory_tools.py:1150 was a
+doubled backslash (`\\n\\n` in source), so the header emitted literal
+`\n` text and the FIRST (oldest) fact was glued onto the header line. A
+naive parser splitting on blank lines silently lost the oldest fact —
+the BEAM v2 smoke test parsed 39/40 and missed turn 4, the oldest fact
+(full proof: ~/workspace/benchmarks/beam/retest_100k_v2/REPORT.md,
+"Rendering bug found in Fix B"; also visible in the v2 livecheck log,
+where the header runs `...happened)\n\n[seq 0]` as literal text). Scores
+were unaffected (the LLM reader sees the text); only downstream parsers
+lost the fact. One-line fix: single backslash, matching the neighbouring
+renderings (instructions_only header, plain hybrid header, _fact_line).
+New regression test in mcp/tests/test_chronological_recall_tools.py
+parses the rendering with a v1-style parser (benchmarks/beam/score.py
+parse_recall shape: split on blank lines, match each block by its label
+line) and asserts all facts are recovered, oldest first — 13 blocks
+(seq-0 namespace-meta record + T0..T11), no literal `\n` anywhere. The
+test was run against the unfixed code first and failed there, then
+passed with the fix. Suites with the fix: chronological tools + engine
+24 passed; standing-instruction tools + engine 76 passed; mcp/tests
+153 passed; memory_engine/tests 309 passed / 1 skipped. Landed as its
+own commit on a clean tree, pushed to origin main, deployed to jnet1
+(/opt/mem20 @ this commit) with mcp-server restarted and health-checked, and
+verified live against the deployed server on a transient store/instance
+(v1-style parse recovered all facts including the oldest; transient
+instance/store removed afterwards). Issue #485 closed with the fix
+commit and the live proof.

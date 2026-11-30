@@ -1147,7 +1147,7 @@ class MemoryToolsMixin:
                           f"(k={k} requested, {effective_k} retrieved, "
                           f"{len(results)} returned oldest first by stored "
                           f"sequence — use this order when the question asks "
-                          f"in what order things happened)\\n\\n")
+                          f"in what order things happened)\n\n")
                 for r in results:
                     if "error" in r:
                         output += f"Error: {r['error']}\n"

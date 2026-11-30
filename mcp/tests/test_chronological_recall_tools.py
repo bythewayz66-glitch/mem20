@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import importlib
 import importlib.util
+import re
 import sys
 from pathlib import Path
 
@@ -71,6 +72,32 @@ def tools(tmp_path, monkeypatch):
 
 def _run(coro):
     return asyncio.run(coro)
+
+
+_CHRONO_LABEL_RE = re.compile(
+    r"^\[(?:T(\d+)(?: [^\]]*)?|seq (\d+))\] \[([\d.]+)\] \[([^\]]+)\]")
+
+
+def _parse_chronological_v1_style(text):
+    """v1-style recall parser (benchmarks/beam/score.py parse_recall
+    shape): split the rendering on blank lines and match each block by
+    its label line. Returns [{"turn", "score", "content"}] in the order
+    the rendering returns them. A fact glued onto the header line (issue
+    #485) lands inside the header block, matches no label line, and is
+    silently lost — exactly the failure this parser is meant to catch."""
+    facts = []
+    for block in re.split(r"\n\s*\n", text.strip()):
+        m = _CHRONO_LABEL_RE.match(block)
+        if not m:
+            continue
+        body = block.split("\n", 1)[1] if "\n" in block else ""
+        body = re.sub(r"^V-rank:.*\n", "", body, flags=re.M)
+        turn = int(m.group(1)) if m.group(1) is not None else int(m.group(2))
+        label = f"T{turn}" if m.group(1) is not None else f"seq {turn}"
+        facts.append({"turn": turn, "label": label,
+                      "score": float(m.group(3)),
+                      "content": body.strip()})
+    return facts
 
 
 def _make_namespace(server, namespace="ns", actor="agent"):
@@ -149,6 +176,31 @@ class TestChronologicalOutput:
             {"k": 10, "chronological": True}))
         assert "Error" in out
         assert "query is required" in out
+
+    def test_chronological_header_terminates_with_real_newlines(self, tools):
+        """Issue #485: the chronological header terminator was a doubled
+        backslash, so the header emitted literal '\\n' text and the FIRST
+        (oldest) fact was glued onto the header line. A v1-style parser
+        then silently lost the oldest fact (39/40 in the BEAM v2 smoke
+        test). The header must end with real newlines and the parser
+        must recover every stored turn, oldest first."""
+        _, server, _ = tools
+        _store_turns(server)
+        out = _run(server._memory_recall_hybrid(
+            {"query": "quokka ledger alpha budget tracker", "k": 10,
+             "chronological": True}))
+        assert "\\n" not in out  # no literal backslash-n in the rendering
+        # Header is its own block: a real blank line, then the first fact
+        # on its own line. (The first returned fact here is the seq-0
+        # namespace-meta record, which precedes the twelve stored turns.)
+        assert "in what order things happened)\n\n[" in out
+        facts = _parse_chronological_v1_style(out)
+        assert len(facts) == 13
+        assert facts[0]["label"] == "seq 0"
+        assert "NSMETA2" in facts[0]["content"]
+        assert [f["turn"] for f in facts[1:]] == list(range(12))
+        assert "turn 0 about budget tracker" in facts[1]["content"]
+        assert "turn 11 about budget tracker" in facts[-1]["content"]
 
     def test_prefixless_fact_renders_with_sequence_label(self, tools):
         _, server, _ = tools

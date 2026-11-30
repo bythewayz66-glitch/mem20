@@ -56,7 +56,9 @@ log = logging.getLogger("mem20shopz.wiring")
 #: SKU group -> the mem20famz family that delivers it. The shop's six catalog
 #: groups are commercial packaging; the family is the engineering truth. A tier
 #: buys the mem20 platform at that level, so "tiers" maps to "platform" like
-#: "foundations" does.
+#: "foundations" does. The store.mem20.com groups map the same way: personal
+#: and team memory are memory-cognition, developer tooling is the platform,
+#: creative work is production, and the hosted instance is resilience.
 GROUP_FAMILY = {
     "foundations": "platform",
     "operations": "resilience",
@@ -64,6 +66,11 @@ GROUP_FAMILY = {
     "creative": "production",
     "support": "human-team",
     "tiers": "platform",
+    "personal": "memory-cognition",
+    "developers": "platform",
+    "teams": "memory-cognition",
+    "packages": "platform",
+    "hosted": "resilience",
 }
 
 

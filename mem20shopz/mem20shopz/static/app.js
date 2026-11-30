@@ -222,12 +222,35 @@ function skuCard(sku, canSell) {
   return card;
 }
 
+async function postJSON(path, payload) {
+  const res = await fetch(path, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const text = await res.text();
+  let body = null;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    body = null;
+  }
+  if (!res.ok) throw new Error((body && (body.error || body.detail)) || `HTTP ${res.status}`);
+  return body;
+}
+
 async function startCheckout(sku, btn) {
   btn.disabled = true;
   const original = btn.textContent;
   btn.textContent = "Starting…";
   try {
-    const body = await getJSON("/api/checkout");
+    // POST, with the SKU: the server refuses anything unconfigured, and a
+    // GET carries no SKU at all (it answers 405). The origin becomes the
+    // success/cancel return address, so a second shop returns to itself.
+    const body = await postJSON("/api/checkout", {
+      sku_id: sku.id,
+      base_url: window.location.origin,
+    });
     const url = body && (body.url || body.checkout_url);
     if (url) {
       window.location.assign(url);

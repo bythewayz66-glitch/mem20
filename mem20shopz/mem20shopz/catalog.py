@@ -1,4 +1,4 @@
-"""The shop catalog: six groups, one-time and subscription pricing.
+"""The shop catalog: groups, one-time and subscription pricing.
 
 Prices are data, and this module treats unpriced data as a hard error rather
 than a zero. A SKU with no configured amount cannot be bought, and the storefront
@@ -12,12 +12,16 @@ description, and checkout refuses it with a reason.
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 CURRENCY = "usd"
-CATALOG_PATH = Path(__file__).with_name("catalog.json")
+# The storefront reads its catalog from here, unless MEM20SHOP_CATALOG_PATH
+# points at another file. That is how the second shop (store.mem20.com) runs
+# the same code with its own catalog: same package, different catalog file.
+CATALOG_PATH = Path(os.environ.get("MEM20SHOP_CATALOG_PATH") or Path(__file__).with_name("catalog.json"))
 
 ONE_TIME = "one_time"
 SUBSCRIPTION = "subscription"
@@ -95,15 +99,47 @@ class Sku:
         }
 
 
-def _load() -> list[Sku]:
+def _load_raw() -> dict[str, Any]:
     if not CATALOG_PATH.exists():
-        return []
+        return {}
     try:
         raw = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
         raise CatalogError(f"{CATALOG_PATH} is not valid JSON: {exc}") from exc
+    if not isinstance(raw, dict):
+        raise CatalogError(f"{CATALOG_PATH} must hold a JSON object")
+    return raw
 
-    known = {g["id"] for g in GROUPS}
+
+def load_groups() -> list[dict[str, Any]]:
+    """The catalog's groups: the file's own "groups" when it declares them,
+    otherwise the six default groups below.
+
+    A catalog that declares groups owns its grouping (store.mem20.com does);
+    a catalog without the key keeps the original six, so the main shop's
+    catalog.json needs no change.
+    """
+    raw = _load_raw()
+    declared = raw.get("groups")
+    if not declared:
+        return [dict(g) for g in GROUPS]
+    seen: set[str] = set()
+    out: list[dict[str, Any]] = []
+    for entry in declared:
+        if not isinstance(entry, dict) or not entry.get("id") or not entry.get("title"):
+            raise CatalogError(f"group {entry!r} needs an id and a title")
+        if entry["id"] in seen:
+            raise CatalogError(f"duplicate group {entry['id']!r}")
+        seen.add(entry["id"])
+        out.append(
+            {"id": entry["id"], "title": entry["title"], "blurb": entry.get("blurb", "")}
+        )
+    return out
+
+
+def _load() -> list[Sku]:
+    raw = _load_raw()
+    known = {g["id"] for g in load_groups()}
     skus: list[Sku] = []
     for entry in raw.get("skus", []):
         missing = [f for f in ("id", "group", "name") if not entry.get(f)]
@@ -142,10 +178,10 @@ def get_sku(sku_id: str) -> Sku | None:
 
 
 def groups() -> list[dict[str, Any]]:
-    """The six groups, each with its SKUs and how many are actually sellable."""
+    """The catalog's groups, each with its SKUs and how many are actually sellable."""
     skus = all_skus()
     out: list[dict[str, Any]] = []
-    for group in GROUPS:
+    for group in load_groups():
         members = [s for s in skus if s.group == group["id"]]
         out.append(
             {
@@ -167,7 +203,7 @@ def summary() -> dict[str, Any]:
     skus = all_skus()
     return {
         "currency": CURRENCY,
-        "groups": len(GROUPS),
+        "groups": len(load_groups()),
         "skus": len(skus),
         "configured": sum(1 for s in skus if s.configured),
         "unconfigured": sum(1 for s in skus if not s.configured),

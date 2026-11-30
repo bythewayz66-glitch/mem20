@@ -73,7 +73,7 @@ TIER_LADDER_CENTS = {
     "enterprise": ("Enterprise", 8_000_000, "price_1UfvTrHgWvC5wL6JVLhDzDyc"),
 }
 
-# The a-la-carte services. No document prices any of them, so all stay unpriced.
+# The a-la-carte services, priced live like the tiers (19 of 19 configured).
 A_LA_CARTE_IDS = [
     "foundation-single", "fleet-starter", "hosting-monthly", "ops-audit",
     "control-plane-setup", "oncall-monthly", "memory-tiering",
@@ -96,29 +96,31 @@ def test_tier_skus_carry_the_documented_ladder_prices():
         assert sku.amount_cents == cents
         assert sku.price_id == price_id
         assert sku.price_label() == f"${cents / 100:,.2f}"
-    assert catalog.summary()["configured"] == 4
+    assert catalog.summary()["configured"] == 19
     assert catalog.is_configured() is True
 
 
-def test_a_la_carte_skus_stay_unpriced():
-    """No price is invented for the services: nothing documented prices them."""
+def test_a_la_carte_skus_carry_real_prices():
+    """The fifteen services are priced now (19 of 19 live): each carries a
+    real Stripe Price and a positive amount from the documented set."""
     from mem20shopz import catalog
 
     assert len(A_LA_CARTE_IDS) == 15
     for sku_id in A_LA_CARTE_IDS:
         sku = catalog.get_sku(sku_id)
         assert sku is not None, f"SKU {sku_id} is missing"
-        assert sku.configured is False
-        assert sku.amount_cents is None
-        assert sku.price_id == ""
-        assert "Stripe Price" in sku.unconfigured_reason()
+        assert sku.configured is True
+        assert sku.price_id.startswith("price_")
+        assert sku.amount_cents in {150_000, 600_000, 1_800_000}
+        assert sku.unconfigured_reason() == ""
 
 
 def test_unconfigured_sku_says_why():
     from mem20shopz import catalog
 
-    sku = catalog.get_sku("foundation-single")
-    assert sku is not None
+    sku = catalog.Sku(
+        id="x", group="support", name="X", description="", price_id="", amount_cents=None
+    )
     assert sku.configured is False
     assert sku.price_label() == "price not set"
     assert "Stripe Price" in sku.unconfigured_reason()
@@ -263,19 +265,26 @@ def test_catalog_endpoint_lists_groups(client):
     body = client.get("/api/catalog").json()
     assert len(body["groups"]) == 6
     assert body["summary"]["sellable"] is True
-    assert body["summary"]["configured"] == 4
+    assert body["summary"]["configured"] == 19
     assert body["summary"]["skus"] == 19
 
 
-def test_readiness_reports_it_can_sell_now_tiers_are_priced(client):
+def test_readiness_reports_it_can_sell_now_all_skus_are_priced(client):
     body = client.get("/api/readiness").json()
     assert body["can_sell"] is True
-    assert body["catalog"]["configured"] == 4
+    assert body["catalog"]["configured"] == 19
     assert body["blocking_reasons"] == []
 
 
-def test_checkout_refuses_an_unconfigured_sku(client):
-    response = client.post("/api/checkout", json={"sku_id": "foundation-single"})
+def test_checkout_refuses_an_unconfigured_sku(client, monkeypatch):
+    from mem20shopz import catalog
+
+    unpriced = catalog.Sku(
+        id="unpriced", group="support", name="U", description="",
+        price_id="", amount_cents=None,
+    )
+    monkeypatch.setattr(catalog, "get_sku", lambda _id: unpriced)
+    response = client.post("/api/checkout", json={"sku_id": "unpriced"})
     assert response.status_code == 409
     assert "not purchasable" in response.json()["detail"]
 

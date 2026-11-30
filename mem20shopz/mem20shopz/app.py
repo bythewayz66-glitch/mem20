@@ -114,6 +114,7 @@ def webhook_status() -> dict[str, Any]:
 
 
 def _page(title: str, body: str) -> HTMLResponse:
+    b = branding()
     return HTMLResponse(
         f"""<!doctype html>
 <html lang="en">
@@ -125,7 +126,7 @@ def _page(title: str, body: str) -> HTMLResponse:
 </head>
 <body>
 <header class="bar">
-  <span class="brand">mem20<span class="dim">.shop</span></span>
+  <span class="brand">{b["brand_html_dim"]}</span>
   <span class="dim mono" id="mode"></span>
 </header>
 {body}
@@ -135,10 +136,50 @@ def _page(title: str, body: str) -> HTMLResponse:
     )
 
 
+# The storefront identity as shipped for the main shop (shop.mem20.com).
+# The second shop (store.mem20.com) runs this same code with different
+# environment values, so the two storefronts do not share a name or headline.
+BRAND_DEFAULT = "mem20.shop"
+TITLE_DEFAULT = "mem20 shop"
+HERO_TITLE_DEFAULT = 'A working agent fleet, <span class="grad">not a promise of one.</span>'
+HERO_LEDE_DEFAULT = (
+    "Every product here is a real service with a real price, provisioned by a verified\n"
+    "        payment webhook. If something is not buyable yet, this page says so plainly\n"
+    "        instead of taking your money for it."
+)
+META_DEFAULT = "Buy a working mem20 service. Prices and readiness are live, not promised."
+
+
+def branding() -> dict[str, str]:
+    """Storefront identity, from the environment with the main shop as default."""
+    brand = (os.environ.get("MEM20SHOP_BRAND") or BRAND_DEFAULT).strip() or BRAND_DEFAULT
+    head, dot, suffix = brand.partition(".")
+    return {
+        "brand": brand,
+        "title": (os.environ.get("MEM20SHOP_TITLE") or TITLE_DEFAULT).strip() or TITLE_DEFAULT,
+        "brand_html": f'{head}<span class="brand-dim">.{suffix}</span>' if dot else brand,
+        "brand_html_dim": f'{head}<span class="dim">.{suffix}</span>' if dot else brand,
+        "hero_title": (os.environ.get("MEM20SHOP_HERO_TITLE") or HERO_TITLE_DEFAULT),
+        "hero_lede": (os.environ.get("MEM20SHOP_HERO_LEDE") or HERO_LEDE_DEFAULT),
+        "meta": (os.environ.get("MEM20SHOP_META") or META_DEFAULT),
+    }
+
+
 def _index_html() -> str:
     path = os.path.join(STATIC_DIR, "index.html")
     with open(path, encoding="utf-8") as handle:
-        return handle.read()
+        html = handle.read()
+    # Brand the static page for this shop. With the defaults every
+    # replacement is a no-op, so the main shop renders byte-identical.
+    b = branding()
+    html = html.replace(f"<title>{TITLE_DEFAULT}</title>", f"<title>{b['title']}</title>")
+    html = html.replace(
+        f'mem20<span class="brand-dim">.shop</span>', b["brand_html"]
+    )
+    html = html.replace(HERO_TITLE_DEFAULT, b["hero_title"])
+    html = html.replace(HERO_LEDE_DEFAULT, b["hero_lede"])
+    html = html.replace(META_DEFAULT, b["meta"])
+    return html
 
 
 @app.get("/", response_class=HTMLResponse)

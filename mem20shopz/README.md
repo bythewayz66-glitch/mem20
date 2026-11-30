@@ -31,6 +31,31 @@ Setting `STRIPE_MODE=live` alongside a `sk_test_` key still reports `test`,
 because a mis-set variable must not be able to point a real storefront at test
 keys while claiming otherwise.
 
+## Second shop (store.mem20.com)
+
+The same code runs the second shop as a second service instance, with its own
+catalog, brand, event ledger and webhook secret:
+
+| Variable | Main shop | Second shop |
+| --- | --- | --- |
+| `MEM20SHOP_CATALOG_PATH` | (default `catalog.json`) | `.../mem20shopz/catalog-store.json` |
+| `MEM20SHOP_EVENTS_DB` | `/opt/mem20/store/shop/events.sqlite3` | `/opt/mem20/store/store/events.sqlite3` |
+| `MEM20SHOP_PUBLIC_URL` | unit default `http://127.0.0.1:8891` (the Buy button sends the page origin, so returns still land right) | `https://store.mem20.com` |
+| `MEM20SHOP_BRAND` | `mem20.shop` | `mem20.store` |
+| `MEM20SHOP_TITLE` | `mem20 shop` | `mem20 store` |
+| `MEM20SHOP_HERO_TITLE` / `MEM20SHOP_HERO_LEDE` / `MEM20SHOP_META` | main-shop copy | store copy |
+| `STRIPE_WEBHOOK_SECRET` | shop endpoint secret | store endpoint secret (`/opt/mem20/secrets/store.env`) |
+
+The catalog file may declare its own `"groups"`; without the key the six
+default groups are used. The Buy button POSTs `{sku_id, base_url}` to
+`/api/checkout` — a GET answers 405, so the button must send the SKU.
+
+`scripts/create-store-prices.py` creates the store's Stripe Products and
+Prices from `store-products.json` (idempotently) and writes
+`mem20shopz/catalog-store.json`. Run it on jnet1, where the Stripe secret
+already lives; it writes the webhook signing secret straight to
+`/opt/mem20/secrets/store.env` and never prints it.
+
 ## What fails closed, and why
 
 These are refusals, not fallbacks:

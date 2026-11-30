@@ -1806,3 +1806,22 @@ numbers re-verified from the scored files
 `results_llm_scored_v7hybrid.jsonl`) before publishing. Cost: all three v7
 tests ~$4.17; cumulative LoCoMo LLM spend ~$9.76. Gap to the 75 milestone:
 0.102.
+
+## 2026-11-30 20:35 UTC — Site: LoCoMo v8combo probe note (Pro + tuned prompt C)
+
+LoCoMo v8combo probe (Jesse: "Probe Pro + prompt C"): DeepSeek V4 Pro with the
+tuned prompt C, same 200-question slice as v7probe, same v5c k=20 recall,
+reasoning only, no self-check. Final F1 0.666, corrected judge 0.820 — best
+slice score yet. Same-slice comparisons: Pro alone 0.654, Flash + prompt C
+0.636, v6b 0.575. Per category: multi-hop 0.441, temporal 0.674, open-domain
+0.304 (n=10), single-hop 0.661, adversarial 0.889. Honest read: the gains
+stack only partly (Pro +0.079, prompt C +0.061, sum +0.140, combo +0.091,
+about 65%); +0.012 over Pro alone is inside slice noise, and temporal and
+adversarial went backwards vs Pro alone. Correction to the v7 write-up: the
+0.654 probe used the earlier v6b reasoning prompt, not the tuned prompt —
+the site note and the v7 report section are corrected to say so. Full run
+(estimated ~$26.72) is not decided; if the slice held, the full set would be
+about 0.677, still 0.073 short of 75. Headline stays v7prompt C at 0.649.
+Probe cost $2.69; cumulative LoCoMo LLM spend ~$12.45. Probe section appended
+to `docs/benchmarks/locomo-2026-11-29.md`; FIG 09 table unchanged, probe
+paragraph added to the LoCoMo note.

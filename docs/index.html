@@ -684,8 +684,12 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       one-shot reader's 59.4 for the first time; two-step 38.5 to 46.6; time 50.8 to
       56.0; open 24.2 to 33.3; trick 87.4 to 89.5. The judge rose to 81.7. Second,
       a stronger model (DeepSeek V4 Pro) was tried on a 200-question slice with the
-      same tuned prompt: 65.4 — a slice, not a full run, and about the same as the
-      tuned prompt on the full set, so a full run at about $26 was not worth it yet.
+      earlier reasoning prompt, not the tuned one: 65.4 — a slice, not a full run.
+      Then the two wins were combined on the same 200 questions: the stronger model
+      with the tuned prompt, 66.6, the best slice score yet — but only 1.2 above the
+      Pro alone, inside the slice's margin of error, so the gains stack only partly.
+      A full run at about $27 is not decided yet; even if the slice held, the full
+      set would be about 67.7, still 7.3 short of 75. The probe cost $2.69.
       Third, a real router that sends simple questions to the one-shot reader and
       hard ones to the thinking reader: 57.8, below the best — it failed and will
       not ship. One correction to the earlier numbers: the judge sometimes answers
@@ -693,7 +697,7 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       so every judge number on this page was undercounted. Restated: v5c 70.8 to
       73.0, v6 73.6 to 76.2, v6b 76.3 to 79.1. The word-overlap scores were never
       affected. All three v7 tests cost $4.17 together; the total for LoCoMo so far
-      is $9.76. The gap to 75 is 10.2 points.
+      is $12.45. The gap to 75 is 10.2 points.
       </span>
     </p>
     <div class="tbl-wrap reveal" style="--i:1">

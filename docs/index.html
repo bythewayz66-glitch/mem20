@@ -567,18 +567,18 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       something. The weak spots are listed too, not hidden.
     </p>
     <div class="tbl-wrap reveal">
-      <div class="hd">LoCoMo — 29 Nov 2026 · full set, 1,986 questions, 10 conversations</div>
+      <div class="hd">LoCoMo — 30 Nov 2026 · full set, 1,986 questions, 10 conversations</div>
       <table class="spec">
         <thead>
           <tr><th>Kind of question</th><th>Score (out of 100)</th></tr>
         </thead>
         <tbody>
-          <tr><td>Overall, with a real AI reader (DeepSeek V4 Flash)</td><td>56.5</td></tr>
-          <tr><td>Simple questions — one fact answers it</td><td>56.9</td></tr>
-          <tr><td>Two-step questions — needs two facts joined</td><td>37.2</td></tr>
-          <tr><td>Time questions — dates and "yesterday" worked out</td><td>43.7</td></tr>
-          <tr><td>Open questions — what someone would likely do or be</td><td>18.4</td></tr>
-          <tr><td>Trick questions — right answer is "I don't know"</td><td>85.2</td></tr>
+          <tr><td>Overall, with a real AI reader (DeepSeek V4 Flash)</td><td>58.6</td></tr>
+          <tr><td>Simple questions — one fact answers it</td><td>57.0</td></tr>
+          <tr><td>Two-step questions — needs two facts joined</td><td>38.5</td></tr>
+          <tr><td>Time questions — dates and "yesterday" worked out</td><td>50.8</td></tr>
+          <tr><td>Open questions — what someone would likely do or be</td><td>24.2</td></tr>
+          <tr><td>Trick questions — right answer is "I don't know"</td><td>87.4</td></tr>
           <tr><td>Finding the facts (retrieval @20, out of 100 pieces of evidence)</td><td>88.0</td></tr>
         </tbody>
       </table>
@@ -624,7 +624,18 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       open questions at 22.9 — the first improvement there since the re-chunked run. The
       self-check talked it out of good answers: of the 382 it changed, 103 got worse and
       only 78 got better. Thinking step by step works; checking itself the way it was
-      asked to doesn't. The next test is the thinking without the check.
+      asked to doesn't. The next test was the thinking without the check, and it ran:
+      same facts, same reader, thinking step by step but no self-check, the drafts
+      judged fresh and the refused ones given a second try. 58.6 overall, the best
+      yet — time questions 43.7 to 50.8, open questions 18.4 to 24.2, the first real
+      improvement there since the re-chunked run, trick questions back up to 87.4, and
+      the judge (did it get it right?) rose to 76.3. It cost $0.13, because the thinking
+      was already paid for — only the judging and the second tries were new. So the
+      thinking works and the checking doesn't, proved three ways: one-shot 55.7,
+      thinking plus checking 56.5, thinking alone 58.6. The self-check as it was
+      written is done and won't come back. Simple questions are still flat at 57.0,
+      below the 59.4 the one-shot reader had — the thinking reader over-thinks the
+      easy ones. That is the one category still waiting on a fix.
       </span>
     </p>
     <div class="tbl-wrap reveal" style="--i:1">
@@ -663,16 +674,19 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
         <strong>On the reader.</strong> Both benchmarks use DeepSeek V4 Flash answering from the
         retrieved facts only — 20 per question for LoCoMo, 30 for the latest LongMemEval run.
         Since the v6 run the LoCoMo reader works through those facts step by step before
-        answering. The judge column in the full reports is the same model marking its own answers, so it
+        answering; since v6b it no longer checks itself afterwards — the check made things
+        worse. The judge column in the full reports is the same model marking its own answers, so it
         reads generous — the scores above are the official word-overlap score, not the judge.
       </p>
       <p class="note is-sim">
-        <strong>Weakest spots, stated plainly.</strong> LoCoMo open questions (18.4): the answers
+        <strong>Weakest spots, stated plainly.</strong> LoCoMo open questions (24.2): the answers
         are judgements, almost never quoted in the conversation — the re-chunked run took it from
         13.8 to 21.8, but showing the reader more facts and adding person profiles both made it
-        worse, down to 17.2–19.4 across the three v5 runs, and the reasoning reader in v6 left
-        it at 18.4 — though its unchecked draft would have been 22.9, the first improvement
-        there since the re-chunked run. It is still the weakest spot by far. LongMemEval reasoning across sessions (27.8):
+        worse, down to 17.2–19.4 across the three v5 runs, and the reasoning reader with a
+        self-check in v6 left it at 18.4. Dropping the check in v6b moved it to 24.2, the
+        first real improvement there since the re-chunked run. It is still the weakest spot
+        by far. Simple questions (57.0) are the one category still below the one-shot
+        reader's 59.4 — the thinking reader over-thinks the easy ones. LongMemEval reasoning across sessions (27.8):
         counting and adding up across sessions needed more than 10 facts — 30 helped, taking it
         from 10.8 to 27.8. These runs also found real defects — including a
         ledger-rotation bug that made stores over 2,000 facts unrecallable, fixed the same day —

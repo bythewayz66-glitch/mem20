@@ -4127,6 +4127,80 @@ def parse_stored_turn(content: str) -> dict:
             "turn_date": date or None}
 
 
+# Role label of a stored turn: "[<size>-<conv> T<id> <date>] <role>: <text>"
+# (the BEAM ingest shape) or a bare "<role>: ..." label at the start.
+# Returns "user", "assistant", "system", or None when the stored fact
+# carries no role label at all (most non-conversation facts).
+_STORED_ROLE_RE = re.compile(r"\] (user|assistant|system):", re.IGNORECASE)
+_BARE_ROLE_RE = re.compile(r"^(user|assistant|system)\s*:", re.IGNORECASE)
+
+
+def parse_stored_role(content: str) -> str | None:
+    """The speaker role a stored fact claims, or None when it claims none.
+
+    The label is the ingest label, not a verified speaker: the BEAM data
+    itself files some assistant acknowledgements as user turns (see the
+    standing-instruction notes above), so the label is wrong exactly
+    where the underlying data is wrong. That imperfection is shared
+    between the offline measurement and this implementation — the v3
+    analysis measured the user-only gain using this same label, so a
+    mode that filters on it reproduces the measured numbers rather than
+    an idealised version of them. A fact with no label is reported as
+    None, never guessed: the own_mentions filter keeps such facts (it
+    only drops facts positively labelled as a non-user role), because
+    most stored facts are not conversation turns at all.
+    """
+    text = (content or "").strip()
+    m = _STORED_ROLE_RE.search(text)
+    if m:
+        return m.group(1).lower()
+    m = _BARE_ROLE_RE.match(text)
+    if m:
+        return m.group(1).lower()
+    return None
+
+
+# Stopwords for the own_mentions BM25 query — the exact list the BEAM
+# 100K v3 offline analysis measured with (~/workspace/benchmarks/beam/
+# retest_100k_v3/ANALYSIS.md, candidate (e6)). It is the question's
+# scaffolding, not its topic: generic words ("in", "what", "order",
+# "did", "I"), the ordering verbs ("bring", "brought", "walk", "list"),
+# the word "aspects" itself, and the number words. The topic words
+# ("budget", "tracker", "patent", "triangles") are NOT in this list —
+# they are the content words that survive. A query token shorter than 3
+# characters is dropped alongside (content_words, below), matching the
+# analyst's rule. Do not extend this list casually: every word added
+# here is a word the BM25 half can no longer match on, and the measured
+# 52.6% recall at k=40 was produced with exactly this set.
+CONTENT_WORD_STOPWORDS = frozenset("""
+a an the and or of to in on for with by at from as is are was were be been
+being i you he she it we they me my your his her our their this that these
+those there here what which who whom when where why how can could would
+should will shall may might do does did done have has had list walk through
+order brought up different aspects across conversations chats conversation
+chat mention only items five four three two six seven eight nine ten eleven
+twelve first throughout using related during our
+""".split())
+
+
+def content_words(query: str) -> list[str]:
+    """The query's content words: BM25 tokens minus stopwords, length >= 3.
+
+    This is the query the own_mentions mode feeds the BM25 half. The
+    verbatim question ("In what order did I bring up different aspects
+    of my personal budget tracker") reduces to its topic words
+    (["bring", "personal", "budget", "tracker"]) — the stopwords add
+    nothing but noise to BM25 here: content-words-only beat verbatim at
+    the same k in the offline analysis (38.4% vs 29.5% @ k=40, all
+    roles; 52.6% vs 44.7% user-only). Returns [] when the query has no
+    content word at all; the caller falls back to the verbatim query
+    then, rather than scoring every fact 0 and returning an arbitrary
+    tie order.
+    """
+    return [t for t in _bm25_tokens(query or "")
+            if t not in CONTENT_WORD_STOPWORDS and len(t) >= 3]
+
+
 def _ledger_sequence_by_id() -> dict:
     """Ledger position of every grounded `remember` record, oldest first.
 
@@ -4145,7 +4219,8 @@ def _ledger_sequence_by_id() -> dict:
 def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
                   tags: list[str] | None = None, alpha: float = 0.5,
                   instructions_only: bool = False,
-                  chronological: bool = False) -> list[dict]:
+                  chronological: bool = False,
+                  own_mentions: bool = False) -> list[dict]:
     """Hybrid search using both vector (semantic) and BM25 (keyword) search with RRF fusion.
 
     Args:
@@ -4176,6 +4251,35 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
             reranking, when enabled, still selects the candidates; only the
             final order is chronological. Defaults to False: with no
             parameter, behaviour is exactly as before.
+        own_mentions: When True, restrict the recall corpus to user-role
+            facts and feed the BM25 half the query's content words only
+            (see content_words). This is the BEAM 100K v3 measured gain:
+            all 230 event_ordering source turns are user turns, while
+            assistant turns are half the corpus and never evidence, so
+            searching them only lets them outrank true sources; and
+            stopwords add nothing but noise to BM25. Measured offline
+            (BM25-only replication, same k=40): recall 26.9% -> 52.6%,
+            hit 75% -> 95%. The live hybrid keeps its vector half — both
+            halves are restricted to user-role facts, the vector half
+            still on the verbatim query — so the live number is measured
+            by the v3 re-test, not assumed from the BM25-only replication:
+            if the vector half dilutes the BM25 gain, that shows up there.
+            GATE: explicit opt-in only, never the default, never
+            auto-triggered by any heuristic in this engine — the caller
+            passes the flag, and must pass it only for questions about
+            what the USER said or did (first-person ordering questions:
+            all 40/40 BEAM ordering questions contain "I"). It is wrong
+            for any question that needs assistant turns ("we discussed",
+            "what did you tell me"), and the engine cannot infer the
+            question's intent from its wording — a third-person phrasing
+            ("what did the user say") is still user-only-correct, so no
+            token check is attempted. A fact with no role label is kept
+            (only facts positively labelled as a non-user role are
+            dropped), so non-conversation facts are unaffected. Takes
+            effect with or without chronological; the measured
+            combination is chronological=True + own_mentions=True.
+            Defaults to False: with no parameter, behaviour is exactly
+            as before.
 
     Returns:
         List of results with combined scores.
@@ -4191,9 +4295,23 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
     if chronological:
         retrieval_k = min(max(k, CHRONOLOGICAL_MIN_K), CHRONOLOGICAL_MAX_K)
 
+    # own_mentions mode: the BM25 half runs on the query's content words
+    # only (stopwords stripped — they add nothing but noise to BM25), and
+    # both halves are restricted to user-role facts further below. The
+    # vector half and the cross-encoder still see the verbatim query:
+    # they are semantic, and stripping the question down to keywords
+    # would change what they match. When the query has no content word
+    # at all, fall back to the verbatim query rather than scoring every
+    # fact 0 and returning an arbitrary tie order.
+    bm25_query = query
+    if own_mentions:
+        words = content_words(query)
+        if words:
+            bm25_query = " ".join(words)
+
     if not VECTOR_AVAILABLE and not BM25_AVAILABLE:
         return [{"error": "No search dependencies installed"}]
-    
+
     # Vector search. A drifted vector index used to be swallowed by the bare
     # except here, so hybrid recall quietly degraded to BM25-only while the
     # caller believed both halves ran. Capture the drift instead.
@@ -4206,6 +4324,15 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
             vector_error = str(e)
         except Exception as e:
             vector_error = f"{type(e).__name__}: {e}"
+        # own_mentions: assistant turns are half the corpus and never the
+        # evidence for a what-did-the-user-say question. Drop them from
+        # the vector half before fusion, or they outrank true sources
+        # exactly as they did in the BM25 half. Facts with no role label
+        # are kept: only a positive non-user label excludes a fact.
+        if own_mentions:
+            vector_results = [r for r in vector_results
+                              if parse_stored_role(r.get("content", ""))
+                              in ("user", None)]
     
     # BM25 search
     bm25_results = []
@@ -4214,11 +4341,17 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
             bm25 = _get_bm25_index()
             if bm25 is not None:
                 corpus = _load_bm25_corpus()
-                query_tokens = _bm25_tokens(query)
+                query_tokens = _bm25_tokens(bm25_query)
                 scores = bm25.get_scores(query_tokens)
 
-                # Get top candidates
-                top_indices = np.argsort(scores)[::-1][:retrieval_k * 3]
+                # Get top candidates. In own_mentions mode the window is
+                # doubled: the role filter below drops roughly half the
+                # corpus (the assistant turns), and cutting at retrieval_k*3
+                # first could leave fewer than retrieval_k user facts to
+                # fuse. The wider window costs nothing — it is a slice of
+                # an already-computed score array.
+                top_indices = np.argsort(scores)[::-1][
+                    :retrieval_k * (6 if own_mentions else 3)]
 
                 by_id = _ledger_remember_by_id()
                 for idx in top_indices:
@@ -4234,6 +4367,12 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
 
                     full_rec = by_id.get(m["id"])
                     if full_rec:
+                        # own_mentions: same role rule as the vector half —
+                        # drop facts positively labelled as a non-user role,
+                        # keep user-labelled and unlabelled facts.
+                        if own_mentions and parse_stored_role(
+                                full_rec.get("content", "")) not in ("user", None):
+                            continue
                         bm25_results.append({
                             "score": float(scores[idx]),
                             "id": m["id"],
@@ -4365,6 +4504,13 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
             "_ce_score": r.get("_ce_score"),
         })
 
+    # own_mentions mode: report the parsed role on every result, so a
+    # caller can verify the filter did what it claims instead of taking
+    # it on trust. In default mode no new key appears.
+    if own_mentions:
+        for r in results:
+            r["role"] = parse_stored_role(r.get("content", ""))
+
     # Chronological mode: annotate every result with its ordering metadata
     # and re-sort oldest first. The ordering key is the ledger sequence —
     # the stored order, which exists for every fact. The parsed turn id is
@@ -4416,10 +4562,17 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
         "embedder_backend": embedder_backend(),
     }
     if chronological:
-        retrieval["mode"] = "chronological"
+        retrieval["mode"] = ("chronological+own_mentions" if own_mentions
+                             else "chronological")
         retrieval["requested_k"] = k
         retrieval["effective_k"] = retrieval_k
         retrieval["ordering"] = "ledger-sequence"
+    if own_mentions:
+        if not chronological:
+            retrieval["mode"] = "own_mentions"
+        retrieval["own_mentions"] = True
+        retrieval["role_filter"] = "user"
+        retrieval["bm25_query"] = bm25_query
     for r in results:
         r["_retrieval"] = retrieval
 

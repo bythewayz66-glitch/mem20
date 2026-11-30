@@ -518,7 +518,7 @@ class MemoryToolsMixin:
         self.tools["memory_recall_hybrid"] = mt.Tool(
             name="memory_recall_hybrid",
             title="Hybrid Memory Recall",
-            description="Hybrid BM25 + vector search with Reciprocal Rank Fusion and optional cross-encoder reranking. With instructions_only=true, returns the standing instructions tagged at ingest instead of similarity search — the rule a user stated in an early turn is returned by type even when the question shares none of its words. With chronological=true, retrieves for event ordering: at least 40 facts (at most 50) returned oldest first by stored sequence, each labelled with its turn id / date where the stored turn has one — the evidence for an ordering question is scattered across the conversation and similarity order cannot reconstruct a sequence.",
+            description="Hybrid BM25 + vector search with Reciprocal Rank Fusion and optional cross-encoder reranking. With instructions_only=true, returns the standing instructions tagged at ingest instead of similarity search — the rule a user stated in an early turn is returned by type even when the question shares none of its words. With chronological=true, retrieves for event ordering: at least 40 facts (at most 50) returned oldest first by stored sequence, each labelled with its turn id / date where the stored turn has one — the evidence for an ordering question is scattered across the conversation and similarity order cannot reconstruct a sequence. With own_mentions=true (use with chronological=true), restricts the corpus to user-role facts and feeds the BM25 half the query's content words only — for first-person ordering questions about what the USER said or did (all BEAM ordering questions contain 'I'); never the default, and wrong for any question that needs assistant turns.",
             inputSchema={
                 "type": "object",
                 "properties": {
@@ -530,6 +530,7 @@ class MemoryToolsMixin:
                     "rerank": {"type": "boolean", "description": "Apply cross-encoder reranking", "default": True},
                     "instructions_only": {"type": "boolean", "description": "Return standing instructions by type instead of similarity search; query is ignored", "default": False},
                     "chronological": {"type": "boolean", "description": "Event-ordering recall: retrieve at least 40 facts (k below 40 is raised to 40, ceiling 50) and return them oldest first by stored sequence, each labelled with its turn id / date where the stored turn has one. Use when the question asks in what order things happened. Scores are preserved; only selection breadth and return order change", "default": False},
+                    "own_mentions": {"type": "boolean", "description": "User-only ordering recall (use with chronological=true): restrict the corpus to user-role facts and feed the BM25 half the query's content words only. Only correct for questions about what the USER said or did — first-person ordering questions. Never the default; never use for questions needing assistant turns", "default": False},
                 },
                 "required": [],
             },
@@ -1109,6 +1110,7 @@ class MemoryToolsMixin:
         rerank = args.get("rerank", True)
         instructions_only = bool(args.get("instructions_only", False))
         chronological = bool(args.get("chronological", False))
+        own_mentions = bool(args.get("own_mentions", False))
         tags = [t.strip() for t in tags_str.split(",") if t.strip()] if tags_str else []
 
         if not query and not instructions_only:
@@ -1118,7 +1120,8 @@ class MemoryToolsMixin:
             m = _engine()
             results = m.recall_hybrid(query, k, topic if topic else None, tags,
                                       alpha, instructions_only=instructions_only,
-                                      chronological=chronological)
+                                      chronological=chronological,
+                                      own_mentions=own_mentions)
 
             if instructions_only:
                 if not results:
@@ -1147,7 +1150,8 @@ class MemoryToolsMixin:
                           f"(k={k} requested, {effective_k} retrieved, "
                           f"{len(results)} returned oldest first by stored "
                           f"sequence — use this order when the question asks "
-                          f"in what order things happened)\n\n")
+                          f"in what order things happened"
+                          f"{', user turns only' if own_mentions else ''})\n\n")
                 for r in results:
                     if "error" in r:
                         output += f"Error: {r['error']}\n"

@@ -1747,3 +1747,25 @@ Weakest-spots and "On the reader" notes updated (open 18.4, still weakest).
 All headline numbers re-verified from the scored files
 (`results_llm_scored_v6.jsonl`) before publishing. Cost v6 ~$2.05;
 cumulative LoCoMo LLM spend ~$5.46.
+
+## 2026-11-30 15:28 UTC — Site: Benchmarks updated to LoCoMo v6b (reasoning without the self-check, new best)
+
+LoCoMo v6b (same fc0faa8 code, same v5c stores and k=20 recall reused, same
+1,986 questions, same DeepSeek reader model — only change vs v6: the
+self-check was dropped, the v6 drafts judged fresh and the draft
+abstentions given a second pass): overall F1 0.565 → **0.586**, judge 0.736 →
+**0.763**, recall@20 0.880 and evidence hit 0.923 unchanged. Per category:
+single-hop 0.570, multi-hop 0.385, temporal 0.508, open-domain 0.242,
+adversarial 0.874. Honest read: dropping the check confirmed the v6 draft
+measurement (0.581 pass 1, second pass +0.005) — the thinking works and the
+checking doesn't, proved three ways (one-shot 0.557, thinking + checking
+0.565, thinking alone 0.586). Open-domain finally moved, 0.184 → 0.242, the
+first real improvement there since v4; time questions hit 0.508. The
+self-check as prompted is done and won't come back. Single-hop is still flat
+at 0.570 vs 0.594 in v5c — the reasoning reader over-thinks simple lookups.
+Full numbers in `docs/benchmarks/locomo-2026-11-29.md` (v6b section appended)
+and the FIG 09 table on mem20.com (58.6 / 57.0 / 38.5 / 50.8 / 24.2 / 87.4 /
+88.0 @20). Weakest-spots and "On the reader" notes updated (open 24.2, still
+weakest; reader no longer self-checks). All headline numbers re-verified
+from the scored files (`results_llm_scored_v6b.jsonl`, `results_llm_scored_v6b_pass1.jsonl`)
+before publishing. Cost v6b ~$0.13; cumulative LoCoMo LLM spend ~$5.59.

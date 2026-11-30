@@ -1,4 +1,4 @@
-"""mem20schoolz — unified training, certification, and apprenticeship system."""
+"""mem20schoolz — training, certification, and onboarding content home."""
 from __future__ import annotations
 
 __version__ = "1.0.0"
@@ -26,6 +26,14 @@ from mem20schoolz.domain import (
     issue_credential,
     verify_credential,
 )
+from mem20schoolz.domain import (
+    create_course,
+    create_exam,
+    register_mentor,
+    log_session,
+    probe,
+    seed_onboarding_course,
+)
 
 __all__ = [
     "skill_level",
@@ -42,5 +50,11 @@ __all__ = [
     "take_exam",
     "issue_credential",
     "verify_credential",
+    "create_course",
+    "create_exam",
+    "register_mentor",
+    "log_session",
+    "probe",
+    "seed_onboarding_course",
     "__version__",
 ]

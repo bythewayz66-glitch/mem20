@@ -275,7 +275,7 @@ SUBSYSTEMS = {
         "wave": 4,
     },
     "mem20schoolz": {
-        "purpose": "Unified training + certification + apprenticeship",
+        "purpose": "Training + certification tracker and onboarding content home",
         "entry": "python -m mem20schoolz --help",
         "owner": "mem20-renovation",
         "wave": 4,

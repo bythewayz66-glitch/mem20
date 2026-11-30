@@ -6,7 +6,7 @@ import os
 from typing import Any
 
 from fastapi import Body, FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 
 from . import catalog, checkout, config, webhooks
 from .__init__ import __version__
@@ -201,6 +201,44 @@ def index() -> HTMLResponse:
     # A real standalone document, not a server-side skeleton: the page is
     # self-updating in the browser, so the markup only has to establish structure.
     return HTMLResponse(_index_html())
+
+
+def _public_base(request: Request) -> str:
+    """The public URL of this shop instance, for sitemap and robots.
+
+    MEM20SHOP_PUBLIC_URL is the configured answer when it is a real public
+    https URL. Otherwise the request's own base URL is used: through the
+    Cloudflare tunnel that is the public hostname, so crawlers get the
+    address they actually reached. A loopback value (the main shop's unit
+    used to carry http://127.0.0.1:8891) must never leak into a sitemap.
+    """
+    env = (os.environ.get("MEM20SHOP_PUBLIC_URL") or "").strip().rstrip("/")
+    if env.startswith("https://"):
+        return env
+    return str(request.base_url).rstrip("/")
+
+
+@app.get("/sitemap.xml", response_class=Response)
+def sitemap(request: Request) -> Response:
+    """One-URL sitemap: this shop is a single-page storefront, so the
+    catalog root is the only indexable page. Product cards are rendered
+    by JavaScript from /api/catalog, not separate URLs."""
+    base = _public_base(request)
+    body = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"  <url><loc>{base}/</loc></url>\n"
+        "</urlset>\n"
+    )
+    return Response(content=body, media_type="application/xml")
+
+
+@app.get("/robots.txt", response_class=PlainTextResponse)
+def robots(request: Request) -> PlainTextResponse:
+    base = _public_base(request)
+    return PlainTextResponse(
+        f"User-agent: *\nAllow: /\n\nSitemap: {base}/sitemap.xml\n"
+    )
 
 
 @app.get("/checkout/success", response_class=HTMLResponse)

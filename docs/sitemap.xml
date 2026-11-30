@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mem20.com sitemap. Only real public HTML pages are listed.
+     The 114 docs/app/* monitor consoles are operator tooling, not
+     public content (73 of them still carry placeholder text), and the
+     docs/benchmarks/*.md files are raw markdown served as text, so
+     neither belongs here. docs.mem20.com has its own sitemap once its
+     documentation build lands; shop.mem20.com and store.mem20.com
+     each serve their own sitemap.xml from the shop service, because a
+     sitemap may only list URLs on its own host. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://mem20.com/</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://mem20.com/dashboard.html</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mem20.com/agentz/</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+</urlset>

@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
 
+Sitemap: https://mem20.com/sitemap.xml
+
 # mem20 — auditable agent memory
 # https://mem20.com/

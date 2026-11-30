@@ -1198,3 +1198,33 @@ Deploy: file-copy to /opt/mem20 (the jnet1 pull is still blocked by the
 local mem20shopz modifications noted in the previous entry), regenerate
 catalog-store.json on jnet1, sync both shops' Stripe descriptions, restart
 mem20shopz + mem20storez, verify all three sites live.
+
+## 2026-11-30 17:15 UTC — Presence plan: sitemaps + robots for mem20.com and both shops (Jesse: "mem20 needs to start showing up in searches")
+
+Audit first: mem20.com had a good head already (title, meta description,
+OG + Twitter cards, canonical, og-image.png) and serves HTTPS, but no
+sitemap.xml (404 live) and a robots.txt with no Sitemap line. The
+114 docs/app/* pages are operator monitor consoles, 73 of them still
+carrying placeholder text — they stay out of the sitemap. Google has
+crawled mem20.com (search index shows a crawl ~8 days ago) but there
+is no Search Console property to prove index coverage; that needs
+Jesse's Google account. No mem20 account exists on X, LinkedIn,
+YouTube, Reddit, Hacker News or Product Hunt (searched); the only
+places mem20 already shows up are GitHub (bythewayz66-glitch/mem20,
+2 stars), PyPI (mem20-ce), M8ven (grade C), MCP Observatory and an
+Agensi skill listing.
+
+What shipped: docs/sitemap.xml (the three real public pages: /,
+/dashboard.html, /agentz/) and a Sitemap line in docs/robots.txt —
+deploys via Pages on push. Each shop now serves its own sitemap.xml
+and robots.txt from the shop service (a sitemap may only list URLs
+on its own host, so one file cannot cover all three hosts): the
+storefront is a single page, so the sitemap holds just its root URL,
+from MEM20SHOP_PUBLIC_URL when that is a real https URL, else the
+request's own base URL — a loopback value must never leak into a
+sitemap, and the main shop's unit was in fact carrying
+MEM20SHOP_PUBLIC_URL=http://127.0.0.1:8891, fixed to
+https://shop.mem20.com in the same deploy. Tests: 76 passed (was 73;
+new test_seo.py, 3 tests). Full presence plan with the account
+split (what Playto can set up vs what needs Jesse) and the 30-day
+content cadence: ~/workspace/your_files/mem20-presence-plan-2026-11-30.md.

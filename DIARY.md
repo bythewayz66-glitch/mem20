@@ -957,3 +957,20 @@ web/src/data/tools.json stale — the only difference is
 memory_recall_hybrid gaining instructions_only + chronological, the BEAM
 Fix A/B schema change; counts identical, no tools added/removed. That
 regeneration belongs to the BEAM coordinator, not this change.
+
+## 2026-11-30 00:42 UTC — Regenerate web/src/data/tools.json (Jesse: "go ahead and fix it")
+
+Jesse overruled the "belongs to the BEAM coordinator" deferral from the
+widen entry above and told me to fix the stale catalog myself. Ran
+`scripts/surface_manifest.py --write` (regenerates docs/surface.json,
+docs/TOOL-DOMAINS.md, web/src/data/tools.json from the live tools/list).
+Only web/src/data/tools.json changed; the other two were already current.
+Verified the diff directly: exactly one entry changed,
+memory_recall_hybrid, gaining instructions_only + chronological (the BEAM
+Fix A/B schema); 546 tools, none added or removed. `surface_manifest.py
+--check` passes: 546 tools / 138 domains. Committed only the generated
+file plus this entry and the failures.md update — the BEAM agent's
+in-progress header fix (mcp/memory_tools.py, test_chronological_recall_tools.py)
+was in the same working tree and was deliberately NOT touched or swept in.
+The catalog is a source file for the web app; whether mem20.com picks it
+up needs a live check after the Pages deploy.

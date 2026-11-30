@@ -1078,3 +1078,44 @@ or removed. `surface_manifest.py --check` passes: 546 tools / 138
 domains. Committed only the generated file plus this entry and the
 failures.md note. The catalog is a source file for the web app; whether
 mem20.com picks it up needs a live check after the Pages deploy.
+
+## 2026-11-30 16:15 UTC — store.mem20.com: second shop for small buyers, live
+
+Jesse (Nov 30, 08:28 MST): the main shop is geared to people with a lot of
+money or corps; bring up store.mem20.com, a second shop for users with a lot
+less to spend. Tiering $14.99-$199, at least 25 products, 4 packages, a hosted
+option. Playto decides the products. Three hours.
+
+What shipped, verified live: store.mem20.com serves 27 products, all priced
+and buyable, $14.99-$199.00 — Personal Memory Vault $14.99 up to Cartoon
+Episode Starter and Small Team Bundle $199.00. Four bundles, each genuinely
+cheaper than its members (Solo $49 vs $59.97, Developer $129 vs $162.98, Team
+$199 vs $267, Creator $74.99 vs $93.98). Hosted mem20 $29/mo, plus Team Agent
+$99/mo. Every product maps to a real mem20 capability (namespaces, ingest,
+recall, MCP, onbordz, skill transfer, counterfactual sim, time machine, Kiln,
+Teamz agents, Z Corps comics) — nothing promised that does not exist.
+
+How: same mem20shopz code, second instance. Catalog path, groups, and
+brand/hero copy come from the environment (MEM20SHOP_CATALOG_PATH,
+MEM20SHOP_BRAND/TITLE/HERO_*/META), main shop as default. Stripe Products
+and Prices created live by scripts/create-store-prices.py (idempotent, run on
+jnet1 against the shop's live key); catalog-store.json generated with the
+real price_ids. Webhook endpoint created for store.mem20.com; its secret
+written straight to /opt/mem20/secrets/store.env, never printed. Service
+mem20storez on 127.0.0.1:8893 (8892 was already a scoreboard service),
+tunnel ingress + DNS CNAME added in Cloudflare. Provisioning is dry-run,
+exactly like the main shop: a sale records what it would create, and the
+team fulfils it. The hosted plan says so on its card (set up by our team
+after checkout).
+
+Fixed while here: the Buy button GETs /api/checkout with no SKU, which
+answers 405, so the button could never start a checkout in the browser. It
+now POSTs {sku_id, base_url}. That repairs the main shop's button too;
+verified live on both shops (real cs_live_ sessions). Also repaired six shop
+tests that still asserted the old 4-of-19-priced catalog; the suite is green
+again (69 passed).
+
+Commits: 0580721 (shop changes), 1969a12 + ad546c2 (price script fixes),
+c543eff (generated catalog), 3cf9661 (service unit, port 8893), 9ed84d5
+(quoted env values with spaces — systemd splits unquoted ones, which first
+shipped the title as bare "mem20").

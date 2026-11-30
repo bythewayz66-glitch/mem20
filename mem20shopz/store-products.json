@@ -88,12 +88,12 @@
     },
     {
       "amount_cents": 2999,
-      "description": "Your photos, captioned and searchable by what is in them \u2014 the dog, the beach house, the whiteboard from that meeting. The originals stay untouched; memory only adds the words.",
+      "description": "Your photos' text, extracted and searchable \u2014 the words visible in them, stored as memory. The originals stay untouched; memory only adds the words.",
       "features": [
         "image ingest pack",
-        "search by what is in the photo",
-        "keeps the originals untouched",
-        "captions you can correct"
+        "reads the text visible in photos with OCR",
+        "search the extracted text with recall",
+        "keeps the originals untouched"
       ],
       "group": "personal",
       "id": "photo-memory",
@@ -144,11 +144,11 @@
     },
     {
       "amount_cents": 5900,
-      "description": "Your codebase as memory: ingest your repo and ask it questions \u2014 where is this handled, what calls this, why was it written this way. Every answer keeps its file and line, so you can go and look.",
+      "description": "Your codebase as memory: ingest your repo and ask it questions \u2014 where is this handled, what calls this, why was it written this way. Every answer names its file, so you can go and look.",
       "features": [
         "code ingest pack",
         "ask your repo questions",
-        "keeps file and line with every answer",
+        "names the file with every answer",
         "works with the repo you already have"
       ],
       "group": "developers",
@@ -242,9 +242,9 @@
     },
     {
       "amount_cents": 5900,
-      "description": "Meeting notes become decisions with owners, stored where the team can find them \u2014 ask what was decided, when, and by whom, weeks later, and get the answer with the note attached. Works from plain notes, no new tool to learn.",
+      "description": "Meeting notes become searchable memory your team can ask about weeks later \u2014 what was said, when, and by whom, with the note attached. Works from plain notes, no new tool to learn.",
       "features": [
-        "decisions and owners, recorded",
+        "notes stored with who said what, and when",
         "ask what was decided and when",
         "works from plain notes",
         "the note stays attached to the answer"
@@ -411,7 +411,7 @@
     },
     {
       "amount_cents": 2900,
-      "description": "We run your mem20 for you: a private hosted instance, patched and backed up, set up by our team after checkout. Your memory, on our server, looked after \u2014 cancel any time.",
+      "description": "We run your mem20 for you: a private hosted instance, patched and backed up, set up by our team after checkout. Your memory, on our server, looked after \u2014 cancel any time. Provisioning is manual, one systemd unit and store path per customer: no self-serve dashboard, no instant provisioning, and no multi-tenant hosting code.",
       "features": [
         "private hosted instance",
         "patched and backed up",

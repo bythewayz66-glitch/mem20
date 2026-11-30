@@ -1,13 +1,10 @@
 {
   "_comment": [
-    "Four tier SKUs (team/business/scale/enterprise) ARE priced, from the v3",
-    "house ladder - see docs/pricing/PRICING_DECISION_2026-11-25.md. Each",
-    "carries a real Stripe Price (price_id) and the matching amount_cents.",
-    "The fifteen a-la-carte SKUs below stay unset on purpose: no documented",
-    "price exists for any of them. A SKU becomes sellable only once BOTH",
-    "price_id (a real Stripe Price) and amount_cents are filled in - see",
-    "catalog.py Sku.configured. Until then the storefront shows 'price not set'",
-    "and checkout refuses with a reason. Nothing here guesses a price."
+    "All nineteen SKUs below ARE priced - see docs/pricing/PRICING_DECISION_2026-11-25.md.",
+    "Each carries a real Stripe Price (price_id) and the matching amount_cents.",
+    "A SKU becomes sellable only once BOTH price_id (a real Stripe Price) and",
+    "amount_cents are filled in - see catalog.py Sku.configured. Nothing here",
+    "guesses a price."
   ],
   "skus": [
     {
@@ -69,7 +66,7 @@
         "service and port census",
         "persistence and restart review",
         "prioritised fix list",
-        "cost and usage per service",
+        "usage per service, as assessed",
         "written report, not a dashboard link"
       ]
     },
@@ -77,7 +74,7 @@
       "id": "control-plane-setup",
       "group": "operations",
       "name": "Control Plane Setup",
-      "description": "One screen to see every subsystem and its real status \u2014 probes that tell the truth, auth that keeps the wrong people out, and a control plane your team can actually operate.",
+      "description": "One screen to see every subsystem and its real status \u2014 probes that tell the truth, auth that keeps the wrong people out, and a control plane your team can actually operate. Probes tell the truth or say they cannot: a failed probe reports the failure, and the panel shows the subsystem's real status instead of a green light it has not earned.",
       "kind": "one_time",
       "price_id": "price_1UggwVHgWvC5wL6JaqyX1NwX",
       "amount_cents": 600000,
@@ -85,7 +82,6 @@
         "per-subsystem panels",
         "REST-first probes with honest fallbacks",
         "auth and access control",
-        "alerts when a service stops being honest",
         "operator runbook included"
       ]
     },
@@ -93,7 +89,7 @@
       "id": "oncall-monthly",
       "group": "operations",
       "name": "On-Call",
-      "description": "Someone answers when a service stops being honest. Incidents get a human, a note on the ledger, and a monthly review of what broke and why.",
+      "description": "Someone answers when a service stops being honest. Incidents get a human, a note on the ledger, and a monthly review of what broke and why. There is no incident system in the product \u2014 no ticketing, no automated paging, no SLA mechanism \u2014 the response target is a service promise from the team.",
       "kind": "subscription",
       "price_id": "price_1UggwWHgWvC5wL6JziUZNYVG",
       "amount_cents": 150000,
@@ -108,13 +104,13 @@
       "id": "memory-tiering",
       "group": "intelligence",
       "name": "Memory Tiering",
-      "description": "Your memory, tiered the way it should be \u2014 hot facts fast, cold facts kept, and nothing silently dropped when a store gets big. Built on the ledger rotation that fixed the 2,000-fact recall bug.",
+      "description": "Your memory, tiered the way it should be \u2014 hot facts fast, cold facts kept, and nothing silently dropped when a store gets big. Built on the ledger rotation that keeps recall working as the store grows.",
       "kind": "one_time",
       "price_id": "price_1UggwWHgWvC5wL6JXVADA8Rz",
       "amount_cents": 600000,
       "features": [
-        "hot / warm / cold tiers",
-        "ledger rotation that keeps recall working past 2,000 facts",
+        "fast recall from the vector index (HNSW hot layer)",
+        "ledger rotation that keeps recall working as the store grows",
         "recall verified against your live store",
         "no silent drops, ever"
       ]
@@ -154,13 +150,13 @@
       "id": "asset-pipeline",
       "group": "creative",
       "name": "Asset Pipeline",
-      "description": "Your assets, from raw files to finished products \u2014 the pipeline that turns models, comics and media into the things your customers see, with every step recorded.",
+      "description": "Your assets, from raw files to finished products \u2014 models, comics and media turned into the things your customers see. Two real pipelines do the work, and this product is the team running both for you: Kiln for models, the Z Corps workflow for comics.",
       "kind": "one_time",
       "price_id": "price_1UggwXHgWvC5wL6JRL9gh3We",
       "amount_cents": 600000,
       "features": [
         "ingest for models, comics and media",
-        "every step recorded on the ledger",
+        "build outcomes recorded on the ledger (Kiln)",
         "output verified before it ships",
         "pipeline you can run yourself after"
       ]
@@ -199,7 +195,7 @@
       "id": "migration",
       "group": "support",
       "name": "Migration",
-      "description": "Your memory, moved without losing it \u2014 from wherever it lives now into mem20, verified fact by fact, with the old system left readable until you say otherwise.",
+      "description": "Your memory, moved without losing it \u2014 from wherever it lives now into mem20, verified fact by fact, with the old system left readable until you say otherwise. The move is done by the team using the ingest and verify tooling, scoped to your system at checkout, and the rollback plan is a written process document, not code.",
       "kind": "one_time",
       "price_id": "price_1UggwYHgWvC5wL6JTIRXDkXs",
       "amount_cents": 600000,

@@ -1662,8 +1662,7 @@ right one for the question you are asking. All are defined in
 | `memory_shared_recall` | Recall from a **shared namespace** (another agent's or a team's memory), with ACL checking. | `namespace` (string), `query` (string) |
 | `memory_probe` | Get all facts about one named entity (substring match on content). | `entity` (string) |
 
-All six render results with `_fact_line` (§2.5), so every returned fact
-carries its epistemic mark. Simulated content is excluded from
+Five of the six render results with `_fact_line` (§2.5), so every returned fact carries its epistemic mark. The exception is `memory_recall_graph`: it returns `[topic] content` truncated to 200 chars with no epistemic mark, and its engine result carries no `epistemic_status` — do not treat a graph-recall fact as labelled, and re-check any fact you intend to rely on with `memory_recall` or the veto before using it. Simulated content is excluded from
 `memory_recall` by default: the engine's `recall()` excludes simulated
 records unless `include_simulated=True` is passed
 (`memory_engine/memory.py:831-839`), and no recall tool in this list passes
@@ -1846,7 +1845,7 @@ result passed a trust threshold; read the epistemic marks yourself.
 
 ### 2.5 How to read a returned fact — the epistemic mark
 
-Every recall renderer prints the label. The mark table is
+Every recall renderer except `memory_recall_graph` prints the label. The mark table is
 `_EPISTEMIC_MARK` (`mcp/memory_tools.py:360-368`):
 
 | Stored status | Mark printed |

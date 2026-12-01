@@ -152,3 +152,47 @@ session recall 0.933, turn recall 0.762.
 **Still open:** the LongMemEval harness loader still chops turns at 500 chars on
 ingest (evidence turns average 1,206 chars), so a re-ingest with the 5000 cap is still
 needed before mem20 #480 can close.
+
+## Update — 30 Nov 2026: v5 re-ingest with the 5000 cap (scores went slightly down)
+
+**What changed.** All 100 histories were re-ingested from scratch into fresh
+stores (`mem20-store-5000-*`) with the loader cap raised from 500 to 5000, so
+every history is complete. Then the exact same pipeline as the v4.1 baseline
+was re-run: recall at k=30, the same v4.1 reader (DeepSeek-V4-Flash-0731 via
+DeepInfra, temp 0), and the same scorer. Ingest took Nov 29–30 and survived
+fourteen VM reboots; the final history finished 19:33 MST Nov 30. Judge is
+the same DeepSeek model as the baseline, **not the official GPT-4o judge** —
+these numbers are comparable to v4.1 and to each other, but not directly to
+the official LongMemEval leaderboard.
+
+| | v4.1 baseline | v5 (5000 cap) |
+|---|---|---|
+| Overall judge | 0.530 | **0.510** |
+| Overall LLM F1 | 0.471 | **0.434** |
+| Information extraction (judge) | 0.450 | 0.450 |
+| Multi-session reasoning (judge) | 0.350 (7/20) | 0.250 (5/20) |
+| Temporal reasoning (judge) | 0.150 (3/20) | 0.200 (4/20) |
+| Knowledge update (judge) | 0.750 (15/20) | 0.700 (14/20) |
+| Abstention (judge) | 0.950 (19/20) | 0.950 (19/20) |
+| Retrieval session recall | 0.933 | 0.926 |
+| Retrieval turn recall | 0.762 | 0.712 |
+| Retrieval has_answer | 0.350 (35/100) | 0.260 (26/100) |
+
+Per-ability LLM F1 in v5: information extraction 0.358, multi-session
+reasoning 0.185, temporal reasoning 0.192, knowledge update 0.486,
+abstention 0.950. Overall LLM F1 excluding abstention: 0.305.
+
+**The honest conclusion: raising the cap did not help.** The score went
+slightly *down* — judge 0.51 against 0.53, F1 0.43 against 0.47. Most
+per-ability moves are within noise for 20 questions each (the multi-session
+number alone wobbles by ±1/20 between identical runs), but nothing moved up
+in a way that matters, and retrieval actually found the answer in fewer
+questions (26 of 100, against 35). **The bottleneck is the reader, not how
+much is stored.** Giving the same reader the same 30 retrieved facts from
+bigger, complete stores changed nothing — so the next lever is the reader
+itself (better prompting, better use of the retrieved facts), not more
+storage or a higher cap.
+
+**Status:** mem20 issue **#480 stays open** — Jesse decides next steps after
+seeing these numbers. The v5 numbers are posted here alongside the v4.1
+baseline, not instead of it.

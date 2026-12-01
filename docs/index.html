@@ -702,19 +702,19 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       </span>
     </p>
     <div class="tbl-wrap reveal" style="--i:1">
-      <div class="hd">LongMemEval — 29 Nov 2026 · 100 questions, 20 per ability (subset of 500 — see note)</div>
+      <div class="hd">LongMemEval — 29–30 Nov 2026 · v4.1 baseline + v5 re-ingest, 100 questions, 20 per ability (subset of 500 — see note)</div>
       <table class="spec">
         <thead>
-          <tr><th>Ability</th><th>Score (out of 100)</th></tr>
+          <tr><th>Ability</th><th>v4.1 — 29 Nov (out of 100)</th><th>v5 — 30 Nov (out of 100)</th></tr>
         </thead>
         <tbody>
-          <tr><td>Overall, with a real AI reader (DeepSeek V4 Flash)</td><td>47.1</td></tr>
-          <tr><td>Finding a fact</td><td>37.5</td></tr>
-          <tr><td>Reasoning across sessions</td><td>27.8</td></tr>
-          <tr><td>Reasoning about time</td><td>17.0</td></tr>
-          <tr><td>Picking the updated fact over the stale one</td><td>58.2</td></tr>
-          <tr><td>Saying "I don't know" when the answer is absent</td><td>95.0</td></tr>
-          <tr><td>Finding the right sessions (retrieval, out of 100)</td><td>93.3</td></tr>
+          <tr><td>Overall, with a real AI reader (DeepSeek V4 Flash)</td><td>47.1</td><td>43.4</td></tr>
+          <tr><td>Finding a fact</td><td>37.5</td><td>35.8</td></tr>
+          <tr><td>Reasoning across sessions</td><td>27.8</td><td>18.5</td></tr>
+          <tr><td>Reasoning about time</td><td>17.0</td><td>19.2</td></tr>
+          <tr><td>Picking the updated fact over the stale one</td><td>58.2</td><td>48.6</td></tr>
+          <tr><td>Saying "I don't know" when the answer is absent</td><td>95.0</td><td>95.0</td></tr>
+          <tr><td>Finding the right sessions (retrieval, out of 100)</td><td>93.3</td><td>92.6</td></tr>
         </tbody>
       </table>
     </div>
@@ -728,11 +728,14 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
     </p>
     <p class="src">
       <span class="stamp" aria-hidden="true">✓</span><span>
-      Status, 30 Nov 2026: the LongMemEval v5 re-ingest was in progress at about 15:45 MST
-      (86 of 100 histories ingested, no new score yet); the v4.1 numbers above stand until
-      it finishes. MemBench is done — 68.6 overall, second of the eight systems compared,
-      with the honest caveats in its table below. MemoryAgentBench is next; AgentMemBench
-      follows it.
+      Status, 30 Nov 2026: the v5 re-ingest is done — all 100 histories re-ingested
+      with the loader cap raised from 500 to 5,000 characters, then the same v4.1 reader
+      and scorer re-run at k=30. The cap did not help: overall 43.4, down from 47.1
+      (judge 51.0 against 53.0), and the reader found the answer in fewer questions
+      (26 of 100, against 35). The bottleneck is the reader, not how much is stored —
+      the next lever is better prompting and better use of the retrieved facts, not a
+      higher cap. Issue #480 stays open for Jesse's decision. MemoryAgentBench is next;
+      AgentMemBench follows it.
       </span>
     </p>
     <div class="tbl-wrap reveal" style="--i:2">

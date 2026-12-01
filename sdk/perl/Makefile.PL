@@ -14,7 +14,7 @@ WriteMakefile(
     VERSION_FROM     => 'lib/Mem20/Version.pm',
     ABSTRACT         => 'Perl SDK for the mem20 memory + cognition server',
     AUTHOR           => 'mem20 contributors',
-    LICENSE          => 'mit',
+    LICENSE          => 'apache',
     MIN_PERL_VERSION => '5.020',
     PREREQ_PM        => {
         # Only the test harness. The runtime is core-Perl only; see t/00-load.t,

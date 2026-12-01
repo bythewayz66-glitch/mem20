@@ -111,4 +111,4 @@ The store **guarantees** `contamination_rate == 0.0`. Simulated / hypothetical c
 
 ## License
 
-MIT.
+Apache-2.0.

@@ -8,7 +8,7 @@ version = "1.0.0"
 description = "mem20 adaptive systems runtime — first-class unified implementation of all adaptive organs"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 keywords = ["mem20", "adaptive", "runtime"]
 dependencies = []
 

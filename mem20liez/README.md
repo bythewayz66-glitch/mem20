@@ -91,4 +91,4 @@ Government mode requires `consent=true`. High-priority cues require dual acknowl
 
 ## Licence
 
-MIT (same as mem20).
+Apache-2.0 (same as mem20).

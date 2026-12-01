@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Generate verified onboarding packs for newly-hired mem20 agents: hire guide, orientation, governance, self-model setup, and pinned-block delivery."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 keywords = ["mem20", "onboarding", "agents", "governance", "self-model", "handoff"]
 dependencies = []
 

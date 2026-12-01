@@ -3,7 +3,7 @@
 **Status:** Canonical / authoritative source of truth
 **Repository:** https://github.com/bythewayz66-glitch/mem20
 **Default branch:** `main`
-**License:** MIT
+**License:** Apache-2.0
 
 ## What this repository is
 
@@ -17,7 +17,7 @@ Verified contents of this canonical snapshot:
 | Tracked files | 9,882 |
 | `mem20*z` subsystem packages | 293 |
 | Primary languages | Python (1,709), JavaScript (1,428), TypeScript (518+81 tsx), Rust (65), C# (50) |
-| License | MIT |
+| License | Apache-2.0 |
 | Default branch | `main` |
 
 Major trees include the Python MCP server (`mem20_mcp/`, `mcp/`, `mcp_server_dir/`), the

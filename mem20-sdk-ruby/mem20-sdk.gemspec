@@ -13,7 +13,7 @@ Gem::Specification.new do |spec|
                        "MCP handshake, tool discovery and invocation over the " \
                        "487-tool mem20 surface (129 domains)."
   spec.homepage      = "https://github.com/bythewayz66-glitch/mem20"
-  spec.license       = "MIT"
+  spec.license       = "Apache-2.0"
   spec.required_ruby_version = ">= 3.0"
 
   spec.metadata["homepage_uri"]    = spec.homepage

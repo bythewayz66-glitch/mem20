@@ -38,7 +38,7 @@
       <div style="font-family:'Space Grotesk',sans-serif;font-size:86px;font-weight:700;color:#F5B841;line-height:1">0.167</div>
       <div style="font-size:17px;color:#8296AC;line-height:1.4">adversarial hit rate<br>MRR 0.167</div>
     </div>
-    <div style="font-family:'JetBrains Mono',monospace;font-size:16px;color:#CFE5F2;margin-top:24px">p50 <span style="color:#F5B841">168.5 ms</span></div>
+    <div style="font-family:'JetBrains Mono',monospace;font-size:16px;color:#CFE5F2;margin-top:24px">p50 <span style="color:#F5B841">1694.7 ms</span></div>
   </div>
 
   <div style="position:absolute;left:1020px;top:340px;width:760px;background:rgba(47,212,196,0.08);border:1px solid rgba(47,212,196,0.34);border-left:3px solid #2FD4C4;border-radius:5px;box-sizing:border-box;padding:30px 34px;height:262px">
@@ -47,12 +47,12 @@
       <div style="font-family:'Space Grotesk',sans-serif;font-size:86px;font-weight:700;color:#4FE3D4;line-height:1">0.650</div>
       <div style="font-size:17px;color:#8296AC;line-height:1.4">adversarial hit rate<br>MRR 0.633</div>
     </div>
-    <div style="font-family:'JetBrains Mono',monospace;font-size:16px;color:#CFE5F2;margin-top:24px">p50 <span style="color:#4FE3D4">25.6 ms</span> &mdash; 6.6&times; faster</div>
+    <div style="font-family:'JetBrains Mono',monospace;font-size:16px;color:#CFE5F2;margin-top:24px">p50 <span style="color:#4FE3D4">25.4 ms</span> &mdash; 66.7&times; faster</div>
   </div>
 
   <div style="position:absolute;left:140px;top:634px;width:1640px;height:1px;background:rgba(47,212,196,0.16)"></div>
   <div style="position:absolute;left:140px;top:658px;font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.16em;color:#7C8FA0">SWITCHING THE RERANKER OFF IS WORTH, ON THIS CORPUS:</div>
-  <div style="position:absolute;left:140px;top:692px;font-family:'Space Grotesk',sans-serif;font-size:46px;font-weight:600;color:#F0F6FF">+0.483 hit rate &nbsp;<span style="color:#4FE3D4">&middot;</span>&nbsp; +0.466 MRR &nbsp;<span style="color:#4FE3D4">&middot;</span>&nbsp; &minus;143 ms p50</div>
+  <div style="position:absolute;left:140px;top:692px;font-family:'Space Grotesk',sans-serif;font-size:46px;font-weight:600;color:#F0F6FF">+0.483 hit rate &nbsp;<span style="color:#4FE3D4">&middot;</span>&nbsp; +0.466 MRR &nbsp;<span style="color:#4FE3D4">&middot;</span>&nbsp; &minus;1,669 ms p50</div>
 
   <div style="position:absolute;left:140px;top:784px;width:520px">
     <div style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.16em;color:#F5B841">01</div>
@@ -69,14 +69,14 @@
   <div style="position:absolute;left:1340px;top:784px;width:440px">
     <div style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.16em;color:#F5B841">03</div>
     <div style="font-size:20px;line-height:1.6;color:#CFE5F2;margin-top:12px;font-weight:400">So it is a bug, not a trade-off.</div>
-    <div style="font-size:17px;line-height:1.65;color:#8296AC;margin-top:10px;font-weight:300">We are paying 6.6&times; latency for a 48-point regression. That is a config to fix, not a cost to accept.</div>
+    <div style="font-size:17px;line-height:1.65;color:#8296AC;margin-top:10px;font-weight:300">We are paying 66.7&times; latency for a 48-point regression. That is a config to fix, not a cost to accept.</div>
   </div>
 
   <div style="position:absolute;left:140px;top:952px;width:1640px;background:rgba(245,184,65,0.07);border-left:3px solid #F5B841;padding:20px 28px;box-sizing:border-box">
     <div style="font-size:18px;line-height:1.55;color:#CFE5F2;font-weight:300">The report's own <span style="font-family:'JetBrains Mono',monospace;font-size:16px;color:#CFE5F2">rerank_off_comparison</span> field is <span style="font-family:'JetBrains Mono',monospace;font-size:16px;color:#F0F6FF">null</span> &mdash; the on/off contrast was never computed as an A/B, only as two standalone modes. Reading them side by side is our analysis, not the harness's claim, and the harness says so in <span style="font-family:'JetBrains Mono',monospace;font-size:16px;color:#CFE5F2">rerank_off_note</span>.</div>
   </div>
 
-  <div style="position:absolute;left:140px;bottom:28px;font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.04em;color:#4A5F6E">benchmarks/results/latest.md + latest.json &middot; read at 2ea4492</div>
+  <div style="position:absolute;left:140px;bottom:28px;font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.04em;color:#4A5F6E">benchmarks/results/latest.md + latest.json &middot; read at be8e502</div>
   <div style="position:absolute;right:140px;bottom:28px;font-family:'JetBrains Mono',monospace;font-size:14px;color:#2FD4C4">09 / 13</div>
 </div>
 </body>

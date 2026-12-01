@@ -11,7 +11,7 @@ previous repo location.
 **Earlier pinned commit:** `c274404a116f203b0ed99ab7156e3752f0953ea8`
 ("docs: designate canonical repository and record full-codebase publication", 2026-10-14)
 **Base snapshot commit:** `64c73359f3f7602b350b29d81c82630a86e01c5d`
-**License:** MIT
+**License:** Apache-2.0
 
 > Re-verify with:
 > ```bash

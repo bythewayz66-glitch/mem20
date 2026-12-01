@@ -160,4 +160,4 @@ CI/deploy workflows are aligned to Yarn (`yarn.lock`, `corepack enable`, `yarn i
 
 ## License
 
-MIT
+Apache-2.0

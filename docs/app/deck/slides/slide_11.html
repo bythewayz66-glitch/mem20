@@ -30,7 +30,7 @@
 
   <div style="position:absolute;left:140px;top:104px;font-family:'JetBrains Mono',monospace;font-size:15px;letter-spacing:0.22em;color:#F5B841">10 / OUR OWN AUDIT</div>
   <div style="position:absolute;left:140px;top:140px;font-family:'Space Grotesk',sans-serif;font-size:58px;font-weight:600;letter-spacing:-0.02em;color:#F0F6FF">Three things still wrong &mdash; and two now fixed</div>
-  <div style="position:absolute;left:140px;top:228px;width:1580px;font-size:21px;line-height:1.6;color:#8296AC;font-weight:300">Rechecked against the repository at <span style="font-family:'JetBrains Mono',monospace;font-size:17px;color:#4FE3D4">2ea4492</span> rather than against the previous deck. Two of the three defects the last cut raised have been closed; three have not.</div>
+  <div style="position:absolute;left:140px;top:228px;width:1580px;font-size:21px;line-height:1.6;color:#8296AC;font-weight:300">Rechecked against the repository at <span style="font-family:'JetBrains Mono',monospace;font-size:17px;color:#4FE3D4">be8e502</span> rather than against the previous deck. Two of the three defects the last cut raised have been closed; three have not.</div>
 
   <div style="position:absolute;left:140px;top:310px;width:800px;background:rgba(47,212,196,0.06);border:1px solid rgba(47,212,196,0.28);border-left:3px solid #2FD4C4;border-radius:5px;box-sizing:border-box;padding:22px 28px;height:150px">
     <div style="display:flex;align-items:baseline;gap:14px">
@@ -54,12 +54,12 @@
     <div style="display:flex;align-items:flex-start">
       <div style="width:104px;font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:600;color:#F5B841;line-height:1">01</div>
       <div style="width:930px">
-        <div style="font-size:24px;font-weight:500;color:#F0F6FF">The finance file's repo snapshot is stale by 1,337 files</div>
-        <div style="font-size:18px;line-height:1.6;color:#8296AC;font-weight:300;margin-top:9px"><span style="font-family:'JetBrains Mono',monospace;font-size:15px;color:#CFE5F2">docs/finance/inputs.json</span> still records <span style="font-family:'JetBrains Mono',monospace;font-size:15px;color:#F5B841">tracked_files: 9873</span>. Measured now: <span style="font-family:'JetBrains Mono',monospace;font-size:15px;color:#4FE3D4">8,536</span>. The gap has <em>shrunk</em> from 1,898 to 1,337 files &mdash; but only because the tree grew by 561, not because the file was corrected. The literal is still stale, and it will be stale by a different amount after the next merge.</div>
+        <div style="font-size:24px;font-weight:500;color:#F0F6FF">The finance file's repo snapshot is stale by 1,968 files</div>
+        <div style="font-size:18px;line-height:1.6;color:#8296AC;font-weight:300;margin-top:9px"><span style="font-family:'JetBrains Mono',monospace;font-size:15px;color:#CFE5F2">docs/finance/inputs.json</span> still records <span style="font-family:'JetBrains Mono',monospace;font-size:15px;color:#F5B841">tracked_files: 9873</span>. Measured now: <span style="font-family:'JetBrains Mono',monospace;font-size:15px;color:#4FE3D4">11,841</span>. The gap has <em>grown</em> from 1,337 to 1,968 files &mdash; the tree grew by 3,305 and the file was still not corrected. The literal is stale, and it will be stale by a different amount after the next merge.</div>
       </div>
       <div style="width:540px;text-align:right">
         <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#7C8FA0">REPRODUCE</div>
-        <div style="font-family:'JetBrains Mono',monospace;font-size:14px;line-height:1.6;color:#4FE3D4;margin-top:8px">git ls-files | wc -l<br><span style="color:#7C8FA0">&rarr; 8536</span></div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:14px;line-height:1.6;color:#4FE3D4;margin-top:8px">git ls-files | wc -l<br><span style="color:#7C8FA0">&rarr; 11841</span></div>
       </div>
     </div>
   </div>
@@ -82,8 +82,8 @@
     <div style="display:flex;align-items:flex-start">
       <div style="width:80px;font-family:'Space Grotesk',sans-serif;font-size:32px;font-weight:600;color:#F5B841;line-height:1">03</div>
       <div style="width:640px">
-        <div style="font-size:19px;font-weight:500;color:#F0F6FF">Guardrail corpus lacks unanswerable rows</div>
-        <div style="font-size:16px;line-height:1.55;color:#8296AC;font-weight:300;margin-top:6px">Contradiction n=40, but no dedicated unanswerable set in the trust table.</div>
+        <div style="font-size:19px;font-weight:500;color:#F0F6FF">Trust table still has no refusal-behaviour row</div>
+        <div style="font-size:16px;line-height:1.55;color:#8296AC;font-weight:300;margin-top:6px">The retrieval table does score an unanswerable kind (n=20 per mode, 0.000 everywhere). What is missing is a trust-table row for refusal itself.</div>
       </div>
     </div>
   </div>

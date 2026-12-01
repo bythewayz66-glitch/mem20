@@ -8,7 +8,7 @@ version = "1.0.0"
 description = "mem20 crew runtime: member registry, probing, compatibility/dispatch planning, durable state, CLI/HTTP API for 30 engine members"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 keywords = ["mem20", "crew", "runtime", "engine", "integration"]
 dependencies = []
 

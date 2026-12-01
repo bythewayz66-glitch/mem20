@@ -289,4 +289,4 @@ Headless `make` needs only g++ 9+. The GUI needs Vulkan, GLFW (fetched), and ImG
 
 ## License
 
-MIT
+Apache-2.0

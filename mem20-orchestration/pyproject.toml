@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Blender operator orchestration: query the real bpy.ops catalog and validate op sequences before they reach a live Blender session."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 keywords = ["mem20", "blender", "bpy", "orchestration", "validation"]
 dependencies = []
 

@@ -8,7 +8,7 @@ version = "1.0.0"
 description = "mem20 interface/workspace crew runtime: 8-member registry/composition with 6-peer capture, dataflow, mission, canvas, sandbox, and blackboard signals."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 keywords = ["mem20", "crew", "runtime", "integration"]
 dependencies = []
 

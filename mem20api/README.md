@@ -65,4 +65,4 @@ MCP clients for Ruby, Perl, TypeScript, Godot, and C++ are documented in [SDKS.m
 
 ## License
 
-MIT.
+Apache-2.0.

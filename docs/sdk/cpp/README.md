@@ -3,7 +3,7 @@
 > **Status:** first-class (`mem20_sdk` 0.1.0) · **Server baseline:** `mem20` 4.0.0  
 > **Tool surface:** **487 tools across 129 domains** (`mem20::surface::summary()`)  
 > **Implementation:** [`sdk/cpp/`](../../../sdk/cpp/) · **Canonical repo:** https://github.com/bythewayz66-glitch/mem20  
-> **License:** MIT
+> **License:** Apache-2.0
 
 Library headers, sources, CMake, and tests live under **`sdk/cpp/`**.  
 This directory keeps protocol docs, API reference, and the `store_recall_audit` example.

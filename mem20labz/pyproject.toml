@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "mem20 laboratory runtime — crew runtime grouping reviewed packages for joint integration."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 keywords = ["mem20", "crew", "runtime", "integration"]
 dependencies = []
 

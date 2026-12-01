@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Dream engine for mem20: iteration that improves rather than condenses, judged by a panel where every member is a different model."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 keywords = ["mem20", "dream", "imagination", "iteration", "panel", "braid"]
 dependencies = [
     "httpx",

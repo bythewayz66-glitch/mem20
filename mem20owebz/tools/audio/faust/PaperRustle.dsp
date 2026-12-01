@@ -2,7 +2,7 @@
 declare name "PaperRustle";
 declare version "1.0";
 declare author "Jayson Audio Pipeline";
-declare license "MIT";
+declare license "Apache-2.0";
 declare copyright "(c) 2026";
 
 import("stdfaust.lib");

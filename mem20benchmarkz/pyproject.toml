@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "mem20 retrieval benchmarks — quality, latency, and trustworthiness metrics, with an explicit statement of what the numbers are and are not comparable to."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 keywords = ["mem20", "benchmark", "retrieval", "memory", "trustworthiness"]
 dependencies = ["mem20api>=0.1.0"]
 

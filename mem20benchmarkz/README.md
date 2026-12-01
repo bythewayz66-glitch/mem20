@@ -54,4 +54,4 @@ Results land in `benchmarks/results/latest.md` and `docs/benchmarks/results-v2.m
 
 ## License
 
-MIT — same as the monorepo.
+Apache-2.0 — same as the monorepo.

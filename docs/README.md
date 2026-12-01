@@ -1,7 +1,7 @@
 # mem20 MCP Server Documentation
 
 > **Version:** 4.0.0
-> **License:** MIT
+> **License:** Apache-2.0
 > **Maintainer:** bythewayz66-glitch
 > **Repository:** https://github.com/bythewayz66-glitch/mem20
 
@@ -109,6 +109,6 @@ Both degrade gracefully when the respective application is not installed.
 
 ## License
 
-MIT — see [LICENSE](https://github.com/bythewayz66-glitch/mem20/blob/main/LICENSE).
+Apache-2.0 — see [LICENSE](https://github.com/bythewayz66-glitch/mem20/blob/main/LICENSE).
 
 Canonical repository: [bythewayz66-glitch/mem20](https://github.com/bythewayz66-glitch/mem20). Originally built by the JaysonAIOnline project.

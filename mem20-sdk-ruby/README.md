@@ -5,7 +5,7 @@
   <strong>Ruby SDK for mem20 — a persistent memory + cognition substrate for AI agents.</strong>
 </p>
 <p align="center">
-  <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License: MIT"></a>
+  <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge" alt="License: Apache-2.0"></a>
   <a href="https://github.com/bythewayz66-glitch/mem20/tree/main/mem20-sdk-ruby"><img src="https://img.shields.io/badge/repo-canonical%20mem20-6366f1?style=for-the-badge&logo=github" alt="Canonical repo"></a>
   <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/mem20-sdk-ruby/CHANGELOG.md"><img src="https://img.shields.io/badge/protocol-2025--06--18-4f46e5?style=for-the-badge" alt="MCP protocol 2025-06-18"></a>
 </p>
@@ -22,7 +22,7 @@ gives you a small, thread-safe, frozen-config client you can drop into a Rails a
 a Sidekiq worker, or a plain script.
 
 > **Repo location:** `mem20-sdk-ruby/` in the canonical mem20 monorepo —
-> **<https://github.com/bythewayz66-glitch/mem20>** (default branch `main`, MIT).
+> **<https://github.com/bythewayz66-glitch/mem20>** (default branch `main`, Apache-2.0).
 
 ## Requirements
 
@@ -202,4 +202,4 @@ not the quality of the memory engine behind it.
 
 ## License
 
-MIT. See [`LICENSE`](LICENSE).
+Apache-2.0. See [`LICENSE`](LICENSE).

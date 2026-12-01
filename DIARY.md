@@ -1426,3 +1426,61 @@ mcp/tests/test_decision_rules_tools.py (5); full regression 379 passed,
 1 skipped. Validation re-tests (BEAM KU 180 + LongMemEval KU 20,
 before/after on the same questions) run in
 ~/workspace/benchmarks/{beam,longmemeval}/retest_ku_rules/ after deploy.
+
+## 2026-11-30 — House-cleaning: Slack audit thread, all items (Jesse-ordered)
+
+An auditor's thread in #mem20updates listed conflicting numbers, a public
+control-plane error, a stale GitHub homepage link, and an unrelated "MEM 20"
+encoder result. Every item was checked against live sources before fixing.
+
+- Licence: MIT vs Apache-2.0 resolved to Apache-2.0 everywhere live.
+  CANONICAL.md said MIT twice (fixed); 33 pyproject.toml files, 4 Cargo.toml
+  files, gemspec, package.json, Makefile.PL/cpanfile, SDK READMEs, and
+  docs/01-architecture.md, docs/README.md, docs/launch/deck fixed. Five
+  standalone LICENSE texts (teamz, web, sdk/perl, mem20-sdk-ruby,
+  mem20kilnz/engine) were MIT boilerplate and were replaced with the root
+  Apache-2.0 text — revert any single one with `git checkout` if a
+  sub-project is meant to stay MIT. Homepage "mit" hits were false
+  positives (substrings in "committing"/"limit"); live homepage already
+  shows Apache-2.0. The MIT headers in built JS bundles are React's own
+  licence header, not a mem20 claim — left alone.
+- Launch deck: new cut at be8e502 (30 Nov 2026) superseding the 1 Nov
+  2ea44922 cut — 546 tools / 138 domains, v4.0.0, Apache-2.0, 11,841 tracked
+  files, 0 open PRs / 31 open issues, 1,165 commits since the prior cut.
+  Slide 08 adversarial p50s were wrong ~10x (hybrid 168.5 -> 1,694.7);
+  rerank penalty 6.6x -> 66.7x. LoCoMo F1 0.649, LongMemEval v4.1 F1 0.471,
+  MemBench 68.6, BEAM 28.4 now claimed with dated report sources.
+  "211 subsystems" appears nowhere — no such figure exists; none added.
+- Dashboard (docs/analytics/dashboard.html, generated 16 Nov): not live
+  anywhere (404 on both candidate URLs, no links to it). Marked as a
+  historical snapshot with a dated banner; data rows untouched. Not
+  regenerated — this checkout is shallow and a regen would undercount.
+- GitHub README "says 3.1.2": wrong. Main README is 4.0.0 / Apache-2.0
+  (raw fetch verified); repo has only a `main` branch; 3.1.2 survives only
+  in dated narrative/chronicle history, left as history. Live repo stats:
+  homepage https://mem20.com/ (already correct), Apache-2.0, 2 stars,
+  1 fork, 31 open issues — the auditor's 3 stars / 5 issues were stale.
+- control.mem20.com: root cause was /opt/mem20/secrets/.env on jnet1
+  holding only the three Stripe keys — the MEM20_CONTROL_* lines were lost
+  when the file was rewritten 27 Nov. Fresh secret generated on the host
+  (openssl rand -hex 32, mode 600, backup taken); no rebuild/restart
+  needed, auth re-reads per request. Live /api/auth/status now reports
+  secret_configured: true. Recovery doc:
+  docs/control-plane-recovery-2026-11-30.md (no secret values in it).
+  OPEN: admin password — MEM20_CONTROL_PASSWORD is still unset; Jesse
+  must choose it on the Secure Vault capture page, then it goes into the
+  same secrets file (no restart needed).
+- shop.mem20.com: verified live, matches reality (unpriced products
+  refused, provisioning from the Stripe webhook). No fix.
+- "MEM 20" magnetic encoder (pwb-encoders.com): unrelated product, no
+  code fix; search-disambiguation note only.
+- mem20-ce: NOT in this commit. Clone audited read-only (0.1.1, last push
+  7 Nov); sync work is blocked pending Jesse's go-ahead (execution-risk
+  gate) and a version call — plan is 0.2.0 (not 4.0.0), behaviour-level
+  sync only; full engine sync is impossible without the estate's
+  dependencies. No PyPI upload attempted.
+
+Verification limits: surface_manifest.py --check could not run in this VM
+(needs the live MCP server); the 0-drift claim rests on surface.json's
+cross_check (AST 546/138, empty diffs). GitHub web-rendered README and
+the control-plane login banner still need a live-browser check.

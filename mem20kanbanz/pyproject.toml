@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "The one true mem20 kanban: typed client, read-only inspector and non-destructive migrator for the mem20-kanban door."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 keywords = ["mem20", "kanban", "door", "migration", "agents", "board"]
 dependencies = []
 

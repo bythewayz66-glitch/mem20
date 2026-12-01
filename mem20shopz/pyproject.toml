@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "mem20 storefront: catalog, Stripe Checkout, signature-verified webhooks and once-only auto-provisioning."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 keywords = ["mem20", "stripe", "checkout", "storefront", "provisioning"]
 dependencies = [
     "fastapi>=0.110",

@@ -64,4 +64,4 @@ npm test
 
 ## License
 
-MIT — same as the canonical mem20 monorepo.
+Apache-2.0 — same as the canonical mem20 monorepo.

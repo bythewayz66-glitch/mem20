@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Stable Python API over the mem20 memory engine: bind a store, read and write through one object, and get index-health and contamination diagnostics with every retrieval result."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 keywords = ["mem20", "memory", "retrieval", "api", "grounded", "simulated"]
 dependencies = []
 

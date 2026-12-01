@@ -39,7 +39,7 @@
       <div style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.16em;color:#7C8FA0">SHIP THE FIX</div>
     </div>
     <div style="font-family:'Space Grotesk',sans-serif;font-size:32px;font-weight:500;line-height:1.34;color:#F0F6FF;margin-top:14px;width:740px">Switch the production reranker off until it stops inverting quality.</div>
-    <div style="font-size:18px;line-height:1.7;color:#8296AC;font-weight:300;margin-top:14px;width:740px">On <span style="font-family:'JetBrains Mono',monospace;font-size:17px;color:#CFE5F2">hybrid-rerank-off</span> the product gains <span style="color:#F0F6FF">+0.483</span> adversarial hit rate and <span style="color:#F0F6FF">6.6&times;</span> lower latency. This is the cheapest quality win available and it is a config change, not a research project.</div>
+    <div style="font-size:18px;line-height:1.7;color:#8296AC;font-weight:300;margin-top:14px;width:740px">On <span style="font-family:'JetBrains Mono',monospace;font-size:17px;color:#CFE5F2">hybrid-rerank-off</span> the product gains <span style="color:#F0F6FF">+0.483</span> adversarial hit rate and <span style="color:#F0F6FF">66.7&times;</span> lower latency. This is the cheapest quality win available and it is a config change, not a research project.</div>
   </div>
 
   <div style="position:absolute;left:1010px;top:286px;width:770px">
@@ -58,8 +58,8 @@
       <div style="font-family:'JetBrains Mono',monospace;font-size:14px;color:#F5B841">03</div>
       <div style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.16em;color:#7C8FA0">THE ANSWERABLE GAP</div>
     </div>
-    <div style="font-family:'Space Grotesk',sans-serif;font-size:32px;font-weight:500;line-height:1.34;color:#F0F6FF;margin-top:14px;width:740px">Build the unanswerable evaluation set.</div>
-    <div style="font-size:18px;line-height:1.7;color:#8296AC;font-weight:300;margin-top:14px;width:740px">Our refusal behaviour is the product claim and it has no dedicated scored set. This is a day of corpus work with a named owner, and it closes finding 03 on the previous slide.</div>
+    <div style="font-family:'Space Grotesk',sans-serif;font-size:32px;font-weight:500;line-height:1.34;color:#F0F6FF;margin-top:14px;width:740px">Add a refusal-behaviour row to the trust table.</div>
+    <div style="font-size:18px;line-height:1.7;color:#8296AC;font-weight:300;margin-top:14px;width:740px">The retrieval table already scores an unanswerable control (n=20 per mode, 0.000 everywhere). What is missing is the trust-table measure of refusal itself. This closes finding 03 on the previous slide.</div>
   </div>
 
   <div style="position:absolute;left:1010px;top:622px;width:770px">
@@ -68,7 +68,7 @@
       <div style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.16em;color:#7C8FA0">HOUSEKEEPING</div>
     </div>
     <div style="font-family:'Space Grotesk',sans-serif;font-size:32px;font-weight:500;line-height:1.34;color:#F0F6FF;margin-top:14px;width:720px">Make the finance file's repo block self-computing.</div>
-    <div style="font-size:18px;line-height:1.7;color:#8296AC;font-weight:300;margin-top:14px;width:720px">A hardcoded <span style="font-family:'JetBrains Mono',monospace;font-size:17px;color:#CFE5F2">9,873</span> was stale by 1,898 last cut and is stale by 1,337 now. Any literal will rot. Read it from <span style="font-family:'JetBrains Mono',monospace;font-size:17px;color:#CFE5F2">git ls-files</span> at generation time.</div>
+    <div style="font-size:18px;line-height:1.7;color:#8296AC;font-weight:300;margin-top:14px;width:720px">A hardcoded <span style="font-family:'JetBrains Mono',monospace;font-size:17px;color:#CFE5F2">9,873</span> was stale by 1,337 last cut and is stale by 1,968 now. Any literal will rot. Read it from <span style="font-family:'JetBrains Mono',monospace;font-size:17px;color:#CFE5F2">git ls-files</span> at generation time.</div>
   </div>
 
   <div style="position:absolute;left:140px;top:892px;width:1640px;background:rgba(47,212,196,0.05);border-left:3px solid #2FD4C4;padding:20px 28px;box-sizing:border-box">

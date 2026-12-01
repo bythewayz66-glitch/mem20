@@ -1,7 +1,7 @@
 # mem20 Architecture Overview
 
 **Version:** 4.0.0  
-**License:** MIT  
+**License:** Apache-2.0  
 **Maintainer:** bythewayz66-glitch  
 
 ## What is mem20?

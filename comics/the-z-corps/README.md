@@ -30,8 +30,9 @@ running-gags sheet.
 | [#17](issue-17/) | Where It Goes | 29 Nov 2026, 03:40 → 06:10 | 38 |
 | [#18](issue-18/) | Row Zero | 30 Nov 2026, 04:11 → 06:10 | 38 |
 | [#19](issue-19/) | Nineteen of Twenty-Seven | 30 Nov 2026, 16:15 → 23:00 | 38 |
+| [#20](issue-20/) | Later Statement Wins | 1 Dec 2026, 04:11 → 06:10 | 38 |
 
-> **Gap at #14.** Issue #14, *Destination*, was drawn and delivered as a standalone art package (cover, model sheet, 38 rendered pages, continuity tables) rather than committed to this corpus, so there is no `issue-14/` directory. Its scripted content — the van, the blank list line, Jme — is referenced throughout #15, #16, #17 and #18. The directory numbering here skips it rather than renumbering #15 down.
+> **Gap at #14.** Issue #14, *Destination*, was drawn and delivered as a standalone art package (cover, model sheet, 38 rendered pages, continuity tables) rather than committed to this corpus, so there is no `issue-14/` directory. Its scripted content — the van, the blank list line, Jme — is referenced throughout #15, #16, #17, #18, #19 and #20. The directory numbering here skips it rather than renumbering #15 down.
 
 ## Reference
 

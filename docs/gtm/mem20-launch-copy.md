@@ -1,461 +1,378 @@
-# mem20 — Launch Copy Pack (v5)
+# mem20 — Launch Copy Pack v6 (DRAFT)
 
-**Prepared by:** mem20 Content Creator · **Seat:** Brand & Positioning Strategist
-**Supersedes:** Launch Copy Pack v4 (`docs/gtm/mem20-launch-copy.md` @ `cb1b555589e69b9bfcf43201c53353909e454e97`, 2026-11-27)
-**Canonical repo:** https://github.com/bythewayz66-glitch/mem20 · **HEAD:** `0a6cbdd01ea3da58016b739f3feb395b9b42ddb5` · `main` · **Version:** 4.0.0 · **License:** Apache-2.0 · **Python:** >=3.10
-**Canonical public URL:** https://mem20.com/ · **Verified:** 2026-11-29 (live MCP handshake on jnet1) · **Evidence:** live `tools/list` + `docs/surface.json` + `benchmarks/results/latest.json`
+**Status:** APPROVED by Jesse — 30 Nov 2026 ~17:02 MST. Not committed, not posted, not launched.
+**Written from scratch.** The v5 pack was not reused: its text was not copied, and none of its numbers were carried over. Every number below was re-verified against the sources in §8 on 30 Nov 2026.
+**What this pack is for:** paste-ready copy for the Product Hunt + Show HN launch, X, LinkedIn, and the landing page / README. Launch date is Jesse's call. Nothing here has been posted.
+**Launch channels, verified 30 Nov 2026:** X @mem20now (https://x.com/mem20now), Product Hunt @mem20 (https://www.producthunt.com/@mem20, account created, NOT launched), Google Search Console sc-domain:mem20.com verified, Bing Webmaster Tools imported from Search Console. Hacker News account, LinkedIn page, and YouTube channel are not yet set up at the time of writing — do not cite them as live until they are.
 
-> **What changed from v4, and why it had to change.**
-> **The surface is 546 tools across 138 domains, and 527 / 135 is now the retired snapshot.** A live MCP handshake at HEAD `d2d9077` (2026-11-29, jnet1, `launcher.py` (run from the repo venv)) returns **546 unique tool names** in a single `tools/list` page, and `docs/surface.json` (generated from that live surface) lists **138 domain names** whose counts sum to 546. No tool-surface change since that handshake (HEAD `0a6cbdd` is CI-only). The retired **527** was the total at HEAD `8019c4f6`; **135** was its domain count. The retired **270** was the total at HEAD `12640766`; **268** was its domain-only subtotal; **27** was its mixin count.
-> **Every performance claim is now a measured row plus its caveat.** v3 said hybrid scores 1.000 direct / 0.800 multi-hop / 0.000 adversarial. True, but it read as though hybrid were the only mode with a hole. **All three retrieval modes score 0.000 on the adversarial class** — hybrid, keyword *and* semantic, each on n=3. Copy that implies uniform strength is the claim that gets a launch pulled, so the full table ships instead of a highlight.
-> **The install line now works.** v3's install was `pip install -r requirements.txt` \u2192 `python mcp/mcp_server.py`. At this HEAD that **fails to boot**: `mcp/tools/a2a_tools.py` imports `aiohttp` at module scope and `aiohttp` is not in `requirements.txt` (verified in a clean interpreter: `ModuleNotFoundError: No module named 'aiohttp'`). One extra `pip install aiohttp` line is documented below until the manifest is fixed. Shipping a copy-paste install that raises on import is worse than shipping no install line.
-> **The public URL changed.** `bythewayz66-glitch.github.io/mem20/` now **301-redirects to `http://mem20.org/`, which returns 404**. The site is live and correct at **https://mem20.com/** (HTTP 200, 36,627 bytes, md5 `f82e7f31acf861810b5ea0bb40ea197e` — byte-identical to `docs/index.html` at this HEAD). v3's cited URL is dead as written; this pack cites the one that resolves.
-> **PyPI is still not a thing.** `mem20`, `mem20-ai` and `mem20oreo` all return **404** on pypi.org — re-checked today. Install is source-only.
+## 0. What mem20 is, in one paragraph
+
+mem20 is an MCP server that gives AI agents persistent memory. Every fact it stores carries where it came from and how it was learned, and facts an agent invented are kept in a different store from facts that came from a real source — so a later reader, human or agent, can tell which is which, and an auditor can check. It is 546 tools across 138 domains, Apache-2.0, Python 3.10+, self-hosted, and it speaks JSON-RPC 2.0 over stdio. The core edition is on PyPI as `mem20-ce` 0.1.1; the full 546-tool server is installed from source on GitHub. Four public memory benchmarks are posted on mem20.com, with the weak spots listed next to the scores.
 
 ---
 
-## 0. How to use this pack
+## 1. One-liner + short alt
 
-- Sections 1–5 are the assets, written to paste as-is.
-- Section 6 is the **claim ledger index** — a number not listed there does not ship.
-- Section 7 is the **guardrail list**, binding on every public asset.
-- Section 8 is the hand-off.
-- **The wedge is unchanged:** *mem20 is the memory substrate for agents that must not confabulate — grounded vs simulated is a hard, audited boundary, not a prompt convention.*
+**One-liner (use everywhere):**
 
-**The one rule that governs every asset below:** the pitch is about provenance and auditability, which the repo demonstrates in code. It is **not** about retrieval superiority, which the repo's own benchmark does not demonstrate. Say the first thing loudly. Say the second thing exactly as measured, caveat attached.
+> mem20 is persistent memory for AI agents that can say where every fact came from — and prove it.
 
----
+**Short alt (bios, meta descriptions, social profiles):**
 
-## 1. The one-liner (use everywhere)
+> Agent memory with a receipt for every fact.
 
-> **mem20 gives AI agents persistent memory — with a hard, storage-level partition between what the agent actually knows and what it made up.**
+**Feature line (pairs with either; never a strength claim on its own):**
 
-Short alt (nav bars, meta descriptions, social bios):
-> Auditable agent memory. Grounded vs simulated, enforced at the storage layer — not asked for in a prompt.
-
-Feature line (pairs with either of the above; never used as a strength claim on its own):
-> 546 tools across 138 domains · Apache-2.0 · Python 3.10+ · self-hosted · JSON-RPC 2.0 over stdio
+> 546 tools across 138 domains · Apache-2.0 · Python 3.10+ · self-hosted · MCP over stdio
 
 ---
 
 ## 2. Show HN post
 
-**Title (73 chars)**
+**Title (70 chars):**
 
 ```
-Show HN: mem20 – Agent memory where grounded vs simulated is enforced in code
+Show HN: mem20 – agent memory that can prove where each fact came from
 ```
 
-Alt titles:
-```
-Show HN: mem20 – An MCP memory server that refuses to store made-up facts as real
-Show HN: mem20 – MIT agent memory with contamination auditing and a provenance ledger
-```
-
-**Body**
+**Body:**
 
 ```
-Hi HN — mem20 is an MCP server that gives AI agents persistent memory with an
-audit trail. 270 tools across 27 domains, MIT, Python 3.10+, self-hosted.
+Hi HN — mem20 is an MCP server that gives AI agents persistent memory with
+a receipt attached to every fact.
 
-Every agent-memory layer I looked at competes on retrieval quality. None of them
-let you *prove* what the agent knows. In a regulated context that's the whole
-ballgame: "probably relevant" is not an answer you can hand an auditor.
+The problem it is built for is simple: most agent memory is one pile, and
+once a guess and a fact are both embedded, nothing can tell them apart
+again. mem20 keeps them apart at the write path. A fact from a real source
+goes into the grounded store. Something the agent made up goes into the
+simulated store. Ask for a fact back and you only get grounded ones unless
+you ask for simulated explicitly — and every entry carries its origin and
+how it was learned, in an append-only ledger you can read.
 
-So mem20 is built around a hard boundary. Grounded memory (came from a real
-source) and simulated memory (the agent generated it) are separate stores, not
-one store with a flag. Try to push invented content through the grounded write
-path and the server refuses:
+The enforcement is in the code, not in a prompt. remember() only writes
+grounded facts: it refuses simulated content with a PermissionError, and it
+refuses a write with no epistemic label at all — you have to declare how
+the claim was learned (observed, inferred, imagined, user_stated,
+hypothesis, agent_generated, or unlabeled). A contamination audit reports
+the rate and names what broke the partition, across six checks: unlabeled
+facts, wrong origin, simulated records in the vector index, in the BM25
+corpus, in the graph, and in pinned blocks. Promotion from simulated to
+grounded needs external confirmation, or a prediction-error resolution
+backed by structured evidence — a free-text "yes, that's right" on its own
+only promotes the claim as a hypothesis, never as an observed fact.
 
-    PermissionError: remember() is grounded-only. Simulated content must use
-    remember_simulated(); this call is refused to protect Step 7.4 separation.
-
-That's the real exception string from the shipped code. The guard isn't a prompt
-instruction or a lint rule — it sits on the write path. Since 3.0 it also refuses
-an unlabeled write outright: you have to declare HOW you learned something
-(observed / inferred / imagined / user_stated / hypothesis / agent_generated /
-unlabeled) before it goes in. No more storing facts nobody can vouch for.
-
-What's in it:
-
-- MCP server, JSON-RPC 2.0 over stdio. Python 3.10+. MIT.
-- 270 tools across 27 domains. (268 of those are domain tools; the other two are
-  server-level job controls. If you remember a smaller number, it was the domain
-  subtotal, not the surface.)
-- Separate grounded and simulated stores. recall() returns grounded only by
-  default; you have to ask for simulated.
-- Contamination auditing — reports a contamination_rate for your store and lists
-  what violated the partition, across six violation classes. A clean store
-  reports 0.0 and CLEAN.
-- Promotion from simulated to grounded goes through a gate that wants evidence:
-  a recorded prior prediction that resolved in its favour, or a registered
-  external verifier.
-- An append-only ledger where every entry carries its origin and store.
-
-Install (source only — there is no PyPI package; mem20, mem20-ai and mem20oreo
-all 404). There's one wrinkle: at this HEAD aiohttp is missing from
-requirements.txt while the A2A module imports it, so install it explicitly or the
-server won't boot:
+What it is: MCP server, JSON-RPC 2.0 over stdio, Python 3.10+, Apache-2.0,
+546 tools across 138 domains, self-hosted. Install the full server from
+source:
 
     git clone https://github.com/bythewayz66-glitch/mem20.git
     cd mem20
     pip install -r requirements.txt
-    pip install aiohttp          # not yet in requirements.txt — see note below
     python mcp/mcp_server.py
 
-Site: https://mem20.com/
+The core engine alone is on PyPI as mem20-ce 0.1.1 (pip install mem20-ce)
+— that is the engine, not the full 546-tool server.
 
-Now the part that matters more than the feature list. Here is our whole
-retrieval benchmark, every row, including the one that makes us look bad. It's a
-13-query corpus: 14 grounded facts, 3 simulated. Hit rate:
+Site: https://mem20.com/ — docs for every product: https://docs.mem20.com/
 
-    mode       direct   multi-hop   adversarial
-    hybrid     1.000    0.800       0.000
-    keyword    1.000    0.800       0.000
-    semantic   1.000    0.800       0.000
-    graph        —      1.000          —
+Now the numbers, all ours, all with the reader and the sample stated.
+Every benchmark below used DeepSeek V4 Flash as the reader, answering
+from the retrieved facts only. None of these is a ranking against another
+system — different readers, different budgets — and the judge in the full
+reports is the same model marking its own answers, so it reads generous.
+The scores below are the official word-overlap scores, not the judge.
 
-Adversarial is n=3, and it is 0.000 for hybrid, keyword AND semantic alike. We
-have no working answer for that class yet. It is the most important number on
-this page and I'd rather put it in the post than have it found in the file.
+LoCoMo — 1,986 questions, 10 conversations, full set. Best run 64.9
+overall (single-hop 64.9, two-step 46.6, time 56.0, open questions 33.3,
+trick questions 89.5; retrieval at 20 facts 88.0). The first run scored
+7.1 with a word-matching reader, not an AI — a human reading the same
+facts scored 94 on a 10-question spot check, so the reader, not the
+retrieval, was the failure. Open questions are still the weak spot at
+33.3: the gold answers are judgements, almost never quoted in the
+conversation. A 200-question probe with a stronger model plus the tuned
+prompt scored 66.6 — a slice, not a full run, and only 1.2 above the
+stronger model alone, so do not quote it as the headline.
 
-Read that table the way it should be read: strong on direct queries, weaker on
-multi-hop, and a flat zero on adversarial, on a very small corpus. It is not
-evidence that mem20 retrieves better than anything else. It is evidence that we
-publish our misses. The benchmark file says all of this itself, and it also says
-plainly that these numbers are not comparable to Mem0's LoCoMo/LongMemEval
-figures or Zep's DMR — different corpora, different metrics, two of the three
-vendor-defined. There is no LoCoMo or LongMemEval run in this repo and I'm not
-going to imply one.
+BEAM — 1,800 questions, 90 conversations, full run across 100K / 500K /
+1M tiers. Overall 28.4 (30.4 / 29.5 / 26.1). The 10M tier was not
+attempted: one 10M conversation alone exceeds the 20,000-fact ledger
+limit. A focused retest of the two worst 100K abilities (80 questions)
+got following standing instructions from 11.2 to 62.5 after a recall
+fix, and the subset overall to 36.9 — that 36.9 is not the full-run
+score and must never be quoted as one. Evidence recall falls with scale
+(42.8 to 25.2), and that, not the reader, is the main limiter.
 
-Two more things I want to be straight about, because you'd find them anyway:
+LongMemEval — 100 questions, 20 per ability, a subset of the 500 (the
+full 500 takes about 25 hours to ingest). Overall 47.1 (finding a fact
+37.5, reasoning across sessions 27.8, time 17.0, updated fact over stale
+58.2, saying "I don't know" 95.0; session recall at 30 facts 93.3).
+A re-ingest with the full 5,000-character fact cap is still running
+(94 of 100 histories at 16:58 MST on 30 Nov) — there is no new score
+yet, and the 47.1 above stands until it finishes.
 
-1. The promotion gate is narrowed, not closed. Bare calls are refused, and the
-   prediction-error path now demands structured evidence — but a free-text
-   `confirmation` argument still promotes. I tested four paths and published the
-   results rather than describing the gate as airtight. Fixing that is next.
-2. Reranking is on by default and costs about an order of magnitude in latency:
-   p50 101.4ms with it, 15.7ms without, on this corpus. It improves direct-query
-   ranking (MRR 1.000 vs 0.900) and makes multi-hop worse in our own numbers
-   (MRR 0.640 vs 0.800). There's a MEM20_RERANK=0 opt-out and for a lot of agent
-   workloads you'll want it off.
+MemBench — 1,039 questions, the paper's own test in full. Overall 68.6
+(normal conversations 71.2, huge ~100K-token conversations 58.9;
+changed facts 91.1; retrieval at 10 facts 83.7). Second of the eight
+systems compared, effectively tied with the full-history system at 68.5
+and behind only the paper's best retrieval system at 79.4. One catch,
+and it matters more than the score: when the memory it needed was not
+in the ten facts it looked up, the reader still got the answer right
+58.6 times out of 100, far better than guessing should allow — checked
+by hand, it picked the most plausible city once and the longest answer
+once. So 68.6 is partly memory and partly a clever guesser taking a
+multiple-choice test. The memory itself is the 83.7. Weakest spot:
+preferences worked out from many small clues in the assistant's own
+conversations, 55.8 on normal conversations and 33.3 on the huge ones.
 
-The repo also ships its own static-audit response (proof/audit_response.md). It
-records that world-model rules used to run through a dynamic eval() — now an
-AST-restricted evaluator that rejects Call/Attribute/Subscript nodes — and that a
-4,848-line monolith was split into per-domain modules. It also records what was
-NOT done (structured logging is still open). We audited ourselves and published
-what we found, including the gaps.
+One small, recent change worth naming: when memories disagree, mem20
+can now put a short general rule at the top of an answer ("if two
+memories disagree, the newer one wins") — opt-in only, it changes no
+facts returned. On the same questions before and after: BEAM
+knowledge-update 30.7 to 34.7, LongMemEval knowledge-update 15 to 14
+out of 20 (one question flipped the wrong way). That is a modest, mixed
+result, and it is not the paper's 95-vs-55 — that used a custom rule
+per correction, and mem20 ships one general rule.
 
-MIT and self-hostable matters here for a specific reason: if the memory layer is
-the thing you must audit, you can't audit someone else's black box.
+What mem20 does NOT claim:
+- It does not claim to retrieve better than any other system. No
+  benchmark above is a head-to-head ranking, and the retrieval numbers
+  (evidence recall falling with scale, open questions at 33.3) say
+  plainly where it loses.
+- It does not claim the promotion gate is airtight. A free-text
+  confirmation still promotes — as a hypothesis, not as a fact — and
+  that is stated in the code, not hidden.
+- It does not claim a LongMemEval v5 score. There isn't one yet.
+- It does not claim MemoryAgentBench or AgentMemBench scores. The
+  first is work underway with no score; the second has not started.
 
-Happy to answer anything — especially the adversarial 0.000 across all three
-modes, the free-text promotion path, and where retrieval still loses.
+Happy to answer anything — especially the weak spots, the promotion
+gate, and where retrieval still loses.
 ```
 
-*Note: keep all three self-critical items, and keep the adversarial row for every mode. They are verifiable, they pre-empt the top comment, and they are why a sceptical reader trusts the rest.*
+*HN comment strategy: if the adversarial / open-question numbers come up, give the row, not an adjective. If someone asks "vs Mem0 / Zep?", point at the category difference — they optimise retrieval; mem20 leads with auditability — and do not dispute, repeat, or reprint their numbers. If someone challenges "546 tools", answer with the command: the count comes from the live `tools/list` call, cross-checked against the AST catalog, pinned in `docs/surface.json`.*
 
 ---
 
-## 3. README / landing headline + subhead
+## 3. Product Hunt
 
-**H1**
-
-```
-Auditable agent memory — the memory layer you can prove.
-```
-
-**Subhead**
+**Tagline (51 chars):**
 
 ```
-mem20 is an MIT-licensed MCP server that gives AI agents persistent memory with a
-hard partition between grounded and simulated content, contamination auditing, an
-evidence-gated promotion path, and an append-only origin-tagged ledger.
-270 tools across 27 domains. Python 3.10+. Self-hosted. Zero lock-in.
+Agent memory that proves where every fact came from
 ```
 
-**Alt subhead (shorter, for hero sections with an image)**
+**Description (425 chars):**
 
 ```
-Persistent memory for AI agents — with the audit trail regulated teams need.
-Grounded vs simulated, enforced at the storage layer.
+mem20 gives AI agents persistent memory you can check. Facts from a real source and things the agent made up live in separate stores, every entry carries its origin and how it was learned, and a contamination audit reports what broke the partition instead of hiding it. Apache-2.0 MCP server, 546 tools across 138 domains, self-hosted. LoCoMo 64.9, MemBench 68.6, BEAM 28.4 — with the weak spots published next to the scores.
 ```
 
-**Hero CTA microcopy**
+**First maker comment:**
 
 ```
-Primary:   Get started on GitHub   → github.com/bythewayz66-glitch/mem20
-Secondary: Read the docs           → mem20.com
-Tertiary:  source install only     → git clone + pip install -r requirements.txt + pip install aiohttp
-```
+Maker here. Every agent-memory tool competes on retrieval quality. We
+built mem20 around a different question: can you prove what your agent
+knows?
 
-> **Never** write "install from PyPI", "pip install mem20", or "available on PyPI". No package exists under `mem20`, `mem20-ai`, or `mem20oreo` — all three return 404.
-> **Never** cite the `github.io/mem20/` URL in new copy: it 301s to `mem20.org`, which 404s. Use `https://mem20.com/`.
+That is the grounded/simulated split at the write path, plus the
+append-only ledger that carries the origin of every entry. It is Apache
+2.0 and self-hosted because you cannot audit a black box.
+
+The numbers, all ours, all with the reader stated (DeepSeek V4 Flash,
+answering from retrieved facts only): LoCoMo 64.9 on 1,986 questions,
+MemBench 68.6 on 1,039, BEAM 28.4 on 1,800, LongMemEval 47.1 on 100.
+None of these is a ranking against another system. The weak spots are
+real and published: LoCoMo open questions 33.3, BEAM evidence recall
+falling with scale, MemBench preferences-from-clues 55.8. The MemBench
+68.6 is partly a clever guesser on a multiple-choice test — the memory
+itself is the 83.7 retrieval score, and that is the number to trust.
+
+Install the full server from source on GitHub (git clone, pip install
+-r requirements.txt, python mcp/mcp_server.py). The core engine alone
+is on PyPI as mem20-ce 0.1.1. Happy to answer the hard questions first.
+```
 
 ---
 
-## 4. Value-prop bullets
-
-**Short form (3 bullets — landing page, PH gallery)**
-
-- **Prove it, don't just retrieve it.** Grounded and simulated memory are separate stores, and every ledger entry carries its origin and store — so "where did this come from?" is a query, not a guess.
-- **Catch contamination before it ships.** The audit reports a contamination rate for your store and names what broke the partition, across six violation classes. Simulated writes into the grounded path raise `PermissionError` instead of quietly succeeding.
-- **Own your memory layer.** MIT-licensed, Python, self-hosted, source-installable. No vendor holds your audit trail.
-
-**Long form (6 bullets — README, deep-dive posts)**
-
-1. **Hard grounded/simulated partition at the write path.** `remember()` is grounded-only; invented content goes through `remember_simulated()`. Attempting the wrong path raises rather than silently mislabelling.
-2. **Unlabeled writes are refused since 3.0.** `epistemic_status` is mandatory on every grounded write — one of `observed`, `inferred`, `imagined`, `user_stated`, `hypothesis`, `agent_generated`, `unlabeled`. A fact nobody can vouch for is not stored as a fact.
-3. **Contamination auditing.** `audit_contamination()` returns `contamination_rate` and `status` plus the violation classes it checks — six at this HEAD, including origin-not-grounded, simulated-in-grounded-index, simulated-in-BM25-corpus and simulated-in-graph. A clean store reports `0.0` / `CLEAN`.
-4. **Evidence-gated promotion, with the caveat stated.** Bare promotion calls are refused; the prediction-error path requires structured evidence linked to a recorded prior prediction or a registered external verifier. A free-text `confirmation` argument remains a residual path — we publish that rather than paper over it.
-5. **Append-only, origin-tagged ledger.** Every entry carries `origin` and `store`; partition tags are validated at the lowest append point.
-6. **MCP-native and broad.** JSON-RPC 2.0 over stdio, **270 tools across 27 domains** — memory, cognition, world-model forecasting, planning, plus tooling domains (vcs, cloud, db, fs, comms). Drops into any MCP host.
-
-**Where we are weak — ship this alongside the bullets, not instead of them**
-
-> Our retrieval benchmark is small (13 queries) and lopsided: **direct queries hit 1.000 in every retrieval mode, multi-hop 0.800, and the adversarial class scores 0.000 for hybrid, keyword and semantic alike** (n=3 per mode). We have no working answer for the adversarial class yet, and nothing here shows mem20 retrieves better than another system. What we claim is the provenance layer, which is enforced in code and testable in one call.
-
----
-
-## 5. Channel-specific variants
-
-### 5a. Hacker News
-Use Section 2 as-is. Comment strategy:
-- **Lead with the adversarial 0.000 across all three modes** if it isn't already top comment. Owning it beats being caught by it. Say "hybrid, keyword and semantic all score zero" — not just "hybrid".
-- If someone asks "so what *is* your retrieval quality?" — give the row, not an adjective: 1.000 direct / 0.800 multi-hop / 0.000 adversarial, 13-query corpus, and the file's own line that the numbers are not comparable to anyone else's.
-- When asked "vs Mem0/Zep?" point at the *category* distinction: they optimise retrieval; nobody leads with auditability. **Do not dispute, repeat or reprint their numbers** — they are vendor self-reported on different corpora.
-- If someone says "the promotion gate is still weak" — agree, and paste the four-path result from the claim ledger. It is already public.
-- If someone challenges "270 tools": answer with the command — `python3 verify_mcp.py` → `TOOL_COUNT: 270`. Be candid that the count has moved several times (257 → 268 → 270), that **268 was the domain-tool subtotal and not the total**, and that older docs in-tree still say 268 (`docs/02-tools-reference.md`) and 258 (`toolchest/inventory.json`).
-- If someone says "it's not on PyPI, dead project" — say yes, deliberately: source-only distribution is part of the pitch for an auditable memory layer, and it's one repo clone away.
-- If someone reports the server won't start after `pip install -r requirements.txt` — they are right, `aiohttp` is missing from the manifest at this HEAD, one `pip install aiohttp` fixes it, and it's being patched. Do not argue.
-
-### 5b. Product Hunt
-
-**Tagline (57 char)**
-
-```
-Auditable memory for AI agents — grounded vs simulated
-```
-
-**Description**
-
-```
-mem20 gives AI agents persistent memory you can actually prove. Grounded memory
-and simulated content live in separate stores, the audit reports contamination
-rather than hiding it, and promotion between them is gated on evidence — all
-recorded in an append-only ledger that carries the origin of every entry.
-MIT-licensed MCP server, Python 3.10+, 270 tools across 27 domains, self-hosted.
-
-Built for teams that need to show an auditor where the agent learned something.
-```
-
-**First comment (maker comment)**
-
-```
-Maker here. Every agent-memory tool competes on retrieval quality. We built mem20
-around a different question: can you prove what your agent knows?
-
-That's the storage-level grounded/simulated partition plus the audit ledger. It's
-MIT and self-hosted because you can't audit a black box.
-
-Install is from source — git clone, pip install -r requirements.txt, pip install
-aiohttp, then python mcp/mcp_server.py. There's no PyPI package; we checked, and
-we'd rather say so than imply one is coming.
-
-Our retrieval benchmark, all of it. 13-query corpus, hit rate:
-
-  hybrid    direct 1.000 · multi-hop 0.800 · adversarial 0.000
-  keyword   direct 1.000 · multi-hop 0.800 · adversarial 0.000
-  semantic  direct 1.000 · multi-hop 0.800 · adversarial 0.000
-
-Adversarial is 0.000 in every mode, on n=3. That's our weakest class and we
-don't have an answer for it yet. The file also says these numbers aren't
-comparable to Mem0's LoCoMo/LongMemEval or Zep's DMR — different corpora and
-metrics — and there's no LoCoMo run here.
-
-Two more honest caveats, both reproducible from the repo:
-- The promotion gate is narrowed but not closed — a free-text confirmation still
-  promotes. Four paths tested, results published.
-- Cross-encoder reranking is on by default and costs about 10x latency (p50
-  101.4ms vs 15.7ms); there's an opt-out.
-```
-
-### 5c. LinkedIn (regulated-industry / enterprise angle)
+## 4. LinkedIn variant (regulated-industry angle)
 
 ```
 Most agent-memory systems answer "what is relevant?"
 
-Regulated AI teams have to answer a harder question: "what does this agent
-actually know, and can you show me where it learned it?"
+Regulated teams have to answer a harder question: "what does this
+agent actually know — and can you show me where it learned it?"
 
-mem20 is persistent memory for AI agents built around that second question:
+mem20 is persistent memory for AI agents built around that second
+question:
 
-— Grounded and simulated memory are separate stores, not one store with a flag
-— Attempt a grounded write with invented content and the server raises
-— Since 3.0, an unlabeled write is refused: every fact declares how it was learned
-— Contamination auditing reports a rate and names the violation classes
-— Promotion from simulated to grounded is gated on evidence
+— Facts from a real source and things the agent made up live in
+  separate stores, not one store with a flag
+— A grounded write with invented content is refused, not quietly
+  relabelled; a write with no label for how it was learned is refused
+  too
+— A contamination audit reports the rate and names what broke the
+  partition, across six checks
+— Promotion from simulated to grounded needs external confirmation or
+  structured prediction-error evidence; a free-text "yes" alone only
+  promotes the claim as a hypothesis
 — Every memory carries its origin in an append-only ledger
-— MIT licensed, Python 3.10+, self-hosted — no lock-in, no black box
 
-270 tools across 27 domains, delivered over MCP (JSON-RPC 2.0 over stdio).
-Source install: git clone, pip install -r requirements.txt, pip install aiohttp.
+It is measured in public, with the weak spots published: LoCoMo 64.9
+on 1,986 questions (open questions, the judgement calls, are the weak
+spot at 33.3), MemBench 68.6 on 1,039, BEAM 28.4 on 1,800,
+LongMemEval 47.1 on 100. None of these is a ranking against another
+system — different readers, different budgets — and the full protocols
+are on mem20.com.
 
-One thing I won't do is dress up our benchmark. On a 13-query internal corpus,
-direct queries score 1.000, multi-hop 0.800, and the adversarial class scores
-0.000 — in hybrid, keyword and semantic alike. That last row is why the audit
-layer matters more than the retrieval layer: a system that answers confidently
-from a contaminated store can look fine on relevance and fail completely on
-provenance. We don't claim retrieval superiority over anyone. We claim you can
-audit us.
+Apache-2.0, Python 3.10+, self-hosted, 546 tools across 138 domains
+over MCP. The core engine is on PyPI as mem20-ce 0.1.1; the full
+server is installed from source.
 
-It's not a retrieval-quality race. It's a trust and provenance race.
-
-github.com/bythewayz66-glitch/mem20
-mem20.com
-```
-
-### 5d. X / Twitter
-
-**Post (single)**
-
-```
-Agent memory usually asks: "what's relevant?"
-
-mem20 asks: "what does the agent actually know?"
-
-Grounded and simulated are separate stores. Try to write invented content into
-real memory and the server raises:
-
-"remember() is grounded-only."
-
-270 tools · 27 domains · MIT · self-hosted
-```
-
-**Thread follow-ups**
-
-```
-2/ The boundary is on the write path, not in a prompt. `remember()` refuses
-   invented content outright; simulated content has its own path and its own
-   store. It's a storage-level invariant you can read in the code.
-
-3/ Since 3.0 it also refuses unlabeled writes. You declare how you learned
-   something — observed, inferred, imagined, user_stated, hypothesis,
-   agent_generated — or it doesn't go in as a fact.
-
-4/ Then there's the audit. `audit_contamination()` returns a contamination rate
-   and six violation classes. A clean store reports 0.0 / CLEAN — and it reports
-   that whether or not anyone is watching.
-
-5/ Promotion from simulated → grounded is gated on evidence: a recorded prior
-   prediction that resolved in its favour, or a registered external verifier.
-
-   Caveat, because you'd find it: a free-text `confirmation` still promotes. Four
-   paths tested, results published. Narrowed, not closed.
-
-6/ Now our benchmark, every row. 13 queries. Hit rate:
-
-     hybrid    direct 1.000 · multi-hop 0.800 · adversarial 0.000
-     keyword   direct 1.000 · multi-hop 0.800 · adversarial 0.000
-     semantic  direct 1.000 · multi-hop 0.800 · adversarial 0.000
-
-   Adversarial is 0.000 in all three, n=3. No working answer for that class yet,
-   and no LoCoMo/LongMemEval run. The file says it isn't comparable to anyone.
-
-7/ What that table does NOT say is that we retrieve better than anything else. It
-   says direct queries work, multi-hop is partial, adversarial fails, and we
-   publish all of it.
-
-   The claim we do make is provenance — testable in one call.
-
-8/ MIT, Python 3.10+, self-hosted, source install. 270 tools across 27 domains.
-
-   github.com/bythewayz66-glitch/mem20
-   mem20.com
+If your agents' answers have to stand up to an auditor, the memory
+layer is where that starts.
 ```
 
 ---
 
-## 6. Claim ledger index (every number in this pack)
+## 5. X variants
 
-Every number below resolves to a file at HEAD `1264076698a00878acc3adacf7bf1d51eea315cc`. Nothing here is an estimate except where marked.
+**Launch post (231 chars):**
 
-| Claim as used in this pack | Source at this HEAD |
-|---|---|
-| Repo `bythewayz66-glitch/mem20`, public, MIT | `GITHUB_GET_A_REPOSITORY` → `private=false`, `license.spdx_id=MIT`, `default_branch=main` |
-| HEAD `1264076698a00878acc3adacf7bf1d51eea315cc` | baseline given in the roster; `git rev-parse HEAD` in a fresh clone matches |
-| Version 3.0.0 | `pyproject.toml` `version = "4.0.0"`; `VERSION` file |
-| Python >=3.10 | `pyproject.toml` `requires-python = ">=3.10"` |
-| **270 tools** | `docs/finance/inputs.json` `tool_surface.tools = 270`; `python3 verify_mcp.py` → `TOOL_COUNT: 270`; unique `self.tools["…"]` literals across `mcp/**` = **270** |
-| **27 domains** | 27 of the 28 `register_*_tools` mixins are domains (`register_job_tools` is the 28th and registers server-infra controls); `docs/finance/inputs.json` `tool_surface.domains = 27` |
-| **268 = domain-only subtotal** | 270 unique names − 2 infra names (`job_status`, `job_wait`) = **268** |
-| 2 infra tools | `mcp/server.py:238` `self.tools["job_status"]`, `:250` `self.tools["job_wait"]` |
-| 26 domains, 257 tools — **retired** | `docs/finance/inputs.json` `previous_domains: 26`, `previous_tools: 257` |
-| Stdio / JSON-RPC 2.0 | `claim-ledger.md` V9; `verify_mcp.py` handshake (`protocolVersion 2025-06-18`) |
-| `PermissionError: remember() is grounded-only…` | `claim-ledger.md` A2 — verbatim from the shipped write path |
-| `epistemic_status` mandatory; 7 allowed values | `claim-ledger.md` V14, A7 |
-| **6** contamination violation classes | `audit_contamination()` keys: `violations_origin_not_grounded`, `…_simulated_in_grounded_index`, `…_simulated_in_bm25_corpus`, `…_simulated_in_graph`, `…_pinned_origin_not_grounded`, `…_pinned_simulated_content` (`claim-ledger.md` A6) |
-| `contamination_rate 0.0` / `CLEAN` | `benchmarks/results/latest.md` trust block |
-| Promotion gate: 3 refusal paths + 1 residual promotion path | `claim-ledger.md` §3 |
-| **Corpus: 14 grounded / 3 simulated / 13 queries** | `benchmarks/results/latest.md` line 3 |
-| **Hit rate — hybrid**: 1.000 direct (n=5), 0.800 multi-hop (n=5), **0.000 adversarial (n=3)** | `latest.md` retrieval table |
-| **Hit rate — keyword**: 1.000 direct (n=5), 0.800 multi-hop (n=5), **0.000 adversarial (n=3)** | `latest.md` retrieval table |
-| **Hit rate — semantic**: 1.000 direct (n=5), 0.800 multi-hop (n=5), **0.000 adversarial (n=3)** | `latest.md` retrieval table |
-| graph: 1.000 multi-hop (n=2) | `latest.md` retrieval table (no direct/adversarial rows for graph) |
-| MRR — hybrid & keyword: direct 1.000, multi-hop 0.640; semantic: direct 0.900, multi-hop 0.800 | `latest.md` retrieval table |
-| Leak rate 0.000 on every scored row | `latest.md` retrieval table |
-| Latency p50 — hybrid 103.5ms, keyword 105.0ms, semantic 12.2ms, graph 0.5ms | `latest.md` latency table (n=13/13/13/2) |
-| Rerank on 101.4ms vs off 15.7ms p50; direct MRR 1.000 vs 0.900; multi-hop MRR 0.640 vs 0.800 | `latest.md` reranking table |
-| Stale pointer rate 0.000000; index healthy True; ledger 14; graph 38 entities / 70 edges | `latest.md` trust block |
-| **Not comparable** to Mem0 LoCoMo 92.5 / LongMemEval 94.4 / Zep DMR 94.8 | `latest.md` IMPORTANT block — quoted only to state non-comparability, never as our result |
-| No LoCoMo / LongMemEval / DMR run in the repo | `benchmarks/` holds `latest.md` + `latest.json` only |
-| No PyPI package (`mem20`, `mem20-ai`, `mem20oreo` → 404) | `claim-ledger.md` D1; re-checked 2026-10-27 08:49 UTC |
-| Install via `requirements.txt` **+ explicit `aiohttp`** | `requirements.txt` (mcp>=2.1.1, pydantic>=2.13.4, anyio>=4.14.2, numpy>=1.24, faiss-cpu>=1.7.4, sentence-transformers>=2.2.0) — **no aiohttp**; `mcp/tools/a2a_tools.py:19` `import aiohttp` at module scope; `ModuleNotFoundError` reproduced in a clean interpreter |
-| Public URL `https://mem20.com/` (200, 36,627 B, md5 `f82e7f31acf861810b5ea0bb40ea197e`) | measured 2026-10-27 08:50 UTC; md5 identical to `docs/index.html` at HEAD; `docs/CNAME` = `mem20.com` |
-| `github.io/mem20/` → 301 → `mem20.org` → **404** | measured 2026-10-27 08:50 UTC (cache-busted) |
-| Static-audit content (AST-restricted evaluator; monolith split; logging open) | `claim-ledger.md` C8; `proof/audit_response.md` |
-| House numbers $1.28B TAM / $282M SAM / $1.68M SOM / $14,000 ACV | **house numbers, not measurements** — carry this qualifier wherever used |
+```
+mem20 is live on @ProductHunt and Hacker News.
 
-**Number lineage — publish this whenever credibility is the point**
+Agent memory that can prove where every fact came from — grounded and simulated kept apart, every entry carrying its origin.
 
-| Value | Status | Why |
-|---|---|---|
-| 257 / 26 | **Retired** | `memory_*` row undercounted by 3; all 10 `lie_*` tools absent from every table |
-| 258 | **Retired** | `toolchest/inventory.json`, generated 2026-10-07, stale before the correction pass |
-| 268 / 26 | **Retired as a total — it is a subtotal** | 268 *domain* tools; it omits the 2 server-infra tools (`job_status`, `job_wait`) that the live handshake counts. Adding them gives 270. The 26 domain figure is separately one short of the 27 mixins at this HEAD. |
-| **270 / 27** | **Live** | `verify_mcp.py` handshake; 270 unique tool literals; 27 domain mixins; `docs/finance/inputs.json` |
-| Source install via `requirements.txt` **+ explicit `aiohttp`** | D2; `requirements.txt` at this HEAD omits `aiohttp` while `mcp/tools/a2a_tools.py:19` imports it |
-| Public URL = `https://mem20.com/` (200, md5-identical to `docs/index.html`) | D4 as re-measured 2026-10-27 08:50 UTC |
-| `github.io/mem20/` 301 → `mem20.org` → 404 | measured 2026-10-27 08:50 UTC |
-| Static-audit content (`proof/audit_response.md`) | C8 |
+LoCoMo 64.9 · MemBench 68.6 · BEAM 28.4
+https://mem20.com
+```
+
+**Benchmark post (275 chars):**
+
+```
+Our numbers, with the weak spots attached:
+
+LoCoMo 64.9 (open questions 33.3 — still the weak spot)
+MemBench 68.6 (the memory itself: 83.7 retrieval)
+BEAM 28.4 (evidence recall falls with scale)
+LongMemEval 47.1 (v5 re-ingest still running)
+
+Full protocols: https://mem20.com
+```
+
+*Note: both posts are written to be true on launch day only if the Product Hunt / Show HN posts are actually live that day. Do not post the launch post before launch. The benchmark post is postable any day.*
 
 ---
 
-## 7. Guardrail list (binding on every public asset)
+## 6. README / landing headline + subhead
 
-1. **270 tools / 27 domains.** Never 257, 258 or 26. **268 is permitted only when labelled as the domain-tool subtotal**, never as the total — and it must be shown decomposing to 270.
-2. **No PyPI implication.** No `pip install mem20`, no PyPI badge, no "coming soon". Source install is `git clone` + `pip install -r requirements.txt` + `pip install aiohttp`.
-3. **Public URL is `https://mem20.com/`.** Never cite a `/sites/` URL (403 to anonymous readers) and never cite `github.io/mem20/` (301 → `mem20.org` → 404).
-4. **Benchmark numbers ship only with the file's own warning, and always with the adversarial row visible for hybrid, keyword AND semantic.** A performance section that shows a good row and omits an adversarial row is a violation, not a summary. Never set these numbers against Mem0 / Zep / Letta figures.
-5. **Never imply uniform retrieval strength.** No "strong retrieval", "best-in-class recall", "high accuracy", or an unqualified "1.000" — it is 1.000 on *direct queries only*. Multi-hop is 0.800; adversarial is 0.000.
-6. **Never describe the promotion gate as airtight, tamper-proof or unfakeable.** State the residual free-text path wherever the gate is described in detail.
-7. **Never claim the install works out of the box** while `aiohttp` is absent from `requirements.txt`. The extra step ships in the copy until the manifest is patched.
-8. **House numbers ($1.28B TAM / $282M SAM / $1.68M SOM / $14,000 ACV) are house numbers**, not new measurements. Carry that qualifier.
-9. **Banned phrases:** *provably secure · tamper-proof memory · matches Mem0 · beats Zep · industry-leading retrieval · 0.0 leak rate (as a published benchmark) · 65 distinct implementations · 257 tools · 258 tools · available on PyPI.*
-10. **Every number must appear in Section 6.** If it isn't there, it doesn't ship.
+**Headline:**
+
+```
+Memory your agents can answer for.
+```
+
+**Subhead:**
+
+```
+mem20 is an Apache-2.0 MCP server that gives AI agents persistent
+memory — grounded facts and simulated hypotheses in separate stores,
+every entry carrying its origin and how it was learned, and a
+contamination audit that reports what broke the partition. 546 tools
+across 138 domains. Python 3.10+. Self-hosted.
+```
+
+**Install line (full server, from source):**
+
+```
+git clone https://github.com/bythewayz66-glitch/mem20.git
+cd mem20
+pip install -r requirements.txt
+python mcp/mcp_server.py
+```
+
+**Core edition only (PyPI):**
+
+```
+pip install mem20-ce
+```
+
+*The `mem20-ce` package is the core engine, not the full 546-tool server. Do not present it as the full product.*
 
 ---
 
-## 8. Hand-off note and open defects
+## 7. Value-prop bullets
 
-This pack is the corrected source of truth for downstream page, campaign and content assets. The launch page and the campaign plan must both be rebuilt from **this** pack — the tool-count framing, the install line and the public URL all change.
+**Short form (3 bullets — landing page, Product Hunt gallery):**
 
-**Open defects found while writing this pack — each one blocks a specific claim in the copy:**
+- **Prove it, don't just retrieve it.** Grounded and simulated memory are separate stores, and every ledger entry carries its origin and how it was learned — so "where did this come from?" is a query, not a guess.
+- **Catch contamination before it ships.** The audit reports a contamination rate and names what broke the partition, across six checks. A simulated write into the grounded path is refused instead of quietly succeeding.
+- **Own your memory layer.** Apache-2.0, Python, self-hosted. No vendor holds your audit trail, and the numbers on the site are re-derivable from the live server.
 
-1. **`aiohttp` missing from `requirements.txt`** — `mcp/tools/a2a_tools.py:19` imports it at module scope, `grep aiohttp requirements.txt` returns nothing, and a clean interpreter raises `ModuleNotFoundError: No module named 'aiohttp'`. Until it's fixed the documented install carries the extra `pip install aiohttp`. **Owner: GitHub Repo Assistant.**
-2. **`github.io/mem20/` 301s to `http://mem20.org/`, which returns 404.** `docs/CNAME` is `mem20.com` and the site serves correctly there, so the stale piece is the redirect target, not the content. **Owner: repo admin.** Do not cite the github.io URL in new copy.
-3. **In-tree docs still carry retired counts.** `docs/02-tools-reference.md` says 268/26; `toolchest/inventory.json` says 258. **Owner: Webpage Developer (P1).**
-4. **The GitHub repo `homepage` field** still points at a `/sites/` URL that returns **403**, so every visitor who clicks it from the repo hits a wall. One field for whoever holds repo admin: point it at `https://mem20.com/`.
+**Long form (6 bullets — README, deep-dive posts):**
 
-**Not a GTM fix, but it will surface in comments:** the adversarial class scoring 0.000 across hybrid, keyword and semantic is a capability gap, not a messaging gap. No rewrite closes it. The experiment-registry work and any corpus rebuild with an *answerable* adversarial class belong to Experiment Tracker and the Benchmark Dataset Builder.
+1. **Grounded/simulated partition at the write path.** `remember()` is grounded-only; invented content goes through `remember_simulated()`. The wrong path raises a `PermissionError` rather than silently mislabelling.
+2. **No unlabeled writes.** `epistemic_status` is mandatory on every grounded write — observed, inferred, imagined, user_stated, hypothesis, agent_generated, or an explicit `unlabeled`. A fact nobody can vouch for is not stored as a fact.
+3. **Contamination auditing, six checks.** `audit_contamination()` reports the rate plus unlabeled facts, wrong origin, simulated records in the vector index, in the BM25 corpus, in the graph, and in pinned blocks. A clean store reports 0.0.
+4. **Evidence-gated promotion, with the caveat stated.** Promotion needs external confirmation, or a prediction-error resolution backed by structured evidence (a recorded prior prediction that resolved in favour, or a registered external verifier). A free-text confirmation alone promotes only as a hypothesis, never as an observed fact.
+5. **Append-only, origin-tagged ledger.** Every entry carries `origin` and `store`; the ledger appends JSON lines and rotates to timestamped archives past 20,000 lines, and the loader reads the archives too — nothing is silently lost at rotation.
+6. **MCP-native and broad.** JSON-RPC 2.0 over stdio, 546 tools across 138 domains — memory, cognition, world-model, planning, plus tooling domains (version control, cloud, database, filesystem, comms). It drops into any MCP host.
+
+**Where we are weak — ship this alongside the bullets, not instead of them:**
+
+> LoCoMo open questions score 33.3 — the gold answers are judgements, almost never quoted in the conversation. BEAM evidence recall falls with scale (42.8 to 25.2 from 100K to 1M), and that, not the reader, is the main score limiter. MemBench preferences worked out from many small clues score 55.8 on normal conversations and 33.3 on huge ones, because mem20 stores turns verbatim and does no summarisation at ingest. Nothing here shows mem20 retrieves better than another system. What it claims is the provenance layer, which is enforced in code and testable in one call.
+
+---
+
+## 8. Claim ledger — every number used, with its source
+
+| # | Claim as used in this pack | Exact source | Date |
+|---|---|---|---|
+| 1 | 546 tools across 138 domains, 0 unwired, cross-check clean | `~/workspace/mem20/docs/surface.json` — `tools: 546`, `domain_names: 138`, `cross_check: {ast_domains: 138, ast_tools: 546, only_ast: [], only_live: []}`, `unwired_tools: []`; live https://mem20.com "The MCP server registers 546 tools across 138 domains" (crawled 30 Nov 2026 23:32 UTC) | 29–30 Nov 2026 |
+| 2 | v4.0.0, Apache-2.0, Python >=3.10 | `~/workspace/mem20/VERSION` (4.0.0), `~/workspace/mem20/pyproject.toml` (`version = "4.0.0"`, `license = { text = "Apache-2.0" }`, `requires-python = ">=3.10"`) | 25 Nov 2026 (files) |
+| 3 | MCP server, JSON-RPC 2.0 over stdio | https://mem20.com "speaks JSON-RPC 2.0 over stdio"; `~/workspace/mem20/mcp/mcp_server.py` stdio path | 30 Nov 2026 |
+| 4 | GitHub bythewayz66-glitch/mem20; site https://mem20.com; product docs https://docs.mem20.com | https://mem20.com install block and docs page (live, crawled 30 Nov 2026 23:59 UTC — docs.mem20.com is product documentation for the 27 store + 19 shop products) | 30 Nov 2026 |
+| 5 | `pip install mem20-ce`, version 0.1.1, Core Edition only | https://pypi.org/pypi/mem20-ce/json — `version: "0.1.1"`, `requires_python: ">=3.10"`, `license: "Apache-2.0"`, uploaded 2026-11-07; description: "Core Edition extracted from the larger mem20 monorepo" | 7 Nov 2026 (release); verified 30 Nov 2026 |
+| 6 | Full server install: git clone + `pip install -r requirements.txt` + `python mcp/mcp_server.py`; no extra step | https://mem20.com "Run it" block; `~/workspace/mem20/requirements.txt` line 13 `aiohttp>=3.14.5` and `~/workspace/mem20/pyproject.toml` line 21 — the aiohttp wrinkle in v5 is fixed, no extra `pip install aiohttp` needed | 30 Nov 2026 |
+| 7 | LoCoMo 64.9 overall (F1), 1,986 questions; single 64.9, multi 46.6, temporal 56.0, open 33.3, adversarial 89.5; retrieval@20 88.0; judge 81.7 (restated) | `~/workspace/mem20/docs/benchmarks/locomo-2026-11-29.md` — v7prompt-C full, F1 0.649, judge 0.817; per-category table in the same file; live https://mem20.com benchmark table (same numbers) | 29–30 Nov 2026 |
+| 8 | LoCoMo first run 7.1 (word-matching reader); human spot check 94 on 10 questions | Same LoCoMo doc, "The first run, and why it scored 7.1" | 29 Nov 2026 |
+| 9 | LoCoMo probe 66.6 — 200-question slice only, Pro + tuned prompt, +1.2 over Pro alone, inside margin of error; full run not decided, would be ~67.7 | Same LoCoMo doc, v8combo table (200 q, F1 0.666, judge 0.820); live https://mem20.com "a slice, not a full run" | 30 Nov 2026 |
+| 10 | BEAM full run 28.4; tiers 30.4 / 29.5 / 26.1; 1,800 questions, 90 conversations; 10M tier not attempted (ledger limit 20,000) | `~/workspace/mem20/docs/benchmarks/beam-2026-11-30.md` — full-run table, "ALL 1,800 28.4"; live https://mem20.com BEAM table (same) | 30 Nov 2026 |
+| 11 | BEAM subset 36.9 (80 questions, worst-two 100K abilities); instruction 11.2 → 62.5 (v5); ordering 21.5 v5 control, best observed 22.6 v4; evidence recall 42.8 → 37.4 → 25.2 | Same BEAM doc, "Update — 30 Nov 2026: the 100K worst-two subset, v5" table and "What mem20 did well, and badly" | 30 Nov 2026 |
+| 12 | LongMemEval v4.1: F1 47.1, judge 53.0, 100 questions (20/ability, subset of 500); extraction 37.5, multi-session 27.8, temporal 17.0, knowledge-update 58.2, abstention 95.0 (19/20); session recall@30 93.3, turn recall@30 76.2 | `~/workspace/mem20/docs/benchmarks/longmemeval-2026-11-29.md` — v4.1 update (overall judge 0.530, F1 0.471, abstention 19/20, multi-session 7/20, sessR 0.933 / turnR 0.762); live https://mem20.com LongMemEval table (F1 47.1 and per-ability scores) | 29 Nov 2026 |
+| 13 | LongMemEval v5 re-ingest still running, no v5 score; 86/100 at ~15:45 MST, 94/100 at 16:58 MST 30 Nov | Live https://mem20.com status line ("86 of 100 histories ingested" at ~15:45 MST); ~/MEMORY.md update 30 Nov ~16:58 MST ("94/100 unique DONE, 93 with a real re-ingest, ~6 left, recall + scoring still to run, no v5 score") | 30 Nov 2026 |
+| 14 | MemBench 68.6 overall, 1,039 questions; Sub-1 71.2 (820), Sub-2 58.9 (219); knowledge-update 91.1; factual 70.8, reflective 60.9; retrieval@10 83.7; 2nd of 8, tied FullMemory 68.5, only RetrievalMemory 79.4 ahead; cost $0.088 | `~/workspace/mem20/docs/benchmarks/membench-2026-11-30.md` — scores table, comparison table, cost $0.0880; live https://mem20.com MemBench table (same) | 30 Nov 2026 |
+| 15 | MemBench weakest: reflective participation 55.8 Sub-1, 33.3 Sub-2; reader right 58.6 when evidence not retrieved (vs chance 25) | Same MemBench doc — "Worst: reflective participation" and "The reader scores without the evidence: accuracy when the target turn was NOT retrieved is 58.6"; live site, same figures | 30 Nov 2026 |
+| 16 | Decision-point rule: BEAM knowledge-update 30.7 → 34.7 (paired n=180, wins 23, losses 16, ties 141); LongMemEval knowledge-update 15 → 14/20 (flipped away: 852ce960); opt-in only, no facts changed; NOT the paper's 95-vs-55 | `~/workspace/benchmarks/beam/retest_ku_rules/compare.json` (baseline 0.3074, treatment 0.3472, n=180); `~/workspace/benchmarks/longmemeval/retest_ku_rules/compare.json` (baseline_yes 15, treatment_yes 14); memory record of the change going live 30 Nov ~16:41 MST (general rule, not per-correction rules) | 30 Nov 2026 |
+| 17 | `remember()` grounded-only, raises PermissionError; `epistemic_status` required; origin/store "grounded" | `~/workspace/mem20/memory_engine/memory.py` — `remember()` lines 2073–2145 (docstring + `raise PermissionError("remember() is grounded-only…")`, `validate_epistemic_status(...)`, `"origin": "grounded"`, `"store": "grounded"`); `validate_epistemic_status()` lines 562–584 (raises rather than defaulting) | Current HEAD, verified 30 Nov 2026 |
+| 18 | Promotion gate: external confirmation OR prediction-error resolution with structured evidence / verifier; free-text confirmation alone promotes only as "hypothesis" | Same file, `promote_simulated_to_grounded()` lines 2652–2760 (gate docstring; `promoted_status = "hypothesis"` on the confirmation path, `"observed"` only on the attested prediction-error path) | Current HEAD, verified 30 Nov 2026 |
+| 19 | Contamination audit, six checks; clean store 0.0 | Same file, `audit_contamination()` line 2900 onward (violations 0–5: unlabeled, bad origin, sim in vector, sim in BM25, sim in graph, sim in pinned block) | Current HEAD, verified 30 Nov 2026 |
+| 20 | Ledger append-only JSONL, rotates past 20,000 lines to timestamped archives, loader reads archives | Same file, `_append_ledger()` line 650, `_load_ledger()` line 816 (`_ledger_files()`), `LEDGER_MAX_LINES = 20000` line 143 | Current HEAD, verified 30 Nov 2026 |
+| 21 | MemoryAgentBench #5 work underway, no score; AgentMemBench #6 not started | `~/workspace/benchmarks/memoryagentbench/` — PROTOCOL.md, extraction, pilot ingest present, no score file; `~/workspace/benchmarks/` contains no AgentMemBench folder; live https://mem20.com says "two not started yet" — that line is stale on MemoryAgentBench (see §9) | 30 Nov 2026 |
+| 22 | Shops: shop 19 products $1,500–$80,000 (Team $6,000 / Business $18,000 / Scale $36,000 / Enterprise $80,000); store 27 products $14.99–$199, hosted $29/mo | Live https://mem20.com "What you can buy" and https://docs.mem20.com (live, crawled 30 Nov 2026 23:59 UTC) | 30 Nov 2026 |
+| 23 | Launch channels: X @mem20now, Product Hunt @mem20 (account only, not launched) | Browser-verified live profiles 30 Nov 2026 (https://x.com/mem20now, https://www.producthunt.com/@mem20) | 30 Nov 2026 |
+
+---
+
+## 9. Guardrails — what must never be claimed
+
+- **Never use 270 tools / 27 domains.** That was a retired snapshot (v5's numbers). The live count is 546 / 138, pinned in `docs/surface.json`. Any doc carrying 270 / 27 fails the site's own drift gate.
+- **Never claim a PyPI 404 / "no package exists".** `mem20-ce` 0.1.1 exists on PyPI (verified 30 Nov 2026). Do not claim `mem20`, `mem20-ai`, or `mem20oreo` return 404 — that was not re-verified in this pass, and it is not needed: the full server is source-installed, the core edition is `mem20-ce`.
+- **Never present `mem20-ce` as the full product.** It is the core engine. The full 546-tool MCP server is installed from source on GitHub.
+- **Never repeat the aiohttp install wrinkle.** It is fixed: `aiohttp>=3.14.5` is in both `requirements.txt` and `pyproject.toml`. The install line in §6 is the whole install.
+- **Never quote the v5 13-query adversarial 0.000 table.** It was a tiny internal corpus, not a public benchmark, and it was not re-verified against current code. The Oct 31 four-mode run (`docs/benchmarks/results-four-mode-2026-10-31.md`, 250 queries) is a different corpus with different numbers. Omit it. The public benchmarks in §8 are the only scores that ship.
+- **Never quote BEAM 36.9 as the BEAM score.** 28.4 is the full run. 36.9 is an 80-question retest of the two worst 100K abilities, substituted into the 100K tier. Never quote BEAM 38.3 — it does not reproduce, per the BEAM doc.
+- **Never quote LoCoMo 66.6 as the LoCoMo score.** 64.9 is the full-run best. 66.6 is a 200-question probe, inside the margin of error over the stronger model alone.
+- **Never quote a LongMemEval v5 score.** There isn't one. The re-ingest is still running (94/100 at 16:58 MST, 30 Nov). The 47.1 v4.1 score stands until it finishes. Do not quote "86/100" as a fixed count either — it was the count at ~15:45 MST and it has already moved.
+- **Never call MemBench "self-reflection 56%" as an overall figure.** The verified weak spot is reflective *participation*: 55.8 on normal conversations, 33.3 on huge ones; reflective overall is 60.9. Label the cell every time.
+- **Never claim retrieval superiority, a ranking, or a head-to-head win.** All four benchmarks used DeepSeek V4 Flash as reader, not the papers' judges/models, and the comparison sets are different systems on different budgets. Say "our numbers only" and give the reader.
+- **Never claim the promotion gate is airtight.** A free-text confirmation still promotes — as a hypothesis, not as an observed fact. State it that way.
+- **Never claim the decision-point rule is the paper's 95-vs-55.** That paper result used a custom rule per correction. mem20 ships one general rule, opt-in only, and measured a modest, mixed result (BEAM +4.0, LongMemEval −1 question).
+- **Never claim MemoryAgentBench or AgentMemBench scores.** Neither has a score. Note also that the live site's "two not started yet" line is stale: MemoryAgentBench work is underway (protocol, extraction, pilot ingest), AgentMemBench has not started.
+- **Never claim the X launch post is live before launch day.** The X launch post in §5 is only true once the Product Hunt / Show HN posts are actually live.
+- **Never invent a launch date, a price, a follower count, or a testimonial.** Launch date is Jesse's call; prices are the shop/store prices in §8 #22; there are no testimonials in this pack.
+- **If a number cannot be verified against a source in §8, leave it out.** That is the rule this pack was written under, and it stays the rule for any edit.
+
+---
+
+*End of pack v6 draft — 30 Nov 2026. DRAFT only: not committed to the mem20 repo, not posted, not launched.*

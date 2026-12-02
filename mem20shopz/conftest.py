@@ -30,6 +30,7 @@ _ESTATE_ROOT = os.path.dirname(_PROJECT_ROOT)
 #: Project roots the wiring module imports from, relative to the estate root.
 #: ``mem20sitemapz`` keeps its package under ``src/``.
 _SIBLING_ROOTS = (
+    "mem20accountz",
     "mem20famz",
     "mem20kanbanz",
     "mem20teamz",

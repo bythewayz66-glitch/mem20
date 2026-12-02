@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 
-from . import catalog, checkout, config, webhooks
+from . import accounts_api, catalog, checkout, config, webhooks
 from .__init__ import __version__
 from .events import EventStore
 from .webhooks import SIGNATURE_HEADER, WebhookError
@@ -21,6 +21,8 @@ app = FastAPI(
     version=__version__,
     description="Storefront for the mem20 estate. Stripe Checkout, verified webhooks, one-time provisioning.",
 )
+
+app.include_router(accounts_api.router)
 
 _store: EventStore | None = None
 

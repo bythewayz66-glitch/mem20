@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mem20accountz"
+version = "0.1.0"
+description = "Customer accounts and entitlements for the shared hosted mem20: scrypt passwords, signed sessions, SKU-derived entitlements."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+keywords = ["mem20", "accounts", "entitlements", "hosted", "auth"]
+dependencies = []
+
+[project.scripts]
+mem20-account = "mem20accountz.__main__:main"
+
+[tool.setuptools]
+packages = ["mem20accountz"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

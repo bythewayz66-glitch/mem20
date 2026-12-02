@@ -115,6 +115,27 @@ sellable only once both `price_id` and `amount_cents` are filled in. Until
 then the storefront shows "price not set" with the reason, and checkout
 returns 409. Nothing is guessed.
 
+## Customer accounts
+
+The shop is the login front door for the shared hosted mem20
+(`mem20accountz`). Accounts live in the estate store
+(`/opt/mem20/store/accounts/accounts.json`, scrypt hashes only, never
+committed) and entitlements are one per sellable SKU, derived from the real
+catalogs — 19 shop SKUs + 27 store SKUs = 46 entitlements.
+
+- `POST /api/accounts/login` — `{username, password}` →
+  `{username, token, entitlements}`. Wrong password and unknown user both
+  return 401 with the same message; five wrong passwords lock the account
+  for fifteen minutes (423).
+- `GET /api/accounts/me` — `Authorization: Bearer <token>` → the account +
+  entitlements. Bad, expired, or disabled-account tokens get 401.
+- `GET /api/accounts/entitlements` — the public entitlement catalog.
+
+Accounts are created with the `mem20-account` CLI (`mem20-account create
+--username Jammee`, password via stdin or prompt, never as an argument).
+v1 is identity + entitlements + login at the API layer; it does not filter
+the MCP tool surface per user — that is the next step.
+
 ## Tests
 
 ```sh
@@ -122,12 +143,16 @@ python3 -m pytest tests -q
 ruff check mem20shopz tests
 ```
 
-58 tests. Webhook signatures are produced by the Stripe SDK's own
+83 tests. Webhook signatures are produced by the Stripe SDK's own
 `generate_signature_header`, so the tests exercise the same HMAC construction
 Stripe uses rather than a hand-rolled approximation. Coverage includes: valid
 signature, missing header, wrong secret, tampered body, garbage signature, stale
 timestamp, missing secret, replayed event, replay surviving a restart, unrelated
 event types, dry-run default, and a failing handler not stopping the rest.
+Account coverage includes: login returning a token and all 46 entitlements,
+`/me` with a valid and an invalid token, the identical 401 for a wrong
+password and an unknown user, lockout after five wrong passwords, and the
+entitlements endpoint listing the real catalog.
 
 Note: `generate_signature_header` does not decode bytes the way `verify_header`
 does, so tests must hand it a decoded string or it signs the repr of the bytes.

@@ -40,6 +40,12 @@ DEFAULT_STORE_ROOT = Path.home() / ".mem20" / "fleet"
 # one is for. A subsystem that is not listed here is not callable by any client.
 # This registry contains the 57 canonical subsystems after absorption.
 SUBSYSTEMS = {
+    "mem20accountz": {
+        "purpose": "Customer accounts and entitlements for the shared hosted mem20 (scrypt passwords, signed sessions, SKU-derived entitlements)",
+        "entry": "python -m mem20accountz --help",
+        "owner": "mem20-webdev",
+        "wave": 2,
+    },
     "mem20agentz": {
         "purpose": "Native mem20 OpenAI Agents SDK absorption (Agent, Runner, Tools, Handoffs)",
         "entry": "python -m mem20agentz --help",

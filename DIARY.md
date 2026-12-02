@@ -1484,3 +1484,38 @@ Verification limits: surface_manifest.py --check could not run in this VM
 (needs the live MCP server); the 0-drift claim rests on surface.json's
 cross_check (AST 546/138, empty diffs). GitHub web-rendered README and
 the control-plane login banner still need a live-browser check.
+
+## 2026-12-02 03:49 UTC — mem20accountz: customer accounts + entitlements for shared hosted mem20
+
+Jesse (Dec 1, main chat): offer the same shop/store products as hosted, behind
+a username + password and entitlements; one shared hosted mem20 where customers
+log in and entitlements gate what they can use.
+
+New subsystem mem20accountz 0.1.0 (stdlib only, no new dependencies):
+- Account store: JSON at <estate>/store/accounts/accounts.json (0700 dir,
+  0600 file, atomic temp+rename writes under an fcntl lock shared by the shop
+  and store processes). Scrypt password hashes only, never plaintext.
+- Passwords: stdlib scrypt, per-user 16-byte salt, modular
+  scrypt$n=16384,r=8,p=1$salt$hash form. Five wrong passwords lock the
+  account for 15 minutes; a correct password clears the counter.
+- Sessions: HMAC-SHA256 signed tokens, 30-day expiry, no server-side table;
+  secret in <store>/session_secret (0600, created once) or
+  MEM20ACCOUNTZ_SESSION_SECRET. Disabling an account kills its sessions.
+- Entitlements: one per sellable SKU, derived from the real catalogs at load
+  (19 shop + 27 store = 46); a SKU id meaning different things in the two
+  catalogs is a hard error.
+- CLI mem20-account: create/list/show/grant/revoke/check/entitlements/
+  set-password. Passwords only via stdin or getpass prompt, never an argument.
+- Shop wiring: mem20shopz/mem20shopz/accounts_api.py — POST /api/accounts/login
+  (200 + token + entitlements; identical 401 for wrong password and unknown
+  user; 423 while locked), GET /api/accounts/me (Bearer token), GET
+  /api/accounts/entitlements. Gateway SUBSYSTEMS entry added; shop README
+  documents the endpoints.
+
+Tests: mem20accountz 36 passed; mem20shopz 83 passed (7 new account-API
+tests, incl. lockout after five wrong passwords). Ruff is not installed in
+this VM, so `ruff check` could not run — tests are the binding gate here.
+
+v1 boundary, stated plainly: identity + entitlements + login at the API
+layer. Per-user filtering of the 546-tool MCP surface is NOT done and is NOT
+claimed — that is the next step.

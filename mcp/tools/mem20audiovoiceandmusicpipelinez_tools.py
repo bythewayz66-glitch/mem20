@@ -1,4 +1,4 @@
-"""mem20pipez MCP tools — audio/voice/music pipeline surface.
+"""mem20audiovoiceandmusicpipelinez MCP tools (Creative Corps member, Wave 2).
 
 Real domain operations and subsystem-specific peer probes (asset intake,
 production studio, LoReRAG binding, model fusion, 2D/3D optimization, event
@@ -22,10 +22,9 @@ _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__f
 
 
 def _load():
-    project = os.path.join(_REPO_ROOT, "mem20pipez")
-    if project not in sys.path:
-        sys.path.insert(0, project)
-    import mem20pipez.domain as domain  # type: ignore[import-not-found]
+    p=os.path.join(_REPO_ROOT,"mem20ccorpz")
+    if p not in sys.path: sys.path.insert(0,p)
+    import mem20ccorpz.members.mem20audiovoiceandmusicpipelinez.domain as domain  # type: ignore
     return domain
 
 

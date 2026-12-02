@@ -1616,3 +1616,224 @@ step says so. The Stripe-side endpoint subscription still needs checking:
 if an endpoint is filtered to `checkout.session.completed` only, the
 invoice/subscription events never arrive. That is a deployment-config
 check, not code.
+
+## 2026-12-02 09:45 UTC — mem20ccorpz Wave 0: Creative Corps scaffold + wiring fix + duplicate lint
+
+Wave 0 scaffold for mem20ccorpz (branch feat/mem20ccorpz, commits 6856528, 4e05c2b, c9a8596, 7d26c02): master-subsystem package in the studioz/simz pattern — domain (member registry, SHA-256 duplicate lint with the package name normalised out, surface map, absorb checklist), ecosystem (6 peer adapters), runtime (SQLite WAL EventStore, CLI + JSON HTTP API on 8841), web cockpit, tests, README, docs/PLAN.md (Waves 0–5), pyproject. Registry starts empty: no members moved, no shims built. Standing decisions recorded in the README (orchestrate + absorb, one copy only, absorb = code + CLI + README + domain, no stubs, full surface in toolbox + sitemap, 1000% production ready, done gate, 24 shim names kept for a later wave). 27 unit tests green locally and live on jnet1; conformance 7/7 (9 cross-modules: dreamz, enginez, labz, pipez, simz, studioz, webhooksupernetworkz, memory_engine, toolchest). Deployed to /opt/mem20 by copy + md5-verify (20 files); live status shows all 6 peers with real data.
+
+Wiring fix (audit finding 4, fixed once in conftest.py + ecosystem._bootstrap): estate root first on sys.path, absorbed finder active under pytest, src-layout siblings on path. Verification caught a deeper defect: a peer host's own bootstrap re-poisons sys.path mid-report — mem20studioz's ecosystem _bootstrap() reorders sys.path and puts the pipez project root first, so `import mem20pipez` resolves to the hollow inner copy and stays cached. That is why studioz's own audio peer has always reported `No module named 'mem20pipez.domain'`. Fix: every adapter calls _bootstrap() first (estate root first again + purge any cached top-level mem20* module that resolved to an inner copy), proven by regression test test_bootstrap_purges_cached_inner_shadow. mem20pipez genuinely has no top-level domain.py (its domain lives in pipes/*/domain.py), so the studioz audio peer stays red upstream — a studioz/pipez defect, not a Wave 0 fix.
+
+Duplicate lint run for real (438 real packages, 33 duplicate groups): largest is one 8-line core.py under 94 different names (byte-identical); mem20webhooksupernetworkz is exactly 12 identical copies as the audit found; zerotouchnodeswarmz x9, devicecapabilitycompilerz x6, selfhealingplansz x6. The lint first over-counted (780 packages / 70 groups) because absorbed host dirs (candy/absorbed/<host>__<member>/, holding a capability.py but no __init__.py) were counted as implementations; fixed by requiring __init__.py.
+
+Live-only catch, fixed: the absorb checklist's original_removed first failed on jnet1 because /opt/mem20/mem20dynamicnarrativeenginez/ still exists but holds only stale __pycache__/*.pyc (no .py, no __init__.py) — the absorb removed the source but left the bytecode husk. original_removed now means "no .py source remains at the original location"; the husk is debris worth cleaning on jnet1 but is not a second copy.
+
+Registration: gateway SUBSYSTEMS entry + CcorpzToolsMixin in _MIXIN_SPECS, the _src base list + register call, and the static if-False class (the betaz lesson: _MIXIN_SPECS alone does not load a mixin). The live /opt/mem20/mcp/server.py carries BOTH the betaz and ccorpz registrations (merged deploy file — the two branches each carry only their own; the merge to main must keep both). Live tools/list is 553 (546 + 4 betaz + 3 ccorpz), verified through the betaz MCP probe. Toolchest refresh + sitemap build re-run after registration.
+
+Open: CI GREEN list (22 -> 23 for betaz, +1 more for ccorpz) is NOT pushed — GitHub rejects workflow-file changes from this OAuth token (no workflow scope); that file needs Jesse or a workflow-scoped token. Wave 1 (game-concept pipe + game-balance simulator absorb) follows after Jesse's go-ahead.
+
+## 2026-12-02 10:00 UTC — mem20ccorpz Wave 1: game-concept pipe + game-balance sim absorbed
+
+Wave 1 (branch feat/mem20ccorpz, commit eef8d0a): absorbed the two proven
+members whole and removed the originals. mem20executablegameconceptandscopepipelinez
+(from mem20pipez/.../pipes/) and mem20gamebalancesimulatorz (from
+mem20simz/.../sims/) now live under mem20ccorpz/mem20ccorpz/members/, each
+with code + CLI + README + domain + its own CAPABILITY.json + tests + web
+cockpit. Deployed to /opt/mem20 by copy + md5-verify (29 files), originals
+removed on jnet1, updated Corps tests deployed too. Full Corps suite 38
+passed locally and live on jnet1; simz host suite 7 passed; conformance
+mem20ccorpz 7/7; duplicate lint 438 checked / 33 pre-existing groups
+(unchanged — the move created no new duplicates); both members single-copy.
+
+Critique (AST inventory + md5, original vs absorbed): domain.py,
+concept.py, ecosystem.py, __init__.py, __main__.py and web/ byte-identical
+for both members; public APIs identical (pipe domain 5 fns, concept 33
+names, ecosystem 8; sim domain 12 names, ecosystem 10). Only cli.py and
+both runtime.py changed, plus the test MOD lines. Test files differ from
+the originals by exactly one line each (the MOD import path) — plus a
+rename: two test_domain.py files collide under --import-mode=prepend, so
+they are now test_<member>_domain.py.
+
+Audit corrections found on disk (the audit verified presence, not
+execution): neither member's `python -m` entry ever ran — the runtime
+default pointed at a host CAPABILITY.json that never existed (no
+CAPABILITY.json under pipes/ or sims/), so both failed with
+FileNotFoundError. Each member now carries its own CAPABILITY.json
+(operation_kind graph for the pipe, progression for the sim — the sim's
+enriched balance branch is `progression`, not `simulate`, and the first
+CAPABILITY.json written with `simulate` was corrected before deploy).
+The pipe cli.py direct-script fallback imported mem20pipez.concept from
+the host, which never existed; it now imports the member's own concept.py
+and the docstring shows the real module path. The sim member's tests
+imported the host mem20simz.domain (which only re-exported the member's
+functions); they now import the member's domain directly, and the host
+re-export now points at the new home (simz dps/ttk verified live). The
+log_message no-op stub is REMOVED from both runtimes — the stdlib default
+logs requests to stderr, the real access log. The Corps' own runtime
+still carries the same override; that is a separate cleanup, not this wave.
+
+Surface: one MCP tools module per member (gameconcept_analyse /
+gameconcept_score / gameconcept_status; gamebalance_simulate /
+gamebalance_stats / gamebalance_status), registered with the three-edit
+pattern in the worktree's mcp/server.py. All 6 handlers verified live
+on jnet1 in-process against the deployed modules (real computed data:
+analyse READY_FOR_REVIEW, score 1.0 greenlit, simulate ok 20 runs,
+stats dps 20.0 / ttk 5.0 / economy 60.0). The LIVE /opt/mem20/mcp/server.py
+was NOT touched (it carries betaz + ccorpz; the worktree copy has
+ccorpz + 2 members but no betaz) — the parent merges the live file, then
+tools/list goes 553 -> 559. Live checklists are 9/11 until then:
+mcp_admitted + toolchest_entry flip True after the merge + restart +
+refresh; sitemap_entry is already True (both members in sitemap.json).
+
+Checklist gateway semantics changed (Wave 0 left it False for every
+member, so the checklist could never reach ok): the gateway lists hosts
+only, so a member's gateway entry is its host's entry, derived from the
+home path. mem20dynamicnarrativeenginez now passes the whole checklist
+via mem20enginez; regression test added.
+
+Honest reds, unchanged by the move: the member ecosystem probes report
+peers unavailable in this checkout (absorbed members without the finder
+active; mem20studioz.domain lacks schedule_projects/scaffold_project).
+Pipe probe 3/6, sim probe 0/6 in the worktree (2/6 on jnet1). The _safe
+wrappers report them; they do not crash the member. Wave 0 registry
+tests were updated from empty to the two Wave 1 members.
+
+## 2026-12-02 10:05 UTC — Wave 1 live merge (parent)
+
+Live /opt/mem20/mcp/server.py merged for Wave 1: it now carries betaz + ccorpz + the two new member mixins (ExecutableGameConceptAndScopePipelinezToolsMixin, GameBalanceSimulatorzToolsMixin). Built from the live file (betaz + ccorpz) with the same 3-edit pattern; md5 031122071a1670dd92b9f9917219bba6 verified after copy; mcp-server restarted, health ok. Live tools/list 559 (was 553), all 6 new tools present by name, and gamebalance_stats answers live through the real MCP call path (dps 20.0, ttk 5.0, economy 60.0, balanced true). Toolchest refresh + sitemap build re-run after the merge. Both member checklists now 11/11 live. The merge-to-main note stands: each branch carries only its own server.py edits; the merge must keep betaz + ccorpz + both member mixins.
+
+## 2026-12-02 10:22 UTC — mem20ccorpz Wave 2: audio/rigging/planning pipes + asset-remix studio + narrative/quest engines absorbed
+
+Wave 2 (branch feat/mem20ccorpz, commit 3a8cfc5): absorbed the six Wave 2
+members whole and removed the originals. mem20audiovoiceandmusicpipelinez,
+mem20rigginganimationandmotionpipelinez and
+mem20productionplanningandtaskorchestrationpipelinez (from
+mem20pipez/.../pipes/), mem20assetremixstudioz (from
+mem20studioz/.../studios/), mem20dynamicnarrativeenginez and
+mem20dynamicquestrewardcomposerz (from candy/absorbed/) now live under
+mem20ccorpz/mem20ccorpz/members/, each with code + CLI + README + domain +
+tests + web cockpit (assetremix has no runtime/web — its __main__ only).
+The two absorbed members' entry files (README, CAPABILITY.json,
+ROADMAP.json, ROADMAP-COVERAGE.json, HANDOFF.md, RELEASE-MANIFEST.json,
+docs/PLAN.md) moved with them; the candy installer files
+(capability.py, installer.py, pyproject.toml) were deleted — installer
+mechanics, not member content — and the byte-identical
+tests__<member>/pkg_tests/test_domain.py copies went with the originals.
+The stale __pycache__-only husk at /opt/mem20/mem20dynamicnarrativeenginez/
+is removed on jnet1 as part of this move (debris, no .py source). Full Corps
+suite 104 passed locally (38 pre-existing + 66 member tests: audio 13,
+rigging 12, planning 11, assetremix 7, narrative 11, quest 12);
+conformance mem20ccorpz 7/7 (61 py files, 4320 src LOC, 26 cross-modules);
+duplicate lint 438 checked / 33 pre-existing groups (unchanged — the move
+created no new duplicates, and no Wave 2 member appears in any group);
+find_member_homes = 1 for all six (the Corps home only).
+
+Critique (AST inventory + md5, original vs absorbed): domain.py,
+ecosystem.py, __init__.py, __main__.py and web/ byte-identical for all six
+members except the documented changes; public APIs identical (top-level
+def/class names unchanged everywhere). Only the five runtimes, the two
+CircuitOpen handlers, the assetremix domain, the test MOD lines, and the
+four audio test rewrites changed, plus renames (two test_domain.py files
+collide under --import-mode=prepend, so all six tests are now
+test_<member>_domain.py) and the four new + two updated READMEs.
+
+Audit corrections found on disk (the audit verified presence, not
+execution): the audio member's tests asserted all six peers green, but
+three can never be green — the asset-intake and pipeline-optimization
+adapters import mem20pipez.domain, a host module that was never written
+(the host's domain lives in pipes/*/domain.py, not in a host domain.py),
+and the production-schedule adapter imports resource_allocation /
+schedule_projects / studio_health from mem20studioz.domain, which defines
+none of them. Writing a host domain.py or remapping the adapters would
+invent wiring the hosts never had, so the four tests now assert the
+honest reds (real ModuleNotFoundError / ImportError in the error field;
+report and probe ok false; the three working peers still asserted green).
+The rigging and planning members had a real crash bug: `except
+CircuitOpen:` around their containment adapters, but CircuitOpen is only
+bound when the import inside the try succeeds — with the finder inactive
+the import raised ModuleNotFoundError and the handler itself raised
+NameError, crashing the CLI. The handler is now a single `except
+Exception` matching the open-breaker case by exception name; behaviour is
+unchanged when the import succeeds. The assetremix member's core.py was
+an 8-line dead mem20core re-export imported by nothing — deleted. The
+quest member has 12 tests, not the 11 the audit counted. The three pipe
+runtimes' docstring / server_version / prog and the audio health endpoint
+said mem20pipez; they now say the member name, and rigging + planning no
+longer share the host's single state file (each now has its own
+~/.mem20/<member>/state.sqlite3). The log_message no-op stub is REMOVED
+from all five runtimes — the stdlib default logs requests to stderr, the
+real access log. All six members' tests now import their own domain from
+the Corps home (before, the pipes imported the never-existent
+mem20pipez.domain and assetremix imported mem20studioz.domain, which has
+no remix — none of their domains was ever tested directly). The Corps
+registry tests were updated from the two Wave 1 members to all eight, and
+the wiring test that asserted the narrative member resolves to the candy
+home now asserts the Corps home.
+
+Surface: no new MCP tools this wave — all six tools modules were already
+registered in mcp/server.py, verified site by site in the worktree
+(_MIXIN_SPECS + _src bases + static if-False class + register call for
+all six: AudioVoiceMusicPipelineToolsMixin,
+RiggingAnimationAndMotionPipelineToolsMixin,
+ProductionPlanningAndTaskOrchestrationPipelineToolsMixin,
+AssetRemixStudiozToolsMixin, DynamicNarrativeEngineToolsMixin,
+DynamicQuestRewardComposerToolsMixin). NO server.py edit was needed. The
+six tools modules were re-pointed to load the domain from the Corps home
+(Wave 1 pattern) — tool names, mixin class names, and register method
+names unchanged. The LIVE /opt/mem20/mcp/server.py was NOT touched (it
+carries betaz + ccorpz + the two Wave 1 mixins; the worktree copy has
+ccorpz + Wave 1 + Wave 2 but no betaz) — the parent merges the live file,
+then restarts mcp-server so the new _load() takes effect. Live tools/list
+should stay 559 (no new tools this wave). The absorbed map
+(.mem20-absorbed-map.json, 178 entries) now points both plain names at
+the Corps homes, so `import mem20dynamicnarrativeenginez` still resolves
+via the finder (verified: quest's narrative_hooks peer answers ok true
+through it, and enginez's member discovery keeps working). Live
+checklists pre-merge: narrative + quest 11/11 already; the four
+pipe/studio members 10/11 (only sitemap_entry false — the sitemap is
+built on jnet1 after deploy; toolchest_entry already true).
+
+CLI verification (worktree, finder active): rigging, planning, narrative
+and quest status all ok true with 6/6 peers green; audio status ok false
+with the 3 working peers green and the 3 honest reds carrying the real
+upstream errors; assetremix __main__ prints ok true with the Corps
+module path. Without the finder the peer imports fail honestly (red, not
+a crash) — the live jnet1 check must confirm whether the finder is
+auto-active there.
+
+## 2026-12-02 10:47 UTC — mem20ccorpz Wave 2 addendum: docstring fix + live verification
+
+Correction to the Wave 2 entry above (commit 92e4f83, pushed): the Wave 2
+docstring re-point dropped the closing triple-quote on the three one-line
+module docstrings (rigging, planning, assetremix tools modules), leaving
+them unterminated — a SyntaxError that broke a fresh import of
+mcp/server.py. The running server was unaffected (not restarted), but the
+toolchest refresh on jnet1 caught it: mcp=0 on the first refresh. The
+three lines are closed, all six tools modules compile, the full Corps
+suite still passes (104), and the fixed modules were redeployed + md5-
+verified. The refresh then reported mcp=559. Lesson recorded: compile-
+check any tools module after editing it; the suite never imports the
+tools modules, so it cannot catch this class of break.
+
+Live verification on jnet1 (all after the fix): 106 deployed files
+md5-verified; all 8 originals + the __pycache__-only husk removed; full
+Corps suite 104 passed live; `ccorpz members` lists 8; all six member
+CLIs run via the Corps path (finder active: rigging/narrative/quest 6/6
+peers green, audio 3/6 with the honest reds; without the finder they
+report honest reds and do not crash — the finder is activated by the MCP
+server's import chain and the ccorpz conftest, not by a bare `python -m`
+invocation); all 13 Wave 2 MCP tools answer in-process against a freshly
+instantiated Mem20MCPServer (559 tools) with real computed data —
+audio mix vox gain 1.0 / master [0.5, 0.99], assetremix checksum
+44136fa355b3, quest xp 135 / balanced 3; live tools/list through the
+running server stays 559 (no new tools this wave); toolchest refresh
+mcp=559; sitemap build lists all six members; all six checklists 11/11
+live. NOT done here (parent): merge the live /opt/mem20/mcp/server.py
+(no server.py edit was needed this wave — all six mixins are already in
+all four registration sites in the worktree copy) and restart mcp-server
+so the re-pointed _load() functions take effect.
+
+## 2026-12-02 10:35 UTC — Wave 2 live verification + dream ceiling kill + resume (parent)
+
+Wave 2 verified by the parent, not just the builder: 104 tests green locally and live on jnet1, conformance 7/7, all mcp/tools modules compile (the builder's dropped-docstring SyntaxError, fixed in 92e4f83, is gone — lesson recorded: compile-check tools modules after editing). Live server.py needed NO edit for Wave 2 (all six mixins were already registered there); mcp-server restarted so the re-pointed tools modules load, health ok, live tools/list 559 with all 13 Wave 2 tools present by name, and dynamicquestrewardcomposerz_status answers live through the real MCP call path (quest q-1, xp 135, balanced 3, narrative_hooks peer answering through the new Corps home). Toolchest refresh + sitemap build re-run after the restart.
+
+DREAM: iteration 2 did NOT land — run-9ca075f9e548 was killed at 03:19:50 MST by the OLD 90-minute ceiling (control plane: failed, timed_out true, exit_code -9, duration_s 5400.1, "killed after 5400s"). This is NOT a #496 silent death — it was a loud timeout kill. Root cause: the 5-hour drop-in was installed and daemon-reloaded but mem20controlz was never restarted, so the live ceiling was still 5400s — the restart had been held pending iteration 2 landing, and iteration 2 could not land because the ceiling killed it. Recovery (parent, this entry): mem20controlz restarted — manifest now timeout_s 18000.0; orphaned .active-run.lock (pid 154942, dead) cleared after confirming no dream process alive; iteration 2 resumed as run-fe7142173755 (pid 188777, status running, 1 iteration). The remote-provider dream backend (separate builder, running) is for future runs; this dream finishes locally.

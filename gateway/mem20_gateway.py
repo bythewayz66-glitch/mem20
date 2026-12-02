@@ -106,6 +106,12 @@ SUBSYSTEMS = {
         "owner": "mem20-renovation",
         "wave": 4,
     },
+    "mem20ccorpz": {
+        "purpose": "Creative Corps master subsystem: orchestrates and absorbs every creative system in the repo (studioz, pipez, simz, labz, gamez, enginez, kilnz, dreamz peer) with one-copy-only enforcement and full toolbox/sitemap surface mapping",
+        "entry": "python -m mem20ccorpz status",
+        "owner": "mem20-webdev",
+        "wave": 2,
+    },
     "mem20corez": {
         "purpose": "Core ML runtime (CharMLP, etc.)",
         "entry": "python -m mem20corez --help",

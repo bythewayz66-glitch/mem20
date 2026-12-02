@@ -1571,3 +1571,48 @@ uses the same verify, so it gains the hardening too.
 Boundary, stated plainly: gating is live at the MCP layer, but Stripe
 purchase -> automatic account/entitlement provisioning is NOT part of this
 step. That is the next step.
+
+## 2026-12-02 05:05 UTC — Stripe purchase → automatic account/entitlement provisioning
+
+A verified payment now becomes entitlements on its own. The `accountz`
+provisioning handler (mem20shopz/mem20shopz/account_provisioning.py,
+registered by the shop service at import in app.py) handles three webhook
+event types: `checkout.session.completed` grants the purchased SKU to the
+logged-in account named in the checkout metadata, to the account whose
+email matches the Stripe customer, or parks it as a pending grant keyed by
+that email; `invoice.paid` ensures a subscription entitlement is held and
+records the subscription → account mapping; `customer.subscription.deleted`
+revokes the entitlement that subscription bought, only when no other live
+subscription still pays for it. One-time purchases are never touched by
+the subscription path. Grants are set semantics and event ids are claimed
+before the work runs, so a redelivery cannot hand out a second copy.
+
+- `POST /api/accounts/claim` — creates (or logs into) an account with an
+  email and attaches every pending grant for that email, consuming each one
+  exactly once. Wrong email attaches nothing; an account that already has
+  a different email gets 409.
+- `POST /api/checkout` — accepts an optional Bearer session token; a valid
+  token records the purchase against that account in the Stripe session
+  metadata. An invalid token is 401, not a silent guest purchase.
+- Accounts carry an email now (`create --email`, `set-email`, `find_by_email`,
+  case-insensitive). Pending grants + the subscription ledger live in
+  `store/accounts/grants.json` under the same locked atomic-write rules as
+  the account store.
+- The dry-run handler no longer pretends the entitlement step is manual:
+  it records the manual remainder (service build-out, fulfilment card,
+  team notice) and does none of it. `/api/webhooks/status` reports the
+  registered handlers. README documents what is automatic vs still manual.
+
+Tests (all green, local mem20-venv): mem20accountz 66 passed (incl. 8
+grants + 3 email + 2 CLI tests), mem20shopz 102 passed (incl. 19 new
+provisioning tests: logged-in grant, guest park + claim-once, wrong-email
+claim, replay-once, invoice ensure + mapping, delete revokes only when no
+live sub remains, one-time never revoked, unknown SKU/price grants nothing,
+checkout token metadata + invalid-token 401), mcp/tests 184 passed.
+
+Boundary, stated plainly: a subscription created before this handler
+existed has no ledger entry, so its cancellation revokes nothing — the
+step says so. The Stripe-side endpoint subscription still needs checking:
+if an endpoint is filtered to `checkout.session.completed` only, the
+invoice/subscription events never arrive. That is a deployment-config
+check, not code.

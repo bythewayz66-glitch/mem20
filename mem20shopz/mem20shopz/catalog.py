@@ -177,6 +177,19 @@ def get_sku(sku_id: str) -> Sku | None:
     return next((s for s in all_skus() if s.id == sku_id), None)
 
 
+def get_sku_by_price(price_id: str) -> Sku | None:
+    """The SKU billed by this Stripe Price, or None.
+
+    Invoice and subscription events carry price ids, not SKU ids, so the
+    subscription lifecycle resolves what was bought this way. A price id
+    that matches no SKU in this shop's catalog is None, not a guess — the
+    other shop's prices legitimately do not resolve here.
+    """
+    if not price_id:
+        return None
+    return next((s for s in all_skus() if s.price_id == price_id), None)
+
+
 def groups() -> list[dict[str, Any]]:
     """The catalog's groups, each with its SKUs and how many are actually sellable."""
     skus = all_skus()

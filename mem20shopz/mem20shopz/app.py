@@ -8,10 +8,18 @@ from typing import Any
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 
-from . import accounts_api, catalog, checkout, config, webhooks
+from . import account_provisioning, accounts_api, catalog, checkout, config, provisioning, webhooks
 from .__init__ import __version__
 from .events import EventStore
 from .webhooks import SIGNATURE_HEADER, WebhookError
+
+# This service IS the deployment that owns account grants: a verified payment
+# becomes an entitlement here. The provisioning module itself still ships
+# dry-run-only; this registration is what makes the entitlement step real,
+# and it is what /api/webhooks/status reports. Registration happens at
+# import so both entry points get it — ``python -m mem20shopz`` serves
+# through uvicorn, which imports this module directly.
+provisioning.register("accountz", account_provisioning.handle)
 
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 EVENT_DB = os.environ.get("MEM20SHOP_EVENTS_DB", "/opt/mem20/store/shop/events.sqlite3")
@@ -66,12 +74,44 @@ def get_catalog() -> dict[str, Any]:
 
 
 @app.post("/api/checkout")
-def post_checkout(payload: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:  # noqa: B008
-    """Create a Stripe Checkout Session. Refuses anything not fully configured."""
+def post_checkout(
+    request: Request, payload: dict[str, Any] = Body(default_factory=dict)
+) -> dict[str, Any]:  # noqa: B008
+    """Create a Stripe Checkout Session. Refuses anything not fully configured.
+
+    A logged-in buyer may send ``Authorization: Bearer <session token>``.
+    The token is verified against the account store and the purchase is then
+    recorded against that account, so the webhook grants it there directly.
+    A token that is present but invalid is a 401, not a silent downgrade to
+    a guest purchase: the buyer would otherwise pay and then wonder why
+    their account shows nothing.
+    """
     sku_id = str(payload.get("sku_id", ""))
     base = str(payload.get("base_url", "")).rstrip("/")
     if not base:
         base = os.environ.get("MEM20SHOP_PUBLIC_URL", "http://127.0.0.1:8891")
+    account_username = ""
+    authorization = request.headers.get("authorization")
+    if authorization:
+        from mem20accountz import sessions
+
+        token = (
+            authorization[len("Bearer "):].strip()
+            if authorization.startswith("Bearer ")
+            else ""
+        )
+        username = (
+            sessions.verify(
+                token,
+                store=accounts_api.account_store(),
+                store_dir=accounts_api.account_store().store_dir,
+            )
+            if token
+            else None
+        )
+        if username is None:
+            raise HTTPException(status_code=401, detail="invalid or expired session")
+        account_username = username
     try:
         return checkout.create_session(
             sku_id=sku_id,
@@ -79,6 +119,7 @@ def post_checkout(payload: dict[str, Any] = Body(default_factory=dict)) -> dict[
             cancel_url=f"{base}/checkout/cancel",
             quantity=int(payload.get("quantity", 1) or 1),
             customer_email=str(payload.get("email", "") or ""),
+            account_username=account_username,
         )
     except checkout.CheckoutError as exc:
         # 409 rather than 500: the request was understood and deliberately
@@ -250,9 +291,10 @@ def checkout_success() -> HTMLResponse:
         """<main class="wrap narrow">
 <h1>Thank you</h1>
 <p>Your payment is with Stripe. Provisioning runs from a verified webhook, not from this
-page, so you will get your account even if you close the tab now.</p>
-<p class="dim">If provisioning is still in dry-run mode, nothing has been created yet —
-that is a deliberate setting, not a fault.</p>
+page, so you will get your account even if you close the tab now. Your purchase's
+entitlement is granted to your account automatically; if you paid as a guest, claim it
+from your account with the email you paid with. Anything beyond the entitlement itself
+— service build-out and similar fulfilment — is still arranged by the team.</p>
 </main>""",
     )
 

@@ -1,9 +1,13 @@
 """Auto-provisioning: what happens after a genuine payment.
 
-The default handler is dry-run. It records exactly what it *would* provision and
-provisions nothing, which is deliberate: the payment path can be exercised and
-tested end to end without a real sale creating a real account somewhere in the
-estate.
+Two handlers run in order. The ``accountz`` handler (registered by the shop
+service at import, in ``app.py``) grants the purchased entitlement to the
+buyer's account automatically — that is the deployment that owns account
+grants. The default handler below is dry-run for everything *beyond* the
+entitlement: it records the manual fulfilment that still remains and does
+none of it. The payment path can therefore be exercised end to end, a real
+sale grants a real entitlement, and the work no webhook does for anyone is
+still written down instead of silently dropped.
 
 A live handler is registered explicitly with :func:`register`. Nothing here
 guesses which system should receive an account - that is a deployment decision,
@@ -38,6 +42,16 @@ class ProvisionRequest:
     customer_email: str = ""
     customer_id: str = ""
     sku_id: str = ""
+    # The account named in the checkout session metadata, when the buyer
+    # was logged in. Empty for a guest purchase, which parks a pending
+    # grant instead.
+    account_username: str = ""
+    # The Stripe subscription id, for subscription-mode checkouts and
+    # invoices. Empty for one-time purchases.
+    subscription_id: str = ""
+    # The first line-item Stripe Price id, for invoice and subscription
+    # events, which carry no SKU id. Resolved against the catalog.
+    price_id: str = ""
     amount_cents: int | None = None
     currency: str = ""
     mode: str = "test"
@@ -51,6 +65,9 @@ class ProvisionRequest:
             "customer_email": self.customer_email,
             "customer_id": self.customer_id,
             "sku_id": self.sku_id,
+            "account_username": self.account_username,
+            "subscription_id": self.subscription_id,
+            "price_id": self.price_id,
             "amount_cents": self.amount_cents,
             "currency": self.currency,
             "mode": self.mode,
@@ -74,16 +91,26 @@ class ProvisionResult:
 
 
 def _dry_run(request: ProvisionRequest) -> ProvisionResult:
+    """Record the manual remainder. The entitlement step is not this handler's.
+
+    The accountz handler, registered ahead of this one, grants the
+    entitlement. What is left is everything a webhook cannot do on its own:
+    service build-out, a fulfilment card, a notice to the team. Those stay
+    manual, and this handler's job is to say so in the report rather than
+    pretend they happened — or to pretend the entitlement is still manual
+    when it is not.
+    """
     steps = [
-        f"would create account for {request.customer_email or request.customer_id or 'unknown customer'}",
-        f"would attach SKU {request.sku_id or 'unknown'}",
-        f"would record receipt for session {request.session_id}",
+        "entitlement grant is automatic (accountz handler); nothing about it is manual",
+        f"manual fulfilment remains for {request.customer_email or request.customer_id or 'unknown customer'}: "
+        "service build-out, fulfilment card, and team notice are still done by hand",
+        f"no manual step was taken for session {request.session_id}",
     ]
-    log.info("dry-run provisioning for event %s: %s", request.event_id, steps)
+    log.info("dry-run remainder for event %s: %s", request.event_id, steps)
     return ProvisionResult(
         provisioned=False,
         handler=DRY_RUN,
-        detail="dry-run: nothing was created",
+        detail="dry-run: the manual remainder was recorded, not done",
         steps=steps,
     )
 

@@ -84,3 +84,29 @@ def test_cli_grant_refuses_unknown_entitlement(store_dir, capsys):
     )
     assert code == 1
     assert "unknown entitlement" in out.err
+
+
+def test_cli_create_with_email_and_set_email(store_dir, capsys):
+    code, out = _run(
+        ["create", "--username", "Jammee", "--email", "Jammee@Example.test"],
+        "cli-password-1\n",
+        capsys,
+    )
+    assert code == 0
+    assert json.loads(out.out)["email"] == "jammee@example.test"
+
+    code, out = _run(
+        ["set-email", "--username", "Jammee", "--email", "new@example.test"], "", capsys
+    )
+    assert code == 0
+    assert json.loads(out.out)["email"] == "new@example.test"
+
+
+def test_cli_create_refuses_a_bad_email(store_dir, capsys):
+    code, out = _run(
+        ["create", "--username", "Jammee", "--email", "not-an-email"],
+        "cli-password-1\n",
+        capsys,
+    )
+    assert code == 1
+    assert "valid email" in out.err

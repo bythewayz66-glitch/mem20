@@ -36,10 +36,24 @@ MAX_FAILED_ATTEMPTS = 5
 LOCKOUT_SECONDS = 900
 
 _USERNAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$")
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 class AccountError(ValueError):
     """An account operation was refused."""
+
+
+def validate_email(email: str) -> str:
+    """The normalised email, or a refusal.
+
+    An email is how a guest purchase finds its account, so a malformed one
+    must be refused at the point it is recorded — not stored and then
+    silently never matched. Normalised to lowercase: Stripe and the claim
+    path both compare case-insensitively.
+    """
+    if not isinstance(email, str) or not _EMAIL_RE.match(email.strip()):
+        raise AccountError(f"not a valid email address: {email!r}")
+    return email.strip().lower()
 
 
 @dataclass(frozen=True)
@@ -60,6 +74,7 @@ def validate_username(username: str) -> None:
 def _public(record: dict[str, Any]) -> dict[str, Any]:
     return {
         "username": record["username"],
+        "email": record.get("email", ""),
         "entitlements": sorted(record.get("entitlements", [])),
         "created_at": record.get("created_at", ""),
         "disabled": bool(record.get("disabled", False)),
@@ -123,15 +138,17 @@ class AccountStore:
 
     # --- accounts ----------------------------------------------------------
 
-    def create(self, username: str, password: str) -> dict[str, Any]:
+    def create(self, username: str, password: str, email: str = "") -> dict[str, Any]:
         validate_username(username)
         validate_password(password)
+        normalised_email = validate_email(email) if email else ""
         with self._locked(exclusive=True):
             data = self._read_unlocked()
             if self._find(data, username) is not None:
                 raise AccountError(f"account {username!r} already exists")
             record = {
                 "username": username,
+                "email": normalised_email,
                 "password_hash": hash_password(password),
                 "entitlements": [],
                 "created_at": datetime.now(timezone.utc).isoformat(),
@@ -155,6 +172,32 @@ class AccountStore:
                 _public(data["accounts"][name])
                 for name in sorted(data["accounts"])
             ]
+
+    def find_by_email(self, email: str) -> dict[str, Any] | None:
+        """The account registered with this email, or None.
+
+        Case-insensitive: the email on a Stripe customer record and the one
+        a buyer types at claim time are the same address in different cases
+        often enough that an exact match would strand real purchases.
+        """
+        wanted = email.strip().lower()
+        with self._locked(exclusive=False):
+            data = self._read_unlocked()
+            for record in data["accounts"].values():
+                if str(record.get("email", "")).lower() == wanted and wanted:
+                    return _public(record)
+            return None
+
+    def set_email(self, username: str, email: str) -> dict[str, Any]:
+        normalised = validate_email(email)
+        with self._locked(exclusive=True):
+            data = self._read_unlocked()
+            record = self._find(data, username)
+            if record is None:
+                raise AccountError(f"no such account: {username!r}")
+            record["email"] = normalised
+            self._write_unlocked(data)
+            return _public(record)
 
     def set_disabled(self, username: str, disabled: bool) -> dict[str, Any]:
         with self._locked(exclusive=True):
@@ -263,5 +306,6 @@ __all__ = [
     "MAX_FAILED_ATTEMPTS",
     "LOCKOUT_SECONDS",
     "PasswordError",
+    "validate_email",
     "validate_username",
 ]

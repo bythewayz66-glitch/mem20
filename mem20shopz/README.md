@@ -80,9 +80,13 @@ payload is refused as a replay. After verification the payload is parsed from
 those same bytes, so there is no gap between what was checked and what is acted
 on.
 
-Only `checkout.session.completed` provisions. Every other event type is
-acknowledged and ignored, so a new Stripe event cannot quietly start creating
-accounts.
+Three event types provision: `checkout.session.completed` (grant the
+purchase), `invoice.paid` (ensure a subscription entitlement is held and
+record the subscription → account mapping), and
+`customer.subscription.deleted` (revoke the entitlement that subscription
+bought, only when no other live subscription still pays for it). Every
+other event type is acknowledged and ignored, so a new Stripe event cannot
+quietly start creating accounts.
 
 ## Exactly once
 
@@ -94,14 +98,34 @@ is refused rather than creating a second account for one payment.
 
 ## Auto-provisioning
 
-The default handler is **dry-run**: it records what it would do and creates
-nothing. That is deliberate — the payment path can be exercised end to end
-without a real sale reaching a real system. `provisioning.register()` adds a real
-handler at deployment; a handler that raises is recorded as a failed step and the
-remaining handlers still run.
+The `accountz` handler (registered by the service at import, in `app.py`)
+grants the purchased entitlement automatically from a verified webhook:
+a logged-in purchase goes straight to the account named in the checkout
+metadata, a guest purchase is parked as a pending grant keyed by the
+Stripe customer email until an account claims it with that email, and a
+subscription payment ensures the entitlement is held while a cancellation
+revokes it. Grants are set semantics and event ids are claimed before the
+work runs, so a redelivery cannot hand out a second copy.
+
+The default handler is **dry-run for everything beyond the entitlement**:
+it records the manual fulfilment that still remains — service build-out,
+a fulfilment card, a notice to the team — and does none of it. The
+payment path can therefore be exercised end to end, a real sale grants a
+real entitlement, and the work no webhook does for anyone is still written
+down instead of silently dropped. `provisioning.register()` adds a real
+handler at deployment; a handler that raises is recorded as a failed step
+and the remaining handlers still run.
 
 `GET /api/webhooks/status` reports the registered handlers, so "is provisioning
 real or dry?" is answerable without reading code.
+
+What is automatic now, and what is still manual:
+
+- **Automatic:** entitlement grant on a verified payment (logged-in or
+  guest-via-claim), subscription ensure-on-invoice and revoke-on-cancel.
+- **Still manual:** anything beyond the entitlement — building out the
+  service a SKU promises, the fulfilment card, telling the team. The
+  dry-run handler records that remainder on every payment.
 
 ## Catalog
 
@@ -130,11 +154,22 @@ catalogs — 19 shop SKUs + 27 store SKUs = 46 entitlements.
 - `GET /api/accounts/me` — `Authorization: Bearer <token>` → the account +
   entitlements. Bad, expired, or disabled-account tokens get 401.
 - `GET /api/accounts/entitlements` — the public entitlement catalog.
+- `POST /api/accounts/claim` — `{username, password, email}` → creates the
+  account (or logs into it) and attaches every pending grant bought with
+  that email, consuming each one exactly once. A claim with a different
+  email attaches nothing; an account that already has a different email
+  gets 409.
+- `POST /api/checkout` — accepts an optional `Authorization: Bearer
+  <token>`; a valid token records the purchase against that account, so
+  the webhook grants it there directly. An invalid token is 401, not a
+  silent guest purchase.
 
 Accounts are created with the `mem20-account` CLI (`mem20-account create
---username Jammee`, password via stdin or prompt, never as an argument).
-v1 is identity + entitlements + login at the API layer; it does not filter
-the MCP tool surface per user — that is the next step.
+--username Jammee [--email jammee@example.com]`, password via stdin or
+prompt, never as an argument). The MCP tool surface is gated per user by
+the same entitlements (see `mcp/hosted_auth.py`): a session token filters
+`tools/list` and refuses non-entitled calls, while no token still sees the
+full surface, so Teamz is untouched.
 
 ## Tests
 
@@ -143,12 +178,19 @@ python3 -m pytest tests -q
 ruff check mem20shopz tests
 ```
 
-83 tests. Webhook signatures are produced by the Stripe SDK's own
+102 tests. Webhook signatures are produced by the Stripe SDK's own
 `generate_signature_header`, so the tests exercise the same HMAC construction
 Stripe uses rather than a hand-rolled approximation. Coverage includes: valid
 signature, missing header, wrong secret, tampered body, garbage signature, stale
 timestamp, missing secret, replayed event, replay surviving a restart, unrelated
 event types, dry-run default, and a failing handler not stopping the rest.
+Provisioning coverage includes: logged-in checkout grants to that account,
+guest checkout parks a pending grant, claim attaches it exactly once, claim
+with the wrong email attaches nothing, invoice-paid ensures a subscription
+entitlement and records the mapping, subscription-deleted revokes only when
+no live subscription remains and never touches a one-time purchase,
+checkout with a valid token records the account in Stripe metadata, and
+checkout with an invalid token is 401 without calling Stripe.
 Account coverage includes: login returning a token and all 46 entitlements,
 `/me` with a valid and an invalid token, the identical 401 for a wrong
 password and an unknown user, lockout after five wrong passwords, and the

@@ -19,10 +19,12 @@ def shop_env(monkeypatch, tmp_path):
     monkeypatch.setattr("mem20shopz.config.SECRETS_FILE", str(tmp_path / "absent.env"))
 
     from mem20accountz.accounts import AccountStore
+    from mem20accountz.grants import PendingGrantStore
     from mem20shopz import accounts_api, app, events
 
     # Throwaway account store and event ledger: no test touches the live ones.
     accounts_api._store = AccountStore(str(tmp_path / "accounts"))
+    accounts_api._grants_store = PendingGrantStore(str(tmp_path / "accounts"))
     app._store = events.EventStore(str(tmp_path / "e.sqlite3"))
     return app
 

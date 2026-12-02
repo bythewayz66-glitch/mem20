@@ -29,7 +29,16 @@ def shop_env(monkeypatch, tmp_path):
     monkeypatch.delenv("STRIPE_MODE", raising=False)
     monkeypatch.setattr("mem20shopz.config.SECRETS_FILE", str(tmp_path / "absent.env"))
 
-    from mem20shopz import app, events, provisioning
+    from mem20shopz import account_provisioning, app, events, provisioning
+
+    # The accountz handler runs on every provisioning event now, so its
+    # stores need the same throwaway treatment as the event ledger: without
+    # this a webhook test would park a real pending grant in the live store.
+    from mem20accountz.accounts import AccountStore
+    from mem20accountz.grants import PendingGrantStore
+
+    account_provisioning._account_store = AccountStore(str(tmp_path / "accounts"))
+    account_provisioning._grants_store = PendingGrantStore(str(tmp_path / "accounts"))
 
     # register() mutates a module-level list by design, so snapshot it: without
     # this a test that registers a handler silently changes every later test.
@@ -211,7 +220,7 @@ def test_unrelated_event_types_are_acknowledged_but_provision_nothing(shop_env):
     calls: list[str] = []
     provisioning.register("counter", lambda req: calls.append(req.event_id) or "counted")
 
-    body, header = signed({"id": "evt_x", "type": "invoice.paid", "data": {"object": {}}})
+    body, header = signed({"id": "evt_x", "type": "customer.created", "data": {"object": {}}})
     report = webhooks.handle(body, header, shop_env)
 
     assert report["action"] == "ignored"
@@ -255,9 +264,18 @@ def test_idempotency_survives_a_restart(shop_env, tmp_path):
 # --- provisioning ----------------------------------------------------------
 
 
-def test_default_provisioning_is_dry_run(shop_env):
+def test_default_provisioning_is_dry_run(shop_env, monkeypatch):
+    """The provisioning module itself ships dry-run-only.
+
+    The shop service registers the accountz handler at import (app.py), so
+    this pins the module default in isolation: with only the dry-run handler
+    registered, nothing is created and the report says so.
+    """
     from mem20shopz import provisioning
 
+    monkeypatch.setattr(
+        provisioning, "_HANDLERS", [(provisioning.DRY_RUN, provisioning._dry_run)]
+    )
     assert provisioning.is_dry_run() is True
     request = provisioning.ProvisionRequest(
         event_id="evt_1",
@@ -269,7 +287,15 @@ def test_default_provisioning_is_dry_run(shop_env):
     result = provisioning.provision(request)
     assert result.provisioned is False
     assert result.handler == "dry-run"
-    assert any("would create account" in step for step in result.steps)
+    assert any("manual fulfilment remains" in step for step in result.steps)
+
+
+def test_the_shop_service_registers_the_accountz_handler(shop_env):
+    """Importing the app is the deployment wiring: entitlements are automatic."""
+    from mem20shopz import provisioning
+
+    assert "accountz" in provisioning.registered_handlers()
+    assert provisioning.is_dry_run() is False
 
 
 def test_a_failing_handler_does_not_stop_the_others(shop_env):

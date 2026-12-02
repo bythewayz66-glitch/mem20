@@ -25,7 +25,11 @@ TOLERANCE_SECONDS = 300
 
 # Only these events provision anything. Everything else is acknowledged and
 # ignored, so a new Stripe event type cannot silently start creating accounts.
-PROVISIONING_EVENTS = {"checkout.session.completed"}
+PROVISIONING_EVENTS = {
+    "checkout.session.completed",
+    "invoice.paid",
+    "customer.subscription.deleted",
+}
 
 
 class WebhookError(Exception):
@@ -67,17 +71,51 @@ def verify(payload: bytes, signature_header: str | None) -> dict[str, Any]:
         raise WebhookError(f"verified payload was not decodable: {exc}") from exc
 
 
+def _first_price_id(obj: dict[str, Any], *keys: str) -> str:
+    """The first line-item Stripe Price id under one of these keys.
+
+    Invoice and subscription events carry price ids, not SKU ids: an invoice
+    has ``lines.data[].price.id``, a subscription has
+    ``items.data[].price.id``. The handler resolves the price against the
+    catalog; a price this shop does not sell resolves to nothing, which the
+    handler reports rather than guessing.
+    """
+    for key in keys:
+        container = obj.get(key) or {}
+        items = container.get("data") or []
+        for item in items:
+            price = (item or {}).get("price") or {}
+            if price.get("id"):
+                return str(price["id"])
+    return ""
+
+
 def _request_from_event(event: dict[str, Any]) -> ProvisionRequest:
     obj = event.get("data", {}).get("object", {}) or {}
     customer_details = obj.get("customer_details") or {}
+    metadata = obj.get("metadata") or {}
+    event_type = str(event.get("type", ""))
+    if event_type == "customer.subscription.deleted":
+        # The object IS the subscription: its id is the subscription id and
+        # its items carry the price. There is no customer email on it.
+        subscription_id = str(obj.get("id", ""))
+        price_id = _first_price_id(obj, "items")
+        session_id = subscription_id
+    else:
+        subscription_id = str(obj.get("subscription") or "")
+        price_id = _first_price_id(obj, "lines")
+        session_id = str(obj.get("id", ""))
     return ProvisionRequest(
         event_id=str(event.get("id", "")),
-        event_type=str(event.get("type", "")),
-        session_id=str(obj.get("id", "")),
+        event_type=event_type,
+        session_id=session_id,
         customer_email=str(customer_details.get("email") or obj.get("customer_email") or ""),
         customer_id=str(obj.get("customer") or ""),
-        sku_id=str((obj.get("metadata") or {}).get("sku_id", "")),
-        amount_cents=obj.get("amount_total"),
+        sku_id=str(metadata.get("sku_id", "")),
+        account_username=str(metadata.get("mem20_account", "")),
+        subscription_id=subscription_id,
+        price_id=price_id,
+        amount_cents=obj.get("amount_total", obj.get("amount_paid")),
         currency=str(obj.get("currency", "")),
         mode=config.mode(),
         raw=obj,

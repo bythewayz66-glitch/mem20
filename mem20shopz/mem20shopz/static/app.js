@@ -98,7 +98,7 @@ function renderReadiness(r) {
     check("Payments", Boolean(r.secret_present && r.publishable_present)),
     check("Webhook", Boolean(r.webhook_present)),
     check("Prices", Boolean(cat.configured), `${cat.configured || 0}/${cat.skus || 0} set`),
-    check("Provisioning", Boolean(r.can_provision), r.can_provision ? "" : "dry-run")
+    check("Provisioning", Boolean(r.can_provision), r.can_provision ? "" : "webhook off")
   );
   body.append(checks);
 

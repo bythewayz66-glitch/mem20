@@ -131,3 +131,28 @@ def test_list_accounts_never_exposes_hashes(store):
     listed = store.list_accounts()
     assert [a["username"] for a in listed] == ["Jammee", "Jesse"]
     assert "password_hash" not in json.dumps(listed)
+
+
+def test_email_is_recorded_lowercased_and_findable(store):
+    account = store.create("Jammee", "a-good-password-1", email="Jammee@Example.test")
+    assert account["email"] == "jammee@example.test"
+    found = store.find_by_email("JAMMEE@example.test")
+    assert found is not None and found["username"] == "Jammee"
+    assert store.find_by_email("nobody@example.test") is None
+
+
+def test_email_is_empty_when_not_given_and_settable_later(store):
+    account = store.create("Jammee", "a-good-password-1")
+    assert account["email"] == ""
+    updated = store.set_email("Jammee", "Jammee@Example.test")
+    assert updated["email"] == "jammee@example.test"
+    assert store.find_by_email("jammee@example.test")["username"] == "Jammee"
+
+
+def test_a_bad_email_is_refused_at_create_and_at_set(store):
+    with pytest.raises(AccountError):
+        store.create("Jammee", "a-good-password-1", email="not-an-email")
+    store.create("Jammee", "a-good-password-1")
+    with pytest.raises(AccountError):
+        store.set_email("Jammee", "also-not-an-email")
+    assert store.get("Jammee")["email"] == ""

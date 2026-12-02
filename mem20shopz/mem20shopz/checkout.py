@@ -33,12 +33,17 @@ def create_session(
     cancel_url: str,
     quantity: int = 1,
     customer_email: str = "",
+    account_username: str = "",
 ) -> dict[str, Any]:
     """Create a Checkout Session for a configured SKU.
 
     Raises CheckoutError for an unknown SKU, an unconfigured price, or a missing
     Stripe secret. All three are refusals; none of them falls through to a
     free or zero-value session.
+
+    ``account_username`` is the logged-in buyer, when there is one. It is
+    recorded in the session metadata so the webhook can grant the purchase
+    to that account rather than parking it for the customer email.
     """
     sku = catalog.get_sku(sku_id)
     if sku is None:
@@ -63,6 +68,8 @@ def create_session(
         # Echoed back on the webhook so provisioning knows what was bought.
         "metadata": {"sku_id": sku.id, "sku_kind": sku.kind},
     }
+    if account_username:
+        payload["metadata"]["mem20_account"] = account_username
     if customer_email:
         payload["customer_email"] = customer_email
 

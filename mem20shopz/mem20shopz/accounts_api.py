@@ -24,11 +24,13 @@ from fastapi import APIRouter, Body, Header, HTTPException
 
 from mem20accountz import entitlements as entitlements_mod
 from mem20accountz import sessions
-from mem20accountz.accounts import AccountStore
+from mem20accountz.accounts import AccountError, AccountStore, validate_email
+from mem20accountz.grants import PendingGrantStore
 
 router = APIRouter(prefix="/api/accounts", tags=["accounts"])
 
 _store: AccountStore | None = None
+_grants_store: PendingGrantStore | None = None
 
 
 def account_store() -> AccountStore:
@@ -36,6 +38,13 @@ def account_store() -> AccountStore:
     if _store is None:
         _store = AccountStore()
     return _store
+
+
+def grants_store() -> PendingGrantStore:
+    global _grants_store
+    if _grants_store is None:
+        _grants_store = PendingGrantStore()
+    return _grants_store
 
 
 def _bearer(authorization: str | None) -> str:
@@ -88,6 +97,76 @@ def me(authorization: str | None = Header(default=None)) -> dict[str, Any]:
     if account is None:  # pragma: no cover - verify just found it
         raise HTTPException(status_code=401, detail="invalid or expired session")
     return account
+
+
+@router.post("/claim")
+def claim(payload: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:  # noqa: B008
+    """Claim guest purchases for an account, by the email they were bought with.
+
+    A buyer who paid without logging in has their purchase parked as a
+    pending grant keyed by the Stripe customer email. Claiming creates the
+    account (or logs into it, with the same password check as /login) and
+    attaches every parked grant for that email, consuming each one exactly
+    once. A claim with a different email attaches nothing: the grant stays
+    parked for the email that actually paid.
+
+    The account's email is set from the claim when it has none, and must
+    match when it already has one — otherwise a buyer could claim another
+    buyer's purchase into their own account by naming the right email.
+    """
+    username = str(payload.get("username", "") or "")
+    password = str(payload.get("password", "") or "")
+    email = str(payload.get("email", "") or "")
+    if not username or not password or not email:
+        raise HTTPException(
+            status_code=400, detail="username, password, and email are required"
+        )
+    try:
+        normalised = validate_email(email)
+    except AccountError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    store = account_store()
+    existing = store.get(username)
+    if existing is None:
+        account = store.create(username, password, email=normalised)
+    else:
+        result = store.authenticate(username, password)
+        if result.reason == "locked":
+            raise HTTPException(
+                status_code=423,
+                detail="account locked after too many wrong passwords; try again later",
+            )
+        if not result.ok:
+            raise HTTPException(status_code=401, detail="invalid username or password")
+        account = existing
+        current = str(account.get("email") or "")
+        if current and current.lower() != normalised:
+            raise HTTPException(
+                status_code=409,
+                detail="this account already has a different email",
+            )
+        if not current:
+            account = store.set_email(username, normalised)
+
+    grants = grants_store()
+    attached: list[str] = []
+    skipped: list[dict[str, str]] = []
+    for grant in grants.pending_for(normalised):
+        try:
+            store.grant(username, grant["sku_id"])
+        except AccountError as exc:
+            skipped.append({"sku_id": grant["sku_id"], "reason": str(exc)})
+            continue
+        attached.append(grant["sku_id"])
+    if attached:
+        grants.consume_pending(normalised, attached)
+    grants.reassign_subscriptions(normalised, username)
+    return {
+        **store.get(username),
+        "attached": attached,
+        "skipped": skipped,
+    }
 
 
 @router.get("/entitlements")

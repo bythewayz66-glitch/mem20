@@ -7,7 +7,8 @@ it. When stdin is a terminal, the password is prompted for twice with
 
 Usage::
 
-    mem20-account create --username Jammee
+    mem20-account create --username Jammee [--email jammee@example.com]
+    mem20-account set-email --username Jammee --email jammee@example.com
     mem20-account grant --username Jammee --all
     mem20-account grant --username Jammee --entitlement team
     mem20-account revoke --username Jammee --entitlement team
@@ -49,7 +50,13 @@ def _store(args: argparse.Namespace) -> AccountStore:
 
 def _cmd_create(args: argparse.Namespace) -> int:
     password = _read_password("Password: ", confirm=True)
-    account = _store(args).create(args.username, password)
+    account = _store(args).create(args.username, password, email=args.email or "")
+    print(json.dumps(account, indent=2))
+    return 0
+
+
+def _cmd_set_email(args: argparse.Namespace) -> int:
+    account = _store(args).set_email(args.username, args.email)
     print(json.dumps(account, indent=2))
     return 0
 
@@ -117,7 +124,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     create = sub.add_parser("create", help="create an account (password via stdin or prompt)")
     create.add_argument("--username", required=True)
+    create.add_argument("--email", default="")
     create.set_defaults(func=_cmd_create)
+
+    set_email = sub.add_parser("set-email", help="set the email on an account")
+    set_email.add_argument("--username", required=True)
+    set_email.add_argument("--email", required=True)
+    set_email.set_defaults(func=_cmd_set_email)
 
     list_p = sub.add_parser("list", help="list accounts (no password hashes)")
     list_p.set_defaults(func=_cmd_list)

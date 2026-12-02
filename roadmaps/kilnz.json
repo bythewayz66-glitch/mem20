@@ -4,14 +4,14 @@
   "phases": [
     {
       "name": "P0 Verify: build engine clean, prove 79 ops, prove RPC, validate GLB/PNG, record md5, git baseline",
-      "status": "planned",
-      "notes": "",
+      "status": "done",
+      "notes": "Baseline recorded in mem20kilnz/TODO.md: clean build 0 warnings, 126 ops in sync, 279 passed / 7 skipped (assimp models absent), determinism md5 ef4e5500965d6cca588ec1d320fe513c x3.",
       "jobid": "1be026ad-ac42-4539-b149-4f33dc942130"
     },
     {
       "name": "P1 Close dead declarations: glTF/GLB importer, OBJ read/write, quadric decimator, normal recompute, loose-part separation, all bound as ops",
-      "status": "planned",
-      "notes": "",
+      "status": "done",
+      "notes": "Verified on main @ 87868af6f397ca8648085ee0f51a68e9f3e66886 (2026-12-02T23:39:51Z). Dead declarations: 105 declared in scene.hpp, 0 unimplemented. glTF/GLB importer present and round-trip byte-identical (sha256 ce40e0cb43d36282b548c74c18e31b90df1fa4d4a817d416308cd09185d9eb00). Op surface 126, check_op_sync green. Remaining open item: docs/RPC.md documents 78 of 126 ops (48 missing) and still claims 79 \u2014 assigned to S3.",
       "jobid": "fb09257f-ea04-42c3-8106-7377bf4d33e4"
     },
     {

@@ -77,6 +77,13 @@ def verify(
     """
     try:
         raw = base64.urlsafe_b64decode(token.encode("ascii")).decode("utf-8")
+        # Reject non-canonical tokens: urlsafe_b64decode silently discards
+        # anything after the padding, so a token with junk appended would
+        # otherwise verify as the original token. Tokens are issued by
+        # issue(), which always produces canonical base64, so a legitimate
+        # token always round-trips exactly.
+        if base64.urlsafe_b64encode(raw.encode("utf-8")).decode("ascii") != token:
+            return None
         # Split from the right: usernames may contain dots, the trailing
         # three fields never do.
         username, expiry, _nonce, signature = raw.rsplit(".", 3)

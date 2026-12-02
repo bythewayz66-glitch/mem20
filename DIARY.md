@@ -1519,3 +1519,55 @@ this VM, so `ruff check` could not run — tests are the binding gate here.
 v1 boundary, stated plainly: identity + entitlements + login at the API
 layer. Per-user filtering of the 546-tool MCP surface is NOT done and is NOT
 claimed — that is the next step.
+
+## 2026-12-02 04:48 UTC — MCP per-user gating: entitlements now filter the 546-tool surface
+
+The hosted identity layer (mem20accountz, 03:49 entry) could log a customer in but
+could not stop them using the whole estate. Now it can. A request carrying
+`Authorization: Bearer <mem20accountz session token>` is resolved to the account
+and its entitlements; `tools/list` returns only the tools those entitlements
+unlock, and `tools/call` outside them is refused with a clear error. No token
+means anonymous, exactly as today — Teamz agents connect without tokens and are
+untouched. A bad token gets HTTP 401 before it reaches the MCP handler, never a
+silent downgrade to anonymous.
+
+What was built:
+
+- `mem20accountz/mem20accountz/domains.py` — tool -> domain derived from the
+  toolchest inventory (named subcategory, else the mixin module that registers
+  the tool): 138 domains over 546 tools, verified against a fresh live
+  `tools/list` (0 diffs).
+- `mem20accountz/mem20accountz/mapping.py` + `mem20accountz/entitlement_map.md`
+  — all 46 entitlements mapped to the domains they unlock, each grounded in the
+  product's own catalog description (quoted in the code comments). Bundles are
+  the union of the members the catalog names; tiers are cumulative per the
+  catalog's own wording (Team < Business < Scale < Enterprise); Enterprise is
+  every domain, computed from the inventory, so all-46 == the full surface.
+  Two deliberate restraints: MCP Starter Kit unlocks only the catalog and
+  gateway admission (5 tools, not the surface), and service promises map to
+  the tooling that answers them (Priority Support -> assistz, 2 tools).
+- `mcp/hosted_auth.py` — pure ASGI middleware + a contextvar identity. The
+  middleware resolves the token before the MCP handler sees it; the handlers
+  read the identity without knowing about HTTP headers. Import is
+  failure-tolerant: if mem20accountz is missing, auth is off and every request
+  is anonymous.
+- `mcp/server.py` — four surgical edits: module-level `import hosted_auth`
+  (try/except), `tools/list` filters, `tools/call` refuses non-entitled tools
+  after the unknown-tool check, and the HTTP branch wraps the Starlette app
+  in the middleware. The handlers live inside the `_src` exec string, so the
+  edits were made by exact-match script and verified by compile + grep.
+
+Tests (all green, local mem20-venv): mem20accountz 53 passed (incl. 7 domain
++ 9 mapping tests and one new sessions test), mcp/tests 169 + 15 hosted_auth
+passed, mem20shopz 83 passed.
+
+Real bug found by the new tests and fixed in the same change:
+`sessions.verify` accepted a token with junk appended after the base64
+padding — `urlsafe_b64decode` silently discards anything after `=`. Verify
+now rejects tokens that do not round-trip canonically. No legitimate token
+is affected (issue() always produces canonical base64); the shop login path
+uses the same verify, so it gains the hardening too.
+
+Boundary, stated plainly: gating is live at the MCP layer, but Stripe
+purchase -> automatic account/entitlement provisioning is NOT part of this
+step. That is the next step.

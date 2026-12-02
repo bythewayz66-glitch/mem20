@@ -33,6 +33,17 @@ def test_tampered_token_is_rejected(store):
     assert sessions.verify(tampered, store=account_store, store_dir=store_dir) is None
 
 
+def test_token_with_junk_appended_after_the_padding_is_rejected(store):
+    # urlsafe_b64decode silently discards anything after the padding, so
+    # without a canonical round-trip check this would verify as the
+    # original token.
+    account_store, store_dir = store
+    token = sessions.issue("Jammee", store_dir=store_dir)
+    assert sessions.verify(
+        token + "tampered", store=account_store, store_dir=store_dir
+    ) is None
+
+
 def test_expired_token_is_rejected(store, monkeypatch):
     account_store, store_dir = store
     token = sessions.issue("Jammee", store_dir=store_dir, ttl=60)

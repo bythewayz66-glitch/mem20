@@ -20,6 +20,42 @@ real call. `assert_roster_valid()` **raises** on a duplicate model — it used t
 deduplicate silently, which quietly deleted the `systems_inventor` role and left
 the panel with a hole nobody could see.
 
+## Remote providers (MEM20_DREAM_PROVIDER)
+
+The local panel is slow: the writers generate up to 16,000 tokens and a 2-core
+box with no GPU takes ~1h+ per iteration. Setting `MEM20_DREAM_PROVIDER`
+swaps the roster to a remote provider; the local panel stays the default and
+the fallback. Keys come from `/opt/mem20/secrets/.env` (via `llm.env_value`),
+never from code. No signup or spending is needed for the free pick.
+
+| preset | provider | cost | free-tier limits (Dec 2026) | verified roles |
+|---|---|---|---|---|
+| `gemini` | Google AI Studio (Gemini) | $0 | Flash 5 RPM / 250K TPM / 20 RPD; Flash-Lite 15 RPM / 500 RPD; 64k max output | 5 of 8 |
+| `deepinfra` | DeepInfra | ~$0.03–0.05 / iteration | paid, $30 credit on this host; 200 concurrent/model | 8 of 8 |
+| `openrouter` | OpenRouter `:free` models | $0 | 50 req/day unfunded; 1,000/day after a $10 lifetime purchase | 6 of 8 |
+| `auto` | first funded remote, else local | — | gemini → deepinfra → openrouter | — |
+| `local` | (default) the keyless panel above | $0 | 30s per-provider rate limit | 8 of 8 |
+
+A role whose remote model has not been verified answering is filled by its
+local member instead, and `roster_status()` names the filled roles — a preset
+is never silently half-remote. A named provider whose key is not funded falls
+back to the local panel with the reason reported; an unknown preset name
+raises instead of silently running local. `MEM20_DREAM_MODEL` overrides
+models: comma-separated `role=model` pairs, or a bare model id for the
+`systems_inventor` writer. Overrides still obey the distinct-model rule.
+
+```bash
+# run the next dream on Gemini (free tier), writers remote
+MEM20_DREAM_PROVIDER=gemini python -m mem20dreamz run --dream-id <id> --iterations 2
+```
+
+Free-tier honesty: Gemini's free tier was heavily overloaded at probe time
+(Dec 2, 2026) — several models returned 503 and one hung on a read timeout.
+The engine retries each call 3×, and a panelist that still fails is recorded
+and the run continues with the surviving members. If the overload persists,
+`deepinfra` (paid, ~$0.03–0.05/iteration) is the reliable fallback, or
+`openrouter` for a second free option.
+
 ## Cross-subsystem wiring (mem20 4.0 criterion 6)
 
 A dream is only worth keeping if it is *new* and *true*. The engine already

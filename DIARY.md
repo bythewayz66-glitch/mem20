@@ -1696,3 +1696,7 @@ active; mem20studioz.domain lacks schedule_projects/scaffold_project).
 Pipe probe 3/6, sim probe 0/6 in the worktree (2/6 on jnet1). The _safe
 wrappers report them; they do not crash the member. Wave 0 registry
 tests were updated from empty to the two Wave 1 members.
+
+## 2026-12-02 10:05 UTC — Wave 1 live merge (parent)
+
+Live /opt/mem20/mcp/server.py merged for Wave 1: it now carries betaz + ccorpz + the two new member mixins (ExecutableGameConceptAndScopePipelinezToolsMixin, GameBalanceSimulatorzToolsMixin). Built from the live file (betaz + ccorpz) with the same 3-edit pattern; md5 031122071a1670dd92b9f9917219bba6 verified after copy; mcp-server restarted, health ok. Live tools/list 559 (was 553), all 6 new tools present by name, and gamebalance_stats answers live through the real MCP call path (dps 20.0, ttk 5.0, economy 60.0, balanced true). Toolchest refresh + sitemap build re-run after the merge. Both member checklists now 11/11 live. The merge-to-main note stands: each branch carries only its own server.py edits; the merge must keep betaz + ccorpz + both member mixins.

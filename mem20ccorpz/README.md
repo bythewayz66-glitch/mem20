@@ -7,10 +7,48 @@ runtime, CLI, JSON HTTP API, served web cockpit, and real MCP tools. Core APIs
 preserved (`estate_context` superset, `MEMBERS`/`__version__`, legacy
 `--members/--version`).
 
-**Wave 0 (this scaffold): the registry is empty on purpose.** No member has
-been moved. Wave 0 ships the registry, the duplicate lint, the surface map,
-and the absorb checklist — plus the test-wiring fix every later wave stands
-on. Members arrive in Waves 1–5, one at a time, each through the done gate.
+**Wave 0 (scaffold): the registry was empty on purpose.** It shipped the
+registry, the duplicate lint, the surface map, and the absorb checklist —
+plus the test-wiring fix every later wave stands on. **Wave 1 (Dec 2
+2026): the registry holds its first two members** —
+`mem20executablegameconceptandscopepipelinez` (game concept & scope)
+and `mem20gamebalancesimulatorz` (game balance simulation), absorbed
+whole with their originals removed. Members arrive in Waves 1–5, one at
+a time, each through the done gate.
+
+## Members (Wave 1)
+
+Homeless no more — each member lives under
+`mem20ccorpz/mem20ccorpz/members/<name>/` with its code, CLI, README,
+domain, CAPABILITY.json, tests, and web cockpit, and its original host
+directory is gone (one copy only, proven by the duplicate lint).
+
+- `mem20executablegameconceptandscopepipelinez` — Pipeline 1: concept
+  brief → scored concept, scoped plan, feasibility verdict, controlled
+  GDD. Domain: `concept_score`, `scope_estimate`, `feasibility_check`,
+  `risk_assessment`, `pipeline_stage`; concept layer: `build_brief`,
+  `analyse`, `render_gdd`, `detect_contradictions`, `assess_scope`.
+  CLI: `python -m mem20ccorpz.members.…cli analyse brief.json
+  --budget-days 30` (also `gdd`, `schema`) and the runtime CLI
+  (`execute`, `simulate`, `benchmark`, `metrics`, `serve`). MCP:
+  `gameconcept_analyse`, `gameconcept_score`, `gameconcept_status`.
+- `mem20gamebalancesimulatorz` — DPS/TTK/economy/difficulty curves
+  plus deterministic seeded Monte Carlo balance simulation. Domain:
+  `dps`, `ttk`, `economy_balance`, `difficulty_curve`, `balance_check`,
+  `win_rate`, `run_scenario`, `monte_carlo_balance`. Runtime CLI:
+  `execute`, `simulate`, `benchmark`, `metrics`, `serve`. MCP:
+  `gamebalance_simulate`, `gamebalance_stats`, `gamebalance_status`.
+
+Wave 1 fixes worth knowing: neither member's `python -m` entry point
+ever ran before the move (the runtime default pointed at a host
+`CAPABILITY.json` that never existed); each member now carries its own
+`CAPABILITY.json` and the runtime default points at it. The sim
+member's tests used to import the host `mem20simz` domain (which only
+re-exported the member's functions); they now import the member's
+domain directly. The `log_message` no-op stub is removed from both
+members' runtimes — the stdlib default logs requests to stderr.
+(The Corps' own runtime still carries the same override; that is a
+separate cleanup, not this wave.)
 
 ## Standing decisions (Jesse, Dec 2 2026)
 

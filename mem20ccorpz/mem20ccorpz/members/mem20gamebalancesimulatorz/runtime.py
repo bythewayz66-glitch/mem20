@@ -168,33 +168,50 @@ class Engine:
             nodes=p.get('nodes') or [];edges=p.get('edges') or [];deg={str(n.get('id',n) if isinstance(n,dict) else n):0 for n in nodes}
             for e in edges:
                 if isinstance(e,dict):a=str(e.get('from'));b=str(e.get('to'));deg[a]=deg.get(a,0)+1;deg[b]=deg.get(b,0)+1
-            out={'nodes':len(deg),'edges':len(edges),'degree':deg,'hubs':sorted(deg,key=deg.get,reverse=True)[:5]}
-            # Real concept/scope pipeline analysis; run 6 peer signals only for explicit scope requests
-            # (keeps Engine 5s simulator/timeout budgets compatible with generic payloads).
-            wants_scope = bool(p.get('concept') or p.get('features') or p.get('budget_weeks') or p.get('scope_pipeline') or p.get('enrich_signals'))
-            if wants_scope or nodes or edges:
-                try:
-                    from . import domain as _dom
-                    concept=p.get('concept') or {'name':p.get('name',p.get('goal','concept')),'innovation':float(p.get('innovation',6)),'market_fit':float(p.get('market_fit',6)),'feasibility':float(p.get('feasibility',6)),'features':p.get('features') or ['core'],'complexity':p.get('complexity','medium'),'budget_weeks':int(p.get('budget_weeks',24))}
-                    budget=max(1,int(p.get('budget_weeks', concept.get('budget_weeks',24)))); risks=_dom.risk_assessment(concept)
-                    out.update({'concept':concept,'concept_score':_dom.concept_score(concept),'scope':_dom.scope_estimate(concept),'feasibility':_dom.feasibility_check(concept,budget),'risk_assessment':risks,'pipeline_stage':_dom.pipeline_stage(concept)})
-                    if wants_scope:
-                        from . import ecosystem as _eco
-                        out['signals']={
-                            'production_control':_eco.production_control(concept),
-                            'studio_ops':_eco.studio_ops(concept),
-                            'growth_feasibility':_eco.growth_feasibility(concept),
-                            'software_foundry':_eco.software_foundry(concept),
-                            'game_studio':_eco.game_studio(concept),
-                            'microsaas_foundry':_eco.microsaas_foundry(concept),
-                        }
-                except Exception as e:
-                    out['scope_pipeline_error']=f"{type(e).__name__}: {e}"
-            return out
+            return {'nodes':len(deg),'edges':len(edges),'degree':deg,'hubs':sorted(deg,key=deg.get,reverse=True)[:5]}
         if k=='reward':
             value=float(p.get('value',1));rarity=max(.01,float(p.get('rarity',1)));elig=bool(p.get('eligible',True));timing=max(.1,float(p.get('timing_multiplier',1)));return {'eligible':elig,'reward_value':round(value*rarity*timing,4) if elig else 0,'rules_applied':['value','rarity','eligibility','timing']}
         if k=='progression':
-            xp=max(0,float(p.get('xp',0))); thresholds=p.get('thresholds') or [100,250,500,1000]; level=sum(xp>=float(t) for t in thresholds);return {'xp':xp,'level':level,'next_threshold':thresholds[level] if level<len(thresholds) else None}
+            xp=max(0,float(p.get('xp',0))); thresholds=p.get('thresholds') or [100,250,500,1000]; level=sum(xp>=float(t) for t in thresholds)
+            out={'xp':xp,'level':level,'next_threshold':thresholds[level] if level<len(thresholds) else None}
+            wants_balance = bool(p.get('balance') or p.get('combat') or p.get('economy') or p.get('scenarios') or p.get('signals') or p.get('enrich') or p.get('peers') or p.get('monte_carlo') or p.get('runs') or p.get('win_rate') is not None or p.get('dps') is not None or p.get('ttk') is not None)
+            if wants_balance:
+                try:
+                    from . import domain as _dom, ecosystem as _eco
+                    combat = {
+                        'dps': _dom.dps(float(p.get('damage',10)), float(p.get('attack_speed',1))),
+                        'ttk': _dom.ttk(float(p.get('health',100)), _dom.dps(float(p.get('damage',10)), float(p.get('attack_speed',1)))),
+                        'economy': _dom.economy_balance(float(p.get('income',0)), float(p.get('expenses',0))),
+                        'difficulty_curve': _dom.difficulty_curve(int(p.get('levels',3)), float(p.get('curve_base',1.0)), float(p.get('curve_growth',1.12))),
+                        'balance_check': _dom.balance_check(p.get('stats') or {'xp':xp,'level':level}, p.get('targets') or {'xp':xp,'level':level}),
+                        'win_rate': _dom.win_rate(p.get('simulations') or []),
+                    }
+                    if p.get('monte_carlo') or p.get('runs') or p.get('strategies'):
+                        combat['monte_carlo'] = _dom.monte_carlo_balance(p.get('config'), p.get('strategies'), runs=int(p.get('runs') or 100), seed=int(p.get('seed') or 0))
+                    import concurrent.futures as _cf
+                    _pool=_cf.ThreadPoolExecutor(max_workers=6,thread_name_prefix='gbs')
+                    try:
+                        _futs={
+                            'skill_progression': _pool.submit(_eco.skill_progression, p),
+                            'player_motivation': _pool.submit(_eco.player_motivation, p),
+                            'level_architecture': _pool.submit(_eco.level_architecture, p),
+                            'community_challenge': _pool.submit(_eco.community_challenge, p),
+                            'skill_transfer': _pool.submit(_eco.skill_transfer, p),
+                            'impact_rewards': _pool.submit(_eco.impact_rewards, p),
+                        }
+                        _done,_=_cf.wait(_futs.values(),timeout=2.0)
+                        _signals={}
+                        for _k,_f in _futs.items():
+                            if _f in _done:
+                                try: _signals[_k]=_f.result()
+                                except Exception as _e: _signals[_k]={'ok':False,'subsystem':_k,'error':f"{type(_e).__name__}: {_e}"}
+                            else: _signals[_k]={'ok':False,'subsystem':_k,'error':'TimeoutError: signal budget exceeded'}
+                    finally:
+                        _pool.shutdown(wait=False,cancel_futures=True)
+                    out.update({'balance': combat, 'signals': _signals})
+                except Exception as e:
+                    out['balance_error']=f"{type(e).__name__}: {e}"
+            return out
         if k=='qa':
             tests=p.get('tests') or [];failed=[t for t in tests if isinstance(t,dict) and not t.get('pass',False)];return {'total':len(tests),'failed':len(failed),'release_blocked':bool(failed),'failures':failed[:20]}
         if k=='pipeline':
@@ -298,15 +315,18 @@ class Handler(BaseHTTPRequestHandler):
         body=json.dumps(obj,indent=2,sort_keys=True).encode();self.send_response(code);self.send_header('Content-Type',ctype);self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
     def body(self):
         n=int(self.headers.get('Content-Length','0'));return json.loads(self.rfile.read(n) or b'{}')
-    def _static(self,path):
+    def _static(self, path):
         try:
-            rel='index.html' if path in ('/','') else path.lstrip('/')
-            f=(WEB_DIR/rel).resolve(); f.relative_to(WEB_DIR.resolve())
+            rel = 'index.html' if path in ('/', '') else path.lstrip('/')
+            f = (WEB_DIR / rel).resolve()
+            f.relative_to(WEB_DIR.resolve())
             if not f.is_file(): return False
-            ct=mimetypes.guess_type(str(f))[0] or 'application/octet-stream'
-            if ct.startswith('text/') or ct=='application/javascript': ct+='; charset=utf-8'
-            b=f.read_bytes(); self.send_response(200); self.send_header('Content-Type',ct); self.send_header('Content-Length',str(len(b))); self.send_header('Access-Control-Allow-Origin','*'); self.end_headers(); self.wfile.write(b); return True
-        except Exception: return False
+            ct = mimetypes.guess_type(str(f))[0] or 'application/octet-stream'
+            if ct.startswith('text/') or ct == 'application/javascript': ct += '; charset=utf-8'
+            b = f.read_bytes()
+            self.send_response(200); self.send_header('Content-Type', ct); self.send_header('Content-Length', str(len(b))); self.send_header('Access-Control-Allow-Origin', '*'); self.end_headers(); self.wfile.write(b); return True
+        except Exception:
+            return False
     def do_GET(self):
         u=urlparse(self.path);q=parse_qs(u.query)
         if u.path in ('/style.css','/app.js') or (u.path.startswith('/') and '.' in u.path.rsplit('/',1)[-1]):
@@ -320,10 +340,11 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 from . import ecosystem as _eco
                 return self.sendj(200,{'ok':True,'probe':_eco.probe(),'roadmap':self.engine.config['id']})
-            except Exception as e: return self.sendj(200,{'ok':False,'error':str(e)})
+            except Exception as e:
+                return self.sendj(200,{'ok':False,'error':str(e)})
         if u.path=='/':
             if self._static('/'): return
-            title=f"{self.engine.config['id']} — {self.engine.config['title']}";html=("<!doctype html><meta charset=utf-8><title>"+title+"</title><style>body{font:16px system-ui;max-width:1000px;margin:40px auto;padding:0 18px}textarea{width:100%;height:180px}pre{background:#111;color:#eee;padding:16px;overflow:auto}</style><h1>"+title+"</h1><p>"+self.engine.config['outcome']+"</p><p><b>Breakthrough:</b> "+self.engine.config['breakthrough']+"</p><textarea id=p>{\"concept\":{\"name\":\"demo\",\"innovation\":7,\"market_fit\":6,\"feasibility\":6,\"features\":[\"core\",\"ui\"],\"complexity\":\"medium\"},\"budget_weeks\":24}</textarea><button onclick=go()>Execute</button><pre id=o></pre><script>async function go(){let r=await fetch('/execute',{method:'POST',headers:{'content-type':'application/json'},body:p.value});o.textContent=JSON.stringify(await r.json(),null,2)}</script>").encode();self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Content-Length',str(len(html)));self.end_headers();return self.wfile.write(html)
+            title=f"{self.engine.config['id']} — {self.engine.config['title']}";html=("<!doctype html><meta charset=utf-8><title>"+title+"</title><style>body{font:16px system-ui;max-width:1000px;margin:40px auto;padding:0 18px}textarea{width:100%;height:180px}pre{background:#111;color:#eee;padding:16px;overflow:auto}</style><h1>"+title+"</h1><p>"+self.engine.config['outcome']+"</p><p><b>Breakthrough:</b> "+self.engine.config['breakthrough']+"</p><textarea id=p>{\"xp\":120,\"damage\":10,\"attack_speed\":2,\"health\":100,\"income\":100,\"expenses\":40,\"levels\":5,\"balance\":true,\"scenarios\":[{\"name\":\"baseline\"}]}</textarea><button onclick=go()>Execute</button><pre id=o></pre><script>async function go(){let r=await fetch('/execute',{method:'POST',headers:{'content-type':'application/json'},body:p.value});o.textContent=JSON.stringify(await r.json(),null,2)}</script>").encode();self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Content-Length',str(len(html)));self.end_headers();return self.wfile.write(html)
         return self.sendj(404,{'error':'not found'})
     def do_POST(self):
         try:
@@ -335,12 +356,19 @@ class Handler(BaseHTTPRequestHandler):
             if self.path.startswith('/jobs/') and self.path.endswith('/cancel'):return self.sendj(200,self.engine.cancel(self.path.split('/')[2]))
             return self.sendj(404,{'error':'not found'})
         except Exception as e:return self.sendj(400,{'error':type(e).__name__,'message':str(e)})
-    def log_message(self,*a):pass
+    # No log_message override: the stdlib default logs each request to
+    # stderr, which is the real access log for a live service. The old
+    # no-op override silenced it; a production server does not hide its
+    # traffic. (Wave 1: the stub is removed, not justified.)
 
 def load_config(path):return json.loads(Path(path).read_text())
 def main(config_path=None):
     if config_path is None:
-        config_path=str(Path(__file__).resolve().parent.parent/'CAPABILITY.json')
+        # The member carries its own CAPABILITY.json (absorb: code + CLI +
+        # README + domain). The old default pointed at the host's sims/
+        # directory, which never had one, so `python -m <member>` always
+        # failed with FileNotFoundError before the move.
+        config_path=str(Path(__file__).resolve().parent/'CAPABILITY.json')
     ap=argparse.ArgumentParser();ap.add_argument('--config',default=config_path);sub=ap.add_subparsers(dest='cmd',required=True)
     p=sub.add_parser('execute');p.add_argument('json');p.add_argument('--idem')
     p=sub.add_parser('serve');p.add_argument('--host',default='127.0.0.1');p.add_argument('--port',type=int,default=0)

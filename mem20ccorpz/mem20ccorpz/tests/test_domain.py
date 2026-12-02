@@ -18,8 +18,14 @@ def _write_pkg(root, name, body):
 
 
 def test_registry_empty_in_wave_0():
-    assert d.list_members() == []
+    # Wave 0 moved no members. Wave 1 homed the first two; the registry
+    # now lists exactly them, and nothing else.
+    assert [m["name"] for m in d.list_members()] == [
+        "mem20executablegameconceptandscopepipelinez",
+        "mem20gamebalancesimulatorz",
+    ]
     assert d.member_record("mem20nosuchmemberz") is None
+    assert d.member_record("mem20gamebalancesimulatorz")["kind"] == "member"
 
 
 def test_registry_discovers_a_members_dir(tmp_path):
@@ -102,10 +108,39 @@ def test_absorb_checklist_on_a_real_absorbed_member():
     assert items["sitemap_entry"] is True
     assert items["original_removed"] is True
     assert items["single_copy"] is True
-    # Members are reached through their host, not the gateway: the gateway
-    # entry is honestly False until a wave decides otherwise.
-    assert items["gateway_entry"] is False
-    assert c["ok"] is False
+    # Wave 1: the gateway lists hosts only, so a member's gateway coverage
+    # is its host's entry — mem20enginez is registered, and every other
+    # item is True, so this member now passes the whole checklist.
+    assert items["gateway_entry"] is True
+    assert c["ok"] is True
+
+
+def test_absorb_checklist_gateway_entry_is_the_host(tmp_path):
+    """A Corps member's gateway entry is the mem20ccorpz host entry, not
+    a per-member entry (the gateway lists hosts only)."""
+    member = "mem20alphaz"
+    home = tmp_path / "mem20ccorpz" / "mem20ccorpz" / "members" / member
+    home.mkdir(parents=True)
+    (home / "__init__.py").write_text("")
+    (home / "domain.py").write_text("def x():\n    return 1\n")
+    (home / "__main__.py").write_text("")
+    (home / "README.md").write_text("# alpha\n")
+    gw = tmp_path / "gateway"
+    gw.mkdir()
+    (gw / "mem20_gateway.py").write_text('"mem20ccorpz": {}', encoding="utf-8")
+    (tmp_path / "mcp" / "tools").mkdir(parents=True)
+    (tmp_path / "mcp" / "tools" / f"{member}_tools.py").write_text("")
+    (tmp_path / "mcp" / "server.py").write_text(member, encoding="utf-8")
+    (tmp_path / "toolchest").mkdir()
+    (tmp_path / "toolchest" / "inventory.json").write_text(member, encoding="utf-8")
+    (tmp_path / ".sitemap").mkdir()
+    (tmp_path / ".sitemap" / "sitemap.json").write_text(member, encoding="utf-8")
+    c = d.absorb_checklist(member, tmp_path)
+    assert c["items"]["gateway_entry"] is True
+    assert c["ok"] is True
+    # Without the host in the gateway, the same member fails that item.
+    (gw / "mem20_gateway.py").write_text('"mem20otherz": {}', encoding="utf-8")
+    assert d.absorb_checklist(member, tmp_path)["items"]["gateway_entry"] is False
 
 
 def test_original_removed_ignores_stale_bytecode_husk(tmp_path):

@@ -1,5 +1,5 @@
 import importlib
-MOD="mem20simz"
+MOD="mem20ccorpz.members.mem20gamebalancesimulatorz"
 def _m(): return importlib.import_module(MOD+".domain")
 def test_dps(): m=_m(); assert m.dps(10,2)==20
 def test_ttk(): m=_m(); assert m.ttk(100,10)==10.0

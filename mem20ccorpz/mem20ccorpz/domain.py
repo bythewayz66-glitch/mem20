@@ -205,6 +205,23 @@ def absorb_checklist(member: str, root: Path | None = None) -> dict:
         return any(_has(r) for r in rels)
 
     sm = surface_map(member, base)
+    # The gateway lists HOSTS only (SUBSYSTEMS), never per-member entries.
+    # A member's gateway coverage is therefore its host's registration:
+    # Corps members are reached through mem20ccorpz, absorbed members
+    # through their candy host. Wave 0 scored this False for every member
+    # (and the checklist could never reach ok=True); Wave 1 decides the
+    # host entry is the coverage, so derive the host from the home path.
+    def _host_of(home_path, member_name):
+        parts = home_path.parts
+        if len(parts) >= 2 and parts[-2] == "members":
+            return "mem20ccorpz"
+        for part in parts:
+            if "__" in part and part.startswith("mem20"):
+                return part.split("__", 1)[0]
+        return member_name
+
+    host = _host_of(home, member) if home is not None else member
+    gateway_entry = surface_map(host, base)["gateway_registered"]
     items = {
         "code_present": bool(home),
         "cli_present": _has_any("__main__.py", "cli.py"),
@@ -216,7 +233,7 @@ def absorb_checklist(member: str, root: Path | None = None) -> dict:
         "mcp_admitted": sm["mcp_admitted"],
         "toolchest_entry": sm["toolchest_mentions"] > 0,
         "sitemap_entry": sm["sitemap_mentions"] > 0,
-        "gateway_entry": sm["gateway_registered"],
+        "gateway_entry": gateway_entry,
         # Removed means no implementation source remains at the original
         # location. A leftover directory holding only stale bytecode
         # (__pycache__/*.pyc, no .py, no __init__.py) is not an

@@ -1,8 +1,8 @@
 """Pipeline 1 CLI — independent entry point.
 
-    python -m mem20pipez.cli analyse  <brief.json> --budget-days N
-    python -m mem20pipez.cli gdd       <brief.json> --budget-days N -o out.md
-    python -m mem20pipez.cli schema
+    python -m mem20ccorpz.members.mem20executablegameconceptandscopepipelinez.cli analyse <brief.json> --budget-days N
+    python -m mem20ccorpz.members.mem20executablegameconceptandscopepipelinez.cli gdd <brief.json> --budget-days N -o out.md
+    python -m mem20ccorpz.members.mem20executablegameconceptandscopepipelinez.cli schema
 
 This CLI depends only on the standard library and this package. It does not
 import any other pipeline, and it runs with the rest of the fleet absent.
@@ -15,9 +15,13 @@ import json
 import sys
 from pathlib import Path
 
-if __package__ in (None, ""):  # direct-script execution
+if __package__ in (None, ""):  # direct-script execution (python cli.py)
+    # The member's own concept.py, reached as a top-level package: the
+    # members/ directory goes on sys.path. (Wave 1: the old fallback
+    # imported mem20pipez.concept from the host, which never existed, so
+    # direct-script execution always failed with ModuleNotFoundError.)
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-    from mem20pipez.concept import (  # noqa: E402
+    from mem20executablegameconceptandscopepipelinez.concept import (  # noqa: E402
         ConceptError, analyse, render_gdd, build_brief, assess_scope,
         detect_contradictions,
     )

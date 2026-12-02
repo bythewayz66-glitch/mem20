@@ -13,11 +13,17 @@ Source of truth for the corpus: `~/workspace/your_files/mem20ccorpz-creative-aud
 - Register in gateway, toolchest, sitemap (applied by the parent — shared
   files). MCP tools module ships with the scaffold.
 
-## Wave 1 — the two proven members
+## Wave 1 — the two proven members (DONE Dec 2 2026)
 `mem20executablegameconceptandscopepipelinez` (only member already green in
 CI) + `mem20gamebalancesimulatorz` (only member whose tests pass as-run).
 Each move: move code + CLI + README + domain, remove the original, CLI runs,
 tests green, MCP + toolchest + sitemap entries, deployed, verified live.
+Both landed: the pipe member's `python -m` entry never ran before the move
+(no host CAPABILITY.json existed) and its CLI direct-script fallback
+imported a host module that never existed — both fixed in the move, each
+member now carries its own CAPABILITY.json; the sim member's tests now
+import its own domain directly instead of the host re-export; the
+`log_message` no-op stub is removed from both runtimes.
 
 ## Wave 2 — distinct pipes + studios with MCP tools
 Audio/voice/music, rigging/animation/motion, production planning, asset

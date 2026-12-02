@@ -10,7 +10,11 @@ def test_service_status_members_lint(tmp_path):
     svc = Service(tmp_path / "state.sqlite3")
     status = svc.status()
     assert len(status["peers"]) == 6
-    assert svc.members() == {"ok": True, "members": []}
+    # Wave 1 homed the first two members; the registry lists exactly them.
+    assert [m["name"] for m in svc.members()["members"]] == [
+        "mem20executablegameconceptandscopepipelinez",
+        "mem20gamebalancesimulatorz",
+    ]
     lint = svc.lint(str(tmp_path))
     assert lint["ok"] is True
     assert lint["checked"] == 0
@@ -33,7 +37,10 @@ def test_http_health_and_status(tmp_path):
         with urllib.request.urlopen(base + "/api/health", timeout=10) as resp:
             assert json.loads(resp.read()) == {"ok": True}
         with urllib.request.urlopen(base + "/api/members", timeout=10) as resp:
-            assert json.loads(resp.read())["members"] == []
+            assert [m["name"] for m in json.loads(resp.read())["members"]] == [
+                "mem20executablegameconceptandscopepipelinez",
+                "mem20gamebalancesimulatorz",
+            ]
         with urllib.request.urlopen(base + "/", timeout=10) as resp:
             assert b"Ccorpz" in resp.read()
     finally:

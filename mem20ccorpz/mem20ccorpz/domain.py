@@ -184,6 +184,14 @@ def find_member_homes(name: str, root: Path | None = None) -> list[str]:
     return sorted(homes)
 
 
+def _original_has_source(base: Path, member: str) -> bool:
+    """True when the original top-level location still holds .py source."""
+    original = base / member
+    if not original.is_dir():
+        return False
+    return any(original.rglob("*.py"))
+
+
 def absorb_checklist(member: str, root: Path | None = None) -> dict:
     """Score one candidate against the audit section 6 checklist, from the tree."""
     base = Path(root) if root is not None else repo_root()
@@ -209,7 +217,17 @@ def absorb_checklist(member: str, root: Path | None = None) -> dict:
         "toolchest_entry": sm["toolchest_mentions"] > 0,
         "sitemap_entry": sm["sitemap_mentions"] > 0,
         "gateway_entry": sm["gateway_registered"],
-        "original_removed": not (base / member).is_dir(),
+        # Removed means no implementation source remains at the original
+        # location. A leftover directory holding only stale bytecode
+        # (__pycache__/*.pyc, no .py, no __init__.py) is not an
+        # implementation: it is not importable, find_member_homes does not
+        # count it as a home, and the duplicate lint (which hashes .py
+        # files) does not see it. Checking mere dir existence contradicts
+        # single_copy for exactly that case — the live /opt/mem20 tree has
+        # such a husk for mem20dynamicnarrativeenginez while the checkout
+        # has none. Stale bytecode is still debris worth cleaning, but it
+        # is not a second copy.
+        "original_removed": not _original_has_source(base, member),
         "single_copy": len(homes) == 1,
     }
     return {"member": member, "homes": homes, "items": items,

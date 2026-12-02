@@ -108,6 +108,39 @@ def test_absorb_checklist_on_a_real_absorbed_member():
     assert c["ok"] is False
 
 
+def test_original_removed_ignores_stale_bytecode_husk(tmp_path):
+    """A leftover dir with only __pycache__/*.pyc (no .py, no __init__.py)
+    is not a second copy: the live tree has exactly this husk for
+    mem20dynamicnarrativeenginez while the checkout has none."""
+    member = "mem20alphaz"
+    home = tmp_path / "candy" / "absorbed" / f"mem20enginez__{member}" / member
+    home.mkdir(parents=True)
+    (home / "__init__.py").write_text("")
+    (home / "domain.py").write_text("def x():\n    return 1\n")
+    husk = tmp_path / member / member / "__pycache__"
+    husk.mkdir(parents=True)
+    (husk / "domain.cpython-314.pyc").write_bytes(b"\x00\x01")
+    c = d.absorb_checklist(member, tmp_path)
+    assert c["homes"] == [str(home)]
+    assert c["items"]["original_removed"] is True
+    assert c["items"]["single_copy"] is True
+
+
+def test_original_removed_false_when_source_remains(tmp_path):
+    member = "mem20alphaz"
+    home = tmp_path / "candy" / "absorbed" / f"mem20enginez__{member}" / member
+    home.mkdir(parents=True)
+    (home / "__init__.py").write_text("")
+    (home / "domain.py").write_text("def x():\n    return 1\n")
+    orig = tmp_path / member / member
+    orig.mkdir(parents=True)
+    (orig / "__init__.py").write_text("")
+    (orig / "domain.py").write_text("def x():\n    return 1\n")
+    c = d.absorb_checklist(member, tmp_path)
+    assert c["items"]["original_removed"] is False
+    assert c["items"]["single_copy"] is False
+
+
 def test_absorb_checklist_on_a_name_that_does_not_exist():
     c = d.absorb_checklist("mem20nosuchmemberz")
     assert c["homes"] == []

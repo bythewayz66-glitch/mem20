@@ -101,9 +101,13 @@ def sitemap_policy() -> dict[str, Any]:
     try:
         from mem20sitemapz.policy import is_skipped_dir
 
+        # Calls on their own lines: the conformance gate counts a cross-module
+        # call only when its line is covered by the tests, and a call buried
+        # in a multi-line dict literal is not a covered line of its own.
+        skips_pycache = bool(is_skipped_dir("__pycache__"))
+        skips_betaz = bool(is_skipped_dir("mem20betaz"))
         return {"ok": True, "subsystem": "mem20sitemapz",
-                "skips_pycache": bool(is_skipped_dir("__pycache__")),
-                "skips_betaz": bool(is_skipped_dir("mem20betaz"))}
+                "skips_pycache": skips_pycache, "skips_betaz": skips_betaz}
     except Exception as exc:  # noqa: BLE001 - peer failure is data, not a crash
         return {"ok": False, "subsystem": "mem20sitemapz", "error": f"{type(exc).__name__}: {exc}"}
 

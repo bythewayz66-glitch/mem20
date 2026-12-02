@@ -1616,3 +1616,50 @@ step says so. The Stripe-side endpoint subscription still needs checking:
 if an endpoint is filtered to `checkout.session.completed` only, the
 invoice/subscription events never arrive. That is a deployment-config
 check, not code.
+
+## 2026-12-02 10:47 UTC — mem20dreamz remote-provider backend (Gemini/DeepInfra/OpenRouter)
+
+Jesse's order: dreams are too slow locally (~1h+ per iteration on a 2-core i5
+with no GPU) — move inference to remote free providers. Branch
+feature/mem20dreamz-remote (7c693f9, pushed), worktree ~/workspace/wt-dreamz,
+base 3b048be. Deployed to /opt/mem20 by copy + md5-verify (5 files, all md5s
+match). The running dream (dream-20261201-204008-7b7ac8, iteration 2,
+run-fe7142173755, pid 188777) was NOT disturbed: no restart, no lock touch, no
+kill. The new backend is for future runs only.
+
+- MEM20_DREAM_PROVIDER selects the preset: local (default), gemini, deepinfra,
+  openrouter, auto (first funded remote, else local). Unknown names raise; a
+  named provider with no key falls back to local with the reason in
+  roster_status(). MEM20_DREAM_MODEL overrides models (role=model pairs; a
+  bare id is the systems_inventor writer); overrides obey the distinct-model
+  rule. Keys come from /opt/mem20/secrets/.env only (GEMINI_API_KEY,
+  DEEPINFRA_API_KEY, OPENROUTER_API_KEY copied value-blind from
+  /etc/teamz-agent.env; MEM20_DREAM_PROVIDER=gemini set there). No signup, no
+  spending, no checkout.
+- Remote rosters hold only models verified answering by a real completion from
+  jnet1 on 2026-12-02 (Gemini 5/8, DeepInfra 8/8, OpenRouter 6/8; see
+  tests/verify_panel_reference.py REMOTE_VERIFIED). Roles whose remote model is
+  not verified are filled by their local member and named in roster_status().
+  Writers (panel[:3]) are remote on every preset. Gemini free tier: Flash 5
+  RPM / 250K TPM / 20 RPD, Flash-Lite 15 RPM / 500 RPD, 64k max output.
+  DeepInfra ~$0.03-0.05/iteration (paid fallback). OpenRouter :free 50 req/day
+  unfunded (1,000/day after a $10 lifetime purchase — not needed for free).
+- Fixed the two stale panel tests (VERIFIED now holds all 8 current members,
+  verified live on jnet1; key test updated to the current 8-provider roster)
+  and added 15 remote-panel tests. Suite: 168 passed, 4 pre-existing
+  prove-gate env errors (braid_python not installed in this checkout).
+  Deployed suite on jnet1: 47 passed (test_invariants + test_remote_panel).
+- Live on jnet1: roster_status() reports requested gemini / effective gemini /
+  filled_local [implementer, critic, synthesizer]; writers are
+  gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-flash-lite-latest.
+  Writer-budget probe: gemini-3.5-flash-lite generated a 1,773-token design
+  doc in 8.4s (211 tok/s) — a full 16k generation is ~76s, inside the engine's
+  180s timeout. The local baseline is ~1h+ per iteration.
+- Free-tier honesty: Gemini was heavily overloaded at probe time (many 503s,
+  one 90s read-timeout hang). The engine retries 3x and llm.chat falls back,
+  so an iteration degrades gracefully rather than failing. A real 2-iteration
+  test dream on the remote backend is still to run once the running dream
+  finishes and the lock frees (it holds the lock; do not bypass it).
+- Deployed-vs-repo drift (pre-existing, not introduced here):
+  /opt/mem20/mem20dreamz/pyproject.toml says license MIT; the repo says
+  Apache-2.0 (house-cleaning). Deploy-by-copy of the branch did not touch it.

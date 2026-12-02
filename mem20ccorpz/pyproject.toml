@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "mem20ccorpz"
+version = "0.1.0"
+description = "mem20 Creative Corps master subsystem: orchestrates and absorbs every creative system with one-copy-only enforcement"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+[project.scripts]
+mem20ccorpz = "mem20ccorpz.runtime:main"
+[tool.setuptools]
+packages = ["mem20ccorpz"]
+[tool.setuptools.package-data]
+mem20ccorpz=["web/*"]
+[tool.pytest.ini_options]
+testpaths = ["tests", "mem20ccorpz/tests"]

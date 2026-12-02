@@ -328,6 +328,12 @@ SUBSYSTEMS = {
         "owner": "mem20-webdev",
         "wave": 2,
     },
+    "mem20betaz": {
+        "purpose": "AI beta-testing of live production for edge cases: probes the live shop, store, hosted accounts, MCP gating, control plane, and docs site; safe mutations only (betaz- test accounts and synthetic signed events)",
+        "entry": "python -m mem20betaz status",
+        "owner": "mem20-webdev",
+        "wave": 2,
+    },
     "mem20teamz": {
         "purpose": "Rooms where humans and agents share a transcript; @mentions wake profiles",
         "entry": "python -m mem20teamz rooms",

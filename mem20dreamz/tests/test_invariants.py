@@ -312,11 +312,17 @@ def test_panel_finds_its_keys_without_anything_publishing_them(monkeypatch):
         assert panel_mod._key_for(provider) == f"funded-{name}"
     assert seen, "the panel must ask llm for each key"
     # keyless members never need a key
-    for provider in ("pollinations", "ollama-qwen", "ollama-gemma"):
+    for provider in (
+        "pollinations", "llm7",
+        "local-tiny-gpt2", "local-tiny-opt", "local-tiny-bloom",
+        "local-tiny-gptneo", "local-tiny-llama", "local-tiny-phi",
+    ):
         assert panel_mod._key_for(provider) == ""
         assert panel_mod._usable(provider) is True
     assert {m.provider for m in panel_mod.panel()} == {
-        "pollinations", "ollama-qwen", "ollama-gemma"}
+        "pollinations", "llm7",
+        "local-tiny-gpt2", "local-tiny-opt", "local-tiny-bloom",
+        "local-tiny-gptneo", "local-tiny-llama", "local-tiny-phi"}
 
 
 def test_an_unfunded_provider_is_reported_as_unfunded(monkeypatch):

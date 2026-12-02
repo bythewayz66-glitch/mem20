@@ -50,6 +50,7 @@ FOOT = """<footer>
       <a href="{comic}">The Comicbook Artist</a>
       <a href="{chron}">Chronicles</a>
       <a href="{toon}">Z Corps</a>
+      <a href="{shack}">WaterShack</a>
       <a href="https://mem20.com/">mem20.com</a>
     </div>
     <p class="foot-note">
@@ -75,7 +76,7 @@ def nav(kind, depth):
 
 def foot(note, depth):
     up = "../" * depth
-    return FOOT.format(hub=up or "./", comic=up + "comic/", chron=up + "chronicles/", toon=up + "cartoon/", note=note)
+    return FOOT.format(hub=up or "./", comic=up + "comic/", chron=up + "chronicles/", toon=up + "cartoon/", shack=up + "watershack/", note=note)
 
 
 def page(title, desc, canon, css, js, body):

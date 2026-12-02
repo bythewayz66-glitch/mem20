@@ -227,6 +227,7 @@ def hub(its, es):
       <a href="comic/">The Comicbook Artist</a>
       <a href="chronicles/">Chronicles</a>
       <a href="cartoon/">Z Corps</a>
+      <a href="watershack/">WaterShack</a>
     </div>
     <a class="btn btn-primary btn-sm" href="https://github.com/bythewayz66-glitch/mem20" target="_blank" rel="noopener">GitHub</a>
   </div>
@@ -235,11 +236,12 @@ def hub(its, es):
 <header class="hub-hero">
   <div class="wrap">
     <p class="eyebrow">mem20 &middot; creative properties</p>
-    <h1>Three series about <span class="hl">memory you can prove.</span></h1>
+    <h1>Four series about <span class="hl">memory you can prove.</span></h1>
     <p class="lede">
       mem20 ships one idea: grounded facts and simulated hypotheses never mix, and every retrieval
-      reports its own drift. These are the three creative properties that carry that idea to people who
-      will never read a benchmark table &mdash; one drawn, one written, one animated, all published here.
+      reports its own drift. These are the four creative properties that carry that idea to people who
+      will never read a benchmark table &mdash; one drawn, one written, one animated, one live-action,
+      all published here.
     </p>
 
     <div class="series-cards">
@@ -275,6 +277,19 @@ def hub(its, es):
           <span class="go">Watch Episode 1 &rarr;</span>
         </div>
       </a>
+
+      <a class="series-card sc-watershack" href="watershack/">
+        <div class="art art-watershack"><span class="art-label">GABE&rsquo;S WATERSHACK</span></div>
+        <div class="body">
+          <h2>Gabe&rsquo;s WaterShack</h2>
+          <p>Live action. The Z Corps spinoff, played straight by real actors &mdash; Gabe&rsquo;s
+             shack, Jesse&rsquo;s front-yard tire, a magic tire key, and the night the water
+             drops six inches. <strong>Episode 1 &ldquo;Low Water&rdquo;</strong> is in production:
+             treatment published, production pack locked, 91 episodes planned. No full episode
+             produced yet.</p>
+          <span class="go">See the production pack &rarr;</span>
+        </div>
+      </a>
     </div>
   </div>
 </header>
@@ -293,12 +308,15 @@ def hub(its, es):
         <tr><td>Chronicles RSS</td><td class="mono">/series/chronicles/feed.xml</td><td>Live &mdash; subscribe</td></tr>
         <tr><td>Cartoon home</td><td class="mono">/series/cartoon/</td><td>Live &mdash; Episode 1 watchable; series bible published</td></tr>
         <tr><td>Cartoon series bible</td><td class="mono">comics/the-z-corps-cartoon/series-bible.md</td><td>Live &mdash; premise, characters, three-season storyline</td></tr>
+        <tr><td>WaterShack home</td><td class="mono">/series/watershack/</td><td>Live &mdash; in production; treatment + production pack published; no full episode yet</td></tr>
+        <tr><td>WaterShack treatment</td><td class="mono">/series/watershack/gabes-watershack-treatment.pdf</td><td>Live &mdash; Episode 1 &ldquo;Low Water&rdquo;, 11 pages</td></tr>
+        <tr><td>WaterShack production pack</td><td class="mono">/series/watershack/gabes-watershack-production-pack.pdf</td><td>Live &mdash; locked shooting document, 27 pages, 87 shots</td></tr>
       </tbody>
     </table>
   </div>
 </section>
 """ % (len(its), len(es), len(its), len(es)) + foot("mem20 series &middot; grounded and simulated never mix", 0)
 
-    return page("mem20 Series — The Comicbook Artist, Mem20-naration's Chronicles & Z Corps",
-                "The three creative properties of mem20: %d finished comic issues, %d origin-tagged chronicle installments, and the Z Corps cartoon." % (len(its), len(es)),
+    return page("mem20 Series — The Comicbook Artist, Mem20-naration's Chronicles, Z Corps & Gabe's WaterShack",
+                "The four creative properties of mem20: %d finished comic issues, %d origin-tagged chronicle installments, the Z Corps cartoon, and the Gabe's WaterShack live-action series." % (len(its), len(es)),
                 "%s/series/" % SITE, "series.css", "analytics.js", body)

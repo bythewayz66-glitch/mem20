@@ -68,6 +68,40 @@ def main():
             errors.append("chronicle index does not link installment %03d" % e["installment"])
 
     feed = open(os.path.join(chron_dir, "feed.xml"), encoding="utf-8").read()
+
+    # WaterShack (property 04): hand-written page, like the cartoon page.
+    # The hub card is generated from _idx.py; this page and its assets are
+    # checked here so a hub that lists the show can never ship without them.
+    ws_dir = os.path.join(HERE, "watershack")
+    ws_page = os.path.join(ws_dir, "index.html")
+    if not os.path.exists(ws_page):
+        errors.append("missing WaterShack page docs/series/watershack/index.html")
+    else:
+        ws = open(ws_page, encoding="utf-8").read()
+        if len(ws) < 2000:
+            errors.append("watershack page looks empty (%d bytes)" % len(ws))
+        if "../series.css" not in ws:
+            errors.append("watershack page does not load the shared series.css")
+        if "../analytics.js" not in ws:
+            errors.append("watershack page does not load analytics.js")
+        for asset in ("gabes-watershack-treatment.pdf",
+                      "gabes-watershack-production-pack.pdf",
+                      "scene-01-preview.mp4",
+                      "jammee-character-sheet.webp"):
+            if asset not in ws:
+                errors.append("watershack page does not link %s" % asset)
+            if not os.path.exists(os.path.join(ws_dir, asset)):
+                errors.append("watershack asset missing: %s" % asset)
+        if "no full episode produced yet" not in ws.lower():
+            errors.append("watershack page must state plainly that no full episode is produced yet")
+        if "episode 1 is live" in ws.lower():
+            errors.append("watershack page must not claim Episode 1 is live")
+
+    hub = open(os.path.join(HERE, "index.html"), encoding="utf-8").read()
+    if "watershack/" not in hub:
+        errors.append("hub does not link the WaterShack series")
+    if "Four series" not in hub:
+        errors.append("hub still says three series")
     items = feed.count("<item>")
     if items != len(entries):
         errors.append("feed has %d items, expected %d" % (items, len(entries)))

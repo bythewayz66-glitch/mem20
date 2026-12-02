@@ -87,6 +87,7 @@ def main():
         for asset in ("gabes-watershack-treatment.pdf",
                       "gabes-watershack-production-pack.pdf",
                       "scene-01-preview.mp4",
+                      "episode-01.mp4",
                       "jammee-character-sheet.webp"):
             if asset not in ws:
                 errors.append("watershack page does not link %s" % asset)

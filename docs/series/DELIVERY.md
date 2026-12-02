@@ -50,10 +50,15 @@ Hand-written page at `docs/series/watershack/index.html`, following the
 cartoon page's pattern. Episode 1 "Low Water" is in production: the
 treatment (11 pages) and the locked production pack (27 pages, 87 shots)
 are published as PDFs on the page, alongside a 30-second Scene 1 preview
-(three 10-second clips) and Jammee's character sheet. The hub lists it as
-a fourth series. Honest status, stated on the page: no full episode has
-been produced, and there is no release date. `_verify.py` checks the page,
-its four assets, that honest-status line, and the hub's fourth card.
+(three 10-second clips) and Jammee's character sheet. Episode 1 footage so
+far — 16 minutes 1 second, Scenes 1–19, 96 clips, with sound, compressed to
+70 MB (73,054,338 bytes) so it fits in the repo like the cartoon's
+`episode-01.mp4` — is published on the page as `episode-01.mp4` with a
+`<video controls>` player and a download link, the same way the cartoon
+does it. The hub lists it as a fourth series. Honest status, stated on the
+page: no full episode produced yet, 18 clips still missing, and there is no
+release date. `_verify.py` checks the page, its five assets, that
+honest-status line, and the hub's fourth card.
 
 ## Artifacts
 

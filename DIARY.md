@@ -1630,3 +1630,69 @@ Live-only catch, fixed: the absorb checklist's original_removed first failed on 
 Registration: gateway SUBSYSTEMS entry + CcorpzToolsMixin in _MIXIN_SPECS, the _src base list + register call, and the static if-False class (the betaz lesson: _MIXIN_SPECS alone does not load a mixin). The live /opt/mem20/mcp/server.py carries BOTH the betaz and ccorpz registrations (merged deploy file — the two branches each carry only their own; the merge to main must keep both). Live tools/list is 553 (546 + 4 betaz + 3 ccorpz), verified through the betaz MCP probe. Toolchest refresh + sitemap build re-run after registration.
 
 Open: CI GREEN list (22 -> 23 for betaz, +1 more for ccorpz) is NOT pushed — GitHub rejects workflow-file changes from this OAuth token (no workflow scope); that file needs Jesse or a workflow-scoped token. Wave 1 (game-concept pipe + game-balance simulator absorb) follows after Jesse's go-ahead.
+
+## 2026-12-02 10:00 UTC — mem20ccorpz Wave 1: game-concept pipe + game-balance sim absorbed
+
+Wave 1 (branch feat/mem20ccorpz, commit eef8d0a): absorbed the two proven
+members whole and removed the originals. mem20executablegameconceptandscopepipelinez
+(from mem20pipez/.../pipes/) and mem20gamebalancesimulatorz (from
+mem20simz/.../sims/) now live under mem20ccorpz/mem20ccorpz/members/, each
+with code + CLI + README + domain + its own CAPABILITY.json + tests + web
+cockpit. Deployed to /opt/mem20 by copy + md5-verify (29 files), originals
+removed on jnet1, updated Corps tests deployed too. Full Corps suite 38
+passed locally and live on jnet1; simz host suite 7 passed; conformance
+mem20ccorpz 7/7; duplicate lint 438 checked / 33 pre-existing groups
+(unchanged — the move created no new duplicates); both members single-copy.
+
+Critique (AST inventory + md5, original vs absorbed): domain.py,
+concept.py, ecosystem.py, __init__.py, __main__.py and web/ byte-identical
+for both members; public APIs identical (pipe domain 5 fns, concept 33
+names, ecosystem 8; sim domain 12 names, ecosystem 10). Only cli.py and
+both runtime.py changed, plus the test MOD lines. Test files differ from
+the originals by exactly one line each (the MOD import path) — plus a
+rename: two test_domain.py files collide under --import-mode=prepend, so
+they are now test_<member>_domain.py.
+
+Audit corrections found on disk (the audit verified presence, not
+execution): neither member's `python -m` entry ever ran — the runtime
+default pointed at a host CAPABILITY.json that never existed (no
+CAPABILITY.json under pipes/ or sims/), so both failed with
+FileNotFoundError. Each member now carries its own CAPABILITY.json
+(operation_kind graph for the pipe, progression for the sim — the sim's
+enriched balance branch is `progression`, not `simulate`, and the first
+CAPABILITY.json written with `simulate` was corrected before deploy).
+The pipe cli.py direct-script fallback imported mem20pipez.concept from
+the host, which never existed; it now imports the member's own concept.py
+and the docstring shows the real module path. The sim member's tests
+imported the host mem20simz.domain (which only re-exported the member's
+functions); they now import the member's domain directly, and the host
+re-export now points at the new home (simz dps/ttk verified live). The
+log_message no-op stub is REMOVED from both runtimes — the stdlib default
+logs requests to stderr, the real access log. The Corps' own runtime
+still carries the same override; that is a separate cleanup, not this wave.
+
+Surface: one MCP tools module per member (gameconcept_analyse /
+gameconcept_score / gameconcept_status; gamebalance_simulate /
+gamebalance_stats / gamebalance_status), registered with the three-edit
+pattern in the worktree's mcp/server.py. All 6 handlers verified live
+on jnet1 in-process against the deployed modules (real computed data:
+analyse READY_FOR_REVIEW, score 1.0 greenlit, simulate ok 20 runs,
+stats dps 20.0 / ttk 5.0 / economy 60.0). The LIVE /opt/mem20/mcp/server.py
+was NOT touched (it carries betaz + ccorpz; the worktree copy has
+ccorpz + 2 members but no betaz) — the parent merges the live file, then
+tools/list goes 553 -> 559. Live checklists are 9/11 until then:
+mcp_admitted + toolchest_entry flip True after the merge + restart +
+refresh; sitemap_entry is already True (both members in sitemap.json).
+
+Checklist gateway semantics changed (Wave 0 left it False for every
+member, so the checklist could never reach ok): the gateway lists hosts
+only, so a member's gateway entry is its host's entry, derived from the
+home path. mem20dynamicnarrativeenginez now passes the whole checklist
+via mem20enginez; regression test added.
+
+Honest reds, unchanged by the move: the member ecosystem probes report
+peers unavailable in this checkout (absorbed members without the finder
+active; mem20studioz.domain lacks schedule_projects/scaffold_project).
+Pipe probe 3/6, sim probe 0/6 in the worktree (2/6 on jnet1). The _safe
+wrappers report them; they do not crash the member. Wave 0 registry
+tests were updated from empty to the two Wave 1 members.

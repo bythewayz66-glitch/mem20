@@ -1799,3 +1799,35 @@ upstream errors; assetremix __main__ prints ok true with the Corps
 module path. Without the finder the peer imports fail honestly (red, not
 a crash) — the live jnet1 check must confirm whether the finder is
 auto-active there.
+
+## 2026-12-02 10:47 UTC — mem20ccorpz Wave 2 addendum: docstring fix + live verification
+
+Correction to the Wave 2 entry above (commit 92e4f83, pushed): the Wave 2
+docstring re-point dropped the closing triple-quote on the three one-line
+module docstrings (rigging, planning, assetremix tools modules), leaving
+them unterminated — a SyntaxError that broke a fresh import of
+mcp/server.py. The running server was unaffected (not restarted), but the
+toolchest refresh on jnet1 caught it: mcp=0 on the first refresh. The
+three lines are closed, all six tools modules compile, the full Corps
+suite still passes (104), and the fixed modules were redeployed + md5-
+verified. The refresh then reported mcp=559. Lesson recorded: compile-
+check any tools module after editing it; the suite never imports the
+tools modules, so it cannot catch this class of break.
+
+Live verification on jnet1 (all after the fix): 106 deployed files
+md5-verified; all 8 originals + the __pycache__-only husk removed; full
+Corps suite 104 passed live; `ccorpz members` lists 8; all six member
+CLIs run via the Corps path (finder active: rigging/narrative/quest 6/6
+peers green, audio 3/6 with the honest reds; without the finder they
+report honest reds and do not crash — the finder is activated by the MCP
+server's import chain and the ccorpz conftest, not by a bare `python -m`
+invocation); all 13 Wave 2 MCP tools answer in-process against a freshly
+instantiated Mem20MCPServer (559 tools) with real computed data —
+audio mix vox gain 1.0 / master [0.5, 0.99], assetremix checksum
+44136fa355b3, quest xp 135 / balanced 3; live tools/list through the
+running server stays 559 (no new tools this wave); toolchest refresh
+mcp=559; sitemap build lists all six members; all six checklists 11/11
+live. NOT done here (parent): merge the live /opt/mem20/mcp/server.py
+(no server.py edit was needed this wave — all six mixins are already in
+all four registration sites in the worktree copy) and restart mcp-server
+so the re-pointed _load() functions take effect.

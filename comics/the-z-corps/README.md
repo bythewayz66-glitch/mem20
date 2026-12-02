@@ -32,6 +32,7 @@ running-gags sheet.
 | [#19](issue-19/) | Nineteen of Twenty-Seven | 30 Nov 2026, 16:15 → 23:00 | 38 |
 | [#20](issue-20/) | Later Statement Wins | 1 Dec 2026, 04:11 → 06:10 | 38 |
 | [#21](issue-21/) | And Then What. | 1 Dec 2026, 03:57 → 06:10 | 38 |
+| [#22](issue-22/) | No Such Person. | 2 Dec 2026, 04:11 → 06:10 | 38 |
 
 > **#20 redrawn from the corrected script.** The first #20 build was drawn from a condensed
 > page-breakdown script. The corrected Chronicle script (38 pages, panel-by-panel) reassigns
@@ -40,7 +41,7 @@ running-gags sheet.
 > rebuilt from the corrected script and re-pushed; `THE_Z_CORPS_20_Shooting_Script.md` and
 > `THE_Z_CORPS_20_Shooting_Script_Chronicle.md` are now byte-identical to it.
 
-> **Gap at #14.** Issue #14, *Destination*, was drawn and delivered as a standalone art package (cover, model sheet, 38 rendered pages, continuity tables) rather than committed to this corpus, so there is no `issue-14/` directory. Its scripted content — the van, the blank list line, Jme — is referenced throughout #15, #16, #17, #18, #19 and #20. The directory numbering here skips it rather than renumbering #15 down.
+> **Gap at #14.** Issue #14, *Destination*, was drawn and delivered as a standalone art package (cover, model sheet, 38 rendered pages, continuity tables) rather than committed to this corpus, so there is no `issue-14/` directory. Its scripted content — the van, the blank list line, Jme — is referenced throughout #15, #16, #17, #18, #19, #20, #21 and #22. The directory numbering here skips it rather than renumbering #15 down.
 
 ## Reference
 

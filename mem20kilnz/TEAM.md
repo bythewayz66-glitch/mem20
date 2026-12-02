@@ -1,0 +1,159 @@
+# KILNZ — AI-Governed Team Charter
+
+**Scope:** `mem20kilnz/` and its dependents (`mcp/tools/kilnz_tools.py`, `roadmaps/kilnz.json`).
+**Out of scope:** every other mem20 subsystem. This team does not touch them except through the
+published interfaces listed in §4.
+
+**Governance model:** AI-governed. No human approval step in the delivery loop. The team owns
+R&D, implementation, integration, product, project management, QA, new features and gap closure
+end to end. Humans may observe and may file requests; they are not a gate.
+
+---
+
+## 1. What the product actually is (measured, not assumed)
+
+| Fact | Value | Source |
+|---|---|---|
+| Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
+| Op surface | **103 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
+| Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
+| Interchange | glTF 2.0 / GLB (import+export), OBJ, FBX via assimp | `engine/src/io/` |
+| Python package | `mem20kilnz` — pipeline, refine, replay, validate, catalogue, budgets, describe, ingest, ecosystem, rpc, secrets, cli | `mem20kilnz/mem20kilnz/` |
+| MCP surface | `kilnz_status`, `kilnz_ground`, `kilnz_gate`, `kilnz_budget` | `mcp/tools/kilnz_tools.py` |
+| Build gate | wires 6 subsystems: memory_engine, mem20crewz, mem20verify, mem20dreamz, mem20corez, mem20cliz | `mem20kilnz/ecosystem.py` |
+| Roadmap | 18 phases, P0–P17 | `roadmaps/kilnz.json` |
+| Tests | 20 files under `mem20kilnz/tests/` | `tests/` |
+
+**The invariant that governs everything:** the advertised op list, the dispatcher, the DSL verbs
+and the docs must agree. `tests/check_op_sync.py` fails the build if they drift. No seat may
+land a change that breaks this.
+
+---
+
+## 2. Seats
+
+Five seats. A seat is a **responsibility boundary with a file-path ownership map**, not a job
+title. Any agent may hold more than one seat; a seat may be reassigned by the Governor without
+a human decision.
+
+### S1 — Kernel & Geometry (R&D + implementation)
+**Owns:** `engine/src/ops/ops.cpp`, `engine/src/scene/*` (`scene`, `mesh_ops`, `edit`,
+`decimate_qem`, `voxel`, `nodegraph`, `rig`, `rig_ops`, `anim`), `engine/src/core/`.
+**Mandate:** op correctness, geometric quality, new kernel capability.
+**Hard gates:** `check_op_sync.py` green; `mesh_metrics.py` shows no new degenerate faces,
+non-manifold edges or non-finite vertices; decimation stays watertight and hits the requested
+ratio; determinism preserved (same scene → byte-identical GLB).
+**Known debt it owns:** no modifiers system; graph-to-glTF export missing; graph instancing and
+parameterised node groups missing; procedural textures absent; curve nodes absent; animation
+easing beyond bezier, curve editor, morph targets and constraint-driven animation all missing.
+
+### S2 — Interop & Pipeline (integration)
+**Owns:** `engine/src/io/*` (glTF, glTF import, OBJ, FBX, assimp), `mem20kilnz/pipeline.py`,
+`ingest.py`, `refine.py`, `replay.py`, `catalogue.py`, `describe.py`, `budgets.py`, `validate.py`.
+**Mandate:** round-trip fidelity, ingest path, budget enforcement, reproducibility.
+**Hard gates:** glTF/GLB round-trip byte-lossless for geometry; 17/17 fixtures pass; malformed
+files rejected with a reason, never a crash; `replay` reproduces a build byte-identically;
+budget tiers (`blockout` / `standard` / `hero`) enforced in both directions.
+**Known debt it owns:** ingest path incomplete (import → remesh → fix normals → validate →
+catalogue); disk catalogue not recording prompt+ops per asset; poly/texture/material budgets from
+`jairf-tech-budgets` not wired; naming-convention enforcement (`SM_` `SK_` `M_` `T_` `PF_` `A_`)
+not implemented; example corpus beyond the regenerated set not audited for UV staleness.
+
+### S3 — Agent Surface & Protocol (product/API)
+**Owns:** `engine/src/agent/agent.cpp`, `engine/src/rpc/`, `mcp/tools/kilnz_tools.py`,
+`mem20kilnz/cli.py`, `ecosystem.py`, `rpc.py`, `secrets.py`, `engine.py`, `docs/RPC.md`.
+**Mandate:** the agent is the primary user. Every capability must be reachable by an agent
+through all four entry points, and documented.
+**Hard gates:** every new op bound in `ops.cpp` **and** given a DSL verb; `docs/RPC.md` matches
+the live surface; MCP tools return structured JSON and degrade gracefully when the kiln is absent;
+secrets only ever read from `/opt/mem20/secrets/.env`.
+**Known debt it owns:** `flip_normals` live but undocumented; skills for driving KilNZ and for
+the game production pipeline not written; `toolchest refresh` not run.
+
+### S4 — Editor, UI & Render
+**Owns:** `engine/src/gui/gui.cpp`, `engine/src/render/software.cpp`, preview PNG generation,
+`describe.py` output as the text-only agent's view of a model.
+**Mandate:** the human surface is secondary but must not lie; the render must be a faithful
+preview of the exported asset.
+**Hard gates:** preview PNG matches the exported GLB; `describe` output is accurate enough that a
+text-only agent can do text-to-3D from it alone (world-space dimensions, per-part width and
+thickness, containment, parentage, hue-derived colour names, proportions).
+
+### S5 — QA, Release & Program (project + QA)
+**Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFORMANCE.md`, `failures.md`, `roadmaps/kilnz.json`,
+`PROPOSAL.md`.
+**Mandate:** the roadmap is the plan of record; `TODO.md` is the checkable evidence list; nothing
+ships on an unverified claim.
+**Hard gates:** full pytest suite green against the real binary; every `[x]` in `TODO.md` backed
+by a reproducible command; `CONFORMANCE.md` contains verified facts only; `failures.md` records
+rejected approaches with the measurement that rejected them; phase status in `roadmaps/kilnz.json`
+updated in the same change that closes a phase.
+
+### S0 — Governor (program lead)
+Held by **Super Agent**. Not a sixth engineering seat — it is the decision function.
+**Powers:** assign and reassign seats; set the active phase; call a stop on any change that
+breaks a hard gate; declare a phase closed; open and close gaps.
+**Duties:** keep the critical path moving (P0 verify → P1 close dead declarations + glTF/GLB
+importer → P7 solid/CAD kernel → P9 modifiers + op algebra → P11 render). The 255 AI-native
+features are explicitly **not** on the critical path and must not be allowed to jump it.
+
+---
+
+## 3. Operating rules (no human gate)
+
+1. **Branch, don't block.** Work lands on `kilnz/<seat>/<slug>`. `main` is protected by
+   two-agent review: a change merges when a second seat signs off against the hard gates.
+   No human approval is required or waited for.
+2. **Evidence or it didn't happen.** Every claim in a PR body cites a command and its output.
+   "Should work" is not a merge reason.
+3. **Gate before merge.** `check_op_sync.py`, the pytest suite, and the determinism check run on
+   every change that touches the kernel or the op surface.
+4. **One dispatcher.** New capability enters through `apply_op` plus a DSL verb plus a doc line.
+   Never a side door.
+5. **Scope guard.** A change that edits anything outside §1's file set is rejected by default.
+   Cross-subsystem needs go through the published interfaces in §4, not by editing the neighbour.
+6. **Failures are assets.** A rejected approach is written to `failures.md` with the measurement
+   that rejected it. The QEM-vs-clustering decision is the model: clustering lost 20–79% volume,
+   so QEM became the default and the reason is recorded.
+7. **Self-escalation, not human escalation.** A blocked seat raises it to S0. S0 either reassigns
+   the seat, narrows the scope, or records the gap in `TODO.md` as an open item with a reason.
+   Nothing waits on a person.
+8. **No silent scope narrowing.** If only part of a phase can be delivered, the delivered part
+   ships and the remainder is written down as open. Never present partial as complete.
+
+---
+
+## 4. Interfaces this team may rely on (and must not edit)
+
+| Subsystem | Function used | Decision it makes |
+|---|---|---|
+| `memory_engine` | `memory.recall`, `memory.remember` | what the estate knows about an asset family |
+| `mem20crewz` | `guardrails.Guards.check_clearance` | may this build rest on these facts |
+| `mem20verify` | `linters.ALL_CHECKS` | is the emitted code structurally sound |
+| `mem20dreamz` | `verdicts.fidelity_verdict`, `verdicts.divergence` | does the result still serve the brief |
+| `mem20corez` | `mlp.CharMLP.perplexity` | how far the result sits from the corpus |
+| `mem20cliz` | `build_envelope`, `split_json_flag` | the fleet's shared `--json` envelope |
+
+`BuildGate.prepare()` runs before a build; `BuildGate.judge()` runs after it.
+`report.shippable` is `True` only when every subsystem that was asked actually answered. A part
+that ran and returned `ok: False` makes the report unshippable; a part that was never run is
+marked `skipped`, never counted as a pass.
+
+---
+
+## 5. Cadence
+
+- **Per change:** gates → PR → second-seat review → merge.
+- **Per phase:** S5 updates `roadmaps/kilnz.json` status and `TODO.md` evidence in the same PR
+  that closes it; S0 declares the phase closed.
+- **Per cycle:** S0 picks the next phase from the critical path, assigns the lead seat, and the
+  other seats pick up the gaps that phase exposes.
+
+---
+
+## 6. Definition of done for the product
+
+An asset is shippable only if it is **within budget**, **structurally sound**, **faithful to its
+brief** and **grounded in what the estate already knows**. That is the build gate, and it is the
+only definition of done this team uses.

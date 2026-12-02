@@ -11,8 +11,8 @@
     "planned": "canon exists, art not started"
   },
   "counts": {
-    "issues": 20,
-    "ready": 20
+    "issues": 21,
+    "ready": 21
   },
   "issues": [
     {
@@ -232,6 +232,17 @@
       "pages_url": "https://mem20.com/series/comic/issue-21.html",
       "pdf_url": "https://raw.githubusercontent.com/bythewayz66-glitch/mem20/main/comics/the-z-corps/issue-21/THE_Z_CORPS_21_AND_THEN_WHAT.pdf",
       "pdf_path": "comics/the-z-corps/issue-21/THE_Z_CORPS_21_AND_THEN_WHAT.pdf",
+      "window": null,
+      "source": null
+    },
+    {
+      "number": 22,
+      "title": "No Such Person.",
+      "state": "ready",
+      "pages": 38,
+      "pages_url": "https://mem20.com/series/comic/issue-22.html",
+      "pdf_url": "https://raw.githubusercontent.com/bythewayz66-glitch/mem20/main/comics/the-z-corps/issue-22/THE_Z_CORPS_22_NO_SUCH_PERSON.pdf",
+      "pdf_path": "comics/the-z-corps/issue-22/THE_Z_CORPS_22_NO_SUCH_PERSON.pdf",
       "window": null,
       "source": null
     }

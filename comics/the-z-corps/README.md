@@ -33,6 +33,7 @@ running-gags sheet.
 | [#20](issue-20/) | Later Statement Wins | 1 Dec 2026, 04:11 → 06:10 | 38 |
 | [#21](issue-21/) | And Then What. | 1 Dec 2026, 03:57 → 06:10 | 38 |
 | [#22](issue-22/) | No Such Person. | 2 Dec 2026, 04:11 → 06:10 | 38 |
+| [#23](issue-23/) | The Tenth Name. | 3 Dec 2026, 04:11 → 06:10 | 38 |
 
 > **#20 redrawn from the corrected script.** The first #20 build was drawn from a condensed
 > page-breakdown script. The corrected Chronicle script (38 pages, panel-by-panel) reassigns

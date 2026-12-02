@@ -1,7 +1,8 @@
 /* mem20 series — shared design system
    Inherits the mem20.com palette so the series read as part of the product site,
-   not a bolted-on microsite. Three accents distinguish the three properties:
-   comic = amber/ink, chronicles = teal/blueprint, cartoon = acid green. */
+   not a bolted-on microsite. Four accents distinguish the four properties:
+   comic = amber/ink, chronicles = teal/blueprint, cartoon = acid green,
+   watershack = sunset. */
 
 :root{
   --bg:#070A0F; --bg-2:#0B1017; --surface:#101724; --surface-2:#141D2C; --surface-3:#1A2537;
@@ -12,6 +13,7 @@
   --comic:#F5B841; --comic-2:#E8734A;
   --chron:#46B8F5; --chron-2:#2FD4C4;
   --cartoon:#CCFF00;
+  --watershack:#FF8A5C; --watershack-2:#FF6B4A;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
@@ -97,6 +99,8 @@ footer{border-top:1px solid var(--line);padding:40px 0;background:var(--bg-2)}
 .sc-chron .go{color:var(--chron)}
 .sc-cartoon:hover{border-color:rgba(204,255,0,.55)}
 .sc-cartoon .go{color:var(--cartoon)}
+.sc-watershack:hover{border-color:rgba(255,138,92,.55)}
+.sc-watershack .go{color:var(--watershack)}
 /* comic art: halftone + ink */
 .art-comic{background:
   radial-gradient(circle at 22% 30%,rgba(245,184,65,.30),transparent 55%),
@@ -127,6 +131,15 @@ footer{border-top:1px solid var(--line);padding:40px 0;background:var(--bg-2)}
 .art-comic .art-label{color:var(--comic)}
 .art-chron .art-label{color:var(--chron)}
 .art-cartoon .art-label{color:var(--cartoon)}
+/* watershack art: dusk over the water */
+.art-watershack{background:
+  radial-gradient(circle at 22% 30%,rgba(255,138,92,.30),transparent 55%),
+  radial-gradient(circle at 78% 72%,rgba(255,107,74,.22),transparent 58%),
+  repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,.055) 0 1px,transparent 1px 7px),
+  linear-gradient(160deg,#1A0E06,#0B1017 70%)}
+.art-watershack::after{content:"";position:absolute;inset:0;
+  background:repeating-linear-gradient(115deg,rgba(0,0,0,.35) 0 2px,transparent 2px 9px);opacity:.5}
+.art-watershack .art-label{color:var(--watershack)}
 
 /* ---------- series page hero ---------- */
 .s-hero{padding:64px 0 48px;position:relative;overflow:hidden}
@@ -140,6 +153,8 @@ footer{border-top:1px solid var(--line);padding:40px 0;background:var(--bg-2)}
   radial-gradient(ellipse at 85% 100%,rgba(47,212,196,.10),transparent 60%)}
 .cartoon-hero{background:radial-gradient(ellipse at 15% 0%,rgba(204,255,0,.10),transparent 60%),
   radial-gradient(ellipse at 85% 100%,rgba(204,255,0,.06),transparent 60%)}
+.watershack-hero{background:radial-gradient(ellipse at 15% 0%,rgba(255,138,92,.13),transparent 60%),
+  radial-gradient(ellipse at 85% 100%,rgba(255,107,74,.08),transparent 60%)}
 
 /* ---------- issue / chapter list ---------- */
 .issue-list{display:grid;gap:14px}

@@ -1,0 +1,7 @@
+<!doctype html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Betaz</title><link rel="stylesheet" href="./style.css"/></head><body>
+<header class="topbar"><div><h1>Betaz</h1><p>AI beta-testing of live production · safe mutations only</p></div><div><label>API</label><input id="api-base"/><button id="api-save" class="ghost">Connect</button></div></header>
+<main><section class="stats" id="stats"></section><div class="grid"><section class="panel"><h2>Probe</h2><label>Target</label><input id="probe-target" value="all"/><button id="run-probe" class="primary small">Run probes</button><pre id="probe" class="output"></pre></section>
+<section class="panel"><h2>Peers</h2><button id="run-doctor" class="ghost small">Probe</button><div id="peers" class="list"></div><pre id="doctor" class="output" hidden></pre></section></div>
+<section class="panel"><h2>Latest report</h2><button id="run-report" class="ghost small">Report</button><button id="run-failing" class="ghost small">Failing</button><pre id="report" class="output"></pre></section>
+<section class="panel"><h2>Findings</h2><button id="refresh-findings" class="ghost small">Findings</button><ol id="findings" class="events"></ol></section></main>
+<div id="toast" class="toast" hidden></div><script src="./app.js" type="module"></script></body></html>

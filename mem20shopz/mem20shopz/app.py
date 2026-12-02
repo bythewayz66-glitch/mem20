@@ -112,12 +112,17 @@ def post_checkout(
         if username is None:
             raise HTTPException(status_code=401, detail="invalid or expired session")
         account_username = username
+    # Quantity defaults to 1 only when absent or null. A sent 0 (or negative)
+    # must reach create_session so its quantity guard refuses it with 409;
+    # `or 1` used to coerce 0 to 1 here, silently selling one unit instead.
+    raw_quantity = payload.get("quantity", 1)
+    quantity = 1 if raw_quantity is None else int(raw_quantity)
     try:
         return checkout.create_session(
             sku_id=sku_id,
             success_url=f"{base}/checkout/success",
             cancel_url=f"{base}/checkout/cancel",
-            quantity=int(payload.get("quantity", 1) or 1),
+            quantity=quantity,
             customer_email=str(payload.get("email", "") or ""),
             account_username=account_username,
         )

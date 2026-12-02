@@ -1,4 +1,4 @@
-"""mem20assetremixstudioz MCP tools (Creative Corps member, Wave 2).
+"""mem20assetremixstudioz MCP tools (Creative Corps member, Wave 2)."""
 from __future__ import annotations
 import json,os,sys
 from typing import Any,Dict

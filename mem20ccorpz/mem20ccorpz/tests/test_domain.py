@@ -18,11 +18,17 @@ def _write_pkg(root, name, body):
 
 
 def test_registry_empty_in_wave_0():
-    # Wave 0 moved no members. Wave 1 homed the first two; the registry
-    # now lists exactly them, and nothing else.
+    # Wave 0 moved no members. Wave 1 homed the first two; Wave 2 homed
+    # six more; the registry now lists exactly the eight, and nothing else.
     assert [m["name"] for m in d.list_members()] == [
+        "mem20assetremixstudioz",
+        "mem20audiovoiceandmusicpipelinez",
+        "mem20dynamicnarrativeenginez",
+        "mem20dynamicquestrewardcomposerz",
         "mem20executablegameconceptandscopepipelinez",
         "mem20gamebalancesimulatorz",
+        "mem20productionplanningandtaskorchestrationpipelinez",
+        "mem20rigginganimationandmotionpipelinez",
     ]
     assert d.member_record("mem20nosuchmemberz") is None
     assert d.member_record("mem20gamebalancesimulatorz")["kind"] == "member"
@@ -96,7 +102,9 @@ def test_absorb_checklist_on_a_real_absorbed_member():
     c = d.absorb_checklist("mem20dynamicnarrativeenginez")
     assert c["member"] == "mem20dynamicnarrativeenginez"
     assert len(c["homes"]) == 1
-    assert "candy/absorbed/mem20enginez__mem20dynamicnarrativeenginez" in c["homes"][0]
+    # Wave 2 moved the member out of the candy-absorbed entry into its
+    # Corps home; the plain name still resolves there via the finder.
+    assert "mem20ccorpz/mem20ccorpz/members/mem20dynamicnarrativeenginez" in c["homes"][0]
     items = c["items"]
     assert items["code_present"] is True
     assert items["cli_present"] is True
@@ -108,8 +116,8 @@ def test_absorb_checklist_on_a_real_absorbed_member():
     assert items["sitemap_entry"] is True
     assert items["original_removed"] is True
     assert items["single_copy"] is True
-    # Wave 1: the gateway lists hosts only, so a member's gateway coverage
-    # is its host's entry — mem20enginez is registered, and every other
+    # Wave 2: the gateway lists hosts only, so a member's gateway coverage
+    # is its host's entry — mem20ccorpz is registered, and every other
     # item is True, so this member now passes the whole checklist.
     assert items["gateway_entry"] is True
     assert c["ok"] is True

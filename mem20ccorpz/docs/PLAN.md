@@ -25,9 +25,21 @@ member now carries its own CAPABILITY.json; the sim member's tests now
 import its own domain directly instead of the host re-export; the
 `log_message` no-op stub is removed from both runtimes.
 
-## Wave 2 — distinct pipes + studios with MCP tools
+## Wave 2 — distinct pipes + studios with MCP tools (DONE Dec 2 2026)
 Audio/voice/music, rigging/animation/motion, production planning, asset
 remix, dynamic narrative engine, dynamic quest reward composer.
+All six landed: the audio member's three red peers are honest upstream
+failures (`mem20pipez.domain` was never written; `mem20studioz.domain`
+lacks the imported names) and its tests now assert the reds; the
+rigging and planning members' `except CircuitOpen` NameError crash is
+fixed; the asset remix studio's dead `core.py` re-export is deleted and
+it gained a real `probe()`/`estate_context()`; the two absorbed members'
+candy installer files are removed and the absorbed map now points both
+plain names at the Corps homes; the three pipe runtimes' host naming
+now says the member name; all six tools modules load from the Corps
+home; all six members' tests import their own domain from the Corps
+home; the `log_message` no-op stub is removed from all five runtimes
+that had one.
 
 ## Wave 3 — remaining distinct pipes, studios, sim, lab
 2D/3D art, asset intake, gameplay balance, level design, narrative dialogue,

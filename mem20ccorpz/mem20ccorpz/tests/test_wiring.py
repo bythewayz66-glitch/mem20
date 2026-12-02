@@ -59,9 +59,12 @@ def test_absorbed_member_imports_through_finder():
     assert current_text(story) == "End"
 
 
-def test_absorbed_member_resolves_to_candy_home():
+def test_absorbed_member_resolves_to_corps_home():
+    # Wave 2 moved the member out of the candy-absorbed entry into its
+    # Corps home; the absorbed map now points the plain name there, so
+    # the finder resolves it to the one copy.
     import mem20dynamicnarrativeenginez.domain as dom
-    assert "candy/absorbed/mem20enginez__mem20dynamicnarrativeenginez" in dom.__file__
+    assert "mem20ccorpz/mem20ccorpz/members/mem20dynamicnarrativeenginez" in dom.__file__
 
 
 def test_no_outer_inner_shadowing():

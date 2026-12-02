@@ -16,7 +16,13 @@ and `mem20gamebalancesimulatorz` (game balance simulation), absorbed
 whole with their originals removed. Members arrive in Waves 1–5, one at
 a time, each through the done gate.
 
-## Members (Wave 1)
+**Wave 2 (Dec 2 2026): six more members** — the audio/voice/music,
+rigging/animation/motion, and production-planning pipes, the asset
+remix studio, and the dynamic narrative engine + dynamic quest
+reward composer (both formerly candy-absorbed). The registry now
+holds eight members.
+
+## Members (Waves 1–2)
 
 Homeless no more — each member lives under
 `mem20ccorpz/mem20ccorpz/members/<name>/` with its code, CLI, README,
@@ -38,6 +44,68 @@ directory is gone (one copy only, proven by the duplicate lint).
   `win_rate`, `run_scenario`, `monte_carlo_balance`. Runtime CLI:
   `execute`, `simulate`, `benchmark`, `metrics`, `serve`. MCP:
   `gamebalance_simulate`, `gamebalance_stats`, `gamebalance_status`.
+- `mem20audiovoiceandmusicpipelinez` — Mix, normalize, beat-sync,
+  export, and master audio tracks. Domain: `mix_tracks`, `normalize`,
+  `sync_to_beat`, `export_format`, `mastering_chain`,
+  `pipeline_report`. Runtime CLI: `status`, `doctor`, `simulate`,
+  `mix`, `master`, `serve` (default port 8781). MCP:
+  `audiovoiceandmusicpipelinez_status`,
+  `audiovoiceandmusicpipelinez_doctor`,
+  `audiovoiceandmusicpipelinez_mix`,
+  `audiovoiceandmusicpipelinez_master`.
+- `mem20rigginganimationandmotionpipelinez` — Build rigs, set poses,
+  animate, blend motions, report rig health. Domain: `create_rig`,
+  `set_pose`, `animate`, `motion_blend`, `rig_health`, `rig_report`.
+  Runtime CLI: `status`, `doctor`, `simulate`, `serve` (default port
+  8819). MCP: `rigginganimationandmotionpipelinez_status`,
+  `rigginganimationandmotionpipelinez_doctor`.
+- `mem20productionplanningandtaskorchestrationpipelinez` — Build
+  plans, orchestrate tasks, find bottlenecks, report pipeline health.
+  Domain: `create_plan`, `orchestrate`, `bottleneck`,
+  `pipeline_health`, `orchestration_report`. Runtime CLI: `status`,
+  `doctor`, `simulate`, `serve` (default port 8807). MCP:
+  `productionplanningandtaskorchestrationpipelinez_status`,
+  `productionplanningandtaskorchestrationpipelinez_doctor`.
+- `mem20assetremixstudioz` — Remix assets with transforms, export in
+  several formats, blend two assets, generate variants. Domain:
+  `remix`, `transform_asset`, `export_formats`, `blend_assets`,
+  `remix_variants`. No runtime CLI (thin `__main__` only) and no
+  peers. MCP: `assetremixstudioz_status`.
+- `mem20dynamicnarrativeenginez` — Dynamic narrative engine (story
+  graph, branching choices, state tracking). Domain: `create_story`,
+  `add_node`, `choose`, `current_text`, `narrative_state`,
+  `narrative_report`. Runtime CLI: `status`, `doctor`, `simulate`,
+  `serve` (default port 8802). MCP:
+  `dynamicnarrativeenginez_status`, `dynamicnarrativeenginez_doctor`.
+- `mem20dynamicquestrewardcomposerz` — Dynamic quest and reward
+  composition (quest generation, reward scaling, balancing, quest
+  chains, completion rate). Domain: `generate_quest`,
+  `reward_for_quest`, `balance_quests`, `quest_chain`,
+  `completion_rate`, `quest_report`. Runtime CLI: `status`, `doctor`,
+  `simulate`, `serve` (default port 8803). MCP:
+  `dynamicquestrewardcomposerz_status`,
+  `dynamicquestrewardcomposerz_doctor`.
+
+Wave 2 fixes worth knowing: the audio member's three red peers are
+honest, not fake — its adapters import `mem20pipez.domain` (a host
+module that was never written) and `resource_allocation` et al. from
+`mem20studioz.domain` (which defines none of them), so the report and
+probe say `ok: false` with the real import errors; the three working
+peers stay green. The rigging and planning members had a real crash
+bug — `except CircuitOpen:` raised `NameError` when the peer import
+failed, because `CircuitOpen` is only bound when that import
+succeeds; the handler now matches the open-breaker case by exception
+name. The asset remix studio's dead `core.py` mem20core re-export is
+deleted (nothing imported it). The two absorbed members' candy
+installer files (`capability.py`, `installer.py`, `pyproject.toml`)
+are removed; their real entry files moved with them, and
+`.mem20-absorbed-map.json` now points both plain names at the Corps
+homes so the finder keeps resolving them. The three pipe runtimes'
+host naming (`mem20pipez` docstring / server_version / prog) now says
+the member name, and rigging + planning no longer share the host's
+single state file. All six members' tests now import their own domain
+from the Corps home; the `log_message` no-op stub is removed from all
+five runtimes that had one.
 
 Wave 1 fixes worth knowing: neither member's `python -m` entry point
 ever ran before the move (the runtime default pointed at a host

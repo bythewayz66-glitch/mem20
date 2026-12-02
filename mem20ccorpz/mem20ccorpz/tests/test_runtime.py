@@ -10,10 +10,17 @@ def test_service_status_members_lint(tmp_path):
     svc = Service(tmp_path / "state.sqlite3")
     status = svc.status()
     assert len(status["peers"]) == 6
-    # Wave 1 homed the first two members; the registry lists exactly them.
+    # Wave 1 homed the first two members and Wave 2 six more; the
+    # registry lists exactly the eight.
     assert [m["name"] for m in svc.members()["members"]] == [
+        "mem20assetremixstudioz",
+        "mem20audiovoiceandmusicpipelinez",
+        "mem20dynamicnarrativeenginez",
+        "mem20dynamicquestrewardcomposerz",
         "mem20executablegameconceptandscopepipelinez",
         "mem20gamebalancesimulatorz",
+        "mem20productionplanningandtaskorchestrationpipelinez",
+        "mem20rigginganimationandmotionpipelinez",
     ]
     lint = svc.lint(str(tmp_path))
     assert lint["ok"] is True
@@ -38,8 +45,14 @@ def test_http_health_and_status(tmp_path):
             assert json.loads(resp.read()) == {"ok": True}
         with urllib.request.urlopen(base + "/api/members", timeout=10) as resp:
             assert [m["name"] for m in json.loads(resp.read())["members"]] == [
+                "mem20assetremixstudioz",
+                "mem20audiovoiceandmusicpipelinez",
+                "mem20dynamicnarrativeenginez",
+                "mem20dynamicquestrewardcomposerz",
                 "mem20executablegameconceptandscopepipelinez",
                 "mem20gamebalancesimulatorz",
+                "mem20productionplanningandtaskorchestrationpipelinez",
+                "mem20rigginganimationandmotionpipelinez",
             ]
         with urllib.request.urlopen(base + "/", timeout=10) as resp:
             assert b"Ccorpz" in resp.read()

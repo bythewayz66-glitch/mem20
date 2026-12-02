@@ -44,14 +44,14 @@ print(absorb_checklist("mem20dynamicnarrativeenginez")["items"]["single_copy"]) 
 ## CLI (runnable)
 ```bash
 cd /opt/mem20
-PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20ccorpz --members
-PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20ccorpz status
-PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20ccorpz doctor
-PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20ccorpz members
-PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20ccorpz lint
-PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20ccorpz surface mem20simz
-PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20ccorpz checklist mem20dynamicnarrativeenginez
-PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20ccorpz serve --port 8841
+PYTHONPATH=/opt/mem20 /root/.venv/bin/python -m mem20ccorpz --members
+PYTHONPATH=/opt/mem20 /root/.venv/bin/python -m mem20ccorpz status
+PYTHONPATH=/opt/mem20 /root/.venv/bin/python -m mem20ccorpz doctor
+PYTHONPATH=/opt/mem20 /root/.venv/bin/python -m mem20ccorpz members
+PYTHONPATH=/opt/mem20 /root/.venv/bin/python -m mem20ccorpz lint
+PYTHONPATH=/opt/mem20 /root/.venv/bin/python -m mem20ccorpz surface mem20simz
+PYTHONPATH=/opt/mem20 /root/.venv/bin/python -m mem20ccorpz checklist mem20dynamicnarrativeenginez
+PYTHONPATH=/opt/mem20 /root/.venv/bin/python -m mem20ccorpz serve --port 8841
 ```
 
 ## HTTP API & web
@@ -101,7 +101,7 @@ exactly as the audit found.
 ```bash
 # $REPO is the checkout root (this worktree, or /opt/mem20 when deployed)
 PYTHONPATH=$REPO:$REPO/toolchest/src:$REPO/mem20core python -m pytest mem20ccorpz -q -o addopts='' --import-mode=prepend
-PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python scripts/renovation/conformance.py mem20ccorpz
+PYTHONPATH=/opt/mem20 /root/.venv/bin/python scripts/renovation/conformance.py mem20ccorpz
 ```
 Target **7/7**. Criterion 7 passes through the MCP tools module; the gateway
 entry and toolchest refresh are applied by the parent.

@@ -1950,3 +1950,133 @@ WITHDRAWN — the harvester reads public marketplace pages over plain HTTPS.
   installed in this checkout) — baseline was 168 passed + the same 4
   errors. Branch feature/mem20dreamz-grounded, commit 7702d44. NOT
   deployed: the coordinator deploys and verifies live on jnet1.
+## 2026-12-02 19:00 UTC — BEAM ordering + contradiction fix, v3 (branch beam-ordering-contradiction-v3; code + tests only, NOT pushed, NOT deployed, NO retest run)
+
+Implementer build for the BEAM event_ordering / knowledge_update misses
+and the MemBench implicit-preference + stale-preference misses. All
+deterministic, no LLM, no network, no new MCP tools (memory_tools
+registrations 42, same as HEAD). Worktree
+~/workspace/mem20-beam-v3 only; ~/workspace/mem20 and the running
+LongMemEval top_k sweep untouched.
+
+What shipped (memory_engine/memory.py):
+remember() gains event_date (validated YYYY-MM-DD), session_id,
+turn_id, role, sub_fact_idx (0 unsplit) and update_key (stored as a
+field and as the tag "update:<key>") on the ledger row, plus
+event_sequence — the ledger position of the new row, the same basis
+_ledger_sequence_by_id() reports, so ordering by event_sequence and by
+ledger sequence can never disagree. supersede() now stamps the OLD
+record in place via _stamp_grounded_record with superseded_by=<new id>
+and valid_to=<new fact's event_date at midnight, or now>; the marker
+row and _correction_axes() still drive recall exclusion exactly as
+before, and recall_at(as_of before the supersede) still returns the old
+version (pinned by test). store_with_update_check() /
+find_update_conflicts() supersede only on an exact update_key match or
+on the closed patterns "<Entity>'s <attribute> is/was/changed to/now
+<value>" / "my <attribute> is/..." with the same entity AND same
+attribute and a different value — an entity-only match never
+supersedes. Candidate pool is the recall_hybrid top-3 for the entity
+union the live ledger records in the topic, so ranking can never hide a
+direct conflict. Free-text update detection outside those patterns is
+not attempted; both facts stay live for the recency rule.
+
+What shipped (memory_engine/temporal_ingest.py, new): atomic ingest —
+resolve_relative_date (today/yesterday/tomorrow, last/next weekday,
+N days/weeks/months/years ago, last/next week/month/year, in N days/;
+explicit ISO wins; unanchored "two weeks after the move" returns None,
+never guesses), event_date_for_text (per-fact, session-date fallback),
+split_turn_into_facts (sentences, " | ", newlines; verbatim),
+ingest_atomic_turn (same session_id/turn_id on every split fact,
+sub_fact_idx 0,1,2, context header "[S4 2024-03-12 | Alice]" on each,
+existing "[<sid> T<turn> <date>] <role>:" prefix kept so
+parse_stored_turn works) and ingest_atomic_window (batched turn list,
+running session-date state passed down the window, updated when a turn
+carries a new session date). Preference tagging (MemBench): the atomic
+pass tags implicit preferences with "preference" by deterministic
+patterns only — "<Name> prefers/likes/dislikes/loves/hates ...", "I
+prefer/like/...", "my favourite/favorite ... is ...", "always/never
+<habitual verb> ..." for a stable trait; one-off mentions, questions
+and acknowledgements never match. The tag is persisted on the ledger
+record, and both index writers (_add_to_vector_index,
+_add_to_bm25_index) copy rec["tags"] verbatim into vector meta / BM25
+corpus and into the indexed text, so the "preference" tag reaches both
+indexes by the same path as "standing-instruction" — no extra code
+needed, verified by reading both writers.
+
+What shipped (recall_hybrid): every result in every mode now carries
+sequence, event_sequence, session_id, turn_id, turn_date, event_date,
+valid_from, valid_to, superseded_by and role, enriched from the ledger
+record where a real field exists (additive keys only). event_date_from /
+event_date_to (date_from / date_to aliases) filter candidates by
+event_date BEFORE the top-k cut, with widened vector/BM25 windows while
+a range is active; unparseable bounds or from > to raise ValueError.
+time_aware=True + a time/ordering query (detect_time_query, now
+including "timeline") forces chronological=True at k=45, oldest first
+by event_sequence. Preference boost (MemBench): on a preference-seeking
+query only (detect_preference_query), preference-tagged candidates get
++0.005 on their RRF score before the cut — a rank-1 hit is ~0.016 and
+adjacent ranks differ by ~0.0003, so it lifts a near-tied tagged fact a
+few ranks but cannot outrank a much stronger match; the value is a
+stated constant, not tuned to any benchmark. On any other query the
+boost is exactly 0.0 and scores are unchanged (pinned by test).
+Retrieval metadata reports time_aware / time_query /
+chronological_forced_by_time_query, event_date_from/to +
+date_filtered_out, and preference_boost_applied / preference_boost /
+preference_boosted.
+
+What shipped (mcp/memory_tools.py): memory_shared_store schema +
+handler expose event_date, valid_from, valid_to, session_id, turn_id,
+role and update_key, wired through to remember() (update_key goes
+through store_with_update_check); the plain-store output text is
+byte-identical to before. memory_recall_hybrid schema + handler expose
+event_date_from / event_date_to, date_from / date_to and time_aware;
+the chronological label shows event_date when turn_date is absent, and
+the handler renders the chronological branch when time_aware forced it.
+decision_rules auto-enables when the query carries an update cue
+(changed/now/instead/no longer/corrected/updated/used to — the
+auto-enable is MCP-side in _memory_recall_hybrid, as specified) and the
+header says "[auto-enabled: the query carries an update cue]" so a
+caller can tell it fired. _fact_line renders a superseded_by fact as
+"[HISTORICAL / OVERWRITTEN on <valid_to date>]"; default recall never
+returns superseded facts, so the label only shows on as-of / history
+paths.
+
+Stale preferences (MemBench, explicit): a preference update flows
+through the same update path as any other fact — same update_key, or
+same entity+attribute with a different value, supersedes the old
+preference fact, which gets superseded_by + valid_to, is excluded from
+default recall, and is covered on the read side by the decision_rules
+recency rule. Pinned by
+test_superseded_by.py::TestPreferenceUpdate (old preference superseded,
+new preference the only fact default recall returns).
+
+Deliberately NOT built: hierarchical rollups / summary generation (out
+of scope — ingest bridge + schema exposure first); a broader NLP update
+matcher (the closed patterns only, by design); a second ordering
+(event_sequence reuses the ledger-sequence basis, it does not invent
+one); any change to default recall's exclusion of superseded facts; any
+BEAM retest or benchmark run (a LongMemEval top_k sweep recall was
+running in parallel and was left alone).
+
+Tests: new memory_engine/tests/test_temporal_ingest.py (relative dates
+incl. weekday math, explicit-date-wins, unanchored -> None, splitting,
+ingest prefix/sub_fact_idx/context header, window date state,
+preference detector precision + negatives),
+memory_engine/tests/test_superseded_by.py (stamp, recall_at before,
+update_key incl. tag-only match, entity+attribute, entity-only must
+NOT supersede, preference update),
+memory_engine/tests/test_date_range_recall.py (range filter incl.
+before-cut behaviour, empty range, invalid raises, time_aware forcing
++ no-op on non-time queries, preference boost flip + zero on
+non-preference queries),
+mcp/tests/test_ordering_contradiction_tools.py (shared-store fields
+land on the ledger, update_key supersede, recall params + ordering
+fields, decision_rules auto-enable, HISTORICAL rendering). Existing
+tests updated only where the behaviour intentionally changed:
+ordering metadata now on every result (was chronological-only) and
+retrieval["ordering"] renamed "ledger-sequence" -> "event-sequence";
+the shared-store plain output text is unchanged. Full suites:
+memory_engine/tests + mcp/tests, 603 passed, 1 skipped (pre-existing:
+test_properties.py skips, hypothesis not installed). No pushes, no
+deploy, no benchmark runs — retest and deploy are a separate agent's
+job.

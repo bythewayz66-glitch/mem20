@@ -367,14 +367,24 @@ _EPISTEMIC_MARK = {
 
 
 def _fact_line(r, prefix=""):
-    """Render one recalled fact with its epistemic label visible."""
+    """Render one recalled fact with its epistemic label visible.
+
+    A fact stamped superseded_by is labelled [HISTORICAL / OVERWRITTEN
+    on <valid_to date>] so a reader handed it (as-of / history paths —
+    default recall never returns superseded facts) can tell at a glance
+    that it is not current.
+    """
     ts = r.get("ts", "")[:19]
     topic = r.get("topic", "-")
     pri = r.get("priority", "-")
     status = r.get("epistemic_status") or "unlabeled"
     mark = _EPISTEMIC_MARK.get(status, f"[{status}]")
     content = r.get("content", "")[:5000]
-    return f"{prefix}[{ts}] {topic} (pri={pri}) {mark}\n   {content}\n\n"
+    historical = ""
+    if r.get("superseded_by"):
+        overwritten = (r.get("valid_to") or "")[:10] or "unknown date"
+        historical = f"[HISTORICAL / OVERWRITTEN on {overwritten}] "
+    return f"{prefix}{historical}[{ts}] {topic} (pri={pri}) {mark}\n   {content}\n\n"
 
 
 class MemoryToolsMixin:
@@ -532,6 +542,11 @@ class MemoryToolsMixin:
                     "chronological": {"type": "boolean", "description": "Event-ordering recall: retrieve at least 40 facts (k below 40 is raised to 40, ceiling 50) and return them oldest first by stored sequence, each labelled with its turn id / date where the stored turn has one. Use when the question asks in what order things happened. Scores are preserved; only selection breadth and return order change", "default": False},
                     "own_mentions": {"type": "boolean", "description": "User-only ordering recall (use with chronological=true): restrict the corpus to user-role facts, feed the BM25 half the query's content words only, and select by BM25 alone (the vector half is skipped in this mode). Only correct for questions about what the USER said or did — first-person ordering questions. Never the default; never use for questions needing assistant turns", "default": False},
                     "instruction_guided": {"type": "boolean", "description": "Instruction-guided content recall: retrieve the content for the question through the standing instructions it must satisfy — one BM25-only content-word query for the question alone plus one more per retrieved standing instruction for question + rule text, returned as the deduplicated union (base query first). Both roles are searched; the vector half is skipped (it dilutes BM25 on this task). Use when the question must satisfy a standing rule and the verbatim question does not find the answering facts. Never the default; instructions_only still takes precedence over it", "default": False},
+                    "event_date_from": {"type": "string", "description": "YYYY-MM-DD: only return facts whose event date (stored event_date, else the declared valid_from date, else the stored-turn date, else the ingestion date) is on or after this day. Filters the candidate pool before the top-k cut. Unparseable, or after event_date_to, is an error, never silently ignored", "default": ""},
+                    "event_date_to": {"type": "string", "description": "YYYY-MM-DD: only return facts whose event date is on or before this day. Filters the candidate pool before the top-k cut", "default": ""},
+                    "date_from": {"type": "string", "description": "Alias for event_date_from", "default": ""},
+                    "date_to": {"type": "string", "description": "Alias for event_date_to", "default": ""},
+                    "time_aware": {"type": "boolean", "description": "Route a time/ordering question (when/before/after/first/last/latest/earliest/order/sequence/then/next/previous/timeline, 'in what order') to chronological=true with k=45, oldest first by event_sequence. A non-time query is unchanged. Never the default", "default": False},
                     "decision_rules": {"type": "boolean", "description": "Prepend a Decision rules section ahead of the facts: the standing recency rule (when two memories state different values for the same thing, the later one is current) plus the stored standing instructions for the topic, retrieved by type. Use when the answer must resolve a correction or an updated value — without a rule at the decision point the reader abstains or answers with the stale value. Never the default; the facts returned are unchanged, only the rules section is added. Has no effect with instructions_only=true (that response already is the stored rules)", "default": False},
                 },
                 "required": [],
@@ -887,7 +902,14 @@ class MemoryToolsMixin:
             name="memory_shared_store",
             title="Store in Shared Memory",
             description=("Store a fact in a shared namespace with ACL checking. "
-                         "epistemic_status is required: declare how this claim was learned."),
+                         "epistemic_status is required: declare how this claim was learned. "
+                         "Optional event_date (YYYY-MM-DD) records which day the fact is "
+                         "about; valid_from/valid_to (ISO timestamps with timezone) set "
+                         "the validity window; session_id/turn_id/role identify the "
+                         "conversation turn; update_key names the updatable slot — a new "
+                         "fact with the same update_key supersedes the live fact carrying "
+                         "it, so a preference or value update replaces rather than "
+                         "co-exists with the old one."),
             inputSchema={
                 "type": "object",
                 "properties": {
@@ -901,6 +923,13 @@ class MemoryToolsMixin:
                                  "hypothesis", "agent_generated", "unlabeled"],
                         "description": "REQUIRED: how this claim came to be known.",
                     },
+                    "event_date": {"type": "string", "description": "YYYY-MM-DD: the day the fact is about"},
+                    "valid_from": {"type": "string", "description": "ISO-8601 timestamp with timezone: when the fact became true"},
+                    "valid_to": {"type": "string", "description": "ISO-8601 timestamp with timezone: when the fact stopped being true"},
+                    "session_id": {"type": "string", "description": "Conversation/session the fact came from"},
+                    "turn_id": {"type": "integer", "description": "Turn number within the session"},
+                    "role": {"type": "string", "description": "Speaker role of the turn (user/assistant/system, or a speaker name)"},
+                    "update_key": {"type": "string", "description": "Updatable slot key: a new fact with the same key supersedes the live fact carrying it"},
                 },
                 "required": ["namespace", "content", "epistemic_status"],
             },
@@ -1115,10 +1144,37 @@ class MemoryToolsMixin:
         own_mentions = bool(args.get("own_mentions", False))
         instruction_guided = bool(args.get("instruction_guided", False))
         decision_rules = bool(args.get("decision_rules", False))
+        event_date_from = args.get("event_date_from", "") or None
+        event_date_to = args.get("event_date_to", "") or None
+        date_from = args.get("date_from", "") or None
+        date_to = args.get("date_to", "") or None
+        time_aware = bool(args.get("time_aware", False))
         tags = [t.strip() for t in tags_str.split(",") if t.strip()] if tags_str else []
 
         if not query and not instructions_only:
             return "Error: query is required"
+
+        # decision_rules auto-enable: when the query carries a
+        # conflict/update cue ("changed", "now", "instead", "no longer",
+        # "corrected", "updated", "used to") the recency rule belongs at
+        # the decision point whether or not the caller asked for it —
+        # without it the reader abstains or answers with the stale value.
+        # The header below reports when this fired, so a caller can tell
+        # it was automatic rather than requested.
+        decision_rules_auto = False
+        if decision_rules is False and not instructions_only:
+            try:
+                from temporal_ingest import (
+                    detect_update_query as _duq)
+            except ImportError:
+                try:
+                    from memory_engine.temporal_ingest import (
+                        detect_update_query as _duq)
+                except ImportError:
+                    _duq = lambda q: False
+            if _duq(query):
+                decision_rules = True
+                decision_rules_auto = True
 
         try:
             m = _engine()
@@ -1126,7 +1182,21 @@ class MemoryToolsMixin:
                                       alpha, instructions_only=instructions_only,
                                       chronological=chronological,
                                       own_mentions=own_mentions,
-                                      instruction_guided=instruction_guided)
+                                      instruction_guided=instruction_guided,
+                                      event_date_from=event_date_from,
+                                      event_date_to=event_date_to,
+                                      date_from=date_from,
+                                      date_to=date_to,
+                                      time_aware=time_aware)
+
+            # time_aware routing is decided engine-side; when it forced
+            # chronological, render the chronological branch too, or the
+            # oldest-first results would arrive under a Hybrid header
+            # with no turn labels.
+            if (results and isinstance(results[0].get("_retrieval"), dict)
+                    and results[0]["_retrieval"].get(
+                        "chronological_forced_by_time_query")):
+                chronological = True
 
             # Decision rules (Decision Context, arXiv 2611.08644): the
             # rules that govern how the retrieved memories are to be used
@@ -1149,7 +1219,10 @@ class MemoryToolsMixin:
                     f"({len(rules)} rules: 1 recency rule + {stored} stored "
                     "standing instruction(s) — follow these when answering; "
                     "a rule overrides any retrieved memory that says "
-                    "otherwise)\n")
+                    "otherwise)"
+                    + (" [auto-enabled: the query carries an update cue]"
+                       if decision_rules_auto else "")
+                    + "\n")
                 for r in rules:
                     rules_prefix += f"RULE: {r['rule']}\n"
                 rules_prefix += "\n"
@@ -1174,16 +1247,20 @@ class MemoryToolsMixin:
 
             if chronological:
                 effective_k = k
+                forced = False
                 if results and isinstance(results[0].get("_retrieval"), dict):
                     effective_k = results[0]["_retrieval"].get(
                         "effective_k", effective_k)
+                    forced = bool(results[0]["_retrieval"].get(
+                        "chronological_forced_by_time_query"))
                 output = (rules_prefix +
                           f"**Chronological Recall: '{query}'** "
                           f"(k={k} requested, {effective_k} retrieved, "
                           f"{len(results)} returned oldest first by stored "
                           f"sequence — use this order when the question asks "
                           f"in what order things happened"
-                          f"{', user turns only' if own_mentions else ''})\n\n")
+                          f"{', user turns only' if own_mentions else ''}"
+                          f"{', time-aware routing' if forced else ''})\n\n")
                 for r in results:
                     if "error" in r:
                         output += f"Error: {r['error']}\n"
@@ -1193,6 +1270,8 @@ class MemoryToolsMixin:
                             label = f"T{tid}"
                             if r.get("turn_date"):
                                 label += f" {r['turn_date']}"
+                            elif r.get("event_date"):
+                                label += f" {r['event_date']}"
                         else:
                             label = f"seq {r.get('sequence')}"
                         vr = r.get('_vector_rank', 'N/A')
@@ -1996,6 +2075,13 @@ class MemoryToolsMixin:
         actor = args.get("actor", "agent")
         epistemic_status = args.get("epistemic_status", "")
         tags = [t.strip() for t in tags_str.split(",") if t.strip()] if tags_str else []
+        event_date = args.get("event_date") or None
+        valid_from = args.get("valid_from") or None
+        valid_to = args.get("valid_to") or None
+        session_id = args.get("session_id") or None
+        turn_id = args.get("turn_id")
+        role = args.get("role") or None
+        update_key = args.get("update_key") or None
 
         if not namespace or not content:
             return "Error: namespace and content are required"
@@ -2006,19 +2092,37 @@ class MemoryToolsMixin:
 
         try:
             sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
-            from memory import recall, remember
+            from memory import recall, remember, store_with_update_check
 
             allowed, reason, _ = _namespace_access(namespace, actor, "write", recall)
             if not allowed:
                 return f"Access denied: {reason}"
 
-            rec = remember(
-                topic=f"{_NAMESPACE_CONTENT_TOPIC}{namespace}",
-                content=content,
-                tags=tags + ["shared", namespace, f"actor_{actor}"],
-                actor=actor,
-                epistemic_status=epistemic_status
-            )
+            store_tags = tags + ["shared", namespace, f"actor_{actor}"]
+            if update_key:
+                # A new fact for a known slot replaces the live fact
+                # carrying that key (same update_key, or same
+                # entity+attribute with a different value) instead of
+                # co-existing with it; the old fact is stamped
+                # superseded_by and default recall excludes it.
+                rec = store_with_update_check(
+                    topic=f"{_NAMESPACE_CONTENT_TOPIC}{namespace}",
+                    content=content, tags=store_tags, actor=actor,
+                    epistemic_status=epistemic_status,
+                    valid_from=valid_from, valid_to=valid_to,
+                    event_date=event_date, session_id=session_id,
+                    turn_id=turn_id, role=role, update_key=update_key)
+            else:
+                rec = remember(
+                    topic=f"{_NAMESPACE_CONTENT_TOPIC}{namespace}",
+                    content=content,
+                    tags=store_tags,
+                    actor=actor,
+                    epistemic_status=epistemic_status,
+                    valid_from=valid_from, valid_to=valid_to,
+                    event_date=event_date, session_id=session_id,
+                    turn_id=turn_id, role=role,
+                )
 
             note = ""
             if ("standing-instruction" in (rec.get("tags") or [])

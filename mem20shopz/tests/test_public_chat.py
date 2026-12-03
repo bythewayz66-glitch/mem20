@@ -64,6 +64,19 @@ def fake_llm(monkeypatch):
     return {"llm": fake, "calls": calls}
 
 
+def test_public_chat_docs_content_is_loaded():
+    """The docs entries are real public content, not an empty fallback.
+
+    The docs package has no installed entry point: this proves the lazy
+    import (and its panel-first fallback) actually resolves it.
+    """
+    from mem20shopz import public_chat
+
+    entries = public_chat._docs_entries()
+    assert len(entries) >= 40
+    assert all(entry["text"] for entry in entries)
+
+
 def test_public_chat_answers_from_the_catalog(client, fake_llm):
     response = client.post(
         "/api/chat-public",

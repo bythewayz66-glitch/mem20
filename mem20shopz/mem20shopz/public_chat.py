@@ -205,11 +205,20 @@ def _docs_entries() -> list[dict[str, str]]:
 
     Imported lazily: if the docs package cannot be reached, the chat
     still answers from the catalog and says the docs text is unavailable.
+    The docs package has no installed entry point, so the first import can
+    fail in a process whose sys.path does not yet hold the estate root -
+    importing the dream panel first puts it there (its ESTATE_ROOT insert),
+    exactly like the LLM loader above.
     """
     try:
         from mem20docsz import content as docs_content
     except ImportError:
-        return []
+        try:
+            from mem20dreamz import panel as _panel  # noqa: F401 - path side effect
+
+            from mem20docsz import content as docs_content
+        except ImportError:
+            return []
     entries: list[dict[str, str]] = []
     for slug, body in (getattr(docs_content, "CONTENT", {}) or {}).items():
         text = " ".join(

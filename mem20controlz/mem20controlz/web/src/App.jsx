@@ -14,6 +14,7 @@ import Subsystems from "./tabs/Subsystems.jsx";
 import CliCoverage from "./tabs/CliCoverage.jsx";
 import Websites from "./tabs/Websites.jsx";
 import Dreams from "./tabs/Dreams.jsx";
+import Chat from "./tabs/Chat.jsx";
 
 const POLL_MS = 10000;
 
@@ -33,6 +34,10 @@ const NAV = [
   {
     group: "imagination",
     items: [{ id: "dreams", label: "Dreams", hint: "review · keep · run" }],
+  },
+  {
+    group: "talk",
+    items: [{ id: "chat", label: "Chat", hint: "talk to mem20" }],
   },
 ];
 
@@ -229,7 +234,9 @@ export default function App() {
                     ? "fleet CLI contract coverage"
                     : view === "dreams"
                       ? "review a dream, keep the good ones"
-                      : "sites, DNS, systemd health, journals, Pages"}
+                      : view === "chat"
+                        ? "talk to mem20"
+                        : "sites, DNS, systemd health, journals, Pages"}
             </span>
           </div>
           <div className="topbar-right">
@@ -325,6 +332,7 @@ export default function App() {
               ) : null}
               {view === "websites" ? <Websites manifest={manifest} /> : null}
               {view === "dreams" ? <Dreams focusRequest={focusRequest} /> : null}
+              {view === "chat" ? <Chat /> : null}
             </>
           )}
         </div>

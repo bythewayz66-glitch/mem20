@@ -19,7 +19,7 @@ from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, dreams, websites
+from . import auth, chat, dreams, websites
 from . import registry as registry_mod
 from .__init__ import __version__
 
@@ -465,6 +465,55 @@ def dreams_create(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:  # noq
         )
     except dreams.DreamError as exc:
         raise _dream_error(exc) from exc
+
+
+# --- chat --------------------------------------------------------------------
+#
+# Talk to mem20 itself: the admin chat, behind the same admin gate as the
+# rest of the data API. A chat reply costs a model call, so it is a POST
+# that names what answered; the transcripts are reads.
+
+
+@app.get("/api/chat", dependencies=[Depends(_authenticated)])
+def chat_list() -> dict[str, Any]:
+    return chat.list_conversations()
+
+
+@app.get("/api/chat/manifest", dependencies=[Depends(_authenticated)])
+def chat_manifest() -> dict[str, Any]:
+    # Registered before /api/chat/{conversation_id}: "manifest" is a
+    # capability document, not a conversation id.
+    return chat.manifest()
+
+
+@app.get("/api/chat/{conversation_id}", dependencies=[Depends(_authenticated)])
+def chat_detail(conversation_id: str) -> dict[str, Any]:
+    try:
+        return chat.load_conversation(conversation_id)
+    except chat.ChatError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/chat", dependencies=[Depends(_authenticated)])
+def chat_post(payload: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:  # noqa: B008 - FastAPI body dependency idiom
+    """Answer one message as mem20, and store both turns."""
+    message = str(payload.get("message", ""))
+    if not message.strip():
+        raise HTTPException(status_code=422, detail="missing fields: message")
+    conversation_id = payload.get("conversation_id")
+    if conversation_id:
+        try:
+            chat.load_conversation(str(conversation_id))
+        except chat.ChatError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+    try:
+        return chat.chat_reply(
+            message, str(conversation_id) if conversation_id else None
+        )
+    except chat.ChatError as exc:
+        # A refused message is validated above; what remains is a failure
+        # to answer (no model replied), which is the service's problem.
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 if os.path.isdir(STATIC_DIR):

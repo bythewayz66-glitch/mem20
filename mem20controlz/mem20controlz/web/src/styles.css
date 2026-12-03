@@ -1442,3 +1442,98 @@ textarea.input {
   margin: 0;
   padding: 0;
 }
+
+/* Chat tab: talk to mem20. Message bubbles stay plain text - the
+   attribution line under each mem20 reply is part of the answer. */
+.chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 55vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.chat-msg {
+  border: 1px solid var(--line, #2a3138);
+  border-radius: 8px;
+  padding: 10px 12px;
+  max-width: 90%;
+}
+
+.chat-msg-user {
+  align-self: flex-end;
+  background: var(--surface-2, #161b21);
+}
+
+.chat-msg-mem20 {
+  align-self: flex-start;
+}
+
+.chat-msg-role {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+
+.chat-msg-body {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.chat-msg-meta {
+  font-size: 11px;
+  margin-top: 6px;
+}
+
+.chat-meta-line {
+  font-size: 11px;
+  margin: 10px 0 0;
+}
+
+.chat-composer {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  margin-top: 12px;
+}
+
+.chat-composer textarea {
+  flex: 1;
+  resize: vertical;
+}
+
+.chat-conversations {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chat-conversation {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 1px solid var(--line, #2a3138);
+  border-radius: 6px;
+  padding: 8px 10px;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.chat-conversation-active {
+  border-color: var(--accent, #7cc4ff);
+}
+
+.chat-conversation-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -2105,3 +2105,85 @@ updated to match. New tests: detect_ordering_query positives/negatives and
 a temporal-arithmetic query unchanged by time_aware. The v6 temporal
 primary arm as run is therefore superseded — a temporal-only retest on the
 fixed code is owed before anyone claims the temporal number.
+
+## 2026-12-03 10:15 UTC — Talk to mem20: admin chat on the control plane (Jesse's order)
+
+Jesse asked for a place to talk directly to mem20. There was none: the
+control plane had routes for health, auth, registry, CLI coverage,
+websites and dreams, but no chat, and mem20assistz has no chat entry
+point. Now there is: POST /api/chat behind the same admin auth as the
+rest of the data API, plus a Chat tab in the control-plane UI ("talk"
+group). A reply comes from mem20's own LLM router (llm.chat_with_info,
+the same call the dream engine makes), voiced through the dream panel's
+primary writer (systems_inventor on MEM20_DREAM_PROVIDER, so it follows
+the elected panel when that lands), bounded by the new 120s overall
+deadline. Before replying it recalls relevant memories from the memory
+engine; after replying it stores both turns as grounded memory (his as
+user_stated, mem20's as agent_generated) and appends them to a JSONL
+transcript under /opt/mem20/store/chat/, so the conversation survives
+restarts and becomes memory. The response names the model, provider and
+latency that actually answered, and the system prompt says when mem20
+does not know. A failed reply stores nothing. The chat never touches the
+dream lock. Backend: mem20controlz/mem20controlz/chat.py, 9 tests in
+tests/test_chat.py; frontend: tabs/Chat.jsx + api.js timeout option +
+App.jsx nav; vite build clean, control-plane suite 192 passed.
+Build note: yarn v1 could not fetch through this host's proxy (TLS
+aborts); npm ci worked in 9s off the warm cache - the web dir already
+carries a committed package-lock.json, so npm is the tool that works
+here. yarn.lock was left untouched.
+
+## 2026-12-03 10:30 UTC — Public chat: Ask mem20 on shop, store and docs (Jesse's order)
+
+Customers can now talk to mem20 on all three public sites. One endpoint,
+POST /api/chat-public on the shop service (the same code serves shop and
+store, each with its own catalog), and one widget (static/chat-widget.js,
+self-contained, no dependencies) embedded in the shop/store pages and in
+all 47 generated docs pages, where it calls the shop's endpoint
+cross-origin. The endpoint is public by construction: no login, no
+actions, and its only knowledge is the live catalog (the source of truth
+for prices) plus the public docs content - it never imports the memory
+engine, never reads the store, never stores a conversation. It answers
+only from that information, says when it does not know, and never invents
+a price or a feature. Guards: per-IP 5/min and 30/hour (429 with
+Retry-After), global 300/hour which degrades to docs-only answers
+instead of refusing, 600 output tokens, 60s overall deadline on the
+keyless model chain (Pollinations free, then local Ollama - no new
+spending). A failed model call also degrades to docs-only. CORS allows
+only shop, store and docs origins. Backend: mem20shopz/public_chat.py,
+9 tests in tests/test_public_chat.py; shop suite 111 passed; docs
+regenerated (47 pages carry the widget).
+
+## 2026-12-03 11:20 UTC — Chat deployed + verified live (admin + public)
+
+Deployed by copy to /opt/mem20 (never git in /opt/mem20): llm.py (deadline
+fix, 18b0a4a), control-plane chat.py + app.py + built static bundle,
+shop public_chat.py + app.py + chat-widget.js + index.html, docs
+generate.py + all 47 site pages. All deployed md5s match the worktrees.
+Restarted mem20controlz, mem20shopz, mem20storez (docs needs no restart);
+all healthy. Tests on jnet1: dreamz deadline 6 passed, controlz 192
+passed, shop public chat 10 passed (local: shop suite 112 passed).
+
+Live proof, admin chat (POST /api/chat, loopback): "Say hello and tell me,
+in one sentence, what mem20 is." -> "Hello Jesse. mem20 is a trusted,
+auditable memory and world-model layer for agents that provides persistent
+memory surviving sessions, recording provenance and epistemic status, and
+supporting post-hoc audits." Model gemini-3.5-flash-lite, provider primary,
+latency 6.7s, voice systems_inventor, recall found 5 facts, stored true.
+Transcript + memory writes landed (3 test conversations; the first two
+POSTs were re-sent after the SSH relay dropped - both had actually
+succeeded server-side, so three identical test chats exist).
+
+Live proof, public chat: store "how much is the hosted mem20 plan?" ->
+"Hosted mem20 is $29.00 per month." (gpt-oss-20b, 5.24s, llm). Shop "how
+much is the Team plan?" -> docs-only degrade at exactly the 60s deadline
+(Pollinations per-IP rate limit had just been spent by the store call, and
+the local Ollama models are not loaded), still correct: "Team (team):
+$6,000.00. Team - mem20 for a whole team, for a year." with the
+unavailable-answerer note. Docs-origin CORS verified through the public
+URL: POST https://shop.mem20.com/api/chat-public with Origin
+https://docs.mem20.com returned Access-Control-Allow-Origin for docs and
+"Business is mem20 for a business that runs on memory. For **$18,000**..."
+(gpt-oss-20b, 5.55s). Regression: /api/health, /api/dreams, /api/catalog
+all 200; dream lock untouched (d0f3b9 run, pid 608875, still held by the
+dreamer's own idle run). Chat page loads at https://control.mem20.com
+(SPA 200, new bundle contains the Chat UI).

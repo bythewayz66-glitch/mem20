@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>On-Call — mem20 docs</title>
-<meta name="description" content="Someone answers when a service stops being honest. Incidents get a human, a note on the ledger, and a monthly review of what broke and why.">
+<meta name="description" content="Someone answers when a service stops being honest. Incidents get a human, a note on the ledger, and a monthly review of what broke and why. There is no incident system in the product — no ticketing, no automated paging, no SLA mechanism — the response target is a service promise from the team.">
 <link rel="canonical" href="https://docs.mem20.com/oncall-monthly/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,7 +28,7 @@
 <header class="hero"><div class="wrap hero-grid"><div class="hero-copy">
 <p class="eyebrow badge">Shop &middot; Operations</p>
 <h1>On-Call</h1>
-<p class="lede">Someone answers when a service stops being honest. Incidents get a human, a note on the ledger, and a monthly review of what broke and why.</p>
+<p class="lede">Someone answers when a service stops being honest. Incidents get a human, a note on the ledger, and a monthly review of what broke and why. There is no incident system in the product — no ticketing, no automated paging, no SLA mechanism — the response target is a service promise from the team.</p>
 <div class="cta">
 <a class="btn btn-primary" href="https://shop.mem20.com">Buy — $1500/month</a>
 </div>
@@ -73,5 +73,9 @@
     </div>
   </div>
 </footer>
+<!-- Ask mem20: the public chat widget. The docs site is static, so the
+     widget loads from the shop and talks to the shop's public chat
+     endpoint; it answers from the catalog and the public docs only. -->
+<script src="https://shop.mem20.com/static/chat-widget.js" data-api-base="https://shop.mem20.com"></script>
 </body>
 </html>

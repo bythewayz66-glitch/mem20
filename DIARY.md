@@ -1721,3 +1721,17 @@ WITHDRAWN — the harvester reads public marketplace pages over plain HTTPS.
   installed in this checkout) — baseline was 168 passed + the same 4
   errors. Branch feature/mem20dreamz-grounded, commit 7702d44. NOT
   deployed: the coordinator deploys and verifies live on jnet1.
+
+## 2026-12-03 09:12 UTC — AI_ACTIONS.md created; agents to elect the dream model panel
+
+Jesse ordered the Teamz agents to elect the dream model panel — he does not
+care which models sit on it as long as they work. No ballot mechanism
+existed; the election build is underway (ballot via Teamz job, structured
+votes counted per voter, elected roster applied to the panel). First
+election now, because the live Gemini panel is choking on 503 overload.
+When it lands, the result is published in all four series (announcement on
+each series page AND a story beat) and recorded here and in the new
+AI_ACTIONS.md, which records only meaningful actions the AI took to
+reshape the product where Jesse didn't get a vote. The election is its
+first entry. (Playto created AI_ACTIONS.md with its charter; no entries
+yet — nothing is recorded there before it is live and verified.)

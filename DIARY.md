@@ -4,6 +4,58 @@ Traceability log: what changed, when, and the evidence for it.
 
 Scope note (backfill 2026-11-29): this repo's git history starts 2026-11-24 (first commit 9ede331). Everything before that comes from CHANGELOG.md (dated releases back to 2026-08-28) and docs/controlfiles/failures.md, not from git. v1.0.0 (initial release) and v2.0.0 (hardening baseline: Phase 7 hardening, modular MCP decomposition, 97 tools across 13 domains, health endpoint, audit response) are listed in CHANGELOG.md without dates and are recorded here without one. Times are UTC; MST is UTC-7. Entries that name their source chat or agent are outsourced work Jesse asked to have included; where provenance is unknown, only the work itself is recorded.
 
+## 2026-12-03 — BEAM v7: superseded facts excluded from hybrid recall outright
+
+Jesse approved Dec 3 ~15:30 MST (yes to all three open decisions; this one
+means EXCLUDE, not keep-labelled). `recall_hybrid` now drops any fact whose
+`superseded_by` is set, that a supersede marker row names, whose content
+carries `[SUPERSEDED]`, or whose `valid_to` has passed — after RRF scoring
++ preference boost, before the cross-encoder rerank and the top-k cut, so
+the next-best live fact fills the slot (`superseded_excluded` in each
+result's `_retrieval` dict). All three hybrid paths covered (default,
+`instructions_only`, `instruction_guided`). `recall_at()` unchanged: as-of
+queries still return history; `_fact_line` keeps the `[HISTORICAL /
+OVERWRITTEN]` label for exactly those history paths. Ingest guardrail:
+only a genuine update may stamp a fact superseded (exact `update_key` or
+same entity + same attribute, different value); a contradiction pair must
+never be stamped, because contradiction-noticing depends on seeing both
+sides.
+
+Verification (BEAM 100K, 200 questions, 5 abilities × 40, same stamped
+store copies both arms; reader + judge DeepSeek V4 Flash): BEFORE (d003867,
+labelled) vs AFTER (a8899a2, excluded). Contradiction 19.1 → 20.6 (gain
+holds, does not collapse); instruction 47.5 → 47.5; ordering 15.6 → 16.3;
+knowledge_update 38.8 → 43.8 (control 16.2 → 23.8); temporal 11.9 → 9.4
+(inside ±5 noise on n=40; exactly one mover attributable to the exclusion
+— the April 1/April 5 gap question, which needs the old value as evidence;
+the other two temporal movers changed on byte-identical fact sets, i.e.
+reader noise). KU stamped (n=14): old turn retrieved 13/14 → 0/14, new
+turn 10/14 → 10/14; `[HISTORICAL]` labels 34 → 0. Correction to the task
+premise: the v6 recall file contains ZERO `[HISTORICAL]` occurrences — the
+v6 gain was purely decision_rules + prompt on byte-identical fact sets, so
+exclusion could not collapse it on the same stores. MemBench: no real
+question yields a clean stampable superseded preference/value (PS-RM has
+no update pairs; KU corrections restate the same value) — verified at the
+engine unit-test level only. Tests: `memory_engine/tests` 415 passed,
+1 skipped; root `tests/` 187 passed + 6 pre-existing `test_llm_fallback`
+failures (also failing on clean d003867). Known gaps (not fixed here):
+`recall_at(as_of=None)` does not check the `superseded_by` stamp;
+`recall_semantic` has no supersede filter.
+
+Pushed as origin/main `922dafc` (rebased onto `a7ea4b5`; `memory_engine/`
+byte-identical to the verified `a8899a2`); deployed to jnet1
+(`/opt/mem20` pulled `d003867` → `922dafc`, `mcp-server.service`
+restarted, health ok, 559 tools). Live verification on a transient
+second instance (port 18082, temp store): 6/6 checks pass — old preference
+absent, new present, slot refilled, no labels, non-superseded fact still
+recalled, `recall_at(as_of=old ts)` still returns history. Deploy notes:
+the jnet1 pull was blocked by a dirty tree (Dec 3 mem20chat content
+applied in place); resolved with `git stash -u`, preserved in `stash@{0}`
+on jnet1 (not dropped; includes 4 files that exist in no commit). Cleanup
+slip: `pkill -f "mcp_server.py"` also killed the live service; systemd
+restarted it automatically within seconds (health ok). Nothing posted to
+mem20.com. Full report: `benchmarks/beam/retest_100k_v7/REPORT.md`.
+
 ## 2026-08-28 — v2.1.0-rc2 frozen: pluggable integrations + standalone packaging
 
 2.1 is the "pluggable integrations + standalone packaging" increment

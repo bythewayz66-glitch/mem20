@@ -609,19 +609,19 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       something. The weak spots are listed too, not hidden.
     </p>
     <div class="tbl-wrap reveal">
-      <div class="hd">LoCoMo — 30 Nov 2026 · full set, 1,986 questions, 10 conversations</div>
+      <div class="hd">LoCoMo — 3 Dec 2026 · full set, 1,986 questions, 10 conversations</div>
       <table class="spec">
         <thead>
           <tr><th>Kind of question</th><th>Score (out of 100)</th></tr>
         </thead>
         <tbody>
-          <tr><td>Overall, with a real AI reader (DeepSeek V4 Flash)</td><td>64.9</td></tr>
-          <tr><td>Simple questions — one fact answers it</td><td>64.9</td></tr>
-          <tr><td>Two-step questions — needs two facts joined</td><td>46.6</td></tr>
-          <tr><td>Time questions — dates and "yesterday" worked out</td><td>56.0</td></tr>
-          <tr><td>Open questions — what someone would likely do or be</td><td>33.3</td></tr>
-          <tr><td>Trick questions — right answer is "I don't know"</td><td>89.5</td></tr>
-          <tr><td>Finding the facts (retrieval @20, out of 100 pieces of evidence)</td><td>88.0</td></tr>
+          <tr><td>Overall, with a real AI reader (DeepSeek V4 Flash)</td><td>66.3</td></tr>
+          <tr><td>Simple questions — one fact answers it</td><td>66.5</td></tr>
+          <tr><td>Two-step questions — needs two facts joined</td><td>52.6</td></tr>
+          <tr><td>Time questions — dates and "yesterday" worked out</td><td>57.7</td></tr>
+          <tr><td>Open questions — what someone would likely do or be</td><td>34.2</td></tr>
+          <tr><td>Trick questions — right answer is "I don't know"</td><td>87.9</td></tr>
+          <tr><td>Finding the facts (retrieval @50, out of 100 pieces of evidence)</td><td>97.6</td></tr>
         </tbody>
       </table>
     </div>
@@ -701,6 +701,32 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       is $12.45. The gap to 75 is 10.2 points.
       </span>
     </p>
+    <p class="src">
+      <span class="stamp" aria-hidden="true">✓</span><span>
+      Update, 2–3 Dec 2026: a top-k sweep — same stores, same prompt, same reader,
+      retrieval widened to 5, 20 and 50 facts, full set, pass 1 only. Showing the
+      reader 50 facts instead of 20: 66.3 overall, the new best — two-step questions
+      46.6 to 52.6, time 56.0 to 57.7, simple 64.9 to 66.5. The judge rose to 82.7,
+      but read that against the corrected baseline judge of 81.7, not the stored
+      73.2: the sweep's judge uses the fixed parser, so the real judge gain is
+      1.0 point, not 9.5. Showing it 5 facts: 55.1 overall, two-step questions
+      collapsing to 28.4 — five facts cannot hold multi-turn evidence. A strict
+      abstention rule was tried full-set and not adopted: trick questions 87.9 to
+      91.7, but time questions fell 73.8 to 64.8 on the judge, because relative
+      dates read as unstated dates and the reader over-abstains. Retrieval is now
+      nearly solved — finding the facts 97.6 at 50, and of the 344 misses only 16
+      are retrieval misses against 262 where the reader had the evidence and got
+      it wrong. The next lever is the reader, or the facts themselves: a parallel
+      run re-ingested every conversation as atomic sentence facts (8,606 of them),
+      and the funnel check stopped it before any judging — atomic facts retrieve
+      far worse (52.1 at 20, against 88.0 for chunks), because splitting turns
+      strips the words the search matches on. The rescue being tried is
+      parent-document retrieval: find the atomic fact, then read its whole turn.
+      The k=50 run cost $2.27; the total for LoCoMo so far is $16.59. The gap to
+      75 is 8.7 points. Full report:
+      <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/docs/benchmarks/locomo-2026-11-29.md">LoCoMo, 29 Nov 2026</a>.
+      </span>
+    </p>
     <div class="tbl-wrap reveal" style="--i:1">
       <div class="hd">LongMemEval — 29–30 Nov 2026 · v4.1 baseline + v5 re-ingest, 100 questions, 20 per ability (subset of 500 — see note)</div>
       <table class="spec">
@@ -715,6 +741,22 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
           <tr><td>Picking the updated fact over the stale one</td><td>58.2</td><td>48.6</td></tr>
           <tr><td>Saying "I don't know" when the answer is absent</td><td>95.0</td><td>95.0</td></tr>
           <tr><td>Finding the right sessions (retrieval, out of 100)</td><td>93.3</td><td>92.6</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="tbl-wrap reveal" style="--i:1">
+      <div class="hd">LongMemEval — 2–3 Dec 2026 · top-k sweep + read-time validity on the v5 stores, 100 questions, 20 per ability</div>
+      <table class="spec">
+        <thead>
+          <tr><th>Ability</th><th>k=5</th><th>k=30</th><th>k=50</th><th>Validity</th><th>Ablation</th><th>Headers</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Overall, with a real AI reader (DeepSeek V4 Flash)</td><td>34.3</td><td>43.4</td><td>44.0</td><td>34.4</td><td>34.8</td><td>42.0</td></tr>
+          <tr><td>Finding a fact</td><td>25.8</td><td>35.8</td><td>35.3</td><td>37.0</td><td>35.8</td><td>34.7</td></tr>
+          <tr><td>Reasoning across sessions</td><td>10.8</td><td>18.5</td><td>23.3</td><td>0.0</td><td>8.3</td><td>19.9</td></tr>
+          <tr><td>Reasoning about time</td><td>9.0</td><td>19.2</td><td>20.3</td><td>2.1</td><td>6.1</td><td>13.3</td></tr>
+          <tr><td>Picking the updated fact over the stale one</td><td>30.6</td><td>48.6</td><td>46.1</td><td>33.1</td><td>28.6</td><td>47.2</td></tr>
+          <tr><td>Saying "I don't know" when the answer is absent</td><td>95.0</td><td>95.0</td><td>95.0</td><td>100.0</td><td>95.0</td><td>95.0</td></tr>
         </tbody>
       </table>
     </div>
@@ -736,6 +778,31 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       the next lever is better prompting and better use of the retrieved facts, not a
       higher cap. Issue #480 stays open for Jesse's decision. MemoryAgentBench is next;
       AgentMemBench follows it.
+      </span>
+    </p>
+    <p class="src">
+      <span class="stamp" aria-hidden="true">✓</span><span>
+      Update, 2–3 Dec 2026: a top-k sweep on the same v5 stores — 5, 30 and 50 facts.
+      30 is the flatten point: 50 buys 0.6 points of overall score and loses 2.0 on
+      the judge, and picking the updated fact over the stale one falls 70.0 to 55.0
+      on the judge, because the extra facts drag stale turns into the prompt. 5 is
+      too few: 34.3 overall, with the misses mostly retrieval. Then a read-time
+      validity run — the 30 retrieved facts sorted oldest-first, a recency rule
+      ("the later fact wins"), and contradictions annotated — collapsed to 38.0 on
+      the judge, reasoning across sessions 0.0 and time 5.0: the reader said "I
+      don't know" to nearly everything answerable. An ablation stripped the rules
+      and the superseded markers and kept only the chronological sort, and nothing
+      changed (38.0 again) — the collapse was the sorting itself, burying the
+      relevant facts in the middle of 30 turns. The miss split says the 47.1 to
+      43.4 drop from the baseline to the re-ingest was a retrieval loss (23 to 30
+      misses), while the validity collapse was a synthesis loss (18 to 31). That
+      follow-up test is done: the facts kept in relevance order with the date
+      written on each one scored 51.0 on the judge, identical to the baseline, so
+      the sort — not the dates — was the poison, but the dates recover nothing
+      beyond baseline. Next:
+      splitting multi-session questions into one search per person or event.
+      Full report:
+      <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/docs/benchmarks/longmemeval-2026-11-29.md">LongMemEval, 29 Nov 2026</a>.
       </span>
     </p>
     <div class="tbl-wrap reveal" style="--i:2">
@@ -765,6 +832,20 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
         </tbody>
       </table>
     </div>
+    <div class="tbl-wrap reveal" style="--i:3">
+      <div class="hd">BEAM 100K, ordering + contradiction fix (v6/v6b) — 2–3 Dec 2026 · 160 questions, 40 per ability</div>
+      <table class="spec">
+        <thead>
+          <tr><th>Ability</th><th>Full run</th><th>v6</th><th>v6b</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Ordering events</td><td>7.8</td><td>15.6</td><td>—</td></tr>
+          <tr><td>Following standing instructions</td><td>11.2</td><td>47.5</td><td>—</td></tr>
+          <tr><td>Resolving contradictions</td><td>15.3</td><td>21.9</td><td>—</td></tr>
+          <tr><td>Reasoning about time</td><td>18.8</td><td>5.0</td><td>8.8</td></tr>
+        </tbody>
+      </table>
+    </div>
     <p class="src">
       <span class="stamp" aria-hidden="true">✓</span><span>
       The two BEAM numbers measure different things, so don't mix them up. 28.4 is the full
@@ -791,6 +872,28 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       is reader noise, not a regression — 22.6 is still the best observed. A sibling fix,
       judging which facts are relevant before answering, was tried and rejected: it made
       instructions worse, 43.8 to 37.5. Full report:
+      <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/docs/benchmarks/beam-2026-11-30.md">BEAM, 30 Nov 2026</a>.
+      </span>
+    </p>
+    <p class="src">
+      <span class="stamp" aria-hidden="true">✓</span><span>
+      Update, 2–3 Dec 2026: the engine fix for ordering and contradictions — dates
+      resolved to real calendar dates at write time, each fact carrying its session
+      and turn, and a superseded fact stamped with what replaced it and when. On the
+      same 160 questions: ordering events 7.8 to 15.6, following instructions 11.2 to
+      47.5, resolving contradictions 15.3 to 21.9 — that last one is the cleanest win
+      of the three, because the control run saw the exact same facts and scored 13.8,
+      so the gain is purely the "later fact wins" rule. Reasoning about time went the
+      other way, 18.8 to 5.0: handed 45 oldest-first facts, the reader gave up on
+      date arithmetic it answers from 10. The fix was narrowed the same day so the
+      ordering rule only fires on ordering questions, and the re-run (v6b) proved the
+      harm gone — 8.8, identical to plain recall on the same questions. The full-run
+      overall is unchanged at 28.4: these are subset retest numbers, not a new full
+      run. Two things are still open: re-ingesting a whole conversation atomically
+      takes hours because the ledger is re-read on every write, and superseded facts
+      are still returned with a warning label instead of left out — removing them
+      outright is running now, and its numbers are not posted here yet. The fix is
+      live on jnet1. Full report:
       <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/docs/benchmarks/beam-2026-11-30.md">BEAM, 30 Nov 2026</a>.
       </span>
     </p>
@@ -844,7 +947,7 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       </p>
       <p class="note">
         <strong>On the reader.</strong> All four posted benchmarks use DeepSeek V4 Flash answering from the
-        retrieved facts only — 20 per question for LoCoMo, 30 for the latest LongMemEval run,
+        retrieved facts only — 50 per question for LoCoMo, 30 for the latest LongMemEval run,
         10 for BEAM and MemBench.
         Since the v6 run the LoCoMo reader works through those facts step by step before
         answering; since v6b it no longer checks itself afterwards — the check made things
@@ -856,13 +959,13 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
         73.0, v6 73.6 to 76.2, v6b 76.3 to 79.1).
       </p>
       <p class="note is-sim">
-        <strong>Weakest spots, stated plainly.</strong> LoCoMo open questions (33.3): the answers
+        <strong>Weakest spots, stated plainly.</strong> LoCoMo open questions (34.2): the answers
         are judgements, almost never quoted in the conversation — the re-chunked run took it from
         13.8 to 21.8, but showing the reader more facts and adding person profiles both made it
         worse, down to 17.2–19.4 across the three v5 runs, and the reasoning reader with a
         self-check in v6 left it at 18.4. Dropping the check in v6b moved it to 24.2, the
         first real improvement there since the re-chunked run, and the tuned prompt in v7
-        moved it again to 33.3. It is still the weakest spot by far. Simple questions (64.9)
+        moved it again to 33.3, and the December sweep to 34.2 at 50 facts. It is still the weakest spot by far. Simple questions (66.5)
         are now above the one-shot reader's 59.4 for the first time — the tuned prompt fixed
         the over-thinking the plain reasoning reader had on easy ones. LongMemEval reasoning across sessions (27.8):
         counting and adding up across sessions needed more than 10 facts — 30 helped, taking it

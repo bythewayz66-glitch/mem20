@@ -2187,3 +2187,32 @@ https://docs.mem20.com returned Access-Control-Allow-Origin for docs and
 all 200; dream lock untouched (d0f3b9 run, pid 608875, still held by the
 dreamer's own idle run). Chat page loads at https://control.mem20.com
 (SPA 200, new bundle contains the Chat UI).
+
+## 3 Dec 2026 — benchmark scores posted: LoCoMo k=50 new baseline, LongMemEval sweep + validity misses, BEAM v6/v6b
+
+Posted the Dec 2–3 benchmark numbers to mem20.com (branch
+docs/benchmarks-dec-2026-topk-sweep, PR merged to main; GitHub Pages
+deploy verified live). LoCoMo top-k sweep, full set n=1,986, prompt C,
+pass 1 only: k=50 is the new baseline, F1 0.663 / judge 0.827
+(corrected parser — the honest comparison is against the corrected
+k=20 baseline judge 0.817, not the stored 0.732, so the judge gain is
++0.010, not +0.095); k=5 full 0.551/0.692; guardrail-soft full
+0.641/0.797, NOT adopted (temporal judge 0.738 → 0.648). v8-atomic
+funnel is a retrieval regression (atomic k=20 recall 0.521 vs chunk
+0.880) — posted as telemetry, no judge run. LongMemEval sweep on v5
+stores (n=100): k=30 is the flatten point (0.434/0.510); read-time
+validity collapsed (0.344/0.380, multi-session 0.000) and the ablation
+proved the chrono sort itself was the poison; relevance-ranked +
+[YYYY-MM-DD] headers test neutral (0.420/0.510) — headers now the
+standard presentation. BEAM 100K retest v6/v6b (160 q): ordering
+7.8 → 15.6, instruction 11.2 → 47.5, contradiction 15.3 → 21.9,
+temporal 18.8 → 5.0 in v6 (time_aware forcing hurt), fixed to 8.8 in
+v6b (harm removed); full-run overall unchanged at 28.4. MemBench 68.6
+unchanged, left as-is. Scores logged to mem20 namespace benchmark_log
+and verified retrievable via memory_recall_hybrid (namespace had to be
+created first — the local store was empty after the earlier restart
+wipe; epistemic_status must be one of the enum values, "observed" was
+used). Work done in a separate worktree off origin/main so the
+feature/mem20betaz checkout and its uncommitted ci.yml change were
+untouched. In flight and NOT posted yet: parent-document variant,
+BEAM superseded-exclusion — their numbers land in a follow-up post.

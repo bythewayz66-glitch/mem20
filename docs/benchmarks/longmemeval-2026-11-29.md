@@ -196,3 +196,107 @@ storage or a higher cap.
 **Status:** mem20 issue **#480 stays open** — Jesse decides next steps after
 seeing these numbers. The v5 numbers are posted here alongside the v4.1
 baseline, not instead of it.
+
+## Update — 2–3 Dec 2026: top-k sweep (k=5 / 30 / 50) and read-time validity — two misses, reported as misses
+
+**What the sweep tested.** One lever at a time on the v5 stores
+(cap-5000, complete histories), same 100 questions (20 per ability),
+same v4.1 reader (aggregation prompt) and scorer, DeepSeek V4 Flash
+reader + judge (the same model as the baseline, **not the official
+GPT-4o judge** — these numbers are comparable to v4.1 and to each other,
+but not directly to the official LongMemEval leaderboard). Recall at
+k=5, k=30 (the v5 baseline), k=50; then a read-time validity variant at
+k=30 (chronological sort by ledger position + decision_rules recency
+rule + contradiction annotation over retrieved facts only, no
+re-ingest), then an ablation of that variant with the rules stripped.
+Full write-up: `~/workspace/benchmarks/topk-sweep-2026-12-02/REPORT.md`.
+
+| | v4.1 baseline | v5 k=5 | v5 k=30 | v5 k=50 | validity k=30 | ablation k=30 | headers k=30 |
+|---|---|---|---|---|---|---|---|
+| Overall judge | 0.530 | 0.380 | **0.510** | 0.490 | 0.380 | 0.380 | 0.510 |
+| Overall LLM F1 | 0.471 | 0.343 | **0.434** | 0.440 | 0.344 | 0.348 | 0.420 |
+| Information extraction (judge) | 0.450 | 0.300 | 0.450 | 0.450 | 0.450 | 0.450 | 0.450 |
+| Multi-session reasoning (judge) | 0.350 | 0.100 | 0.250 | 0.250 | 0.000 | 0.050 | 0.300 |
+| Temporal reasoning (judge) | 0.150 | 0.150 | 0.200 | 0.250 | 0.050 | 0.050 | 0.200 |
+| Knowledge update (judge) | 0.750 | 0.400 | 0.700 | 0.550 | 0.400 | 0.400 | 0.650 |
+| Abstention (judge) | 0.950 | 0.950 | 0.950 | 0.950 | 1.000 | 0.950 | 0.950 |
+| Retrieval session recall | 0.933 | 0.726 | 0.926 | 0.978 | — | — | 0.926 (same set as k=30) |
+| Retrieval turn recall | 0.762 | 0.564 | 0.712 | 0.796 | — | — | 0.712 (same set as k=30) |
+| Retrieval has_answer | 0.350 (35/100) | 0.210 (21/100) | 0.260 (26/100) | 0.310 (31/100) | — | — | 0.260 (26/100) |
+
+Per-ability LLM F1: k=5 — information extraction 0.258,
+multi-session 0.108, temporal 0.090, knowledge update 0.306; k=30 —
+0.358 / 0.185 / 0.192 / 0.486; k=50 — 0.353 / 0.233 / 0.203 / 0.461;
+validity — 0.370 / 0.000 / 0.021 / 0.331; ablation — 0.358 / 0.083 /
+0.061 / 0.286; headers — 0.347 / 0.199 / 0.133 / 0.472. Abstention F1 is 0.950 in every run except validity
+(1.000). Overall LLM F1 excluding abstention: k=30 0.305, k=50 0.324,
+validity 0.181, ablation 0.185, headers 0.288.
+
+**The headers test — neutral, and it clears the sort.** Relevance-ranked
+retrieval (the normal hybrid order, NOT chrono-sorted) with explicit
+`[YYYY-MM-DD]` inline date headers on every fact, same k=30 retrieval
+set as the v5 baseline (session recall 0.926, turn recall 0.712,
+has_answer 26/100 — identical): judge **0.510**, F1 0.420. Judge
+identical to baseline, F1 −0.014 (noise). Multi-session judge 0.300
+(best of the v5 runs), knowledge-update 0.650, temporal 0.200. Miss
+split: 51 correct, 31 retrieval / 17 synthesis / 1 abstention failure
+— retrieval misses unchanged from baseline, synthesis down by one.
+Verdict: the chrono collapse (0.380) did **not** reproduce under
+relevance order, so the sort — not the dates — was the poison; but the
+headers recover nothing beyond baseline. `[YYYY-MM-DD]` inline headers
+are recorded as the standard fact-date presentation going forward
+(cost: nothing, it is a presentation change), not as a score lever.
+
+**The honest read — k=30 is the flatten point, and the validity run is
+a miss.** Raising k from 30 to 50 buys +0.006 F1 and loses 0.020 judge;
+knowledge-update judge falls 0.700 → 0.550, because without
+chronological ordering or a recency rule the extra 20 turns drag
+stale, pre-update turns into the prompt and the reader hedges or picks
+the older value. At k=5 the misses are retrieval (13–16 of 20 per
+ability). The v5 stores did not help either: session recall 0.926 and
+turn recall 0.712 at k=30, yet the gold answer is in the retrieved
+context only 26 times in 100 — 5,000-char turns dilute both the
+retrieval match and the reader's attention, which is the same finding
+that motivated the atomic-fact work on LoCoMo.
+
+**The validity variant collapsed — and the ablation proved why.**
+Chronological sort + decision_rules at k=30 scored judge 0.380,
+multi-session 0.000 (0 of 20), temporal 0.050, knowledge-update 0.400.
+Abstention hit 1.000 only because the reader said "I don't know" to
+nearly everything answerable. The ablation removed the superseded
+markers and the strict-abstention rule and kept the chronological sort
+— and nothing changed (judge 0.380 → 0.380, multi-session 0.000 →
+0.050, temporal unchanged). The collapse **was the chronological sort
+itself**: it buries high-relevance hits in the middle of 30 turns
+instead of near the top or bottom of the context window, and the reader
+gives up. Chronological reordering is dead as a read-time lever unless
+a later variant proves otherwise. The next test is relevance-ranked
+retrieval with explicit `[YYYY-MM-DD]` inline date headers, not
+reordering.
+
+**The miss split — where the 53.0 ceiling lives.** Correct / retrieval
+miss / synthesis miss / abstention failure, out of 100: v4.1 baseline
+53 / 23 / 23 / 1; v5 k=30 51 / 30 / 18 / 1; validity 38 / 31 / 31 / 0;
+ablation 38 / 31 / 30 / 1. The v4.1 → v5 loss is a **retrieval** loss
+(23 → 30, multi-session 7 → 11) — that validates atomic facts and
+multi-query decomposition (splitting a multi-session question into
+sub-queries per entity/event before retrieval). The validity collapse
+is a **synthesis** collapse (18 → 31, knowledge-update 4 → 10) — that
+points to parent-document expansion or query-focused fact extraction,
+not more prompt rules. Information extraction is identical in every
+run (9 correct, 8 retrieval / 3 synthesis): that ability is not moving
+at all.
+
+**What is next.** LongMemEval default stays k=30 (45–50 only on
+multi-session or chronological routes). The relevance-ranked +
+`[YYYY-MM-DD]` headers test is done and neutral (above) — headers are
+now the standard presentation, not a lever. Still running: the
+parent-document variant from the LoCoMo side; multi-query
+decomposition for multi-session questions. The v8-atomic funnel result
+on LoCoMo (retrieval regression, no judge run) is the caution that the
+atomic store alone does not fix retrieval — see the LoCoMo report.
+
+Cost: validity annotation $0.0154 (100 questions). The k=5/k=30/k=50
+readers are small DeepInfra runs (100 questions each); totals were not
+summed separately from the sweep's LoCoMo spend. Scores logged to
+mem20 namespace `benchmark_log` and verified retrievable.

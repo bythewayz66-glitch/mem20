@@ -2152,3 +2152,38 @@ spending). A failed model call also degrades to docs-only. CORS allows
 only shop, store and docs origins. Backend: mem20shopz/public_chat.py,
 9 tests in tests/test_public_chat.py; shop suite 111 passed; docs
 regenerated (47 pages carry the widget).
+
+## 2026-12-03 11:20 UTC — Chat deployed + verified live (admin + public)
+
+Deployed by copy to /opt/mem20 (never git in /opt/mem20): llm.py (deadline
+fix, 18b0a4a), control-plane chat.py + app.py + built static bundle,
+shop public_chat.py + app.py + chat-widget.js + index.html, docs
+generate.py + all 47 site pages. All deployed md5s match the worktrees.
+Restarted mem20controlz, mem20shopz, mem20storez (docs needs no restart);
+all healthy. Tests on jnet1: dreamz deadline 6 passed, controlz 192
+passed, shop public chat 10 passed (local: shop suite 112 passed).
+
+Live proof, admin chat (POST /api/chat, loopback): "Say hello and tell me,
+in one sentence, what mem20 is." -> "Hello Jesse. mem20 is a trusted,
+auditable memory and world-model layer for agents that provides persistent
+memory surviving sessions, recording provenance and epistemic status, and
+supporting post-hoc audits." Model gemini-3.5-flash-lite, provider primary,
+latency 6.7s, voice systems_inventor, recall found 5 facts, stored true.
+Transcript + memory writes landed (3 test conversations; the first two
+POSTs were re-sent after the SSH relay dropped - both had actually
+succeeded server-side, so three identical test chats exist).
+
+Live proof, public chat: store "how much is the hosted mem20 plan?" ->
+"Hosted mem20 is $29.00 per month." (gpt-oss-20b, 5.24s, llm). Shop "how
+much is the Team plan?" -> docs-only degrade at exactly the 60s deadline
+(Pollinations per-IP rate limit had just been spent by the store call, and
+the local Ollama models are not loaded), still correct: "Team (team):
+$6,000.00. Team - mem20 for a whole team, for a year." with the
+unavailable-answerer note. Docs-origin CORS verified through the public
+URL: POST https://shop.mem20.com/api/chat-public with Origin
+https://docs.mem20.com returned Access-Control-Allow-Origin for docs and
+"Business is mem20 for a business that runs on memory. For **$18,000**..."
+(gpt-oss-20b, 5.55s). Regression: /api/health, /api/dreams, /api/catalog
+all 200; dream lock untouched (d0f3b9 run, pid 608875, still held by the
+dreamer's own idle run). Chat page loads at https://control.mem20.com
+(SPA 200, new bundle contains the Chat UI).

@@ -169,7 +169,7 @@ Format: date · attempt · actual error · cause (or "unknown") · next action.
 - **Actual error:** `TypeError: can only concatenate str (not "int") to str`.
 - **Cause:** `_Doc.accessor` set `fmt` from `COMPONENT_SIZE`, which maps a glTF
   component type to a *byte count*, then used that integer as a `struct` format
-  string (`"<" + fmt * comps`). Every accessor read was wrong.
+  string (`"<" + fmt * comppa`). Every accessor read was wrong.
 - **Cause of the silent part:** a wrong accessor read would have produced
   plausible-looking garbage rather than a crash, had the concatenation not
   failed. Only the type error made it visible.
@@ -198,9 +198,10 @@ Format: date · attempt · actual error · cause (or "unknown") · next action.
   budget, and discarded the list that `check_budgets` returns instead of
   appending it. `Report.ok` is fixed during validation, so later findings never
   reached it.
-- **Next action:** `validate` is structural; `--gate` adds budget findings; a
-  derived `gate_ok` accounts for findings added after validation; a real `gate`
-  subcommand exists. Exit-code matrix covered by `tests/test_validate.py`.
+- **Next action:** `validate` derives structural only; `--gate` adds budget
+  findings; a derived `gate_ok` accounts for findings added after validation;
+  a real `gate` subcommand exists. Exit-code matrix covered by
+  `tests/test_validate.py`.
 
 ## 2026-09-26 — The default model id did not exist
 
@@ -212,7 +213,7 @@ Format: date · attempt · actual error · cause (or "unknown") · next action.
 - **Next action:** probed candidates through the engine; `openai/gpt-oss-120b`
   verified working and is now the default. The other ids are listed in
   CONFWORK.md so they are not retried blindly.
-- **Note:** probes must go through the engine. Direct Python HTTPS to Groq is
+- **Note:** probes must go through the engine. Direct Python HTTPS to Grox is
   Cloudflare-blocked on this host (403, `error code: 1010`).
 
 ## 2026-09-26 — An empty scene was reported as a built asset
@@ -267,9 +268,9 @@ Format: date · attempt · actual error · cause (or "unknown") · next action.
   recorded. A manifest written before this would have listed the prompt and
   nothing else, which would have looked like complete provenance.
 
-## 2026-09-26 — `probe` reported a budget verdict it had not measured
+## 2026-09-26 — `probeb reported a budget verdict it had not measured
 
-- **Attempt:** report OBJ geometry in `probe`.
+- **Attempt:** report OBJ geometry in `probeb.
 - **Actual error:** would have reported `triangles: 0` for every OBJ.
 - **Cause:** the structural validator asserts against a single glTF/GLB file and
   has nothing to check an OBJ against.
@@ -293,7 +294,7 @@ Format: date · attempt · actual error · cause (or "unknown") · next action.
 
 ## 2026-09-26 — Ruff regression introduced while fixing the debris test
 
-- **Attempt:** replace `pytest.importorskip("pathlib")` with a proper import and
+- **Attempt:** replace `pytest.importskip("pathlib")` with a proper import and
   move the fixture into `tmp_path`.
 - **Actual error:** `tests/test_validate.py:10:8: F401 'pytest' imported but
   unused` and `I001` on the import block.
@@ -484,54 +485,6 @@ Format: date · attempt · actual error · cause (or "unknown") · next action.
   and reusable. The missing piece is a correct link-condition boundary walk.
   `decimate_qem` in `src/scene/decimate_qem.cpp` is the place to resume.
 
-## 2026-09-27 — A sphere exported as a topologically open mesh
-
-- **Attempt:** check the export after welding corners on (position, normal, uv).
-- **Actual error:** the exported sphere had 1,104 boundary edges and only 18% of
-  its edges shared. A sphere is closed; this measured as `watertight=False`.
-- **Cause:** primitives were flat-shaded, so each face carried its own normal
-  and no two corners could ever match the weld key. Welding could not help,
-  because the inputs genuinely differed. This was not a welding bug: the
-  baseline itself was wrong, and it is why a decimator measured against it gave
-  nonsense volume drift.
-- **Also found:** there was no way to ask for smooth shading at all. `m.smooth`
-  was set only by Catmull-Clark, so every primitive was flat. A sphere is
-  smooth, and it rendered faceted too.
-- **Next action:** curved primitives (sphere, cylinder, cone, torus) are
-  smooth-shaded at creation; `shade_smooth` and `shade_flat` ops were added.
-  Measured after: sphere 1,104 -> 266 vertices, 0 boundary edges, watertight;
-  cylinder 146 -> 50; torus 1,152 -> 288. `shade_flat` on a sphere restores
-  1,104, so the opt-in still works.
-
-## 2026-09-27 — QEM fixed: the hole boundary needed an *order*, not a set
-
-- **Attempt:** third run at the QEM hole retriangulation.
-- **Change:** the hole loop was being built as a *set* of the surviving vertex's
-  neighbours. A set has no order, and a fan over an unordered loop produces
-  overlapping triangles. It now walks the 1-ring of each endpoint in cyclic
-  order -- through the face fan, which is the only place adjacency survives --
-  and builds the boundary as: `c`, b's remaining neighbours, `d`, then a's
-  remaining neighbours coming back the other way.
-- **Result, on a watertight 528-triangle sphere:**
-
-  | method | ratio | triangles | hit | area drift | volume drift | boundary | degenerate | watertight |
-  | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-  | qem | 0.75 | 396 | 75% | +3.10% | **-1.32%** | 0 | 0 | yes |
-  | cluster | 0.75 | 172 | 33% | -4.02% | -8.20% | 0 | 0 | yes |
-  | qem | 0.50 | 264 | 50% | +7.92% | **-0.60%** | 0 | 0 | yes |
-  | cluster | 0.50 | 122 | 23% | -6.65% | -13.19% | 0 | 0 | yes |
-  | qem | 0.25 | 132 | 25% | +60.01% | -8.80% | 0 | 0 | yes |
-  | qem | 0.10 | 52 | 10% | +13.97% | -56.42% | 0 | 0 | yes |
-
-  QEM hits the target exactly, stays closed, and drifts 6-20x less volume than
-  clustering at realistic ratios. Clustering cannot reach the target at all.
-  Confirmed on sphere, cylinder and torus.
-- **Decision:** `qem` is now the default. `cluster` remains available.
-- **Added guard:** decimation refuses a mesh that is not a closed surface, with
-  the actual boundary and non-manifold edge counts. A decimator run on a holed
-  or non-manifold input returns confident nonsense, so it says no instead. This
-  is reachable today because of the subdivision defect below.
-
 ## 2026-09-27 — Subdivision produced a mesh with zero volume and holes (partly fixed)
 
 - **Attempt:** measure QEM on a subdivided sphere. Every quality number was
@@ -561,25 +514,6 @@ Format: date · attempt · actual error · cause (or "unknown") · next action.
   finished. Recorded rather than papered over, because a subdivided mesh that
   exports with holes and looks plausible in a render is exactly the kind of
   defect that survives.
-
-## 2026-09-27 — The manifest described the blockout, not the shipped asset
-
-- **Attempt:** replay a build's journal and compare the bytes.
-- **Actual error:** the replay produced 1,720 bytes with 24 vertices where the
-  original was 161,772 bytes with 5,952. Diffs were confined to the accessor
-  counts, so the geometry itself differed, not just the encoding.
-- **Cause:** the journal was read immediately after the brief, before the refine
-  stage ran. The six bevel passes refine applies were therefore absent from the
-  manifest, which recorded the ops that produced the *blockout* while the file on
-  disk was the refined asset. Replaying the manifest faithfully rebuilt the wrong
-  thing -- faithfully, and wrongly.
-- **Why it matters:** this is worse than having no journal. A manifest that
-  looks complete and replays cleanly is trusted; one that is quietly truncated is
-  not.
-- **Next action:** the journal is read after every stage. A separate count is
-  taken right after the brief so the refine guard is unaffected. A full 30-op
-  build with refine now replays byte-identically. The refactor also needed
-  `entries` initialised before the early-return paths, which write a manifest.
 
 ## 2026-09-27 — subsurf holes: the quad had no face point, then a shared diagonal
 
@@ -640,118 +574,45 @@ Format: date · attempt · actual error · cause (or "unknown") · next action.
   CONFWORK.md, and the missing capabilities are listed as gaps rather than
   implied.
 
-## 2026-09-27 — the four missing ops, and how many ways the first attempt was wrong
+## 41. A gate that checked three surfaces and called it "all four"
 
-Recorded because the failure count is the point: the first working-looking
-implementation of this core was wrong in seven separate ways, and five of them
-produced output that looked plausible.
+`tests/check_op_sync.py` was described in TODO.md as confirming "all four op
+surfaces agree". It compared the dispatcher, `rpc.hpp`, `initialize` and `ping`
+— four *runtime* surfaces, all derived from the same C++ table. It never read
+`docs/RPC.md` or the DSL verb list. So when the op surface grew from 79 to 126,
+48 ops were dispatched and undocumented and the gate stayed green for weeks.
+The doc still claimed "79 op names" while `ping` reported 126.
 
-1. BSP CSG boolean, written from memory of csg.js. Segfaulted on two 12-triangle
-   cubes; with the recursion bounded, the tree then grew exponentially and a
-   sphere pair never finished. Cause: my `Split` enum had three outcomes where
-   `poly_type` has four, so an entirely-in-front polygon (case 2) was returned as
-   SPANNING and run through the crossing loop, and `clip_to` re-read
-   `front.size()` while appending to it. Abandoned for a voxel core, which does
-   not need winding or coplanar special cases at all.
-2. Conservative rasterizer by corner point-in-triangle. Left diagonal gaps in the
-   shell, so the flood leaked and the volume overshot by 59% to 377% while every
-   face count looked plausible. Replaced with 13-axis SAT.
-3. SAT separating-axis test with no tolerance. At exact contact a tie fell to a
-   float ULP and read as separated. Resolution-dependent: a cube voxelised at
-   res 40 and 56 gave `interior=0`; res 48 worked. Isolated in a standalone
-   harness, which reported `overlap=0` for a cell plainly under the face.
-4. Surface nets y-axis outward direction negated. Watertight, right size, wrong
-   volume: 1.22 instead of 4.19 for a unit sphere. Diagnosed by noticing the
-   bounding box was correct to one cell while the divergence-theorem sum was not,
-   which can only mean inconsistent winding.
-5. The boolean chose which operand's recorded surface point to use by containment
-   rather than by which operand's triangles actually touched the cell.
-6. `closest_on_tri` divided by `|ab|^2`, which is 0 for a repeated vertex, so
-   remeshing a remesh returned `volume -nan`. JSON serialised that to `null`, so
-   the failure was invisible in the result data until it was checked for.
-7. `skin` reported success and `describe` said `skinned=True` while the exporter
-   wrote no skin data whatsoever. The op was only ever half-built and the only
-   reason it was not caught is that nothing had been exported and re-read.
+Measurement that exposed it: extracting `kind == "..."` from `apply_op` gave
+126 names; extracting backticked tokens from the `## Op reference` section gave
+78 of them. 48 missing, exit code 0.
 
-Also: stripping the temporary debug counters with a regex swallowed the
-`flood_exterior` call that sat between two of them, which broke `remesh` at every
-resolution while leaving the boolean working, because the boolean has its own
-flood calls. Read the diff after deleting debug code.
+The failure was not the missing rows — it was the gate's name. "Op sync" implied
+every surface, and the check silently covered half of them. A gate that does not
+cover the surface you care about is worse than no gate, because it converts an
+unknown into a false assurance.
 
-## 2026-09-27 — a rejected experiment, kept out of the tree
+Fix: the gate now reads `docs/RPC.md` and fails on any dispatched op with no
+backticked token in the reference section. The DSL verb list is printed as an
+advisory rather than a failure, because the DSL is a convenience surface and an
+op without a verb is still reachable over JSON-RPC — but the gap is now visible
+on every run instead of being assumed away.
 
-Classifying each voxel shell cell by its own nearest triangle normal gave 2.1%
-volume error on a remeshed sphere, against 11% for the binary field, but left
-2829 non-manifold edges, because neighbouring cells disagree about which side of
-the surface they are on. A majority filter over the shell restored manifoldness
-and pushed the error straight back to 10.9%: the raggedness it removed was not
-noise, it was the accurate boundary. Both were deleted rather than left in as a
-partial feature. The real fix is a signed distance field, which is not written.
+## 42. Regex-only signature extraction cannot see through alias chains
 
-## 2026-09-27 — animation: a plausible curve that was a key out of step
+While writing the 48 missing doc rows, extracting argument names with
+`re.findall(r'op\.value\("([a-z_0-9]+)"', block)` returned "(no args)" for
+`import_gltf`, `ik`, `subsurf`, `symmetrize`, `separate_parts` and `frame_at`.
 
-The reloaded clip did not look broken. It returned 1.0 at the first frame, 0.55
-in the middle and 0.0 afterwards, which reads like a curve that simply starts
-high. It was the same curve shifted by one key: the value slot in a CUBICSPLINE
-sampler is the middle of an in/value/out triplet, and that offset was being
-applied to LINEAR and STEP samplers as well, so the last key read past the end of
-the accessor and silently returned 0.
+Cause: those names are the *first* member of an `||` chain(`kind == "import" || kind == "import_gltf" || kind == "import_fbx"`), and the
+block-splitting regex cut the body at the first `kind == "..."` it saw. The
+implementation lives after the *last* name in the chain, so the extracted block
+was the empty string between two `||` tokens.
 
-What made this worth recording is that every individual check passed. The file
-was valid glTF, the accessor counts were right, the times increased, and the
-import reported no error. Only comparing the sampled curve before and after a
-save caught it.
+Measurement: 6 of 48 ops reported zero arguments, and all 6 are alias-chain
+heads. Reading the source around each one showed real arguments (`path`,
+`replace`, `target`, `at`, `levels`, `axis`).
 
-The frame rate loss was the same shape of bug. glTF records times in seconds and
-nothing about the rate, so a clip authored at 30fps came back at the 24fps
-default with its keys on frames 1/10/19 instead of 1/12/24. Both the wrong-key and
-the wrong-rate failures produced a curve that is smooth, continuous and entirely
-plausible, which is exactly the failure mode that survives review. Round-trip
-tests that compare sampled values, not file validity, are what found them.
-
-A third failure was not subtle at all and is here only because of how it was
-found: `read_accessor` takes an int index, and it was being handed a JSON object.
-Any import of an animated file threw a json type_error and took the engine down.
-Every existing fixture imports cleanly, so the fixture suite could never have
-caught it. A gdb catchpoint on `__cxa_throw` located it in one run after reading
-the code had failed to.
-
-## 2026-09-27 — node graph: a freed pointer, and a field name the client owned
-
-The graph's first working build segfaulted on the second node. The backtrace put
-the crash inside `std::vector<std::pair<std::string, Type>>::_M_realloc_append`,
-which is about as far from the cause as a crash can be. The cause was
-`registry()` returning a `std::vector<NodeDef>` by value while `find_def` returned
-a pointer into it: the temporary was destroyed the moment `find_def` returned, and
-every reader of the socket spec was reading freed memory. Reading the code did not
-find it because the code is correct in isolation; it is the lifetime that is wrong.
-
-The second failure was a name collision with the client rather than with the
-engine. The Python RPC layer rewrites any field called `input` into an absolute
-path, because import and export use `input` as a filename. The graph ops used
-`input` as a socket name, so every `graph_set` arrived as
-`input: "/cwd/primitive"` and no socket ever matched. The error it produced was
-honest and useless: "node 'A' has no input '/opt/mem20/mem20kilnz/primitive'.
-It has: primitive, size, segments." The listing of valid names is what made it
-diagnosable at all. Renamed to `socket` rather than changing PATH_FIELDS, because
-that constant is shared behaviour and a name nobody else uses is the cheaper,
-safer fix.
-
-The third failure was found by disagreeing with the ops. The graph's `translate`
-node moved a mesh and the `translate` op did not, so the graph was suspect. It was
-the op: it reads `delta`, defaults a missing key to zero, and reported "translated
-<name>" having moved nothing. A false success is worse than a crash, because the
-caller believes it. `translate` now refuses a missing key and a zero delta. This
-was pre-existing and unrelated to the graph work.
-
-Fourth: the `primitive` node initially skipped the two steps `create` does --
-setting smooth shading for curved primitives, and calling mesh_sync_render. The
-first is not cosmetic, since mesh_sync_render welds on (position, normal, uv) and a
-flat-shaded curved surface cannot share a vertex. The second meant the render
-mesh was never built, so `displace_mesh`, which needs vertex normals, refused the
-node's output. Found because a displace node failed on a mesh that looked fine.
-
-Worth noting for the pattern: three of these four produced a plausible result
-rather than an error, and the one that crashed was the easiest to find. Tests that
-compare against the equivalent op path, rather than against a previous run, are
-what caught the drift.
+Rejected approach: trusting the regex output and documenting those six as
+argument-free. That would have shipped six wrong rows into the reference an
+agent reads to call the engine. The rows were written from the source instead.

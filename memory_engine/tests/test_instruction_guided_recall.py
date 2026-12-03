@@ -194,10 +194,15 @@ class TestInstructionGuidedMode:
 
     def test_chronological_does_not_reorder_the_union(self, mem):
         _store_guided_fixture(mem)
+        guided = mem.recall_hybrid(QUESTION, k=3, instruction_guided=True)
         results = mem.recall_hybrid(QUESTION, k=3, instruction_guided=True,
                                     chronological=True)
         assert results[0]["_retrieval"]["mode"] == "instruction_guided"
-        assert all("sequence" not in r for r in results)
+        # The union keeps its own (similarity) order: chronological must
+        # not re-sort it. Ordering metadata is now annotated on every
+        # result, so the check is the order, not the absence of keys.
+        assert [r["id"] for r in results] == [r["id"] for r in guided]
+        assert all("sequence" in r for r in results)
 
 
 class TestDefaultRecallUnchanged:

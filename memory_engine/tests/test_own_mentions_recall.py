@@ -131,9 +131,9 @@ class TestOwnMentionsMode:
         results = mem.recall_hybrid("quokka ledger budget tracker", k=10,
                                     chronological=True)
         assert len(results) == 24
-        # Plain mode carries no role key at all; the mix is checked via
-        # the stored content instead.
-        assert all("role" not in r for r in results)
+        # Ordering metadata is now annotated on every result, so the mix
+        # is checked via the role key itself, not via stored content.
+        assert {r["role"] for r in results} == {"user", "assistant"}
         contents = " ".join(r["content"] for r in results)
         assert contents.count("user: quokka") == 12
         assert contents.count("assistant: quokka") == 12
@@ -148,7 +148,9 @@ class TestOwnMentionsMode:
         assert retrieval["role_filter"] == "user"
         assert retrieval["bm25_query"] == "quokka ledger budget tracker"
         assert retrieval["effective_k"] == 40
-        assert retrieval["ordering"] == "ledger-sequence"
+        # Renamed with the BEAM ordering + contradiction fix: the key is
+        # the event_sequence (the ledger position, same basis).
+        assert retrieval["ordering"] == "event-sequence"
 
     def test_vector_half_is_skipped_in_own_mentions(self, mem):
         """The v3 re-test measured the vector half costing 11.3 points of
@@ -223,7 +225,9 @@ class TestDefaultRecallUnchanged:
         plain = mem.recall_hybrid("quokka ledger budget tracker", k=10,
                                   chronological=True)
         for r in plain:
-            assert "role" not in r
+            # Ordering metadata (role included) is annotated on every
+            # result now; only the own_mentions mode keys stay out.
+            assert "role" in r
             assert r["_retrieval"].get("own_mentions") is None
             assert r["_retrieval"].get("bm25_query") is None
             assert r["_retrieval"].get("role_filter") is None

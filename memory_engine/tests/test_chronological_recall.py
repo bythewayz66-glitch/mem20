@@ -123,7 +123,9 @@ class TestChronologicalMode:
         assert results[0]["_retrieval"]["mode"] == "chronological"
         assert results[0]["_retrieval"]["effective_k"] == 40
         assert results[0]["_retrieval"]["requested_k"] == 10
-        assert results[0]["_retrieval"]["ordering"] == "ledger-sequence"
+        # Renamed with the BEAM ordering + contradiction fix: the key is
+        # the event_sequence (the ledger position, same basis).
+        assert results[0]["_retrieval"]["ordering"] == "event-sequence"
 
     def test_wider_breadth_retrieves_what_k10_misses(self, mem):
         _store_scattered(mem)
@@ -190,13 +192,25 @@ class TestDefaultRecallUnchanged:
         assert [r["score"] for r in omitted] == [r["score"] for r in explicit]
         assert [r["content"] for r in omitted] == [r["content"] for r in explicit]
 
-    def test_no_chronological_keys_leak_into_plain_results(self, mem):
+    def test_ordering_keys_present_in_plain_results(self, mem):
+        # BEAM ordering + contradiction fix: every recall_hybrid result
+        # carries ordering metadata now, not just chronological ones.
+        # Plain results keep similarity order and scores; only additive
+        # keys appear.
         _store_scattered(mem)
         results = mem.recall_hybrid("quokka ledger alpha", k=10)
+        scores = [r["score"] for r in results]
+        assert scores == sorted(scores, reverse=True)
         for r in results:
-            assert "sequence" not in r
-            assert "turn_id" not in r
-            assert "turn_date" not in r
+            assert isinstance(r["sequence"], int)
+            assert r["sequence"] == r["event_sequence"]
+            assert isinstance(r["turn_id"], int)
+            assert "event_date" in r
+            assert "valid_from" in r
+            assert "valid_to" in r
+            assert "superseded_by" in r
+            assert "session_id" in r
+            assert "role" in r
             assert r["_retrieval"].get("mode") is None
 
     def test_instructions_only_still_takes_precedence(self, mem):

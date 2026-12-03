@@ -494,6 +494,61 @@ EVENT_TIME_MAX_PAST_DAYS = 365 * 50
 EVENT_TIME_MAX_FUTURE_SKEW_MINUTES = 5
 
 
+def _validate_event_date(event_date: str) -> str:
+    """Validate a YYYY-MM-DD event date, returning it unchanged.
+
+    Raises ValueError on anything that is not a real calendar date in
+    that shape. The event date is metadata (which day the fact is about);
+    the bi-temporal axis still lives on valid_from, so this never
+    normalises a timestamp or invents a time of day.
+    """
+    if not isinstance(event_date, str) or not re.fullmatch(
+            r"\d{4}-\d{2}-\d{2}", event_date):
+        raise ValueError(
+            f"event_date must be a YYYY-MM-DD date, got {event_date!r}")
+    try:
+        datetime.strptime(event_date, "%Y-%m-%d")
+    except ValueError as exc:
+        raise ValueError(
+            f"event_date must be a real calendar date, got {event_date!r}"
+        ) from exc
+    return event_date
+
+
+def _event_date_of(rec: dict) -> str | None:
+    """The day a stored record is about, or None when it claims none.
+
+    Preference order is the stored event_date (set by callers that know
+    the day, e.g. the atomic ingest pass), then the valid_from date when
+    the event time was actually declared (a defaulted valid_from is the
+    ingestion day, not the event day, and must not be read as one), then
+    the date anchor parsed from a stored-turn prefix, else None.
+    """
+    if rec.get("event_date"):
+        return rec["event_date"]
+    if rec.get("event_time_basis") == EVENT_TIME_DECLARED and rec.get("valid_from"):
+        return str(rec["valid_from"])[:10] or None
+    turn = parse_stored_turn(rec.get("content", ""))
+    return turn["turn_date"]
+
+
+def _parse_event_date_filter(value: str | None, name: str):
+    """Parse a YYYY-MM-DD recall filter bound, or None when unset.
+
+    Raises ValueError on an unparseable value: a date filter that cannot
+    be read must refuse the query, never silently return unfiltered facts.
+    """
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError(f"{name} must be a YYYY-MM-DD date, got {value!r}")
+    try:
+        return datetime.strptime(value, "%Y-%m-%d").date()
+    except ValueError as exc:
+        raise ValueError(
+            f"{name} must be a YYYY-MM-DD date, got {value!r}") from exc
+
+
 def _event_time_basis(valid_from: str | None) -> str:
     return EVENT_TIME_DECLARED if valid_from else EVENT_TIME_ASSUMED
 
@@ -2075,7 +2130,10 @@ def remember(topic: str, content: str, tags: list[str] | None = None,
              valid_from: str | None = None, valid_to: str | None = None,
              confidence: float | None = None, epistemic_status: str | None = None,
              source: str | None = None, scrub_secrets: bool = True,
-             _allow_simulated: bool = False) -> dict:
+             _allow_simulated: bool = False,
+             event_date: str | None = None, session_id: str | None = None,
+             turn_id: int | None = None, role: str | None = None,
+             sub_fact_idx: int = 0, update_key: str | None = None) -> dict:
     """Append a GROUNDED fact to the ledger.
 
     Step 7.4 lock: simulated/imagined content MUST NOT enter here. The only
@@ -2088,12 +2146,41 @@ def remember(topic: str, content: str, tags: list[str] | None = None,
     the veto treated a missing label as grounds for trust rather than doubt. A
     caller that genuinely does not know must say so with
     epistemic_status='unlabeled', which is honest and refused by the veto.
+
+    Ordering / provenance fields (BEAM ordering + contradiction fix):
+    `event_date` is the YYYY-MM-DD day the fact is about (validated, never
+    derived from the ingestion timestamp); `event_sequence` is the ledger
+    position of the new row among grounded `remember` records — the same
+    basis _ledger_sequence_by_id() reports, so ordering by event_sequence
+    and ordering by ledger sequence can never disagree. `session_id` /
+    `turn_id` / `role` identify the conversation turn the fact came from;
+    `sub_fact_idx` is 0 for an unsplit fact and 0, 1, 2, ... for the atomic
+    facts one turn was split into (same session_id/turn_id, strictly
+    increasing index). `update_key` names the updatable slot this fact
+    fills; it is stored as a field and as the tag "update:<key>", so a
+    later fact with the same key supersedes this one. `superseded_by` is
+    None on a live fact and is stamped with the replacing fact's id by
+    supersede().
     """
     if _allow_simulated:
         raise PermissionError(
             "remember() is grounded-only. Simulated content must use "
             "remember_simulated(); this call is refused to protect Step 7.4 separation.")
     epistemic_status = validate_epistemic_status(epistemic_status, context="remember")
+    if event_date is not None:
+        event_date = _validate_event_date(event_date)
+    if turn_id is not None:
+        try:
+            turn_id = int(turn_id)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"turn_id must be an integer, got {turn_id!r}") from exc
+    try:
+        sub_fact_idx = int(sub_fact_idx)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            f"sub_fact_idx must be an integer, got {sub_fact_idx!r}") from exc
+    if sub_fact_idx < 0:
+        raise ValueError(f"sub_fact_idx must be >= 0, got {sub_fact_idx}")
     os.makedirs(ENTRIES, exist_ok=True)
     now = _now()
 
@@ -2123,6 +2210,15 @@ def remember(topic: str, content: str, tags: list[str] | None = None,
     if (is_standing_instruction(cleaned_content)
             and STANDING_INSTRUCTION_TAG not in rec_tags):
         rec_tags.append(STANDING_INSTRUCTION_TAG)
+    if update_key and f"update:{update_key}" not in rec_tags:
+        rec_tags.append(f"update:{update_key}")
+
+    # event_sequence is the ledger position this row is about to take: the
+    # count of grounded `remember` records already stored. _load_ledger()
+    # reads the live ledger plus its rotated archives oldest first, so this
+    # is exactly the position _ledger_sequence_by_id() will report for it.
+    event_sequence = len(
+        [r for r in _load_ledger() if r.get("action") == "remember"])
 
     rec = {
         "id": f"{int(time.time()*1000):x}{os.urandom(2).hex()}",
@@ -2141,6 +2237,14 @@ def remember(topic: str, content: str, tags: list[str] | None = None,
         "confidence": confidence,
         "epistemic_status": epistemic_status,
         "source": source,
+        "event_date": event_date,
+        "event_sequence": event_sequence,
+        "session_id": session_id,
+        "turn_id": turn_id,
+        "role": role,
+        "sub_fact_idx": sub_fact_idx,
+        "update_key": update_key,
+        "superseded_by": None,
         # Step 7.4 — immutable origin tag. Grounded facts ALWAYS carry
         # origin=="grounded"; simulated content is written through
         # remember_simulated() into a separate partition and can never
@@ -2195,14 +2299,45 @@ def remember(topic: str, content: str, tags: list[str] | None = None,
     return rec
 
 
+def _supersede_stamp_valid_to(new_rec: dict, now: str) -> str:
+    """The valid_to stamped onto a fact superseded by `new_rec`.
+
+    When the replacing fact carries an event_date, the old value stopped
+    being true on that day; otherwise it stopped being true when the
+    correction was recorded. This is the display/valid axis only: the
+    supersede marker row still carries valid_to=now, so recall_at's
+    known-axis (what we believed, and when) keeps using the correction
+    instant and an as-of query from before the supersede still returns
+    the old version.
+    """
+    event_date = new_rec.get("event_date")
+    if event_date:
+        return f"{event_date}T00:00:00+00:00"
+    return now
+
+
 def supersede(old_id: str, new_content: str, tags: list[str] | None = None,
               priority: str = "normal", actor: str = "agent",
-              epistemic_status: str | None = None) -> dict:
+              epistemic_status: str | None = None,
+              valid_from: str | None = None, valid_to: str | None = None,
+              event_date: str | None = None, session_id: str | None = None,
+              turn_id: int | None = None, role: str | None = None,
+              sub_fact_idx: int = 0, update_key: str | None = None) -> dict:
     """Supersede an existing fact with new content. Old fact gets marked with SUPERSEDED.
 
     A correction is a new claim about the world, not a re-statement of the old one,
     so it is labelled independently. The supersede marker row inherits the OLD fact's
     status rather than the new one's: it is a statement about the old claim.
+
+    Reverse link: after the new fact is stored, the OLD record itself is
+    stamped in place (via _stamp_grounded_record, the sanctioned in-place
+    stamp) with superseded_by=<new id> and valid_to=<new fact's event date,
+    or now>. Read-time code can therefore label the old fact
+    "[HISTORICAL / OVERWRITTEN on <date>]" in O(1) from the record alone,
+    without re-scanning the ledger for a marker row. The marker row and
+    _correction_axes() still drive recall_at/default-recall exclusion
+    exactly as before, so stamping changes no recall behaviour — it only
+    adds the reverse link.
     """
     recs = _load_ledger()
     old_rec = next((r for r in recs if r.get("id") == old_id), None)
@@ -2210,12 +2345,13 @@ def supersede(old_id: str, new_content: str, tags: list[str] | None = None,
         raise ValueError(f"Fact with id {old_id} not found")
     epistemic_status = validate_epistemic_status(epistemic_status, context="supersede")
     old_status = old_rec.get("epistemic_status") or UNLABELED
+    now = _now()
 
     # Mark old fact as superseded
     old_rec["content"] = SUPERSEDED + " " + old_rec.get("content", "")
     _append_ledger({
         "id": f"{int(time.time()*1000):x}{os.urandom(2).hex()}",
-        "ts": _now(),
+        "ts": now,
         "actor": actor,
         "action": "supersede",
         "topic": old_rec.get("topic"),
@@ -2225,20 +2361,206 @@ def supersede(old_id: str, new_content: str, tags: list[str] | None = None,
         "supersedes_id": old_id,
         "epistemic_status": old_status,
         "valid_from": old_rec.get("valid_from"),
-        "valid_to": _now(),
+        "valid_to": now,
     })
 
     # Create new fact
-    return remember(
+    new_rec = remember(
         topic=old_rec.get("topic"),
         content=new_content,
         tags=tags or old_rec.get("tags", []),
         priority=priority,
         actor=actor,
         epistemic_status=epistemic_status,
+        valid_from=valid_from,
+        valid_to=valid_to,
+        event_date=event_date,
+        session_id=session_id,
+        turn_id=turn_id,
+        role=role,
+        sub_fact_idx=sub_fact_idx,
+        update_key=update_key,
     )
+    _stamp_grounded_record(
+        old_id,
+        superseded_by=new_rec["id"],
+        valid_to=_supersede_stamp_valid_to(new_rec, now),
+    )
+    return new_rec
 
 
+
+
+_ATTRIBUTE_STATEMENT_RE = re.compile(
+    r"(?:([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){0,2})'s\s+"
+    r"|(?:^|[\s\[\(])my\s+)"
+    r"([a-z][a-zA-Z]*(?:\s+[a-z][a-zA-Z]*){0,3})\s+"
+    r"(?:changed to|is|was|now)(?:\s+now)?\s+(.+)$",
+    re.IGNORECASE)
+
+
+def _parse_attribute_statement(text: str) -> dict | None:
+    """Parse a closed-form attribute statement, or None when it is not one.
+
+    Covered forms only: "<Entity>'s <attribute> is/was/changed to/now
+    <value>" (entity a proper-noun run of 1-3 capitalised words) and "my
+    <attribute> is/was/changed to/now <value>" (the speaker, entity
+    "__self__"). The attribute is a short noun phrase of 1-4 lowercase
+    words; the value is the remainder of the sentence. Free-text update
+    detection outside these patterns is NOT attempted: both facts stay
+    live and the recency rule (decision_rules) handles it at read time.
+    A stored-turn prefix ("[S1 T3 ...] user: ") is stripped before
+    matching, so the same statement parses identically stored or bare.
+    """
+    body = (text or "").strip()
+    body = re.sub(r"^\[[^\]]*\]\s*(?:user|assistant|system):\s*",
+                  "", body, flags=re.IGNORECASE)
+    body = re.sub(r"^\[[^\]]*\|\s*[^\]]*\]\s*", "", body)
+    m = _ATTRIBUTE_STATEMENT_RE.search(body)
+    if not m:
+        return None
+    if m.group(1) and not m.group(1)[0].isupper():
+        # The entity must be a proper-noun run: with IGNORECASE the
+        # pattern would otherwise accept "the dog's bed is ..." as an
+        # entity, and a common noun is not an identity to supersede on.
+        return None
+    entity = (m.group(1) or "__self__").strip()
+    attribute = re.sub(r"\s+", " ", m.group(2).strip().lower())
+    value = re.sub(r"\s+", " ", m.group(3).strip())
+    value = re.split(r"[.!?](?:\s|$)", value)[0].strip()
+    value = value.rstrip(".!?").strip()
+    if not attribute or not value:
+        return None
+    return {"entity": re.sub(r"\s+", " ", entity.lower()),
+            "attribute": attribute,
+            "value": value.lower()}
+
+
+def _live_remember_records(topic: str | None = None) -> list[dict]:
+    """Grounded `remember` records that are currently live, oldest first.
+
+    A record is not live when a supersede marker names it, when it was
+    stamped superseded_by, or when its content carries the SUPERSEDED
+    marker. The marker and the stamp agree by construction (supersede()
+    writes both); all three checks are kept so a record superseded by
+    either path alone is still excluded.
+    """
+    recs = _load_ledger()
+    known_to, _ = _correction_axes(recs)
+    superseded_ids = set(known_to)
+    live = []
+    for r in recs:
+        if r.get("action") != "remember":
+            continue
+        if str(r.get("id")) in superseded_ids:
+            continue
+        if r.get("superseded_by"):
+            continue
+        if SUPERSEDED in (r.get("content") or ""):
+            continue
+        if topic is not None and r.get("topic") != topic:
+            continue
+        live.append(r)
+    return live
+
+
+def find_update_conflicts(topic: str, content: str,
+                          update_key: str | None = None) -> list[dict]:
+    """Live facts in `topic` that `content` directly replaces, oldest first.
+
+    Two conservative triggers, both requiring an exact match — an
+    entity-only match NEVER supersedes, or distinct facts about the same
+    person would overwrite each other and tank single-hop recall:
+
+    (a) explicit update_key: a live fact carrying the same key, as the
+        "update_key" field or the "update:<key>" tag (so harness callers
+        can use tags alone);
+    (b) text matcher: the new fact and a live fact both parse as the same
+        closed-form attribute statement (see _parse_attribute_statement)
+        with the same entity and the same attribute but a different value.
+
+    Candidate pool: the recall_hybrid top-3 for the entity (the ingest
+    pass's lookup) union the live ledger records in the topic, so a
+    direct conflict is never missed because ranking hid it. Returns []
+    when nothing matches; the caller then stores normally and both facts
+    stay live for the recency rule.
+    """
+    live = _live_remember_records(topic)
+    conflicts: dict[str, dict] = {}
+    if update_key:
+        for r in live:
+            if (r.get("update_key") == update_key
+                    or f"update:{update_key}" in (r.get("tags") or [])):
+                conflicts[str(r["id"])] = r
+    stmt = _parse_attribute_statement(content)
+    if stmt is not None:
+        candidates: dict[str, dict] = {str(r["id"]): r for r in live}
+        try:
+            by_id = _ledger_remember_by_id()
+            for hit in recall_hybrid(stmt["entity"], k=3, topic=topic) or []:
+                if isinstance(hit, dict) and hit.get("id"):
+                    full = by_id.get(hit["id"])
+                    if full is not None:
+                        candidates[str(full["id"])] = full
+        except Exception:
+            pass
+        for old in candidates.values():
+            if str(old.get("id")) in conflicts:
+                continue
+            if SUPERSEDED in (old.get("content") or "") or old.get("superseded_by"):
+                continue
+            old_stmt = _parse_attribute_statement(old.get("content", ""))
+            if (old_stmt is not None
+                    and old_stmt["entity"] == stmt["entity"]
+                    and old_stmt["attribute"] == stmt["attribute"]
+                    and old_stmt["value"] != stmt["value"]):
+                conflicts[str(old["id"])] = old
+    ordered = [r for r in live if str(r.get("id")) in conflicts]
+    return ordered
+
+
+def store_with_update_check(topic: str, content: str,
+                            tags: list[str] | None = None,
+                            priority: str = "normal", actor: str = "agent",
+                            epistemic_status: str | None = None,
+                            valid_from: str | None = None,
+                            valid_to: str | None = None,
+                            event_date: str | None = None,
+                            session_id: str | None = None,
+                            turn_id: int | None = None,
+                            role: str | None = None,
+                            sub_fact_idx: int = 0,
+                            update_key: str | None = None) -> dict:
+    """Store a fact, superseding any live fact it directly replaces first.
+
+    Runs find_update_conflicts(); with no conflict this is exactly
+    remember(). With conflicts, the oldest conflicting fact is replaced
+    via supersede() — which stores the new fact and stamps the old one —
+    and every further conflicting fact is stamped superseded_by the same
+    new id, so one update never leaves two live values for one slot.
+    A preference update flows through this same path as any other fact:
+    same update_key, or same entity+attribute with a different value.
+    """
+    conflicts = find_update_conflicts(topic, content, update_key)
+    if not conflicts:
+        return remember(
+            topic=topic, content=content, tags=tags, priority=priority,
+            actor=actor, epistemic_status=epistemic_status,
+            valid_from=valid_from, valid_to=valid_to,
+            event_date=event_date, session_id=session_id, turn_id=turn_id,
+            role=role, sub_fact_idx=sub_fact_idx, update_key=update_key)
+    new_rec = supersede(
+        conflicts[0]["id"], content, tags=tags, priority=priority,
+        actor=actor, epistemic_status=epistemic_status,
+        valid_from=valid_from, valid_to=valid_to, event_date=event_date,
+        session_id=session_id, turn_id=turn_id, role=role,
+        sub_fact_idx=sub_fact_idx, update_key=update_key)
+    if len(conflicts) > 1:
+        stamp_to = _supersede_stamp_valid_to(new_rec, _now())
+        for old in conflicts[1:]:
+            _stamp_grounded_record(
+                old["id"], superseded_by=new_rec["id"], valid_to=stamp_to)
+    return new_rec
 
 
 def update_validity(fact_id: str, valid_from: str | None = None, 
@@ -4308,6 +4630,60 @@ def _ledger_sequence_by_id() -> dict:
     return out
 
 
+def _annotate_ordering(results: list[dict]) -> list[dict]:
+    """Annotate every result with ordering metadata from the ledger.
+
+    Additive keys only: sequence / event_sequence (ledger position — the
+    two are the same number by construction, since remember() stores the
+    ledger position as event_sequence), session_id, turn_id, turn_date,
+    event_date, valid_from, valid_to, superseded_by, role. Values come
+    from the ledger record where a real field exists (event_date,
+    valid_from, valid_to, superseded_by, session_id, turn_id, role) and
+    from parsing the stored content prefix only where no field exists
+    (session_id falls back to the parsed conversation, turn_id/turn_date
+    to the parsed prefix). Nothing else about the result is changed, so
+    this is safe to run on every mode's results, including the default
+    mode that previously carried none of these keys.
+    """
+    seq_by_id = _ledger_sequence_by_id()
+    by_id = _ledger_remember_by_id()
+    for r in results:
+        if not isinstance(r, dict) or "error" in r:
+            continue
+        rec = by_id.get(r.get("id")) or {}
+        turn = parse_stored_turn(r.get("content", ""))
+        seq = seq_by_id.get(r.get("id"))
+        if seq is None and rec.get("event_sequence") is not None:
+            seq = rec.get("event_sequence")
+        r["sequence"] = seq
+        r["event_sequence"] = seq
+        r["session_id"] = rec.get("session_id") or turn["conversation"]
+        r["turn_id"] = (rec.get("turn_id") if rec.get("turn_id") is not None
+                        else turn["turn_id"])
+        r["turn_date"] = turn["turn_date"]
+        event_date = _event_date_of(rec) if rec else None
+        r["event_date"] = event_date if event_date is not None else turn["turn_date"]
+        r["valid_from"] = rec.get("valid_from")
+        r["valid_to"] = rec.get("valid_to")
+        r["superseded_by"] = rec.get("superseded_by")
+        r["role"] = rec.get("role") or parse_stored_role(r.get("content", ""))
+    return results
+
+
+# Preference boost (MemBench implicit-preference aggregation): a fixed
+# additive bonus applied to the RRF score of preference-tagged candidates
+# when — and only when — the query is preference-seeking (see
+# detect_preference_query in temporal_ingest). 0.005 on the RRF scale,
+# where a rank-1 hit in both halves scores ~0.016 and the gap between
+# adjacent ranks is ~0.0003: large enough to lift a tagged fact a few
+# ranks over a near-tied untagged fact, far too small to outrank a much
+# stronger match. The value is a stated constant, not tuned to any
+# benchmark. When the query is not preference-seeking the boost is
+# exactly 0.0 and the fused scores are byte-identical to before.
+PREFERENCE_BOOST = 0.005
+PREFERENCE_TAG = "preference"
+
+
 def _bm25_top(query_text: str, limit: int, topic: str | None,
               tags: list[str] | None,
               role_filter: str | None = None) -> list[dict]:
@@ -4458,7 +4834,12 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
                   instructions_only: bool = False,
                   chronological: bool = False,
                   own_mentions: bool = False,
-                  instruction_guided: bool = False) -> list[dict]:
+                  instruction_guided: bool = False,
+                  event_date_from: str | None = None,
+                  event_date_to: str | None = None,
+                  date_from: str | None = None,
+                  date_to: str | None = None,
+                  time_aware: bool = False) -> list[dict]:
     """Hybrid search using both vector (semantic) and BM25 (keyword) search with RRF fusion.
 
     Args:
@@ -4565,23 +4946,142 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
             ordered per query, not ledger ordered); instructions_only
             still takes precedence over it. Defaults to False: with no
             parameter, behaviour is exactly as before.
+        event_date_from / event_date_to: YYYY-MM-DD bounds filtering
+            candidates by event_date (stored event_date, else the
+            declared valid_from date, else the stored-turn date, else
+            the ingestion date) BEFORE the top-k cut, so a date range
+            narrows the pool instead of filtering an already-cut top-k.
+            In default mode the vector/BM25 windows are widened when a
+            range is given, so in-range facts below the ordinary
+            similarity cut can still surface; the pool is still a
+            window over the fused ranking, not an exhaustive scan, and
+            the retrieval report says how many candidates the filter
+            removed. date_from / date_to are aliases for the same
+            bounds; the canonical names win when both are given.
+            Unparseable bounds, or from > to, raise ValueError — never
+            silently ignored. Defaults to None: no filtering.
+        time_aware: When True and the query is a time/ordering query
+            (detect_time_query: when/before/after/first/last/latest/
+            earliest/order/sequence/then/next/previous/timeline, or
+            "in what order"), force chronological=True with effective
+            k=45, sorted ascending by event_sequence. time_aware=False
+            changes nothing; a non-time query with time_aware=True
+            also changes nothing. Takes effect only on the main fused
+            path: instructions_only and instruction_guided keep their
+            existing precedence.
+
+    Every returned result — in every mode, not just chronological —
+    carries ordering metadata annotated from the ledger: sequence,
+    event_sequence, session_id, turn_id, turn_date, event_date,
+    valid_from, valid_to, superseded_by, role (see _annotate_ordering).
+    Only additive keys: the default-mode result shape is otherwise
+    identical.
+
+    Preference boost: when the query is preference-seeking
+    (detect_preference_query: recommend/suggest/habit/routine/usually/
+    prefer/preference/likes/dislikes/favourite/favorite, "what do I
+    usually", "what should I"), preference-tagged candidates get a fixed
+    +PREFERENCE_BOOST (0.005) on their RRF score before the top-k cut,
+    so a consistent user preference outranks a casual one-off mention it
+    nearly ties with. On any other query the boost is exactly zero and
+    the scores are unchanged. The retrieval report carries
+    preference_boost_applied / preference_boost / preference_boosted.
+    The boost applies on the main fused path only, not to the
+    instruction_guided BM25-only union or the instructions_only list.
 
     Returns:
         List of results with combined scores.
     """
+    if event_date_from is None:
+        event_date_from = date_from
+    if event_date_to is None:
+        event_date_to = date_to
+    date_from_d = _parse_event_date_filter(event_date_from, "event_date_from")
+    date_to_d = _parse_event_date_filter(event_date_to, "event_date_to")
+    if date_from_d is not None and date_to_d is not None and date_from_d > date_to_d:
+        raise ValueError(
+            f"event_date_from {event_date_from} is after event_date_to "
+            f"{event_date_to}; a date range must run forward")
+
+    def _in_event_range(result: dict) -> bool:
+        if date_from_d is None and date_to_d is None:
+            return True
+        rec_date = result.get("event_date")
+        if rec_date is None:
+            rec_date = (result.get("valid_from") or result.get("ts") or "")[:10] or None
+        if rec_date is None:
+            return False
+        try:
+            day = datetime.strptime(rec_date, "%Y-%m-%d").date()
+        except ValueError:
+            return False
+        if date_from_d is not None and day < date_from_d:
+            return False
+        if date_to_d is not None and day > date_to_d:
+            return False
+        return True
+
     if instructions_only:
-        return recall_standing_instructions(k=k, topic=topic, tags=tags)
+        return _annotate_ordering(
+            recall_standing_instructions(k=k, topic=topic, tags=tags))
 
     if instruction_guided:
-        return _recall_instruction_guided(query, k, topic, tags)
+        guided = _annotate_ordering(
+            _recall_instruction_guided(query, k, topic, tags))
+        if date_from_d is not None or date_to_d is not None:
+            guided = [r for r in guided if _in_event_range(r)]
+        return guided
+
+    # time_aware routing: a temporal/ordering question is retrieved as a
+    # chronological one (effective k 45, oldest first by event_sequence),
+    # whether or not the caller set chronological. A non-time query is
+    # untouched. The detectors live in temporal_ingest (deterministic,
+    # no LLM); the import is lazy so this module has no import-time
+    # cycle with it.
+    time_query = False
+    forced_chronological = False
+    if time_aware:
+        try:
+            from temporal_ingest import detect_time_query as _dtq
+        except ImportError:
+            try:
+                from memory_engine.temporal_ingest import (
+                    detect_time_query as _dtq)
+            except ImportError:
+                # The detector is missing: fail closed (no forcing) and
+                # say so, rather than breaking hybrid recall entirely.
+                print("Warning: detect_time_query unavailable; "
+                      "time_aware routing disabled", file=sys.stderr)
+                _dtq = lambda q: False
+        time_query = bool(_dtq(query))
+        if time_query:
+            chronological = True
+            forced_chronological = True
 
     # Chronological mode retrieves wider than the requested k (the evidence
     # for an ordering question is scattered; k=10 cannot name it) but never
     # wider than the ceiling. In default mode this is exactly k, so the
-    # retrieval below is unchanged.
+    # retrieval below is unchanged. A time_aware-forced chronological call
+    # retrieves at exactly 45 — the routed breadth for temporal queries.
     retrieval_k = k
     if chronological:
         retrieval_k = min(max(k, CHRONOLOGICAL_MIN_K), CHRONOLOGICAL_MAX_K)
+    if forced_chronological:
+        retrieval_k = 45
+
+    # A date range narrows the pool instead of filtering an already-cut
+    # top-k, so the retrieval windows widen while a range is active: the
+    # vector half and the BM25 half both look further down their rankings
+    # for in-range facts. The pool is still windowed, not an exhaustive
+    # scan — a fact ranked below the widened window by both halves cannot
+    # surface — and the retrieval report says how many candidates the
+    # filter removed.
+    date_filter_active = date_from_d is not None or date_to_d is not None
+    vector_k = max(retrieval_k * 3, 30)
+    bm25_limit = retrieval_k * (6 if own_mentions else 3)
+    if date_filter_active and not chronological:
+        vector_k = max(retrieval_k * 10, 100)
+        bm25_limit = retrieval_k * 10
 
     # own_mentions mode: the BM25 half runs on the query's content words
     # only (stopwords stripped — they add nothing but noise to BM25), and
@@ -4612,19 +5112,19 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
     vector_error = None
     if VECTOR_AVAILABLE and not own_mentions:
         try:
-            vector_results = recall_semantic(query, max(retrieval_k * 3, 30), topic, tags)
+            vector_results = recall_semantic(query, vector_k, topic, tags)
         except IndexDriftError as e:
             vector_error = str(e)
         except Exception as e:
             vector_error = f"{type(e).__name__}: {e}"
-    
+
     # BM25 search. In own_mentions mode the window is doubled: the role
     # filter drops roughly half the corpus (the assistant turns), and
     # cutting at retrieval_k*3 first could leave fewer than retrieval_k
     # user facts to fuse. The wider window costs nothing — it is a slice
     # of an already-computed score array.
     bm25_results = _bm25_top(
-        bm25_query, retrieval_k * (6 if own_mentions else 3),
+        bm25_query, bm25_limit,
         topic, tags, role_filter="user" if own_mentions else None)
     
     # Reciprocal Rank Fusion (RRF)
@@ -4653,12 +5153,41 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
     for rid, r in all_results.items():
         vector_rank = r.get("_vector_rank", float('inf'))
         bm25_rank = r.get("_bm25_rank", float('inf'))
-        
+
         vector_score = 1.0 / (k_rrf + vector_rank + 1) if vector_rank != float('inf') else 0
         bm25_score = 1.0 / (k_rrf + bm25_rank + 1) if bm25_rank != float('inf') else 0
-        
+
         r["_rrf_score"] = alpha * vector_score + (1 - alpha) * bm25_score
-    
+
+    # Preference boost (MemBench): on a preference-seeking query only,
+    # preference-tagged candidates get +PREFERENCE_BOOST on their RRF
+    # score before the top-k cut, so a consistent preference outranks a
+    # casual one-off mention it nearly ties with. On any other query the
+    # boost is exactly zero — this block does not run at all — so default
+    # recall scores are unchanged.
+    preference_boost_applied = False
+    preference_boosted = 0
+    try:
+        from temporal_ingest import (
+            detect_preference_query as _dpq)
+    except ImportError:
+        try:
+            from memory_engine.temporal_ingest import (
+                detect_preference_query as _dpq)
+        except ImportError:
+            # The detector is missing: fail closed (no boost) and say
+            # so, rather than breaking hybrid recall entirely.
+            print("Warning: detect_preference_query unavailable; "
+                  "preference boost disabled", file=sys.stderr)
+            _dpq = lambda q: False
+    if _dpq(query):
+        preference_boost_applied = True
+        for r in all_results.values():
+            if PREFERENCE_TAG in (r.get("tags") or []):
+                r["_rrf_score"] = r["_rrf_score"] + PREFERENCE_BOOST
+                r["_preference_boost"] = PREFERENCE_BOOST
+                preference_boosted += 1
+
     # Sort by RRF score
     sorted_results = sorted(all_results.values(), key=lambda x: x["_rrf_score"], reverse=True)
     
@@ -4716,6 +5245,40 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
                 r.pop("_final_score", None)
             print(f"Warning: cross-encoder reranking failed: {e}", file=sys.stderr)
     
+    # Date-range filter: applied to the fused, ranked candidate list
+    # BEFORE the top-k cut, so a range narrows the pool. The event date
+    # comes from the ledger record (stored event_date, else the declared
+    # valid_from date, else the stored-turn date, else the ingestion
+    # date); a candidate with no event date at all cannot be placed in
+    # a range and is dropped when a range is active.
+    date_filtered_out = 0
+    if date_filter_active:
+        by_id = _ledger_remember_by_id()
+        kept = []
+        for r in sorted_results:
+            rec = by_id.get(r["id"]) or {}
+            day = _event_date_of(rec) if rec else None
+            if day is None:
+                day = (r.get("ts") or "")[:10] or None
+            in_range = True
+            if day is None:
+                in_range = False
+            else:
+                try:
+                    d = datetime.strptime(day, "%Y-%m-%d").date()
+                except ValueError:
+                    in_range = False
+                else:
+                    if date_from_d is not None and d < date_from_d:
+                        in_range = False
+                    if date_to_d is not None and d > date_to_d:
+                        in_range = False
+            if in_range:
+                kept.append(r)
+            else:
+                date_filtered_out += 1
+        sorted_results = kept
+
     # Return top retrieval_k, in similarity order — unless chronological
     # mode re-sorts below. The cut uses retrieval_k (== k in default mode),
     # so the default path is untouched.
@@ -4742,32 +5305,26 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
             "_ce_score": r.get("_ce_score"),
         })
 
-    # own_mentions mode: report the parsed role on every result, so a
-    # caller can verify the filter did what it claims instead of taking
-    # it on trust. In default mode no new key appears.
-    if own_mentions:
-        for r in results:
-            r["role"] = parse_stored_role(r.get("content", ""))
+    # Ordering metadata on every result, in every mode (see
+    # _annotate_ordering): sequence / event_sequence, session_id, turn_id,
+    # turn_date, event_date, valid_from, valid_to, superseded_by, role.
+    # Additive keys only — the default-mode shape is otherwise identical.
+    _annotate_ordering(results)
 
-    # Chronological mode: annotate every result with its ordering metadata
-    # and re-sort oldest first. The ordering key is the ledger sequence —
-    # the stored order, which exists for every fact. The parsed turn id is
-    # corroboration, not the key: most stored turns carry no date anchor and
-    # some carry no prefix at all, so neither the date nor the turn id can
-    # order the whole set. A fact whose id is somehow absent from the ledger
-    # map sorts last rather than being dropped or misplaced. Scores are
-    # preserved untouched: the reader sees both the similarity score and
-    # where the fact sits in time. In default mode this block does not run,
-    # so a plain call returns exactly what it returned before.
+    # Chronological mode: re-sort oldest first. The ordering key is the
+    # event_sequence — the ledger position, which exists for every fact.
+    # The parsed turn id is corroboration, not the key: most stored turns
+    # carry no date anchor and some carry no prefix at all, so neither
+    # the date nor the turn id can order the whole set. A fact whose id
+    # is somehow absent from the ledger map sorts last rather than being
+    # dropped or misplaced. Scores are preserved untouched: the reader
+    # sees both the similarity score and where the fact sits in time.
+    # In default mode this block does not run, so a plain call returns
+    # its facts in similarity order exactly as before.
     if chronological:
-        seq_by_id = _ledger_sequence_by_id()
-        for r in results:
-            turn = parse_stored_turn(r.get("content", ""))
-            r["sequence"] = seq_by_id.get(r["id"])
-            r["turn_id"] = turn["turn_id"]
-            r["turn_date"] = turn["turn_date"]
-        results.sort(key=lambda r: (r["sequence"] is None,
-                                    r["sequence"] if r["sequence"] is not None else 0,
+        results.sort(key=lambda r: (r["event_sequence"] is None,
+                                    r["event_sequence"]
+                                    if r["event_sequence"] is not None else 0,
                                     r.get("ts", "")))
 
     # Report which halves actually contributed. Previously a dead vector index
@@ -4804,7 +5361,18 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
                              else "chronological")
         retrieval["requested_k"] = k
         retrieval["effective_k"] = retrieval_k
-        retrieval["ordering"] = "ledger-sequence"
+        retrieval["ordering"] = "event-sequence"
+    retrieval["time_aware"] = time_aware
+    retrieval["time_query"] = time_query
+    retrieval["chronological_forced_by_time_query"] = forced_chronological
+    if date_filter_active:
+        retrieval["event_date_from"] = event_date_from
+        retrieval["event_date_to"] = event_date_to
+        retrieval["date_filtered_out"] = date_filtered_out
+    retrieval["preference_boost_applied"] = preference_boost_applied
+    retrieval["preference_boost"] = (
+        PREFERENCE_BOOST if preference_boost_applied else 0.0)
+    retrieval["preference_boosted"] = preference_boosted
     if own_mentions:
         if not chronological:
             retrieval["mode"] = "own_mentions"

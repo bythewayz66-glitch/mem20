@@ -171,6 +171,113 @@ class TestAttributeMatcher:
         assert len(mem.recall(topic="t", k=10)) == 2
 
 
+class TestHybridRecallExcludesSuperseded:
+    """BEAM v7 (Jesse Dec 3 2026): recall_hybrid never returns a superseded
+    or expired fact — not even labelled [HISTORICAL / OVERWRITTEN].
+    recall_at() keeps its history behaviour; the label survives only there.
+    """
+
+    def test_superseded_preference_not_in_hybrid_recall(self, mem):
+        old = mem.store_with_update_check(
+            topic="prefs", content="Alice dislikes spicy food.",
+            epistemic_status="user_stated", update_key="alice-food-pref")
+        new = mem.store_with_update_check(
+            topic="prefs", content="Alice prefers mild food.",
+            epistemic_status="user_stated", update_key="alice-food-pref")
+        assert _remember_row(mem, old["id"])["superseded_by"] == new["id"]
+        results = mem.recall_hybrid("Alice food preference spicy mild",
+                                    k=10, topic="prefs")
+        ids = [r["id"] for r in results]
+        assert new["id"] in ids
+        assert old["id"] not in ids
+        assert not any("spicy food" in r["content"] for r in results)
+        assert results[0]["_retrieval"]["superseded_excluded"] == 1
+
+    def test_non_superseded_fact_still_recalled(self, mem):
+        first = _store(mem, "Alice's phone number is 555-1234.")
+        second = _store(mem, "Alice's email is alice@example.com.")
+        results = mem.recall_hybrid("Alice phone number email", k=10,
+                                    topic="t")
+        ids = [r["id"] for r in results]
+        assert first["id"] in ids
+        assert second["id"] in ids
+        assert results[0]["_retrieval"]["superseded_excluded"] == 0
+
+    def test_excluded_slot_refills_with_next_live_fact(self, mem):
+        # Three facts share the query words; the top-ranked one is
+        # superseded. Dropping it before the top-k cut (not after) must
+        # let the third fact fill the slot, so k=2 still returns 2.
+        old = _store(mem, "quokka ledger alpha record one.")
+        new = mem.supersede(old["id"], "quokka ledger alpha record two.",
+                            epistemic_status="user_stated")
+        third = _store(mem, "quokka ledger alpha record three.")
+        results = mem.recall_hybrid("quokka ledger alpha", k=2, topic="t")
+        assert {r["id"] for r in results} == {new["id"], third["id"]}
+        assert len(results) == 2
+        assert results[0]["_retrieval"]["superseded_excluded"] == 1
+
+    def test_marker_row_only_supersession_excluded(self, mem):
+        # A supersede marker row with no stamp on the record itself (the
+        # pre-stamp path): the marker alone must still exclude.
+        old = _store(mem, "quokka ledger alpha record one.")
+        live = _store(mem, "quokka ledger alpha record two.")
+        mem._append_ledger({
+            "id": "marker-row-only-test",
+            "ts": mem._now(),
+            "actor": "agent",
+            "action": "supersede",
+            "topic": "t",
+            "tags": [],
+            "priority": "normal",
+            "content": "[SUPERSEDED] quokka ledger alpha record one.",
+            "supersedes_id": old["id"],
+            "epistemic_status": "user_stated",
+            "valid_from": old.get("valid_from"),
+            "valid_to": mem._now(),
+        })
+        assert _remember_row(mem, old["id"]).get("superseded_by") is None
+        results = mem.recall_hybrid("quokka ledger alpha", k=10, topic="t")
+        ids = [r["id"] for r in results]
+        assert live["id"] in ids
+        assert old["id"] not in ids
+
+    def test_expired_valid_to_excluded_future_valid_to_kept(self, mem):
+        expired = _store(mem, "quokka ledger alpha record one.",
+                         valid_to="2020-03-12")
+        future = _store(mem, "quokka ledger alpha record two.",
+                        valid_to="2999-01-01T00:00:00+00:00")
+        bare_future = _store(mem, "quokka ledger alpha record three.",
+                             valid_to="2999-03-12")
+        results = mem.recall_hybrid("quokka ledger alpha", k=10, topic="t")
+        ids = [r["id"] for r in results]
+        assert expired["id"] not in ids
+        assert future["id"] in ids
+        assert bare_future["id"] in ids
+        assert results[0]["_retrieval"]["superseded_excluded"] == 1
+
+    def test_hybrid_excludes_but_recall_at_keeps_history(self, mem):
+        old = _store(mem, "Alice's phone number is 555-1234.")
+        new = mem.supersede(old["id"], "Alice's phone number is 555-9999.",
+                            epistemic_status="user_stated")
+        hybrid = mem.recall_hybrid("Alice phone number", k=10, topic="t")
+        assert [r["id"] for r in hybrid] == [new["id"]]
+        before = mem.recall_at(as_of=old["ts"], topic="t", k=10)
+        assert [r["id"] for r in before] == [old["id"]]
+        assert "555-1234" in before[0]["content"]
+
+    def test_instructions_only_excludes_superseded_rule(self, mem):
+        old = _store(mem, "Always format code with syntax highlighting.",
+                     tags=["standing-instruction"])
+        new = mem.supersede(
+            old["id"], "Always format code with syntax highlighting.",
+            tags=["standing-instruction"], epistemic_status="user_stated")
+        assert _remember_row(mem, old["id"])["superseded_by"] == new["id"]
+        results = mem.recall_hybrid("", k=10, topic="t",
+                                    instructions_only=True)
+        assert [r["id"] for r in results] == [new["id"]]
+        assert results[0]["_retrieval"]["superseded_excluded"] == 1
+
+
 class TestPreferenceUpdate:
     def test_old_preference_superseded_and_not_recalled(self, mem):
         # MemBench stale-preference case: a preference update flows

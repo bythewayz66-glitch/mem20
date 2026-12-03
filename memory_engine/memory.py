@@ -2464,6 +2464,79 @@ def _live_remember_records(topic: str | None = None) -> list[dict]:
     return live
 
 
+def _valid_to_passed(value) -> bool:
+    """True when a validity window has ended: valid_to is a real instant
+    strictly before now.
+
+    A bare date ("2024-03-12") means valid through that day, so it only
+    counts as passed once the day is over; a bare datetime is read as UTC.
+    An unparseable value never counts as passed — an unreadable window
+    fails open (the fact stays); it must never silently delete live facts.
+    """
+    if not value:
+        return False
+    text = str(value).strip()
+    try:
+        dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    if dt.tzinfo is None:
+        if len(text) == 10:
+            dt = dt.replace(hour=23, minute=59, second=59,
+                            tzinfo=timezone.utc)
+        else:
+            dt = dt.replace(tzinfo=timezone.utc)
+    return dt < datetime.now(timezone.utc)
+
+
+def _record_is_superseded(rec: dict, superseded_ids: set) -> bool:
+    """True when a ledger record must never be returned by hybrid recall.
+
+    Three supersession signals, kept in parallel on purpose (the same
+    triple _live_remember_records uses): a supersede marker row names the
+    id, the record itself is stamped superseded_by, or its content carries
+    the [SUPERSEEDED] marker. The marker and the stamp agree by
+    construction in supersede(), but store_with_update_check stamps 2nd+
+    conflicts with no marker row, so the stamp alone must exclude. A
+    fourth signal is expiry: a valid_to that has passed. recall_at() is
+    untouched by this — it keeps its own as-of/history behaviour, and the
+    [HISTORICAL / OVERWRITTEN] label in _fact_line survives for exactly
+    those history paths.
+    """
+    if not isinstance(rec, dict):
+        return False
+    if rec.get("superseded_by"):
+        return True
+    if str(rec.get("id")) in superseded_ids:
+        return True
+    if SUPERSEDED in (rec.get("content") or ""):
+        return True
+    return _valid_to_passed(rec.get("valid_to"))
+
+
+def _drop_superseded(results: list[dict], by_id: dict,
+                     superseded_ids: set) -> tuple[list[dict], int]:
+    """Drop superseded/expired facts from a hybrid-recall candidate list.
+
+    Returns (kept, n_dropped). A candidate whose id has no ledger record
+    (drifted index entry) is kept: exclusion needs positive evidence of
+    supersession, and unresolvable content is a drift problem handled
+    elsewhere, not a supersession.
+    """
+    kept = []
+    dropped = 0
+    for r in results:
+        if not isinstance(r, dict) or "error" in r:
+            kept.append(r)
+            continue
+        rec = by_id.get(r.get("id")) or {}
+        if _record_is_superseded(rec, superseded_ids):
+            dropped += 1
+            continue
+        kept.append(r)
+    return kept, dropped
+
+
 def find_update_conflicts(topic: str, content: str,
                           update_key: str | None = None) -> list[dict]:
     """Live facts in `topic` that `content` directly replaces, oldest first.
@@ -4992,6 +5065,27 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
     The boost applies on the main fused path only, not to the
     instruction_guided BM25-only union or the instructions_only list.
 
+    Superseded-fact exclusion (BEAM v7, Jesse Dec 3 2026): hybrid recall
+    never returns a superseded or expired fact — not even labelled with
+    [HISTORICAL / OVERWRITTEN]. A superseded fact is one stamped
+    superseded_by, named by a supersede marker row, carrying the
+    [SUPERSEEDED] content marker, or whose valid_to has passed (see
+    _record_is_superseded). The exclusion runs BEFORE the cross-encoder
+    rerank and the top-k cut, so the next-best live fact fills the slot
+    and a k=10 call still returns 10 live facts. The count is reported
+    on the retrieval report as superseded_excluded. recall_at() is
+    untouched: as-of queries still return history, and the [HISTORICAL]
+    label in _fact_line survives for exactly those history paths.
+    Standing-instruction and instruction-guided modes exclude the same
+    way. One guardrail this imposes on ingest, not on this function:
+    only a genuine update may stamp a fact superseded (exact update_key
+    or same entity + same attribute, different value, as
+    store_with_update_check enforces). A contradiction pair — two
+    statements that merely disagree, with no update event — must never
+    be stamped, because the contradiction ability depends on seeing both
+    sides; exclusion here would hide the disagreement instead of
+    resolving it.
+
     Returns:
         List of results with combined scores.
     """
@@ -5005,6 +5099,11 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
         raise ValueError(
             f"event_date_from {event_date_from} is after event_date_to "
             f"{event_date_to}; a date range must run forward")
+
+    # Ledger records for the exclusion check, loaded once: id -> record
+    # for the supersession signals, plus the marker-row superseded set.
+    _excl_by_id = _ledger_remember_by_id()
+    _excl_superseded_ids = set(_correction_axes(_load_ledger())[0])
 
     def _in_event_range(result: dict) -> bool:
         if date_from_d is None and date_to_d is None:
@@ -5025,14 +5124,24 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
         return True
 
     if instructions_only:
-        return _annotate_ordering(
-            recall_standing_instructions(k=k, topic=topic, tags=tags))
+        listed = recall_standing_instructions(k=k, topic=topic, tags=tags)
+        listed, _n_dropped = _drop_superseded(
+            listed, _excl_by_id, _excl_superseded_ids)
+        for r in listed:
+            if isinstance(r.get("_retrieval"), dict):
+                r["_retrieval"]["superseded_excluded"] = _n_dropped
+        return _annotate_ordering(listed)
 
     if instruction_guided:
         guided = _annotate_ordering(
             _recall_instruction_guided(query, k, topic, tags))
+        guided, _n_dropped = _drop_superseded(
+            guided, _excl_by_id, _excl_superseded_ids)
         if date_from_d is not None or date_to_d is not None:
             guided = [r for r in guided if _in_event_range(r)]
+        for r in guided:
+            if isinstance(r.get("_retrieval"), dict):
+                r["_retrieval"]["superseded_excluded"] = _n_dropped
         return guided
 
     # time_aware routing: an ORDERING question is retrieved as a
@@ -5203,7 +5312,13 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
 
     # Sort by RRF score
     sorted_results = sorted(all_results.values(), key=lambda x: x["_rrf_score"], reverse=True)
-    
+
+    # Superseded/expired facts never reach the reranker or the top-k cut:
+    # dropping them here (rather than after the cut) lets the next-best
+    # live fact fill the slot.
+    sorted_results, superseded_excluded = _drop_superseded(
+        sorted_results, _excl_by_id, _excl_superseded_ids)
+
     # Optional cross-encoder reranking. Skipped in own_mentions mode: the
     # mode selects by BM25 alone (see the vector-half note above), and a
     # verbatim-query semantic rerank would reintroduce the signal the
@@ -5266,7 +5381,7 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
     # a range and is dropped when a range is active.
     date_filtered_out = 0
     if date_filter_active:
-        by_id = _ledger_remember_by_id()
+        by_id = _excl_by_id
         kept = []
         for r in sorted_results:
             rec = by_id.get(r["id"]) or {}
@@ -5387,6 +5502,7 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
     retrieval["preference_boost"] = (
         PREFERENCE_BOOST if preference_boost_applied else 0.0)
     retrieval["preference_boosted"] = preference_boosted
+    retrieval["superseded_excluded"] = superseded_excluded
     if own_mentions:
         if not chronological:
             retrieval["mode"] = "own_mentions"

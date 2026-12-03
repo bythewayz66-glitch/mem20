@@ -889,7 +889,12 @@ def _evolve_dreamer(
     return after > before
 
 
-def new_dream(seed: str, kind: str = "active", foundation: str = "") -> Lineage:
+def new_dream(
+    seed: str,
+    kind: str = "active",
+    foundation: str = "",
+    seed_source: dict[str, Any] | None = None,
+) -> Lineage:
     dream_id = f"dream-{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}"
     lineage = Lineage(
         dream_id=dream_id,
@@ -897,6 +902,7 @@ def new_dream(seed: str, kind: str = "active", foundation: str = "") -> Lineage:
         kind=kind,
         foundation=foundation or seed,
         artifact=seed,
+        seed_source=seed_source or {},
     )
     lineage.save()
     return lineage

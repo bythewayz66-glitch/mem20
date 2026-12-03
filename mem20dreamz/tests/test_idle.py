@@ -367,20 +367,23 @@ def test_quiet_dream_does_not_attempt_an_alert(monkeypatch):
 
 
 def test_seed_advances_and_never_wraps():
-    """The pool used to wrap: seed N+12 repeated seed N.
+    """Grounded seeds advance and never repeat; the ledger persists.
 
-    That was twelve invented sentences on a 336-directory estate, and the
-    engine re-dreamed the same ideas forever. It must now advance and refuse to
-    repeat rather than wrap quietly.
+    The pool used to wrap: seed N+12 repeated seed N. It now draws from
+    the grounded pool (series first, by rotation weight) and refuses to
+    repeat rather than wrapping quietly.
     """
-    first = idle.next_seed()
-    second = idle.next_seed()
+    first, first_source = idle.next_seed()
+    second, second_source = idle.next_seed()
     assert first != second
+    assert first_source["kind"] == "series"
+    assert first_source["sha256"] and first_source["path"]
     with open(idle.STATE, encoding="utf-8") as handle:
         state = json.load(handle)
-    assert state["seed_index"] == 2
-    assert first in state["seeds_issued"]
-    assert second in state["seeds_issued"]
+    assert len(state["grounded_issued"]) == 2
+    assert len(set(state["grounded_issued"])) == 2
+    assert state["grounded_rotation"] == 2
+    assert state.get("random_fallback_count", 0) == 0
     assert not hasattr(idle, "SEED_POOL")
 
 

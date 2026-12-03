@@ -56,6 +56,61 @@ and the run continues with the surviving members. If the overload persists,
 `deepinfra` (paid, ~$0.03–0.05/iteration) is the reliable fallback, or
 `openrouter` for a second free option.
 
+## Grounded seeding: dreams fed by real material
+
+The idle fleet's 442 random-seed dreams produced 0 inventions; all 9
+inventions came from Jesse's two hand-seeded dreams. A random cue is a
+collision of two words with no material behind it, so the panel can only
+riff on the words themselves. Idle dreaming now draws from a grounded
+pool instead (`mem20dreamz/grounded.py`): four source families, rotated
+weighted toward the series, deduped on an issued ledger in the idle state
+(`grounded_issued`). The old random cue generator (`seeds.py`) is the
+fallback ONLY when every grounded source yields zero seeds on a turn, and
+each fallback firing is recorded in state (`random_fallback_count` plus a
+timestamped entry), so fallback firings are visible. When the sources are
+non-empty but everything has been issued, the pool raises `SeedExhausted`
+rather than silently repeating a seed.
+
+| family | what it reads | bounds |
+|---|---|---|
+| `series` | all 4 series, re-read every turn: THE Z CORPS comics (`docs/series/comic/`, `comics/the-z-corps/`), Mem20-naration's Chronicles (`docs/series/chronicles/`, `docs/app/narrative/`), Z Corps cartoon (`docs/series/cartoon/`, `comics/the-z-corps-cartoon/`), Gabe's WaterShack (`docs/series/watershack/`) | small file set, re-read each turn; an empty dir yields no seeds and is recorded empty, never faked |
+| `estate` | markdown across the estate: `docs/**`, `roadmaps/**`, READMEs | per-file cap ~200KB, walk capped (~5000 files / 15s), most recently modified first, max ~100 seeds per harvest; skips `.git`, `node_modules`, `__pycache__`, `.venv`, `secrets/` |
+| `github` | any PUBLIC repo on GitHub, starting from the 40 public repos in `mem20dreamz/neighbors.json` | one repo per turn (round-robin), file list cached ~24h, at most 3 files read; `gh api` when available, unauthenticated `api.github.com` as fallback; reads `X-RateLimit-Remaining` and backs off honestly on 403/0 — never a faked harvest. PUBLIC ONLY: private repos are never attempted. |
+| `agensi` | public Agensi marketplace listing pages (`https://www.agensi.io/openclaw-marketplace` + category pages), read over plain HTTPS with no auth, no helper, no sign-in — verified publicly browsable Dec 2, 2026 | at most ONE fetch per turn (home page first, then category pages discovered from it, each at most once per ~24h, 1h backoff after a failure); results cached ~24h in state; `User-Agent: mem20dreamz-grounded-harvester`. Listings ONLY (title, creator, price, description, uses, rating, listing URL) — never a skill body, never a buy/checkout flow, never a saved/copied/exported skill file. A failed fetch is logged in pool stats and the source is skipped for that turn; a dream run never fails over Agensi. |
+
+A seed carries its provenance into the lineage: `seed_source` on
+`Lineage` (`{"kind": "series"|"estate"|"github"|"agensi"|"random_fallback",
+"series", "path", "repo", "excerpt", "sha256", "canon"}`), threaded through
+`engine.new_dream(..., seed_source=...)`, persisted in `lineage.json`
+(backward compatible: old files without the field load with `{}`), and
+shown in `status()` as `seed_source_kind` / `seed_source_path`. That is
+how later analysis tells which sources produce inventions.
+
+Canon guard (series seeds): the bible
+(`~/workspace/your_files/z-corps-cartoon-series-bible.md`, the source of
+truth) marks cartoon expansions the comics do not say with `[INVENTION]`.
+A seed built from such material carries the guard in its canon note and
+its text ("[cartoon invention — not comics canon]") and must never present
+it as comics canon. The in-repo bible copy
+(`comics/the-z-corps-cartoon/series-bible.md`) is one sentence behind the
+source of truth — it lacks the three-realities-three-pipes rule — so the
+canon notes in code, not the harvested file, carry the canon.
+
+Refresh the neighbor list by hand: re-check with `gh repo list <owner>
+--limit 100 --json name,visibility,description,updatedAt` for
+`bythewayz66-glitch`, `playtorawx-ui`, and `JaysonAIOnline`, then update
+`neighbors.json` (see its `refresh` note). The list is a deliberate,
+reviewed choice, not a crawl. The MCP connection to Agensi stays an
+optional richer path for later (library access, etc.) — it is not built
+here; browsing the public marketplace needs no connection at all.
+
+```bash
+# preview the next grounded seed without consuming it, plus pool stats
+python -m mem20dreamz grounded
+# pool stats per source: available/issued, last harvest, failures, empties
+python -m mem20dreamz seed-sources
+```
+
 ## Cross-subsystem wiring (mem20 4.0 criterion 6)
 
 A dream is only worth keeping if it is *new* and *true*. The engine already

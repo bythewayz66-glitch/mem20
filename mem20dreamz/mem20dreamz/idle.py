@@ -27,7 +27,7 @@ sys.path.insert(0, ESTATE_ROOT)
 
 from llm import LLMError
 
-from . import engine, seeds
+from . import engine, grounded, seeds
 from .lineage import Lineage, list_lineages
 
 LOCK = os.environ.get("MEM20DREAM_IDLE_LOCK") or os.path.join(
@@ -284,18 +284,30 @@ def release_active(token: str | None = None) -> dict[str, Any]:
 # --- idle seeds -------------------------------------------------------------
 
 
-def next_seed() -> str:
-    """Draw an estate-derived seed that has never been issued before.
+def next_seed() -> tuple[str, dict[str, Any]]:
+    """Draw a grounded seed that has never been issued before.
 
-    There is no pool. The previous twelve hardcoded sentences were handed out
-    with ``index % 12``, so the estate re-dreamed the same ideas forever; a
-    canned list cannot know what exists. Seeds are now derived from live estate
-    facts and the issued ledger is persisted, so a restart cannot reissue one.
+    The pool rotates across the series, the estate, GitHub neighbors, and
+    the Agensi marketplace, weighted toward the series. The random cue
+    generator is the fallback ONLY when every grounded source yields zero
+    seeds on this turn, and each fallback firing is recorded in state with
+    a counter and a timestamp, so fallback firings are visible. When the
+    grounded pool is merely exhausted (sources non-empty, everything
+    issued), SeedExhausted propagates exactly as before — the pool never
+    silently repeats a seed.
     """
     state = _load_state()
-    seed = seeds.next_seed(state)
+    try:
+        seed, source = grounded.next_grounded_seed(state)
+    except grounded.NoGroundedSeeds as exc:
+        seed = seeds.next_seed(state)
+        source = {"kind": "random_fallback", "reason": str(exc)[:200]}
+        state["random_fallback_count"] = int(state.get("random_fallback_count", 0)) + 1
+        entries = list(state.get("random_fallbacks") or [])
+        entries.append({"at": time.time(), "reason": str(exc)[:200]})
+        state["random_fallbacks"] = entries[-10:]
     _save_state(state)
-    return seed
+    return seed, source
 
 
 # --- state ------------------------------------------------------------------
@@ -423,9 +435,9 @@ def idle_turn() -> dict[str, Any]:
             "active_dream_id": held.get("dream_id"),
         }
 
-    seed = next_seed()
+    seed, seed_source = next_seed()
     kind = random.choice(IDLE_KINDS)
-    lineage = engine.new_dream(seed, kind=kind, foundation=seed)
+    lineage = engine.new_dream(seed, kind=kind, foundation=seed, seed_source=seed_source)
 
     last: Any = None
     committed = 0
@@ -467,6 +479,7 @@ def idle_turn() -> dict[str, Any]:
         "dream_id": lineage.dream_id,
         "kind": kind,
         "seed": seed[:120],
+        "seed_source": seed_source,
         "iterations_run": lineage.iteration_count,
         "passes_planned": IDLE_PASSES,
         "committed": committed,
@@ -486,6 +499,7 @@ def idle_turn() -> dict[str, Any]:
         "dream_id": lineage.dream_id,
         "kind": kind,
         "seed": seed,
+        "seed_source": seed_source,
         "iterations_run": lineage.iteration_count,
         "passes_planned": IDLE_PASSES,
         "committed": committed,

@@ -111,6 +111,12 @@ class Lineage:
     kind: str = "active"  # active | idle_prototype | idle_proposal | idle_idea
     artifact: str = ""
     foundation: str = ""  # the premise, amendable only by a foundation revision
+    #: Where this dream's seed came from, so later analysis can tell which
+    #: sources produce inventions: {"kind": "series"|"estate"|"github"|
+    #: "agensi"|"random_fallback", plus "series"/"path"/"repo"/"excerpt"/
+    #: "sha256" and a "canon" note for series seeds. Old lineage.json files
+    #: have no seed_source field and load with {}.
+    seed_source: dict[str, Any] = field(default_factory=dict)
     changelog: list[dict[str, Any]] = field(default_factory=list)
     inventions: Inventions = field(default_factory=Inventions)
     dreamer: DreamerConfig = field(default_factory=DreamerConfig)
@@ -176,6 +182,7 @@ class Lineage:
             kind=data.get("kind", "active"),
             artifact=data.get("artifact", ""),
             foundation=data.get("foundation", ""),
+            seed_source=data.get("seed_source") if isinstance(data.get("seed_source"), dict) else {},
             changelog=data.get("changelog", []),
             inventions=Inventions(entries=data.get("inventions", {}).get("entries", [])),
             dreamer=DreamerConfig(**data.get("dreamer", {})),
@@ -201,6 +208,7 @@ class Lineage:
             "kind": self.kind,
             "artifact": self.artifact,
             "foundation": self.foundation,
+            "seed_source": self.seed_source,
             "changelog": self.changelog,
             "inventions": {"entries": self.inventions.as_list()},
             "dreamer": self.dreamer.as_dict(),
@@ -284,6 +292,8 @@ class Lineage:
         return {
             "dream_id": self.dream_id,
             "kind": self.kind,
+            "seed_source_kind": (self.seed_source or {}).get("kind"),
+            "seed_source_path": (self.seed_source or {}).get("path"),
             "iterations": self.iteration_count,
             "paused": self.paused,
             "pause_reason": self.pause_reason,

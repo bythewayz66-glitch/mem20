@@ -60,6 +60,11 @@ def main(argv: list[str] | None = None) -> int:
     p_nap.add_argument("--breadth", type=int, default=6, help="writers per pass")
     p_nap.add_argument("--dream-id", default="", help="continue an existing lineage")
     sub.add_parser("idle-stats", help="what idle dreaming has produced, browsable later")
+    sub.add_parser(
+        "grounded",
+        help="preview the next grounded seed without consuming it, plus pool stats",
+    )
+    sub.add_parser("seed-sources", help="grounded pool stats per source family")
     p_promote = sub.add_parser("promote", help="export a portable roadmap pack")
     p_promote.add_argument("--dream-id", required=True)
     p_promote.add_argument("--out", default="/opt/mem20/store/promotions")
@@ -248,6 +253,38 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "idle-stats":
         print(json.dumps(idle_mod.inventory(), indent=2))
+        return 0
+
+    if args.cmd == "grounded":
+        # Preview only: one pool on a copy of the state, never written back,
+        # so the next seed is shown without being consumed.
+        import copy
+
+        from . import grounded as grounded_mod
+
+        state = idle_mod._load_state()
+        pool = grounded_mod.GroundedPool(copy.deepcopy(state))
+        preview = pool.peek()
+        print(
+            json.dumps(
+                {
+                    "next_seed": (
+                        {"text": preview[0], "source": preview[1]} if preview else None
+                    ),
+                    "stats": pool.stats(),
+                },
+                indent=2,
+            )
+        )
+        return 0
+
+    if args.cmd == "seed-sources":
+        import copy
+
+        from . import grounded as grounded_mod
+
+        pool = grounded_mod.GroundedPool(copy.deepcopy(idle_mod._load_state()))
+        print(json.dumps(pool.stats(), indent=2))
         return 0
 
     if args.cmd == "promote":

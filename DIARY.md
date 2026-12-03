@@ -2131,3 +2131,24 @@ Build note: yarn v1 could not fetch through this host's proxy (TLS
 aborts); npm ci worked in 9s off the warm cache - the web dir already
 carries a committed package-lock.json, so npm is the tool that works
 here. yarn.lock was left untouched.
+
+## 2026-12-03 10:30 UTC — Public chat: Ask mem20 on shop, store and docs (Jesse's order)
+
+Customers can now talk to mem20 on all three public sites. One endpoint,
+POST /api/chat-public on the shop service (the same code serves shop and
+store, each with its own catalog), and one widget (static/chat-widget.js,
+self-contained, no dependencies) embedded in the shop/store pages and in
+all 47 generated docs pages, where it calls the shop's endpoint
+cross-origin. The endpoint is public by construction: no login, no
+actions, and its only knowledge is the live catalog (the source of truth
+for prices) plus the public docs content - it never imports the memory
+engine, never reads the store, never stores a conversation. It answers
+only from that information, says when it does not know, and never invents
+a price or a feature. Guards: per-IP 5/min and 30/hour (429 with
+Retry-After), global 300/hour which degrades to docs-only answers
+instead of refusing, 600 output tokens, 60s overall deadline on the
+keyless model chain (Pollinations free, then local Ollama - no new
+spending). A failed model call also degrades to docs-only. CORS allows
+only shop, store and docs origins. Backend: mem20shopz/public_chat.py,
+9 tests in tests/test_public_chat.py; shop suite 111 passed; docs
+regenerated (47 pages carry the widget).

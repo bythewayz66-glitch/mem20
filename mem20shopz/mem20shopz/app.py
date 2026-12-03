@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 
-from . import account_provisioning, accounts_api, catalog, checkout, config, provisioning, webhooks
+from . import account_provisioning, accounts_api, catalog, checkout, config, provisioning, public_chat, webhooks
 from .__init__ import __version__
 from .events import EventStore
 from .webhooks import SIGNATURE_HEADER, WebhookError
@@ -71,6 +71,56 @@ def get_catalog() -> dict[str, Any]:
         "summary": catalog.summary(),
         "mode": config.mode(),
     }
+
+
+# --- public chat ------------------------------------------------------------
+#
+# Ask mem20 about the product. Public, no login, no actions: the handler
+# answers from the live catalog and the public docs only, and it can never
+# see private memory or take any action. Rate limits are per-IP; the
+# global cap degrades to docs-only answers rather than refusing customers.
+
+
+@app.post("/api/chat-public")
+def post_chat_public(
+    request: Request, payload: dict[str, Any] = Body(default_factory=dict)
+) -> JSONResponse:  # noqa: B008
+    origin = request.headers.get("origin", "")
+    headers = public_chat.cors_headers(origin)
+    try:
+        result = public_chat.answer(
+            str(payload.get("message", "")),
+            history=payload.get("history")
+            if isinstance(payload.get("history"), list)
+            else None,
+            client_ip=public_chat.client_ip_from_headers(
+                request.headers, request.client.host if request.client else None
+            ),
+        )
+    except public_chat.PublicChatRateLimited as exc:
+        return JSONResponse(
+            {"ok": False, "error": str(exc), "retry_after_s": exc.retry_after_s},
+            status_code=429,
+            headers={**headers, "Retry-After": str(int(exc.retry_after_s))},
+        )
+    except public_chat.PublicChatError as exc:
+        return JSONResponse(
+            {"ok": False, "error": str(exc)},
+            status_code=422,
+            headers=headers,
+        )
+    return JSONResponse(result, headers=headers)
+
+
+@app.options("/api/chat-public")
+def chat_public_preflight(request: Request) -> Response:
+    origin = request.headers.get("origin", "")
+    headers = public_chat.cors_headers(origin)
+    if headers:
+        headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        headers["Access-Control-Allow-Headers"] = "Content-Type"
+        headers["Access-Control-Max-Age"] = "86400"
+    return Response(status_code=204, headers=headers)
 
 
 @app.post("/api/checkout")

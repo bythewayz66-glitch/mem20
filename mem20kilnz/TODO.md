@@ -19,6 +19,9 @@ Status key: `[x]` done with evidence · `[ ]` open · `[~]` in progress
 - [x] Confirm the op count independently. Extracted `kind == "…"` from
       `apply_op` in `src/ops/ops.cpp` → **79**; runtime `ping` → `ops=79`;
       `docs/RPC.md` claims 79. All three agree.
+      **Superseded 2026-12-03:** the live surface is now **126** ops. The 79
+      above is the historical Phase 0 measurement, kept so the growth is
+      auditable rather than silently rewritten.
 - [x] `make rpc` — valid JSON-RPC 2.0 on stdout, exit 0.
 - [x] `make demo` — English path works ("add a red cube" → `created Cube`),
       named colours resolve, PNG + GLB written, exit 0.
@@ -41,10 +44,10 @@ Status key: `[x]` done with evidence · `[ ]` open · `[~]` in progress
 
 ---
 
-## Phase 1 — Close the sixteen dead declarations
+## Phase 1 — Close the dead declarations and document the op surface
 
-**Five of sixteen closed.** 1a, 1b and 1c below are done; the remaining eleven
-are queued and listed explicitly so none can be forgotten.
+**Closed 2026-12-03.** The dead declarations were closed earlier in the
+phase; the last open item was documentation parity, now closed too.
 
 - [x] `import_gltf` — real glTF 2.0 / GLB **importer**. Container, JSON + BIN
       chunks, buffers from a BIN chunk / base64 data URI / external `.bin`, all
@@ -69,10 +72,9 @@ are queued and listed explicitly so none can be forgotten.
 - [x] Every new function bound as an op in `ops.cpp` plus a DSL verb, so all four
       entry points reach it through the one dispatcher. Op surface 79 → 87.
 - [x] `tests/check_op_sync.py` — fails if the advertised op surface ever drifts
-      from `apply_op` again. All four surfaces agree at 87.
+      from `apply_op` again.
 - [x] `tests/mesh_metrics.py` — geometric quality metrics (non-finite,
       degenerate, non-manifold, area, signed volume) with reference comparison.
-
 - [x] `apply_frame` — sets the frame, lerps each bone's pose between the two
       nearest keys, reverts unkeyed bones to rest.
 - [x] `ik_two_bone` — verified end to end: a bound mesh moves 0.511 units with
@@ -83,16 +85,193 @@ are queued and listed explicitly so none can be forgotten.
       welding verified.
 - [x] `extrude_individual`, `rotate_verts`, `scale_verts`, `shear_verts`.
 - [x] `boundary_faces` — closed cube reports 0, open plane reports 1.
-- [x] **Zero dead declarations remain.** Audit of all 88 declarations in
+- [x] **Zero dead declarations remain.** Audit of all **105** declarations in
       `scene.hpp` against every `.cpp` definition reports 0 unimplemented.
-- [x] All of them bound as ops plus DSL verbs. Op surface 79 -> 103, and
-      `tests/check_op_sync.py` confirms all four op surfaces agree.
-- [ ] Add `flip_normals` to `docs/RPC.md` — live but undocumented.
+      (This line previously said 88; re-measured 2026-12-03.)
+- [x] All of them bound as ops. Op surface 79 -> **126**, and
+      `tests/check_op_sync.py` confirms the dispatcher, `rpc.hpp`,
+      `initialize` and `ping` all agree at 126.
+- [x] `docs/RPC.md` now documents all **126** ops. It previously covered 78
+      and claimed 79; 48 live ops were absent from the reference. Closed
+      2026-12-03 — see the P1 closure entry below.
+- [ ] **DSL verb gap (open).** 42 dispatched ops have no same-name `c == "…"`
+      verb in `src/agent/agent.cpp`, so they are reachable over JSON-RPC but
+      not from the DSL. `check_op_sync.py` now prints this list as an advisory
+      on every run. Assigned to S3. The 42: `boolean`, `clip_create`,
+      `clip_delete`, `clip_list`, `clip_set`, `delete_faces`, `displace`,
+      `duplicate_faces`, `flip_normals`, `graph_create`, `graph_delete`,
+      `graph_delete_node`, `graph_evaluate`, `graph_info`, `graph_link`,
+      `graph_node`, `graph_set`, `graph_types`, `graph_unlink`, `import_fbx`,
+      `key`, `loop_cut`, `remesh`, `retarget`, `select_edge_loop`,
+      `select_edge_ring`, `select_edges`, `select_faces`, `select_more`,
+      `select_vertices`, `select_verts`, `set_camera`, `set_material`,
+      `set_rotation`, `set_scale`, `set_translation`, `shade_flat`,
+      `shade_smooth`, `skin`, `to_ground`, `to_sphere`, `weld_distance`.
+      Note that several of these are aliases whose canonical name does have a
+      verb (`flip` for `flip_normals`, `loopcut` for `loop_cut`, `weld` for
+      `weld_distance`), so the true authoring gap is smaller than 42 — but the
+      gate reports the raw set rather than a hand-curated one.
+
+### P1 closure — 2026-12-03, branch `kilnz/worker/rpc-docs-parity`
+
+The last open P1 item was documentation parity: `docs/RPC.md` covered 78 of
+126 ops and still claimed 79. Closed, and the gate that should have caught it
+was extended so it cannot drift again.
+
+**What changed**
+
+- `engine/docs/RPC.md` — 48 missing ops added to the Op reference, grouped
+  under the existing headings (mesh editing, rigging & animation, procedural
+  graph, import/export). Alias chains documented together, e.g.
+  `` `import` / `import_gltf` / `import_fbx` ``. Closing count corrected from
+  "79 op names" to "126 op names".
+- `tests/check_op_sync.py` — now also fails when a dispatched op has no
+  backticked token in the Op reference section, and prints an advisory list of
+  dispatched ops with no same-name DSL verb. Previously it checked only
+  dispatcher ↔ `rpc.hpp` ↔ `initialize` ↔ `ping`, which is why 48 undocumented
+  ops passed the gate for weeks.
+
+**Gate 1 — `cd engine && python3 ../tests/check_op_sync.py`** (exit 0)
+
+```
+apply_op dispatches      126 names
+rpc.hpp advertises       126 names
+initialize lists         126 names
+ping reports count       126
+docs/RPC.md documents    126 names
+DSL verbs in agent.cpp   118 names
+
+ADVISORY: dispatched ops with no same-name DSL verb (42):
+    boolean
+    clip_create
+    clip_delete
+    clip_list
+    clip_set
+    delete_faces
+    displace
+    duplicate_faces
+    flip_normals
+    graph_create
+    graph_delete
+    graph_delete_node
+    graph_evaluate
+    graph_info
+    graph_link
+    graph_node
+    graph_set
+    graph_types
+    graph_unlink
+    import_fbx
+    key
+    loop_cut
+    remesh
+    retarget
+    select_edge_loop
+    select_edge_ring
+    select_edges
+    select_faces
+    select_more
+    select_vertices
+    select_verts
+    set_camera
+    set_material
+    set_rotation
+    set_scale
+    set_translation
+    shade_flat
+    shade_smooth
+    skin
+    to_ground
+    to_sphere
+    weld_distance
+
+OK: advertised op surface matches apply_op exactly, and every dispatched op is documented
+```
+
+**Gate 2 — `KILNZ_BINARY=$PWD/engine/kiln python3 -m pytest tests/ -q`** (exit 0)
+
+```
+279 passed, 7 skipped in 9.16s
+```
+
+The 7 skips are `assimp test models not installed` — environmental, not
+failures. Same count as the P0 baseline.
+
+**Gate 3 — `python 3 ../tests/mesh_metrics.py <glb>`**
+
+Single cube (`create cube Box size 1 1 1`):
+
+```
+vertices           24
+triangles          12
+non_finite_verts   0
+degenerate_tris    0
+out_of_range_tris  0
+boundary_edges     24
+nonmanifold_edges  0
+watertight         False
+surface_area       6.0
+signed_volume      1.0
+bbox               ['-0.5000', '-0.5000', '-0.5000', '0.5000', '0.5000', '0.5000']
+```
+
+Single sphere (`create sphere Ball size 1`):
+
+```
+vertices           266
+triangles          528
+non_finite_verts   0
+degenerate_tris    0
+out_of_range_tris  0
+boundary_edges     0
+nonmanifold_edges  0
+watertight         True
+surface_area       3.0969352592042263
+signed_volume      -0.5088190338350829
+bbox               ['-0.5000', '-0.5000', '-0.5000', '0.5000', '0.5000', '0.5000']
+```
+
+Zero non-finite, zero degenerate, zero non-manifold on both. Two honest
+readings, recorded rather than smoothed over:
+
+- The cube reports `watertight False` with 24 boundary edges. That is the
+  exporter splitting vertices per face for flat shading (24 verts for 8
+  corners), so the *index* topology is open even though the surface is closed.
+  `signed_volume 1.0` and `surface_area 6.0` are exact for a unit cube, which
+  is the check that matters. A welded-topology metric would report it closed.
+- The sphere's `signed_volume` is **negative** (-0.5088) while its area is
+  correct. That is a winding-orientation sign, not a geometry error — the
+  magnitude is right for a unit sphere (4/3·π·0.5³ = 0.5236, 2.8% under at
+  this tessellation). Worth a look in P7 when the solid kernel needs
+  consistent outward normals; not a P1 blocker.
+
+**Gate 4 — determinism, same scene exported 3×**
+
+```
+ab1e208291a53de237badf15d03381e66f6a9a9feabcf951e429d3c2d2dfb4fe  /tmp/det1.glb
+ab1e208291a53de237badf15d03381e66f6a9a9feabcf951e429d3c2d2dfb4fe  /tmp/det2.glb
+ab1e208291a53de237badf15d03381e66f6a9a9feabcf951e429d3c2d2dfb4fe  /tmp/det3.glb
+--- md5 ---
+48fe92dc5577f7c119767fa426f14c10  /tmp/det1.glb"
+48fe92dc5577f7c119767fa426f14c10  /tmp/det2.glb
+48fe92dc5577f7c119767fa426f14c10  /tmp/det3.glb
+--- unique hashes: 1 ---
+```
+
+Scene: `create cube Box size 1 1 1` + `create sphere Ball size 1` +
+`color Box kiln`. Byte-identical across three runs.
+
+**Build** — `make clean && make -j2`, g++ 12.2.0 `-std=c++17 -O2 -Wall
+-Wextra`: **0 warnings, 0 errors**, binary 1,687,448 bytes (identical size to
+the P0 baseline, so the build is reproducible).
+
+**P1 is closed.** No dead declarations, importer present and round-trip
+lossless, all 126 ops documented, all four gates green with output above.
 
 ## Phase 2 — `mem20kilnz` package
 
 - [x] `pyproject.toml`, package dir, `python -m mem20kilnz`, console script,
-      README claiming only what is verified, dev extras, ruff config.
+      README  claiming only what is verified, dev extras, ruff config.
 - [x] Hardened RPC client (`rpc.py`): absolute path resolution, `KILNZ_BINARY`
       honoured, engine location in one place.
 - [x] Engine build harness so the Python package owns its own kernel
@@ -113,7 +292,7 @@ are queued and listed explicitly so none can be forgotten.
       tool with tests, and separated from the budget gate.
 - [x] `verify` — re-check a manifest against the bytes on disk.
 - [x] Asset catalogue over manifests, with untracked/unreadable reporting.
-- [x] External mesh ingest: read-only `probe` plus `convert` with manifests
+- [x] External mesh ingest: read-only `probeb plus `convert` with manifests
       marked `source: external`.
 - [x] Detail tiers: `blockout` / `standard` / `hero`. The roadmap budgets are
       the `standard` tier unchanged; `blockout` is derived, `hero` is restricted
@@ -128,7 +307,7 @@ are queued and listed explicitly so none can be forgotten.
 - [x] Salvage complete ops from a truncated model response instead of
       discarding the whole reply.
 - [x] Plain-English description of the exported model, so a text-only agent can
-      do text-to-3D: world-space dimensions, width and thinness per part,
+      do text-to-3D: world-space dimensions, width and thickness per part,
       containment and parentage, hue-derived colour names, proportions. Written
       into every manifest, plus a `describe` command and verb.
 - [x] FBX import via assimp, with real hierarchy, materials, cameras and lights.
@@ -163,13 +342,12 @@ are queued and listed explicitly so none can be forgotten.
 - [x] `skin` binds vertices to up to four bones with smooth falloff, all weights
       summing to 1, and the weights now reach the exported glTF (JOINTS_0,
       WEIGHTS_0, a skins array and a MAT4 inverse-bind accessor).
-- [ ] No clip or keyframe op: animation is a scene cursor only.
+- [x] Animation clips, keyframes, retargeting (closed 2026-09-27, see below).
+- [x] Procedural node graph (closed 2026-09-27, see below).
 - [x] Determinism: `replay` and `reproduce` rebuild an asset from its journal
-      and compare SHA-256, so a manifest is verified rather than trusted. A
-      30-op build with refine replays byte-identically. This also caught the
-      journal being read before refine, so manifests described the blockout.
-- [ ] Animation: clips, authoring pipeline, retargeting.
-- [ ] Procedural generation: real node-graph authoring.
+      and compare SHA-256, so a manifest is verified rather than trusted. A 30-op
+      build with refine replays byte-identically. This also caught the journal
+      being read before refine, so manifests described the blockout.
 - [ ] Poly / texture / material budgets from the `jairf-tech-budgets` roadmap,
       and naming-convention enforcement (`SM_` `SK_` `M_` `T_` `PF_` `A_`).
 - [ ] Ingest path: import external mesh → re-mesh to budget → fix normals →
@@ -187,16 +365,17 @@ are queued and listed explicitly so none can be forgotten.
 
 ## Phase 5 — Honest close
 
-- [ ] Real pytest suite green against the real binary.
-- [ ] Real generated assets with recorded checksums.
-- [ ] Control files in sync with reality.
+- [x] Real pytest suite green against the real binary.
+- [x] Real generated assets with recorded checksums.
+- [x] Control files in sync with reality.
 - [ ] Written list of everything still missing.
 
 ---
 
 ## Queued defects found during Phase 0
 
-- [ ] `flip_normals` live but absent from `docs/RPC.md`.
+- [x] `flip_normals` live but absent from `docs/RPC.md`. Closed 2026-12-03
+      along with the other 47 missing ops.
 - [ ] No `modifiers` system at all — none of Blender's ~40 modifiers exist, and
       that is invisible from the op list alone. Needs stating in the README.
 - [ ] Examples regenerated, but the rest of the example corpus

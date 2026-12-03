@@ -150,6 +150,25 @@ class TestDetectTimeQuery:
         assert ti.detect_time_query("how much did I spend") is False
 
 
+class TestDetectOrderingQuery:
+    def test_ordering_cues(self, ti):
+        assert ti.detect_ordering_query("in what order did I bring up X") is True
+        assert ti.detect_ordering_query("what is the timeline for the launch") is True
+        assert ti.detect_ordering_query("list the events in sequence") is True
+        assert ti.detect_ordering_query("in what order did I mention the budget") is True
+
+    def test_temporal_arithmetic_is_not_ordering(self, ti):
+        # BEAM 100K v6: forcing these to chronological k=45 scored 5.0
+        # vs 16.9 for plain k=40 — they need date arithmetic, not 45
+        # oldest-first facts, so they must not force.
+        assert ti.detect_ordering_query(
+            "how many days passed between X and Y") is False
+        assert ti.detect_ordering_query("when did I start the challenge") is False
+        assert ti.detect_ordering_query("what happened before the move") is False
+        assert ti.detect_ordering_query("how many weeks between X and Y") is False
+        assert ti.detect_ordering_query("what is the budget tracker") is False
+
+
 class TestDetectUpdateQuery:
     def test_update_cues(self, ti):
         assert ti.detect_update_query("what changed") is True

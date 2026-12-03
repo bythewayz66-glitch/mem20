@@ -126,8 +126,31 @@ class TestTimeAwareRouting:
         assert results[0]["_retrieval"]["effective_k"] == 45
         assert results[0]["_retrieval"]["chronological_forced_by_time_query"] is True
         assert results[0]["_retrieval"]["time_query"] is True
+        assert results[0]["_retrieval"]["ordering_query"] is True
         seqs = [r["event_sequence"] for r in results]
         assert seqs == sorted(seqs)
+
+    def test_temporal_arithmetic_query_not_forced_by_time_aware(self, mem):
+        # BEAM 100K v6 retest: time_aware forcing chronological k=45 on
+        # temporal-arithmetic questions scored 5.0 vs 16.9 for plain
+        # k=40, so forcing is ordering-only. A "when did I start" / "how
+        # many days between" question with time_aware=True must return
+        # plain recall, even though it IS a time query.
+        self._store_scattered(mem)
+        plain = mem.recall_hybrid(
+            "when did I start quokka ledger alpha", k=5)
+        aware = mem.recall_hybrid(
+            "when did I start quokka ledger alpha", k=5, time_aware=True)
+        assert [r["id"] for r in plain] == [r["id"] for r in aware]
+        assert aware[0]["_retrieval"].get("mode") is None
+        assert aware[0]["_retrieval"]["time_query"] is True
+        assert aware[0]["_retrieval"]["ordering_query"] is False
+        assert aware[0]["_retrieval"]["chronological_forced_by_time_query"] is False
+        between = mem.recall_hybrid(
+            "how many days passed between quokka ledger alpha and beta",
+            k=5, time_aware=True)
+        assert between[0]["_retrieval"].get("mode") is None
+        assert between[0]["_retrieval"]["chronological_forced_by_time_query"] is False
 
     def test_non_time_query_unchanged_by_time_aware(self, mem):
         self._store_scattered(mem)

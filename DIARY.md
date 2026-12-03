@@ -2080,3 +2080,28 @@ memory_engine/tests + mcp/tests, 603 passed, 1 skipped (pre-existing:
 test_properties.py skips, hypothesis not installed). No pushes, no
 deploy, no benchmark runs — retest and deploy are a separate agent's
 job.
+
+## 2026-12-03 02:55 UTC — BEAM v3 follow-up: time_aware forcing narrowed to ordering-only (retest v6 finding)
+
+The BEAM 100K v6 retest (~/workspace/benchmarks/beam/retest_100k_v6/REPORT.md,
+160 questions, worktree HEAD 53cc5fa) found time_aware forcing chronological
+k=45 actively hurts temporal reasoning: primary 5.0 vs plain k=10 13.1 vs
+plain k=40 16.9, with 36/40 reader abstentions on 45 oldest-first facts —
+temporal was never a retrieval problem (original recall@10 0.800). Ordering
+gained from the same forcing (15.6 vs 13.7 control), contradiction gained
+from decision_rules (21.9 vs 13.8 on identical evidence), instruction
+replicated v2 (47.5, no regression). Pilot ingest was blocked: atomic
+ingest is quadratic in live store size (~5.6 h per conversation projected),
+root cause uncached full-ledger re-reads per fact — open, not fixed here.
+
+Fix (this commit, before push/deploy): detect_ordering_query() in
+memory_engine/temporal_ingest.py — ordering cues only ("order",
+"sequence", "timeline", "in what order"). recall_hybrid time_aware now
+forces chronological only for ordering queries; temporal-arithmetic
+questions ("when did I start X", "how many days between X and Y") return
+plain recall. detect_time_query stays the broad classifier for reporting
+(retrieval now also reports ordering_query). MCP time_aware description
+updated to match. New tests: detect_ordering_query positives/negatives and
+a temporal-arithmetic query unchanged by time_aware. The v6 temporal
+primary arm as run is therefore superseded — a temporal-only retest on the
+fixed code is owed before anyone claims the temporal number.

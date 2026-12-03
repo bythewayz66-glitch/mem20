@@ -4960,13 +4960,16 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
             bounds; the canonical names win when both are given.
             Unparseable bounds, or from > to, raise ValueError — never
             silently ignored. Defaults to None: no filtering.
-        time_aware: When True and the query is a time/ordering query
-            (detect_time_query: when/before/after/first/last/latest/
-            earliest/order/sequence/then/next/previous/timeline, or
+        time_aware: When True and the query is an ORDERING query
+            (detect_ordering_query: "order", "sequence", "timeline", or
             "in what order"), force chronological=True with effective
-            k=45, sorted ascending by event_sequence. time_aware=False
-            changes nothing; a non-time query with time_aware=True
-            also changes nothing. Takes effect only on the main fused
+            k=45, sorted ascending by event_sequence. Temporal-arithmetic
+            questions ("how many days between X and Y", "when did I
+            start X") are NOT forced: the BEAM 100K v6 retest measured
+            forcing them at 5.0 vs 16.9 for plain k=40, so forcing is
+            ordering-only by design. time_aware=False changes nothing;
+            a non-ordering query with time_aware=True also changes
+            nothing. Takes effect only on the main fused
             path: instructions_only and instruction_guided keep their
             existing precedence.
 
@@ -5032,29 +5035,39 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
             guided = [r for r in guided if _in_event_range(r)]
         return guided
 
-    # time_aware routing: a temporal/ordering question is retrieved as a
+    # time_aware routing: an ORDERING question is retrieved as a
     # chronological one (effective k 45, oldest first by event_sequence),
-    # whether or not the caller set chronological. A non-time query is
-    # untouched. The detectors live in temporal_ingest (deterministic,
-    # no LLM); the import is lazy so this module has no import-time
-    # cycle with it.
+    # whether or not the caller set chronological. A temporal-arithmetic
+    # question ("how many days between X and Y") is NOT forced: the BEAM
+    # 100K v6 retest measured forcing it at 5.0 vs 16.9 for plain k=40,
+    # so forcing is ordering-only (detect_ordering_query), while
+    # detect_time_query stays the broad classifier for reporting. A
+    # non-ordering query is untouched. The detectors live in
+    # temporal_ingest (deterministic, no LLM); the import is lazy so
+    # this module has no import-time cycle with it.
     time_query = False
+    ordering_query = False
     forced_chronological = False
     if time_aware:
         try:
-            from temporal_ingest import detect_time_query as _dtq
+            from temporal_ingest import (
+                detect_ordering_query as _doq, detect_time_query as _dtq)
         except ImportError:
             try:
                 from memory_engine.temporal_ingest import (
+                    detect_ordering_query as _doq,
                     detect_time_query as _dtq)
             except ImportError:
-                # The detector is missing: fail closed (no forcing) and
-                # say so, rather than breaking hybrid recall entirely.
+                # The detectors are missing: fail closed (no forcing)
+                # and say so, rather than breaking hybrid recall
+                # entirely.
                 print("Warning: detect_time_query unavailable; "
                       "time_aware routing disabled", file=sys.stderr)
                 _dtq = lambda q: False
+                _doq = lambda q: False
         time_query = bool(_dtq(query))
-        if time_query:
+        ordering_query = bool(_doq(query))
+        if ordering_query:
             chronological = True
             forced_chronological = True
 
@@ -5062,7 +5075,7 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
     # for an ordering question is scattered; k=10 cannot name it) but never
     # wider than the ceiling. In default mode this is exactly k, so the
     # retrieval below is unchanged. A time_aware-forced chronological call
-    # retrieves at exactly 45 — the routed breadth for temporal queries.
+    # retrieves at exactly 45 — the routed breadth for ordering queries.
     retrieval_k = k
     if chronological:
         retrieval_k = min(max(k, CHRONOLOGICAL_MIN_K), CHRONOLOGICAL_MAX_K)
@@ -5364,6 +5377,7 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
         retrieval["ordering"] = "event-sequence"
     retrieval["time_aware"] = time_aware
     retrieval["time_query"] = time_query
+    retrieval["ordering_query"] = ordering_query
     retrieval["chronological_forced_by_time_query"] = forced_chronological
     if date_filter_active:
         retrieval["event_date_from"] = event_date_from

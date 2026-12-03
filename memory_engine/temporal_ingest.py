@@ -58,6 +58,7 @@ __all__ = [
     "split_turn_into_facts",
     "parse_turn_header",
     "detect_time_query",
+    "detect_ordering_query",
     "detect_update_query",
     "detect_preference_query",
     "detect_preference",
@@ -294,6 +295,31 @@ def detect_time_query(query: str) -> bool:
         return True
     words = set(re.findall(r"[a-z]+", low))
     return bool(words & _TIME_WORDS)
+
+
+_ORDERING_WORDS = frozenset(["order", "sequence", "timeline"])
+
+
+def detect_ordering_query(query: str) -> bool:
+    """True when `query` asks in what ORDER things happened.
+
+    Ordering cues only: "order", "sequence", "timeline", or the phrase
+    "in what order". Deliberately narrower than detect_time_query: the
+    BEAM 100K v6 retest (~/workspace/benchmarks/beam/retest_100k_v6/)
+    measured time_aware forcing chronological k=45 at 5.0 on temporal
+    reasoning vs 16.9 for plain k=40 — 45 oldest-first facts make the
+    reader abstain on date arithmetic it answers from 10 facts — while
+    ordering questions gained from it (15.6 vs 13.7). So chronological
+    forcing is ordering-only: "how many days passed between X and Y",
+    "when did I start X", and other temporal-arithmetic questions are
+    NOT ordering questions and must not be forced. "between" is not a
+    cue here for the same reason.
+    """
+    low = (query or "").lower()
+    if "in what order" in low:
+        return True
+    words = set(re.findall(r"[a-z]+", low))
+    return bool(words & _ORDERING_WORDS)
 
 
 _UPDATE_CUES = ("changed", "now", "instead", "corrected", "updated")

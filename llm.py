@@ -23,11 +23,25 @@ Configuration (environment variables; all optional under the keyless default):
                                                     names. Default: keyless entries
                                                     always, keyed entries only when
                                                     their key is present.
+  MEM20_LLM_TIMEOUT                               : per-attempt timeout, seconds
+                                                    (default 900)
+  MEM20_LLM_OVERALL_TIMEOUT                       : overall deadline for one
+                                                    chat()/achat() call across
+                                                    primary + retries + fallbacks,
+                                                    seconds (default 900)
 
 Design rule: the primary provider is attempted first; on failure (transport
 error, HTTP error, malformed reply) the configured fallback chain is tried in
 order. We raise LLMError only when EVERY provider failed - and we NEVER
 fabricate a completion. Callers surface the error so behavior is honest.
+
+Every call is bounded by ONE overall deadline (MEM20_LLM_OVERALL_TIMEOUT,
+default 900s) across the primary, every retry and every fallback. Before the
+deadline there was no bound at all: each attempt carried its own 900s
+timeout, so one chat() call could grind for (1 + N) x 900s on fallbacks and
+achat() three times that with retries. The per-attempt timeout still caps a
+single request; the deadline caps the whole call, and a call that hits it
+raises LLMError naming the deadline instead of silently returning nothing.
 
 Keyless fallback candidates are always in the chain (their key_env is empty).
 Keyed candidates are only used when their key is actually present in the
@@ -41,6 +55,7 @@ import os
 from pathlib import Path
 import re
 import threading
+import time
 
 try:
     import httpx
@@ -440,6 +455,32 @@ def _default_timeout() -> float:
         return 900.0
 
 
+def _default_overall_timeout() -> float:
+    """Overall deadline for one chat()/achat() call, in seconds.
+
+    MEM20_LLM_OVERALL_TIMEOUT env or 900s. This bounds the whole call -
+    primary, retries and every fallback combined - where the per-attempt
+    timeout only bounds one request.
+    """
+    try:
+        return float(os.environ.get("MEM20_LLM_OVERALL_TIMEOUT", "900"))
+    except ValueError:
+        return 900.0
+
+
+def _deadline_exceeded(overall: float) -> httpx.TimeoutException:
+    """The error raised when the overall deadline stops a call.
+
+    A TimeoutException (an httpx.HTTPError) so the existing attempt-recording
+    catches it and reports it like any other provider failure, with the
+    deadline named in the message.
+    """
+    return httpx.TimeoutException(
+        f"overall deadline of {overall:.0f}s exceeded; "
+        "the call stopped instead of grinding through more providers"
+    )
+
+
 def _fallback_chain() -> list[dict]:
     """Ordered fallbacks with a key actually present, honoring any explicit
     single fallback config (MEM20_LLM_FALLBACK_BASE_URL) before the built-ins.
@@ -483,7 +524,7 @@ def _attempt_error(exc: Exception) -> str:
     return f"malformed response: {exc}"
 
 
-def chat(
+def _chat_impl(
     messages: list,
     model: str = None,
     temperature: float = 0.7,
@@ -492,19 +533,20 @@ def chat(
     api_key: str = None,
     timeout: float = None,
     images: list = None,
-) -> str:
-    """Synchronous chat completion. Raises LLMError when EVERY provider fails.
+    overall_timeout: float = None,
+) -> tuple[str, str, str]:
+    """Synchronous chat completion. Returns (text, provider, model).
 
     Primary (keyless Pollinations by default) is tried first; on failure the
     configured fallback chain is tried in order. No API key is required for
     the default chain. Never fabricates.
 
-    If `images` (list of local paths or data://http(s):// URLs) is provided,
-    the request is routed to the vision model (MEM20_LLM_VISION_MODEL): the
-    default "moondream2" runs LOCALLY - cached weights, no key, no network -
-    via _vision_answer; any other value attaches the images as multimodal
-    content to that remote model. An explicit `model` always wins and skips
-    local vision.
+    ``overall_timeout`` bounds the WHOLE call - primary, retries and every
+    fallback - in seconds (MEM20_LLM_OVERALL_TIMEOUT env or 900s when omitted).
+    Each attempt still carries its own per-attempt ``timeout``, capped at the
+    time remaining on the deadline, so a slow provider cannot eat the whole
+    budget and leave nothing for the fallbacks, and the chain stops the
+    moment the deadline passes instead of starting another 900s attempt.
     """
     base, key, def_model, def_vision = _config()
     base = (base_url or base).rstrip("/")
@@ -512,16 +554,24 @@ def chat(
     if model is None:
         if images:
             if def_vision == DEFAULT_VISION_MODEL:
-                return _vision_answer(messages, images)
+                return _vision_answer(messages, images), "local-vision", def_vision
             model = def_vision
         else:
             model = def_model
     timeout = _default_timeout() if timeout is None else timeout
+    overall = _default_overall_timeout() if overall_timeout is None else float(overall_timeout)
+    deadline = time.monotonic() + overall
 
     attempts: list[dict] = []
 
+    def _remaining() -> float:
+        return deadline - time.monotonic()
+
     def _post(base_url_: str, bearer: str, m: str) -> str:
-        with httpx.Client(timeout=timeout) as client:
+        remaining = _remaining()
+        if remaining <= 0:
+            raise _deadline_exceeded(overall)
+        with httpx.Client(timeout=min(timeout, remaining)) as client:
             resp = client.post(
                 f"{base_url_}/chat/completions",
                 headers=_headers(bearer),
@@ -532,7 +582,7 @@ def chat(
             return _extract(resp.json())
 
     try:
-        return _post(base, key, model)
+        return _post(base, key, model), "primary", model
     except (httpx.HTTPStatusError, httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
         attempts.append({"provider": "primary", "model": model,
                          "error": _attempt_error(exc)})
@@ -541,8 +591,15 @@ def chat(
         fb_model = fb["model"] or model
         if fb["base_url"].rstrip("/") == base and fb_model == model:
             continue  # same endpoint + model as the primary already tried
+        if _remaining() <= 0:
+            attempts.append({
+                "provider": "deadline", "model": "",
+                "error": f"overall deadline of {overall:.0f}s exceeded; "
+                         f"stopped before {fb['name']}",
+            })
+            break
         try:
-            return _post(fb["base_url"], fb["api_key"], fb_model)
+            return _post(fb["base_url"], fb["api_key"], fb_model), fb["name"], fb_model
         except (httpx.HTTPStatusError, httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
             attempts.append({"provider": fb["name"], "model": fb_model,
                              "error": _attempt_error(exc)})
@@ -552,6 +609,66 @@ def chat(
             len(attempts) - 1, "s" if len(attempts) - 1 != 1 else "",
             " || ".join(f"{a['provider']}[{a['model']}]: {a['error']}"
                         for a in attempts))
+    )
+
+
+def chat(
+    messages: list,
+    model: str = None,
+    temperature: float = 0.7,
+    max_tokens: int = 1500,
+    base_url: str = None,
+    api_key: str = None,
+    timeout: float = None,
+    images: list = None,
+    overall_timeout: float = None,
+) -> str:
+    """Synchronous chat completion. Raises LLMError when EVERY provider fails.
+
+    Primary (keyless Pollinations by default) is tried first; on failure the
+    configured fallback chain is tried in order. No API key is required for
+    the default chain. Never fabricates.
+
+    ``overall_timeout`` bounds the whole call across primary + fallbacks
+    (MEM20_LLM_OVERALL_TIMEOUT env or 900s when omitted).
+
+    If `images` (list of local paths or data://http(s):// URLs) is provided,
+    the request is routed to the vision model (MEM20_LLM_VISION_MODEL): the
+    default "moondream2" runs LOCALLY - cached weights, no key, no network -
+    via _vision_answer; any other value attaches the images as multimodal
+    content to that remote model. An explicit `model` always wins and skips
+    local vision.
+    """
+    text, _provider, _model = _chat_impl(
+        messages, model=model, temperature=temperature, max_tokens=max_tokens,
+        base_url=base_url, api_key=api_key, timeout=timeout, images=images,
+        overall_timeout=overall_timeout,
+    )
+    return text
+
+
+def chat_with_info(
+    messages: list,
+    model: str = None,
+    temperature: float = 0.7,
+    max_tokens: int = 1500,
+    base_url: str = None,
+    api_key: str = None,
+    timeout: float = None,
+    images: list = None,
+    overall_timeout: float = None,
+) -> tuple[str, str, str]:
+    """Like chat(), but also returns which provider and model answered.
+
+    Returns (text, provider, model) where provider is "primary", a fallback
+    chain name, or "local-vision" for the local vision path. Callers that
+    report what answered - the chat surfaces, the dream panel - use this
+    instead of guessing from configuration after the fact.
+    """
+    return _chat_impl(
+        messages, model=model, temperature=temperature, max_tokens=max_tokens,
+        base_url=base_url, api_key=api_key, timeout=timeout, images=images,
+        overall_timeout=overall_timeout,
     )
 
 
@@ -566,11 +683,17 @@ async def achat(
     timeout: float = None,
     max_retries: int = 2,
     images: list = None,
+    overall_timeout: float = None,
 ) -> str:
     """Async chat completion with retries + fallback. Raises LLMError when EVERY
     provider fails. Primary (keyless Pollinations by default) is tried first
     (with the usual 429/503/402 backoff); on failure the configured fallback
     chain is tried in order. No API key is required for the default chain.
+
+    ``overall_timeout`` bounds the WHOLE call - primary, retries and every
+    fallback - in seconds (MEM20_LLM_OVERALL_TIMEOUT env or 900s when
+    omitted). Retry sleeps are capped at the time remaining on the deadline,
+    so a 30s cooldown can never push a call past it.
 
     If `images` is provided, the request is routed to the vision model
     (MEM20_LLM_VISION_MODEL): the default "moondream2" runs LOCALLY - cached
@@ -592,15 +715,23 @@ async def achat(
         else:
             model = def_model
     timeout = _default_timeout() if timeout is None else timeout
+    overall = _default_overall_timeout() if overall_timeout is None else float(overall_timeout)
+    deadline = time.monotonic() + overall
 
     attempts: list[dict] = []
+
+    def _remaining() -> float:
+        return deadline - time.monotonic()
 
     async def _apost(base_url_: str, bearer: str, m: str,
                      retries: int) -> str:
         last = None
         for attempt in range(retries + 1):
+            remaining = _remaining()
+            if remaining <= 0:
+                raise _deadline_exceeded(overall)
             try:
-                async with httpx.AsyncClient(timeout=timeout) as client:
+                async with httpx.AsyncClient(timeout=min(timeout, remaining)) as client:
                     resp = await client.post(
                         f"{base_url_}/chat/completions",
                         headers=_headers(bearer),
@@ -614,17 +745,29 @@ async def achat(
                 # 2026-11-11): same cooldown treatment as 429/503.
                 if exc.response.status_code in (429, 503, 402) and attempt < retries:
                     last = exc
-                    await asyncio.sleep(30)  # free-tier cooldown
+                    # The cooldown is capped at the deadline: sleeping past
+                    # it would only buy a TimeoutException on the next
+                    # attempt, so stop here instead.
+                    sleep_s = min(30.0, _remaining())
+                    if sleep_s <= 0:
+                        raise _deadline_exceeded(overall) from exc
+                    await asyncio.sleep(sleep_s)
                     continue
                 if exc.response.status_code >= 500 and attempt < retries:
                     last = exc
-                    await asyncio.sleep(2 ** attempt)
+                    sleep_s = min(float(2 ** attempt), _remaining())
+                    if sleep_s <= 0:
+                        raise _deadline_exceeded(overall) from exc
+                    await asyncio.sleep(sleep_s)
                     continue
                 raise
             except httpx.HTTPError as exc:
                 last = exc
                 if attempt < retries:
-                    await asyncio.sleep(2 ** attempt)
+                    sleep_s = min(float(2 ** attempt), _remaining())
+                    if sleep_s <= 0:
+                        raise _deadline_exceeded(overall) from exc
+                    await asyncio.sleep(sleep_s)
                     continue
                 raise
         raise last  # exhausted retries
@@ -639,6 +782,13 @@ async def achat(
         fb_model = fb["model"] or model
         if fb["base_url"].rstrip("/") == base and fb_model == model:
             continue  # same endpoint + model as the primary already tried
+        if _remaining() <= 0:
+            attempts.append({
+                "provider": "deadline", "model": "",
+                "error": f"overall deadline of {overall:.0f}s exceeded; "
+                         f"stopped before {fb['name']}",
+            })
+            break
         try:
             return await _apost(fb["base_url"], fb["api_key"], fb_model,
                                 max_retries)

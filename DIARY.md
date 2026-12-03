@@ -1735,3 +1735,19 @@ AI_ACTIONS.md, which records only meaningful actions the AI took to
 reshape the product where Jesse didn't get a vote. The election is its
 first entry. (Playto created AI_ACTIONS.md with its charter; no entries
 yet — nothing is recorded there before it is live and verified.)
+
+## 2026-12-03 10:00 UTC — llm overall deadline (Jesse: fix the grinding timeouts right away)
+
+llm.py had no overall deadline: chat() spent the full 900s per-attempt timeout
+on the primary and then again on every fallback, and achat() tripled that
+with retries and 30s cooldowns — one call could grind for (1+N)x900s and
+worse. Now every chat()/achat() call is bounded by one deadline
+(MEM20_LLM_OVERALL_TIMEOUT, default 900s) across primary + retries +
+fallbacks; each attempt is capped at the time remaining, retry sleeps are
+capped the same way, and a call that hits the deadline raises LLMError
+naming the deadline instead of starting another attempt. Added
+chat_with_info() returning (text, provider, model) so callers report what
+actually answered. 6 new tests in mem20dreamz/tests/test_llm_deadline.py
+(fake slow providers + stopwatch, no network): 6 passed; full dreamz suite
+201 passed (test_prove_gate.py excluded — 4 pre-existing braid_python
+errors, missing compiled Rust extension, fails on the clean tree too).

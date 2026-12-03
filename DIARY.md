@@ -1663,3 +1663,61 @@ kill. The new backend is for future runs only.
 - Deployed-vs-repo drift (pre-existing, not introduced here):
   /opt/mem20/mem20dreamz/pyproject.toml says license MIT; the repo says
   Apache-2.0 (house-cleaning). Deploy-by-copy of the branch did not touch it.
+
+## 2026-12-03 00:53 UTC — mem20dreamz grounded seeding (series, estate, GitHub, Agensi)
+
+Jesse (Dec 2 ~17:38 MST): "Instead of just random seeding have it monitor
+the series all 4 of them, have it read md files in the estate and neighbors
+on github, and have 100% full access to github not my repo the whole site.
+Then let it dream." Evidence: the idle fleet's 442 random-seed dreams
+produced 0 inventions; all 9 inventions came from Jesse's two hand-seeded
+dreams. Scope addition (Dec 2 ~17:41 MST): add the Agensi skills marketplace
+as a fourth source family, FOR IDEAS ONLY, never purchases. Correction
+(Dec 2 ~17:43 MST, Jesse — the coordinator verified it live): the Agensi
+marketplace is publicly browsable, no sign-in needed; the OAuth connection
+is only needed for library/purchases. The "harvester waits for sign-in"
+framing and the jnet1-helper open item from the first Agensi scope are
+WITHDRAWN — the harvester reads public marketplace pages over plain HTTPS.
+- New module mem20dreamz/mem20dreamz/grounded.py: four harvesters + pool.
+  Series monitor re-reads all 4 series every turn (comic, chronicles,
+  cartoon, watershack); seeds carry a real thread + file path + excerpt and
+  a canon note from the series bible (source of truth:
+  ~/workspace/your_files/z-corps-cartoon-series-bible.md, read in full).
+  [INVENTION]-marked material is never presented as comics canon (canon
+  guard in the seed text and the seed_source canon note). Estate harvest:
+  docs/roadmaps/READMEs, ~200KB/file cap, 15s walk budget, recency first,
+  secrets/ and node_modules skipped. GitHub: any PUBLIC repo via gh api
+  (unauthenticated api.github.com fallback), 40 public repos from the
+  inventory in mem20dreamz/neighbors.json, file lists cached ~24h, rate
+  limits read and respected. Agensi: public OpenClaw marketplace listing
+  pages (verified live: "LLM becomes an Award Winning App & Site Designer"
+  by Aman G., $9.99, 289 uses, 4.3(11) parsed from the real page), listings
+  only, at most one fetch per turn, ~24h cache. Pool rotates
+  series-weighted (series x3, estate x2, github, agensi) with an issued
+  ledger in idle state; random fallback ONLY when every source yields zero
+  seeds (logged with counter + timestamp); exhaustion raises SeedExhausted.
+- Lineage carries seed_source (kind/series/path/repo/excerpt/sha256/canon),
+  threaded through engine.new_dream(..., seed_source=...), persisted in
+  lineage.json (old files load with {}), shown in status().
+- CLI: `python -m mem20dreamz grounded` (preview without consuming) and
+  `seed-sources` (pool stats). Live check on this checkout: series 150,
+  estate 100, github 5, agensi 12 available; watershack recorded empty.
+- Design decisions: the pool harvests lazily per family in rotation order
+  (a draw usually touches one family); the estate walk cap means recency
+  preference applies within the scanned set; the Agensi MCP helper
+  transport from the first Agensi scope was never written (the correction
+  arrived before code) — the public-page harvester is what shipped, and
+  the MCP connection stays a one-line future option in the README.
+- Findings (also in docs/controlfiles/failures.md): docs/series/watershack/
+  does not exist at all in this checkout (not merely empty); the in-repo
+  bible copy is one sentence behind the source of truth (lacks the
+  three-realities-three-pipes rule); the Agensi list-tools probe did NOT
+  return the expected 401 — it failed at the sandbox credential-surrogate
+  step (authd 403), so it says nothing about sign-in state; GitHub
+  neighbors parsed from the Nov 27 inventory (3 private repos excluded).
+- Tests: 27 new in mem20dreamz/tests/test_grounded.py (real tmp fixtures
+  + local HTTP server fixtures for GitHub/Agensi; no mocks). Full suite:
+  195 passed, 4 pre-existing prove-gate env errors (braid_python not
+  installed in this checkout) — baseline was 168 passed + the same 4
+  errors. Branch feature/mem20dreamz-grounded, commit 7702d44. NOT
+  deployed: the coordinator deploys and verifies live on jnet1.

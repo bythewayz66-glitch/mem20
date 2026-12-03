@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mem20videoz"
+version = "0.1.0"
+description = "Deterministic native video for mem20: describe a shot plan, render frames on CPU, encode with ffmpeg. No generative model, no external provider."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+keywords = ["mem20", "video", "procedural", "deterministic", "render"]
+dependencies = [
+    "Pillow",
+    "numpy",
+]
+
+[project.scripts]
+mem20-video = "mem20videoz.__main__:main"
+
+[tool.setuptools]
+packages = ["mem20videoz"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,188 @@
+{
+  "fps": 24,
+  "height": 720,
+  "scenes": [
+    {
+      "background": "#0C0C0C",
+      "camera": {
+        "pan": [
+          0,
+          0,
+          0,
+          -12
+        ],
+        "zoom": [
+          1.0,
+          1.06
+        ]
+      },
+      "duration_s": 10,
+      "elements": [
+        {
+          "bottom": "#2A1E12",
+          "top": "#0C0C0C",
+          "type": "gradient"
+        },
+        {
+          "fill": "#141210",
+          "h": 180,
+          "type": "rect",
+          "w": 1280,
+          "x": 0,
+          "y": 540
+        },
+        {
+          "fill": "#DED6C4",
+          "h": 140,
+          "motion": {
+            "x": [
+              990,
+              970
+            ]
+          },
+          "type": "ellipse",
+          "w": 140,
+          "x": 990,
+          "y": 80
+        },
+        {
+          "area": [
+            0,
+            0,
+            1280,
+            400
+          ],
+          "count": 24,
+          "drift": [
+            0,
+            2
+          ],
+          "fill": "#DED6C4",
+          "seed": 11,
+          "size": [
+            1,
+            3
+          ],
+          "type": "dots"
+        },
+        {
+          "fill": "#0A0A0A",
+          "points": [
+            [
+              430,
+              470
+            ],
+            [
+              640,
+              380
+            ],
+            [
+              850,
+              470
+            ]
+          ],
+          "type": "polygon"
+        },
+        {
+          "fill": "#0A0A0A",
+          "h": 170,
+          "type": "rect",
+          "w": 380,
+          "x": 450,
+          "y": 470
+        },
+        {
+          "fill": "#1A140F",
+          "h": 100,
+          "type": "rect",
+          "w": 60,
+          "x": 600,
+          "y": 540
+        },
+        {
+          "fill": "#DED6C4",
+          "h": 60,
+          "type": "rect",
+          "w": 70,
+          "x": 480,
+          "y": 500
+        },
+        {
+          "fill": "#DED6C4",
+          "h": 60,
+          "type": "rect",
+          "w": 70,
+          "x": 730,
+          "y": 500
+        },
+        {
+          "fill": "#0C0C0C",
+          "h": 40,
+          "outline": "#CCFF00",
+          "outline_width": 3,
+          "type": "rect",
+          "w": 160,
+          "x": 560,
+          "y": 420
+        },
+        {
+          "fill": "#CCFF00",
+          "font": "bold",
+          "size": 28,
+          "text": "GABE'S",
+          "type": "text",
+          "x": 640,
+          "y": 440
+        },
+        {
+          "area": [
+            380,
+            380,
+            520,
+            240
+          ],
+          "count": 36,
+          "drift": [
+            6,
+            -14
+          ],
+          "fill": "#CCFF00",
+          "seed": 7,
+          "size": [
+            2,
+            5
+          ],
+          "type": "dots"
+        },
+        {
+          "fade": [
+            0.5,
+            2.0
+          ],
+          "fill": "#DED6C4",
+          "font": "bold",
+          "size": 56,
+          "text": "GABE'S WATERSHACK",
+          "type": "text",
+          "x": 640,
+          "y": 660
+        },
+        {
+          "fade": [
+            1.5,
+            2.5
+          ],
+          "fill": "#CCFF00",
+          "h": 4,
+          "type": "rect",
+          "w": 400,
+          "x": 440,
+          "y": 690
+        }
+      ],
+      "name": "shack-dusk"
+    }
+  ],
+  "title": "watershack-dusk",
+  "width": 1280
+}

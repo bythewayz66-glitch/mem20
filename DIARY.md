@@ -1616,3 +1616,42 @@ step says so. The Stripe-side endpoint subscription still needs checking:
 if an endpoint is filtered to `checkout.session.completed` only, the
 invoice/subscription events never arrive. That is a deployment-config
 check, not code.
+
+## 2026-12-03 01:10 UTC — mem20videoz prototype: deterministic native video, rendered live on jnet1
+
+Jesse's order, after correcting the direction twice: no providers, mem20
+does the work itself, locally. So mem20videoz builds the dreamer's own
+invention instead of wiring an API: dream-20261201-204008-7b7ac8 ("ai video
+generation without the ai") — describe a timeline, a deterministic renderer
+turns it into frames, no generative model.
+
+Hardware verified on jnet1 first: i5-6300U (2C/4T), 15.6 GB RAM,
+`nvidia-smi` fails (no NVIDIA driver), lspci shows only Intel HD Graphics
+520 — CPU-only, confirmed. A generative video model will not run there;
+the prototype does not propose one. ffmpeg 9.0.2 + ffprobe, Pillow 12.2.0,
+numpy 2.5.3, cv2 5.0.0 in the jnet1 venv.
+
+What was built (branch feature/mem20videoz, worktree ~/workspace/wt-videoz):
+mem20videoz 0.1.0 — domain.py (Shotplan Compiler: strict JSON schema,
+validation names the bad field), brief.py (Prompt-to-Edit Compiler: narrow
+brief format -> editable JSON plan), render.py (Procedural Shot Renderer:
+Pillow frames + ffmpeg encode; Procedural Motion Pack: keyframes, fades,
+drift, camera zoom/pan), verify.py (Timeline Render Verifier: ffprobe vs
+plan + contact sheet; Render Preview Diff via the sheet). CLI: status /
+plan / render / verify. Reference shot: shots/watershack_dusk.json —
+Gabe's WaterShack at dusk, obsidian/bone/acid-green, 10s, 1280x720@24.
+
+Proof, all on jnet1 (deployed by copy, 35 files md5-verified, cache dirs
+removed before deploy): 31 tests green locally AND live (3.70s live).
+Full clip rendered on jnet1: 240 frames, 10.000s, 1280x720@24, h264,
+486,477 bytes, render 11.01s + encode 2.92s = 14.02s; verify ok true on
+all four checks; contact sheet 5 frames. Cross-host determinism proven:
+decoded raw frames of the local clip and the jnet1 clip have identical
+md5 fcbd184cb5dd16d6461a715ad1769fdf (663,552,000 bytes each) — same plan,
+same frames, different hosts. The polyglot dream (pid 438835) kept running
+throughout, untouched.
+
+Not done yet: no gateway / MCP / sitemap registration (shared, applied
+separately); no batch runner for the 132-clip episode format; no Kiln
+3D-frame wiring; no brief-to-plan beyond the narrow format. The design doc
+is ~/workspace/your_files/mem20-video-native-design.md.

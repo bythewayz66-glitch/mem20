@@ -170,6 +170,23 @@ kiln answers a typo with the list of valid names rather than a bare rejection.
 | `bisect` | `axis`, `distance` | `{"op":"bisect","axis":"y","distance":0}` |
 | `snap` | `grid` | `{"op":"snap","grid":0.1}` |
 | `split` / `connect` | — | `{"op":"split"}` |
+| `boolean` | `mode` (`union\|difference\|intersect`), `other` (node name), `resolution` | `{"op":"boolean","mode":"union","other":"Sphere"}` |
+| `boundary` | — | `{"op":"boundary"}` — counts boundary faces |
+| `subdivide_surface` / `subsurf` / `catmull_clark` | `levels` (1-4) or `amount` | `{"op":"subsurf","levels":2}` |
+| `decimate` | `ratio` (0,1), `method` (`qem\|cluster`, default `qem`) | `{"op":"decimate","ratio":0.5}` |
+| `displace` | `amplitude`, `frequency`, `seed`, `octaves` (1-8), `direction` (`normal`) | `{"op":"displace","amplitude":0.1,"frequency":2}` |
+| `extrude_individual` | `amount` (needs a face selection) | `{"op":"extrude_individual","amount":0.2}` |
+| `flip` / `flip_normals` | — (uses the face selection) | `{"op":"flip_normals"}` |
+| `symmetrize` / `mirror_symmetry` | `axis` (`x\|y\|z`) | `{"op":"symmetrize","axis":"x"}` |
+| `recalc_normals` | — | `{"op":"recalc_normals"}` |
+| `remesh` | `target` (face count) or `resolution` | `{"op":"remesh","target":2000}` |
+| `rotate_verts` | `rotation` or `delta` (degrees) | `{"op":"rotate_verts","rotation":[0,45,0]}` |
+| `scale_verts` | `scale` or `factor` | `{"op":"scale_verts","factor":1.2}` |
+| `shear_verts` | `axis`, `factor` or `amount` | `{"op":"shear_verts","axis":"x","factor":0.3}` |
+| `separate_parts` / `separate_loose` | — | `{"op":"separate_parts"}` |
+| `shade_smooth` / `shade_flat` | — | `{"op":"shade_smooth"}` |
+| `shrinkwrap` | `target` (mesh node), `weight` (0,1] | `{"op":"shrinkwrap","target":"Body","weight":1}` |
+| `wireframe` | `thickness` or `amount` | `{"op":"wireframe","thickness":0.02}` |
 
 **Rigging & animation**
 
@@ -180,6 +197,15 @@ kiln answers a typo with the list of valid names rather than a bare rejection.
 | `pose` | `target` (bone name), `rotation` | `{"op":"pose","target":"UpperArm.L","rotation":[0,0,40]}` |
 | `rest` | — | `{"op":"rest"}` |
 | `shape` | `name`, `value` | `{"op":"shape","name":"smile","value":1}` |
+| `clip_create` | `name`, `fps` | `{"op":"clip_create","name":"Walk","fps":24}` |
+| `clip_list` | — | `{"op":"clip_list"}` |
+| `clip_set` | `name` | `{"op":"clip_set","name":"Walk"}` |
+| `clip_delete` | `name` | `{"op":"clip_delete","name":"Walk"}` |
+| `key` | `target`, `frame`, `channel` (`location\|rotation\|scale`), `location` / `rotation` / `scale` | `{"op":"key","target":"Box","frame":1,"channel":"location","location":[0,0,0]}` |
+| `set_frame` / `frame_at` | `frame` | `{"op":"set_frame","frame":12}` |
+| `retarget` | `clip` | `{"op":"retarget","clip":"Walk"}` |
+| `ik` / `ik_two_bone` | `target` (bone), `at` (position) | `{"op":"ik_two_bone","target":"Hand.L","at":[0.5,1,0]}` |
+| `skin` | `bones` (list of bone names; omit to bind every bone) | `{"op":"skin","bones":["Hips","Spine"]}` |
 
 **Level of detail**
 
@@ -192,6 +218,16 @@ kiln answers a typo with the list of valid names rather than a bare rejection.
 | op | arguments | example |
 |---|---|---|
 | `describe` | — | `{"op":"describe"}` — returns the scene JSON as the op's message |
+| `graph_create` | `name` | `{"op":"graph_create","name":"Body"}` |
+| `graph_node` | `graph`, `type`, `name`, `x`, `y` | `{"op":"graph_node","graph":"Body","type":"primitive","name":"Base"}` |
+| `graph_set` | `graph`, `node`, `socket`, `value` | `{"op":"graph_set","graph":"Body","node":"Base","socket":"size","value":[1,1,1]}` |
+| `graph_link` | `graph`, `node`, `from`, `socket` | `{"op":"graph_link","graph":"Body","node":"Out","from":"Base","socket":"mesh"}` |
+| `graph_unlink` | `graph`, `node`, `socket` | `{"op":"graph_unlink","graph":"Body","node":"Out","socket":"mesh"}` |
+| `graph_delete_node` | `graph`, `node` | `{"op":"graph_delete_node","graph":"Body","node":"Base"}` |
+| `graph_evaluate` | `graph`, `node?` | `{"op":"graph_evaluate","graph":"Body"}` |
+| `graph_info` | `graph` | `{"op":"graph_info","graph":"Body"}` |
+| `graph_types` | — | `{"op":"graph_types"}` |
+| `graph_delete` | `graph` | `{"op":"graph_delete","graph":"Body"}` |
 
 **Camera**
 
@@ -200,8 +236,11 @@ kiln answers a typo with the list of valid names rather than a bare rejection.
 | `lookat` | `eye`, `center` | `{"op":"lookat","eye":[6,4,7],"center":[0,0.5,0]}` |
 | `frame` / `focus` | `target` (node name, or omit for everything), `axis` (`iso\|front\|side\|top`), `margin` | `{"op":"frame","target":"Box","axis":"iso"}` |
 | `set_camera` | `target`, `fov` | `{"op":"set_camera","target":"Camera","fov":50}` |
+| `import` / `import_gltf` / `import_fbx` | `path`, `replace` | `{"op":"import_gltf","path":"model.glb"}` |
+| `import_obj` | `path`, `replace` | `{"op":"import_obj","path":"model.obj"}` |
+| `export_obj` | `path` | `{"op":"export_obj","path":"out.obj"}` |
 
-That is **79 op names**. `ping` and `initialize` report the live count, so an
+That is **126 op names**. `ping` and `initialize` report the live count, so an
 agent can assert coverage rather than trusting this table.
 
 ## Render quality: `--samples`

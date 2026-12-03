@@ -76,6 +76,37 @@ def live_ops(binary):
     return names, {"ping_count": count, "initialize_list": reported}
 
 
+def documented_ops(rpc_md):
+    """Op names that appear as a backticked token in the Op reference section.
+
+    The section is prose plus tables, so this is a token scan rather than a
+    parse: any `name` in the reference counts as documented. That is enough to
+    catch an op that was added to the dispatcher and never written down, which
+    is the drift that actually happens.
+    """
+    with open(rpc_md, encoding="utf-8") as f:
+        text = f.read()
+    start = text.find("## Op reference")
+    if start < 0:
+        raise SystemExit("could not find '## Op reference' in %s" % rpc_md)
+    end = text.find("## Render quality", start)
+    if end < 0:
+        end = len(text)
+    return set(re.findall(r"`([a-z_0-9]+)`", text[start:end]))
+
+
+def dsl_verbs(agent_cpp):
+    """Verbs the DSL dispatcher branches on. Advisory: reported, never fatal.
+
+    The DSL is a convenience surface over the same dispatcher, so an op with no
+    verb is still reachable through JSON-RPC. This is printed so the gap is
+    visible instead of assumed away.
+    """
+    with open(agent_cpp, encoding="utf-8") as f:
+        text = f.read()
+    return set(re.findall(r'c == "([a-z_0-9]+)"', text))
+
+
 def main():
     eng = sys.argv[1] if len(sys.argv) > 1 else "."
     binary = sys.argv[2] if len(sys.argv) > 2 else os.path.join(eng, "kiln")
@@ -83,11 +114,15 @@ def main():
     disp = dispatched_ops(os.path.join(eng, "src/ops/ops.cpp"))
     adv = advertised_ops(os.path.join(eng, "src/core/rpc.hpp"))
     live, payload = live_ops(binary)
+    docs = documented_ops(os.path.join(eng, "docs/RPC.md"))
+    verbs = dsl_verbs(os.path.join(eng, "src/agent/agent.cpp"))
 
     print("apply_op dispatches      %3d names" % len(disp))
     print("rpc.hpp advertises       %3d names" % len(adv))
     print("initialize lists         %3d names" % len(live))
     print("ping reports count       %3d" % payload["ping_count"])
+    print("docs/RPC.md documents    %3d names" % len(docs & disp))
+    print("DSL verbs in agent.cpp   %3d names" % len(verbs))
 
     ok = True
     missing = sorted(disp - adv)
@@ -115,10 +150,24 @@ def main():
     if set(payload["initialize_list"] or []) != live:
         ok = False
         print("\nping count and initialize list disagree")
+    undocumented = sorted(disp - docs)
+    if undocumented:
+        ok = False
+        print("\nDISPATCHED BUT NOT DOCUMENTED IN docs/RPC.md (%d):"
+              % len(undocumented))
+        for n in undocumented:
+            print("   ", n)
+    no_verb = sorted(disp - verbs)
+    if no_verb:
+        print("\nADVISORY: dispatched ops with no same-name DSL verb (%d):"
+              % len(no_verb))
+        for n in no_verb:
+            print("   ", n)
     if not ok:
         print("\nFAIL: the advertised op surface does not match what the engine runs")
         return 1
-    print("\nOK: advertised op surface matches apply_op exactly")
+    print("\nOK: advertised op surface matches apply_op exactly, and every "
+          "dispatched op is documented")
     return 0
 
 

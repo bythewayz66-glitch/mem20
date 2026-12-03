@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"Permissions for the mem20 control plane desktop window","local":true,"windows":["main"],"permissions":["core:default","notification:default","updater:default"],"platforms":["macOS","windows","linux"]}}

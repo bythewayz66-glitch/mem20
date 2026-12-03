@@ -2105,3 +2105,29 @@ updated to match. New tests: detect_ordering_query positives/negatives and
 a temporal-arithmetic query unchanged by time_aware. The v6 temporal
 primary arm as run is therefore superseded — a temporal-only retest on the
 fixed code is owed before anyone claims the temporal number.
+
+## 2026-12-03 10:15 UTC — Talk to mem20: admin chat on the control plane (Jesse's order)
+
+Jesse asked for a place to talk directly to mem20. There was none: the
+control plane had routes for health, auth, registry, CLI coverage,
+websites and dreams, but no chat, and mem20assistz has no chat entry
+point. Now there is: POST /api/chat behind the same admin auth as the
+rest of the data API, plus a Chat tab in the control-plane UI ("talk"
+group). A reply comes from mem20's own LLM router (llm.chat_with_info,
+the same call the dream engine makes), voiced through the dream panel's
+primary writer (systems_inventor on MEM20_DREAM_PROVIDER, so it follows
+the elected panel when that lands), bounded by the new 120s overall
+deadline. Before replying it recalls relevant memories from the memory
+engine; after replying it stores both turns as grounded memory (his as
+user_stated, mem20's as agent_generated) and appends them to a JSONL
+transcript under /opt/mem20/store/chat/, so the conversation survives
+restarts and becomes memory. The response names the model, provider and
+latency that actually answered, and the system prompt says when mem20
+does not know. A failed reply stores nothing. The chat never touches the
+dream lock. Backend: mem20controlz/mem20controlz/chat.py, 9 tests in
+tests/test_chat.py; frontend: tabs/Chat.jsx + api.js timeout option +
+App.jsx nav; vite build clean, control-plane suite 192 passed.
+Build note: yarn v1 could not fetch through this host's proxy (TLS
+aborts); npm ci worked in 9s off the warm cache - the web dir already
+carries a committed package-lock.json, so npm is the tool that works
+here. yarn.lock was left untouched.

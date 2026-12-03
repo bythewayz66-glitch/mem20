@@ -37,10 +37,10 @@ function detailFromBody(body) {
   return String(body);
 }
 
-async function request(path, { method = "GET", body } = {}) {
+async function request(path, { method = "GET", body, timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
   const url = `${API_BASE}${path}`;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const response = await fetch(url, {
@@ -81,7 +81,7 @@ async function request(path, { method = "GET", body } = {}) {
     if (err instanceof ApiError) throw err;
     if (err && err.name === "AbortError") {
       throw new ApiError(
-        `Request timed out after ${REQUEST_TIMEOUT_MS / 1000}s: ${method} ${path}`,
+        `Request timed out after ${timeoutMs / 1000}s: ${method} ${path}`,
         { url, method, timedOut: true },
       );
     }
@@ -98,8 +98,8 @@ export function getJSON(path) {
   return request(path, { method: "GET" });
 }
 
-export function postJSON(path, body) {
-  return request(path, { method: "POST", body });
+export function postJSON(path, body, { timeoutMs } = {}) {
+  return request(path, { method: "POST", body, ...(timeoutMs ? { timeoutMs } : {}) });
 }
 
 export function deleteJSON(path) {

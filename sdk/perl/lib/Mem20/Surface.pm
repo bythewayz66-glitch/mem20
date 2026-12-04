@@ -23,8 +23,8 @@ use warnings;
 our $VERSION = '0.3.0';
 
 # The surface this SDK release was generated against.
-our $TOOL_COUNT   = 546;
-our $DOMAIN_COUNT = 138;
+our $TOOL_COUNT   = 566;
+our $DOMAIN_COUNT = 144;
 
 # Every tool name the server advertises, sorted. Sorted so a diff of this file
 # shows additions and removals rather than reshuffling.
@@ -45,13 +45,15 @@ our @TOOL_NAMES = qw(
     autonomoussaleslaboratoryz_status autonomoussoftwarefoundryz_doctor
     autonomoussoftwarefoundryz_status autonomoustrafficcontrollerz_status
     autonomousworkcellsz_doctor autonomousworkcellsz_status
-    batteryawareagentschedulerz_status beam_search blender_add_material
-    blender_clear_scene blender_create_object blender_export_glb blender_render
-    blender_run_bpy blender_set_camera braid_hash braid_head braid_intent_submit
+    batteryawareagentschedulerz_status beam_search betaz_doctor betaz_probe
+    betaz_report betaz_status blender_add_material blender_clear_scene
+    blender_create_object blender_export_glb blender_render blender_run_bpy
+    blender_set_camera braid_hash braid_head braid_intent_submit
     braid_intent_view braid_prove braid_read braid_sign braid_status braid_write
     businessmodelsimulatorz_doctor businessmodelsimulatorz_status
-    causalroutingbrainz_doctor causalroutingbrainz_status cloud_aws_ec2
-    cloud_aws_lambda cloud_aws_s3 cloud_azure_blob cloud_cloudflare_worker
+    causalroutingbrainz_doctor causalroutingbrainz_status ccorpz_lint
+    ccorpz_members ccorpz_status check-orphans cloud_aws_ec2 cloud_aws_lambda
+    cloud_aws_s3 cloud_azure_blob cloud_cloudflare_worker
     cloud_digitalocean_droplet cloud_docker cloud_gcp_storage cloud_heroku
     cloud_k8s cloudstorage_copy cloudstorage_delete cloudstorage_download
     cloudstorage_list cloudstorage_metadata cloudstorage_presigned_url
@@ -98,19 +100,21 @@ our @TOOL_NAMES = qw(
     fin_portfolio fin_stock_quote fin_tax_calc fs_archive_create
     fs_archive_extract fs_diff fs_disk_usage fs_list fs_metadata fs_permissions
     fs_read fs_read_advanced fs_search fs_watch fs_write fs_write_advanced
-    gateway_admission gateway_provenance gateway_translate
-    get_cognitive_tree_state graph_execute_reversible_plan imagination_concept
-    imagination_counterfactual imagination_critique imagination_dream
-    imagination_model imagination_prototype imagination_recombine
-    imagination_simulate imagination_visualize irc_join irc_read irc_say
-    irc_status irc_who job_status job_wait kilnz_budget kilnz_gate kilnz_ground
-    kilnz_status lattice_emit lattice_recall lattice_report lattice_search
-    lattice_verify least_to_most lie_acknowledge_cue lie_dual_acknowledge
-    lie_feed_audio lie_feed_transcript lie_get_cues lie_list_sessions
-    lie_seal_session lie_set_baseline lie_start_session lie_status
-    mem20assistz_doctor mem20assistz_status mem20schoolz_create_course
-    mem20schoolz_create_exam mem20schoolz_create_learning_path
-    mem20schoolz_doctor mem20schoolz_evaluate_task mem20schoolz_get_lesson
+    gamebalance_simulate gamebalance_stats gamebalance_status
+    gameconcept_analyse gameconcept_score gameconcept_status gateway_admission
+    gateway_provenance gateway_translate get_cognitive_tree_state
+    graph_execute_reversible_plan imagination_concept imagination_counterfactual
+    imagination_critique imagination_dream imagination_model
+    imagination_prototype imagination_recombine imagination_simulate
+    imagination_visualize irc_join irc_read irc_say irc_status irc_who
+    job_status job_wait kilnz_budget kilnz_gate kilnz_ground kilnz_status
+    lattice_emit lattice_recall lattice_report lattice_search lattice_verify
+    least_to_most lie_acknowledge_cue lie_dual_acknowledge lie_feed_audio
+    lie_feed_transcript lie_get_cues lie_list_sessions lie_seal_session
+    lie_set_baseline lie_start_session lie_status mem20assistz_doctor
+    mem20assistz_status mem20schoolz_create_course mem20schoolz_create_exam
+    mem20schoolz_create_learning_path mem20schoolz_doctor
+    mem20schoolz_evaluate_task mem20schoolz_get_lesson
     mem20schoolz_issue_credential mem20schoolz_list_courses
     mem20schoolz_list_exams mem20schoolz_log_session mem20schoolz_mentor_match
     mem20schoolz_mentorship_hours mem20schoolz_progression_plan
@@ -165,7 +169,10 @@ our @TOOL_NAMES = qw(
     realtimeteampresencez_status realworldimpactrewardsz_doctor
     realworldimpactrewardsz_status reflexion remoteexperimentlabz_doctor
     remoteexperimentlabz_status resourceexchangemarketz_doctor
-    resourceexchangemarketz_status revenueleakhunterz_doctor
+    resourceexchangemarketz_status retrycircuitbreakerz_record_failure
+    retrycircuitbreakerz_record_success retrycircuitbreakerz_reset
+    retrycircuitbreakerz_should_retry retrycircuitbreakerz_state
+    retrycircuitbreakerz_status revenueleakhunterz_doctor
     revenueleakhunterz_status rewardforgez_doctor rewardforgez_status
     rigginganimationandmotionpipelinez_doctor
     rigginganimationandmotionpipelinez_status roadmap_create roadmap_get
@@ -263,6 +270,10 @@ our %TOOL_DOMAIN = (
     'autonomousworkcellsz_status'                => 'mem20autonomousworkcellsz',
     'batteryawareagentschedulerz_status'         => 'mem20batteryawareagentschedulerz',
     'beam_search'                                => 'thought_process',
+    'betaz_doctor'                               => 'mem20betaz',
+    'betaz_probe'                                => 'mem20betaz',
+    'betaz_report'                               => 'mem20betaz',
+    'betaz_status'                               => 'mem20betaz',
     'blender_add_material'                       => 'blender',
     'blender_clear_scene'                        => 'blender',
     'blender_create_object'                      => 'blender',
@@ -283,6 +294,10 @@ our %TOOL_DOMAIN = (
     'businessmodelsimulatorz_status'             => 'mem20businessmodelsimulatorz',
     'causalroutingbrainz_doctor'                 => 'mem20causalroutingbrainz',
     'causalroutingbrainz_status'                 => 'mem20causalroutingbrainz',
+    'ccorpz_lint'                                => 'mem20ccorpz',
+    'ccorpz_members'                             => 'mem20ccorpz',
+    'ccorpz_status'                              => 'mem20ccorpz',
+    'check-orphans'                              => 'orphan_runner_detector',
     'cloud_aws_ec2'                              => 'cloudservice',
     'cloud_aws_lambda'                           => 'cloudservice',
     'cloud_aws_s3'                               => 'cloudservice',
@@ -428,6 +443,12 @@ our %TOOL_DOMAIN = (
     'fs_watch'                                   => 'filesystem',
     'fs_write'                                   => 'integration',
     'fs_write_advanced'                          => 'filesystem',
+    'gamebalance_simulate'                       => 'mem20gamebalancesimulatorz',
+    'gamebalance_stats'                          => 'mem20gamebalancesimulatorz',
+    'gamebalance_status'                         => 'mem20gamebalancesimulatorz',
+    'gameconcept_analyse'                        => 'mem20executablegameconceptandscopepipelinez',
+    'gameconcept_score'                          => 'mem20executablegameconceptandscopepipelinez',
+    'gameconcept_status'                         => 'mem20executablegameconceptandscopepipelinez',
     'gateway_admission'                          => 'shapeshift',
     'gateway_provenance'                         => 'shapeshift',
     'gateway_translate'                          => 'shapeshift',
@@ -629,6 +650,12 @@ our %TOOL_DOMAIN = (
     'remoteexperimentlabz_status'                => 'mem20remoteexperimentlabz',
     'resourceexchangemarketz_doctor'             => 'mem20resourceexchangemarketz',
     'resourceexchangemarketz_status'             => 'mem20resourceexchangemarketz',
+    'retrycircuitbreakerz_record_failure'        => 'mem20retrycircuitbreakerz',
+    'retrycircuitbreakerz_record_success'        => 'mem20retrycircuitbreakerz',
+    'retrycircuitbreakerz_reset'                 => 'mem20retrycircuitbreakerz',
+    'retrycircuitbreakerz_should_retry'          => 'mem20retrycircuitbreakerz',
+    'retrycircuitbreakerz_state'                 => 'mem20retrycircuitbreakerz',
+    'retrycircuitbreakerz_status'                => 'mem20retrycircuitbreakerz',
     'revenueleakhunterz_doctor'                  => 'mem20revenueleakhunterz',
     'revenueleakhunterz_status'                  => 'mem20revenueleakhunterz',
     'rewardforgez_doctor'                        => 'mem20rewardforgez',
@@ -840,8 +867,8 @@ Mem20::Surface - the mem20 tool surface this SDK was generated against
 
 B<Generated file.> Do not edit by hand; run C<perl xt/gen-surface.pl>.
 
-Holds the full tool-name list (546 names) and the tool-to-domain map
-(138 domains) that C<Mem20::Client/verify_surface> compares a live
+Holds the full tool-name list (566 names) and the tool-to-domain map
+(144 domains) that C<Mem20::Client/verify_surface> compares a live
 C<tools/list> against. A count alone cannot say I<which> tool moved; this
 module can.
 

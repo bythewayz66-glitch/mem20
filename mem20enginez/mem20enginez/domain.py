@@ -184,13 +184,16 @@ def _member_dir(name: str, root: Path = None) -> Optional[Path]:
 
 
 def _is_absorbed(name: str, root: Path = None) -> bool:
-    """True when the member lives under an absorbed/ tree (candy or package-local).
+    """True when the member lives under an absorbed tree.
 
     Absorbed subsystems were rehomed from <runtime>/absorbed/ into
     candy/absorbed/<runtime>__<member>/ (commit df78c415); the package-local
     absorbed/ dir no longer exists, so testing only that path always returns
     False. The finder map (.mem20-absorbed-map.json) is the index of the
-    canonical absorbed location.
+    canonical absorbed location. A later absorbed home is
+    mem20ccorpz/members/ (ccorpz wave 2), which has no "absorbed" in its
+    path, so the map entry resolving to an existing directory is the test --
+    not the literal path segment.
     """
     if (ABSORBED_ROOT / name).is_dir():
         return True
@@ -202,7 +205,7 @@ def _is_absorbed(name: str, root: Path = None) -> bool:
             loc = (data.get("mapping") or {}).get(name)
             if loc:
                 lp = _rebase(loc, base)
-                if lp.is_dir() and "absorbed" in lp.parts:
+                if lp.is_dir():
                     return True
     except Exception:
         pass

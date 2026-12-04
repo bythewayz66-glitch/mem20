@@ -1,0 +1,20 @@
+[Unit]
+Description=Teamz runner heartbeat sweeper (Dreamz: runner-heartbeat-sweeper)
+Documentation=https://github.com/bythewayz66-glitch/mem20
+# The sweeper must run even when the runner is down — that is the case it
+# exists for (the in-process reaper cannot run when no tick runs). Do NOT
+# add Requires=teamz-runner.service here.
+After=teamz-runner.service
+
+[Service]
+Type=oneshot
+User=teamz
+Group=teamz
+# Same owner as /var/lib/teamz-runner/state.json (mode 600, teamz:teamz).
+# __MEM20_VENV_PYTHON__ is the mem20 venv python (see systemd/*.template).
+ExecStart=__MEM20_VENV_PYTHON__ -m mem20ops runner-sweep --state /var/lib/teamz-runner/state.json
+# The audit log lands next to the state file by default:
+# /var/lib/teamz-runner/runner-heartbeat-sweeper-audit.jsonl
+
+[Install]
+WantedBy=multi-user.target

@@ -846,6 +846,21 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
         </tbody>
       </table>
     </div>
+    <div class="tbl-wrap reveal" style="--i:3">
+      <div class="hd">BEAM 100K, superseded facts excluded outright (v7) — 3 Dec 2026 · 200 questions, 40 per ability, before/after on the same stamped stores</div>
+      <table class="spec">
+        <thead>
+          <tr><th>Ability</th><th>Full run</th><th>v7 before (labelled)</th><th>v7 after (excluded)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Ordering events</td><td>7.8</td><td>15.6</td><td>16.3</td></tr>
+          <tr><td>Following standing instructions</td><td>11.2</td><td>47.5</td><td>47.5</td></tr>
+          <tr><td>Resolving contradictions</td><td>15.3</td><td>19.1</td><td>20.6</td></tr>
+          <tr><td>Reasoning about time</td><td>18.8</td><td>11.9</td><td>9.4</td></tr>
+          <tr><td>Updating knowledge</td><td>20.0</td><td>38.8</td><td>43.8</td></tr>
+        </tbody>
+      </table>
+    </div>
     <p class="src">
       <span class="stamp" aria-hidden="true">✓</span><span>
       The two BEAM numbers measure different things, so don't mix them up. 28.4 is the full
@@ -892,7 +907,36 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       run. Two things are still open: re-ingesting a whole conversation atomically
       takes hours because the ledger is re-read on every write, and superseded facts
       are still returned with a warning label instead of left out — removing them
-      outright is running now, and its numbers are not posted here yet. The fix is
+      outright is now live and retested, see the v7 update below. The fix is
+      live on jnet1. Full report:
+      <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/docs/benchmarks/beam-2026-11-30.md">BEAM, 30 Nov 2026</a>.
+      </span>
+    </p>
+    <p class="src">
+      <span class="stamp" aria-hidden="true">✓</span><span>
+      Update, 3 Dec 2026 (v7): superseded facts are now left out of recall
+      entirely, not returned with a warning label — the engine drops any fact
+      with a replacement stamped on it, after scoring and before the top-k
+      cut, so the next-best live fact fills the slot; history is still
+      reachable by time. On the same 200 stamped questions, before and
+      after: ordering events 15.6 to 16.3, following instructions flat at
+      47.5, resolving contradictions 19.1 to 20.6, updating knowledge 38.8
+      to 43.8, reasoning about time 11.9 to 9.4. Read the contradiction
+      number carefully: the before-arm is 19.1, not the v6 run's 21.9 — a
+      different retest run, reader noise — and the v6 recall file contains
+      zero warning labels at all, so the v6 gain was never resting on the
+      label in the first place. The mechanism is proven at the retrieval
+      level: on the 14 stamped knowledge-update pairs the old fact was
+      retrieved 13 of 14 times before and 0 of 14 after, the new fact 10 of
+      14 both times, and warning labels in recall fell 34 to 0. One honest
+      cost: a time question that needs both the old and the new deadline
+      (April 1 and April 5) can no longer see the old one, so the reader
+      gives up on it — 1.0 to 0.0 — and time reasoning falls 2.5 points,
+      inside the noise band on 40 questions. MemBench has no retest score
+      here: no real MemBench question yields a clean superseded preference
+      to stamp (0 clean pairs across 108 knowledge-update questions), so
+      that part rests on engine unit tests only. The full-run overall is
+      still 28.4: subset retest numbers, not a new full run. The fix is
       live on jnet1. Full report:
       <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/docs/benchmarks/beam-2026-11-30.md">BEAM, 30 Nov 2026</a>.
       </span>

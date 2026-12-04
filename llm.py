@@ -41,6 +41,7 @@ import os
 from pathlib import Path
 import re
 import threading
+import time
 
 try:
     import httpx
@@ -483,6 +484,91 @@ def _attempt_error(exc: Exception) -> str:
     return f"malformed response: {exc}"
 
 
+def chat_with_info(
+    messages: list,
+    model: str = None,
+    temperature: float = 0.7,
+    max_tokens: int = 1500,
+    base_url: str = None,
+    api_key: str = None,
+    timeout: float = None,
+    overall_timeout: float = None,
+    images: list = None,
+) -> tuple[str, str, str]:
+    """Synchronous chat completion that also reports which provider answered.
+
+    Returns (reply, provider, model): provider is "primary" for the
+    configured primary endpoint, the fallback's name otherwise ("local" for
+    the on-device vision model); model is the model that actually answered.
+    Raises LLMError when EVERY provider fails, so the caller can degrade
+    honestly instead of fabricating. `overall_timeout`, when given, caps the
+    whole call across all attempts; each attempt is also capped by `timeout`.
+
+    This is the same attempt loop as chat(), which delegates here so the two
+    can never drift apart.
+    """
+    base, key, def_model, def_vision = _config()
+    base = (base_url or base).rstrip("/")
+    key = api_key if api_key is not None else key
+    if model is None:
+        if images:
+            if def_vision == DEFAULT_VISION_MODEL:
+                return _vision_answer(messages, images), "local", def_vision
+            model = def_vision
+        else:
+            model = def_model
+    timeout = _default_timeout() if timeout is None else timeout
+    deadline = None
+    if overall_timeout is not None:
+        deadline = time.monotonic() + float(overall_timeout)
+
+    attempts: list[dict] = []
+
+    def _post(base_url_: str, bearer: str, m: str) -> str:
+        attempt_timeout = timeout
+        if deadline is not None:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise LLMError("overall LLM deadline exceeded")
+            attempt_timeout = min(timeout, remaining)
+        with httpx.Client(timeout=attempt_timeout) as client:
+            resp = client.post(
+                f"{base_url_}/chat/completions",
+                headers=_headers(bearer),
+                json=_payload(_with_images(messages, images), m, temperature,
+                              _budget(m, max_tokens)),
+            )
+            resp.raise_for_status()
+            return _extract(resp.json())
+
+    try:
+        return _post(base, key, model), "primary", model
+    except LLMError:
+        raise
+    except (httpx.HTTPStatusError, httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
+        attempts.append({"provider": "primary", "model": model,
+                         "error": _attempt_error(exc)})
+
+    for fb in _fallback_chain():
+        fb_model = fb["model"] or model
+        if fb["base_url"].rstrip("/") == base and fb_model == model:
+            continue  # same endpoint + model as the primary already tried
+        try:
+            return _post(fb["base_url"], fb["api_key"], fb_model), fb["name"], fb_model
+        except LLMError:
+            raise
+        except (httpx.HTTPStatusError, httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
+            attempts.append({"provider": fb["name"], "model": fb_model,
+                             "error": _attempt_error(exc)})
+
+    raise LLMError(
+        "All LLM providers failed (primary + {} fallback{}): {}".format(
+            len(attempts) - 1, "s" if len(attempts) - 1 != 1 else "",
+            " || ".join(f"{a['provider']}[{a['model']}]: {a['error']}"
+                        for a in attempts))
+    )
+
+
 def chat(
     messages: list,
     model: str = None,
@@ -506,53 +592,11 @@ def chat(
     content to that remote model. An explicit `model` always wins and skips
     local vision.
     """
-    base, key, def_model, def_vision = _config()
-    base = (base_url or base).rstrip("/")
-    key = api_key if api_key is not None else key
-    if model is None:
-        if images:
-            if def_vision == DEFAULT_VISION_MODEL:
-                return _vision_answer(messages, images)
-            model = def_vision
-        else:
-            model = def_model
-    timeout = _default_timeout() if timeout is None else timeout
-
-    attempts: list[dict] = []
-
-    def _post(base_url_: str, bearer: str, m: str) -> str:
-        with httpx.Client(timeout=timeout) as client:
-            resp = client.post(
-                f"{base_url_}/chat/completions",
-                headers=_headers(bearer),
-                json=_payload(_with_images(messages, images), m, temperature,
-                              _budget(m, max_tokens)),
-            )
-            resp.raise_for_status()
-            return _extract(resp.json())
-
-    try:
-        return _post(base, key, model)
-    except (httpx.HTTPStatusError, httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
-        attempts.append({"provider": "primary", "model": model,
-                         "error": _attempt_error(exc)})
-
-    for fb in _fallback_chain():
-        fb_model = fb["model"] or model
-        if fb["base_url"].rstrip("/") == base and fb_model == model:
-            continue  # same endpoint + model as the primary already tried
-        try:
-            return _post(fb["base_url"], fb["api_key"], fb_model)
-        except (httpx.HTTPStatusError, httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
-            attempts.append({"provider": fb["name"], "model": fb_model,
-                             "error": _attempt_error(exc)})
-
-    raise LLMError(
-        "All LLM providers failed (primary + {} fallback{}): {}".format(
-            len(attempts) - 1, "s" if len(attempts) - 1 != 1 else "",
-            " || ".join(f"{a['provider']}[{a['model']}]: {a['error']}"
-                        for a in attempts))
+    reply, _, _ = chat_with_info(
+        messages, model=model, temperature=temperature, max_tokens=max_tokens,
+        base_url=base_url, api_key=api_key, timeout=timeout, images=images,
     )
+    return reply
 
 
 

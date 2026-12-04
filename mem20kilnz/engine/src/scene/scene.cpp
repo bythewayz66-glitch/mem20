@@ -23,7 +23,49 @@ void add_face(Mesh& m, std::initializer_list<uint32_t> vs) {
     m.faces.push_back({std::vector<uint32_t>(vs)});
 }
 
+/// Signed volume of a closed mesh, by the divergence theorem: the sum of the
+/// signed tetrahedron volumes from the origin over every triangle. Positive
+/// means the faces wind counter-clockwise seen from outside.
+double mesh_signed_volume(const Mesh& m) {
+    double vol = 0.0;
+    for (const Face& f : m.faces) {
+        if (f.v.size() < 3) continue;
+        const Vec3& a = m.positions[f.v[0]];
+        for (size_t k = 1; k + 1 < f.v.size(); ++k) {
+            const Vec3& b = m.positions[f.v[k]];
+            const Vec3& c = m.positions[f.v[k + 1]];
+            vol += static_cast<double>(
+                a.x * (b.y * c.z - b.z * c.y) - a.y * (b.x * c.z - b.z * c.x) +
+                a.z * (b.x * c.y - b.y * c.x)) / 6.0;
+        }
+    }
+    return vol;
+}
+
+/// Close a primitive with a consistent outward orientation.
+///
+/// Every primitive is authored by hand, and the curved ones (sphere, cylinder,
+/// cone, torus) were wound inward while the cube was wound outward. Nothing
+/// caught it because the surface area, the edge counts and the watertight test
+/// are all orientation-blind -- only the *sign* of the volume shows it, and a
+/// negative volume is a real defect the moment a solid kernel or a boolean
+/// needs to know which side is inside.
+///
+/// Rather than hand-fix four generators and leave the next one to repeat the
+/// mistake, the invariant is enforced here, at the one place every primitive
+/// passes through: if the mesh encloses a negative volume, reverse every face.
+/// A mesh with zero volume (a plane, an open sheet) is left alone, because
+/// there is no inside to orient toward.
 Mesh finish(Mesh m) {
+    if (mesh_signed_volume(m) < 0.0) {
+        for (Face& f : m.faces) std::reverse(f.v.begin(), f.v.end());
+        // Corner attributes are stored three per face in face order; reversing
+        // a face's winding reverses which corner is which, so the authored
+        // normals and UVs would be attributed to the wrong vertices. Drop them
+        // and let mesh_sync_render recompute, which is what it already does
+        // whenever the corner array does not line up with the faces.
+        m.corner_attr.clear();
+    }
     mesh_sync_render(m);
     return m;
 }

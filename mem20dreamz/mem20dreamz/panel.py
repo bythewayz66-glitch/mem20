@@ -35,11 +35,27 @@ default and the fallback; nothing here removes them.
 Keyed providers (cohere, groq) remain in PROVIDERS/KEY_ENV so deployments with
 real keys can widen the panel without code changes; on this host they are
 unfunded and excluded.
+
+Elected roster (Teamz election elect-20261203-001, Jesse order Dec 3, 2026):
+when ``/opt/mem20/store/dreams/elected-panel.json`` exists, it is the panel.
+The tally writes it only once all 108 votes are in, and it names one model
+per role plus its provider. _select_panel() prefers it over MEM20_DREAM_PROVIDER
+(the election is the fleet's decision, not an env preset): every elected
+(provider, model) pair must be a verified entry in REMOTE_ROSTERS for that
+role, the eight models must be distinct, and every provider must be in
+PROVIDERS. A role whose elected provider's key is not funded is filled by
+its local member and named in roster_status(), the same honest-fill rule the
+remote presets use. A missing file means the election has not finalized and
+the panel falls back to the MEM20_DREAM_PROVIDER preset exactly as before.
+A present but malformed file raises PanelConfigError instead of silently
+ignoring the election.
 """
 
 from __future__ import annotations
 
 import dataclasses
+import json
+import os
 import sys
 import threading
 from dataclasses import dataclass
@@ -297,6 +313,13 @@ DREAM_PROVIDER_ENV = "MEM20_DREAM_PROVIDER"
 #: Env var overriding models: comma-separated role=model pairs. A bare model id
 #: (no '=') applies to systems_inventor, the primary writer.
 DREAM_MODEL_ENV = "MEM20_DREAM_MODEL"
+#: Env var overriding where the elected roster is read from (tests only; the
+#: live path is the dreams store). The tally writes this file when all 108
+#: votes are in; panel.py reads it on every selection.
+ELECTED_PANEL_ENV = "MEM20DREAM_ELECTED_PANEL"
+#: The elected roster, written by the panel-election tally (teamz
+#: scripts/panel-election/tally.py) when the election finalizes.
+ELECTED_PANEL_PATH = os.path.join(ESTATE_ROOT, "store", "dreams", "elected-panel.json")
 
 #: Preference order for "auto": free first (Gemini free tier), then the paid
 #: fallback (DeepInfra, ~$0.03-0.05 per iteration), then OpenRouter free models.
@@ -421,42 +444,170 @@ def _remote_panel(provider: str) -> tuple[list[Panelist], list[str]]:
     return members, filled_local
 
 
+def _elected_panel_path() -> str:
+    """Where the elected roster lives (env override is for tests only)."""
+    return llm.env_value(ELECTED_PANEL_ENV, "").strip() or ELECTED_PANEL_PATH
+
+
+def _load_elected_panel() -> dict[str, Any] | None:
+    """The elected roster, or None when the election has not finalized.
+
+    A missing file is normal: the tally writes it only once all 108 votes
+    are in. A present file that is not JSON, or not the shape the tally
+    writes (``panel`` + ``providers`` + ``election_id`` + ``finalized_at``),
+    raises instead of silently running the old roster — an election that
+    exists but cannot be read is a failure to report, not a fallback.
+    """
+    path = _elected_panel_path()
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as exc:
+        raise PanelConfigError(
+            f"elected panel file {path} is unreadable: {exc}"
+        ) from exc
+    if not isinstance(data, dict):
+        raise PanelConfigError(
+            f"elected panel file {path} is malformed: expected a JSON object"
+        )
+    for key in ("panel", "providers", "election_id", "finalized_at"):
+        if key not in data:
+            raise PanelConfigError(
+                f"elected panel file {path} is malformed: missing {key!r}"
+            )
+    if not isinstance(data["panel"], dict) or not isinstance(data["providers"], dict):
+        raise PanelConfigError(
+            f"elected panel file {path} is malformed: 'panel' and 'providers' "
+            "must be role -> value objects"
+        )
+    return data
+
+
+def _elected_panel(elected: dict[str, Any]) -> tuple[list[Panelist], list[str]]:
+    """Build the roster the election chose, with unfunded roles filled locally.
+
+    Returns (members, filled_local_roles). Raises PanelConfigError when the
+    election names a role the panel lacks, omits a role, names a provider
+    that is not in PROVIDERS, or names a (provider, model) pair that is not
+    a verified entry in REMOTE_ROSTERS for that role. MEM20_DREAM_MODEL
+    overrides do not apply here: the election is the fleet's decision and
+    a manual override must not silently undo it. The distinct-model rule
+    is enforced by assert_roster_valid on the built roster.
+    """
+    panel = elected["panel"]
+    providers = elected["providers"]
+    known = set(_LOCAL_BY_ROLE)
+    unknown_roles = sorted((set(panel) | set(providers)) - known)
+    if unknown_roles:
+        raise PanelConfigError(
+            f"elected panel names unknown role(s): {', '.join(unknown_roles)}"
+        )
+    missing_roles = sorted(known - set(panel))
+    if missing_roles:
+        raise PanelConfigError(
+            f"elected panel omits role(s): {', '.join(missing_roles)}"
+        )
+    missing_providers = sorted(known - set(providers))
+    if missing_providers:
+        raise PanelConfigError(
+            f"elected panel omits provider(s) for role(s): "
+            f"{', '.join(missing_providers)}"
+        )
+    members: list[Panelist] = []
+    filled_local: list[str] = []
+    for member in PANEL:
+        role = member.role
+        provider = providers[role]
+        model = panel[role]
+        if provider not in PROVIDERS:
+            raise PanelConfigError(
+                f"elected panel names unknown provider {provider!r} for role {role}"
+            )
+        table = REMOTE_ROSTERS.get(provider, {})
+        entry = table.get(role)
+        if entry is None or entry[0] != model:
+            raise PanelConfigError(
+                f"elected panel names unverified (provider, model) "
+                f"({provider}, {model}) for role {role}: not a verified "
+                "entry in REMOTE_ROSTERS"
+            )
+        if not _usable(provider):
+            members.append(member)
+            filled_local.append(role)
+            continue
+        members.append(_remote_member(role, provider, model, entry[1]))
+    assert_roster_valid(members)
+    return members, filled_local
+
+
 def _select_panel() -> tuple[list[Panelist], dict[str, Any]]:
     """Resolve the active roster and an honest account of how it was chosen.
 
     Returns (members, selection) where selection names the requested preset,
     the effective provider, why anything fell back, and which roles were
-    filled locally. A named remote provider whose key is not funded falls
-    back to the local panel; "auto" takes the first funded remote provider.
-    An unknown preset name raises instead of silently running local.
+    filled locally. The elected roster wins over everything: when
+    elected-panel.json exists, the fleet's vote is the panel, whatever
+    MEM20_DREAM_PROVIDER says. A named remote provider whose key is not
+    funded falls back to the local panel; "auto" takes the first funded
+    remote provider. An unknown preset name raises instead of silently
+    running local.
+
+    ``selection["election"]`` records whether the roster came from the
+    election (election_id / finalized_at / source) so roster_status()
+    can report it. The elected roster is never passed through the
+    usability filter at the end: _elected_panel() already fills any role
+    whose provider is unfunded locally, so every member it returns is
+    usable by construction.
     """
     requested = dream_provider()
+    no_election: dict[str, Any] = {
+        "elected": False, "election_id": None, "finalized_at": None, "source": None,
+    }
+    elected = _load_elected_panel()
+    if elected is not None:
+        roster, filled = _elected_panel(elected)
+        selection = {
+            "requested": requested, "effective": "elected",
+            "fallback_reason": "", "filled_local_roles": filled,
+            "election": {
+                "elected": True,
+                "election_id": elected["election_id"],
+                "finalized_at": elected["finalized_at"],
+                "source": _elected_panel_path(),
+            },
+        }
+        return roster, selection
     if requested == "local":
         roster = list(PANEL)
         selection = {"requested": requested, "effective": "local",
-                     "fallback_reason": "", "filled_local_roles": []}
+                     "fallback_reason": "", "filled_local_roles": [],
+                     "election": no_election}
     elif requested == "auto":
         roster = list(PANEL)
         selection = {"requested": requested, "effective": "local",
                      "fallback_reason": "no remote provider funded",
-                     "filled_local_roles": []}
+                     "filled_local_roles": [], "election": no_election}
         for provider in REMOTE_PROVIDERS:
             if _usable(provider):
                 roster, filled = _remote_panel(provider)
                 selection = {"requested": requested, "effective": provider,
-                             "fallback_reason": "", "filled_local_roles": filled}
+                             "fallback_reason": "", "filled_local_roles": filled,
+                             "election": no_election}
                 break
     elif requested in REMOTE_ROSTERS:
         if _usable(requested):
             roster, filled = _remote_panel(requested)
             selection = {"requested": requested, "effective": requested,
-                         "fallback_reason": "", "filled_local_roles": filled}
+                         "fallback_reason": "", "filled_local_roles": filled,
+                         "election": no_election}
         else:
             roster = list(PANEL)
             selection = {"requested": requested, "effective": "local",
                          "fallback_reason": f"{requested} key not funded "
                          f"({PROVIDERS[requested]['key_env']} absent)",
-                         "filled_local_roles": []}
+                         "filled_local_roles": [], "election": no_election}
     else:
         raise PanelConfigError(
             f"unknown {DREAM_PROVIDER_ENV} {requested!r}; expected one of "
@@ -556,6 +707,8 @@ def roster_status() -> dict[str, Any]:
     """What the panel will actually be, and honestly why anything is missing."""
     members, selection = _select_panel()
     providers = {m.provider for m in members}
+    election = selection["election"]
+    filled = set(selection["filled_local_roles"])
     return {
         "panel_size": len(members),
         "distinct_models": len({m.model for m in members}),
@@ -566,6 +719,7 @@ def roster_status() -> dict[str, Any]:
         "provider_effective": selection["effective"],
         "fallback_reason": selection["fallback_reason"],
         "filled_local_roles": selection["filled_local_roles"],
+        "election": election,
         "members": [
             {
                 "role": m.role,
@@ -575,6 +729,7 @@ def roster_status() -> dict[str, Any]:
                 "context_source": m.context_source,
                 "focus": m.focus,
                 "notes": m.notes,
+                "elected": bool(election["elected"] and m.role not in filled),
             }
             for m in members
         ],
@@ -583,6 +738,11 @@ def roster_status() -> dict[str, Any]:
             for name in KEY_ENV if not _key_for(name)
         },
         "caveat": (
+            (
+                f"Elected panel {election['election_id']} (finalized "
+                f"{election['finalized_at']}); "
+            ) if election["elected"] else ""
+        ) + (
             f"provider {selection['effective']} (requested {selection['requested']}); "
             f"{len(members)} members across {len(providers)} providers, each "
             f"enforced with a {int(KEYLESS_RATE_LIMIT_SECONDS)}s per-provider "

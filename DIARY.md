@@ -1751,3 +1751,26 @@ actually answered. 6 new tests in mem20dreamz/tests/test_llm_deadline.py
 (fake slow providers + stopwatch, no network): 6 passed; full dreamz suite
 201 passed (test_prove_gate.py excluded — 4 pre-existing braid_python
 errors, missing compiled Rust extension, fails on the clean tree too).
+
+## 2026-12-04 01:40 UTC — mem20dreamz panel reads the elected roster (Jesse: get the vote done and make the change to the panel)
+
+panel.py now loads /opt/mem20/store/dreams/elected-panel.json when the
+election has finalized and prefers it over MEM20_DREAM_PROVIDER: the
+fleet's vote is the panel. _select_panel() validates the file strictly —
+every role present, no unknown roles, every provider in PROVIDERS, every
+(provider, model) pair a verified entry in REMOTE_ROSTERS for that role,
+distinct models enforced — and a role whose elected provider's key is not
+funded is filled by its local member and named in roster_status(), the same
+honest-fill rule the remote presets use. A malformed file raises
+PanelConfigError instead of silently ignoring the election. MEM20_DREAM_MODEL
+overrides do not apply to the elected roster. roster_status() gains election
+metadata (election_id / finalized_at / source, per-member "elected" flags)
+and the caveat names the election when active. With no file (election at
+1/108 at build time) the panel is exactly today's default roster. llm.py
+untouched; no deploy to /opt/mem20 in this change (dream lock must be free
+first). 12 new tests in mem20dreamz/tests/test_elected_panel.py (absent
+file, elected wins over preset, mixed providers, per-role verification,
+malformed file, unfunded fill, override ignored): 12 passed; full dreamz
+suite 213 passed (test_prove_gate.py excluded — 4 pre-existing
+braid_python errors, missing compiled Rust extension, fails on the clean
+tree too).

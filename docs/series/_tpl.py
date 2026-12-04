@@ -37,6 +37,8 @@ NAV = """<nav>
       <a href="{hub}">Series</a>
       <a href="{comic}"{on_comic}>The Comicbook Artist</a>
       <a href="{chron}"{on_chron}>Chronicles</a>
+      <a href="{toon}"{on_toon}>Z Corps</a>
+      <a href="{shack}"{on_shack}>WaterShack</a>
     </div>
     <a class="btn btn-primary btn-sm" href="{cta_href}">{cta}</a>
   </div>
@@ -68,8 +70,11 @@ def nav(kind, depth):
     up = "../" * depth
     return NAV.format(
         hub=up or "./", comic=up + "comic/", chron=up + "chronicles/",
+        toon=up + "cartoon/", shack=up + "watershack/",
         on_comic=' class="on"' if kind == "comic" else "",
         on_chron=' class="on"' if kind == "chron" else "",
+        on_toon=' class="on"' if kind == "toon" else "",
+        on_shack=' class="on"' if kind == "shack" else "",
         cta_href="feed.xml" if kind == "chron" else "https://github.com/bythewayz66-glitch/mem20",
         cta="RSS" if kind == "chron" else "GitHub")
 

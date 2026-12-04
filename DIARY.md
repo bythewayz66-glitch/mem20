@@ -2317,3 +2317,7 @@ debt from Dec 2, not fixed here). Builder + verifier run clean; hub counts
 update on regeneration (chronicles 35 → 37 instalments). AI_ACTIONS.md was
 created at the repo root with the panel decision as its first entry, and
 the election stall was recorded in docs/controlfiles/failures.md.
+
+## 2026-12-04 07:42 UTC — Fourth series linked across mem20.com
+
+Jesse saw only three series on mem20.com: the homepage nav (header + footer) linked just The Comicbook Artist and Chronicles, and FIG 08 said "Three series, one thesis" with three cards — WaterShack had no link anywhere on the homepage, and Z Corps was in one card but not the nav. The Series hub already listed all four, and the series-page footers were already complete. Fix: Z Corps + WaterShack links added to the homepage header/footer nav, FIG 08 retitled "Four series, one thesis" with a fourth WaterShack card (16 min of Episode 1 "Low Water", Scenes 1-19, full 30-min episode still being shot), the shared series template nav in docs/series/_tpl.py extended (61 generated pages regenerated, nav lines only), the cartoon page's hand-written nav given its WaterShack link, and the series strip grid widened from 3 to 4 columns with a WaterShack card style. Series build + verifier clean.

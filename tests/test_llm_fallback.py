@@ -115,6 +115,37 @@ class FallbackChainTest(unittest.TestCase):
         fb.shutdown()
         self.assertEqual(result, "FALLBACK")
 
+    def test_chat_with_info_primary_reports_provider_and_model(self):
+        prim, pp = _start(200, "PRIMARY")
+        _isolate_env({
+            "NVIDIA_API_KEY": "k1",
+            "MEM20_LLM_BASE_URL": f"http://127.0.0.1:{pp}/v1",
+            "MEM20_LLM_MODEL": "prim",
+        })
+        reply, provider, model = llm.chat_with_info(
+            [{"role": "user", "content": "hi"}], timeout=10)
+        prim.shutdown()
+        self.assertEqual((reply, provider, model), ("PRIMARY", "primary", "prim"))
+
+    def test_chat_with_info_fallback_reports_fallback(self):
+        prim, pp = _start(503, "PRIMARY")
+        fb, fp = _start(200, "FALLBACK")
+        _isolate_env({
+            "NVIDIA_API_KEY": "k1",
+            "MEM20_LLM_BASE_URL": f"http://127.0.0.1:{pp}/v1",
+            "MEM20_LLM_MODEL": "prim",
+            "MEM20_LLM_FALLBACK_BASE_URL": f"http://127.0.0.1:{fp}/v1",
+            "MEM20_LLM_FALLBACK_MODEL": "fb",
+            "MEM20_LLM_FALLBACK_API_KEY": "k2",
+            "MEM20_LLM_FALLBACK_PROVIDERS": "groq,mistral",
+        })
+        reply, provider, model = llm.chat_with_info(
+            [{"role": "user", "content": "hi"}], timeout=10)
+        prim.shutdown()
+        fb.shutdown()
+        self.assertEqual((reply, provider, model),
+                         ("FALLBACK", "fallback-explicit", "fb"))
+
     def test_all_fail_raises_honest_error(self):
         a, ap = _start(503, "A")
         b, bp = _start(503, "B")

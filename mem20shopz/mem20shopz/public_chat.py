@@ -57,6 +57,8 @@ ALLOWED_ORIGINS = frozenset(
         "https://shop.mem20.com",
         "https://store.mem20.com",
         "https://docs.mem20.com",
+        "https://mem20.com",
+        "https://www.mem20.com",
     }
 )
 

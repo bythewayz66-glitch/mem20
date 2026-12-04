@@ -147,13 +147,36 @@ The shop is the login front door for the shared hosted mem20
 committed) and entitlements are one per sellable SKU, derived from the real
 catalogs — 19 shop SKUs + 27 store SKUs = 46 entitlements.
 
+The front door is a page now, not just an API: **`GET /login`** serves the
+login form and, once signed in, **My products** — the account's real
+entitlements from the live API, each with its real name, price, what it
+unlocks (tool domains and tool count, computed from the same mapping the
+MCP server enforces), a link to its `docs.mem20.com` page, and a **Use it**
+path into the hosted version. The use path is the hosted mem20 MCP surface
+with the account's session token as a Bearer token: the page shows the MCP
+endpoint, the token (masked until revealed, copyable), and a Claude
+Desktop config snippet built from the live endpoint and the real token.
+There is no public MCP endpoint yet — `https://mcp.mem20.com` is registered
+in DNS but does not answer — so the page says so plainly and gives the
+address that does answer (the jnet1 Tailscale address), rather than
+pointing at a URL that does not work. The token lives in `sessionStorage`
+(this tab only, gone when the tab closes); the password is never stored.
+The page also has a small claim form for guest buyers, and a log out that
+clears the tab's token.
+
+- `GET /api/accounts/mcp` — `{endpoint, public_endpoint, transport, path,
+  note}`. The MCP address the page shows. `endpoint` comes from
+  `MEM20SHOP_MCP_URL` (default: the jnet1 Tailscale address
+  `http://100.87.46.34:8082`); `public_endpoint` comes from
+  `MEM20SHOP_MCP_PUBLIC_URL` and is `null` until a public address is
+  configured, in which case `note` says so in plain language.
+- `GET /api/accounts/entitlements` — the public entitlement catalog, each
+  entry now also carrying `domains` (the tool domains it unlocks, sorted)
+  and `tool_count`, computed live from `mem20accountz/mapping.py`.
 - `POST /api/accounts/login` — `{username, password}` →
   `{username, token, entitlements}`. Wrong password and unknown user both
   return 401 with the same message; five wrong passwords lock the account
   for fifteen minutes (423).
-- `GET /api/accounts/me` — `Authorization: Bearer <token>` → the account +
-  entitlements. Bad, expired, or disabled-account tokens get 401.
-- `GET /api/accounts/entitlements` — the public entitlement catalog.
 - `POST /api/accounts/claim` — `{username, password, email}` → creates the
   account (or logs into it) and attaches every pending grant bought with
   that email, consuming each one exactly once. A claim with a different
@@ -178,7 +201,7 @@ python3 -m pytest tests -q
 ruff check mem20shopz tests
 ```
 
-102 tests. Webhook signatures are produced by the Stripe SDK's own
+115 tests. Webhook signatures are produced by the Stripe SDK's own
 `generate_signature_header`, so the tests exercise the same HMAC construction
 Stripe uses rather than a hand-rolled approximation. Coverage includes: valid
 signature, missing header, wrong secret, tampered body, garbage signature, stale
@@ -193,8 +216,12 @@ checkout with a valid token records the account in Stripe metadata, and
 checkout with an invalid token is 401 without calling Stripe.
 Account coverage includes: login returning a token and all 46 entitlements,
 `/me` with a valid and an invalid token, the identical 401 for a wrong
-password and an unknown user, lockout after five wrong passwords, and the
-entitlements endpoint listing the real catalog.
+password and an unknown user, lockout after five wrong passwords, the
+entitlements endpoint listing the real catalog with each entry's domains
+and tool count (enterprise unlocking every domain), the `/mcp` endpoint
+naming the server and saying plainly when no public address is configured,
+and the `/login` page serving the form, the My products shell, and its
+script, with the catalog linking to it.
 
 Note: `generate_signature_header` does not decode bytes the way `verify_header`
 does, so tests must hand it a decoded string or it signs the repr of the bytes.

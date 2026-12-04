@@ -366,6 +366,27 @@ def checkout_cancel() -> HTMLResponse:
     )
 
 
+@app.get("/login", response_class=HTMLResponse)
+def login_page() -> HTMLResponse:
+    """The login front door: sign in, then see and use what you bought.
+
+    A real standalone document like the catalog page, self-updating in the
+    browser: it posts to /api/accounts/login, keeps the session token for
+    the tab, and renders the account's entitlements from the live API.
+    """
+    path = os.path.join(STATIC_DIR, "login.html")
+    with open(path, encoding="utf-8") as handle:
+        html = handle.read()
+    b = branding()
+    html = html.replace(
+        "<title>Log in · mem20 shop</title>", f"<title>Log in · {b['title']}</title>"
+    )
+    html = html.replace(
+        'mem20<span class="brand-dim">.shop</span>', b["brand_html"]
+    )
+    return HTMLResponse(html)
+
+
 if os.path.isdir(STATIC_DIR):  # pragma: no cover - trivial wiring
     from fastapi.staticfiles import StaticFiles
 

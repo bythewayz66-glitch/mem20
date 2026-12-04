@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Log in · mem20 shop</title>
+<meta name="description" content="Log in to your hosted mem20: see the products you bought and connect to them." />
+<script>
+  (function () {
+    var d = document.documentElement;
+    d.classList.add("js");
+    try {
+      var t = localStorage.getItem("mem20-theme");
+      if (t === "light" || t === "dark") d.setAttribute("data-theme", t);
+    } catch (e) {}
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Inter:wght@400..700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true">m</span>mem20<span class="brand-dim">.shop</span></a>
+    <div class="nav-right">
+      <a class="nav-link" href="https://mem20.com/">mem20.com <span aria-hidden="true">↗</span></a>
+      <a class="nav-link" href="/">Catalog</a>
+      <button class="theme-btn" id="theme-btn" type="button" aria-label="Toggle light or dark theme">
+        <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></g></svg>
+        <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1Z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+
+  <section id="login-section">
+    <div class="section-head reveal">
+      <div><p class="kicker">FIG 01 · your account</p><h2>Log in to your hosted mem20</h2></div>
+    </div>
+    <p class="lede">
+      Your purchases live on your account. Log in to see them — and to connect
+      to the hosted mem20 they unlock.
+    </p>
+    <div class="panel" style="max-width: 560px">
+      <form id="login-form" novalidate>
+        <div style="display: grid; gap: 16px">
+          <label>
+            <span class="kicker" style="display: block; margin-bottom: 6px">Username</span>
+            <input id="login-username" name="username" type="text" autocomplete="username" required
+              style="width: 100%; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text); font: 1rem var(--font-body)" />
+          </label>
+          <label>
+            <span class="kicker" style="display: block; margin-bottom: 6px">Password</span>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" required
+              style="width: 100%; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text); font: 1rem var(--font-body)" />
+          </label>
+          <p id="login-error" class="small" role="alert" hidden style="margin: 0; color: var(--bad)"></p>
+          <div>
+            <button class="btn btn-primary" id="login-submit" type="submit">Log in</button>
+          </div>
+          <p class="muted small" style="margin: 0">
+            Five wrong passwords lock the account for 15 minutes. Your password is
+            never stored by this page — only the session token is kept, in this
+            browser tab, until you log out or close it.
+          </p>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section id="products-section" hidden>
+    <div class="section-head reveal">
+      <div><p class="kicker">FIG 02 · my products</p><h2>My products</h2></div>
+      <p class="muted" id="who-line">Signed in as <span id="who-name"></span></p>
+      <button class="btn btn-sm" id="logout-btn" type="button">Log out</button>
+    </div>
+
+    <section class="panel" id="connect-panel" aria-label="Connect your hosted mem20">
+      <div class="panel-head">
+        <div><p class="kicker">FIG 03 · use it</p><h2>Connect your hosted mem20</h2></div>
+      </div>
+      <p>
+        Your products are the hosted mem20 itself, used over MCP. Point your agent
+        or editor at the server below with your session token as a Bearer token —
+        the server then shows and runs only the tools your products unlock.
+      </p>
+      <dl style="display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0 0 16px">
+        <dt class="muted small">MCP endpoint</dt>
+        <dd class="mono small" id="mcp-endpoint" style="margin: 0">…</dd>
+        <dt class="muted small">Transport</dt>
+        <dd class="mono small" style="margin: 0">Streamable HTTP — POST initialize at /</dd>
+        <dt class="muted small">Public endpoint</dt>
+        <dd class="small" id="mcp-public" style="margin: 0">…</dd>
+      </dl>
+      <p class="muted small" id="mcp-note" style="margin-top: 0"></p>
+      <div style="display: grid; gap: 16px">
+        <label>
+          <span class="kicker" style="display: block; margin-bottom: 6px">Your session token</span>
+          <span style="display: flex; gap: 8px">
+            <input id="token-value" type="text" readonly autocomplete="off" value="••••••••••••••••"
+              style="flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text); font: 0.9rem var(--font-mono)" />
+            <button class="btn btn-sm" id="token-show" type="button">Show</button>
+            <button class="btn btn-sm" id="token-copy" type="button">Copy</button>
+          </span>
+        </label>
+        <div>
+          <span class="kicker" style="display: block; margin-bottom: 6px">Claude Desktop config</span>
+          <pre id="mcp-config" class="mono small" style="margin: 0; padding: 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere">Sign in to see your connection config.</pre>
+          <p style="margin: 8px 0 0">
+            <button class="btn btn-sm" id="config-copy" type="button">Copy config</button>
+          </p>
+        </div>
+        <p class="muted small" style="margin: 0">
+          Treat this token like a password — anyone holding it can use your hosted
+          mem20 until it expires (30 days). Logging out here does not revoke it;
+          it simply stops this tab from using it.
+        </p>
+      </div>
+    </section>
+
+    <div id="products" class="cards"></div>
+
+    <div id="no-products" class="panel" hidden>
+      <p class="kicker">Nothing here yet</p>
+      <h2>No products yet</h2>
+      <p>
+        This account holds no entitlements. Buy something from the catalog and it
+        appears here — or, if you paid as a guest, claim it below.
+      </p>
+      <p><a class="btn btn-primary" href="/">Browse the catalog</a></p>
+    </div>
+
+    <section class="panel faq" id="claim-panel" aria-label="Claim a guest purchase">
+      <p class="kicker">FIG 04 · bought as a guest?</p>
+      <h2>Claim a guest purchase</h2>
+      <p>
+        Paid without logging in? Enter the email you paid with and your password
+        again — the server checks it before attaching anything, and each purchase
+        is attached exactly once.
+      </p>
+      <form id="claim-form" novalidate>
+        <div style="display: grid; gap: 16px; max-width: 560px">
+          <label>
+            <span class="kicker" style="display: block; margin-bottom: 6px">Email you paid with</span>
+            <input id="claim-email" name="email" type="email" autocomplete="email" required
+              style="width: 100%; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text); font: 1rem var(--font-body)" />
+          </label>
+          <label>
+            <span class="kicker" style="display: block; margin-bottom: 6px">Password</span>
+            <input id="claim-password" name="password" type="password" autocomplete="current-password" required
+              style="width: 100%; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text); font: 1rem var(--font-body)" />
+          </label>
+          <p id="claim-result" class="small" role="status" hidden style="margin: 0"></p>
+          <div>
+            <button class="btn" id="claim-submit" type="submit">Claim my purchases</button>
+          </div>
+        </div>
+      </form>
+    </section>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true">m</span>mem20<span class="brand-dim">.shop</span></a>
+    <span class="muted small">mem20 — self-improving agent infrastructure.</span>
+    <nav class="foot-nav" aria-label="Footer">
+      <a class="muted small" href="/api/health">health</a>
+      <a class="muted small" href="/">Catalog</a>
+      <a class="muted small" href="https://mem20.com/">mem20.com</a>
+      <a class="muted small" href="https://github.com/bythewayz66-glitch/mem20">GitHub</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="/static/login.js"></script>
+</body>
+</html>

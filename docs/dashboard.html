@@ -54,8 +54,8 @@ document.addEventListener("DOMContentLoaded",function(){sweep(document)});
 sweep(document)})();</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>mem20 — Launch-Day Dashboard</title>
-<meta name="description" content="Hourly launch-day tracking for mem20: GitHub stars, referral sessions and Hacker News / Product Hunt rank, with a per-channel UTM breakdown for campaign mem20_launch_2026q4.">
+<title>mem20 — Dashboard (launch-day record &amp; live status)</title>
+<meta name="description" content="mem20 status: live tool surface and published benchmark results, verified Dec 4, 2026, with the launch-day tracking record (GitHub stars, referral sessions, Hacker News / Product Hunt rank, per-channel UTM for campaign mem20_launch_2026q4) preserved as history.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -303,20 +303,21 @@ sweep(document)})();</script>
 <div class="wrap">
 
   <header class="hero">
-    <p class="eyebrow">Launch-day war room · hourly cadence</p>
-    <h1>Launch-Day Dashboard</h1>
+    <p class="eyebrow">Launch-day record · now the live status page</p>
+    <h1>mem20 Dashboard</h1>
     <p class="lede">
-      Three signals decide whether the mem20 launch worked — <b>GitHub stars</b>, <b>referral sessions</b>,
-      and <b>Hacker News / Product Hunt rank</b> — tracked on an <b>hourly</b> cadence. Every session is
-      attributable to a placement through its own <code>utm_content</code> value, so no number here is a
-      blended "traffic went up" claim.
+      Launch day has passed. This page is now two things: the <b>historical launch-day record</b> — <b>GitHub stars</b>,
+      <b>referral sessions</b>, and <b>Hacker News / Product Hunt rank</b>, tracked on an <b>hourly</b> cadence on the day —
+      preserved below as audited history, and the <b>current live status</b> — the tool surface the server actually serves
+      and mem20's published benchmark results, verified Dec 4, 2026. Every session in the record is attributable to a
+      placement through its own <code>utm_content</code> value, so no number here is a blended "traffic went up" claim.
     </p>
     <div class="herochips">
-      <span class="chip hot">Hourly · 08:00–20:00 ET</span>
-      <span class="chip">13 snapshots on launch day</span>
+      <span class="chip hot">Launch day closed — record preserved</span>
+      <span class="chip">Launch-day record · Q4 2026</span>
       <span class="chip">Attribution: per-utm_content</span>
       <span class="chip amber">Adversarial 0.000 disclosed</span>
-      <span class="chip hot">Surface 546 tools / 138 domains</span>
+      <span class="chip hot">Surface 559 tools / 142 domains</span>
       <span class="chip">No vanity metrics</span>
       <span class="chip" id="repoChip">repo: bythewayz66-glitch/mem20</span>
     </div>
@@ -328,7 +329,8 @@ sweep(document)})();</script>
     <p class="sec-sub">
       Three blockers were verified before Day&nbsp;0. Two are re-checked live on every hourly refresh; the third
       has no public endpoint and is carried as a verified, dated status. A card turns green only when its check
-      actually passes.
+      actually passes. Launch day is over; these three checks remain as the standing preconditions (repo resolvable,
+      page reachable, install path) and are still re-checked live in your browser.
     </p>
 
     <div class="cards">
@@ -460,8 +462,8 @@ sweep(document)})();</script>
   <section id="cadence">
     <div class="sec-head"><span class="sec-num">02</span><h2>Refresh cadence</h2></div>
     <p class="sec-sub">
-      Launch day is sampled hourly between 08:00 and 20:00 ET — the window where rank and referral traffic
-      actually move. After launch day the cadence drops to a daily roll-up, then weekly.
+      Launch day was sampled hourly between 08:00 and 20:00 ET — the window where rank and referral traffic
+      actually move. That cadence is now closed; the boxes below are the record of how it ran, not a live schedule.
     </p>
 
     <div class="clock">
@@ -501,8 +503,8 @@ sweep(document)})();</script>
       </div>
       <div class="cbox">
         <div class="kv">Auto</div>
-        <h3>Timer is live</h3>
-        <p>The countdown above drives a real hourly refresh of every connected source, and every snapshot is persisted in this browser.</p>
+        <h3>Timer ran on launch day</h3>
+        <p>On launch day the countdown above drove a real hourly refresh of every connected source, with every snapshot persisted in this browser. The timer still runs, but no hourly snapshots are taken now — use “Record snapshot now” for a one-off reading.</p>
       </div>
     </div>
   </section>
@@ -673,40 +675,44 @@ sweep(document)})();</script>
 
   <!-- ============ TOOL SURFACE ============ -->
   <section id="surface">
-    <div class="sec-head"><span class="sec-num">07</span><h2>Tool surface &mdash; 546 tools / 138 domains</h2></div>
+    <div class="sec-head"><span class="sec-num">07</span><h2>Tool surface &mdash; 559 tools / 142 domains</h2></div>
     <p class="sec-sub">
-      The live surface <code>main</code> actually serves, generated from the server's JSON-RPC
-      <code>tools/list</code> response by <code>scripts/surface_manifest.py</code> and cross-checked
-      against the AST catalog &mdash; not copied from a prose sentence. The retired 270 / 27 and
-      257 / 26 figures remain stated prior values so the change is auditable rather than silent.
+      The live surface the server actually serves, verified Dec 4, 2026: the running server's JSON-RPC
+      <code>tools/list</code> returns <b>559 tools</b>, and the AST catalog on the host counts the same 559 across
+      <b>142 domains</b>, with zero tools on one side only. The retired 546 / 138 and 270 / 27 figures remain stated
+      prior values so the change is auditable rather than silent.
     </p>
     <div class="bench">
       <div class="row">
-        <div class="bcell"><div class="k">Tools</div><div class="v">311</div></div>
-        <div class="bcell"><div class="k">Domains</div><div class="v">39</div></div>
-        <div class="bcell"><div class="k">Capability registry</div><div class="v">889</div></div>
+        <div class="bcell"><div class="k">Tools</div><div class="v">559</div></div>
+        <div class="bcell"><div class="k">Domains</div><div class="v">142</div></div>
+        <div class="bcell"><div class="k">Prior surface (Nov 29)</div><div class="v">546 / 138</div></div>
         <div class="bcell adv"><div class="k">Retired surface</div><div class="v">270 / 27</div></div>
       </div>
       <div class="tablewrap" style="margin-top:16px">
         <table>
           <thead><tr><th>Source of truth</th><th>Carries</th><th>Role</th></tr></thead>
           <tbody>
-            <tr><td><code>scripts/surface_manifest.py</code></td><td>546 tools / 138 domains</td><td>reads live <code>tools/list</code>, regenerates the manifest; <code>--check</code> fails CI on drift</td></tr>
-            <tr><td><code>docs/surface.json</code></td><td>546 tools / 138 domains</td><td>machine-readable surface manifest</td></tr>
+            <tr><td><code>scripts/surface_manifest.py</code></td><td>559 tools / 142 domains — live, verified 2026-12-04</td><td>reads live <code>tools/list</code>, regenerates the manifest; <code>--check</code> fails CI on drift</td></tr>
+            <tr><td><code>docs/surface.json</code></td><td>546 tools / 138 domains — STALE, pending regeneration</td><td>machine-readable surface manifest — last generated Nov 29, 2026; the live surface has since grown by 13 tools in 4 new domains</td></tr>
             <tr><td><code>verify_mcp.py</code></td><td>311 (pinned default)</td><td>live <code>tools/list</code> handshake &mdash; CI fails on any drift</td></tr>
-            <tr><td><code>README.md</code></td><td>546 tools / 138 domains</td><td>public documentation surface</td></tr>
-            <tr><td><code>docs/index.html</code></td><td>546 tools / 138 domains</td><td>launch page this dashboard accompanies</td></tr>
+            <tr><td><code>README.md</code></td><td>546 tools / 138 domains — stale, pending update</td><td>public documentation surface</td></tr>
+            <tr><td><code>docs/index.html</code></td><td>546 tools / 138 domains — stale, pending update</td><td>launch page this dashboard accompanies</td></tr>
             <tr><td><code>docs/finance/inputs.json</code></td><td>311 / 39, prior 257 / 26</td><td>finance model input, records the retirement</td></tr>
             <tr><td><code>CHANGELOG.md</code></td><td>historical entries</td><td>dated record of each count correction</td></tr>
           </tbody>
         </table>
       </div>
       <p class="caveat">
-        <b>39 is a grouping of 48 raw tool prefixes, not a contraction of the surface.</b>
-        Several prefixes share a domain (for example <code>cog_*</code> / <code>tot_*</code>,
-        <code>cloud_*</code> / <code>cloudstorage_*</code>, <code>self_*</code> / <code>self_model_*</code>), so the domain
-        table has more rows than there are domains. The tool total &mdash; 311 &mdash; is the hard number
-        and is enforced in CI.
+        <b>142 domains group 150 raw tool prefixes.</b> A domain is the owning module's stem minus the
+        <code>_tools</code> suffix, so most domains are a single prefix; only four span several —
+        <code>cognitive</code> (cog, corrigibility, imagination, theory), <code>memory</code> (memory, self),
+        <code>thought_process</code> (beam, cognitive, get, least, react, reflexion, tot) and <code>world</code>
+        (affective, world). The four domains added since the 546 / 138 manifest are <code>mem20betaz</code> (4 tools),
+        <code>mem20ccorpz</code> (3), <code>mem20executablegameconceptandscopepipelinez</code> (3) and
+        <code>mem20gamebalancesimulatorz</code> (3) — 13 tools, which is the whole 546 &rarr; 559 growth. Counts verified
+        Dec 4, 2026 against the live server; the pinned docs above still say 546 / 138 and are marked stale here
+        rather than silently rewritten.
       </p>
     </div>
   </section>
@@ -716,18 +722,26 @@ sweep(document)})();</script>
     <div class="sec-head"><span class="sec-num">08</span><h2>Benchmark context</h2></div>
     <div class="bench">
       <p class="caveat" style="color:var(--text)">
-        mem20's published hit rates, shown here in full — including the row that does not flatter it.
+        mem20's published benchmark results, shown here in full — including the rows that do not flatter it.
+        Sources are the benchmark reports in <code>docs/benchmarks/</code>; the launch-era internal eval is kept
+        below as history.
       </p>
-      <div class="row">
-        <div class="bcell"><div class="k">Direct hit rate</div><div class="v">1.000</div></div>
-        <div class="bcell"><div class="k">Multi-hop hit rate</div><div class="v">0.800</div></div>
-        <div class="bcell adv"><div class="k">Adversarial hit rate</div><div class="v">0.000</div></div>
-        <div class="bcell"><div class="k">Leak rate (clean stores)</div><div class="v">0.000</div></div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Benchmark</th><th>Result</th><th>When / note</th></tr></thead>
+          <tbody>
+            <tr><td>LoCoMo (k=50, new baseline, n=1,986)</td><td><b>F1 0.663, judge 0.827</b></td><td>Dec 3, 2026 — best F1; judge barely moves vs k=20; open-domain judge falls at k=50; adversarial 0.895 &rarr; 0.879</td></tr>
+            <tr><td>LongMemEval v5</td><td><b>F1 0.434, judge 0.510</b></td><td>Nov 29, 2026</td></tr>
+            <tr><td>MemBench</td><td><b>0.686 overall, 1,039 questions, 2nd of 8</b></td><td>Nov 30, 2026</td></tr>
+            <tr><td>BEAM v7 (superseded-exclusion)</td><td><b>ordering 16.3, instruction following 47.5, contradiction 20.6, knowledge-update 43.8, temporal 9.4</b></td><td>Dec 3, 2026 — temporal got <b>worse</b> (11.9 &rarr; 9.4); known open problem, next lever is deterministic date-anchoring at ingestion</td></tr>
+            <tr><td>Dreamer (mem20dreamz)</td><td><b>507 dreams, 246 inventions, 185 own inventions</b></td><td>Verified live Dec 4, 2026 — the dreamer invents on her own; her inventions are first in line for the build loop</td></tr>
+          </tbody>
+        </table>
       </div>
-      <p class="caveat">
+      <p class="caveat" style="margin-top:16px">
+        <b>Launch-era internal eval (Oct 31, 2026, mem20-scale-corpus-v2, BM25 mode) — kept as history, not current:</b>
+        direct hit rate 1.000, multi-hop 0.800, adversarial 0.000, leak rate (clean stores) 0.000.
         <b>Adversarial hit rate is 0.000 — a real weakness, kept visible rather than omitted.</b>
-        mem20 has no published LoCoMo or LongMemEval result comparable to other memory layers, so no such
-        comparison is claimed here. The numbers above are mem20's own published benchmarks and nothing more.
       </p>
     </div>
   </section>
@@ -771,7 +785,7 @@ sweep(document)})();</script>
       <div class="note">
         <h3>Guardrails held here</h3>
         <ul>
-          <li>No LoCoMo or LongMemEval claim — mem20 has none comparable, so none is made.</li>
+          <li>Published benchmark results are shown in section 08, including the rows that do not flatter mem20 (BEAM temporal 9.4, adversarial 0.000 on the launch-era eval).</li>
           <li>Adversarial 0.000 is disclosed wherever these benchmarks appear.</li>
           <li>Promotion is described as evidence-based with an append-only audit trail — no absolute-security framing.</li>
           <li>No unqualified superlatives and no competitor put-downs; the category line is simply that rivals optimise retrieval while nobody leads with auditability.</li>
@@ -791,7 +805,7 @@ sweep(document)})();</script>
       <a href="https://github.com/bythewayz66-glitch/mem20">copy pack</a>
     </div>
     <p class="attrib">
-      <b>Campaign:</b> mem20_launch_2026q4 · <b>Cadence:</b> hourly 08:00–20:00 ET on launch day, daily days 1–7, weekly days 8–30 ·
+      <b>Campaign:</b> mem20_launch_2026q4 · <b>Cadence:</b> hourly 08:00–20:00 ET on launch day (closed — this page is the record), then daily, then weekly · <b>Last verified refresh:</b> Dec 4, 2026 (surface 559 tools / 142 domains, benchmarks as in section 08) ·
       <b>Success metrics:</b> GitHub stars delta and unique cloners, per-channel referral sessions, HN/PH rank, qualified inbound.
       Impressions, follower counts and "reach" are deliberately excluded.
     </p>

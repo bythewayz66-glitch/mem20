@@ -736,6 +736,9 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       far worse (52.1 at 20, against 88.0 for chunks), because splitting turns
       strips the words the search matches on. The rescue being tried is
       parent-document retrieval: find the atomic fact, then read its whole turn.
+      That rescue was tried on 3 Dec and failed its gate: the best parent arm
+      (A, k=50) reached recall 0.524 against atomic k=30's 0.567 — parent
+      expansion adds zero new evidence, so the parent store is kept but unused.
       The k=50 run cost $2.27; the total for LoCoMo so far is $16.59. The gap to
       75 is 8.7 points. Full report:
       <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/docs/benchmarks/locomo-2026-11-29.md">LoCoMo, 29 Nov 2026</a>.
@@ -850,7 +853,7 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       <div class="hd">BEAM 100K, ordering + contradiction fix (v6/v6b) — 2–3 Dec 2026 · 160 questions, 40 per ability</div>
       <table class="spec">
         <thead>
-          <tr><th>Ability</th><th>Full run</th><th>v6</th><th>v6b</th></tr>
+          <tr><th>Ability</th><th>Subset baseline</th><th>v6</th><th>v6b</th></tr>
         </thead>
         <tbody>
           <tr><td>Ordering events</td><td>7.8</td><td>15.6</td><td>—</td></tr>
@@ -864,7 +867,7 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       <div class="hd">BEAM 100K, superseded facts excluded outright (v7) — 3 Dec 2026 · 200 questions, 40 per ability, before/after on the same stamped stores</div>
       <table class="spec">
         <thead>
-          <tr><th>Ability</th><th>Full run</th><th>v7 before (labelled)</th><th>v7 after (excluded)</th></tr>
+          <tr><th>Ability</th><th>Subset baseline</th><th>v7 before (labelled)</th><th>v7 after (excluded)</th></tr>
         </thead>
         <tbody>
           <tr><td>Ordering events</td><td>7.8</td><td>15.6</td><td>16.3</td></tr>
@@ -1006,7 +1009,9 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       <p class="note">
         <strong>On the reader.</strong> All four posted benchmarks use DeepSeek V4 Flash answering from the
         retrieved facts only — 50 per question for LoCoMo, 30 for the latest LongMemEval run,
-        10 for BEAM and MemBench.
+        10 for BEAM and MemBench in the full run; the BEAM retest arms used different
+        settings — v6 ordering primary k=45 chronological, ordering control plain k=40,
+        contradiction k=10, v6b temporal k=10.
         Since the v6 run the LoCoMo reader works through those facts step by step before
         answering; since v6b it no longer checks itself afterwards — the check made things
         worse; since the v7 run its prompt is short and direct, with three worked examples.

@@ -18,11 +18,14 @@ Deliberate refusals, stated plainly:
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from fastapi import APIRouter, Body, Header, HTTPException
 
+from mem20accountz import domains as domains_mod
 from mem20accountz import entitlements as entitlements_mod
+from mem20accountz import mapping as mapping_mod
 from mem20accountz import sessions
 from mem20accountz.accounts import AccountError, AccountStore, validate_email
 from mem20accountz.grants import PendingGrantStore
@@ -171,5 +174,51 @@ def claim(payload: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any
 
 @router.get("/entitlements")
 def list_entitlements() -> dict[str, Any]:
-    items = entitlements_mod.load_catalog()
-    return {"count": len(items), "entitlements": [e.as_dict() for e in items]}
+    """The public entitlement catalog, with what each product unlocks.
+
+    ``domains`` is the sorted list of tool domains the entitlement opens on
+    the hosted MCP surface and ``tool_count`` is how many tools that is,
+    both computed from the same mapping the MCP server enforces
+    (``mem20accountz/mapping.py``) — never copied into this file, so the
+    page cannot drift from what the server actually allows.
+    """
+    items: list[dict[str, Any]] = []
+    for entry in entitlements_mod.load_catalog():
+        record = entry.as_dict()
+        entry_domains = mapping_mod.domains_for_entitlement(entry.id)
+        record["domains"] = entry_domains
+        record["tool_count"] = sum(
+            len(domains_mod.domain_tools(domain)) for domain in entry_domains
+        )
+        items.append(record)
+    return {"count": len(items), "entitlements": items}
+
+
+@router.get("/mcp")
+def mcp_endpoint() -> dict[str, Any]:
+    """Where the hosted MCP server answers, and whether it is public yet.
+
+    The hosted mem20 is used over MCP (Streamable HTTP: POST initialize at
+    the root path) with the account's session token as a Bearer token.
+    ``endpoint`` is the address that answers today; ``public_endpoint`` is
+    the public address when one is configured. Until a public address
+    exists the response says so plainly instead of pointing the customer
+    at a URL that does not answer.
+    """
+    endpoint = (
+        os.environ.get("MEM20SHOP_MCP_URL") or "http://100.87.46.34:8082"
+    ).strip().rstrip("/")
+    public = (os.environ.get("MEM20SHOP_MCP_PUBLIC_URL") or "").strip() or None
+    return {
+        "endpoint": endpoint,
+        "public_endpoint": public,
+        "transport": "streamable-http",
+        "path": "/",
+        "note": (
+            "The hosted MCP server answers on the Tailscale network at this "
+            "address. There is no public MCP endpoint yet — "
+            "https://mcp.mem20.com is registered in DNS but does not answer."
+            if public is None
+            else "The hosted MCP server answers at the public address."
+        ),
+    }

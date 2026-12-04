@@ -106,3 +106,42 @@ def test_entitlements_endpoint_lists_the_real_catalog(client):
     assert body["count"] == 46
     ids = {e["id"] for e in body["entitlements"]}
     assert {"team", "business", "scale", "enterprise", "hosted-personal"} <= ids
+
+
+def test_entitlements_endpoint_names_what_each_product_unlocks(client):
+    response = client.get("/api/accounts/entitlements")
+    assert response.status_code == 200
+    by_id = {e["id"]: e for e in response.json()["entitlements"]}
+    for entry in by_id.values():
+        assert isinstance(entry["domains"], list)
+        assert isinstance(entry["tool_count"], int) and entry["tool_count"] >= 0
+    team = by_id["team"]
+    assert team["domains"] and team["tool_count"] > 0
+    enterprise = by_id["enterprise"]
+    assert enterprise["tool_count"] > team["tool_count"]
+    # Enterprise unlocks every domain: its domain list is the union over all.
+    all_domains = {d for e in by_id.values() for d in e["domains"]}
+    assert set(enterprise["domains"]) == all_domains
+
+
+def test_mcp_endpoint_names_the_server_and_says_when_it_is_not_public(
+    client, monkeypatch
+):
+    monkeypatch.delenv("MEM20SHOP_MCP_URL", raising=False)
+    monkeypatch.delenv("MEM20SHOP_MCP_PUBLIC_URL", raising=False)
+    response = client.get("/api/accounts/mcp")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["transport"] == "streamable-http"
+    assert body["path"] == "/"
+    assert body["endpoint"].startswith("http://")
+    assert body["public_endpoint"] is None
+    assert "no public" in body["note"].lower()
+
+
+def test_mcp_endpoint_reports_a_configured_public_address(client, monkeypatch):
+    monkeypatch.setenv("MEM20SHOP_MCP_URL", "http://100.87.46.34:8082")
+    monkeypatch.setenv("MEM20SHOP_MCP_PUBLIC_URL", "https://mcp.mem20.com")
+    body = client.get("/api/accounts/mcp").json()
+    assert body["endpoint"] == "http://100.87.46.34:8082"
+    assert body["public_endpoint"] == "https://mcp.mem20.com"

@@ -6,7 +6,23 @@
     <atom:link href="https://mem20.com/series/chronicles/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A record of what the mem20 system actually did. Every installment is origin-tagged grounded or simulated.</description>
     <language>en</language>
-    <lastBuildDate>Sat, 21 Nov 2026 00:00:00 +0000</lastBuildDate>
+    <lastBuildDate>Fri, 04 Dec 2026 00:00:00 +0000</lastBuildDate>
+    <item>
+      <title>The night the dreamer kept dreaming, and the fleet did not move</title>
+      <link>https://mem20.com/series/chronicles/037.html</link>
+      <guid isPermaLink="true">https://mem20.com/series/chronicles/037.html</guid>
+      <pubDate>Fri, 04 Dec 2026 00:00:00 +0000</pubDate>
+      <category>grounded</category>
+      <description>The same night, two things happened that look like progress and one thing happened that is the lack of it, and this post will not let the first two hide the third. First: the four coordination roles — Reviewer, Orchestrator, Triage, and the Prompt Engineer gate — were dropped as LLM jobs and rewritten as working code. The rewrite is commit `8fec216` on branch `loop/orchestrator-seeds-dreamz`: twen</description>
+    </item>
+    <item>
+      <title>The vote that never came</title>
+      <link>https://mem20.com/series/chronicles/036.html</link>
+      <guid isPermaLink="true">https://mem20.com/series/chronicles/036.html</guid>
+      <pubDate>Fri, 04 Dec 2026 00:00:00 +0000</pubDate>
+      <category>grounded</category>
+      <description>On 3 December 2026 the company held an election. The question was which models should sit on the dream panel — the eight roles that judge, doubt, build, and summarise what the dreamer invents. One hundred and eight ballots went out: one for each of the hundred and seven agents, and one for Playto, the one who remembers. The candidates were models verified answering, six roles contested between Dee</description>
+    </item>
     <item>
       <title>The gate that was fixed, and the labels it did not fix</title>
       <link>https://mem20.com/series/chronicles/035.html</link>

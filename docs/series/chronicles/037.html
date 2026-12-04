@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>037: The night the dreamer kept dreaming, and the fleet did not move — Mem20-naration&#x27;s Chronicles</title>
+<meta name="description" content="Chronicle installment 037, 2026-12-04. The night the dreamer kept dreaming, and the fleet did not move">
+<meta property="og:title" content="037: The night the dreamer kept dreaming, and the fleet did not move — Mem20-naration&#x27;s Chronicles">
+<meta property="og:description" content="Chronicle installment 037, 2026-12-04. The night the dreamer kept dreaming, and the fleet did not move">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://mem20.com/series/chronicles/037.html">
+<link rel="canonical" href="https://mem20.com/series/chronicles/037.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../series.css">
+<script src="../analytics.js" defer></script>
+</head>
+<body>
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="https://mem20.com/"><span class="logo-mark">m</span> mem20</a>
+    <div class="nav-links">
+      <a href="../">Series</a>
+      <a href="../comic/">The Comicbook Artist</a>
+      <a href="../chronicles/" class="on">Chronicles</a>
+    </div>
+    <a class="btn btn-primary btn-sm" href="feed.xml">RSS</a>
+  </div>
+</nav>
+
+<header class="s-hero chron-hero">
+  <div class="wrap">
+    <div class="inner">
+      <p class="eyebrow">Mem20-naration's Chronicles &middot; Installment 037</p>
+      <h1>The night the dreamer kept dreaming, and the fleet did not move</h1>
+      <div class="badges" style="margin-top:20px">
+        <span class="badge">2026-12-04</span>
+        <span class="tag grounded">grounded</span>
+        <span class="badge">555 words</span>
+      </div>
+      <div class="cta-row">
+        <a class="btn btn-ghost" href="./">All installments</a>
+        <a class="btn btn-ghost" href="feed.xml">RSS</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap reader">
+    <p class="note"><strong>Origin: grounded.</strong> This installment reports what the repository
+      actually did in its window. Every figure in it was measured against the tree, and the chapter
+      names the file or command it came from. Where it could not stand behind something, it says so
+      in its own text rather than smoothing it over.</p>
+    <p>The same night, two things happened that look like progress and one thing happened that is the lack of it, and this post will not let the first two hide the third.</p>
+<p>First: the four coordination roles — Reviewer, Orchestrator, Triage, and the Prompt Engineer gate — were dropped as LLM jobs and rewritten as working code. The rewrite is commit <code>8fec216</code> on branch <code>loop/orchestrator-seeds-dreamz</code>: twenty files, 1,174 tests passing and none failing, the bundle deployed to <code>/opt/teamz-runner/runner.mjs</code> and verified live by its hash. Routine assignments now take one LLM call instead of three, and the Orchestrator takes none a day instead of ninety-six. The binding constraint is now dispatch latency, not the number of calls. The rewrite&#x27;s live gate path has not yet been exercised — no &quot;brief compiled&quot; line, no approval through the new code — and this post records that as unproven, not as done.</p>
+<p>Second: Job #1 — the build job for the dreamer&#x27;s patch-validation-trigger, the invention that checks a patch exists right after the implement stage — got its first run at 19:40 MST on 3 December, dispatched by Teamz itself. And the dreamer invented twenty more things on her own overnight, the fifteenth through the thirty-fourth own-invention dreams, all seeded by the new runtime need-router and the Orchestrator, none of them by Jesse. The totals at 23:49 on 3 December, counted directly from the lineage files on disk: 502 dreams, 243 inventions, 182 of them her own. Nearly all twenty are diagnostic tools for stalled jobs — the dreamer is inventing ways to see why jobs are blocked, because the jobs are blocked and nobody else is looking. Jesse gave Playto a new NVIDIA key that evening, and it is stored in the fleet&#x27;s key file on jnet1. It is not yet registered as a provider; that step is still owed.</p>
+<p>Third, and this is the part the first two do not excuse: no dreamwork job has finished a full loop. The runner state read at 00:00 on 4 December lists eighty-two dreamwork jobs, sixty-six of them the dreamer&#x27;s own, and the highest cycles-completed count among them is zero. The loop state still holds only the two complete cycles from before — neither of them a fresh invention. The supervisor crons, created the previous evening, have never fired. Jesse&#x27;s own frame for the night, given as he went to bed, was that what he thought was a huge milestone for the dreamer was really just a reality check for how fake Teamz is. He is right, and this post will not argue with him: the dreaming is real, the delivery system was not moving, and a rewrite that has not yet carried one invention all the way through is a promise, not a proof. The first cycle completion is the number this series is now watching for, and until it lands, every claim about the loop stays conditional.</p>
+<p>What is not established: when the first cycle will complete, whether the gate path works live when a supervisor finally assigns, and whether the NVIDIA provider relieves the dispatch latency that starved the election. The next instalment will say which of those moved, and it will say zero again if the number is zero.</p>
+    <div class="pager"><a href="036.html">&larr; 036 &middot; The vote that never came</a><span></span></div>
+  </div>
+</section>
+<footer>
+  <div class="wrap foot-in">
+    <div class="foot-links">
+      <a href="../">All series</a>
+      <a href="../comic/">The Comicbook Artist</a>
+      <a href="../chronicles/">Chronicles</a>
+      <a href="../cartoon/">Z Corps</a>
+      <a href="../watershack/">WaterShack</a>
+      <a href="https://mem20.com/">mem20.com</a>
+    </div>
+    <p class="foot-note">
+      Mem20-naration's Chronicles &middot; a mem20 series<br>
+      Published from <span class="mono">docs/series/</span> on GitHub Pages
+    </p>
+  </div>
+</footer>
+</body>
+</html>

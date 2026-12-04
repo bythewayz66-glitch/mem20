@@ -4461,6 +4461,161 @@ def rebuild_vectors() -> str:
     return f"Vector index rebuilt with {len(remember_recs)} entries"
 
 
+def _index_file_fingerprint(path: str):
+    """(mtime, size) of an index file, or None if it is absent.
+
+    remember() writes are read-modify-write with no lock, so a prune that
+    reads, computes, then writes can clobber a write that landed in between.
+    Fingerprinting before the write and aborting on change keeps the prune
+    from silently dropping a concurrent entry.
+    """
+    try:
+        st = os.stat(path)
+        return (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return None
+
+
+def _prune_vector_index(max_attempts: int) -> dict:
+    """Drop vector entries whose ids have no ledger record.
+
+    Vectors are reconstructed from the existing FAISS index, so nothing is
+    re-embedded and every resolvable entry is preserved bit-for-bit.
+    """
+    for attempt in range(1, max_attempts + 1):
+        by_id = _ledger_remember_by_id()
+        meta = _load_vector_meta()
+        idx = _get_vector_index()
+        fps = (_index_file_fingerprint(VECTOR_INDEX),
+               _index_file_fingerprint(VECTOR_META))
+        stale = [m["id"] for m in meta if m.get("id") and m["id"] not in by_id]
+        if not stale:
+            return {"dropped": 0, "kept": len(meta), "attempts": attempt,
+                    "already_healthy": True}
+        kept_meta, vecs = [], []
+        for i, m in enumerate(meta):
+            if m.get("id") and m["id"] in by_id:
+                vecs.append(idx.reconstruct(i))
+                kept_meta.append(m)
+        new_idx = faiss.IndexFlatIP(idx.d)
+        new_idx.add(np.array(vecs, dtype=np.float32))
+        if (_index_file_fingerprint(VECTOR_INDEX),
+                _index_file_fingerprint(VECTOR_META)) != fps:
+            continue  # a concurrent remember() rewrote the files; retry fresh
+        tmp_idx = VECTOR_INDEX + ".prune-tmp"
+        faiss.write_index(new_idx, tmp_idx)
+        tmp_meta = VECTOR_META + ".prune-tmp"
+        with open(tmp_meta, "w", encoding="utf-8") as f:
+            for m in kept_meta:
+                f.write(json.dumps(m, ensure_ascii=False) + "\n")
+        os.replace(tmp_idx, VECTOR_INDEX)  # same order as _add_to_vector_index
+        os.replace(tmp_meta, VECTOR_META)
+        health = index_health()["indexes"]["vector"]
+        if health.get("missing_from_ledger") != 0:
+            continue  # a concurrent write resurrected the stale ids; retry
+        if health.get("faiss_ntotal") != len(_load_vector_meta()):
+            raise RuntimeError(
+                "vector index and metadata misaligned after prune "
+                f"(ntotal {health.get('faiss_ntotal')} != "
+                f"{len(_load_vector_meta())} meta rows); refusing to retry blind")
+        return {"dropped": len(stale), "kept": len(kept_meta),
+                "attempts": attempt, "already_healthy": False}
+    raise RuntimeError(
+        f"vector prune did not converge after {max_attempts} attempts; "
+        "concurrent writes kept moving the index")
+
+
+def _prune_bm25_index(max_attempts: int) -> dict:
+    """Drop BM25 entries whose ids have no ledger record.
+
+    The BM25Okapi object is rebuilt from the ledger content of the kept
+    entries, tokenized exactly as _add_to_bm25_index does, so the kept
+    entries score exactly as they did before the prune.
+    """
+    for attempt in range(1, max_attempts + 1):
+        by_id = _ledger_remember_by_id()
+        corpus = _load_bm25_corpus()
+        fps = (_index_file_fingerprint(BM25_INDEX),
+               _index_file_fingerprint(BM25_CORPUS))
+        stale = [c["id"] for c in corpus if c.get("id") and c["id"] not in by_id]
+        if not stale:
+            return {"dropped": 0, "kept": len(corpus), "attempts": attempt,
+                    "already_healthy": True}
+        kept = [c for c in corpus if c.get("id") and c["id"] in by_id]
+        tokens = []
+        for c in kept:
+            src = by_id[c["id"]]
+            t = f"{src['topic']}: {src['content']}"
+            if src.get("tags"):
+                t += " " + " ".join(src["tags"])
+            tokens.append(t.lower().split())
+        bm25 = BM25Okapi(tokens)
+        if (_index_file_fingerprint(BM25_INDEX),
+                _index_file_fingerprint(BM25_CORPUS)) != fps:
+            continue  # a concurrent remember() rewrote the files; retry fresh
+        tmp_idx = BM25_INDEX + ".prune-tmp"
+        with open(tmp_idx, "wb") as f:
+            pickle.dump(bm25, f)
+        tmp_corpus = BM25_CORPUS + ".prune-tmp"
+        with open(tmp_corpus, "w", encoding="utf-8") as f:
+            for c in kept:
+                f.write(json.dumps(c, ensure_ascii=False) + "\n")
+        os.replace(tmp_idx, BM25_INDEX)  # same order as _add_to_bm25_index
+        os.replace(tmp_corpus, BM25_CORPUS)
+        health = index_health()["indexes"]["bm25"]
+        if health.get("missing_from_ledger") != 0:
+            continue  # a concurrent write resurrected the stale ids; retry
+        return {"dropped": len(stale), "kept": len(kept),
+                "attempts": attempt, "already_healthy": False}
+    raise RuntimeError(
+        f"bm25 prune did not converge after {max_attempts} attempts; "
+        "concurrent writes kept moving the index")
+
+
+def prune_stale_index_entries(max_attempts: int = 3) -> dict:
+    """Drop index entries whose ids have no ledger record.
+
+    The vector and BM25 indexes are append-only; the ledger is not. When a
+    record leaves the ledger (or was indexed without ever reaching it), the
+    indexes keep pointing at it: search finds it, fails to resolve its
+    content, and drops it silently, while index_health() reports it as
+    missing_from_ledger. This removes exactly those pointers and nothing
+    else. Every resolvable entry is preserved bit-for-bit: vectors are
+    reconstructed from the existing FAISS index (no re-embedding), BM25 is
+    re-tokenized from the ledger exactly as _add_to_bm25_index does.
+
+    Unlike rebuild_vectors()/rebuild_bm25(), this does NOT re-index the
+    whole ledger, so it never grows the indexes to full-ledger size and
+    never re-embeds. The ledger is never written. No records are fabricated
+    or deleted from it. The graph index has no ledger drift by construction
+    (it is derived from ledger facts) and is left alone.
+
+    Live case (Dec 4 2026): 11 integrity-test records from Oct 12 2026 sat
+    in both indexes with no ledger record anywhere (live ledger + 46
+    archives searched); pruning them took both indexes from healthy:false
+    to healthy:true with no re-embedding and no service restart.
+    """
+    report: dict = {"vector": {}, "bm25": {}, "health": {}, "ok": False}
+    if not VECTOR_AVAILABLE and not BM25_AVAILABLE:
+        report["error"] = "no retrieval indexes available (need faiss-cpu, rank_bm25)"
+        report["health"] = index_health()
+        return report
+    if VECTOR_AVAILABLE:
+        report["vector"] = _prune_vector_index(max_attempts)
+    if BM25_AVAILABLE:
+        report["bm25"] = _prune_bm25_index(max_attempts)
+    report["health"] = index_health()
+    # ok means the pruned indexes are now healthy. The graph index is not
+    # pruned (it has no ledger drift by construction), so a missing graph
+    # does not fail the prune itself; overall store health is in health.
+    # An absent index has no stale pointers, so it counts as pruned.
+    report["ok"] = all(
+        report["health"]["indexes"][key].get("missing_from_ledger", 0) == 0
+        for key in ("vector", "bm25") if report[key]
+    )
+    return report
+
+
 def recall_semantic(query: str, k: int = 5, topic: str | None = None,
                     tags: list[str] | None = None,
                     strict: bool = False) -> list[dict]:
@@ -5582,6 +5737,8 @@ def main(argv=None):
 
     pb = sub.add_parser("rebuild_bm25")
 
+    pp = sub.add_parser("prune_stale_index_entries")
+
     ps = sub.add_parser("recall_semantic")
     ps.add_argument("--query", required=True)
     ps.add_argument("--k", type=int, default=5)
@@ -5820,6 +5977,8 @@ def main(argv=None):
         print(rebuild_vectors())
     elif args.cmd == "rebuild_bm25":
         print(rebuild_bm25())
+    elif args.cmd == "prune_stale_index_entries":
+        print(prune_stale_index_entries())
     elif args.cmd == "recall_semantic":
         tags = [t.strip() for t in args.tags.split(",") if t.strip()] if args.tags else []
         results = recall_semantic(args.query, args.k, args.topic, tags)

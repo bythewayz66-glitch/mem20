@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mem20retrycircuitbreakerz"
+version = "0.1.0"
+description = "Retry circuit breaker for Teamz job stages: trips after N consecutive failures of the same stage in the same job, emits an intervention-required event, and halts retries until manually reset."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+keywords = ["mem20", "circuit-breaker", "retry", "orchestration", "teamz"]
+dependencies = []
+
+[project.scripts]
+mem20-retry-circuit-breaker = "mem20retrycircuitbreakerz.__main__:main"
+
+[tool.setuptools]
+packages = ["mem20retrycircuitbreakerz"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -314,7 +314,7 @@ jobs:
       - name: Run the green package set
         run: |
           set -euo pipefail
-          GREEN="mem20adaptz mem20assistz mem20autoz mem20biz
+          GREEN="mem20adaptz mem20assistz mem20autoz mem20betaz mem20biz
                  mem20boxz mem20enginez mem20executablegameconceptandscopepipelinez
                  mem20fabricz mem20facez mem20graphz mem20greenz mem20labz
                  mem20orcaz mem20pipelinez mem20selfz mem20sensorz mem20simz
@@ -326,7 +326,7 @@ jobs:
           for pkg in $GREEN; do
             case "$pkg" in
               mem20executablegameconceptandscopepipelinez)
-                tdir="mem20pipez/mem20pipez/pipes/mem20executablegameconceptandscopepipelinez/tests"
+                tdir="mem20ccorpz/mem20ccorpz/members/mem20executablegameconceptandscopepipelinez/tests"
                 ;;
               mem20pipelinez)
                 tdir="mem20pipez/mem20pipez/pipes/mem20pipelinez/tests"
@@ -347,11 +347,11 @@ jobs:
             fi
           done
           # Shared estate packages the green set imports but that are not one of
-          # the 22 test roots: toolchest (src layout) and mem20core. Without them
+          # the 23 test roots: toolchest (src layout) and mem20core. Without them
           # a clean checkout fails with ModuleNotFoundError on import.
           PP="$PP:$PWD/toolchest/src:$PWD/mem20core"
-          if [ "$COUNT" -ne 22 ]; then
-            echo "::error::Expected 22 packages in the green set, found $COUNT"
+          if [ "$COUNT" -ne 23 ]; then
+            echo "::error::Expected 23 packages in the green set, found $COUNT"
             exit 1
           fi
           if [ -n "$MISSING" ]; then
@@ -371,7 +371,7 @@ jobs:
       - name: Run unit-marked tests (no optional deps)
         run: |
           set -euo pipefail
-          GREEN="mem20adaptz mem20assistz mem20autoz mem20biz
+          GREEN="mem20adaptz mem20assistz mem20autoz mem20betaz mem20biz
                  mem20boxz mem20enginez mem20executablegameconceptandscopepipelinez
                  mem20fabricz mem20facez mem20graphz mem20greenz mem20labz
                  mem20orcaz mem20pipelinez mem20selfz mem20sensorz mem20simz
@@ -381,7 +381,7 @@ jobs:
           for pkg in $GREEN; do
             case "$pkg" in
               mem20executablegameconceptandscopepipelinez)
-                tdir="mem20pipez/mem20pipez/pipes/mem20executablegameconceptandscopepipelinez/tests"
+                tdir="mem20ccorpz/mem20ccorpz/members/mem20executablegameconceptandscopepipelinez/tests"
                 ;;
               mem20pipelinez)
                 tdir="mem20pipez/mem20pipez/pipes/mem20pipelinez/tests"
@@ -395,9 +395,9 @@ jobs:
             PP="$PP:$PWD/$pkg"
           done
           # Shared estate packages the green set imports but that are not one of
-          # the 22 test roots: toolchest (src layout) and mem20core.
+          # the 23 test roots: toolchest (src layout) and mem20core.
           PP="$PP:$PWD/toolchest/src:$PWD/mem20core"
-          # The 22-package green set carries no `unit`-marked tests: the marker
+          # The 23-package green set carries no `unit`-marked tests: the marker
           # is used by mcp/tests (run in the step above), not by these packages.
           # So `-m unit` here selects nothing and pytest exits 5 ("no tests
           # collected"). That is the expected outcome for this step, not a

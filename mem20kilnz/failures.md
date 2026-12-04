@@ -104,8 +104,8 @@ Format: date · attempt · actual error · cause (or "unknown") · next action.
 - **Attempt:** implement `decimate_mesh` as quadric error metrics with an
   optimal-position solve, boundary planes, a normal-flip guard, and a
   link-condition retriangulation.
-- **Actual error:** three separate defects, each found by measuring rather than
-  by reading the code.
+- **Actual error:** three separate defects, each found by measuring rather
+  than by reading the code.
   1. The flip guard compared `cross(b-a, p-a)` against `cross(b-a, c-a)`. The
      face normal after replacing `b` with the candidate is `cross(p-a, c-a)`.
      With the operands in the wrong order every interior quadric minimiser looks
@@ -604,7 +604,7 @@ While writing the 48 missing doc rows, extracting argument names with
 `re.findall(r'op\.value\("([a-z_0-9]+)"', block)` returned "(no args)" for
 `import_gltf`, `ik`, `subsurf`, `symmetrize`, `separate_parts` and `frame_at`.
 
-Cause: those names are the *first* member of an `||` chain(`kind == "import" || kind == "import_gltf" || kind == "import_fbx"`), and the
+Cause: those names are the *first* member of an `||` chaing(`kind == "import" || kind == "import_gltf" || kind == "import_fbx"`), and the
 block-splitting regex cut the body at the first `kind == "..."` it saw. The
 implementation lives after the *last* name in the chain, so the extracted block
 was the empty string between two `||` tokens.
@@ -616,3 +616,34 @@ heads. Reading the source around each one showed real arguments (`path`,
 Rejected approach: trusting the regex output and documenting those six as
 argument-free. That would have shipped six wrong rows into the reference an
 agent reads to call the engine. The rows were written from the source instead.
+
+## 43. Fixing the four inverted primitives one by one would have left the fifth
+
+The P7 orientation defect was four separate hand-authored generators (sphere,
+cylinder, cone, torus) each winding inward, while the cube wound outward. The
+obvious fix is to reverse the face order in each of the four.
+
+Rejected approach: editing the four generators. Measurement that rejected it —
+the generators are independent hand-written loops, and nothing in the build
+enforces a winding convention, so a fifth primitive added later would repeat the
+mistake silently. The gate set cannot catch it either: surface area, edge
+counts, `watertight` and `nonmanifold_edges` are all orientation-blind. Only the
+*sign* of `signed_volume` shows it, and that number was already being printed
+and read as "a winding-orientation sign, not a geometry error" — which is how it
+survived P1.
+
+Chosen instead: enforce the invariant at `finish()` in
+`engine/src/scene/scene.cpp`, the single function every primitive returns
+through. It computes the signed volume and reverses all faces when it is
+negative. Cost is one extra pass over the faces at primitive-construction time,
+which is negligible against the tessellation that just happened.
+
+Measurement after: cube 1.0 (unchanged), sphere +0.5088, cylinder +0.7765,
+cone +0.2588, torus +0.2113, plane 0.0 (unchanged). Cube and plane being
+unchanged is the evidence the fix did not disturb what was already correct.
+
+One consequence worth recording: reversing a face reorders its corners, so the
+`corner_attr` array (three per face, in face order) would attribute authored
+normals and UVs to the wrong vertices. The fix clears `corner_attr` when it
+reverses, and `mesh_sync_render` recomputes — the same path it already takes
+whenever the corner array does not line up with the faces.

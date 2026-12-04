@@ -85,6 +85,10 @@ def check_package(pkg: str):
             ddefs = _defined(dtree)
             dnames = {t.id for n in ast.walk(dtree) if isinstance(n, ast.Assign)
                       for t in n.targets if isinstance(t, ast.Name)}
+            # Annotated assignments (e.g. MEMBERS: tuple[str, ...] = ...) are
+            # definitions too; ast.Assign alone misses them.
+            dnames |= {n.target.id for n in ast.walk(dtree)
+                       if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name)}
             available = ddefs | dnames
             for mod, names in _mod_imports(itree):
                 if mod != "domain":

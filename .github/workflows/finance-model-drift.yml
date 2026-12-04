@@ -89,6 +89,6 @@ jobs:
           grep -q '"tam_usd": 1280000000'     docs/finance/inputs.json
           grep -q '"sam_usd": 282000000'      docs/finance/inputs.json
           grep -q '"som_arr_usd": 1680000'    docs/finance/inputs.json
-          grep -q '"tools": 546'              docs/finance/inputs.json
-          grep -q '"domains": 138'             docs/finance/inputs.json
-          echo "House numbers and 546/138 surface present."
+          grep -q '"tools": 566'              docs/finance/inputs.json
+          grep -q '"domains": 144'             docs/finance/inputs.json
+          echo "House numbers and 566/144 surface present."

@@ -126,7 +126,8 @@ META = ("What this document", "What this post cannot", "Standing of", "Correctio
         "What moved", "Why this is a note")
 
 SERIALS = ["serial-2026-10-27.md", "serial-2026-11-01.md", "serial-2026-11-01b.md",
-           "serial-2026-11-21.md", "serial-2026-11-21b.md"]
+           "serial-2026-11-21.md", "serial-2026-11-21b.md",
+           "serial-2026-12-04.md"]
 
 
 def chronicles():

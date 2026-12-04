@@ -139,7 +139,7 @@ EOF from server; stderr:</code></pre>
 <p>So the honest statement is: the check is red on <code>77b72a1a</code>, it was green on the two preceding commits, the commit in between does not touch the MCP server, and a local reproduction produces <code>EOF from server</code> with empty stderr. The cause was not isolated in this run.</p>
 <p><strong>What broke.</strong> A check that was green went red on a commit that could not plausibly have caused it.</p>
 <p><strong>What we learned.</strong> A red check on a commit that does not touch the checked code is evidence about the check, not about the commit. The two possibilities are that the check is flaky and that the check is detecting something environmental. Both are worth knowing and neither can be distinguished from a single red run. The next run should re-run the check on the same SHA before concluding anything, and this instalment did not do that.</p>
-    <div class="pager"><a href="034.html">&larr; 034 &middot; The archive&#x27;s integrity claim is false</a><span></span></div>
+    <div class="pager"><a href="034.html">&larr; 034 &middot; The archive&#x27;s integrity claim is false</a><a href="036.html">036 &middot; The vote that never came &rarr;</a></div>
   </div>
 </section>
 <footer>

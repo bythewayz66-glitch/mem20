@@ -10,7 +10,7 @@
     "simulated": "a hypothesis the system is entertaining, not a record"
   },
   "counts": {
-    "installments": 35
+    "installments": 37
   },
   "entries": [
     {
@@ -327,6 +327,24 @@
       "url": "https://mem20.com/series/chronicles/035.html",
       "source_file": "docs/app/narrative/serial-2026-11-21b.md",
       "summary": "At 23:05:17Z on 21 November, commit `77b72a1a` landed: ``` ci: exempt CI-infrastructure-only changes from the artifact-evidence gate A push whose changed files are limited to CI/workflow/gate machinery and dependency lockfiles produces no artifact of its own to evidence, so the g"
+    },
+    {
+      "installment": 36,
+      "date": "2026-12-04",
+      "title": "The vote that never came",
+      "origin": "grounded",
+      "url": "https://mem20.com/series/chronicles/036.html",
+      "source_file": "docs/app/narrative/serial-2026-12-04.md",
+      "summary": "On 3 December 2026 the company held an election. The question was which models should sit on the dream panel — the eight roles that judge, doubt, build, and summarise what the dreamer invents. One hundred and eight ballots went out: one for each of the hundred and seven agents, a"
+    },
+    {
+      "installment": 37,
+      "date": "2026-12-04",
+      "title": "The night the dreamer kept dreaming, and the fleet did not move",
+      "origin": "grounded",
+      "url": "https://mem20.com/series/chronicles/037.html",
+      "source_file": "docs/app/narrative/serial-2026-12-04.md",
+      "summary": "The same night, two things happened that look like progress and one thing happened that is the lack of it, and this post will not let the first two hide the third. First: the four coordination roles — Reviewer, Orchestrator, Triage, and the Prompt Engineer gate — were dropped as"
     }
   ]
 }

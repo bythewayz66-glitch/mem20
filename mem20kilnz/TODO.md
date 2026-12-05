@@ -242,8 +242,8 @@ readings, recorded rather than smoothed over:
 - The sphere's `signed_volume` is **negative** (-0.5088) while its area is
   correct. That is a winding-orientation sign, not a geometry error — the
   magnitude is right for a unit sphere (4/3·π·0.5³ = 0.5236, 2.8% under at
-  this tessellation). Worth a look in P7 when the solid kernel needs
-  consistent outward normals; not a P1 blocker.
+  this tessellation). **CLOSED 2026-12-04 in P7** — see "P7 — primitive
+  orientation" below. It was not only the sphere.
 
 **Gate 4 — determinism, same scene exported 3×**
 
@@ -433,3 +433,101 @@ lossless, all 126 ops documented, all four gates green with output above.
       value noise only.
 - [ ] No curve nodes, no procedural branching, and no per-frame animation of
       graph parameters.
+
+---
+
+## P7 — primitive orientation (closed 2026-12-04)
+
+The first P7 slice. The solid kernel needs to know which side of a face is
+inside, and it could not: every curved primitive was wound inward.
+
+- [x] **All closed primitives enclose a positive volume.** The defect was not
+      the sphere alone. Measured on `main` before the change, with
+      `./engine/kiln --headless --export <f>.glb "create <prim>"` then
+      `python3 tests/mesh_metrics.py <f>.glb`:
+
+      ```
+      --- cube ---      signed_volume      1.0
+      --- sphere ---    signed_volume      -0.5088190338350829
+      --- cylinder ---  signed_volume      -0.776457130889657
+      --- cone ---      signed_volume      -0.2588190436298857
+      --- torus ---     signed_volume      -0.21132058370258852
+      --- plane ---     signed_volume      0.0
+      ```
+
+      Four of five closed primitives were inverted. Nothing caught it because
+      surface area, edge counts and the watertight test are all
+      orientation-blind — only the *sign* of the volume shows it.
+
+- [x] **Fixed at the choke point, not per generator.** `finish()` in
+      `engine/src/scene/scene.cpp` is the one function every primitive passes
+      through. It now computes the signed volume and, if it is negative,
+      reverses every face and drops the corner attributes (a reversed winding
+      reorders the corners, so authored normals and UVs would land on the wrong
+      vertices). A zero-volume mesh — a plane, an open sheet — is left alone,
+      because there is no inside to orient toward. Hand-fixing four generators
+      would have left the fifth to repeat the mistake.
+
+- [x] **Regression test.** `tests/test_primitive_orientation.py` asserts a
+      positive volume and the expected magnitude for cube, sphere, cylinder and
+      cone, and asserts a plane stays at exactly zero. 5 tests.
+
+### Gate results, verbatim
+
+**Gate 1 — `cd engine && python3 ../tests/check_op_sync.py`** (exit 0)
+```
+OK: advertised op surface matches apply_op exactly, and every dispatched op is documented
+```
+
+**Gate 2 — `KILNZ_BINARY=$PWD/engine/kiln python3 -m pytest tests/ -q`** (exit 0)
+```
+284 passed, 7 skipped in 9.32s
+```
+279 before the change, 284 after: the 5 new orientation tests, no regressions.
+The 7 skips remain `assimp test models not installed`.
+
+**Gate 3 — `python3 tests/mesh_metrics.py <glb>`, after the change**
+```
+--- cube ---      non_finite 0  degenerate 0  nonmanifold 0  watertight False  area 6.0                    volume 1.0
+--- sphere ---    non_finite 0  degenerate 0  nonmanifold 0  watertight True   area 3.0969352592042245       volume 0.5088190338298397
+--- cylinder ---  non_finite 0  degenerate 0  nonmanifold 0  watertight True   area 4.685542866148525        volume 0.776457130889657
+--- cone ---      non_finite 0  degenerate 0  nonmanifold 0  watertight True   area 2.524663688861983        volume 0.2588190436298857
+--- torus ---     non_finite 0  degenerate 0  nonmanifold 0  watertight True   area 2.441334145192535        volume 0.2113205837025885
+--- plane ---     non_finite 0  degenerate 0  nonmanifold 0  watertight False  area 1.0                     volume 0.0
+```
+Every closed primitive is now positive. Cube and plane are unchanged, which is
+the check that the fix did not disturb what was already correct. Zero
+non-finite, zero degenerate, zero non-manifold throughout.
+
+**Gate 4 — determinism, same scene exported 3×**
+```
+6612019ae60c69e87d9e2701fa0be87141576d2e2c08ec44a74174f41cf6b151  /tmp/det1.glb
+6612019ae60c69e87d9e2701fa0be87141576d2e2c08ec44a74174f41cf6b151  /tmp/det2.glb
+6612019ae60c69e87d9e2701fa0be87141576d2e2c08ec44a74174f41cf6b151  /tmp/det3.glb
+--- unique ---
+1
+```
+The hash differs from the P1 baseline (`ab1e2082…`) because the sphere's
+winding changed — that is the intended change, and it is still deterministic.
+
+**Build** — `make -j2`, g++ 12.2.0 `-Wall -Wextra`: 0 warnings, 0 errors,
+1,687,512 bytes (was 1,687,448; +64 bytes for the volume check).
+
+### Still open in P7
+
+- [ ] **B-Rep kernel.** No exact solid representation at all: no
+      `Solid`/`Shell`/`Face`/`Edge` types, no NURBS surfaces, no
+      `BRepOffsetAPI`-class fillets. This is the bulk of P7 and the reason the
+      phase stays `in_progress`.
+- [ ] **Booleans are voxel, not exact.** Union/difference/intersect exist via a
+      shared voxel core with 4.9–16.1% volume error and a non-manifold sphere
+      difference. Exact booleans need the B-Rep kernel above.
+- [ ] **No fillet/chamfer on solids.** `bevel` is a mesh operation; there is no
+      exact edge blend.
+- [ ] **No loft/sweep/revolve as solid operations.** `spin` exists as a mesh
+      op; there is no profile-to-solid path.
+- [ ] **No sketch constraint solver.** No 2D constraint system, so no
+      parametric sketch driving a solid.
+- [ ] **No tessellation bridge.** Nothing converts a B-Rep to a mesh, because
+      there is no B-Rep yet. This is the piece that makes the polygon↔solid
+      round trip — the stated differentiator — possible.

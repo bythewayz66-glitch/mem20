@@ -208,3 +208,36 @@ Every issue ends with exactly one thread newly opened and unpaid. **#12 leaves T
 ## THE RULE
 **#20 leaves T-OPEN-25** (the admin door nobody can open) and **T-OPEN-26** ("AND THEN WHAT") and hands T-OPEN-23, T-OPEN-24 to #21.
 **#21 is "AND THEN WHAT."**
+
+---
+
+# ISSUE #25 — "WHO READS A REQUISITION?" (2026-12-05)
+
+| # | Thread | Status after #25 |
+|---|---|---|
+| T-OPEN-25 | **The admin door / the desk** | **PAID #25 p.12, p.33.** The door was decoration. The **slot** beside it is the front desk, and it is a machine that reads one field. |
+| T-OPEN-26 | **"AND THEN WHAT"** | **PAID #25 p.38.** It is not a question. It is the **name of the box** on the van's tailgate. |
+| T-OPEN-7 | The twenty-two green | **ADVANCED #25 p.10, p.26, p.31** — they ask to **address** the forms. Step 14. Still green. |
+| T-OPEN-11 | Scribe's lie / the rule above the rows | **ADVANCED #25 p.13, p.25, p.34.** A **second** rule: RECEIVED IS NOT READ. He moves it to the bottom of the column because that is the line the desk reads. |
+| T-OPEN-18 | What the purple dust is | **ADVANCED #25 p.9, p.28** — the REASON column gets its second entry in a year: *because somebody asked*. |
+| T-OPEN-24 | The hand that writes asleep | **ADVANCED #25 p.23** — the stamp under the floor gets up and is put down again, and nobody draws the part in between. |
+| T-OPEN-23 | The tube knocking back | OPEN — untouched this issue. |
+| T-OPEN-4 | The 281 / the printout | OPEN. |
+| T-OPEN-5 | hyperfine | OPEN. |
+| T-OPEN-6 | The ninth crate | OPEN. |
+| T-OPEN-10 | The book's cover says mem20corez | OPEN. |
+| T-OPEN-3 | The red Scribe's empty book | OPEN. |
+| T7/T8/T9 | Big Pickle / Iceman / Superbunny | **Referenced only, not accelerated.** p.21 Super Bunny present and unregarded. |
+| T12 | The convergence | **#25 p.18–19, SEVENTEEN SECONDS.** Ladder: 4→6→9→11→14→16→19→13→17. Red left, blue right, purple up the seam. |
+| T14 | The counter's 412 | **PERMANENTLY OPEN.** 546/138 printed, never explained. |
+
+## OPENED IN #25
+| # | Thread | Opened | Due | Status |
+|---|---|---|---|---|
+| **T-OPEN-27** | **The first form that arrived was 180 pages long and about a man who could not get up.** Something finally came out the other side of the desk. Who wrote it, and what does it want? | **#25 p.35** | #26 | **THE ONE THREAD LEFT OPEN AFTER #25 — by design.** |
+| T-OPEN-28 | **The stamp has no date on its face and no name.** Three buildings, three desks, one stamp. | #25 p.37 | long game | OPEN. |
+| T-OPEN-29 | **The van's box is stamped and has no name under the line.** Somebody has been putting paper in it for 25 issues and waiting. | #25 p.27, p.38 | #26 | OPEN. |
+
+## THE RULE
+**#25 leaves T-OPEN-27** (the 180-page form that arrived) and hands T-OPEN-28, T-OPEN-29 to #26.
+**#26 is "THE MAN WHO COULD NOT GET UP."**

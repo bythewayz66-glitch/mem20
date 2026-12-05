@@ -1,0 +1,60 @@
+== mcp-server
+ActiveState=active
+SubState=running
+Result=success
+NRestarts=0
+ExecMainStatus=0
+== mem20controlz
+ActiveState=active
+SubState=running
+Result=success
+NRestarts=0
+ExecMainStatus=0
+== mem20shopz
+ActiveState=active
+SubState=running
+Result=success
+NRestarts=0
+ExecMainStatus=0
+== scoreboard
+ActiveState=active
+SubState=running
+Result=success
+NRestarts=0
+ExecMainStatus=0
+== mem20storez
+ActiveState=active
+SubState=running
+Result=success
+NRestarts=0
+ExecMainStatus=0
+== mem20docsz
+ActiveState=active
+SubState=running
+Result=success
+NRestarts=0
+ExecMainStatus=0
+== teamz-ui
+ActiveState=active
+SubState=running
+Result=success
+NRestarts=0
+ExecMainStatus=0
+== cueliez-web
+ActiveState=active
+SubState=running
+Result=success
+NRestarts=0
+ExecMainStatus=0
+== teamz-agent
+ActiveState=active
+SubState=running
+Result=success
+NRestarts=0
+ExecMainStatus=0
+== llama-server
+ActiveState=active
+SubState=running
+Result=success
+NRestarts=0
+ExecMainStatus=0

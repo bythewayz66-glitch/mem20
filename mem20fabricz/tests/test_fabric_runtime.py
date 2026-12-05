@@ -1,7 +1,7 @@
 import json
-from mem20fabricz.mem20fabricz import ecosystem
-from mem20fabricz.mem20fabricz.service import FabricService
-from mem20fabricz.mem20fabricz.runtime import main
+from mem20fabricz import ecosystem
+from mem20fabricz.service import FabricService
+from mem20fabricz.runtime import main
 from mem20fabricz import MEMBERS, __version__
 
 def test_legacy_compat():

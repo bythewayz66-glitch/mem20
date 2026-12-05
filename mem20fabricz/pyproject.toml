@@ -20,3 +20,8 @@ packages = ["mem20fabricz"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# The nested layout (<pkg>/<pkg>/) breaks pytest's default prepend
+# import mode: the outer directory shadows the real package (see
+# conftest.py). The repo root sets --import-mode=importlib for the same
+# reason; mirror it here so this package's own rootdir behaves the same.
+addopts = "--import-mode=importlib"

@@ -172,6 +172,12 @@ SUBSYSTEMS = {
         "owner": "mem20-renovation",
         "wave": 4,
     },
+    "mem20judyz": {
+        "purpose": "Judy / FSMER attestation — mandatory pre-Patricia compliance gate; checksum-bound, per-candidate, never reused",
+        "entry": "python -m mem20judyz status",
+        "owner": "mem20-renovation",
+        "wave": 4,
+    },
     "mem20googlez": {
         "purpose": "Google ADK-style agents, tools, runners, sessions, memory, flows",
         "entry": "python -m mem20googlez --help",
@@ -265,6 +271,12 @@ SUBSYSTEMS = {
     "mem20owebz": {
         "purpose": "Chat front-end + model gateway (Open WebUI + LiteLLM re-home)",
         "entry": "python -m mem20owebz --help",
+        "owner": "mem20-renovation",
+        "wave": 4,
+    },
+    "mem20patriciaz": {
+        "purpose": "Patricia / RCR — Gate A, Gate B, repair-to-100%, certification, sole roadmap-registry authority",
+        "entry": "python -m mem20patriciaz status",
         "owner": "mem20-renovation",
         "wave": 4,
     },

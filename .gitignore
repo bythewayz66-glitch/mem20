@@ -116,3 +116,6 @@ sdk/perl/MYMETA.*
 sdk/perl/*.tar.gz
 sdk/perl/Mem20-*/
 sdk/perl/MANIFEST.bak
+
+# Governance records (Judy attestations, Patricia registry/audit/certs)
+.governance/

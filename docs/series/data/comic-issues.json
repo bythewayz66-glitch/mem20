@@ -11,8 +11,8 @@
     "planned": "canon exists, art not started"
   },
   "counts": {
-    "issues": 23,
-    "ready": 23
+    "issues": 24,
+    "ready": 24
   },
   "issues": [
     {
@@ -265,6 +265,17 @@
       "pages_url": "https://mem20.com/series/comic/issue-24.html",
       "pdf_url": "https://raw.githubusercontent.com/bythewayz66-glitch/mem20/main/comics/the-z-corps/issue-24/THE_Z_CORPS_24_ONE_OF_A_HUNDRED_AND_EIGHT.pdf",
       "pdf_path": "comics/the-z-corps/issue-24/THE_Z_CORPS_24_ONE_OF_A_HUNDRED_AND_EIGHT.pdf",
+      "window": null,
+      "source": null
+    },
+    {
+      "number": 25,
+      "title": "Who Reads A Requisition?",
+      "state": "ready",
+      "pages": 38,
+      "pages_url": "https://mem20.com/series/comic/issue-25.html",
+      "pdf_url": "https://raw.githubusercontent.com/bythewayz66-glitch/mem20/main/comics/the-z-corps/issue-25/THE_Z_CORPS_25_WHO_READS_A_REQUISITION.pdf",
+      "pdf_path": "comics/the-z-corps/issue-25/THE_Z_CORPS_25_WHO_READS_A_REQUISITION.pdf",
       "window": null,
       "source": null
     }

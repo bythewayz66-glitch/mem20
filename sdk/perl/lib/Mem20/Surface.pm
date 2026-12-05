@@ -23,8 +23,8 @@ use warnings;
 our $VERSION = '0.3.0';
 
 # The surface this SDK release was generated against.
-our $TOOL_COUNT   = 566;
-our $DOMAIN_COUNT = 144;
+our $TOOL_COUNT   = 577;
+our $DOMAIN_COUNT = 146;
 
 # Every tool name the server advertises, sorted. Sorted so a diff of this file
 # shows additions and removals rather than reshuffling.
@@ -107,11 +107,12 @@ our @TOOL_NAMES = qw(
     imagination_critique imagination_dream imagination_model
     imagination_prototype imagination_recombine imagination_simulate
     imagination_visualize irc_join irc_read irc_say irc_status irc_who
-    job_status job_wait kilnz_budget kilnz_gate kilnz_ground kilnz_status
-    lattice_emit lattice_recall lattice_report lattice_search lattice_verify
-    least_to_most lie_acknowledge_cue lie_dual_acknowledge lie_feed_audio
-    lie_feed_transcript lie_get_cues lie_list_sessions lie_seal_session
-    lie_set_baseline lie_start_session lie_status mem20assistz_doctor
+    job_status job_wait judy_attest judy_status judy_verify_attestation
+    kilnz_budget kilnz_gate kilnz_ground kilnz_status lattice_emit
+    lattice_recall lattice_report lattice_search lattice_verify least_to_most
+    lie_acknowledge_cue lie_dual_acknowledge lie_feed_audio lie_feed_transcript
+    lie_get_cues lie_list_sessions lie_seal_session lie_set_baseline
+    lie_start_session lie_status mem20_patricia_status mem20assistz_doctor
     mem20assistz_status mem20schoolz_create_course mem20schoolz_create_exam
     mem20schoolz_create_learning_path mem20schoolz_doctor
     mem20schoolz_evaluate_task mem20schoolz_get_lesson
@@ -144,7 +145,9 @@ our @TOOL_NAMES = qw(
     offerassemblyfabricz_doctor offerassemblyfabricz_status
     offergenomeenginez_doctor offergenomeenginez_status opportunityradarz_doctor
     opportunityradarz_status ops_cli_audit ops_registry ops_wiring
-    outcomesimulationlabz_doctor outcomesimulationlabz_status
+    outcomesimulationlabz_doctor outcomesimulationlabz_status patricia_certify
+    patricia_gate_a patricia_gate_b patricia_register patricia_registry_verify
+    patricia_repair patricia_revalidate_deployed
     personalautomationcanvasz_doctor personalautomationcanvasz_status
     personalcognitivesearchz_doctor personalcognitivesearchz_health
     personalcognitivesearchz_search personalcognitivesearchz_status
@@ -470,6 +473,9 @@ our %TOOL_DOMAIN = (
     'irc_who'                                    => 'irc',
     'job_status'                                 => 'job',
     'job_wait'                                   => 'job',
+    'judy_attest'                                => 'judyz',
+    'judy_status'                                => 'judyz',
+    'judy_verify_attestation'                    => 'judyz',
     'kilnz_budget'                               => 'kilnz',
     'kilnz_gate'                                 => 'kilnz',
     'kilnz_ground'                               => 'kilnz',
@@ -490,6 +496,7 @@ our %TOOL_DOMAIN = (
     'lie_set_baseline'                           => 'lie',
     'lie_start_session'                          => 'lie',
     'lie_status'                                 => 'lie',
+    'mem20_patricia_status'                      => 'patriciaz',
     'mem20assistz_doctor'                        => 'mem20assistz',
     'mem20assistz_status'                        => 'mem20assistz',
     'mem20schoolz_create_course'                 => 'mem20schoolz',
@@ -593,6 +600,13 @@ our %TOOL_DOMAIN = (
     'ops_wiring'                                 => 'ops',
     'outcomesimulationlabz_doctor'               => 'mem20outcomesimulationlabz',
     'outcomesimulationlabz_status'               => 'mem20outcomesimulationlabz',
+    'patricia_certify'                           => 'patriciaz',
+    'patricia_gate_a'                            => 'patriciaz',
+    'patricia_gate_b'                            => 'patriciaz',
+    'patricia_register'                          => 'patriciaz',
+    'patricia_registry_verify'                   => 'patriciaz',
+    'patricia_repair'                            => 'patriciaz',
+    'patricia_revalidate_deployed'               => 'patriciaz',
     'personalautomationcanvasz_doctor'           => 'mem20personalautomationcanvasz',
     'personalautomationcanvasz_status'           => 'mem20personalautomationcanvasz',
     'personalcognitivesearchz_doctor'            => 'mem20personalcognitivesearchz',
@@ -867,8 +881,8 @@ Mem20::Surface - the mem20 tool surface this SDK was generated against
 
 B<Generated file.> Do not edit by hand; run C<perl xt/gen-surface.pl>.
 
-Holds the full tool-name list (566 names) and the tool-to-domain map
-(144 domains) that C<Mem20::Client/verify_surface> compares a live
+Holds the full tool-name list (577 names) and the tool-to-domain map
+(146 domains) that C<Mem20::Client/verify_surface> compares a live
 C<tools/list> against. A count alone cannot say I<which> tool moved; this
 module can.
 

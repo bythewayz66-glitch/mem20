@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "mem20ops"
 version = "0.1.0"
-description = "Reusable mem20 operational workflows: Cloudflare zone/Pages audits, stale-code detection, bounded verification, identity and namespace ACL inspection, lint deltas."
+description = "Reusable mem20 operational workflows: Cloudflare zone/Pages audits, stale-code detection, bounded verification, identity and namespace ACL inspection, lint deltas, Teamz runner heartbeat sweeping."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }

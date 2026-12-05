@@ -15,8 +15,7 @@ import json
 import sys
 from typing import Any
 
-from . import audit, clicheck, memchecks, runtime
-from . import integrations
+from . import audit, clicheck, integrations, memchecks, runner_sweeper, runtime
 from .cloudflare import CredentialError
 
 EXIT_OK = 0
@@ -192,6 +191,50 @@ def _lint_delta(args, as_json: bool) -> int:
     return EXIT_FINDINGS if result["new_findings"] else EXIT_OK
 
 
+def _runner_sweep(args, as_json: bool) -> int:
+    try:
+        result = runner_sweeper.sweep(
+            args.state,
+            stale_after_minutes=args.stale_after_minutes,
+            dead_after_seconds=args.dead_after_seconds,
+            runner_service=args.runner_service,
+            check_service=not args.no_service_check,
+            dry_run=args.dry_run,
+            audit_log=args.audit_log,
+            no_audit_log=args.no_audit_log,
+        )
+    except runner_sweeper.SweeperError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_FAIL
+
+    def render(data: dict[str, Any]) -> None:
+        alive = data["runner_alive"]
+        print(f"state: {data['state_path']}")
+        print(f"runner: {'alive' if alive is True else 'dead' if alive is False else 'unknown (no systemd check)'}")
+        print(f"mode: {data['mode']}{' (dry run)' if data['dry_run'] else ''}")
+        print(
+            f"checked: {data['checked_jobs']} jobs, {data['checked_runs']} runs, "
+            f"{data['dispatched_runs']} dispatched"
+        )
+        if data["deferred"]:
+            print("deferred: state changed underfoot — nothing written, rerun the sweep")
+        for row in data["swept"]:
+            print(
+                f"  {'would fail' if data['dry_run'] else 'failed'} "
+                f"{row['job']} / {row['stage']} run {row['run_id']} "
+                f"({row['age_min']} min old, agent {row['agent_id']})"
+            )
+        for row in data["skipped_invalid"]:
+            print(f"  skipped invalid run {row.get('run_id')} ({row.get('job')}): {row['reason']}")
+        if data["swept_count"] == 0 and not data["deferred"]:
+            print("no orphaned runs")
+        if data["audit_log"]:
+            print(f"audit log: {data['audit_log']}")
+
+    _emit(result, as_json, render)
+    return EXIT_OK
+
+
 def _cli_coverage(args, as_json: bool) -> int:
     report = clicheck.audit(timeout=args.timeout)
 
@@ -222,7 +265,7 @@ def _cli_coverage(args, as_json: bool) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="fs-ops",
-        description="mem20 operational workflows: Cloudflare audits, stale-code detection, verification.",
+        description="mem20 operational workflows: Cloudflare audits, stale-code detection, verification, runner heartbeat sweeping.",
     )
     parser.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -293,6 +336,28 @@ def build_parser() -> argparse.ArgumentParser:
     p_wiring.add_argument("--root", default=None,
                           help="estate root (default: the checkout containing mem20ops)")
     p_wiring.set_defaults(func=_wiring)
+
+    p_sweep = sub.add_parser(
+        "runner-sweep",
+        help="fail orphaned dispatched runs in the Teamz runner state file",
+    )
+    p_sweep.add_argument("--state", default=runner_sweeper.DEFAULT_STATE_PATH)
+    p_sweep.add_argument(
+        "--stale-after-minutes", type=int, default=runner_sweeper.DEFAULT_STALE_AFTER_MINUTES,
+        help="fail dispatched runs older than this when the runner is alive or its liveness is unknown (default 120)",
+    )
+    p_sweep.add_argument(
+        "--dead-after-seconds", type=int, default=runner_sweeper.DEFAULT_DEAD_AFTER_SECONDS,
+        help="a dead runner's state must have been quiet this long before every dispatched run counts as orphaned",
+    )
+    p_sweep.add_argument("--runner-service", default=runner_sweeper.DEFAULT_RUNNER_SERVICE)
+    p_sweep.add_argument("--no-service-check", action="store_true",
+                         help="skip the systemd liveness check (dead-runner mode is then unavailable)")
+    p_sweep.add_argument("--dry-run", action="store_true", help="report what would be swept; change nothing")
+    p_sweep.add_argument("--audit-log", default=None,
+                         help="JSONL audit log path (default: runner-heartbeat-sweeper-audit.jsonl next to the state file)")
+    p_sweep.add_argument("--no-audit-log", action="store_true", help="do not write an audit log")
+    p_sweep.set_defaults(func=_runner_sweep)
 
     return parser
 

@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the Teamz runner heartbeat sweeper every 5 minutes
+Documentation=https://github.com/bythewayz66-glitch/mem20
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

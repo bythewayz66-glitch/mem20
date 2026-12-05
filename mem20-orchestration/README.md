@@ -73,6 +73,46 @@ or an object with a `steps` list, which is what `new-plan` writes:
 
 Steps may be plain strings or objects with an `op`, `name`, or `operator` key.
 
+## Runner-gone event hook
+
+When a runner process dies unexpectedly, its dispatched jobs sit orphaned
+until a sweep notices. `mem20_orchestration/runner_events.py` closes that
+gap at the source: registration carries a PID and a heartbeat key, and a
+watcher checks registered runners for death — dead PID on this host
+(`os.kill(pid, 0)`), stale heartbeat for a remote or PID-less runner — then
+emits a `runner-gone` event and cleans up that runner's dispatched jobs in
+the Teamz runner state file (status `dispatched` → `failed`, with an
+`orphaned` error naming the runner). Each gone runner is handled exactly
+once: the event is emitted, its jobs are cleaned up, and the record is
+deregistered.
+
+```bash
+# the fleet manager registers a runner when it spawns one
+mem20-orchestration runner-gone register teamz-runner --pid 12345
+# ...and heartbeats on each tick (key issued at registration)
+mem20-orchestration runner-gone heartbeat teamz-runner --key <key>
+# ...and records each dispatch, so cleanup knows the runner's jobs
+mem20-orchestration runner-gone assign teamz-runner job-123
+
+# one watcher pass (or `watch` to loop every 30s)
+mem20-orchestration runner-gone check \
+    --state /var/lib/teamz-runner/state.json
+```
+
+Defaults: registry `~/.local/share/mem20-orchestration/runners.json`,
+events `~/.local/share/mem20-orchestration/runner-gone-events.jsonl`,
+heartbeat timeout 120s. Without `--state` the event is still emitted but
+records that cleanup was skipped. `register()` in the same module returns
+MCP tool descriptors (`runner_register`, `runner_heartbeat`,
+`runner_check_gone`) for a host to wire into its server; the fleet manager
+still has to call register/heartbeat — until it does, a runner has no
+record here and the watcher cannot see it.
+
+This is the event hook only: it does not sweep for stale jobs on a timer
+and does not decide retries. Linux has no per-PID death event a bystander
+can subscribe to, so periodic PID liveness checking is the mechanism —
+not kqueue/inotify semantics.
+
 ## Exit codes
 
 `0` valid · `1` plan invalid · `2` the check could not run
@@ -92,5 +132,5 @@ Steps may be plain strings or objects with an `op`, `name`, or `operator` key.
 
 ```
 $ python -m pytest -q
-40 passed
+69 passed
 ```

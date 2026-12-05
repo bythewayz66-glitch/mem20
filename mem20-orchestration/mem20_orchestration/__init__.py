@@ -7,9 +7,20 @@ inside a live Blender session.
 
 from .catalog import Catalog, CatalogError, Op, load
 from .planner import Finding, Report, load_plan, save_plan, validate
+from .runner_events import (
+    Registry,
+    RegistryError,
+    RunnerGoneEvent,
+    RunnerGoneWatcher,
+    TeamzStateFileJobStore,
+    pid_alive,
+    register as register_runner_tools,
+)
 
 __all__ = [
     "Catalog", "CatalogError", "Op", "load",
     "Finding", "Report", "validate", "load_plan", "save_plan",
+    "Registry", "RegistryError", "RunnerGoneEvent", "RunnerGoneWatcher",
+    "TeamzStateFileJobStore", "pid_alive", "register_runner_tools",
 ]
 __version__ = "0.1.0"

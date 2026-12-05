@@ -24,6 +24,20 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8791)
     sub.add_parser("probe", help="Probe members and peers")
+    pa = sub.add_parser("port-authority", help="James / Port Authority evidence collection (harvested from ChatGPT export block 47)")
+    pa_sub = pa.add_subparsers(dest="pa_cmd")
+    c = pa_sub.add_parser("collect", help="Collect the live socket census, audit it against the canonical port map, and record the evidence")
+    c.add_argument("--evidence-root", default=None, help="Evidence dir root (default ~/.mem20/port-authority/evidence)")
+    c.add_argument("--db", default=None, help="Evidence DB path (default ~/.mem20/port-authority/port-authority.sqlite3)")
+    c.add_argument("--tcp-file", default=None, help="Replay captured `ss -H -ltnp` output instead of scanning live")
+    c.add_argument("--udp-file", default=None, help="Replay captured `ss -H -lunp` output instead of scanning live")
+    c.add_argument("--systemctl-file", default=None, help="Replay captured `systemctl show` output (== <service> sections) instead of querying systemd")
+    c.add_argument("--host-scope", default="mem20-primary")
+    a = pa_sub.add_parser("audit", help="Re-audit a prior evidence dir from its captured scan")
+    a.add_argument("evidence_dir")
+    v = pa_sub.add_parser("verify", help="Verify an evidence dir's artifact hashes and policy")
+    v.add_argument("evidence_dir")
+    pa_sub.add_parser("registry", help="Print the canonical port map and its policy hash")
     return p
 
 def _out(obj):
@@ -48,6 +62,36 @@ def main(argv=None) -> int:
         return _out(SVC.dispatch(args.intent, payload))
     if cmd == "serve":
         serve(args.host, args.port); return 0
+    if cmd == "port-authority":
+        from . import port_authority as pa_mod
+        pa_cmd = args.pa_cmd or "registry"
+        if pa_cmd == "registry":
+            return _out(pa_mod.registry_report())
+        if pa_cmd == "collect":
+            tcp = Path(args.tcp_file).read_text(encoding="utf-8") if args.tcp_file else None
+            udp = Path(args.udp_file).read_text(encoding="utf-8") if args.udp_file else None
+            units = None
+            if args.systemctl_file:
+                units = pa_mod.parse_systemctl_sections(Path(args.systemctl_file).read_text(encoding="utf-8"))
+            result = pa_mod.collect(
+                evidence_root=Path(args.evidence_root) if args.evidence_root else None,
+                db_path=Path(args.db) if args.db else None,
+                tcp_text=tcp,
+                udp_text=udp,
+                systemctl_text_by_unit=units,
+                host_scope=args.host_scope,
+            )
+            print(json.dumps(result, indent=2, sort_keys=True, default=str))
+            return int(result["exit_code"])
+        if pa_cmd == "audit":
+            result = pa_mod.audit_evidence(Path(args.evidence_dir))
+            print(json.dumps(result, indent=2, sort_keys=True, default=str))
+            return int(result["exit_code"])
+        if pa_cmd == "verify":
+            result = pa_mod.verify_evidence(Path(args.evidence_dir))
+            print(json.dumps(result, indent=2, sort_keys=True, default=str))
+            return 0 if result["ok"] else 2
+        return _out({"error": f"unknown port-authority command: {pa_cmd}"})
     return _out(SVC.status())
 
 def serve(host, port):

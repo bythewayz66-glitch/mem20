@@ -2147,3 +2147,116 @@ store, which blocks every replay.
 ```bash
 python3 -m pytest mem20webhooksupernetworkz -q
 ```
+
+## Port Authority evidence collector (James — harvested from ChatGPT export block 47)
+
+**Provenance.** James / Fabric Broker was FreeStack's governed routing
+authority — "Nothing may bypass James" — and Port Authority is "the
+canonical source for the current port map", with permissions
+deny-by-default, owner-authorized, CSRF-protected, audited. This collector
+is James's evidence collector, harvested from Jesse's ChatGPT export on his
+Dec 4 2026 order ("anything in the zip that can be beneficial to mem20
+needs to be moved over... Code harvest it").
+
+The source is code-block 47 (`0047_2026-08-07_Deploy_Context_Retrieval_bash.bash`,
+15,647 bytes, 456 lines, from the Aug 7 2026 "Deploy Context Retrieval"
+conversation): a `sudo bash` heredoc wrapping a real Python program that
+collected Port Authority evidence from `/opt/freestack` — SQLite DB,
+SHA-256 hashing (`sha_bytes`, `sha_file`, `consume`), evidence dir
+`evidence/frr-closeout/port-authority-<stamp>`, subprocess runner. It is the
+single most substantial runnable program in the export. The verbatim source
+is vendored as `mem20fabricz/port_authority_source_block47.bash` (SHA-256
+`14283a2931fda3dc82918f0acdd02f27995e814fe5cd4fd7522ed068fb74ca85`) so the
+harvest can be diffed against its source.
+
+**What was kept verbatim:** the subprocess runner, the SHA-256 helpers, the
+SQLite online-backup pattern, the live `ss` all-socket scan with raw capture,
+the `consume()` line parser (process attribution required, runtime-managed
+process rules first, then the static map, else `unclassified-listener`),
+fail-closed audit (any unclassified listener writes `UNCLASSIFIED.json` and
+BLOCKS with exit code 2, database NOT changed), the required-listener gate,
+the timestamped evidence dir, and the transactional record pattern
+(`BEGIN IMMEDIATE`, verify every receipt resolved, commit or rollback).
+
+**What was adapted:** the targets. FreeStack's `/opt/freestack` +
+`/opt/jaysonai-memory-cloud` became the live mem20 host; the `STATIC` map
+became `mem20fabricz/port_registry.py`, verified against the real jnet1
+socket census on 2026-12-04 (every listener attributed through
+`/proc/<pid>/cmdline` and `systemctl`). The FreeStack roadmap-registry
+validation became registry validation (the canonical map is hashed; every
+receipt names the policy hash). The JMCP pass-evidence check became a
+systemd health check over the required services' real units. The recorders
+(`app.port_authority` / `app.final_closeout`) are NOT in the export, so they
+were re-implemented as mem20-native recorders over this collector's own
+SQLite evidence DB — same function names and call shape, new bodies. The
+evidence DB is the collector's own file, never the live mem20 memory store.
+
+**What it does.** Inventories the live host's actual services/ports,
+SHA-256-hashes the evidence, writes it to a timestamped evidence dir +
+SQLite evidence DB, and audits it against the canonical port map with
+deny-by-default semantics: anything listening on a port with no registry
+entry is flagged in `UNCLASSIFIED.json` and blocks the run.
+
+## Canonical port map (verified live on jnet1, 2026-12-04)
+
+Required listeners (missing any one BLOCKS): `mcp-server` 8082,
+`mem20controlz` 8890, `mem20shopz` 8891, `scoreboard` 8892, `mem20storez`
+8893, `mem20docsz` 8894, `teamz-ui` 8895, `cueliez-web` 8896, `teamz-agent`
+8897, `llama-server` 11434. The full map (32 entries + runtime-managed
+process rules for `containerd`, `tailscaled`, `cloudflared`,
+`kdeconnectd` ephemeral ports) lives in `mem20fabricz/port_registry.py`.
+
+Two corrections found while verifying (the collector verifies, it does not
+guess): `mem20messenger` (8000), `mem20corez` (8006) and `mem20googlez`
+(8002) run under `mem20-messenger.service`, `mem20corez-serve.service` and
+`mem20googlez-serve.service` — the bare `mem20messenger` / `mem20corez` /
+`mem20googlez` unit names exist but are inactive. `mem20cviz.api` (8783)
+runs outside systemd (a user-session process); `fs-sense` (8784) runs inside
+`mem20sensorz.service`. One ad-hoc listener is registered with its true
+identity and surfaced in audits: `python3 -m http.server` on 4200 serving
+`/root/interstice` — it needs a systemd unit or to be stopped.
+
+## CLI (runnable)
+
+```bash
+cd /opt/mem20
+PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20fabricz port-authority registry
+PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20fabricz port-authority collect
+PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20fabricz port-authority audit ~/.mem20/port-authority/evidence/port-authority-20261204T000000Z
+PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20fabricz port-authority verify ~/.mem20/port-authority/evidence/port-authority-20261204T000000Z
+```
+
+`collect` writes `~/.mem20/port-authority/evidence/port-authority-<stamp>/`
+(`all-listening-sockets.txt`, `listener-classification.json`,
+`registry-validation.json`, `required-units.json`, plus a pre-run backup of
+the evidence DB) and records the census in
+`~/.mem20/port-authority/port-authority.sqlite3`. Replay a captured scan
+instead of scanning live with `--tcp-file` / `--udp-file` /
+`--systemctl-file` (the `== <service>` section format). Exit code 0 is
+PASSED, 2 is BLOCKED.
+
+## MCP tools
+
+Registered on the mem20 MCP server (`mcp/server.py` →
+`PortAuthorityToolsMixin`, `mcp/tools/port_authority_tools.py`):
+
+| Tool | What it does |
+|---|---|
+| `port_authority_collect` | Live collect + audit on the MCP server's host; PASSED with evidence dir and hashes, or BLOCKED with the unclassified/missing listeners |
+| `port_authority_audit` | Re-audit a prior evidence dir from its captured scan |
+| `port_authority_verify` | Re-hash an evidence dir's artifacts; tampered or missing artifacts fail |
+| `port_authority_registry` | The canonical port map, required listeners, runtime-managed rules, policy SHA-256 |
+
+## Tests
+
+```bash
+cd /opt/mem20
+PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m pytest mem20fabricz/tests/test_port_authority.py mcp/tests/test_port_authority_tools.py -q
+```
+
+30 collector tests + 6 MCP tests. The socket-census fixture is a verbatim
+capture of the live jnet1 host (2026-12-04): 38 TCP + 17 UDP listeners, all
+classified, all 10 required present, plus the captured `systemctl show`
+output for the required units. A single altered fixture line (an unknown
+port, a missing required listener, an inactive unit, a tampered artifact)
+must BLOCK — and does.

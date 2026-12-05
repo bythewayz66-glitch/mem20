@@ -1,2 +1,0 @@
-> **What broke.** Nothing broke in this commit, and that is why it belongs in the thread. The interesting fact is the one in the adaptation list: the export's collector validated against a 72-roadmap check that has no meaning in mem20, and its evidence check was for a system that mem20 does not run. A verbatim harvest would have carried two checks that pass trivially because they check nothing. The commit replaced both.
-

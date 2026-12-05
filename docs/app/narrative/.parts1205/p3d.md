@@ -1,2 +1,0 @@
-The fail-closed behaviour is the design decision worth dwelling on. When the collector finds a listener it cannot attribute to a process, it does not guess, does not record it as unknown-and-continue, and does not write a partial result. It writes an unclassified report, exits 2, and leaves the database unchanged. That is the same principle as the decimator that refused rather than returning a broken mesh, and the same principle as the eleven stale pointers being dropped rather than rebuilt: the system declines to produce a result it cannot justify.
-

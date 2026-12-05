@@ -23,8 +23,8 @@ use warnings;
 our $VERSION = '0.3.0';
 
 # The surface this SDK release was generated against.
-our $TOOL_COUNT   = 577;
-our $DOMAIN_COUNT = 146;
+our $TOOL_COUNT   = 581;
+our $DOMAIN_COUNT = 147;
 
 # Every tool name the server advertises, sorted. Sorted so a diff of this file
 # shows additions and removals rather than reshuffling.
@@ -155,13 +155,14 @@ our @TOOL_NAMES = qw(
     personalworkflowtwinz_doctor personalworkflowtwinz_status pipelinez_doctor
     pipelinez_status planetarybatchfabricz_doctor planetarybatchfabricz_status
     playermotivationtwinz_doctor playermotivationtwinz_status
-    predictiverecallenginez_doctor predictiverecallenginez_status
-    prioritycollisionresolverz_status procedural_add_skill
-    procedural_execute_skill procedural_find_skills procedural_get_skill
-    procedural_learn procedural_list_skills prod_goal_set prod_habit_track
-    prod_meeting_notes prod_note_create prod_note_search prod_project_create
-    prod_task_create prod_task_list prod_task_update prod_time_track
-    productionplanningandtaskorchestrationpipelinez_doctor
+    port_authority_audit port_authority_collect port_authority_registry
+    port_authority_verify predictiverecallenginez_doctor
+    predictiverecallenginez_status prioritycollisionresolverz_status
+    procedural_add_skill procedural_execute_skill procedural_find_skills
+    procedural_get_skill procedural_learn procedural_list_skills prod_goal_set
+    prod_habit_track prod_meeting_notes prod_note_create prod_note_search
+    prod_project_create prod_task_create prod_task_list prod_task_update
+    prod_time_track productionplanningandtaskorchestrationpipelinez_doctor
     productionplanningandtaskorchestrationpipelinez_status
     productledgrowthsimulatorz_doctor productledgrowthsimulatorz_status
     protocolautodiscoveryenginez_doctor protocolautodiscoveryenginez_status
@@ -623,6 +624,10 @@ our %TOOL_DOMAIN = (
     'planetarybatchfabricz_status'               => 'mem20planetarybatchfabricz',
     'playermotivationtwinz_doctor'               => 'mem20playermotivationtwinz',
     'playermotivationtwinz_status'               => 'mem20playermotivationtwinz',
+    'port_authority_audit'                       => 'port_authority',
+    'port_authority_collect'                     => 'port_authority',
+    'port_authority_registry'                    => 'port_authority',
+    'port_authority_verify'                      => 'port_authority',
     'predictiverecallenginez_doctor'             => 'mem20predictiverecallenginez',
     'predictiverecallenginez_status'             => 'mem20predictiverecallenginez',
     'prioritycollisionresolverz_status'          => 'mem20prioritycollisionresolverz',
@@ -881,8 +886,8 @@ Mem20::Surface - the mem20 tool surface this SDK was generated against
 
 B<Generated file.> Do not edit by hand; run C<perl xt/gen-surface.pl>.
 
-Holds the full tool-name list (577 names) and the tool-to-domain map
-(146 domains) that C<Mem20::Client/verify_surface> compares a live
+Holds the full tool-name list (581 names) and the tool-to-domain map
+(147 domains) that C<Mem20::Client/verify_surface> compares a live
 C<tools/list> against. A count alone cannot say I<which> tool moved; this
 module can.
 

@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 from mem20fabricz import port_authority, port_registry
-from mem20fabricz.mem20fabricz.runtime import main as fabric_main
+from mem20fabricz.runtime import main as fabric_main
 
 FIXTURES = Path(__file__).parent / "fixtures"
 VENDORED_BLOCK47_SHA256 = "14283a2931fda3dc82918f0acdd02f27995e814fe5cd4fd7522ed068fb74ca85"

@@ -317,7 +317,7 @@ sweep(document)})();</script>
       <span class="chip">Launch-day record · Q4 2026</span>
       <span class="chip">Attribution: per-utm_content</span>
       <span class="chip amber">Adversarial 0.000 disclosed</span>
-      <span class="chip hot">Surface 577 tools / 146 domains</span>
+      <span class="chip hot">Surface 581 tools / 147 domains</span>
       <span class="chip">No vanity metrics</span>
       <span class="chip" id="repoChip">repo: bythewayz66-glitch/mem20</span>
     </div>
@@ -675,11 +675,11 @@ sweep(document)})();</script>
 
   <!-- ============ TOOL SURFACE ============ -->
   <section id="surface">
-    <div class="sec-head"><span class="sec-num">07</span><h2>Tool surface &mdash; 577 tools / 146 domains</h2></div>
+    <div class="sec-head"><span class="sec-num">07</span><h2>Tool surface &mdash; 581 tools / 147 domains</h2></div>
     <p class="sec-sub">
       The live surface the server actually serves, verified Dec 4, 2026: the running server's JSON-RPC
-      <code>tools/list</code> returns <b>577 tools</b>, and the AST catalog on the host counts the same 577 across
-      <b>146 domains</b>, with zero tools on one side only. The retired 546 / 138 and 270 / 27 figures remain stated
+      <code>tools/list</code> returns <b>581 tools</b>, and the AST catalog on the host counts the same 581 across
+      <b>147 domains</b>, with zero tools on one side only. The retired 546 / 138 and 270 / 27 figures remain stated
       prior values so the change is auditable rather than silent.
     </p>
     <div class="bench">
@@ -693,18 +693,18 @@ sweep(document)})();</script>
         <table>
           <thead><tr><th>Source of truth</th><th>Carries</th><th>Role</th></tr></thead>
           <tbody>
-            <tr><td><code>scripts/surface_manifest.py</code></td><td>577 tools / 146 domains — live, verified 2026-12-04</td><td>reads live <code>tools/list</code>, regenerates the manifest; <code>--check</code> fails CI on drift</td></tr>
-            <tr><td><code>docs/surface.json</code></td><td>577 tools / 146 domains — live, regenerated 2026-12-04</td><td>machine-readable surface manifest — regenerated Dec 4, 2026</td></tr>
-            <tr><td><code>verify_mcp.py</code></td><td>577 (pinned default)</td><td>live <code>tools/list</code> handshake &mdash; CI fails on any drift</td></tr>
-            <tr><td><code>README.md</code></td><td>577 tools / 146 domains — live</td><td>public documentation surface</td></tr>
-            <tr><td><code>docs/index.html</code></td><td>577 tools / 146 domains — live</td><td>launch page this dashboard accompanies</td></tr>
-            <tr><td><code>docs/finance/inputs.json</code></td><td>577 / 146, prior 311 / 39</td><td>finance model input, records the retirement</td></tr>
+            <tr><td><code>scripts/surface_manifest.py</code></td><td>581 tools / 147 domains — live, verified 2026-12-04</td><td>reads live <code>tools/list</code>, regenerates the manifest; <code>--check</code> fails CI on drift</td></tr>
+            <tr><td><code>docs/surface.json</code></td><td>581 tools / 147 domains — live, regenerated 2026-12-04</td><td>machine-readable surface manifest — regenerated Dec 4, 2026</td></tr>
+            <tr><td><code>verify_mcp.py</code></td><td>581 (pinned default)</td><td>live <code>tools/list</code> handshake &mdash; CI fails on any drift</td></tr>
+            <tr><td><code>README.md</code></td><td>581 tools / 147 domains — live</td><td>public documentation surface</td></tr>
+            <tr><td><code>docs/index.html</code></td><td>581 tools / 147 domains — live</td><td>launch page this dashboard accompanies</td></tr>
+            <tr><td><code>docs/finance/inputs.json</code></td><td>581 / 147, prior 311 / 39</td><td>finance model input, records the retirement</td></tr>
             <tr><td><code>CHANGELOG.md</code></td><td>historical entries</td><td>dated record of each count correction</td></tr>
           </tbody>
         </table>
       </div>
       <p class="caveat">
-        <b>146 domains group 152 raw tool prefixes.</b> A domain is the owning module's stem minus the
+        <b>147 domains group 152 raw tool prefixes.</b> A domain is the owning module's stem minus the
         <code>_tools</code> suffix, so most domains are a single prefix; only four span several —
         <code>cognitive</code> (cog, corrigibility, imagination, theory), <code>memory</code> (memory, self),
         <code>thought_process</code> (beam, cognitive, get, least, react, reflexion, tot) and <code>world</code>
@@ -805,7 +805,7 @@ sweep(document)})();</script>
       <a href="https://github.com/bythewayz66-glitch/mem20">copy pack</a>
     </div>
     <p class="attrib">
-      <b>Campaign:</b> mem20_launch_2026q4 · <b>Cadence:</b> hourly 08:00–20:00 ET on launch day (closed — this page is the record), then daily, then weekly · <b>Last verified refresh:</b> Dec 4, 2026 (surface 577 tools / 146 domains, benchmarks as in section 08) ·
+      <b>Campaign:</b> mem20_launch_2026q4 · <b>Cadence:</b> hourly 08:00–20:00 ET on launch day (closed — this page is the record), then daily, then weekly · <b>Last verified refresh:</b> Dec 4, 2026 (surface 581 tools / 147 domains, benchmarks as in section 08) ·
       <b>Success metrics:</b> GitHub stars delta and unique cloners, per-channel referral sessions, HN/PH rank, qualified inbound.
       Impressions, follower counts and "reach" are deliberately excluded.
     </p>

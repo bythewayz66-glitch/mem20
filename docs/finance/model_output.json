@@ -20,11 +20,11 @@
     }
   },
   "tool_surface": {
-    "tools": 577,
-    "domains": 146,
+    "tools": 581,
+    "domains": 147,
     "previous_tools": 311,
     "previous_domains": 39,
-    "authority": "live JSON-RPC tools/list, generated into docs/surface.json by scripts/surface_manifest.py; CI .github/workflows/mcp-verify.yml pins 577; docs/TOOL-DOMAINS.md carries 577/146",
+    "authority": "live JSON-RPC tools/list, generated into docs/surface.json by scripts/surface_manifest.py; CI .github/workflows/mcp-verify.yml pins 581; docs/TOOL-DOMAINS.md carries 581/147",
     "asserted_on_every_run": true,
     "owner_of_migration": "Webpage Developer (P1)",
     "note": "311/39 and 257/26 are retired for the finance model. They survive only as stated prior values in the corrections register."
@@ -135,8 +135,8 @@
     },
     {
       "item": "Tool surface (tools/domains)",
-      "implied_by_model": "577 / 146",
-      "house_value": "577 / 146",
+      "implied_by_model": "581 / 147",
+      "house_value": "581 / 147",
       "delta": 0,
       "delta_pct": 0.0,
       "unit": "count",
@@ -245,8 +245,8 @@
     },
     {
       "item": "Model re-run against the live tool surface",
-      "implied_by_model": "577 / 146",
-      "house_value": "577 / 146",
+      "implied_by_model": "581 / 147",
+      "house_value": "581 / 147",
       "delta": 0,
       "delta_pct": 0.0,
       "unit": "count",

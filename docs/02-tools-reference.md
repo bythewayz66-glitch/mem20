@@ -1,7 +1,7 @@
 # mem20 MCP Tools Reference
 
 > Reference for the MCP tool surface, organised by domain. The live server exposes
-> **577 tools across 146 domains** (generated from the live `tools/list` response;
+> **581 tools across 147 domains** (generated from the live `tools/list` response;
 > see [surface.json](surface.json) and [TOOL-DOMAINS.md](TOOL-DOMAINS.md)). The
 > sections below document the core subset in detail, so a section heading counts
 > the tools listed under it, not the whole domain.

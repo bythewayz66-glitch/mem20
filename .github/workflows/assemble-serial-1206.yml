@@ -1,0 +1,41 @@
+name: Assemble serial 2026-12-06
+
+on:
+  push:
+    paths:
+      - 'docs/app/narrative/.assemble-trigger-1206'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Concatenate parts
+        run: |
+          set -euo pipefail
+          PARTS=docs/app/narrative/.parts1206
+          TARGET=docs/app/narrative/serial-2026-12-06.md
+          : > /tmp/assembled.md
+          for f in $(ls "$PARTS"/*.md | sort); do
+            cat "$f" >> /tmp/assembled.md
+          done
+          mv /tmp/assembled.md "$TARGET"
+          rm -rf "$PARTS"
+          rm -f docs/app/narrative/.assemble-trigger-1206
+          wc -c -w "$TARGET"
+          sha256sum "$TARGET"
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "mem20-naration-bot"
+          git config user.email "noreply@github.com"
+          git add -A docs/app/narrative
+          if git diff --cached --quiet; then echo "Nothing staged."; exit 0; fi
+          git commit -m "docs(narrative): assemble serial 2026-12-06 from parts"
+          git push

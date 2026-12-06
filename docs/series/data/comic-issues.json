@@ -11,8 +11,8 @@
     "planned": "canon exists, art not started"
   },
   "counts": {
-    "issues": 25,
-    "ready": 25
+    "issues": 26,
+    "ready": 26
   },
   "issues": [
     {
@@ -287,6 +287,17 @@
       "pages_url": "https://mem20.com/series/comic/issue-26.html",
       "pdf_url": "https://raw.githubusercontent.com/bythewayz66-glitch/mem20/main/comics/the-z-corps/issue-26/THE_Z_CORPS_26_THE_MAN_WHO_COULD_NOT_GET_UP.pdf",
       "pdf_path": "comics/the-z-corps/issue-26/THE_Z_CORPS_26_THE_MAN_WHO_COULD_NOT_GET_UP.pdf",
+      "window": null,
+      "source": null
+    },
+    {
+      "number": 27,
+      "title": "27 Somebody Is Writing In His Hand",
+      "state": "ready",
+      "pages": 38,
+      "pages_url": "https://mem20.com/series/comic/issue-27.html",
+      "pdf_url": "https://raw.githubusercontent.com/bythewayz66-glitch/mem20/main/comics/the-z-corps/issue-27/THE_Z_CORPS_27_SOMEBODY_IS_WRITING_IN_HIS_HAND.pdf",
+      "pdf_path": "comics/the-z-corps/issue-27/THE_Z_CORPS_27_SOMEBODY_IS_WRITING_IN_HIS_HAND.pdf",
       "window": null,
       "source": null
     }

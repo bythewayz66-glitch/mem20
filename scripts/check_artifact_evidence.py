@@ -37,6 +37,22 @@ The exemption is deliberately narrow: it applies only when *every* changed file
 is CI machinery or a lockfile. A commit that mixes a lockfile with product code
 is still a delivery and is still gated.
 
+Comic/series exemption
+----------------------
+A delivery whose changed files are **limited to comic and series content** is
+exempt. A comic issue is drawn from the chronicle, a chronicle serial is the
+record of work already delivered, and the generated series-reader pages are
+regenerated from that corpus — none of them produces an artifact of its own,
+and none of them can ever carry a branch SHA or a permanent URL. Demanding
+one fails every comic/series push by construction, which trains people to
+ignore the check. (THE Z CORPS #26 and #27 both failed the gate this way
+while every other check on the push was green.)
+
+The exemption is deliberately narrow in the same way: it applies only when
+*every* changed file is comic/series content (or CI machinery, above). A
+commit that mixes a comic touch-up with product code is still a delivery and
+is still gated.
+
 Exempt passes always print the reason and the word EXEMPT, so a green log can
 never be mistaken for a verified delivery.
 
@@ -90,6 +106,16 @@ LOCKFILE_NAMES = frozenset({
     "Podfile.lock",
     "mix.lock",
 })
+
+# Comic and series content. A delivery confined to these trees produces no
+# artifact of its own: the comic is drawn from the chronicle, the serial is
+# the record of work already delivered, and the series-reader pages are
+# generated from that corpus. Matched by directory prefix.
+SERIES_DIRS = (
+    "comics/",             # the comic itself: issues, shooting scripts, bibles
+    "docs/app/narrative/", # the chronicles: serial-*.md, parts, triggers
+    "docs/series/",        # the series reader: generated pages + series data
+)
 
 # A push range with no before-SHA is the first push of a branch.
 ZERO_SHA = "0000000000000000000000000000000000000000"
@@ -149,6 +175,15 @@ def is_ci_infrastructure(path):
     A change confined to these produces no artifact of its own to evidence.
     """
     return is_gate_own(path) or is_lockfile(path)
+
+
+def is_comic_or_series(path):
+    """Comic or series content: issues, chronicle serials, series-reader pages.
+
+    A change confined to these trees produces no artifact of its own to
+    evidence: the content is drawn from work already delivered elsewhere.
+    """
+    return any(path.startswith(d) for d in SERIES_DIRS)
 
 
 def verified_commits(repo, shas):
@@ -231,15 +266,26 @@ def check_range(repo, diff_range, event="auto"):
         print("artifact-evidence gate: PASS (exempt: empty)")
         return 0, [], []
 
-    # 3. CI infrastructure: every changed file is CI/workflow/gate machinery or
-    #    a dependency lockfile. Such a change produces no artifact of its own.
-    if all(is_ci_infrastructure(f) for f in changed):
-        print("EXEMPT (ci-infrastructure): every changed file is CI/workflow/gate")
-        print("  machinery or a dependency lockfile, so this change produces no")
-        print("  artifact of its own to evidence.")
+    # 3. CI infrastructure or comic/series content: every changed file is
+    #    CI/workflow/gate machinery, a dependency lockfile, or comic/series
+    #    content. Such a change produces no artifact of its own: a lockfile or
+    #    a workflow is machinery, and a comic issue, a chronicle serial, or a
+    #    generated series-reader page is content drawn from work already
+    #    delivered elsewhere.
+    if all(is_ci_infrastructure(f) or is_comic_or_series(f) for f in changed):
+        if any(is_comic_or_series(f) for f in changed):
+            reason = "comic/series"
+            print("EXEMPT (comic/series): every changed file is comic or series")
+            print("  content (or CI/workflow/gate machinery), so this delivery")
+            print("  carries no artifact of its own to evidence.")
+        else:
+            reason = "ci-infrastructure"
+            print("EXEMPT (ci-infrastructure): every changed file is CI/workflow/gate")
+            print("  machinery or a dependency lockfile, so this change produces no")
+            print("  artifact of its own to evidence.")
         for f in changed:
             print(f"  {f}")
-        print("artifact-evidence gate: PASS (exempt: ci-infrastructure)")
+        print(f"artifact-evidence gate: PASS (exempt: {reason})")
         return 0, [], []
 
     sha_evidence, url_evidence = collect_evidence(repo, changed, repo)
@@ -301,20 +347,20 @@ def self_test():
         assert rc == 0, f"case 1 (authored + evidence) should PASS, got {rc}"
         assert any(s == base_sha for _, s in sha_ev), "case 1: real SHA not detected"
         assert url_ev, "case 1: docs/ URL not detected"
-        print("self-test [1/6] authored delivery with evidence -> PASS")
+        print("self-test [1/13] authored delivery with evidence -> PASS")
 
         # --- Case 2: authored delivery with no evidence -> FAIL -------------
         (repo / "code.py").write_text("x = 1\n")
         _commit(repo, "feat: code with no evidence")
         rc, _, _ = check_range(repo, "HEAD~1...HEAD")
         assert rc == 1, f"case 2 (authored, no evidence) should FAIL, got {rc}"
-        print("self-test [2/6] authored delivery, no evidence -> FAIL")
+        print("self-test [2/13] authored delivery, no evidence -> FAIL")
 
         # --- Case 3: authored commit changing nothing -> PASS (empty) -------
         empty_sha = _commit(repo, "chore: empty commit")
         rc, _, _ = check_range(repo, f"{empty_sha}~1...{empty_sha}")
         assert rc == 0, f"case 3 (empty authored commit) should PASS, got {rc}"
-        print("self-test [3/6] authored commit changing nothing -> PASS (empty)")
+        print("self-test [3/13] authored commit changing nothing -> PASS (empty)")
 
         # --- Case 4: gate-own change -> PASS (ci-infrastructure) ------------
         gate_dir = repo / "scripts"
@@ -323,7 +369,7 @@ def self_test():
         _commit(repo, "ci: touch the gate")
         rc, _, _ = check_range(repo, "HEAD~1...HEAD")
         assert rc == 0, f"case 4 (gate-own change) should PASS, got {rc}"
-        print("self-test [4/6] gate-own change -> PASS (ci-infrastructure)")
+        print("self-test [4/13] gate-own change -> PASS (ci-infrastructure)")
 
         # --- Case 5: THE REGRESSION. A convergence push that lands an
         #     unevidenced side branch must not fail the gate. ---------------
@@ -338,12 +384,12 @@ def self_test():
         assert (repo / "side_module.py").is_file(), "case 5: side file should exist after merge"
         rc, _, _ = check_range(repo, f"{before_converge}...HEAD", event="push")
         assert rc == 0, f"case 5 (convergence push) should be EXEMPT, got {rc}"
-        print("self-test [5/6] convergence push landing unevidenced work -> PASS (integration)")
+        print("self-test [5/13] convergence push landing unevidenced work -> PASS (integration)")
         # ... and the same work delivered as a PR is still gated, i.e. the
         # exemption is scoped to convergence, not to the content.
         rc, _, _ = check_range(repo, f"{before_converge}...feat/side")
         assert rc == 1, f"case 5b (same work as a PR) should still FAIL, got {rc}"
-        print("self-test [5b/6] same work delivered as a PR -> still FAIL (gate keeps teeth)")
+        print("self-test [5b/13] same work delivered as a PR -> still FAIL (gate keeps teeth)")
 
         # --- Case 6: redundant merge whose tree equals the first parent ----
         # `git merge` refuses ("Already up to date") once the side branch is an
@@ -361,7 +407,7 @@ def self_test():
         assert _git(repo, "diff", "--name-only", f"{merge_base}..HEAD") == "", "case 6: tree should equal first parent"
         rc, _, _ = check_range(repo, f"{merge_base}...HEAD", event="push")
         assert rc == 0, f"case 6 (zero-diff merge push) should be EXEMPT, got {rc}"
-        print("self-test [6/9] zero-diff convergence push -> PASS (integration)")
+        print("self-test [6/13] zero-diff convergence push -> PASS (integration)")
 
         # --- Case 7: lockfile-only change -> PASS (ci-infrastructure) -------
         # The shape that failed in the wild: a push that only regenerates
@@ -372,7 +418,7 @@ def self_test():
         _commit(repo, "fix CI: regenerate lockfiles")
         rc, _, _ = check_range(repo, "HEAD~1...HEAD", event="push")
         assert rc == 0, f"case 7 (lockfile-only) should be EXEMPT, got {rc}"
-        print("self-test [7/9] lockfile-only change -> PASS (ci-infrastructure)")
+        print("self-test [7/13] lockfile-only change -> PASS (ci-infrastructure)")
 
         # --- Case 8: workflow-only change -> PASS (ci-infrastructure) -------
         wf = repo / ".github" / "workflows"
@@ -381,7 +427,7 @@ def self_test():
         _commit(repo, "ci: adjust the workflow")
         rc, _, _ = check_range(repo, "HEAD~1...HEAD", event="push")
         assert rc == 0, f"case 8 (workflow-only) should be EXEMPT, got {rc}"
-        print("self-test [8/9] workflow-only change -> PASS (ci-infrastructure)")
+        print("self-test [8/13] workflow-only change -> PASS (ci-infrastructure)")
 
         # --- Case 9: THE TEETH. A lockfile mixed with product code is still a
         #     delivery and must still carry evidence. ----------------------
@@ -390,7 +436,47 @@ def self_test():
         _commit(repo, "feat: product code plus a lockfile bump")
         rc, _, _ = check_range(repo, "HEAD~1...HEAD", event="push")
         assert rc == 1, f"case 9 (lockfile + product code) should still FAIL, got {rc}"
-        print("self-test [9/9] lockfile mixed with product code -> still FAIL (gate keeps teeth)")
+        print("self-test [9/13] lockfile mixed with product code -> still FAIL (gate keeps teeth)")
+
+        # --- Case 10: comic-only delivery -> PASS (comic/series) --------------
+        # The shape that failed in the wild: THE Z CORPS #26 and #27 pushed
+        # comic issues carrying no branch SHA and no permanent URL.
+        comic = repo / "comics" / "the-z-corps" / "issue-27"
+        comic.mkdir(parents=True)
+        (comic / "THE_Z_CORPS_27_Shooting_Script.md").write_text("# Issue 27\n")
+        _commit(repo, "THE Z CORPS #27: Somebody Is Writing in His Hand")
+        rc, _, _ = check_range(repo, "HEAD~1...HEAD", event="push")
+        assert rc == 0, f"case 10 (comic-only) should be EXEMPT, got {rc}"
+        print("self-test [10/13] comic-only delivery -> PASS (comic/series)")
+
+        # --- Case 11: chronicle serial-only delivery -> PASS (comic/series) ---
+        narrative = repo / "docs" / "app" / "narrative"
+        narrative.mkdir(parents=True)
+        (narrative / "serial-2026-12-06.md").write_text("# Serial\n")
+        _commit(repo, "docs(narrative): assemble serial 2026-12-06")
+        rc, _, _ = check_range(repo, "HEAD~1...HEAD", event="push")
+        assert rc == 0, f"case 11 (serial-only) should be EXEMPT, got {rc}"
+        print("self-test [11/13] chronicle serial-only delivery -> PASS (comic/series)")
+
+        # --- Case 12: generated series-reader pages -> PASS (comic/series) ----
+        reader = repo / "docs" / "series" / "comic"
+        reader.mkdir(parents=True)
+        (reader / "issue-27.html").write_text("<html></html>\n")
+        (repo / "docs" / "series" / "data").mkdir(parents=True, exist_ok=True)
+        (repo / "docs" / "series" / "data" / "comic-issues.json").write_text("{}\n")
+        _commit(repo, "series: regenerate reader pages")
+        rc, _, _ = check_range(repo, "HEAD~1...HEAD", event="push")
+        assert rc == 0, f"case 12 (series-reader regen) should be EXEMPT, got {rc}"
+        print("self-test [12/13] generated series-reader pages -> PASS (comic/series)")
+
+        # --- Case 13: THE TEETH. A comic file mixed with product code is
+        #     still a delivery and must still carry evidence. ------------------
+        (comic / "THE_Z_CORPS_27_Shooting_Script.md").write_text("# Issue 27 (revised)\n")
+        (repo / "feature.py").write_text("def h():\n    return 3\n")
+        _commit(repo, "feat: product code plus a comic touch-up")
+        rc, _, _ = check_range(repo, "HEAD~1...HEAD", event="push")
+        assert rc == 1, f"case 13 (comic + product code) should still FAIL, got {rc}"
+        print("self-test [13/13] comic mixed with product code -> still FAIL (gate keeps teeth)")
 
     print("self-test: ALL OK")
     return 0

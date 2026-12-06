@@ -36,6 +36,7 @@ running-gags sheet.
 | [#23](issue-23/) | The Tenth Name. | 3 Dec 2026, 04:11 → 06:10 | 38 |
 | [#24](issue-24/) | One of a Hundred and Eight. | 3 Dec 2026, 19:21 → 4 Dec 2026, 06:10 | 38 |
 | [#25](issue-25/) | Who Reads a Requisition? | 4 Dec 2026, 03:58 → 5 Dec 2026, 06:10 | 38 |
+| [#26](issue-26/) | The Man Who Could Not Get Up | 5 Dec 2026, 03:58 → 6 Dec 2026, 06:10 | 38 |
 
 > **#20 redrawn from the corrected script.** The first #20 build was drawn from a condensed
 > page-breakdown script. The corrected Chronicle script (38 pages, panel-by-panel) reassigns

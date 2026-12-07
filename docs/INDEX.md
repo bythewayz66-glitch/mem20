@@ -5,6 +5,12 @@
 - [Handoff template](handoff/HANDOFF_TEMPLATE.md)
 - [Claims](handoff/claims/)
 
+## Dreamz
+- **[Invention register](https://github.com/bythewayz66-glitch/teamz/blob/main/docs/INVENTIONS.md)** — the definitive list of every Dreamz invention, its source doc, what it does and the build order. Lives in the teamz repo (`teamz/docs/INVENTIONS.md`).
+- [Dream engine 4.0](../mem20dreamz/README.md) — the 8-model panel, the invention register (`lineage.py` `class Inventions`), and the promotion gate.
+- [Braid final dream](../roadmaps/braid-final-dream.md) — the "one consciousness, three manifestations" target state.
+- [Protocol Invention Studio](../mem20studioz/mem20studioz/studios/mem20protocolinventionstudioz/roadmap.json) — roadmap global_id 109.
+
 ## Finance
 - **[Financial model (reconciled)](finance/README.md)** — canonical home of the model. House numbers
   (blended ACV $14,000 · TAM $1.28B · SAM $282M · SOM $1.68M) are treated as inputs and asserted, not re-derived.

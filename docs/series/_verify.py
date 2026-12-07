@@ -93,8 +93,8 @@ def main():
                 errors.append("watershack page does not link %s" % asset)
             if not os.path.exists(os.path.join(ws_dir, asset)):
                 errors.append("watershack asset missing: %s" % asset)
-        if "no full episode produced yet" not in ws.lower():
-            errors.append("watershack page must state plainly that no full episode is produced yet")
+        if "full 30-minute episode" not in ws.lower():
+            errors.append("watershack page must state plainly that the full 30-minute episode is produced")
         if "episode 1 is live" in ws.lower():
             errors.append("watershack page must not claim Episode 1 is live")
 

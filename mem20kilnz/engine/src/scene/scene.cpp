@@ -14,6 +14,53 @@ std::string lower(std::string s) {
     return s;
 }
 
+// Texture bytes are binary, and scene JSON is text, so they are stored
+// base64. Standard alphabet with padding; the decoder ignores whitespace
+// and rejects characters outside the alphabet rather than guessing.
+std::string base64_encode(const std::vector<uint8_t>& data) {
+    static const char* kTable =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string out;
+    out.reserve((data.size() + 2) / 3 * 4);
+    for (size_t i = 0; i < data.size(); i += 3) {
+        const size_t rem = data.size() - i;
+        const uint32_t v = (uint32_t(data[i]) << 16) |
+                           (rem > 1 ? (uint32_t(data[i + 1]) << 8) : 0) |
+                           (rem > 2 ? uint32_t(data[i + 2]) : 0);
+        out.push_back(kTable[(v >> 18) & 63]);
+        out.push_back(kTable[(v >> 12) & 63]);
+        out.push_back(rem > 1 ? kTable[(v >> 6) & 63] : '=');
+        out.push_back(rem > 2 ? kTable[v & 63] : '=');
+    }
+    return out;
+}
+
+bool base64_decode(const std::string& s, std::vector<uint8_t>& out) {
+    auto val = [](char c) -> int {
+        if (c >= 'A' && c <= 'Z') return c - 'A';
+        if (c >= 'a' && c <= 'z') return c - 'a' + 26;
+        if (c >= '0' && c <= '9') return c - '0' + 52;
+        if (c == '+') return 62;
+        if (c == '/') return 63;
+        return -1;
+    };
+    out.clear();
+    int acc = 0, bits = 0;
+    for (char c : s) {
+        if (c == ' ' || c == '\n' || c == '\r' || c == '\t') continue;
+        if (c == '=') break;
+        const int v = val(c);
+        if (v < 0) return false;
+        acc = (acc << 6) | v;
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            out.push_back(static_cast<uint8_t>((acc >> bits) & 0xFF));
+        }
+    }
+    return true;
+}
+
 uint32_t add_pos(Mesh& m, Vec3 p) {
     m.positions.push_back(p);
     return static_cast<uint32_t>(m.positions.size() - 1);
@@ -399,7 +446,24 @@ nlohmann::json scene_to_json(const Scene& s) {
             {"albedo", vec3_json(m.albedo)},
             {"roughness", m.roughness},
             {"metallic", m.metallic},
-            {"emission", m.emission}
+            {"emission", m.emission},
+            {"tex_base_color", m.tex_base_color},
+            {"tex_metallic_roughness", m.tex_metallic_roughness},
+            {"tex_normal", m.tex_normal},
+            {"tex_occlusion", m.tex_occlusion},
+            {"tex_emissive", m.tex_emissive},
+            {"texcoord", m.texcoord}
+        });
+    }
+    j["textures"] = nlohmann::json::array();
+    for (const auto& t : s.textures) {
+        j["textures"].push_back({
+            {"name", t.name},
+            {"mime_type", t.mime_type},
+            {"source", t.source},
+            {"width", t.width},
+            {"height", t.height},
+            {"data_b64", base64_encode(t.bytes)}
         });
     }
     j["meshes"] = nlohmann::json::array();
@@ -412,6 +476,20 @@ nlohmann::json scene_to_json(const Scene& s) {
         for (const auto& f : mesh.faces) jm["faces"].push_back(f.v);
         jm["lod"] = mesh.lod;
         jm["joints"] = mesh.joints;
+        // Corner UVs and normals, in the same triangulated fan order
+        // mesh_sync_render reads. Without this a save/load round trip drops
+        // every UV a uv_box or uv_planar op just made, and the reloaded mesh
+        // exports with no TEXCOORD_0.
+        if (!mesh.corner_attr.empty()) {
+            jm["corner_attr"] = nlohmann::json::array();
+            for (const auto& ca : mesh.corner_attr) {
+                jm["corner_attr"].push_back({
+                    {"n", vec3_json(ca.n)},
+                    {"uv", nlohmann::json::array({ca.uv.x, ca.uv.y})},
+                    {"has_uv", ca.has_uv}
+                });
+            }
+        }
         if (!mesh.skin.empty()) {
             jm["skin"] = nlohmann::json::array();
             for (const auto& sv : mesh.skin) {
@@ -491,7 +569,29 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
             m.roughness = jm.value("roughness", 0.45f);
             m.metallic = jm.value("metallic", 0.0f);
             m.emission = jm.value("emission", 0.0f);
+            m.tex_base_color = jm.value("tex_base_color", -1);
+            m.tex_metallic_roughness = jm.value("tex_metallic_roughness", -1);
+            m.tex_normal = jm.value("tex_normal", -1);
+            m.tex_occlusion = jm.value("tex_occlusion", -1);
+            m.tex_emissive = jm.value("tex_emissive", -1);
+            m.texcoord = jm.value("texcoord", 0);
             s.materials.push_back(m);
+        }
+    }
+    if (j.contains("textures") && j["textures"].is_array()) {
+        for (const auto& jt : j["textures"]) {
+            Texture t;
+            t.name = jt.value("name", "Texture");
+            t.mime_type = jt.value("mime_type", "image/png");
+            t.source = jt.value("source", "");
+            t.width = jt.value("width", 0);
+            t.height = jt.value("height", 0);
+            std::vector<uint8_t> bytes;
+            if (jt.contains("data_b64") && jt["data_b64"].is_string() &&
+                base64_decode(jt["data_b64"].get<std::string>(), bytes)) {
+                t.bytes = std::move(bytes);
+            }
+            s.textures.push_back(std::move(t));
         }
     }
     if (j.contains("meshes")) {
@@ -547,6 +647,21 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
                     if (js.contains("delta"))
                         for (const auto& d : js["delta"]) sh.delta.push_back(vec3_from(d));
                     mesh.shapes.push_back(std::move(sh));
+                }
+            }
+            if (jm.contains("corner_attr") && jm["corner_attr"].is_array()) {
+                size_t tri_total = 0;
+                for (const auto& f : mesh.faces)
+                    if (f.v.size() >= 3) tri_total += f.v.size() - 2;
+                if (jm["corner_attr"].size() == tri_total * 3) {
+                    for (const auto& jc : jm["corner_attr"]) {
+                        CornerAttr ca;
+                        ca.n = vec3_from(jc["n"], {0, 1, 0});
+                        if (jc.contains("uv") && jc["uv"].is_array() && jc["uv"].size() >= 2)
+                            ca.uv = {jc["uv"][0].get<float>(), jc["uv"][1].get<float>()};
+                        ca.has_uv = jc.value("has_uv", false);
+                        mesh.corner_attr.push_back(ca);
+                    }
                 }
             }
             mesh_ensure_faces(mesh);

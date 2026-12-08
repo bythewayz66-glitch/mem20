@@ -67,6 +67,12 @@ Each op is an object with field "op". Supported ops:
 - {"op":"scale","target":"Box","scale":[x,y,z]}
 - {"op":"color","target":"Box","albedo":[r,g,b],"roughness":0.4,"metallic":0.1}
   (albedo values are sRGB display values, 0-1 like a colour picker; the glTF exporter converts them to linear baseColorFactor on export)
+- {"op":"texture_import","path":"brick.png","target":"Box","slot":"base_color","role":"normal"}
+  (PNG/JPEG only; the longest edge must fit the role budget: hero 2048, normal/modular 1024, small 512)
+- {"op":"texture_create","name":"T_Checker","kind":"checker|gradient","size":256,"cells":8,"colors":[[1,1,1],[0,0,0]]}
+- {"op":"set_texture","target":"Box","slot":"base_color","texture":"T_Checker"}
+- {"op":"uv_box","target":"Box","scale":1} or {"op":"uv_planar","target":"Box","axis":"z","scale":1}
+  (generate real UVs first, then assign a texture: a mesh with no UVs cannot show one)
 - {"op":"parent","target":"Child","parent":"Parent"}
 - {"op":"lookat","eye":[x,y,z],"center":[x,y,z]}
 - {"op":"set_camera","target":"Camera","fov":50}
@@ -252,6 +258,56 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
     if (c == "export_obj") {
         if (t.size() < 2) return false;
         ops = nlohmann::json::array({{{"op", "export_obj"}, {"path", t[1]}}});
+        return true;
+    }
+    if (c == "texture_import") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "texture_import"}, {"path", t[1]}};
+        for (size_t i = 2; i < t.size(); ++i) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "base_color" || k == "metallic_roughness" || k == "normal" ||
+                k == "occlusion" || k == "emissive")
+                op["slot"] = k;
+            else if (k == "hero" || k == "normal" || k == "modular" || k == "small")
+                op["role"] = k;
+            else if (!op.contains("target"))
+                op["target"] = t[i];
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "texture_create") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "texture_create"}, {"name", t[1]}};
+        if (t.size() >= 3) op["kind"] = lower_copy(t[2]);
+        if (t.size() >= 4 && is_number(t[3])) op["size"] = int(to_f(t[3]));
+        if (t.size() >= 5 && is_number(t[4])) op["cells"] = int(to_f(t[4]));
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "set_texture") {
+        if (t.size() < 4) return false;
+        ops = nlohmann::json::array(
+            {{{"op", "set_texture"}, {"target", t[1]}, {"slot", lower_copy(t[2])},
+              {"texture", t[3]}}});
+        return true;
+    }
+    if (c == "uv_box") {
+        nlohmann::json op = {{"op", "uv_box"}};
+        if (t.size() >= 2) op["target"] = t[1];
+        if (t.size() >= 3 && is_number(t[2])) op["scale"] = to_f(t[2]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "uv_planar") {
+        nlohmann::json op = {{"op", "uv_planar"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "x" || k == "y" || k == "z") op["axis"] = k;
+            else if (is_number(t[i])) op["scale"] = to_f(t[i]);
+            else if (!op.contains("target")) op["target"] = t[i];
+        }
+        ops = nlohmann::json::array({op});
         return true;
     }
     if (c == "subsurf" || c == "subdivide_surface" || c == "catmull_clark") {

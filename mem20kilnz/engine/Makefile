@@ -6,6 +6,7 @@ PREFIX ?= /usr/local
 
 SRCS = \
   src/scene/scene.cpp \
+  src/scene/texture.cpp \
   src/scene/edit.cpp \
   src/scene/rig.cpp \
   src/scene/mesh_ops.cpp \

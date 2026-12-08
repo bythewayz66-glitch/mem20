@@ -1,5 +1,7 @@
 #include "gltf.hpp"
 
+#include "../scene/texture.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -109,6 +111,44 @@ bool decode_data_uri(const std::string& uri, std::vector<uint8_t>& out) {
             out.push_back(static_cast<uint8_t>((acc >> bits) & 0xFF));
         }
     }
+    return true;
+}
+
+/// Resolve one glTF image to its encoded bytes.
+///
+/// An image is a bufferView into the binary chunk, a data: URI, or an
+/// external file next to the .gltf. The bytes are returned as-is and the
+/// dimensions are read from the header, so a texture that is not a real
+/// PNG or JPEG is reported rather than stored as an unverifiable blob.
+bool resolve_image(const Doc& d, const nlohmann::json& img, std::vector<uint8_t>& bytes,
+                   std::string& mime_type, int& width, int& height) {
+    if (img.contains("bufferView") && img["bufferView"].is_number_integer()) {
+        const int bv = img["bufferView"].get<int>();
+        if (!d.g.contains("bufferViews") || !d.g["bufferViews"].is_array() ||
+            bv < 0 || bv >= static_cast<int>(d.g["bufferViews"].size()))
+            return false;
+        const auto& view = d.g["bufferViews"][static_cast<size_t>(bv)];
+        if (view.value("buffer", 0) != 0) return false;
+        const size_t off = jsize(view, "byteOffset", 0);
+        const size_t len = jsize(view, "byteLength", 0);
+        if (off + len > d.bin.size()) return false;
+        bytes.assign(d.bin.begin() + static_cast<long>(off),
+                     d.bin.begin() + static_cast<long>(off + len));
+    } else if (img.contains("uri") && img["uri"].is_string()) {
+        const std::string uri = img["uri"].get<std::string>();
+        if (uri.rfind("data:", 0) == 0) {
+            if (!decode_data_uri(uri, bytes)) return false;
+        } else {
+            const std::string full =
+                (!uri.empty() && uri[0] == '/') ? uri : d.base_dir + "/" + uri;
+            if (!read_file(full, bytes)) return false;
+        }
+    } else {
+        return false;
+    }
+    const std::string declared = jstr(img, "mimeType", "");
+    if (!parse_image_dimensions(bytes, mime_type, width, height)) return false;
+    if (!declared.empty()) mime_type = declared;
     return true;
 }
 
@@ -592,6 +632,56 @@ GltfImportStats import_gltf(Scene& scene, const std::string& path, std::string& 
     Report rep;
     collect_exts(d.g, rep);
 
+    // Images first, so materials can point at them: one scene texture per
+    // glTF image, shared when several slots use the same image. An image
+    // whose bytes are not a real PNG or JPEG is dropped and named, not
+    // stored as an unverifiable blob.
+    std::vector<int> image_texture;
+    if (d.g.contains("images") && d.g["images"].is_array()) {
+        image_texture.assign(d.g["images"].size(), -1);
+        for (size_t ii = 0; ii < d.g["images"].size(); ++ii) {
+            const auto& jimg = d.g["images"][ii];
+            std::vector<uint8_t> bytes;
+            std::string mime;
+            int w = 0, h = 0;
+            if (!resolve_image(d, jimg, bytes, mime, w, h)) {
+                rep.dropped.insert("IMAGE_" + std::to_string(ii));
+                continue;
+            }
+            Texture tex;
+            tex.name = jstr(jimg, "name", "");
+            if (tex.name.empty()) tex.name = "texture_" + std::to_string(ii);
+            tex.mime_type = mime;
+            tex.bytes = std::move(bytes);
+            tex.source = jstr(jimg, "uri", "");
+            tex.width = w;
+            tex.height = h;
+            image_texture[ii] = static_cast<int>(scene.textures.size());
+            scene.textures.push_back(std::move(tex));
+            ++stats.textures;
+        }
+    }
+
+    // A texture reference {"index": t, "texCoord": n} resolves through the
+    // glTF textures array to its source image, then to the scene texture.
+    auto texture_slot = [&](const nlohmann::json& obj, const char* key, int& texcoord_out) {
+        const auto& ref = jget(obj, key);
+        if (!ref.is_object() || !ref.contains("index") ||
+            !ref["index"].is_number_integer())
+            return -1;
+        const int ti = ref["index"].get<int>();
+        if (!d.g.contains("textures") || !d.g["textures"].is_array() || ti < 0 ||
+            ti >= static_cast<int>(d.g["textures"].size()))
+            return -1;
+        const auto& jt = d.g["textures"][static_cast<size_t>(ti)];
+        const int src = jint(jt, "source", -1);
+        if (src < 0 || src >= static_cast<int>(image_texture.size()) ||
+            image_texture[static_cast<size_t>(src)] < 0)
+            return -1;
+        texcoord_out = jint(ref, "texCoord", 0);
+        return image_texture[static_cast<size_t>(src)];
+    };
+
     std::vector<int> mat_index;
     if (d.g.contains("materials") && d.g["materials"].is_array()) {
         for (const auto& jm : d.g["materials"]) {
@@ -604,6 +694,14 @@ GltfImportStats import_gltf(Scene& scene, const std::string& path, std::string& 
                     m.albedo = {bc[0].get<float>(), bc[1].get<float>(), bc[2].get<float>()};
                 m.metallic = p.value("metallicFactor", 1.0f);
                 m.roughness = p.value("roughnessFactor", 1.0f);
+                // One texcoord per material in kiln's model, so the base
+                // colour slot's wins; the other slots in a file that mixes
+                // sets are still imported, just read from that set.
+                int tc_base = 0, tc_mr = 0;
+                m.tex_base_color = texture_slot(p, "baseColorTexture", tc_base);
+                m.tex_metallic_roughness = texture_slot(p, "metallicRoughnessTexture", tc_mr);
+                if (m.tex_base_color >= 0) m.texcoord = tc_base;
+                else if (m.tex_metallic_roughness >= 0) m.texcoord = tc_mr;
             }
             const auto& ef = jget(jm, "emissiveFactor");
             if (ef.is_array() && ef.size() >= 3) {
@@ -613,6 +711,15 @@ GltfImportStats import_gltf(Scene& scene, const std::string& path, std::string& 
                     float amax = std::max(std::max(m.albedo.x, m.albedo.y), m.albedo.z);
                     m.emission = amax > 1e-6f ? emax / amax : 1.0f;
                 }
+            }
+            int tc_n = 0, tc_o = 0, tc_e = 0;
+            m.tex_normal = texture_slot(jm, "normalTexture", tc_n);
+            m.tex_occlusion = texture_slot(jm, "occlusionTexture", tc_o);
+            m.tex_emissive = texture_slot(jm, "emissiveTexture", tc_e);
+            if (m.tex_base_color < 0 && m.tex_metallic_roughness < 0) {
+                if (m.tex_normal >= 0) m.texcoord = tc_n;
+                else if (m.tex_occlusion >= 0) m.texcoord = tc_o;
+                else if (m.tex_emissive >= 0) m.texcoord = tc_e;
             }
             mat_index.push_back(static_cast<int>(scene.materials.size()));
             scene.materials.push_back(m);

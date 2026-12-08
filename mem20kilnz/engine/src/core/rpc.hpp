@@ -131,6 +131,8 @@ inline const std::vector<std::string>& op_names() {
         "lod",
         // import / export
         "import", "import_gltf", "import_obj", "import_fbx", "export_obj",
+        // textures
+        "texture_import", "set_texture", "texture_create", "uv_box", "uv_planar",
         // mesh conditioning
         "decimate", "shade_smooth", "shade_flat", "recalc_normals", "separate_parts", "separate_loose",
         "subsurf", "subdivide_surface", "catmull_clark", "wireframe", "shrinkwrap",

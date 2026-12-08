@@ -79,18 +79,26 @@ void mesh_sync_render(Mesh& m) {
     if (m.smooth) vn = vertex_normals(m);
 
     // Corner attributes are only meaningful while they still line up with the
-    // faces: three per face, in face order. Any op that changes the face count
-    // without clearing them leaves a shorter or longer array, and reading it
-    // anyway attributes one face's UVs and normals to another. That produced a
-    // subdivided sphere with 1,104 boundary edges, 1,370 non-manifold edges and
-    // a signed volume of exactly 0, because the stale normals cancelled.
-    const bool corners_usable = m.corner_attr.size() == m.faces.size() * 3;
+    // triangulated faces: three per triangle, in fan order. Any op that
+    // changes the face count without clearing them leaves a shorter or longer
+    // array, and reading it anyway attributes one face's UVs and normals to
+    // another. That produced a subdivided sphere with 1,104 boundary edges,
+    // 1,370 non-manifold edges and a signed volume of exactly 0, because the
+    // stale normals cancelled. Counting triangles, not faces, is what makes a
+    // quad's second triangle read its own corners instead of re-reading the
+    // first triangle's, which is where box UVs used to land on the wrong
+    // vertices.
+    size_t tri_total = 0;
+    for (const Face& f : m.faces)
+        if (f.v.size() >= 3) tri_total += f.v.size() - 2;
+    const bool corners_usable = m.corner_attr.size() == tri_total * 3;
     if (!corners_usable) m.corner_attr.clear();
 
     bool any_uv = false;
     std::map<std::tuple<int, int, int, int, int, int, int>, uint32_t> weld;
     auto quant = [](float x) { return static_cast<int>(std::lround(x * 10000.0f)); };
 
+    size_t tri_index = 0;
     for (int fi = 0; fi < static_cast<int>(m.faces.size()); ++fi) {
         const Face& f = m.faces[fi];
         if (f.v.size() < 3) continue;
@@ -103,7 +111,7 @@ void mesh_sync_render(Mesh& m) {
                 Vec3 n = fn;
                 Vec2 uv{0, 0};
                 // A corner's authored attributes win over the computed ones.
-                const size_t corner = static_cast<size_t>(fi) * 3 + k;
+                const size_t corner = tri_index * 3 + k;
                 if (corners_usable && corner < m.corner_attr.size()) {
                     const CornerAttr& ca = m.corner_attr[corner];
                     n = ca.n;
@@ -129,6 +137,7 @@ void mesh_sync_render(Mesh& m) {
                 m.indices.push_back(id);
             }
             m.tri_face.push_back(fi);
+            ++tri_index;
         };
         for (size_t i = 1; i + 1 < f.v.size(); ++i) emit(f.v[0], f.v[i], f.v[i + 1]);
     }

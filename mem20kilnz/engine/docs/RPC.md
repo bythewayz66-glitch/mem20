@@ -128,6 +128,18 @@ kiln answers a typo with the list of valid names rather than a bare rejection.
 | `color` / `set_material` | `target`, `albedo`, `roughness`, `metallic`, `emission` | `{"op":"color","target":"Box","albedo":[0.88,0.42,0.18]}` |
 | `apply` | — | `{"op":"apply"}` — bake the transform |
 
+**Textures**
+
+| op | arguments | example |
+|---|---|---|
+| `texture_import` | `path`, `slot` (`base_color\|metallic_roughness\|normal\|occlusion\|emissive`, default `base_color`), `material` or `target`, `name`, `role` (`hero\|normal\|modular\|small`, default `normal`) | `{"op":"texture_import","path":"brick.png","target":"Box"}` — loads a real PNG/JPEG, reads width/height from the header, and refuses it when the longest edge exceeds the role's budget (hero 2048, normal/modular 1024, small 512) |
+| `texture_create` | `name`, `kind` (`checker\|gradient`), `size`, `colors` ([[r,g,b],[r,g,b]]), `cells` (checker), `slot`, `material` or `target`, `role` | `{"op":"texture_create","name":"T_Checker","kind":"checker","size":256,"cells":8}` — generates a real PNG in memory, so a DSL-built model can be textured with no external file |
+| `set_texture` | `texture` (name or index), `slot`, `material` or `target`, `texcoord` | `{"op":"set_texture","target":"Box","slot":"base_color","texture":"T_Checker"}` |
+| `uv_box` | `target`, `scale` (default 1) | `{"op":"uv_box","target":"Box"}` — box projection, one repeat across the mesh bounds per scale unit |
+| `uv_planar` | `target`, `axis` (`x\|y\|z`, default `z`), `scale` (default 1) | `{"op":"uv_planar","target":"Ground","axis":"y"}` |
+
+Textures are stored as their encoded PNG/JPEG bytes and exported as-is: colour textures are sRGB and data textures are linear by the slot they land in, so an imported texture is never converted and round-trips byte-identically. The GLB exporter links `baseColorTexture`, `metallicRoughnessTexture`, `normalTexture`, `occlusionTexture` and `emissiveTexture`; the OBJ exporter writes `vt` lines, faces as `v/vt/vn`, and a `.mtl` with `map_Kd` / `map_Bump` / `map_Ke` pointing at the texture files it writes alongside the `.obj`.
+
 **Selection**
 
 | op | arguments | example |
@@ -240,7 +252,7 @@ kiln answers a typo with the list of valid names rather than a bare rejection.
 | `import_obj` | `path`, `replace` | `{"op":"import_obj","path":"model.obj"}` |
 | `export_obj` | `path` | `{"op":"export_obj","path":"out.obj"}` |
 
-That is **126 op names**. `ping` and `initialize` report the live count, so an
+That is **131 op names**. `ping` and `initialize` report the live count, so an
 agent can assert coverage rather than trusting this table.
 
 ## Render quality: `--samples`

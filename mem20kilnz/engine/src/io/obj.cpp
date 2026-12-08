@@ -57,6 +57,19 @@ std::string trim(const std::string& s) {
     return s.substr(a, b - a + 1);
 }
 
+std::string sanitize_file_name(const std::string& s) {
+    std::string out;
+    for (char c : s) {
+        const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                        (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.';
+        out.push_back(ok ? c : '_');
+    }
+    if (out.empty()) out = "texture";
+    return out;
+}
+
+int quant6(float x) { return static_cast<int>(std::lround(x * 1000000.0f)); }
+
 }  // namespace
 
 bool import_obj(Scene& scene, const std::string& path, std::string& err) {
@@ -146,6 +159,10 @@ bool import_obj(Scene& scene, const std::string& path, std::string& err,
     struct Group {
         std::string name;
         std::vector<std::vector<uint32_t>> faces;
+        /// Three corner attributes per triangulated face, in the same fan
+        /// order as the faces above, so mesh_sync_render reads the UVs and
+        /// normals the file actually carried instead of recomputing them.
+        std::vector<CornerAttr> corners;
     };
     std::vector<Group> groups;
     size_t cur = 0;
@@ -173,8 +190,37 @@ bool import_obj(Scene& scene, const std::string& path, std::string& err,
             tri.push_back(static_cast<uint32_t>(c));
         }
         if (tri.empty()) continue;
-        for (size_t t = 0; t + 2 < tri.size(); t += 3)
-            groups[cur].faces.push_back({tri[t], tri[t + 1], tri[t + 2]});
+        for (size_t t = 0; t + 2 < tri.size(); t += 3) {
+            const uint32_t tv[3] = {tri[t], tri[t + 1], tri[t + 2]};
+            groups[cur].faces.push_back({tv[0], tv[1], tv[2]});
+            // Face normal for corners the file left without one, so a corner
+            // attribute never carries the (0,1,0) default in place of a real
+            // normal.
+            Vec3 fn{0, 1, 0};
+            {
+                const Vec3& pa = positions[tv[0]];
+                const Vec3& pb = positions[tv[1]];
+                const Vec3& pc = positions[tv[2]];
+                const Vec3 e1{pb.x - pa.x, pb.y - pa.y, pb.z - pa.z};
+                const Vec3 e2{pc.x - pa.x, pc.y - pa.y, pc.z - pa.z};
+                fn = normalize(Vec3{e1.y * e2.z - e1.z * e2.y, e1.z * e2.x - e1.x * e2.z,
+                                    e1.x * e2.y - e1.y * e2.x});
+            }
+            const ObjIndex src[3] = {faces[i].idx[0], faces[i].idx[t / 3 + 1],
+                                     faces[i].idx[t / 3 + 2]};
+            for (const ObjIndex& oi : src) {
+                CornerAttr ca;
+                ca.n = fn;
+                const int vt = resolve(oi.vt, uvs.size());
+                if (vt >= 0 && vt < static_cast<int>(uvs.size())) {
+                    ca.uv = uvs[static_cast<size_t>(vt)];
+                    ca.has_uv = true;
+                }
+                const int vn = resolve(oi.vn, normals.size());
+                if (vn >= 0 && vn < static_cast<int>(normals.size())) ca.n = normals[static_cast<size_t>(vn)];
+                groups[cur].corners.push_back(ca);
+            }
+        }
     }
     if (groups.empty() || groups[0].faces.empty()) {
         err = path + " has no usable faces";
@@ -193,6 +239,7 @@ bool import_obj(Scene& scene, const std::string& path, std::string& err,
         mesh.name = g.name;
         mesh.faces.reserve(g.faces.size());
         for (const auto& t : g.faces) mesh.faces.push_back(Face{t});
+        if (g.corners.size() == g.faces.size() * 3) mesh.corner_attr = g.corners;
         mesh.smooth = saw_normal;
         std::set<uint32_t> used;
         for (const auto& t : g.faces)
@@ -236,33 +283,191 @@ bool import_obj(Scene& scene, const std::string& path, std::string& err,
 }
 
 bool export_obj(const Scene& scene, const std::string& path, std::string& err) {
+    // The .mtl lives next to the .obj and the texture images live next to
+    // both, referenced by basename, so the three files move as a set.
+    std::string dir;
+    std::string base_name = path;
+    {
+        const size_t slash = path.find_last_of('/');
+        if (slash != std::string::npos) {
+            dir = path.substr(0, slash + 1);
+            base_name = path.substr(slash + 1);
+        }
+        const size_t dot = base_name.find_last_of('.');
+        if (dot != std::string::npos) base_name = base_name.substr(0, dot);
+    }
+    const std::string mtl_name = base_name + ".mtl";
+
+    // Materials used, in first-use order, and the image file each referenced
+    // texture is written to. Texture bytes are written as-is, so an imported
+    // PNG stays the same PNG in the OBJ set.
+    std::vector<int> used_materials;
+    std::map<int, std::string> texture_files;
+    auto use_material = [&](int mi) {
+        if (mi < 0 || mi >= static_cast<int>(scene.materials.size())) return;
+        if (std::find(used_materials.begin(), used_materials.end(), mi) ==
+            used_materials.end())
+            used_materials.push_back(mi);
+    };
+    auto texture_file = [&](int ti) -> std::string {
+        if (ti < 0 || ti >= static_cast<int>(scene.textures.size())) return {};
+        auto it = texture_files.find(ti);
+        if (it != texture_files.end()) return it->second;
+        const Texture& tex = scene.textures[static_cast<size_t>(ti)];
+        const std::string ext = tex.mime_type == "image/jpeg" ? ".jpg" : ".png";
+        std::string name = sanitize_file_name(tex.name) + ext;
+        std::set<std::string> taken;
+        for (const auto& kv : texture_files) taken.insert(kv.second);
+        if (taken.count(name) != 0) {
+            for (int k = 2;; ++k) {
+                std::string cand = sanitize_file_name(tex.name) + "_" + std::to_string(k) + ext;
+                if (taken.count(cand) == 0) {
+                    name = cand;
+                    break;
+                }
+            }
+        }
+        texture_files[ti] = name;
+        return name;
+    };
+    for (const Node& n : scene.nodes) {
+        if (n.type != NodeType::Mesh || n.mesh < 0 ||
+            n.mesh >= static_cast<int>(scene.meshes.size()))
+            continue;
+        use_material(n.material);
+    }
+    for (int mi : used_materials) {
+        const Material& mat = scene.materials[static_cast<size_t>(mi)];
+        texture_file(mat.tex_base_color);
+        texture_file(mat.tex_metallic_roughness);
+        texture_file(mat.tex_normal);
+        texture_file(mat.tex_occlusion);
+        texture_file(mat.tex_emissive);
+    }
+    for (const auto& kv : texture_files) {
+        const Texture& tex = scene.textures[static_cast<size_t>(kv.first)];
+        std::ofstream tf(dir + kv.second, std::ios::binary);
+        if (!tf) {
+            err = "cannot write texture file " + dir + kv.second;
+            return false;
+        }
+        tf.write(reinterpret_cast<const char*>(tex.bytes.data()),
+                 static_cast<std::streamsize>(tex.bytes.size()));
+        if (!tf) {
+            err = "write failed for texture file " + dir + kv.second;
+            return false;
+        }
+    }
+
     std::ofstream f(path);
     if (!f) {
         err = "cannot write " + path;
         return false;
     }
     f << "# exported by kiln\n";
-    int base = 0;
+    if (!used_materials.empty()) f << "mtllib " << mtl_name << "\n";
+    int v_base = 0, vt_base = 0, vn_base = 0;
     size_t written = 0;
     for (const Node& n : scene.nodes) {
         if (n.type != NodeType::Mesh || n.mesh < 0 || n.mesh >= static_cast<int>(scene.meshes.size()))
             continue;
         const Mesh& m = scene.meshes[static_cast<size_t>(n.mesh)];
-        if (m.positions.empty()) continue;
+        if (m.positions.empty() || m.faces.empty()) continue;
+        // Per-corner UVs and normals, in the same triangulated fan order
+        // mesh_sync_render uses. Corner attributes are three per triangle;
+        // when a mesh has none, the face normal stands in for the normal and
+        // the mesh simply has no UVs. v indices stay position indices, so a
+        // round trip through import_obj keeps the position count.
+        size_t tri_total = 0;
+        for (const Face& fc : m.faces)
+            if (fc.v.size() >= 3) tri_total += fc.v.size() - 2;
+        const bool corners_ok = m.corner_attr.size() == tri_total * 3;
+        struct Corner {
+            int v = 0, vt = 0, vn = 0;
+        };
+        std::vector<Vec2> uvs;
+        std::vector<Vec3> normals;
+        std::map<std::pair<int, int>, int> uv_index;
+        std::map<std::tuple<int, int, int>, int> normal_index;
+        std::vector<std::vector<Corner>> tris;
+        bool mesh_has_uv = false;
+        size_t corner = 0;
+        for (size_t fi = 0; fi < m.faces.size(); ++fi) {
+            const Face& fc = m.faces[fi];
+            if (fc.v.size() < 3) continue;
+            const Vec3 fn = face_normal(m, static_cast<int>(fi));
+            for (size_t k = 1; k + 1 < fc.v.size(); ++k) {
+                const uint32_t tri_v[3] = {fc.v[0], fc.v[k], fc.v[k + 1]};
+                std::vector<Corner> tri;
+                for (uint32_t vi : tri_v) {
+                    Vec2 uv{0, 0};
+                    Vec3 normal = fn;
+                    bool has_uv = false;
+                    if (corners_ok && corner < m.corner_attr.size()) {
+                        const CornerAttr& ca = m.corner_attr[corner];
+                        uv = ca.uv;
+                        normal = ca.n;
+                        has_uv = ca.has_uv;
+                    }
+                    ++corner;
+                    if (has_uv) mesh_has_uv = true;
+                    // Every corner gets a vt index even when this corner has
+                    // no UV of its own (it maps to (0,0)): the vt lines are
+                    // only written when the mesh has real UVs, and a 0 index
+                    // in a v/vt/vn face would be invalid OBJ.
+                    int vt = 0;
+                    {
+                        const auto key = std::make_pair(quant6(uv.x), quant6(uv.y));
+                        auto it = uv_index.find(key);
+                        if (it == uv_index.end()) {
+                            vt = static_cast<int>(uvs.size()) + 1;
+                            uv_index[key] = vt;
+                            uvs.push_back(uv);
+                        } else {
+                            vt = it->second;
+                        }
+                    }
+                    const auto nkey = std::make_tuple(quant6(normal.x), quant6(normal.y),
+                                                      quant6(normal.z));
+                    auto nit = normal_index.find(nkey);
+                    int vn = 0;
+                    if (nit == normal_index.end()) {
+                        vn = static_cast<int>(normals.size()) + 1;
+                        normal_index[nkey] = vn;
+                        normals.push_back(normal);
+                    } else {
+                        vn = nit->second;
+                    }
+                    tri.push_back(Corner{static_cast<int>(vi) + 1, vt, vn});
+                }
+                tris.push_back(std::move(tri));
+            }
+        }
         f << "o " << n.name << "\n";
         if (n.material >= 0 && n.material < static_cast<int>(scene.materials.size()))
             f << "usemtl " << scene.materials[static_cast<size_t>(n.material)].name << "\n";
         for (const Vec3& p : m.positions)
             f << "v " << p.x << " " << p.y << " " << p.z << "\n";
-        for (const Vertex& vtx : m.vertices)
-            f << "vn " << vtx.n.x << " " << vtx.n.y << " " << vtx.n.z << "\n";
-        for (const Face& fc : m.faces) {
-            if (fc.v.size() < 3) continue;
+        if (mesh_has_uv) {
+            for (const Vec2& uv : uvs) f << "vt " << uv.x << " " << uv.y << "\n";
+        }
+        for (const Vec3& nrm : normals)
+            f << "vn " << nrm.x << " " << nrm.y << " " << nrm.z << "\n";
+        for (const auto& tri : tris) {
             f << "f";
-            for (uint32_t v : fc.v) f << " " << (base + static_cast<int>(v) + 1) << "//";
+            for (const Corner& c : tri) {
+                if (mesh_has_uv) {
+                    f << " " << (v_base + c.v) << "/" << (vt_base + c.vt) << "/"
+                      << (vn_base + c.vn);
+                } else {
+                    f << " " << (v_base + c.v) << "//" << (vn_base + c.vn);
+                }
+            }
             f << "\n";
         }
-        base += static_cast<int>(m.positions.size());
+        v_base += static_cast<int>(m.positions.size());
+        vt_base += static_cast<int>(uvs.size());
+        vn_base += static_cast<int>(normals.size());
         written++;
     }
     if (written == 0) {
@@ -273,6 +478,45 @@ bool export_obj(const Scene& scene, const std::string& path, std::string& err) {
     if (!f) {
         err = "write failed for " + path;
         return false;
+    }
+    if (!used_materials.empty()) {
+        std::ofstream mf(dir + mtl_name);
+        if (!mf) {
+            err = "cannot write " + dir + mtl_name;
+            return false;
+        }
+        mf << "# exported by kiln\n";
+        for (int mi : used_materials) {
+            const Material& mat = scene.materials[static_cast<size_t>(mi)];
+            mf << "newmtl " << mat.name << "\n";
+            mf << "Ka 0 0 0\n";
+            mf << "Kd " << mat.albedo.x << " " << mat.albedo.y << " " << mat.albedo.z << "\n";
+            mf << "Ks " << mat.metallic << " " << mat.metallic << " " << mat.metallic << "\n";
+            const float ns = std::max(0.0f, std::min(1000.0f, (1.0f - mat.roughness) * 1000.0f));
+            mf << "Ns " << ns << "\n";
+            mf << "d 1\n";
+            mf << "illum 2\n";
+            if (!texture_file(mat.tex_base_color).empty())
+                mf << "map_Kd " << texture_file(mat.tex_base_color) << "\n";
+            if (!texture_file(mat.tex_normal).empty()) {
+                mf << "map_Bump " << texture_file(mat.tex_normal) << "\n";
+                mf << "bump " << texture_file(mat.tex_normal) << "\n";
+            }
+            if (!texture_file(mat.tex_emissive).empty())
+                mf << "map_Ke " << texture_file(mat.tex_emissive) << "\n";
+            if (!texture_file(mat.tex_occlusion).empty())
+                mf << "map_Ka " << texture_file(mat.tex_occlusion) << "\n";
+            // MTL has no metallic-roughness map: record the file rather than
+            // pretending map_Ks means the same thing.
+            if (!texture_file(mat.tex_metallic_roughness).empty())
+                mf << "# metallic_roughness texture (no MTL equivalent): "
+                   << texture_file(mat.tex_metallic_roughness) << "\n";
+        }
+        mf.flush();
+        if (!mf) {
+            err = "write failed for " + dir + mtl_name;
+            return false;
+        }
     }
     return true;
 }

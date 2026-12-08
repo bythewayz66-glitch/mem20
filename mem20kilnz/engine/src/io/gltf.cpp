@@ -150,6 +150,64 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
     g["meshes"] = nlohmann::json::array();
     g["materials"] = nlohmann::json::array();
     g["nodes"] = nlohmann::json::array();
+    g["images"] = nlohmann::json::array();
+    g["samplers"] = nlohmann::json::array();
+    g["textures"] = nlohmann::json::array();
+
+    // Scene textures, in scene order: image bytes go into the binary chunk
+    // as-is, so an imported texture round-trips byte-identically and a
+    // generated one is the PNG texture_create encoded. Colour textures are
+    // sRGB and data textures are linear by the glTF definition of the slots
+    // they land in; no conversion is applied to the bytes either way, which
+    // is what keeps an imported texture from being double-converted.
+    std::vector<int> texture_gltf(scene.textures.size(), -1);
+    int shared_sampler = -1;
+    for (size_t ti = 0; ti < scene.textures.size(); ++ti) {
+        const Texture& tex = scene.textures[ti];
+        if (tex.bytes.empty()) continue;
+        if (shared_sampler < 0) {
+            nlohmann::json smp = nlohmann::json::object();
+            smp["magFilter"] = 9729;   // LINEAR
+            smp["minFilter"] = 9987;   // LINEAR_MIPMAP_LINEAR
+            smp["wrapS"] = 10497;      // REPEAT
+            smp["wrapT"] = 10497;
+            shared_sampler = static_cast<int>(g["samplers"].size());
+            g["samplers"].push_back(std::move(smp));
+        }
+        pad4(bin, 0);
+        const uint32_t off = static_cast<uint32_t>(bin.size());
+        bin.insert(bin.end(), tex.bytes.begin(), tex.bytes.end());
+        pad4(bin, 0);
+        nlohmann::json bv = nlohmann::json::object();
+        bv["buffer"] = 0;
+        bv["byteOffset"] = off;
+        bv["byteLength"] = tex.bytes.size();
+        const int bv_index = static_cast<int>(g["bufferViews"].size());
+        g["bufferViews"].push_back(std::move(bv));
+        nlohmann::json img = nlohmann::json::object();
+        img["bufferView"] = bv_index;
+        img["mimeType"] = tex.mime_type;
+        img["name"] = tex.name;
+        const int img_index = static_cast<int>(g["images"].size());
+        g["images"].push_back(std::move(img));
+        nlohmann::json tx = nlohmann::json::object();
+        tx["sampler"] = shared_sampler;
+        tx["source"] = img_index;
+        tx["name"] = tex.name;
+        texture_gltf[ti] = static_cast<int>(g["textures"].size());
+        g["textures"].push_back(std::move(tx));
+    }
+
+    auto texture_ref = [&](int scene_index, const Material& mat) {
+        nlohmann::json ref = nlohmann::json::object();
+        ref["index"] = texture_gltf[static_cast<size_t>(scene_index)];
+        if (mat.texcoord != 0) ref["texCoord"] = mat.texcoord;
+        return ref;
+    };
+    auto slot_valid = [&](int scene_index) {
+        return scene_index >= 0 && scene_index < static_cast<int>(scene.textures.size()) &&
+               texture_gltf[static_cast<size_t>(scene_index)] >= 0;
+    };
 
     for (const auto& mat : scene.materials) {
         nlohmann::json pbr = nlohmann::json::object();
@@ -159,6 +217,11 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
              srgb_to_linear(mat.albedo.z), 1.0});
         pbr["metallicFactor"] = mat.metallic;
         pbr["roughnessFactor"] = mat.roughness;
+        if (slot_valid(mat.tex_base_color))
+            pbr["baseColorTexture"] = texture_ref(mat.tex_base_color, mat);
+        if (slot_valid(mat.tex_metallic_roughness))
+            pbr["metallicRoughnessTexture"] =
+                texture_ref(mat.tex_metallic_roughness, mat);
         nlohmann::json jm = nlohmann::json::object();
         jm["name"] = mat.name;
         jm["pbrMetallicRoughness"] = pbr;
@@ -167,6 +230,11 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
             {srgb_to_linear(mat.albedo.x) * mat.emission,
              srgb_to_linear(mat.albedo.y) * mat.emission,
              srgb_to_linear(mat.albedo.z) * mat.emission});
+        if (slot_valid(mat.tex_normal)) jm["normalTexture"] = texture_ref(mat.tex_normal, mat);
+        if (slot_valid(mat.tex_occlusion))
+            jm["occlusionTexture"] = texture_ref(mat.tex_occlusion, mat);
+        if (slot_valid(mat.tex_emissive))
+            jm["emissiveTexture"] = texture_ref(mat.tex_emissive, mat);
         g["materials"].push_back(std::move(jm));
     }
 

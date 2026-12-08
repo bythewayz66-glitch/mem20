@@ -2,10 +2,12 @@
 
 #include "../io/assimp_io.hpp"
 #include "../io/gltf.hpp"
+#include "../scene/texture.hpp"
 
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <fstream>
 #include <map>
 #include <set>
 #include <sstream>
@@ -56,6 +58,74 @@ std::string lower_copy(std::string s) {
 
 OpResult fail(const std::string& m) { return {false, m}; }
 OpResult ok(const std::string& m) { return {true, m}; }
+
+bool read_file_bytes(const std::string& path, std::vector<uint8_t>& out, std::string& err) {
+    std::ifstream f(path, std::ios::binary);
+    if (!f) {
+        err = "cannot read " + path;
+        return false;
+    }
+    f.seekg(0, std::ios::end);
+    std::streamoff n = f.tellg();
+    if (n < 0) {
+        err = "cannot size " + path;
+        return false;
+    }
+    if (n > 64 * 1024 * 1024) {
+        err = path + " is " + std::to_string(n) + " bytes, over the 64 MiB texture limit";
+        return false;
+    }
+    f.seekg(0, std::ios::beg);
+    out.resize(static_cast<size_t>(n));
+    if (n > 0) f.read(reinterpret_cast<char*>(out.data()), n);
+    if (!f) {
+        err = "read failed for " + path;
+        return false;
+    }
+    return true;
+}
+
+/// The material a texture op addresses: "material" names a material (created
+/// when it does not exist yet), otherwise the target node's material (created
+/// when the node has none). -1 when there is no material to address and no
+/// node to create one on.
+int resolve_material_for_texture(Scene& s, const nlohmann::json& op) {
+    if (op.contains("material") && op["material"].is_string()) {
+        const std::string want = op["material"].get<std::string>();
+        for (size_t i = 0; i < s.materials.size(); ++i)
+            if (s.materials[i].name == want) return static_cast<int>(i);
+        Material m;
+        m.name = want;
+        s.materials.push_back(m);
+        return static_cast<int>(s.materials.size()) - 1;
+    }
+    int i = resolve_node(s, op);
+    if (i < 0) return -1;
+    Node& n = s.nodes[static_cast<size_t>(i)];
+    if (n.material < 0) n.material = add_material(s, {0.72f, 0.73f, 0.76f});
+    return n.material;
+}
+
+std::string unique_texture_name(const Scene& s, std::string base) {
+    if (base.empty()) base = "Texture";
+    bool taken = false;
+    for (const auto& t : s.textures)
+        if (t.name == base) taken = true;
+    if (!taken) return base;
+    for (int k = 2;; ++k) {
+        const std::string cand = base + "_" + std::to_string(k);
+        taken = false;
+        for (const auto& t : s.textures)
+            if (t.name == cand) taken = true;
+        if (!taken) return cand;
+    }
+}
+
+Vec3 colour_from_op(const nlohmann::json& op, const char* key, Vec3 dflt) {
+    if (op.contains(key) && op[key].is_array() && op[key].size() >= 3)
+        return {op[key][0].get<float>(), op[key][1].get<float>(), op[key][2].get<float>()};
+    return require_vec3(op, key, dflt);
+}
 
 bool parse_axis(const std::string& s, Vec3& out) {
     std::string k = s;
@@ -2132,17 +2202,273 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                           std::to_string(notes.vertices) + " verts";
         nlohmann::json data = {{"meshes", notes.meshes},
                                {"faces", notes.faces},
-                               {"vertices", notes.vertices}};
-        std::vector<std::string> dropped;
-        if (notes.had_uvs) dropped.push_back("vt");
-        if (notes.had_normals) dropped.push_back("vn");
-        if (!dropped.empty()) {
-            msg += " (dropped:";
-            for (const auto& d : dropped) msg += " " + d;
-            msg += ")";
-            data["dropped_attributes"] = dropped;
-        }
+                               {"vertices", notes.vertices},
+                               {"had_uvs", notes.had_uvs},
+                               {"had_normals", notes.had_normals}};
         return {true, msg, data};
+    }
+
+    if (kind == "texture_import") {
+        std::string path = require_str(op, "path");
+        if (path.empty()) return fail("texture_import needs 'path'");
+        const std::string role = require_str(op, "role", "normal");
+        const int cap = texture_budget_cap(role);
+        if (cap < 0) {
+            if (mutates) doc.undo_once();
+            return fail("texture_import: unknown texture role '" + role +
+                        "'; known: hero, normal, modular, small");
+        }
+        if (op.contains("slot") &&
+            texture_slot_canonical(require_str(op, "slot", "base_color")).empty()) {
+            if (mutates) doc.undo_once();
+            return fail("texture_import: unknown texture slot '" + require_str(op, "slot") + "'");
+        }
+        if ((op.contains("material") || op.contains("target") || op.contains("name")) &&
+            !op.contains("material") && resolve_node(s, op) < 0) {
+            if (mutates) doc.undo_once();
+            return fail("texture_import: no target node");
+        }
+        std::vector<uint8_t> bytes;
+        std::string err;
+        if (!read_file_bytes(path, bytes, err)) {
+            if (mutates) doc.undo_once();
+            return fail("texture_import failed: " + err);
+        }
+        std::string mime;
+        int w = 0, h = 0;
+        if (!parse_image_dimensions(bytes, mime, w, h)) {
+            if (mutates) doc.undo_once();
+            return fail("texture_import: " + path +
+                        " is not a PNG or JPEG file (dimensions could not be read)");
+        }
+        if (std::max(w, h) > cap) {
+            if (mutates) doc.undo_once();
+            return fail("texture_import: " + std::to_string(w) + "x" + std::to_string(h) +
+                        " exceeds the " + role + " texture budget of " + std::to_string(cap) +
+                        "px");
+        }
+        std::string name = require_str(op, "name", "");
+        if (name.empty()) {
+            name = path.substr(path.find_last_of('/') == std::string::npos
+                                   ? 0
+                                   : path.find_last_of('/') + 1);
+            const size_t dot = name.find_last_of('.');
+            if (dot != std::string::npos) name = name.substr(0, dot);
+        }
+        Texture tex;
+        tex.name = unique_texture_name(s, name);
+        tex.mime_type = mime;
+        tex.bytes = std::move(bytes);
+        tex.source = path;
+        tex.width = w;
+        tex.height = h;
+        s.textures.push_back(std::move(tex));
+        const int ti = static_cast<int>(s.textures.size()) - 1;
+        nlohmann::json data = {{"texture", ti},
+                               {"name", s.textures[static_cast<size_t>(ti)].name},
+                               {"width", w},
+                               {"height", h},
+                               {"mime", mime}};
+        if (op.contains("material") || op.contains("target")) {
+            const int mi = resolve_material_for_texture(s, op);
+            if (mi < 0) {
+                if (mutates) doc.undo_once();
+                return fail("texture_import: no material to assign the texture to");
+            }
+            const std::string slot = require_str(op, "slot", "base_color");
+            const int texcoord = static_cast<int>(require_f(op, "texcoord", 0.0f));
+            if (!set_material_texture_slot(s.materials[static_cast<size_t>(mi)], slot, ti,
+                                           texcoord)) {
+                if (mutates) doc.undo_once();
+                return fail("texture_import: unknown texture slot '" + slot + "'");
+            }
+            data["slot"] = texture_slot_canonical(slot);
+            data["material"] = s.materials[static_cast<size_t>(mi)].name;
+        }
+        return {true,
+                "imported texture '" + s.textures[static_cast<size_t>(ti)].name + "' " +
+                    std::to_string(w) + "x" + std::to_string(h) + " " + mime,
+                data};
+    }
+
+    if (kind == "texture_create") {
+        const std::string kind_name = lower_copy(require_str(op, "kind", "checker"));
+        if (kind_name != "checker" && kind_name != "gradient") {
+            if (mutates) doc.undo_once();
+            return fail("texture_create: unknown kind '" + kind_name +
+                        "'; known: checker, gradient");
+        }
+        if (op.contains("slot") &&
+            texture_slot_canonical(require_str(op, "slot", "base_color")).empty()) {
+            if (mutates) doc.undo_once();
+            return fail("texture_create: unknown texture slot '" + require_str(op, "slot") + "'");
+        }
+        const std::string role = require_str(op, "role", "normal");
+        const int cap = texture_budget_cap(role);
+        if (cap < 0) {
+            if (mutates) doc.undo_once();
+            return fail("texture_create: unknown texture role '" + role +
+                        "'; known: hero, normal, modular, small");
+        }
+        const int size = static_cast<int>(require_f(op, "size", 256.0f));
+        if (size < 1 || size > cap) {
+            if (mutates) doc.undo_once();
+            return fail("texture_create: size " + std::to_string(size) + " is outside 1.." +
+                        std::to_string(cap) + " for role '" + role + "'");
+        }
+        Vec3 a{1, 1, 1}, b{0, 0, 0};
+        if (op.contains("colors") && op["colors"].is_array() && op["colors"].size() >= 2) {
+            // colours arrive as [[r,g,b],[r,g,b]]; read them positionally.
+            const auto& cs = op["colors"];
+            if (cs[0].is_array() && cs[0].size() >= 3)
+                a = {cs[0][0].get<float>(), cs[0][1].get<float>(), cs[0][2].get<float>()};
+            if (cs[1].is_array() && cs[1].size() >= 3)
+                b = {cs[1][0].get<float>(), cs[1][1].get<float>(), cs[1][2].get<float>()};
+        } else {
+            a = colour_from_op(op, "color_a", a);
+            b = colour_from_op(op, "color_b", b);
+        }
+        std::string err;
+        std::vector<uint8_t> bytes;
+        if (kind_name == "checker") {
+            const int cells = static_cast<int>(require_f(op, "cells", 8.0f));
+            bytes = make_checker_png(size, a, b, cells, err);
+        } else {
+            bytes = make_gradient_png(size, a, b, err);
+        }
+        if (bytes.empty()) {
+            if (mutates) doc.undo_once();
+            return fail("texture_create failed: " + err);
+        }
+        std::string mime;
+        int w = 0, h = 0;
+        if (!parse_image_dimensions(bytes, mime, w, h)) {
+            if (mutates) doc.undo_once();
+            return fail("texture_create: the generated PNG did not parse back");
+        }
+        Texture tex;
+        tex.name = unique_texture_name(s, require_str(op, "name", "Texture"));
+        tex.mime_type = mime;
+        tex.bytes = std::move(bytes);
+        tex.width = w;
+        tex.height = h;
+        s.textures.push_back(std::move(tex));
+        const int ti = static_cast<int>(s.textures.size()) - 1;
+        nlohmann::json data = {{"texture", ti},
+                               {"name", s.textures[static_cast<size_t>(ti)].name},
+                               {"kind", kind_name},
+                               {"size", size},
+                               {"width", w},
+                               {"height", h}};
+        if (op.contains("material") || op.contains("target")) {
+            const int mi = resolve_material_for_texture(s, op);
+            if (mi < 0) {
+                if (mutates) doc.undo_once();
+                return fail("texture_create: no material to assign the texture to");
+            }
+            const std::string slot = require_str(op, "slot", "base_color");
+            const int texcoord = static_cast<int>(require_f(op, "texcoord", 0.0f));
+            if (!set_material_texture_slot(s.materials[static_cast<size_t>(mi)], slot, ti,
+                                           texcoord)) {
+                if (mutates) doc.undo_once();
+                return fail("texture_create: unknown texture slot '" + slot + "'");
+            }
+            data["slot"] = texture_slot_canonical(slot);
+            data["material"] = s.materials[static_cast<size_t>(mi)].name;
+        }
+        return {true,
+                "created " + kind_name + " texture '" +
+                    s.textures[static_cast<size_t>(ti)].name + "' " + std::to_string(w) + "x" +
+                    std::to_string(h),
+                data};
+    }
+
+    if (kind == "set_texture") {
+        int ti = -1;
+        if (op.contains("texture") && op["texture"].is_number_integer()) {
+            ti = op["texture"].get<int>();
+        } else if (op.contains("texture") && op["texture"].is_string()) {
+            const std::string want = op["texture"].get<std::string>();
+            for (size_t i = 0; i < s.textures.size(); ++i)
+                if (s.textures[i].name == want) ti = static_cast<int>(i);
+        }
+        if (ti < 0 || ti >= static_cast<int>(s.textures.size())) {
+            if (mutates) doc.undo_once();
+            return fail("set_texture: no such texture '" +
+                        (op.contains("texture") && op["texture"].is_string()
+                             ? op["texture"].get<std::string>()
+                             : std::string("?")) +
+                        "'");
+        }
+        const std::string slot = require_str(op, "slot", "base_color");
+        if (texture_slot_canonical(slot).empty()) {
+            if (mutates) doc.undo_once();
+            return fail("set_texture: unknown texture slot '" + slot + "'");
+        }
+        const int mi = resolve_material_for_texture(s, op);
+        if (mi < 0) {
+            if (mutates) doc.undo_once();
+            return fail("set_texture: no target node or material");
+        }
+        Material& mat = s.materials[static_cast<size_t>(mi)];
+        const int texcoord = op.contains("texcoord")
+                                 ? static_cast<int>(require_f(op, "texcoord", 0.0f))
+                                 : mat.texcoord;
+        if (!set_material_texture_slot(mat, slot, ti, texcoord)) {
+            if (mutates) doc.undo_once();
+            return fail("set_texture: unknown texture slot '" + slot + "'");
+        }
+        return {true,
+                "texture '" + s.textures[static_cast<size_t>(ti)].name + "' set as " +
+                    texture_slot_canonical(slot) + " on material '" + mat.name + "'",
+                {{"texture", ti},
+                 {"name", s.textures[static_cast<size_t>(ti)].name},
+                 {"slot", texture_slot_canonical(slot)},
+                 {"material", mat.name},
+                 {"texcoord", mat.texcoord}}};
+    }
+
+    if (kind == "uv_box") {
+        Mesh* mesh = s.selected_mesh();
+        if (!mesh) return fail("uv_box: no mesh");
+        const float scale = require_f(op, "scale", 1.0f);
+        if (!(scale > 0.0f)) {
+            if (mutates) doc.undo_once();
+            return fail("uv_box: scale must be positive, got " + std::to_string(scale));
+        }
+        if (!apply_uv_box(*mesh, scale)) {
+            if (mutates) doc.undo_once();
+            return fail("uv_box: could not generate UVs for " + mesh->name);
+        }
+        return {true,
+                "box UVs on " + mesh->name + " at scale " + std::to_string(scale),
+                {{"mesh", mesh->name}, {"scale", scale}, {"has_uvs", mesh->has_uv}}};
+    }
+
+    if (kind == "uv_planar") {
+        Mesh* mesh = s.selected_mesh();
+        if (!mesh) return fail("uv_planar: no mesh");
+        const std::string axis = lower_copy(require_str(op, "axis", "z"));
+        if (axis != "x" && axis != "y" && axis != "z") {
+            if (mutates) doc.undo_once();
+            return fail("uv_planar: axis must be x, y or z, got '" + axis + "'");
+        }
+        const float scale = require_f(op, "scale", 1.0f);
+        if (!(scale > 0.0f)) {
+            if (mutates) doc.undo_once();
+            return fail("uv_planar: scale must be positive, got " + std::to_string(scale));
+        }
+        if (!apply_uv_planar(*mesh, axis, scale)) {
+            if (mutates) doc.undo_once();
+            return fail("uv_planar: could not generate UVs for " + mesh->name);
+        }
+        return {true,
+                "planar UVs on " + mesh->name + " along " + axis + " at scale " +
+                    std::to_string(scale),
+                {{"mesh", mesh->name},
+                 {"axis", axis},
+                 {"scale", scale},
+                 {"has_uvs", mesh->has_uv}}};
     }
 
     if (kind == "export_obj") {
@@ -2554,6 +2880,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         size_t nodes_before = s.nodes.size();
         size_t meshes_before = s.meshes.size();
         size_t materials_before = s.materials.size();
+        size_t textures_before = s.textures.size();
         GltfImportStats st;
         std::string err;
         // FBX and the other assimp formats go through assimp; glTF keeps its
@@ -2585,6 +2912,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                 s.nodes.resize(nodes_before);
                 s.meshes.resize(meshes_before);
                 s.materials.resize(materials_before);
+            s.textures.resize(textures_before);
                 return fail("import failed via assimp: " +
                             (err.empty() ? std::string("the file contains no mesh geometry")
                                          : err));
@@ -2617,12 +2945,14 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             s.nodes.resize(nodes_before);
             s.meshes.resize(meshes_before);
             s.materials.resize(materials_before);
+            s.textures.resize(textures_before);
             return fail("import failed: " + err);
         }
         if (st.meshes == 0 && st.cameras == 0 && st.materials == 0) {
             s.nodes.resize(nodes_before);
             s.meshes.resize(meshes_before);
             s.materials.resize(materials_before);
+            s.textures.resize(textures_before);
             return fail("import read no geometry from " + path);
         }
         if (replace) {
@@ -2635,6 +2965,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         data["meshes"] = st.meshes;
         data["primitives"] = st.primitives;
         data["materials"] = st.materials;
+        data["textures"] = st.textures;
         data["faces"] = st.faces;
         data["vertices"] = st.vertices;
         data["cameras"] = st.cameras;

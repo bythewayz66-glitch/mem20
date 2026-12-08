@@ -300,6 +300,22 @@ nlohmann::json describe_scene(const Scene& s) {
                 jn["albedo"] = nlohmann::json::array({mat.albedo.x, mat.albedo.y, mat.albedo.z});
                 jn["roughness"] = mat.roughness;
                 jn["metallic"] = mat.metallic;
+                auto tex_name = [&](int ti) {
+                    return ti >= 0 && ti < int(s.textures.size())
+                               ? s.textures[static_cast<size_t>(ti)].name
+                               : std::string();
+                };
+                nlohmann::json jt = nlohmann::json::object();
+                if (!tex_name(mat.tex_base_color).empty())
+                    jt["base_color"] = tex_name(mat.tex_base_color);
+                if (!tex_name(mat.tex_metallic_roughness).empty())
+                    jt["metallic_roughness"] = tex_name(mat.tex_metallic_roughness);
+                if (!tex_name(mat.tex_normal).empty()) jt["normal"] = tex_name(mat.tex_normal);
+                if (!tex_name(mat.tex_occlusion).empty())
+                    jt["occlusion"] = tex_name(mat.tex_occlusion);
+                if (!tex_name(mat.tex_emissive).empty())
+                    jt["emissive"] = tex_name(mat.tex_emissive);
+                if (!jt.empty()) jn["textures"] = std::move(jt);
             }
             jn["shapes"] = nlohmann::json::array();
             for (const auto& sh : m.shapes) {
@@ -312,6 +328,14 @@ nlohmann::json describe_scene(const Scene& s) {
         j["nodes"].push_back(std::move(jn));
     }
     j["bone_count"] = bones;
+    j["texture_count"] = static_cast<int>(s.textures.size());
+    j["textures"] = nlohmann::json::array();
+    for (const auto& t : s.textures) {
+        j["textures"].push_back({{"name", t.name},
+                                 {"mime", t.mime_type},
+                                 {"width", t.width},
+                                 {"height", t.height}});
+    }
     return j;
 }
 

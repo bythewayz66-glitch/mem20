@@ -45,8 +45,11 @@ struct ShapeKey {
 ///
 /// `positions` + `faces` are what the editing ops work on. Normals and UVs are
 /// per corner, because that is the only way a UV seam or a split normal can be
-/// expressed at all. Stored as a flat array of three entries per face, in face
-/// order, matching the triangulated fan order used by mesh_sync_render.
+/// expressed at all. Stored as a flat array of three entries per triangulated
+/// face, in fan order: a quad face contributes two triangles, six entries.
+/// mesh_sync_render counts triangles, not faces, when it checks the array, so
+/// a quad's second triangle reads its own corners instead of re-reading the
+/// first triangle's.
 struct CornerAttr {
     Vec3 n{0, 1, 0};
     Vec2 uv{0, 0};
@@ -131,12 +134,38 @@ struct Clip {
     int key_count() const;
 };
 
+/// One image texture held in the scene.
+///
+/// The bytes are the encoded file as imported or generated (PNG or JPEG),
+/// never decoded pixels: kiln has no image decoder, and the exporters need
+/// the encoded bytes anyway. Colour textures (base colour, emissive) are
+/// sRGB data; data textures (metallic-roughness, normal, occlusion) are
+/// linear. Neither is ever converted on the way through, so an imported
+/// texture round-trips byte-identically.
+struct Texture {
+    std::string name;
+    std::string mime_type = "image/png";
+    std::vector<uint8_t> bytes;
+    /// Path the bytes were imported from, empty for generated textures.
+    std::string source;
+    int width = 0;
+    int height = 0;
+};
+
 struct Material {
     std::string name = "Material";
     Vec3 albedo{0.72f, 0.73f, 0.76f};
     float roughness = 0.45f;
     float metallic = 0.0f;
     float emission = 0.0f;
+    /// Texture slots, as indices into Scene::textures, or -1 for none.
+    int tex_base_color = -1;
+    int tex_metallic_roughness = -1;
+    int tex_normal = -1;
+    int tex_occlusion = -1;
+    int tex_emissive = -1;
+    /// Which UV set the slots read (TEXCOORD_n). 0 unless set otherwise.
+    int texcoord = 0;
 };
 
 struct Node {
@@ -238,6 +267,7 @@ struct Scene {
     std::vector<Node> nodes;
     std::vector<Mesh> meshes;
     std::vector<Material> materials;
+    std::vector<Texture> textures;
     uint32_t next_id = 1;
     int selection = -1;
     int active_camera = -1;

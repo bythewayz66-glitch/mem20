@@ -531,3 +531,63 @@ winding changed — that is the intended change, and it is still deterministic.
 - [ ] **No tessellation bridge.** Nothing converts a B-Rep to a mesh, because
       there is no B-Rep yet. This is the piece that makes the polygon↔solid
       round trip — the stated differentiator — possible.
+
+## Texture ops — v1.5 Pillar 1 (closed 2026-12-08, branch `kilnz/texturing/texture-ops-v1`)
+
+The first v1.5 slice. Before it, a fresh DSL-built model could only be flat
+colour: `Material` had no texture slot, the DSL had no texture op, the GLB
+exporter wrote `baseColorFactor` only, the OBJ exporter wrote `v//` with no
+`vt` and no `.mtl`, and the GLB importer discarded every texture.
+
+- [x] **Texture store.** `Scene::textures` holds `Texture` records (name,
+      mime type, encoded PNG/JPEG bytes, source path, real width/height),
+      serialised in the scene JSON as base64 (`data_b64`) and read back.
+- [x] **Material slots.** `base_color`, `metallic_roughness`, `normal`,
+      `occlusion`, `emissive` (texture index, -1 = none) plus a texcoord set.
+- [x] **Five ops, all dispatched, DSL-verbed and documented.**
+      `texture_import` (real PNG/JPEG from disk; dimensions parsed from the
+      PNG IHDR / JPEG SOF header, no decoder; longest edge checked against
+      the `budgets.py` role cap — hero 2048, normal/modular 1024, small 512),
+      `texture_create` (checker / gradient, real PNG bytes via stb_image_write),
+      `set_texture`, `uv_box`, `uv_planar`. Op surface 126 -> **131**;
+      `check_op_sync.py` green at 131/131/131/131/131, no new op in the
+      no-DSL-verb advisory.
+- [x] **GLB export.** Images, samplers and textures are emitted and all five
+      slots linked. Bytes are stored as-is: colour textures are sRGB and data
+      textures linear by slot, so an imported texture is never converted.
+- [x] **GLB import.** `baseColorTexture`, `metallicRoughnessTexture`,
+      `normalTexture`, `occlusionTexture`, `emissiveTexture` preserved from
+      bufferView / data-URI / external images; one scene texture per image,
+      shared across slots. Verified: checker PNG bytes identical after a
+      full export -> import -> export round trip.
+- [x] **OBJ export.** `vt` lines, faces as `v/vt/vn`, a real `.mtl` with
+      `map_Kd` / `map_Bump` / `map_Ke`, and the texture files written
+      alongside. OBJ import keeps the per-corner UVs/normals it parses.
+- [x] **UV fix the slice needed.** `mesh_sync_render` counted corner
+      attributes per face, so a quad's second triangle re-read the first
+      triangle's corners and box UVs landed on the wrong vertices. It now
+      counts per triangulated face, in fan order.
+- [x] **Tests.** `tests/test_texturing.py`, 9 tests: GLB texture + UVs,
+      byte-identical GLB round trip, OBJ `vt` + `.mtl` + `map_Kd`, OBJ
+      round trip keeps UVs, import + budget cap + non-image refusal, DSL
+      planar/gradient path, bad-call refusals, save/open preserves the
+      texture, 3x determinism. Full suite: 293 passed, 7 skipped (the
+      assimp-models skips, unchanged).
+
+### Still open after this slice (not this pillar)
+
+- [ ] **FBX export.** FBX is still import-only (assimp). Pillar 2+ work.
+- [ ] **Procedural noise textures.** Only checker and gradient are
+      generated; no value-noise / image-based procedural texture.
+- [ ] **UV unwrap.** Only box and planar projection; no seam-based unwrap.
+- [ ] **Texture baking.** No baking of lighting / AO / normals to textures.
+- [ ] **OBJ `.mtl` import.** `map_Kd` and friends are not read back on
+      import; an OBJ's textures arrive only via its geometry.
+- [ ] **Imported albedo double-conversion.** A glTF factor imported and
+      re-exported is converted sRGB->linear twice (visible as 0.477 ->
+      0.193 on a round trip). Pre-existing, recorded in `gltf.cpp`; the fix
+      needs per-material colour-space tracking and is not part of this slice.
+      Imported texture *bytes* are unaffected: they round-trip identically.
+- [ ] **One texcoord per material.** A file that uses different UV sets per
+      slot imports with the base-colour slot's set; the other slots are
+      still imported, just read from that set.

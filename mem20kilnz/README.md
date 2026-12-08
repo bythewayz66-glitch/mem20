@@ -11,13 +11,23 @@ The human surface is deliberately secondary. The primary caller is an agent.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **103 ops** on the C++ kernel, with an automated drift guard
+- **131 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
   without loss. 17 fixtures are covered; malformed files are rejected with a
   reason rather than crashing.
-- **OBJ import and export.**
+- **OBJ import and export.** Export writes `vt` lines, faces as `v/vt/vn`,
+  and a real `.mtl` with `map_Kd` / `map_Bump` / `map_Ke` pointing at the
+  texture files written alongside; import keeps the per-corner UVs and
+  normals the file carried.
+- **Textures.** Materials carry base-colour, metallic-roughness, normal,
+  occlusion and emissive slots over a scene texture store (encoded PNG/JPEG
+  bytes with real width/height read from the file header, checked against
+  the `budgets.py` texture cap for the role). Five ops: `texture_import`,
+  `texture_create` (checker / gradient PNG generated in memory),
+  `set_texture`, `uv_box`, `uv_planar`. The GLB exporter links all five
+  slots and the GLB importer preserves them, byte-identically.
 - **Mesh operations** including decimation, normals, booleans, remesh, smoothing,
   subdivision (loop, Catmull-Clark), wireframe, shrinkwrap, symmetrize, extrude,
   bevel, and per-vertex transform ops.

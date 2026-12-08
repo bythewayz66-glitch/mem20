@@ -27,6 +27,7 @@ struct GltfImportStats {
     int meshes = 0;
     int primitives = 0;
     int materials = 0;
+    int textures = 0;
     int faces = 0;
     int vertices = 0;
     int cameras = 0;
@@ -50,9 +51,9 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
 // merely unrepresentable is counted in the stats instead of aborting.
 GltfImportStats import_gltf(Scene& scene, const std::string& path, std::string& err);
 
-// What an OBJ import actually brought in. `vt` and `vn` are read but not
-// retained, because the Mesh model has nowhere to keep per-vertex attributes;
-// the op reports them rather than dropping them silently.
+// What an OBJ import actually brought in. `vt` and `vn` are read into the
+// mesh corner attributes, so a textured OBJ round-trips its UVs; the op
+// reports whether the file had them rather than dropping them silently.
 struct ObjImportNotes {
     bool had_uvs = false;
     bool had_normals = false;

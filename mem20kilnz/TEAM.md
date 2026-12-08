@@ -18,7 +18,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Op surface | **131 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
-| Interchange | glTF 2.0 / GLB (import+export), OBJ, FBX via assimp | `engine/src/io/` |
+| Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX import only via assimp — no FBX export yet (v1.5 Pillar 2) | `engine/src/io/` |
 | Python package | `mem20kilnz` — pipeline, refine, replay, validate, catalogue, budgets, describe, ingest, ecosystem, rpc, secrets, cli | `mem20kilnz/mem20kilnz/` |
 | MCP surface | `kilnz_status`, `kilnz_ground`, `kilnz_gate`, `kilnz_budget` | `mcp/tools/kilnz_tools.py` |
 | Build gate | wires 6 subsystems: memory_engine, mem20crewz, mem20verify, mem20dreamz, mem20corez, mem20cliz | `mem20kilnz/ecosystem.py` |
@@ -71,18 +71,24 @@ secrets only ever read from `/opt/mem20/secrets/.env`.
 **Known debt it owns:** `flip_normals` live but undocumented; skills for driving KilNZ and for
 the game production pipeline not written; `toolchest refresh` not run.
 
-### S4 — Editor, UI & Render
-**Owns:** `engine/src/gui/gui.cpp`, `engine/src/render/software.cpp`, preview PNG generation,
+### S4 — Render verification (no editor, no UI)
+**Owns:** `engine/src/render/software.cpp`, preview PNG generation,
 `describe.py` output as the text-only agent's view of a model.
-**Mandate:** the human surface is secondary but must not lie; the render must be a faithful
-preview of the exported asset.
+`engine/src/gui/gui.cpp` is frozen, not owned as a product surface:
+the CMake Vulkan + ImGui frontend is grandfathered, capped by the
+V2 vision gate (`gui.cpp` ≤ 800 lines, exactly two files in `gui/`),
+and is not a v1.5 deliverable.
+**Mandate:** there is no human frontend — AI use only (Jesse, Dec 7,
+2026). S4 verifies: the render must be a faithful preview of the
+exported asset.
 **Hard gates:** preview PNG matches the exported GLB; `describe` output is accurate enough that a
 text-only agent can do text-to-3D from it alone (world-space dimensions, per-part width and
 thickness, containment, parentage, hue-derived colour names, proportions).
 
 ### S5 — QA, Release & Program (project + QA)
-**Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFORMANCE.md`, `failures.md`, `roadmaps/kilnz.json`,
-`PROPOSAL.md`.
+**Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,
+`PROPOSAL.md`, `DESIGN-1.5.md`, `VISION.md`, `SPEC-STAGES-GATES-OBJECTIVES.md`,
+`tests/check_vision_gates.py`, `tests/check_doc_sync.py`.
 **Mandate:** the roadmap is the plan of record; `TODO.md` is the checkable evidence list; nothing
 ships on an unverified claim.
 **Hard gates:** full pytest suite green against the real binary; every `[x]` in `TODO.md` backed
@@ -121,6 +127,18 @@ features are explicitly **not** on the critical path and must not be allowed to 
    Nothing waits on a person.
 8. **No silent scope narrowing.** If only part of a phase can be delivered, the delivered part
    ships and the remainder is written down as open. Never present partial as complete.
+9. **Docs update with the change (Jesse, Dec 8, 2026).** Every change
+   that alters behaviour, ops, budgets, scope or status must update
+   the `.md` files it touches — `README.md`, `TODO.md`,
+   `docs/RPC.md`, and `PROPOSAL.md` / `TEAM.md` / `VISION.md` /
+   `DESIGN-1.5.md` / `SPEC-STAGES-GATES-OBJECTIVES.md` where they
+   apply — in the same PR as the change, not afterwards. S5 rejects
+   a PR with stale docs. The mechanical check is
+   `tests/check_doc_sync.py`: it fails if the live op count, the
+   counts in `README.md` / `TEAM.md` / `pyproject.toml`, or the
+   v1.5 decision records disagree, and if any of the v1.5 spec
+   files is missing. Builders do not finish a build or a change
+   until the docs for it are updated and the doc-sync gate is green.
 
 ---
 

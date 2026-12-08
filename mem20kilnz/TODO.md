@@ -1,9 +1,44 @@
 # TODO — KilNZ
 
-Source of truth for scope is `PROPOSAL.md`. Phases are in the mem20 roadmap
-`kilnz`. This file is the checkable item list with evidence.
+Source of truth for scope is `PROPOSAL.md` (plus the Dec 7–8, 2026
+addendum at its head). Phases are in the mem20 roadmap `kilnz`.
+v1.5 design, stages, gates and objectives live in `DESIGN-1.5.md`
+and `SPEC-STAGES-GATES-OBJECTIVES.md`. This file is the checkable
+item list with evidence.
 
 Status key: `[x]` done with evidence · `[ ]` open · `[~]` in progress
+
+---
+
+## v1.5 — decisions Dec 7–8, 2026 (Jesse)
+
+- [x] **PR #525 merged** Dec 7, 2026 ~21:37 MST, merge commit
+      `1b462bd`, all checks green. Exporter fix: no default Camera/Sun
+      in GLB, sRGB→linear colours.
+- [x] **v1.5 vision locked:** AI-first 3D modeler set to rival Blender,
+      diamond quality, AI use only, no human frontend. Scope: textures,
+      FBX/OBJ/GLB exports, full rigging, lighting, LODs — all five
+      pillars, confirmed Dec 7 ~23:53 MST.
+- [x] **DESIGN-1.5.md, VISION.md, SPEC-STAGES-GATES-OBJECTIVES.md**
+      written Dec 7–8, 2026, branch
+      `kilnz/spec/vision-gates-and-stage-specs`.
+- [x] **Vision gates V1–V3** implemented as
+      `tests/check_vision_gates.py`, passing Dec 8, 2026: V1 no
+      rebranding Blender, V2 no human frontend, V3 no fake quality.
+- [x] **V1 correction (Jesse, Dec 8 ~00:05 MST):** chasing Blender's
+      2,010 ops is just rebranding Blender — not wanted. Kilnz may
+      end up with 2k, 3k or 4k ops, but of our own design, not copies.
+      Op count is not capped. Gate, design, vision and spec updated
+      to say so.
+- [x] **Docs-update rule (Jesse, Dec 8, 2026):** builders update all
+      `.md` files after each build/change, in the same PR (TEAM.md
+      rule 9). Mechanical check: `tests/check_doc_sync.py`.
+- [x] **Pillar 1 texturing done** — see "Texture ops — v1.5 Pillar 1"
+      below (commit `83605a8`, op surface 126→131, pytest 293/7).
+- [ ] **Pillar 2 export parity (FBX/OBJ/GLB)** — not started.
+- [ ] **Pillar 3 full rigging** — not started.
+- [ ] **Pillar 4 lighting** — not started.
+- [ ] **Pillar 5 LODs** — not started.
 
 ---
 

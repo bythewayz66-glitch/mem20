@@ -922,3 +922,40 @@ obvious name, moved nothing and reported success. It now refuses a missing key
 and a zero delta. This is not part of the graph work; it was found because the
 graph's `translate` node and the op disagreed, and the graph turned out to be
 right.
+
+---
+
+## Dec 7–8, 2026 — v1.5 decisions, exporter fix, texturing (WORKED)
+
+- PR #525 `fix/kilnz-exporter-defects`, commit `438f49f`, **merged
+  Dec 7, 2026 ~21:37 MST, merge commit `1b462bd`**, merged by
+  bythewayz66-glitch, all checks green. Exporter now skips Camera
+  and Light nodes; DSL sRGB colours converted to linear on export.
+  Verified in the PR body with real exports (blue 0.0/0.15/0.8 →
+  baseColorFactor [0, 0.0196, 0.6038], one mesh node, no cameras
+  array). (WORKED)
+- Op surface **126 → 131** with v1.5 Pillar 1 (texturing), commit
+  `83605a8` on branch `kilnz/texturing/texture-ops-v1`, pushed to
+  GitHub, not merged. Five new ops: `texture_import`,
+  `texture_create`, `set_texture`, `uv_box`, `uv_planar`.
+  `check_op_sync.py` green at 131/131/131/131/131. Full pytest
+  suite **293 passed, 7 skipped** (assimp-model skips, unchanged).
+  Determinism: same textured build exported 3x, 1 unique hash.
+  (WORKED)
+- Vision gates V1–V3 implemented as
+  `tests/check_vision_gates.py` and run Dec 8, 2026: **OK, all
+  three pass** — V1 131 ops / 42 without a DSL verb, V2 gui.cpp
+  748 lines (cap 800), V3 0 TODO/FIXME/XXX markers, check_op_sync
+  exit 0, textured GLB deterministic (2,620 bytes) with
+  baseColorTexture + TEXCOORD_0 and no Camera/Sun. (WORKED)
+- Gate V2's own run discovered a pre-existing fact, recorded here:
+  the CMake build has a Vulkan + Dear ImGui frontend option
+  (`KILN_GUI`, ON by default, only when Vulkan is found) and
+  `gui.cpp` includes `<imgui.h>`; the Makefile build does not build
+  the GUI at all. That frontend is grandfathered and frozen by V2.
+  (WORKED)
+- Jesse, Dec 8, 2026 ~00:05 MST: chasing Blender's 2,010 ops is
+  just rebranding Blender — not wanted. Kilnz may end up with 2k,
+  3k or 4k ops, of our own design, not copies. (WORKED — recorded
+  from Jesse's message; V1 gate, DESIGN-1.5.md, VISION.md and
+  SPEC-STAGES-GATES-OBJECTIVES.md updated to say so.)

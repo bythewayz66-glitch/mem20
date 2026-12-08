@@ -4,7 +4,9 @@ A cleanroom, agent-first 3D subsystem for mem20: a C++ geometry kernel driven
 over JSON-RPC, wrapped in a Python package with budgets, a read-only glTF
 validator, and a CLI that turns a written brief into a real asset.
 
-The human surface is deliberately secondary. The primary caller is an agent.
+There is no human frontend. The caller is an agent — AI use only
+(Jesse, Dec 7, 2026). Preview PNGs exist only as agent verification,
+not as a human canvas.
 
 ## What is actually implemented
 
@@ -41,6 +43,16 @@ not a roadmap.
   at the kernel.
 - **Authored triangle budgets** per asset family, with detail tiers and LOD
   ceilings (`mem20kilnz/budgets.py`).
+
+## v1.5 — in progress (Dec 7–8, 2026)
+
+AI-first 3D modeler set to rival Blender, diamond quality — see
+`DESIGN-1.5.md` for the design, `VISION.md` for the long-term view,
+and `SPEC-STAGES-GATES-OBJECTIVES.md` for every stage, gate and
+objective with the command that proves it. Pillar 1 (textures) is
+done: see the Texture ops section in `TODO.md`. PR #525 (no
+Camera/Sun in GLB, sRGB→linear colours) is merged. Vision gates
+V1–V3 run as `python3 mem20kilnz/tests/check_vision_gates.py`.
 
 ## 4.0 — the build gate (`mem20kilnz/ecosystem.py`)
 

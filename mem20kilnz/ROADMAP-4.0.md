@@ -148,8 +148,15 @@ closed watertight topology), convex-polyhedron exact CSG booleans
 1.5/0.5/0.5 exact, sphere–sphere lens converging to the analytic
 ideal, volume identity to 1e-6), and the tessellation bridge
 (solid→mesh→solid round trip with identical volume for convex
-solids). Still open: fillets, NURBS, loft/sweep/revolve, sketch
-constraint solver, non-convex booleans. This is the
+solids). Slice 2 (NURBS + loft / sweep / revolve) landed Dec 8,
+2026, branch `kilnz/v2.0/solid-nurbs`: real NURBS curves and
+surfaces in double precision (exact rational circle, on-circle to
+2e-8), loft/sweep/revolve builders that tessellate through the
+bridge into closed solids with measured analytic volumes (loft
+cylinder 6.273 vs 2π, sweep torus 1.228 vs 2π²Rr², revolve cone
+2.091 vs 2π/3 — all tessellation error, shrinking with resolution),
+7 new ops, 150 → 157. Still open: fillets, sketch constraint
+solver, non-convex booleans. This is the
 polygon↔exact-solid round trip — the differentiator nobody else has.
 
 ### P9 Modifiers + node system — planned

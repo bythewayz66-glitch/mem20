@@ -340,6 +340,186 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         ops = nlohmann::json::array({op});
         return true;
     }
+    // NURBS verbs (v2.0 P7 slice 2). Forms: `nurbs_curve C degree 3
+    // points 0 0 0 1 0 0 1 1 0 0 1 0`, `nurbs_circle Ring radius 1
+    // center 0 0 0 axis z`, `nurbs_surface S rows 2 cols 4 points ...`
+    // (row-major triples), `nurbs_eval C u 0.5`, `nurbs_eval S u 0.5
+    // v 0.25`, `loft Loft P1 P2 [nu 64 nv 32]`, `sweep Pipe Prof Path
+    // stations 16`, `revolve Vase Prof [nu 64 nv 64]`.
+    if (c == "nurbs_curve") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "nurbs_curve"}, {"name", t[1]}};
+        size_t i = 2;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "degree" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["degree"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "points") {
+                nlohmann::json pts = nlohmann::json::array();
+                ++i;
+                while (i + 2 < t.size() && is_number(t[i]) && is_number(t[i + 1]) &&
+                       is_number(t[i + 2])) {
+                    pts.push_back({to_f(t[i]), to_f(t[i + 1]), to_f(t[i + 2])});
+                    i += 3;
+                }
+                op["points"] = std::move(pts);
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "nurbs_circle") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "nurbs_circle"}, {"name", t[1]}};
+        size_t i = 2;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "radius" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["radius"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "center" && i + 3 < t.size()) {
+                Vec3 v;
+                if (parse_vec3_tokens(t, i + 1, v)) op["center"] = vecj(v);
+                i += 4;
+            } else if (k == "axis" && i + 1 < t.size()) {
+                op["axis"] = lower_copy(t[i + 1]);
+                i += 2;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "nurbs_surface") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "nurbs_surface"}, {"name", t[1]}};
+        int rows = 0, cols = 0;
+        size_t i = 2;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "rows" && i + 1 < t.size() && is_number(t[i + 1])) {
+                rows = static_cast<int>(to_f(t[i + 1]));
+                i += 2;
+            } else if (k == "cols" && i + 1 < t.size() && is_number(t[i + 1])) {
+                cols = static_cast<int>(to_f(t[i + 1]));
+                i += 2;
+            } else if (k == "degree_u" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["degree_u"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "degree_v" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["degree_v"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "points") {
+                nlohmann::json flat = nlohmann::json::array();
+                ++i;
+                while (i + 2 < t.size() && is_number(t[i]) && is_number(t[i + 1]) &&
+                       is_number(t[i + 2])) {
+                    flat.push_back({to_f(t[i]), to_f(t[i + 1]), to_f(t[i + 2])});
+                    i += 3;
+                }
+                if (rows > 0 && cols > 0 && static_cast<int>(flat.size()) == rows * cols) {
+                    nlohmann::json grid = nlohmann::json::array();
+                    for (int r = 0; r < rows; ++r) {
+                        nlohmann::json row = nlohmann::json::array();
+                        for (int cc = 0; cc < cols; ++cc)
+                            row.push_back(flat[static_cast<size_t>(r * cols + cc)]);
+                        grid.push_back(std::move(row));
+                    }
+                    op["points"] = std::move(grid);
+                } else {
+                    op["points"] = std::move(flat);
+                }
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "nurbs_eval") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "nurbs_eval"}, {"target", t[1]}};
+        size_t i = 2;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if ((k == "u" || k == "v") && i + 1 < t.size() && is_number(t[i + 1])) {
+                op[k] = to_f(t[i + 1]);
+                i += 2;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "loft") {
+        if (t.size() < 4) return false;
+        nlohmann::json op = {{"op", "loft"}, {"name", t[1]}};
+        nlohmann::json profiles = nlohmann::json::array();
+        size_t i = 2;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if ((k == "nu" || k == "nv") && i + 1 < t.size() && is_number(t[i + 1])) {
+                op[k] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "target" && i + 1 < t.size()) {
+                op["target"] = t[i + 1];
+                i += 2;
+            } else {
+                profiles.push_back(t[i]);
+                ++i;
+            }
+        }
+        op["profiles"] = std::move(profiles);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "sweep") {
+        if (t.size() < 4) return false;
+        nlohmann::json op = {{"op", "sweep"},
+                             {"name", t[1]},
+                             {"profile", t[2]},
+                             {"path_curve", t[3]}};
+        size_t i = 4;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if ((k == "stations" || k == "nu" || k == "nv") && i + 1 < t.size() &&
+                is_number(t[i + 1])) {
+                op[k] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "target" && i + 1 < t.size()) {
+                op["target"] = t[i + 1];
+                i += 2;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "revolve") {
+        if (t.size() < 3) return false;
+        nlohmann::json op = {{"op", "revolve"}, {"name", t[1]}, {"profile", t[2]}};
+        size_t i = 3;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if ((k == "nu" || k == "nv") && i + 1 < t.size() && is_number(t[i + 1])) {
+                op[k] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "target" && i + 1 < t.size()) {
+                op["target"] = t[i + 1];
+                i += 2;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
     if (c == "texture_import") {
         if (t.size() < 2) return false;
         nlohmann::json op = {{"op", "texture_import"}, {"path", t[1]}};

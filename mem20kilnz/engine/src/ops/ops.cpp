@@ -271,6 +271,75 @@ std::string graph_node_error(const NodeGraph& g, const nlohmann::json& op) {
     return "no node named '" + jn.get<std::string>() + "'. Nodes: " + names;
 }
 
+// --- NURBS ops (v2.0 P7 slice 2) -----------------------------------------
+// A mesh node from a mesh: the solid_tessellate pattern (mesh +
+// grey material + Mesh node, selected).
+int add_mesh_node(Scene& s, Mesh mesh, const std::string& node_name) {
+    mesh.name = node_name;
+    s.meshes.push_back(std::move(mesh));
+    const int mi = static_cast<int>(s.meshes.size()) - 1;
+    const int mati = add_material(s, {0.72f, 0.73f, 0.76f});
+    Node n;
+    n.type = NodeType::Mesh;
+    n.name = node_name;
+    if (!n.name.empty()) n.name[0] = static_cast<char>(std::toupper(n.name[0]));
+    n.mesh = mi;
+    n.material = mati;
+    const int ni = s.add_node(n);
+    s.selection = ni;
+    return ni;
+}
+
+/// Parse an array of [x, y, z] points. False with the reason when
+/// the shape is wrong; a non-array or a short point is refused, not
+/// padded.
+bool parse_vec3_array(const nlohmann::json& j, std::vector<Vec3>& out, std::string& err) {
+    if (!j.is_array()) {
+        err = "expected an array of [x, y, z] points";
+        return false;
+    }
+    for (const auto& p : j) {
+        if (!p.is_array() || p.size() < 3 || !p[0].is_number() || !p[1].is_number() ||
+            !p[2].is_number()) {
+            err = "each control point must be [x, y, z] numbers";
+            return false;
+        }
+        out.push_back({p[0].get<float>(), p[1].get<float>(), p[2].get<float>()});
+    }
+    return true;
+}
+
+/// Tessellate a NURBS surface into a solid (when the caps close it)
+/// and a mesh node. The surface itself is already stored by the
+/// caller, so a failed solid never loses the surface; false with
+/// the reason when the solid build fails.
+bool nurbs_surface_to_solid_and_node(Scene& s, const NurbsSurface& surf, bool cap_v0,
+                                     Vec3 cap_v0_center, bool cap_v1, Vec3 cap_v1_center,
+                                     bool cap_u0, Vec3 cap_u0_center, bool cap_u1,
+                                     Vec3 cap_u1_center, const std::string& solid_name,
+                                     const std::string& node_name, int nu, int nv,
+                                     double& volume_out, int& triangles_out,
+                                     std::string& err) {
+    Solid solid;
+    Mesh capped;
+    if (!nurbs_surface_to_solid(surf, nu, nv, cap_v0, cap_v0_center, cap_v1, cap_v1_center,
+                                cap_u0, cap_u0_center, cap_u1, cap_u1_center, solid, capped,
+                                err))
+        return false;
+    solid.name = solid_name;
+    const SolidStats st = solid_stats(solid);
+    s.solids.push_back(std::move(solid));
+    const int ni = add_mesh_node(s, capped, node_name);
+    volume_out = st.volume;
+    triangles_out = static_cast<int>(mesh_stats(s.meshes[s.nodes[ni].mesh]).faces);
+    return true;
+}
+
+std::string fmt_vec3(Vec3 v) {
+    return "(" + std::to_string(v.x) + ", " + std::to_string(v.y) + ", " +
+           std::to_string(v.z) + ")";
+}
+
 }  // namespace
 
 OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
@@ -1379,6 +1448,354 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         return ok("solid '" + name + "' from mesh '" + s.nodes[ni].name + "': " +
                   std::to_string(st.faces) + " faces, " + std::to_string(st.verts) +
                   " verts, volume " + std::to_string(st.volume));
+    }
+
+    // NURBS curves and surfaces (v2.0 P7 slice 2). Curves and
+    // surfaces live in Scene::curves / Scene::surfaces, addressed by
+    // name like solids. Loft / sweep / revolve build a surface and,
+    // when the profiles close it, a solid plus a mesh node from the
+    // tessellated, capped surface. A surface that cannot be capped
+    // is still stored: the op reports the reason instead of failing,
+    // because the surface itself is real and usable.
+    if (kind == "nurbs_curve") {
+        const std::string name = require_str(op, "name", "Curve");
+        if (find_curve(s, name) >= 0)
+            return fail("nurbs_curve: a curve named '" + name + "' already exists");
+        NurbsCurve c;
+        c.name = name;
+        c.degree = static_cast<int>(require_f(op, "degree", 3));
+        std::string perr;
+        if (!op.contains("points") || !parse_vec3_array(op["points"], c.points, perr))
+            return fail("nurbs_curve: 'points' is required: " + perr);
+        if (op.contains("knots") && op["knots"].is_array())
+            c.knots = op["knots"].get<std::vector<double>>();
+        else
+            c.knots = nurbs_uniform_knots(c.points.size(), c.degree);
+        if (op.contains("weights") && op["weights"].is_array())
+            c.weights = op["weights"].get<std::vector<double>>();
+        else
+            c.weights.assign(c.points.size(), 1.0);
+        std::string verr;
+        if (!nurbs_validate_curve(c, verr)) return fail("nurbs_curve: " + verr);
+        c.closed = c.points.size() >= 2 &&
+                   length(c.points.front() - c.points.back()) <= 1e-9f;
+        const double umin = nurbs_curve_u_min(c), umax = nurbs_curve_u_max(c);
+        OpResult r = ok("curve '" + name + "': degree " + std::to_string(c.degree) + ", " +
+                        std::to_string(c.points.size()) + " control points, " +
+                        (c.closed ? "closed" : "open") + ", u in [" + std::to_string(umin) +
+                        ", " + std::to_string(umax) + "]");
+        r.data = {{"name", name},
+                  {"degree", c.degree},
+                  {"points", static_cast<int>(c.points.size())},
+                  {"closed", c.closed},
+                  {"u_min", umin},
+                  {"u_max", umax}};
+        s.curves.push_back(std::move(c));
+        return r;
+    }
+
+    if (kind == "nurbs_circle") {
+        const std::string name = require_str(op, "name", "Circle");
+        if (find_curve(s, name) >= 0)
+            return fail("nurbs_circle: a curve named '" + name + "' already exists");
+        const Vec3 center = require_vec3(op, "center", {0, 0, 0});
+        const double radius = require_f(op, "radius", 1.0f);
+        if (!(radius > 0.0))
+            return fail("nurbs_circle: radius must be positive, got " + std::to_string(radius));
+        std::string axis = lower_copy(require_str(op, "axis", "z"));
+        if (axis != "x" && axis != "y" && axis != "z")
+            return fail("nurbs_circle: axis must be 'x', 'y' or 'z', got '" + axis + "'");
+        NurbsCurve c = nurbs_circle_curve(center, radius, axis);
+        c.name = name;
+        std::string verr;
+        if (!nurbs_validate_curve(c, verr)) return fail("nurbs_circle: " + verr);
+        OpResult r = ok("circle '" + name + "': radius " + std::to_string(radius) +
+                        " in the plane normal to " + axis + ", centre " + fmt_vec3(center) +
+                        ", degree 2, 9 control points, closed");
+        r.data = {{"name", name}, {"radius", radius}, {"axis", axis}, {"closed", true}};
+        s.curves.push_back(std::move(c));
+        return r;
+    }
+
+    if (kind == "nurbs_surface") {
+        const std::string name = require_str(op, "name", "Surface");
+        if (find_surface(s, name) >= 0)
+            return fail("nurbs_surface: a surface named '" + name + "' already exists");
+        NurbsSurface surf;
+        surf.name = name;
+        surf.degree_u = static_cast<int>(require_f(op, "degree_u", 3));
+        surf.degree_v = static_cast<int>(require_f(op, "degree_v", 3));
+        if (!op.contains("points") || !op["points"].is_array() || op["points"].empty())
+            return fail("nurbs_surface: 'points' is required (rows of [x, y, z] points)");
+        std::string perr;
+        for (const auto& row : op["points"]) {
+            std::vector<Vec3> r;
+            if (!parse_vec3_array(row, r, perr))
+                return fail("nurbs_surface: 'points' is required: " + perr);
+            surf.points.push_back(std::move(r));
+        }
+        if (op.contains("knots_u") && op["knots_u"].is_array())
+            surf.knots_u = op["knots_u"].get<std::vector<double>>();
+        else
+            surf.knots_u = nurbs_uniform_knots(surf.points[0].size(), surf.degree_u);
+        if (op.contains("knots_v") && op["knots_v"].is_array())
+            surf.knots_v = op["knots_v"].get<std::vector<double>>();
+        else
+            surf.knots_v = nurbs_uniform_knots(surf.points.size(), surf.degree_v);
+        if (op.contains("weights") && op["weights"].is_array()) {
+            for (const auto& row : op["weights"]) {
+                if (!row.is_array()) return fail("nurbs_surface: 'weights' must be rows of numbers");
+                std::vector<double> wr;
+                for (const auto& w : row) {
+                    if (!w.is_number()) return fail("nurbs_surface: weights must be numbers");
+                    wr.push_back(w.get<double>());
+                }
+                surf.weights.push_back(std::move(wr));
+            }
+        } else {
+            surf.weights.assign(surf.points.size(),
+                                std::vector<double>(surf.points[0].size(), 1.0));
+        }
+        std::string verr;
+        if (!nurbs_validate_surface(surf, verr)) return fail("nurbs_surface: " + verr);
+        OpResult r = ok("surface '" + name + "': degrees " + std::to_string(surf.degree_u) +
+                        " x " + std::to_string(surf.degree_v) + ", " +
+                        std::to_string(surf.points.size()) + " x " +
+                        std::to_string(surf.points[0].size()) + " control points");
+        r.data = {{"name", name},
+                  {"degree_u", surf.degree_u},
+                  {"degree_v", surf.degree_v},
+                  {"rows", static_cast<int>(surf.points.size())},
+                  {"cols", static_cast<int>(surf.points[0].size())}};
+        s.surfaces.push_back(std::move(surf));
+        return r;
+    }
+
+    if (kind == "nurbs_eval") {
+        const std::string name = require_str(op, "target", require_str(op, "name", ""));
+        const int ci = find_curve(s, name);
+        if (ci >= 0) {
+            const NurbsCurve& c = s.curves[ci];
+            const double u = require_f(op, "u", 0.5f * static_cast<float>(nurbs_curve_u_min(c) +
+                                                                          nurbs_curve_u_max(c)));
+            if (u < nurbs_curve_u_min(c) - 1e-9 || u > nurbs_curve_u_max(c) + 1e-9)
+                return fail("nurbs_eval: u = " + std::to_string(u) + " is outside the curve "
+                            "range [" +
+                            std::to_string(nurbs_curve_u_min(c)) + ", " +
+                            std::to_string(nurbs_curve_u_max(c)) + "]");
+            const Vec3 p = nurbs_curve_point(c, u);
+            const Vec3 t = nurbs_curve_tangent(c, u);
+            OpResult r = ok("curve '" + name + "' at u = " + std::to_string(u) + ": point " +
+                            fmt_vec3(p) + ", tangent " + fmt_vec3(t));
+            r.data = {{"type", "curve"},
+                      {"name", name},
+                      {"u", u},
+                      {"point", {p.x, p.y, p.z}},
+                      {"tangent", {t.x, t.y, t.z}}};
+            return r;
+        }
+        const int si = find_surface(s, name);
+        if (si >= 0) {
+            const NurbsSurface& surf = s.surfaces[si];
+            const double u = require_f(op, "u", 0.5f * static_cast<float>(nurbs_surface_u_min(surf) +
+                                                                          nurbs_surface_u_max(surf)));
+            const double v = require_f(op, "v", 0.5f * static_cast<float>(nurbs_surface_v_min(surf) +
+                                                                          nurbs_surface_v_max(surf)));
+            if (u < nurbs_surface_u_min(surf) - 1e-9 || u > nurbs_surface_u_max(surf) + 1e-9 ||
+                v < nurbs_surface_v_min(surf) - 1e-9 || v > nurbs_surface_v_max(surf) + 1e-9)
+                return fail("nurbs_eval: (u, v) = (" + std::to_string(u) + ", " +
+                            std::to_string(v) + ") is outside the surface range");
+            const Vec3 p = nurbs_surface_point(surf, u, v);
+            const Vec3 n = nurbs_surface_normal(surf, u, v);
+            OpResult r = ok("surface '" + name + "' at (u, v) = (" + std::to_string(u) + ", " +
+                            std::to_string(v) + "): point " + fmt_vec3(p) + ", normal " +
+                            fmt_vec3(n));
+            r.data = {{"type", "surface"},
+                      {"name", name},
+                      {"u", u},
+                      {"v", v},
+                      {"point", {p.x, p.y, p.z}},
+                      {"normal", {n.x, n.y, n.z}}};
+            return r;
+        }
+        return fail("nurbs_eval: no curve or surface '" + name + "'");
+    }
+
+    if (kind == "loft") {
+        if (!op.contains("profiles") || !op["profiles"].is_array() ||
+            op["profiles"].size() < 2)
+            return fail("loft: 'profiles' is required (a list of at least two curve names)");
+        std::vector<NurbsCurve> profiles;
+        for (const auto& pj : op["profiles"]) {
+            if (!pj.is_string()) return fail("loft: profile names must be strings");
+            const int i = find_curve(s, pj.get<std::string>());
+            if (i < 0) return fail("loft: no curve '" + pj.get<std::string>() + "'");
+            profiles.push_back(s.curves[i]);
+        }
+        const std::string name = require_str(op, "name", "Loft");
+        if (find_surface(s, name) >= 0)
+            return fail("loft: a surface named '" + name + "' already exists");
+        // A closed solid needs every profile closed, planar and
+        // convex. Checked before anything is stored, so a refusal
+        // here leaves the scene untouched.
+        std::string no_solid;
+        for (const NurbsCurve& p : profiles)
+            if (!nurbs_profile_cappable(p, no_solid)) break;
+        if (no_solid.empty() && find_solid(s, name) >= 0)
+            return fail("loft: a solid named '" + name + "' already exists");
+        std::vector<const NurbsCurve*> ptrs;
+        for (const NurbsCurve& p : profiles) ptrs.push_back(&p);
+        NurbsSurface surf;
+        std::string err;
+        if (!nurbs_loft_surface(ptrs, surf, err)) return fail(err);
+        surf.name = name;
+        s.surfaces.push_back(surf);
+        const int nu = std::max(2, std::min(512, static_cast<int>(require_f(op, "nu", 64))));
+        const int nv = std::max(2, std::min(512, static_cast<int>(require_f(op, "nv", 32))));
+        const std::string node_name = require_str(op, "target", name);
+        OpResult r;
+        r.data = {{"name", name},
+                  {"surface", name},
+                  {"profiles", static_cast<int>(profiles.size())}};
+        if (no_solid.empty()) {
+            double volume = 0;
+            int tris = 0;
+            if (!nurbs_surface_to_solid_and_node(
+                    s, surf, true, nurbs_curve_centroid(profiles.front()), true,
+                    nurbs_curve_centroid(profiles.back()), false, {}, false, {}, name,
+                    node_name, nu, nv, volume, tris, err))
+                return fail(err);
+            r.ok = true;
+            r.message = "loft '" + name + "': surface through " +
+                        std::to_string(profiles.size()) + " profiles, solid '" + name +
+                        "' volume " + std::to_string(volume) + ", " + std::to_string(tris) +
+                        " triangles in mesh node '" + node_name + "'";
+            r.data["solid"] = name;
+            r.data["volume"] = volume;
+            r.data["triangles"] = tris;
+        } else {
+            r.ok = true;
+            r.message = "loft '" + name + "': surface through " +
+                        std::to_string(profiles.size()) +
+                        " profiles, no solid: " + no_solid;
+            r.data["solid"] = nullptr;
+            r.data["no_solid_reason"] = no_solid;
+        }
+        return r;
+    }
+
+    if (kind == "sweep") {
+        const std::string pname = require_str(op, "profile", "");
+        const int pi = find_curve(s, pname);
+        if (pi < 0) return fail("sweep: no curve '" + pname + "'");
+        const std::string pathn = require_str(op, "path_curve", "");
+        const int pai = find_curve(s, pathn);
+        if (pai < 0) return fail("sweep: no curve '" + pathn + "'");
+        const std::string name = require_str(op, "name", "Sweep");
+        if (find_surface(s, name) >= 0)
+            return fail("sweep: a surface named '" + name + "' already exists");
+        const NurbsCurve profile = s.curves[pi];
+        const NurbsCurve path = s.curves[pai];
+        std::string no_solid;
+        if (!nurbs_profile_cappable(profile, no_solid)) {
+            // Not cappable: surface only. The reason is carried
+            // through to the result below.
+        }
+        if (no_solid.empty() && find_solid(s, name) >= 0)
+            return fail("sweep: a solid named '" + name + "' already exists");
+        const int stations =
+            std::max(2, std::min(256, static_cast<int>(require_f(op, "stations", 16))));
+        NurbsSurface surf;
+        std::string err;
+        if (!nurbs_sweep_surface(profile, path, stations, surf, err)) return fail(err);
+        surf.name = name;
+        s.surfaces.push_back(surf);
+        const int nu = std::max(2, std::min(512, static_cast<int>(require_f(op, "nu", 64))));
+        const int nv = std::max(2, std::min(512, static_cast<int>(require_f(op, "nv", 32))));
+        const std::string node_name = require_str(op, "target", name);
+        OpResult r;
+        r.data = {{"name", name}, {"surface", name}, {"stations", stations}};
+        if (no_solid.empty()) {
+            double volume = 0;
+            int tris = 0;
+            if (path.closed) {
+                // The path closes on itself: the surface is already
+                // closed in v (the first and last station rows
+                // coincide), so no caps. Capping the seam ring would
+                // put a disc inside the tube and make its edges
+                // non-manifold.
+                if (!nurbs_surface_to_solid_and_node(s, surf, false, {}, false, {}, false,
+                                                     {}, false, {}, name, node_name, nu, nv,
+                                                     volume, tris, err))
+                    return fail(err);
+            } else {
+                const Vec3 c0 = nurbs_curve_point(path, nurbs_curve_u_min(path));
+                const Vec3 c1 = nurbs_curve_point(path, nurbs_curve_u_max(path));
+                if (!nurbs_surface_to_solid_and_node(s, surf, true, c0, true, c1, false, {},
+                                                     false, {}, name, node_name, nu, nv, volume,
+                                                     tris, err))
+                    return fail(err);
+            }
+            r.ok = true;
+            r.message = "sweep '" + name + "': profile '" + pname + "' along path '" + pathn +
+                        "', solid '" + name + "' volume " + std::to_string(volume) + ", " +
+                        std::to_string(tris) + " triangles in mesh node '" + node_name + "'";
+            r.data["solid"] = name;
+            r.data["volume"] = volume;
+            r.data["triangles"] = tris;
+        } else {
+            r.ok = true;
+            r.message = "sweep '" + name + "': surface of profile '" + pname + "' along path '" +
+                        pathn + "', no solid: " + no_solid;
+            r.data["solid"] = nullptr;
+            r.data["no_solid_reason"] = no_solid;
+        }
+        return r;
+    }
+
+    if (kind == "revolve") {
+        const std::string pname = require_str(op, "profile", "");
+        const int pi = find_curve(s, pname);
+        if (pi < 0) return fail("revolve: no curve '" + pname + "'");
+        const std::string name = require_str(op, "name", "Revolve");
+        if (find_surface(s, name) >= 0)
+            return fail("revolve: a surface named '" + name + "' already exists");
+        const NurbsCurve profile = s.curves[pi];
+        if (find_solid(s, name) >= 0)
+            return fail("revolve: a solid named '" + name + "' already exists");
+        NurbsSurface surf;
+        std::string err;
+        if (!nurbs_revolve_surface(profile, surf, err)) return fail(err);
+        surf.name = name;
+        s.surfaces.push_back(surf);
+        const int nu = std::max(2, std::min(512, static_cast<int>(require_f(op, "nu", 64))));
+        const int nv = std::max(2, std::min(512, static_cast<int>(require_f(op, "nv", 64))));
+        const std::string node_name = require_str(op, "target", name);
+        // The revolution closes in v by itself. The u ends need caps
+        // only when the profile is open: a profile point on the axis
+        // is a pole (its ring collapses to one vertex, so the cap
+        // fan skips itself), and a closed profile (a torus) needs no
+        // cap at all — capping its seam ring would put a disc inside
+        // the torus.
+        const bool need_caps = !profile.closed;
+        const Vec3 c0{0, 0, profile.points.front().z};
+        const Vec3 c1{0, 0, profile.points.back().z};
+        double volume = 0;
+        int tris = 0;
+        if (!nurbs_surface_to_solid_and_node(s, surf, false, {}, false, {}, need_caps, c0,
+                                             need_caps, c1, name, node_name, nu, nv, volume,
+                                             tris, err))
+            return fail(err);
+        OpResult r = ok("revolve '" + name + "': profile '" + pname +
+                        "' revolved about Z, solid '" + name + "' volume " +
+                        std::to_string(volume) + ", " + std::to_string(tris) +
+                        " triangles in mesh node '" + node_name + "'");
+        r.data = {{"name", name},
+                  {"surface", name},
+                  {"solid", name},
+                  {"volume", volume},
+                  {"triangles", tris}};
+        return r;
     }
 
     if (kind == "describe") {

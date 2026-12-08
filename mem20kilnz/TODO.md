@@ -1278,9 +1278,10 @@ Each has a dispatcher entry, a DSL verb and a `docs/RPC.md` row;
 
 ### Honestly still not done in P7 slice 1
 
-- Fillets, NURBS surfaces, loft/sweep/revolve and the sketch
-  constraint solver are later P7 slices, not this one. Nothing in
-  this slice needed them, so none was built.
+- Fillets and the sketch constraint solver are later P7 slices,
+  not this one. NURBS surfaces, loft/sweep/revolve landed in
+  P7 slice 2 (below). Nothing in this slice needed them, so none
+  was built.
 - Booleans are proven for primitive-vs-primitive only (box, sphere,
   cylinder, cone operands, all convex). Non-convex operands are
   refused, not handled. General B-Rep booleans are not claimed.
@@ -1294,6 +1295,194 @@ Each has a dispatcher entry, a DSL verb and a `docs/RPC.md` row;
 - `solid_from_mesh` only accepts convex meshes. A non-convex mesh
   cannot round-trip to a solid in this slice.
 - Blender 5.2 has not opened a tessellated solid (no Blender on
+  this host); acceptance is Kilnz's own re-import and volume
+  measurement.
+- Carried gaps, unchanged by this slice: Blender 5.2 checks
+  (Pillars 2–5), cleanroom FBX writer for full PBR parity
+  (Pillar 2), FBX animation re-import loss (Pillar 2), `rig_check`
+  not yet wired into `BuildGate.judge()` (Pillar 3), baking / IBL
+  deferred to P10/P11 (Pillar 4), shape keys not carried to LOD
+  levels (Pillar 5).
+
+## v2.0 P7 slice 2 — NURBS + loft / sweep / revolve (branch `kilnz/v2.0/solid-nurbs`)
+
+NURBS curves and surfaces as real kernel data (`engine/src/scene/nurbs.hpp`,
+`nurbs.cpp`), evaluated in double precision by de Boor, plus loft,
+sweep and revolve builders that tessellate through the slice-1 bridge
+into closed solids. Seven new ops, 150 → 157: `nurbs_curve`,
+`nurbs_circle`, `nurbs_surface`, `nurbs_eval`, `loft`, `sweep`,
+`revolve`. Each has a dispatcher entry, a same-name DSL verb and a
+`docs/RPC.md` row; `check_op_sync` is green at 157/157, and the V1
+no-rebranding-Blender cap is still 42/42 dispatched ops without a
+same-name DSL verb — every new op arrived with its verb.
+
+- [x] **NURBS curves and surfaces.** `NurbsCurve` (degree, control
+      points, knots, weights) and `NurbsSurface` (u/v degrees,
+      control net, knots, weights) live in `Scene::curves` /
+      `Scene::surfaces`, addressed by name like solids. Evaluation
+      is de Boor in double precision (the kernel stores `Vec3` as
+      float, but basis-function and knot arithmetic in float loses
+      the exactness the circle test claims); derivatives come from
+      the homogeneous derivative control points, so `nurbs_eval`
+      returns the analytic tangent (curve) and the analytic normal
+      from the partial derivatives (surface). Validation refuses a
+      degree outside 1..10, too few control points, non-positive or
+      non-finite weights, and a knot vector that is the wrong
+      length, decreasing, unclamped, or without a parameter range —
+      each with the reason. `describe` reports top-level `curves`
+      and `surfaces` arrays. Scene JSON round-trips them; an entry
+      that fails validation on load is dropped, never repaired.
+- [x] **Exact rational circle.** `nurbs_circle` builds the degree-2,
+      9-control-point, 4-arc circle (weights 1 / √2/2 alternating,
+      knots `[0,0,0,.25,.25,.5,.5,.75,.75,1,1,1]`). Measured worst
+      radius error 1.7e-8 over 17 samples; tangent at u=0 is
+      (0,1,0). The odd control points are at (±radius, ±radius):
+      their *distance* from the centre is radius/cos(45°), but the
+      coordinates are radius — the first build put radius/cos(45°)
+      in the coordinates and produced a puffy non-convex control
+      polygon that evaluated 16% off the circle. Fixed, and the
+      mistake is recorded here so it is not repeated.
+- [x] **Loft.** Global interpolation (Piegl & Tiller A9.1, uniform
+      parameters, averaging knots, one factored basis solve for all
+      components) through two or more profiles, so the surface
+      passes through every profile exactly; two profiles give the
+      exact ruled loft. Profiles must be compatible — same degree,
+      same control-point count, same knots, same weights within
+      1e-9 — or the op fails naming the mismatch. A solid needs
+      every profile closed, planar and convex (centroid cap fan);
+      anything else stores the surface only and reports the reason
+      instead of failing.
+- [x] **Sweep.** The profile (which must lie in the XY plane) swept
+      along the path on parallel-transport frames — the frame never
+      twists around the path — with global interpolation through the
+      station rows (degree min(3, stations−1)). Caps at the path
+      ends (centred on the path endpoints) when the profile is
+      cappable; a closed path needs no caps, because capping the
+      seam ring puts a disc inside the tube and makes its edges
+      non-manifold (found by the sweep-torus test, fixed in the op).
+- [x] **Revolve.** The exact surface of revolution about Z: one
+      rational-circle ring per profile control point, degree 2 in
+      the ring direction, weights multiplied by the ring weights.
+      The profile must lie in the XZ plane at radius ≥ 0. Caps only
+      at open profile ends, centred on the axis; a profile point on
+      the axis is a pole (its ring collapses to one vertex, so the
+      cap fan skips itself), and a closed profile (a torus) needs
+      no cap at all — capping its seam ring would put a disc
+      inside the torus.
+- [x] **Caps and orientation.** The cap fan winding is derived from
+      the side tessellation, not guessed: the side winds quads
+      (i,j),(i+1,j),(i+1,j+1) and (i,j),(i+1,j+1),(i,j+1), so a cap
+      must traverse each shared edge in the opposite direction —
+      u0 as written, u1 reversed, v0 reversed, v1 as written. The
+      first build guessed the winding and flipped the whole mesh by
+      signed volume; the revolve cylinder then measured 2.091
+      instead of 2π = 6.283 (one cap facing in while the side faced
+      out — no global flip can repair a mixed mesh, and
+      `solid_check` does not verify per-face outward winding, so
+      the volume test was the only thing that caught it). Fixed
+      with the derived winding; the cone test had passed by luck
+      (its lateral surface contributes zero to the signed volume,
+      so the wrong cap still gave the right number) and now passes
+      for the right reason.
+- [x] **Measured analytic volumes (tessellation error only,
+      shrinking with nu/nv).** Loft of two r=1 circles 2 apart:
+      6.273032 vs 2π = 6.283185 (−0.16%, nu=64); nu=16 gives
+      6.122176, nu=128 gives 6.280646 — converging. Loft r=1 →
+      r=0.5 over h=2 (frustum): 3.659269 vs 3.665191 (−0.16%).
+      Three-profile loft (r=1, 0.5, 1): 2.930138 vs 2π·7/15 =
+      2.932153 (−0.07%) — the degree-2 loft makes the radius the
+      quadratic through the three radii, NOT two frustums, and the
+      test asserts the quadratic value. Sweep of an r=0.5 circle
+      along a straight 3-long path: 2.352387 vs 0.75π = 2.356194
+      (−0.16%). Sweep torus (R=1, r=0.25, stations 32, nv=48):
+      1.228165 vs 2π²Rr² = 1.233701 (−0.45% — the
+      station-to-station chord dip of the tube plus the polygon
+      error). Revolve cylinder: 6.273032 (−0.16%); cone (pole end):
+      2.091011 vs 2π/3 = 2.094395 (−0.16%); torus: 1.229716 vs
+      1.233701 (−0.32%, nv=64). Bilinear patch centre (1,1,0.25),
+      normal (−1,−1,4) normalised; cubic Bézier midpoint exactly
+      (P0+3P1+3P2+P3)/8.
+- [x] **Round trips.** Solid → mesh → solid round-trips the loft
+      cylinder with identical volume (rel 1e-6). Scene save/load
+      round-trips the loft solid, its curves and its surface with
+      identical volume. The same loft/sweep/revolve scene exported
+      to GLB 3× is byte-identical each time.
+- [x] **Refusals, all with reasons.** Incompatible loft profiles
+      (degree / point count / knots / weights); loft with fewer
+      than two profiles or an unknown curve; sweep profile off the
+      XY plane; revolve profile off the XZ plane or crossing the
+      axis (x < 0); `nurbs_eval` outside the parameter range or on
+      an unknown name; bad knots, non-positive weights, degree
+      outside 1..10; duplicate curve/surface/solid name. A torus
+      solid (non-convex) is refused by `solid_from_mesh` and by
+      `solid_boolean` with a convexity reason. A lofted cylinder
+      (convex, valid) unions with a box at nv=2 but fails at the
+      default nv=32 — the slice-1 boolean's T-junction splitting
+      does not converge on the stacked-row side triangulation, and
+      the cap fans leave non-manifold edges at higher densities;
+      that failure is pinned by a test, not hidden.
+- [x] **Tests.** `tests/test_nurbs.py`, 33 tests: circle on-circle
+      accuracy and axis planes, Bézier midpoint, curve/surface
+      validation refusals, bilinear patch point and normal, loft
+      cylinder/frustum/vase volumes and resolution convergence,
+      incompatible-profile and open-profile cases, sweep cylinder
+      and torus volumes, sweep refusal, revolve cylinder/cone/
+      torus volumes and refusals, DSL verbs for all seven ops,
+      solid→mesh→solid round trip, torus boolean/mesh refusal,
+      loft-cylinder boolean density limit, scene save/load round
+      trip, GLB determinism, op surface 157.
+- [x] **Gates.** Clean C++ build, 0 warnings / 0 errors, binary
+      ~2.5 MB. `check_op_sync` exit 0 (157/157). `check_vision_gates`
+      exit 0 (V1 42/42 without a same-name DSL verb; V2 gui.cpp 748
+      lines; V3 0 TODO/FIXME/XXX, determinism green).
+      `check_doc_sync` exit 0 after the README/TEAM/pyproject op
+      counts moved to 157. Full pytest: 390 passed, 7 skipped
+      (357 + 33 new).
+- [x] **Docs in the same change (TEAM.md rule 9).** `docs/RPC.md`
+      NURBS section (7 rows) and the op-count line 143 → 157 (it
+      was already stale at 143 after slice 1, which had left it);
+      README.md v2.0 P7 slice 2 section and op count 150 → 157;
+      TEAM.md / pyproject.toml op counts 150 → 157; SPEC Stage 6
+      status and ROADMAP-4.0.md P7 status; this TODO section.
+- [x] **Two real bugs found and fixed while building this slice.**
+      (1) The circle control points used radius/cos(45°) as
+      coordinates instead of radius (see above): 16% off-circle,
+      non-convex control polygon, loft refused to cap. (2) The cap
+      fan winding was guessed and the mesh flipped by signed
+      volume, which cannot repair a mixed mesh: revolve cylinder
+      measured 2.091 instead of 6.283. Fixed with the winding
+      derived from the shared-edge traversal. (3) The sweep op
+      used a `path` field, which the Python RPC wrapper rewrites
+      as a filesystem path (`PATH_FIELDS`); renamed to
+      `path_curve` in the op, the DSL verb, the tests and the docs.
+
+### Honestly still not done in P7 slice 2
+
+- Fillets and the sketch constraint solver are the next P7 slices,
+  not this one. Nothing in this slice needed them, so none was built.
+- Booleans on NURBS-derived solids are not claimed: a lofted
+  cylinder (convex, valid, watertight) unions with a box at nv=2
+  (88 faces, volume 6.260219) but fails at the default nv=32 —
+  the slice-1 boolean's T-junction splitting does not converge
+  on the stacked-row side triangulation, and the cap fans leave
+  non-manifold edges at higher densities (1 boundary, 59
+  non-manifold at nu=64). A torus is refused outright by the
+  convexity check. The boolean's density limit is a later-slice
+  item; the tessellation is not thinned to fit it.
+- `solid_from_mesh` still only accepts convex meshes, so a torus
+  solid cannot round-trip through a mesh in this slice. The
+  tessellated NURBS solid itself is the round trip that works.
+- The sweep interpolant is a clamped (not periodic) spline through
+  the station rows, so a closed path has a small tangent kink at
+  the seam: positions weld, the volume is right to −0.45%, but the
+  seam is not exactly smooth. A periodic sweep is a later
+  refinement, not claimed here.
+- `solid_check` does not verify per-face outward winding — it
+  checks volume > 0 globally. A mixed-orientation mesh with a
+  positive volume passes it, which is how the cap-winding bug
+  survived until the volume test caught it. A per-face outward
+  check is a hardening item for a later slice.
+- Blender 5.2 has not opened a NURBS-derived solid (no Blender on
   this host); acceptance is Kilnz's own re-import and volume
   measurement.
 - Carried gaps, unchanged by this slice: Blender 5.2 checks

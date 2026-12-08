@@ -975,6 +975,11 @@ bool solid_from_mesh(const Mesh& m, Solid& out, std::string& err) {
     return mesh_to_solid(m, out, err, true);
 }
 
+bool solid_from_closed_mesh(const Mesh& m, Solid& out, std::string& err) {
+    out.name = m.name;
+    return mesh_to_solid(m, out, err, false);
+}
+
 bool solid_from_primitive(int prim, Vec3 size, int segments, Solid& out, std::string& err) {
     if (prim < 0 || prim > 5) {
         err = "unknown primitive";

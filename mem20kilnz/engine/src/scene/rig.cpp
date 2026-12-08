@@ -745,6 +745,30 @@ nlohmann::json describe_scene(const Scene& s) {
                               {"nonmanifold_edges", st.nonmanifold_edges},
                               {"degenerate_faces", st.degenerate_faces}});
     }
+    // NURBS curves and surfaces (v2.0 P7 slice 2): the same
+    // name-and-shape summary, so an agent can see what the kernel
+    // holds without re-deriving it from an export.
+    j["curves"] = nlohmann::json::array();
+    for (const auto& c : s.curves) {
+        j["curves"].push_back({{"name", c.name},
+                              {"degree", c.degree},
+                              {"points", static_cast<int>(c.points.size())},
+                              {"closed", c.closed},
+                              {"u_min", nurbs_curve_u_min(c)},
+                              {"u_max", nurbs_curve_u_max(c)}});
+    }
+    j["surfaces"] = nlohmann::json::array();
+    for (const auto& surf : s.surfaces) {
+        j["surfaces"].push_back({{"name", surf.name},
+                                {"degree_u", surf.degree_u},
+                                {"degree_v", surf.degree_v},
+                                {"rows", static_cast<int>(surf.points.size())},
+                                {"cols", static_cast<int>(surf.points[0].size())},
+                                {"u_min", nurbs_surface_u_min(surf)},
+                                {"u_max", nurbs_surface_u_max(surf)},
+                                {"v_min", nurbs_surface_v_min(surf)},
+                                {"v_max", nurbs_surface_v_max(surf)}});
+    }
     return j;
 }
 

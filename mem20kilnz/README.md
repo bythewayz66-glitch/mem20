@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **150 ops** on the C++ kernel, with an automated drift guard
+- **157 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -115,10 +115,35 @@ intersection, difference), and a tessellation bridge — six new ops
 box–box union 1.5 / intersection 0.5 / difference 0.5 exact;
 sphere–sphere lens 0.159173 at segments 32 (−2.7% vs the analytic
 ideal, pure tessellation error) and 0.162497 at segments 64 (−0.69%);
-the volume identity S1∪S2 = S1+S2−S1∩S2 holds to 1e-6. Fillets,
-NURBS, loft/sweep/revolve and the sketch constraint solver are later
-P7 slices. See the P7 slice 1 section in `TODO.md` for the evidence,
-and `engine/docs/RPC.md` for the op reference.
+the volume identity S1∪S2 = S1+S2−S1∩S2 holds to 1e-6. NURBS +
+loft/sweep/revolve landed in P7 slice 2 (below); fillets and the
+sketch constraint solver are later P7 slices. See the P7 slice 1
+section in `TODO.md` for the evidence, and `engine/docs/RPC.md`
+for the op reference.
+
+## v2.0 P7 slice 2 — NURBS + loft / sweep / revolve (branch `kilnz/v2.0/solid-nurbs`)
+
+NURBS curves and surfaces as real kernel data, evaluated in double
+precision by de Boor, plus loft, sweep and revolve builders that
+tessellate through the slice-1 bridge into closed solids — seven new
+ops (`nurbs_curve`, `nurbs_circle`, `nurbs_surface`, `nurbs_eval`,
+`loft`, `sweep`, `revolve`), 150 → 157 ops. Measured: the exact
+rational circle evaluates on the circle to 2e-8; loft of two r=1
+circles 2 apart gives a cylinder of volume 6.273 vs 2π = 6.283
+(−0.16%, converging with resolution: 6.122 at nu=16, 6.281 at
+nu=128); sweep of an r=0.5 circle along a straight 3-long path
+2.352 vs 0.75π (−0.16%); sweep torus (R=1, r=0.25) 1.228 vs
+2π²Rr² = 1.234 (−0.45%); revolve cylinder 6.273 (−0.16%), cone
+2.091 vs 2π/3 (−0.16%), torus 1.230 (−0.32%). Solid → mesh → solid
+round-trips the loft cylinder with identical volume. Booleans on
+NURBS-derived solids are out of scope for this slice — measured: a
+lofted cylinder unions with a box at nv=2 but fails at the default
+nv=32 (the slice-1 boolean's T-junction splitting does not converge
+on the stacked-row triangulation); a torus is refused by the
+convexity check. Fillets and the sketch
+constraint solver are later P7 slices. See the P7 slice 2 section
+in `TODO.md` for the evidence, and `engine/docs/RPC.md` for the op
+reference.
 
 An asset is only shippable if it is *within budget*, *structurally sound*,
 *faithful to its brief* and *grounded in what the estate already knows*. The

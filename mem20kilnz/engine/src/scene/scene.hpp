@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../core/math.hpp"
+#include "nurbs.hpp"
 #include "solid.hpp"
 
 #include <nlohmann/json.hpp>
@@ -337,6 +338,12 @@ struct Scene {
     /// node only through `solid_tessellate`. Serialized in scene JSON
     /// so save/load, undo and the journal all round-trip them.
     std::vector<Solid> solids;
+    /// NURBS curves and surfaces (v2.0 P7 slice 2). Addressed by
+    /// name, like solids; serialized in scene JSON so save/load,
+    /// undo and the journal round-trip them. An entry that fails
+    /// validation on load is dropped, never silently repaired.
+    std::vector<NurbsCurve> curves;
+    std::vector<NurbsSurface> surfaces;
     std::vector<Material> materials;
     std::vector<Texture> textures;
     uint32_t next_id = 1;

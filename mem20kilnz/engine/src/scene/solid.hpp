@@ -24,8 +24,14 @@
 ///   input tessellation error, measured separately in the tests.
 /// - Tessellation bridge: solid -> mesh and mesh -> solid, with the
 ///   volume measured on both sides of the round trip.
-/// - NOT in this slice: fillets, NURBS surfaces, loft/sweep/revolve,
-///   the sketch constraint solver. None of those is faked here.
+/// - NOT in this slice: fillets, the sketch constraint solver. NURBS
+///   surfaces, loft/sweep/revolve arrive in P7 slice 2
+///   (nurbs.hpp). Booleans on a NURBS-derived solid are not claimed
+///   in this slice: measured, a lofted cylinder unions with a box
+///   at nv=2 but fails at the default nv=32 (the slice-1 boolean's
+///   T-junction splitting does not converge on the stacked-row side
+///   triangulation). A torus is refused outright by the convexity
+///   check.
 
 #include "../core/math.hpp"
 
@@ -88,6 +94,17 @@ bool solid_from_primitive(int prim, Vec3 size, int segments, Solid& out,
 /// (boundary_edges == 0, nonmanifold_edges == 0) and convex; a mesh
 /// that is not is refused with the reason, never silently repaired.
 bool solid_from_mesh(const Mesh& m, Solid& out, std::string& err);
+/// Build a solid from a closed mesh with NO convexity requirement:
+/// the tessellated NURBS surfaces (loft, sweep, revolve) are closed
+/// and manifold but generally not convex, so they cannot go through
+/// solid_from_mesh's convex check. The closed/manifold/orientation
+/// checks still apply; booleans on the result still require convex
+/// operands, and are not claimed for NURBS-derived solids in this
+/// slice (measured: a lofted cylinder unions at nv=2 but fails at
+/// the default nv=32 — the slice-1 boolean's T-junction splitting
+/// does not converge on the stacked-row side triangulation; a torus
+/// is refused outright by the convexity check).
+bool solid_from_closed_mesh(const Mesh& m, Solid& out, std::string& err);
 /// Tessellate a solid to a render mesh (fan-triangulated faces, no
 /// UVs, flat shading). The mesh carries the same triangles the solid
 /// does, so its signed volume equals the solid's volume.

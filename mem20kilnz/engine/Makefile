@@ -7,6 +7,7 @@ PREFIX ?= /usr/local
 SRCS = \
   src/scene/scene.cpp \
   src/scene/solid.cpp \
+  src/scene/nurbs.cpp \
   src/scene/texture.cpp \
   src/scene/edit.cpp \
   src/scene/rig.cpp \

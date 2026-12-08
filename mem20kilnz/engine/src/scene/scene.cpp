@@ -1,5 +1,7 @@
 #include "scene.hpp"
 
+#include "nurbs.hpp"
+
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -545,6 +547,37 @@ nlohmann::json scene_to_json(const Scene& s) {
         for (const auto& f : solid.faces) js["faces"].push_back(f.v);
         j["solids"].push_back(std::move(js));
     }
+    // NURBS curves and surfaces (v2.0 P7 slice 2). Degree, control
+    // points, knots and weights are stored verbatim; `closed` is
+    // re-derived from the points on load, not trusted.
+    j["curves"] = nlohmann::json::array();
+    for (const auto& c : s.curves) {
+        nlohmann::json jc = nlohmann::json::object();
+        jc["name"] = c.name;
+        jc["degree"] = c.degree;
+        jc["points"] = nlohmann::json::array();
+        for (const auto& p : c.points) jc["points"].push_back(vec3_json(p));
+        jc["knots"] = c.knots;
+        jc["weights"] = c.weights;
+        j["curves"].push_back(std::move(jc));
+    }
+    j["surfaces"] = nlohmann::json::array();
+    for (const auto& surf : s.surfaces) {
+        nlohmann::json js = nlohmann::json::object();
+        js["name"] = surf.name;
+        js["degree_u"] = surf.degree_u;
+        js["degree_v"] = surf.degree_v;
+        js["points"] = nlohmann::json::array();
+        for (const auto& row : surf.points) {
+            nlohmann::json jr = nlohmann::json::array();
+            for (const auto& p : row) jr.push_back(vec3_json(p));
+            js["points"].push_back(std::move(jr));
+        }
+        js["knots_u"] = surf.knots_u;
+        js["knots_v"] = surf.knots_v;
+        js["weights"] = surf.weights;
+        j["surfaces"].push_back(std::move(js));
+    }
     j["nodes"] = nlohmann::json::array();
     for (const auto& n : s.nodes) {
         j["nodes"].push_back({
@@ -729,6 +762,45 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
             SolidStats sst;
             std::string serr;
             if (solid_check(solid, sst, serr)) s.solids.push_back(std::move(solid));
+        }
+    }
+    // NURBS curves and surfaces (v2.0 P7 slice 2). An entry that
+    // fails validation is dropped, never silently repaired; `closed`
+    // is re-derived from the points.
+    if (j.contains("curves") && j["curves"].is_array()) {
+        for (const auto& jc : j["curves"]) {
+            NurbsCurve c;
+            c.name = jc.value("name", "Curve");
+            c.degree = jc.value("degree", 0);
+            if (jc.contains("points"))
+                for (const auto& p : jc["points"]) c.points.push_back(vec3_from(p));
+            if (jc.contains("knots")) c.knots = jc["knots"].get<std::vector<double>>();
+            if (jc.contains("weights")) c.weights = jc["weights"].get<std::vector<double>>();
+            std::string verr;
+            if (c.points.size() >= 2)
+                c.closed = length(c.points.front() - c.points.back()) <= 1e-9f;
+            if (nurbs_validate_curve(c, verr)) s.curves.push_back(std::move(c));
+        }
+    }
+    if (j.contains("surfaces") && j["surfaces"].is_array()) {
+        for (const auto& js : j["surfaces"]) {
+            NurbsSurface surf;
+            surf.name = js.value("name", "Surface");
+            surf.degree_u = js.value("degree_u", 0);
+            surf.degree_v = js.value("degree_v", 0);
+            if (js.contains("points"))
+                for (const auto& jr : js["points"]) {
+                    std::vector<Vec3> row;
+                    if (jr.is_array())
+                        for (const auto& p : jr) row.push_back(vec3_from(p));
+                    surf.points.push_back(std::move(row));
+                }
+            if (js.contains("knots_u")) surf.knots_u = js["knots_u"].get<std::vector<double>>();
+            if (js.contains("knots_v")) surf.knots_v = js["knots_v"].get<std::vector<double>>();
+            if (js.contains("weights"))
+                surf.weights = js["weights"].get<std::vector<std::vector<double>>>();
+            std::string verr;
+            if (nurbs_validate_surface(surf, verr)) s.surfaces.push_back(std::move(surf));
         }
     }
     graphs_from_json(j.contains("graphs") ? j["graphs"] : nlohmann::json::array(),

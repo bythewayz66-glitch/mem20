@@ -903,6 +903,94 @@ bool solid_check(const Solid& s, SolidStats& st, std::string& err) {
             return false;
         }
     }
+    // Per-face outward winding (v2.0 P7 slice 3 hardening). The checks
+    // above cannot see a mixed-orientation solid: one face wound
+    // inward still leaves a positive global volume (its neighbours
+    // dominate the sum) and a watertight edge map, which is exactly
+    // how the slice-2 cap-winding bug survived until a volume test
+    // caught it. Two independent tests close that hole:
+    // (a) Edge-direction consistency. On a closed oriented manifold
+    // every edge is traversed in opposite directions by its two
+    // incident faces. A face wound inward traverses its edges the
+    // same way its neighbours do, so the edge fails the test. This
+    // needs no convexity assumption and catches any flipped face
+    // or flipped set of faces short of the whole solid (which the
+    // volume test already catches).
+    // (b) Stored normal vs winding. The normal is derived from the
+    // winding by every producer (mesh_to_solid, the boolean, the
+    // fillet builders), so a stored normal that disagrees with the
+    // winding's Newell normal is corruption, not a convention.
+    {
+        struct DirEdge {
+            int face;
+            uint32_t from, to;
+        };
+        std::map<std::pair<uint32_t, uint32_t>, std::vector<DirEdge>> directed;
+        for (size_t fi = 0; fi < s.faces.size(); ++fi) {
+            const SolidFace& f = s.faces[fi];
+            for (size_t i = 0; i < f.v.size(); ++i) {
+                const uint32_t a = f.v[i], b = f.v[(i + 1) % f.v.size()];
+                const auto key = a < b ? std::make_pair(a, b) : std::make_pair(b, a);
+                directed[key].push_back(DirEdge{static_cast<int>(fi), a, b});
+            }
+        }
+        for (const auto& kv : directed) {
+            if (kv.second.size() != 2) continue;  // watertightness already ruled on this
+            const DirEdge& e0 = kv.second[0];
+            const DirEdge& e1 = kv.second[1];
+            if (e0.from == e1.from && e0.to == e1.to) {
+                err = "face " + std::to_string(e1.face) + " is wound inward: edge (" +
+                      std::to_string(kv.first.first) + ", " +
+                      std::to_string(kv.first.second) +
+                      ") is traversed the same way by faces " + std::to_string(e0.face) +
+                      " and " + std::to_string(e1.face);
+                return false;
+            }
+        }
+        for (size_t fi = 0; fi < s.faces.size(); ++fi) {
+            const SolidFace& f = s.faces[fi];
+            D3 n{0, 0, 0};
+            for (size_t i = 0; i < f.v.size(); ++i) {
+                const D3 a = d3(s.verts[f.v[i]]);
+                const D3 b = d3(s.verts[f.v[(i + 1) % f.v.size()]]);
+                n = n + cross(a, b);
+            }
+            if (len(n) < 1e-14) {
+                err = "face " + std::to_string(fi) + " has no winding normal (degenerate)";
+                return false;
+            }
+            if (dot(norm(n), d3(f.normal)) <= 1e-9) {
+                err = "face " + std::to_string(fi) +
+                      " normal disagrees with its winding (stored normal points inward)";
+                return false;
+            }
+        }
+    }
+    // (c) For a convex solid, each face's outward normal must point
+    // away from the solid's centroid. This is a second, independent
+    // per-face outward test; it is only valid when the solid is
+    // convex (a concave face can legitimately point at the centroid),
+    // so it runs only when solid_is_convex holds.
+    {
+        std::string cerr;
+        if (solid_is_convex(s, cerr)) {
+            D3 centroid{0, 0, 0};
+            for (const Vec3& v : s.verts) centroid = centroid + d3(v);
+            centroid = centroid * (1.0 / static_cast<double>(s.verts.size()));
+            for (size_t fi = 0; fi < s.faces.size(); ++fi) {
+                const SolidFace& f = s.faces[fi];
+                D3 fc{0, 0, 0};
+                for (uint32_t vi : f.v) fc = fc + d3(s.verts[vi]);
+                fc = fc * (1.0 / static_cast<double>(f.v.size()));
+                if (dot(d3(f.normal), fc - centroid) <= 1e-9) {
+                    err = "face " + std::to_string(fi) +
+                          " normal does not point away from the solid centroid "
+                          "(face wound inward on a convex solid)";
+                    return false;
+                }
+            }
+        }
+    }
     return true;
 }
 
@@ -945,11 +1033,26 @@ static bool mesh_to_solid(const Mesh& m, Solid& out, std::string& err, bool chec
         if (f.v.size() < 3) continue;
         SolidFace sf;
         sf.v = f.v;
-        // Normal from the winding, as stored.
-        const D3 a = d3(m.positions[f.v[0]]);
-        const D3 b = d3(m.positions[f.v[1]]);
-        const D3 c = d3(m.positions[f.v[2]]);
-        sf.normal = f3(norm(cross(b - a, c - a)));
+        // Normal from the winding, as stored: the Newell normal over
+        // the whole polygon, not the first triangle. A polygon whose
+        // first three vertices are nearly collinear (the tessellated
+        // lens has one) gets a ~1e-10 noise normal from the first
+        // triangle, which the hardened solid_check then rightly
+        // rejects as disagreeing with the winding. The Newell normal
+        // is the winding's normal for the whole face.
+        D3 n{0, 0, 0};
+        for (size_t i = 0; i < f.v.size(); ++i) {
+            const D3 a = d3(m.positions[f.v[i]]);
+            const D3 b = d3(m.positions[f.v[(i + 1) % f.v.size()]]);
+            n = n + cross(a, b);
+        }
+        if (len(n) < 1e-14) {
+            const D3 a = d3(m.positions[f.v[0]]);
+            const D3 b = d3(m.positions[f.v[1]]);
+            const D3 c = d3(m.positions[f.v[2]]);
+            n = cross(b - a, c - a);
+        }
+        sf.normal = f3(norm(n));
         out.faces.push_back(sf);
     }
     if (solid_volume(out) < 0) {
@@ -1228,6 +1331,587 @@ bool solid_boolean(const Solid& a, const Solid& b, SolidBoolOp mode, Solid& out,
         return false;
     }
     return true;
+}
+
+/// --- Fillets (v2.0 P7 slice 3) ------------------------------------------
+/// Two constructions, both validated by the hardened solid_check
+/// before anything is returned. All geometry here is double
+/// precision; the cast back to float happens only in
+/// polygons_to_solid, exactly like the boolean's weld step.
+
+D3 slerp_dir(D3 a, D3 b, double t) {
+    const double c = std::max(-1.0, std::min(1.0, dot(a, b)));
+    const double ang = std::acos(c);
+    if (ang < 1e-12) return a;
+    const double s = std::sin(ang);
+    return (a * std::sin((1.0 - t) * ang) + b * std::sin(t * ang)) * (1.0 / s);
+}
+
+/// Sutherland-Hodgman clip of a polygon against one plane, keeping
+/// the side plane_dist <= 1e-9.
+std::vector<D3> clip_poly_plane(const std::vector<D3>& poly, const Plane& p) {
+    std::vector<D3> out;
+    if (poly.empty()) return out;
+    const size_t n = poly.size();
+    for (size_t i = 0; i < n; ++i) {
+        const D3 cur = poly[i];
+        const D3 nxt = poly[(i + 1) % n];
+        const double dc = plane_dist(p, cur), dn = plane_dist(p, nxt);
+        const bool cin = dc <= 1e-9, nin = dn <= 1e-9;
+        if (cin) out.push_back(cur);
+        if (cin != nin) {
+            const double t = dc / (dc - dn);
+            out.push_back(cur + (nxt - cur) * t);
+        }
+    }
+    return out;
+}
+
+double poly_area_d3(const std::vector<D3>& poly) {
+    D3 s{0, 0, 0};
+    for (size_t i = 0; i < poly.size(); ++i)
+        s = s + cross(poly[i], poly[(i + 1) % poly.size()]);
+    return 0.5 * len(s);
+}
+
+D3 newell_normal_d3(const std::vector<D3>& poly) {
+    D3 n{0, 0, 0};
+    for (size_t i = 0; i < poly.size(); ++i)
+        n = n + cross(poly[i], poly[(i + 1) % poly.size()]);
+    return n;
+}
+
+/// Flip a polygon's winding when its Newell normal points against
+/// the intended outward direction. Every generated face goes through
+/// this, so shared edges are traversed oppositely by construction
+/// instead of by luck: two outward faces sharing an edge always
+/// traverse it in opposite directions, which is what the hardened
+/// solid_check verifies.
+void orient_poly(std::vector<D3>& poly, D3 hint) {
+    if (dot(newell_normal_d3(poly), hint) < 0) std::reverse(poly.begin(), poly.end());
+}
+
+/// Build a Solid from double-precision polygons plus one outward
+/// hint per polygon. Drops near-zero-area polygons, welds vertices,
+/// derives each stored normal from the oriented winding, and runs
+/// the hardened solid_check: a fillet that is not a valid closed
+/// solid is never returned.
+bool polygons_to_solid(const std::vector<std::vector<D3>>& polys,
+                       const std::vector<D3>& hints, Solid& out, std::string& err) {
+    std::vector<std::vector<D3>> oriented;
+    for (size_t i = 0; i < polys.size(); ++i) {
+        if (polys[i].size() < 3) continue;
+        if (poly_area_d3(polys[i]) <= kArea) continue;
+        std::vector<D3> p = polys[i];
+        orient_poly(p, hints[i]);
+        oriented.push_back(p);
+    }
+    if (oriented.size() < 4) {
+        err = "fillet: the result has fewer than 4 faces";
+        return false;
+    }
+    std::vector<D3> all;
+    for (const auto& p : oriented)
+        for (const D3& v : p) all.push_back(v);
+    std::vector<uint32_t> remap;
+    std::vector<D3> verts = weld_verts(all, remap);
+    out.verts.clear();
+    for (const D3& v : verts) out.verts.push_back(f3(v));
+    out.faces.clear();
+    size_t k = 0;
+    for (const auto& p : oriented) {
+        SolidFace f;
+        for (size_t i = 0; i < p.size(); ++i) f.v.push_back(remap[k + i]);
+        k += p.size();
+        const D3 n = newell_normal_d3(p);
+        if (len(n) < 1e-14) {
+            err = "fillet: a generated face has no winding normal";
+            return false;
+        }
+        f.normal = f3(norm(n));
+        out.faces.push_back(f);
+    }
+    SolidStats st;
+    if (!solid_check(out, st, err)) {
+        err = "fillet: the result failed validation: " + err;
+        return false;
+    }
+    return true;
+}
+
+bool solid_fillet_all(const Solid& s, double radius, int segments,
+                      Solid& out, std::string& err) {
+    if (radius <= 0) {
+        err = "fillet: radius must be positive, got " + fmt(radius);
+        return false;
+    }
+    if (segments < 1) {
+        err = "fillet: segments must be at least 1, got " + std::to_string(segments);
+        return false;
+    }
+    SolidStats st0;
+    if (!solid_check(s, st0, err)) {
+        err = "fillet: the input solid is not valid: " + err;
+        return false;
+    }
+    std::string cerr;
+    if (!solid_is_convex(s, cerr)) {
+        err = "fillet: the input solid is not convex: " + cerr;
+        return false;
+    }
+    // Face planes (outward normals, from the winding).
+    std::vector<Plane> planes;
+    for (const SolidFace& f : s.faces) {
+        Plane p;
+        if (!face_plane(s, f, p)) {
+            err = "fillet: a face has no usable plane";
+            return false;
+        }
+        planes.push_back(p);
+    }
+    // Erode: each face translated inward by `radius` along its
+    // normal, then clipped against every other face's eroded plane.
+    // The eroded solid is the intersection of the eroded half-spaces,
+    // so each of its faces is exactly one translated original face
+    // clipped by the rest.
+    struct EFace {
+        std::vector<D3> poly;
+        D3 n;
+    };
+    std::vector<EFace> eroded;
+    for (size_t i = 0; i < s.faces.size(); ++i) {
+        std::vector<D3> poly;
+        for (uint32_t vi : s.faces[i].v) poly.push_back(d3(s.verts[vi]) - planes[i].n * radius);
+        for (size_t j = 0; j < s.faces.size(); ++j) {
+            if (j == i) continue;
+            const Plane ep{planes[j].n, planes[j].d + radius};
+            poly = clip_poly_plane(poly, ep);
+            if (poly.size() < 3) break;
+        }
+        if (poly.size() < 3) continue;
+        if (poly_area_d3(poly) <= kArea) continue;
+        eroded.push_back(EFace{poly, planes[i].n});
+    }
+    if (eroded.size() < 4) {
+        err = "fillet: radius " + fmt(radius) +
+              " is too large: the solid erodes to fewer than 4 faces "
+              "(opposite faces meet before the fillet can round them)";
+        return false;
+    }
+    double evol = 0.0;
+    for (const EFace& f : eroded) {
+        const D3 a = f.poly[0];
+        for (size_t i = 1; i + 1 < f.poly.size(); ++i)
+            evol += dot(a, cross(f.poly[i], f.poly[i + 1])) / 6.0;
+    }
+    if (evol <= 1e-12) {
+        err = "fillet: radius " + fmt(radius) +
+              " is too large: the solid erodes to no volume";
+        return false;
+    }
+    // Weld the eroded vertices so every construction below shares
+    // the same doubles: a flat face's corner, a cylinder's endpoint
+    // and a sphere patch's vertex are the same point, computed once.
+    std::vector<D3> all;
+    for (const EFace& f : eroded)
+        for (const D3& v : f.poly) all.push_back(v);
+    std::vector<uint32_t> remap;
+    std::vector<D3> everts = weld_verts(all, remap);
+    std::vector<std::vector<uint32_t>> efaces;
+    {
+        size_t k = 0;
+        for (const EFace& f : eroded) {
+            std::vector<uint32_t> idx;
+            for (size_t i = 0; i < f.poly.size(); ++i) idx.push_back(remap[k + i]);
+            k += f.poly.size();
+            efaces.push_back(idx);
+        }
+    }
+    // Edge -> faces, and vertex -> faces, of the eroded solid.
+    std::map<std::pair<uint32_t, uint32_t>, std::vector<int>> edge_faces;
+    std::map<uint32_t, std::vector<int>> vert_faces;
+    for (size_t fi = 0; fi < efaces.size(); ++fi) {
+        const auto& idx = efaces[fi];
+        for (size_t i = 0; i < idx.size(); ++i) {
+            const uint32_t a = idx[i], b = idx[(i + 1) % idx.size()];
+            const auto key = a < b ? std::make_pair(a, b) : std::make_pair(b, a);
+            edge_faces[key].push_back(static_cast<int>(fi));
+            vert_faces[a].push_back(static_cast<int>(fi));
+        }
+    }
+    for (const auto& kv : edge_faces) {
+        if (kv.second.size() != 2) {
+            err = "fillet: the eroded solid is not manifold at an edge "
+                  "(erosion produced a non-manifold edge)";
+            return false;
+        }
+    }
+    // Result polygons + outward hints.
+    std::vector<std::vector<D3>> polys;
+    std::vector<D3> hints;
+    // Flat faces: eroded faces offset back out by `radius`.
+    for (size_t fi = 0; fi < eroded.size(); ++fi) {
+        std::vector<D3> poly;
+        for (uint32_t vi : efaces[fi]) poly.push_back(everts[vi] + eroded[fi].n * radius);
+        polys.push_back(poly);
+        hints.push_back(eroded[fi].n);
+    }
+    // Cylindrical strips: one per eroded edge, arc from the first
+    // face's normal to the second's.
+    for (const auto& kv : edge_faces) {
+        const int f1 = kv.second[0], f2 = kv.second[1];
+        const D3 n1 = eroded[static_cast<size_t>(f1)].n;
+        const D3 n2 = eroded[static_cast<size_t>(f2)].n;
+        if (dot(n1, n2) > 1.0 - 1e-9) continue;  // coplanar: no round to add
+        const D3 a = everts[kv.first.first], b = everts[kv.first.second];
+        for (int j = 0; j < segments; ++j) {
+            const D3 u0 = slerp_dir(n1, n2, static_cast<double>(j) / segments);
+            const D3 u1 = slerp_dir(n1, n2, static_cast<double>(j + 1) / segments);
+            polys.push_back({a + u0 * radius, b + u0 * radius, b + u1 * radius,
+                             a + u1 * radius});
+            hints.push_back(norm(u0 + u1));
+        }
+    }
+    // Spherical patches: one per eroded vertex, over the normal cone
+    // of its incident faces. Gnomonic projection onto the tangent
+    // plane at the cone's centre turns the spherical polygon into a
+    // planar one (great circles stay straight), so the existing ear
+    // clipper triangulates it; each triangle is then subdivided on
+    // the sphere.
+    for (const auto& kv : vert_faces) {
+        const uint32_t vi = kv.first;
+        std::vector<int> inc = kv.second;
+        std::sort(inc.begin(), inc.end());
+        inc.erase(std::unique(inc.begin(), inc.end()), inc.end());
+        if (inc.size() < 3) {
+            err = "fillet: an eroded vertex has fewer than 3 incident faces";
+            return false;
+        }
+        std::vector<D3> ns;
+        for (int fi : inc) ns.push_back(eroded[static_cast<size_t>(fi)].n);
+        D3 c{0, 0, 0};
+        for (const D3& n : ns) c = c + n;
+        if (len(c) < 1e-12) {
+            err = "fillet: the face normals at a vertex cancel out; "
+                  "the spherical corner cannot be built";
+            return false;
+        }
+        c = norm(c);
+        for (const D3& n : ns) {
+            if (dot(n, c) <= 1e-9) {
+                err = "fillet: a vertex normal cone is too wide to "
+                      "project; the spherical corner cannot be built";
+                return false;
+            }
+        }
+        // Cyclic order around c.
+        D3 t1 = ns[0] - c * dot(ns[0], c);
+        if (len(t1) < 1e-12) t1 = D3{1, 0, 0};
+        t1 = norm(t1);
+        const D3 t2 = norm(cross(c, t1));
+        std::vector<std::pair<double, D3>> ordered;
+        for (const D3& n : ns) {
+            const D3 d = n - c * dot(n, c);
+            ordered.push_back({std::atan2(dot(d, t2), dot(d, t1)), n});
+        }
+        std::sort(ordered.begin(), ordered.end(),
+                  [](const auto& a, const auto& b) { return a.first < b.first; });
+        std::vector<D3> proj;
+        for (const auto& o : ordered) proj.push_back(o.second * (1.0 / dot(o.second, c)));
+        std::vector<Tri> tris;
+        triangulate_poly(proj, c, tris);
+        const D3 v = everts[vi];
+        for (const Tri& t : tris) {
+            const D3 da = norm(t.a), db = norm(t.b), dc = norm(t.c);
+            // Subdivide the spherical triangle into segments^2 small
+            // triangles by a slerp grid. The boundary edges must use
+            // exactly the same points as the cylinder strips (slerp
+            // between the face normals), or the patch rim and the
+            // strip side will miss each other by more than the weld
+            // tolerance and the solid will not be watertight:
+            // P(0,j) is slerp(da,db), P(i,0) is slerp(da,dc), and
+            // P(i,w-i) is slerp(db,dc). A normalised linear
+            // interpolation would trace the same arcs at a different
+            // parametrisation and fail to meet the strips.
+            auto P = [&](int i, int j) {
+                const double w = static_cast<double>(segments);
+                const double fi = static_cast<double>(i) / w;
+                const D3 e1 = slerp_dir(da, dc, fi);
+                const D3 e2 = slerp_dir(db, dc, fi);
+                const double fj = (w - i) > 0 ? static_cast<double>(j) / (w - i) : 0.0;
+                return slerp_dir(e1, e2, fj);
+            };
+            for (int i = 0; i < segments; ++i) {
+                for (int j = 0; j < segments - i; ++j) {
+                    const D3 p00 = P(i, j), p10 = P(i + 1, j), p01 = P(i, j + 1);
+                    polys.push_back({v + p00 * radius, v + p10 * radius, v + p01 * radius});
+                    hints.push_back(norm((p00 + p10 + p01) * (1.0 / 3.0)));
+                    if (j + 1 < segments - i) {
+                        const D3 p11 = P(i + 1, j + 1);
+                        polys.push_back({v + p10 * radius, v + p11 * radius, v + p01 * radius});
+                        hints.push_back(norm((p10 + p11 + p01) * (1.0 / 3.0)));
+                    }
+                }
+            }
+        }
+    }
+    out.name = s.name;
+    return polygons_to_solid(polys, hints, out, err);
+}
+
+bool solid_fillet_edge(const Solid& s, uint32_t va, uint32_t vb, double radius,
+                       int segments, Solid& out, std::string& err) {
+    if (radius <= 0) {
+        err = "fillet: radius must be positive, got " + fmt(radius);
+        return false;
+    }
+    if (segments < 1) {
+        err = "fillet: segments must be at least 1, got " + std::to_string(segments);
+        return false;
+    }
+    SolidStats st0;
+    if (!solid_check(s, st0, err)) {
+        err = "fillet: the input solid is not valid: " + err;
+        return false;
+    }
+    std::string cerr;
+    if (!solid_is_convex(s, cerr)) {
+        err = "fillet: the input solid is not convex: " + cerr;
+        return false;
+    }
+    if (va >= s.verts.size() || vb >= s.verts.size() || va == vb) {
+        err = "fillet: edge vertices are out of range";
+        return false;
+    }
+    // The edge's two faces, and the edge geometry.
+    std::vector<int> efaces;
+    for (size_t fi = 0; fi < s.faces.size(); ++fi) {
+        const auto& v = s.faces[fi].v;
+        for (size_t i = 0; i < v.size(); ++i) {
+            if ((v[i] == va && v[(i + 1) % v.size()] == vb) ||
+                (v[i] == vb && v[(i + 1) % v.size()] == va)) {
+                efaces.push_back(static_cast<int>(fi));
+                break;
+            }
+        }
+    }
+    if (efaces.size() != 2) {
+        err = "fillet: vertices " + std::to_string(va) + " and " + std::to_string(vb) +
+              " do not share exactly one edge (found " + std::to_string(efaces.size()) +
+              " faces using it)";
+        return false;
+    }
+    const int f1 = efaces[0], f2 = efaces[1];
+    const D3 n1 = d3(s.faces[static_cast<size_t>(f1)].normal);
+    const D3 n2 = d3(s.faces[static_cast<size_t>(f2)].normal);
+    const double cosphi = std::max(-1.0, std::min(1.0, dot(n1, n2)));
+    const double phi = std::acos(cosphi);  // angle between outward normals
+    if (phi < 1e-6) {
+        err = "fillet: the two faces of the edge are coplanar; there is nothing to round";
+        return false;
+    }
+    const double alpha = M_PI - phi;  // interior dihedral angle
+    const double t = radius / std::tan(alpha / 2.0);   // tangent distance along each face
+    const D3 v0 = d3(s.verts[va]), v1 = d3(s.verts[vb]);
+    const D3 e = norm(v1 - v0);
+    const double edge_len = len(v1 - v0);
+    // In-face directions from the edge toward each face's interior,
+    // from the face centroid: m_i is perpendicular to the edge and
+    // lies in the face plane.
+    auto in_face_dir = [&](int fi) {
+        D3 c{0, 0, 0};
+        for (uint32_t vi : s.faces[static_cast<size_t>(fi)].v) c = c + d3(s.verts[vi]);
+        c = c * (1.0 / static_cast<double>(s.faces[static_cast<size_t>(fi)].v.size()));
+        D3 m = c - v0;
+        m = m - e * dot(m, e);
+        return norm(m);
+    };
+    const D3 m1 = in_face_dir(f1), m2 = in_face_dir(f2);
+    // The fillet cylinder's axis runs through the centres C0, C1 at
+    // the two ends, offset from the edge toward the interior along
+    // the dihedral bisector by d = r / sin(alpha/2). The strip and
+    // the arc are built from C, not from the edge endpoints: the arc
+    // point C + r*u is the tangent point on the face when u is one
+    // of the face normals, and the arc bulges toward the edge from
+    // the centre, inside the solid. Building the arc from the edge
+    // endpoint instead would put it outside the solid.
+    const D3 bis = norm((n1 + n2) * -1.0);
+    const double d = radius / std::sin(alpha / 2.0);
+    const D3 cen[2] = {v0 + bis * d, v1 + bis * d};
+    // Tangent points, from the centres: tp is C + r*n_k, which is
+    // the same point as V + m_k*t, but expressed so the strip
+    // endpoints, the arc endpoints and the trim reference exactly
+    // the same doubles.
+    const D3 tp[2][2] = {{cen[0] + n1 * radius, cen[0] + n2 * radius},
+                         {cen[1] + n1 * radius, cen[1] + n2 * radius}};
+    // Pre-checks, per end: each tangent point must lie on a straight
+    // side edge of its face incident at the endpoint, and the tangent
+    // distance must fit inside that edge. A curved rim fails here,
+    // with the reason, instead of leaving a gap. The side-edge
+    // neighbour vertex is recorded for the end-face surgery below.
+    uint32_t side_w[2][2] = {{0, 0}, {0, 0}};
+    for (int end = 0; end < 2; ++end) {
+        const uint32_t vv = end == 0 ? va : vb;
+        const D3 vp = end == 0 ? v0 : v1;
+        for (int k = 0; k < 2; ++k) {
+            const int fi = k == 0 ? f1 : f2;
+            const D3 mk = k == 0 ? m1 : m2;
+            bool on_edge = false;
+            double edge_len_k = 0.0;
+            for (size_t i = 0; i < s.faces[static_cast<size_t>(fi)].v.size(); ++i) {
+                const uint32_t a = s.faces[static_cast<size_t>(fi)].v[i];
+                const uint32_t b = s.faces[static_cast<size_t>(fi)].v[(i + 1) % s.faces[static_cast<size_t>(fi)].v.size()];
+                if (a != vv && b != vv) continue;
+                const uint32_t w = a == vv ? b : a;
+                const D3 wv = d3(s.verts[w]);
+                const D3 dir = norm(wv - vp);
+                if (dot(dir, mk) < 1.0 - 1e-6) continue;
+                on_edge = true;
+                edge_len_k = len(wv - vp);
+                side_w[end][k] = w;
+                break;
+            }
+            if (!on_edge) {
+                err = "fillet: the tangent point on face " + std::to_string(fi) +
+                      " at vertex " + std::to_string(vv) +
+                      " does not lie on a straight side edge of that face "
+                      "(a curved rim cannot be closed); single-edge fillet "
+                      "needs straight side edges at the endpoints";
+                return false;
+            }
+            if (t > edge_len_k + 1e-9) {
+                err = "fillet: radius " + fmt(radius) + " is too large: the tangent point "
+                      "would pass the next vertex on face " + std::to_string(fi) +
+                      " (tangent distance " + fmt(t) + " > side edge " + fmt(edge_len_k) + ")";
+                return false;
+            }
+        }
+    }
+    (void)edge_len;
+    // End-face surgery (v2.0 P7 slice 3 scope). At each end the
+    // fillet is closed by the third face at that vertex, whose
+    // corner is replaced by the arc chain [T1, arc..., T2]. That is
+    // only correct when the end is simple and extruded: exactly
+    // three faces meet at the vertex (F1, F2 and one end face G),
+    // and G's plane is the plane perpendicular to the edge at the
+    // vertex, so the arc points lie in G's plane and G stays planar.
+    // A non-simple vertex, or an end face that is not perpendicular
+    // to the edge (the fillet would run out along the adjacent
+    // faces), is refused with the reason, not built wrong.
+    int end_face[2] = {-1, -1};
+    for (int end = 0; end < 2; ++end) {
+        const uint32_t vv = end == 0 ? va : vb;
+        std::vector<int> incident;
+        for (size_t fi = 0; fi < s.faces.size(); ++fi) {
+            const auto& v = s.faces[fi].v;
+            if (std::find(v.begin(), v.end(), vv) == v.end()) continue;
+            if (static_cast<int>(fi) == f1 || static_cast<int>(fi) == f2) continue;
+            incident.push_back(static_cast<int>(fi));
+        }
+        if (incident.size() != 1) {
+            err = "fillet: vertex " + std::to_string(vv) + " at the end of the edge has " +
+                  std::to_string(incident.size() + 2) +
+                  " incident faces, not 3; single-edge fillet needs a simple end vertex";
+            return false;
+        }
+        const int g = incident[0];
+        const D3 ng = d3(s.faces[static_cast<size_t>(g)].normal);
+        if (std::fabs(dot(ng, e)) < 1.0 - 1e-9) {
+            err = "fillet: the end face at vertex " + std::to_string(vv) +
+                  " is not perpendicular to the edge (its normal is not along the edge); "
+                  "single-edge fillet needs an extruded end, and a fillet that runs out "
+                  "along the adjacent faces is not built in this slice";
+            return false;
+        }
+        end_face[end] = g;
+    }
+    // Trim the two adjacent faces by their tangent lines: clip each
+    // face polygon by the plane through its tangent line, normal m_i,
+    // keeping the side away from the edge.
+    std::vector<std::vector<D3>> face_polys(s.faces.size());
+    for (size_t fi = 0; fi < s.faces.size(); ++fi)
+        for (uint32_t vi : s.faces[fi].v) face_polys[fi].push_back(d3(s.verts[vi]));
+    {
+        // clip_poly_plane keeps plane_dist <= 0, so the plane normal
+        // must point TOWARD the edge (the side being cut away): the
+        // kept side is then the face away from the edge.
+        const Plane p1{m1 * -1.0, dot(m1, tp[0][0])};
+        face_polys[static_cast<size_t>(f1)] = clip_poly_plane(face_polys[static_cast<size_t>(f1)], p1);
+        const Plane p2{m2 * -1.0, dot(m2, tp[0][1])};
+        face_polys[static_cast<size_t>(f2)] = clip_poly_plane(face_polys[static_cast<size_t>(f2)], p2);
+        if (face_polys[static_cast<size_t>(f1)].size() < 3 ||
+            face_polys[static_cast<size_t>(f2)].size() < 3) {
+            err = "fillet: trimming the adjacent faces by the tangent lines "
+                  "left fewer than 3 vertices";
+            return false;
+        }
+    }
+    // Replace the corner of each end face by the arc chain. The arc
+    // lies inside the triangle [V, T1, T2] (its midpoint is closer
+    // to V than the chord), so the replaced polygon stays simple.
+    for (int end = 0; end < 2; ++end) {
+        const D3 vp = end == 0 ? v0 : v1;
+        const int g = end_face[end];
+        std::vector<D3>& poly = face_polys[static_cast<size_t>(g)];
+        size_t vi = poly.size();
+        for (size_t i = 0; i < poly.size(); ++i)
+            if (len(poly[i] - vp) < 1e-9) {
+                vi = i;
+                break;
+            }
+        if (vi == poly.size()) {
+            err = "fillet: the end face at vertex " + std::to_string(end == 0 ? va : vb) +
+                  " does not contain that vertex";
+            return false;
+        }
+        const D3 prev = poly[(vi + poly.size() - 1) % poly.size()];
+        const D3 next = poly[(vi + 1) % poly.size()];
+        const D3 w1p = d3(s.verts[side_w[end][0]]);
+        const D3 w2p = d3(s.verts[side_w[end][1]]);
+        std::vector<D3> chain;
+        if (len(prev - w1p) < 1e-9 && len(next - w2p) < 1e-9) {
+            chain.push_back(tp[end][0]);
+            for (int j = 1; j < segments; ++j)
+                chain.push_back(cen[end] + slerp_dir(n1, n2, static_cast<double>(j) / segments) * radius);
+            chain.push_back(tp[end][1]);
+        } else if (len(prev - w2p) < 1e-9 && len(next - w1p) < 1e-9) {
+            chain.push_back(tp[end][1]);
+            for (int j = segments - 1; j >= 1; --j)
+                chain.push_back(cen[end] + slerp_dir(n1, n2, static_cast<double>(j) / segments) * radius);
+            chain.push_back(tp[end][0]);
+        } else {
+            err = "fillet: the end face at vertex " + std::to_string(end == 0 ? va : vb) +
+                  " does not have the two side-edge neighbours around that vertex";
+            return false;
+        }
+        std::vector<D3> rebuilt;
+        for (size_t i = 0; i < poly.size(); ++i) {
+            if (i == vi) {
+                for (const D3& p : chain) rebuilt.push_back(p);
+            } else {
+                rebuilt.push_back(poly[i]);
+            }
+        }
+        poly = rebuilt;
+    }
+    // Result polygons + hints: the trimmed faces, the end faces with
+    // their corners replaced by the arc, and the cylindrical strip
+    // from the centres C0, C1.
+    std::vector<std::vector<D3>> polys;
+    std::vector<D3> hints;
+    for (size_t fi = 0; fi < face_polys.size(); ++fi) {
+        polys.push_back(face_polys[fi]);
+        hints.push_back(d3(s.faces[fi].normal));
+    }
+    for (int j = 0; j < segments; ++j) {
+        const D3 u0 = slerp_dir(n1, n2, static_cast<double>(j) / segments);
+        const D3 u1 = slerp_dir(n1, n2, static_cast<double>(j + 1) / segments);
+        polys.push_back({cen[0] + u0 * radius, cen[1] + u0 * radius, cen[1] + u1 * radius,
+                         cen[0] + u1 * radius});
+        hints.push_back(norm(u0 + u1));
+    }
+    out.name = s.name;
+    return polygons_to_solid(polys, hints, out, err);
 }
 
 int find_solid(const Scene& s, const std::string& name) {

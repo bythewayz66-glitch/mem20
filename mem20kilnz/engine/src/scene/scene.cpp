@@ -751,11 +751,26 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
                     if (jf.is_array()) f.v = jf.get<std::vector<uint32_t>>();
                     if (f.v.size() < 3) continue;
                     // Normal from the winding; a stored normal is never
-                    // trusted over the geometry that produced it.
-                    const Vec3 a = solid.verts[f.v[0]];
-                    const Vec3 b = solid.verts[f.v[1]];
-                    const Vec3 c = solid.verts[f.v[2]];
-                    f.normal = normalize(cross(b - a, c - a));
+                    // trusted over the geometry that produced it. The
+                    // Newell normal over the whole polygon, not the
+                    // first triangle: a polygon whose first three
+                    // vertices are nearly collinear gets a noise normal
+                    // from the first triangle, which solid_check then
+                    // rightly rejects as disagreeing with the winding.
+                    Vec3 n{0, 0, 0};
+                    for (size_t i = 0; i < f.v.size(); ++i) {
+                        const Vec3 a = solid.verts[f.v[i]];
+                        const Vec3 b = solid.verts[f.v[(i + 1) % f.v.size()]];
+                        n = n + cross(a, b);
+                    }
+                    if (length(n) < 1e-12f) {
+                        const Vec3 a = solid.verts[f.v[0]];
+                        const Vec3 b = solid.verts[f.v[1]];
+                        const Vec3 c = solid.verts[f.v[2]];
+                        f.normal = normalize(cross(b - a, c - a));
+                    } else {
+                        f.normal = normalize(n);
+                    }
                     solid.faces.push_back(std::move(f));
                 }
             }

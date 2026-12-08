@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **157 ops** on the C++ kernel, with an automated drift guard
+- **158 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -116,8 +116,9 @@ box–box union 1.5 / intersection 0.5 / difference 0.5 exact;
 sphere–sphere lens 0.159173 at segments 32 (−2.7% vs the analytic
 ideal, pure tessellation error) and 0.162497 at segments 64 (−0.69%);
 the volume identity S1∪S2 = S1+S2−S1∩S2 holds to 1e-6. NURBS +
-loft/sweep/revolve landed in P7 slice 2 (below); fillets and the
-sketch constraint solver are later P7 slices. See the P7 slice 1
+loft/sweep/revolve landed in P7 slice 2 (below); fillets and
+`solid_check` hardening landed in P7 slice 3 (below); the sketch
+constraint solver is the final P7 slice. See the P7 slice 1
 section in `TODO.md` for the evidence, and `engine/docs/RPC.md`
 for the op reference.
 
@@ -140,10 +141,29 @@ NURBS-derived solids are out of scope for this slice — measured: a
 lofted cylinder unions with a box at nv=2 but fails at the default
 nv=32 (the slice-1 boolean's T-junction splitting does not converge
 on the stacked-row triangulation); a torus is refused by the
-convexity check. Fillets and the sketch
-constraint solver are later P7 slices. See the P7 slice 2 section
+convexity check. Fillets landed in P7 slice 3 (below); the sketch
+constraint solver is the final P7 slice. See the P7 slice 2 section
 in `TODO.md` for the evidence, and `engine/docs/RPC.md` for the op
 reference.
+
+## v2.0 P7 slice 3 — Fillets + solid_check hardening (branch `kilnz/v2.0/solid-fillets`)
+
+A real fillet op (`solid_fillet`), 157 → 158 ops: all edges of a
+convex solid rounded by the offset/Minkowski construction (erode by
+r, then flat faces, slerp cylinder strips and slerp-subdivided
+spherical patches), or one edge rounded by trimming its two faces
+to their tangent lines and inserting a cylinder strip with the end
+faces' corners replaced by the arc — the single-edge form only for
+extruded ends, anything else refused with the reason named.
+Measured (radius 0.1, segments 16): unit cube, all edges, 0.975442
+vs analytic 0.975587 (−0.015%); box 2×1×1, all edges, 1.966808 vs
+1.967003 (−0.010%); unit cube, one edge, 0.997841 vs 0.997854
+(−0.0013%); all watertight, all converging with segment count.
+`solid_check` now verifies per-face outward winding — a
+mixed-orientation mesh with positive volume fails with "wound
+inward" (the slice-2 cap-winding bug class, now caught at load and
+at `solid_from_mesh`). See the P7 slice 3 section in `TODO.md` for
+the evidence, and `engine/docs/RPC.md` for the op reference.
 
 An asset is only shippable if it is *within budget*, *structurally sound*,
 *faithful to its brief* and *grounded in what the estate already knows*. The

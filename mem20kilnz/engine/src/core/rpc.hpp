@@ -134,6 +134,8 @@ inline const std::vector<std::string>& op_names() {
         // B-Rep solids (v2.0 P7 slice 1)
         "solid_create", "solid_boolean", "solid_volume", "solid_check",
         "solid_tessellate", "solid_from_mesh",
+        // Fillets (v2.0 P7 slice 3)
+        "solid_fillet",
         // NURBS curves and surfaces (v2.0 P7 slice 2)
         "nurbs_curve", "nurbs_circle", "nurbs_surface", "nurbs_eval", "loft",
         "sweep", "revolve",

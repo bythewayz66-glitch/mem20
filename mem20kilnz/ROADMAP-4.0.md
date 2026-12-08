@@ -155,8 +155,15 @@ surfaces in double precision (exact rational circle, on-circle to
 bridge into closed solids with measured analytic volumes (loft
 cylinder 6.273 vs 2π, sweep torus 1.228 vs 2π²Rr², revolve cone
 2.091 vs 2π/3 — all tessellation error, shrinking with resolution),
-7 new ops, 150 → 157. Still open: fillets, sketch constraint
-solver, non-convex booleans. This is the
+7 new ops, 150 → 157. Slice 3 (Fillets + solid_check hardening)
+landed Dec 8, 2026, branch `kilnz/v2.0/solid-fillets`: real fillet
+op (all-edges offset/Minkowski construction, single-edge trim +
+strip + arc corner replacement for extruded ends, named refusals
+outside that scope) with measured analytic volumes (unit cube all
+edges 0.975442 vs 0.975587, one edge 0.997841 vs 0.997854), and
+solid_check now verifies per-face outward winding; 1 new op,
+157 → 158. Still open: sketch constraint solver, non-convex
+booleans. This is the
 polygon↔exact-solid round trip — the differentiator nobody else has.
 
 ### P9 Modifiers + node system — planned

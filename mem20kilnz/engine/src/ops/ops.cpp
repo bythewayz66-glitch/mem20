@@ -1450,6 +1450,50 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                   " verts, volume " + std::to_string(st.volume));
     }
 
+    // Fillets (v2.0 P7 slice 3). `edges` is "all" (every edge rounded
+    // by the offset construction) or "edge" with `edge` [v0, v1]
+    // vertex indices (one straight edge, trimmed faces + cylinder
+    // strip + cap faces). A result that fails the hardened
+    // solid_check is never stored.
+    if (kind == "solid_fillet") {
+        const std::string name = require_str(op, "solid", require_str(op, "name", ""));
+        const int i = find_solid(s, name);
+        if (i < 0) return fail("solid_fillet: no solid '" + name + "'");
+        const double radius = require_f(op, "radius", -1);
+        if (radius <= 0)
+            return fail("solid_fillet: radius must be a positive number, got " +
+                        std::to_string(radius));
+        const int segments = std::max(1, static_cast<int>(require_f(op, "segments", 8)));
+        const std::string mode = lower_copy(require_str(op, "edges", "all"));
+        const std::string out_name = require_str(op, "result", name + "_fillet");
+        if (find_solid(s, out_name) >= 0)
+            return fail("solid_fillet: a solid named '" + out_name + "' already exists");
+        Solid out;
+        std::string err;
+        if (mode == "all") {
+            if (!solid_fillet_all(s.solids[static_cast<size_t>(i)], radius, segments, out, err))
+                return fail(err);
+        } else if (mode == "edge") {
+            if (!op.contains("edge") || !op["edge"].is_array() || op["edge"].size() != 2 ||
+                !op["edge"][0].is_number() || !op["edge"][1].is_number())
+                return fail("solid_fillet: mode 'edge' needs 'edge' [v0, v1] vertex indices");
+            const uint32_t va = static_cast<uint32_t>(op["edge"][0].get<int>());
+            const uint32_t vb = static_cast<uint32_t>(op["edge"][1].get<int>());
+            if (!solid_fillet_edge(s.solids[static_cast<size_t>(i)], va, vb, radius, segments,
+                                   out, err))
+                return fail(err);
+        } else {
+            return fail("solid_fillet: unknown edges mode '" + mode +
+                        "' (all or edge)");
+        }
+        out.name = out_name;
+        const SolidStats st = solid_stats(out);
+        s.solids.push_back(std::move(out));
+        return ok("solid '" + out_name + "' filleted (" + mode + ", radius " +
+                  std::to_string(radius) + "): " + std::to_string(st.faces) + " faces, " +
+                  std::to_string(st.verts) + " verts, volume " + std::to_string(st.volume));
+    }
+
     // NURBS curves and surfaces (v2.0 P7 slice 2). Curves and
     // surfaces live in Scene::curves / Scene::surfaces, addressed by
     // name like solids. Loft / sweep / revolve build a surface and,

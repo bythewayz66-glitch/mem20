@@ -340,6 +340,38 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         ops = nlohmann::json::array({op});
         return true;
     }
+    // Fillet verb (v2.0 P7 slice 3). Forms: `solid_fillet Box 0.1`,
+    // `solid_fillet Box 0.1 all segments 16`,
+    // `solid_fillet Box 0.1 edge 0 1`, `solid_fillet Box 0.1 all
+    // result RoundBox`.
+    if (c == "solid_fillet") {
+        if (t.size() < 3 || !is_number(t[2])) return false;
+        nlohmann::json op = {{"op", "solid_fillet"}, {"solid", t[1]}, {"radius", to_f(t[2])}};
+        size_t i = 3;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "all") {
+                op["edges"] = "all";
+                ++i;
+            } else if (k == "edge" && i + 2 < t.size() && is_number(t[i + 1]) &&
+                       is_number(t[i + 2])) {
+                op["edges"] = "edge";
+                op["edge"] = nlohmann::json::array(
+                    {static_cast<int>(to_f(t[i + 1])), static_cast<int>(to_f(t[i + 2]))});
+                i += 3;
+            } else if (k == "segments" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["segments"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "result" && i + 1 < t.size()) {
+                op["result"] = t[i + 1];
+                i += 2;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
     // NURBS verbs (v2.0 P7 slice 2). Forms: `nurbs_curve C degree 3
     // points 0 0 0 1 0 0 1 1 0 0 1 0`, `nurbs_circle Ring radius 1
     // center 0 0 0 axis z`, `nurbs_surface S rows 2 cols 4 points ...`

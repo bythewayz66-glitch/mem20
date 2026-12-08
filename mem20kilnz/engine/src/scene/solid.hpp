@@ -122,6 +122,43 @@ bool solid_boolean(const Solid& a, const Solid& b, SolidBoolOp mode,
                    Solid& out, std::string& err);
 bool parse_solid_bool_op(const std::string& s, SolidBoolOp& out);
 
+/// Fillet (v2.0 P7 slice 3). Rounds edges of a CONVEX solid at the
+/// given radius, replacing each rounded edge by a tangent surface.
+/// The result is a valid closed solid (checked by the hardened
+/// solid_check before it is returned) or the call fails with the
+/// reason: non-convex input, radius <= 0, or a radius too large for
+/// the solid (the erosion empties it, or a tangent point would pass
+/// a vertex). `segments` is the tessellation of the round surfaces
+/// (cylinder strips and spherical corners); the round surfaces are
+/// faceted like the kernel's tessellated primitives, so the measured
+/// volume sits slightly below the analytic ideal and converges with
+/// `segments`.
+///
+/// `solid_fillet_all` rounds EVERY edge. It is the Minkowski sum of
+/// the solid eroded by `radius` with a ball of `radius`: flat faces
+/// are the eroded faces offset back out, edges become cylindrical
+/// strips tangent to both adjacent faces, vertices become spherical
+/// patches over the incident-face normal cone. That construction is
+/// exact in the limit and needs no corner treatment, which is why
+/// it is the general path.
+///
+/// `solid_fillet_edge` rounds ONE straight edge (va, vb are vertex
+/// indices of the input solid): the two adjacent faces are trimmed
+/// back to their tangent lines, a cylindrical strip joins them, and
+/// each end is closed by a cap face in the plane through the
+/// endpoint perpendicular to the edge. It refuses when the edge's
+/// endpoint geometry cannot close that way: the tangent points must
+/// lie on the adjacent faces' boundary edges (straight side edges),
+/// and the tangent distance must fit inside those edges. A curved
+/// rim (e.g. a cylinder's top edge) is refused, with the reason —
+/// its tangent points fall inside the cap face, not on its
+/// boundary, and no cap face could close the strip there.
+bool solid_fillet_all(const Solid& s, double radius, int segments,
+                      Solid& out, std::string& err);
+bool solid_fillet_edge(const Solid& s, uint32_t va, uint32_t vb,
+                       double radius, int segments, Solid& out,
+                       std::string& err);
+
 /// Scene-level lookup helpers (defined in scene.cpp next to the
 /// other Scene methods so the store stays in one place).
 int find_solid(const Scene& s, const std::string& name);

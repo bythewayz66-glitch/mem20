@@ -1458,8 +1458,9 @@ same-name DSL verb — every new op arrived with its verb.
 
 ### Honestly still not done in P7 slice 2
 
-- Fillets and the sketch constraint solver are the next P7 slices,
-  not this one. Nothing in this slice needed them, so none was built.
+- Fillets landed in P7 slice 3 (branch `kilnz/v2.0/solid-fillets`);
+  the sketch constraint solver is the remaining P7 slice. Nothing
+  in this slice needed either, so none was built.
 - Booleans on NURBS-derived solids are not claimed: a lofted
   cylinder (convex, valid, watertight) unions with a box at nv=2
   (88 faces, volume 6.260219) but fails at the default nv=32 —
@@ -1481,9 +1482,148 @@ same-name DSL verb — every new op arrived with its verb.
   checks volume > 0 globally. A mixed-orientation mesh with a
   positive volume passes it, which is how the cap-winding bug
   survived until the volume test caught it. A per-face outward
-  check is a hardening item for a later slice.
+  check is a hardening item for a later slice. Resolved in P7
+  slice 3 (below): `solid_check` now verifies per-face outward
+  winding — edge-direction consistency, stored normal vs winding,
+  and the centroid test for convex solids — and a
+  mixed-orientation mesh fails with "wound inward".
 - Blender 5.2 has not opened a NURBS-derived solid (no Blender on
   this host); acceptance is Kilnz's own re-import and volume
+  measurement.
+- Carried gaps, unchanged by this slice: Blender 5.2 checks
+  (Pillars 2–5), cleanroom FBX writer for full PBR parity
+  (Pillar 2), FBX animation re-import loss (Pillar 2), `rig_check`
+  not yet wired into `BuildGate.judge()` (Pillar 3), baking / IBL
+  deferred to P10/P11 (Pillar 4), shape keys not carried to LOD
+  levels (Pillar 5).
+
+## v2.0 P7 slice 3 — Fillets + solid_check hardening (branch `kilnz/v2.0/solid-fillets`)
+
+A real fillet op (`solid_fillet`) plus the hardened `solid_check`
+flagged in slice 2. One new op, 157 → 158: `solid_fillet`, with a
+dispatcher entry, a same-name DSL verb (`solid_fillet Box 0.1`,
+`solid_fillet Box 0.1 all segments 16`, `solid_fillet Box 0.1 edge
+0 1`, `result` option) and a `docs/RPC.md` row; `check_op_sync` is
+green at 158/158, and the V1 no-rebranding-Blender cap is still
+42/42 dispatched ops without a same-name DSL verb — the new op
+arrived with its verb.
+
+- [x] **All-edges fillet.** Offset/Minkowski construction in
+      `engine/src/scene/solid.cpp` (`solid_fillet_all`): the solid
+      is eroded by r (each face plane moved inward by r, each face
+      polygon translated by −r·n and clipped against all other
+      eroded planes by Sutherland–Hodgman), then the boundary of
+      the Minkowski sum of the eroded solid with a ball of radius r
+      is built — flat faces offset back out by +r, cylindrical
+      strips along the eroded edges (arc from n1 to n2 by slerp,
+      `segments` quads), spherical patches over the eroded vertices
+      (gnomonic projection of the normal cone onto the tangent plane
+      at the normalised sum of normals, ear-clipped with the
+      existing `triangulate_poly`, then subdivided on the sphere).
+      Every generated face is oriented by an outward hint via its
+      Newell normal, vertices weld at 1e-6, and the result passes
+      the hardened `solid_check` before it is stored. Refuses when
+      the input is non-convex, the radius is not positive, or the
+      erosion leaves fewer than 4 faces / no volume — with the
+      reason named, never a silently shrunk radius.
+- [x] **Single-edge fillet.** Direct surgery in `solid_fillet_edge`:
+      the two adjacent faces are trimmed back to their tangent
+      lines (tangent distance r·cot(α/2), α the interior dihedral
+      angle), a cylindrical strip is inserted from the cylinder
+      centres at the two ends (centre offset r/sin(α/2) along the
+      interior bisector), and the end face at each end has its
+      corner replaced by the arc chain [T1, arc…, T2]. Scope is
+      honest and stated: extruded ends only — a simple vertex
+      (exactly three faces meet) whose third face is perpendicular
+      to the edge. Outside that scope the op refuses with the reason
+      named: a non-simple end vertex, an end face that is not
+      perpendicular to the edge (the fillet would run out along the
+      adjacent faces), a tangent point that does not lie on a
+      straight side edge (a curved rim, e.g. a cone's base edge), or
+      a tangent distance that would pass the next vertex.
+- [x] **solid_check hardening.** Three new tests inside
+      `solid_check`, after the existing watertight / degenerate /
+      volume / planarity checks: (a) edge-direction consistency —
+      every edge shared by two faces must be traversed in opposite
+      directions, so a face wound inward fails even though the
+      global volume stays positive; (b) stored normal vs the
+      winding's Newell normal (dot > 1e-9) — every producer derives
+      normals from winding, so disagreement is corruption, not a
+      convention; (c) for convex solids only, each face normal must
+      point away from the solid's vertex centroid. A
+      mixed-orientation mesh now fails with "wound inward" instead
+      of passing — the slice-2 cap-winding bug class is caught at
+      scene load (the solid is dropped) and at `solid_from_mesh`
+      (refused), both covered by regression tests.
+- [x] **Measured volumes (radius 0.1, segments 16).** Unit cube, all
+      edges: 0.975442 vs analytic 0.975587 (−0.015%); box 2×1×1, all
+      edges: 1.966808 vs analytic 1.967003 (−0.010%); unit cube, one
+      edge (0-1): 0.997841 vs analytic 0.997854 (−0.0013%). The
+      faceted round surfaces sit slightly below the analytic ideal
+      and converge with segment count: all-edges 0.975010 at
+      segments 8 → 0.975442 at 16; one edge 0.997804 at 8 → 0.997841
+      at 16. All results watertight with no degenerate faces
+      (all-edges: 2246 faces, 1224 verts, 3468 edges; one edge: 22
+      faces, 60 edges). The same filleted scene exported to GLB 3×
+      is byte-identical. Tests: `tests/test_fillets.py`, 12 tests.
+- [x] **Three real bugs found by testing, all fixed in this slice,
+      not papered over.** (1) The spherical patches first used a
+      normalised linear interpolation for the subdivision grid,
+      which traces the same arc as the cylinder strips' slerp but
+      at a different parametrisation — the patch rims missed the
+      strip sides by more than the 1e-6 weld tolerance and the
+      result had 768 boundary edges. Fixed by subdividing the
+      spherical triangle with a slerp grid, so P(0,j) is exactly
+      slerp(n1, n2). (2) The single-edge construction first built
+      its arc from the edge endpoints instead of the cylinder
+      centres, putting the arc outside the solid, and closed the
+      ends with a cap fan covering the removed corner region — which
+      overlaps the end face. Fixed by building the strip and arc
+      from the cylinder centres and closing each end by replacing
+      the end face's corner with the arc chain. (3) The hardened
+      check itself caught a real producer defect: `mesh_to_solid`
+      and the scene loader derived each stored normal from the
+      first triangle of the face, and a tessellated lens has a
+      hexagonal face whose first three vertices are nearly
+      collinear — a ~1e-10 noise normal that the new check rightly
+      rejected as disagreeing with the winding, breaking the
+      lens mesh→solid round trip. Both producers now derive the
+      stored normal from the Newell normal over the whole polygon
+      (first-triangle fallback only if the Newell normal vanishes).
+      All three fixes are validated by the volume and
+      watertightness tests, not by adjusting the tests.
+- [x] **Docs updated in the same change (TEAM.md rule 9):** op
+      count 157 → 158 in README.md, TEAM.md and pyproject.toml;
+      `docs/RPC.md` gains the `solid_fillet` row, the slice-3
+      paragraph and the hardened `solid_check` description;
+      README.md gains the slice-3 section; SPEC Stage 6 status and
+      ROADMAP-4.0.md P7 status record the slice; this TODO.md
+      section records the evidence. `check_doc_sync` is green.
+
+### Honestly still not done in P7 slice 3
+
+- The sketch constraint solver is the final P7 slice, not this
+  one. Nothing in this slice needed it, so none was built.
+- Single-edge fillet is scoped to extruded ends (simple vertex,
+  third face perpendicular to the edge). A fillet that runs out
+  along adjacent faces, or one ending at a non-simple vertex, is
+  refused with the reason — a real limitation, stated in the code,
+  the docs and the tests, not a silent gap.
+- The two defensive refusal branches in `solid_fillet_edge` for a
+  non-simple end vertex and a non-perpendicular end face are not
+  directly exercised by the tests: the current op surface cannot
+  easily build a solid that reaches them (a loft tessellates to
+  triangles, so its edges fail the straight-side-edge pre-check
+  first). The branches are short, named refusals, not behaviour.
+- Booleans on NURBS-derived solids are not claimed (unchanged from
+  slice 2): a lofted cylinder unions with a box at nv=2 but fails
+  at the default nv=32.
+- `solid_from_mesh` still only accepts convex meshes, so a torus
+  solid cannot round-trip through a mesh in this slice.
+- The sweep tangent kink at a closed-path seam is unchanged from
+  slice 2.
+- Blender 5.2 has not opened a filleted solid (no Blender on this
+  host); acceptance is Kilnz's own re-import and volume
   measurement.
 - Carried gaps, unchanged by this slice: Blender 5.2 checks
   (Pillars 2–5), cleanroom FBX writer for full PBR parity

@@ -31,6 +31,7 @@ struct GltfImportStats {
     int faces = 0;
     int vertices = 0;
     int cameras = 0;
+    int lights = 0;
     int skins = 0;
     int bones = 0;
     int skinned_vertices = 0;

@@ -67,7 +67,7 @@ files, so they run sequentially, not in parallel.
 | Acceptance | A scene with a Sun and a Point light exports to GLB; Blender shows both lights with matching type, colour and intensity; Godot imports the same file and the preview render matches the Kilnz preview within the documented tolerance |
 | Gates | G1, G2, G3, G5, V1–V3 |
 | Owner seat | S1 Kernel & Geometry, S4 Render verification |
-| Status | **Not started** |
+| Status | **Done Dec 8, 2026** (branch `kilnz/v1.5/lighting`, op surface 140→143, `tests/test_lighting.py` 12 tests, full suite 335 passed / 7 skipped, G1/G2/G3/G5 + V1–V3 green). `KHR_lights_punctual` in GLB, equivalent light rig in FBX, Sun/Point/Spot with sRGB-in / linear-out colour, intensity, range, spot angle. Baking / IBL deferred per Part D decision 3, with live-vs-baked reporting in `light_report`. Still open: the Blender 5.2 / Godot acceptance checks (no Blender on this host; acceptance here is kiln's own re-import plus the renderer measurements). |
 
 ### Stage 4 — v1.5 Pillar 5: LODs
 
@@ -265,7 +265,13 @@ Stage 0 is the v1.5 foundation for it.
 2. **LOD delivery format** (Stage 4): separate `_LOD0`…`_LOD3` files vs.
    one GLB with a named LOD extension. Decided at Stage 4 start.
 3. **Lighting baking / IBL** (Stage 3): built in Stage 3, or named as a
-   follow-on with live-vs-baked reporting. Decided at Stage 3 start.
+   follow-on with live-vs-baked reporting. **Decided Dec 8, 2026:
+   DEFERRED.** Baking needs lightmap UVs (a second UV set), atlas
+   packing and a bake pass in the renderer — P10/P11-scale work, not
+   buildable honestly in this slice alongside export + renderer; a
+   half-baked bake would be fake quality. `light_report` states every
+   light is live (`baked: false`) and names the deferral; the export
+   report says which lights are live vs. baked (all live).
 4. **Per-material colour-space tracking** (carried from PR #525):
    the fix for import-then-re-export darkening. **Landed in Stage 1,
    Dec 8, 2026** (`Material::albedo_space`, scene JSON, glTF/FBX

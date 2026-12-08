@@ -131,6 +131,8 @@ inline const std::vector<std::string>& op_names() {
         "rig_check", "mocap_import",
         // level of detail
         "lod",
+        // lighting (v1.5 Pillar 4)
+        "light_add", "light_set", "light_report",
         // import / export
         "import", "import_gltf", "import_obj", "import_fbx", "export_obj", "export_fbx",
         // textures

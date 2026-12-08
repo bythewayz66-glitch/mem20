@@ -39,6 +39,9 @@ OpResult apply_op(Document& doc, const nlohmann::json& op);
 OpResult apply_ops(Document& doc, const nlohmann::json& ops);
 
 int ensure_default_camera(Scene& s);
-int ensure_default_sun(Scene& s);
+// No ensure_default_sun: a light exists only if an agent or an import
+// put it there (v1.5 Pillar 4). The old helper injected a default Sun
+// into any lightless scene; it had no callers and was removed rather
+// than left as a trap for the next exporter.
 
 }  // namespace kiln

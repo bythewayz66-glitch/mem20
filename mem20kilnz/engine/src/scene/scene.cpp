@@ -544,9 +544,13 @@ nlohmann::json scene_to_json(const Scene& s) {
             {"mesh", n.mesh},
             {"material", n.material},
             {"fov_deg", n.fov_deg},
-            {"light", n.light == LightType::Point ? "point" : "sun"},
+            {"light", n.light == LightType::Point   ? "point"
+                        : n.light == LightType::Spot ? "spot"
+                                                     : "sun"},
             {"light_color", vec3_json(n.light_color)},
             {"light_intensity", n.light_intensity},
+            {"light_range", n.light_range},
+            {"light_angle_deg", n.light_angle_deg},
             {"pose_rot", vec3_json(n.pose_rot)},
             {"pose_loc", vec3_json(n.pose_loc)},
             {"bone_length", n.bone_length}
@@ -759,9 +763,14 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
             n.mesh = jn.value("mesh", -1);
             n.material = jn.value("material", -1);
             n.fov_deg = jn.value("fov_deg", 50.0f);
-            n.light = jn.value("light", "sun") == "point" ? LightType::Point : LightType::Sun;
+            const std::string lt = jn.value("light", "sun");
+            n.light = lt == "point" ? LightType::Point
+                      : lt == "spot" ? LightType::Spot
+                                     : LightType::Sun;
             n.light_color = vec3_from(jn["light_color"], n.light_color);
             n.light_intensity = jn.value("light_intensity", 1.0f);
+            n.light_range = jn.value("light_range", 0.0f);
+            n.light_angle_deg = jn.value("light_angle_deg", 60.0f);
             n.pose_rot = vec3_from(jn.contains("pose_rot") ? jn["pose_rot"] : nlohmann::json{}, {});
             n.pose_loc = vec3_from(jn.contains("pose_loc") ? jn["pose_loc"] : nlohmann::json{}, {});
             n.bone_length = jn.value("bone_length", 0.2f);

@@ -109,7 +109,7 @@ kiln answers a typo with the list of valid names rather than a bare rejection.
 
 | op | arguments | example |
 |---|---|---|
-| `create` | `primitive` (`cube\|plane\|sphere\|cylinder\|cone\|torus\|camera\|light\|sun\|point\|empty`), `name`, `size`, `translation`, `rotation`, `scale`, `albedo`, `roughness`, `metallic`, `fov`, `intensity` | `{"op":"create","primitive":"cube","name":"Box","size":[1,1,1],"translation":[0,0.5,0]}` |
+| `create` | `primitive` (`cube\|plane\|sphere\|cylinder\|cone\|torus\|camera\|light\|sun\|point\|spot\|empty`), `name`, `size`, `translation`, `rotation`, `scale`, `albedo`, `roughness`, `metallic`, `fov`, `intensity`, `range`, `angle` | `{"op":"create","primitive":"cube","name":"Box","size":[1,1,1],"translation":[0,0.5,0]}` — a `spot` primitive creates a Spot light (see `light_add`); `range` is in world units (0 = unlimited) and `angle` is the spot's full cone angle in degrees. |
 | `delete` | `target` | `{"op":"delete","target":"Box"}` |
 | `duplicate` | `target` | `{"op":"duplicate","target":"Box"}` |
 | `rename` | `target`, `to` | `{"op":"rename","target":"Box","to":"Hero"}` |
@@ -261,9 +261,12 @@ Per-material colour space: every material records whether its `albedo` numbers a
 | `import` / `import_gltf` / `import_fbx` | `path`, `replace` | `{"op":"import_gltf","path":"model.glb"}` |
 | `import_obj` | `path`, `replace` | `{"op":"import_obj","path":"model.obj"}` |
 | `export_obj` | `path` | `{"op":"export_obj","path":"out.obj"}` |
-| `export_fbx` | `path` | `{"op":"export_fbx","path":"out.fbx"}` — FBX 7.5 (binary) via assimp. Returns `meshes`, `materials`, `textures`, `bones`, `clips`, plus a `dropped` list and a `notice`: metallic has no FBX/Phong slot and is not written, roughness is mapped to Phong shininess as `shininess = 100 * (1 - roughness)^2`, the emissive colour is written but assimp writes no EmissiveFactor (so an assimp re-import reads emissive 0), and the exporter's CreationTimeStamp (second resolution) means two exports a second apart are not byte-identical — compare parsed content, not hashes. Geometry, UVs, normals, skinning, diffuse colour, the embedded diffuse texture and animation curves survive; see `TODO.md`, "Pillar 2 — Export parity", for the measured evidence. |
+| `export_fbx` | `path` | `{"op":"export_fbx","path":"out.fbx"}` — FBX 7.5 (binary) via assimp. Returns `meshes`, `materials`, `textures`, `lights`, `bones`, `clips`, plus a `dropped` list and a `notice`: metallic has no FBX/Phong slot and is not written, roughness is mapped to Phong shininess as `shininess = 100 * (1 - roughness)^2`, the emissive colour is written but assimp writes no EmissiveFactor (so an assimp re-import reads emissive 0), and the exporter's CreationTimeStamp (second resolution) means two exports a second apart are not byte-identical — compare parsed content, not hashes. Geometry, UVs, normals, skinning, diffuse colour, the embedded diffuse texture and animation curves survive; lights survive as effective colour (linear colour × intensity) with spot angle, but range is not carried (assimp has no range field) — see `TODO.md`, "Pillar 2 — Export parity" and "Lighting — v1.5 Pillar 4", for the measured evidence. |
+| `light_add` | `type` (`sun\|point\|spot`, default `sun`), `name`, `color` (sRGB, or `albedo`), `intensity` (≥ 0, default 1), `range` (world units, 0 = unlimited), `angle` (spot full cone, 1–180°, default 60), `translation`, `rotation` | `{"op":"light_add","type":"spot","name":"Key","translation":[0,4,0],"rotation":[-90,0,0],"intensity":3,"angle":60}` — creates a real light node. A light exists only if an agent or an import put it there; there is no default Sun. Returns the light (`type`, `color`, `intensity`, `range`, `angle_deg`, `baked: false`). |
+| `light_set` | `target` (name or `id`), `type`, `color`, `intensity`, `range`, `angle`, `translation`, `rotation` | `{"op":"light_set","target":"Sun","intensity":2}` — sets only the fields given; refuses negative intensity/range and an angle outside 1–180°. |
+| `light_report` | — | `{"op":"light_report"}` — every light in the scene with type, colour (sRGB), intensity, range and angle, plus per-format coverage (`glb`: KHR_lights_punctual, all types; `fbx`: effective colour only, no range; `obj`: cannot carry lights) and the baking status: all live, none baked — baking is deferred, see `DESIGN-1.5.md` Pillar 4. |
 
-That is **140 op names**. `ping` and `initialize` report the live count, so an
+That is **143 op names**. `ping` and `initialize` report the live count, so an
 agent can assert coverage rather than trusting this table.
 
 ## Render quality: `--samples`

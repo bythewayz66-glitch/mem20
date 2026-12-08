@@ -92,11 +92,20 @@ bend angle, Euler extraction). Still open: the Blender 5.2 re-pose
 check, and `rig_check` wired into `BuildGate.judge()`. Roadmap P4 —
 done, see `TODO.md`, "Full rigging — v1.5 Pillar 3".
 
-### Pillar 4 Lighting — open
-Sun and Point lights exist in-scene; PR #525 (merged Dec 7, 2026,
-`1b462bd`) stopped Camera/Sun leaking into GLB and fixed sRGB→linear
-colours. Still open: real light export, and the decision — bake
-lighting / IBL now, or defer with live-versus-baked reporting.
+### Pillar 4 Lighting — done Dec 8, 2026
+Sun / Point / Spot are real scene data with sRGB colour, intensity,
+range and spot angle; GLB exports `KHR_lights_punctual` and FBX
+exports one `aiLight` per scene light, both round-tripping through
+kiln's own import; OBJ reports honestly that it cannot carry lights;
+the software renderer shades with the lights. Branch
+`kilnz/v1.5/lighting`, op surface 140→143, pytest 335/7, all gates
+green. **Baking / IBL deferred** (SPEC Part D decision 3) — it needs
+lightmap UVs, atlas packing and a bake pass, P10/P11 work; every
+light is live and `light_report` says so. Two real defects found by
+measurement: the renderer's Sun direction sign, and assimp's FBX
+Intensity=1000.0 ×10 round-trip (compensated by pre-dividing the
+written colour by 10). Still open: the Blender 5.2 check of the lit
+GLB/FBX. See `TODO.md`, "Lighting — v1.5 Pillar 4".
 
 ### Pillar 5 LODs — open
 LODs build in memory at the `budgets.py` ceilings (LOD1 60%,

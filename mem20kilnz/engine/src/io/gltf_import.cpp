@@ -419,6 +419,7 @@ struct Report {
     int faces = 0;
     int vertices = 0;
     int cameras = 0;
+    int lights = 0;
     int skins = 0;
     int bones = 0;
     int skinned_vertices = 0;
@@ -829,6 +830,54 @@ GltfImportStats import_gltf(Scene& scene, const std::string& path, std::string& 
             }
         }
 
+        // KHR_lights_punctual (v1.5 Pillar 4). The light lives in the
+        // top-level extensions object; the node points at it by index.
+        // Colour in the file is linear and is converted back to the
+        // sRGB the scene stores; intensity is written as-is by the
+        // exporter and read back as-is, so a kiln round trip is exact.
+        // A spot's inner cone is not stored in the scene (the exporter
+        // writes 0.75x the outer cone), so it is read and dropped
+        // silently here rather than named — the outer cone is the value
+        // that survives, and it is the one the scene keeps.
+        // NOTE: jget() returns an empty object as its missing sentinel,
+        // and is_object() is true for that sentinel — so the presence
+        // test here must be contains(), not jget().is_object(). The
+        // first version of this code used jget().is_object() and
+        // crashed the engine on any file whose first light was not a
+        // Spot (it read jl["spot"] on a light with no spot key).
+        if (jn.contains("extensions") && jn["extensions"].is_object()) {
+            const auto& jext = jn["extensions"];
+            if (jext.contains("KHR_lights_punctual") &&
+                jext["KHR_lights_punctual"].is_object() &&
+                jext["KHR_lights_punctual"].contains("light") &&
+                jext["KHR_lights_punctual"]["light"].is_number_integer()) {
+                const int li = jext["KHR_lights_punctual"]["light"].get<int>();
+                const auto& jlights =
+                    jget(jget(d.g, "extensions"), "KHR_lights_punctual");
+                const auto& jl_arr = jget(jlights, "lights");
+                if (jl_arr.is_array() && li >= 0 &&
+                    li < static_cast<int>(jl_arr.size())) {
+                    const auto& jl = jl_arr[static_cast<size_t>(li)];
+                    const std::string lt = jstr(jl, "type", "directional");
+                    node.type = NodeType::Light;
+                    node.light = lt == "point" ? LightType::Point
+                                 : lt == "spot" ? LightType::Spot
+                                                : LightType::Sun;
+                    Vec3 lin{1, 1, 1};
+                    if (jget(jl, "color").is_array() && jl["color"].size() >= 3)
+                        lin = {jl["color"][0].get<float>(), jl["color"][1].get<float>(),
+                               jl["color"][2].get<float>()};
+                    node.light_color = linear_to_srgb(lin);
+                    node.light_intensity = jl.value("intensity", 1.0f);
+                    node.light_range = jl.value("range", 0.0f);
+                    if (jl.contains("spot") && jl["spot"].is_object())
+                        node.light_angle_deg =
+                            2.0f * rad2deg(jl["spot"].value("outerConeAngle", deg2rad(30.0f)));
+                    rep.lights++;
+                }
+            }
+        }
+
         if (jget(jn, "skin").is_number_integer()) node_skin[gi] = jn["skin"].get<int>();
         node.name = scene.unique_name(node.name);
         int slot = scene.add_node(node);
@@ -1105,6 +1154,7 @@ GltfImportStats import_gltf(Scene& scene, const std::string& path, std::string& 
     stats.faces = rep.faces;
     stats.vertices = rep.vertices;
     stats.cameras = rep.cameras;
+    stats.lights = rep.lights;
     stats.skins = rep.skins;
     stats.bones = rep.bones;
     stats.skinned_vertices = rep.skinned_vertices;

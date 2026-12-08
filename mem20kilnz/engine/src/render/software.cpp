@@ -14,12 +14,29 @@
 namespace kiln {
 namespace {
 
+/// One scene light, evaluated for the shading pass (v1.5 Pillar 4).
+///
+/// `col` is the scene colour (sRGB) times the intensity, the same
+/// convention the old single-sun code used, so a scene with one Sun
+/// renders the way it did before the sign fix below — only brighter
+/// where it was wrong. `to` is the direction FROM a surface TO the
+/// light for a Sun; for a Spot it is the direction the cone travels.
+/// `pos` is the world position (Point/Spot). `range` 0 = unlimited.
+struct LightEval {
+    LightType type = LightType::Sun;
+    Vec3 pos{0, 0, 0};
+    Vec3 to{0, 1, 0};
+    Vec3 col{1, 0.96f, 0.90f};
+    float range = 0.0f;
+    float angle_deg = 60.0f;
+};
+
 struct Cam {
     Mat4 view;
     Mat4 proj;
     Vec3 eye;
     Vec3 sun_dir;
-    Vec3 sun_col;
+    std::vector<LightEval> lights;
     // Kept so the shading pass can rebuild a pixel's view ray: the projective
     // view-projection is never inverted wholesale, we go back through view
     // space instead, and that needs the same fov/aspect the projection used.
@@ -60,14 +77,34 @@ Cam make_cam(const Scene& scene, int w, int h) {
     c.view = look_at(eye, center, {0, 1, 0});
     c.proj = perspective(fov, c.aspect, 0.05f, 200.0f);
     c.sun_dir = normalize(Vec3{0.45f, 0.82f, 0.35f});
-    c.sun_col = {1.0f, 0.96f, 0.90f};
-    for (const auto& n : scene.nodes) {
+    for (size_t li = 0; li < scene.nodes.size(); ++li) {
+        const Node& n = scene.nodes[li];
         if (n.type != NodeType::Light) continue;
-        c.sun_col = n.light_color * n.light_intensity;
-        if (n.light == LightType::Sun) {
-            Mat4 R = euler_xyz(n.rotation_deg);
-            c.sun_dir = normalize(transform_dir(R, {0, 0, -1}));
-        }
+        LightEval ev;
+        ev.type = n.light;
+        ev.col = n.light_color * n.light_intensity;
+        ev.range = n.light_range;
+        ev.angle_deg = n.light_angle_deg;
+        const Mat4 w = scene.world_matrix(static_cast<int>(li));
+        ev.pos = transform_point(w, {0, 0, 0});
+        // Direction, and the sign that was wrong before Pillar 4: the
+        // old code used transform_dir(R, {0,0,-1}) as the direction TO
+        // the light, but that is the direction the light TRAVELS (a
+        // camera looks down -Z, and a Sun rotated -50 deg about X looks
+        // down at the scene). With that sign an authored Sun lit the
+        // scene less than no light at all — measured Dec 8, 2026: a
+        // cube with a default Sun rendered darker (mean 10.89) than
+        // the same cube with no lights (11.14). The direction to the
+        // light is the negation: transform_dir(R, {0,0,1}). For the
+        // default Sun rotation {-50, 30, 0} that gives (0.32, 0.77,
+        // 0.56), matching the old no-light fallback (0.45, 0.82, 0.35)
+        // — which is how the rotation was designed, and the proof the
+        // sign is now right. A Spot travels along -Z, so its cone axis
+        // is the un-negated vector.
+        const Vec3 travel = normalize(transform_dir(w, {0, 0, -1}));
+        ev.to = n.light == LightType::Spot ? travel : Vec3{-travel.x, -travel.y, -travel.z};
+        c.lights.push_back(ev);
+        if (n.light == LightType::Sun) c.sun_dir = ev.to;
     }
     return c;
 }
@@ -85,13 +122,70 @@ void put(Preview& img, int x, int y, Vec3 col) {
     img.rgba[i + 3] = 255;
 }
 
-Vec3 shade(Vec3 n, Vec3 albedo, Vec3 sun_dir, Vec3 sun_col, float metallic) {
+/// Lambert + Blinn-style specular from every light in the scene
+/// (v1.5 Pillar 4). Before this pillar the renderer took one Sun and
+/// ignored Point lights entirely — a point light above a cube changed
+/// nothing in the render. Now:
+///
+/// - Sun: parallel rays from `to`, no falloff.
+/// - Point: direction from the surface to the light position; falloff
+///   is linear to zero at `range` when a range is set, else
+///   1 / (1 + 0.1 * d^2) — documented, not physical, and the same for
+///   every render, so it is deterministic.
+/// - Spot: a Point light times a cone factor — 1 inside the inner
+///   cone (0.75x the outer angle), 0 outside the outer cone, smooth
+///   between.
+///
+/// With no lights at all the old default Sun is used, so a lightless
+/// scene renders exactly as it did before this pillar.
+Vec3 shade(Vec3 n, Vec3 albedo, Vec3 p, const std::vector<LightEval>& lights,
+           float metallic) {
     n = normalize(n);
-    float ndl = std::max(0.0f, dot(n, sun_dir));
-    Vec3 ambient = albedo * Vec3{0.12f, 0.13f, 0.16f};
-    Vec3 diff = albedo * (1.0f - metallic * 0.7f) * sun_col * ndl;
-    float spec = std::pow(std::max(0.0f, ndl), 32.0f) * (0.08f + metallic * 0.5f);
-    return ambient + diff + sun_col * spec;
+    const Vec3 ambient = albedo * Vec3{0.12f, 0.13f, 0.16f};
+    Vec3 diff{0, 0, 0};
+    Vec3 spec{0, 0, 0};
+    auto add_light = [&](Vec3 to, Vec3 col, float att) {
+        const float ndl = std::max(0.0f, dot(n, to));
+        if (ndl <= 0.0f || att <= 0.0f) return;
+        diff = diff + albedo * (1.0f - metallic * 0.7f) * col * (ndl * att);
+        const float s = std::pow(ndl, 32.0f) * (0.08f + metallic * 0.5f) * att;
+        spec = spec + col * s;
+    };
+    if (lights.empty()) {
+        add_light(normalize(Vec3{0.45f, 0.82f, 0.35f}), {1.0f, 0.96f, 0.90f}, 1.0f);
+        return ambient + diff + spec;
+    }
+    for (const LightEval& l : lights) {
+        if (l.type == LightType::Sun) {
+            add_light(l.to, l.col, 1.0f);
+            continue;
+        }
+        const Vec3 d = l.pos - p;
+        const float dist = length(d);
+        if (dist < 1e-6f) continue;
+        const Vec3 to = d * (1.0f / dist);
+        float att = 0.0f;
+        if (l.range > 0.0f) {
+            att = dist >= l.range ? 0.0f : 1.0f - dist / l.range;
+        } else {
+            att = 1.0f / (1.0f + 0.1f * dist * dist);
+        }
+        if (l.type == LightType::Spot) {
+            // Cone factor: cos of the angle between the travel
+            // direction and the direction from the light to the
+            // surface. Inside the inner cone it is 1, outside the
+            // outer cone 0, smooth between.
+            const float cos_a = dot(to * -1.0f, l.to);
+            const float outer = std::cos(deg2rad(l.angle_deg * 0.5f));
+            const float inner = std::cos(deg2rad(l.angle_deg * 0.375f));
+            float cone = 0.0f;
+            if (cos_a >= inner) cone = 1.0f;
+            else if (cos_a > outer) cone = (cos_a - outer) / (inner - outer);
+            att *= cone;
+        }
+        add_light(to, l.col, att);
+    }
+    return ambient + diff + spec;
 }
 
 // ---------------------------------------------------------------------------
@@ -402,7 +496,8 @@ static Preview render_preview_raw(const Scene& scene, int w, int h, GBuffer* gb)
                     gb->nrm[id] = n;
                     gb->hit[id] = 1;
                 }
-                put(img, x, y, shade(n, albedo, cam.sun_dir, cam.sun_col, metallic));
+                const Vec3 wp = p0 * a + p1 * b + p2 * c;
+                put(img, x, y, shade(n, albedo, wp, cam.lights, metallic));
             }
         }
     };

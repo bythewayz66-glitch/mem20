@@ -9,7 +9,12 @@
 namespace kiln {
 
 enum class NodeType { Mesh, Camera, Light, Empty, Bone };
-enum class LightType { Sun, Point };
+/// Sun = directional (parallel rays, no position falloff), Point = omni
+/// (radiates in all directions from its position), Spot = cone from its
+/// position along its -Z (rotation) axis. Spot arrived in v1.5 Pillar 4;
+/// before it a spot read back as a Sun, which is wrong in a way that
+/// looks right until the light is re-posed.
+enum class LightType { Sun, Point, Spot };
 enum class PrimType { Cube, Plane, Sphere, Cylinder, Cone, Torus };
 enum class EditMode { Object, Face, Edge, Vert };
 
@@ -212,8 +217,20 @@ struct Node {
     int material = -1;
     float fov_deg = 50.0f;
     LightType light = LightType::Sun;
+    /// sRGB display colour, like Material::albedo. Exporters convert to
+    /// linear (glTF KHR_lights_punctual colour and FBX diffuse are both
+    /// linear); importers convert back. The intensity is a separate
+    /// number and is never folded into the colour on the way through.
     Vec3 light_color{1, 0.96f, 0.90f};
     float light_intensity = 1.0f;
+    /// Range in world units for Point/Spot. 0 = unlimited (no falloff
+    /// distance is written to the file). Ignored for Sun.
+    float light_range = 0.0f;
+    /// Spot cone, FULL angle in degrees, 1..180, default 60. Exporters
+    /// write the outer half-angle (angle/2) and an inner cone at 0.75x
+    /// the outer; the inner cone is not stored, so a re-export uses the
+    /// same 0.75 ratio. Ignored for Sun/Point.
+    float light_angle_deg = 60.0f;
     Vec3 pose_rot{0, 0, 0};
     Vec3 pose_loc{0, 0, 0};
     float bone_length = 0.2f;

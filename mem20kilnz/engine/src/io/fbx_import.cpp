@@ -318,11 +318,34 @@ int import_node(Scene& s, const aiScene* sc, const aiNode* an, FbxImportStats& s
             n.type = NodeType::Light;
             n.name = name;
             split_matrix(an->mTransformation, n);
+            // Spot used to fall through to Sun here: a spot read back as
+            // a directional light is wrong in a way that looks right
+            // until the light is re-posed. Map all three types.
             n.light = sc->mLights[i]->mType == aiLightSource_POINT ? LightType::Point
-                                                                  : LightType::Sun;
-            n.light_color = to_vec3(sc->mLights[i]->mColorDiffuse);
-            n.light_intensity =
-                (n.light_color.x + n.light_color.y + n.light_color.z) / 3.0f;
+                      : sc->mLights[i]->mType == aiLightSource_SPOT ? LightType::Spot
+                                                                     : LightType::Sun;
+            // assimp's aiLight has no intensity field: the file carries
+            // one diffuse colour, which kiln's own exporter writes as
+            // (linear colour x intensity). Recover the separation the
+            // way the exporter documents it: intensity is the brightest
+            // channel, colour is the remaining hue, converted back to
+            // the sRGB the scene stores. A white light recovers exactly;
+            // a coloured light recovers its hue and its effective
+            // brightness (colour x intensity) exactly. The old code took
+            // the average of the channels as the intensity and kept the
+            // diffuse as the colour, which double-counted the intensity
+            // into the colour and darkened every re-export.
+            const Vec3 eff = to_vec3(sc->mLights[i]->mColorDiffuse);
+            const float peak = std::max({eff.x, eff.y, eff.z});
+            n.light_intensity = peak > 0.0f ? peak : 1.0f;
+            const Vec3 lin = peak > 0.0f ? eff * (1.0f / peak) : eff;
+            n.light_color = linear_to_srgb(lin);
+            // No range: assimp 5.3's aiLight has no range/distance
+            // field, so an FBX light always arrives with range 0
+            // (unlimited). That is a real loss, named in the FBX
+            // exporter's report — not a value the importer invented.
+            if (n.light == LightType::Spot)
+                n.light_angle_deg = 2.0f * rad2deg(sc->mLights[i]->mAngleOuterCone);
             n.parent = parent;
             self = s.add_node(n);
             ++stats.nodes;

@@ -51,7 +51,12 @@ Status key: `[x]` done with evidence · `[ ]` open · `[~]` in progress
       `kilnz/v1.5/rigging`, op surface 132→140, pytest 323/7).
       Still open from it: the Blender 5.2 re-pose check, and
       `rig_check` wired into `BuildGate.judge()`.
-- [ ] **Pillar 4 lighting** — not started.
+- [x] **Pillar 4 lighting** — done Dec 8, 2026, see
+      "Lighting — v1.5 Pillar 4" below (branch
+      `kilnz/v1.5/lighting`, op surface 140→143, pytest 335/7).
+      Still open from it: the Blender 5.2 check of the lit GLB/FBX,
+      and baking / IBL (deferred to P10/P11, with live-vs-baked
+      reporting in place).
 - [ ] **Pillar 5 LODs** — not started.
 
 ---
@@ -890,3 +895,167 @@ new ops have DSL verbs, so the V1 cap holds); vision gates V1–V3 green;
 - [ ] **Procedural noise textures, UV unwrap, texture baking, OBJ
       `.mtl` import, per-slot texcoord sets.** Still open from
       Pillar 1, unchanged by this pillar.
+
+## Lighting — v1.5 Pillar 4
+
+Branch `kilnz/v1.5/lighting`, Dec 8, 2026, based from Pillar 3
+(`e4e0ad8`). Op surface 140 → **143** (3 new ops). `tests/test_lighting.py`,
+12 tests. Full suite: **335 passed, 7 skipped** (323 before this pillar;
+the 7 skips are the pre-existing assimp-model environmental skips).
+Build 0 warnings, 0 errors, binary 2,146,440 bytes. `check_op_sync.py`
+green at 143 (DSL verbs for all 3 new ops, no-verb advisory still
+exactly 42 — the V1 cap holds); vision gates V1–V3 green;
+`check_doc_sync.py` green at 143.
+
+- [x] **Light data model.** `LightType` gained `Spot` (before, a spot
+      read back as a Sun). `Node` gained `light_range` (world units,
+      0 = unlimited, ignored for Sun) and `light_angle_deg` (spot full
+      cone angle, 1–180°, default 60; exporters write the outer
+      half-angle = angle/2 and the inner cone at 0.75x outer — the
+      inner cone is not stored). `light_color` is sRGB in the scene,
+      linear on export, the same discipline as `Material::albedo`.
+      Scene JSON serialises `light` as sun/point/spot plus
+      `light_range`/`light_angle_deg`, with backward-compatible
+      defaults. `describe` reports light type, colour + colour space,
+      intensity, range, angle and `baked: false` for Light nodes.
+- [x] **Ops.** `light_add` (type sun/point/spot, name, colour,
+      intensity >= 0, range >= 0, angle 1–180, translation, rotation;
+      returns the light JSON), `light_set` (target by name/id, sets
+      only given fields, refuses negative intensity/range and angle
+      outside 1–180), `light_report` (every light with
+      type/colour/intensity/range/angle/`baked: false`, per-format
+      coverage — GLB: KHR_lights_punctual all types; FBX: effective
+      colour only, no range; OBJ: cannot carry lights — plus baking
+      status "deferred"). `create` takes a `spot` primitive with
+      `range`/`angle` args and the same validation. All three ops have
+      dispatcher entries, `rpc.hpp` `op_names()` entries and DSL verbs
+      (`light_add [type] [name] [intensity|range|angle|color...]`,
+      `light_set <target> <field> <value>`, `light_report`); the
+      English-intent light branch recognises "spot".
+- [x] **No default Sun.** `ensure_default_sun` in `ops.cpp` was dead
+      code (no callers; only `ensure_default_camera` is called, from
+      `gui.cpp`) and violated the Pillar 4 rule that a light exists
+      only if an agent or an import put it there — removed, with its
+      `ops.hpp` declaration replaced by a comment recording why.
+- [x] **GLB export/import (`KHR_lights_punctual`).** Light nodes are
+      no longer skipped: each exports as a node with
+      `extensions: {KHR_lights_punctual: {light: <index>}}`, and the
+      top level gains `extensionsUsed: ["KHR_lights_punctual"]` and
+      `extensions: {KHR_lights_punctual: {lights: [...]}}` with name,
+      type (directional/point/spot), colour sRGB→linear, intensity as
+      written, `range` when > 0 and not Sun, and
+      `spot: {innerConeAngle, outerConeAngle}` (outer = radians
+      (angle/2), inner = 0.75x outer). Cameras are still skipped. The
+      procedural-graphs block previously overwrote `extensionsUsed` /
+      `extensions` with only `KHR_kiln_procedural` — fixed to
+      append/merge, so lights and graphs coexist. Import reads the
+      extension from node extensions + top-level extensions, maps
+      directional→Sun, point→Point, spot→Spot, colour linear→sRGB,
+      spot outer cone → angle = 2x degrees(outerConeAngle); the inner
+      cone is not stored. Round trip (Sun + Point + Spot, cube size 2):
+      same types, sRGB colour within 0.02, intensity within 0.02,
+      range and angle within 0.5°. A scene with no lights exports no
+      `KHR_lights_punctual` at all — no default Sun leaks in.
+- [x] **FBX export/import.** One `aiLight` per scene Light node,
+      matched to its `aiNode` by name. Fields: type
+      (DIRECTIONAL/POINT/SPOT), position, direction from rotation, up
+      (0,1,0), `mColorDiffuse` = effective colour (linear colour x
+      intensity), ambient/specular written as 0 explicitly, inner/outer
+      cone angles, attenuation constant 1 / linear 0 / quadratic 0.
+      Light nodes are in the FBX node hierarchy (cameras still
+      skipped). Round trip: same types, effective colour within
+      tolerance, spot angle within 2°, range 0 (the named loss).
+- [x] **FBX x10 finding (measured Dec 8, 2026, assimp 5.3).** The
+      first round-trip test came back with every intensity exactly
+      x10 (0.5 → 5, 1.0 → 10, 2.0 → 20). Probing the file showed
+      assimp's FBX exporter writes Color = mColorDiffuse and a
+      CONSTANT Intensity of 1000.0 for every light, while its FBX
+      importer reads the effective colour as Colour x Intensity /
+      100. The exporter therefore compensates by pre-dividing the
+      written colour by 10 — (eff / 10) x (1000 / 100) = eff — so
+      the file is correct for any spec reader and for assimp's own
+      re-import. A genuine Blender FBX (Intensity ~100) is unaffected:
+      the compensation lives in what kiln writes, not in what it
+      reads, and the importer needs no matching division. Named in
+      the export `dropped` list. Also measured: assimp's exporter
+      copies diffuse into specular on read-back even though kiln
+      writes 0 (kiln's importer ignores specular, so no impact).
+- [x] **FBX import colour/intensity recovery.** Spot now maps to Spot
+      (was falling through to Sun). The old code took the average of
+      the diffuse channels as intensity and kept the diffuse as
+      colour, double-counting intensity into colour; now the intensity
+      is the brightest channel of the effective diffuse colour and the
+      colour is the remaining hue, linear→sRGB. A white light recovers
+      exactly; a coloured light recovers hue and effective brightness
+      exactly. Range is always 0 on FBX import (no field in the
+      format), recorded as a real loss, not invented.
+- [x] **OBJ.** The format cannot carry lights. `export_obj` appends
+      "(note: OBJ cannot carry lights; N light(s) in the scene were
+      not written)" when the scene has lights, and says nothing when
+      it has none.
+- [x] **Renderer (real multi-light shading).** A genuine pre-existing
+      bug found by measurement: the old code used
+      `transform_dir(R, {0,0,-1})` as the direction *to* the light,
+      but that vector is the direction the light *travels* (a camera
+      looks down −Z; a Sun rotated −50° about X looks down at the
+      scene). Measured with the old binary: a cube with a default Sun
+      rendered DARKER (whole-image mean 10.89) than the same cube with
+      no lights (11.14). The fix negates it: direction-to-light =
+      `transform_dir(R, {0,0,1})`; for the default Sun rotation
+      {−50, 30, 0} that gives (0.32, 0.77, 0.56), matching the old
+      no-light fallback (0.45, 0.82, 0.35). A Spot's cone axis is the
+      un-negated travel vector. New `LightEval` struct and `Cam::lights`
+      vector; `shade()` takes the world position and the light list:
+      Sun = parallel rays, no falloff; Point = direction from surface
+      to light, falloff linear to zero at `range` when set, else
+      `1 / (1 + 0.1·d²)` (documented, deterministic); Spot = Point x
+      cone factor (1 inside inner cone at 0.75x outer angle, 0 outside
+      outer cone, smooth between). With no lights, the old default Sun
+      is used, so a lightless scene renders exactly as before.
+      Measured (size-2 cube, 160x120, centre region x 40–120 /
+      y 30–90, correct PNG decoder with row unfiltering — the first
+      probe's naive decoder ignored PNG filters and its means were
+      garbage): no lights centre mean (137.33, 137.0, 140.09); Sun
+      intensity 1 (139.95, 139.78, 142.28); Sun intensity 3 (171.42,
+      171.0, 172.43) — the Sun now brightens, where before the fix it
+      darkened; Point white above, intensity 3 (110.6, 111.48, 116.95),
+      max 255 (top face bright, sides ambient-only); Point red
+      (110.6, 99.23, 105.5) — R−G ≈ 11.4 vs white R−G ≈ −0.9; Spot
+      pointing down, rotation [−90,0,0] (110.58, 111.46, 116.93) ≈
+      point white; Spot pointing up, rotation [90,0,0] (98.14, 99.23,
+      105.5), max 172 — the cone matters. Test thresholds from these
+      numbers: Sun i3 vs no lights centre-mean R diff > 10; point red
+      vs white (R−G) diff > 5; spot down vs up centre-mean R diff > 3.
+- [x] **Baking / IBL: DEFERRED (SPEC Part D decision 3).** Baking
+      needs lightmap UVs (a second UV set), atlas packing and a bake
+      pass in the renderer — P10/P11-scale work, not buildable honestly
+      in this slice alongside export + renderer; a half-baked bake
+      would be fake quality. `light_report` states every light is
+      live, `baked: false`, with baking "deferred — lightmap UVs +
+      atlas + bake pass are a P10/P11 follow-on (see DESIGN-1.5.md
+      Pillar 4)". The export report says which lights are live vs.
+      baked (all live).
+- [x] **Determinism.** Same lit scene exported 3x to GLB: 1 hash
+      (byte-identical). Scene JSON save/load preserves spot/range/angle.
+- [x] **Two engine crashes found and fixed while testing.** (1) The
+      first GLB import of a lit file killed the engine with a nlohmann
+      `type_error.302` ("type must be string, but is object"): `jget()`
+      returns an empty object as its missing sentinel, and
+      `is_object()` is true for that sentinel, so the code read
+      `jl["spot"]` on a Sun (no spot key) and `jn["extensions"]` on
+      nodes with no extensions. Both presence tests are now
+      `contains()`, with a comment recording why. (2) The FBX x10
+      above, fixed in the exporter (see above).
+
+Honestly still not done in Pillar 4:
+- Blender 5.2 has not opened the lit GLB/FBX (no Blender on this
+  host) — acceptance here is kiln's own re-import plus the renderer
+  measurements; the Blender/Godot check is still open.
+- FBX range is lost (format limit, assimp's `aiLight` has no field);
+  FBX colour/intensity separation is not recoverable (effective
+  colour only); the spot inner cone is not stored (0.75x outer on
+  re-export).
+- Baking / IBL deferred to P10/P11, with live-vs-baked reporting in
+  place.
+- FBX animation re-import loss carried from Pillar 2; `rig_check`
+  not yet wired into `BuildGate.judge()` (Pillar 3 gap).

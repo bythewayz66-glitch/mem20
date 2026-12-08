@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **140 ops** on the C++ kernel, with an automated drift guard
+- **143 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -47,6 +47,23 @@ not a roadmap.
   bevel, and per-vertex transform ops.
 - **Rig operations** including two-bone inverse kinematics, parenting, skinning,
   and pose application.
+- **Lighting (new in v1.5 Pillar 4).** Sun / Point / Spot lights are real
+  scene data — sRGB colour, intensity, range, and (for Spot) the cone
+  angle — carried in scene JSON and exported to GLB via
+  `KHR_lights_punctual` and to FBX as assimp lights (OBJ cannot carry
+  lights, and the export says so). Three ops: `light_add`, `light_set`,
+  `light_report` (which also reports per-format coverage and that
+  baking is deferred, with every light live). No default Sun is ever
+  injected; a light exists only if an agent or an import put it there.
+  The software renderer shades with the lights: a Sun brightens the
+  scene, a red Point light tints it red, a Spot's cone direction
+  matters. Measured FBX limits, named in the export report: range is
+  not carried (assimp's `aiLight` has no range field), colour and
+  intensity travel as one effective colour, and the written colour is
+  pre-divided by 10 because assimp's FBX exporter writes a constant
+  Intensity of 1000.0 while its importer applies Colour × Intensity /
+  100 — without the division every re-imported light would be 10× too
+  bright.
 - **A natural-language and JSON-RPC agent surface.** The engine prefers, in
   order: literal JSON, the kiln DSL, a built-in English intent handler, then an
   LLM.
@@ -67,8 +84,13 @@ parity: FBX/OBJ/GLB, per-material colour-space tracking) is done:
 see the Pillar 2 section in `TODO.md` — one scene exports to all
 three formats and re-imports with geometry, UVs, materials, skinning
 and animation intact, except the named FBX limits above and the
-still-open Blender 5.2 check. PR #525 (no Camera/Sun in GLB,
-sRGB→linear colours) is merged. Vision gates V1–V3 run as
+still-open Blender 5.2 check. Pillar 3 (full rigging: rig families,
+control rigs, constraints, foot planting, weight cleanup, mocap) is
+done: see the Pillar 3 section in `TODO.md`. Pillar 4 (lighting:
+Sun/Point/Spot export to GLB and FBX, renderer shading, baking
+deferred with honest reporting) is done: see the Pillar 4 section in
+`TODO.md`. PR #525 (no Camera/Sun in GLB, sRGB→linear colours) is
+merged. Vision gates V1–V3 run as
 `python3 mem20kilnz/tests/check_vision_gates.py`.
 
 ## 4.0 — the build gate (`mem20kilnz/ecosystem.py`)

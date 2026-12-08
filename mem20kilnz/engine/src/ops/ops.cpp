@@ -235,19 +235,6 @@ int ensure_default_camera(Scene& s) {
     return s.active_camera;
 }
 
-int ensure_default_sun(Scene& s) {
-    for (int i = 0; i < static_cast<int>(s.nodes.size()); ++i) {
-        if (s.nodes[i].type == NodeType::Light) return i;
-    }
-    Node L;
-    L.type = NodeType::Light;
-    L.name = "Sun";
-    L.light = LightType::Sun;
-    L.rotation_deg = {-50, 35, 0};
-    L.light_intensity = 1.15f;
-    return s.add_node(L);
-}
-
 namespace {
 
 /// Resolve a node reference, which may be an index or a name.
@@ -320,15 +307,31 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                 s.selection = i;
                 return ok("created camera " + s.nodes[i].name);
             }
-            if (prims == "light" || prims == "sun" || prims == "point") {
+            if (prims == "light" || prims == "sun" || prims == "point" || prims == "spot") {
                 Node n;
                 n.type = NodeType::Light;
-                n.name = require_str(op, "name", prims == "point" ? "Point" : "Sun");
-                n.light = (prims == "point") ? LightType::Point : LightType::Sun;
+                n.name = require_str(op, "name",
+                                     prims == "point"   ? "Point"
+                                     : prims == "spot" ? "Spot"
+                                                      : "Sun");
+                n.light = prims == "point"   ? LightType::Point
+                          : prims == "spot" ? LightType::Spot
+                                            : LightType::Sun;
                 n.translation = require_vec3(op, "translation", {0, 3, 0});
                 n.rotation_deg = require_vec3(op, "rotation", {-50, 30, 0});
                 n.light_color = require_vec3(op, "albedo", n.light_color);
                 n.light_intensity = require_f(op, "intensity", 1);
+                n.light_range = require_f(op, "range", 0);
+                n.light_angle_deg = require_f(op, "angle", 60);
+                if (n.light_intensity < 0)
+                    return fail("create light: intensity must be >= 0, got " +
+                                std::to_string(n.light_intensity));
+                if (n.light_range < 0)
+                    return fail("create light: range must be >= 0 (0 = unlimited), got " +
+                                std::to_string(n.light_range));
+                if (n.light_angle_deg < 1 || n.light_angle_deg > 180)
+                    return fail("create light: angle must be 1..180 degrees, got " +
+                                std::to_string(n.light_angle_deg));
                 int i = s.add_node(n);
                 s.selection = i;
                 return ok("created light " + s.nodes[i].name);
@@ -2724,11 +2727,151 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                  {"has_uvs", mesh->has_uv}}};
     }
 
+    // -- lighting (v1.5 Pillar 4) ----------------------------------------
+    //
+    // A light is real scene data, not a name list: type, sRGB colour,
+    // intensity, range and (for Spot) the full cone angle travel with the
+    // node through scene JSON, GLB (KHR_lights_punctual), FBX and the
+    // software renderer. Colour is sRGB in the scene and linear on
+    // export, the same discipline as Material::albedo. Baking is
+    // deferred, not faked: every light is live, and light_report says
+    // so (see DESIGN-1.5.md Pillar 4).
+    auto light_json = [](const Node& n) {
+        return nlohmann::json{
+            {"name", n.name},
+            {"type", n.light == LightType::Point   ? "point"
+                     : n.light == LightType::Spot ? "spot"
+                                                  : "sun"},
+            {"color", nlohmann::json::array({n.light_color.x, n.light_color.y, n.light_color.z})},
+            {"color_space", "srgb"},
+            {"intensity", n.light_intensity},
+            {"range", n.light_range},
+            {"angle_deg", n.light_angle_deg},
+            {"baked", false},
+        };
+    };
+    auto parse_light_type = [](const std::string& t, LightType& out) {
+        const std::string k = lower_copy(t);
+        if (k == "sun" || k == "directional") { out = LightType::Sun; return true; }
+        if (k == "point" || k == "omni") { out = LightType::Point; return true; }
+        if (k == "spot") { out = LightType::Spot; return true; }
+        return false;
+    };
+
+    if (kind == "light_add") {
+        LightType lt = LightType::Sun;
+        const std::string ts = require_str(op, "type", "sun");
+        if (!parse_light_type(ts, lt))
+            return fail("light_add: type must be sun, point or spot, got '" + ts + "'");
+        Node n;
+        n.type = NodeType::Light;
+        n.light = lt;
+        n.name = require_str(op, "name",
+                             lt == LightType::Point   ? "Point"
+                             : lt == LightType::Spot ? "Spot"
+                                                     : "Sun");
+        n.translation = require_vec3(op, "translation", {0, 3, 0});
+        n.rotation_deg = require_vec3(op, "rotation", {-50, 30, 0});
+        n.light_color = require_vec3(op, "color", require_vec3(op, "albedo", n.light_color));
+        n.light_intensity = require_f(op, "intensity", 1);
+        n.light_range = require_f(op, "range", 0);
+        n.light_angle_deg = require_f(op, "angle", 60);
+        if (n.light_intensity < 0)
+            return fail("light_add: intensity must be >= 0, got " +
+                        std::to_string(n.light_intensity));
+        if (n.light_range < 0)
+            return fail("light_add: range must be >= 0 (0 = unlimited), got " +
+                        std::to_string(n.light_range));
+        if (n.light_angle_deg < 1 || n.light_angle_deg > 180)
+            return fail("light_add: angle must be 1..180 degrees, got " +
+                        std::to_string(n.light_angle_deg));
+        int i = s.add_node(n);
+        s.selection = i;
+        return {true, "added light " + s.nodes[i].name, light_json(s.nodes[i])};
+    }
+
+    if (kind == "light_set") {
+        int i = resolve_node(s, op);
+        if (i < 0 || static_cast<size_t>(i) >= s.nodes.size() ||
+            s.nodes[static_cast<size_t>(i)].type != NodeType::Light)
+            return fail("light_set: target is not a light node");
+        Node& n = s.nodes[static_cast<size_t>(i)];
+        if (op.contains("type")) {
+            LightType lt;
+            if (!parse_light_type(require_str(op, "type", ""), lt))
+                return fail("light_set: type must be sun, point or spot, got '" +
+                            require_str(op, "type", "") + "'");
+            n.light = lt;
+        }
+        if (op.contains("color") || op.contains("albedo"))
+            n.light_color = require_vec3(op, "color", require_vec3(op, "albedo", n.light_color));
+        if (op.contains("intensity")) {
+            n.light_intensity = require_f(op, "intensity", n.light_intensity);
+            if (n.light_intensity < 0)
+                return fail("light_set: intensity must be >= 0, got " +
+                            std::to_string(n.light_intensity));
+        }
+        if (op.contains("range")) {
+            n.light_range = require_f(op, "range", n.light_range);
+            if (n.light_range < 0)
+                return fail("light_set: range must be >= 0 (0 = unlimited), got " +
+                            std::to_string(n.light_range));
+        }
+        if (op.contains("angle")) {
+            n.light_angle_deg = require_f(op, "angle", n.light_angle_deg);
+            if (n.light_angle_deg < 1 || n.light_angle_deg > 180)
+                return fail("light_set: angle must be 1..180 degrees, got " +
+                            std::to_string(n.light_angle_deg));
+        }
+        if (op.contains("translation")) n.translation = require_vec3(op, "translation", n.translation);
+        if (op.contains("rotation")) n.rotation_deg = require_vec3(op, "rotation", n.rotation_deg);
+        return {true, "set light " + n.name, light_json(n)};
+    }
+
+    if (kind == "light_report") {
+        nlohmann::json lights = nlohmann::json::array();
+        int suns = 0, points = 0, spots = 0;
+        for (const auto& n : s.nodes) {
+            if (n.type != NodeType::Light) continue;
+            if (n.light == LightType::Sun) ++suns;
+            else if (n.light == LightType::Point) ++points;
+            else ++spots;
+            lights.push_back(light_json(n));
+        }
+        return {true,
+                "lights: " + std::to_string(lights.size()) + " (" + std::to_string(suns) +
+                    " sun, " + std::to_string(points) + " point, " + std::to_string(spots) +
+                    " spot), all live, none baked",
+                {{"lights", lights},
+                 {"count", static_cast<int>(lights.size())},
+                 {"sun", suns},
+                 {"point", points},
+                 {"spot", spots},
+                 {"baking", "deferred — lightmap UVs + atlas + bake pass are a "
+                            "P10/P11 follow-on (see DESIGN-1.5.md Pillar 4); "
+                            "every light in this scene is live, none is baked"},
+                 {"coverage",
+                  {{"glb", "KHR_lights_punctual: sun/point/spot, colour linear, "
+                           "intensity as written, range + spot cone angles"},
+                   {"fbx", "sun/point/spot with effective colour (linear colour x "
+                           "intensity) as one value; colour/intensity separation "
+                           "is not recoverable through assimp; spot angle carried, "
+                           "range NOT carried (assimp has no range field)"},
+                   {"obj", "OBJ cannot carry lights: a light in the scene is not "
+                           "written to a .obj file"}}}}};
+    }
+
     if (kind == "export_obj") {
         std::string path = require_str(op, "path");
         if (path.empty()) return fail("export_obj needs 'path'");
         std::string err;
         if (!export_obj(s, path, err)) return fail("export_obj failed: " + err);
+        int lights = 0;
+        for (const auto& n : s.nodes)
+            if (n.type == NodeType::Light) ++lights;
+        if (lights > 0)
+            return ok("wrote " + path + " (note: OBJ cannot carry lights; " +
+                      std::to_string(lights) + " light(s) in the scene were not written)");
         return ok("wrote " + path);
     }
 
@@ -2747,6 +2890,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         return {true,
                 "wrote " + path + " (FBX, " + std::to_string(st.meshes) + " mesh(es), " +
                     std::to_string(st.materials) + " material(s), " +
+                    std::to_string(st.lights) + " light(s), " +
                     std::to_string(st.bones) + " bone(s), " + std::to_string(st.clips) +
                     " clip(s))",
                 {{"path", path},
@@ -2754,6 +2898,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                  {"meshes", st.meshes},
                  {"materials", st.materials},
                  {"textures", st.textures},
+                 {"lights", st.lights},
                  {"bones", st.bones},
                  {"animations", st.animations},
                  {"clips", st.clips},
@@ -3253,6 +3398,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         data["faces"] = st.faces;
         data["vertices"] = st.vertices;
         data["cameras"] = st.cameras;
+        data["lights"] = st.lights;
         data["skins"] = st.skins;
         data["bones"] = st.bones;
         data["skinned_vertices"] = st.skinned_vertices;

@@ -195,6 +195,28 @@ Blender shows both lights with matching type, colour and intensity;
 Godot imports the same file and the preview render matches the
 Kilnz preview within the documented tolerance.
 
+**Status — done Dec 8, 2026** (branch `kilnz/v1.5/lighting`, op
+surface 140→143, `tests/test_lighting.py` 12 tests, full suite
+335 passed / 7 skipped, all gates green). Sun / Point / Spot are
+real scene data (`LightType` gained Spot; `light_range`,
+`light_angle_deg` on the node; scene JSON carries them). GLB
+exports `KHR_lights_punctual` (directional / point / spot, linear
+colour, intensity, range, spot inner cone at 0.75× outer) and
+re-imports it; FBX exports one `aiLight` per scene light and
+re-imports it; OBJ reports honestly that it cannot carry lights.
+**Baking / IBL: deferred, not faked** (SPEC Part D decision 3):
+baking needs lightmap UVs, atlas packing and a bake pass — P10/P11
+work, not buildable honestly in this slice — so `light_report`
+states every light is live (`baked: false`) and names the deferral.
+Two real defects found by measurement while building this pillar:
+the renderer's Sun direction had the wrong sign (a cube with a Sun
+rendered darker than with no lights; fixed by negating the travel
+direction), and assimp's FBX exporter writes a constant Intensity
+of 1000.0 while its importer applies Colour × Intensity / 100, so
+the written colour is pre-divided by 10 (see `TODO.md`, "Lighting —
+v1.5 Pillar 4"). Still open: the Blender 5.2 check of the lit
+GLB/FBX (no Blender on this host) and the Godot preview match.
+
 ### Pillar 5 — LODs
 
 - LOD0–3 actually ship, at the budgeted fractions (100 / 60 / 30 /

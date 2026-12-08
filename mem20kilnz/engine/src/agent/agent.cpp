@@ -297,6 +297,63 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
               {"texture", t[3]}}});
         return true;
     }
+    // Lighting verbs (v1.5 Pillar 4). Forms: `light_add spot Key`
+    // `light_add point Lamp intensity 2`, `light_set Sun intensity 2`,
+    // `light_report`. A bare `light_add` adds a Sun.
+    if (c == "light_add") {
+        nlohmann::json op = {{"op", "light_add"}};
+        size_t i = 1;
+        if (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "sun" || k == "point" || k == "spot") {
+                op["type"] = k;
+                ++i;
+            }
+        }
+        if (i < t.size() && !is_number(t[i])) {
+            op["name"] = t[i];
+            ++i;
+        }
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if ((k == "intensity" || k == "range" || k == "angle") && i + 1 < t.size() &&
+                is_number(t[i + 1])) {
+                op[k] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "color" && i + 3 < t.size()) {
+                Vec3 v;
+                if (parse_vec3_tokens(t, i + 1, v)) op["color"] = vecj(v);
+                i += 4;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "light_set") {
+        if (t.size() < 4) return false;
+        nlohmann::json op = {{"op", "light_set"}, {"target", t[1]}};
+        const std::string k = lower_copy(t[2]);
+        if (k == "intensity" || k == "range" || k == "angle") {
+            if (!is_number(t[3])) return false;
+            op[k] = to_f(t[3]);
+        } else if (k == "color") {
+            Vec3 v;
+            if (!parse_vec3_tokens(t, 3, v)) return false;
+            op["color"] = vecj(v);
+        } else if (k == "type") {
+            op["type"] = lower_copy(t[3]);
+        } else {
+            return false;
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "light_report") {
+        ops = nlohmann::json::array({nlohmann::json::object({{"op", "light_report"}})});
+        return true;
+    }
     if (c == "uv_box") {
         nlohmann::json op = {{"op", "uv_box"}};
         if (t.size() >= 2) op["target"] = t[1];
@@ -465,7 +522,7 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         std::string primtok = lower_copy(t[1]);
         PrimType dummy;
         if (!parse_prim(primtok, dummy) && primtok != "camera" && primtok != "light" &&
-            primtok != "sun" && primtok != "point" && primtok != "empty")
+            primtok != "sun" && primtok != "point" && primtok != "spot" && primtok != "empty")
             return false;
         nlohmann::json op = {{"op", "create"}, {"primitive", primtok}};
         size_t i = 2;
@@ -1157,8 +1214,11 @@ bool nl_intent(const std::string& line, Document& doc, nlohmann::json& ops) {
         ops = nlohmann::json::array({{{"op", "create"}, {"primitive", "camera"}}});
         return true;
     }
-    if (create_like && (s.find("sun") != std::string::npos || s.find("light") != std::string::npos)) {
-        std::string p = s.find("point") != std::string::npos ? "point" : "sun";
+    if (create_like && (s.find("sun") != std::string::npos || s.find("light") != std::string::npos ||
+                        s.find("spot") != std::string::npos)) {
+        std::string p = s.find("spot") != std::string::npos    ? "spot"
+                        : s.find("point") != std::string::npos ? "point"
+                                                               : "sun";
         ops = nlohmann::json::array({{{"op", "create"}, {"primitive", p}}});
         return true;
     }

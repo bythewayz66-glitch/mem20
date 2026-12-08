@@ -328,16 +328,78 @@ bool export_fbx(const Scene& scene, const std::string& path,
         }
         stats.meshes = static_cast<int>(live_uses.size());
 
+        // -- lights (v1.5 Pillar 4) ----------------------------------------
+        // One aiLight per scene Light node, matched to its aiNode by name
+        // — that is how assimp's FBX exporter links a light to a node,
+        // and how kiln's own FBX importer finds it again. Colour is
+        // linear (sRGB in the scene, converted here, like materials) and
+        // multiplied by the intensity: assimp's aiLight has no separate
+        // intensity field, so the file carries the effective colour
+        // (linear colour x intensity) as one value. Colour/intensity
+        // separation is not recoverable through assimp and is named in
+        // the report below, not hidden. Ambient and specular are written
+        // as 0, explicitly, so the exporter invents nothing (it invented
+        // Ambient/Specular 0.2 for materials; lights get no such gift).
+        // Spot cone: outer half-angle = angle/2, inner = 0.75x outer.
+        // No range: assimp 5.3's aiLight has no range/distance field at
+        // all (verified against /usr/include/assimp/light.h), so a
+        // light's range cannot be written to FBX. It is named in the
+        // report below, and a re-imported light comes back with range 0
+        // (unlimited) — the value is lost, not silently changed.
+        std::vector<aiLight*> ai_lights;
+        for (size_t ni = 0; ni < scene.nodes.size(); ++ni) {
+            const Node& n = scene.nodes[ni];
+            if (n.type != NodeType::Light) continue;
+            aiLight* al = new aiLight();
+            al->mName = aiString(n.name);
+            al->mType = n.light == LightType::Point   ? aiLightSource_POINT
+                        : n.light == LightType::Spot ? aiLightSource_SPOT
+                                                     : aiLightSource_DIRECTIONAL;
+            al->mPosition = aiVector3D(n.translation.x, n.translation.y, n.translation.z);
+            const Mat4 lr = euler_xyz(n.rotation_deg);
+            const Vec3 dir = normalize(transform_dir(lr, {0, 0, -1}));
+            al->mDirection = aiVector3D(dir.x, dir.y, dir.z);
+            al->mUp = aiVector3D(0, 1, 0);
+            // Measured assimp 5.3 behaviour (Dec 8, 2026): its FBX
+            // exporter writes Color = mColorDiffuse and a CONSTANT
+            // Intensity of 1000.0 for every light, while its FBX
+            // importer reads the effective colour as Colour x Intensity
+            // / 100 — a x10 multiplier on the round trip (verified:
+            // intensities 0.5 / 1.0 / 2.0 all came back x10 through
+            // assimp's own pair, and the file's Intensity property was
+            // 1000.0 in all three). The file's effective colour is
+            // therefore only correct for a spec reader if the written
+            // Colour is pre-divided by 10: (eff / 10) x (1000 / 100) =
+            // eff. A genuine Blender FBX (Intensity ~100) is unaffected
+            // — the compensation lives in what kiln writes, not in what
+            // it reads — and the importer needs no matching division.
+            const Vec3 eff = srgb_to_linear(n.light_color) * n.light_intensity / 10.0f;
+            al->mColorDiffuse = aiColor3D(eff.x, eff.y, eff.z);
+            al->mColorAmbient = aiColor3D(0, 0, 0);
+            al->mColorSpecular = aiColor3D(0, 0, 0);
+            al->mAngleInnerCone = static_cast<float>(deg2rad(n.light_angle_deg * 0.375f));
+            al->mAngleOuterCone = static_cast<float>(deg2rad(n.light_angle_deg * 0.5f));
+            al->mAttenuationConstant = 1.0f;
+            al->mAttenuationLinear = 0.0f;
+            al->mAttenuationQuadratic = 0.0f;
+            ai_lights.push_back(al);
+        }
+        out->mNumLights = static_cast<unsigned>(ai_lights.size());
+        out->mLights = new aiLight*[ai_lights.size()];
+        for (size_t i = 0; i < ai_lights.size(); ++i) out->mLights[i] = ai_lights[i];
+        stats.lights = static_cast<int>(ai_lights.size());
+
         // -- nodes ---------------------------------------------------------
-        // Every non-camera, non-light node, in scene order, with the same
-        // parentage. Camera and Light nodes are skipped the same way the
-        // GLB exporter skips them: a default Camera or Sun must never leak
-        // into an export.
+        // Every non-camera node, in scene order, with the same parentage.
+        // Camera nodes are skipped the same way the GLB exporter skips
+        // them: a default Camera must never leak into an export. Light
+        // nodes are NOT skipped (v1.5 Pillar 4): they carry the aiLights
+        // above, matched by name.
         std::vector<aiNode*> ai_nodes(scene.nodes.size(), nullptr);
         std::vector<aiNode*> roots;
         for (size_t ni = 0; ni < scene.nodes.size(); ++ni) {
             const Node& n = scene.nodes[ni];
-            if (n.type == NodeType::Camera || n.type == NodeType::Light) continue;
+            if (n.type == NodeType::Camera) continue;
             aiNode* an = make_node(n.name);
             set_trs(an, n);
             if (n.type == NodeType::Mesh) {
@@ -495,6 +557,25 @@ bool export_fbx(const Scene& scene, const std::string& path,
         stats.animations = static_cast<int>(anims.size());
 
         // -- report --------------------------------------------------------
+        if (stats.lights > 0) {
+            stats.dropped.push_back(
+                "lights: FBX carries the effective colour (linear colour x "
+                "intensity) as one value; colour/intensity separation is not "
+                "recoverable through assimp, so a re-import recovers the "
+                "intensity as the brightest channel and the colour from the "
+                "remaining hue. The written colour is pre-divided by 10 "
+                "because assimp's FBX exporter writes a constant Intensity "
+                "of 1000.0 and its importer applies Colour x Intensity / "
+                "100; without the division every re-imported light would "
+                "be 10x too bright (measured Dec 8, 2026)");
+            stats.dropped.push_back(
+                "lights: a spot's inner cone is written as 0.75x the outer "
+                "cone (kiln does not store an inner cone)");
+            stats.dropped.push_back(
+                "lights: range is not carried by FBX (assimp 5.3's aiLight "
+                "has no range/distance field); a re-imported light has "
+                "range 0 (unlimited)");
+        }
         if (metallic_dropped)
             stats.dropped.push_back(
                 "metallic: FBX has no metallic slot in the Phong model "

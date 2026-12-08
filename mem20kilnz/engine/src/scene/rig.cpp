@@ -559,6 +559,18 @@ nlohmann::json describe_scene(const Scene& s) {
             jn["parent"] = n.parent >= 0 && n.parent < int(s.nodes.size()) ? s.nodes[n.parent].name : "";
         }
         jn["scale"] = nlohmann::json::array({n.scale.x, n.scale.y, n.scale.z});
+        if (n.type == NodeType::Light) {
+            jn["light"] = n.light == LightType::Point   ? "point"
+                          : n.light == LightType::Spot ? "spot"
+                                                       : "sun";
+            jn["light_color"] =
+                nlohmann::json::array({n.light_color.x, n.light_color.y, n.light_color.z});
+            jn["light_color_space"] = "srgb";
+            jn["light_intensity"] = n.light_intensity;
+            jn["light_range"] = n.light_range;
+            jn["light_angle_deg"] = n.light_angle_deg;
+            jn["baked"] = false;
+        }
         if (n.type == NodeType::Mesh && n.mesh >= 0 && n.mesh < int(s.meshes.size())) {
             const Mesh& m = s.meshes[n.mesh];
             jn["faces"] = int(m.faces.size());

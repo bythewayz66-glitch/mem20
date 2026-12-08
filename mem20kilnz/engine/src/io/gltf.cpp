@@ -416,16 +416,62 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
         g["meshes"].push_back(std::move(jm));
     }
 
+    // -- lights (v1.5 Pillar 4): KHR_lights_punctual ----------------------
+    //
+    // Before this pillar the exporter skipped Light nodes entirely, so
+    // lighting never exported at all. A light now exports as a node with
+    // a KHR_lights_punctual extension pointing at a top-level light
+    // entry. Cameras are still skipped (PR #525): a default Camera must
+    // never leak into an export, and a light exists only if an agent or
+    // an import put it in the scene — there is no default Sun anywhere
+    // in this path. Colour is sRGB in the scene and linear in the file,
+    // the same discipline as Material::albedo. glTF intensity is in lux
+    // for a directional light and candela for point/spot; kiln's
+    // intensity is written as-is and documented as the glTF value, so
+    // a round trip through kiln's own importer is exact.
+    std::vector<int> light_index(scene.nodes.size(), -1);
+    nlohmann::json punctual = nlohmann::json::array();
+    for (size_t i = 0; i < scene.nodes.size(); ++i) {
+        const Node& n = scene.nodes[i];
+        if (n.type != NodeType::Light) continue;
+        nlohmann::json jl = nlohmann::json::object();
+        jl["name"] = n.name;
+        jl["type"] = n.light == LightType::Point   ? "point"
+                     : n.light == LightType::Spot ? "spot"
+                                                  : "directional";
+        const Vec3 lin = srgb_to_linear(n.light_color);
+        jl["color"] = nlohmann::json::array({lin.x, lin.y, lin.z});
+        jl["intensity"] = n.light_intensity;
+        if (n.light != LightType::Sun && n.light_range > 0) jl["range"] = n.light_range;
+        if (n.light == LightType::Spot) {
+            const float outer = deg2rad(n.light_angle_deg * 0.5f);
+            nlohmann::json spot = nlohmann::json::object();
+            spot["innerConeAngle"] = outer * 0.75f;
+            spot["outerConeAngle"] = outer;
+            jl["spot"] = std::move(spot);
+        }
+        light_index[i] = static_cast<int>(punctual.size());
+        punctual.push_back(std::move(jl));
+    }
+    if (!punctual.empty()) {
+        if (!g.contains("extensionsUsed")) g["extensionsUsed"] = nlohmann::json::array();
+        g["extensionsUsed"].push_back("KHR_lights_punctual");
+        if (!g.contains("extensions")) g["extensions"] = nlohmann::json::object();
+        g["extensions"]["KHR_lights_punctual"] =
+            nlohmann::json::object({{"lights", std::move(punctual)}});
+    }
+
     std::vector<int> node_index(scene.nodes.size(), -1);
     for (size_t i = 0; i < scene.nodes.size(); ++i) {
         const Node& n = scene.nodes[i];
-        // Cameras and lights are view/authoring aids, not modeled geometry:
-        // a GLB carries only meshes and their materials. The default Camera
-        // and Sun used to be injected at startup and ended up in every
-        // export, so Godot scenes arrived with a stray camera and light.
-        // Skipped nodes keep node_index -1, which the animation, skin and
-        // parenting passes below already treat as "not in the file".
-        if (n.type == NodeType::Camera || n.type == NodeType::Light) continue;
+        // Cameras are view/authoring aids, not modeled geometry: a GLB
+        // carries only meshes and their materials. The default Camera
+        // used to be injected at startup and ended up in every export,
+        // so Godot scenes arrived with a stray camera. Skipped nodes
+        // keep node_index -1, which the animation, skin and parenting
+        // passes below already treat as "not in the file". Lights are
+        // NOT skipped: they export as KHR_lights_punctual nodes above.
+        if (n.type == NodeType::Camera) continue;
         nlohmann::json jn = nlohmann::json::object();
         jn["name"] = n.name;
         jn["translation"] = nlohmann::json::array({n.translation.x, n.translation.y, n.translation.z});
@@ -442,6 +488,11 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
         float qz = cx * cy * sz - sx * sy * cz;
         float qw = cx * cy * cz + sx * sy * sz;
         jn["rotation"] = nlohmann::json::array({qx, qy, qz, qw});
+        if (n.type == NodeType::Light && light_index[i] >= 0) {
+            jn["extensions"] = nlohmann::json::object();
+            jn["extensions"]["KHR_lights_punctual"] =
+                nlohmann::json::object({{"light", light_index[i]}});
+        }
         if (n.type == NodeType::Mesh && n.mesh >= 0 && n.mesh < static_cast<int>(mesh_gltf.size()) &&
             mesh_gltf[n.mesh] >= 0) {
             jn["mesh"] = mesh_gltf[n.mesh];
@@ -470,8 +521,11 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
     // extensionsUsed naming it, so a reader that does not know the extension can
     // tell the recipe apart from anything it invented.
     if (!scene.graphs.empty()) {
-        g["extensionsUsed"] = nlohmann::json::array({"KHR_kiln_procedural"});
-        g["extensions"] = nlohmann::json::object();
+        // Append, do not overwrite: KHR_lights_punctual may already be
+        // in extensionsUsed from the lights pass above.
+        if (!g.contains("extensionsUsed")) g["extensionsUsed"] = nlohmann::json::array();
+        g["extensionsUsed"].push_back("KHR_kiln_procedural");
+        if (!g.contains("extensions")) g["extensions"] = nlohmann::json::object();
         nlohmann::json jk = nlohmann::json::object();
         jk["graphs"] = graphs_to_json(scene.graphs);
         jk["version"] = 1;

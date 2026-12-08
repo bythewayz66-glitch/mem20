@@ -45,6 +45,7 @@ struct FbxExportStats {
     int meshes = 0;
     int materials = 0;
     int textures = 0;
+    int lights = 0;
     int bones = 0;
     int animations = 0;
     int clips = 0;

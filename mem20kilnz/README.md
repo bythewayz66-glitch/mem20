@@ -85,7 +85,7 @@ not a roadmap.
   honestly cannot carry lights). A level that cannot reach its ceiling
   fails with the reason instead of shipping over budget.
 
-## v1.5 — in progress (Dec 7–8, 2026)
+## v1.5 — released Dec 8, 2026 (package 1.5.0)
 
 AI-first 3D modeler set to rival Blender, diamond quality — see
 `DESIGN-1.5.md` for the design, `VISION.md` for the long-term view,

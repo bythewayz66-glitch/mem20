@@ -57,7 +57,8 @@ now documents every dispatched op (was 78 of 126).
 
 ## v1.5 — Diamond exports (now)
 
-Package 0.1.0 → 1.5.0 at release. AI-first 3D modeler set to rival
+Package 0.1.0 → 1.5.0 at release — released Dec 8, 2026 as package
+1.5.0 (all five pillars done, 144 ops, pytest 345/7). AI-first 3D modeler set to rival
 Blender, diamond quality, AI use only, no human frontend. See
 `DESIGN-1.5.md`. Sequential, one pillar at a time — the pillars
 share kernel files, so parallel branches would conflict.

@@ -59,10 +59,16 @@ Status key: `[x]` done with evidence · `[ ]` open · `[~]` in progress
       reporting in place).
 - [x] **Pillar 5 LODs** — done Dec 8, 2026, see
       "LODs — v1.5 Pillar 5" below (branch `kilnz/v1.5/lods`, op
-      surface 143→144, pytest 345/7). v1.5 is complete except the
-      release step (Stage 5: version bump 0.1.0 → 1.5.0). Still open
+      surface 143→144, pytest 345/7). Still open
       from it: the Godot in-app LOD switch and the Blender 5.2 check
       of the LOD files.
+- [x] **v1.5 RELEASED Dec 8, 2026** (Stage 5, branch
+      `kilnz/v1.5/release`): package 0.1.0 → 1.5.0 in `pyproject.toml`
+      and `__init__.py`. All five pillar acceptances green on the
+      same commit (`69641bb`); G1–G6 and V1–V3 green on the release
+      commit; full suite 345 passed / 7 skipped. One acceptance
+      item stays open, not claimed: the scene opening identically
+      in Blender 5.2 and Godot (no Blender/Godot on this host).
 
 ---
 

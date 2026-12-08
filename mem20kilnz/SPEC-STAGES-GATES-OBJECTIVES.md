@@ -89,7 +89,7 @@ files, so they run sequentially, not in parallel.
 | Acceptance | G1–G6 and V1–V3 green on the release commit; one scene exported to FBX/OBJ/GLB, rigged, lit, textured, LOD'd, opening identically in Blender 5.2 and Godot |
 | Gates | All gates |
 | Owner seat | S5 QA, Release & Program, S0 Governor |
-| Status | **Not started** |
+| Status | **Released Dec 8, 2026** (branch `kilnz/v1.5/release`, package 0.1.0 → 1.5.0 in `pyproject.toml` and `__init__.py`). All five pillar acceptances green on the same commit (`69641bb`); G1–G6 and V1–V3 green on the release commit; full suite 345 passed / 7 skipped. One acceptance item stays open and is not claimed: the scene opening identically in Blender 5.2 and Godot — no Blender or Godot on this host, verified instead by Kilnz's own re-import and assimp. |
 
 ### Stage 6 — v2.0: The kernel grows up
 

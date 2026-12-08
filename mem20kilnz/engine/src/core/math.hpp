@@ -282,17 +282,29 @@ inline Mat4 quat_to_mat(float qx, float qy, float qz, float qw) {
 }
 
 // Inverse of euler_xyz: XYZ degrees in, XYZ degrees out, for a rotation-only
-// matrix built as Rz * Ry * Rx. The sin(pi/2) branch is the gimbal-lock case.
+// matrix built as Rz * Ry * Rx. The cy <= 1e-6 branch is the gimbal-lock case.
+//
+// Both branches were wrong before Dec 8, 2026, and the main branch only
+// recovered ax when ay and az were both zero, because it read atan2(m21,
+// m11) instead of atan2(m21, m22) — m11 carries az and ay, m22 does not.
+// A compound rotation such as (67.7, -14.1, 48.3) came back as
+// (84.6, -14.1, 48.3), which silently broke two-bone IK: the root aim
+// (single-axis) was exact while the mid aim (compound) landed the foot
+// 0.15-0.53 away from its target. The gimbal branch had the same class
+// of error (atan2(-m12, m22) with m22 ~ 0 quantises the combined angle
+// to +/-90); at ay = +90 the surviving angle is atan2(m01, m11), at
+// ay = -90 it is atan2(-m01, m11), with az folded to 0.
 inline Vec3 mat_to_euler_xyz(const Mat4& m) {
     float cy = std::sqrt(m.at(0, 0) * m.at(0, 0) + m.at(1, 0) * m.at(1, 0));
     float ax, ay, az;
     if (cy > 1e-6f) {
-        ax = std::atan2(m.at(2, 1), m.at(1, 1));
+        ax = std::atan2(m.at(2, 1), m.at(2, 2));
         ay = std::atan2(-m.at(2, 0), cy);
         az = std::atan2(m.at(1, 0), m.at(0, 0));
     } else {
-        ax = std::atan2(-m.at(1, 2), m.at(2, 2));
         ay = std::atan2(-m.at(2, 0), cy);
+        ax = ay > 0.0f ? std::atan2(m.at(0, 1), m.at(1, 1))
+                       : std::atan2(-m.at(0, 1), m.at(1, 1));
         az = 0.0f;
     }
     return {rad2deg(ax), rad2deg(ay), rad2deg(az)};

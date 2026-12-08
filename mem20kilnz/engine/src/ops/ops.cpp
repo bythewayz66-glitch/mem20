@@ -935,6 +935,9 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         std::string k = require_str(op, "kind", require_str(op, "rig", "biped"));
         int root = -1;
         if (k == "quadruped" || k == "animal" || k == "dog" || k == "horse") root = rig_quadruped(s);
+        else if (k == "avian" || k == "bird") root = rig_avian(s);
+        else if (k == "insect" || k == "bug") root = rig_insect(s);
+        else if (k == "serpent" || k == "snake") root = rig_serpent(s);
         else if (k == "face" || k == "facial") root = rig_face(s);
         else {
             bool apose = require_str(op, "pose", "") == "apose" || require_str(op, "pose", "") == "a";
@@ -946,6 +949,225 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             return fail("rig failed");
         }
         return ok(std::string("rigged ") + k + " at " + s.nodes[root].name);
+    }
+
+    if (kind == "control_rig") {
+        std::string mode = lower_copy(require_str(op, "mode", "ik"));
+        if (mode != "fk" && mode != "ik" && mode != "both") {
+            if (mutates) doc.undo_once();
+            return fail("control_rig: mode must be fk, ik or both");
+        }
+        const int n = build_control_rig(s, mode);
+        if (n < 0) {
+            if (mutates) doc.undo_once();
+            return fail("control_rig failed");
+        }
+        return {true,
+                "control rig (" + mode + "): " + std::to_string(n) + " controls created",
+                {{"mode", mode}, {"controls", n}}};
+    }
+
+    if (kind == "control_drive") {
+        const std::string control = require_str(op, "control", require_str(op, "target", ""));
+        if (control.empty()) {
+            if (mutates) doc.undo_once();
+            return fail("control_drive needs a 'control' (a CTRL_<bone> node)");
+        }
+        const bool has_t = op.contains("translation");
+        const bool has_r = op.contains("rotation");
+        if (!has_t && !has_r) {
+            if (mutates) doc.undo_once();
+            return fail("control_drive needs a 'translation' and/or 'rotation'");
+        }
+        Vec3 t = require_vec3(op, "translation", {0, 0, 0});
+        Vec3 r = require_vec3(op, "rotation", {0, 0, 0});
+        if (!drive_control(s, control, t, has_t, r, has_r)) {
+            if (mutates) doc.undo_once();
+            return fail("control_drive: '" + control +
+                        "' is not a control, its bone is missing, or an IK tip "
+                        "was driven without a translation");
+        }
+        return ok("drove " + control);
+    }
+
+    if (kind == "constraint_add") {
+        const std::string type = lower_copy(require_str(op, "type", "parent"));
+        const std::string target = require_str(op, "target", "");
+        const std::string source = require_str(op, "source", "");
+        if (type != "parent" && type != "point" && type != "orient" && type != "aim") {
+            if (mutates) doc.undo_once();
+            return fail("constraint_add: type must be parent, point, orient or aim");
+        }
+        if (target.empty() || source.empty()) {
+            if (mutates) doc.undo_once();
+            return fail("constraint_add needs a 'target' bone and a 'source' node");
+        }
+        const int ti = s.find_node(target);
+        const int si = s.find_node(source);
+        if (ti < 0 || s.nodes[static_cast<size_t>(ti)].type != NodeType::Bone) {
+            if (mutates) doc.undo_once();
+            return fail("constraint_add: '" + target + "' is not a bone");
+        }
+        if (si < 0) {
+            if (mutates) doc.undo_once();
+            return fail("constraint_add: no node '" + source + "'");
+        }
+        float w = require_f(op, "weight", 1.0f);
+        if (w < 0.0f) w = 0.0f;
+        if (w > 1.0f) w = 1.0f;
+        Constraint c;
+        c.name = "C_" + target + "_" + type;
+        c.type = type == "point"  ? ConstraintType::Point
+                 : type == "orient" ? ConstraintType::Orient
+                 : type == "aim"    ? ConstraintType::Aim
+                                    : ConstraintType::Parent;
+        c.target = target;
+        c.source = source;
+        c.weight = w;
+        for (const Constraint& old : s.constraints)
+            if (old.name == c.name) {
+                if (mutates) doc.undo_once();
+                return fail("constraint_add: '" + c.name + "' already exists");
+            }
+        s.constraints.push_back(std::move(c));
+        return {true,
+                "added " + type + " constraint on " + target + " from " + source,
+                {{"name", "C_" + target + "_" + type},
+                 {"type", type},
+                 {"target", target},
+                 {"source", source},
+                 {"weight", w},
+                 {"constraints", static_cast<int>(s.constraints.size())}}};
+    }
+
+    if (kind == "constraint_apply") {
+        int skipped = 0;
+        const int applied = apply_constraints(s, &skipped);
+        return {true,
+                "applied " + std::to_string(applied) + " constraint(s), " +
+                    std::to_string(skipped) + " skipped (missing target/source)",
+                {{"applied", applied}, {"skipped", skipped}}};
+    }
+
+    if (kind == "foot_plant") {
+        const std::string target = require_str(op, "target", "feet");
+        const float ground = require_f(op, "ground", 0.0f);
+        float residual = 0.0f;
+        if (!foot_plant(s, target, ground, &residual)) {
+            if (mutates) doc.undo_once();
+            return fail("foot_plant: '" + target +
+                        "' cannot reach the ground plane (residual " +
+                        std::to_string(residual) +
+                        "); the leg is too short or the target is not a foot "
+                        "with a two-bone chain");
+        }
+        return {true,
+                "planted " + target + " on y=" + std::to_string(ground) +
+                    " (residual " + std::to_string(residual) + ")",
+                {{"target", target}, {"ground", ground}, {"residual", residual}}};
+    }
+
+    if (kind == "weight_cleanup") {
+        Mesh* mesh = s.selected_mesh();
+        if (!mesh) {
+            for (auto& n : s.nodes)
+                if (n.type == NodeType::Mesh && n.mesh >= 0) {
+                    mesh = &s.meshes[n.mesh];
+                    break;
+                }
+        }
+        if (!mesh) return fail("weight_cleanup: no mesh");
+        std::string mode = lower_copy(require_str(op, "mode", "all"));
+        const float threshold = require_f(op, "threshold", 0.01f);
+        const int iterations = std::max(1, static_cast<int>(require_f(op, "iterations", 1.0f)));
+        WeightReport rep;
+        if (!weight_cleanup(*mesh, mode, threshold, iterations, &rep)) {
+            if (mutates) doc.undo_once();
+            return fail("weight_cleanup: the mesh is not skinned, the mode '" + mode +
+                        "' is not smooth/normalise/prune/all, or " +
+                        std::to_string(rep.zero_weight_after) +
+                        " vertices still have no weight and " +
+                        std::to_string(rep.max_sum_dev_after) +
+                        " is the worst weight-sum deviation after cleanup");
+        }
+        return {true,
+                "weight cleanup (" + mode + "): " + std::to_string(rep.verts) +
+                    " verts, zero-weight " + std::to_string(rep.zero_weight_before) + " -> " +
+                    std::to_string(rep.zero_weight_after) + ", worst sum deviation " +
+                    std::to_string(rep.max_sum_dev_before) + " -> " +
+                    std::to_string(rep.max_sum_dev_after) + ", pruned " +
+                    std::to_string(rep.pruned) + ", changed " + std::to_string(rep.changed),
+                {{"mode", mode},
+                 {"verts", rep.verts},
+                 {"zero_weight_before", rep.zero_weight_before},
+                 {"zero_weight_after", rep.zero_weight_after},
+                 {"max_sum_dev_before", rep.max_sum_dev_before},
+                 {"max_sum_dev_after", rep.max_sum_dev_after},
+                 {"pruned", rep.pruned},
+                 {"changed", rep.changed}}};
+    }
+
+    if (kind == "rig_check") {
+        RigCheck rep;
+        const bool okk = rig_check(s, &rep);
+        nlohmann::json data = {{"meshes", rep.meshes},
+                               {"verts", rep.verts},
+                               {"bad_sum", rep.bad_sum},
+                               {"zero_weight", rep.zero_weight},
+                               {"bad_joint", rep.bad_joint},
+                               {"unbound_bones", rep.unbound_bones}};
+        if (!okk) {
+            return {false,
+                    "rig_check failed: " + std::to_string(rep.bad_sum) +
+                        " verts with weights not summing to 1, " +
+                        std::to_string(rep.zero_weight) + " zero-weight verts, " +
+                        std::to_string(rep.bad_joint) + " bad joint slots, " +
+                        std::to_string(rep.unbound_bones) +
+                        " bones bound to no skinned mesh (" +
+                        std::to_string(rep.meshes) + " skinned meshes, " +
+                        std::to_string(rep.verts) + " verts checked)",
+                    data};
+        }
+        return {true,
+                "rig_check passed: " + std::to_string(rep.meshes) + " skinned mesh(es), " +
+                    std::to_string(rep.verts) + " verts, all weights sum to 1, no "
+                    "zero-weight verts, no bad joints, every bone bound",
+                data};
+    }
+
+    if (kind == "mocap_import") {
+        const std::string path = require_str(op, "path", "");
+        if (path.empty()) {
+            if (mutates) doc.undo_once();
+            return fail("mocap_import needs 'path'");
+        }
+        MocapImportStats stats;
+        std::string err;
+        if (!import_mocap(s, path, stats, err)) {
+            if (mutates) doc.undo_once();
+            return fail("mocap_import failed: " + err);
+        }
+        nlohmann::json unmatched = nlohmann::json::array();
+        for (const std::string& u : stats.unmatched) unmatched.push_back(u);
+        return {true,
+                "imported " + std::to_string(stats.clips) + " mocap clip(s) from " + path +
+                    ": " + std::to_string(stats.tracks) + " tracks, " +
+                    std::to_string(stats.keys) + " keys at " + std::to_string(stats.fps) +
+                    " fps, " + std::to_string(stats.dropped_static) +
+                    " constant location/scale track(s) dropped, " +
+                    std::to_string(stats.locations_absolute) +
+                    " location track(s) left absolute (node not in scene), " +
+                    std::to_string(stats.unmatched.size()) +
+                    " channel(s) naming nodes not in this scene",
+                {{"path", path},
+                 {"clips", stats.clips},
+                 {"tracks", stats.tracks},
+                 {"keys", stats.keys},
+                 {"fps", stats.fps},
+                 {"dropped_static", stats.dropped_static},
+                 {"locations_absolute", stats.locations_absolute},
+                 {"unmatched", unmatched},
+                 {"notice", stats.notice}}};
     }
 
     if (kind == "bind") {
@@ -2127,6 +2349,21 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         const int idx = s.find_clip(from);
         if (idx < 0) return fail("retarget: no clip named '" + from + "'");
         Clip* c = &s.clips[static_cast<size_t>(idx)];
+        // Optional name map, for mocap whose joint names differ from the
+        // rig's: {"LeftUpLeg": "UpperLeg.L"} renames the tracks before the
+        // name match, so a clip is not dropped wholesale for naming.
+        int mapped = 0;
+        if (op.contains("map") && op["map"].is_object()) {
+            for (auto it = op["map"].begin(); it != op["map"].end(); ++it) {
+                if (!it.value().is_string()) continue;
+                const std::string dst = it.value().get<std::string>();
+                for (Track& t : c->tracks)
+                    if (t.node == it.key()) {
+                        t.node = dst;
+                        ++mapped;
+                    }
+            }
+        }
         const int before = c->track_count();
         int dropped = 0;
         if (!retarget_clip(*c, s, &dropped)) {
@@ -2136,17 +2373,24 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         return {true,
                 "retargeted '" + from + "': " + std::to_string(before - dropped) +
                     " of " + std::to_string(before) + " tracks matched bones, " +
-                    std::to_string(dropped) + " dropped",
+                    std::to_string(dropped) + " dropped" +
+                    (mapped > 0 ? ", " + std::to_string(mapped) + " track(s) renamed by map" : ""),
                 {{"clip", from},
                  {"tracks_before", before},
                  {"tracks_after", c->track_count()},
                  {"dropped", dropped},
+                 {"mapped", mapped},
                  {"keys", c->key_count()}}};
     }
 
     if (kind == "frame_at" || kind == "set_frame") {
         const int f = int(require_f(op, "frame", float(s.frame)));
         const int driven = apply_frame(s, f);
+        // Constraints compose with the clip: the clip moves the bones, then
+        // the constraints pull their targets back to their sources. A scene
+        // with no constraints pays nothing here.
+        int skipped = 0;
+        const int constrained = apply_constraints(s, &skipped);
         if (driven == 0) {
             const Clip* c = s.active();
             if (!c) {
@@ -2167,7 +2411,9 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                  {"keys", c->key_count()},
                  {"start", c->start()},
                  {"end", c->end()},
-                 {"fps", c->fps}}};
+                 {"fps", c->fps},
+                 {"constraints", constrained},
+                 {"constraints_skipped", skipped}}};
     }
 
     if (kind == "ik" || kind == "ik_two_bone") {

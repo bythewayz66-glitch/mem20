@@ -46,7 +46,11 @@ Status key: `[x]` done with evidence · `[ ]` open · `[~]` in progress
       `kilnz/v1.5/export-parity`, op surface 131→132, pytest 300/7).
       Still open from it: Blender 5.2 opening the FBX, and the
       cleanroom FBX writer for full PBR parity.
-- [ ] **Pillar 3 full rigging** — not started.
+- [x] **Pillar 3 full rigging** — done Dec 8, 2026, see
+      "Full rigging — v1.5 Pillar 3" below (branch
+      `kilnz/v1.5/rigging`, op surface 132→140, pytest 323/7).
+      Still open from it: the Blender 5.2 re-pose check, and
+      `rig_check` wired into `BuildGate.judge()`.
 - [ ] **Pillar 4 lighting** — not started.
 - [ ] **Pillar 5 LODs** — not started.
 
@@ -758,6 +762,131 @@ ops / 42 without a DSL verb); `check_doc_sync.py` green.
       tps 24.0. The loss is on the importer side, not the exporter
       side, and kiln's own import does not yet read animation
       clips from FBX at all.
+- [ ] **Procedural noise textures, UV unwrap, texture baking, OBJ
+      `.mtl` import, per-slot texcoord sets.** Still open from
+      Pillar 1, unchanged by this pillar.
+
+## Full rigging — v1.5 Pillar 3
+
+Branch `kilnz/v1.5/rigging`, Dec 8, 2026, based from Pillar 2
+(`819e420`). Op surface 132 → **140** (8 new ops). `tests/test_rigging.py`,
+23 tests. Full suite: **323 passed, 7 skipped** (300 before this pillar;
+the 7 skips are the pre-existing assimp-model environmental skips).
+Build 0 warnings, 0 errors, binary 2,107,008 bytes. `check_op_sync.py`
+green at 140 (DSL verbs 132, no-verb advisory still exactly 42 — all 8
+new ops have DSL verbs, so the V1 cap holds); vision gates V1–V3 green;
+`check_doc_sync.py` green at 140.
+
+- [x] **Rig families.** `rig_avian` (24 bones: Hips, Spine, Chest, Neck,
+      Head, Beak, Tail/TailTip, wings Shoulder/UpperWing/Forewing/
+      WingTip per side, digitigrade legs with Toe), `rig_insect` (30
+      bones: Thorax, Head, Antennae, Abdomen/AbdomenTip, six legs
+      Coxa/Femur/Tibia/Foot FL/FR/ML/MR/BL/BR), `rig_serpent` (11 bones:
+      Head, Jaw, Spine1–8, TailTip). Wired into the `rig` op kinds
+      `avian|bird`, `insect|bug`, `serpent|snake`; biped 19, quadruped
+      18 bones. Smoke-tested by bone count in `test_rigging.py`.
+- [x] **Control rigs.** `control_rig` (`fk` = `CTRL_<bone>` for every
+      bone; `ik` = hands/feet/head/hips plus WingTip/TailTip; `both` =
+      union, deduped; controls are Empty nodes at the bone's world
+      position/rotation; re-running skips existing controls).
+      `control_drive` drives IK tips (Hand./Foot. with a two-bone
+      chain) through `ik_two_bone` to the control's position, other
+      controls by copying the world transform onto the bone.
+      Biped `both` = 19 controls; driving `CTRL_Foot.L` to
+      (0.2, 0.3, 0.1) lands the foot within 0.01 of it.
+- [x] **Constraints.** `Constraint` (Parent/Point/Orient/Aim, target
+      bone, source node, weight 0..1) in `scene.hpp`, serialised in
+      scene JSON, evaluated by `apply_constraints` (in order; a
+      missing target/source is skipped and counted, never fatal;
+      Aim reuses `aim_bone`). `set_frame` applies constraints after
+      the clip; `describe` lists them. Aim on Head from a target cube
+      applies 1/1; a constraint whose source node is deleted applies
+      0/1 skipped.
+- [x] **Foot planting.** `foot_plant` plants one foot or `feet` on a
+      ground plane via two-bone IK and reports the worst residual; it
+      fails honestly when the leg cannot reach (residual in the
+      error), it does not silently plant the foot short. At rest the
+      residual is 0.000. Walk-cycle test (5 frames, hips bobbing,
+      feet stepping forward alternately): both feet within 0.01 of
+      ground 0.13 every frame, stepping foot within 0.02 of its step
+      target. The test records why the hips must bob: at full height
+      the biped leg is 99% extended (hip→foot 0.78 vs max reach
+      0.7846), so a foot stepped 0.2 forward is past max reach until
+      the hips drop 0.05.
+- [x] **Weight cleanup + rig gate.** `weight_cleanup` (smooth /
+      normalise / prune / all; smooth averages per-joint weights with
+      face neighbours then renormalises; all-zero vertices bind fully
+      to the nearest joint; prune drops weights below the threshold
+      and renormalises; fails if any vertex still does not sum to 1
+      within 1e-3). `rig_check` counts meshes, verts, bad_sum,
+      zero_weight, bad_joint, unbound_bones and fails with the counts.
+      Biped cube, 8 verts: cleanup `all` 0.05 → zero-weight 0 → 0,
+      worst sum deviation 0.000000; `rig_check` passes (0 bad sum, 0
+      zero-weight, 0 bad joints, 0 unbound bones). `rig_check` is the
+      gate hook; wiring it into `BuildGate.judge()` is a follow-on,
+      not done here.
+- [x] **Mocap.** `mocap_import` reads assimp animations only (BVH /
+      FBX / any assimp-readable file, no postprocessing, no geometry);
+      `.bvh` added to the assimp extension list; `import_fbx` tells
+      the caller to use `mocap_import` when a file has animations but
+      no mesh geometry. Verified with a real BVH generated in the
+      test (`tests/test_rigging.py::walk_bvh`, 3 frames, 24 fps):
+      **16 tracks, 48 keys, fps 24.0, 29 static dropped, 0 absolute,
+      0 unmatched**; `retarget` on clip "Motion" 16/16 matched, 0
+      dropped; `set_frame` 2 gives Spine 10°, UpperLeg.L 20°,
+      UpperLeg.R −20°, Hips `pose_loc` (0, −0.05, 0) — exactly the
+      BVH values. `retarget` takes an optional `map` object (source
+      bone name → rig bone name; reports `mapped` and `dropped`).
+- [x] **Two pre-existing IK bugs fixed by this pillar (found by the
+      foot-plant failure, not by a test).** (1) `aim_bone` aimed the
+      bone's local +X at the target, which is only the child
+      direction for the arm chains; a leg's child sits at −Y, so
+      aiming +X rotated the leg 90° off and the foot landed near the
+      hip (measured: IK to the foot's own rest position put it at
+      (−0.02, 0.851, −0.771)). It now aims the direction to the
+      bone's child in the bone's local frame, with the smallest
+      rotation that gets there. (2) `ik_two_bone` rotated the current
+      segment direction by the bend angle a1, which puts the new
+      direction at a1 from the *old* direction instead of from the
+      target line — it only worked when the two angles nearly
+      coincided, and missed by 0.15–0.53 elsewhere. It now rotates
+      the current direction toward the target by (θ − a1), where θ
+      is the angle between the current direction and the target
+      line; a nearly-straight chain takes its bend plane from the
+      target direction, keeping the current knee side when bent and
+      world +Z when straight. (3) `mat_to_euler_xyz` read
+      atan2(m21, m11) instead of atan2(m21, m22), so a compound
+      rotation such as (67.7, −14.1, 48.3) came back as
+      (84.6, −14.1, 48.3) — the root aim (single-axis) was exact
+      while the mid aim (compound) landed the foot off-target; the
+      gimbal-lock branch had the same class of error. Fixed in
+      `engine/src/core/math.hpp`; the corrected formula round-trips
+      exactly, including at ±90° pitch. This also fixes glTF import
+      of compound node rotations and animation keys, which used the
+      same helper. After all three fixes: 9 chained leg/arm IK
+      solves land within 0.000 of reachable targets, and an
+      unreachable target extends the chain fully straight at it.
+- [x] **Round trips.** Rigged biped (19 bones, cube bound, "Motion"
+      clip retargeted): GLB export → 19 skin joints, 1 animation, 16
+      channels; re-import bone_count 19. FBX export → re-import
+      bone_count 19. (FBX animation is not re-imported: assimp loses
+      animation keys and kiln's FBX import reads no clips — the
+      Pillar 2 open item, unchanged.)
+- [x] **Determinism.** Same rigged scene exported 3x to GLB: 1
+      unique SHA-256.
+
+### Still open after this slice (not this pillar)
+
+- [ ] **Blender 5.2 verification.** The Stage 2 acceptance needs a
+      biped exported to GLB and FBX, re-imported into Blender, and
+      posed again there with the same joints driving the same mesh.
+      Verified here through Kilnz's own re-import only — there is no
+      Blender on this host and jnet1 was off-limits for this task.
+- [ ] **`rig_check` wired into `BuildGate.judge()`.** The op exists
+      and is the gate hook; the ecosystem wiring is a follow-on.
+- [ ] **Assimp's FBX importer loses animation keys; kiln's FBX
+      import reads no animation clips.** Open from Pillar 2,
+      unchanged by this pillar.
 - [ ] **Procedural noise textures, UV unwrap, texture baking, OBJ
       `.mtl` import, per-slot texcoord sets.** Still open from
       Pillar 1, unchanged by this pillar.

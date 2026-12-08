@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <set>
 #include <sstream>
 #include <tuple>
 
@@ -70,6 +71,76 @@ int rig_quadruped(Scene& s) {
     leg("BR", hips, {-0.10f, -0.04f, 0.02f});
     s.selection = hips;
     return hips;
+}
+
+int rig_avian(Scene& s) {
+    // Bird: upright body, wings as arm chains, two digitigrade legs.
+    int hips = bone(s, "Hips", -1, {0, 0.42f, 0}, {0, 0, 0}, 0.10f);
+    int spine = bone(s, "Spine", hips, {0, 0.08f, 0}, {0, 0, 0}, 0.10f);
+    int chest = bone(s, "Chest", spine, {0, 0.10f, 0.02f}, {0, 0, 0}, 0.10f);
+    int neck = bone(s, "Neck", chest, {0, 0.12f, 0.04f}, {0, 0, 0}, 0.08f);
+    bone(s, "Head", neck, {0, 0.10f, 0.02f}, {0, 0, 0}, 0.08f);
+    bone(s, "Beak", s.find_node("Head"), {0, 0.02f, 0.08f}, {0, 0, 0}, 0.05f);
+    int tail = bone(s, "Tail", hips, {0, 0.02f, -0.10f}, {0, 0, 0}, 0.10f);
+    bone(s, "TailTip", tail, {0, 0, -0.12f}, {0, 0, 0}, 0.08f);
+    auto wing = [&](const char* side, float sx) {
+        std::string S = side;
+        int sh = bone(s, "Shoulder." + S, chest, {0.06f * sx, 0.08f, 0}, {0, 0, 0}, 0.06f);
+        int up = bone(s, "UpperWing." + S, sh, {0.10f * sx, 0, 0}, {0, 0, 0}, 0.18f);
+        int fo = bone(s, "Forewing." + S, up, {0.18f * sx, 0, 0}, {0, 0, 0}, 0.16f);
+        bone(s, "WingTip." + S, fo, {0.16f * sx, 0, 0}, {0, 0, 0}, 0.10f);
+    };
+    wing("L", 1.0f);
+    wing("R", -1.0f);
+    auto leg = [&](const char* side, float sx) {
+        std::string S = side;
+        int up = bone(s, "UpperLeg." + S, hips, {0.05f * sx, -0.02f, 0}, {0, 0, 0}, 0.16f);
+        int lo = bone(s, "LowerLeg." + S, up, {0, -0.16f, 0}, {0, 0, 0}, 0.14f);
+        int ft = bone(s, "Foot." + S, lo, {0, -0.14f, 0.03f}, {0, 0, 0}, 0.06f);
+        bone(s, "Toe." + S, ft, {0, -0.01f, 0.06f}, {0, 0, 0}, 0.04f);
+    };
+    leg("L", 1.0f);
+    leg("R", -1.0f);
+    s.selection = hips;
+    return hips;
+}
+
+int rig_insect(Scene& s) {
+    // Insect: thorax root, head + abdomen, six three-segment legs, antennae.
+    int thorax = bone(s, "Thorax", -1, {0, 0.25f, 0}, {0, 0, 0}, 0.12f);
+    int head = bone(s, "Head", thorax, {0, 0.02f, 0.12f}, {0, 0, 0}, 0.06f);
+    bone(s, "Antenna.L", head, {0.03f, 0.04f, 0.06f}, {0, 0, 0}, 0.05f);
+    bone(s, "Antenna.R", head, {-0.03f, 0.04f, 0.06f}, {0, 0, 0}, 0.05f);
+    int ab0 = bone(s, "Abdomen", thorax, {0, 0, -0.10f}, {0, 0, 0}, 0.08f);
+    bone(s, "AbdomenTip", ab0, {0, 0, -0.10f}, {0, 0, 0}, 0.06f);
+    // Six legs: front/mid/rear on each side, coxa -> femur -> tibia -> foot.
+    const char* tags[6] = {"FL", "FR", "ML", "MR", "BL", "BR"};
+    float sx[6] = {1, -1, 1, -1, 1, -1};
+    float sz[6] = {0.08f, 0.08f, 0.0f, 0.0f, -0.08f, -0.08f};
+    for (int i = 0; i < 6; ++i) {
+        std::string S = tags[i];
+        int co = bone(s, "Coxa." + S, thorax, {0.05f * sx[i], -0.01f, sz[i]}, {0, 0, 0}, 0.04f);
+        int fe = bone(s, "Femur." + S, co, {0.06f * sx[i], 0, 0}, {0, 0, 0}, 0.08f);
+        int ti = bone(s, "Tibia." + S, fe, {0.05f * sx[i], -0.06f, 0}, {0, 0, 0}, 0.08f);
+        bone(s, "Foot." + S, ti, {0.02f * sx[i], -0.08f, 0}, {0, 0, 0}, 0.03f);
+    }
+    s.selection = thorax;
+    return thorax;
+}
+
+int rig_serpent(Scene& s) {
+    // Serpent: a single chain — head, eight vertebrae, tail tip — plus a
+    // jaw. No limbs; locomotion is a travelling wave down the chain.
+    int head = bone(s, "Head", -1, {0, 0.15f, 0.55f}, {0, 0, 0}, 0.10f);
+    bone(s, "Jaw", head, {0, -0.03f, 0.06f}, {0, 0, 0}, 0.05f);
+    int prev = head;
+    for (int i = 1; i <= 8; ++i) {
+        std::string name = "Spine" + std::to_string(i);
+        prev = bone(s, name, prev, {0, 0, -0.13f}, {0, 0, 0}, 0.10f);
+    }
+    bone(s, "TailTip", prev, {0, 0, -0.12f}, {0, 0, 0}, 0.08f);
+    s.selection = head;
+    return head;
 }
 
 int rig_face(Scene& s) {
@@ -262,6 +333,208 @@ bool build_lods(Mesh& m, int levels) {
     return !m.lods.empty();
 }
 
+namespace {
+
+float skin_sum(const SkinVert& sv) {
+    float s = 0;
+    for (int k = 0; k < 4; ++k) s += sv.w[k];
+    return s;
+}
+
+bool skin_is_zero(const SkinVert& sv) {
+    for (int k = 0; k < 4; ++k)
+        if (sv.w[k] > 1e-6f) return false;
+    return true;
+}
+
+/// Renormalise one vertex in place: drop zero slots, rescale to sum 1.
+/// Returns false when the vertex has no weight at all.
+bool renormalise_vert(SkinVert& sv) {
+    float s = skin_sum(sv);
+    if (s <= 1e-6f) return false;
+    for (int k = 0; k < 4; ++k) sv.w[k] /= s;
+    return true;
+}
+
+}  // namespace
+
+bool weight_cleanup(Mesh& m, const std::string& mode, float threshold, int iterations,
+                    WeightReport* report) {
+    WeightReport r;
+    if (m.skin.empty() || m.skin.size() != m.positions.size() || m.joints.empty())
+        return false;
+    r.verts = static_cast<int>(m.positions.size());
+    auto measure = [&]() {
+        r.zero_weight_before = 0;
+        r.max_sum_dev_before = 0.0f;
+        for (const SkinVert& sv : m.skin) {
+            if (skin_is_zero(sv)) ++r.zero_weight_before;
+            r.max_sum_dev_before =
+                std::max(r.max_sum_dev_before, std::fabs(skin_sum(sv) - 1.0f));
+        }
+    };
+    measure();
+    const int zero_before = r.zero_weight_before;
+    const float dev_before = r.max_sum_dev_before;
+
+    const bool do_smooth = mode == "smooth" || mode == "all";
+    const bool do_norm = mode == "normalise" || mode == "normalize" || mode == "all";
+    const bool do_prune = mode == "prune" || mode == "all";
+    if (!do_smooth && !do_norm && !do_prune) return false;
+    if (iterations < 1) iterations = 1;
+    if (iterations > 8) iterations = 8;
+
+    // Bind every all-zero vertex fully to its nearest joint first: a vertex
+    // with no weight exports as a zero-weighted vertex, and no amount of
+    // smoothing or pruning can invent a binding for it. Joint positions
+    // are the world-space bone positions the skin op recorded; when they
+    // are absent, joint 0 is the only honest fallback.
+    for (size_t i = 0; i < m.skin.size(); ++i) {
+        if (!skin_is_zero(m.skin[i])) continue;
+        size_t best = 0;
+        if (m.joint_positions.size() == m.joints.size() && !m.joint_positions.empty()) {
+            float best_d = 1e30f;
+            for (size_t b = 0; b < m.joint_positions.size(); ++b) {
+                float d = length(m.positions[i] - m.joint_positions[b]);
+                if (d < best_d) { best_d = d; best = b; }
+            }
+        }
+        m.skin[i] = SkinVert{};
+        m.skin[i].j[0] = static_cast<uint16_t>(best);
+        m.skin[i].w[0] = 1.0f;
+        ++r.changed;
+    }
+
+    if (do_smooth) {
+        // Adjacency from faces: a vertex's neighbours are the vertices it
+        // shares a face with. One smoothing pass replaces each vertex's
+        // weights with the average of its own and its neighbours' weights,
+        // per joint slot, then renormalises. Joints are matched by joint
+        // index, not by slot position, so a neighbour bound to a different
+        // joint still contributes to the right joint.
+        std::vector<std::vector<uint32_t>> adj(m.positions.size());
+        for (const Face& f : m.faces)
+            for (size_t a = 0; a < f.v.size(); ++a)
+                for (size_t b = 0; b < f.v.size(); ++b)
+                    if (a != b && f.v[a] < adj.size() && f.v[b] < adj.size())
+                        adj[f.v[a]].push_back(f.v[b]);
+        for (int it = 0; it < iterations; ++it) {
+            std::vector<SkinVert> next = m.skin;
+            for (size_t i = 0; i < m.skin.size(); ++i) {
+                std::map<uint16_t, float> acc;
+                std::map<uint16_t, int> cnt;
+                auto add = [&](const SkinVert& sv) {
+                    for (int k = 0; k < 4; ++k) {
+                        if (sv.w[k] <= 0.0f) continue;
+                        acc[sv.j[k]] += sv.w[k];
+                        cnt[sv.j[k]] += 1;
+                    }
+                };
+                add(m.skin[i]);
+                for (uint32_t nb : adj[i]) add(m.skin[nb]);
+                std::vector<std::pair<uint16_t, float>> sorted(acc.begin(), acc.end());
+                std::sort(sorted.begin(), sorted.end(),
+                          [](const auto& a, const auto& b) { return a.second > b.second; });
+                SkinVert sv;
+                float s = 0;
+                for (size_t k = 0; k < sorted.size() && k < 4; ++k) {
+                    sv.j[k] = sorted[k].first;
+                    sv.w[k] = sorted[k].second / std::max(1, cnt[sorted[k].first]);
+                    s += sv.w[k];
+                }
+                if (s > 1e-6f) {
+                    for (int k = 0; k < 4; ++k) sv.w[k] /= s;
+                    if (sv.j[0] != m.skin[i].j[0] ||
+                        std::fabs(sv.w[0] - m.skin[i].w[0]) > 1e-4f)
+                        ++r.changed;
+                    next[i] = sv;
+                }
+            }
+            m.skin = std::move(next);
+        }
+    }
+
+    if (do_prune) {
+        for (SkinVert& sv : m.skin) {
+            std::vector<std::pair<uint16_t, float>> kept;
+            for (int k = 0; k < 4; ++k)
+                if (sv.w[k] >= threshold) kept.push_back({sv.j[k], sv.w[k]});
+            if (static_cast<int>(kept.size()) == 4) continue;
+            int dropped = 0;
+            for (int k = 0; k < 4; ++k)
+                if (sv.w[k] > 0.0f && sv.w[k] < threshold) ++dropped;
+            if (dropped == 0) continue;
+            r.pruned += dropped;
+            SkinVert nv;
+            float s = 0;
+            for (size_t k = 0; k < kept.size() && k < 4; ++k) {
+                nv.j[k] = kept[k].first;
+                nv.w[k] = kept[k].second;
+                s += kept[k].second;
+            }
+            if (s > 1e-6f) {
+                for (int k = 0; k < 4; ++k) nv.w[k] /= s;
+                sv = nv;
+                ++r.changed;
+            }
+        }
+    }
+
+    if (do_norm || do_prune || do_smooth) {
+        for (SkinVert& sv : m.skin) {
+            if (skin_is_zero(sv)) continue;
+            SkinVert before = sv;
+            if (!renormalise_vert(sv)) continue;
+            bool moved = false;
+            for (int k = 0; k < 4; ++k)
+                if (std::fabs(sv.w[k] - before.w[k]) > 1e-4f) moved = true;
+            if (moved) ++r.changed;
+        }
+    }
+
+    r.zero_weight_after = 0;
+    r.max_sum_dev_after = 0.0f;
+    for (const SkinVert& sv : m.skin) {
+        if (skin_is_zero(sv)) ++r.zero_weight_after;
+        r.max_sum_dev_after =
+            std::max(r.max_sum_dev_after, std::fabs(skin_sum(sv) - 1.0f));
+    }
+    r.zero_weight_before = zero_before;
+    r.max_sum_dev_before = dev_before;
+    if (report) *report = r;
+    return r.zero_weight_after == 0 && r.max_sum_dev_after <= 1e-3f;
+}
+
+bool rig_check(const Scene& s, RigCheck* report) {
+    RigCheck r;
+    std::set<int> bound_bones;
+    for (const Mesh& m : s.meshes) {
+        if (m.skin.empty() || m.joints.empty()) continue;
+        ++r.meshes;
+        r.verts += static_cast<int>(m.positions.size());
+        for (size_t i = 0; i < m.skin.size() && i < m.positions.size(); ++i) {
+            const SkinVert& sv = m.skin[i];
+            if (skin_is_zero(sv)) ++r.zero_weight;
+            if (std::fabs(skin_sum(sv) - 1.0f) > 1e-3f) ++r.bad_sum;
+            for (int k = 0; k < 4; ++k) {
+                if (sv.w[k] <= 1e-6f) continue;
+                if (sv.j[k] >= m.joints.size()) ++r.bad_joint;
+            }
+        }
+        for (int j : m.joints) {
+            if (j >= 0 && j < static_cast<int>(s.nodes.size()) &&
+                s.nodes[static_cast<size_t>(j)].type == NodeType::Bone)
+                bound_bones.insert(j);
+        }
+    }
+    int total_bones = 0;
+    for (const Node& n : s.nodes)
+        if (n.type == NodeType::Bone) ++total_bones;
+    r.unbound_bones = total_bones - static_cast<int>(bound_bones.size());
+    if (report) *report = r;
+    return r.bad_sum == 0 && r.zero_weight == 0 && r.bad_joint == 0 && r.unbound_bones == 0;
+}
+
 nlohmann::json describe_scene(const Scene& s) {
     nlohmann::json j = nlohmann::json::object();
     j["selection"] = s.selection >= 0 && s.selection < int(s.nodes.size()) ? s.nodes[s.selection].name : "";
@@ -277,6 +550,7 @@ nlohmann::json describe_scene(const Scene& s) {
         jn["t"] = nlohmann::json::array({n.translation.x, n.translation.y, n.translation.z});
         if (n.type == NodeType::Bone) {
             jn["pose"] = nlohmann::json::array({n.pose_rot.x, n.pose_rot.y, n.pose_rot.z});
+            jn["pose_loc"] = nlohmann::json::array({n.pose_loc.x, n.pose_loc.y, n.pose_loc.z});
             jn["parent"] = n.parent >= 0 && n.parent < int(s.nodes.size()) ? s.nodes[n.parent].name : "";
         }
         // Parentage for every node, not just bones: a text-only agent needs to
@@ -350,6 +624,18 @@ nlohmann::json describe_scene(const Scene& s) {
         j["nodes"].push_back(std::move(jn));
     }
     j["bone_count"] = bones;
+    j["constraints"] = nlohmann::json::array();
+    for (const Constraint& c : s.constraints) {
+        const char* t = c.type == ConstraintType::Parent  ? "parent"
+                        : c.type == ConstraintType::Point ? "point"
+                        : c.type == ConstraintType::Orient ? "orient"
+                                                           : "aim";
+        j["constraints"].push_back({{"name", c.name},
+                                    {"type", t},
+                                    {"target", c.target},
+                                    {"source", c.source},
+                                    {"weight", c.weight}});
+    }
     j["texture_count"] = static_cast<int>(s.textures.size());
     j["textures"] = nlohmann::json::array();
     for (const auto& t : s.textures) {

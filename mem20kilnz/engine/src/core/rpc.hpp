@@ -126,7 +126,9 @@ inline const std::vector<std::string>& op_names() {
         "to_sphere", "flatten", "randomize", "bisect", "snap", "split",
         "connect",
         // rigging and animation
-        "rig", "bind", "pose", "rest", "shape",
+        "rig", "bind", "pose", "rest", "shape", "control_rig", "control_drive",
+        "constraint_add", "constraint_apply", "foot_plant", "weight_cleanup",
+        "rig_check", "mocap_import",
         // level of detail
         "lod",
         // import / export

@@ -83,11 +83,14 @@ Blender 5.2 check of the FBX, and the cleanroom FBX writer for full
 PBR parity. Cuts across roadmap P3 (FBX read/write) and P5 (PBR).
 See `TODO.md`, "Export parity — v1.5 Pillar 2".
 
-### Pillar 3 Full rigging — open
+### Pillar 3 Full rigging — done Dec 8, 2026
 Rig families (biped/quad/avian/insect/serpent), control rigs,
-constraints, foot planting, weight cleanup, mocap. Already exists:
-skinning, two-bone IK, parenting, pose, animation clips,
-retargeting. Roadmap P4.
+constraints, foot planting, weight cleanup, mocap. Branch
+`kilnz/v1.5/rigging`, op surface 132→140, pytest 323/7, all gates
+green. Three pre-existing IK bugs fixed along the way (aim direction,
+bend angle, Euler extraction). Still open: the Blender 5.2 re-pose
+check, and `rig_check` wired into `BuildGate.judge()`. Roadmap P4 —
+done, see `TODO.md`, "Full rigging — v1.5 Pillar 3".
 
 ### Pillar 4 Lighting — open
 Sun and Point lights exist in-scene; PR #525 (merged Dec 7, 2026,

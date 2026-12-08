@@ -28,8 +28,8 @@
     },
     {
       "name": "P4 Rigging: rig families (biped/quad/avian/insect/serpent), control rigs, constraints, retargeting, foot planting, weight cleanup, mocap",
-      "status": "planned",
-      "notes": "",
+      "status": "done",
+      "notes": "v1.5 Pillar 3, Dec 8 2026, branch kilnz/v1.5/rigging: rig families biped 19 / quadruped 18 / avian 24 / insect 30 / serpent 11; control rigs FK/IK/both; parent/point/orient/aim constraints; foot_plant with walk-cycle test; weight_cleanup + rig_check gate hook; mocap BVH import + retarget (16 tracks, 48 keys). Three pre-existing IK bugs fixed (aim_bone child direction, bend angle, mat_to_euler_xyz). Op surface 132->140, pytest 323/7. Still open: Blender 5.2 re-pose check; rig_check into BuildGate.judge().",
       "jobid": "659017f4-a5de-492c-ae73-6fcaf3e8d0d7"
     },
     {

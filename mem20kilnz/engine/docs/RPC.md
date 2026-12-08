@@ -206,10 +206,18 @@ Per-material colour space: every material records whether its `albedo` numbers a
 
 | op | arguments | example |
 |---|---|---|
-| `rig` | `kind` (`biped\|quadruped\|face`), `pose` (`tpose\|apose`) | `{"op":"rig","kind":"biped","pose":"tpose"}` |
+| `rig` | `kind` (`biped\|quadruped\|avian\|insect\|serpent\|face`), `pose` (`tpose\|apose`) | `{"op":"rig","kind":"biped","pose":"tpose"}` |
 | `bind` | — | `{"op":"bind"}` |
 | `pose` | `target` (bone name), `rotation` | `{"op":"pose","target":"UpperArm.L","rotation":[0,0,40]}` |
 | `rest` | — | `{"op":"rest"}` |
+| `control_rig` | `mode` (`fk\|ik\|both`, default `ik`) | `{"op":"control_rig","mode":"ik"}` — creates `CTRL_<bone>` Empty nodes at the bones' world positions: every bone for `fk`, hands/feet/head/hips (plus wing/tail tips) for `ik`. A control is driven with `control_drive`. |
+| `control_drive` | `control` (`CTRL_<bone>`), `translation` and/or `rotation` | `{"op":"control_drive","control":"CTRL_Foot.L","translation":[0.1,0.13,0.05]}` — a hand/foot control drives its bone through two-bone IK to the control's position; any other control copies its world transform onto its bone. |
+| `constraint_add` | `type` (`parent\|point\|orient\|aim`), `target` (bone), `source` (node), `weight` (0..1, default 1) | `{"op":"constraint_add","type":"point","target":"Head","source":"Target"}` — stored in the scene, serialised in scene JSON, evaluated by `constraint_apply` and after every `set_frame`. |
+| `constraint_apply` | — | `{"op":"constraint_apply"}` — evaluates every stored constraint in order; returns `applied` and `skipped` (missing target/source). |
+| `foot_plant` | `target` (foot bone, or `feet` for all), `ground` (default 0) | `{"op":"foot_plant","target":"feet","ground":0.13}` — two-bone IK toward (foot.x, ground, foot.z); fails naming the residual when the leg cannot reach the plane. |
+| `weight_cleanup` | `mode` (`smooth\|normalise\|prune\|all`, default `all`), `threshold` (default 0.01), `iterations` (default 1) | `{"op":"weight_cleanup","mode":"all"}` — smooths weights with face neighbours, binds all-zero vertices to their nearest joint, prunes weights below threshold, renormalises; returns before/after zero-weight counts, worst weight-sum deviation, pruned and changed counts. Fails if any vertex still does not sum to 1. |
+| `rig_check` | — | `{"op":"rig_check"}` — the rigging build gate: every skinned vertex's weights sum to 1, no zero-weight verts, no bad joint slots, every bone bound to a skinned mesh. Fails with the counts when any check fails. |
+| `mocap_import` | `path` | `{"op":"mocap_import","path":"walk.bvh"}` — reads the animations of a BVH / FBX / any assimp-readable file into named clips (no geometry). Returns `clips`, `tracks`, `keys`, `fps`, `dropped_static` (constant Location/Scale tracks assimp fills per joint with the rest offset / identity scale — dropped, because applying one would set a bone's pose offset to its own rest offset), and `unmatched` channel names (nodes not in this scene; `retarget` reports those as dropped). |
 | `shape` | `name`, `value` | `{"op":"shape","name":"smile","value":1}` |
 | `clip_create` | `name`, `fps` | `{"op":"clip_create","name":"Walk","fps":24}` |
 | `clip_list` | — | `{"op":"clip_list"}` |
@@ -217,7 +225,7 @@ Per-material colour space: every material records whether its `albedo` numbers a
 | `clip_delete` | `name` | `{"op":"clip_delete","name":"Walk"}` |
 | `key` | `target`, `frame`, `channel` (`location\|rotation\|scale`), `location` / `rotation` / `scale` | `{"op":"key","target":"Box","frame":1,"channel":"location","location":[0,0,0]}` |
 | `set_frame` / `frame_at` | `frame` | `{"op":"set_frame","frame":12}` |
-| `retarget` | `clip` | `{"op":"retarget","clip":"Walk"}` |
+| `retarget` | `clip`, optional `map` (object: source bone name → rig bone name) | `{"op":"retarget","clip":"Walk"}` — renames tracks by `map` before the name match, so mocap whose joint names differ from the rig's is not dropped wholesale; reports `mapped` and `dropped`. |
 | `ik` / `ik_two_bone` | `target` (bone), `at` (position) | `{"op":"ik_two_bone","target":"Hand.L","at":[0.5,1,0]}` |
 | `skin` | `bones` (list of bone names; omit to bind every bone) | `{"op":"skin","bones":["Hips","Spine"]}` |
 
@@ -255,7 +263,7 @@ Per-material colour space: every material records whether its `albedo` numbers a
 | `export_obj` | `path` | `{"op":"export_obj","path":"out.obj"}` |
 | `export_fbx` | `path` | `{"op":"export_fbx","path":"out.fbx"}` — FBX 7.5 (binary) via assimp. Returns `meshes`, `materials`, `textures`, `bones`, `clips`, plus a `dropped` list and a `notice`: metallic has no FBX/Phong slot and is not written, roughness is mapped to Phong shininess as `shininess = 100 * (1 - roughness)^2`, the emissive colour is written but assimp writes no EmissiveFactor (so an assimp re-import reads emissive 0), and the exporter's CreationTimeStamp (second resolution) means two exports a second apart are not byte-identical — compare parsed content, not hashes. Geometry, UVs, normals, skinning, diffuse colour, the embedded diffuse texture and animation curves survive; see `TODO.md`, "Pillar 2 — Export parity", for the measured evidence. |
 
-That is **132 op names**. `ping` and `initialize` report the live count, so an
+That is **140 op names**. `ping` and `initialize` report the live count, so an
 agent can assert coverage rather than trusting this table.
 
 ## Render quality: `--samples`

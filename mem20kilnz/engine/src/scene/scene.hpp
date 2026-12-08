@@ -181,6 +181,25 @@ struct Material {
     int texcoord = 0;
 };
 
+/// A live constraint: one bone driven by one node, evaluated on demand.
+///
+/// Constraints are data, not ops: they live in the scene, survive a
+/// save/load round trip, and are evaluated by `constraint_apply` (and by
+/// `set_frame`, after the clip is applied, so a clip and its constraints
+/// compose instead of fighting). `weight` blends between the bone's
+/// unconstrained pose (0) and the fully constrained pose (1); the blend
+/// is linear in Euler degrees for rotation and in world units for
+/// translation, which is documented rather than hidden.
+enum class ConstraintType { Parent, Point, Orient, Aim };
+
+struct Constraint {
+    std::string name;    ///< unique within the scene; "C_<target>_<type>" when auto-named
+    ConstraintType type = ConstraintType::Parent;
+    std::string target;  ///< bone name driven by the constraint
+    std::string source;  ///< node name driving it
+    float weight = 1.0f; ///< 0..1, clamped on add
+};
+
 struct Node {
     uint32_t id = 0;
     std::string name;
@@ -300,6 +319,9 @@ struct Scene {
     /// animated something, which it previously could not.
     std::vector<Clip> clips;
     int active_clip = -1;
+
+    /// Live constraints (see Constraint above). Serialized in scene JSON.
+    std::vector<Constraint> constraints;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;
@@ -488,6 +510,9 @@ bool scene_from_json(const nlohmann::json& j, Scene& s);
 int add_bone(Scene& s, const std::string& name, int parent, Vec3 local, Vec3 rest_rot, float length);
 int rig_biped(Scene& s, bool apose);
 int rig_quadruped(Scene& s);
+int rig_avian(Scene& s);
+int rig_insect(Scene& s);
+int rig_serpent(Scene& s);
 int rig_face(Scene& s);
 bool bind_mesh(Scene& s, int mesh_node);
 void deform_positions(const Scene& s, int mesh_node, std::vector<Vec3>& out);
@@ -511,6 +536,65 @@ bool scale_verts(Mesh& m, const std::vector<uint32_t>& verts, Vec3 scl);
 std::vector<int> boundary_faces(const Mesh& m);
 std::vector<Mesh> separate_loose_meshes(Mesh& m);
 bool ik_two_bone(Scene& s, int tip, Vec3 target_world);
+/// Evaluate every stored constraint in order, writing the result onto the
+/// bones' pose. Returns the number of constraints applied; a constraint
+/// whose target or source is missing is skipped and counted in
+/// `skipped_out` (when non-null) rather than failing the whole pass.
+int apply_constraints(Scene& s, int* skipped_out);
+/// Build the control rig for the bones in the scene: FK controls
+/// (`CTRL_<bone>` for every bone) and/or IK controls (`CTRL_<end effector>`
+/// for hands, feet, head and hips). `mode` is "fk", "ik" or "both".
+/// Controls are Empty nodes parented to the scene root, placed at the
+/// bone's world position with its world rotation, so driving one is a
+/// world-space operation. Returns the number of controls created.
+int build_control_rig(Scene& s, const std::string& mode);
+/// Drive one control: set its world transform, then drive its bone — a
+/// hand/foot control through two-bone IK to the control's position, a
+/// hips/head control by copying its world transform onto the bone, an FK
+/// control by copying its world transform onto its bone. Returns false
+/// when the control does not exist or its bone has no usable chain.
+bool drive_control(Scene& s, const std::string& control, Vec3 translation,
+                   bool has_translation, Vec3 rotation_deg, bool has_rotation);
+/// Plant one foot (or every foot when `target` is "feet") on the ground
+/// plane: two-bone IK toward (foot.x, ground, foot.z). `residual_out`
+/// (when non-null) is the distance the foot still sits from the plane
+/// after the solve — 0 when the plant reached. Returns false when the
+/// foot cannot be planted within 0.01 of the plane (leg too short) or
+/// the target is not a foot with a two-bone chain.
+bool foot_plant(Scene& s, const std::string& target, float ground, float* residual_out);
+
+/// Weight report, before and after a cleanup pass.
+struct WeightReport {
+    int verts = 0;
+    int zero_weight_before = 0;
+    int zero_weight_after = 0;
+    float max_sum_dev_before = 0.0f;  ///< worst |sum(weights) - 1| over verts
+    float max_sum_dev_after = 0.0f;
+    int pruned = 0;                   ///< weights dropped below threshold
+    int changed = 0;                  ///< vertices whose weights moved
+};
+/// Clean the skin weights of one mesh: `mode` is "smooth", "normalise",
+/// "prune" or "all". Smooth averages each vertex with its face neighbours
+/// (one pass per `iterations`); normalise rescales every vertex so its
+/// weights sum to 1 and binds an all-zero vertex fully to its nearest
+/// joint; prune drops weights below `threshold` and renormalises.
+/// Fills `report` and returns false when the mesh is not skinned, or
+/// when any vertex still does not sum to 1 (within 1e-3) afterwards.
+bool weight_cleanup(Mesh& m, const std::string& mode, float threshold, int iterations,
+                    WeightReport* report);
+
+/// Rig-gate report: the checks a skinned asset must pass to be shippable.
+struct RigCheck {
+    int meshes = 0;
+    int verts = 0;
+    int bad_sum = 0;       ///< vertices whose weights do not sum to 1 (within 1e-3)
+    int zero_weight = 0;   ///< vertices with no weight at all
+    int bad_joint = 0;     ///< weight slots naming a joint that does not exist
+    int unbound_bones = 0; ///< bones in the scene bound to no skinned mesh
+};
+/// Check every skinned mesh in the scene. Returns false when any check
+/// fails, with the counts in `report`.
+bool rig_check(const Scene& s, RigCheck* report);
 /// Evaluate the active clip at `frame` and write the result onto the nodes.
 /// Returns the number of channels driven, or 0 when there is no active clip.
 int apply_frame(Scene& s, int frame);

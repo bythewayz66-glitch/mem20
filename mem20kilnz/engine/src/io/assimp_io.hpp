@@ -64,6 +64,42 @@ struct FbxExportStats {
 bool export_fbx(const Scene& scene, const std::string& path,
                 FbxExportStats& stats, std::string& err);
 
+// What a mocap import actually brought in: animation only, no geometry.
+// A clip that arrives with tracks naming bones the scene does not have is
+// not an error — `retarget` reports those tracks as dropped — but the
+// names are listed here so the caller can see the gap before retargeting.
+struct MocapImportStats {
+    int clips = 0;
+    int tracks = 0;
+    int keys = 0;
+    float fps = 24.0f;
+    /// Location / Scale tracks assimp fills with a constant value on every
+    /// joint (the joint's rest offset, an identity scale). They carry no
+    /// motion, and applying one would set a bone's pose offset to its own
+    /// rest offset — the offset twice. Dropped, and counted here.
+    int dropped_static = 0;
+    /// Location tracks kept absolute because their node was not in the
+    /// scene at import time, so no rest offset existed to convert against.
+    /// Kilnz bone Location tracks are pose deltas, not absolute positions;
+    /// an absolute track applied to a bone after retargeting would move it
+    /// by its own rest offset a second time. Import mocap after rigging.
+    int locations_absolute = 0;
+    std::vector<std::string> unmatched;
+    std::string notice;
+};
+
+// Reads the animations of a file assimp can read — BVH mocap, an FBX with
+// animation, or anything else with aiAnimations — into `scene` as named
+// clips, without touching geometry. Returns false and sets `err` on a hard
+// failure (unreadable file, no animations, no channels). Frame numbers are
+// derived from key times: `fps` is the file's ticks-per-second when it
+// looks like a frame rate (12..240, which covers BVH 24/30/60/120), else
+// 24, and a key at `t` ticks lands on frame 1 + round((t / tps) * fps).
+// Rotation keys arrive as quaternions and are converted to the Euler
+// degrees every other Kilnz rotation uses.
+bool import_mocap(Scene& scene, const std::string& path,
+                  MocapImportStats& stats, std::string& err);
+
 // True when assimp recognises this file, without reading it fully.
 bool fbx_can_read(const std::string& path);
 

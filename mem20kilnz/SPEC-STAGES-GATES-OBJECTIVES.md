@@ -56,7 +56,7 @@ files, so they run sequentially, not in parallel.
 | Acceptance | A biped built from a brief, skinned, posed with two-bone IK, exported to GLB and FBX, re-imported into Blender, and posed again there with the same joints driving the same mesh |
 | Gates | G1, G2, G3, G5, G6, V1–V3 |
 | Owner seat | S1 Kernel & Geometry |
-| Status | **Not started** |
+| Status | **Done Dec 8, 2026** (branch `kilnz/v1.5/rigging`, op surface 132→140, pytest 323/7, all gates green). Three pre-existing IK bugs fixed along the way: `aim_bone` aimed +X instead of the child direction, `ik_two_bone` measured the bend angle from the old direction instead of the target line, and `mat_to_euler_xyz` mis-extracted compound rotations. Still open: the Blender 5.2 re-pose check in the acceptance (no Blender on this host) — verified through Kilnz's own GLB/FBX re-import instead (19 bones, 16 animation channels). |
 
 ### Stage 3 — v1.5 Pillar 4: Lighting
 

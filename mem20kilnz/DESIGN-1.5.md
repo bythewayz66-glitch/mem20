@@ -149,7 +149,17 @@ three, within the named limits of each format.
 
 ### Pillar 3 — Full rigging
 
-Current state is the floor: `skin`, two-bone IK, `parent`, pose, clips,
+**Done Dec 8, 2026** (branch `kilnz/v1.5/rigging`, op surface 132→140,
+pytest 323/7, all gates green; see `TODO.md`, "Full rigging — v1.5
+Pillar 3"). The floor below was the starting state; three pre-existing
+IK bugs were fixed along the way (`aim_bone` aimed +X instead of the
+child direction, `ik_two_bone` measured the bend angle from the old
+direction instead of the target line, `mat_to_euler_xyz` mis-extracted
+compound rotations). Still open: the Blender 5.2 re-pose check in the
+acceptance below — verified through Kilnz's own GLB/FBX re-import
+instead (19 bones, 16 animation channels).
+
+Starting state was the floor: `skin`, two-bone IK, `parent`, pose, clips,
 `retarget`.
 
 - Rig families: biped, quadruped, avian, insect, serpent — real

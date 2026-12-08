@@ -449,17 +449,162 @@ FbxImportStats import_fbx(Scene& scene, const std::string& path, std::string& er
                              &skin_sources);
     apply_skins(scene, skin_sources, stats);
     if (stats.meshes == 0) {
-        err = "fbx import produced no mesh geometry";
+        if (ai->mNumAnimations > 0) {
+            err = "fbx import produced no mesh geometry, but the file has " +
+                  std::to_string(ai->mNumAnimations) +
+                  " animation(s): use mocap_import for animation-only files";
+        } else {
+            err = "fbx import produced no mesh geometry";
+        }
         return stats;
     }
     return stats;
+}
+
+bool import_mocap(Scene& scene, const std::string& path,
+                  MocapImportStats& stats, std::string& err) {
+    Assimp::Importer importer;
+    // No postprocessing: triangulating or joining vertices is geometry work
+    // and this import reads animations only; a postprocess step that drops
+    // a node would silently lose a track.
+    const aiScene* ai = importer.ReadFile(path, 0);
+    if (!ai) {
+        err = "mocap import failed: " + std::string(importer.GetErrorString());
+        return false;
+    }
+    if (ai->mNumAnimations == 0) {
+        err = "mocap import failed: the file has no animations";
+        return false;
+    }
+    const std::string stem = [&]() {
+        const std::size_t slash = path.find_last_of("/\\");
+        std::string base = slash == std::string::npos ? path : path.substr(slash + 1);
+        const std::size_t dot = base.rfind('.');
+        return dot == std::string::npos ? base : base.substr(0, dot);
+    }();
+    for (unsigned a = 0; a < ai->mNumAnimations; ++a) {
+        const aiAnimation* anim = ai->mAnimations[a];
+        if (!anim || anim->mNumChannels == 0) continue;
+        const double tps = anim->mTicksPerSecond > 0.0 ? anim->mTicksPerSecond : 0.0;
+        const float fps = (tps >= 12.0 && tps <= 240.0) ? static_cast<float>(tps) : 24.0f;
+        auto frame_of = [&](double t) {
+            const double seconds = tps > 0.0 ? t / tps : t;
+            return 1 + static_cast<int>(std::lround(seconds * fps));
+        };
+        Clip clip;
+        clip.name = anim->mName.length > 0 ? anim->mName.C_Str() : stem;
+        if (ai->mNumAnimations > 1 && anim->mName.length == 0)
+            clip.name = stem + "_" + std::to_string(a + 1);
+        if (scene.find_clip(clip.name) >= 0)
+            clip.name = clip.name + "_2";
+        clip.fps = fps;
+        for (unsigned ch = 0; ch < anim->mNumChannels; ++ch) {
+            const aiNodeAnim* na = anim->mChannels[ch];
+            if (!na) continue;
+            const std::string node = na->mNodeName.C_Str();
+            if (scene.find_node(node) < 0) stats.unmatched.push_back(node);
+            auto add_track = [&](Channel channel, unsigned nkeys, auto get_value) {
+                if (nkeys == 0) return;
+                Track t;
+                t.node = node;
+                t.channel = channel;
+                for (unsigned k = 0; k < nkeys; ++k) {
+                    Keyframe kf;
+                    kf.frame = frame_of(get_value(k).first);
+                    kf.value = get_value(k).second;
+                    kf.interp = Interp::Linear;
+                    t.keys.push_back(kf);
+                }
+                t.keys.erase(std::unique(t.keys.begin(), t.keys.end(),
+                                         [](const Keyframe& x, const Keyframe& y) {
+                                             return x.frame == y.frame;
+                                         }),
+                             t.keys.end());
+                if (t.keys.empty()) return;
+                // Mocap Location tracks are absolute positions in the
+                // file's parent frame; Kilnz bone Location tracks are pose
+                // deltas from the rest offset. Convert against the rig in
+                // the scene now, when the node exists as a bone: delta =
+                // R_rest^-1 * (absolute - rest translation). A track whose
+                // node is not in the scene stays absolute and is counted,
+                // because converting it later would need the rig it will
+                // be retargeted onto — import mocap after rigging.
+                if (channel == Channel::Location) {
+                    const int ni = scene.find_node(node);
+                    if (ni >= 0 && scene.nodes[static_cast<size_t>(ni)].type == NodeType::Bone) {
+                        const Node& n = scene.nodes[static_cast<size_t>(ni)];
+                        const Mat4 r_rest = mat_rotation_part(
+                            trs(n.translation, n.rotation_deg, n.scale));
+                        const Mat4 inv_r = invert_affine(r_rest);
+                        for (Keyframe& kf : t.keys)
+                            kf.value = transform_point(inv_r, kf.value - n.translation);
+                    } else {
+                        ++stats.locations_absolute;
+                    }
+                }
+                // A Location or Scale track whose keys never change carries
+                // no motion: assimp fills every joint with its rest offset
+                // as a constant Location and an identity Scale. Keeping one
+                // would set a bone's pose offset to its own rest offset —
+                // the offset twice — the moment the clip is applied.
+                // Rotation tracks are kept even when constant: a held
+                // rotation is a real pose, and the rig owns no equivalent.
+                if (channel == Channel::Location || channel == Channel::Scale) {
+                    bool constant = true;
+                    for (size_t k = 1; k < t.keys.size(); ++k)
+                        if (length(t.keys[k].value - t.keys[0].value) > 1e-6f) {
+                            constant = false;
+                            break;
+                        }
+                    if (constant) {
+                        ++stats.dropped_static;
+                        return;
+                    }
+                }
+                clip.tracks.push_back(std::move(t));
+            };
+            add_track(Channel::Location, na->mNumPositionKeys,
+                      [&](unsigned k) -> std::pair<double, Vec3> {
+                          const aiVectorKey& key = na->mPositionKeys[k];
+                          return {key.mTime, to_vec3(key.mValue)};
+                      });
+            add_track(Channel::Rotation, na->mNumRotationKeys,
+                      [&](unsigned k) -> std::pair<double, Vec3> {
+                          const aiQuatKey& key = na->mRotationKeys[k];
+                          return {key.mTime, quat_to_euler_deg(key.mValue)};
+                      });
+            add_track(Channel::Scale, na->mNumScalingKeys,
+                      [&](unsigned k) -> std::pair<double, Vec3> {
+                          const aiVectorKey& key = na->mScalingKeys[k];
+                          return {key.mTime, to_vec3(key.mValue)};
+                      });
+        }
+        if (clip.tracks.empty()) continue;
+        clip.sort_keys();
+        stats.tracks += clip.track_count();
+        stats.keys += clip.key_count();
+        stats.fps = fps;
+        scene.clips.push_back(std::move(clip));
+        ++stats.clips;
+    }
+    if (stats.clips == 0) {
+        err = "mocap import failed: the file's animations have no channels with keys";
+        return false;
+    }
+    std::sort(stats.unmatched.begin(), stats.unmatched.end());
+    stats.unmatched.erase(std::unique(stats.unmatched.begin(), stats.unmatched.end()),
+                          stats.unmatched.end());
+    stats.notice = std::string("assimp: ") + ai->mName.C_Str();
+    if (scene.active_clip < 0 && !scene.clips.empty())
+        scene.active_clip = static_cast<int>(scene.clips.size()) - 1;
+    return true;
 }
 
 const char* const* assimp_extension_list() {
     static const char* const kExts[] = {
         ".fbx", ".blend", ".obj", ".gltf", ".glb", ".dae", ".stl", ".ply",
         ".3ds",  ".x",    ".x3d", ".ms3d", ".lwo", ".lws", ".dxf", ".off",
-        ".ifc", ".abc",  ".step", ".stp", ".iges", ".igs", nullptr};
+        ".ifc", ".abc",  ".step", ".stp", ".iges", ".igs", ".bvh", nullptr};
     return kExts;
 }
 

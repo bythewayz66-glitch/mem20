@@ -840,6 +840,66 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         ops = nlohmann::json::array({nlohmann::json::object({{"op", "bind"}})});
         return true;
     }
+    if (c == "control_rig") {
+        nlohmann::json op = nlohmann::json::object();
+        op["op"] = "control_rig";
+        if (t.size() >= 2) op["mode"] = lower_copy(t[1]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "control_drive") {
+        nlohmann::json op = nlohmann::json::object();
+        op["op"] = "control_drive";
+        size_t i = 1;
+        if (t.size() >= 2 && !is_number(t[1])) {
+            op["control"] = t[1];
+            i = 2;
+        }
+        Vec3 v;
+        if (parse_vec3_tokens(t, i, v)) op["translation"] = vecj(v);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "constraint_add") {
+        nlohmann::json op = nlohmann::json::object();
+        op["op"] = "constraint_add";
+        if (t.size() >= 2) op["type"] = lower_copy(t[1]);
+        if (t.size() >= 3) op["target"] = t[2];
+        if (t.size() >= 4) op["source"] = t[3];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "constraint_apply") {
+        ops = nlohmann::json::array({nlohmann::json::object({{"op", "constraint_apply"}})});
+        return true;
+    }
+    if (c == "foot_plant") {
+        nlohmann::json op = nlohmann::json::object();
+        op["op"] = "foot_plant";
+        if (t.size() >= 2 && !is_number(t[1])) op["target"] = t[1];
+        for (size_t i = 1; i < t.size(); ++i)
+            if (is_number(t[i])) op["ground"] = to_f(t[i]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "weight_cleanup") {
+        nlohmann::json op = nlohmann::json::object();
+        op["op"] = "weight_cleanup";
+        if (t.size() >= 2 && !is_number(t[1])) op["mode"] = lower_copy(t[1]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "mocap_import") {
+        nlohmann::json op = nlohmann::json::object();
+        op["op"] = "mocap_import";
+        if (t.size() >= 2) op["path"] = t[1];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "rig_check") {
+        ops = nlohmann::json::array({nlohmann::json::object({{"op", "rig_check"}})});
+        return true;
+    }
     if (c == "pose") {
         nlohmann::json op = nlohmann::json::object();
         op["op"] = "pose";

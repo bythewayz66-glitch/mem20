@@ -432,6 +432,18 @@ nlohmann::json scene_to_json(const Scene& s) {
         }
         j["clips"].push_back(std::move(jc));
     }
+    j["constraints"] = nlohmann::json::array();
+    for (const Constraint& c : s.constraints) {
+        const char* t = c.type == ConstraintType::Parent  ? "parent"
+                        : c.type == ConstraintType::Point ? "point"
+                        : c.type == ConstraintType::Orient ? "orient"
+                                                           : "aim";
+        j["constraints"].push_back({{"name", c.name},
+                                    {"type", t},
+                                    {"target", c.target},
+                                    {"source", c.source},
+                                    {"weight", c.weight}});
+    }
     j["edge_sel"] = nlohmann::json::array();
     for (auto e : s.edge_sel) {
         nlohmann::json je = nlohmann::json::array();
@@ -711,6 +723,22 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
         s.active_clip = j.value("active_clip", s.clips.empty() ? -1 : 0);
         if (s.active_clip >= static_cast<int>(s.clips.size())) {
             s.active_clip = s.clips.empty() ? -1 : 0;
+        }
+    }
+    if (j.contains("constraints") && j["constraints"].is_array()) {
+        s.constraints.clear();
+        for (const auto& jc : j["constraints"]) {
+            Constraint c;
+            c.name = jc.value("name", "");
+            const std::string t = jc.value("type", "parent");
+            c.type = t == "point"  ? ConstraintType::Point
+                     : t == "orient" ? ConstraintType::Orient
+                     : t == "aim"    ? ConstraintType::Aim
+                                     : ConstraintType::Parent;
+            c.target = jc.value("target", "");
+            c.source = jc.value("source", "");
+            c.weight = jc.value("weight", 1.0f);
+            if (!c.target.empty() && !c.source.empty()) s.constraints.push_back(c);
         }
     }
     if (j.contains("nodes")) {

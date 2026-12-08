@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **158 ops** on the C++ kernel, with an automated drift guard
+- **164 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -164,6 +164,31 @@ mixed-orientation mesh with positive volume fails with "wound
 inward" (the slice-2 cap-winding bug class, now caught at load and
 at `solid_from_mesh`). See the P7 slice 3 section in `TODO.md` for
 the evidence, and `engine/docs/RPC.md` for the op reference.
+
+## v2.0 P7 slice 4 — Sketch constraint solver (branch `kilnz/v2.0/solid-sketch`)
+
+The final P7 slice: a real 2D sketch constraint solver in the
+kernel. A sketch is points, lines, circles and arcs plus
+constraints (coincident, horizontal, vertical, parallel,
+perpendicular, equal length, fixed distance, fixed point), solved
+by Levenberg–Marquardt in double precision to a 1e-9 residual
+tolerance (length constraints in world units, angle constraints
+in radians, via atan2 so the solver must rotate rather than
+stretch or collapse the geometry). The status is reported
+honestly — fully constrained, under-constrained (with the
+remaining degrees of freedom named), or conflicting (with the
+worst constraint and its residual) — never faked. A sloppy
+rectangle (corners off by up to 0.1) solves fully constrained to
+exactly (0,0), (2,0), (2,1), (0,1) and extrudes 3 deep to volume
+exactly 6.0 through the existing B-Rep path; a conflicting pair
+(distance 2.0 and 3.0 on the same points) reports conflicting
+with max residual ≈ 0.5; a single unconstrained line reports
+under-constrained with dof 4. Six new ops, 158 → 164, each with a
+dispatcher entry, a DSL verb and a `docs/RPC.md` row. **P7 is now
+done** — the only remaining P7 item is non-convex booleans, which
+was never in scope for these slices. See the P7 slice 4 section
+in `TODO.md` for the evidence, and `engine/docs/RPC.md` for the
+op reference.
 
 An asset is only shippable if it is *within budget*, *structurally sound*,
 *faithful to its brief* and *grounded in what the estate already knows*. The

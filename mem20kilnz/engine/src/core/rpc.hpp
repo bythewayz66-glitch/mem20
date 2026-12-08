@@ -139,6 +139,9 @@ inline const std::vector<std::string>& op_names() {
         // NURBS curves and surfaces (v2.0 P7 slice 2)
         "nurbs_curve", "nurbs_circle", "nurbs_surface", "nurbs_eval", "loft",
         "sweep", "revolve",
+        // 2D sketch constraint solver (v2.0 P7 slice 4)
+        "sketch_create", "sketch_add", "sketch_constrain", "sketch_solve",
+        "sketch_report", "sketch_extrude",
         // lighting (v1.5 Pillar 4)
         "light_add", "light_set", "light_report",
         // import / export

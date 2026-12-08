@@ -578,6 +578,40 @@ nlohmann::json scene_to_json(const Scene& s) {
         js["weights"] = surf.weights;
         j["surfaces"].push_back(std::move(js));
     }
+    // 2D sketches (v2.0 P7 slice 4). Geometry parameters and
+    // constraints are stored verbatim; the last solve's report
+    // (status, residual, degrees of freedom, free variables) is
+    // stored with them so a loaded sketch still says how
+    // constrained it is.
+    j["sketches"] = nlohmann::json::array();
+    for (const auto& sk : s.sketches) {
+        nlohmann::json jsk = nlohmann::json::object();
+        jsk["name"] = sk.name;
+        jsk["geoms"] = nlohmann::json::array();
+        for (const auto& g : sk.geoms) {
+            nlohmann::json jg = nlohmann::json::object();
+            jg["kind"] = sketch_geom_kind_name(g.kind);
+            jg["params"] = g.p;
+            jsk["geoms"].push_back(std::move(jg));
+        }
+        jsk["constraints"] = nlohmann::json::array();
+        for (const auto& c : sk.constraints) {
+            nlohmann::json jc = nlohmann::json::object();
+            jc["type"] = sketch_constraint_kind_name(c.kind);
+            jc["a"] = {c.a.geom, c.a.part};
+            jc["b"] = {c.b.geom, c.b.part};
+            jc["value"] = c.value;
+            jc["at"] = {c.at.x, c.at.y};
+            jsk["constraints"].push_back(std::move(jc));
+        }
+        jsk["status"] = sk.status;
+        jsk["max_residual"] = sk.max_residual;
+        jsk["dof"] = sk.dof;
+        jsk["free_vars"] = sk.free_vars;
+        jsk["worst_constraint"] = sk.worst_constraint;
+        jsk["solve_iterations"] = sk.solve_iterations;
+        j["sketches"].push_back(std::move(jsk));
+    }
     j["nodes"] = nlohmann::json::array();
     for (const auto& n : s.nodes) {
         j["nodes"].push_back({
@@ -816,6 +850,73 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
                 surf.weights = js["weights"].get<std::vector<std::vector<double>>>();
             std::string verr;
             if (nurbs_validate_surface(surf, verr)) s.surfaces.push_back(std::move(surf));
+        }
+    }
+    // 2D sketches (v2.0 P7 slice 4). An entry whose geometry or
+    // constraints fail validation is dropped as a whole, never
+    // silently repaired; the stored solve report is informational
+    // and is kept verbatim.
+    if (j.contains("sketches") && j["sketches"].is_array()) {
+        for (const auto& jsk : j["sketches"]) {
+            Sketch sk;
+            sk.name = jsk.value("name", "Sketch");
+            bool ok = true;
+            if (jsk.contains("geoms")) {
+                for (const auto& jg : jsk["geoms"]) {
+                    SketchGeom g;
+                    const std::string kind = jg.value("kind", "");
+                    if (kind == "point") g.kind = SketchGeomKind::Point;
+                    else if (kind == "line") g.kind = SketchGeomKind::Line;
+                    else if (kind == "circle") g.kind = SketchGeomKind::Circle;
+                    else if (kind == "arc") g.kind = SketchGeomKind::Arc;
+                    else { ok = false; break; }
+                    if (jg.contains("params")) g.p = jg["params"].get<std::vector<double>>();
+                    std::string verr;
+                    if (!sketch_validate_geom(g, verr)) { ok = false; break; }
+                    sk.geoms.push_back(std::move(g));
+                }
+            }
+            auto parse_ref = [](const nlohmann::json& jr) {
+                SketchRef ref;
+                if (jr.is_array() && !jr.empty() && jr[0].is_number_integer())
+                    ref.geom = jr[0].get<int>();
+                if (jr.is_array() && jr.size() >= 2 && jr[1].is_string())
+                    ref.part = jr[1].get<std::string>();
+                return ref;
+            };
+            if (ok && jsk.contains("constraints")) {
+                for (const auto& jc : jsk["constraints"]) {
+                    SketchConstraint c;
+                    const std::string type = jc.value("type", "");
+                    if (type == "coincident") c.kind = SketchConstraintKind::Coincident;
+                    else if (type == "horizontal") c.kind = SketchConstraintKind::Horizontal;
+                    else if (type == "vertical") c.kind = SketchConstraintKind::Vertical;
+                    else if (type == "parallel") c.kind = SketchConstraintKind::Parallel;
+                    else if (type == "perpendicular") c.kind = SketchConstraintKind::Perpendicular;
+                    else if (type == "equal") c.kind = SketchConstraintKind::Equal;
+                    else if (type == "distance") c.kind = SketchConstraintKind::Distance;
+                    else if (type == "fixed") c.kind = SketchConstraintKind::Fixed;
+                    else { ok = false; break; }
+                    if (jc.contains("a")) c.a = parse_ref(jc["a"]);
+                    if (jc.contains("b")) c.b = parse_ref(jc["b"]);
+                    c.value = jc.value("value", 0.0);
+                    if (jc.contains("at") && jc["at"].is_array() && jc["at"].size() >= 2) {
+                        c.at.x = jc["at"][0].get<double>();
+                        c.at.y = jc["at"][1].get<double>();
+                    }
+                    std::string verr;
+                    if (!sketch_validate_constraint(sk, c, verr)) { ok = false; break; }
+                    sk.constraints.push_back(std::move(c));
+                }
+            }
+            if (!ok) continue;
+            sk.status = jsk.value("status", "");
+            sk.max_residual = jsk.value("max_residual", 0.0);
+            sk.dof = jsk.value("dof", -1);
+            if (jsk.contains("free_vars")) sk.free_vars = jsk["free_vars"].get<std::vector<std::string>>();
+            sk.worst_constraint = jsk.value("worst_constraint", "");
+            sk.solve_iterations = jsk.value("solve_iterations", 0);
+            s.sketches.push_back(std::move(sk));
         }
     }
     graphs_from_json(j.contains("graphs") ? j["graphs"] : nlohmann::json::array(),

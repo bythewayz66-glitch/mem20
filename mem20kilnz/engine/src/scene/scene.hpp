@@ -2,6 +2,7 @@
 
 #include "../core/math.hpp"
 #include "nurbs.hpp"
+#include "sketch.hpp"
 #include "solid.hpp"
 
 #include <nlohmann/json.hpp>
@@ -344,6 +345,11 @@ struct Scene {
     /// validation on load is dropped, never silently repaired.
     std::vector<NurbsCurve> curves;
     std::vector<NurbsSurface> surfaces;
+    /// 2D sketches (v2.0 P7 slice 4). Addressed by name, like
+    /// solids; serialized in scene JSON so save/load, undo and the
+    /// journal round-trip them. An entry that fails validation on
+    /// load is dropped, never silently repaired.
+    std::vector<Sketch> sketches;
     std::vector<Material> materials;
     std::vector<Texture> textures;
     uint32_t next_id = 1;

@@ -340,6 +340,51 @@ std::string fmt_vec3(Vec3 v) {
            std::to_string(v.z) + ")";
 }
 
+/// Full sketch report: geometry with solved parameters,
+/// constraints with their current residual, and the last solve's
+/// status. Shared by sketch_solve and sketch_report.
+nlohmann::json sketch_report_json(const Sketch& sk) {
+    nlohmann::json j = nlohmann::json::object();
+    j["name"] = sk.name;
+    j["status"] = sk.status;
+    j["max_residual"] = sk.max_residual;
+    j["dof"] = sk.dof;
+    j["free_vars"] = sk.free_vars;
+    j["worst_constraint"] = sk.worst_constraint;
+    j["solve_iterations"] = sk.solve_iterations;
+    j["geoms"] = nlohmann::json::array();
+    for (size_t i = 0; i < sk.geoms.size(); ++i) {
+        const SketchGeom& g = sk.geoms[i];
+        j["geoms"].push_back({{"index", static_cast<int>(i)},
+                              {"kind", sketch_geom_kind_name(g.kind)},
+                              {"params", g.p}});
+    }
+    std::vector<double> r;
+    std::vector<std::pair<int, int>> spans;
+    std::string rerr;
+    const std::vector<double> x = sketch_params(sk);
+    const bool have_r = sketch_residuals(sk, x, r, spans, rerr);
+    j["constraints"] = nlohmann::json::array();
+    for (size_t i = 0; i < sk.constraints.size(); ++i) {
+        const SketchConstraint& c = sk.constraints[i];
+        double residual = -1;
+        if (have_r) {
+            residual = 0;
+            for (int k = spans[i].first; k < spans[i].second; ++k)
+                residual = std::max(residual, std::fabs(r[static_cast<size_t>(k)]));
+        }
+        j["constraints"].push_back(
+            {{"index", static_cast<int>(i)},
+             {"type", sketch_constraint_kind_name(c.kind)},
+             {"a", {c.a.geom, c.a.part}},
+             {"b", {c.b.geom, c.b.part}},
+             {"value", c.value},
+             {"at", {c.at.x, c.at.y}},
+             {"residual", residual}});
+    }
+    return j;
+}
+
 }  // namespace
 
 OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
@@ -357,7 +402,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     bool mutates = kind != "select" && kind != "select_faces" && kind != "select_edges" &&
                    kind != "select_edge_loop" && kind != "select_edge_ring" && kind != "select_verts" &&
                    kind != "grow" && kind != "invert" && kind != "linked" && kind != "select_more" &&
-                   kind != "mode" && kind != "list" && kind != "info" && kind != "describe";
+                   kind != "mode" && kind != "list" && kind != "info" && kind != "describe" &&
+                   kind != "sketch_report";
     if (mutates) doc.push_undo();
 
     if (kind == "create") {
@@ -1839,6 +1885,193 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                   {"solid", name},
                   {"volume", volume},
                   {"triangles", tris}};
+        return r;
+    }
+
+    // 2D sketches (v2.0 P7 slice 4). A sketch is geometry plus
+    // constraints in Scene::sketches, addressed by name. The solver
+    // runs in double precision over the flat parameter vector; the
+    // ops below take doubles from the JSON, so a DSL line (float
+    // tokens) rounds its inputs to float first while JSON-RPC is
+    // exact. sketch_solve never fails a conflicting system: it
+    // reports "conflicting" with the worst constraint named.
+    if (kind == "sketch_create") {
+        const std::string name = require_str(op, "name", "Sketch");
+        if (find_sketch(s, name) >= 0)
+            return fail("sketch_create: a sketch named '" + name + "' already exists");
+        Sketch sk;
+        sk.name = name;
+        s.sketches.push_back(std::move(sk));
+        return ok("sketch '" + name + "' created");
+    }
+
+    if (kind == "sketch_add") {
+        const std::string sname = require_str(op, "sketch", require_str(op, "name", ""));
+        const int si = find_sketch(s, sname);
+        if (si < 0) return fail("sketch_add: no sketch '" + sname + "'");
+        const std::string kinds = lower_copy(require_str(op, "kind", ""));
+        SketchGeom g;
+        if (kinds == "point") g.kind = SketchGeomKind::Point;
+        else if (kinds == "line") g.kind = SketchGeomKind::Line;
+        else if (kinds == "circle") g.kind = SketchGeomKind::Circle;
+        else if (kinds == "arc") g.kind = SketchGeomKind::Arc;
+        else
+            return fail("sketch_add: unknown geometry kind '" + kinds +
+                        "' (point, line, circle, arc)");
+        auto read_xy = [&](const char* key, double& x, double& y) {
+            if (!op.contains(key) || !op[key].is_array() || op[key].size() < 2) return false;
+            x = op[key][0].get<double>();
+            y = op[key][1].get<double>();
+            return true;
+        };
+        auto read_num = [&](const char* key, double dflt) {
+            return op.contains(key) && op[key].is_number() ? op[key].get<double>() : dflt;
+        };
+        constexpr double kDeg = 3.14159265358979323846 / 180.0;
+        if (g.kind == SketchGeomKind::Point) {
+            double x = 0, y = 0;
+            bool have = read_xy("point", x, y);
+            if (!have && op.contains("points") && op["points"].is_array() &&
+                !op["points"].empty() && op["points"][0].is_array() &&
+                op["points"][0].size() >= 2) {
+                x = op["points"][0][0].get<double>();
+                y = op["points"][0][1].get<double>();
+                have = true;
+            }
+            if (!have) return fail("sketch_add: a point needs 'point' [x, y]");
+            g.p = {x, y};
+        } else if (g.kind == SketchGeomKind::Line) {
+            if (!op.contains("points") || !op["points"].is_array() ||
+                op["points"].size() < 2 || !op["points"][0].is_array() ||
+                !op["points"][1].is_array() || op["points"][0].size() < 2 ||
+                op["points"][1].size() < 2)
+                return fail("sketch_add: a line needs 'points' [[x1, y1], [x2, y2]]");
+            g.p = {op["points"][0][0].get<double>(), op["points"][0][1].get<double>(),
+                   op["points"][1][0].get<double>(), op["points"][1][1].get<double>()};
+        } else if (g.kind == SketchGeomKind::Circle) {
+            double cx = 0, cy = 0;
+            if (!read_xy("center", cx, cy))
+                return fail("sketch_add: a circle needs 'center' [x, y] and 'radius'");
+            const double r = read_num("radius", -1);
+            g.p = {cx, cy, r};
+        } else {
+            double cx = 0, cy = 0;
+            if (!read_xy("center", cx, cy))
+                return fail("sketch_add: an arc needs 'center' [x, y], 'radius', 'a0', 'a1'");
+            const double r = read_num("radius", -1);
+            const double a0 = read_num("a0", 0) * kDeg;
+            const double a1 = read_num("a1", 0) * kDeg;
+            g.p = {cx, cy, r, a0, a1};
+        }
+        std::string verr;
+        if (!sketch_validate_geom(g, verr)) return fail("sketch_add: " + verr);
+        Sketch& sk = s.sketches[static_cast<size_t>(si)];
+        sk.geoms.push_back(g);
+        OpResult r = ok("sketch '" + sname + "': " + sketch_geom_kind_name(g.kind) + " " +
+                        std::to_string(sk.geoms.size() - 1) + " added");
+        r.data = {{"sketch", sname},
+                  {"index", static_cast<int>(sk.geoms.size() - 1)},
+                  {"kind", sketch_geom_kind_name(g.kind)}};
+        return r;
+    }
+
+    if (kind == "sketch_constrain") {
+        const std::string sname = require_str(op, "sketch", require_str(op, "name", ""));
+        const int si = find_sketch(s, sname);
+        if (si < 0) return fail("sketch_constrain: no sketch '" + sname + "'");
+        const std::string types = lower_copy(require_str(op, "type", ""));
+        SketchConstraint c;
+        if (types == "coincident") c.kind = SketchConstraintKind::Coincident;
+        else if (types == "horizontal") c.kind = SketchConstraintKind::Horizontal;
+        else if (types == "vertical") c.kind = SketchConstraintKind::Vertical;
+        else if (types == "parallel") c.kind = SketchConstraintKind::Parallel;
+        else if (types == "perpendicular") c.kind = SketchConstraintKind::Perpendicular;
+        else if (types == "equal") c.kind = SketchConstraintKind::Equal;
+        else if (types == "distance") c.kind = SketchConstraintKind::Distance;
+        else if (types == "fixed") c.kind = SketchConstraintKind::Fixed;
+        else
+            return fail("sketch_constrain: unknown constraint type '" + types +
+                        "' (coincident, horizontal, vertical, parallel, perpendicular, "
+                        "equal, distance, fixed)");
+        auto parse_ref = [&](const char* key) {
+            SketchRef ref;
+            if (!op.contains(key)) return ref;
+            const auto& jr = op[key];
+            if (jr.is_number_integer()) {
+                ref.geom = jr.get<int>();
+            } else if (jr.is_array() && !jr.empty() && jr[0].is_number_integer()) {
+                ref.geom = jr[0].get<int>();
+                if (jr.size() >= 2 && jr[1].is_string()) ref.part = jr[1].get<std::string>();
+            }
+            return ref;
+        };
+        c.a = parse_ref("a");
+        c.b = parse_ref("b");
+        c.value = op.contains("value") && op["value"].is_number() ? op["value"].get<double>()
+                                                                  : 0;
+        if (op.contains("at") && op["at"].is_array() && op["at"].size() >= 2) {
+            c.at.x = op["at"][0].get<double>();
+            c.at.y = op["at"][1].get<double>();
+        }
+        Sketch& sk = s.sketches[static_cast<size_t>(si)];
+        std::string verr;
+        if (!sketch_validate_constraint(sk, c, verr)) return fail("sketch_constrain: " + verr);
+        sk.constraints.push_back(c);
+        OpResult r = ok("sketch '" + sname + "': " + types + " constraint " +
+                        std::to_string(sk.constraints.size() - 1) + " added");
+        r.data = {{"sketch", sname},
+                  {"index", static_cast<int>(sk.constraints.size() - 1)},
+                  {"type", types}};
+        return r;
+    }
+
+    if (kind == "sketch_solve" || kind == "sketch_report") {
+        const std::string sname = require_str(op, "sketch", require_str(op, "name", ""));
+        const int si = find_sketch(s, sname);
+        if (si < 0) return fail(std::string(kind) + ": no sketch '" + sname + "'");
+        Sketch& sk = s.sketches[static_cast<size_t>(si)];
+        if (kind == "sketch_solve") {
+            std::string serr;
+            if (!sketch_solve(sk, serr)) return fail("sketch_solve: " + serr);
+        }
+        OpResult r = ok("sketch '" + sname + "': " +
+                        (sk.status.empty() ? std::string("not solved yet") : sk.status) +
+                        ", max residual " + std::to_string(sk.max_residual) + ", dof " +
+                        std::to_string(sk.dof) + ", " +
+                        std::to_string(sk.solve_iterations) + " iterations");
+        r.data = sketch_report_json(sk);
+        return r;
+    }
+
+    if (kind == "sketch_extrude") {
+        const std::string sname = require_str(op, "sketch", require_str(op, "name", ""));
+        const int si = find_sketch(s, sname);
+        if (si < 0) return fail("sketch_extrude: no sketch '" + sname + "'");
+        const double depth = op.contains("depth") && op["depth"].is_number()
+                                 ? op["depth"].get<double>()
+                                 : 1.0;
+        const double chord_tol = op.contains("chord_tol") && op["chord_tol"].is_number()
+                                     ? op["chord_tol"].get<double>()
+                                     : 1e-3;
+        const std::string name = require_str(op, "result", sname + "_solid");
+        if (find_solid(s, name) >= 0)
+            return fail("sketch_extrude: a solid named '" + name + "' already exists");
+        Solid solid;
+        std::string err;
+        if (!sketch_extrude(s.sketches[static_cast<size_t>(si)], depth, chord_tol, solid, err))
+            return fail(err);
+        solid.name = name;
+        const SolidStats st = solid_stats(solid);
+        s.solids.push_back(std::move(solid));
+        OpResult r = ok("sketch '" + sname + "' extruded by " + std::to_string(depth) +
+                        ": solid '" + name + "', " + std::to_string(st.faces) +
+                        " faces, volume " + std::to_string(st.volume));
+        r.data = {{"sketch", sname},
+                  {"solid", name},
+                  {"depth", depth},
+                  {"volume", st.volume},
+                  {"faces", st.faces},
+                  {"verts", st.verts}};
         return r;
     }
 

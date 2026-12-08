@@ -552,6 +552,132 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         ops = nlohmann::json::array({op});
         return true;
     }
+    // Sketch verbs (v2.0 P7 slice 4). Forms: `sketch_create S`,
+    // `sketch_add S line 0 0 2 0`, `sketch_add S point 1 2`,
+    // `sketch_add S circle 0 0 1`, `sketch_add S arc 0 0 1 0 90`,
+    // `sketch_constrain S coincident 0 end 1 start`,
+    // `sketch_constrain S horizontal 0`,
+    // `sketch_constrain S parallel 0 1`,
+    // `sketch_constrain S distance 0 end 1 start 2.0`,
+    // `sketch_constrain S distance 0 2.0` (line length),
+    // `sketch_constrain S fixed 0 start 1 2`,
+    // `sketch_solve S`, `sketch_report S`,
+    // `sketch_extrude S 3`, `sketch_extrude S 3 result Box`.
+    if (c == "sketch_create") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "sketch_create"}, {"name", t[1]}};
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "sketch_add") {
+        if (t.size() < 3) return false;
+        const std::string kind = lower_copy(t[2]);
+        nlohmann::json op = {{"op", "sketch_add"}, {"sketch", t[1]}, {"kind", kind}};
+        if (kind == "point") {
+            if (t.size() < 5 || !is_number(t[3]) || !is_number(t[4])) return false;
+            op["point"] = {to_f(t[3]), to_f(t[4])};
+        } else if (kind == "line") {
+            if (t.size() < 7) return false;
+            for (size_t i = 3; i < 7; ++i)
+                if (!is_number(t[i])) return false;
+            op["points"] = {{to_f(t[3]), to_f(t[4])}, {to_f(t[5]), to_f(t[6])}};
+        } else if (kind == "circle") {
+            if (t.size() < 6) return false;
+            for (size_t i = 3; i < 6; ++i)
+                if (!is_number(t[i])) return false;
+            op["center"] = {to_f(t[3]), to_f(t[4])};
+            op["radius"] = to_f(t[5]);
+        } else if (kind == "arc") {
+            if (t.size() < 8) return false;
+            for (size_t i = 3; i < 8; ++i)
+                if (!is_number(t[i])) return false;
+            op["center"] = {to_f(t[3]), to_f(t[4])};
+            op["radius"] = to_f(t[5]);
+            op["a0"] = to_f(t[6]);
+            op["a1"] = to_f(t[7]);
+        } else {
+            return false;
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "sketch_constrain") {
+        if (t.size() < 4) return false;
+        const std::string type = lower_copy(t[2]);
+        nlohmann::json op = {{"op", "sketch_constrain"}, {"sketch", t[1]}, {"type", type}};
+        auto ref = [&](size_t i) {
+            nlohmann::json r = nlohmann::json::array({static_cast<int>(to_f(t[i]))});
+            if (i + 1 < t.size() && !is_number(t[i + 1])) {
+                r.push_back(lower_copy(t[i + 1]));
+            }
+            return r;
+        };
+        auto is_part = [&](const std::string& s) {
+            const std::string k = lower_copy(s);
+            return k == "start" || k == "end" || k == "center" || k == "point";
+        };
+        if (type == "coincident") {
+            if (t.size() < 7 || !is_number(t[3]) || !is_part(t[4]) || !is_number(t[5]) ||
+                !is_part(t[6]))
+                return false;
+            op["a"] = ref(3);
+            op["b"] = ref(5);
+        } else if (type == "horizontal" || type == "vertical") {
+            if (!is_number(t[3])) return false;
+            op["a"] = ref(3);
+        } else if (type == "parallel" || type == "perpendicular" || type == "equal") {
+            if (t.size() < 5 || !is_number(t[3]) || !is_number(t[4])) return false;
+            op["a"] = ref(3);
+            op["b"] = ref(4);
+        } else if (type == "distance") {
+            // Two forms: `distance A-ref B-ref value` or
+            // `distance line value` (a line's length).
+            if (t.size() < 5 || !is_number(t[3])) return false;
+            if (t.size() >= 6 && is_part(t[4]) && is_number(t[5])) {
+                if (t.size() < 8 || !is_part(t[6]) || !is_number(t[7])) return false;
+                op["a"] = ref(3);
+                op["b"] = ref(5);
+                op["value"] = to_f(t[7]);
+            } else if (is_number(t[4])) {
+                op["a"] = ref(3);
+                op["value"] = to_f(t[4]);
+            } else {
+                return false;
+            }
+        } else if (type == "fixed") {
+            if (t.size() < 7 || !is_number(t[3]) || !is_part(t[4]) || !is_number(t[5]) ||
+                !is_number(t[6]))
+                return false;
+            op["a"] = ref(3);
+            op["at"] = {to_f(t[5]), to_f(t[6])};
+        } else {
+            return false;
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "sketch_solve" || c == "sketch_report") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", c}, {"sketch", t[1]}};
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "sketch_extrude") {
+        if (t.size() < 3 || !is_number(t[2])) return false;
+        nlohmann::json op = {{"op", "sketch_extrude"}, {"sketch", t[1]}, {"depth", to_f(t[2])}};
+        size_t i = 3;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "result" && i + 1 < t.size()) {
+                op["result"] = t[i + 1];
+                i += 2;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
     if (c == "texture_import") {
         if (t.size() < 2) return false;
         nlohmann::json op = {{"op", "texture_import"}, {"path", t[1]}};

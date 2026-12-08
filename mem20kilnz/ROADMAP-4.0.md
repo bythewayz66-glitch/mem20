@@ -137,7 +137,7 @@ Godot on this host; verified by Kilnz's own re-import instead).
 
 In roadmap order, not in enthusiasm order (`VISION.md` §4).
 
-### P7 Solid/CAD — in progress
+### P7 Solid/CAD — done
 Primitive orientation landed Dec 4–8, 2026: all closed primitives
 (cube/sphere/cylinder/cone/torus) now enclose a positive signed
 volume (before: sphere −0.5088, cylinder −0.7765, cone −0.2588).
@@ -162,8 +162,16 @@ strip + arc corner replacement for extruded ends, named refusals
 outside that scope) with measured analytic volumes (unit cube all
 edges 0.975442 vs 0.975587, one edge 0.997841 vs 0.997854), and
 solid_check now verifies per-face outward winding; 1 new op,
-157 → 158. Still open: sketch constraint solver, non-convex
-booleans. This is the
+157 → 158. Slice 4 (Sketch constraint solver) landed Dec 8, 2026,
+branch `kilnz/v2.0/solid-sketch`: a real 2D sketch constraint
+solver (Levenberg–Marquardt in double precision, 1e-9 residual
+tolerance, angle residuals via atan2, honest
+fully/under/conflicting status with free parameters named), 6 new
+ops, 158 → 164. A sloppy rectangle solves fully constrained to
+exactly (0,0), (2,0), (2,1), (0,1) and extrudes 3 deep to volume
+exactly 6.0. **P7 is done.** The only remaining P7 item is
+non-convex booleans, which was never in scope for these slices.
+This is the
 polygon↔exact-solid round trip — the differentiator nobody else has.
 
 ### P9 Modifiers + node system — planned

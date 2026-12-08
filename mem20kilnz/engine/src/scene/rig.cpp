@@ -769,6 +769,21 @@ nlohmann::json describe_scene(const Scene& s) {
                                 {"v_min", nurbs_surface_v_min(surf)},
                                 {"v_max", nurbs_surface_v_max(surf)}});
     }
+    // 2D sketches (v2.0 P7 slice 4): name, geometry and constraint
+    // counts, and the last solve's status, so an agent can see
+    // whether a sketch is solved, free, or conflicting without
+    // re-running the solver.
+    j["sketches"] = nlohmann::json::array();
+    for (const auto& sk : s.sketches) {
+        j["sketches"].push_back({{"name", sk.name},
+                                {"geoms", static_cast<int>(sk.geoms.size())},
+                                {"constraints", static_cast<int>(sk.constraints.size())},
+                                {"status", sk.status},
+                                {"max_residual", sk.max_residual},
+                                {"dof", sk.dof},
+                                {"free_vars", sk.free_vars},
+                                {"worst_constraint", sk.worst_constraint}});
+    }
     return j;
 }
 

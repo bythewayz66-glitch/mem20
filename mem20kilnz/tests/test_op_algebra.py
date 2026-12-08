@@ -312,6 +312,31 @@ def test_a_bevel_node_with_all_edges_off_is_refused(kiln):
     assert "all_edges" in str(exc.value) or "all edges" in str(exc.value)
 
 
+def test_an_op_node_with_no_mesh_input_is_refused(kiln):
+    new_graph(kiln)
+    op_node(kiln, "g", "m", "mirror")
+    output(kiln, "g", "m")
+    with pytest.raises(OpFailed) as exc:
+        evaluate(kiln)
+    assert "the mesh input is empty or not a mesh" in str(exc.value)
+
+
+def test_a_cycle_through_op_nodes_names_the_node_and_the_path(kiln):
+    # The cycle detection is shared (run_node's visiting set), but an op
+    # node must not bypass it: two op nodes feeding each other.
+    new_graph(kiln)
+    op_node(kiln, "g", "a", "mirror")
+    op_node(kiln, "g", "b", "array")
+    link(kiln, "g", "a", "mesh", "b")
+    link(kiln, "g", "b", "mesh", "a")
+    output(kiln, "g", "a")
+    with pytest.raises(OpFailed) as exc:
+        evaluate(kiln)
+    message = str(exc.value)
+    assert "cycle" in message
+    assert "a" in message and "b" in message
+
+
 # -- per-node outcomes -------------------------------------------------------
 
 

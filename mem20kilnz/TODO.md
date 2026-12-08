@@ -1978,7 +1978,7 @@ the nodes.
       with no `op` set, or with a bad parameter, refuses to
       evaluate with the reason named.
 - [x] **Graph-vs-direct-ops equivalence, measured.**
-      `tests/test_op_algebra.py` (27 tests) compares each wrapped
+      `tests/test_op_algebra.py` (29 tests) compares each wrapped
       op against the same op run directly, through the exported
       file on both sides (triangles and signed volume from
       `mesh_metrics`), because the mesh ops return no geometry in

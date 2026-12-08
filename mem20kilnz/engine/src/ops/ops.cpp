@@ -3,6 +3,7 @@
 #include "../io/assimp_io.hpp"
 #include "../io/gltf.hpp"
 #include "../render/pathtrace.hpp"
+#include "../render/post.hpp"
 #include "../scene/retopo.hpp"
 #include "../scene/sculpt.hpp"
 #include "../scene/texture.hpp"
@@ -580,7 +581,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                    kind != "grow" && kind != "invert" && kind != "linked" && kind != "select_more" &&
                    kind != "mode" && kind != "list" && kind != "info" && kind != "describe" &&
                    kind != "sketch_report" && kind != "modifier_eval" &&
-                   kind != "uv_report" && kind != "render_pathtrace";
+                   kind != "uv_report" && kind != "render_pathtrace" &&
+                   kind != "render_compose" && kind != "render_denoise";
     if (mutates) doc.push_undo();
 
     if (kind == "create") {
@@ -682,6 +684,22 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         int mati = add_material(s, albedo);
         if (op.contains("roughness")) s.materials[mati].roughness = require_f(op, "roughness", 0.45f);
         if (op.contains("metallic")) s.materials[mati].metallic = require_f(op, "metallic", 0);
+        if (op.contains("sss")) {
+            const float v = require_f(op, "sss", 0.0f);
+            if (v < 0.0f || v > 1.0f) {
+                if (mutates) doc.undo_once();
+                return fail("create: sss must be 0..1, got " + std::to_string(v));
+            }
+            s.materials[mati].sss = v;
+        }
+        if (op.contains("sss_scale")) {
+            const float v = require_f(op, "sss_scale", 0.2f);
+            if (!(v > 0.0f)) {
+                if (mutates) doc.undo_once();
+                return fail("create: sss_scale must be > 0, got " + std::to_string(v));
+            }
+            s.materials[mati].sss_scale = v;
+        }
         Node n;
         n.type = NodeType::Mesh;
         n.name = require_str(op, "name", prim_name(prim));
@@ -2803,6 +2821,25 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         if (op.contains("roughness")) m.roughness = require_f(op, "roughness", m.roughness);
         if (op.contains("metallic")) m.metallic = require_f(op, "metallic", m.metallic);
         if (op.contains("emission")) m.emission = require_f(op, "emission", m.emission);
+        // SSS (v2.0 P11 slice 2): slab transmission, 0 = opaque.
+        // Out-of-range values are refused, not clamped: a material
+        // that silently means something else is a lying material.
+        if (op.contains("sss")) {
+            const float v = require_f(op, "sss", m.sss);
+            if (v < 0.0f || v > 1.0f) {
+                if (mutates) doc.undo_once();
+                return fail("set_material: sss must be 0..1, got " + std::to_string(v));
+            }
+            m.sss = v;
+        }
+        if (op.contains("sss_scale")) {
+            const float v = require_f(op, "sss_scale", m.sss_scale);
+            if (!(v > 0.0f)) {
+                if (mutates) doc.undo_once();
+                return fail("set_material: sss_scale must be > 0, got " + std::to_string(v));
+            }
+            m.sss_scale = v;
+        }
         return ok("material " + n.name);
     }
 
@@ -4287,6 +4324,12 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         st.samples = static_cast<int>(require_f(op, "samples", 16.0f));
         st.bounces = static_cast<int>(require_f(op, "bounces", 4.0f));
         st.exposure = require_f(op, "exposure", 1.0f);
+        // Render passes (v2.0 P11 slice 2): comma-separated names from
+        // diffuse, specular, emission, shadow, depth, written next to
+        // the main image as <stem>_<pass>.png. `depth_far` is the
+        // distance a depth-pass value of 1.0 stands for.
+        st.passes = require_str(op, "passes", "");
+        st.depth_far = require_f(op, "depth_far", 10.0f);
         double seed_f = 0.0;
         if (op.contains("seed") && op["seed"].is_number()) seed_f = op["seed"].get<double>();
         if (st.width < 8 || st.width > 1024)
@@ -4299,19 +4342,37 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             return fail("render_pathtrace: bounces must be 0..16, got " + std::to_string(st.bounces));
         if (st.exposure <= 0.0f || st.exposure > 64.0f)
             return fail("render_pathtrace: exposure must be > 0 and <= 64");
+        if (st.depth_far < 0.1f || st.depth_far > 1000.0f)
+            return fail("render_pathtrace: depth_far must be 0.1..1000, got " +
+                        std::to_string(st.depth_far));
         if (seed_f < 0.0 || seed_f > 9007199254740992.0)
             return fail("render_pathtrace: seed must be 0..2^53");
         st.seed = static_cast<uint64_t>(seed_f);
         Preview img;
         PathTraceStats stats;
+        PathTracePasses passes;
         std::string err;
-        if (!render_pathtrace(s, st, img, stats, err)) return fail("render_pathtrace: " + err);
+        if (!render_pathtrace(s, st, img, stats, err, &passes))
+            return fail("render_pathtrace: " + err);
         std::vector<uint8_t> png;
         if (!encode_png(img, png, err)) return fail("render_pathtrace: " + err);
         std::ofstream f(path, std::ios::binary);
         if (!f) return fail("render_pathtrace: cannot write " + path);
         f.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
         if (!f) return fail("render_pathtrace: write failed for " + path);
+        nlohmann::json pass_list = nlohmann::json::array();
+        const std::string stem = path.substr(0, path.size() - 4);
+        for (const auto& [name, pimg] : passes.images) {
+            const std::string ppath = stem + "_" + name + ".png";
+            std::vector<uint8_t> ppng;
+            if (!encode_png(pimg, ppng, err)) return fail("render_pathtrace: " + err);
+            std::ofstream pf(ppath, std::ios::binary);
+            if (!pf) return fail("render_pathtrace: cannot write " + ppath);
+            pf.write(reinterpret_cast<const char*>(ppng.data()),
+                     static_cast<std::streamsize>(ppng.size()));
+            if (!pf) return fail("render_pathtrace: write failed for " + ppath);
+            pass_list.push_back({{"name", name}, {"path", ppath}});
+        }
         return {true,
                 "pathtraced " + std::to_string(stats.width) + "x" + std::to_string(stats.height) +
                     " at " + std::to_string(stats.samples) + " samples, " +
@@ -4328,7 +4389,244 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                  {"hit_fraction", stats.hit_fraction},
                  {"mean", {stats.mean.x, stats.mean.y, stats.mean.z}},
                  {"seconds", stats.seconds},
+                 {"bytes", static_cast<int>(png.size())},
+                 {"passes", std::move(pass_list)}}};
+    }
+
+    // -- render environment + fog (v2.0 P11 slice 2) -----------------
+    //
+    // The environment is scene state, not a render parameter: it
+    // lives in Scene::env, survives save/load, undo and the journal,
+    // and every render after it is set uses it. Fog is the same:
+    // Scene::fog, one homogeneous density for the whole scene.
+
+    if (kind == "env_set") {
+        const std::string mode = lower_copy(require_str(op, "mode", "sky"));
+        if (mode == "none") {
+            s.env = Environment{};
+            return {true, "environment cleared", {{"enabled", false}}};
+        }
+        if (mode != "sky" && mode != "texture") {
+            if (mutates) doc.undo_once();
+            return fail("env_set: mode must be sky, texture or none, got '" + mode + "'");
+        }
+        Environment e;
+        e.enabled = true;
+        e.mode = mode;
+        e.intensity = require_f(op, "intensity", 1.0f);
+        if (e.intensity < 0.0f) {
+            if (mutates) doc.undo_once();
+            return fail("env_set: intensity must be >= 0, got " + std::to_string(e.intensity));
+        }
+        if (mode == "sky") {
+            e.zenith = require_vec3(op, "zenith", {0.35f, 0.55f, 0.9f});
+            e.horizon = require_vec3(op, "horizon", {0.85f, 0.9f, 1.0f});
+            e.ground = require_vec3(op, "ground", {0.25f, 0.22f, 0.2f});
+        } else {
+            const std::string tname = require_str(op, "texture", "");
+            if (tname.empty()) {
+                if (mutates) doc.undo_once();
+                return fail("env_set: texture mode needs 'texture'");
+            }
+            int ti = -1;
+            for (int i = 0; i < static_cast<int>(s.textures.size()); ++i) {
+                if (s.textures[static_cast<size_t>(i)].name == tname) {
+                    ti = i;
+                    break;
+                }
+            }
+            if (ti < 0) {
+                if (mutates) doc.undo_once();
+                return fail("env_set: no texture '" + tname + "'");
+            }
+            if (s.textures[static_cast<size_t>(ti)].mime_type != "image/png") {
+                if (mutates) doc.undo_once();
+                return fail("env_set: texture '" + tname + "' is " +
+                            s.textures[static_cast<size_t>(ti)].mime_type +
+                            ", not image/png (kiln has no JPEG decoder)");
+            }
+            e.tex = ti;
+        }
+        s.env = e;
+        return {true,
+                "environment set (" + mode + ")",
+                {{"enabled", true},
+                 {"mode", mode},
+                 {"intensity", e.intensity},
+                 {"texture", e.tex >= 0 ? s.textures[static_cast<size_t>(e.tex)].name
+                                        : std::string()}}};
+    }
+
+    if (kind == "fog_set") {
+        const float density = require_f(op, "density", 0.0f);
+        if (density < 0.0f || density > 100.0f) {
+            if (mutates) doc.undo_once();
+            return fail("fog_set: density must be 0..100, got " + std::to_string(density));
+        }
+        const float g = require_f(op, "g", 0.0f);
+        if (g < -1.0f || g > 1.0f) {
+            if (mutates) doc.undo_once();
+            return fail("fog_set: g must be -1..1, got " + std::to_string(g));
+        }
+        Fog f;
+        f.enabled = density > 0.0f;
+        f.density = density;
+        f.albedo = require_vec3(op, "albedo", {1.0f, 1.0f, 1.0f});
+        f.g = g;
+        s.fog = f;
+        return {true,
+                f.enabled ? "fog set" : "fog cleared",
+                {{"enabled", f.enabled},
+                 {"density", f.density},
+                 {"albedo", {f.albedo.x, f.albedo.y, f.albedo.z}},
+                 {"g", f.g}}};
+    }
+
+    // render_compose: sum render passes back into an image (v2.0 P11
+    // slice 2). Read-only: it reads PNG files and writes one, and
+    // changes nothing in the scene, so it is on the non-mutating
+    // list above and pushes no undo state.
+    if (kind == "render_compose") {
+        const std::string path = require_str(op, "path", "");
+        if (path.empty()) return fail("render_compose needs 'path'");
+        if (path.size() < 4 || path.substr(path.size() - 4) != ".png")
+            return fail("render_compose: path must end in '.png', got '" + path + "'");
+        std::vector<std::pair<std::string, std::vector<uint8_t>>> passes;
+        std::vector<std::string> used;
+        for (const char* name : {"diffuse", "specular", "emission"}) {
+            if (!op.contains(name)) continue;
+            const std::string ppath = require_str(op, name, "");
+            std::ifstream in(ppath, std::ios::binary);
+            if (!in) return fail(std::string("render_compose: cannot read pass '") + name +
+                                 "' at " + ppath);
+            std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(in)),
+                                       std::istreambuf_iterator<char>());
+            passes.emplace_back(name, std::move(bytes));
+            used.push_back(name);
+        }
+        if (passes.empty())
+            return fail("render_compose needs at least one of diffuse, specular, emission");
+        std::vector<uint8_t> png;
+        std::string err;
+        if (!compose_passes(passes, png, err)) return fail("render_compose: " + err);
+        std::ofstream f(path, std::ios::binary);
+        if (!f) return fail("render_compose: cannot write " + path);
+        f.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
+        if (!f) return fail("render_compose: write failed for " + path);
+        return {true,
+                "composed " + std::to_string(used.size()) + " pass(es) to " + path,
+                {{"path", path}, {"passes", used}, {"bytes", static_cast<int>(png.size())}}};
+    }
+
+    // render_denoise: bilateral denoise of a PNG (v2.0 P11 slice 2).
+    // Read-only, same as render_compose.
+    if (kind == "render_denoise") {
+        const std::string path = require_str(op, "path", "");
+        if (path.empty()) return fail("render_denoise needs 'path'");
+        std::string out_path = require_str(op, "out", "");
+        if (out_path.empty()) {
+            if (path.size() < 4 || path.substr(path.size() - 4) != ".png")
+                return fail("render_denoise: path must end in '.png', got '" + path + "'");
+            out_path = path.substr(0, path.size() - 4) + "_denoised.png";
+        }
+        if (out_path.size() < 4 || out_path.substr(out_path.size() - 4) != ".png")
+            return fail("render_denoise: out must end in '.png', got '" + out_path + "'");
+        const int radius = static_cast<int>(require_f(op, "radius", 2.0f));
+        const float sigma_space = require_f(op, "sigma_space", 1.5f);
+        const float sigma_color = require_f(op, "sigma_color", 0.1f);
+        std::ifstream in(path, std::ios::binary);
+        if (!in) return fail("render_denoise: cannot read " + path);
+        std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(in)),
+                                   std::istreambuf_iterator<char>());
+        std::vector<uint8_t> png;
+        DenoiseStats stats;
+        std::string err;
+        if (!denoise_png(bytes, radius, sigma_space, sigma_color, png, stats, err))
+            return fail("render_denoise: " + err);
+        std::ofstream f(out_path, std::ios::binary);
+        if (!f) return fail("render_denoise: cannot write " + out_path);
+        f.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
+        if (!f) return fail("render_denoise: write failed for " + out_path);
+        return {true,
+                "denoised " + path + " to " + out_path,
+                {{"path", out_path},
+                 {"noise_before", stats.noise_before},
+                 {"noise_after", stats.noise_after},
+                 {"mean_abs_change", stats.mean_abs_change},
                  {"bytes", static_cast<int>(png.size())}}};
+    }
+
+    // light_bake: bake direct diffuse radiance into a texture (v2.0
+    // P11 slice 2). This closes the Pillar 4 deferral: the path
+    // tracer is the engine, and now the bake pass exists. The bake
+    // is direct light only (punctual lights with shadows and fog
+    // attenuation, plus environment irradiance) — no indirect
+    // bounces — and the baked texture is stored sRGB-encoded in the
+    // scene texture store, like texture_bake's output. `path` is
+    // optional: when given, the baked PNG is also written there.
+    if (kind == "light_bake") {
+        std::string err;
+        Mesh* target = resolve_modifier_mesh(s, op, err);
+        if (!target) {
+            if (mutates) doc.undo_once();
+            return fail("light_bake: " + err);
+        }
+        int node_idx = -1;
+        if (op.contains("target") && op["target"].is_string()) {
+            node_idx = s.find_node(op["target"].get<std::string>());
+        } else {
+            node_idx = s.selection;
+        }
+        if (node_idx < 0 || node_idx >= static_cast<int>(s.nodes.size())) {
+            if (mutates) doc.undo_once();
+            return fail("light_bake: no target node");
+        }
+        const int mi = s.nodes[static_cast<size_t>(node_idx)].material;
+        if (mi < 0 || mi >= static_cast<int>(s.materials.size())) {
+            if (mutates) doc.undo_once();
+            return fail("light_bake: node '" + s.nodes[static_cast<size_t>(node_idx)].name +
+                        "' has no material");
+        }
+        const Material& mat = s.materials[static_cast<size_t>(mi)];
+        const int size = static_cast<int>(require_f(op, "size", 256.0f));
+        LightBakeResult br;
+        if (!bake_light_map(s, node_idx, *target, mat, size, br, err)) {
+            if (mutates) doc.undo_once();
+            return fail("light_bake: " + err);
+        }
+        Texture baked;
+        baked.name = unique_texture_name(s, require_str(op, "name", "T_LightBaked"));
+        baked.mime_type = "image/png";
+        baked.bytes = br.png;
+        baked.width = br.width;
+        baked.height = br.height;
+        s.textures.push_back(std::move(baked));
+        const int bti = static_cast<int>(s.textures.size()) - 1;
+        const std::string out_path = require_str(op, "path", "");
+        if (!out_path.empty()) {
+            std::ofstream f(out_path, std::ios::binary);
+            if (!f) {
+                if (mutates) doc.undo_once();
+                return fail("light_bake: cannot write " + out_path);
+            }
+            f.write(reinterpret_cast<const char*>(br.png.data()),
+                    static_cast<std::streamsize>(br.png.size()));
+            if (!f) {
+                if (mutates) doc.undo_once();
+                return fail("light_bake: write failed for " + out_path);
+            }
+        }
+        return {true,
+                "baked direct light onto " + target->name + " as '" +
+                    s.textures[static_cast<size_t>(bti)].name + "'",
+                {{"texture", bti},
+                 {"name", s.textures[static_cast<size_t>(bti)].name},
+                 {"width", br.width},
+                 {"height", br.height},
+                 {"covered", br.covered},
+                 {"sampled_texels", br.sampled_texels},
+                 {"mean", {br.mean.x, br.mean.y, br.mean.z}},
+                 {"path", out_path}}};
     }
 
     if (kind == "texture_bake") {

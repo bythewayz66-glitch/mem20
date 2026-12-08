@@ -685,6 +685,8 @@ nlohmann::json describe_scene(const Scene& s) {
                 jn["albedo_space"] = mat.albedo_space == ColorSpace::Linear ? "linear" : "srgb";
                 jn["roughness"] = mat.roughness;
                 jn["metallic"] = mat.metallic;
+                jn["sss"] = mat.sss;
+                jn["sss_scale"] = mat.sss_scale;
                 auto tex_name = [&](int ti) {
                     return ti >= 0 && ti < int(s.textures.size())
                                ? s.textures[static_cast<size_t>(ti)].name
@@ -733,6 +735,27 @@ nlohmann::json describe_scene(const Scene& s) {
                                  {"width", t.width},
                                  {"height", t.height}});
     }
+    // Render environment (v2.0 P11 slice 2): IBL and fog, so an agent
+    // can see what lights the scene besides the punctual lights.
+    j["environment"] = {
+        {"enabled", s.env.enabled},
+        {"mode", s.env.mode},
+        {"zenith", nlohmann::json::array({s.env.zenith.x, s.env.zenith.y, s.env.zenith.z})},
+        {"horizon", nlohmann::json::array({s.env.horizon.x, s.env.horizon.y, s.env.horizon.z})},
+        {"ground", nlohmann::json::array({s.env.ground.x, s.env.ground.y, s.env.ground.z})},
+        {"intensity", s.env.intensity},
+        {"color_space", "srgb"},
+        {"texture", s.env.tex >= 0 && s.env.tex < static_cast<int>(s.textures.size())
+                        ? s.textures[static_cast<size_t>(s.env.tex)].name
+                        : ""},
+    };
+    j["fog"] = {
+        {"enabled", s.fog.enabled},
+        {"density", s.fog.density},
+        {"albedo", nlohmann::json::array({s.fog.albedo.x, s.fog.albedo.y, s.fog.albedo.z})},
+        {"albedo_space", "srgb"},
+        {"g", s.fog.g},
+    };
     // B-Rep solids (v2.0 P7 slice 1): name, topology and measured
     // volume, so an agent can check a boolean result without
     // re-deriving it from an export.

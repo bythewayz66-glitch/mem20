@@ -204,7 +204,7 @@ slice also fixed `Mesh.smooth` never being written to scene JSON
 meshes). LOD seam smear is NOT fixed by either slice;
 feature-preserving retopology projection is a named follow-on.
 
-### P11 Render — in progress
+### P11 Render — done
 Path tracer, EEVEE-class features, volumes, SSS, compositing,
 denoise.
 
@@ -220,14 +220,28 @@ plane reads 0 against a lit 187; a Cornell box floor shows
 red-minus-green 0.0 at bounces 0 and 28–40 at bounces 4
 (second-bounce colour bleeding); a smooth sphere peaks at 192 where
 the same sphere at roughness 1.0 peaks at 103, same hit count,
-means within 10%. No environment light yet, no volumes, SSS,
-compositing or denoise, and no light baking or IBL — those are
-slice 2.
+means within 10%.
+
+**Slice 2 (volumes, SSS, compositing, denoise, light baking, IBL)
+landed Dec 8, 2026, branch `kilnz/v2.0/render-complete`:** a real
+homogeneous fog (`fog_set`, Beer–Lambert attenuation measured at
+exp(−1.5) over 3 units), real subsurface slab transmission (`sss` /
+`sss_scale`, a backlit 0.1 slab reads 229 against the analytic
+228), real render passes with a compose op (`render_pathtrace`
+passes, `render_compose`, composed image matches the direct render
+within 4 sRGB levels), a real bilateral denoiser
+(`render_denoise`, local noise 0.00253 → 0.00084 on a synthetic
+flat field), a real light bake (`light_bake`, a white plane bakes
+to 1/π = 0.3183, matching the direct-only render — the Pillar 4
+baking deferral is closed), and real image-based lighting
+(`env_set`, procedural sky or lat–long texture env). Five new ops,
+177 → 182. **P11 is done.**
 
 **v2.0 done when:** Kilnz stops being "a good exporter with a DSL"
 and starts being a modeller in its own right — one that can hold a
 solid exactly and a mesh approximately, and move between them
-without losing the model.
+without losing the model. **v2.0 is done** — P7, P9, P10 and P11
+are all landed; the next version is v3.0 (P13, then P17).
 
 ---
 

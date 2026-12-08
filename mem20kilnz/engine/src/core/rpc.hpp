@@ -161,6 +161,8 @@ inline const std::vector<std::string>& op_names() {
         "retopo", "sculpt",
         // path tracer (v2.0 P11 slice 1)
         "render_pathtrace",
+        // volumes, SSS, compositing, denoise, light baking, IBL (v2.0 P11 slice 2)
+        "env_set", "fog_set", "render_compose", "render_denoise", "light_bake",
         "clip_create", "clip_list", "clip_set", "clip_delete", "key", "retarget",
         "graph_create", "graph_node", "graph_set", "graph_link", "graph_unlink",
         "graph_delete_node", "graph_info", "graph_types", "graph_evaluate",

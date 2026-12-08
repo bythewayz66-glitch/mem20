@@ -408,6 +408,30 @@ nlohmann::json scene_to_json(const Scene& s) {
     // static scene even though every op had been recorded.
     j["frame"] = s.frame;
     j["active_clip"] = s.active_clip;
+    // Render environment (v2.0 P11 slice 2): IBL sky/texture and fog.
+    // The env texture is stored by name, not index — indices shift when
+    // a texture is added or removed, names are the stable handle. A
+    // name that no longer resolves loads as the procedural sky, which
+    // is recorded in the loader, not hidden.
+    j["environment"] = {
+        {"enabled", s.env.enabled},
+        {"mode", s.env.mode},
+        {"zenith", vec3_json(s.env.zenith)},
+        {"horizon", vec3_json(s.env.horizon)},
+        {"ground", vec3_json(s.env.ground)},
+        {"intensity", s.env.intensity},
+        {"color_space", "srgb"},
+        {"texture", s.env.tex >= 0 && s.env.tex < static_cast<int>(s.textures.size())
+                        ? s.textures[static_cast<size_t>(s.env.tex)].name
+                        : ""},
+    };
+    j["fog"] = {
+        {"enabled", s.fog.enabled},
+        {"density", s.fog.density},
+        {"albedo", vec3_json(s.fog.albedo)},
+        {"albedo_space", "srgb"},
+        {"g", s.fog.g},
+    };
     j["graphs"] = graphs_to_json(s.graphs);
     j["clips"] = nlohmann::json::array();
     for (const Clip& c : s.clips) {
@@ -462,6 +486,8 @@ nlohmann::json scene_to_json(const Scene& s) {
             {"roughness", m.roughness},
             {"metallic", m.metallic},
             {"emission", m.emission},
+            {"sss", m.sss},
+            {"sss_scale", m.sss_scale},
             {"tex_base_color", m.tex_base_color},
             {"tex_metallic_roughness", m.tex_metallic_roughness},
             {"tex_normal", m.tex_normal},
@@ -678,6 +704,31 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
             if (je.is_array() && je.size() >= 2) s.edge_sel.push_back(make_edge(je[0].get<uint32_t>(), je[1].get<uint32_t>()));
         }
     }
+    // The environment texture is stored by name in JSON and resolved
+    // after the texture loop below (textures load after this block); a
+    // name that no longer resolves falls back to the procedural sky.
+    std::string env_tex_name;
+    if (j.contains("environment") && j["environment"].is_object()) {
+        const auto& je = j["environment"];
+        s.env.enabled = je.value("enabled", false);
+        s.env.mode = je.value("mode", "sky");
+        if (s.env.mode != "sky" && s.env.mode != "texture") s.env.mode = "sky";
+        s.env.zenith = vec3_from(je["zenith"], s.env.zenith);
+        s.env.horizon = vec3_from(je["horizon"], s.env.horizon);
+        s.env.ground = vec3_from(je["ground"], s.env.ground);
+        s.env.intensity = je.value("intensity", 1.0f);
+        s.env.tex = -1;
+        env_tex_name = je.value("texture", "");
+    }
+    if (j.contains("fog") && j["fog"].is_object()) {
+        const auto& jf = j["fog"];
+        s.fog.enabled = jf.value("enabled", false);
+        s.fog.density = jf.value("density", 0.0f);
+        s.fog.albedo = vec3_from(jf["albedo"], s.fog.albedo);
+        s.fog.g = jf.value("g", 0.0f);
+        if (s.fog.density < 0.0f) s.fog.density = 0.0f;
+        if (s.fog.g < -1.0f || s.fog.g > 1.0f) s.fog.g = 0.0f;
+    }
     if (j.contains("materials")) {
         for (const auto& jm : j["materials"]) {
             Material m;
@@ -692,6 +743,8 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
             m.roughness = jm.value("roughness", 0.45f);
             m.metallic = jm.value("metallic", 0.0f);
             m.emission = jm.value("emission", 0.0f);
+            m.sss = jm.value("sss", 0.0f);
+            m.sss_scale = jm.value("sss_scale", 0.2f);
             m.tex_base_color = jm.value("tex_base_color", -1);
             m.tex_metallic_roughness = jm.value("tex_metallic_roughness", -1);
             m.tex_normal = jm.value("tex_normal", -1);
@@ -716,6 +769,16 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
             }
             s.textures.push_back(std::move(t));
         }
+    }
+    if (s.env.mode == "texture" && !env_tex_name.empty()) {
+        s.env.tex = -1;
+        for (int ti = 0; ti < static_cast<int>(s.textures.size()); ++ti) {
+            if (s.textures[static_cast<size_t>(ti)].name == env_tex_name) {
+                s.env.tex = ti;
+                break;
+            }
+        }
+        if (s.env.tex < 0) s.env.mode = "sky";
     }
     if (j.contains("meshes")) {
         for (const auto& jm : j["meshes"]) {

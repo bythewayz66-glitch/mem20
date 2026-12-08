@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **177 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **182 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -103,8 +103,15 @@ landed in P11 slice 1 (`render_pathtrace`, `engine/src/render/pathtrace.cpp`): m
 diffuse + GGX specular tracing with shadows, deterministic per seed, measured against analytic
 Lambertian / shadow / colour-bleed / specular cases — the tracer is physically based where the
 preview is stylised (a Point is colour×intensity/d², not the preview's 1/(1+0.1d²)), so the two
-renders are not expected to match pixel-for-pixel. Still not built: volumes, SSS, compositing,
-denoise, light baking, IBL (P11 slice 2).
+renders are not expected to match pixel-for-pixel. P11 slice 2 completed the render — and v2.0
+with it: homogeneous fog (`fog_set`), subsurface slab transmission (`sss` / `sss_scale`),
+render passes with a compose op, a bilateral denoiser (`render_denoise`), light baking
+(`light_bake`, which closes the Pillar 4 deferral), and image-based lighting (`env_set`) — five
+new ops, 177 → 182, all measured in `tests/test_render2.py` (16 tests). Honestly still not
+done in the render: normal/occlusion/emissive textures are not sampled; the env specular term
+is an 8-tap cone sample, not a prefiltered env map; SSS is slab transmission, not a dipole
+random walk; baking is direct light only; volumes are homogeneous only; denoise is a bilateral
+filter, not a temporal or learning-based denoiser. See the P11 slice 2 section in `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

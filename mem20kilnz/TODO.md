@@ -2498,9 +2498,8 @@ textures. **P10 is done.** v2.0 moves to P11 (render).
 ## v2.0 P11 slice 1 — Path tracer core (branch `kilnz/v2.0/path-tracer`)
 
 P11 slice 1 is done: a real multi-bounce diffuse + GGX specular
-path tracer. **P11 is in progress; v2.0 moves to P11 slice 2
-(volumes, SSS, compositing, denoise, light baking, IBL) when
-directed.**
+path tracer. **P11 slice 2 is done too (section below) — P11 is
+done and v2.0 is complete.**
 
 - [x] **Path tracer (`render_pathtrace`).** New files
       `engine/src/render/pathtrace.hpp` / `pathtrace.cpp`, wired
@@ -2581,6 +2580,214 @@ directed.**
   by the tracer (only base-colour and metallic-roughness are);
   a textured material renders with its flat normal and no
   occlusion or emissive texture.
+- The tracer and the preview renderer are deliberately different
+  models (physical falloff vs stylised falloff, proper sRGB vs
+  1/2.2 gamma), so their pixels are not expected to match — the
+  preview is a preview, the tracer is the ground truth.
+- Carried gaps, unchanged by this slice: `translate` asymmetry
+  (op moves the node, graph node bakes the transform — P9 slice
+  2); lone-edge bevel leaves open corners (P9 slice 1);
+  exporters export the base mesh, not the evaluated stack (P9
+  slice 1); skin/corner attributes and LOD levels do not survive
+  modifier evaluation or baking (P9 slice 1); `solid_from_mesh`
+  convex-only (P7); single-edge fillet scoped to extruded ends
+  (P7 slice 3); sweep tangent kink at closed-path seam (P7 slice
+  2); no sketch revolve (P7 slice 4); Blender 5.2 / Godot checks
+  (Pillars 2–5); cleanroom FBX writer (Pillar 2); FBX animation
+  re-import loss (Pillar 2); `rig_check` not wired into
+  `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
+  levels (Pillar 5).
+
+## v2.0 P11 slice 2 — Volumes, SSS, compositing, denoise, light baking, IBL (branch `kilnz/v2.0/render-complete`)
+
+P11 slice 2 is done: the path tracer gains a homogeneous
+participating medium, subsurface slab transmission, render passes
+with a compose op, a bilateral denoiser, a light bake, and
+image-based lighting. **P11 is done and v2.0 is complete** — every
+v2.0 phase (P7, P9, P10, P11) is landed, pushed and deployed; the
+next version is v3.0 (P13, then P17).
+
+- [x] **Volumes — homogeneous fog (`fog_set`).** `Scene` gains a
+      `Fog` struct (density = sigma_t per world unit, albedo =
+      sigma_s/sigma_t, g = Henyey–Greenstein asymmetry −1..1);
+      the tracer free-flight samples the medium (Exp(sigma_t)),
+      scatters with the HG phase function, evaluates NEE at the
+      scatter point over punctual lights plus a 32-tap full-sphere
+      env quadrature, and attenuates rays that reach a surface by
+      exp(−sigma_t × distance) in expectation. Point/Spot shadow
+      rays are fog-attenuated; Sun shadow rays are not (the Sun
+      is outside the medium). The environment sphere sits 100
+      world units away for fog, so the env is fogged like anything
+      else at that distance. Density 0 disables the fog.
+- [x] **SSS — slab transmission (`set_material` `sss` /
+      `sss_scale`, `create` too).** `Material` gains `sss` (0..1)
+      and `sss_scale` (default 0.2 world units). A hit on an
+      `sss` > 0 material casts along the incoming direction to
+      the first exit face, evaluates the direct light at the exit
+      point facing back into the slab, and attenuates by
+      exp(−thickness / sss_scale) × sss. Only the diffuse lobe
+      transmits — the back face's specular reflection leaves the
+      slab on the far side and its half-vector is degenerate
+      there (view direction exactly opposite the light).
+- [x] **Compositing — render passes + `render_compose`.**
+      `render_pathtrace` takes `passes` (comma list of
+      `diffuse,specular,emission,shadow,depth`) and `depth_far`
+      (0.1–1000, default 10) and writes `<stem>_<pass>.png`
+      files. Diffuse/specular/emission are stored in the same
+      exposure/sRGB encoding as the main image, so decoding and
+      summing reproduces it up to 8-bit quantisation; shadow is
+      the fraction of direct light that survived occlusion at the
+      primary hit (with/without, 1 when there is no direct light
+      to compare against) and depth is the primary-hit distance
+      divided by `depth_far`, clamped to 1 (a miss reads as far).
+      `render_compose` decodes pass PNGs to linear, sums
+      diffuse/specular/emission, and refuses `shadow`/`depth`
+      passes (they are not light) and size mismatches.
+- [x] **Denoise — bilateral filter (`render_denoise`).** New
+      files `engine/src/render/post.hpp` / `post.cpp`: a
+      bilateral filter in linear space (radius 0–8, sigma_space,
+      sigma_color), with a local-noise estimator (mean squared
+      deviation from the 3×3 local mean, before/after) and mean
+      abs change in the op result. A step much larger than
+      sigma_color is not blurred across, so a sharp edge survives.
+- [x] **Light baking (`light_bake`).** Walks the target mesh's
+      UV layout texel by texel (a local 32×32 uniform UV grid and
+      `mesh_uv_triangles` from `unwrap.hpp`), interpolates corner
+      normals, transforms point/normal by the node's world
+      matrix, and evaluates `diffuse_irradiance` — the same
+      quantity the tracer uses, direct light only (punctual
+      lights + environment, no indirect bounces) — so a baked
+      texel and a direct-only render of the same point agree by
+      construction. The baked texture is stored in the scene
+      store under `name` (default `T_LightBaked`) and optionally
+      written to `path` as a sRGB PNG. Refuses a mesh with no UVs
+      or an out-of-range size. This closes the Pillar 4 deferral:
+      baking is no longer deferred.
+- [x] **IBL — environment light (`env_set`).** `Scene` gains an
+      `Environment` struct (mode `sky`/`texture`/`none`, zenith /
+      horizon / ground sRGB colours, intensity, texture index).
+      A ray that misses returns the environment radiance instead
+      of black: a procedural sky gradient (zenith → horizon →
+      ground, clamped at the horizon) or a lat–long PNG from the
+      scene texture store (sRGB decoded to linear on build; an
+      undecodable texture falls back to the procedural sky rather
+      than refusing the render). The env also lights surfaces:
+      diffuse irradiance is E = π × mean radiance over a fixed
+      24-tap Fibonacci quadrature, and a specular env term samples
+      an 8-tap cone around the reflection direction, widening with
+      roughness (documented as standing in for a prefiltered env
+      map, not a GGX convolution).
+- [x] **Five new ops, 177 → 182** (`env_set`, `fog_set`,
+      `render_compose`, `render_denoise`, `light_bake`), each
+      with a dispatcher entry, an advertised name, a DSL verb and
+      a `docs/RPC.md` row; `render_pathtrace` gains the `passes`
+      and `depth_far` params and verb keys. The V1 no-verb count
+      stays at the pinned cap of 42 — every new op has a verb.
+      `set_material` / `create` gain `sss` / `sss_scale`.
+- [x] **Measured, not claimed (`tests/test_render2.py`, 16
+      tests).**
+  - IBL: white plane, no punctual light, procedural sky — the
+    centre patch renders blue-dominant (all channels > 80, B >
+    R + 20) and the background corner is non-black; the control
+    with the env off renders black (< 5). A solid-red texture
+    env makes the plane red-dominant (R > 100, R > G + 50).
+  - Fog: emissive panel 3 units from the camera, density 0.5 —
+    the centre patch renders at exp(−1.5) = 0.223 of the clear
+    255 (measured 100–170 against a clear 240+). A sunlit plane
+    through fog of density 0.3 renders at ~0.41 of its clear mean
+    (exp(−0.9), camera ~3 units away).
+  - SSS: 0.1-thick white slab, sss 1, scale 0.5, backlit by a
+    Sun of intensity 3 — the front face reads 229 against the
+    analytic exp(−0.2) × 3/π = 0.78 linear (sRGB 228); the same
+    slab with sss 0 reads < 10. The first version of this test
+    built the slab 2×0.1×2, which presents a 2px-tall strip to
+    the camera — it was rebuilt 2×2×0.1 so the patch is on the
+    face.
+  - Passes/compose: diffuse + specular + emission decoded to
+    linear and summed reproduce the direct render with max abs
+    diff ≤ 4 sRGB levels and mean diff < 1. Shadow pass: umbra
+    0, lit 255. Depth pass: sphere centre 159, floor 183, a
+    miss (background) 255.
+  - Denoise: synthetic flat grey + ±25 noise — local noise
+    0.00253 → 0.00084 (a third) at sigma_color 0.1, and the
+    flat-patch variance drops by more than half; a sharp
+    200|40 edge keeps 159 of its 160-level step after the same
+    filter. A 4-sample render denoises to measurably less local
+    noise.
+  - Light bake: white plane under a straight-down Sun of
+    intensity 1 bakes to a mean linear radiance of 1/π = 0.3183
+    (op mean and decoded-PNG mean both within 0.02–0.05), the
+    same number the direct-only render reports (0.3215); the
+    bake is byte-identical twice; covered fraction > 0.9.
+  - Determinism: same scene (env + fog on), same seed, 3
+    renders byte-identical (one sha256).
+  - Refusals name the reason: bad env mode, fog density/g out
+    of range, unknown env texture, sss/sss_scale out of range,
+    unknown render pass, depth_far out of range, bake on a mesh
+    with no UVs, denoise on a missing file, compose with no
+    light passes. Env/fog/sss survive save/load (float32, so
+    the test compares with tolerance) and describe reports them.
+  - DSL verbs render, compose, denoise and bake.
+- [x] **Two real bugs found and fixed by the slice's own
+      tests, not by inspection.** (1) The SSS exit point's
+      specular was degenerate: the view direction into the slab
+      is exactly opposite the light, so the GGX half-vector was
+      the zero vector and the denominator clamped to 1e-4 blew
+      the term up (the slab rendered 255, clipped, instead of
+      229). Fixed by transmitting only the diffuse lobe and by
+      guarding `direct_light`'s specular against a viewer behind
+      the surface (dot(n, v) ≤ 0 → no specular). (2) The shadow
+      and depth passes counted a phantom sample: the per-pixel
+      accumulator was default-constructed with shadow/depth 1.0
+      (the per-path defaults, correct for a miss) and then added
+      to, so the umbra read (1+0)/8 = 0.125 → sRGB 99 instead of
+      0. Fixed by zeroing the accumulator's shadow/depth before
+      the sample loop.
+- [x] **Docs updated in the same change (TEAM.md rule 9):** op
+      count 177 → 182 in README.md, TEAM.md and pyproject.toml;
+      `docs/RPC.md` gains the five new rows, the
+      `render_pathtrace` row gains `passes`/`depth_far` and the
+      slice-2 models, the `set_material` row gains `sss` /
+      `sss_scale`, and the `light_report` row no longer says
+      baking is deferred; README.md gains this slice's section;
+      TEAM.md S4 records the slice; the stale op-count assertions
+      in `tests/test_pathtrace.py`, `tests/test_nurbs.py`,
+      `tests/test_sketch.py` and `tests/test_retopo_sculpt.py`
+      moved to 182; SPEC Stage 6 status and ROADMAP-4.0.md P11
+      status record P11 done and v2.0 complete;
+      `roadmaps/kilnz.json` P11 status is done; this TODO.md
+      section records the evidence. `check_op_sync`,
+      `check_vision_gates` and `check_doc_sync` are green. Full
+      pytest: 522 passed, 7 skipped (baseline 506 passed before
+      the slice, +16 new tests).
+
+### Honestly still not done in P11 slice 2 (and in v2.0)
+
+- **Normal, occlusion and emissive textures are not sampled**
+  by the tracer (only base-colour and metallic-roughness are);
+  a textured material renders with its flat normal and no
+  occlusion or emissive texture. Unchanged from slice 1.
+- **The env specular term is an 8-tap cone sample, not a GGX
+  prefiltered env map.** It widens with roughness and applies
+  Schlick Fresnel, but it is not a prefiltered-mipmap
+  convolution; a rough metal under the env is approximately,
+  not exactly, lit.
+- **The SSS model is slab transmission, not a dipole random
+  walk.** It transmits direct light through a thin slab and
+  attenuates by thickness; it does not diffuse light laterally
+  across a thick surface, and it evaluates direct light only at
+  the exit point (no indirect light reaches the exit face).
+- **Light baking is direct light only.** No indirect bounces
+  reach a baked texel, so a baked texture under-reports
+  colour-bleeding corners; a bake of a Cornell-box floor reads
+  the direct term only.
+- **Volumes are homogeneous only.** One density, one albedo,
+  one g for the whole scene — no heterogeneous smoke, no
+  height fog, no absorption-only or emission volumes.
+- **Denoise is a bilateral filter, not a temporal or
+  learning-based denoiser.** It needs a few samples to have
+  anything to average; a 1-sample render denoises to a blurry
+  flat field, not a clean image.
 - The tracer and the preview renderer are deliberately different
   models (physical falloff vs stylised falloff, proper sRGB vs
   1/2.2 gamma), so their pixels are not expected to match — the

@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **177 ops** on the C++ kernel, with an automated drift guard
+- **182 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -52,8 +52,9 @@ not a roadmap.
   angle — carried in scene JSON and exported to GLB via
   `KHR_lights_punctual` and to FBX as assimp lights (OBJ cannot carry
   lights, and the export says so). Three ops: `light_add`, `light_set`,
-  `light_report` (which also reports per-format coverage and that
-  baking is deferred, with every light live). No default Sun is ever
+  `light_report` (which also reports per-format coverage; every
+  light is live — baking into a texture is the separate `light_bake`
+  op, v2.0 P11 slice 2). No default Sun is ever
   injected; a light exists only if an agent or an import put it there.
   The software renderer shades with the lights: a Sun brightens the
   scene, a red Point light tints it red, a Spot's cone direction
@@ -300,10 +301,24 @@ bounces 0 and 28–40 at bounces 4 (second-bounce colour bleeding);
 a smooth sphere peaks at 192 where the same sphere at roughness 1.0
 peaks at 103, with the same hit count and means within 10%. The
 tracer is physically based where the preview is stylised (a Point
-is colour×intensity/d², not the preview's 1/(1+0.1d²)). No
-environment light yet, no volumes, SSS, compositing or denoise, and
-no light baking or IBL — those are P11 slice 2. See the P11 slice 1
-section in `TODO.md` for the evidence.
+is colour×intensity/d², not the preview's 1/(1+0.1d²)). See the P11
+slice 1 section in `TODO.md` for the evidence.
+
+P11 slice 2 completes the render — and v2.0 with it: homogeneous
+fog (`fog_set`, Beer–Lambert attenuation measured at exp(−1.5) over
+3 units), subsurface slab transmission (`sss` / `sss_scale`, a
+backlit 0.1 slab reads 229 against the analytic 228), render passes
+with a compose op (`render_pathtrace` `passes`, `render_compose`,
+composed image matches the direct render within 4 sRGB levels),
+a bilateral denoiser (`render_denoise`, local noise 0.00253 →
+0.00084 on a synthetic flat field), light baking (`light_bake`,
+a white plane bakes to 1/π = 0.3183, matching the direct-only
+render), and image-based lighting (`env_set`, a procedural sky or
+a lat–long texture — a scene lit only by the sky renders
+blue-dominant, the same scene with the env off renders black).
+Five new ops, 177 → 182. See the P11 slice 2 section in `TODO.md`
+for the evidence. v2.0 is complete; the next version is v3.0
+(P13, then P17).
 
 An asset is only shippable if it is *within budget*, *structurally sound*,
 *faithful to its brief* and *grounded in what the estate already knows*. The

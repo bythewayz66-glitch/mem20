@@ -208,6 +208,13 @@ struct Material {
     float roughness = 0.45f;
     float metallic = 0.0f;
     float emission = 0.0f;
+    /// Subsurface scattering (v2.0 P11 slice 2): 0 is opaque, 1 is fully
+    /// translucent. The tracer models it as single-pass slab transmission
+    /// (Beer-Lambert through the measured thickness, mean free path
+    /// `sss_scale` in world units), not a dipole random walk — the model
+    /// is named where it is used, so nobody mistakes it for a full BSSRDF.
+    float sss = 0.0f;
+    float sss_scale = 0.2f;
     /// Texture slots, as indices into Scene::textures, or -1 for none.
     int tex_base_color = -1;
     int tex_metallic_roughness = -1;
@@ -235,6 +242,41 @@ struct Constraint {
     std::string target;  ///< bone name driven by the constraint
     std::string source;  ///< node name driving it
     float weight = 1.0f; ///< 0..1, clamped on add
+};
+
+/// Image-based lighting environment (v2.0 P11 slice 2). Either a
+/// procedural sky — a gradient from `zenith` to `horizon` above the
+/// horizon and `ground` below it, all sRGB like light colours — or a
+/// lat-long texture from the scene texture store (`tex` >= 0, PNG).
+/// A ray that misses every triangle returns the environment radiance
+/// in its direction; surface hits also take diffuse irradiance from
+/// it (fixed-quadrature, deterministic) and a cone-sampled specular
+/// reflection. The environment sphere is treated as 100 world units
+/// away for fog: a ray through fog scatters before it gets there.
+struct Environment {
+    bool enabled = false;
+    /// "sky" (procedural gradient) or "texture" (lat-long texture).
+    std::string mode = "sky";
+    Vec3 zenith{0.35f, 0.55f, 0.9f};
+    Vec3 horizon{0.85f, 0.9f, 1.0f};
+    Vec3 ground{0.25f, 0.22f, 0.2f};
+    float intensity = 1.0f;
+    int tex = -1;
+};
+
+/// Homogeneous participating medium (v2.0 P11 slice 2): one density
+/// for the whole scene. `density` is sigma_t per world unit;
+/// `albedo` is sigma_s / sigma_t (the fraction of interactions that
+/// scatter instead of absorbing); `g` is the Henyey-Greenstein
+/// asymmetry (-1 back-scattering, 0 isotropic, 1 forward). The Sun is
+/// treated as outside the medium, so its shadow rays are not
+/// attenuated by fog; Point/Spot lights are attenuated by
+/// exp(-density * distance) along the shadow ray.
+struct Fog {
+    bool enabled = false;
+    float density = 0.0f;
+    Vec3 albedo{1.0f, 1.0f, 1.0f};
+    float g = 0.0f;
 };
 
 struct Node {
@@ -387,6 +429,12 @@ struct Scene {
 
     /// Live constraints (see Constraint above). Serialized in scene JSON.
     std::vector<Constraint> constraints;
+
+    /// Render environment: image-based lighting and fog (v2.0 P11
+    /// slice 2). Serialized in scene JSON so save/load, undo and the
+    /// journal all round-trip them.
+    Environment env;
+    Fog fog;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

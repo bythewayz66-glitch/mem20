@@ -1176,9 +1176,10 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
     }
     if (c == "render_pathtrace") {
         // render_pathtrace out.png [width 320] [height 180] [samples 16]
-        // [bounces 4] [seed 0] [exposure 1] — the path tracer (v2.0 P11
-        // slice 1). The first bare token is the output path; bare numbers
-        // after a key are that key's value.
+        // [bounces 4] [seed 0] [exposure 1] [passes diffuse,specular]
+        // [depth_far 10] — the path tracer (v2.0 P11 slice 1, passes
+        // slice 2). The first bare token is the output path; bare
+        // numbers after a key are that key's value.
         nlohmann::json op = {{"op", "render_pathtrace"}};
         for (size_t i = 1; i < t.size(); ++i) {
             std::string k = lower_copy(t[i]);
@@ -1187,7 +1188,111 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
                 op[k] = int(to_f(t[++i]));
             else if (k == "seed" && i + 1 < t.size()) op["seed"] = to_f(t[++i]);
             else if (k == "exposure" && i + 1 < t.size()) op["exposure"] = to_f(t[++i]);
+            else if (k == "depth_far" && i + 1 < t.size()) op["depth_far"] = to_f(t[++i]);
+            else if (k == "passes" && i + 1 < t.size()) op["passes"] = t[++i];
             else if (!op.contains("path")) op["path"] = t[i];
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // Render environment + fog (v2.0 P11 slice 2). Forms:
+    // `env_set sky [zenith R G B] [horizon R G B] [ground R G B]
+    // [intensity 1]`, `env_set texture T [intensity 1]`,
+    // `env_set none`, `fog_set density 0.1 [albedo R G B] [g 0]`.
+    // A bare `fog_set` with no density clears the fog.
+    if (c == "env_set") {
+        nlohmann::json op = {{"op", "env_set"}};
+        size_t i = 1;
+        if (i < t.size()) {
+            const std::string m = lower_copy(t[i]);
+            if (m == "sky" || m == "texture" || m == "none") {
+                op["mode"] = m;
+                ++i;
+            }
+        }
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "intensity" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op[k] = to_f(t[i + 1]);
+                i += 2;
+            } else if ((k == "zenith" || k == "horizon" || k == "ground") && i + 3 < t.size()) {
+                Vec3 v;
+                if (parse_vec3_tokens(t, i + 1, v)) op[k] = vecj(v);
+                i += 4;
+            } else if (!op.contains("texture") && !is_number(t[i])) {
+                op["texture"] = t[i];
+                ++i;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "fog_set") {
+        nlohmann::json op = {{"op", "fog_set"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            const std::string k = lower_copy(t[i]);
+            if ((k == "density" || k == "g") && i + 1 < t.size() && is_number(t[i + 1])) {
+                op[k] = to_f(t[i + 1]);
+                i += 1;
+            } else if (k == "albedo" && i + 3 < t.size()) {
+                Vec3 v;
+                if (parse_vec3_tokens(t, i + 1, v)) op[k] = vecj(v);
+                i += 3;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // render_compose / render_denoise / light_bake (v2.0 P11 slice 2).
+    // Forms: `render_compose out.png diffuse d.png specular s.png`,
+    // `render_denoise in.png [out.png] [radius 2]`, `light_bake Ball
+    // [size 256] [name T_LightBaked] [path bake.png]`.
+    if (c == "render_compose") {
+        nlohmann::json op = {{"op", "render_compose"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            const std::string k = lower_copy(t[i]);
+            if ((k == "diffuse" || k == "specular" || k == "emission") && i + 1 < t.size()) {
+                op[k] = t[i + 1];
+                i += 1;
+            } else if (!op.contains("path")) {
+                op["path"] = t[i];
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "render_denoise") {
+        nlohmann::json op = {{"op", "render_denoise"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            const std::string k = lower_copy(t[i]);
+            if ((k == "radius" || k == "sigma_space" || k == "sigma_color") && i + 1 < t.size() &&
+                is_number(t[i + 1])) {
+                op[k] = to_f(t[i + 1]);
+                i += 1;
+            } else if (!op.contains("path")) {
+                op["path"] = t[i];
+            } else if (!op.contains("out")) {
+                op["out"] = t[i];
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "light_bake") {
+        nlohmann::json op = {{"op", "light_bake"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "size" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op[k] = to_f(t[i + 1]);
+                i += 1;
+            } else if ((k == "name" || k == "path") && i + 1 < t.size()) {
+                op[k] = t[i + 1];
+                i += 1;
+            } else if (!op.contains("target")) {
+                op["target"] = t[i];
+            }
         }
         ops = nlohmann::json::array({op});
         return true;

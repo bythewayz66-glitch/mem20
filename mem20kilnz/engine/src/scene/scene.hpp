@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../core/math.hpp"
+#include "intent.hpp"
 #include "modifier.hpp"
 #include "nurbs.hpp"
 #include "sketch.hpp"
@@ -435,6 +436,12 @@ struct Scene {
     /// journal all round-trip them.
     Environment env;
     Fog fog;
+
+    /// Intent compilation state (v3.0 P13 slice 1): the current brief
+    /// and everything compiled from it (spec, plan, conformance suite,
+    /// style lock). Serialized in scene JSON like every other scene
+    /// state, so save/load, undo and the journal round-trip it.
+    IntentState intent;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

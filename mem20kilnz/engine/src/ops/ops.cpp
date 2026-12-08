@@ -4,6 +4,8 @@
 #include "../io/gltf.hpp"
 #include "../render/pathtrace.hpp"
 #include "../render/post.hpp"
+#include "../scene/intent.hpp"
+#include "../scene/p13_registry.hpp"
 #include "../scene/retopo.hpp"
 #include "../scene/sculpt.hpp"
 #include "../scene/texture.hpp"
@@ -63,6 +65,17 @@ std::string lower_copy(std::string s) {
 
 OpResult fail(const std::string& m) { return {false, m}; }
 OpResult ok(const std::string& m) { return {true, m}; }
+
+/// Convert an intent op's result (Family A / P13 registry) into the
+/// dispatcher's result shape. The intent module never touches the
+/// dispatcher, so this is the one conversion point.
+OpResult from_intent(const IntentResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
 
 bool read_file_bytes(const std::string& path, std::vector<uint8_t>& out, std::string& err) {
     std::ifstream f(path, std::ios::binary);
@@ -582,7 +595,18 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                    kind != "mode" && kind != "list" && kind != "info" && kind != "describe" &&
                    kind != "sketch_report" && kind != "modifier_eval" &&
                    kind != "uv_report" && kind != "render_pathtrace" &&
-                   kind != "render_compose" && kind != "render_denoise";
+                   kind != "render_compose" && kind != "render_denoise" &&
+                   // P13 slice 1 — Family A read-only intent ops. The
+                   // four state-storing ops (intent_compile,
+                   // intent_multimodal, intent_to_tests, intent_style_lock)
+                   // are NOT listed here: they mutate Scene::intent.
+                   kind != "intent_clarify" && kind != "intent_conformance" &&
+                   kind != "intent_deviate" && kind != "intent_infer_params" &&
+                   kind != "intent_negatives" && kind != "intent_spec_diff" &&
+                   kind != "intent_from_doc" && kind != "intent_completeness" &&
+                   kind != "intent_assumptions" && kind != "intent_decompose" &&
+                   kind != "intent_expand_set" && kind != "intent_ambiguity_report" &&
+                   kind != "p13_list" && kind != "p13_status";
     if (mutates) doc.push_undo();
 
     if (kind == "create") {
@@ -5711,6 +5735,41 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             msg += ")";
         }
         return {true, msg, data};
+    }
+
+    // P13 slice 1 — Family A intent compilation and the P13 registry
+    // (v3.0). The conformance ops read the Document journal for
+    // provenance: which planned ops actually ran. A mutating intent op
+    // that fails writes no state, so its undo entry is popped here
+    // instead of leaving a no-op undo step behind.
+    if (kind == "intent_compile" || kind == "intent_clarify" || kind == "intent_conformance" ||
+        kind == "intent_deviate" || kind == "intent_infer_params" || kind == "intent_negatives" ||
+        kind == "intent_multimodal" || kind == "intent_spec_diff" || kind == "intent_to_tests" ||
+        kind == "intent_from_doc" || kind == "intent_completeness" || kind == "intent_assumptions" ||
+        kind == "intent_decompose" || kind == "intent_expand_set" ||
+        kind == "intent_ambiguity_report" || kind == "intent_style_lock" ||
+        kind == "p13_list" || kind == "p13_status") {
+        IntentResult r;
+        if (kind == "intent_compile") r = intent_compile_op(s, op);
+        else if (kind == "intent_clarify") r = intent_clarify_op(s, op);
+        else if (kind == "intent_conformance") r = intent_conformance_op(s, op, doc.journal);
+        else if (kind == "intent_deviate") r = intent_deviate_op(s, op, doc.journal);
+        else if (kind == "intent_infer_params") r = intent_infer_params_op(s, op);
+        else if (kind == "intent_negatives") r = intent_negatives_op(s, op, doc.journal);
+        else if (kind == "intent_multimodal") r = intent_multimodal_op(s, op);
+        else if (kind == "intent_spec_diff") r = intent_spec_diff_op(s, op);
+        else if (kind == "intent_to_tests") r = intent_to_tests_op(s, op);
+        else if (kind == "intent_from_doc") r = intent_from_doc_op(s, op);
+        else if (kind == "intent_completeness") r = intent_completeness_op(s, op);
+        else if (kind == "intent_assumptions") r = intent_assumptions_op(s, op);
+        else if (kind == "intent_decompose") r = intent_decompose_op(s, op);
+        else if (kind == "intent_expand_set") r = intent_expand_set_op(s, op);
+        else if (kind == "intent_ambiguity_report") r = intent_ambiguity_op(s, op);
+        else if (kind == "intent_style_lock") r = intent_style_lock_op(s, op);
+        else if (kind == "p13_list") r = p13_list_op(op);
+        else r = p13_status_op();
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_intent(r);
     }
 
     if (mutates) {

@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **182 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **200 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -112,6 +112,15 @@ done in the render: normal/occlusion/emissive textures are not sampled; the env 
 is an 8-tap cone sample, not a prefiltered env map; SSS is slab transmission, not a dipole
 random walk; baking is direct light only; volumes are homogeneous only; denoise is a bilateral
 filter, not a temporal or learning-based denoiser. See the P11 slice 2 section in `TODO.md`.
+
+P13 slice 1 (v3.0) is in progress on branch `kilnz/v3.0/ai-features-1`: the P13 registry
+(generated from PROPOSAL.md §6.2 by `tools/gen_p13_registry.py` — 255 novel features
+A–L plus 62 parity-equal in family M, 317 tracked) and Family A, the intent compiler,
+fully built — 18 new ops, 182 → 200, all measured in `tests/test_p13.py` (34 tests).
+Family A is a deterministic, rule-based compiler over a documented grammar, not a
+language model: a brief becomes a typed spec and an executable op plan, and
+`intent_conformance` scores the built asset against the brief clause by clause
+with the Document journal as provenance. See the P13 slice 1 section in `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

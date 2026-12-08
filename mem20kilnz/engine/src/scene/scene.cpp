@@ -682,6 +682,9 @@ nlohmann::json scene_to_json(const Scene& s) {
             {"bone_length", n.bone_length}
         });
     }
+    // Intent compilation state (v3.0 P13 slice 1). Old saves have no
+    // key; the loader leaves the default empty state.
+    j["intent"] = intent_state_to_json(s.intent);
     return j;
 }
 
@@ -1086,6 +1089,10 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
             if (!c.target.empty() && !c.source.empty()) s.constraints.push_back(c);
         }
     }
+    // Intent compilation state (v3.0 P13 slice 1). Old saves have no
+    // key; the default empty state stands.
+    if (j.contains("intent") && j["intent"].is_object())
+        intent_state_from_json(j["intent"], s.intent);
     if (j.contains("nodes")) {
         for (const auto& jn : j["nodes"]) {
             Node n;

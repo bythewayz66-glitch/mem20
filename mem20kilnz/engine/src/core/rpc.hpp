@@ -175,6 +175,13 @@ inline const std::vector<std::string>& op_names() {
         "describe",
         // camera
         "lookat", "frame", "focus", "set_camera",
+        // intent compilation, Family A (v3.0 P13 slice 1)
+        "intent_compile", "intent_clarify", "intent_conformance", "intent_deviate",
+        "intent_infer_params", "intent_negatives", "intent_multimodal", "intent_spec_diff",
+        "intent_to_tests", "intent_from_doc", "intent_completeness", "intent_assumptions",
+        "intent_decompose", "intent_expand_set", "intent_ambiguity_report", "intent_style_lock",
+        // P13 registry (v3.0 P13 slice 1)
+        "p13_list", "p13_status",
     };
     return kOps;
 }

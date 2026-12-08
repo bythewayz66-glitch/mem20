@@ -249,12 +249,18 @@ are all landed; the next version is v3.0 (P13, then P17).
 
 Only on top of v1.5 + v2.0 being real (`VISION.md` §4).
 
-### P13 The 255 AI-native features, families A–L — planned
+### P13 The 255 AI-native features, families A–L — slice 1 in progress
 On a stable kernel only. Explicitly **not** on the critical path
 before v2.0; do not let the 255 jump it. Count discipline: proposal
 claimed 263, mechanical recount showed 212, family L (43
 generative-pipeline features) was added to reach a verified 255.
 Verify feature counts with grep, never by hand.
+Slice 1 (Dec 8, 2026, branch `kilnz/v3.0/ai-features-1`): the
+registry framework (generated from PROPOSAL.md §6.2 — 255 novel
++ 62 parity-equal in family M, 317 tracked) and Family A, the
+intent compiler, fully built — 18 new ops, 182 → 200, 34 tests in
+`tests/test_p13.py`. Families B–L remain `not_built` and are later
+slices; P17 has not started.
 
 ### P17 Generative pipeline — planned
 Provider registry, hardware preflight, licence gate, lineage,

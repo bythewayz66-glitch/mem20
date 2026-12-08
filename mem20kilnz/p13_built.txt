@@ -1,0 +1,23 @@
+# P13 features that are actually built, one per line: <feature id> <implementing op>
+# A feature is listed here only when the op that implements it exists, is
+# dispatched, advertised, documented, and has a passing test. The registry
+# generator (tools/gen_p13_registry.py) reads this file; everything not
+# listed here is "not_built" in the registry, however close the kernel
+# already is to it. Do not list a feature on the strength of a related
+# capability — only the feature itself, implemented and tested.
+A01 intent_compile
+A02 intent_clarify
+A03 intent_conformance
+A04 intent_deviate
+A05 intent_infer_params
+A06 intent_negatives
+A07 intent_multimodal
+A08 intent_spec_diff
+A09 intent_to_tests
+A10 intent_from_doc
+A11 intent_completeness
+A12 intent_assumptions
+A13 intent_decompose
+A14 intent_expand_set
+A15 intent_ambiguity_report
+A16 intent_style_lock

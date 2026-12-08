@@ -2805,3 +2805,164 @@ next version is v3.0 (P13, then P17).
   re-import loss (Pillar 2); `rig_check` not wired into
   `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
   levels (Pillar 5).
+
+## v3.0 P13 slice 1 — P13 registry + Family A intent compiler (branch `kilnz/v3.0/ai-features-1`)
+
+v3.0 is the autonomous asset factory (VISION.md §5, SPEC Stage 7):
+P13 the 255 AI-native features first, then P17. This slice builds
+the registry framework and the whole of Family A. 18 new ops,
+182 → 200.
+
+- [x] **P13 registry** (`p13_list`, `p13_status`): the 255
+      AI-native features by family (A–L) plus the 62 parity-equal
+      features in family M, 317 tracked. Generated from
+      PROPOSAL.md §6.2 by `tools/gen_p13_registry.py` into
+      `engine/src/scene/p13_registry.hpp`; the generator's counts
+      are verified against the proposal by grep in
+      `tests/test_p13.py` (255 novel, 62 parity-equal, per-family
+      A16 B20 C20 D30 E20 F20 G20 H18 I18 J20 K10 L43). A feature
+      is marked `built` only when its implementing op exists, is
+      dispatched, advertised, documented and tested — Family A is
+      16/16 built; families B–L are `not_built`. `p13_built.txt`
+      is the hand-maintained built list the generator reads.
+- [x] **Family A, fully built** (16 features, 16 intent ops):
+      `intent_compile` (brief → typed spec + executable op plan,
+      stored on `Scene::intent`), `intent_clarify` (blocking
+      questions + unmapped words), `intent_conformance` (scores
+      the live scene against the brief clause by clause, 0–1 per
+      check, with the Document journal as provenance — a build
+      counts as "built by a plan step" only when the journal
+      records that planned op succeeding), `intent_deviate`,
+      `intent_infer_params`, `intent_negatives`, `intent_multimodal`
+      (text + reference image/mesh/sketch), `intent_spec_diff`,
+      `intent_to_tests` (compiles the brief into a conformance
+      suite stored on the scene), `intent_from_doc` (requirements
+      out of a document), `intent_completeness`,
+      `intent_assumptions`, `intent_decompose` (subtasks with
+      `depends_on` edges), `intent_expand_set` (deterministic
+      theme sets: medieval street 8, forest 14, village 10),
+      `intent_ambiguity_report`, `intent_style_lock` (named
+      styles medieval/modern/rustic/industrial/futuristic/minimal
+      or a custom palette/roughness/metallic/banned lock).
+      Family A is a deterministic, rule-based compiler over a
+      documented grammar — no neural model, no language model in
+      the engine, no GPU on the host. Unmapped words become
+      blocking questions, never guessed geometry. The limit is
+      stated in `docs/RPC.md`, not hidden. State (spec, plan,
+      suite, style lock) is serialized in scene JSON, so save/load,
+      undo and the journal round-trip it; `describe_scene` carries
+      an intent summary. The four state-storing ops are
+      `intent_compile`, `intent_multimodal`, `intent_to_tests` and
+      `intent_style_lock`; the other twelve are read-only.
+- [x] **Measured:** "a red cube next to a blue sphere" compiles
+      to a red Cube and a blue Sphere, Cube placed next to the
+      Sphere (anchor first: Sphere [0.5, 0.5, 0], Cube [1.6, 0.5,
+      0] — 0.5 + 0.5 + 0.1 gap + 0.5), and conforms 1.0 after the
+      plan runs; the same brief exported to GLB 3× is
+      byte-identical. "a cube above a sphere" puts the Cube at
+      [0.5, 1.5, 0]; "a cube on the ground" adds a 12 m Ground
+      plane first. Medieval lock (palette brown/gray/gold/beige,
+      roughness 0.5–1.0, metallic 0–0.3): a rough brown cube
+      (roughness 1.0) passes; a smooth blue cube (roughness 0.2,
+      blue) fails on colour and roughness. All 16 Family A
+      features are exercised in `tests/test_p13.py` (34 tests).
+- [x] **Four real parser bugs found and fixed by this slice's own
+      tests:**
+      - Colour attribution: "a red cube next to a blue sphere"
+        came out with both objects blue — the attribute window
+        for a shape overlapped the next shape's colour. Attributes
+        now apply only to their nearest shape word (ties go to the
+        following shape, the pre-nominal reading).
+      - Placement phrases: "next to a blue sphere" matched
+        nothing — the extractor required the target shape to
+        follow the preposition directly, so "next" became an
+        unmapped word and the sphere lost its colour. The
+        extractor now skips articles and attribute words to find
+        the target and re-emits them, so the target keeps its
+        attributes. The mark type is normalised to "next_to"
+        (the brief says "next to", the plan vocabulary says
+        "next_to").
+      - Placement order: a build placed relative to another
+        object fell back to a row because its target was not built
+        yet. The plan builder now topologically orders builds on
+        placement dependencies (anchor first); a placement cycle
+        falls back to brief order with an assumption recorded.
+        (The first attempt at this crashed the engine: pointers
+        were taken into a `value()` copy of the clauses array,
+        which dangles when the building loop ends — fixed by
+        taking the clauses by reference.)
+      - Negatives built the forbidden shape: "a cube, no
+        cylinders" built both a Cube and a Cylinder, because the
+        negative shape word stayed in the token stream. Negative
+        phrases are now extracted and consumed, so the forbidden
+        shape is never also built. The same fix covers "no red
+        cylinders" (bans the cylinder, not the colour).
+      - Count overwrite: "three cubes in a row" came out as one
+        cube — the trailing "a" from "in a row" reset the explicit
+        count to 1. An article no longer overwrites an explicit
+        count. "in a row" itself is now consumed as a layout
+        phrase (a row is the default layout) instead of becoming
+        an unmapped word asking "what shape is 'row'?".
+      - "made" is now a filler word ("a cube made of wood" no
+        longer flags "made" as unmapped).
+- [x] **Docs updated in the same change (TEAM.md rule 9):** op
+      count 182 → 200 in README.md, TEAM.md and pyproject.toml;
+      `docs/RPC.md` gains the 18 new rows (including the
+      rule-based-grammar limit and the named-style palettes);
+      README.md and TEAM.md gain this slice's section; the stale
+      op-count assertions in `tests/test_nurbs.py`,
+      `tests/test_pathtrace.py`, `tests/test_render2.py`,
+      `tests/test_retopo_sculpt.py` and `tests/test_sketch.py`
+      moved to 200; SPEC Stage 7 status and ROADMAP-4.0.md P13
+      status record slice 1 in progress; `roadmaps/kilnz.json`
+      P13 status is in_progress; this TODO.md section records the
+      evidence. `check_op_sync`, `check_vision_gates` and
+      `check_doc_sync` are green. Full pytest: 556 passed, 7
+      skipped (baseline 522 passed before the slice, +34 new
+      tests).
+- [x] **Build environment note (Dec 8, 2026):** the host was
+      replaced again and libassimp had vanished (`assimp/Importer.hpp`
+      missing); recovered with `sudo apt-get update && sudo
+      apt-get install -y libassimp-dev` (5.3.1+ds-2build1). The
+      apt update took ~14 minutes on this host's proxy. /tmp is a
+      512 MB tmpfs and does not survive a host replacement, so
+      deb-based recovery is not durable — jnet1 has its own
+      assimp and is unaffected.
+
+### Honestly still not done in P13 slice 1
+
+- **Families B–L are `not_built`** (239 features): B intent
+  refinement, C asset understanding, D style/brand, E layout,
+  F lighting/mood, G materials, H rigging/animation intent, I
+  sound/spatial, J manufacturing, K accessibility, L generative
+  pipeline features. They are later slices; nothing here fakes
+  them — `p13_list` says `not_built` for each one.
+- **P17 has not started.** Neural generation stays hardware-gated
+  (no GPU on this host) and is never faked.
+- **The intent grammar is the documented one, not free-form
+  English.** "on top of" and "in a circle" are NOT placement forms
+  (they were claimed in an early draft of the RPC.md grammar list
+  and removed); "no red cylinders" bans the cylinder but does not
+  record the colour as part of the negative; a placement target
+  that names a shape with two instances anchors to the first;
+  "round" reads as rounded edges (the ambiguity report names the
+  sphere reading); sharp edges are measured by a smooth-shading
+  proxy, not a dihedral-angle census; "several"/"few" mean 3 and
+  "many" means 5, by documented assumption, not by measurement.
+- **The `command` RPC method returns `{"line": ...}` as its data
+  by design** — a DSL verb's structured result is read back
+  through the op surface, not through the command reply.
+  `tests/test_p13.py::test_dsl_verbs` records this.
+- Carried gaps, unchanged by this slice: `translate` asymmetry
+  (op moves the node, graph node bakes the transform — P9 slice
+  2); lone-edge bevel leaves open corners (P9 slice 1);
+  exporters export the base mesh, not the evaluated stack (P9
+  slice 1); skin/corner attributes and LOD levels do not survive
+  modifier evaluation or baking (P9 slice 1); `solid_from_mesh`
+  convex-only (P7); single-edge fillet scoped to extruded ends
+  (P7 slice 3); sweep tangent kink at closed-path seam (P7 slice
+  2); no sketch revolve (P7 slice 4); Blender 5.2 / Godot checks
+  (Pillars 2–5); cleanroom FBX writer (Pillar 2); FBX animation
+  re-import loss (Pillar 2); `rig_check` not wired into
+  `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
+  levels (Pillar 5).

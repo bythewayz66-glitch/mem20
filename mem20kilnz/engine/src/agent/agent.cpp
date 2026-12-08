@@ -134,6 +134,15 @@ Each op is an object with field "op". Supported ops:
 - {"op":"new"}
 - {"op":"undo"}
 - {"op":"redo"}
+- Intent compilation, Family A (v3.0 P13 slice 1). The brief is a documented grammar — shapes (cube, sphere, cylinder, cone, torus, plane), sizes (big/small/tall, numbers with m/cm/mm), colours, finishes (rough/smooth/metallic/matte/glossy), counts, placement (next to/above/under/below/behind/in front of/on the ground/centered/in a row), styles (medieval/modern/rustic/industrial/futuristic/minimal), negatives ("no cylinders", "no sharp edges"). Words outside the grammar are reported as unmapped, never guessed.
+  - {"op":"intent_compile","brief":"a red cube next to a blue sphere"}  (compiles the brief into an op plan stored on the scene; run the plan's steps with apply_ops to build it)
+  - {"op":"intent_clarify"}  (blocking questions for the stored brief)
+  - {"op":"intent_conformance"}  (scores the live scene against the brief, 0-1 per check)
+  - {"op":"intent_deviate"}  (the checks that fail, with measured values)
+  - {"op":"intent_to_tests"}  (compiles the brief into a conformance suite stored on the scene)
+  - {"op":"intent_style_lock","style":"medieval"}  (locks a palette and finish ranges; or pass palette/roughness/metallic/banned directly)
+  - {"op":"intent_expand_set","theme":"medieval street|forest|village"}  (deterministic set plan)
+  - {"op":"p13_list","family":"A"}  / {"op":"p13_status"}  (the 255 AI-native features: which are built, which are not)
 
 Y is up. A cube of size 1 sitting on the ground has translation [0,0.5,0].
 To extrude a side: select_faces with a region, then extrude. Prefer few ops. Name objects clearly.)";
@@ -1940,6 +1949,162 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         if (t.size() >= 2 && t[1] != "all" && t[1] != "scene") op["target"] = t[1];
         if (t.size() >= 3) op["axis"] = t.back();
         ops = nlohmann::json::array({op});
+        return true;
+    }
+    // Intent compilation, Family A (v3.0 P13 slice 1). Free-text verbs:
+    // the remaining tokens are joined as the brief, so
+    // `intent_compile a red cube next to a blue sphere` is one op.
+    // The brief language is a documented grammar (shapes, sizes,
+    // colours, finishes, counts, placement, styles, negatives), not
+    // free-form English — words outside it become blocking questions
+    // instead of guessed geometry.
+    auto brief_from = [&](size_t from) {
+        std::string b;
+        for (size_t i = from; i < t.size(); ++i) {
+            if (!b.empty()) b += " ";
+            b += t[i];
+        }
+        return b;
+    };
+    auto brief_op = [&](const char* name, bool required) -> bool {
+        std::string b = brief_from(1);
+        if (required && b.empty()) return false;
+        nlohmann::json op = {{"op", name}};
+        if (!b.empty()) op["brief"] = b;
+        ops = nlohmann::json::array({op});
+        return true;
+    };
+    if (c == "intent_compile") return brief_op("intent_compile", true);
+    if (c == "intent_clarify") return brief_op("intent_clarify", false);
+    if (c == "intent_conformance") return brief_op("intent_conformance", false);
+    if (c == "intent_deviate") return brief_op("intent_deviate", false);
+    if (c == "intent_infer_params") return brief_op("intent_infer_params", true);
+    if (c == "intent_negatives") return brief_op("intent_negatives", false);
+    if (c == "intent_to_tests") return brief_op("intent_to_tests", false);
+    if (c == "intent_from_doc") {
+        std::string d = brief_from(1);
+        if (d.empty()) return false;
+        ops = nlohmann::json::array({{{"op", "intent_from_doc"}, {"doc", d}}});
+        return true;
+    }
+    if (c == "intent_completeness") return brief_op("intent_completeness", false);
+    if (c == "intent_assumptions") return brief_op("intent_assumptions", false);
+    if (c == "intent_decompose") return brief_op("intent_decompose", false);
+    if (c == "intent_ambiguity_report" || c == "intent_ambiguity")
+        return brief_op("intent_ambiguity_report", false);
+    if (c == "intent_multimodal") {
+        // `intent_multimodal <text...> [image NAME] [mesh NAME] [sketch NAME]`
+        nlohmann::json op = {{"op", "intent_multimodal"}};
+        std::string text;
+        for (size_t i = 1; i < t.size(); ++i) {
+            const std::string k = lower_copy(t[i]);
+            if ((k == "image" || k == "mesh" || k == "sketch") && i + 1 < t.size()) {
+                op[k] = t[i + 1];
+                ++i;
+            } else {
+                if (!text.empty()) text += " ";
+                text += t[i];
+            }
+        }
+        if (!text.empty()) op["text"] = text;
+        if (text.empty() && !op.contains("image") && !op.contains("mesh") &&
+            !op.contains("sketch"))
+            return false;
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "intent_spec_diff") {
+        // Two briefs separated by `|` or `::`:
+        // `intent_spec_diff a red cube | a blue cube`
+        size_t sep = std::string::npos;
+        for (size_t i = 1; i < t.size(); ++i)
+            if (t[i] == "|" || t[i] == "::") sep = i;
+        if (sep == std::string::npos || sep == 1 || sep + 1 >= t.size()) return false;
+        std::string a, b;
+        for (size_t i = 1; i < sep; ++i) {
+            if (!a.empty()) a += " ";
+            a += t[i];
+        }
+        for (size_t i = sep + 1; i < t.size(); ++i) {
+            if (!b.empty()) b += " ";
+            b += t[i];
+        }
+        ops = nlohmann::json::array(
+            {{{"op", "intent_spec_diff"}, {"brief_a", a}, {"brief_b", b}}});
+        return true;
+    }
+    if (c == "intent_expand_set") {
+        std::string theme = brief_from(1);
+        if (theme.empty()) return false;
+        ops = nlohmann::json::array({{{"op", "intent_expand_set"}, {"theme", theme}}});
+        return true;
+    }
+    if (c == "intent_style_lock") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "intent_style_lock"}};
+        const std::string second = lower_copy(t[1]);
+        if (second == "medieval" || second == "modern" || second == "rustic" ||
+            second == "industrial" || second == "futuristic" || second == "minimal") {
+            op["style"] = second;
+            ops = nlohmann::json::array({op});
+            return true;
+        }
+        // Custom lock: `intent_style_lock palette red blue roughness 0.2 0.6
+        // metallic 0 0.1 banned cylinder` — keywords take the values that
+        // follow until the next keyword.
+        for (size_t i = 1; i < t.size(); ++i) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "palette" || k == "banned") {
+                nlohmann::json arr = nlohmann::json::array();
+                while (i + 1 < t.size()) {
+                    const std::string v = lower_copy(t[i + 1]);
+                    if (v == "palette" || v == "banned" || v == "roughness" ||
+                        v == "metallic" || v == "name")
+                        break;
+                    arr.push_back(t[i + 1]);
+                    ++i;
+                }
+                op[k] = arr;
+            } else if ((k == "roughness" || k == "metallic") && i + 2 < t.size() &&
+                       is_number(t[i + 1]) && is_number(t[i + 2])) {
+                op[k] = nlohmann::json::array({to_f(t[i + 1]), to_f(t[i + 2])});
+                i += 2;
+            } else if (k == "name" && i + 1 < t.size()) {
+                op["name"] = t[i + 1];
+                ++i;
+            } else {
+                return false;
+            }
+        }
+        if (!op.contains("palette") && !op.contains("roughness") && !op.contains("metallic") &&
+            !op.contains("banned"))
+            return false;
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "p13_list") {
+        nlohmann::json op = {{"op", "p13_list"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "family" && i + 1 < t.size()) {
+                op["family"] = t[i + 1];
+                ++i;
+            } else if (k == "status" && i + 1 < t.size()) {
+                op["status"] = t[i + 1];
+                ++i;
+            } else if (k == "novel") {
+                op["novel"] = true;
+            } else if (k == "parity") {
+                op["parity"] = true;
+            } else {
+                return false;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "p13_status") {
+        ops = nlohmann::json::array({{{"op", "p13_status"}}});
         return true;
     }
     return false;

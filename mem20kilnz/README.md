@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **182 ops** on the C++ kernel, with an automated drift guard
+- **200 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -318,7 +318,11 @@ a lat–long texture — a scene lit only by the sky renders
 blue-dominant, the same scene with the env off renders black).
 Five new ops, 177 → 182. See the P11 slice 2 section in `TODO.md`
 for the evidence. v2.0 is complete; the next version is v3.0
-(P13, then P17).
+(P13, then P17). P13 slice 1 is in progress: the 255-feature
+registry (`p13_list` / `p13_status`, verified against PROPOSAL.md
+§6.2 by grep — 255 novel + 62 parity-equal tracked separately) and
+Family A, the intent compiler, fully built — 18 new ops, 182 → 200
+(see the P13 slice 1 section in `TODO.md` for the evidence).
 
 An asset is only shippable if it is *within budget*, *structurally sound*,
 *faithful to its brief* and *grounded in what the estate already knows*. The

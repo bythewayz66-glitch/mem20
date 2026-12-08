@@ -812,6 +812,10 @@ nlohmann::json describe_scene(const Scene& s) {
                                 {"free_vars", sk.free_vars},
                                 {"worst_constraint", sk.worst_constraint}});
     }
+    // Intent compilation (v3.0 P13 slice 1): brief, clause count, plan
+    // steps, suite checks, style lock — empty object when nothing is
+    // stored, so old scenes describe exactly as before.
+    j["intent"] = intent_describe_state(s.intent);
     return j;
 }
 

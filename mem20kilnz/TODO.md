@@ -22,6 +22,12 @@ Status key: `[x]` done with evidence · `[ ]` open · `[~]` in progress
 - [x] **DESIGN-1.5.md, VISION.md, SPEC-STAGES-GATES-OBJECTIVES.md**
       written Dec 7–8, 2026, branch
       `kilnz/spec/vision-gates-and-stage-specs`.
+- [x] **ROADMAP-4.0.md** written Dec 8, 2026 at Jesse's request:
+      everything from start (P0) to 4.0, from the P0–P17 plan of
+      record plus v1.5/v2.0/v3.0. No Kilnz 4.0 definition existed
+      before it; v4.0 is defined there as all of P0–P17 finished
+      plus the beyond-v3.0 items. P16 flagged as conflicting with
+      the Dec 7 AI-only decision, not silently kept.
 - [x] **Vision gates V1–V3** implemented as
       `tests/check_vision_gates.py`, passing Dec 8, 2026: V1 no
       rebranding Blender, V2 no human frontend, V3 no fake quality.

@@ -65,11 +65,16 @@ def main() -> int:
     print("op count stated in README.md, TEAM.md, pyproject.toml: %d" % count)
 
     for name in ["DESIGN-1.5.md", "VISION.md",
-                 "SPEC-STAGES-GATES-OBJECTIVES.md"]:
+                 "SPEC-STAGES-GATES-OBJECTIVES.md", "ROADMAP-4.0.md"]:
         if not (KILNZ / name).exists():
             failures.append("missing v1.5 spec file: %s" % name)
     print("v1.5 spec files present: DESIGN-1.5.md, VISION.md, "
-          "SPEC-STAGES-GATES-OBJECTIVES.md")
+          "SPEC-STAGES-GATES-OBJECTIVES.md, ROADMAP-4.0.md")
+    roadmap = (KILNZ / "ROADMAP-4.0.md").read_text(encoding="utf-8")
+    for needle in ["P0", "P17", "v1.5", "v2.0", "v3.0", "v4.0",
+                   "P16"]:
+        if needle not in roadmap:
+            failures.append("ROADMAP-4.0.md does not mention %r" % needle)
 
     todo = (KILNZ / "TODO.md").read_text(encoding="utf-8")
     for needle in ["PR #525 merged", "Pillar 1", "Vision gates",

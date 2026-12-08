@@ -1,0 +1,258 @@
+# mem20kilnz — Roadmap to 4.0 (complete)
+
+**Date:** Dec 8, 2026. Written at Jesse's request: "everything from
+start to 4.0 and everything needed along the way".
+
+**Sources:** the plan of record is the 18 phases P0–P17 in
+`roadmaps/kilnz.json` (source of truth: `PROPOSAL.md`); v1.5 is
+`DESIGN-1.5.md`; the long-term view is `VISION.md`; stages, gates
+and objectives are `SPEC-STAGES-GATES-OBJECTIVES.md`.
+
+**Honest note:** no Kilnz 4.0 definition existed in the docs before
+this file. `VISION.md` stops at v3.0 and declines to schedule
+beyond it. v4.0 here is therefore defined as *everything in P0–P17
+finished, plus the beyond-v3.0 items in `VISION.md` §4* — not as a
+pre-existing plan being quoted. Anything in this file that is a
+new definition says so.
+
+**Status at writing:** package 0.1.0, mem20 4.0.0, op surface 131,
+pytest 293 passed / 7 skipped, vision gates V1–V3 pass, doc-sync
+gate passes. Local, GitHub and jnet1 match for `mem20kilnz/` at
+commit `789f222` (jnet1 git HEAD stays main `1cc13833` on purpose;
+its Dreamz Hermes files were not touched).
+
+---
+
+## What "complete" means
+
+Kilnz is complete at 4.0 when an agent can, with no human touching
+Blender in between: take a brief, build a solid-exact or
+mesh-approximate model, texture it, rig it, light it, LOD it,
+animate it, render it, and export it to FBX / OBJ / GLB (and the
+other P3 formats) so it opens correctly in Blender, Godot, Unity
+and Unreal — with the build replayable byte-identically, the
+prompt and ops recorded per asset, and the proof attached.
+That is the build gate, applied to the whole product: within
+budget, structurally sound, faithful to the brief, grounded in
+what the estate knows.
+
+---
+
+## Start — done
+
+### P0 Verify — done
+Build the engine clean, prove the op surface, prove RPC, validate
+GLB/PNG, record md5. Baseline in `TODO.md`: clean build, 0
+warnings, determinism md5 `ef4e5500965d6cca588ec1d320fe513c` x3.
+
+### P1 Close dead declarations — done Dec 3, 2026
+105 declared in `scene.hpp`, 0 unimplemented. glTF/GLB importer,
+OBJ read/write, quadric decimator, normal recompute, loose-part
+separation, all bound as ops. Op surface 126 at close; `docs/RPC.md`
+now documents every dispatched op (was 78 of 126).
+
+---
+
+## v1.5 — Diamond exports (now)
+
+Package 0.1.0 → 1.5.0 at release. AI-first 3D modeler set to rival
+Blender, diamond quality, AI use only, no human frontend. See
+`DESIGN-1.5.md`. Sequential, one pillar at a time — the pillars
+share kernel files, so parallel branches would conflict.
+
+### Pillar 1 Textures — done Dec 8, 2026
+Commit `83605a8`, branch `kilnz/texturing/texture-ops-v1`, pushed,
+not merged. Texture store, five material slots (base_colour,
+metallic_roughness, normal, occlusion, emissive), five ops
+(`texture_import`, `texture_create`, `set_texture`, `uv_box`,
+`uv_planar`), GLB texture export/import, OBJ `vt` + real `.mtl`.
+Op surface 126 → 131. See `TODO.md`, "Texture ops — v1.5 Pillar 1".
+
+### Pillar 2 Export parity — open
+FBX export (assimp first; cleanroom writer if assimp cannot carry
+skinning + PBR faithfully), OBJ/GLB parity, per-material
+colour-space tracking to fix the imported-albedo double conversion
+(0.477 → 0.193 on a round trip, recorded in `gltf.cpp`).
+Cuts across roadmap P3 (FBX read/write) and P5 (PBR).
+
+### Pillar 3 Full rigging — open
+Rig families (biped/quad/avian/insect/serpent), control rigs,
+constraints, foot planting, weight cleanup, mocap. Already exists:
+skinning, two-bone IK, parenting, pose, animation clips,
+retargeting. Roadmap P4.
+
+### Pillar 4 Lighting — open
+Sun and Point lights exist in-scene; PR #525 (merged Dec 7, 2026,
+`1b462bd`) stopped Camera/Sun leaking into GLB and fixed sRGB→linear
+colours. Still open: real light export, and the decision — bake
+lighting / IBL now, or defer with live-versus-baked reporting.
+
+### Pillar 5 LODs — open
+LODs build in memory at the `budgets.py` ceilings (LOD1 60%,
+LOD2 30%, LOD3 15% of LOD0); the exporter writes LOD0 only.
+Decision open: separate `_LOD0`–`_LOD3` files, or one GLB with a
+named LOD extension.
+
+**v1.5 done when:** one scene exports to FBX, OBJ and GLB, rigged,
+lit, textured, LOD'd, and opens identically in Blender and Godot.
+
+---
+
+## v2.0 — The kernel grows up
+
+In roadmap order, not in enthusiasm order (`VISION.md` §4).
+
+### P7 Solid/CAD — in progress
+Primitive orientation landed Dec 4–8, 2026: all closed primitives
+(cube/sphere/cylinder/cone/torus) now enclose a positive signed
+volume (before: sphere −0.5088, cylinder −0.7765, cone −0.2588).
+Still open: B-Rep kernel, exact booleans, fillets, NURBS,
+loft/sweep/revolve, sketch constraint solver, tessellation bridge.
+This is the polygon↔exact-solid round trip — the differentiator
+nobody else has.
+
+### P9 Modifiers + node system — planned
+Real modifier stack, geometry-node-equivalent op algebra,
+evaluated-outcome inspection.
+
+### P10 Retopology, UV unwrap, sculpt, texturing — planned
+Seam-based unwrap (box/planar projection only today), sculpt,
+procedural noise textures (checker/gradient only today), texture
+baking (none today).
+
+### P11 Render — planned
+Path tracer, EEVEE-class features, volumes, SSS, compositing,
+denoise.
+
+**v2.0 done when:** Kilnz stops being "a good exporter with a DSL"
+and starts being a modeller in its own right — one that can hold a
+solid exactly and a mesh approximately, and move between them
+without losing the model.
+
+---
+
+## v3.0 — The autonomous asset factory
+
+Only on top of v1.5 + v2.0 being real (`VISION.md` §4).
+
+### P13 The 255 AI-native features, families A–L — planned
+On a stable kernel only. Explicitly **not** on the critical path
+before v2.0; do not let the 255 jump it. Count discipline: proposal
+claimed 263, mechanical recount showed 212, family L (43
+generative-pipeline features) was added to reach a verified 255.
+Verify feature counts with grep, never by hand.
+
+### P17 Generative pipeline — planned
+Provider registry, hardware preflight, licence gate, lineage,
+artifact store, 3D→video GP-Buffer path. Neural text-to-3D only
+behind the same preflight and licence gate, when there is hardware
+to run it on. The host has no GPU today (jnet1: i5-6300U, 15 GB
+RAM, no CUDA) — this stays gated, never faked.
+
+### Factory behaviour (VISION.md §4)
+- **Brief-to-catalogue.** A Dreamz-style inbox of asset needs
+  (from ZCorpse, from the mem20 shop, from other agents) becomes
+  builds, gated, catalogued, and priced — prompt and ops recorded
+  per asset, so any asset can be reproduced, varied, or audited.
+- **Self-improving generation.** Every build's fidelity verdict,
+  divergence, and game-test result feeds back into the grounded
+  context the next build starts from (`kilnz_ground`).
+- **3D-to-video.** A Kilnz scene driving mem20's video engine, so
+  an asset is a shot in a cartoon, a live-action plate, or a game
+  trailer — not a dead file.
+
+---
+
+## v4.0 — Complete
+
+Everything left in P0–P17, plus the beyond-v3.0 items. A phase
+below is "planned" in `roadmaps/kilnz.json` unless noted otherwise.
+
+### P2 Package — planned in the roadmap; code already exists
+pyproject, console script, hardened RPC client, engine build
+harness, keys from `/opt/mem20/secrets/.env` only. The package
+already exists in the repo, so this phase needs a status
+correction at phase close, not new work from scratch.
+
+### P3 Interop, finished — planned
+STL, PLY, USD, Alembic on top of the v1.5 FBX/OBJ/GLB work,
+round-trip gate, loss prediction.
+
+### P4 Rigging, finished and P5 Materials/PBR, finished — planned
+Node-graph shading, procedural textures, baking, IBL, full glTF
+PBR compliance, on top of v1.5 Pillars 1 and 3.
+
+### P6 Animation, all of it — planned
+Curves, interpolation, easing, drivers, NLA, procedural gaits,
+motion planning.
+
+### P8 Curves, text, metaballs, volumes, clouds — planned
+
+### P12 Physics — planned
+Cloth, soft body, particles, rigid body, collision, force fields.
+
+### P14 Sequencer + motion tracking — planned
+
+### P15 FreeCAD tail — planned
+Draft, Path/CAM, Robot, BIM, Inspection, Measure, STEP/IGES.
+
+### P16 MSPaint floor — planned in the roadmap; CONFLICTS with a Jesse decision
+P16 was defined as 8 human acceptance criteria for a human
+floor. Jesse decided Dec 7, 2026: no human frontend, AI use only.
+This phase needs redefining for 4.0 — most likely as an
+agent-only acceptance floor (the same criteria, judged by an
+agent through the protocol, not by a person at a canvas) — or
+dropping it. It is **not** silently kept as a human test for an
+AI-only tool. Decision for Jesse; not rewritten here on Playto's
+own authority.
+
+### Beyond v3.0 (VISION.md §4, unscheduled there)
+- Collaborative agent modelling: two agents building one scene
+  through the same journal, with conflicts as first-class data.
+- A public asset marketplace where provenance is the product.
+- A solid kernel good enough that a Kilnz model can be
+  manufactured, not just rendered.
+
+---
+
+## Everything needed along the way
+
+- **Gates, every version:** G1 op-surface sync, G2 full test suite,
+  G3 determinism, G4 mesh quality, G5 export parity / round-trip,
+  G6 budgets — plus vision gates V1–V3 (no rebranding Blender,
+  no human frontend, no fake quality), specified in
+  `SPEC-STAGES-GATES-OBJECTIVES.md`, runnable as
+  `python3 mem20kilnz/tests/check_vision_gates.py`.
+- **Docs update with the change (TEAM.md rule 9, Jesse Dec 8,
+  2026):** builders update every `.md` after each build/change,
+  in the same PR. Mechanical check:
+  `python3 mem20kilnz/tests/check_doc_sync.py` — this file is
+  one of the files it requires to exist.
+- **ZCorpse as the testbed, the whole way:** Kilnz builds it,
+  ZCorpse plays it, the defect comes back with a reproduction.
+  Every Kilnz defect that mattered so far was found that way.
+- **The build gate:** within budget, structurally sound, faithful
+  to the brief, grounded in what the estate knows — and never
+  report a pillar or a phase done until its acceptance runs green
+  on the same commit.
+- **The sequence matters more than the calendar:** exports, then
+  kernel, then autonomy, then everything else. Skip a step and
+  the later steps are fake.
+
+## Open decisions (carried from SPEC-STAGES-GATES-OBJECTIVES.md)
+
+1. FBX export route: assimp first, cleanroom writer if it cannot
+   carry skinning + PBR faithfully.
+2. LOD delivery: separate `_LOD0`–`_LOD3` files, or one GLB with a
+   named LOD extension.
+3. Lighting baking / IBL: build in the lighting stage, or defer
+   with live-versus-baked reporting.
+4. Per-material colour-space tracking: no later than export-parity
+   work (fixes the imported-albedo double conversion).
+5. Version bump: 0.1.0 → 1.5.0 only in the v1.5 release change.
+6. P16 redefinition (see above): agent-only acceptance floor, or
+   drop it.
+7. v3.0 asset store: a mem20 shop product with real money, or not —
+   a master decision, Jesse's.
+8. Neural generation hardware: dedicated GPU hardware, or not —
+   a master decision, Jesse's.

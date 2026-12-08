@@ -6,6 +6,7 @@
 #include "../render/post.hpp"
 #include "../scene/intent.hpp"
 #include "../scene/p13_registry.hpp"
+#include "../scene/verify.hpp"
 #include "../scene/retopo.hpp"
 #include "../scene/sculpt.hpp"
 #include "../scene/texture.hpp"
@@ -70,6 +71,14 @@ OpResult ok(const std::string& m) { return {true, m}; }
 /// dispatcher's result shape. The intent module never touches the
 /// dispatcher, so this is the one conversion point.
 OpResult from_intent(const IntentResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_verify(const VerifyResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -607,6 +616,22 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                    kind != "intent_assumptions" && kind != "intent_decompose" &&
                    kind != "intent_expand_set" && kind != "intent_ambiguity_report" &&
                    kind != "p13_list" && kind != "p13_status";
+    // P13 slice 2 — Family B read-only verify ops. verify_render_critique
+    // is NOT listed here: it applies corrections to the live scene, so
+    // it mutates and pushes undo like any other mutating op.
+    // verify_evidence and verify_contact_sheet write files but change
+    // nothing in the scene, so they are read-only here.
+    mutates = mutates &&
+              kind != "verify_silhouette" && kind != "verify_proportion" &&
+              kind != "verify_conform" && kind != "verify_multi_view" &&
+              kind != "verify_topology_health" && kind != "verify_repair_plan" &&
+              kind != "verify_adversarial" && kind != "verify_confidence" &&
+              kind != "verify_uncertainty" && kind != "verify_hallucination_guard" &&
+              kind != "verify_convergence" && kind != "verify_contact_sheet" &&
+              kind != "verify_material_critique" && kind != "verify_render_classify" &&
+              kind != "verify_oracle_synth" && kind != "verify_evidence" &&
+              kind != "verify_self_diff" && kind != "verify_regression_gate" &&
+              kind != "verify_spec_oracle_run";
     if (mutates) doc.push_undo();
 
     if (kind == "create") {
@@ -5770,6 +5795,47 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else r = p13_status_op();
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_intent(r);
+    }
+
+    // P13 slice 2 — Family B self-verification (v3.0). The conformance
+    // and hallucination ops read the Document journal for provenance;
+    // the evidence ops read it for the bundle. A mutating verify op
+    // that fails writes no state, so its undo entry is popped here
+    // instead of leaving a no-op undo step behind.
+    if (kind == "verify_render_critique" || kind == "verify_silhouette" ||
+        kind == "verify_proportion" || kind == "verify_conform" ||
+        kind == "verify_multi_view" || kind == "verify_topology_health" ||
+        kind == "verify_repair_plan" || kind == "verify_adversarial" ||
+        kind == "verify_confidence" || kind == "verify_uncertainty" ||
+        kind == "verify_hallucination_guard" || kind == "verify_convergence" ||
+        kind == "verify_contact_sheet" || kind == "verify_material_critique" ||
+        kind == "verify_render_classify" || kind == "verify_oracle_synth" ||
+        kind == "verify_evidence" || kind == "verify_self_diff" ||
+        kind == "verify_regression_gate" || kind == "verify_spec_oracle_run") {
+        VerifyResult r;
+        if (kind == "verify_render_critique") r = verify_render_critique_op(s, op);
+        else if (kind == "verify_silhouette") r = verify_silhouette_op(s, op);
+        else if (kind == "verify_proportion") r = verify_proportion_op(s, op);
+        else if (kind == "verify_conform") r = verify_conform_op(s, op, doc.journal);
+        else if (kind == "verify_multi_view") r = verify_multi_view_op(s, op);
+        else if (kind == "verify_topology_health") r = verify_topology_health_op(s, op);
+        else if (kind == "verify_repair_plan") r = verify_repair_plan_op(s, op);
+        else if (kind == "verify_adversarial") r = verify_adversarial_op(s, op);
+        else if (kind == "verify_confidence") r = verify_confidence_op(s, op);
+        else if (kind == "verify_uncertainty") r = verify_uncertainty_op(s, op);
+        else if (kind == "verify_hallucination_guard")
+            r = verify_hallucination_guard_op(s, op, doc.journal);
+        else if (kind == "verify_convergence") r = verify_convergence_op(op);
+        else if (kind == "verify_contact_sheet") r = verify_contact_sheet_op(s, op);
+        else if (kind == "verify_material_critique") r = verify_material_critique_op(s, op);
+        else if (kind == "verify_render_classify") r = verify_render_classify_op(s, op);
+        else if (kind == "verify_oracle_synth") r = verify_oracle_synth_op(op);
+        else if (kind == "verify_evidence") r = verify_evidence_op(s, op, doc.journal);
+        else if (kind == "verify_self_diff") r = verify_self_diff_op(s, op);
+        else if (kind == "verify_regression_gate") r = verify_regression_gate_op(s, op);
+        else r = verify_spec_oracle_run_op(s, op, doc.journal);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_verify(r);
     }
 
     if (mutates) {

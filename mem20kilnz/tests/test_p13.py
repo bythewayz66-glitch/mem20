@@ -13,7 +13,8 @@ Ground truth recorded here so a regression has to argue with a number:
 
 - Registry: 255 novel (A16 B20 C20 D30 E20 F20 G20 H18 I18 J20 K10 L43)
   + 62 parity-equal (M) = 317 tracked. Family A is 16/16 built; every
-  other family is 0 built in this slice.
+  other family is 0 built in this slice. (Family B landed in slice 2,
+  tests/test_p13b.py: 20/20 built, novel built 36, op surface 220.)
 - "a red cube next to a blue sphere" compiles to a red Cube and a blue
   Sphere, the Cube placed next to the Sphere (anchor first: Sphere at
   [0.5, 0.5, 0], Cube at [1.6, 0.5, 0] — 0.5 + 0.5 + 0.1 gap + 0.5),
@@ -113,21 +114,21 @@ def test_registry_matches_proposal():
 
 def test_p13_status(kiln):
     status = kiln.op({"op": "p13_status"})["data"]
-    assert status["novel"] == {"total": 255, "built": 16}
+    assert status["novel"] == {"total": 255, "built": 36}
     assert status["parity"] == {"total": 62, "built": 0}
     assert status["tracked"] == 317
-    assert status["built"] == 16
+    assert status["built"] == 36
     for family, count in FAMILY_COUNTS.items():
         fam = status["families"][family]
         assert fam["total"] == count, family
-        assert fam["built"] == (16 if family == "A" else 0), family
+        assert fam["built"] == (16 if family == "A" else 20 if family == "B" else 0), family
     assert status["families"]["M"] == {"total": 62, "built": 0, "novel": False}
 
 
 def test_p13_list_filters(kiln):
     all_features = kiln.op({"op": "p13_list"})["data"]
     assert all_features["count"] == 317
-    assert all_features["built"] == 16
+    assert all_features["built"] == 36
     fam_a = kiln.op({"op": "p13_list", "family": "A"})["data"]
     assert fam_a["count"] == 16
     assert fam_a["built"] == 16
@@ -136,19 +137,19 @@ def test_p13_list_filters(kiln):
     assert all(f["ops"] for f in fam_a["features"]), "a built feature names its op"
     fam_b = kiln.op({"op": "p13_list", "family": "B"})["data"]
     assert fam_b["count"] == 20
-    assert fam_b["built"] == 0
-    assert all(f["status"] == "not_built" for f in fam_b["features"])
+    assert fam_b["built"] == 20
+    assert all(f["status"] == "built" for f in fam_b["features"])
     built = kiln.op({"op": "p13_list", "status": "built"})["data"]
-    assert built["count"] == 16
-    assert all(f["family"] == "A" for f in built["features"])
+    assert built["count"] == 36
+    assert {f["family"] for f in built["features"]} == {"A", "B"}
     novel = kiln.op({"op": "p13_list", "novel": True})["data"]
     assert novel["count"] == 255
     parity = kiln.op({"op": "p13_list", "parity": True})["data"]
     assert parity["count"] == 62
 
 
-def test_op_surface_200(kiln):
-    assert kiln.ping()["ops"] == 200
+def test_op_surface_220(kiln):
+    assert kiln.ping()["ops"] == 220
     names = kiln.op_names()
     for name in FAMILY_A_OPS + ("p13_list", "p13_status"):
         assert name in names, name

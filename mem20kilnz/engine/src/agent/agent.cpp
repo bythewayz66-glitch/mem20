@@ -143,6 +143,19 @@ Each op is an object with field "op". Supported ops:
   - {"op":"intent_style_lock","style":"medieval"}  (locks a palette and finish ranges; or pass palette/roughness/metallic/banned directly)
   - {"op":"intent_expand_set","theme":"medieval street|forest|village"}  (deterministic set plan)
   - {"op":"p13_list","family":"A"}  / {"op":"p13_status"}  (the 255 AI-native features: which are built, which are not)
+- Self-verification, Family B (v3.0 P13 slice 2). Rule-based checks over the live scene, renders and journal — no vision model, no learned proportions, no ML calibration. B01 is the only mutating verify op (it applies corrections); the rest are read-only.
+  - {"op":"verify_render_critique"}  (render, score, apply the correction the measurement names, repeat until it converges)
+  - {"op":"verify_silhouette"}  (projected coverage mask score: coverage, components, holes, hull ratio)
+  - {"op":"verify_proportion"}  (humanoid bone ratios or brief-stated sizes against the reference table)
+  - {"op":"verify_conform"}  (does the render match the words: intent checks plus colour presence)
+  - {"op":"verify_multi_view"}  (front/side/three-quarter/top, worst view named)
+  - {"op":"verify_topology_health"}  (every defect class, per mesh)  / {"op":"verify_repair_plan"}  (ordered fix-op list)
+  - {"op":"verify_adversarial"}  (decimate, displace, shrink: what broke)  / {"op":"verify_confidence"}  (weighted aggregate with reasons)  / {"op":"verify_uncertainty"}  (weakest check named)
+  - {"op":"verify_hallucination_guard","claimed":[{"op":"create","name":"Box"}]}  (claimed ops the journal never saw)
+  - {"op":"verify_convergence","scores":[0.5,0.7,0.71]}  (stop on measured improvement, not a guess)
+  - {"op":"verify_contact_sheet","path":"sheet.png"}  (four views in one PNG)  / {"op":"verify_material_critique"}  (PBR plausibility)  / {"op":"verify_render_classify"}  (failure class, not vibe)
+  - {"op":"verify_oracle_synth","type":"chair"}  (author a pass/fail oracle for an asset type)  / {"op":"verify_spec_oracle_run"}  (run the stored suite)
+  - {"op":"verify_evidence","dir":"evidence"}  (bundle: renders, metrics, spec, journal)  / {"op":"verify_self_diff","baseline":"evidence/manifest.json"}  (what changed)  / {"op":"verify_regression_gate","baseline":"evidence/manifest.json"}  (block a degrading change)
 
 Y is up. A cube of size 1 sitting on the ground has translation [0,0.5,0].
 To extrude a side: select_faces with a region, then extrude. Prefer few ops. Name objects clearly.)";
@@ -2107,6 +2120,95 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         ops = nlohmann::json::array({{{"op", "p13_status"}}});
         return true;
     }
+    // Self-verification, Family B (v3.0 P13 slice 2). Plain verbs; the
+    // ones that need structured input take it as trailing tokens.
+    auto verify_noargs = [&](const char* name) -> bool {
+        ops = nlohmann::json::array({{{"op", name}}});
+        return true;
+    };
+    if (c == "verify_render_critique") {
+        nlohmann::json op = {{"op", "verify_render_critique"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            if (lower_copy(t[i]) == "max_rounds" && i + 1 < t.size()) {
+                try {
+                    op["max_rounds"] = std::stoi(t[i + 1]);
+                } catch (...) {
+                    return false;
+                }
+                ++i;
+            } else {
+                return false;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "verify_silhouette") return verify_noargs("verify_silhouette");
+    if (c == "verify_proportion") return verify_noargs("verify_proportion");
+    if (c == "verify_conform") return verify_noargs("verify_conform");
+    if (c == "verify_multi_view") return verify_noargs("verify_multi_view");
+    if (c == "verify_topology_health") return verify_noargs("verify_topology_health");
+    if (c == "verify_repair_plan") return verify_noargs("verify_repair_plan");
+    if (c == "verify_adversarial") return verify_noargs("verify_adversarial");
+    if (c == "verify_confidence") return verify_noargs("verify_confidence");
+    if (c == "verify_uncertainty") return verify_noargs("verify_uncertainty");
+    if (c == "verify_hallucination_guard") {
+        // `verify_hallucination_guard create color` claims those ops
+        // were applied; each trailing token is one claimed op name.
+        if (t.size() < 2) return false;
+        nlohmann::json claimed = nlohmann::json::array();
+        for (size_t i = 1; i < t.size(); ++i) claimed.push_back({{"op", t[i]}});
+        ops = nlohmann::json::array(
+            {{{"op", "verify_hallucination_guard"}, {"claimed", std::move(claimed)}}});
+        return true;
+    }
+    if (c == "verify_convergence") {
+        // `verify_convergence 0.9 0.92 0.93` — the measured score series.
+        if (t.size() < 3) return false;
+        nlohmann::json scores = nlohmann::json::array();
+        for (size_t i = 1; i < t.size(); ++i) {
+            try {
+                scores.push_back(std::stod(t[i]));
+            } catch (...) {
+                return false;
+            }
+        }
+        ops = nlohmann::json::array(
+            {{{"op", "verify_convergence"}, {"scores", std::move(scores)}}});
+        return true;
+    }
+    if (c == "verify_contact_sheet") {
+        if (t.size() < 2) return false;
+        ops = nlohmann::json::array(
+            {{{"op", "verify_contact_sheet"}, {"path", t[1]}}});
+        return true;
+    }
+    if (c == "verify_material_critique") return verify_noargs("verify_material_critique");
+    if (c == "verify_render_classify") return verify_noargs("verify_render_classify");
+    if (c == "verify_oracle_synth") {
+        if (t.size() < 2) return false;
+        ops = nlohmann::json::array(
+            {{{"op", "verify_oracle_synth"}, {"type", t[1]}}});
+        return true;
+    }
+    if (c == "verify_evidence") {
+        if (t.size() < 2) return false;
+        ops = nlohmann::json::array({{{"op", "verify_evidence"}, {"dir", t[1]}}});
+        return true;
+    }
+    if (c == "verify_self_diff") {
+        if (t.size() < 2) return false;
+        ops = nlohmann::json::array(
+            {{{"op", "verify_self_diff"}, {"baseline", t[1]}}});
+        return true;
+    }
+    if (c == "verify_regression_gate") {
+        if (t.size() < 2) return false;
+        ops = nlohmann::json::array(
+            {{{"op", "verify_regression_gate"}, {"baseline", t[1]}}});
+        return true;
+    }
+    if (c == "verify_spec_oracle_run") return verify_noargs("verify_spec_oracle_run");
     return false;
 }
 

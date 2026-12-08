@@ -16,6 +16,7 @@ SRCS = \
   src/scene/edit.cpp \
   src/scene/rig.cpp \
   src/scene/intent.cpp \
+  src/scene/verify.cpp \
   src/scene/mesh_ops.cpp \
   src/scene/modifier.cpp \
   src/scene/decimate_qem.cpp \

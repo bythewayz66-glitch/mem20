@@ -182,6 +182,14 @@ inline const std::vector<std::string>& op_names() {
         "intent_decompose", "intent_expand_set", "intent_ambiguity_report", "intent_style_lock",
         // P13 registry (v3.0 P13 slice 1)
         "p13_list", "p13_status",
+        // self-verification, Family B (v3.0 P13 slice 2)
+        "verify_render_critique", "verify_silhouette", "verify_proportion",
+        "verify_conform", "verify_multi_view", "verify_topology_health",
+        "verify_repair_plan", "verify_adversarial", "verify_confidence",
+        "verify_uncertainty", "verify_hallucination_guard", "verify_convergence",
+        "verify_contact_sheet", "verify_material_critique", "verify_render_classify",
+        "verify_oracle_synth", "verify_evidence", "verify_self_diff",
+        "verify_regression_gate", "verify_spec_oracle_run",
     };
     return kOps;
 }

@@ -2966,3 +2966,172 @@ the registry framework and the whole of Family A. 18 new ops,
   re-import loss (Pillar 2); `rig_check` not wired into
   `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
   levels (Pillar 5).
+
+## v3.0 P13 slice 2 — Family B self-verification (branch `kilnz/v3.0/ai-features-2`)
+
+v3.0 is the autonomous asset factory (VISION.md §5, SPEC Stage 7):
+P13 the 255 AI-native features first, then P17. This slice builds
+the whole of Family B (20 features, 20 new ops, 200 → 220). Every
+Family B feature is a real, working capability with a test that
+proves it — not a registry entry alone. `p13_built.txt` lists all
+20 with their ops; the registry was regenerated
+(`tools/gen_p13_registry.py`: 255 novel, built 36, + 62 parity,
+built 0, = 317 tracked).
+
+- [x] **Family B, fully built** (20 features, 20 verify ops in
+      `engine/src/scene/verify.{hpp,cpp}`):
+      B01 `verify_render_critique` (render, score, apply the
+      correction the measurement names, repeat until it converges
+      — the ONLY mutating verify op); B02 `verify_silhouette`
+      (projected coverage mask score); B03 `verify_proportion`
+      (reference-ratio table); B04 `verify_conform` (render +
+      intent conformance); B05 `verify_multi_view` (four views,
+      worst named); B06 `verify_topology_health` (every defect
+      class); B07 `verify_repair_plan` (ordered fix-op list);
+      B08 `verify_adversarial` (decimate/displace/shrink on a
+      copy); B09 `verify_confidence` (weighted aggregate);
+      B10 `verify_uncertainty` (weakest check named);
+      B11 `verify_hallucination_guard` (claimed ops vs the
+      Document journal); B12 `verify_convergence` (stop on
+      measured improvement); B13 `verify_contact_sheet` (four
+      views, one PNG); B14 `verify_material_critique` (PBR
+      plausibility); B15 `verify_render_classify` (failure class,
+      not vibe); B16 `verify_oracle_synth` (author a pass/fail
+      oracle); B17 `verify_evidence` (bundle: renders, metrics,
+      spec, journal); B18 `verify_self_diff` (what changed vs a
+      manifest); B19 `verify_regression_gate` (block a degrading
+      change); B20 `verify_spec_oracle_run` (execute a stored
+      suite). Every op has a dispatcher entry, a same-name DSL
+      verb in `engine/src/agent/agent.cpp` (the V1 no-verb list
+      stays at the pinned 42), and a row in `engine/docs/RPC.md`
+      (Family B section).
+- [x] **No vision model, no learned proportions, no ML
+      calibration anywhere in Family B.** The rules are written
+      down in `engine/src/scene/verify.hpp`: B02's mask is
+      rasterised from the same camera math as the preview
+      renderer (the preview bakes a gradient backdrop + ground
+      grid and carries no alpha channel, so the mask cannot come
+      from the render); B03 reads a documented reference-ratio
+      table (humanoid leg/height 0.48–0.53, torso 0.28–0.34);
+      B09 is a weighted aggregate (silhouette 0.25, topology
+      0.30, material 0.25, proportion 0.20). B04's colour half
+      compares channel dominance, not absolute sRGB — a render
+      shades its pixels and the preview adds a grey ambient wash,
+      so a red cube renders as (227, 113, 99), far from its
+      (0.82, 0.18, 0.14) albedo in absolute terms, but stays
+      red-dominant on every face. B01's dark/bright bands
+      (0.15/0.85 mean luminance) match the B15 classifier, so the
+      two ops agree on what "too dark" means.
+- [x] **Read-only split, tested.** Every Family B op except B01
+      is read-only and pushes no undo step
+      (`tests/test_p13b.py::test_b_readonly_ops_do_not_push_undo`:
+      six verify ops then `undo` removes the cube). B01 does
+      push undo (`test_b01_critique_does_push_undo`: the Sun it
+      adds is undone, the cube stays). B13/B17 write files but
+      change nothing in the scene.
+- [x] **Measured:** default unit cube — silhouette 0.798
+      (coverage 0.021, verdict "weak": the auto-framed cube is
+      small in frame; the check measures framing, not the mesh),
+      4 m cube silhouette 1.0 ("readable", coverage 0.346),
+      topology clean 1.0, confidence 0.949 (weakest
+      "proportion", generic basis, confidence 0.4), render class
+      "ok", multi-view worst "top" 0.5. Plane — 4 boundary
+      edges, not watertight, one "holes" defect, repair plan is
+      a single `fill` step. Adversarial on a cube — 3 stresses,
+      1 breaks (decimate_25: 12 faces to 2, volume drift 1.0).
+      B01 on a near-black cube (albedo 0.02) — adds a Sun light
+      and converges, score 0.563 → 0.569: the correction is real
+      but the cube stays dark, because the material, not the
+      light, is the limit. B04 on "a red cube next to a blue
+      sphere" after the plan runs — intent 1.0, colour 0.5 (red
+      presence 0.785, blue 0.215), combined 0.75. B20 on the A09
+      flow (suite generated before the plan runs) — 10/10.
+      B18/B19 — same manifest: 0 changed, gate passes; decimate
+      0.5 on the cube: 1 changed (hash differs, faces 12 → 6,
+      volume drift 0.722), gate fails with 2 regressions, and
+      loosening both tolerances to 1.0 lets the same change
+      through. GLB exported 3× after verify ops is
+      byte-identical; `verify_silhouette` and
+      `verify_confidence` return identical data twice.
+- [x] **Bugs found by this slice's own smoke tests and fixed in
+      the slice:** (1) `verify_convergence`,
+      `verify_regression_gate` and the `verify_*` ops reading
+      optional fields crashed the engine — const `operator[]`
+      on a missing key throws `out_of_range`; all optional
+      reads now go through `json_num_key`/`json_str_key`
+      (contains-check first). (2) Five op messages reported the
+      wrong count ("1 of 0 stresses", "0 hallucinated of 2") —
+      the message read a container's `size()` while the data
+      argument moved it in the same call, and argument
+      evaluation order is unspecified; every affected return
+      now captures the count before the call. (3) B04's colour
+      half first compared absolute sRGB (tolerance 0.12), then
+      chromaticity distance — both scored 0.0 on a scene whose
+      colours are plainly present, because the renderer's grey
+      ambient wash desaturates every pixel; it now compares
+      channel dominance, which is what survives the wash
+      (a tied top two is its own code, so yellow does not
+      collapse into red). (4) B01's dark threshold (0.08) did
+      not match B15's "too dark" band (0.15), so a dark scene
+      got no correction; both now use 0.15/0.85. The two
+      removed helpers (`json_num`, `json_str`,
+      `colour_distance`) were deleted, not left dead — the
+      build is 0 warnings.
+- [x] **Gates, all green:** clean C++ build, 0 warnings /
+      0 errors; `tests/check_op_sync.py` exit 0 (220
+      dispatched / 220 advertised / 220 in `initialize` /
+      ping 220 / docs 220 / DSL verbs 213, no-verb list still
+      42); `tests/check_vision_gates.py` exit 0;
+      `tests/check_doc_sync.py` exit 0; full pytest
+      **597 passed, 7 skipped**, run twice in a row with the
+      same result (baseline 556 passed / 7 skipped before the
+      slice, +41 new tests in `tests/test_p13b.py`).
+
+### Honestly still not done in P13 slice 2
+
+- **Families C–L are `not_built`** (219 features): C asset
+  understanding, D style/brand, E layout, F lighting/mood, G
+  materials, H rigging/animation intent, I sound/spatial, J
+  manufacturing, K accessibility, L generative pipeline
+  features. They are later slices; nothing here fakes them —
+  `p13_list` says `not_built` for each one.
+- **P17 has not started.** Neural generation stays
+  hardware-gated (no GPU on this host) and is never faked.
+- **B20 runs the suite `intent_to_tests` stored — and the suite
+  must be generated before the plan runs.** A suite generated
+  after the plan ran targets `Sphere_2`/`Cube_2` (Family A
+  naming: the create op dedupes against the live meshes) and
+  scores 2/10 against meshes that do not exist. That is the
+  suite being wrong, not B20 — but it is a real Family A wart
+  the next slice should look at, not silently work around.
+  The correct order (the A09 flow) is pinned in
+  `tests/test_p13b.py::test_b20_spec_oracle_run_stored_suite`.
+- **B04's colour presence is a share of covered pixels, not a
+  share of the object.** On "a red cube next to a blue sphere"
+  blue scores 0.215 because the sphere is smaller in frame,
+  not because the blue is wrong. A brief that asks for a tiny
+  accent colour will always score low on that colour.
+- **B01 corrects exposure and framing only.** It cannot fix a
+  bad silhouette, a wrong colour, or a bad material — when the
+  limiting factor is the silhouette it stops and says so
+  ("no correction applies to the limiting factor").
+- **B08's stresses are fixed, not adaptive:** decimate to
+  25%, displace 0.2, scale to 0.01, on every mesh. A mesh that
+  survives those three is not proven robust, only not broken
+  by them.
+- **B14 does not flag a perfect mirror** (metallic 1.0,
+  roughness 0.0 scores 1.0): it judges PBR parameter ranges,
+  not whether the material is plausible for the object.
+- Carried gaps, unchanged by this slice: `translate` asymmetry
+  (op moves the node, graph node bakes the transform — P9 slice
+  2); lone-edge bevel leaves open corners (P9 slice 1);
+  exporters export the base mesh, not the evaluated stack (P9
+  slice 1); skin/corner attributes and LOD levels do not survive
+  modifier evaluation or baking (P9 slice 1); `solid_from_mesh`
+  convex-only (P7); single-edge fillet scoped to extruded ends
+  (P7 slice 3); sweep tangent kink at closed-path seam (P7 slice
+  2); no sketch revolve (P7 slice 4); Blender 5.2 / Godot checks
+  (Pillars 2–5); cleanroom FBX writer (Pillar 2); FBX animation
+  re-import loss (Pillar 2); `rig_check` not wired into
+  `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
+  levels (Pillar 5).

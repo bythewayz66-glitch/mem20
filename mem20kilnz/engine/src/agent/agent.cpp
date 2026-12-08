@@ -66,6 +66,7 @@ Each op is an object with field "op". Supported ops:
 - {"op":"rotate","target":"Box","rotation":[x,y,z]}  (degrees, absolute) or {"delta":[...]}
 - {"op":"scale","target":"Box","scale":[x,y,z]}
 - {"op":"color","target":"Box","albedo":[r,g,b],"roughness":0.4,"metallic":0.1}
+  (albedo values are sRGB display values, 0-1 like a colour picker; the glTF exporter converts them to linear baseColorFactor on export)
 - {"op":"parent","target":"Child","parent":"Parent"}
 - {"op":"lookat","eye":[x,y,z],"center":[x,y,z]}
 - {"op":"set_camera","target":"Camera","fov":50}

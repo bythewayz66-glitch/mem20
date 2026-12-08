@@ -17,8 +17,12 @@
 int main(int argc, char** argv) {
     kiln::Session s;
     s.agent = kiln::agent_config_from_env();
-    kiln::ensure_default_camera(s.doc.scene);
-    kiln::ensure_default_sun(s.doc.scene);
+    // No default camera or sun here on purpose. A fresh scene must export
+    // mesh-only: the defaults used to be injected at startup and then written
+    // into every GLB, so every export carried a Camera node and a Sun node
+    // nobody modeled. Anything that actually needs a view (the GUI, lookat,
+    // frame, preview) ensures a camera or a light lazily, and the software
+    // renderer frames the scene on its own when there is no camera.
 
     bool headless = false;
     bool repl = false;

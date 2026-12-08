@@ -3,6 +3,7 @@
 #include "../core/preview.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <fstream>
@@ -33,6 +34,22 @@ void pad4(std::vector<uint8_t>& b, uint8_t fill = 0x20) {
 
 bool ends_with(const std::string& s, const std::string& e) {
     return s.size() >= e.size() && s.compare(s.size() - e.size(), e.size(), e) == 0;
+}
+
+// DSL-authored albedo values are sRGB display values (the numbers a person
+// types for "blue" or picks from a colour swatch), but glTF baseColorFactor
+// and emissiveFactor are linear. Writing the raw numbers made every export
+// come back washed out in Godot (DSL blue 0.15 read back as 0.42), so the
+// exporter converts on the way out. Imported glTF materials are already
+// linear in the scene, so a model imported and re-exported without touching
+// its colours will be converted a second time and come out darker; that
+// round-trip needs per-material colour-space tracking, which the scene does
+// not have yet.
+float srgb_to_linear(float c) {
+    if (c <= 0.0f) return 0.0f;
+    if (c >= 1.0f) return 1.0f;
+    if (c <= 0.04045f) return c / 12.92f;
+    return std::pow((c + 0.055f) / 1.055f, 2.4f);
 }
 
 // Append one preview PNG to a finished GLB buffer as the standard glTF image
@@ -133,18 +150,23 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
     g["meshes"] = nlohmann::json::array();
     g["materials"] = nlohmann::json::array();
     g["nodes"] = nlohmann::json::array();
-    g["cameras"] = nlohmann::json::array();
 
     for (const auto& mat : scene.materials) {
         nlohmann::json pbr = nlohmann::json::object();
-        pbr["baseColorFactor"] = nlohmann::json::array({mat.albedo.x, mat.albedo.y, mat.albedo.z, 1.0});
+        // baseColorFactor is linear; the scene stores DSL-authored sRGB.
+        pbr["baseColorFactor"] = nlohmann::json::array(
+            {srgb_to_linear(mat.albedo.x), srgb_to_linear(mat.albedo.y),
+             srgb_to_linear(mat.albedo.z), 1.0});
         pbr["metallicFactor"] = mat.metallic;
         pbr["roughnessFactor"] = mat.roughness;
         nlohmann::json jm = nlohmann::json::object();
         jm["name"] = mat.name;
         jm["pbrMetallicRoughness"] = pbr;
+        // emissiveFactor is linear too, and it is derived from the albedo.
         jm["emissiveFactor"] = nlohmann::json::array(
-            {mat.albedo.x * mat.emission, mat.albedo.y * mat.emission, mat.albedo.z * mat.emission});
+            {srgb_to_linear(mat.albedo.x) * mat.emission,
+             srgb_to_linear(mat.albedo.y) * mat.emission,
+             srgb_to_linear(mat.albedo.z) * mat.emission});
         g["materials"].push_back(std::move(jm));
     }
 
@@ -330,6 +352,13 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
     std::vector<int> node_index(scene.nodes.size(), -1);
     for (size_t i = 0; i < scene.nodes.size(); ++i) {
         const Node& n = scene.nodes[i];
+        // Cameras and lights are view/authoring aids, not modeled geometry:
+        // a GLB carries only meshes and their materials. The default Camera
+        // and Sun used to be injected at startup and ended up in every
+        // export, so Godot scenes arrived with a stray camera and light.
+        // Skipped nodes keep node_index -1, which the animation, skin and
+        // parenting passes below already treat as "not in the file".
+        if (n.type == NodeType::Camera || n.type == NodeType::Light) continue;
         nlohmann::json jn = nlohmann::json::object();
         jn["name"] = n.name;
         jn["translation"] = nlohmann::json::array({n.translation.x, n.translation.y, n.translation.z});
@@ -356,18 +385,6 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
             if (mesh_skin_gltf[n.mesh] >= 0) {
                 jn["skin"] = mesh_skin_gltf[n.mesh];
             }
-        }
-        if (n.type == NodeType::Camera) {
-            int ci = static_cast<int>(g["cameras"].size());
-            nlohmann::json persp = nlohmann::json::object();
-            persp["yfov"] = deg2rad(n.fov_deg);
-            persp["znear"] = 0.05;
-            persp["zfar"] = 500.0;
-            nlohmann::json cam = nlohmann::json::object();
-            cam["type"] = "perspective";
-            cam["perspective"] = persp;
-            g["cameras"].push_back(std::move(cam));
-            jn["camera"] = ci;
         }
         node_index[i] = static_cast<int>(g["nodes"].size());
         g["nodes"].push_back(std::move(jn));
@@ -578,7 +595,10 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
 
     for (size_t i = 0; i < scene.nodes.size(); ++i) {
         int p = scene.nodes[i].parent;
-        if (p >= 0 && p < static_cast<int>(scene.nodes.size())) {
+        // Either end may have been skipped above (camera/light), in which case
+        // the child becomes a root node instead of dangling off a missing one.
+        if (node_index[i] < 0) continue;
+        if (p >= 0 && p < static_cast<int>(scene.nodes.size()) && node_index[p] >= 0) {
             if (!g["nodes"][node_index[p]].contains("children"))
                 g["nodes"][node_index[p]]["children"] = nlohmann::json::array();
             g["nodes"][node_index[p]]["children"].push_back(node_index[i]);

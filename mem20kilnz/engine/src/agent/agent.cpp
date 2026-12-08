@@ -69,7 +69,8 @@ Each op is an object with field "op". Supported ops:
   (albedo values are sRGB display values, 0-1 like a colour picker; the glTF exporter converts them to linear baseColorFactor on export)
 - {"op":"texture_import","path":"brick.png","target":"Box","slot":"base_color","role":"normal"}
   (PNG/JPEG only; the longest edge must fit the role budget: hero 2048, normal/modular 1024, small 512)
-- {"op":"texture_create","name":"T_Checker","kind":"checker|gradient","size":256,"cells":8,"colors":[[1,1,1],[0,0,0]]}
+- {"op":"texture_create","name":"T_Checker","kind":"checker|gradient|noise","size":256,"cells":8,"colors":[[1,1,1],[0,0,0]]}
+  (kind "noise" takes "mode":"fbm|billow|ridged","seed":0,"octaves":4,"frequency":4)
 - {"op":"set_texture","target":"Box","slot":"base_color","texture":"T_Checker"}
 - {"op":"uv_box","target":"Box","scale":1} or {"op":"uv_planar","target":"Box","axis":"z","scale":1}
   (generate real UVs first, then assign a texture: a mesh with no UVs cannot show one)
@@ -1124,6 +1125,52 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
             else if (is_number(t[i])) op["ratio"] = to_f(t[i]);
         }
         if (!op.contains("ratio")) return false;
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "retopo") {
+        // retopo Ball [count 500] — rebuild at a target triangle count,
+        // with triangle pairing and surface-projected relaxation. The
+        // count rides on "count", not "target", because "target" names
+        // the mesh when it is a string.
+        nlohmann::json op = {{"op", "retopo"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            std::string k = lower_copy(t[i]);
+            if ((k == "count" || k == "target") && i + 1 < t.size())
+                op["count"] = to_f(t[++i]);
+            else if (is_number(t[i])) op["count"] = to_f(t[i]);
+            else if (!op.contains("target")) op["target"] = t[i];
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "sculpt") {
+        // sculpt Ball grab [center 0 0 0] [radius 0.5] [strength 0.1]
+        // [direction 0 0 1] — brush is grab, smooth or inflate; a bare
+        // number is the strength, a triple after "center" is the centre.
+        nlohmann::json op = {{"op", "sculpt"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            std::string k = lower_copy(t[i]);
+            if (k == "grab" || k == "smooth" || k == "inflate") op["brush"] = k;
+            else if (k == "center" && i + 3 < t.size()) {
+                Vec3 v;
+                if (parse_vec3_tokens(t, i + 1, v)) {
+                    op["center"] = vecj(v);
+                    i += 3;
+                }
+            } else if (k == "radius" && i + 1 < t.size()) op["radius"] = to_f(t[++i]);
+            else if (k == "strength" && i + 1 < t.size()) op["strength"] = to_f(t[++i]);
+            else if (k == "direction" && i + 3 < t.size()) {
+                Vec3 v;
+                if (parse_vec3_tokens(t, i + 1, v)) {
+                    op["direction"] = vecj(v);
+                    i += 3;
+                }
+            } else if (k == "iterations" && i + 1 < t.size())
+                op["iterations"] = int(to_f(t[++i]));
+            else if (is_number(t[i])) op["strength"] = to_f(t[i]);
+            else if (!op.contains("target")) op["target"] = t[i];
+        }
         ops = nlohmann::json::array({op});
         return true;
     }

@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **174 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **176 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -23,7 +23,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | MCP surface | `kilnz_status`, `kilnz_ground`, `kilnz_gate`, `kilnz_budget` | `mcp/tools/kilnz_tools.py` |
 | Build gate | wires 6 subsystems: memory_engine, mem20crewz, mem20verify, mem20dreamz, mem20corez, mem20cliz | `mem20kilnz/ecosystem.py` |
 | Roadmap | 18 phases, P0–P17 | `roadmaps/kilnz.json` |
-| Tests | 31 test files under `mem20kilnz/tests/` | `tests/` |
+| Tests | 32 test files under `mem20kilnz/tests/` | `tests/` |
 
 **The invariant that governs everything:** the advertised op list, the dispatcher, the DSL verbs
 and the docs must agree. `tests/check_op_sync.py` fails the build if they drift. No seat may
@@ -51,10 +51,15 @@ graph-to-glTF export line in this debt list was stale: `graph_evaluate` material
 as a scene mesh node, so the normal export path already carries it — verified by the slice-2
 tests (evaluated graph exports byte-identical 3×). Seam-based UV unwrap + texture baking landed
 (P10 slice 1: LSCM `uv_unwrap` / `uv_report`, `texture_bake`, real PNG decoder; also fixed
-`uv_box` / `uv_planar` ignoring `target`, and the render weld key xor-folding UVs). Still
-missing: retopology, sculpt, procedural noise textures; LOD seam smear is NOT fixed by slice 1
-(LOD levels still use per-vertex UVs); the auto-seam tree cut makes spiky charts (an unwrapped
-sphere covers 31% of its atlas — a diameter-path cut would pack tighter, P10 follow-on); curve
+`uv_box` / `uv_planar` ignoring `target`, and the render weld key xor-folding UVs). Retopology,
+sculpt and procedural noise textures landed (P10 slice 2: `retopo` with quad pairing and
+surface-projected relaxation, `sculpt` grab/smooth/inflate, `texture_create` kind `noise`; also
+fixed `Mesh.smooth` never being written to scene JSON, which silently unwelded every
+save/load and undo round trip). P10 is done. Still not fixed: LOD seam smear (LOD levels
+still use per-vertex UVs); the auto-seam tree cut makes spiky charts (an unwrapped sphere
+covers 31% of its atlas — a diameter-path cut would pack tighter, P10 follow-on, not fixed
+here); feature-preserving retopology projection (retopo chamfers sharp edges — the residual
+volume error on a cube at target 300 is 16.10%, falling to 2.53% at target 3000); curve
 nodes; animation easing beyond bezier, curve editor, morph targets and constraint-driven
 animation all missing.
 

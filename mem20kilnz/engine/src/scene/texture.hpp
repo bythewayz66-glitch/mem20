@@ -67,6 +67,15 @@ std::vector<uint8_t> make_checker_png(int size, Vec3 a, Vec3 b, int cells,
 /// Left-to-right linear gradient from `a` to `b`.
 std::vector<uint8_t> make_gradient_png(int size, Vec3 a, Vec3 b, std::string& err);
 
+/// Value-noise texture: fBm octaves of 2D lattice noise, mapped through
+/// the `a` → `b` colour ramp. `mode` is "fbm" (signed sum, normalised to
+/// [0, 1]), "billow" (1 - |n|, soft clouds) or "ridged" ((1 - |n|)^2, sharp
+/// crests). `frequency` is the number of noise cells across the texture;
+/// `seed` makes the field deterministic. Empty + `err` on a bad argument.
+std::vector<uint8_t> make_noise_png(int size, Vec3 a, Vec3 b, int seed, int octaves,
+                                    float frequency, const std::string& mode,
+                                    std::string& err);
+
 // ---------------------------------------------------------------------------
 // Material texture slots.
 // ---------------------------------------------------------------------------

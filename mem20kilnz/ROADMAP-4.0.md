@@ -185,16 +185,24 @@ op algebra (landed in slice 2, branch `kilnz/v2.0/geometry-nodes`:
 nodes with `graph_param` parameters, per-node evaluated outcomes,
 1 new op, 170 → 171), evaluated-outcome inspection.
 
-### P10 Retopology, UV unwrap, sculpt, texturing — in progress (slice 1 landed Dec 8, 2026)
+### P10 Retopology, UV unwrap, sculpt, texturing — done (Dec 8, 2026)
 Slice 1 (branch `kilnz/v2.0/uv-bake`): seam-based LSCM unwrap
 (`uv_unwrap` / `uv_report`, 3 new ops with `texture_bake`,
 171 → 174) — a sphere unwraps to RMS log stretch ~0 and mean
 conformal ratio 1.000, beating box UVs (0.1175 / 1.217, 264 flipped
 → 0) — and texture baking (same-mesh or cross-mesh by closest
 point, PNG only), with the baked texture carried by the exporters.
-Still to do: retopology, sculpt, procedural noise textures
-(checker/gradient only today). LOD seam smear is NOT fixed by
-slice 1.
+Slice 2 (branch `kilnz/v2.0/retopo-sculpt`): retopology (`retopo`,
+voxel surface-nets extraction + quad pairing + surface-projected
+relaxation — sphere at target 500: volume error 4.56% vs 19–39%
+for raw `remesh`, worst aspect 1,848,188 → 2.87), sculpt (`sculpt`
+grab/smooth/inflate, displacement in world units, undo restores
+byte-identically), and procedural noise textures (`texture_create`
+kind `noise`, deterministic per seed) — 2 new ops, 174 → 176. The
+slice also fixed `Mesh.smooth` never being written to scene JSON
+(every save/load and undo round trip silently unwelded smooth
+meshes). LOD seam smear is NOT fixed by either slice;
+feature-preserving retopology projection is a named follow-on.
 
 ### P11 Render — planned
 Path tracer, EEVEE-class features, volumes, SSS, compositing,

@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **174 ops** on the C++ kernel, with an automated drift guard
+- **176 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -257,6 +257,36 @@ decoder. Three new ops, 171 → 174. See the P10 slice 1 section in
 found and fixed (LSCM solved on split vertices, not per geometric
 vertex; the render weld key xor-folded UVs) and what it does not
 fix (LOD seam smear; retopology and sculpt are slice 2).
+
+P10 slice 2 (Dec 8, 2026, branch `kilnz/v2.0/retopo-sculpt`) is the
+final P10 slice: retopology, sculpt, and procedural noise textures.
+`retopo` rebuilds a closed mesh at a target triangle count — voxel
+surface-nets extraction by bisection over resolution, triangle
+pairing back into near-planar convex quads, then surface-projected
+Laplacian relaxation — and reports the measured volume error, quad
+ratio, and worst triangle aspect before and after. It beats the raw
+`remesh` extraction it stands on outright: a sphere at target 500
+goes from 19–39% volume loss to 4.56% (target 3000: 3.06%), and the
+relaxation fixes the extraction's sliver triangles (worst aspect
+1,848,188 → 2.87). The residual error is honest and explained: the
+source sphere's own facets sit inside the analytic sphere (facet
+centres at 0.4957 of a 0.5 radius), so the retopo mesh is faithful
+to the source, not to the ideal. `sculpt` is three real brushes —
+`grab`, `smooth`, `inflate` — with a `(1-(d/r)^2)^2` falloff over a
+stated radius and strength, reporting affected vertices and
+max/mean displacement in world units (inflate at strength 0.1
+moves the centre vertex 0.09979); only positions move, so topology
+and watertightness cannot break, and a sculpt undoes cleanly.
+`texture_create` gains a `noise` kind: deterministic 2D value-noise
+fBm (`fbm`, `billow`, `ridged`; same seed → byte-identical PNG,
+different seed → different bytes), carried in GLB exports as a
+`baseColorTexture`. Two new ops, 174 → 176. The slice also fixed a
+real pre-existing bug its undo test exposed: `Mesh.smooth` was
+never written to scene JSON, so every save/load and undo round
+trip silently turned a smooth sphere flat-shaded and it exported
+as a 1,104-vertex triangle soup instead of 266 shared vertices.
+P10 is done; v2.0 moves to P11 render. See the P10 slice 2 section
+in `TODO.md` for the evidence.
 
 An asset is only shippable if it is *within budget*, *structurally sound*,
 *faithful to its brief* and *grounded in what the estate already knows*. The

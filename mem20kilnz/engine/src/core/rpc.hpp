@@ -157,6 +157,8 @@ inline const std::vector<std::string>& op_names() {
         "decimate", "shade_smooth", "shade_flat", "recalc_normals", "separate_parts", "separate_loose",
         "subsurf", "subdivide_surface", "catmull_clark", "wireframe", "shrinkwrap",
         "boolean", "remesh", "displace", "skin",
+        // retopology + sculpt (v2.0 P10 slice 2)
+        "retopo", "sculpt",
         "clip_create", "clip_list", "clip_set", "clip_delete", "key", "retarget",
         "graph_create", "graph_node", "graph_set", "graph_link", "graph_unlink",
         "graph_delete_node", "graph_info", "graph_types", "graph_evaluate",

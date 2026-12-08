@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "mem20kilnz"
 version = "1.5.0"
-description = "Native mem20 3D subsystem (KilNZ): AI-first cleanroom mesh and geometry modeler with a 174-op agent surface, procedural generation, glTF/OBJ/FBX import-export, rigging, text-to-3D asset pipeline, and a budget/naming validation gate"
+description = "Native mem20 3D subsystem (KilNZ): AI-first cleanroom mesh and geometry modeler with a 176-op agent surface, procedural generation, glTF/OBJ/FBX import-export, rigging, text-to-3D asset pipeline, and a budget/naming validation gate"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "Apache-2.0"}

@@ -345,6 +345,105 @@ std::vector<uint8_t> make_gradient_png(int size, Vec3 a, Vec3 b, std::string& er
     return out;
 }
 
+namespace {
+
+/// 2D lattice hash in [-1, 1], no table: the same (x, y, seed) always gives
+/// the same value, which is what makes a noise texture deterministic and
+/// replayable. The constants are the usual 32-bit integer-hash mixers.
+float hash2(int x, int y, int seed) {
+    uint32_t h = static_cast<uint32_t>(x) * 374761393u;
+    h ^= static_cast<uint32_t>(y) * 668265263u;
+    h ^= static_cast<uint32_t>(seed) * 1274126177u;
+    h = (h ^ (h >> 13)) * 1274126177u;
+    h ^= h >> 16;
+    return static_cast<float>(h & 0x00ffffffu) / static_cast<float>(0x00ffffffu) * 2.0f -
+           1.0f;
+}
+
+float smoothstep01(float t) { return t * t * (3.0f - 2.0f * t); }
+
+/// Value noise in [-1, 1] at one octave: smoothstep interpolation of the
+/// four lattice corners, so the field is continuous across cell boundaries.
+float value_noise_2d(float x, float y, int seed) {
+    const int xi = static_cast<int>(std::floor(x));
+    const int yi = static_cast<int>(std::floor(y));
+    const float xf = x - static_cast<float>(xi);
+    const float yf = y - static_cast<float>(yi);
+    const float u = smoothstep01(xf), v = smoothstep01(yf);
+    const float n00 = hash2(xi, yi, seed);
+    const float n10 = hash2(xi + 1, yi, seed);
+    const float n01 = hash2(xi, yi + 1, seed);
+    const float n11 = hash2(xi + 1, yi + 1, seed);
+    return (n00 * (1.0f - u) + n10 * u) * (1.0f - v) +
+           (n01 * (1.0f - u) + n11 * u) * v;
+}
+
+}  // namespace
+
+std::vector<uint8_t> make_noise_png(int size, Vec3 a, Vec3 b, int seed, int octaves,
+                                    float frequency, const std::string& mode,
+                                    std::string& err) {
+    if (size < 1 || size > 4096) {
+        err = "texture size must be 1..4096, got " + std::to_string(size);
+        return {};
+    }
+    if (octaves < 1 || octaves > 8) {
+        err = "noise octaves must be 1..8, got " + std::to_string(octaves);
+        return {};
+    }
+    if (!(frequency > 0.0f)) {
+        err = "noise frequency must be positive, got " + std::to_string(frequency);
+        return {};
+    }
+    if (mode != "fbm" && mode != "billow" && mode != "ridged") {
+        err = "unknown noise mode '" + mode + "'; known: fbm, billow, ridged";
+        return {};
+    }
+    std::vector<uint8_t> rgba(static_cast<size_t>(size) * size * 4);
+    for (int y = 0; y < size; ++y) {
+        for (int x = 0; x < size; ++x) {
+            // Sample at texel centres so the field tiles the [0, frequency]
+            // square exactly once per `frequency` repeats.
+            const float px = (static_cast<float>(x) + 0.5f) / static_cast<float>(size) *
+                             frequency;
+            const float py = (static_cast<float>(y) + 0.5f) / static_cast<float>(size) *
+                             frequency;
+            float acc = 0.0f, norm = 0.0f, amp = 1.0f, freq = 1.0f;
+            for (int o = 0; o < octaves; ++o) {
+                const float n = value_noise_2d(px * freq, py * freq, seed + o * 977);
+                if (mode == "fbm") {
+                    acc += amp * n;
+                } else if (mode == "billow") {
+                    acc += amp * (1.0f - std::abs(n));
+                } else {  // ridged: sharp crests, flat valleys
+                    const float r = 1.0f - std::abs(n);
+                    acc += amp * r * r;
+                }
+                norm += amp;
+                amp *= 0.5f;
+                freq *= 2.0f;
+            }
+            float t = 0.0f;
+            if (mode == "fbm") {
+                // fbm sums signed noise: normalise to [0, 1].
+                t = norm > 0.0f ? (acc / norm + 1.0f) * 0.5f : 0.5f;
+            } else {
+                // billow and ridged already sum non-negative terms.
+                t = norm > 0.0f ? acc / norm : 0.0f;
+            }
+            t = std::max(0.0f, std::min(1.0f, t));
+            const size_t o = (static_cast<size_t>(y) * size + x) * 4;
+            rgba[o] = to_byte(a.x + (b.x - a.x) * t);
+            rgba[o + 1] = to_byte(a.y + (b.y - a.y) * t);
+            rgba[o + 2] = to_byte(a.z + (b.z - a.z) * t);
+            rgba[o + 3] = 255;
+        }
+    }
+    std::vector<uint8_t> out;
+    if (!encode_png_rgba(size, size, rgba, out, err)) return {};
+    return out;
+}
+
 std::string texture_slot_canonical(const std::string& slot) {
     std::string s = lower_ascii(slot);
     s.erase(std::remove(s.begin(), s.end(), '_'), s.end());

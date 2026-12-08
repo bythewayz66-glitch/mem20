@@ -11,6 +11,8 @@ SRCS = \
   src/scene/nurbs.cpp \
   src/scene/texture.cpp \
   src/scene/unwrap.cpp \
+  src/scene/retopo.cpp \
+  src/scene/sculpt.cpp \
   src/scene/edit.cpp \
   src/scene/rig.cpp \
   src/scene/mesh_ops.cpp \

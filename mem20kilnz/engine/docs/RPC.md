@@ -133,7 +133,7 @@ kiln answers a typo with the list of valid names rather than a bare rejection.
 | op | arguments | example |
 |---|---|---|
 | `texture_import` | `path`, `slot` (`base_color\|metallic_roughness\|normal\|occlusion\|emissive`, default `base_color`), `material` or `target`, `name`, `role` (`hero\|normal\|modular\|small`, default `normal`) | `{"op":"texture_import","path":"brick.png","target":"Box"}` — loads a real PNG/JPEG, reads width/height from the header, and refuses it when the longest edge exceeds the role's budget (hero 2048, normal/modular 1024, small 512) |
-| `texture_create` | `name`, `kind` (`checker\|gradient`), `size`, `colors` ([[r,g,b],[r,g,b]]), `cells` (checker), `slot`, `material` or `target`, `role` | `{"op":"texture_create","name":"T_Checker","kind":"checker","size":256,"cells":8}` — generates a real PNG in memory, so a DSL-built model can be textured with no external file |
+| `texture_create` | `name`, `kind` (`checker\|gradient\|noise`), `size`, `colors` ([[r,g,b],[r,g,b]]), `cells` (checker), `seed`, `octaves` (1-8), `frequency`, `mode` (`fbm\|billow\|ridged`, noise), `slot`, `material` or `target`, `role` | `{"op":"texture_create","name":"T_Checker","kind":"checker","size":256,"cells":8}` — generates a real PNG in memory, so a DSL-built model can be textured with no external file. `noise` is deterministic 2D value-noise fBm through the a→b colour ramp (same seed → byte-identical PNG) |
 | `set_texture` | `texture` (name or index), `slot`, `material` or `target`, `texcoord` | `{"op":"set_texture","target":"Box","slot":"base_color","texture":"T_Checker"}` |
 | `uv_box` | `target`, `scale` (default 1) | `{"op":"uv_box","target":"Box"}` — box projection, one repeat across the mesh bounds per scale unit |
 | `uv_planar` | `target`, `axis` (`x\|y\|z`, default `z`), `scale` (default 1) | `{"op":"uv_planar","target":"Ground","axis":"y"}` |
@@ -197,8 +197,10 @@ Per-material colour space: every material records whether its `albedo` numbers a
 | `symmetrize` / `mirror_symmetry` | `axis` (`x\|y\|z`) | `{"op":"symmetrize","axis":"x"}` |
 | `recalc_normals` | — | `{"op":"recalc_normals"}` |
 | `remesh` | `target` (face count) or `resolution` | `{"op":"remesh","target":2000}` |
+| `retopo` | `target` (mesh node) or selection, `count` (target triangles, default 1000) or numeric `target`, `max_planarity` (default 0.05) | `{"op":"retopo","target":"Ball","count":500}` — voxel surface-nets extraction to the target count, triangle pairing into near-planar convex quads, then surface-projected Laplacian relaxation; reports faces/tris/quads/quad ratio, volume before/after and error %, watertight, worst triangle aspect before/after. UVs, skin, LOD levels and the modifier stack do not survive; refuses open and non-manifold meshes |
 | `rotate_verts` | `rotation` or `delta` (degrees) | `{"op":"rotate_verts","rotation":[0,45,0]}` |
 | `scale_verts` | `scale` or `factor` | `{"op":"scale_verts","factor":1.2}` |
+| `sculpt` | `target` (mesh node) or selection, `brush` (`grab\|smooth\|inflate`), `center` ([x,y,z], default mesh centre), `radius` (> 0), `strength` (0..1), `direction` ([x,y,z], grab), `iterations` (1-8, smooth) | `{"op":"sculpt","target":"Ball","brush":"inflate","center":[0,0.5,0],"radius":0.6,"strength":0.1}` — falloff `(1-(d/r)^2)^2`; grab pulls along `direction`, smooth is Laplacian, inflate moves along vertex normals. Only positions move, so topology and watertightness cannot break; reports affected verts, max/mean displacement in world units, watertight. Undoable through the normal undo path |
 | `shear_verts` | `axis`, `factor` or `amount` | `{"op":"shear_verts","axis":"x","factor":0.3}` |
 | `separate_parts` / `separate_loose` | — | `{"op":"separate_parts"}` |
 | `shade_smooth` / `shade_flat` | — | `{"op":"shade_smooth"}` |

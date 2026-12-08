@@ -2298,3 +2298,199 @@ moves to slice 2 (retopology + sculpt), then P11 (render).
   `BuildGate.judge()` (Pillar 3); IBL still deferred to P11
   (Pillar 4; texture baking is done here, baking/IBL is not);
   shape keys not carried to LOD levels (Pillar 5).
+
+## v2.0 P10 slice 2 — Retopology + sculpt + procedural noise textures (branch `kilnz/v2.0/retopo-sculpt`)
+
+The final P10 slice: a real retopology op, real sculpt brushes, and
+the last unbuilt P10 texturing item (procedural noise). Two new ops,
+174 → 176: `retopo`, `sculpt`, each with a dispatcher entry, a
+same-name DSL verb and a `docs/RPC.md` row; `texture_create` gains
+the `noise` kind (no new op — a kind of the existing op, the same
+shape as `checker` and `gradient`). `check_op_sync` is green at
+176/176, and the V1 no-rebranding-Blender cap is still 42/42
+dispatched ops without a same-name DSL verb — both new ops arrived
+with verbs, so the count did not move.
+
+- [x] **Retopology (`retopo`).** `engine/src/scene/retopo.cpp`,
+      `retopo.hpp`: voxel surface-nets extraction to the target
+      triangle count by bisection over resolution (6..192, 7
+      probes), triangle pairing back into near-planar convex quads
+      (the extractor emits two triangles per surface-nets quad;
+      adjacent triangles sharing an edge pair into a quad only
+      when the quad is near-planar — 4th-vertex plane distance /
+      mean edge <= `max_planarity`, default 0.05 — and convex,
+      greedy in sorted edge order, each triangle paired at most
+      once), then surface-projected Laplacian relaxation (2 Jacobi
+      iterations, factor 0.5, every smoothed vertex projected back
+      onto the source surface by closest point, uniform-grid
+      accelerator with brute-force fallback). Deliberately
+      distinct from the existing `remesh` op, which is the raw
+      voxel extraction to a target face count: retopo is the
+      extraction plus quad pairing plus the relaxation that
+      recovers the extraction's inset bias. The op reports
+      faces_before/tris_after/quads_after/quad_ratio/faces_target/
+      volume_before/after/error %, watertight, resolution,
+      quads_paired, worst triangle aspect before/after, max
+      planarity after, `uvs_preserved: false`,
+      `skin_preserved: false`. Input must be a closed surface;
+      UVs, skin, LOD levels and the modifier stack do not survive
+      (documented, like `remesh`).
+- [x] **Retopology measured, against the raw extraction.**
+      `tests/test_retopo_sculpt.py` reads the exported GLB back
+      (positions, indices, volume by the divergence theorem, edge
+      counting for watertight), never a message string. Sphere
+      (segments 24, 528 tris, vol 0.508819): target 500 → 540
+      tris, res 13, 83 quads, volume error **4.56%**, worst aspect
+      1,848,188 → 2.87; target 1200 → 1212 tris, 264 quads,
+      4.08%, aspect → 4.59; target 3000 → 2892 tris, 639 quads,
+      3.06%, aspect → 6.47. Cube 2×2×2 (vol 8.0): target 300 →
+      300 tris, 126 quads, 16.10%; target 1200 → 1200 tris, 556
+      quads, 10.16%; target 3000 → 2700 tris, 1286 quads, 2.53%.
+      Torus: target 1000 → 912 tris, 167 quads, 11.35%, aspect
+      587.4 → 4.73. The same inputs through raw `remesh`: sphere
+      38.98% / 29.01% / 19.38% volume loss at res 13/17/23, cube
+      29.92% / 34.74% / 10.18% (non-monotonic — grid alignment
+      matters). The relaxation recovers the bulk of the bias
+      (19–35% → 3–10%), and the test pins that retopo's error is
+      less than half of remesh's at the same target. The residual
+      is honest and explained: vertices were verified on the
+      source surface via exported GLB (retopo'd sphere, 608
+      verts, radii 0.4916–0.4993, median 0.4953 — the source
+      triangulated sphere's facets sit inside the analytic
+      sphere, facet centres at 0.5·cos(π/24) ≈ 0.4957), so the
+      residual is the source's own facet sagitta plus chordal
+      error plus sharp-edge chamfering from the extraction
+      topology; it falls with density. Feature-preserving
+      projection (snapping near-edge vertices onto sharp edges)
+      is the named P10 follow-on, not built here.
+- [x] **Sculpt (`sculpt`).** `engine/src/scene/sculpt.cpp`,
+      `sculpt.hpp`: brushes `grab` (pull along a direction),
+      `smooth` (Laplacian, strength 0..1, iterations 1..8),
+      `inflate` (along vertex normals). Falloff
+      `(1-(d/r)^2)^2`, 1 at centre, 0 at radius, C1 at the
+      boundary; weights computed once from original positions.
+      Only positions move, so topology and watertightness cannot
+      break by construction; a non-finite result is refused with
+      the mesh restored. Corner normals recomputed after the move
+      (UVs untouched — a test exports the sculpted mesh and
+      asserts TEXCOORD_0 is still there). Reports affected verts,
+      max/mean displacement in world units, watertight, boundary
+      and non-manifold counts. Sculpting an open mesh is allowed
+      — watertight is reported, not enforced. Measured: inflate
+      on a retopo'd sphere (centre [0,0.5,0], radius 0.6,
+      strength 0.1) affects 89 verts, max displacement 0.09979
+      (≈ strength, as expected at the centre), mean 0.0257,
+      volume increases (verified from the exported GLB);
+      grab moves the sphere top up by exactly strength
+      (0.100000) while the bottom stays put; smooth reduces
+      measured roughness (mean distance of each vertex from its
+      neighbours' centroid, computed from the exported GLB)
+      after a 0.05-amplitude displace. Sculpt undoes cleanly:
+      sculpt then `undo` exports byte-identical to before.
+- [x] **Procedural noise textures.** A new kind of the existing
+      `texture_create` op, not a new op (`make_noise_png` in
+      `engine/src/scene/texture.cpp`): 2D value noise (hash
+      lattice + smoothstep, fBm octaves), modes `fbm` (signed sum
+      normalised to [0,1]), `billow` (1−|n|), `ridged`
+      ((1−|n|)²); params seed, octaves 1..8, frequency > 0,
+      size 1..4096; deterministic for a given seed; encoded via
+      `encode_png_rgba`; colours through the a→b ramp. Proven:
+      same seed → byte-identical PNG extracted from the exported
+      GLB, different seed → different bytes; all three modes
+      create; unknown mode and octaves 0 refused; the noise
+      texture assigns to a material's base-colour slot and the
+      GLB carries it as `baseColorTexture`.
+- [x] **Refusals, all with the reason named.** Retopo on an open
+      mesh ("not a closed surface"); retopo target < 8; sculpt
+      unknown brush, radius <= 0, zero grab direction, smooth
+      strength outside 0..1. Determinism: same retopology +
+      sculpt exported 3x, one sha256.
+- [x] **Three real bugs found and fixed by this slice.**
+      (1) The retopo bisection kept the last probe, not the best:
+      `best` was overwritten on every probe regardless of error.
+      Fixed to replace `best` only when the error improves. (The
+      `remesh` op has the same flaw; not fixed there — out of
+      slice scope, named here.) (2) The closest-point grid's stop
+      condition checked one shell too early: the check
+      `best <= r·cell` ran *before* searching shell r, but the
+      region searched so far only had radius r−1, so a point in
+      the next shell could be closer when the vertex sat near a
+      cell face, and the projection landed on a too-far point,
+      leaving the vertex inset. Fixed by moving the check to
+      *after* the shell search (sphere 5.08% → 4.56%, torus
+      11.97% → 11.35%). (3) The grid's `tri_at` re-scanned all
+      faces per triangle — O(n) per lookup. Fixed with a
+      precomputed flat triangle list in `build()`.
+- [x] **A fourth real bug, adjacent, found by the undo test:
+      `Mesh.smooth` was never written to scene JSON.**
+      `scene_to_json` / `scene_from_json`
+      (`engine/src/scene/scene.cpp`) now write and read `smooth`
+      (default false, matching `Mesh`). Before the fix, every
+      save/load and undo/redo round trip silently dropped the
+      flag the sphere primitive sets, the mesh re-synced
+      flat-shaded, and the same sphere exported as a 1,104-vertex
+      triangle soup instead of 266 shared vertices. Regression
+      tests cover both the undo path (sculpt then undo exports
+      byte-identical) and the save/load path (saved JSON carries
+      `"smooth": true`; reloaded sphere exports 266 verts).
+- [x] **A DSL/op-shape collision fixed while wiring the verb.**
+      The retopo op overloaded `target` for both the mesh name
+      (string) and the triangle count (number), so the DSL verb
+      `retopo Ball target 500` would overwrite the mesh name with
+      the count. The count now rides on `count` when both are
+      given (a bare numeric `target` still means the count, the
+      `remesh` call shape); the verb is `retopo Ball [count 500]`
+      and a bare number also means the count.
+- [x] **Docs updated in the same change (TEAM.md rule 9):** op
+      count 174 → 176 in README.md, TEAM.md and pyproject.toml;
+      `docs/RPC.md` gains the `retopo` and `sculpt` rows and the
+      `texture_create` row gains the `noise` kind; README.md gains
+      this slice's section; TEAM.md S1 debt updated (retopology /
+      sculpt / noise landed, LOD seam smear still NOT fixed) and
+      the test-file count corrected to 32; the stale op-count
+      assertions in `tests/test_nurbs.py` and
+      `tests/test_sketch.py` moved 174 → 176; SPEC Stage 6 status
+      and ROADMAP-4.0.md P10 status record the slice;
+      `roadmaps/kilnz.json` P10 status is done; this TODO.md
+      section records the evidence. `check_op_sync`,
+      `check_vision_gates` and `check_doc_sync` are green. Full
+      pytest: 498 passed, 7 skipped (baseline 477 passed before
+      the slice, +21 new tests).
+
+### P10 slice 2 — done (2026-12-08)
+
+P10 slice 2 is done: retopology + sculpt + procedural noise
+textures. **P10 is done.** v2.0 moves to P11 (render).
+
+### Honestly still not done in P10 slice 2
+
+- **LOD seam smear is NOT fixed by this slice.** LOD levels
+  still use per-vertex UVs; seam-exact decimation remains
+  follow-on work. Retopology does not fix it either — a retopo'd
+  mesh drops its UVs entirely (`uvs_preserved: false`), so a
+  retopo'd mesh must be re-unwrapped before it can be textured.
+- Feature-preserving retopology projection is not built: retopo
+  chamfers sharp edges, so a cube at target 300 loses 16.10% of
+  its volume (2.53% at target 3000). Snapping near-edge vertices
+  onto sharp edges is the named follow-on.
+- The auto-seam tree cut still packs loosely (31% atlas coverage
+  on a sphere); a diameter-path cut is still the P10 follow-on,
+  not fixed here.
+- Higher-genus auto-seam quality is still unmeasured (carried
+  from slice 1).
+- The `remesh` op's bisection keeps the last probe, not the best
+  — the same flaw retopo had and fixed. Not fixed in `remesh`
+  here; it is out of slice scope and named for a later pass.
+- Carried gaps, unchanged by this slice: `translate` asymmetry
+  (op moves the node, graph node bakes the transform — P9 slice
+  2); lone-edge bevel leaves open corners (P9 slice 1);
+  exporters export the base mesh, not the evaluated stack (P9
+  slice 1); skin/corner attributes and LOD levels do not survive
+  modifier evaluation or baking (P9 slice 1); `solid_from_mesh`
+  convex-only (P7); single-edge fillet scoped to extruded ends
+  (P7 slice 3); sweep tangent kink at closed-path seam (P7 slice
+  2); no sketch revolve (P7 slice 4); Blender 5.2 / Godot checks
+  (Pillars 2–5); cleanroom FBX writer (Pillar 2); FBX animation
+  re-import loss (Pillar 2); `rig_check` not wired into
+  `BuildGate.judge()` (Pillar 3); IBL still deferred to P11
+  (Pillar 4); shape keys not carried to LOD levels (Pillar 5).

@@ -2,6 +2,8 @@
 
 #include "../io/assimp_io.hpp"
 #include "../io/gltf.hpp"
+#include "../scene/retopo.hpp"
+#include "../scene/sculpt.hpp"
 #include "../scene/texture.hpp"
 #include "../scene/unwrap.hpp"
 
@@ -3979,10 +3981,10 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
 
     if (kind == "texture_create") {
         const std::string kind_name = lower_copy(require_str(op, "kind", "checker"));
-        if (kind_name != "checker" && kind_name != "gradient") {
+        if (kind_name != "checker" && kind_name != "gradient" && kind_name != "noise") {
             if (mutates) doc.undo_once();
             return fail("texture_create: unknown kind '" + kind_name +
-                        "'; known: checker, gradient");
+                        "'; known: checker, gradient, noise");
         }
         if (op.contains("slot") &&
             texture_slot_canonical(require_str(op, "slot", "base_color")).empty()) {
@@ -4016,9 +4018,21 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         }
         std::string err;
         std::vector<uint8_t> bytes;
+        int noise_seed = 0, noise_octaves = 4;
+        float noise_frequency = 4.0f;
+        std::string noise_mode = "fbm";
         if (kind_name == "checker") {
             const int cells = static_cast<int>(require_f(op, "cells", 8.0f));
             bytes = make_checker_png(size, a, b, cells, err);
+        } else if (kind_name == "noise") {
+            // Procedural noise texture (v2.0 P10 slice 2): fBm value noise
+            // through the a -> b ramp, deterministic for a given seed.
+            noise_seed = static_cast<int>(require_f(op, "seed", 0.0f));
+            noise_octaves = static_cast<int>(require_f(op, "octaves", 4.0f));
+            noise_frequency = require_f(op, "frequency", 4.0f);
+            noise_mode = lower_copy(require_str(op, "mode", "fbm"));
+            bytes = make_noise_png(size, a, b, noise_seed, noise_octaves, noise_frequency,
+                                   noise_mode, err);
         } else {
             bytes = make_gradient_png(size, a, b, err);
         }
@@ -4046,6 +4060,12 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                                {"size", size},
                                {"width", w},
                                {"height", h}};
+        if (kind_name == "noise") {
+            data["seed"] = noise_seed;
+            data["octaves"] = noise_octaves;
+            data["frequency"] = noise_frequency;
+            data["mode"] = noise_mode;
+        }
         if (op.contains("material") || op.contains("target")) {
             const int mi = resolve_material_for_texture(s, op);
             if (mi < 0) {
@@ -5001,6 +5021,101 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                  {"signed_volume", ms.signed_volume},
                  {"surface_area", ms.surface_area},
                  {"resolution", best_res}}};
+    }
+
+    // -- Retopology + sculpt (v2.0 P10 slice 2) --------------------------
+    //
+    // retopo is the pipeline stage on top of `remesh`: voxel extraction to
+    // a target triangle count, then warped-quad splitting and
+    // surface-projected relaxation, with the measured quality in the
+    // result. sculpt is a brush stroke (grab / smooth / inflate) in a
+    // radius around a centre, with the displacement measured in world
+    // units. Both are undoable through the normal per-op snapshot.
+    if (kind == "retopo") {
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) {
+            if (mutates) doc.undo_once();
+            return fail("retopo: " + err);
+        }
+        // The count is `count` when both a mesh name and a count are
+        // given (a string `target` names the mesh); a bare numeric
+        // `target` is the count, for the `remesh` op's call shape.
+        long long target = 1000;
+        if (op.contains("count") && op["count"].is_number())
+            target = static_cast<long long>(op["count"].get<float>());
+        else if (op.contains("target") && op["target"].is_number())
+            target = static_cast<long long>(op["target"].get<float>());
+        const double max_planarity = require_f(op, "max_planarity", 0.05f);
+        Mesh out;
+        RetopoReport rep;
+        if (!retopo_mesh(*mesh, out, target, max_planarity, rep)) {
+            if (mutates) doc.undo_once();
+            return fail("retopo: " + rep.error);
+        }
+        // retopo_mesh replaces the whole mesh: the new surface has no
+        // correspondence to the old one, so UVs, skin weights, LOD levels
+        // and the modifier stack do not survive. That is stated here and
+        // in the docs rather than silently dropped.
+        *mesh = std::move(out);
+        mesh_sync_render(*mesh);
+        return {true,
+                "retopologized " + mesh->name + " from " +
+                    std::to_string(rep.faces_before) + " to " +
+                    std::to_string(rep.tris_after) + " triangles (" +
+                    std::to_string(rep.quads_after) + " quads), volume error " +
+                    std::to_string(rep.volume_error_pct) + "%",
+                {{"faces_before", rep.faces_before},
+                 {"tris_after", rep.tris_after},
+                 {"quads_after", rep.quads_after},
+                 {"quad_ratio", rep.quad_ratio},
+                 {"faces_target", rep.faces_target},
+                 {"volume_before", rep.volume_before},
+                 {"volume_after", rep.volume_after},
+                 {"volume_error_pct", rep.volume_error_pct},
+                 {"boundary_edges", rep.boundary_edges},
+                 {"nonmanifold_edges", rep.nonmanifold_edges},
+                 {"degenerate_faces", rep.degenerate_faces},
+                 {"watertight", rep.watertight},
+                 {"resolution", rep.resolution},
+                 {"quads_paired", rep.quads_paired},
+                 {"worst_aspect_before", rep.worst_aspect_before},
+                 {"worst_aspect_after", rep.worst_aspect_after},
+                 {"max_planarity_after", rep.max_planarity_after},
+                 {"uvs_preserved", false},
+                 {"skin_preserved", false}}};
+    }
+
+    if (kind == "sculpt") {
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) {
+            if (mutates) doc.undo_once();
+            return fail("sculpt: " + err);
+        }
+        const std::string brush = lower_copy(require_str(op, "brush", "grab"));
+        const Vec3 center = op.contains("center") ? require_vec3(op, "center", mesh_centroid(*mesh))
+                                                   : mesh_centroid(*mesh);
+        const float radius = require_f(op, "radius", 0.5f);
+        const float strength = require_f(op, "strength", brush == "smooth" ? 0.5f : 0.1f);
+        const Vec3 direction = require_vec3(op, "direction", {0, 0, 1});
+        const int iterations = static_cast<int>(require_f(op, "iterations", 1.0f));
+        SculptReport rep;
+        if (!sculpt_mesh(*mesh, brush, center, radius, strength, direction, iterations, rep)) {
+            if (mutates) doc.undo_once();
+            return fail("sculpt: " + rep.error);
+        }
+        return {true,
+                "sculpted " + mesh->name + " (" + brush + "): " +
+                    std::to_string(rep.affected) + " verts moved, max displacement " +
+                    std::to_string(rep.max_displacement),
+                {{"brush", brush},
+                 {"affected", rep.affected},
+                 {"max_displacement", rep.max_displacement},
+                 {"mean_displacement", rep.mean_displacement},
+                 {"watertight", rep.watertight},
+                 {"boundary_edges", rep.boundary_edges},
+                 {"nonmanifold_edges", rep.nonmanifold_edges}}};
     }
 
     if (kind == "decimate") {

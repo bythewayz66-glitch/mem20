@@ -490,6 +490,13 @@ nlohmann::json scene_to_json(const Scene& s) {
         jm["faces"] = nlohmann::json::array();
         for (const auto& f : mesh.faces) jm["faces"].push_back(f.v);
         jm["lod"] = mesh.lod;
+        // Smooth shading rides with the mesh: primitives set it true and
+        // mesh_sync_render welds on the smooth normals, so a sphere exports
+        // as 266 shared vertices. It was never written, so every save/load
+        // and undo/redo round trip dropped it, the mesh re-synced
+        // flat-shaded, and the same sphere exported as a 1,104-vertex
+        // triangle soup. The default is false, matching Mesh.
+        jm["smooth"] = mesh.smooth;
         jm["joints"] = mesh.joints;
         // Corner UVs and normals, in the same triangulated fan order
         // mesh_sync_render reads. Without this a save/load round trip drops
@@ -736,6 +743,7 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
             }
             if (jm.contains("indices")) mesh.indices = jm["indices"].get<std::vector<uint32_t>>();
             mesh.lod = jm.value("lod", 0);
+            mesh.smooth = jm.value("smooth", false);
             if (jm.contains("joints") && jm["joints"].is_array()) mesh.joints = jm["joints"].get<std::vector<int>>();
             if (jm.contains("skin") && jm["skin"].is_array()) {
                 for (const auto& js : jm["skin"]) {

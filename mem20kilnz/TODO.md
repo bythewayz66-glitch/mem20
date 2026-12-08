@@ -2494,3 +2494,107 @@ textures. **P10 is done.** v2.0 moves to P11 (render).
   re-import loss (Pillar 2); `rig_check` not wired into
   `BuildGate.judge()` (Pillar 3); IBL still deferred to P11
   (Pillar 4); shape keys not carried to LOD levels (Pillar 5).
+
+## v2.0 P11 slice 1 — Path tracer core (branch `kilnz/v2.0/path-tracer`)
+
+P11 slice 1 is done: a real multi-bounce diffuse + GGX specular
+path tracer. **P11 is in progress; v2.0 moves to P11 slice 2
+(volumes, SSS, compositing, denoise, light baking, IBL) when
+directed.**
+
+- [x] **Path tracer (`render_pathtrace`).** New files
+      `engine/src/render/pathtrace.hpp` / `pathtrace.cpp`, wired
+      into `engine/Makefile`, the dispatcher (`apply_op`), the
+      advertised list (`rpc.hpp`), a DSL verb
+      (`render_pathtrace out.png [width 320] [height 180] [samples
+      16] [bounces 4] [seed 0] [exposure 1]`) and `docs/RPC.md`.
+      Median-split BVH (leaf 4, index tie-break so the build is
+      deterministic), Möller–Trumbore intersection, double-sided
+      triangles, next-event estimation over every punctual light
+      with a shadow ray per light, GGX specular (Schlick Fresnel,
+      Schlick-GGX geometry) + Lambertian diffuse, emissive surfaces
+      as area lights (`emission * albedo`), base-colour and
+      metallic-roughness textures sampled (bilinear, repeat wrap;
+      normal / occlusion / emissive textures not sampled), Russian
+      roulette after the second bounce, per-pixel/per-sample RNG
+      (splitmix64 + xorshift64*) so the same scene, settings and
+      seed render byte-identically. The op is read-only: it pushes
+      no undo state. The seed is read as a double, not through
+      `require_f` — a float would round any seed above 2^24 and two
+      different seeds would render the same image.
+- [x] **Measured, not claimed (`tests/test_pathtrace.py`, 8
+      tests).**
+  - Lambertian plane, white albedo, Sun straight down, intensity
+    1: centre pixel 154 against the analytic albedo/π + GGX
+    specular at roughness 1 (153.8); the op's mean linear radiance
+    is 0.3215 against 1/π = 0.3183 (the specular adds ~0.004 at
+    the 45-degree centre view — the tolerance covers it and the
+    test records why).
+  - Shadow: sphere over a plane under an angled Sun (intensity 2)
+    renders the lit plane at 187 and the darkest 5x5 patch in the
+    shadow at 0. The first version of this test used a small
+    sphere and a patch that straddled the sphere's own dark side
+    instead of its shadow (mean 81.5); the scene was rebuilt with
+    a larger sphere so the umbra is unambiguous.
+  - Colour bleeding: Cornell box, red left wall, white point
+    light — the white floor's red-minus-green is 0.0 at bounces 0
+    (direct light is white), 8–13 at bounces 1 and 28–40 at
+    bounces 4 on the side patches. Bounces 0 is the control: the
+    red cannot appear without a bounce.
+  - Specular: smooth dielectric sphere (roughness 0.05) under a
+    point light peaks at 192 where the same sphere at roughness
+    1.0 peaks at 103, same hit count, means within 10% — the same
+    energy concentrated into a highlight.
+  - Determinism: same scene/settings/seed renders byte-identically
+    3x (one sha256); a different seed renders different bytes.
+  - Refusals name the reason: missing path, non-`.png` path,
+    samples/bounces/width/exposure out of range, empty scene.
+  - DSL verb renders a file at the requested size.
+- [x] **Docs updated in the same change (TEAM.md rule 9):** op
+      count 176 → 177 in README.md, TEAM.md and pyproject.toml;
+      `docs/RPC.md` gains the `render_pathtrace` row (and the
+      stale "171 op names" line corrected to 177); README.md gains
+      this slice's section; TEAM.md S4 records the tracer landing
+      and the test-file count moves 32 → 33; the stale op-count
+      assertions in `tests/test_nurbs.py`, `tests/test_sketch.py`
+      and `tests/test_retopo_sculpt.py` moved to 177; SPEC Stage 6
+      status and ROADMAP-4.0.md P11 status record the slice;
+      `roadmaps/kilnz.json` P11 status is in_progress; this TODO.md
+      section records the evidence. `check_op_sync`,
+      `check_vision_gates` and `check_doc_sync` are green. Full
+      pytest: 506 passed, 7 skipped (baseline 498 passed before
+      the slice, +8 new tests).
+
+### Honestly still not done in P11 slice 1
+
+- **No environment light.** A ray that misses every triangle
+  returns black, so an unlit scene renders black. IBL is P11
+  slice 2 work.
+- **No light baking.** The tracer is the engine a bake pass
+  needs, but no op bakes irradiance into a texture yet. The
+  Pillar 4 deferral ("baking / IBL deferred to P10/P11") is
+  therefore only half closed: the renderer exists, the bake pass
+  does not. Baking + IBL are P11 slice 2, alongside volumes, SSS,
+  compositing and denoise.
+- **No volumes, SSS, compositing or denoise** (P11 slice 2).
+- **Normal, occlusion and emissive textures are not sampled**
+  by the tracer (only base-colour and metallic-roughness are);
+  a textured material renders with its flat normal and no
+  occlusion or emissive texture.
+- The tracer and the preview renderer are deliberately different
+  models (physical falloff vs stylised falloff, proper sRGB vs
+  1/2.2 gamma), so their pixels are not expected to match — the
+  preview is a preview, the tracer is the ground truth.
+- Carried gaps, unchanged by this slice: `translate` asymmetry
+  (op moves the node, graph node bakes the transform — P9 slice
+  2); lone-edge bevel leaves open corners (P9 slice 1);
+  exporters export the base mesh, not the evaluated stack (P9
+  slice 1); skin/corner attributes and LOD levels do not survive
+  modifier evaluation or baking (P9 slice 1); `solid_from_mesh`
+  convex-only (P7); single-edge fillet scoped to extruded ends
+  (P7 slice 3); sweep tangent kink at closed-path seam (P7 slice
+  2); no sketch revolve (P7 slice 4); Blender 5.2 / Godot checks
+  (Pillars 2–5); cleanroom FBX writer (Pillar 2); FBX animation
+  re-import loss (Pillar 2); `rig_check` not wired into
+  `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
+  levels (Pillar 5).

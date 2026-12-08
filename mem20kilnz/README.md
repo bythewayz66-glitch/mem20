@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **176 ops** on the C++ kernel, with an automated drift guard
+- **177 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -287,6 +287,23 @@ trip silently turned a smooth sphere flat-shaded and it exported
 as a 1,104-vertex triangle soup instead of 266 shared vertices.
 P10 is done; v2.0 moves to P11 render. See the P10 slice 2 section
 in `TODO.md` for the evidence.
+
+P11 slice 1 lands the path tracer core: a real multi-bounce diffuse
++ GGX specular tracer (`render_pathtrace`, 176 → 177 ops) with
+next-event estimation over every punctual light, shadows, emissive
+surfaces as area lights, and base-colour / metallic-roughness texture
+sampling, deterministic per seed. Measured: a white plane under a
+straight-down Sun renders at sRGB 154 against the analytic
+albedo/π + specular (153.8); a sphere's shadow on a plane reads 0
+against a lit 187; a Cornell box floor shows red-minus-green 0.0 at
+bounces 0 and 28–40 at bounces 4 (second-bounce colour bleeding);
+a smooth sphere peaks at 192 where the same sphere at roughness 1.0
+peaks at 103, with the same hit count and means within 10%. The
+tracer is physically based where the preview is stylised (a Point
+is colour×intensity/d², not the preview's 1/(1+0.1d²)). No
+environment light yet, no volumes, SSS, compositing or denoise, and
+no light baking or IBL — those are P11 slice 2. See the P11 slice 1
+section in `TODO.md` for the evidence.
 
 An asset is only shippable if it is *within budget*, *structurally sound*,
 *faithful to its brief* and *grounded in what the estate already knows*. The

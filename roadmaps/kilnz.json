@@ -70,8 +70,8 @@
     },
     {
       "name": "P11 Render: path tracer, EEVEE-class features, volumes, SSS, compositing, denoise",
-      "status": "planned",
-      "notes": "",
+      "status": "in_progress",
+      "notes": "SLICE 1 (path tracer core) landed 2026-12-08, branch kilnz/v2.0/path-tracer: real multi-bounce diffuse + GGX specular tracer (render_pathtrace, median-split BVH, next-event estimation over every punctual light, shadows, emissive surfaces as area lights, base-colour and metallic-roughness textures sampled, deterministic per seed). 1 new op, 176 -> 177; tests/test_pathtrace.py 8 tests; pytest 506 passed 7 skipped (baseline 498 passed before the slice, +8 new tests; the 3 stale op-count assertions moved 174/176 -> 177); gates all green. Measured: white plane under a straight-down Sun renders at sRGB 154 against the analytic albedo/pi + specular (153.8); sphere shadow on a plane reads 0 against a lit 187; Cornell box floor red-minus-green 0.0 at bounces 0 and 28-40 at bounces 4 (second-bounce colour bleeding); smooth sphere peaks at 192 vs 103 at roughness 1.0, same hit count, means within 10%. The tracer is physically based where the preview is stylised (Point is colour*intensity/d^2, not the preview's 1/(1+0.1d^2)). NOT built here: environment light (a ray that misses returns black), volumes, SSS, compositing, denoise, light baking, IBL — P11 slice 2.",
       "jobid": "82f64b19-0055-4100-aae4-3644de687e32"
     },
     {

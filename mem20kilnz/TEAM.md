@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **176 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **177 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -23,7 +23,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | MCP surface | `kilnz_status`, `kilnz_ground`, `kilnz_gate`, `kilnz_budget` | `mcp/tools/kilnz_tools.py` |
 | Build gate | wires 6 subsystems: memory_engine, mem20crewz, mem20verify, mem20dreamz, mem20corez, mem20cliz | `mem20kilnz/ecosystem.py` |
 | Roadmap | 18 phases, P0–P17 | `roadmaps/kilnz.json` |
-| Tests | 32 test files under `mem20kilnz/tests/` | `tests/` |
+| Tests | 33 test files under `mem20kilnz/tests/` | `tests/` |
 
 **The invariant that governs everything:** the advertised op list, the dispatcher, the DSL verbs
 and the docs must agree. `tests/check_op_sync.py` fails the build if they drift. No seat may
@@ -98,7 +98,13 @@ and is not a v1.5 deliverable.
 exported asset.
 **Hard gates:** preview PNG matches the exported GLB; `describe` output is accurate enough that a
 text-only agent can do text-to-3D from it alone (world-space dimensions, per-part width and
-thickness, containment, parentage, hue-derived colour names, proportions).
+thickness, containment, parentage, hue-derived colour names, proportions). The path tracer
+landed in P11 slice 1 (`render_pathtrace`, `engine/src/render/pathtrace.cpp`): multi-bounce
+diffuse + GGX specular tracing with shadows, deterministic per seed, measured against analytic
+Lambertian / shadow / colour-bleed / specular cases — the tracer is physically based where the
+preview is stylised (a Point is colour×intensity/d², not the preview's 1/(1+0.1d²)), so the two
+renders are not expected to match pixel-for-pixel. Still not built: volumes, SSS, compositing,
+denoise, light baking, IBL (P11 slice 2).
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

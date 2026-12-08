@@ -30,6 +30,7 @@ SRCS = \
   src/io/fbx_import.cpp \
   src/io/fbx_export.cpp \
   src/render/software.cpp \
+  src/render/pathtrace.cpp \
   src/rpc/rpc.cpp \
   src/app.cpp \
   src/main.cpp

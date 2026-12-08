@@ -1174,6 +1174,24 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         ops = nlohmann::json::array({op});
         return true;
     }
+    if (c == "render_pathtrace") {
+        // render_pathtrace out.png [width 320] [height 180] [samples 16]
+        // [bounces 4] [seed 0] [exposure 1] — the path tracer (v2.0 P11
+        // slice 1). The first bare token is the output path; bare numbers
+        // after a key are that key's value.
+        nlohmann::json op = {{"op", "render_pathtrace"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            std::string k = lower_copy(t[i]);
+            if ((k == "width" || k == "height" || k == "samples" || k == "bounces") &&
+                i + 1 < t.size())
+                op[k] = int(to_f(t[++i]));
+            else if (k == "seed" && i + 1 < t.size()) op["seed"] = to_f(t[++i]);
+            else if (k == "exposure" && i + 1 < t.size()) op["exposure"] = to_f(t[++i]);
+            else if (!op.contains("path")) op["path"] = t[i];
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
     if (c == "recalc_normals" || c == "recalc" || c == "fix_normals") {
         ops = nlohmann::json::array({{{"op", "recalc_normals"}}});
         return true;

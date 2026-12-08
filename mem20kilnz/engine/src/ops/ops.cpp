@@ -2,6 +2,7 @@
 
 #include "../io/assimp_io.hpp"
 #include "../io/gltf.hpp"
+#include "../render/pathtrace.hpp"
 #include "../scene/retopo.hpp"
 #include "../scene/sculpt.hpp"
 #include "../scene/texture.hpp"
@@ -579,7 +580,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                    kind != "grow" && kind != "invert" && kind != "linked" && kind != "select_more" &&
                    kind != "mode" && kind != "list" && kind != "info" && kind != "describe" &&
                    kind != "sketch_report" && kind != "modifier_eval" &&
-                   kind != "uv_report";
+                   kind != "uv_report" && kind != "render_pathtrace";
     if (mutates) doc.push_undo();
 
     if (kind == "create") {
@@ -4267,6 +4268,67 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         data["mesh"] = mesh->name;
         data["seam_edges"] = static_cast<int>(mesh->uv_seams.size());
         return {true, "UV report for " + mesh->name, data};
+    }
+
+    // render_pathtrace: the path tracer (v2.0 P11 slice 1). Renders the
+    // scene to a PNG file. Read-only: it changes nothing in the scene,
+    // so it is on the non-mutating list above and pushes no undo state.
+    // The seed is read as a double, not through require_f: a float
+    // would silently round any seed above 2^24 and two different seeds
+    // would render the same image.
+    if (kind == "render_pathtrace") {
+        const std::string path = require_str(op, "path", "");
+        if (path.empty()) return fail("render_pathtrace needs 'path'");
+        if (path.size() < 4 || path.substr(path.size() - 4) != ".png")
+            return fail("render_pathtrace: path must end in '.png', got '" + path + "'");
+        PathTraceSettings st;
+        st.width = static_cast<int>(require_f(op, "width", 320.0f));
+        st.height = static_cast<int>(require_f(op, "height", 180.0f));
+        st.samples = static_cast<int>(require_f(op, "samples", 16.0f));
+        st.bounces = static_cast<int>(require_f(op, "bounces", 4.0f));
+        st.exposure = require_f(op, "exposure", 1.0f);
+        double seed_f = 0.0;
+        if (op.contains("seed") && op["seed"].is_number()) seed_f = op["seed"].get<double>();
+        if (st.width < 8 || st.width > 1024)
+            return fail("render_pathtrace: width must be 8..1024, got " + std::to_string(st.width));
+        if (st.height < 8 || st.height > 1024)
+            return fail("render_pathtrace: height must be 8..1024, got " + std::to_string(st.height));
+        if (st.samples < 1 || st.samples > 1024)
+            return fail("render_pathtrace: samples must be 1..1024, got " + std::to_string(st.samples));
+        if (st.bounces < 0 || st.bounces > 16)
+            return fail("render_pathtrace: bounces must be 0..16, got " + std::to_string(st.bounces));
+        if (st.exposure <= 0.0f || st.exposure > 64.0f)
+            return fail("render_pathtrace: exposure must be > 0 and <= 64");
+        if (seed_f < 0.0 || seed_f > 9007199254740992.0)
+            return fail("render_pathtrace: seed must be 0..2^53");
+        st.seed = static_cast<uint64_t>(seed_f);
+        Preview img;
+        PathTraceStats stats;
+        std::string err;
+        if (!render_pathtrace(s, st, img, stats, err)) return fail("render_pathtrace: " + err);
+        std::vector<uint8_t> png;
+        if (!encode_png(img, png, err)) return fail("render_pathtrace: " + err);
+        std::ofstream f(path, std::ios::binary);
+        if (!f) return fail("render_pathtrace: cannot write " + path);
+        f.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
+        if (!f) return fail("render_pathtrace: write failed for " + path);
+        return {true,
+                "pathtraced " + std::to_string(stats.width) + "x" + std::to_string(stats.height) +
+                    " at " + std::to_string(stats.samples) + " samples, " +
+                    std::to_string(stats.bounces) + " bounces, seed " + std::to_string(stats.seed) +
+                    " to " + path,
+                {{"path", path},
+                 {"width", stats.width},
+                 {"height", stats.height},
+                 {"samples", stats.samples},
+                 {"bounces", stats.bounces},
+                 {"seed", stats.seed},
+                 {"exposure", stats.exposure},
+                 {"triangles", stats.triangles},
+                 {"hit_fraction", stats.hit_fraction},
+                 {"mean", {stats.mean.x, stats.mean.y, stats.mean.z}},
+                 {"seconds", stats.seconds},
+                 {"bytes", static_cast<int>(png.size())}}};
     }
 
     if (kind == "texture_bake") {

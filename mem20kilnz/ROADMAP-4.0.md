@@ -204,9 +204,25 @@ slice also fixed `Mesh.smooth` never being written to scene JSON
 meshes). LOD seam smear is NOT fixed by either slice;
 feature-preserving retopology projection is a named follow-on.
 
-### P11 Render — planned
+### P11 Render — in progress
 Path tracer, EEVEE-class features, volumes, SSS, compositing,
 denoise.
+
+**Slice 1 (path tracer core) landed Dec 8, 2026, branch
+`kilnz/v2.0/path-tracer`:** a real multi-bounce diffuse + GGX
+specular tracer (`render_pathtrace`, 176 → 177 ops) with a
+median-split BVH, next-event estimation over every punctual light,
+shadows, emissive surfaces as area lights, and base-colour /
+metallic-roughness texture sampling, deterministic per seed. Measured:
+white plane under a straight-down Sun renders at sRGB 154 against
+the analytic albedo/π + specular (153.8); a sphere's shadow on a
+plane reads 0 against a lit 187; a Cornell box floor shows
+red-minus-green 0.0 at bounces 0 and 28–40 at bounces 4
+(second-bounce colour bleeding); a smooth sphere peaks at 192 where
+the same sphere at roughness 1.0 peaks at 103, same hit count,
+means within 10%. No environment light yet, no volumes, SSS,
+compositing or denoise, and no light baking or IBL — those are
+slice 2.
 
 **v2.0 done when:** Kilnz stops being "a good exporter with a DSL"
 and starts being a modeller in its own right — one that can hold a

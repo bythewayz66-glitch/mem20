@@ -130,7 +130,7 @@ inline const std::vector<std::string>& op_names() {
         "constraint_add", "constraint_apply", "foot_plant", "weight_cleanup",
         "rig_check", "mocap_import",
         // level of detail
-        "lod",
+        "lod", "export_lods",
         // lighting (v1.5 Pillar 4)
         "light_add", "light_set", "light_report",
         // import / export

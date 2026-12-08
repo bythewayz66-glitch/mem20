@@ -310,27 +310,77 @@ void deform_positions(const Scene& s, int mesh_node, std::vector<Vec3>& out) {
     }
 }
 
-bool build_lods(Mesh& m, int levels) {
+namespace {
+
+size_t lod_triangle_count(const Mesh& m) {
+    size_t n = 0;
+    for (const Face& f : m.faces)
+        if (f.v.size() >= 3) n += f.v.size() - 2;
+    return n;
+}
+
+}  // namespace
+
+bool build_lods(Mesh& m, int levels, std::string& err) {
     mesh_ensure_faces(m);
-    if (m.faces.empty()) return false;
-    if (levels < 1) levels = 1;
-    if (levels > 4) levels = 4;
-    m.lods.clear();
-    Mesh cur = m;
-    cur.lods.clear();
-    cur.skin.clear();
-    cur.shapes.clear();
-    cur.joints.clear();
-    float dist = 0.02f;
-    for (int i = 0; i < levels; ++i) {
-        weld_distance(cur, dist);
-        LodLevel lv;
-        lv.positions = cur.positions;
-        lv.faces = cur.faces;
-        m.lods.push_back(std::move(lv));
-        dist *= 2.2f;
+    if (m.faces.empty()) {
+        err = "lod: mesh '" + m.name + "' has no faces";
+        return false;
     }
-    return !m.lods.empty();
+    if (levels < 1) levels = 1;
+    if (levels > 3) levels = 3;
+    // The ceiling is counted in triangles, not faces: a quad face is two
+    // triangles, and the decimator works on triangles. Counting faces
+    // would let a quad mesh ship a level at twice its ceiling.
+    const size_t l0 = lod_triangle_count(m);
+    if (l0 < 4) {
+        err = "lod: mesh '" + m.name + "' has " + std::to_string(l0) +
+              " triangles, fewer than 4 — nothing to reduce";
+        return false;
+    }
+    // Fractions of the LOD0 triangle count, from budgets.py
+    // (LOD_FRACTIONS). Each level is decimated from the original mesh,
+    // not chained from the previous level, so every level independently
+    // meets its own ceiling instead of compounding the previous level's
+    // error.
+    static const float kFrac[3] = {0.60f, 0.30f, 0.15f};
+    std::vector<LodLevel> built;
+    for (int i = 0; i < levels; ++i) {
+        Mesh work = m;
+        work.lods.clear();
+        work.lod = 0;
+        if (!decimate_qem(work, kFrac[i], 20000)) {
+            err = "lod: LOD" + std::to_string(i + 1) + " of mesh '" + m.name +
+                  "' could not be decimated (no valid collapse found)";
+            return false;
+        }
+        const size_t tris = lod_triangle_count(work);
+        const size_t ceiling = static_cast<size_t>(
+            std::floor(double(l0) * double(kFrac[i])));
+        if (tris > ceiling) {
+            err = "lod: LOD" + std::to_string(i + 1) + " of mesh '" + m.name +
+                  "' reached " + std::to_string(tris) + " triangles, over the ceiling of " +
+                  std::to_string(ceiling) + " (" +
+                  std::to_string(int(kFrac[i] * 100)) + "% of LOD0's " +
+                  std::to_string(l0) + ")";
+            return false;
+        }
+        LodLevel lv;
+        lv.positions = work.positions;
+        lv.faces = work.faces;
+        lv.corner_attr = work.corner_attr;
+        lv.has_uv = work.has_uv;
+        lv.skin = work.skin;
+        lv.smooth = work.smooth;
+        built.push_back(std::move(lv));
+    }
+    m.lods = std::move(built);
+    return true;
+}
+
+bool build_lods(Mesh& m, int levels) {
+    std::string err;
+    return build_lods(m, levels, err);
 }
 
 namespace {
@@ -578,6 +628,28 @@ nlohmann::json describe_scene(const Scene& s) {
             jn["skinned"] = !m.skin.empty();
             jn["lod"] = m.lod;
             jn["lods"] = int(m.lods.size());
+            // Per-level triangle counts, so an agent can check the
+            // ceilings without exporting. Level 0 is the mesh itself;
+            // each reduced level reports whether its UVs and skin
+            // survived the decimation.
+            {
+                nlohmann::json levels = nlohmann::json::array();
+                levels.push_back({{"level", 0},
+                                  {"triangles", lod_triangle_count(m)},
+                                  {"has_uv", m.has_uv},
+                                  {"skinned", !m.skin.empty()}});
+                for (size_t li = 0; li < m.lods.size(); ++li) {
+                    const LodLevel& lv = m.lods[li];
+                    size_t tris = 0;
+                    for (const Face& f : lv.faces)
+                        if (f.v.size() >= 3) tris += f.v.size() - 2;
+                    levels.push_back({{"level", int(li) + 1},
+                                      {"triangles", tris},
+                                      {"has_uv", lv.has_uv},
+                                      {"skinned", !lv.skin.empty()}});
+                }
+                jn["lod_levels"] = std::move(levels);
+            }
             // Measured bounds, so a caller can answer "how big is this part"
             // without re-deriving them from the transform chain.
             bool have = false;

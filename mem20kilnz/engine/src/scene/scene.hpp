@@ -61,9 +61,25 @@ struct CornerAttr {
     bool has_uv = false;
 };
 
+/// One reduced level of a mesh, built by build_lods() with the QEM
+/// decimator. A level is a complete mesh snapshot, not just positions:
+/// UVs (corner_attr), skin weights and the shading mode travel with it,
+/// because an LOD that silently drops its texture or its rig is not an
+/// LOD — it is a broken mesh at a smaller triangle count. Joints,
+/// inverse-bind matrices and materials are mesh-level data shared with
+/// LOD0, so they are not duplicated here. Shape keys are not carried:
+/// they are per-position deltas of the LOD0 mesh and do not survive a
+/// remap; a level never claims to carry them.
 struct LodLevel {
     std::vector<Vec3> positions;
     std::vector<Face> faces;
+    std::vector<CornerAttr> corner_attr;
+    bool has_uv = false;
+    /// Per-position skin weights, one entry per position, empty when the
+    /// source mesh is unskinned. Weights are merged on collapse and
+    /// renormalised to sum 1, exactly as rig_check requires of LOD0.
+    std::vector<SkinVert> skin;
+    bool smooth = false;
 };
 
 struct Mesh {
@@ -533,6 +549,16 @@ int rig_serpent(Scene& s);
 int rig_face(Scene& s);
 bool bind_mesh(Scene& s, int mesh_node);
 void deform_positions(const Scene& s, int mesh_node, std::vector<Vec3>& out);
+/// Build `levels` reduced levels (LOD1..LOD3) for a mesh with the QEM
+/// decimator, at the budgets.py fractions of the LOD0 triangle count
+/// (0.60 / 0.30 / 0.15). Each level is built from the original mesh, not
+/// chained from the previous level, so every level independently meets
+/// its own ceiling. A level that cannot reach its ceiling, or whose UVs
+/// or skin cannot be preserved, is not built: the function returns false
+/// and `err` names the level, the count reached and the ceiling. The
+/// two-argument form keeps the old call shape for callers that only
+/// need success or failure.
+bool build_lods(Mesh& m, int levels, std::string& err);
 bool build_lods(Mesh& m, int levels);
 nlohmann::json describe_scene(const Scene& s);
 bool catmull_clark(Mesh& m, int levels);

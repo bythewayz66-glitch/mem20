@@ -233,7 +233,8 @@ Per-material colour space: every material records whether its `albedo` numbers a
 
 | op | arguments | example |
 |---|---|---|
-| `lod` | omit `level` to build; `level` to switch | `{"op":"lod"}` · `{"op":"lod","level":1}` |
+| `lod` | omit `level` to build; `level` to switch | `{"op":"lod"}` · `{"op":"lod","level":1}` — builds LOD1–3 with the QEM decimator at 60 / 30 / 15% of the LOD0 triangle count (budgets.py fractions). UVs, normals and skin weights are preserved through the decimation (per-vertex, averaged on collapse; skin weights merged per joint and renormalised to 1). A level that cannot reach its ceiling fails the op with the reason — a level is never shipped over budget, and a mesh with fewer than 4 triangles cannot be reduced at all. `describe` reports per-level triangles in `lod_levels`. |
+| `export_lods` | `path`, `format` (`glb`, `fbx` or `obj`, default `glb`), `levels` (1–3, default 3) | `{"op":"export_lods","path":"hero.glb"}` — writes `hero_LOD0.glb` … `hero_LOD3.glb`, one file per level, in the chosen format. Delivery format decided at Stage 4: separate files, not one GLB with an MSFT_lod extension — glTF core has no LOD concept, Blender's glTF add-on does not list MSFT_lod, Godot 4 does not build LOD groups from it on import, and FBX/OBJ have no LOD extension at all. Returns a report: per-level file, triangles, ceiling, fraction, `has_uv`, `skinned`, `lights`, plus a `dropped` list (FBX PBR limits; OBJ cannot carry lights) and a `notice` (Godot uses hand-made LODs as separate nodes with visibility ranges). GLB/OBJ exports are byte-identical across runs; FBX carries a second-resolution CreationTimeStamp, so compare parsed content, not hashes. |
 
 **Inspection**
 

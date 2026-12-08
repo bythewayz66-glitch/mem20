@@ -219,25 +219,81 @@ GLB/FBX (no Blender on this host) and the Godot preview match.
 
 ### Pillar 5 — LODs
 
+**Done Dec 8, 2026** (branch `kilnz/v1.5/lods`, op surface 143→144,
+pytest 345/7, all gates green; see `TODO.md`, "LODs — v1.5 Pillar 5").
+With it, v1.5 is complete except the release step (Stage 5: version
+bump 0.1.0 → 1.5.0).
+
+**Delivery format — decided at the start of this pillar, by
+measurement:** separate files (`_LOD0` … `_LOD3`), one per format,
+written by the new `export_lods` op. The alternative — one GLB with
+a named LOD extension (MSFT_lod) — was rejected on evidence, not
+taste: glTF core has no LOD concept; Blender's glTF add-on (4.4 /
+5.1 manuals) does not list MSFT_lod among its supported extensions;
+Godot 4 does not build LOD groups from MSFT_lod on import (it
+generates its own LODs with meshoptimizer, and hand-made LODs are
+used as separate nodes with visibility ranges); FBX and OBJ have no
+LOD extension at all. Separate files are the only format that works
+the same way in Blender, Godot, FBX, OBJ and GLB — and the only one
+verifiable on this host by re-import. A single-file MSFT_lod export
+was not built alongside: two half-done deliveries are worse than one
+real one. `export_lods` returns a report per level (file, triangles,
+ceiling, fraction, `has_uv`, `skinned`, `lights`, `dropped`).
+
 - LOD0–3 actually ship, at the budgeted fractions (100 / 60 / 30 /
-  15% of the LOD0 ceiling). Delivery is either separate files
-  (`_LOD0` … `_LOD3`) or one GLB using a named LOD extension — decided
-  at the start of the pillar, recorded here, and consistent across
-  FBX / OBJ / GLB where the format allows it.
-- LODs are built with the existing QEM decimator, which is the
-  measured default (clustering lost 20–79% volume; see `failures.md`).
-  Each LOD is watertight where LOD0 is, with 0 degenerate and
-  0 non-manifold, measured per level.
+  15% of the LOD0 triangle count — counted in triangles, not faces:
+  a quad face is two triangles, and counting faces would let a quad
+  mesh ship a level at twice its ceiling).
+- LODs are built with the QEM decimator, which is the measured
+  default (clustering lost 20–79% volume; see `failures.md`).
+  Each level is decimated from the original mesh, not chained from
+  the previous level, so every level independently meets its own
+  ceiling. Measured on the acceptance asset (sphere subdivided
+  twice, 2,208 triangles): LOD1 1,324 (60%), LOD2 662 (30%),
+  LOD3 330 (15%, ceiling 331).
 - UVs, materials and skinning survive decimation, or the LOD is
   rejected with the reason. A LOD that silently drops its texture is
-  not a LOD.
+  not a LOD. This required real work, not a flag: the old
+  `build_lods` welded vertices and stored positions + faces only
+  (no UVs, no skin), and no exporter read `mesh.lods` at all — every
+  level exported LOD0's 2,208 triangles. `decimate_qem` now carries
+  per-vertex UVs, normals and skin weights through every collapse
+  (UVs averaged, skin weights merged per joint and renormalised to
+  1) and rebuilds the corner attributes at compaction; the old
+  version dropped UVs outright and left `skin` indexed by dead
+  vertices. Measured: TEXCOORD_0 + baseColorTexture + JOINTS_0 /
+  WEIGHTS_0 present at every level, weights sum to 1 (max deviation
+  0.0), UV deviation vs the nearest same-position original UV is
+  mean 0.010 / 0.022 / 0.035 at LOD1/2/3 (max 0.50 / 0.45 / 0.40 at
+  the box-projection seams, where two charts' UVs are averaged).
+  Lights travel with every level (GLB `KHR_lights_punctual`, FBX
+  aiLight; OBJ honestly cannot carry them, named in the report).
+- Per-level `mesh_metrics.py`: 0 degenerate, 0 non-finite,
+  0 non-manifold, 0 out-of-range at every level. LOD0 itself measures
+  240 boundary edges on the acceptance asset (the source sphere's
+  render-mesh seams — a plain export measures the same 240), while
+  LOD1–3 measure 0; the LODs are watertight where LOD0 is not.
+  Volume drift vs LOD0: LOD1 −0.55%, LOD2 −3.9%, LOD3 −20.2% —
+  QEM holds shape at 60% and 30% and facets at 15%; no volume bound
+  is claimed for LOD3.
 - The `lod` op, the budget check and the export are one path, not
   three: `check_triangles(family, triangles, lod)` in `budgets.py`
-  is the ceiling the exporter must meet.
+  is the ceiling the exporter must meet. A level that cannot reach
+  its ceiling fails with the reason (a 12-triangle cube cannot make
+  a 1-triangle LOD3, and the op says so instead of shipping it).
 
 Acceptance: one asset exported at LOD0–3; triangle counts at or under
 each ceiling; per-level `mesh_metrics.py` clean; Godot switches LODs
 without a visible pop beyond the documented screen-size thresholds.
+
+Acceptance status: the export, ceiling, metrics, UV/skin/light
+carriage and determinism (GLB + OBJ byte-identical across runs at
+every level) are all verified by `tests/test_lods.py` (10 tests).
+Still open: the Godot in-app LOD switch check (no Godot on this
+host; the report documents that Godot uses hand-made LODs as
+separate nodes with visibility ranges) and the Blender 5.2 check
+of the LOD files (no Blender on this host; verified through Kilnz's
+own re-import and assimp's).
 
 ## 5. Agent-only interface
 

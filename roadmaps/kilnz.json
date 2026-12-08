@@ -65,7 +65,7 @@
     {
       "name": "P10 Retopology, UV unwrap, sculpt, texturing",
       "status": "planned",
-      "notes": "",
+      "notes": "v1.5 Pillar 5, Dec 8 2026, branch kilnz/v1.5/lods: QEM LODs at the budgets.py ceilings (LOD1 60%, LOD2 30%, LOD3 15% of the LOD0 triangle count) with UV/normal/skin preservation through decimate_qem, and the export_lods op writing separate _LOD0.._LOD3 files in GLB/FBX/OBJ (MSFT_lod single-file delivery rejected on evidence: Blender does not list it, Godot 4 does not build LOD groups from it, FBX/OBJ have no LOD extension). Acceptance asset 2,208 tris -> 1,324 / 662 / 330, 0 degenerate/non-finite/non-manifold per level, textures + skin + lights carried. Op surface 143->144, pytest 345/7. This phase itself stays planned: Pillar 5 did not deliver retopology, sculpt or UV unwrap. Still open: Godot in-app LOD switch and Blender 5.2 check of the LOD files.",
       "jobid": "3b7d01d1-0ae8-4f06-b57b-9c0194a99415"
     },
     {

@@ -265,6 +265,16 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         ops = nlohmann::json::array({{{"op", "export_fbx"}, {"path", t[1]}}});
         return true;
     }
+    if (c == "export_lods") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "export_lods"}, {"path", t[1]}};
+        if (t.size() >= 3) {
+            const std::string f = lower_copy(t[2]);
+            if (f == "glb" || f == "fbx" || f == "obj") op["format"] = f;
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
     if (c == "texture_import") {
         if (t.size() < 2) return false;
         nlohmann::json op = {{"op", "texture_import"}, {"path", t[1]}};

@@ -1245,9 +1245,14 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             if (mesh->lod > int(mesh->lods.size())) mesh->lod = int(mesh->lods.size());
             return ok("lod " + std::to_string(mesh->lod));
         }
-        if (!build_lods(*mesh, levels)) {
+        // Levels are LOD1..LOD3 only: budgets.py defines fractions for
+        // 1..3 and there is no LOD4 ceiling. A request for more is
+        // clamped, not silently extended.
+        if (levels > 3) levels = 3;
+        std::string err;
+        if (!build_lods(*mesh, levels, err)) {
             if (mutates) doc.undo_once();
-            return fail("lod failed");
+            return fail(err);
         }
         mesh->lod = 0;
         return ok("built " + std::to_string(mesh->lods.size()) + " lods");
@@ -2904,6 +2909,205 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                  {"clips", st.clips},
                  {"dropped", dropped},
                  {"notice", st.notice}}};
+    }
+
+    if (kind == "export_lods") {
+        // LOD delivery format (decided at Stage 4 start, recorded in
+        // DESIGN-1.5.md Pillar 5): separate files `_LOD0`..`_LOD3`, one
+        // per format. The alternative — one GLB with a named LOD
+        // extension (MSFT_lod) — was measured against reality and
+        // rejected: glTF core has no LOD concept, Blender's glTF
+        // add-on (4.4 / 5.1 manuals) does not list MSFT_lod among its
+        // supported extensions, Godot 4 does not build LOD groups from
+        // it on import (it generates its own LODs with meshoptimizer,
+        // and hand-made LODs are used as separate nodes with visibility
+        // ranges), and FBX / OBJ have no LOD extension at all. Separate
+        // files are the only format that works the same way in Blender,
+        // Godot, FBX, OBJ and GLB — and the only one verifiable here by
+        // re-import. A single-file MSFT_lod export is not built
+        // alongside: two half-done deliveries are worse than one real
+        // one.
+        std::string path = require_str(op, "path");
+        if (path.empty()) return fail("export_lods needs 'path'");
+        std::string format = op.value("format", std::string("glb"));
+        for (char& c : format) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        if (format != "glb" && format != "fbx" && format != "obj")
+            return fail("export_lods: unknown format '" + format + "' (glb, fbx or obj)");
+        int levels = 3;
+        if (op.contains("levels") && op["levels"].is_number())
+            levels = std::max(1, std::min(3, int(op["levels"].get<float>())));
+        // The path's extension, when present, must agree with the
+        // format: silently rewriting hero.obj as hero_LOD0.glb would
+        // be the exporter lying about what it wrote.
+        size_t dot = path.find_last_of('.');
+        size_t slash = path.find_last_of("/\\");
+        std::string stem = path;
+        if (dot != std::string::npos && (slash == std::string::npos || dot > slash)) {
+            std::string ext = path.substr(dot + 1);
+            for (char& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            if (ext != format)
+                return fail("export_lods: path extension '." + ext + "' does not match format '" +
+                            format + "'");
+            stem = path.substr(0, dot);
+        }
+        if (s.meshes.empty()) return fail("export_lods: the scene has no meshes");
+        auto tri_count = [](const Mesh& m) {
+            size_t n = 0;
+            for (const Face& f : m.faces)
+                if (f.v.size() >= 3) n += f.v.size() - 2;
+            return n;
+        };
+        // Build LODs for every mesh that does not have them yet. A mesh
+        // that cannot be reduced fails the whole export with the reason:
+        // shipping its LOD0 geometry at every level and calling it an
+        // LOD would be fake quality, and the per-level ceiling in the
+        // report would be a lie.
+        for (auto& m : s.meshes) {
+            if (int(m.lods.size()) < levels) {
+                std::string err;
+                if (!build_lods(m, levels, err)) {
+                    if (mutates) doc.undo_once();
+                    return fail(err);
+                }
+            }
+        }
+        int lights = 0;
+        for (const auto& n : s.nodes)
+            if (n.type == NodeType::Light) ++lights;
+        // Save every mesh's LOD0 data so the swap below can always be
+        // undone, including on an export failure halfway through.
+        struct SavedMesh {
+            Mesh* m;
+            std::vector<Vec3> positions;
+            std::vector<Face> faces;
+            std::vector<CornerAttr> corner_attr;
+            bool has_uv;
+            std::vector<SkinVert> skin;
+            bool smooth;
+            int lod;
+        };
+        std::vector<SavedMesh> saved;
+        saved.reserve(s.meshes.size());
+        for (auto& m : s.meshes) {
+            saved.push_back({&m, m.positions, m.faces, m.corner_attr, m.has_uv,
+                             m.skin, m.smooth, m.lod});
+        }
+        auto restore_all = [&]() {
+            for (auto& sv : saved) {
+                sv.m->positions = sv.positions;
+                sv.m->faces = sv.faces;
+                sv.m->corner_attr = sv.corner_attr;
+                sv.m->has_uv = sv.has_uv;
+                sv.m->skin = sv.skin;
+                sv.m->smooth = sv.smooth;
+                sv.m->lod = sv.lod;
+                mesh_sync_render(*sv.m);
+            }
+        };
+        nlohmann::json levels_json = nlohmann::json::array();
+        nlohmann::json files_json = nlohmann::json::array();
+        nlohmann::json dropped = nlohmann::json::array();
+        std::string notice;
+        static const float kFrac[3] = {0.60f, 0.30f, 0.15f};
+        for (int level = 0; level <= levels; ++level) {
+            restore_all();
+            if (level > 0) {
+                for (auto& m : s.meshes) {
+                    const LodLevel& lv = m.lods[level - 1];
+                    m.positions = lv.positions;
+                    m.faces = lv.faces;
+                    m.corner_attr = lv.corner_attr;
+                    m.has_uv = lv.has_uv;
+                    m.skin = lv.skin;
+                    m.smooth = lv.smooth;
+                    m.lod = level;
+                    mesh_sync_render(m);
+                }
+            }
+            size_t tris = 0, ceiling = 0;
+            bool any_uv = false, any_skinned = false;
+            for (auto& m : s.meshes) {
+                tris += tri_count(m);
+                // Ceiling per mesh: LOD0's triangles, or that count
+                // times the level fraction, summed over meshes.
+                size_t l0 = 0;
+                if (level == 0) {
+                    l0 = tri_count(m);
+                } else {
+                    // LOD0 count is the saved data's triangle count.
+                    size_t n = 0;
+                    for (const auto& sv : saved) {
+                        if (sv.m != &m) continue;
+                        for (const Face& f : sv.faces)
+                            if (f.v.size() >= 3) n += f.v.size() - 2;
+                    }
+                    l0 = n;
+                }
+                ceiling += level == 0
+                               ? l0
+                               : static_cast<size_t>(std::floor(double(l0) * double(kFrac[level - 1])));
+                if (m.has_uv) any_uv = true;
+                if (!m.skin.empty()) any_skinned = true;
+            }
+            const std::string out =
+                stem + "_LOD" + std::to_string(level) + "." + format;
+            std::string err;
+            bool wok = false;
+            if (format == "glb") {
+                wok = export_gltf(s, out, err);
+            } else if (format == "obj") {
+                wok = export_obj(s, out, err);
+            } else {
+                FbxExportStats st;
+                wok = export_fbx(s, out, st, err);
+                // The same dropped items recur at every level; list each
+                // once, or the report reads as four different losses.
+                for (const auto& d : st.dropped) {
+                    bool seen = false;
+                    for (const auto& e : dropped)
+                        if (e.get<std::string>() == d) {
+                            seen = true;
+                            break;
+                        }
+                    if (!seen) dropped.push_back(d);
+                }
+                if (!st.notice.empty() && notice.empty()) notice = st.notice;
+            }
+            if (!wok) {
+                restore_all();
+                if (mutates) doc.undo_once();
+                return fail("export_lods: level " + std::to_string(level) + " failed: " + err);
+            }
+            files_json.push_back(out);
+            levels_json.push_back({{"level", level},
+                                   {"file", out},
+                                   {"triangles", tris},
+                                   {"ceiling", ceiling},
+                                   {"fraction", level == 0 ? 1.0 : double(kFrac[level - 1])},
+                                   {"has_uv", any_uv},
+                                   {"skinned", any_skinned},
+                                   {"lights", format == "obj" ? 0 : lights}});
+        }
+        restore_all();
+        if (format == "obj" && lights > 0) {
+            dropped.push_back("OBJ cannot carry lights; " + std::to_string(lights) +
+                              " light(s) in the scene were not written");
+            if (notice.empty())
+                notice = "OBJ cannot carry lights; lights are in the scene but not in the files";
+        }
+        if (format == "glb" && notice.empty())
+            notice = "separate _LOD0.._LOD3 files; Godot uses hand-made LODs as separate "
+                     "nodes with visibility ranges, and generates its own LODs on import";
+        return {true,
+                "wrote " + std::to_string(levels + 1) + " " + format +
+                    " LOD files (_LOD0.._LOD" + std::to_string(levels) + ")",
+                {{"format", format},
+                 {"levels", levels},
+                 {"files", files_json},
+                 {"levels_report", levels_json},
+                 {"lights_total", lights},
+                 {"dropped", dropped},
+                 {"notice", notice}}};
     }
 
     if (kind == "shade_smooth" || kind == "shade_flat") {

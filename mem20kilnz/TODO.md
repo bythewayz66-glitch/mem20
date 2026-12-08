@@ -57,7 +57,12 @@ Status key: `[x]` done with evidence · `[ ]` open · `[~]` in progress
       Still open from it: the Blender 5.2 check of the lit GLB/FBX,
       and baking / IBL (deferred to P10/P11, with live-vs-baked
       reporting in place).
-- [ ] **Pillar 5 LODs** — not started.
+- [x] **Pillar 5 LODs** — done Dec 8, 2026, see
+      "LODs — v1.5 Pillar 5" below (branch `kilnz/v1.5/lods`, op
+      surface 143→144, pytest 345/7). v1.5 is complete except the
+      release step (Stage 5: version bump 0.1.0 → 1.5.0). Still open
+      from it: the Godot in-app LOD switch and the Blender 5.2 check
+      of the LOD files.
 
 ---
 
@@ -1059,3 +1064,108 @@ Honestly still not done in Pillar 4:
   place.
 - FBX animation re-import loss carried from Pillar 2; `rig_check`
   not yet wired into `BuildGate.judge()` (Pillar 3 gap).
+
+## LODs — v1.5 Pillar 5 (closed 2026-12-08, branch `kilnz/v1.5/lods`)
+
+The final v1.5 pillar. Before it, LODs were dead data: the `lod` op
+built levels by welding vertices and stored positions + faces only
+(no UVs, no skin), and no exporter read `mesh.lods` at all — every
+level exported LOD0's triangle count (measured: all four levels
+exported 2,208 triangles on the acceptance asset). The exporter
+wrote LOD0 only, and `decimate_qem` dropped corner attributes
+outright and left `skin` indexed by pre-decimation positions, so a
+decimated skinned mesh had weights belonging to dead vertices.
+
+- [x] **Delivery format decided by measurement, not taste:**
+      separate files `_LOD0`…`_LOD3`, one per format, via the new
+      `export_lods` op. glTF core has no LOD concept; Blender's glTF
+      add-on (4.4 / 5.1 manuals) does not list MSFT_lod; Godot 4 does
+      not build LOD groups from MSFT_lod on import (it generates its
+      own LODs with meshoptimizer, and hand-made LODs are used as
+      separate nodes with visibility ranges); FBX and OBJ have no LOD
+      extension at all. A single-file MSFT_lod export was not built
+      alongside.
+- [x] **QEM LODs at the budget ceilings.** `build_lods` now decimates
+      each level from the original mesh (not chained) at the
+      `budgets.py` fractions of the LOD0 *triangle* count (a quad face
+      is two triangles; counting faces would let a quad mesh ship a
+      level at twice its ceiling). Acceptance asset (sphere subdivided
+      twice, 2,208 tris): LOD1 1,324 (60%), LOD2 662 (30%), LOD3 330
+      (15%, ceiling 331). `describe` reports per-level triangles in
+      `lod_levels`.
+- [x] **Attribute-preserving decimation.** `decimate_qem` now carries
+      per-vertex UVs, normals and skin weights through every collapse
+      (UVs averaged from the largest-area incident face's corner UV;
+      skin weights merged per joint and renormalised to 1, top 4
+      joints) and rebuilds the corner attributes at compaction.
+      Measured on the acceptance asset: TEXCOORD_0 +
+      baseColorTexture + JOINTS_0 / WEIGHTS_0 present at every level
+      in GLB; weights sum to 1 (max deviation 0.0); UV deviation vs
+      the nearest same-position original UV is mean 0.010 / 0.022 /
+      0.035 at LOD1/2/3, max 0.50 / 0.45 / 0.40 at the box-projection
+      seams, where two charts' UVs are averaged. The `decimate` op
+      benefits too: it used to silently corrupt textured/skinned
+      meshes the same way.
+- [x] **`export_lods` op (144th op).** Dispatcher entry, DSL verb
+      (`export_lods <path> [glb|fbx|obj]`), `docs/RPC.md` line.
+      Swaps each mesh to the level snapshot, calls the existing
+      exporter, restores — including on failure. Returns a report
+      per level (file, triangles, ceiling, fraction, `has_uv`,
+      `skinned`, `lights`, `dropped`, `notice`). Lights travel with
+      every level (GLB `KHR_lights_punctual`, FBX aiLight; OBJ
+      honestly cannot carry them, named in the report). The FBX
+      `dropped` list is deduplicated across levels (it was listed
+      once per level in the first build). A path whose extension
+      disagrees with the format is refused, not silently rewritten.
+- [x] **Per-level quality, measured.** `tests/mesh_metrics.py` on the
+      exported GLBs: 0 degenerate, 0 non-finite, 0 non-manifold,
+      0 out-of-range at every level. LOD0 itself measures 240
+      boundary edges on the acceptance asset (the source sphere's
+      render-mesh seams — a plain export measures the same 240),
+      while LOD1–3 measure 0. Volume drift vs LOD0: LOD1 −0.55%,
+      LOD2 −3.9%, LOD3 −20.2% (QEM holds shape at 60% and 30% and
+      facets at 15%; no volume bound is claimed for LOD3).
+- [x] **Determinism.** GLB and OBJ `export_lods` are byte-identical
+      across runs at every level (sha256). FBX is compared by parsed
+      content, never by byte hash (second-resolution
+      CreationTimeStamp, Pillar 2).
+- [x] **Rejection with a reason.** A level that cannot reach its
+      ceiling fails the `lod` op naming the level, the count reached
+      and the ceiling — a 12-triangle cube cannot make a 1-triangle
+      LOD3, and no partial levels are stored. A mesh with fewer than
+      4 triangles cannot be reduced at all.
+- [x] **Tests.** `tests/test_lods.py`, 10 tests: levels at ceiling
+      via `describe`, GLB carriage (UVs/texture/skin/lights/weights),
+      GLB+OBJ determinism, OBJ vt + .mtl + map_Kd per level, FBX
+      round trip with triangle counts per level, UV deviation bounds,
+      cube rejection (atomic), decimate attribute preservation,
+      mismatched-extension refusal, DSL verb. Full suite: 345 passed,
+      7 skipped (the assimp-model skips, unchanged).
+
+### Honestly still not done in Pillar 5
+
+- The Godot in-app LOD switch check (no Godot on this host) — the
+  report documents that Godot uses hand-made LODs as separate nodes
+  with visibility ranges, and generates its own LODs on import.
+  The DESIGN acceptance line about Godot switching "without a visible
+  pop beyond the documented screen-size thresholds" is therefore
+  still open, not verified.
+- Blender 5.2 has not opened the LOD files (no Blender on this host)
+  — acceptance here is Kilnz's own re-import (GLB/FBX triangle counts
+  per level) plus assimp's FBX read.
+- Shape keys are not carried to LOD levels: they are per-position
+  deltas of the LOD0 mesh and do not survive a remap. Morph-target /
+  shape-key animation export is already listed as not done in
+  DESIGN-1.5.md §9; LODs do not change that.
+- LOD UVs are per-vertex (averaged on collapse): UV seams smear by
+  the measured amounts above. A seam-exact decimation (attribute-
+  aware, never merging across a UV seam) is a P10 follow-on, not
+  built here.
+- LOD3 volume drift is −20.2% on the acceptance asset. No bound was
+  claimed for it, and the test pins the number so a worse decimator
+  cannot slip in silently.
+- Carried gaps, unchanged by this pillar: Blender 5.2 checks
+  (Pillars 2–4), cleanroom FBX writer for full PBR parity (Pillar 2),
+  FBX animation re-import loss (Pillar 2), `rig_check` not yet wired
+  into `BuildGate.judge()` (Pillar 3), baking / IBL deferred to
+  P10/P11 (Pillar 4).

@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **143 ops** on the C++ kernel, with an automated drift guard
+- **144 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -72,6 +72,18 @@ not a roadmap.
   at the kernel.
 - **Authored triangle budgets** per asset family, with detail tiers and LOD
   ceilings (`mem20kilnz/budgets.py`).
+- **LODs that actually ship.** The `lod` op builds LOD1–3 with the QEM
+  decimator at 60 / 30 / 15% of the LOD0 triangle count, preserving
+  UVs, normals and skin weights through the decimation (the old
+  version dropped UVs and left skin indexed by dead vertices). The
+  `export_lods` op writes `_LOD0`…`_LOD3` files in GLB, FBX or OBJ —
+  separate files, not a single GLB with an MSFT_lod extension, because
+  Blender does not list MSFT_lod, Godot 4 does not build LOD groups
+  from it, and FBX/OBJ have no LOD extension at all. Each level is
+  measured on export: triangles at or under its ceiling, 0 degenerate
+  / non-finite / non-manifold, textures, skin and lights carried (OBJ
+  honestly cannot carry lights). A level that cannot reach its ceiling
+  fails with the reason instead of shipping over budget.
 
 ## v1.5 — in progress (Dec 7–8, 2026)
 

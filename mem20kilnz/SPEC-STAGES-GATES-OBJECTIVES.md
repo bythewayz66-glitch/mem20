@@ -74,11 +74,11 @@ files, so they run sequentially, not in parallel.
 | Item | Detail |
 |---|---|
 | Objective | O5 — LOD0–3 ship, at budget, with textures and skin intact |
-| Work | LODs built with the QEM decimator (measured default; clustering lost 20–79% volume). Delivery decided at stage start and recorded here: separate files (`_LOD0`…`_LOD3`) or one GLB using a named LOD extension, consistent across formats where the format allows it. `lod` op + budget check + export are one path, not three |
+| Work | LODs built with the QEM decimator (measured default; clustering lost 20–79% volume). Delivery decided at stage start and recorded here: separate files (`_LOD0`…`_LOD3`), one per format, via the new `export_lods` op — the one-GLB MSFT_lod option was rejected on evidence (glTF core has no LOD concept; Blender's add-on does not list MSFT_lod; Godot 4 does not build LOD groups from it; FBX/OBJ have no LOD extension). `lod` op + budget check + export are one path, not three |
 | Acceptance | One asset exported at LOD0–3; triangle counts at or under each ceiling (100 / 60 / 30 / 15% of LOD0); per-level `mesh_metrics.py` clean (0 degenerate, 0 non-manifold, 0 non-finite); UVs, materials and skinning survive decimation or the LOD is rejected with the reason; Godot switches LODs without a visible pop beyond the documented screen-size thresholds |
 | Gates | G1, G2, G3, G4, G5, G6, V1–V3 |
 | Owner seat | S2 Interop & Pipeline |
-| Status | **Not started** |
+| Status | **Done Dec 8, 2026** (branch `kilnz/v1.5/lods`, op surface 143→144, `tests/test_lods.py` 10 tests, full suite 345 passed / 7 skipped, G1/G2/G3/G4/G5/G6 + V1–V3 green). Acceptance asset (textured, skinned, lit sphere, 2,208 tris): LOD1 1,324 / LOD2 662 / LOD3 330, all at or under ceiling; per-level metrics 0 degenerate / 0 non-finite / 0 non-manifold / 0 out-of-range; TEXCOORD_0 + baseColorTexture + JOINTS_0/WEIGHTS_0 at every level, weights sum to 1; GLB + OBJ byte-identical across runs. `decimate_qem` now preserves UVs/normals/skin through collapses (it used to drop UVs and leave skin indexed by dead vertices). Still open: the Godot in-app LOD switch and the Blender 5.2 check of the LOD files (no Godot/Blender on this host; verified by Kilnz re-import). |
 
 ### Stage 5 — v1.5 release
 
@@ -263,7 +263,15 @@ Stage 0 is the v1.5 foundation for it.
    Cleanroom writer is the follow-on for full PBR parity, not yet
    built; the Blender 5.2 check of the FBX is still open.
 2. **LOD delivery format** (Stage 4): separate `_LOD0`…`_LOD3` files vs.
-   one GLB with a named LOD extension. Decided at Stage 4 start.
+   one GLB with a named LOD extension. **Decided Dec 8, 2026:
+   separate files**, via the `export_lods` op. Evidence: glTF core
+   has no LOD concept; Blender's glTF add-on (4.4 / 5.1 manuals) does
+   not list MSFT_lod; Godot 4 does not build LOD groups from MSFT_lod
+   on import (it generates its own LODs with meshoptimizer, and
+   hand-made LODs are used as separate nodes with visibility ranges);
+   FBX and OBJ have no LOD extension at all. Separate files are the
+   only format that works the same way in Blender, Godot, FBX, OBJ
+   and GLB, and the only one verifiable on this host by re-import.
 3. **Lighting baking / IBL** (Stage 3): built in Stage 3, or named as a
    follow-on with live-vs-baked reporting. **Decided Dec 8, 2026:
    DEFERRED.** Baking needs lightmap UVs (a second UV set), atlas

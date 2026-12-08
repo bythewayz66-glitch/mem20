@@ -107,14 +107,28 @@ Intensity=1000.0 ×10 round-trip (compensated by pre-dividing the
 written colour by 10). Still open: the Blender 5.2 check of the lit
 GLB/FBX. See `TODO.md`, "Lighting — v1.5 Pillar 4".
 
-### Pillar 5 LODs — open
-LODs build in memory at the `budgets.py` ceilings (LOD1 60%,
-LOD2 30%, LOD3 15% of LOD0); the exporter writes LOD0 only.
-Decision open: separate `_LOD0`–`_LOD3` files, or one GLB with a
-named LOD extension.
+### Pillar 5 LODs — done Dec 8, 2026
+QEM LODs at the `budgets.py` ceilings (LOD1 60%, LOD2 30%, LOD3 15%
+of the LOD0 triangle count), preserving UVs, normals and skin weights
+through the decimation; the new `export_lods` op writes separate
+`_LOD0`…`_LOD3` files in GLB, FBX or OBJ. Delivery format decided by
+measurement: one GLB with an MSFT_lod extension was rejected —
+Blender's add-on does not list MSFT_lod, Godot 4 does not build LOD
+groups from it, and FBX/OBJ have no LOD extension at all. Branch
+`kilnz/v1.5/lods`, op surface 143→144, pytest 345/7, all gates green.
+Measured on the acceptance asset (2,208 tris): LOD1 1,324 / LOD2 662 /
+LOD3 330, all at or under ceiling, 0 degenerate / non-finite /
+non-manifold per level, textures + skin + lights carried at every
+level. Still open: the Godot in-app LOD switch and the Blender 5.2
+check of the LOD files. See `TODO.md`, "LODs — v1.5 Pillar 5".
 
 **v1.5 done when:** one scene exports to FBX, OBJ and GLB, rigged,
 lit, textured, LOD'd, and opens identically in Blender and Godot.
+**v1.5 status now:** all five pillars are done. What remains is the
+release step (Stage 5): all five pillar acceptances green on the same
+commit, and the version bump 0.1.0 → 1.5.0. The Blender 5.2 / Godot
+acceptance checks are still open from Pillars 2–5 (no Blender or
+Godot on this host; verified by Kilnz's own re-import instead).
 
 ---
 

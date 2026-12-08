@@ -1,0 +1,30 @@
+url,title,categories,subcategories
+https://codelit.io/blog/data-serialization-formats,Data Serialization Formats: JSON vs Protobuf vs Avro vs MessagePack vs CBOR - Codelit,Data Serialization,Format Comparisons
+https://en.wikipedia.org/wiki/A_Mathematical_Theory_of_Communication,A Mathematical Theory of Communication - Wikipedia,Information Theory,History & Impact
+https://en.wikipedia.org/wiki/Assembly_language,Assembly Language - Wikipedia,Machine-Level Computing,Low-Level Programming
+https://en.wikipedia.org/wiki/Central_processing_unit,CPU - Wikipedia,Machine-Level Computing,CPU Architecture
+https://en.wikipedia.org/wiki/Control-flow_graph,Control-Flow Graph - Wikipedia,Graph-Native Programming,Code-as-Graph / AST
+https://en.wikipedia.org/wiki/Error_correction_code,Error Correction Code - Wikipedia,Error Correcting Codes,ECC Theory
+https://en.wikipedia.org/wiki/Free_and_open-source_graphics_device_driver,Free and Open-Source Graphics Device Driver - Wikipedia,Open-Source Drivers,Open-Source GPU Drivers
+https://en.wikipedia.org/wiki/GEDCOM,GEDCOM - Wikipedia,Family & Kinship,Genealogy Data Models
+https://en.wikipedia.org/wiki/Genealogy,Genealogy - Wikipedia,Family & Kinship,Genealogy Data Models
+https://en.wikipedia.org/wiki/Graph_rewriting,Graph Rewriting - Wikipedia,Graph-Native Programming,Graph Rewriting
+https://en.wikipedia.org/wiki/Hamming_code,Hamming Code - Wikipedia,Error Correcting Codes,Specific Code Families
+https://en.wikipedia.org/wiki/Kinship,Kinship - Wikipedia,Family & Kinship,Kinship Networks
+https://en.wikipedia.org/wiki/Memory_management,Memory Management - Wikipedia,Software Engineering at Machine Level,Systems Programming
+https://en.wikipedia.org/wiki/Neo4j,Neo4j - Wikipedia,Neo4j,Architecture & Storage
+https://en.wikipedia.org/wiki/Noisy-channel_coding_theorem,Noisy-Channel Coding Theorem - Wikipedia,Information Theory,Shannon's Theory
+https://en.wikipedia.org/wiki/Programming_paradigm,Programming Paradigm - Wikipedia,Programming Paradigms,Paradigm Types
+https://en.wikipedia.org/wiki/Reed%E2%80%93Solomon_error_correction,Reed-Solomon Error Correction - Wikipedia,Error Correcting Codes,Specific Code Families
+https://en.wikipedia.org/wiki/Reverse_engineering,Reverse Engineering - Wikipedia,Software Engineering at Machine Level,Assembly & Debugging
+https://en.wikipedia.org/wiki/Visual_programming_language,Visual Programming Language - Wikipedia,Graph-Native Programming,Visual Graph Languages
+https://ethw.org/Past_programming_languages_and_their_influences_on_today%27s_languages_and_programming_paradigms,Past Programming Languages and Their Influences - ETHW,Programming Paradigms,Paradigm History
+https://ghbintellect.com/hardware-reverse-engineering/,What is Hardware Reverse Engineering? - GHB Intellect,Hardware Reverse Engineering,PCB Reverse Engineering
+https://lumenci.com/blogs/semiconductor-reverse-engineering-process/,Semiconductor Reverse Engineering: The Complete Process - Lumenci,Hardware Reverse Engineering,Semiconductor Analysis
+https://neo4j.com/docs/,Neo4j Documentation,Neo4j,Architecture & Storage
+https://neo4j.com/product/neo4j-graph-database/,Neo4j Graph Database - Official Product Page,Neo4j,Products & Business
+https://webassembly.github.io/spec/core/intro/introduction.html,"WebAssembly Core Specification Introduction (3.0, 2026)",WebAssembly,Use Cases & Embedding
+https://webassembly.org/docs/portability/,WebAssembly Portability Documentation,WebAssembly,Core Spec & ISA
+https://www.kernel.org/doc/html/latest/gpu/index.html,GPU Driver Developer's Guide - Linux Kernel Documentation,Open-Source Drivers,Linux Kernel Drivers
+https://www.netspi.com/blog/technical-blog/hardware-and-embedded-systems-penetration-testing/practical-methods-for-decapping-chips/,Practical Methods for Decapping Chips - NetSPI,Hardware Reverse Engineering,Chip Decapping
+https://www.sitepoint.com/data-serialization-comparison-json-yaml-bson-messagepack,"Data Serialization Comparison: JSON, YAML, BSON, MessagePack - SitePoint",Data Serialization,Text Formats

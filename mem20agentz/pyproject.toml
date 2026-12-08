@@ -19,7 +19,7 @@ dev = ["pytest>=8.0", "ruff>=0.4"]
 # package. Declared as a git-URL dependency rather than a submodule so the
 # Pages checkout / gitlink guard stay clean (see 71939ee, #30).
 oreo = [
-  "mem20oreo @ git+https://github.com/JaysonAIOnline/oreo.git@51876daba59cd68932fa57b50fbdade0fb3703c2",
+  "mem20oreo @ git+https://github.com/bythewayz66-glitch/oreo.git@51876daba59cd68932fa57b50fbdade0fb3703c2",
 ]
 
 [project.scripts]

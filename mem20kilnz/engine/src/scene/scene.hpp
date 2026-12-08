@@ -152,9 +152,22 @@ struct Texture {
     int height = 0;
 };
 
+/// What the numbers in Material::albedo mean. DSL-authored colours are
+/// sRGB display values (the numbers a person types for "blue"); glTF
+/// baseColorFactor and FBX diffuse colours are linear. Before this field
+/// existed the GLB exporter converted every material as if sRGB, so a
+/// glTF-imported material re-exported came out darker (0.477 -> 0.193).
+/// Exporters convert only when the space is SRGB; importers record the
+/// space the file's numbers were already in. Texture bytes are unaffected:
+/// they are sRGB or linear by slot, never converted.
+enum class ColorSpace { SRGB, Linear };
+
 struct Material {
     std::string name = "Material";
     Vec3 albedo{0.72f, 0.73f, 0.76f};
+    /// Space of `albedo` (and of the emissive colour derived from it).
+    /// SRGB unless an importer recorded otherwise.
+    ColorSpace albedo_space = ColorSpace::SRGB;
     float roughness = 0.45f;
     float metallic = 0.0f;
     float emission = 0.0f;
@@ -349,6 +362,24 @@ bool displace_mesh(Mesh& m, float amplitude, float frequency, int seed, int octa
 /// beyond every bone's falloff binds fully to the nearest, so none is left
 /// unbound. `falloff` is the bone radius in world units, clamped to (0, 1].
 bool skin_mesh(Mesh& m, const std::vector<int>& bone_nodes, float falloff);
+
+/// Expand position-indexed skin weights to render-vertex-indexed weights.
+///
+/// `Mesh::skin` is indexed by `positions` (that is how `bind_mesh` and the
+/// glTF/FBX importers fill it, and how `deform_positions` reads it), but
+/// the render mesh (`vertices`) welds on (position, normal, uv), so a
+/// flat-shaded or UV-seamed mesh has more render vertices than positions
+/// — a textured cube has 8 positions and 24 render vertices. An exporter
+/// that reads `skin[render_vertex]` reads past the end of the array; an
+/// exporter that checks `skin.size() == vertices.size()` silently drops
+/// the skin instead. Both are wrong. This expands by position: every
+/// render vertex copies the weights of the source position it was welded
+/// from (positions are exact copies, so the match is by quantised
+/// position, the same quantisation `mesh_sync_render` welds on).
+/// Returns empty when the mesh is not skinned, or when a render vertex
+/// cannot be mapped to a source position — in which case the caller must
+/// not write skin at all, rather than invent weights.
+std::vector<SkinVert> expand_skin_to_render(const Mesh& m);
 
 /// What a graph evaluation produced, with the measurements an agent needs to
 /// check it without rendering anything.

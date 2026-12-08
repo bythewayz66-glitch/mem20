@@ -57,6 +57,33 @@ inline Vec3 normalize(Vec3 v) {
 }
 inline Vec3 lerp(Vec3 a, Vec3 b, float t) { return a * (1 - t) + b * t; }
 inline float clamp01(float x) { return x < 0 ? 0 : (x > 1 ? 1 : x); }
+
+// sRGB <-> linear light, per the IEC 61966-2-1 curve. Shared here because
+// every exporter needs the same conversion: glTF baseColorFactor and
+// emissiveFactor are linear, FBX diffuse colours are linear, MTL Kd is
+// sRGB. A conversion done in two places with two formulas is how a
+// round trip drifts, so there is exactly one of each in the codebase.
+inline float srgb_to_linear(float c) {
+    if (c <= 0.0f) return 0.0f;
+    if (c >= 1.0f) return 1.0f;
+    if (c <= 0.04045f) return c / 12.92f;
+    return std::pow((c + 0.055f) / 1.055f, 2.4f);
+}
+
+inline float linear_to_srgb(float c) {
+    if (c <= 0.0f) return 0.0f;
+    if (c >= 1.0f) return 1.0f;
+    if (c <= 0.0031308f) return c * 12.92f;
+    return 1.055f * std::pow(c, 1.0f / 2.4f) - 0.055f;
+}
+
+inline Vec3 srgb_to_linear(Vec3 v) {
+    return {srgb_to_linear(v.x), srgb_to_linear(v.y), srgb_to_linear(v.z)};
+}
+
+inline Vec3 linear_to_srgb(Vec3 v) {
+    return {linear_to_srgb(v.x), linear_to_srgb(v.y), linear_to_srgb(v.z)};
+}
 inline float deg2rad(float d) { return d * 0.017453292519943295f; }
 inline float rad2deg(float r) { return r * 57.29577951308232f; }
 

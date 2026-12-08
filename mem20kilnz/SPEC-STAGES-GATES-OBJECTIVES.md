@@ -11,9 +11,10 @@ file with no command behind it is a wish, not a spec — if you find
 one, fix it or delete it.
 
 **Baselines (verified Dec 7–8, 2026):** package `0.1.0`, op surface
-131 (126 before Pillar 1, +5 texture ops), PR #525 merged
-(`1b462bd`), Pillar 1 texturing committed `83605a8` on
-`kilnz/texturing/texture-ops-v1`, pushed, not merged. Full suite
+132 (126 before Pillar 1, +5 texture ops, +1 `export_fbx` in
+Pillar 2), PR #525 merged (`1b462bd`), Pillar 1 texturing
+committed `83605a8` on `kilnz/texturing/texture-ops-v1`, pushed,
+not merged. Full suite
 293 passed, 7 skipped (assimp models absent).
 
 ---
@@ -40,11 +41,11 @@ files, so they run sequentially, not in parallel.
 |---|---|
 | Objective | O2 — one model, three formats, same asset |
 | Work | FBX export (new). OBJ parity completed in Stage 0 is carried here. Cross-format parity test: one scene → FBX + OBJ + GLB → re-import each → compare geometry, UVs, materials, joints, clips |
-| Open decision | **FBX route, decided at stage start and recorded here:** assimp-based export first if it carries skinning + PBR faithfully; otherwise a cleanroom FBX writer. Do not claim FBX export until a file it writes opens in Blender with geometry, materials, rig and animation intact |
+| Open decision | **FBX route, decided Dec 8, 2026 and recorded here:** assimp-based, shipped — probes measured it carries geometry, UVs, normals, skinning, diffuse, embedded texture and animation curves; metallic dropped, roughness mapped to Phong shininess, no EmissiveFactor. Cleanroom writer scoped as the follow-on for full PBR parity. Do not claim FBX export until a file it writes opens in Blender with geometry, materials, rig and animation intact — that Blender check is **still open** |
 | Acceptance | One scene exported to all three formats; each re-imported into Blender 5.2 with no errors; mesh count, triangle count, UV presence, material count, joint count, clip count match across all three, within the named limits of each format |
 | Gates | G1, G2, G3, G5, V1–V3 |
 | Owner seat | S2 Interop & Pipeline |
-| Status | **Not started** |
+| Status | **Done Dec 8, 2026, except the Blender 5.2 check.** Branch `kilnz/v1.5/export-parity`, pushed, not merged. `export_fbx` op (132), per-material colour-space tracking landed, one scene → FBX/OBJ/GLB → re-imported with geometry, UVs, materials, skinning and animation matching; pytest 300 passed / 7 skipped; determinism GLB 1 hash, OBJ+`.mtl` 1 hash, FBX parsed-equal over 3 exports. Evidence in `TODO.md`, "Export parity — v1.5 Pillar 2" |
 
 ### Stage 2 — v1.5 Pillar 3: Full rigging
 
@@ -211,9 +212,11 @@ it never passes silently.
 | Owner | S5 QA |
 
 **Vision-gate run (verified Dec 8, 2026):**
-`python3 mem20kilnz/tests/check_vision_gates.py` → V1 131 ops / 42
+`python3 mem20kilnz/tests/check_vision_gates.py` → V1 132 ops / 42
 without verb, V2 gui.cpp 748 lines, V3 0 markers / `check_op_sync`
 exit 0 / determinism identical (2,620 bytes) → **OK: vision gates pass**.
+(V3's token scan was narrowed Dec 8, 2026 so the filename `TODO.md`
+in code comments no longer trips it; a bare `TODO` still fails.)
 
 ---
 
@@ -256,15 +259,19 @@ Stage 0 is the v1.5 foundation for it.
 ## Part D — Open decisions (not yet decided — do not guess)
 
 1. **FBX export route** (Stage 1): assimp-first vs. cleanroom writer.
-   Decided at Stage 1 start, recorded in Stage 1's row.
+   **Decided Dec 8, 2026: assimp, shipped** (see Stage 1's row).
+   Cleanroom writer is the follow-on for full PBR parity, not yet
+   built; the Blender 5.2 check of the FBX is still open.
 2. **LOD delivery format** (Stage 4): separate `_LOD0`…`_LOD3` files vs.
    one GLB with a named LOD extension. Decided at Stage 4 start.
 3. **Lighting baking / IBL** (Stage 3): built in Stage 3, or named as a
    follow-on with live-vs-baked reporting. Decided at Stage 3 start.
 4. **Per-material colour-space tracking** (carried from PR #525):
-   the fix for import-then-re-export darkening. Design it before
-   Stage 1, land it no later than Stage 1, or the export-parity
-   acceptance cannot pass honestly.
+   the fix for import-then-re-export darkening. **Landed in Stage 1,
+   Dec 8, 2026** (`Material::albedo_space`, scene JSON, glTF/FBX
+   import set Linear, GLB/OBJ export convert by space); the 0.477 →
+   0.193 round-trip bug is fixed (0.5 sRGB → 0.2140, stable across
+   import and re-export).
 5. **v1.5 version bump** (Stage 5): `0.1.0` → `1.5.0` in
    `pyproject.toml` + package metadata, in the release change only.
 

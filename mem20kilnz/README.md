@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **131 ops** on the C++ kernel, with an automated drift guard
+- **132 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -23,6 +23,18 @@ not a roadmap.
   and a real `.mtl` with `map_Kd` / `map_Bump` / `map_Ke` pointing at the
   texture files written alongside; import keeps the per-corner UVs and
   normals the file carried.
+- **FBX export (new in v1.5 Pillar 2) and import, both via assimp 5.3.**
+  Export (`export_fbx`) writes geometry, UVs, normals, skinning, diffuse
+  colour, the embedded diffuse texture and animation curves (FBX 7.5
+  binary). The export report names what the format cannot carry:
+  metallic is dropped (no FBX/Phong slot), roughness is mapped to Phong
+  shininess, the emissive colour is in the file but assimp writes no
+  EmissiveFactor, and assimp invents Ambient/Specular (0.2, 0.2, 0.2).
+  Import reads bones and skin weights back (joints, inverse-bind
+  matrices, per-position weights). Full PBR parity needs a cleanroom
+  FBX writer — scoped as the follow-on, not built here. The FBX file
+  has not yet been opened in Blender 5.2; that verification is still
+  open (no Blender on this host).
 - **Textures.** Materials carry base-colour, metallic-roughness, normal,
   occlusion and emissive slots over a scene texture store (encoded PNG/JPEG
   bytes with real width/height read from the file header, checked against
@@ -50,9 +62,14 @@ AI-first 3D modeler set to rival Blender, diamond quality — see
 `DESIGN-1.5.md` for the design, `VISION.md` for the long-term view,
 and `SPEC-STAGES-GATES-OBJECTIVES.md` for every stage, gate and
 objective with the command that proves it. Pillar 1 (textures) is
-done: see the Texture ops section in `TODO.md`. PR #525 (no
-Camera/Sun in GLB, sRGB→linear colours) is merged. Vision gates
-V1–V3 run as `python3 mem20kilnz/tests/check_vision_gates.py`.
+done: see the Texture ops section in `TODO.md`. Pillar 2 (export
+parity: FBX/OBJ/GLB, per-material colour-space tracking) is done:
+see the Pillar 2 section in `TODO.md` — one scene exports to all
+three formats and re-imports with geometry, UVs, materials, skinning
+and animation intact, except the named FBX limits above and the
+still-open Blender 5.2 check. PR #525 (no Camera/Sun in GLB,
+sRGB→linear colours) is merged. Vision gates V1–V3 run as
+`python3 mem20kilnz/tests/check_vision_gates.py`.
 
 ## 4.0 — the build gate (`mem20kilnz/ecosystem.py`)
 

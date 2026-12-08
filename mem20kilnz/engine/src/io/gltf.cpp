@@ -36,20 +36,17 @@ bool ends_with(const std::string& s, const std::string& e) {
     return s.size() >= e.size() && s.compare(s.size() - e.size(), e.size(), e) == 0;
 }
 
-// DSL-authored albedo values are sRGB display values (the numbers a person
-// types for "blue" or picks from a colour swatch), but glTF baseColorFactor
-// and emissiveFactor are linear. Writing the raw numbers made every export
-// come back washed out in Godot (DSL blue 0.15 read back as 0.42), so the
-// exporter converts on the way out. Imported glTF materials are already
-// linear in the scene, so a model imported and re-exported without touching
-// its colours will be converted a second time and come out darker; that
-// round-trip needs per-material colour-space tracking, which the scene does
-// not have yet.
-float srgb_to_linear(float c) {
-    if (c <= 0.0f) return 0.0f;
-    if (c >= 1.0f) return 1.0f;
-    if (c <= 0.04045f) return c / 12.92f;
-    return std::pow((c + 0.055f) / 1.055f, 2.4f);
+// glTF baseColorFactor and emissiveFactor are linear. A DSL-authored
+// material stores sRGB display values, so the exporter converts on the
+// way out — writing the raw numbers made every export come back washed
+// out in Godot (DSL blue 0.15 read back as 0.42). A material imported
+// from glTF already stores linear values and records that in
+// Material::albedo_space, so it is written as-is: converting it again
+// is the 0.477 -> 0.193 double conversion this tracking exists to stop.
+// The conversion itself lives in core/math.hpp, shared by every exporter.
+Vec3 albedo_linear(const Material& mat) {
+    return mat.albedo_space == ColorSpace::Linear ? mat.albedo
+                                                  : srgb_to_linear(mat.albedo);
 }
 
 // Append one preview PNG to a finished GLB buffer as the standard glTF image
@@ -211,10 +208,9 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
 
     for (const auto& mat : scene.materials) {
         nlohmann::json pbr = nlohmann::json::object();
-        // baseColorFactor is linear; the scene stores DSL-authored sRGB.
-        pbr["baseColorFactor"] = nlohmann::json::array(
-            {srgb_to_linear(mat.albedo.x), srgb_to_linear(mat.albedo.y),
-             srgb_to_linear(mat.albedo.z), 1.0});
+        // baseColorFactor is linear; convert only an sRGB-stored albedo.
+        const Vec3 lin = albedo_linear(mat);
+        pbr["baseColorFactor"] = nlohmann::json::array({lin.x, lin.y, lin.z, 1.0});
         pbr["metallicFactor"] = mat.metallic;
         pbr["roughnessFactor"] = mat.roughness;
         if (slot_valid(mat.tex_base_color))
@@ -227,9 +223,7 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
         jm["pbrMetallicRoughness"] = pbr;
         // emissiveFactor is linear too, and it is derived from the albedo.
         jm["emissiveFactor"] = nlohmann::json::array(
-            {srgb_to_linear(mat.albedo.x) * mat.emission,
-             srgb_to_linear(mat.albedo.y) * mat.emission,
-             srgb_to_linear(mat.albedo.z) * mat.emission});
+            {lin.x * mat.emission, lin.y * mat.emission, lin.z * mat.emission});
         if (slot_valid(mat.tex_normal)) jm["normalTexture"] = texture_ref(mat.tex_normal, mat);
         if (slot_valid(mat.tex_occlusion))
             jm["occlusionTexture"] = texture_ref(mat.tex_occlusion, mat);
@@ -306,19 +300,24 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
             }
             pad4(bin, 0);
         }
-        // Skinning attributes. Written only when the mesh is actually skinned and
-        // the weight count matches the render vertices, because a JOINTS_0 set of
-        // the wrong length makes the file invalid rather than merely wrong.
-        const bool skinned = !mesh.skin.empty() && mesh.skin.size() == mesh.vertices.size();
+        // Skinning attributes. Written only when the mesh is actually skinned.
+        // `mesh.skin` is indexed by source position, not by render vertex,
+        // so it is expanded here: a JOINTS_0 set of the wrong length makes
+        // the file invalid rather than merely wrong, and reading
+        // `skin[render_vertex]` directly reads past the array on a
+        // flat-shaded or UV-seamed mesh (a textured cube has 8 positions
+        // and 24 render vertices).
+        const std::vector<SkinVert> skin_exp = expand_skin_to_render(mesh);
+        const bool skinned = !skin_exp.empty();
         uint32_t joints_off = 0, weights_off = 0;
         if (skinned) {
             joints_off = static_cast<uint32_t>(bin.size());
-            for (const SkinVert& sv : mesh.skin) {
+            for (const SkinVert& sv : skin_exp) {
                 for (int k = 0; k < 4; ++k) append_u16(bin, sv.j[k]);
             }
             pad4(bin, 0);
             weights_off = static_cast<uint32_t>(bin.size());
-            for (const SkinVert& sv : mesh.skin) {
+            for (const SkinVert& sv : skin_exp) {
                 for (int k = 0; k < 4; ++k) append_f32(bin, sv.w[k]);
             }
             pad4(bin, 0);
@@ -345,10 +344,10 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
         if (skinned) {
             bv_joints = static_cast<int>(g["bufferViews"].size());
             g["bufferViews"].push_back(
-                buffer_view(joints_off, mesh.skin.size() * 8, 34962));
+                buffer_view(joints_off, skin_exp.size() * 8, 34962));
             bv_weights = static_cast<int>(g["bufferViews"].size());
             g["bufferViews"].push_back(
-                buffer_view(weights_off, mesh.skin.size() * 16, 34962));
+                buffer_view(weights_off, skin_exp.size() * 16, 34962));
         }
         int bv_idx = static_cast<int>(g["bufferViews"].size());
         g["bufferViews"].push_back(buffer_view(idx_off, mesh.indices.size() * (u32 ? 4 : 2), 34963));
@@ -368,9 +367,9 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
         int ac_joints = -1, ac_weights = -1;
         if (skinned) {
             ac_joints = static_cast<int>(g["accessors"].size());
-            g["accessors"].push_back(accessor(bv_joints, 5123, mesh.skin.size(), "VEC4"));
+            g["accessors"].push_back(accessor(bv_joints, 5123, skin_exp.size(), "VEC4"));
             ac_weights = static_cast<int>(g["accessors"].size());
-            g["accessors"].push_back(accessor(bv_weights, 5126, mesh.skin.size(), "VEC4"));
+            g["accessors"].push_back(accessor(bv_weights, 5126, skin_exp.size(), "VEC4"));
         }
         int ac_idx = static_cast<int>(g["accessors"].size());
         g["accessors"].push_back(accessor(bv_idx, u32 ? 5125 : 5123, mesh.indices.size(), "SCALAR"));

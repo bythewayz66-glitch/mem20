@@ -1384,7 +1384,14 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             n.material = add_material(s, {0.72f, 0.73f, 0.76f});
         }
         Material& m = s.materials[n.material];
-        if (op.contains("albedo")) m.albedo = require_vec3(op, "albedo", m.albedo);
+        if (op.contains("albedo")) {
+            // DSL-authored colours are sRGB display values, so an albedo
+            // set through this op is recorded as sRGB and the exporters
+            // convert it. Without this a colour set here and then
+            // re-imported from glTF would be treated as linear twice.
+            m.albedo = require_vec3(op, "albedo", m.albedo);
+            m.albedo_space = ColorSpace::SRGB;
+        }
         if (op.contains("roughness")) m.roughness = require_f(op, "roughness", m.roughness);
         if (op.contains("metallic")) m.metallic = require_f(op, "metallic", m.metallic);
         if (op.contains("emission")) m.emission = require_f(op, "emission", m.emission);
@@ -2479,6 +2486,35 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         return ok("wrote " + path);
     }
 
+    if (kind == "export_fbx") {
+        std::string path = require_str(op, "path");
+        if (path.empty()) return fail("export_fbx needs 'path'");
+        std::string err;
+        FbxExportStats st;
+        if (!export_fbx(s, path, st, err)) return fail("export_fbx failed: " + err);
+        // The report is the point: an FBX that quietly lost a material
+        // property is worse than one that says so. The dropped list and
+        // the notice travel in the result data, not in a log an agent
+        // never reads.
+        nlohmann::json dropped = nlohmann::json::array();
+        for (const auto& d : st.dropped) dropped.push_back(d);
+        return {true,
+                "wrote " + path + " (FBX, " + std::to_string(st.meshes) + " mesh(es), " +
+                    std::to_string(st.materials) + " material(s), " +
+                    std::to_string(st.bones) + " bone(s), " + std::to_string(st.clips) +
+                    " clip(s))",
+                {{"path", path},
+                 {"nodes", st.nodes},
+                 {"meshes", st.meshes},
+                 {"materials", st.materials},
+                 {"textures", st.textures},
+                 {"bones", st.bones},
+                 {"animations", st.animations},
+                 {"clips", st.clips},
+                 {"dropped", dropped},
+                 {"notice", st.notice}}};
+    }
+
     if (kind == "shade_smooth" || kind == "shade_flat") {
         Mesh* mesh = s.selected_mesh();
         if (!mesh) return fail(kind + ": no mesh");
@@ -2931,6 +2967,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                 d["vertices"] = fst.vertices;
                 d["cameras"] = fst.cameras;
                 d["lights"] = fst.lights;
+                d["bones"] = fst.bones;
+                d["skins"] = fst.skins;
                 d["reader"] = "assimp";
                 if (!fst.dropped_attributes.empty()) {
                     d["dropped_attributes"] = fst.dropped_attributes;

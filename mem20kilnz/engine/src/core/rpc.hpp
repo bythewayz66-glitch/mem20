@@ -130,7 +130,7 @@ inline const std::vector<std::string>& op_names() {
         // level of detail
         "lod",
         // import / export
-        "import", "import_gltf", "import_obj", "import_fbx", "export_obj",
+        "import", "import_gltf", "import_obj", "import_fbx", "export_obj", "export_fbx",
         // textures
         "texture_import", "set_texture", "texture_create", "uv_box", "uv_planar",
         // mesh conditioning

@@ -490,7 +490,17 @@ bool export_obj(const Scene& scene, const std::string& path, std::string& err) {
             const Material& mat = scene.materials[static_cast<size_t>(mi)];
             mf << "newmtl " << mat.name << "\n";
             mf << "Ka 0 0 0\n";
-            mf << "Kd " << mat.albedo.x << " " << mat.albedo.y << " " << mat.albedo.z << "\n";
+            // MTL Kd is sRGB by convention (Blender reads it as sRGB).
+            // A linear-stored albedo (imported from glTF/FBX) is converted
+            // back on the way out; an sRGB-stored one is written as-is.
+            // Writing a linear value raw would make the OBJ look darker
+            // than the same material in the GLB — the same double
+            // conversion the per-material colour-space tracking exists
+            // to stop.
+            const Vec3 kd = mat.albedo_space == ColorSpace::Linear
+                                ? linear_to_srgb(mat.albedo)
+                                : mat.albedo;
+            mf << "Kd " << kd.x << " " << kd.y << " " << kd.z << "\n";
             mf << "Ks " << mat.metallic << " " << mat.metallic << " " << mat.metallic << "\n";
             const float ns = std::max(0.0f, std::min(1000.0f, (1.0f - mat.roughness) * 1000.0f));
             mf << "Ns " << ns << "\n";

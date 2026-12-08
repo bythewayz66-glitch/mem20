@@ -21,6 +21,7 @@ SRCS = \
   src/io/gltf_import.cpp \
   src/io/obj.cpp \
   src/io/fbx_import.cpp \
+  src/io/fbx_export.cpp \
   src/render/software.cpp \
   src/rpc/rpc.cpp \
   src/app.cpp \

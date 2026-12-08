@@ -120,11 +120,22 @@ with `map_Kd`. Same build exported 3x is byte-identical.
   same rig, same animation. A difference between formats is a bug,
   not a format quirk, unless the format itself cannot carry the data —
   in which case the gap is named in the export report.
-- FBX export is new work. Route to be decided at the start of the
-  pillar and recorded here: assimp-based export first if it can carry
-  skinning and PBR materials faithfully, otherwise a cleanroom FBX
-  writer. Do not claim FBX export until a file it writes opens in
-  Blender with geometry, materials, rig and animation intact.
+- FBX export is new work. Route decided at the start of the pillar
+  and recorded here (Dec 8, 2026, measured with standalone probes
+  against assimp 5.3.1): **assimp-based, shipped.** The exporter
+  carries geometry, UVs, normals, skinning, diffuse colour, the
+  embedded diffuse texture and animation curves. It does not carry
+  PBR faithfully: metallic is dropped (no FBX/Phong slot), roughness
+  is mapped to Phong shininess, the emissive colour is in the file
+  but assimp writes no EmissiveFactor, and assimp invents Ambient /
+  Specular (0.2, 0.2, 0.2). The export report names all of that.
+  A cleanroom FBX writer for full PBR parity is scoped as the
+  follow-on (roughly 1,500–2,500 lines of new C++ plus a Blender
+  pass), not built in this pillar. Do not claim FBX export until a
+  file it writes opens in Blender with geometry, materials, rig and
+  animation intact — that Blender check is **still open** (no Blender
+  on this host); the file is verified to the file level and through
+  assimp's re-import only.
 - OBJ is completed in Pillar 1 (UVs + `.mtl`); this pillar adds the
   cross-format parity test that exports one scene to all three formats
   and compares geometry, UVs, materials, joints and clips.

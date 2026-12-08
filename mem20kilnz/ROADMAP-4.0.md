@@ -17,7 +17,9 @@ new definition says so.
 
 **Status at writing:** package 0.1.0, mem20 4.0.0, op surface 131,
 pytest 293 passed / 7 skipped, vision gates V1–V3 pass, doc-sync
-gate passes. Local, GitHub and jnet1 match for `mem20kilnz/` at
+gate passes. **Update Dec 8, 2026:** Pillar 2 done, op surface 132,
+pytest 300 passed / 7 skipped, gates green (see "Pillar 2 Export
+parity" below). Local, GitHub and jnet1 match for `mem20kilnz/` at
 commit `789f222` (jnet1 git HEAD stays main `1cc13833` on purpose;
 its Dreamz Hermes files were not touched).
 
@@ -68,12 +70,18 @@ metallic_roughness, normal, occlusion, emissive), five ops
 `uv_planar`), GLB texture export/import, OBJ `vt` + real `.mtl`.
 Op surface 126 → 131. See `TODO.md`, "Texture ops — v1.5 Pillar 1".
 
-### Pillar 2 Export parity — open
-FBX export (assimp first; cleanroom writer if assimp cannot carry
-skinning + PBR faithfully), OBJ/GLB parity, per-material
-colour-space tracking to fix the imported-albedo double conversion
-(0.477 → 0.193 on a round trip, recorded in `gltf.cpp`).
-Cuts across roadmap P3 (FBX read/write) and P5 (PBR).
+### Pillar 2 Export parity — done Dec 8, 2026 (except Blender check)
+FBX export via assimp 5.3 (`export_fbx`, op 132), OBJ/GLB parity,
+per-material colour-space tracking fixing the imported-albedo double
+conversion (0.477 → 0.193 was the bug; 0.5 sRGB → 0.2140 now stable
+across import and re-export). One scene → FBX/OBJ/GLB → re-imported
+with geometry, UVs, materials, skinning and animation matching;
+determinism GLB 1 hash, OBJ+`.mtl` 1 hash, FBX parsed-equal over 3
+exports. Named limits: metallic dropped, roughness → Phong shininess,
+no EmissiveFactor, assimp invents Ambient/Specular. Still open: the
+Blender 5.2 check of the FBX, and the cleanroom FBX writer for full
+PBR parity. Cuts across roadmap P3 (FBX read/write) and P5 (PBR).
+See `TODO.md`, "Export parity — v1.5 Pillar 2".
 
 ### Pillar 3 Full rigging — open
 Rig families (biped/quad/avian/insect/serpent), control rigs,
@@ -241,14 +249,15 @@ own authority.
 
 ## Open decisions (carried from SPEC-STAGES-GATES-OBJECTIVES.md)
 
-1. FBX export route: assimp first, cleanroom writer if it cannot
-   carry skinning + PBR faithfully.
+1. FBX export route: **decided Dec 8, 2026 — assimp, shipped.**
+   Cleanroom writer is the follow-on for full PBR parity; the
+   Blender 5.2 check is still open.
 2. LOD delivery: separate `_LOD0`–`_LOD3` files, or one GLB with a
    named LOD extension.
 3. Lighting baking / IBL: build in the lighting stage, or defer
    with live-versus-baked reporting.
-4. Per-material colour-space tracking: no later than export-parity
-   work (fixes the imported-albedo double conversion).
+4. Per-material colour-space tracking: **landed in Pillar 2,
+   Dec 8, 2026** (fixes the imported-albedo double conversion).
 5. Version bump: 0.1.0 → 1.5.0 only in the v1.5 release change.
 6. P16 redefinition (see above): agent-only acceptance floor, or
    drop it.

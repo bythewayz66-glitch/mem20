@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <sstream>
+#include <tuple>
 
 namespace kiln {
 namespace {
@@ -180,6 +182,25 @@ bool bind_mesh(Scene& s, int mesh_node) {
     return true;
 }
 
+std::vector<SkinVert> expand_skin_to_render(const Mesh& m) {
+    if (m.skin.empty() || m.skin.size() != m.positions.size() || m.joints.empty())
+        return {};
+    auto quant = [](float x) { return static_cast<int>(std::lround(x * 10000.0f)); };
+    std::map<std::tuple<int, int, int>, size_t> by_pos;
+    for (size_t i = 0; i < m.positions.size(); ++i) {
+        const Vec3& p = m.positions[i];
+        by_pos.emplace(std::make_tuple(quant(p.x), quant(p.y), quant(p.z)), i);
+    }
+    std::vector<SkinVert> out;
+    out.reserve(m.vertices.size());
+    for (const Vertex& v : m.vertices) {
+        auto it = by_pos.find(std::make_tuple(quant(v.p.x), quant(v.p.y), quant(v.p.z)));
+        if (it == by_pos.end()) return {};
+        out.push_back(m.skin[it->second]);
+    }
+    return out;
+}
+
 void deform_positions(const Scene& s, int mesh_node, std::vector<Vec3>& out) {
     if (mesh_node < 0 || mesh_node >= int(s.nodes.size())) return;
     int mi = s.nodes[mesh_node].mesh;
@@ -298,6 +319,7 @@ nlohmann::json describe_scene(const Scene& s) {
                 const Material& mat = s.materials[n.material];
                 jn["material"] = mat.name;
                 jn["albedo"] = nlohmann::json::array({mat.albedo.x, mat.albedo.y, mat.albedo.z});
+                jn["albedo_space"] = mat.albedo_space == ColorSpace::Linear ? "linear" : "srgb";
                 jn["roughness"] = mat.roughness;
                 jn["metallic"] = mat.metallic;
                 auto tex_name = [&](int ti) {

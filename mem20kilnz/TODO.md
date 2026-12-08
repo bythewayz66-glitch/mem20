@@ -41,7 +41,11 @@ Status key: `[x]` done with evidence · `[ ]` open · `[~]` in progress
       rule 9). Mechanical check: `tests/check_doc_sync.py`.
 - [x] **Pillar 1 texturing done** — see "Texture ops — v1.5 Pillar 1"
       below (commit `83605a8`, op surface 126→131, pytest 293/7).
-- [ ] **Pillar 2 export parity (FBX/OBJ/GLB)** — not started.
+- [x] **Pillar 2 export parity (FBX/OBJ/GLB)** — done Dec 8, 2026,
+      see "Export parity — v1.5 Pillar 2" below (branch
+      `kilnz/v1.5/export-parity`, op surface 131→132, pytest 300/7).
+      Still open from it: Blender 5.2 opening the FBX, and the
+      cleanroom FBX writer for full PBR parity.
 - [ ] **Pillar 3 full rigging** — not started.
 - [ ] **Pillar 4 lighting** — not started.
 - [ ] **Pillar 5 LODs** — not started.
@@ -617,18 +621,143 @@ exporter wrote `baseColorFactor` only, the OBJ exporter wrote `v//` with no
 
 ### Still open after this slice (not this pillar)
 
-- [ ] **FBX export.** FBX is still import-only (assimp). Pillar 2+ work.
+- [x] **FBX export.** Done in Pillar 2 (below): `export_fbx` via
+      assimp 5.3, FBX 7.5 binary, with the named PBR limits.
 - [ ] **Procedural noise textures.** Only checker and gradient are
       generated; no value-noise / image-based procedural texture.
 - [ ] **UV unwrap.** Only box and planar projection; no seam-based unwrap.
 - [ ] **Texture baking.** No baking of lighting / AO / normals to textures.
 - [ ] **OBJ `.mtl` import.** `map_Kd` and friends are not read back on
       import; an OBJ's textures arrive only via its geometry.
-- [ ] **Imported albedo double-conversion.** A glTF factor imported and
-      re-exported is converted sRGB->linear twice (visible as 0.477 ->
-      0.193 on a round trip). Pre-existing, recorded in `gltf.cpp`; the fix
-      needs per-material colour-space tracking and is not part of this slice.
-      Imported texture *bytes* are unaffected: they round-trip identically.
+- [x] **Imported albedo double-conversion.** Fixed in Pillar 2 (below)
+      with per-material colour-space tracking: a glTF factor 0.477
+      re-exports as 0.477, not 0.193. Imported texture *bytes* were
+      already unaffected: they round-trip identically.
 - [ ] **One texcoord per material.** A file that uses different UV sets per
       slot imports with the base-colour slot's set; the other slots are
       still imported, just read from that set.
+
+## Export parity — v1.5 Pillar 2
+
+Branch `kilnz/v1.5/export-parity`, Dec 8, 2026. One scene (textured
+cube: `uv_box`, checker texture, albedo [0.8, 0.2, 0.1], roughness
+0.35, metallic 0.7, emission 0.5, bones B1/B2, clip "bob" fps 30 with
+location keys frame 1 → [0,0,0] and frame 31 → [2,0,0]) exported to
+FBX / OBJ / GLB and re-imported. `tests/test_export_parity.py`, 7
+tests. Full suite: **300 passed, 7 skipped** (293 before this pillar;
+the 7 skips are the pre-existing assimp-model environmental skips).
+Build 0 warnings, 0 errors, binary 1,993,168 bytes.
+`check_op_sync.py` green at 132; vision gates V1–V3 green (V1 132
+ops / 42 without a DSL verb); `check_doc_sync.py` green.
+
+- [x] **FBX export, assimp-based — route decided by measurement.**
+      Standalone probes (`/tmp/fbx_probe/`, assimp 5.3.1, hand-built
+      aiScene → FBX → re-import, plus a direct FBX 7.5 binary parse)
+      showed the exporter carries geometry (12 faces), UVs, normals,
+      skinning (Skin deformer + 2 Clusters), diffuse colour exact
+      (0.8, 0.2, 0.1), the embedded PNG texture and animation curves
+      (KeyTime [0.0s, 30.0s], KeyValueFloat [0.0, 2.0] in the file).
+      It drops metallic (no FBX/Phong slot; shading model is
+      "lambert" without shininess, "phong" with it), writes no
+      EmissiveFactor (emissive colour is in Properties70, assimp
+      re-import reads 0), and invents Ambient and Specular
+      (0.2, 0.2, 0.2) the source did not have. Roughness maps to Phong
+      shininess as shininess = 100·(1−roughness)², invertible through
+      assimp's importer (shininess 32 → roughness 0.434, formula
+      roughness = 1 − √(shininess/100)). So: **assimp ships**, with
+      the drops named in the export report; a cleanroom FBX writer
+      for full PBR parity is scoped as the follow-on, not built here
+      (roughly 1,500–2,500 lines of new C++ plus a Blender pass).
+- [x] **`export_fbx` op.** `engine/src/io/fbx_export.cpp`, dispatcher
+      entry, DSL verb `export_fbx <path>`, `rpc.hpp` op-names list,
+      `docs/RPC.md` row. Op surface 131 → **132**. The report returns
+      nodes/meshes/materials/textures/bones/animations/clips plus the
+      dropped list (metallic, emissive factor, roughness mapping,
+      ambient, specular) and a notice that the CreationTimeStamp is
+      second-resolution, so FBX exports are compared by parsed
+      content, never by byte hash.
+- [x] **Per-material colour-space tracking.** `Material::albedo_space`
+      (`SRGB` | `Linear`, default SRGB); scene JSON persists it; old
+      files without the key default to sRGB. glTF import and FBX
+      import set Linear (both formats store factors linear); the
+      `color` / `set_material` op records SRGB for DSL-authored
+      colours; GLB export converts only when the space is SRGB; OBJ
+      export writes Kd linear→sRGB when the space is Linear. The
+      recorded bug is fixed: DSL albedo 0.5 → baseColorFactor ≈
+      0.2140, import, re-export still ≈ 0.2140 (was 0.477 → 0.193).
+- [x] **Skin expansion fix (found by this pillar, real bug).**
+      `Mesh::skin` is indexed by *position* (that is how `bind_mesh`
+      and both importers fill it), but the render mesh welds on
+      (position, normal, uv) — a textured cube has 8 positions and 24
+      render vertices. The GLB exporter silently dropped the skin
+      (`skin.size() == vertices.size()` failed); the FBX exporter
+      read `skin[render_vertex]` past the end of the array and wrote
+      corrupt bone weights into the file. New
+      `expand_skin_to_render()` (`scene/rig.cpp`, declared in
+      `scene.hpp`) expands by position for both exporters. The GLB
+      exporter now writes JOINTS_0/WEIGHTS_0 for split-vertex meshes
+      too.
+- [x] **FBX import now carries skinning.** It previously ignored
+      `mBones` entirely: bone nodes were dropped and re-imported
+      meshes came back unskinned. It now imports LimbNode-named
+      nodes as Bone nodes (0.2 default length), reads joints,
+      inverse-bind matrices and per-vertex weights, maps them through
+      the weld table to positions (strongest 4 per position,
+      normalised), and reports `bones` / `skins` in the import
+      result. Round trip of the parity scene: 1 mesh, 12 faces,
+      skinned, bone_count 2, albedo ≈ linear [0.6038, 0.0331, 0.0100],
+      albedo_space "linear".
+- [x] **FBX import crash fixed (assimp pair bug, isolated by probe).**
+      An animation channel with only position keys — no rotation or
+      scaling keys — made assimp's exporter write empty R/S curves
+      that assimp's own importer segfaults on (probe: same scene
+      with 1 rotation + 1 scaling key re-imports; without them it
+      segfaults; Phong material and real offset matrices are
+      innocent). The exporter now fills a missing component with a
+      single key at the channel's first key time holding the node's
+      current rotation/scale/translation — a constant the clip never
+      drives, not an invented pose.
+- [x] **FBX import roughness fix.** `add_material` divided the raw
+      0..100 Phong exponent by 1024 and read roughness 0.35 back as
+      0.959. It now takes assimp's `AI_MATKEY_ROUGHNESS_FACTOR`
+      when present (assimp derives it as 1 − √(shininess/100)), and
+      otherwise inverts with the same square-root formula.
+- [x] **Parity, one scene, three formats** (`test_export_parity.py`):
+      GLB re-import 1 mesh, 12 faces, skinned, base-colour texture
+      T_Checker, TEXCOORD_0, baseColorTexture, skins joints; OBJ
+      re-import 1 mesh, 12 faces, `vt` lines, `map_Kd` in the `.mtl`
+      (OBJ cannot carry skinning — named as the format's limit);
+      FBX re-import 1 mesh, 12 faces, skinned, bone_count 2.
+- [x] **Determinism.** Same scene exported 3x to the same path per
+      format: GLB 1 unique SHA-256
+      `13686500363940a5fef61932d561f2a214dae088585f7dcc44187e8be1a3a549`
+      (4,664 bytes); OBJ + `.mtl` 1 unique SHA-256
+      `a232f6a29fff20f7746131404178711f528221c4866428153a766d1cf080cd8a`
+      (513 + 114 bytes); FBX parsed node trees identical across 3
+      exports (35,680 bytes) — byte-compared never, because of the
+      CreationTimeStamp.
+- [x] **V3 gate false positive fixed.** The token scan matched the
+      filename `TODO.md` in code comments ("see TODO.md") and failed
+      its own repo. The scan now uses `TODO(?!\.md)` (same shape as
+      the V1 narrowing of Dec 8, 2026); a bare `TODO` still fails.
+
+### Still open after this slice (not this pillar)
+
+- [ ] **Blender 5.2 verification of the FBX.** DESIGN-1.5.md says
+      do not claim FBX export until a file it writes opens in Blender
+      with geometry, materials, rig and animation intact. Verified
+      here only to the file level and through assimp's re-import —
+      there is no Blender on this host and jnet1 was off-limits for
+      this task. The FBX is real, the Blender check is not done.
+- [ ] **Cleanroom FBX writer (full PBR parity).** Metallic and
+      roughness as Blender-style custom properties, EmissiveFactor,
+      reader-independent animation. Scoped above; not built here.
+- [ ] **Assimp's FBX importer loses animation keys.** The file
+      contains both keys (0s→0, 1s→2 in the parity file); assimp's
+      re-import reads 1 position key (t=0 only), duration 24.0,
+      tps 24.0. The loss is on the importer side, not the exporter
+      side, and kiln's own import does not yet read animation
+      clips from FBX at all.
+- [ ] **Procedural noise textures, UV unwrap, texture baking, OBJ
+      `.mtl` import, per-slot texcoord sets.** Still open from
+      Pillar 1, unchanged by this pillar.

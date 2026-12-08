@@ -23,7 +23,7 @@
     {
       "name": "P3 Interop: FBX read/write (cleanroom, ASCII+binary), STL, PLY, USD, Alembic, round-trip gate, loss prediction",
       "status": "planned",
-      "notes": "",
+      "notes": "v1.5 Pillar 2 (Dec 8, 2026) shipped FBX read/write via assimp 5.3 as the interim route (export_fbx op, import carries bones/skin); the cleanroom ASCII+binary writer in this phase's name is still the long-term goal and stays planned.",
       "jobid": "3c034f03-fd4a-418e-a0fc-6f0c661030bf"
     },
     {

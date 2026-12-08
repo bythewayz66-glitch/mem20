@@ -444,6 +444,7 @@ nlohmann::json scene_to_json(const Scene& s) {
         j["materials"].push_back({
             {"name", m.name},
             {"albedo", vec3_json(m.albedo)},
+            {"albedo_space", m.albedo_space == ColorSpace::Linear ? "linear" : "srgb"},
             {"roughness", m.roughness},
             {"metallic", m.metallic},
             {"emission", m.emission},
@@ -566,6 +567,12 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
             Material m;
             m.name = jm.value("name", "Material");
             m.albedo = vec3_from(jm["albedo"], m.albedo);
+            // Files saved before colour-space tracking have no key; their
+            // albedo values were written by the DSL path, so sRGB is the
+            // correct default, not a guess.
+            m.albedo_space = jm.value("albedo_space", "srgb") == "linear"
+                                 ? ColorSpace::Linear
+                                 : ColorSpace::SRGB;
             m.roughness = jm.value("roughness", 0.45f);
             m.metallic = jm.value("metallic", 0.0f);
             m.emission = jm.value("emission", 0.0f);

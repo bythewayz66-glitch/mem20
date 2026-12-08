@@ -18,9 +18,14 @@
 #include <assimp/scene.h>
 #include <assimp/material.h>
 
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <map>
+#include <set>
 #include <sstream>
+#include <utility>
+#include <vector>
 
 namespace kiln {
 
@@ -65,6 +70,20 @@ Vec3 quat_to_euler_deg(aiQuaternion q) {
     return Vec3{roll * kRad2Deg, pitch * kRad2Deg, yaw * kRad2Deg};
 }
 
+/// assimp 4x4 (row-major, rows a/b/c/d) into kiln's Mat4 (column-major
+/// storage, at(r, c) = m[c * 4 + r]). Used for bone offset matrices, which
+/// are full matrices, not TRS.
+Mat4 to_mat4(const aiMatrix4x4& a) {
+    const float rows[4][4] = {{a.a1, a.a2, a.a3, a.a4},
+                              {a.b1, a.b2, a.b3, a.b4},
+                              {a.c1, a.c2, a.c3, a.c4},
+                              {a.d1, a.d2, a.d3, a.d4}};
+    Mat4 m = Mat4::identity();
+    for (int r = 0; r < 4; ++r)
+        for (int c = 0; c < 4; ++c) m.at(r, c) = rows[r][c];
+    return m;
+}
+
 /// Decompose an assimp 4x4 into kiln's TRS node fields.
 void split_matrix(const aiMatrix4x4& m, Node& n) {
     aiVector3D t(0, 0, 0), sc(1, 1, 1);
@@ -85,12 +104,23 @@ int add_material(Scene& s, const aiMaterial* mat, FbxImportStats& stats) {
     if (mat->Get(AI_MATKEY_COLOR_DIFFUSE, c) == AI_SUCCESS) {
         m.albedo = Vec3{static_cast<float>(c.r), static_cast<float>(c.g),
                         static_cast<float>(c.b)};
+        // FBX stores material colours linear (Blender and the FBX SDK
+        // both write them that way), and assimp returns them as stored,
+        // so the numbers are recorded as linear: re-exporting them must
+        // not convert them a second time.
+        m.albedo_space = ColorSpace::Linear;
     }
     float f = 0.45f;
-    if (mat->Get(AI_MATKEY_SHININESS, f) == AI_SUCCESS) {
-        // assimp shininess is 0..1024 and inverted; convert to roughness 0..1.
-        float sN = f / 1024.0f;
-        m.roughness = 1.0f - std::min(1.0f, std::max(0.0f, sN));
+    // assimp's FBX importer already derives roughness from the Phong
+    // exponent as 1 - sqrt(shininess / 100); take its value when it has
+    // one. The old code divided a raw 0..100 exponent by 1024 and read a
+    // roughness of 0.35 back as 0.96 — measured on kiln's own FBX output.
+    if (mat->Get(AI_MATKEY_ROUGHNESS_FACTOR, f) == AI_SUCCESS) {
+        m.roughness = std::min(1.0f, std::max(0.0f, f));
+    } else if (mat->Get(AI_MATKEY_SHININESS, f) == AI_SUCCESS) {
+        // Inverse of the export mapping shininess = 100 * (1 - roughness)^2.
+        float sN = std::min(1.0f, std::max(0.0f, f / 100.0f));
+        m.roughness = 1.0f - std::sqrt(sN);
     }
     f = 0.0f;
     if (mat->Get(AI_MATKEY_METALLIC_FACTOR, f) == AI_SUCCESS) m.metallic = f;
@@ -106,8 +136,19 @@ int add_material(Scene& s, const aiMaterial* mat, FbxImportStats& stats) {
     return static_cast<int>(s.materials.size()) - 1;
 }
 
+/// A mesh that still needs its skin applied once the bone nodes exist.
+/// `vert_to_pos` maps each assimp vertex index to the welded position it
+/// became, or UINT32_MAX when the vertex is used by no face; bone weights
+/// are per assimp vertex, skin is per position.
+struct SkinSource {
+    int mesh_slot = -1;
+    const aiMesh* am = nullptr;
+    std::vector<uint32_t> vert_to_pos;
+};
+
 /// Build one mesh from an assimp mesh, welding corners on (pos, normal, uv).
-int add_mesh(Scene& s, const aiMesh* am, FbxImportStats& stats) {
+int add_mesh(Scene& s, const aiMesh* am, FbxImportStats& stats,
+             std::vector<uint32_t>* vert_to_pos) {
     if (!am || am->mNumVertices == 0 || am->mNumFaces == 0) return -1;
     Mesh mesh;
     mesh.name = am->mName.length > 0 ? am->mName.C_Str() : "mesh";
@@ -145,6 +186,7 @@ int add_mesh(Scene& s, const aiMesh* am, FbxImportStats& stats) {
         return id;
     };
 
+    if (vert_to_pos) vert_to_pos->assign(am->mNumVertices, UINT32_MAX);
     // Corner attributes are appended in lockstep with the faces, because
     // mesh_sync_render reads three entries per face. Without them the render
     // rebuild discards the UVs assimp just gave us.
@@ -155,6 +197,7 @@ int add_mesh(Scene& s, const aiMesh* am, FbxImportStats& stats) {
         for (unsigned k = 0; k < f.mNumIndices; ++k) {
             if (f.mIndices[k] >= am->mNumVertices) continue;
             const uint32_t id = add_corner(f.mIndices[k]);
+            if (vert_to_pos) (*vert_to_pos)[f.mIndices[k]] = id;
             face.v.push_back(id);
             CornerAttr ca;
             if (id < pos_normal.size()) {
@@ -180,18 +223,21 @@ int add_mesh(Scene& s, const aiMesh* am, FbxImportStats& stats) {
 }
 
 int import_node(Scene& s, const aiScene* sc, const aiNode* an, FbxImportStats& stats,
-                int parent);
+                int parent, const std::set<std::string>& bone_names,
+                std::vector<SkinSource>* skin_sources);
 
 int import_children(Scene& s, const aiScene* sc, const aiNode* an, FbxImportStats& stats,
-                    int parent) {
+                    int parent, const std::set<std::string>& bone_names,
+                    std::vector<SkinSource>* skin_sources) {
     for (unsigned i = 0; i < an->mNumChildren; ++i) {
-        import_node(s, sc, an->mChildren[i], stats, parent);
+        import_node(s, sc, an->mChildren[i], stats, parent, bone_names, skin_sources);
     }
     return parent;
 }
 
 int import_node(Scene& s, const aiScene* sc, const aiNode* an, FbxImportStats& stats,
-                int parent) {
+                int parent, const std::set<std::string>& bone_names,
+                std::vector<SkinSource>* skin_sources) {
     if (!an) return -1;
     int self = parent;
     if (an->mNumMeshes > 0) {
@@ -213,8 +259,16 @@ int import_node(Scene& s, const aiScene* sc, const aiNode* an, FbxImportStats& s
             if (am->mMaterialIndex < sc->mNumMaterials) {
                 mat = add_material(s, sc->mMaterials[am->mMaterialIndex], stats);
             }
-            int mi = add_mesh(s, am, stats);
+            std::vector<uint32_t> vert_to_pos;
+            int mi = add_mesh(s, am, stats, &vert_to_pos);
             if (mi < 0) continue;
+            if (skin_sources) {
+                SkinSource src;
+                src.mesh_slot = mi;
+                src.am = am;
+                src.vert_to_pos = std::move(vert_to_pos);
+                skin_sources->push_back(std::move(src));
+            }
             Node n;
             n.type = NodeType::Mesh;
             n.name = am->mName.length > 0 ? am->mName.C_Str() : "mesh";
@@ -230,6 +284,21 @@ int import_node(Scene& s, const aiScene* sc, const aiNode* an, FbxImportStats& s
         // them from a node by name, so there is no node type to switch on.
         const std::string name = an->mName.C_Str();
         bool done = false;
+        // A node named by a mesh's bone list is a bone. The FBX carries no
+        // bone length, so it takes the same 0.2 default the glTF importer
+        // uses; the rest pose comes from the node's own transform.
+        if (bone_names.count(name) != 0) {
+            Node n;
+            n.type = NodeType::Bone;
+            n.name = name;
+            split_matrix(an->mTransformation, n);
+            n.bone_length = 0.2f;
+            n.parent = parent;
+            self = s.add_node(n);
+            ++stats.nodes;
+            ++stats.bones;
+            done = true;
+        }
         for (unsigned i = 0; i < sc->mNumCameras && !done; ++i) {
             if (name != sc->mCameras[i]->mName.C_Str()) continue;
             Node n;
@@ -261,7 +330,85 @@ int import_node(Scene& s, const aiScene* sc, const aiNode* an, FbxImportStats& s
             done = true;
         }
     }
-    return import_children(s, sc, an, stats, self);
+    return import_children(s, sc, an, stats, self, bone_names, skin_sources);
+}
+
+/// Apply skinning to the meshes collected by import_node, now that the bone
+/// nodes exist and can be found by name. Weights are per assimp vertex and
+/// are mapped through the weld table to positions; a position touched by
+/// more than four joints keeps its four strongest weights, normalised.
+void apply_skins(Scene& s, const std::vector<SkinSource>& sources,
+                 FbxImportStats& stats) {
+    for (const SkinSource& src : sources) {
+        if (!src.am || src.am->mNumBones == 0) continue;
+        if (src.mesh_slot < 0 || src.mesh_slot >= static_cast<int>(s.meshes.size()))
+            continue;
+        Mesh& mesh = s.meshes[static_cast<size_t>(src.mesh_slot)];
+        std::vector<int> joint_slots;
+        std::vector<Mat4> inv_bind;
+        std::vector<int> bone_to_local(src.am->mNumBones, -1);
+        for (unsigned b = 0; b < src.am->mNumBones; ++b) {
+            const aiBone* bone = src.am->mBones[b];
+            if (!bone) continue;
+            const std::string bname = bone->mName.C_Str();
+            int slot = -1;
+            for (size_t q = 0; q < s.nodes.size(); ++q) {
+                if (s.nodes[q].type == NodeType::Bone && s.nodes[q].name == bname) {
+                    slot = static_cast<int>(q);
+                    break;
+                }
+            }
+            if (slot < 0) {
+                stats.dropped_attributes.push_back("bone '" + bname +
+                                                   "' (node not in file)");
+                continue;
+            }
+            bone_to_local[b] = static_cast<int>(joint_slots.size());
+            joint_slots.push_back(slot);
+            inv_bind.push_back(to_mat4(bone->mOffsetMatrix));
+        }
+        if (joint_slots.empty()) continue;
+        std::vector<std::vector<std::pair<uint16_t, float>>> per_pos(
+            mesh.positions.size());
+        for (unsigned b = 0; b < src.am->mNumBones; ++b) {
+            const aiBone* bone = src.am->mBones[b];
+            if (!bone || bone_to_local[b] < 0) continue;
+            const uint16_t local = static_cast<uint16_t>(bone_to_local[b]);
+            for (unsigned w = 0; w < bone->mNumWeights; ++w) {
+                const aiVertexWeight& vw = bone->mWeights[w];
+                if (vw.mVertexId >= src.vert_to_pos.size()) continue;
+                const uint32_t pos = src.vert_to_pos[vw.mVertexId];
+                if (pos == UINT32_MAX || pos >= per_pos.size()) continue;
+                if (vw.mWeight <= 0.0f) continue;
+                per_pos[pos].push_back({local, vw.mWeight});
+            }
+        }
+        mesh.skin.assign(mesh.positions.size(), SkinVert{});
+        int skinned_positions = 0;
+        for (size_t pi = 0; pi < per_pos.size(); ++pi) {
+            auto& list = per_pos[pi];
+            if (list.empty()) continue;
+            std::sort(list.begin(), list.end(),
+                      [](const std::pair<uint16_t, float>& a,
+                         const std::pair<uint16_t, float>& b) { return a.second > b.second; });
+            float sum = 0.0f;
+            for (size_t k = 0; k < list.size() && k < 4; ++k) sum += list[k].second;
+            if (sum <= 1e-6f) continue;
+            SkinVert sv;
+            for (int k = 0; k < 4; ++k) {
+                if (static_cast<size_t>(k) < list.size()) {
+                    sv.j[k] = list[static_cast<size_t>(k)].first;
+                    sv.w[k] = list[static_cast<size_t>(k)].second / sum;
+                }
+            }
+            mesh.skin[pi] = sv;
+            ++skinned_positions;
+        }
+        if (skinned_positions == 0) continue;
+        mesh.joints = std::move(joint_slots);
+        mesh.inv_bind = std::move(inv_bind);
+        ++stats.skins;
+    }
 }
 
 }  // namespace
@@ -287,7 +434,20 @@ FbxImportStats import_fbx(Scene& scene, const std::string& path, std::string& er
     if (!(ai->mFlags & AI_SCENE_FLAGS_INCOMPLETE)) {
         stats.notice = std::string("assimp: ") + ai->mName.C_Str();
     }
-    stats.root = import_node(scene, ai, ai->mRootNode, stats, -1);
+    // Bone names first: a node is a bone only because a mesh's bone list
+    // names it, and the mesh nodes are imported before their bones in
+    // tree order, so the set has to exist before the walk starts.
+    std::set<std::string> bone_names;
+    for (unsigned mi = 0; mi < ai->mNumMeshes; ++mi) {
+        const aiMesh* am = ai->mMeshes[mi];
+        if (!am) continue;
+        for (unsigned b = 0; b < am->mNumBones; ++b)
+            if (am->mBones[b]) bone_names.insert(am->mBones[b]->mName.C_Str());
+    }
+    std::vector<SkinSource> skin_sources;
+    stats.root = import_node(scene, ai, ai->mRootNode, stats, -1, bone_names,
+                             &skin_sources);
+    apply_skins(scene, skin_sources, stats);
     if (stats.meshes == 0) {
         err = "fbx import produced no mesh geometry";
         return stats;

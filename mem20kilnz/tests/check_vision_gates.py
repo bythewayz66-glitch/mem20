@@ -22,7 +22,7 @@ the output names the failing gate and the exact evidence. A gate that
 cannot run its check fails loudly instead of passing silently — a missing
 binary, a missing file, or an unparsable op list is a failure, not a skip.
 
-Baselines pinned here (Dec 7, 2026, op surface 131 after Pillar 1):
+Baselines pinned here (Dec 8, 2026, op surface 132 after Pillar 2):
   - Dispatched ops with no same-name DSL verb: 42. That is the pre-existing
     advisory count from check_op_sync.py; several are aliases whose canonical
     name does have a verb. A new op must arrive with a verb (or a documented
@@ -96,7 +96,13 @@ HUMAN_UI_DEPENDENCIES = [
 # outside this pinned set, not on the pinned set itself.
 PINNED_CMAKE_UI_DEPENDENCIES = {"imgui", "glfw", "vulkan"}
 
-FORBIDDEN_CODE_TOKENS = ["TODO", "FIXME", "XXX"]
+# A bare TODO/FIXME/XXX is a deferred-work marker. The filename TODO.md
+# is not: code that points at the repo task list ("see TODO.md") tripped
+# this scan on Dec 8, 2026, the same false-positive shape V1's patterns
+# were narrowed for. The negative lookahead keeps the filename out and
+# still catches "TODO: ...", "TODO(" and a bare TODO anywhere else.
+FORBIDDEN_CODE_TOKENS = [re.compile(r"TODO(?!\.md)"), re.compile(r"FIXME"),
+                         re.compile(r"XXX")]
 
 
 def _failures() -> list[str]:
@@ -208,8 +214,8 @@ def gate_v3_no_fake_quality(failures: list[str]) -> None:
             for i, line in enumerate(path.read_text(encoding="utf-8",
                                                    errors="ignore").splitlines(), 1):
                 for tok in FORBIDDEN_CODE_TOKENS:
-                    if tok in line:
-                        hits.append("%s:%d: %s" % (path.relative_to(ROOT), i, tok))
+                    if tok.search(line):
+                        hits.append("%s:%d: %s" % (path.relative_to(ROOT), i, tok.pattern))
     print("    TODO/FIXME/XXX markers in code: %d" % len(hits))
     if hits:
         failures.append("V3: deferred-code markers in real code: %s" % "; ".join(hits[:5]))

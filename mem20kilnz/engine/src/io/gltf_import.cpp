@@ -690,8 +690,13 @@ GltfImportStats import_gltf(Scene& scene, const std::string& path, std::string& 
             if (jm.contains("pbrMetallicRoughness")) {
                 const auto& p = jm["pbrMetallicRoughness"];
                 const auto& bc = jget(p, "baseColorFactor");
-                if (bc.is_array() && bc.size() >= 3)
+                if (bc.is_array() && bc.size() >= 3) {
                     m.albedo = {bc[0].get<float>(), bc[1].get<float>(), bc[2].get<float>()};
+                    // glTF baseColorFactor is linear by spec, so the numbers
+                    // are recorded as linear: the exporter must write them
+                    // back as-is, not convert them a second time.
+                    m.albedo_space = ColorSpace::Linear;
+                }
                 m.metallic = p.value("metallicFactor", 1.0f);
                 m.roughness = p.value("roughnessFactor", 1.0f);
                 // One texcoord per material in kiln's model, so the base

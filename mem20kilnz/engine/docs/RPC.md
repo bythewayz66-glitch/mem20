@@ -138,7 +138,9 @@ kiln answers a typo with the list of valid names rather than a bare rejection.
 | `uv_box` | `target`, `scale` (default 1) | `{"op":"uv_box","target":"Box"}` — box projection, one repeat across the mesh bounds per scale unit |
 | `uv_planar` | `target`, `axis` (`x\|y\|z`, default `z`), `scale` (default 1) | `{"op":"uv_planar","target":"Ground","axis":"y"}` |
 
-Textures are stored as their encoded PNG/JPEG bytes and exported as-is: colour textures are sRGB and data textures are linear by the slot they land in, so an imported texture is never converted and round-trips byte-identically. The GLB exporter links `baseColorTexture`, `metallicRoughnessTexture`, `normalTexture`, `occlusionTexture` and `emissiveTexture`; the OBJ exporter writes `vt` lines, faces as `v/vt/vn`, and a `.mtl` with `map_Kd` / `map_Bump` / `map_Ke` pointing at the texture files it writes alongside the `.obj`.
+Textures are stored as their encoded PNG/JPEG bytes and exported as-is: colour textures are sRGB and data textures are linear by the slot they land in, so an imported texture is never converted and round-trips byte-identically. The GLB exporter links `baseColorTexture`, `metallicRoughnessTexture`, `normalTexture`, `occlusionTexture` and `emissiveTexture`; the OBJ exporter writes `vt` lines, faces as `v/vt/vn`, and a `.mtl` with `map_Kd` / `map_Bump` / `map_Ke` pointing at the texture files it writes alongside the `.obj`; the FBX exporter embeds the diffuse (and normal) texture bytes in the file and links them as `*N` references.
+
+Per-material colour space: every material records whether its `albedo` numbers are sRGB or linear (`albedo_space`, visible in `describe`). DSL-authored colours are sRGB; glTF and FBX imports record linear, because both formats store their factors/colours linear. Exporters convert only sRGB-stored albedo — GLB `baseColorFactor` / `emissiveFactor` are linear, FBX diffuse is linear, MTL `Kd` is sRGB — so an imported material re-exported keeps its factor instead of darkening (0.477 -> 0.193 before this tracking existed).
 
 **Selection**
 
@@ -251,8 +253,9 @@ Textures are stored as their encoded PNG/JPEG bytes and exported as-is: colour t
 | `import` / `import_gltf` / `import_fbx` | `path`, `replace` | `{"op":"import_gltf","path":"model.glb"}` |
 | `import_obj` | `path`, `replace` | `{"op":"import_obj","path":"model.obj"}` |
 | `export_obj` | `path` | `{"op":"export_obj","path":"out.obj"}` |
+| `export_fbx` | `path` | `{"op":"export_fbx","path":"out.fbx"}` — FBX 7.5 (binary) via assimp. Returns `meshes`, `materials`, `textures`, `bones`, `clips`, plus a `dropped` list and a `notice`: metallic has no FBX/Phong slot and is not written, roughness is mapped to Phong shininess as `shininess = 100 * (1 - roughness)^2`, the emissive colour is written but assimp writes no EmissiveFactor (so an assimp re-import reads emissive 0), and the exporter's CreationTimeStamp (second resolution) means two exports a second apart are not byte-identical — compare parsed content, not hashes. Geometry, UVs, normals, skinning, diffuse colour, the embedded diffuse texture and animation curves survive; see `TODO.md`, "Pillar 2 — Export parity", for the measured evidence. |
 
-That is **131 op names**. `ping` and `initialize` report the live count, so an
+That is **132 op names**. `ping` and `initialize` report the live count, so an
 agent can assert coverage rather than trusting this table.
 
 ## Render quality: `--samples`

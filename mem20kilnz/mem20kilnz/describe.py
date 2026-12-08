@@ -69,8 +69,11 @@ def _hue_name(hue_deg: float) -> str:
 
 
 def colour_name(rgb: tuple[float, float, float]) -> str:
-    """A plain-English colour for linear-ish RGB.
+    """A plain-English colour for display (sRGB) RGB.
 
+    The caller converts glTF linear baseColorFactor back to sRGB first; the
+    names below are calibrated on the numbers a person sees, not on linear
+    light values.
     Grey is decided first: a near-equal triple has no meaningful hue, and calling
     a desaturated blue "blue" would mislead an agent choosing a replacement.
     """
@@ -417,6 +420,17 @@ def _node_translation(node: dict) -> tuple[float, float, float]:
         return (0.0, 0.0, 0.0)
 
 
+def _linear_to_srgb(c: float) -> float:
+    """glTF baseColorFactor is linear; human colour words live in display
+    (sRGB) space, so convert back before naming. Naming straight from linear
+    values misnames ordinary colours: linear (0.45, 0.21, 0.07) is the brown
+    a person typed as sRGB (0.7, 0.5, 0.3), but reads as "dark orange"."""
+    c = max(0.0, min(1.0, float(c)))
+    if c <= 0.0031308:
+        return c * 12.92
+    return 1.055 * (c ** (1.0 / 2.4)) - 0.055
+
+
 def _materials(doc: _Doc) -> dict[int, tuple[str, str, float, float]]:
     out: dict[int, tuple[str, str, float, float]] = {}
     for i, mat in enumerate(doc.g.get("materials", []) or []):
@@ -426,6 +440,7 @@ def _materials(doc: _Doc) -> dict[int, tuple[str, str, float, float]]:
             rgb = (float(factor[0]), float(factor[1]), float(factor[2]))
         except (TypeError, ValueError, IndexError):
             rgb = (1.0, 1.0, 1.0)
+        rgb = tuple(_linear_to_srgb(c) for c in rgb)
         rough = pbr.get("roughnessFactor", 1.0)
         metal = pbr.get("metallicFactor", 1.0)
         out[i] = (

@@ -3,6 +3,7 @@
 #include "../core/math.hpp"
 #include "intent.hpp"
 #include "modifier.hpp"
+#include "prov.hpp"
 #include "nurbs.hpp"
 #include "sketch.hpp"
 #include "solid.hpp"
@@ -442,6 +443,12 @@ struct Scene {
     /// style lock). Serialized in scene JSON like every other scene
     /// state, so save/load, undo and the journal round-trip it.
     IntentState intent;
+
+    /// Provenance state (v3.0 P13 slice 3, Family C): generation
+    /// seed, embed flag, stamp, change-journal annotations, tamper
+    /// baseline manifest, braid commit chain and origin overrides.
+    /// Serialized in scene JSON like the intent state.
+    ProvenanceState provenance;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

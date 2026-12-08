@@ -156,6 +156,14 @@ Each op is an object with field "op". Supported ops:
   - {"op":"verify_contact_sheet","path":"sheet.png"}  (four views in one PNG)  / {"op":"verify_material_critique"}  (PBR plausibility)  / {"op":"verify_render_classify"}  (failure class, not vibe)
   - {"op":"verify_oracle_synth","type":"chair"}  (author a pass/fail oracle for an asset type)  / {"op":"verify_spec_oracle_run"}  (run the stored suite)
   - {"op":"verify_evidence","dir":"evidence"}  (bundle: renders, metrics, spec, journal)  / {"op":"verify_self_diff","baseline":"evidence/manifest.json"}  (what changed)  / {"op":"verify_regression_gate","baseline":"evidence/manifest.json"}  (block a degrading change)
+- Provenance and determinism, Family C (v3.0 P13 slice 3). Seeds, recipes, stamps, lineage and rebuild checks over the op journal — no model anywhere; hashes are kiln-local FNV-1a, not braid CIDs.
+  - {"op":"prov_seed","seed":42}  (set the generation seed; bare prov_seed reports it)  / {"op":"prov_recipe"}  (the op journal as the recipe; prov_recipe embed turns GLB embedding on)  / {"op":"prov_replay"}  (rebuild from the live journal, or from a file's embedded recipe with "path")
+  - {"op":"prov_stamp"}  (spec hash + engine version + op-set version; prov_stamp store saves it)  / {"op":"prov_environment"}  (engine build, flags, platform)  / {"op":"prov_rng_isolation","stream":"hero","count":8}  (independent deterministic draws per stream)
+  - {"op":"prov_determinism_check","build":true}  (two rebuilds byte-identical?)  / {"op":"prov_determinism_check","a":"x.glb","b":"y.glb"}  (two files byte-identical?)  / {"op":"prov_cross_machine"}  (conditions for cross-machine determinism)
+  - {"op":"prov_vertex_lineage"}  (which op produced which vertex)  / {"op":"prov_scene_graph_lineage"}  (prompt -> op -> node -> mesh)  / {"op":"prov_change_journal"}  (attributed change log)
+  - {"op":"prov_rebuild_verify"}  (replay, export, byte-compare with the reference)  / {"op":"prov_tamper_detect"}  (against the stored manifest; prov_tamper_detect store saves it)  / {"op":"prov_lineage_through_edit","mesh":"Cube"}  (the op chain that touched one mesh)
+  - {"op":"prov_semantic_diff","from":0,"to":5}  (what changed between two journal points)  / {"op":"prov_intent_diff"}  (human ops vs agent ops)  / {"op":"prov_braid_commit"}  (content-addressed lineage commit record; verify re-derives the chain)
+  - {"op":"prov_recipe_portable"}  (does the recipe run on another machine?)  / {"op":"prov_recipe_minimize"}  (smallest reproducing op set)  / {"op":"prov_honest_origin"}  (generated vs authored vs imported, per mesh)
 
 Y is up. A cube of size 1 sitting on the ground has translation [0,0.5,0].
 To extrude a side: select_faces with a region, then extrude. Prefer few ops. Name objects clearly.)";
@@ -2209,6 +2217,123 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         return true;
     }
     if (c == "verify_spec_oracle_run") return verify_noargs("verify_spec_oracle_run");
+    // Provenance and determinism, Family C (v3.0 P13 slice 3). Plain
+    // verbs; the ones that need structured input take it as trailing
+    // tokens. `prov_seed 42` sets the generation seed; bare `prov_seed`
+    // reports it.
+    auto prov_noargs = [&](const char* name) -> bool {
+        ops = nlohmann::json::array({{{"op", name}}});
+        return true;
+    };
+    if (c == "prov_seed") {
+        if (t.size() < 2) return prov_noargs("prov_seed");
+        try {
+            ops = nlohmann::json::array(
+                {{{"op", "prov_seed"}, {"seed", std::stoull(t[1])}}});
+        } catch (...) {
+            return false;
+        }
+        return true;
+    }
+    if (c == "prov_recipe") {
+        if (t.size() >= 2 && lower_copy(t[1]) == "embed") {
+            ops = nlohmann::json::array(
+                {{{"op", "prov_recipe"}, {"embed", true}}});
+            return true;
+        }
+        return prov_noargs("prov_recipe");
+    }
+    if (c == "prov_replay") {
+        if (t.size() < 2) return prov_noargs("prov_replay");
+        ops = nlohmann::json::array({{{"op", "prov_replay"}, {"path", t[1]}}});
+        return true;
+    }
+    if (c == "prov_stamp") {
+        if (t.size() >= 2 && lower_copy(t[1]) == "store") {
+            ops = nlohmann::json::array(
+                {{{"op", "prov_stamp"}, {"store", true}}});
+            return true;
+        }
+        return prov_noargs("prov_stamp");
+    }
+    if (c == "prov_environment") return prov_noargs("prov_environment");
+    if (c == "prov_rng_isolation") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "prov_rng_isolation"}, {"stream", t[1]}};
+        for (size_t i = 2; i + 1 < t.size(); i += 2) {
+            try {
+                if (lower_copy(t[i]) == "count") op["count"] = std::stoi(t[i + 1]);
+                else if (lower_copy(t[i]) == "offset") op["offset"] = std::stoi(t[i + 1]);
+            } catch (...) {
+                return false;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "prov_determinism_check") {
+        if (t.size() >= 3) {
+            ops = nlohmann::json::array(
+                {{{"op", "prov_determinism_check"}, {"a", t[1]}, {"b", t[2]}}});
+            return true;
+        }
+        if (t.size() >= 2 && lower_copy(t[1]) == "build") {
+            ops = nlohmann::json::array(
+                {{{"op", "prov_determinism_check"}, {"build", true}}});
+            return true;
+        }
+        return false;
+    }
+    if (c == "prov_cross_machine") return prov_noargs("prov_cross_machine");
+    if (c == "prov_vertex_lineage") return prov_noargs("prov_vertex_lineage");
+    if (c == "prov_scene_graph_lineage") return prov_noargs("prov_scene_graph_lineage");
+    if (c == "prov_change_journal") return prov_noargs("prov_change_journal");
+    if (c == "prov_rebuild_verify") {
+        if (t.size() < 2) return prov_noargs("prov_rebuild_verify");
+        ops = nlohmann::json::array(
+            {{{"op", "prov_rebuild_verify"}, {"path", t[1]}}});
+        return true;
+    }
+    if (c == "prov_tamper_detect") {
+        if (t.size() >= 2 && lower_copy(t[1]) == "store") {
+            ops = nlohmann::json::array(
+                {{{"op", "prov_tamper_detect"}, {"store", true}}});
+            return true;
+        }
+        return prov_noargs("prov_tamper_detect");
+    }
+    if (c == "prov_lineage_through_edit") {
+        if (t.size() < 2) return false;
+        ops = nlohmann::json::array(
+            {{{"op", "prov_lineage_through_edit"}, {"mesh", t[1]}}});
+        return true;
+    }
+    if (c == "prov_semantic_diff") {
+        if (t.size() >= 3) {
+            try {
+                ops = nlohmann::json::array(
+                    {{{"op", "prov_semantic_diff"},
+                      {"from", std::stoi(t[1])},
+                      {"to", std::stoi(t[2])}}});
+            } catch (...) {
+                return false;
+            }
+            return true;
+        }
+        return prov_noargs("prov_semantic_diff");
+    }
+    if (c == "prov_intent_diff") return prov_noargs("prov_intent_diff");
+    if (c == "prov_braid_commit") {
+        if (t.size() >= 2 && lower_copy(t[1]) == "verify") {
+            ops = nlohmann::json::array(
+                {{{"op", "prov_braid_commit"}, {"verify", true}}});
+            return true;
+        }
+        return prov_noargs("prov_braid_commit");
+    }
+    if (c == "prov_recipe_portable") return prov_noargs("prov_recipe_portable");
+    if (c == "prov_recipe_minimize") return prov_noargs("prov_recipe_minimize");
+    if (c == "prov_honest_origin") return prov_noargs("prov_honest_origin");
     return false;
 }
 

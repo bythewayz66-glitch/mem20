@@ -1,6 +1,7 @@
 #include "gltf.hpp"
 
 #include "../core/preview.hpp"
+#include "../scene/prov.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -118,7 +119,7 @@ void append_preview_image(nlohmann::json& g, std::vector<uint8_t>& bin, const Gl
 }  // namespace
 
 bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& preview,
-                 std::string& err) {
+                 const std::vector<nlohmann::json>* journal, std::string& err) {
   try {
     nlohmann::json g;
     g["asset"] = nlohmann::json::object();
@@ -132,6 +133,19 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
         g["asset"]["extras"] = nlohmann::json::object();
         const float rate = scene.clips.front().fps > 0.0f ? scene.clips.front().fps : 24.0f;
         g["asset"]["extras"]["kiln_fps"] = rate;
+    }
+    // Provenance (v3.0 P13 slice 3, Family C): seed, stamp, recipe,
+    // commit chain and manifest under asset.extras.kiln. Merged with
+    // the fps extras above, never replacing them; null when there is
+    // nothing to embed, so the no-provenance export stays
+    // byte-identical.
+    {
+        nlohmann::json prov = provenance_export_json(scene, journal);
+        if (!prov.is_null()) {
+            if (!g["asset"].contains("extras"))
+                g["asset"]["extras"] = nlohmann::json::object();
+            g["asset"]["extras"]["kiln"] = std::move(prov);
+        }
     }
     g["scene"] = 0;
     nlohmann::json sc = nlohmann::json::object();
@@ -787,6 +801,12 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
     err = std::string("gltf: ") + e.what();
     return false;
   }
+}
+
+bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& preview,
+                 std::string& err) {
+    // No journal available: the recipe is omitted, the rest still embeds.
+    return export_gltf(scene, path, preview, nullptr, err);
 }
 
 bool export_gltf(const Scene& scene, const std::string& path, std::string& err) {

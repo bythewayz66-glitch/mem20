@@ -6,6 +6,7 @@
 #include "../render/post.hpp"
 #include "../scene/intent.hpp"
 #include "../scene/p13_registry.hpp"
+#include "../scene/prov.hpp"
 #include "../scene/verify.hpp"
 #include "../scene/retopo.hpp"
 #include "../scene/sculpt.hpp"
@@ -79,6 +80,14 @@ OpResult from_intent(const IntentResult& r) {
 }
 
 OpResult from_verify(const VerifyResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_prov(const ProvResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -632,6 +641,34 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
               kind != "verify_oracle_synth" && kind != "verify_evidence" &&
               kind != "verify_self_diff" && kind != "verify_regression_gate" &&
               kind != "verify_spec_oracle_run";
+    // P13 slice 3 — Family C read-only prov ops. The seven
+    // conditionally-mutating prov ops (prov_seed, prov_recipe,
+    // prov_stamp, prov_change_journal, prov_tamper_detect,
+    // prov_braid_commit, prov_honest_origin) are NOT listed here:
+    // whether they mutate depends on the op's own parameters, which
+    // the adjustment below reads.
+    mutates = mutates &&
+              kind != "prov_replay" && kind != "prov_environment" &&
+              kind != "prov_rng_isolation" && kind != "prov_determinism_check" &&
+              kind != "prov_cross_machine" && kind != "prov_vertex_lineage" &&
+              kind != "prov_scene_graph_lineage" && kind != "prov_rebuild_verify" &&
+              kind != "prov_lineage_through_edit" && kind != "prov_semantic_diff" &&
+              kind != "prov_intent_diff" && kind != "prov_recipe_portable" &&
+              kind != "prov_recipe_minimize";
+    // Family C conditional mutation: a prov op pushes undo only when
+    // it actually stores state. A storing op that fails writes
+    // nothing, so the dispatch block pops its undo entry.
+    if (kind == "prov_seed") mutates = op.contains("seed");
+    else if (kind == "prov_recipe") mutates = op.contains("embed");
+    else if (kind == "prov_stamp")
+        mutates = op.contains("store") && op["store"].is_boolean() && op["store"].get<bool>();
+    else if (kind == "prov_change_journal") mutates = op.contains("annotate");
+    else if (kind == "prov_tamper_detect")
+        mutates = op.contains("store") && op["store"].is_boolean() && op["store"].get<bool>();
+    else if (kind == "prov_braid_commit")
+        mutates = !(op.contains("verify") && op["verify"].is_boolean() &&
+                    op["verify"].get<bool>());
+    else if (kind == "prov_honest_origin") mutates = op.contains("override");
     if (mutates) doc.push_undo();
 
     if (kind == "create") {
@@ -5089,7 +5126,12 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             std::string err;
             bool wok = false;
             if (format == "glb") {
-                wok = export_gltf(s, out, err);
+                // The journal is passed so the provenance recipe embeds
+                // when it is on (v3.0 P13 slice 3, Family C). The
+                // export_lods op itself is not in the journal yet — it
+                // is recorded after this returns — so the recipe
+                // reproduces the scene, not the export.
+                wok = export_gltf(s, out, GlbPreview{}, &doc.journal, err);
             } else if (format == "obj") {
                 wok = export_obj(s, out, err);
             } else {
@@ -5836,6 +5878,47 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else r = verify_spec_oracle_run_op(s, op, doc.journal);
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_verify(r);
+    }
+
+    // P13 slice 3 — Family C provenance and determinism (v3.0). The
+    // journal-reading ops take doc.journal; the storing ops take the
+    // scene and write Scene::provenance. A storing op that fails
+    // writes no state, so its undo entry is popped here instead of
+    // leaving a no-op undo step behind.
+    if (kind == "prov_seed" || kind == "prov_recipe" || kind == "prov_replay" ||
+        kind == "prov_stamp" || kind == "prov_environment" || kind == "prov_rng_isolation" ||
+        kind == "prov_determinism_check" || kind == "prov_cross_machine" ||
+        kind == "prov_vertex_lineage" || kind == "prov_scene_graph_lineage" ||
+        kind == "prov_change_journal" || kind == "prov_rebuild_verify" ||
+        kind == "prov_tamper_detect" || kind == "prov_lineage_through_edit" ||
+        kind == "prov_semantic_diff" || kind == "prov_intent_diff" ||
+        kind == "prov_braid_commit" || kind == "prov_recipe_portable" ||
+        kind == "prov_recipe_minimize" || kind == "prov_honest_origin") {
+        ProvResult r;
+        if (kind == "prov_seed") r = prov_seed_op(s, op);
+        else if (kind == "prov_recipe") r = prov_recipe_op(s, op, doc.journal);
+        else if (kind == "prov_replay") r = prov_replay_op(s, op, doc.journal);
+        else if (kind == "prov_stamp") r = prov_stamp_op(s, op);
+        else if (kind == "prov_environment") r = prov_environment_op(op);
+        else if (kind == "prov_rng_isolation") r = prov_rng_isolation_op(s, op);
+        else if (kind == "prov_determinism_check") r = prov_determinism_check_op(s, op, doc.journal);
+        else if (kind == "prov_cross_machine") r = prov_cross_machine_op(s, op, doc.journal);
+        else if (kind == "prov_vertex_lineage") r = prov_vertex_lineage_op(doc.journal);
+        else if (kind == "prov_scene_graph_lineage")
+            r = prov_scene_graph_lineage_op(s, doc.journal);
+        else if (kind == "prov_change_journal") r = prov_change_journal_op(s, op, doc.journal);
+        else if (kind == "prov_rebuild_verify") r = prov_rebuild_verify_op(s, op, doc.journal);
+        else if (kind == "prov_tamper_detect") r = prov_tamper_detect_op(s, op, doc.journal);
+        else if (kind == "prov_lineage_through_edit")
+            r = prov_lineage_through_edit_op(s, op, doc.journal);
+        else if (kind == "prov_semantic_diff") r = prov_semantic_diff_op(s, op, doc.journal);
+        else if (kind == "prov_intent_diff") r = prov_intent_diff_op(s, op, doc.journal);
+        else if (kind == "prov_braid_commit") r = prov_braid_commit_op(s, op, doc.journal);
+        else if (kind == "prov_recipe_portable") r = prov_recipe_portable_op(doc.journal);
+        else if (kind == "prov_recipe_minimize") r = prov_recipe_minimize_op(doc.journal);
+        else r = prov_honest_origin_op(s, op, doc.journal);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_prov(r);
     }
 
     if (mutates) {

@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **220 ops** on the C++ kernel, with an automated drift guard
+- **240 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -325,8 +325,12 @@ Family A, the intent compiler, fully built — 18 new ops, 182 → 200
 (see the P13 slice 1 section in `TODO.md` for the evidence).
 P13 slice 2 is done: Family B, self-verification, fully built —
 20 new ops, 200 → 220, all measured in `tests/test_p13b.py`
-(41 tests). Novel built is 36 of 255; families C–L are `not_built`;
-P17 has not started.
+(41 tests). P13 slice 3 is done: Family C, provenance and
+determinism, fully built — 20 new ops, 220 → 240, all measured in
+`tests/test_p13c.py` (43 tests), including the Family A
+suite-ordering wart fix (a suite generated after the plan runs now
+scores 10/10). Novel built is 56 of 255; families D–L are
+`not_built`; P17 has not started.
 
 An asset is only shippable if it is *within budget*, *structurally sound*,
 *faithful to its brief* and *grounded in what the estate already knows*. The

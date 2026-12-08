@@ -3106,6 +3106,9 @@ built 0, = 317 tracked).
   the next slice should look at, not silently work around.
   The correct order (the A09 flow) is pinned in
   `tests/test_p13b.py::test_b20_spec_oracle_run_stored_suite`.
+  Fixed in P13 slice 3 (below): `intent_to_tests` with no brief
+  now reuses the stored plan, so a post-plan suite scores 10/10
+  (`tests/test_p13c.py::test_c_wart_suite_after_plan_scores_full`).
 - **B04's colour presence is a share of covered pixels, not a
   share of the object.** On "a red cube next to a blue sphere"
   blue scores 0.215 because the sphere is smaller in frame,
@@ -3122,6 +3125,232 @@ built 0, = 317 tracked).
 - **B14 does not flag a perfect mirror** (metallic 1.0,
   roughness 0.0 scores 1.0): it judges PBR parameter ranges,
   not whether the material is plausible for the object.
+- Carried gaps, unchanged by this slice: `translate` asymmetry
+  (op moves the node, graph node bakes the transform — P9 slice
+  2); lone-edge bevel leaves open corners (P9 slice 1);
+  exporters export the base mesh, not the evaluated stack (P9
+  slice 1); skin/corner attributes and LOD levels do not survive
+  modifier evaluation or baking (P9 slice 1); `solid_from_mesh`
+  convex-only (P7); single-edge fillet scoped to extruded ends
+  (P7 slice 3); sweep tangent kink at closed-path seam (P7 slice
+  2); no sketch revolve (P7 slice 4); Blender 5.2 / Godot checks
+  (Pillars 2–5); cleanroom FBX writer (Pillar 2); FBX animation
+  re-import loss (Pillar 2); `rig_check` not wired into
+  `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
+  levels (Pillar 5).
+
+## v3.0 P13 slice 3 — Family C provenance and determinism (branch `kilnz/v3.0/ai-features-3`)
+
+v3.0 is the autonomous asset factory (VISION.md §5, SPEC Stage 7):
+P13 the 255 AI-native features first, then P17. This slice builds
+the whole of Family C (20 features, 20 new ops, 220 → 240). Every
+Family C feature is a real, working capability with a test that
+proves it — not a registry entry alone. `p13_built.txt` lists all
+20 with their ops; the registry was regenerated
+(`tools/gen_p13_registry.py`: 255 novel, built 56, + 62 parity,
+built 0, = 317 tracked).
+
+- [x] **Family C, fully built** (20 features, 20 prov ops in
+      `engine/src/scene/prov.{hpp,cpp}`):
+      C01 `prov_seed` (generation seed, embedded in GLB extras);
+      C02 `prov_recipe` (the op journal as the recipe, embed
+      flag); C03 `prov_replay` (rebuild from the live journal,
+      or from a file's embedded recipe); C04 `prov_stamp` (spec
+      hash + engine version + op-set version, storable);
+      C05 `prov_environment` (engine build, flags, platform);
+      C06 `prov_rng_isolation` (independent deterministic
+      splitmix64 stream per asset); C07 `prov_determinism_check`
+      (two files, or two rebuilds, byte-identical?);
+      C08 `prov_cross_machine` (conditions for cross-machine
+      determinism); C09 `prov_vertex_lineage` (which op produced
+      which vertex, by replay-diff); C10 `prov_scene_graph_lineage`
+      (prompt → op → node → mesh, as a graph);
+      C11 `prov_change_journal` (attributed change log, annotate
+      with actor + reason); C12 `prov_rebuild_verify` (full
+      reproducible-build check); C13 `prov_tamper_detect`
+      (baseline manifest, stored or from a file);
+      C14 `prov_lineage_through_edit` (the op chain that touched
+      one mesh); C15 `prov_semantic_diff` (diff a scene against
+      its own history); C16 `prov_intent_diff` (human ops vs
+      agent ops); C17 `prov_braid_commit` (content-addressed
+      lineage commit, chain verifiable); C18 `prov_recipe_portable`
+      (does the recipe run on another machine?);
+      C19 `prov_recipe_minimize` (smallest reproducing op set);
+      C20 `prov_honest_origin` (generated vs authored vs
+      imported, per mesh, overrides with actor + reason). Every
+      op has a dispatcher entry, a same-name DSL verb in
+      `engine/src/agent/agent.cpp` (the V1 no-verb list stays at
+      the pinned 42), and a row in `engine/docs/RPC.md`
+      (Family C section). The GLB exporter embeds seed, stamp,
+      recipe, commit chain and manifest under
+      `asset.extras.kiln` when there is anything to embed,
+      merged with the existing `kiln_fps` extras; null when
+      there is nothing, so the no-provenance export stays
+      byte-identical. `export_lods` and the RPC `export` method
+      pass the journal through; every other exporter call keeps
+      the old behaviour.
+- [x] **No model anywhere in Family C.** Lineage is derived by
+      replaying the recorded op journal and diffing geometry;
+      the recipe is the journal itself; minimisation is greedy
+      replay-and-compare. Content addressing is FNV-1a over the
+      canonical JSON dump (`fnv1a:<16 hex>`), a kiln-local hash
+      — NOT the braid's BLAKE3 `br` CID, because the engine has
+      no BLAKE3 and no Ed25519 and cannot mint a braid node.
+      `prov_braid_commit` builds the commit record the braid
+      bridge accepts (`braid_payload`, exactly what
+      `braid_bridge.commit_fact("kilnz-lineage", ...)` takes)
+      and keeps the hash chain in the scene; the signed
+      submission is the Python layer's job
+      (`mem20kilnz/braid.py::submit_lineage_commit`), which
+      reports honestly when the braid extension is not built
+      (it is not built in this checkout: `braid_python` is a
+      Rust source directory, and `braid_bridge.available()`
+      returns False — the test asserts `submitted` is False and
+      that no `cid` key is present, so no CID is ever
+      fabricated). `prov_cross_machine` verifies the
+      *conditions* for cross-machine determinism and says so in
+      its data. Vertex lineage (C09) is exact for
+      order-preserving ops and index-based best effort after a
+      remeshing op reindexes the vertices; the op result states
+      the method and names any mesh whose lineage went through
+      a remap. Origin (C20) is derived from the journal and
+      matched by the holding node's name, since the mesh itself
+      takes its primitive's name.
+- [x] **Read-only split, tested.** Seven prov ops store state
+      and push undo — `prov_seed` (with a seed), `prov_recipe`
+      (with `embed`), `prov_stamp` (with `store`),
+      `prov_change_journal` (with `annotate`),
+      `prov_tamper_detect` (with `store`), `prov_braid_commit`
+      (appends to the chain; `verify` only reads it) and
+      `prov_honest_origin` (with an override) — and a storing
+      op that fails pops its undo entry
+      (`tests/test_p13c.py::test_c_storing_prov_op_pushes_undo`:
+      seeding then `undo` clears the seed). The other thirteen
+      are read-only and push no undo step
+      (`test_c_read_only_prov_ops_push_no_undo`: three prov ops
+      then `undo` removes the cube). `prov_braid_commit` with
+      `verify` and the bare forms of the conditionally-mutating
+      ops push nothing either: the dispatcher reads the op's
+      own parameters before deciding.
+- [x] **Measured:** default unit cube — 8 vertices, 12 faces,
+      volume 1.0, all vertices attributed to journal entry 1
+      (the create); a translate does not re-attribute them
+      (node transforms move no mesh positions); decimate 0.5
+      remaps the mesh (12 faces to 6, 5 verts) and the lineage
+      says so (`remapped_at` [2]). RNG streams: same stream +
+      offset gives the same draws, different streams differ,
+      offset 4 continues offset 0; setting the master seed
+      changes the draws. Recipe minimise on [new, create,
+      translate, color] keeps only the create (translate moves
+      the node, color repaints the material — neither changes
+      the geometry signature). Tamper: stored baseline, no
+      tampering; decimate 0.5, tampered with the Cube geometry
+      hash named. Rebuild verify: replayed export byte-identical
+      to the live export and to the reference file; decimate
+      then rebuild differs at a named first-diff offset. GLB
+      with seed 42 + embedded recipe + stored stamp carries
+      `asset.extras.kiln` with seed, stamp (op_count 240),
+      recipe (new/create/prov_seed/prov_recipe/prov_stamp) and
+      manifest (Cube, 12 faces); the same scene exported 3× is
+      byte-identical (equal sha256). C07 build mode: two
+      rebuilds byte-identical. B20 on the A09 flow: 10/10.
+- [x] **Family A suite-ordering wart fixed in this slice.**
+      `intent_to_tests_op` (in `engine/src/scene/intent.cpp`)
+      rebuilt the plan via `intent_plan_from_spec`, which
+      dedupes names against live nodes — so a suite generated
+      after the plan ran named `Cube_2`/`Sphere_2`, meshes that
+      do not exist, and scored 2/10. It now reuses the stored
+      plan when no brief is given and the resolved spec is the
+      stored spec. Pinned in
+      `tests/test_p13c.py::test_c_wart_suite_after_plan_scores_full`
+      (post-plan suite scores 10/10) and in the Family B section
+      of `engine/docs/RPC.md`; the slice-2 TODO bullet above now
+      points at the fix.
+- [x] **Bugs found by this slice's own tests and fixed in the
+      slice:** (1) C19's `minimal_count` read `kept_ops.size()`
+      after `kept_ops` had been moved into the result — a
+      moved-from vector, so it reported 0 while `kept` held
+      [1]; the count is now captured before the moves.
+      (2) C13's tamper baseline invalidated itself the moment
+      it was stored: the store op is journaled after it returns,
+      so the live recipe hash always differed from the stored
+      one. The baseline recipe hash now excludes the
+      `prov_tamper_detect` bookkeeping ops on both sides of the
+      comparison (store and check use the same filtered
+      journal), so storing then checking reports clean and a
+      real geometry change still reports tampered.
+      (3) C20 misattributed a human-named cube: the mesh takes
+      its primitive's name, so a node called HumanBox holds a
+      mesh called "Cube". Origin is now derived by the holding
+      node's name, not the mesh name.
+      (4) `prov_semantic_diff_op` was declared `(Scene&, ...)`
+      in the header and defined `(const Scene&, ...)` — a link
+      error, fixed to match the header. (5) Dead helpers
+      removed, not left: `state_hex`/`parse_state_hex`
+      (unused after the C06 pure-function design),
+      `mesh_bounds`/`scene_summary`/`vec3j` (unused after the
+      C15 design settled on replay-diff) and the `rng_streams`
+      field (no stored stream state — streams are pure
+      functions of master seed, name and index). (6) The host
+      lost libassimp again (host replacement — `/tmp` does not
+      survive it, and neither did the earlier `/tmp/assimp-debs`
+      recovery): `assimp/version.h` was missing at build time.
+      Reinstalled `libassimp-dev` 5.3.1 via apt (`apt-get
+      update` first — the package lists were stale). The build
+      is 0 warnings.
+- [x] **Gates, all green:** clean C++ build, 0 warnings /
+      0 errors; `tests/check_op_sync.py` exit 0 (240
+      dispatched / 240 advertised / 240 in `initialize` /
+      ping 240 / docs 240 / DSL verbs 233, no-verb list still
+      42); `tests/check_vision_gates.py` exit 0;
+      `tests/check_doc_sync.py` exit 0; full pytest
+      **640 passed, 7 skipped** (baseline 597 passed / 7
+      skipped before the slice, +43 new tests in
+      `tests/test_p13c.py`). The 10 stale pinned-count
+      assertions in the older suites (220 → 240, built
+      36 → 56) were updated in the same change.
+
+### Honestly still not done in P13 slice 3
+
+- **Families D–L are `not_built`** (199 features): D style/brand,
+  E layout, F lighting/mood, G materials, H rigging/animation
+  intent, I sound/spatial, J manufacturing, K accessibility,
+  L generative pipeline features. They are later slices;
+  nothing here fakes them — `p13_list` says `not_built` for
+  each one.
+- **P17 has not started.** Neural generation stays
+  hardware-gated (no GPU on this host) and is never faked.
+- **C09 lineage after a remeshing op is index-based best
+  effort**, not exact: an op that changes a mesh's vertex count
+  reindexes the survivors, and the lineage is flagged in
+  `remapped_at` rather than presented as exact. The per-mesh
+  edit chain (C14) is the exact record and complements it.
+- **C14's import creator is an inference, labelled as one.**
+  An import op names the file, not the mesh, so a mesh no
+  create op names is attributed to the import op(s) as the only
+  possible source — the result says so in `creator_note`.
+- **C19 minimisation is greedy, not optimal.** A create+delete
+  pair both survive: removing either alone breaks the replay,
+  so the greedy pass cannot see that removing both together
+  would work. That limit is reported in the op data, not
+  hidden.
+- **C08 verifies conditions, not a second machine.** No second
+  machine was involved; the op says so.
+- **C17 commits are recorded, not submitted.** The braid
+  extension is not built in this checkout, so
+  `mem20kilnz.braid.submit_lineage_commit` returns
+  `submitted: False` with the reason. Building the extension is
+  out of scope for this slice.
+- **Origins are keyed by mesh name, and mesh names are not
+  unique.** Two cube nodes hold two meshes both called "Cube";
+  the origins object holds one "Cube" entry (the last derived
+  wins). The derivation itself matches the holding node's name,
+  so the values are right where the names are distinct — but
+  the collision is a real engine-wide naming fact, not
+  something this slice redesigned.
+- **C18 flags any file-writing op as unportable**, even one
+  with a relative path that could travel with the recipe. The
+  check lists the ops in `file_ops` so the caller can judge.
 - Carried gaps, unchanged by this slice: `translate` asymmetry
   (op moves the node, graph node bakes the transform — P9 slice
   2); lone-edge bevel leaves open corners (P9 slice 1);

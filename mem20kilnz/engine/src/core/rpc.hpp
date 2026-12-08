@@ -190,6 +190,14 @@ inline const std::vector<std::string>& op_names() {
         "verify_contact_sheet", "verify_material_critique", "verify_render_classify",
         "verify_oracle_synth", "verify_evidence", "verify_self_diff",
         "verify_regression_gate", "verify_spec_oracle_run",
+        // provenance and determinism, Family C (v3.0 P13 slice 3)
+        "prov_seed", "prov_recipe", "prov_replay", "prov_stamp",
+        "prov_environment", "prov_rng_isolation", "prov_determinism_check",
+        "prov_cross_machine", "prov_vertex_lineage", "prov_scene_graph_lineage",
+        "prov_change_journal", "prov_rebuild_verify", "prov_tamper_detect",
+        "prov_lineage_through_edit", "prov_semantic_diff", "prov_intent_diff",
+        "prov_braid_commit", "prov_recipe_portable", "prov_recipe_minimize",
+        "prov_honest_origin",
     };
     return kOps;
 }

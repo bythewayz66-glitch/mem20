@@ -157,7 +157,7 @@ def _floor_scene(kiln):
 
 
 def test_op_is_advertised(kiln):
-    assert kiln.ping()["ops"] == 220
+    assert kiln.ping()["ops"] == 240
     for name in ("env_set", "fog_set", "render_compose", "render_denoise", "light_bake"):
         assert name in kiln.op_names(), name
 

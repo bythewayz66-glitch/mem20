@@ -429,7 +429,9 @@ bool m_export(Session& s, const json& params, json& result, int& code, std::stri
         return false;
     }
     std::string err;
-    if (!export_gltf(s.doc.scene, path, err)) {
+    // The journal is passed so the provenance recipe embeds when it
+    // is on (v3.0 P13 slice 3, Family C).
+    if (!export_gltf(s.doc.scene, path, GlbPreview{}, &s.doc.journal, err)) {
         code = rpc::err::kIoError;
         message = err;
         data = {{"path", path}};

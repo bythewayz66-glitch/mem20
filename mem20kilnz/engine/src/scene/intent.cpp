@@ -1952,7 +1952,18 @@ IntentResult intent_to_tests_op(Scene& scene, const nlohmann::json& op) {
     nlohmann::json spec;
     std::string err;
     if (!resolve_spec(scene, op, spec, err)) return fail("intent_to_tests: " + err);
-    nlohmann::json plan = intent_plan_from_spec(scene, spec);
+    // The suite must name the meshes the plan actually built. Rebuilding
+    // the plan here dedupes names against the live nodes, so a suite
+    // generated after the plan ran would name Cube_2/Sphere_2 — meshes
+    // that do not exist — and score 2/10. When no brief was given the
+    // resolved spec is the stored spec, so reuse the stored plan (v3.0
+    // P13 slice 3: Family A suite-ordering wart fix).
+    nlohmann::json plan;
+    if (brief_param(op).empty() && scene.intent.has_plan &&
+        scene.intent.spec.dump() == spec.dump())
+        plan = scene.intent.plan;
+    else
+        plan = intent_plan_from_spec(scene, spec);
     nlohmann::json checks = intent_checks_from_spec(
         scene, spec, plan, scene.intent.has_style ? scene.intent.style : nlohmann::json::object());
     nlohmann::json suite = nlohmann::json::object();

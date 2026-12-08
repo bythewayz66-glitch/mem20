@@ -44,12 +44,13 @@ Ground truth recorded here so a regression has to argue with a number:
 - B04 on "a red cube next to a blue sphere" after the plan runs:
   intent 1.0, colour 0.5 (red presence 0.785, blue 0.215 — each
   colour's share of the covered pixels), combined 0.75.
-- B20 runs the stored suite only when the suite was generated
-  before the plan ran (the A09 flow): 10/10. Generating the suite
-  after the plan ran targets "Sphere_2"/"Cube_2" (Family A naming:
-  the create op dedupes against the live meshes) and scores 2/10 —
-  that is the suite being wrong, not B20, and the test pins the
-  correct order.
+- B20 runs the stored suite: 10/10 on the A09 flow, whether the
+  suite was generated before the plan ran or after it. The
+  suite-ordering wart is fixed in P13 slice 3 (Family C):
+  `intent_to_tests` with no brief reuses the stored plan instead of
+  rebuilding it, so a post-plan suite names the plan's meshes
+  (Cube/Sphere), not the deduped Cube_2/Sphere_2 a rebuild would
+  produce. See test_p13c.py::test_c_wart_suite_after_plan_scores_full.
 """
 from __future__ import annotations
 
@@ -108,10 +109,10 @@ def _node_names(kiln) -> list[str]:
 
 def test_b_registry_counts(kiln):
     status = kiln.op({"op": "p13_status"})["data"]
-    assert status["novel"] == {"total": 255, "built": 36}
+    assert status["novel"] == {"total": 255, "built": 56}
     assert status["parity"] == {"total": 62, "built": 0}
     assert status["tracked"] == 317
-    assert status["built"] == 36
+    assert status["built"] == 56
     assert status["families"]["B"] == {"total": 20, "built": 20, "novel": True}
     fam_b = kiln.op({"op": "p13_list", "family": "B"})["data"]
     assert fam_b["count"] == 20
@@ -120,12 +121,12 @@ def test_b_registry_counts(kiln):
     assert all(f["status"] == "built" for f in fam_b["features"])
     assert all(f["ops"] for f in fam_b["features"]), "a built feature names its op"
     built = kiln.op({"op": "p13_list", "status": "built"})["data"]
-    assert built["count"] == 36
-    assert {f["family"] for f in built["features"]} == {"A", "B"}
+    assert built["count"] == 56
+    assert {f["family"] for f in built["features"]} == {"A", "B", "C"}
 
 
 def test_b_op_surface_220(kiln):
-    assert kiln.ping()["ops"] == 220
+    assert kiln.ping()["ops"] == 240
     names = kiln.op_names()
     for name in FAMILY_B_OPS:
         assert name in names, name
@@ -468,8 +469,10 @@ def test_b16_oracle_synth_unknown_type(kiln):
 
 def test_b20_spec_oracle_run_stored_suite(kiln):
     # The A09 flow: the suite is generated BEFORE the plan runs, so
-    # its targets are the plan's names (Sphere, Cube), not the
-    # deduped Sphere_2/Cube_2 a post-plan suite would name.
+    # its targets are the plan's names (Sphere, Cube). A suite
+    # generated AFTER the plan runs scores 10/10 too since the
+    # slice-3 wart fix (intent_to_tests reuses the stored plan);
+    # see test_p13c.py::test_c_wart_suite_after_plan_scores_full.
     kiln.op({"op": "new"})
     compiled = _compile(kiln, "a red cube next to a blue sphere")
     kiln.op({"op": "intent_to_tests"})

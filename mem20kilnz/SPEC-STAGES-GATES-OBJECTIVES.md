@@ -99,7 +99,7 @@ files, so they run sequentially, not in parallel.
 | Work | In roadmap order: P7 solid/CAD kernel (B-Rep, exact booleans, fillets, NURBS, loft/sweep/revolve, sketch constraints, tessellation bridge), then P9 modifiers + node system, then P10 retopology / UV unwrap / sculpt / texturing, then P11 render (path tracer, volumes, SSS, compositing, denoise) |
 | Acceptance | Polygon↔exact-solid round trip on a test solid, with measured volume error under the threshold set at stage start; modifier stack and geometry-node-equivalent op algebra exercised end to end; render output matches the exported asset |
 | Gates | G1–G6, V1–V3 |
-| Status | **Not started.** P7 is in progress separately (primitive orientation landed Dec 4, 2026); v1.5 does not block on it |
+| Status | **In progress.** P7 slice 1 (solid kernel foundation) landed Dec 8, 2026, branch `kilnz/v2.0/solid-kernel-1`: real B-Rep, convex-polyhedron exact CSG booleans (primitive-vs-primitive), tessellation bridge; 6 new ops, 144 → 150. Still open in P7: fillets, NURBS, loft/sweep/revolve, sketch constraint solver, non-convex booleans. P9/P10/P11 not started |
 
 ### Stage 7 — v3.0: The autonomous asset factory
 

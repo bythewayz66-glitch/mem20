@@ -1175,3 +1175,130 @@ decimated skinned mesh had weights belonging to dead vertices.
   FBX animation re-import loss (Pillar 2), `rig_check` not yet wired
   into `BuildGate.judge()` (Pillar 3), baking / IBL deferred to
   P10/P11 (Pillar 4).
+
+## v2.0 P7 slice 1 — Solid kernel foundation (closed 2026-12-08, branch `kilnz/v2.0/solid-kernel-1`)
+
+A real B-Rep solid in the kernel: faces/edges/vertices with closed,
+watertight topology (`engine/src/scene/solid.hpp`, `solid.cpp`),
+convex-polyhedron exact CSG booleans, and a tessellation bridge.
+Six new ops, 144 → 150: `solid_create`, `solid_boolean`,
+`solid_volume`, `solid_check`, `solid_tessellate`, `solid_from_mesh`.
+Each has a dispatcher entry, a DSL verb and a `docs/RPC.md` row;
+`check_op_sync` is green at 150/150.
+
+- [x] **B-Rep representation.** `Solid` is faces/edges/vertices with
+      a closed, watertight topology, not a mesh relabelled. Solids
+      live in `Scene::solids`, have no node and no mesh until
+      `solid_tessellate` makes one, and no node transform — they live
+      in world space as built, so `solid_create`'s `translation`
+      moves the vertices themselves. `describe` reports a top-level
+      `solids` array (name, faces, verts, edges, volume, surface
+      area, watertight, boundary/non-manifold edges, degenerate
+      faces). Undo snapshots the whole scene via `scene_to_json`,
+      so solids are covered automatically; `scene_to_json` /
+      `scene_from_json` round-trip them (invalid solids dropped on
+      load after `solid_check`).
+- [x] **Exact booleans.** Union, intersection and difference between
+      two closed convex solids, via a cleanroom segment-based CSG:
+      each triangle is split only along its actual intersection
+      segments with the other solid's triangles, pieces are
+      classified by offset samples along the source face normal
+      (1e-4), coplanar patches are owned by one side, and the
+      result is welded, deduplicated, T-junction-split and
+      coplanar-merged, then validated by `solid_check` — a result
+      that fails validation is never stored. "Exact" means exact on
+      the polyhedral operands: the volume identity
+      S1∪S2 = S1+S2−S1∩S2 holds to 1e-6. The deviation from the
+      analytic ideal-curved-primitive volume is pure input
+      tessellation error, measured separately.
+- [x] **Measured boolean volumes (segments 32 unless noted).**
+      Box–box, unit cubes offset 0.5 in x: union 1.5, intersection
+      0.5, difference 0.5 — exact to 1e-6, all watertight. (The
+      union has 12 faces, not 6: diagonal T-junction vertices keep
+      each rectangular face as 2 triangles; merging across a
+      T-junction-split edge is not implemented. Valid, not minimal.)
+      Sphere r=0.5: 0.515243 vs analytic 0.523599 (−1.6% at
+      segments 32, −0.4% at segments 64). Sphere–sphere lens
+      (r=0.5, centres 0.5 apart): 0.159173 vs analytic 0.163625
+      (−2.7% at segments 32); 0.162497 at segments 64 (−0.69%).
+      Sphere–sphere union 0.871312 vs identity 0.871313. Cylinder
+      r=0.5 h=2: 1.560723 vs analytic 1.570796 (−0.6%); cylinder
+      minus the unit cube 0.780361, exactly half the tessellated
+      cylinder. Sphere inside the cylinder: union is the cylinder,
+      1.560723. Sphere inside the unit cube: intersection is the
+      tessellated sphere, 0.515243.
+- [x] **Tessellation bridge.** `solid_tessellate` makes a mesh node
+      from a solid and reports triangles and signed volume;
+      `solid_from_mesh` turns a closed, watertight, convex mesh back
+      into a solid with identical volume — including the lens, which
+      is convex (intersection of two convex sets). A non-convex mesh
+      is refused with a convexity reason.
+- [x] **Refusals, all with reasons.** Torus (not convex) and plane
+      (encloses no volume) at `solid_create`; duplicate solid name;
+      same operand twice; unknown boolean mode; disjoint
+      intersection (empty result); `solid_from_mesh` on a torus mesh
+      (not convex); unknown solid name.
+- [x] **Determinism.** The same boolean scene exported to GLB 3× is
+      byte-identical each time.
+- [x] **Tests.** `tests/test_solid.py`, 12 tests: box volume/faces/
+      edges, sphere volume convergence (32 vs 64 segments), box
+      boolean volumes, sphere-in-box intersection, lens convergence,
+      union volume identity, cylinder cases, tessellation round
+      trip, lens mesh→solid round trip, refusals, torus refusal,
+      GLB determinism.
+- [x] **Gates.** Clean C++ build, 0 warnings / 0 errors, binary
+      ~2.3 MB. `check_op_sync` exit 0 (150/150). `check_vision_gates`
+      exit 0 (V1 42/42 without a same-name DSL verb — at the cap, so
+      every new op still needs a DSL verb; V2 gui.cpp 748 lines;
+      V3 0 TODO/FIXME/XXX, determinism green). `check_doc_sync`
+      exit 0 after the README/TEAM/pyproject op counts moved to 150.
+- [x] **Docs in the same change (TEAM.md rule 9).** `docs/RPC.md`
+      B-Rep solids section; README.md / TEAM.md / pyproject.toml op
+      counts 144 → 150; this TODO section.
+- [x] **Two real bugs found and fixed while building this slice.**
+      (1) `merge_coplanar` merged faces on curved surfaces into
+      bent polygons: the stored normal of a previously merged face
+      is stale, and the normal/offset checks can pass two faces
+      whose planes only meet at the shared edge. Fixed with a
+      planarity check on the actual merged-loop vertices (1e-7)
+      and by recomputing the merged face's normal from the loop.
+      (2) `face_plane` used the first three vertices, which can be
+      nearly collinear (three points along an intersection curve),
+      so a genuinely planar face failed the planarity test with a
+      phantom deviation of ~0.02. Fixed by taking the triple with
+      the largest cross product (best-conditioned plane).
+- [x] **Build-environment fix (not a new dependency).** The first
+      full build failed on the missing assimp dev headers
+      (`assimp/Importer.hpp`); prior pillar builds had succeeded
+      only because `fbx_import.o` was already built. Installed
+      `libassimp-dev` 5.3.1 via apt; the Makefile already linked
+      `-lassimp`. No OCCT on this host (no FreeCAD/Blender binaries,
+      no OCCT headers or libs), so P7 slice 1 is a cleanroom B-Rep
+      in the engine itself, no new dependency.
+
+### Honestly still not done in P7 slice 1
+
+- Fillets, NURBS surfaces, loft/sweep/revolve and the sketch
+  constraint solver are later P7 slices, not this one. Nothing in
+  this slice needed them, so none was built.
+- Booleans are proven for primitive-vs-primitive only (box, sphere,
+  cylinder, cone operands, all convex). Non-convex operands are
+  refused, not handled. General B-Rep booleans are not claimed.
+- The union of two boxes has 12 faces where 6 would be minimal
+  (T-junction-split edges are not merged across). Valid, not minimal.
+- Star vertices (a vertex of one solid lying exactly in a face of
+  the other with more than two incident segments) and closed
+  intersection loops inside one face are refused with a clear
+  error, not handled. Neither occurs for the primitive booleans
+  this slice proves.
+- `solid_from_mesh` only accepts convex meshes. A non-convex mesh
+  cannot round-trip to a solid in this slice.
+- Blender 5.2 has not opened a tessellated solid (no Blender on
+  this host); acceptance is Kilnz's own re-import and volume
+  measurement.
+- Carried gaps, unchanged by this slice: Blender 5.2 checks
+  (Pillars 2–5), cleanroom FBX writer for full PBR parity
+  (Pillar 2), FBX animation re-import loss (Pillar 2), `rig_check`
+  not yet wired into `BuildGate.judge()` (Pillar 3), baking / IBL
+  deferred to P10/P11 (Pillar 4), shape keys not carried to LOD
+  levels (Pillar 5).

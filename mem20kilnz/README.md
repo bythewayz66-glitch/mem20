@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **144 ops** on the C++ kernel, with an automated drift guard
+- **150 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -105,7 +105,20 @@ deferred with honest reporting) is done: see the Pillar 4 section in
 merged. Vision gates V1–V3 run as
 `python3 mem20kilnz/tests/check_vision_gates.py`.
 
-## 4.0 — the build gate (`mem20kilnz/ecosystem.py`)
+## v2.0 P7 slice 1 — solid kernel foundation (branch `kilnz/v2.0/solid-kernel-1`)
+
+A real B-Rep solid in the kernel: faces/edges/vertices with closed,
+watertight topology, convex-polyhedron exact CSG booleans (union,
+intersection, difference), and a tessellation bridge — six new ops
+(`solid_create`, `solid_boolean`, `solid_volume`, `solid_check`,
+`solid_tessellate`, `solid_from_mesh`), 144 → 150 ops. Measured:
+box–box union 1.5 / intersection 0.5 / difference 0.5 exact;
+sphere–sphere lens 0.159173 at segments 32 (−2.7% vs the analytic
+ideal, pure tessellation error) and 0.162497 at segments 64 (−0.69%);
+the volume identity S1∪S2 = S1+S2−S1∩S2 holds to 1e-6. Fillets,
+NURBS, loft/sweep/revolve and the sketch constraint solver are later
+P7 slices. See the P7 slice 1 section in `TODO.md` for the evidence,
+and `engine/docs/RPC.md` for the op reference.
 
 An asset is only shippable if it is *within budget*, *structurally sound*,
 *faithful to its brief* and *grounded in what the estate already knows*. The

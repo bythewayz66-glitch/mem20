@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../core/math.hpp"
+#include "solid.hpp"
 
 #include <nlohmann/json.hpp>
 #include <string>
@@ -331,6 +332,11 @@ struct Scene {
     std::string name = "untitled";
     std::vector<Node> nodes;
     std::vector<Mesh> meshes;
+    /// B-Rep solids (v2.0 P7 slice 1). Addressed by name, not by node:
+    /// a solid is a volume, not a render object; it becomes a mesh
+    /// node only through `solid_tessellate`. Serialized in scene JSON
+    /// so save/load, undo and the journal all round-trip them.
+    std::vector<Solid> solids;
     std::vector<Material> materials;
     std::vector<Texture> textures;
     uint32_t next_id = 1;

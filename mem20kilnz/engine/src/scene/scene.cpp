@@ -531,6 +531,20 @@ nlohmann::json scene_to_json(const Scene& s) {
         }
         j["meshes"].push_back(std::move(jm));
     }
+    // B-Rep solids (v2.0 P7 slice 1). Vertices and face loops only;
+    // normals are re-derived from the winding on load, so a file that
+    // disagrees with its own winding is caught by solid_check rather
+    // than trusted.
+    j["solids"] = nlohmann::json::array();
+    for (const auto& solid : s.solids) {
+        nlohmann::json js = nlohmann::json::object();
+        js["name"] = solid.name;
+        js["verts"] = nlohmann::json::array();
+        for (const auto& p : solid.verts) js["verts"].push_back(vec3_json(p));
+        js["faces"] = nlohmann::json::array();
+        for (const auto& f : solid.faces) js["faces"].push_back(f.v);
+        j["solids"].push_back(std::move(js));
+    }
     j["nodes"] = nlohmann::json::array();
     for (const auto& n : s.nodes) {
         j["nodes"].push_back({
@@ -689,6 +703,32 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
             }
             mesh_ensure_faces(mesh);
             s.meshes.push_back(std::move(mesh));
+        }
+    }
+    if (j.contains("solids") && j["solids"].is_array()) {
+        for (const auto& js : j["solids"]) {
+            Solid solid;
+            solid.name = js.value("name", "Solid");
+            if (js.contains("verts")) {
+                for (const auto& p : js["verts"]) solid.verts.push_back(vec3_from(p));
+            }
+            if (js.contains("faces")) {
+                for (const auto& jf : js["faces"]) {
+                    SolidFace f;
+                    if (jf.is_array()) f.v = jf.get<std::vector<uint32_t>>();
+                    if (f.v.size() < 3) continue;
+                    // Normal from the winding; a stored normal is never
+                    // trusted over the geometry that produced it.
+                    const Vec3 a = solid.verts[f.v[0]];
+                    const Vec3 b = solid.verts[f.v[1]];
+                    const Vec3 c = solid.verts[f.v[2]];
+                    f.normal = normalize(cross(b - a, c - a));
+                    solid.faces.push_back(std::move(f));
+                }
+            }
+            SolidStats sst;
+            std::string serr;
+            if (solid_check(solid, sst, serr)) s.solids.push_back(std::move(solid));
         }
     }
     graphs_from_json(j.contains("graphs") ? j["graphs"] : nlohmann::json::array(),

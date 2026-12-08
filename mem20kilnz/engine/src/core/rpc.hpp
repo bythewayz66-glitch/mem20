@@ -131,6 +131,9 @@ inline const std::vector<std::string>& op_names() {
         "rig_check", "mocap_import",
         // level of detail
         "lod", "export_lods",
+        // B-Rep solids (v2.0 P7 slice 1)
+        "solid_create", "solid_boolean", "solid_volume", "solid_check",
+        "solid_tessellate", "solid_from_mesh",
         // lighting (v1.5 Pillar 4)
         "light_add", "light_set", "light_report",
         // import / export

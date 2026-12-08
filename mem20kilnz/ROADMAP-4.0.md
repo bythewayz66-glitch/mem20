@@ -141,10 +141,16 @@ In roadmap order, not in enthusiasm order (`VISION.md` §4).
 Primitive orientation landed Dec 4–8, 2026: all closed primitives
 (cube/sphere/cylinder/cone/torus) now enclose a positive signed
 volume (before: sphere −0.5088, cylinder −0.7765, cone −0.2588).
-Still open: B-Rep kernel, exact booleans, fillets, NURBS,
-loft/sweep/revolve, sketch constraint solver, tessellation bridge.
-This is the polygon↔exact-solid round trip — the differentiator
-nobody else has.
+Slice 1 (solid kernel foundation) landed Dec 8, 2026, branch
+`kilnz/v2.0/solid-kernel-1`: a real B-Rep (faces/edges/vertices,
+closed watertight topology), convex-polyhedron exact CSG booleans
+(union/intersection/difference, primitive-vs-primitive — box–box
+1.5/0.5/0.5 exact, sphere–sphere lens converging to the analytic
+ideal, volume identity to 1e-6), and the tessellation bridge
+(solid→mesh→solid round trip with identical volume for convex
+solids). Still open: fillets, NURBS, loft/sweep/revolve, sketch
+constraint solver, non-convex booleans. This is the
+polygon↔exact-solid round trip — the differentiator nobody else has.
 
 ### P9 Modifiers + node system — planned
 Real modifier stack, geometry-node-equivalent op algebra,

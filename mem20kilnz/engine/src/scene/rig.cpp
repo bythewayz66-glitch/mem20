@@ -728,6 +728,23 @@ nlohmann::json describe_scene(const Scene& s) {
                                  {"width", t.width},
                                  {"height", t.height}});
     }
+    // B-Rep solids (v2.0 P7 slice 1): name, topology and measured
+    // volume, so an agent can check a boolean result without
+    // re-deriving it from an export.
+    j["solids"] = nlohmann::json::array();
+    for (const auto& solid : s.solids) {
+        const SolidStats st = solid_stats(solid);
+        j["solids"].push_back({{"name", solid.name},
+                              {"faces", st.faces},
+                              {"verts", st.verts},
+                              {"edges", st.edges},
+                              {"volume", st.volume},
+                              {"surface_area", st.surface_area},
+                              {"watertight", st.watertight},
+                              {"boundary_edges", st.boundary_edges},
+                              {"nonmanifold_edges", st.nonmanifold_edges},
+                              {"degenerate_faces", st.degenerate_faces}});
+    }
     return j;
 }
 

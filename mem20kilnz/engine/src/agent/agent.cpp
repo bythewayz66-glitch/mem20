@@ -275,6 +275,71 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         ops = nlohmann::json::array({op});
         return true;
     }
+    // Solid verbs (v2.0 P7 slice 1). Forms: `solid_create cube Box`,
+    // `solid_create sphere Ball size 1 1 1 segments 32`,
+    // `solid_create cube B translation 0.5 0 0`,
+    // `solid_boolean union A B Result`, `solid_volume Box`,
+    // `solid_check Box`, `solid_tessellate Box MeshName`,
+    // `solid_from_mesh Ball SolidName`.
+    if (c == "solid_create") {
+        nlohmann::json op = {{"op", "solid_create"}};
+        size_t i = 1;
+        if (i < t.size()) {
+            op["primitive"] = lower_copy(t[i]);
+            ++i;
+        }
+        if (i < t.size() && !is_number(t[i])) {
+            op["name"] = t[i];
+            ++i;
+        }
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "size" && i + 3 < t.size()) {
+                Vec3 v;
+                if (parse_vec3_tokens(t, i + 1, v)) op["size"] = vecj(v);
+                i += 4;
+            } else if (k == "translation" && i + 3 < t.size()) {
+                Vec3 v;
+                if (parse_vec3_tokens(t, i + 1, v)) op["translation"] = vecj(v);
+                i += 4;
+            } else if (k == "segments" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["segments"] = to_f(t[i + 1]);
+                i += 2;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "solid_boolean") {
+        if (t.size() < 4) return false;
+        nlohmann::json op = {{"op", "solid_boolean"}, {"mode", lower_copy(t[1])},
+                             {"a", t[2]}, {"b", t[3]}};
+        if (t.size() >= 5) op["name"] = t[4];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "solid_volume" || c == "solid_check") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["solid"] = t[1];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "solid_tessellate") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "solid_tessellate"}, {"solid", t[1]}};
+        if (t.size() >= 3) op["target"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "solid_from_mesh") {
+        nlohmann::json op = {{"op", "solid_from_mesh"}};
+        if (t.size() >= 2) op["target"] = t[1];
+        if (t.size() >= 3) op["name"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
     if (c == "texture_import") {
         if (t.size() < 2) return false;
         nlohmann::json op = {{"op", "texture_import"}, {"path", t[1]}};

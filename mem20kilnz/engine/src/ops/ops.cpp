@@ -1258,6 +1258,129 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         return ok("built " + std::to_string(mesh->lods.size()) + " lods");
     }
 
+    // B-Rep solids (v2.0 P7 slice 1). Solids live in Scene::solids,
+    // addressed by name -- they are volumes, not render objects, so
+    // they have no node and no mesh until `solid_tessellate` makes
+    // one. Every op that produces a solid validates it first; a
+    // result that fails solid_check is never stored.
+    if (kind == "solid_create") {
+        const std::string prims = require_str(op, "primitive", "cube");
+        PrimType prim;
+        if (!parse_prim(prims, prim))
+            return fail("solid_create: unknown primitive '" + prims + "'");
+        const std::string name = require_str(op, "name", prim_name(prim));
+        if (find_solid(s, name) >= 0)
+            return fail("solid_create: a solid named '" + name + "' already exists");
+        const Vec3 size = require_vec3(op, "size", {1, 1, 1});
+        const int segments = static_cast<int>(require_f(op, "segments", 24));
+        Solid solid;
+        std::string err;
+        if (!solid_from_primitive(static_cast<int>(prim), size, segments, solid, err))
+            return fail(err);
+        // Solids have no node transform: they live in world space as
+        // built, so a placement offset moves the vertices themselves.
+        const Vec3 at = require_vec3(op, "translation");
+        if (at.x != 0 || at.y != 0 || at.z != 0)
+            for (Vec3& v : solid.verts) v = v + at;
+        solid.name = name;
+        const SolidStats st = solid_stats(solid);
+        s.solids.push_back(std::move(solid));
+        return ok("solid '" + name + "' created: " + std::to_string(st.faces) + " faces, " +
+                  std::to_string(st.verts) + " verts, volume " + std::to_string(st.volume));
+    }
+
+    if (kind == "solid_boolean") {
+        const std::string an = require_str(op, "a", "");
+        const std::string bn = require_str(op, "b", "");
+        const std::string mode_s = require_str(op, "mode", "union");
+        SolidBoolOp mode;
+        if (!parse_solid_bool_op(mode_s, mode))
+            return fail("solid_boolean: unknown mode '" + mode_s +
+                        "' (union, intersect or difference)");
+        const int ai = find_solid(s, an);
+        if (ai < 0) return fail("solid_boolean: no solid '" + an + "'");
+        const int bi = find_solid(s, bn);
+        if (bi < 0) return fail("solid_boolean: no solid '" + bn + "'");
+        if (ai == bi) return fail("solid_boolean: the two operands are the same solid");
+        const std::string name = require_str(op, "name", an + "_" + mode_s + "_" + bn);
+        if (find_solid(s, name) >= 0)
+            return fail("solid_boolean: a solid named '" + name + "' already exists");
+        Solid out;
+        std::string err;
+        if (!solid_boolean(s.solids[ai], s.solids[bi], mode, out, err)) return fail(err);
+        out.name = name;
+        const SolidStats st = solid_stats(out);
+        s.solids.push_back(std::move(out));
+        return ok("solid '" + name + "' (" + mode_s + " of '" + an + "' and '" + bn +
+                  "'): " + std::to_string(st.faces) + " faces, " +
+                  std::to_string(st.verts) + " verts, volume " + std::to_string(st.volume));
+    }
+
+    if (kind == "solid_volume") {
+        const std::string name = require_str(op, "solid", require_str(op, "name", ""));
+        const int i = find_solid(s, name);
+        if (i < 0) return fail("solid_volume: no solid '" + name + "'");
+        const SolidStats st = solid_stats(s.solids[i]);
+        return ok("solid '" + s.solids[i].name + "': volume " + std::to_string(st.volume) +
+                  ", surface area " + std::to_string(st.surface_area) + ", " +
+                  std::to_string(st.faces) + " faces, " + std::to_string(st.verts) + " verts");
+    }
+
+    if (kind == "solid_check") {
+        const std::string name = require_str(op, "solid", require_str(op, "name", ""));
+        const int i = find_solid(s, name);
+        if (i < 0) return fail("solid_check: no solid '" + name + "'");
+        SolidStats st;
+        std::string err;
+        if (!solid_check(s.solids[i], st, err)) return fail("solid '" + name + "' invalid: " + err);
+        return ok("solid '" + name + "' valid: watertight, " + std::to_string(st.faces) +
+                  " faces, " + std::to_string(st.edges) + " edges, volume " +
+                  std::to_string(st.volume));
+    }
+
+    if (kind == "solid_tessellate") {
+        const std::string name = require_str(op, "solid", require_str(op, "name", ""));
+        const int i = find_solid(s, name);
+        if (i < 0) return fail("solid_tessellate: no solid '" + name + "'");
+        Mesh mesh = solid_to_mesh(s.solids[i]);
+        const std::string node_name = require_str(op, "target", s.solids[i].name);
+        mesh.name = node_name;
+        s.meshes.push_back(std::move(mesh));
+        const int mi = static_cast<int>(s.meshes.size()) - 1;
+        const int mati = add_material(s, {0.72f, 0.73f, 0.76f});
+        Node n;
+        n.type = NodeType::Mesh;
+        n.name = node_name;
+        if (!n.name.empty()) n.name[0] = static_cast<char>(std::toupper(n.name[0]));
+        n.mesh = mi;
+        n.material = mati;
+        const int ni = s.add_node(n);
+        s.selection = ni;
+        const MeshStats mst = mesh_stats(s.meshes[mi]);
+        return ok("solid '" + name + "' tessellated to mesh '" + s.nodes[ni].name + "': " +
+                  std::to_string(mst.faces) + " triangles, volume " +
+                  std::to_string(mst.signed_volume));
+    }
+
+    if (kind == "solid_from_mesh") {
+        const int ni = resolve_node(s, op);
+        if (ni < 0 || s.nodes[ni].type != NodeType::Mesh || s.nodes[ni].mesh < 0 ||
+            s.nodes[ni].mesh >= static_cast<int>(s.meshes.size()))
+            return fail("solid_from_mesh: select or name a mesh node");
+        const std::string name = require_str(op, "name", s.nodes[ni].name + "_solid");
+        if (find_solid(s, name) >= 0)
+            return fail("solid_from_mesh: a solid named '" + name + "' already exists");
+        Solid solid;
+        std::string err;
+        if (!solid_from_mesh(s.meshes[s.nodes[ni].mesh], solid, err)) return fail(err);
+        solid.name = name;
+        const SolidStats st = solid_stats(solid);
+        s.solids.push_back(std::move(solid));
+        return ok("solid '" + name + "' from mesh '" + s.nodes[ni].name + "': " +
+                  std::to_string(st.faces) + " faces, " + std::to_string(st.verts) +
+                  " verts, volume " + std::to_string(st.volume));
+    }
+
     if (kind == "describe") {
         return ok(describe_scene(s).dump(2));
     }

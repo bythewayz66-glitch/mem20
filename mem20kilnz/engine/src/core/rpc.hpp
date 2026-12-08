@@ -151,6 +151,8 @@ inline const std::vector<std::string>& op_names() {
         "import", "import_gltf", "import_obj", "import_fbx", "export_obj", "export_fbx",
         // textures
         "texture_import", "set_texture", "texture_create", "uv_box", "uv_planar",
+        // UV unwrap + texture baking (v2.0 P10 slice 1)
+        "uv_unwrap", "uv_report", "texture_bake",
         // mesh conditioning
         "decimate", "shade_smooth", "shade_flat", "recalc_normals", "separate_parts", "separate_loose",
         "subsurf", "subdivide_surface", "catmull_clark", "wireframe", "shrinkwrap",

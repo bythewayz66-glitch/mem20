@@ -2099,3 +2099,202 @@ texturing), then P11 (render).
   agent that wants a measurement must route it into a node on the
   output path (as the tests do, driving an array's count and
   offset from a math node and a bbox_size node).
+
+## v2.0 P10 slice 1 — Seam-based UV unwrap + texture baking (branch `kilnz/v2.0/uv-bake`)
+
+The first P10 slice: a real seam-based UV unwrap and a real texture
+bake in the kernel (`engine/src/scene/unwrap.cpp`,
+`engine/src/scene/unwrap.hpp`, `engine/src/scene/texture.cpp`,
+`engine/src/ops/ops.cpp`, `engine/src/agent/agent.cpp`). Three new
+ops, 171 → 174: `uv_unwrap`, `uv_report`, `texture_bake`, each with
+a dispatcher entry, a same-name DSL verb and a `docs/RPC.md` row;
+`check_op_sync` is green at 174/174, and the V1
+no-rebranding-Blender cap is still 42/42 dispatched ops without a
+same-name DSL verb — all three new ops arrived with verbs.
+
+- [x] **LSCM unwrap (`uv_unwrap`, `uv_report`).** Least-squares
+      conformal maps, one chart at a time, solved in double
+      precision by preconditioned conjugate gradients on the
+      normal equations (matrix-free A / A^T, Jacobi preconditioner
+      from the diagonal of A^T A), two vertices pinned (diameter
+      endpoints via BFS) to kill the similarity null space. Charts
+      are normalised to [0,1]^2 preserving aspect and shelf-packed
+      into the atlas with padding (default 0.01, validated
+      0..0.25); a fit scale computed after packing makes the atlas
+      always fit [0,1]^2. All charts are solved before the mesh is
+      written, so a failure leaves the old UVs untouched (and the
+      op layer rolls back via undo). Seams are explicit `[a, b]`
+      vertex pairs (validated: indices in range, edge exists in
+      the mesh, deduplicated), `"auto"` (default; complement of a
+      dual spanning tree — for genus-0 closed meshes the cuts form
+      a vertex spanning tree opening the mesh into a single disk;
+      for genus g the extra 2g cuts open the handles), or
+      `"none"` (boundary only). A chart with no boundary edge is
+      refused with the reason named. Seams are stored on the mesh
+      as `Mesh::uv_seams`, serialised in scene JSON (invalid
+      entries dropped on load, per the established pattern);
+      re-running `uv_unwrap` with stored seams reproduces the
+      unwrap. Measured quality is in the op result, per chart and
+      totals: RMS and max log area stretch, mean and max conformal
+      ratio (sigma_max/sigma_min of the Jacobian, computed from
+      each triangle's own local 2D coordinates),
+      flipped-triangle count, degenerate-UV count, and overlap
+      fraction via a grid over the chart UV bbox. `uv_report`
+      derives charts from the UVs themselves (an interior edge is
+      a seam when the two faces sharing it assign different UVs to
+      a shared vertex) and refuses when the mesh has no UVs.
+- [x] **The unwrap beats box UVs, measured.**
+      `tests/test_uv_bake.py` (11 tests) puts a sphere under box
+      UVs and then under an auto unwrap: box RMS log stretch
+      0.1175, mean conformal ratio 1.217, 264 flipped triangles,
+      overlap 0.7167; unwrap RMS log stretch ~0 (1.7e-06 at full
+      precision), mean conformal ratio 1.000 (within 1e-05 of 1),
+      0 flipped, 0 degenerate, overlap 0.0000, 1 chart, 265 seams,
+      CG 1200 iterations at relative residual 8e-11. The map is
+      essentially an exact discrete isometry: the tree cut makes
+      every vertex a chart-boundary vertex, so all angle deficit
+      is absorbed at the boundary, and LSCM's global minimum (E
+      ~ 0) is the isometric map — verified independently from the
+      exported GLB (log-stretch RMS 1.66e-06, signed UV area
+      equals summed triangle areas exactly, so no flips or
+      overlap). Explicit seams on a cylinder (one meridian + top
+      and bottom rims, derived from the ring geometry) give 3
+      charts (side, top cap, bottom cap), 0 flipped, 0 degenerate,
+      RMS log stretch < 0.05, mean conformal < 1.05. Save/open
+      round trip: seams persist in scene JSON and `uv_report`
+      metrics are identical after reopen.
+- [x] **Texture baking (`texture_bake`).** Resamples a source
+      texture through UV space. Same mesh (default) = the source
+      UV is the texel's own UV (resize/repack bake). Different
+      source mesh = each target texel's surface point is matched
+      to the closest point on the source mesh (uniform 3D grid
+      accelerator with brute-force fallback, so the grid can only
+      speed the lookup, never change its answer; closest
+      point on triangle per Ericson 5.1.5) and the source UV is
+      interpolated there. Only **PNG sources bake** — kiln has no
+      JPEG decoder and a JPEG source is refused with the reason
+      named. Sampling is nearest (texel the point falls in) or
+      bilinear (default), clamp-to-edge, glTF convention (0,0) =
+      top-left texel. Uncovered texels are transparent black;
+      `covered` fraction is reported. The baked texture is
+      returned as encoded PNG bytes and stored in the scene
+      texture store by the op; the existing exporters then carry
+      it like any other texture after `set_texture`. Proven two
+      ways: a same-mesh bake of a checker sphere (256, nearest)
+      reproduces the source texels exactly at every sampled
+      covered texel (box UVs cover 0.453 of the atlas, so the
+      bar is coverage, not full coverage); a cross-mesh bake
+      between two identical spheres (128, nearest) matches an
+      independent Python replication — texel UV to target
+      triangle to 3D point to brute-force closest point on the
+      source mesh to source UV to checker texel — exactly at
+      every unambiguous sampled texel.
+- [x] **Real PNG decoder.** `decode_png_rgba` in
+      `engine/src/scene/texture.cpp`, using system zlib
+      (`-lz` added to `engine/Makefile` LDFLAGS — the jnet1
+      rebuild must be watched for this link). Colour types 0/2/3/
+      4/6, bit depths 1/2/4/8/16 (16-bit keeps the high byte),
+      all five PNG filters (None/Sub/Up/Average/Paeth),
+      concatenated IDAT; interlaced (Adam7) images are refused.
+      `encode_png_rgba(w, h, ...)` generalised from the old
+      square-only static helper; the two existing callers
+      (`make_checker_png`, `make_gradient_png`) updated.
+- [x] **Two real bugs found and fixed by this slice.**
+      (1) The first LSCM build collapsed every closed mesh to a
+      line (all UVs at v = 0, all triangles degenerate) while CG
+      reported convergence: the solver assigned one UV per
+      geometric vertex, so the map was forced continuous across
+      the seam, the chart behaved as a closed surface, the area
+      term of the LSCM energy vanished identically (Stokes: no
+      boundary), and pure Dirichlet energy minimised to the
+      dipole collapse. Fixed by solving on split vertices —
+      corners welded only across non-seam edges, exactly like
+      `corner_attr` — and writing UVs per (face, vertex). A
+      second, smaller miscount in the same area: `chart_is_closed`
+      counted faces per edge, which cannot see a cut edge (both
+      sides of a cut sit in the same chart), so it refused every
+      auto-unwrap of a closed mesh; a seam edge now counts as a
+      boundary by definition. (2) `mesh_sync_render` welded
+      corners on `quant(uv.x) ^ quant(uv.y)`, which is symmetric,
+      so corners with UVs (u, v) and (v, u) became one render
+      vertex and the second inherited the first corner's UV. Box
+      projection hands out exactly those transposed pairs where
+      two charts meet on a diagonal, so a box-UV'd sphere
+      exported six wrong UVs — the bake (which reads the correct
+      `corner_attr`) and a GLB-based replication then disagreed,
+      which is how the weld bug surfaced. Fixed by keying the
+      weld on `quant(uv.x)` and `quant(uv.y)` separately
+      (`engine/src/scene/edit.cpp`); a regression test asserts
+      every GLB triangle corner UV matches `corner_attr`.
+- [x] **A third real bug, adjacent: `uv_box` / `uv_planar`
+      ignored `target`.** Both read the selection, so `uv_box`
+      on "Src" silently UV'd whichever node was selected last
+      (the second of two spheres) — Pillar 1 never noticed
+      because its tests used one mesh. Fixed by resolving through
+      `resolve_modifier_mesh` (selection is the fallback when no
+      target is given); a regression test covers the two-sphere
+      case, and the cross-mesh bake depends on the fix.
+- [x] **Refusals, all with the reason named.** Bake with no UVs;
+      bake with a JPEG source; bake with an unknown slot or an
+      unknown source node; unwrap with an out-of-range seam
+      vertex, a degenerate seam edge, or a vertex pair that is
+      not an edge of the mesh; unwrap with `"none"` seams on a
+      closed mesh; `uv_report` with no UVs. Determinism: unwrap
+      + bake + `set_texture`, exported 3x, one sha256.
+- [x] **Docs updated in the same change (TEAM.md rule 9):** op
+      count 171 → 174 in README.md, TEAM.md and pyproject.toml;
+      `docs/RPC.md` gains the three rows plus the PNG-decoder
+      note; README.md gains the slice-1 section; TEAM.md S1 debt
+      updated (unwrap + bake landed; retopology / sculpt /
+      procedural noise still missing; LOD seam smear NOT fixed)
+      and the test-file count corrected to 31; the stale
+      op-count assertions in `tests/test_nurbs.py` and
+      `tests/test_sketch.py` moved 171 → 174; SPEC Stage 6 status
+      and ROADMAP-4.0.md P10 status record the slice;
+      `roadmaps/kilnz.json` P10 status is in_progress; this
+      TODO.md section records the evidence. `check_op_sync`,
+      `check_vision_gates` and `check_doc_sync` are green. Full
+      pytest: 477 passed, 7 skipped (baseline 466 passed before
+      the slice, +11 new tests).
+
+### P10 slice 1 — done (2026-12-08)
+
+P10 slice 1 is done: seam-based UV unwrap + texture baking. P10
+moves to slice 2 (retopology + sculpt), then P11 (render).
+
+### Honestly still not done in P10 slice 1
+
+- Retopology and sculpt are P10 slice 2, not attempted here.
+  Nothing in this slice needed them; if they turn out to be needed
+  for unwrap/baking quality, that is a slice-2 decision, not a
+  silent addition here.
+- Procedural noise textures are P10 work, not built here (checker
+  and gradient are still the only procedural kinds).
+- **LOD seam smear is NOT fixed by this slice.** LOD levels still
+  use per-vertex UVs; seam-exact decimation remains P10 work.
+  The unwrap and the LOD decimator do not share a seam model yet.
+- The auto-seam tree cut makes spiky charts: an unwrapped sphere
+  covers 0.312 of its atlas (its area is a third of its bounding
+  box), so a cross-mesh bake leaves 69% of its texels uncovered
+  (transparent black). The unwrap quality is unaffected — the
+  distortion numbers are essentially perfect — but the packing
+  wastes texture. A diameter-path cut would pack a genus-0 mesh
+  far tighter; that is a P10 follow-on, not a fix made here.
+- Higher-genus auto seams fall back to the tree cut (the
+  complement of a dual spanning tree is what opens handles); the
+  tree cut's chart quality on a torus is not measured in this
+  slice — the sphere and cylinder cases are the measured ones.
+- Carried gaps, unchanged by this slice: `translate` asymmetry
+  (op moves the node, graph node bakes the transform — P9 slice
+  2); lone-edge bevel leaves open corners (P9 slice 1);
+  exporters export the base mesh, not the evaluated stack (P9
+  slice 1); skin/corner attributes and LOD levels do not survive
+  modifier evaluation or baking (P9 slice 1); `solid_from_mesh`
+  convex-only (P7); single-edge fillet scoped to extruded ends
+  (P7 slice 3); sweep tangent kink at closed-path seam (P7 slice
+  2); no sketch revolve (P7 slice 4); Blender 5.2 / Godot checks
+  (Pillars 2–5); cleanroom FBX writer (Pillar 2); FBX animation
+  re-import loss (Pillar 2); `rig_check` not wired into
+  `BuildGate.judge()` (Pillar 3); IBL still deferred to P11
+  (Pillar 4; texture baking is done here, baking/IBL is not);
+  shape keys not carried to LOD levels (Pillar 5).

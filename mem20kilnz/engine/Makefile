@@ -1,6 +1,6 @@
 CXX ?= g++
 CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra -Wno-missing-field-initializers -I src -I third_party -MMD -MP
-LDFLAGS ?= -lassimp
+LDFLAGS ?= -lassimp -lz
 LDFLAGS ?=
 PREFIX ?= /usr/local
 
@@ -10,6 +10,7 @@ SRCS = \
   src/scene/sketch.cpp \
   src/scene/nurbs.cpp \
   src/scene/texture.cpp \
+  src/scene/unwrap.cpp \
   src/scene/edit.cpp \
   src/scene/rig.cpp \
   src/scene/mesh_ops.cpp \

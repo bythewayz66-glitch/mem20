@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include <stb_image_write.h>
+#include <zlib.h>
 
 namespace kiln {
 namespace {
@@ -32,8 +33,16 @@ uint8_t to_byte(float v) {
     return static_cast<uint8_t>(std::lround(v * 255.0f));
 }
 
-bool encode_rgba_png(int size, const std::vector<uint8_t>& rgba, std::vector<uint8_t>& out,
-                     std::string& err) {
+}  // namespace
+
+bool encode_png_rgba(int width, int height, const std::vector<uint8_t>& rgba,
+                     std::vector<uint8_t>& out, std::string& err) {
+    if (width < 1 || height < 1 ||
+        rgba.size() != static_cast<size_t>(width) * height * 4) {
+        err = "png encode: pixels are not " + std::to_string(width) + "x" +
+              std::to_string(height) + " RGBA";
+        return false;
+    }
     out.clear();
     stbi_write_png_to_func(
         [](void* ctx, void* data, int n) {
@@ -41,7 +50,7 @@ bool encode_rgba_png(int size, const std::vector<uint8_t>& rgba, std::vector<uin
             const auto* p = static_cast<const uint8_t*>(data);
             sink->insert(sink->end(), p, p + n);
         },
-        &out, size, size, 4, rgba.data(), size * 4);
+        &out, width, height, 4, rgba.data(), width * 4);
     if (out.empty()) {
         err = "png encode failed";
         return false;
@@ -49,7 +58,181 @@ bool encode_rgba_png(int size, const std::vector<uint8_t>& rgba, std::vector<uin
     return true;
 }
 
-}  // namespace
+bool decode_png_rgba(const std::vector<uint8_t>& bytes, int& width, int& height,
+                     std::vector<uint8_t>& rgba, std::string& err) {
+    static const uint8_t kSig[8] = {0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+    if (bytes.size() < 8 || std::memcmp(bytes.data(), kSig, 8) != 0) {
+        err = "not a PNG file";
+        return false;
+    }
+    int w = 0, h = 0, depth = 0, color = -1, interlace = -1;
+    bool have_ihdr = false;
+    std::vector<uint8_t> plte, idat;
+    size_t pos = 8;
+    while (pos + 8 <= bytes.size()) {
+        const uint32_t len = be32(&bytes[pos]);
+        if (pos + 12 + len > bytes.size()) {
+            err = "truncated PNG chunk";
+            return false;
+        }
+        const uint8_t* data = &bytes[pos + 8];
+        if (std::memcmp(&bytes[pos + 4], "IHDR", 4) == 0) {
+            if (len != 13) {
+                err = "bad PNG IHDR length";
+                return false;
+            }
+            w = static_cast<int>(be32(data));
+            h = static_cast<int>(be32(data + 4));
+            depth = data[8];
+            color = data[9];
+            if (data[10] != 0 || data[11] != 0) {
+                err = "unsupported PNG compression or filter method";
+                return false;
+            }
+            interlace = data[12];
+            have_ihdr = true;
+        } else if (std::memcmp(&bytes[pos + 4], "PLTE", 4) == 0) {
+            plte.assign(data, data + len);
+        } else if (std::memcmp(&bytes[pos + 4], "IDAT", 4) == 0) {
+            idat.insert(idat.end(), data, data + len);
+        } else if (std::memcmp(&bytes[pos + 4], "IEND", 4) == 0) {
+            break;
+        }
+        pos += 12 + len;
+    }
+    if (!have_ihdr) {
+        err = "PNG has no IHDR";
+        return false;
+    }
+    if (interlace != 0) {
+        err = "interlaced PNG is not supported (Adam7)";
+        return false;
+    }
+    if (w <= 0 || h <= 0 || w > 65535 || h > 65535) {
+        err = "bad PNG dimensions";
+        return false;
+    }
+    int channels = 0;
+    if (color == 0) channels = 1;
+    else if (color == 2) channels = 3;
+    else if (color == 3) channels = 1;
+    else if (color == 4) channels = 2;
+    else if (color == 6) channels = 4;
+    else {
+        err = "unsupported PNG color type " + std::to_string(color);
+        return false;
+    }
+    if (depth != 1 && depth != 2 && depth != 4 && depth != 8 && depth != 16) {
+        err = "unsupported PNG bit depth " + std::to_string(depth);
+        return false;
+    }
+    if ((color == 2 || color == 4 || color == 6) && depth != 8 && depth != 16) {
+        err = "bit depth " + std::to_string(depth) + " is invalid for PNG color type " +
+              std::to_string(color);
+        return false;
+    }
+    if (color == 3 && (depth == 16 || plte.empty())) {
+        err = "palette PNG has no usable PLTE chunk";
+        return false;
+    }
+    const size_t row_bytes = (static_cast<size_t>(w) * channels * depth + 7) / 8;
+    // PNG filters work on whole bytes-per-pixel: at least 1, and a full
+    // sample for 8/16-bit images.
+    const size_t bpp = std::max<size_t>(1, (channels * depth + 7) / 8);
+    const size_t raw_size = static_cast<size_t>(h) * (1 + row_bytes);
+    std::vector<uint8_t> raw(raw_size);
+    uLongf dest_len = static_cast<uLongf>(raw_size);
+    if (uncompress(raw.data(), &dest_len, idat.data(), static_cast<uLong>(idat.size())) !=
+            Z_OK ||
+        dest_len != raw_size) {
+        err = "PNG pixel data did not inflate";
+        return false;
+    }
+    std::vector<uint8_t> img(static_cast<size_t>(h) * row_bytes);
+    for (int y = 0; y < h; ++y) {
+        const uint8_t* src = &raw[static_cast<size_t>(y) * (1 + row_bytes) + 1];
+        uint8_t* dst = &img[static_cast<size_t>(y) * row_bytes];
+        const uint8_t* prev = y > 0 ? &img[static_cast<size_t>(y - 1) * row_bytes] : nullptr;
+        const int f = raw[static_cast<size_t>(y) * (1 + row_bytes)];
+        for (size_t i = 0; i < row_bytes; ++i) {
+            const int a = i >= bpp ? dst[i - bpp] : 0;
+            const int b = prev ? prev[i] : 0;
+            const int c = (i >= bpp && prev) ? prev[i - bpp] : 0;
+            int v = src[i];
+            switch (f) {
+                case 0: break;
+                case 1: v += a; break;
+                case 2: v += b; break;
+                case 3: v += (a + b) / 2; break;
+                case 4: {
+                    const int p = a + b - c;
+                    const int pa = std::abs(p - a), pb = std::abs(p - b), pc = std::abs(p - c);
+                    v += (pa <= pb && pa <= pc) ? a : (pb <= pc ? b : c);
+                    break;
+                }
+                default:
+                    err = "unknown PNG filter type " + std::to_string(f);
+                    return false;
+            }
+            dst[i] = static_cast<uint8_t>(v & 0xFF);
+        }
+    }
+    // One sample, 0..255. Sub-byte depths are unpacked and scaled; 16-bit
+    // samples keep their high byte, which is the precision the bake
+    // sampler can use.
+    auto sample = [&](int x, int y, int ch) -> int {
+        const size_t bit = (static_cast<size_t>(x) * channels + ch) * depth;
+        if (depth == 8) {
+            return img[static_cast<size_t>(y) * row_bytes + bit / 8];
+        }
+        if (depth == 16) {
+            return img[static_cast<size_t>(y) * row_bytes + bit / 8];
+        }
+        const int byte = img[static_cast<size_t>(y) * row_bytes + bit / 8];
+        const int shift = 8 - depth - static_cast<int>(bit % 8);
+        const int v = (byte >> shift) & ((1 << depth) - 1);
+        if (color == 3) return v;  // palette index, not a colour
+        return v * 255 / ((1 << depth) - 1);
+    };
+    rgba.assign(static_cast<size_t>(w) * h * 4, 0);
+    for (int y = 0; y < h; ++y) {
+        for (int x = 0; x < w; ++x) {
+            const size_t o = (static_cast<size_t>(y) * w + x) * 4;
+            if (color == 0) {
+                const int g = sample(x, y, 0);
+                rgba[o] = rgba[o + 1] = rgba[o + 2] = static_cast<uint8_t>(g);
+                rgba[o + 3] = 255;
+            } else if (color == 2) {
+                rgba[o] = static_cast<uint8_t>(sample(x, y, 0));
+                rgba[o + 1] = static_cast<uint8_t>(sample(x, y, 1));
+                rgba[o + 2] = static_cast<uint8_t>(sample(x, y, 2));
+                rgba[o + 3] = 255;
+            } else if (color == 3) {
+                const int idx = sample(x, y, 0);
+                if (static_cast<size_t>(idx) * 3 + 2 >= plte.size()) {
+                    err = "palette PNG index out of range";
+                    return false;
+                }
+                rgba[o] = plte[static_cast<size_t>(idx) * 3];
+                rgba[o + 1] = plte[static_cast<size_t>(idx) * 3 + 1];
+                rgba[o + 2] = plte[static_cast<size_t>(idx) * 3 + 2];
+                rgba[o + 3] = 255;
+            } else if (color == 4) {
+                const int g = sample(x, y, 0);
+                rgba[o] = rgba[o + 1] = rgba[o + 2] = static_cast<uint8_t>(g);
+                rgba[o + 3] = static_cast<uint8_t>(sample(x, y, 1));
+            } else {
+                rgba[o] = static_cast<uint8_t>(sample(x, y, 0));
+                rgba[o + 1] = static_cast<uint8_t>(sample(x, y, 1));
+                rgba[o + 2] = static_cast<uint8_t>(sample(x, y, 2));
+                rgba[o + 3] = static_cast<uint8_t>(sample(x, y, 3));
+            }
+        }
+    }
+    width = w;
+    height = h;
+    return true;
+}
 
 bool parse_png_dimensions(const uint8_t* data, size_t len, int& width, int& height) {
     static const uint8_t kSig[8] = {0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
@@ -137,7 +320,7 @@ std::vector<uint8_t> make_checker_png(int size, Vec3 a, Vec3 b, int cells,
         }
     }
     std::vector<uint8_t> out;
-    if (!encode_rgba_png(size, rgba, out, err)) return {};
+    if (!encode_png_rgba(size, size, rgba, out, err)) return {};
     return out;
 }
 
@@ -158,7 +341,7 @@ std::vector<uint8_t> make_gradient_png(int size, Vec3 a, Vec3 b, std::string& er
         }
     }
     std::vector<uint8_t> out;
-    if (!encode_rgba_png(size, rgba, out, err)) return {};
+    if (!encode_png_rgba(size, size, rgba, out, err)) return {};
     return out;
 }
 

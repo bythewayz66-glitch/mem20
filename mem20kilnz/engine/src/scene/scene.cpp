@@ -535,6 +535,14 @@ nlohmann::json scene_to_json(const Scene& s) {
         // as usual; the stack rides alongside it, so a save/load round
         // trip keeps both the model and the recipe that modifies it.
         if (!mesh.modifiers.empty()) jm["modifiers"] = modifiers_to_json(mesh.modifiers);
+        // UV seams (v2.0 P10 slice 1). The cut edges the last uv_unwrap
+        // used, so a save/load round trip keeps the unwrap reproducible:
+        // re-running uv_unwrap with the stored seams gives the same UVs.
+        if (!mesh.uv_seams.empty()) {
+            jm["uv_seams"] = nlohmann::json::array();
+            for (const Edge& e : mesh.uv_seams)
+                jm["uv_seams"].push_back(nlohmann::json::array({e.a, e.b}));
+        }
         j["meshes"].push_back(std::move(jm));
     }
     // B-Rep solids (v2.0 P7 slice 1). Vertices and face loops only;
@@ -784,6 +792,22 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
                     for (const auto& have : mesh.modifiers)
                         if (have.name == mod.name) dupe = true;
                     if (!dupe) mesh.modifiers.push_back(std::move(mod));
+                }
+            }
+            // UV seams (v2.0 P10 slice 1). An entry naming a vertex the
+            // mesh does not have, or a degenerate edge, is dropped, never
+            // silently repaired; a duplicate is dropped too.
+            if (jm.contains("uv_seams") && jm["uv_seams"].is_array()) {
+                for (const auto& je : jm["uv_seams"]) {
+                    if (!je.is_array() || je.size() < 2) continue;
+                    const uint32_t a = je[0].get<uint32_t>(), b = je[1].get<uint32_t>();
+                    if (a >= mesh.positions.size() || b >= mesh.positions.size() || a == b)
+                        continue;
+                    const Edge e = make_edge(a, b);
+                    bool dupe = false;
+                    for (const Edge& have : mesh.uv_seams)
+                        if (have == e) dupe = true;
+                    if (!dupe) mesh.uv_seams.push_back(e);
                 }
             }
             mesh_ensure_faces(mesh);

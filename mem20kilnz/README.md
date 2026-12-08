@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **171 ops** on the C++ kernel, with an automated drift guard
+- **174 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -236,6 +236,27 @@ One new op, 170 → 171. A graph with a missing input, a cycle, an
 unknown op, or an unset op socket is refused with the reason named,
 never silently evaluated. See the P9 slice 2 section in `TODO.md`
 for the evidence, and `engine/docs/RPC.md` for the op reference.
+
+P10 slice 1 (Dec 8, 2026, branch `kilnz/v2.0/uv-bake`) closes the
+two carried texturing gaps: seam-based UV unwrap and texture
+baking. `uv_unwrap` is a real LSCM unwrap (least-squares conformal
+maps, one chart at a time, solved in double precision by
+preconditioned conjugate gradients) over explicit `[a, b]` seam
+edges, `"auto"` seams (the complement of a dual spanning tree), or
+`"none"`; seams are stored on the mesh so the unwrap reproduces,
+and the op reports per-chart area stretch (RMS log stretch),
+conformal ratio, flipped and degenerate counts, and overlap. On a
+sphere it beats box UVs outright (RMS log stretch 0.1175 → ~0,
+mean conformal ratio 1.217 → 1.000, 264 flipped triangles → 0).
+`texture_bake` resamples a source texture through UV space — same
+mesh, or a different mesh matched by closest point — into a new PNG
+in the scene texture store, which the exporters then carry like any
+other texture; JPEG sources are refused, because kiln has no JPEG
+decoder. Three new ops, 171 → 174. See the P10 slice 1 section in
+`TODO.md` for the evidence, including the two real bugs the slice
+found and fixed (LSCM solved on split vertices, not per geometric
+vertex; the render weld key xor-folded UVs) and what it does not
+fix (LOD seam smear; retopology and sculpt are slice 2).
 
 An asset is only shippable if it is *within budget*, *structurally sound*,
 *faithful to its brief* and *grounded in what the estate already knows*. The

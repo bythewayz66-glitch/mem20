@@ -27,6 +27,20 @@ bool parse_jpeg_dimensions(const uint8_t* data, size_t len, int& width, int& hei
 bool parse_image_dimensions(const std::vector<uint8_t>& bytes, std::string& mime_type,
                             int& width, int& height);
 
+/// Encode RGBA8 pixels as a PNG. False with `err` when the pixels are not
+/// width*height*4 bytes.
+bool encode_png_rgba(int width, int height, const std::vector<uint8_t>& rgba,
+                     std::vector<uint8_t>& out, std::string& err);
+
+/// Decode a PNG to RGBA8 pixels, expanding every colour type the format
+/// allows (grey, RGB, palette, grey+alpha, RGBA; bit depths 1/2/4/8/16,
+/// 16-bit keeping its high byte). Interlaced (Adam7) images are refused
+/// with the reason named. False with `err` for anything else the decoder
+/// cannot read. JPEG has no decoder: a JPEG source is refused by the
+/// caller, never passed here.
+bool decode_png_rgba(const std::vector<uint8_t>& bytes, int& width, int& height,
+                     std::vector<uint8_t>& rgba, std::string& err);
+
 // ---------------------------------------------------------------------------
 // Texture budgets.
 //

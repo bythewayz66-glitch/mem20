@@ -73,6 +73,10 @@ Each op is an object with field "op". Supported ops:
 - {"op":"set_texture","target":"Box","slot":"base_color","texture":"T_Checker"}
 - {"op":"uv_box","target":"Box","scale":1} or {"op":"uv_planar","target":"Box","axis":"z","scale":1}
   (generate real UVs first, then assign a texture: a mesh with no UVs cannot show one)
+- {"op":"uv_unwrap","target":"Box","seams":"auto|none|[[a,b],...]","padding":0.01} or {"op":"uv_report","target":"Box"}
+  (seam-based LSCM unwrap; uv_report measures the UVs a mesh already carries: area stretch and conformal ratio per chart)
+- {"op":"texture_bake","target":"Box","source":"Other","size":256,"slot":"base_color","filter":"nearest|bilinear","name":"T_Baked"}
+  (resamples the source mesh's texture onto the target's UV layout; source defaults to the target; only PNG sources bake)
 - {"op":"parent","target":"Child","parent":"Parent"}
 - {"op":"lookat","eye":[x,y,z],"center":[x,y,z]}
 - {"op":"set_camera","target":"Camera","fov":50}
@@ -952,6 +956,43 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
             const std::string k = lower_copy(t[i]);
             if (k == "x" || k == "y" || k == "z") op["axis"] = k;
             else if (is_number(t[i])) op["scale"] = to_f(t[i]);
+            else if (!op.contains("target")) op["target"] = t[i];
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "uv_unwrap") {
+        // uv_unwrap Ball [seams auto|none] [padding 0.02] — explicit seam
+        // lists are JSON-only; the DSL takes a mode or nothing (auto).
+        nlohmann::json op = {{"op", "uv_unwrap"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "auto" || k == "none") op["seams"] = k;
+            else if ((k == "padding" || k == "pad") && i + 1 < t.size())
+                op["padding"] = to_f(t[++i]);
+            else if (!op.contains("target")) op["target"] = t[i];
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "uv_report") {
+        nlohmann::json op = {{"op", "uv_report"}};
+        if (t.size() >= 2) op["target"] = t[1];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "texture_bake") {
+        // texture_bake Ball [size 256] [source Other] [name T_Baked]
+        // [filter nearest|bilinear] [slot base_color]
+        nlohmann::json op = {{"op", "texture_bake"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "size" && i + 1 < t.size()) op["size"] = to_f(t[++i]);
+            else if (k == "source" && i + 1 < t.size()) op["source"] = t[++i];
+            else if (k == "name" && i + 1 < t.size()) op["name"] = t[++i];
+            else if (k == "filter" && i + 1 < t.size()) op["filter"] = t[++i];
+            else if (k == "slot" && i + 1 < t.size()) op["slot"] = t[++i];
+            else if (is_number(t[i])) op["size"] = to_f(t[i]);
             else if (!op.contains("target")) op["target"] = t[i];
         }
         ops = nlohmann::json::array({op});

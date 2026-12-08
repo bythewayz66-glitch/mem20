@@ -95,7 +95,7 @@ void mesh_sync_render(Mesh& m) {
     if (!corners_usable) m.corner_attr.clear();
 
     bool any_uv = false;
-    std::map<std::tuple<int, int, int, int, int, int, int>, uint32_t> weld;
+    std::map<std::tuple<int, int, int, int, int, int, int, int>, uint32_t> weld;
     auto quant = [](float x) { return static_cast<int>(std::lround(x * 10000.0f)); };
 
     size_t tri_index = 0;
@@ -122,9 +122,15 @@ void mesh_sync_render(Mesh& m) {
                 }
                 if (uv.x != 0.0f || uv.y != 0.0f) any_uv = true;
                 const Vec3& p = m.positions[i];
+                // The UV enters as two separate components, not xor-folded:
+                // xor is symmetric, so corners with UVs (u, v) and (v, u)
+                // welded into one render vertex and the second corner
+                // inherited the first corner's UV. Box projection hands out
+                // exactly those transposed pairs where two charts meet on a
+                // diagonal, so a box-UV'd sphere exported six wrong UVs.
                 const auto key = std::make_tuple(quant(p.x), quant(p.y), quant(p.z),
                                                  quant(n.x), quant(n.y), quant(n.z),
-                                                 quant(uv.x) ^ quant(uv.y));
+                                                 quant(uv.x), quant(uv.y));
                 auto it = weld.find(key);
                 uint32_t id;
                 if (it != weld.end()) {

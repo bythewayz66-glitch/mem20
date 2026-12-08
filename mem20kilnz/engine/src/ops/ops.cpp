@@ -3,6 +3,7 @@
 #include "../io/assimp_io.hpp"
 #include "../io/gltf.hpp"
 #include "../scene/texture.hpp"
+#include "../scene/unwrap.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -474,6 +475,34 @@ Mesh* resolve_modifier_mesh(Scene& s, const nlohmann::json& op, std::string& err
     return mesh;
 }
 
+/// UV quality as a JSON object, shared by uv_unwrap and uv_report so the
+/// two ops can never disagree about what a chart measured.
+nlohmann::json uv_chart_json(const UvChartMetrics& cm) {
+    return {{"chart", cm.chart},
+            {"triangles", cm.triangles},
+            {"verts", cm.verts},
+            {"rms_log_stretch", cm.rms_log_stretch},
+            {"max_log_stretch", cm.max_log_stretch},
+            {"mean_conformal", cm.mean_conformal},
+            {"max_conformal", cm.max_conformal},
+            {"flipped", cm.flipped},
+            {"degenerate_uv", cm.degenerate_uv},
+            {"overlap_fraction", cm.overlap_fraction},
+            {"uv_area", cm.uv_area}};
+}
+
+nlohmann::json uv_quality_json(const UvQuality& q) {
+    nlohmann::json charts = nlohmann::json::array();
+    for (const UvChartMetrics& cm : q.charts) charts.push_back(uv_chart_json(cm));
+    return {{"charts", charts},
+            {"triangles", q.triangles},
+            {"flipped", q.flipped},
+            {"degenerate_uv", q.degenerate_uv},
+            {"mean_rms_log_stretch", q.mean_rms_log_stretch},
+            {"mean_conformal", q.mean_conformal},
+            {"overlap_fraction", q.overlap_fraction}};
+}
+
 /// Index of the modifier `name` (or `index`) names in the stack. -1 with
 /// the reason when it is not there, so a typo fails instead of moving,
 /// removing or applying the wrong modifier.
@@ -547,7 +576,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                    kind != "select_edge_loop" && kind != "select_edge_ring" && kind != "select_verts" &&
                    kind != "grow" && kind != "invert" && kind != "linked" && kind != "select_more" &&
                    kind != "mode" && kind != "list" && kind != "info" && kind != "describe" &&
-                   kind != "sketch_report" && kind != "modifier_eval";
+                   kind != "sketch_report" && kind != "modifier_eval" &&
+                   kind != "uv_report";
     if (mutates) doc.push_undo();
 
     if (kind == "create") {
@@ -4085,8 +4115,16 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     }
 
     if (kind == "uv_box") {
-        Mesh* mesh = s.selected_mesh();
-        if (!mesh) return fail("uv_box: no mesh");
+        // The documented `target` was ignored: this read the selection, so
+        // uv_box on "Src" silently UV'd whichever node was selected last.
+        // Resolve the target like the other UV ops (selection is the
+        // fallback when no target is given).
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) {
+            if (mutates) doc.undo_once();
+            return fail("uv_box: " + err);
+        }
         const float scale = require_f(op, "scale", 1.0f);
         if (!(scale > 0.0f)) {
             if (mutates) doc.undo_once();
@@ -4102,8 +4140,14 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     }
 
     if (kind == "uv_planar") {
-        Mesh* mesh = s.selected_mesh();
-        if (!mesh) return fail("uv_planar: no mesh");
+        // Same fix as uv_box: the documented `target` was ignored and the
+        // selection was used instead.
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) {
+            if (mutates) doc.undo_once();
+            return fail("uv_planar: " + err);
+        }
         const std::string axis = lower_copy(require_str(op, "axis", "z"));
         if (axis != "x" && axis != "y" && axis != "z") {
             if (mutates) doc.undo_once();
@@ -4125,6 +4169,173 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                  {"axis", axis},
                  {"scale", scale},
                  {"has_uvs", mesh->has_uv}}};
+    }
+
+    // -- UV unwrap + texture baking (v2.0 P10 slice 1) --------------------
+    //
+    // uv_unwrap replaces box/planar projection with a real seam-based
+    // unwrap (LSCM per chart, shelf-packed into [0,1]^2) and reports the
+    // measured distortion per chart, so an agent can judge the unwrap
+    // without rendering anything. texture_bake resamples a source texture
+    // through UV space into a new texture in the scene store, which the
+    // existing exporters then carry like any other texture.
+    if (kind == "uv_unwrap") {
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) {
+            if (mutates) doc.undo_once();
+            return fail("uv_unwrap: " + err);
+        }
+        // Seams: "auto" (default), "none" (boundary only), or an explicit
+        // list of [a, b] vertex pairs.
+        bool auto_seams = true;
+        std::vector<Edge> seams;
+        if (op.contains("seams")) {
+            if (op["seams"].is_string()) {
+                const std::string mode = lower_copy(op["seams"].get<std::string>());
+                if (mode == "auto") {
+                    auto_seams = true;
+                } else if (mode == "none") {
+                    auto_seams = false;
+                } else {
+                    if (mutates) doc.undo_once();
+                    return fail("uv_unwrap: unknown seams mode '" + mode +
+                                "'; known: auto, none, or a list of [a, b] pairs");
+                }
+            } else if (op["seams"].is_array()) {
+                auto_seams = false;
+                for (const auto& je : op["seams"]) {
+                    if (!je.is_array() || je.size() < 2 || !je[0].is_number_integer() ||
+                        !je[1].is_number_integer()) {
+                        if (mutates) doc.undo_once();
+                        return fail("uv_unwrap: each seam must be an [a, b] vertex pair");
+                    }
+                    seams.push_back(make_edge(je[0].get<uint32_t>(), je[1].get<uint32_t>()));
+                }
+            } else {
+                if (mutates) doc.undo_once();
+                return fail("uv_unwrap: 'seams' must be \"auto\", \"none\", or a list of "
+                            "[a, b] pairs");
+            }
+        }
+        const double padding = require_f(op, "padding", 0.01f);
+        UnwrapResult r = apply_uv_unwrap(*mesh, seams, auto_seams, padding);
+        if (!r.ok) {
+            if (mutates) doc.undo_once();
+            return fail("uv_unwrap: " + r.error);
+        }
+        nlohmann::json data = uv_quality_json(r.quality);
+        data["mesh"] = mesh->name;
+        data["seams"] = r.seam_edges;
+        data["seam_mode"] = auto_seams ? "auto" : "explicit";
+        data["cg_iterations"] = r.cg_iterations;
+        data["cg_residual"] = r.cg_residual;
+        data["atlas_scale"] = r.atlas_scale;
+        return {true,
+                "unwrapped " + mesh->name + " into " +
+                    std::to_string(r.quality.charts.size()) + " chart(s)",
+                data};
+    }
+
+    if (kind == "uv_report") {
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) return fail("uv_report: " + err);
+        UvQuality q = uv_quality(*mesh);
+        if (!q.ok) return fail("uv_report: " + q.error);
+        nlohmann::json data = uv_quality_json(q);
+        data["mesh"] = mesh->name;
+        data["seam_edges"] = static_cast<int>(mesh->uv_seams.size());
+        return {true, "UV report for " + mesh->name, data};
+    }
+
+    if (kind == "texture_bake") {
+        std::string err;
+        Mesh* target = resolve_modifier_mesh(s, op, err);
+        if (!target) {
+            if (mutates) doc.undo_once();
+            return fail("texture_bake: " + err);
+        }
+        Mesh* source = target;
+        int source_node = -1;
+        if (op.contains("source") && op["source"].is_string()) {
+            const std::string want = op["source"].get<std::string>();
+            source_node = s.find_node(want);
+            if (source_node < 0) {
+                if (mutates) doc.undo_once();
+                return fail("texture_bake: no node '" + want + "'");
+            }
+            const int mi = s.nodes[static_cast<size_t>(source_node)].mesh;
+            if (mi < 0 || mi >= static_cast<int>(s.meshes.size())) {
+                if (mutates) doc.undo_once();
+                return fail("texture_bake: node '" + want + "' has no mesh");
+            }
+            source = &s.meshes[static_cast<size_t>(mi)];
+        } else if (op.contains("target") && op["target"].is_string()) {
+            source_node = s.find_node(op["target"].get<std::string>());
+        } else {
+            source_node = s.selection;
+        }
+        const std::string slot = texture_slot_canonical(require_str(op, "slot", "base_color"));
+        if (slot.empty()) {
+            if (mutates) doc.undo_once();
+            return fail("texture_bake: unknown texture slot '" + require_str(op, "slot") + "'");
+        }
+        if (source_node < 0 || source_node >= static_cast<int>(s.nodes.size())) {
+            if (mutates) doc.undo_once();
+            return fail("texture_bake: no source node");
+        }
+        const int smi = s.nodes[static_cast<size_t>(source_node)].material;
+        if (smi < 0 || smi >= static_cast<int>(s.materials.size())) {
+            if (mutates) doc.undo_once();
+            return fail("texture_bake: source node '" +
+                        s.nodes[static_cast<size_t>(source_node)].name + "' has no material");
+        }
+        const Material& mat = s.materials[static_cast<size_t>(smi)];
+        int ti = -1;
+        if (slot == "base_color") ti = mat.tex_base_color;
+        else if (slot == "metallic_roughness") ti = mat.tex_metallic_roughness;
+        else if (slot == "normal") ti = mat.tex_normal;
+        else if (slot == "occlusion") ti = mat.tex_occlusion;
+        else if (slot == "emissive") ti = mat.tex_emissive;
+        if (ti < 0 || ti >= static_cast<int>(s.textures.size())) {
+            if (mutates) doc.undo_once();
+            return fail("texture_bake: source material '" + mat.name +
+                        "' has no texture in slot '" + slot + "'");
+        }
+        const Texture& tex = s.textures[static_cast<size_t>(ti)];
+        const int size = static_cast<int>(require_f(op, "size", 256.0f));
+        const std::string filter = lower_copy(require_str(op, "filter", "bilinear"));
+        if (filter != "nearest" && filter != "bilinear") {
+            if (mutates) doc.undo_once();
+            return fail("texture_bake: unknown filter '" + filter +
+                        "'; known: nearest, bilinear");
+        }
+        BakeResult br = bake_texture(*target, *source, tex, size, filter == "bilinear");
+        if (!br.ok) {
+            if (mutates) doc.undo_once();
+            return fail("texture_bake: " + br.error);
+        }
+        Texture baked;
+        baked.name = unique_texture_name(s, require_str(op, "name", "T_Baked"));
+        baked.mime_type = "image/png";
+        baked.bytes = std::move(br.png);
+        baked.width = br.width;
+        baked.height = br.height;
+        s.textures.push_back(std::move(baked));
+        const int bti = static_cast<int>(s.textures.size()) - 1;
+        return {true,
+                "baked '" + br.source_texture + "' onto " + target->name + " as '" +
+                    s.textures[static_cast<size_t>(bti)].name + "'",
+                {{"texture", bti},
+                 {"name", s.textures[static_cast<size_t>(bti)].name},
+                 {"width", br.width},
+                 {"height", br.height},
+                 {"covered", br.covered},
+                 {"sampled_texels", br.sampled_texels},
+                 {"source_texture", br.source_texture},
+                 {"slot", slot},
+                 {"filter", filter}}};
     }
 
     // -- lighting (v1.5 Pillar 4) ----------------------------------------

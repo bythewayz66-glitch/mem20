@@ -109,6 +109,11 @@ struct Mesh {
     /// round-trip it; an entry that fails validation on load is dropped,
     /// never silently repaired.
     std::vector<Modifier> modifiers;
+    /// UV seam edges (v2.0 P10 slice 1). The cut edges the last uv_unwrap
+    /// used, stored so the unwrap is reproducible and survives save/load.
+    /// Serialized in scene JSON; an entry naming a vertex the mesh does
+    /// not have is dropped on load, never silently repaired.
+    std::vector<Edge> uv_seams;
     /// Three entries per face. Empty means "no authored corner attributes",
     /// in which case normals are computed and no UVs exist.
     std::vector<CornerAttr> corner_attr;

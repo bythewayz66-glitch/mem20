@@ -1923,9 +1923,9 @@ same-name DSL verb — the new ops arrived with their verbs.
 
 ### Honestly still not done in P9 slice 1
 
-- The geometry-node-equivalent op algebra is P9 slice 2, not this
-  slice: there is no node-based way to compose ops yet, only the
-  linear stack.
+- The geometry-node-equivalent op algebra was P9 slice 2, landed
+  Dec 8, 2026 — see the slice-2 section below. There is now a
+  node-based way to compose ops, not only the linear stack.
 - A lone-edge bevel leaves its two end corners open (10 boundary
   edges on the cube) — the kernel's `bevel_edges` corner fan
   needs ≥ 3 offset verts per corner. The eval step reports it;
@@ -1942,3 +1942,160 @@ same-name DSL verb — the new ops arrived with their verbs.
   not yet wired into `BuildGate.judge()` (Pillar 3), baking / IBL
   deferred to P10/P11 (Pillar 4), shape keys not carried to LOD
   levels (Pillar 5).
+
+## v2.0 P9 slice 2 — Geometry-node-equivalent op algebra (branch `kilnz/v2.0/geometry-nodes`)
+
+The final P9 slice: a real op algebra in the kernel
+(`engine/src/scene/nodegraph.cpp`, `engine/src/scene/scene.hpp`,
+`engine/src/ops/ops.cpp`, `engine/src/agent/agent.cpp`). A node
+graph where each node is a Kilnz op (or a composition of ops), of
+Kilnz's own design — not a copy of Blender's geometry nodes. One
+new op, 170 → 171: `graph_param`, with a dispatcher entry, a
+same-name DSL verb and a `docs/RPC.md` row; `check_op_sync` is
+green at 171/171, and the V1 no-rebranding-Blender cap is still
+42/42 dispatched ops without a same-name DSL verb — the new op
+arrived with its verb. The existing node graph
+(`engine/src/scene/nodegraph.cpp`, fixed registry: primitive,
+translate, rotate, scale, join, union, difference, intersect,
+remesh, displace, bbox_size, math, output) was a parallel registry,
+not an algebra over Kilnz ops; this slice makes the ops themselves
+the nodes.
+
+- [x] **The `op` node.** A node type whose `op` socket names a
+      Kilnz op; its remaining sockets are that op's parameters,
+      seeded from the op's defaults the moment the `op` socket is
+      set (visible in `graph_info`, and re-seeded when the `op`
+      socket is set again through `graph_set`, rolling back on
+      failure). The wrapped ops are the value-level mesh ops only:
+      mirror, array, bevel, decimate, subdivide, solidify, extrude,
+      inset. Each calls the same kernel the same-named op calls —
+      mirror/array/bevel go through `apply_modifier`, so the
+      modifier guards apply; decimate reproduces the op's
+      closed-surface precheck via `mesh_stats`; subdivide runs over
+      all faces; extrude/inset run over `faces_matching` regions.
+      Ops needing a scene selection, a second mesh, a solid, or a
+      sketch are not wrapped and are refused by name. An `op` node
+      with no `op` set, or with a bad parameter, refuses to
+      evaluate with the reason named.
+- [x] **Graph-vs-direct-ops equivalence, measured.**
+      `tests/test_op_algebra.py` (27 tests) compares each wrapped
+      op against the same op run directly, through the exported
+      file on both sides (triangles and signed volume from
+      `mesh_metrics`), because the mesh ops return no geometry in
+      their data: mirror (extruded cube, mirrored across y),
+      array x3, subdivide, decimate on a sphere, bevel, solidify,
+      extrude — every case matches on triangle count exactly, and
+      on volume to 1e-6 relative (the export is float32, so the
+      two paths agree to ~1e-7, not to the 1e-9 the kernel's own
+      double computation would give). The bevel case also matches
+      the analytic chamfer volume 7.836416 (t=0.12) and is
+      watertight.
+- [x] **The `scene_mesh` node — graph/stack composition.** A node
+      that reads a scene mesh by name: `stack: 1` (default)
+      evaluates its modifier stack through `evaluate_modifiers`,
+      `stack: 0` reads the base mesh. Proven both directions: a
+      graph can feed a stack (evaluate a graph, then `modifier_add`
+      on the result node — array x2 then mirror x gives 36 tris,
+      volume 24.0, the slice-1 measured numbers) and a stack can
+      feed a graph (the mirrored stack read back through a
+      `scene_mesh` node gives the same 36 tris). A missing mesh is
+      refused naming the name asked for and the meshes that exist.
+      What does not compose: the `translate` op moves the node, not
+      the vertices, so a node-level translate is not the same
+      operation as a graph translate node (which bakes the transform
+      into the vertices) — the mirror equivalence test uses an
+      extruded top, not a translation, to break symmetry, and the
+      difference is stated here rather than papered over.
+      Exporters still export the base mesh, not the evaluated
+      stack: a modified result must be applied before it can be
+      exported (unchanged from slice 1).
+- [x] **`group` nodes and `graph_param`.** A `group` node
+      instantiates another graph (`target`: the graph name) and
+      takes its inputs from that graph's parameters. `graph_param`
+      exposes a node's socket as a named parameter of its graph:
+      the type comes from the socket (declared type, not the
+      possibly mis-set stored literal), the default from `value`
+      or from the socket's own literal, refused when neither is
+      usable; mesh sockets cannot be parameters; a duplicate name,
+      a missing node, a missing socket, or a type mismatch is
+      refused with the reason. An instance override changes only
+      that instance: count 3 → 5 on an arrayed cube gives 36 → 60
+      tris, volume 24.0 → 40.0, and the sub-graph still evaluates
+      to 36 tris. A group target with no parameters cannot be
+      instantiated. `graph_info` reports the `params` array;
+      `graph_types` lists the wrappable ops under the `op` entry.
+- [x] **Per-node evaluated outcomes.** `graph_evaluate` returns a
+      `nodes` array with one row per node: a mesh node reports
+      verts, triangles, volume, bounds, watertight; a value node
+      reports its value (a `bbox_size` vec3 and a `math` float
+      measured driving an array's offset and count); a node on no
+      path to the output reports `evaluated: false` and nothing
+      else. The outcome kind is recorded as a `value_type` field
+      on the outcome struct — named that way deliberately, because
+      the op-sync gate's dispatch regex matches `kind == "..."`
+      inside `value_kind == "..."`, and a field name must not
+      masquerade as a dispatched op.
+- [x] **Persistence.** Op and group nodes round-trip through scene
+      JSON: `graph_to_json` now serializes graph `params` (it did
+      not, while `graphs_from_json` read them, so parameters were
+      silently lost on save); op nodes are re-seeded from the stored
+      op literal on load, group nodes from the target graph's
+      parameters, then stored socket literals are applied. A saved
+      scene with a group override (count 4) reopens and evaluates
+      to the same 48 tris and volume.
+- [x] **Determinism.** The same op graph (array x3, bevel 0.12)
+      evaluated and exported 3x gives byte-identical GLB files
+      (one sha256), 132 tris each.
+- [x] **Docs updated in the same change (TEAM.md rule 9):** op
+      count 170 → 171 in README.md, TEAM.md and pyproject.toml;
+      `docs/RPC.md` gains the `graph_param` row, the op /
+      scene_mesh / group prose section, and updated
+      `graph_evaluate` / `graph_info` / `graph_types` rows, and
+      the stale footer count (157) corrected to 171; README.md
+      gains the slice-2 section; TEAM.md S1 debt updated (op
+      algebra landed; the graph-to-glTF-export debt line was stale
+      — `graph_evaluate` materializes its result as a scene mesh
+      node, so the normal export path already carries it) and the
+      test-file count corrected to 30; SPEC Stage 6 status and
+      ROADMAP-4.0.md P9 status record the slice and P9 done;
+      `roadmaps/kilnz.json` P9 status is done; this TODO.md
+      section records the evidence. `check_doc_sync` is green.
+
+### P9 — done (2026-12-08)
+
+P9 is done: the modifier stack (slice 1) and the op algebra
+(slice 2). v2.0 moves to P10 (retopology / UV unwrap / sculpt /
+texturing), then P11 (render).
+
+### Honestly still not done in P9
+
+- Nothing in P9's own scope is outstanding. The carried gaps below
+  are from earlier phases, unchanged by this slice.
+- Carried gaps, unchanged by this slice: a lone-edge bevel leaves
+  its two end corners open (10 boundary edges) — the kernel's
+  `bevel_edges` corner fan needs ≥ 3 offset verts per corner;
+  exporters export the base mesh, not the evaluated stack (must
+  apply first); skin/corner attributes and LOD levels do not
+  survive modifier evaluation or baking; `solid_from_mesh` still
+  only accepts convex meshes, so non-convex booleans remain out of
+  scope; single-edge fillet scoped to extruded ends (P7 slice 3);
+  sweep tangent kink at closed-path seam (P7 slice 2); no sketch
+  revolve (P7 slice 4); Blender 5.2 / Godot checks (Pillars 2–5);
+  cleanroom FBX writer for full PBR parity (Pillar 2); FBX
+  animation re-import loss (Pillar 2); `rig_check` not yet wired
+  into `BuildGate.judge()` (Pillar 3); baking / IBL deferred to
+  P10/P11 (Pillar 4); shape keys not carried to LOD levels
+  (Pillar 5).
+- The `translate` op moves the node, not the vertices, while the
+  graph translate node bakes the transform into the vertices.
+  They are different operations with the same name; the boolean op
+  accounts for node transforms, the mirror op does not. This is a
+  real asymmetry in the op surface, stated here, not fixed in
+  this slice.
+- `graph_evaluate` reports outcomes only for nodes the evaluator
+  reaches; a value node that feeds nothing on the path to the
+  output reports `evaluated: false` even though its inputs are
+  set — there is no way to ask for a value node on its own. An
+  agent that wants a measurement must route it into a node on the
+  output path (as the tests do, driving an array's count and
+  offset from a math node and a bbox_size node).

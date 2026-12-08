@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **170 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **171 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -23,7 +23,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | MCP surface | `kilnz_status`, `kilnz_ground`, `kilnz_gate`, `kilnz_budget` | `mcp/tools/kilnz_tools.py` |
 | Build gate | wires 6 subsystems: memory_engine, mem20crewz, mem20verify, mem20dreamz, mem20corez, mem20cliz | `mem20kilnz/ecosystem.py` |
 | Roadmap | 18 phases, P0–P17 | `roadmaps/kilnz.json` |
-| Tests | 29 test files under `mem20kilnz/tests/` | `tests/` |
+| Tests | 30 test files under `mem20kilnz/tests/` | `tests/` |
 
 **The invariant that governs everything:** the advertised op list, the dispatcher, the DSL verbs
 and the docs must agree. `tests/check_op_sync.py` fails the build if they drift. No seat may
@@ -45,9 +45,12 @@ a human decision.
 non-manifold edges or non-finite vertices; decimation stays watertight and hits the requested
 ratio; determinism preserved (same scene → byte-identical GLB).
 **Known debt it owns:** modifier stack landed (P9 slice 1: mirror/array/bevel, evaluated-outcome
-inspection); geometry-node-equivalent op algebra still missing (P9 slice 2); graph-to-glTF export
-missing; graph instancing and parameterised node groups missing; procedural textures absent; curve
-nodes absent; animation easing beyond bezier, curve editor, morph targets and constraint-driven
+inspection); geometry-node-equivalent op algebra landed (P9 slice 2: `op` nodes wrapping 8 mesh
+ops, `scene_mesh` stack composition, `group` nodes + `graph_param`, per-node outcomes). The
+graph-to-glTF export line in this debt list was stale: `graph_evaluate` materializes its result
+as a scene mesh node, so the normal export path already carries it — verified by the slice-2
+tests (evaluated graph exports byte-identical 3×). Still missing: procedural textures; curve
+nodes; animation easing beyond bezier, curve editor, morph targets and constraint-driven
 animation all missing.
 
 ### S2 — Interop & Pipeline (integration)

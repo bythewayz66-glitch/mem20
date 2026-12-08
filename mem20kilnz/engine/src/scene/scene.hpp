@@ -463,6 +463,27 @@ bool skin_mesh(Mesh& m, const std::vector<int>& bone_nodes, float falloff);
 /// not write skin at all, rather than invent weights.
 std::vector<SkinVert> expand_skin_to_render(const Mesh& m);
 
+/// What one node produced when a graph was evaluated, so an agent can check
+/// each step instead of only the output: a mesh node reports verts,
+/// triangles, volume and bounds, a value node reports the value it computed.
+/// Nodes the demand-driven evaluator never reached (not on the path to the
+/// output) report evaluated=false and no measurements.
+struct GraphNodeOutcome {
+    std::string name;
+    std::string type;
+    bool evaluated = false;
+    std::string value_type;  ///< "mesh", "float", "int", "vec3", "string"
+    MeshStats stats;         ///< when value_type == "mesh"
+    double volume = 0.0;     ///< |signed volume|, when mesh
+    bool have_bounds = false;
+    float bmin[3] = {0, 0, 0};
+    float bmax[3] = {0, 0, 0};
+    float f = 0.0f;          ///< when value_type == "float"
+    int i = 0;               ///< when value_type == "int"
+    Vec3 v{0, 0, 0};         ///< when value_type == "vec3"
+    std::string s;           ///< when value_type == "string"
+};
+
 /// What a graph evaluation produced, with the measurements an agent needs to
 /// check it without rendering anything.
 struct GraphResult {
@@ -472,6 +493,7 @@ struct GraphResult {
     int nodes_evaluated = 0;
     Mesh mesh;
     MeshStats stats;
+    std::vector<GraphNodeOutcome> node_outcomes;  ///< one row per graph node
 };
 
 /// Graph serialization, shared by the undo snapshot, the json sidecar and the
@@ -484,16 +506,46 @@ void graphs_from_json(const nlohmann::json& arr, std::vector<NodeGraph>& out);
 /// parameter of that graph. Empty if the graph does not exist.
 std::vector<std::pair<std::string, SockValue::Type>> graph_group_inputs(
     const std::vector<NodeGraph>& all, const std::string& target);
+/// The exposed parameters themselves, so a caller can seed a group node's
+/// sockets with the right defaults. Empty if the graph does not exist.
+std::vector<GraphParam> graph_group_params(const std::vector<NodeGraph>& all,
+                                           const std::string& target);
+
+/// The op algebra (v2.0 P9 slice 2): a node of type `op` is one Kilnz op,
+/// chosen by its `op` socket, and its remaining sockets are that op's
+/// parameters. The table is the whole surface an `op` node can wrap: only
+/// ops that transform one mesh value into another belong here, and each one
+/// calls the same kernel the same-named op calls, so a graph node and the
+/// op sequence it stands for produce the same mesh. An op that needs a
+/// scene selection, a second mesh, a solid, or a sketch cannot be a node
+/// and is not in the table — the node refuses it by name instead of
+/// pretending to wrap it.
+std::vector<std::string> graph_op_names();
+/// Input sockets (after `op` and `mesh`) for the named op, empty if the op
+/// is not wrappable. The order is the order run_node reads them in.
+std::vector<std::pair<std::string, SockValue::Type>> graph_op_inputs(
+    const std::string& op);
+/// Rebuild an `op` node's inputs from its `op` socket: the `op` and `mesh`
+/// sockets are kept as they are (a linked mesh stays linked), every other
+/// socket is replaced by the chosen op's parameters at their defaults.
+/// False with `err` set when the `op` socket is empty or names an op the
+/// table does not wrap.
+bool graph_op_reseed(GraphNode& n, std::string& err);
 
 /// Evaluate `g` from its output node (or `forced_output` when >= 0), resolving
 /// `group` nodes against `all`. Reports the failing node and the reason rather
-/// than returning a partial mesh.
+/// than returning a partial mesh. With `scene` given, `scene_mesh` nodes can
+/// read meshes (and their modifier stacks) out of the scene; without it they
+/// refuse, because there is nothing to read from.
 GraphResult evaluate_graph_in(const std::vector<NodeGraph>& all, const NodeGraph& g,
-                              int forced_output = -1);
+                              int forced_output = -1, const Scene* scene = nullptr);
 
 /// Names of every registered node type, for discovery.
 std::vector<std::string> graph_node_types();
 /// Input socket names and types for a node type, empty if the type is unknown.
+/// `op` returns its two base sockets (`op`, `mesh`); the op-specific
+/// sockets come from graph_op_inputs once the op is chosen. `group` returns
+/// empty: its sockets come from the target graph's parameters.
 std::vector<std::pair<std::string, SockValue::Type>> graph_node_inputs(
     const std::string& type);
 /// Default value for one input of a node type, so a caller can set one socket and

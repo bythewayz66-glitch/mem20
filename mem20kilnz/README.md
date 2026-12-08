@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **170 ops** on the C++ kernel, with an automated drift guard
+- **171 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -214,6 +214,28 @@ then mirror gives 36 tris and volume 24.0, mirror then array gives 24
 tris and volume 16.0. The geometry-node-equivalent op algebra is P9
 slice 2, not this slice. See the P9 slice 1 section in `TODO.md` for
 the evidence, and `engine/docs/RPC.md` for the op reference.
+
+The second P9 slice: a geometry-node-equivalent op algebra in the
+kernel, of Kilnz's own design — a node graph where each node is a
+Kilnz op (or a composition of ops), not a copy of Blender's geometry
+nodes. An `op` node wraps one of eight value-level mesh ops (mirror,
+array, bevel, decimate, subdivide, solidify, extrude, inset) and
+calls the same kernel the op calls, so the graph and the op sequence
+it stands for produce the same mesh: same triangle counts through
+the exported GLB, volumes agreeing to 1e-6 relative (the export is
+float32). A `scene_mesh` node reads a scene mesh with its modifier
+stack evaluated (`stack: 1`, the default) or the base mesh (`stack:
+0`) — the graph/stack composition. A `group` node instantiates
+another graph; its parameters are exposed with `graph_param` and
+overridden per instance (count 3 → 5 on an arrayed cube: 36 → 60
+tris, volume 24.0 → 40.0, the sub-graph itself untouched).
+`graph_evaluate` reports one outcome row per node (mesh nodes:
+verts, triangles, volume, bounds, watertight; value nodes: the
+value; nodes on no path to the output: `evaluated: false`).
+One new op, 170 → 171. A graph with a missing input, a cycle, an
+unknown op, or an unset op socket is refused with the reason named,
+never silently evaluated. See the P9 slice 2 section in `TODO.md`
+for the evidence, and `engine/docs/RPC.md` for the op reference.
 
 An asset is only shippable if it is *within budget*, *structurally sound*,
 *faithful to its brief* and *grounded in what the estate already knows*. The

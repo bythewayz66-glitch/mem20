@@ -308,13 +308,32 @@ The three modifiers reuse the existing destructive mesh kernels (`mirror_mesh`, 
 | `graph_create` | `name` | `{"op":"graph_create","name":"Body"}` |
 | `graph_node` | `graph`, `type`, `name`, `x`, `y` | `{"op":"graph_node","graph":"Body","type":"primitive","name":"Base"}` |
 | `graph_set` | `graph`, `node`, `socket`, `value` | `{"op":"graph_set","graph":"Body","node":"Base","socket":"size","value":[1,1,1]}` |
+| `graph_param` | `graph`, `name`, `node`, `socket`, `value?`, `type?` | `{"op":"graph_param","graph":"Parts","name":"count","node":"Arr","socket":"count","value":3}` — exposes the named socket as a parameter of the graph, so a `group` node instantiating this graph gets a `count` input with default 3. The parameter's type is taken from the socket (here `int`) and `value` must be that type, or a number coercible to it; `type`, when given, must match. A duplicate parameter name, a missing node, a missing socket, a type mismatch, or a mesh socket is refused with the reason. A parameter's default comes from `value`, or from the socket's own literal when none is given, and is refused when neither is usable. DSL verb: `graph_param Parts count Arr count 3`. |
 | `graph_link` | `graph`, `node`, `from`, `socket` | `{"op":"graph_link","graph":"Body","node":"Out","from":"Base","socket":"mesh"}` |
 | `graph_unlink` | `graph`, `node`, `socket` | `{"op":"graph_unlink","graph":"Body","node":"Out","socket":"mesh"}` |
 | `graph_delete_node` | `graph`, `node` | `{"op":"graph_delete_node","graph":"Body","node":"Base"}` |
-| `graph_evaluate` | `graph`, `node?` | `{"op":"graph_evaluate","graph":"Body"}` |
-| `graph_info` | `graph` | `{"op":"graph_info","graph":"Body"}` |
-| `graph_types` | — | `{"op":"graph_types"}` |
+| `graph_evaluate` | `graph`, `node?` | `{"op":"graph_evaluate","graph":"Body"}` — bakes the output into a scene mesh node (so the normal export path carries it) and returns `data` with the output summary plus a `nodes` array: one outcome row per node. A mesh node reports `verts`, `triangles`, `volume`, `bounds_min`/`bounds_max`, `watertight`; a value node reports its `value`; a node on no path to the output reports `evaluated: false` and nothing else. A missing input, a cycle, an unknown op, or an unset op socket fails with the reason. |
+| `graph_info` | `graph` | `{"op":"graph_info","graph":"Body"}` — the graph's nodes with their sockets and literals, plus a `params` array: each exposed parameter with `name`, `type`, `node`, `socket`, `default`. |
+| `graph_types` | — | `{"op":"graph_types"}` — every node type with its inputs. The `op` entry carries an `ops` array: the eight wrappable ops (mirror, array, bevel, decimate, subdivide, solidify, extrude, inset) with their parameter sockets. The `group` entry notes that a group node needs `target` (a graph name) and takes its inputs from that graph's parameters. |
 | `graph_delete` | `graph` | `{"op":"graph_delete","graph":"Body"}` |
+
+**Op nodes, scene meshes, groups (v2.0 P9 slice 2).** Three node types turn the
+graph from a fixed registry into an algebra over Kilnz ops. An `op` node has
+the base sockets `op` (a string naming a Kilnz op) and `mesh`; setting its
+`op` socket re-seeds its inputs from that op's parameter sockets with the
+op's defaults (setting it to an unknown op is refused, with the wrappable
+list). The wrappable ops are the value-level mesh ops — mirror, array, bevel,
+decimate, subdivide, solidify, extrude, inset — and an `op` node calls the
+same kernel the same-named op calls, so a graph and the op sequence it stands
+for produce the same mesh (measured in `tests/test_op_algebra.py`: same
+triangle counts through the exported GLB, volumes to 1e-6 relative). Ops that
+need a scene selection, a second mesh, a solid, or a sketch are not wrapped
+and are refused by name. A `scene_mesh` node reads a scene mesh by name:
+`stack: 1` (default) evaluates its modifier stack, `stack: 0` reads the base
+mesh — the graph/stack composition. A `group` node instantiates another graph
+(`target`: the graph name) and takes its inputs from that graph's parameters
+(see `graph_param`); a target graph with no parameters cannot be instantiated.
+Op and group nodes round-trip through scene JSON (`save`/`open`).
 
 **Camera**
 
@@ -331,7 +350,7 @@ The three modifiers reuse the existing destructive mesh kernels (`mirror_mesh`, 
 | `light_set` | `target` (name or `id`), `type`, `color`, `intensity`, `range`, `angle`, `translation`, `rotation` | `{"op":"light_set","target":"Sun","intensity":2}` — sets only the fields given; refuses negative intensity/range and an angle outside 1–180°. |
 | `light_report` | — | `{"op":"light_report"}` — every light in the scene with type, colour (sRGB), intensity, range and angle, plus per-format coverage (`glb`: KHR_lights_punctual, all types; `fbx`: effective colour only, no range; `obj`: cannot carry lights) and the baking status: all live, none baked — baking is deferred, see `DESIGN-1.5.md` Pillar 4. |
 
-That is **157 op names**. `ping` and `initialize` report the live count, so an
+That is **171 op names**. `ping` and `initialize` report the live count, so an
 agent can assert coverage rather than trusting this table.
 
 ## Render quality: `--samples`

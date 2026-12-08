@@ -817,6 +817,39 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         ops = nlohmann::json::array({op});
         return true;
     }
+    if (c == "graph_param") {
+        // graph_param <graph> <name> <node> <socket> [value...]
+        // The parameter's type comes from the socket it drives, so it is
+        // not spelled out here. The value is one number, three numbers for
+        // a vec3, or the remaining tokens joined as a string.
+        if (t.size() < 5) return false;
+        nlohmann::json op = {{"op", "graph_param"},
+                             {"graph", t[1]},
+                             {"name", t[2]},
+                             {"node", t[3]},
+                             {"socket", t[4]}};
+        if (t.size() > 5) {
+            bool all_num = true;
+            for (size_t i = 5; i < t.size(); ++i)
+                if (!is_number(t[i])) all_num = false;
+            if (all_num && t.size() == 6) {
+                op["value"] = to_f(t[5]);
+            } else if (all_num && t.size() == 8) {
+                op["value"] = nlohmann::json::array({to_f(t[5]), to_f(t[6]), to_f(t[7])});
+            } else if (all_num) {
+                return false;
+            } else {
+                std::string joined;
+                for (size_t i = 5; i < t.size(); ++i) {
+                    if (!joined.empty()) joined += " ";
+                    joined += t[i];
+                }
+                op["value"] = joined;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
     if (c == "texture_import") {
         if (t.size() < 2) return false;
         nlohmann::json op = {{"op", "texture_import"}, {"path", t[1]}};

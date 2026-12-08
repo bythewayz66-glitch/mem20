@@ -271,6 +271,67 @@ std::string graph_node_error(const NodeGraph& g, const nlohmann::json& op) {
     return "no node named '" + jn.get<std::string>() + "'. Nodes: " + names;
 }
 
+/// Declared type of one input socket of a node, from the node's static
+/// signature — the registry for plain types, the op table for `op` nodes
+/// (read from the node's `op` literal), the target graph's parameters for
+/// `group` nodes. This is the declared type, not the type of the literal
+/// currently stored there: graph_set stores whatever JSON type it is given,
+/// so a mis-set socket's literal can be the wrong type, and a parameter
+/// bound to it must follow the declaration, not the mistake. False when
+/// the socket does not exist.
+bool graph_declared_socket_type(const Scene& s, const GraphNode& n,
+                                const std::string& socket, SockValue::Type& type) {
+    if (n.type == "op") {
+        if (socket == "op") {
+            type = SockValue::Type::String;
+            return true;
+        }
+        if (socket == "mesh") {
+            type = SockValue::Type::Mesh;
+            return true;
+        }
+        for (const SockIn& sk : n.inputs) {
+            if (sk.name == "op" && sk.literal_set &&
+                sk.literal.type == SockValue::Type::String) {
+                for (const auto& sp : graph_op_inputs(sk.literal.s)) {
+                    if (sp.first == socket) {
+                        type = sp.second;
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+    if (n.type == "group") {
+        for (const auto& sp : graph_group_inputs(s.graphs, n.target_graph)) {
+            if (sp.first == socket) {
+                type = sp.second;
+                return true;
+            }
+        }
+        return false;
+    }
+    for (const auto& sp : graph_node_inputs(n.type)) {
+        if (sp.first == socket) {
+            type = sp.second;
+            return true;
+        }
+    }
+    return false;
+}
+
+const char* sock_type_name(SockValue::Type t) {
+    switch (t) {
+        case SockValue::Type::Float: return "float";
+        case SockValue::Type::Int: return "int";
+        case SockValue::Type::Vec3: return "vec3";
+        case SockValue::Type::String: return "string";
+        case SockValue::Type::Mesh: return "mesh";
+    }
+    return "value";
+}
+
 // --- NURBS ops (v2.0 P7 slice 2) -----------------------------------------
 // A mesh node from a mesh: the solid_tessellate pattern (mesh +
 // grey material + Mesh node, selected).
@@ -2949,6 +3010,61 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         NodeGraph* g = s.graph_named(gname);
         if (!g) return fail("graph_node: no graph named '" + gname + "'");
         const std::string type = require_str(op, "type", "");
+        // A `group` node instantiates another graph, so its sockets are that
+        // graph's exposed parameters rather than a static signature. It is
+        // not in the registry, and a target graph with no parameters cannot
+        // be instantiated — add one with graph_param first.
+        if (type == "group") {
+            const std::string target = require_str(op, "target", "");
+            if (target.empty()) {
+                return fail("graph_node: a group node needs 'target' naming the "
+                            "graph it instantiates");
+            }
+            const std::vector<GraphParam> params = graph_group_params(s.graphs, target);
+            if (params.empty()) {
+                const NodeGraph* tgt = s.graph_named(target);
+                if (!tgt) {
+                    std::string known;
+                    for (const NodeGraph& cand : s.graphs) {
+                        if (!known.empty()) known += ", ";
+                        known += cand.name;
+                    }
+                    return fail("graph_node: no graph named '" + target + "'" +
+                                (known.empty() ? std::string()
+                                              : " (graphs: " + known + ")"));
+                }
+                return fail("graph_node: graph '" + target +
+                            "' exposes no parameters; add one with graph_param first");
+            }
+            GraphNode n;
+            n.type = type;
+            n.name = require_str(op, "name", type + "_" + std::to_string(g->nodes.size()));
+            if (g->find_node(n.name) >= 0) {
+                return fail("graph_node: '" + gname + "' already has a node named '" +
+                            n.name + "'");
+            }
+            n.target_graph = target;
+            n.x = int(require_f(op, "x", 0.0f));
+            n.y = int(require_f(op, "y", 0.0f));
+            for (const GraphParam& prm : params) {
+                SockIn sock;
+                sock.name = prm.name;
+                sock.literal = prm.def;
+                n.inputs.push_back(std::move(sock));
+            }
+            const int idx = static_cast<int>(g->nodes.size());
+            g->nodes.push_back(std::move(n));
+            return {true,
+                    "added '" + g->nodes[static_cast<size_t>(idx)].name + "' (group over '" +
+                        target + "') to '" + gname + "' as node " + std::to_string(idx),
+                    {{"graph", gname},
+                     {"node", g->nodes[static_cast<size_t>(idx)].name},
+                     {"index", idx},
+                     {"type", type},
+                     {"target", target},
+                     {"inputs", params.size()},
+                     {"is_output", false}}};
+        }
         const std::vector<std::pair<std::string, SockValue::Type>> spec = graph_node_inputs(type);
         if (spec.empty()) {
             std::string known;
@@ -2986,6 +3102,113 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                  {"type", type},
                  {"inputs", spec.size()},
                  {"is_output", g->output_node == idx}}};
+    }
+
+    if (kind == "graph_param") {
+        const std::string gname = require_str(op, "graph", "");
+        NodeGraph* g = s.graph_named(gname);
+        if (!g) return fail("graph_param: no graph named '" + gname + "'");
+        const std::string name = require_str(op, "name", "");
+        if (name.empty()) return fail("graph_param: 'name' is required");
+        for (const GraphParam& have : g->params) {
+            if (have.name == name) {
+                return fail("graph_param: graph '" + gname +
+                            "' already exposes a parameter named '" + name + "'");
+            }
+        }
+        const int ni = resolve_graph_node(*g, op);
+        if (ni < 0) return fail("graph_param: " + graph_node_error(*g, op));
+        const GraphNode* n = g->node_at(ni);
+        const std::string socket = require_str(op, "socket", "");
+        const SockIn* sock = nullptr;
+        for (const SockIn& candidate : n->inputs) {
+            if (candidate.name == socket) {
+                sock = &candidate;
+                break;
+            }
+        }
+        if (!sock) {
+            std::string known;
+            for (const SockIn& candidate : n->inputs) {
+                if (!known.empty()) known += ", ";
+                known += candidate.name;
+            }
+            return fail("graph_param: node '" + n->name + "' has no input '" + socket +
+                        "'" + (known.empty() ? std::string() : " (inputs: " + known + ")"));
+        }
+        SockValue::Type declared;
+        if (!graph_declared_socket_type(s, *n, socket, declared)) {
+            return fail("graph_param: node '" + n->name + "' has no declared input '" +
+                        socket + "'");
+        }
+        if (declared == SockValue::Type::Mesh) {
+            return fail("graph_param: socket '" + socket + "' of node '" + n->name +
+                        "' is a mesh input, and a mesh cannot be a graph parameter");
+        }
+        // `type` is optional: when given it must match the socket's declared
+        // type, and when absent the declared type is the parameter's type.
+        if (op.contains("type") && op["type"].is_string()) {
+            const std::string given = op["type"].get<std::string>();
+            if (std::string(sock_type_name(declared)) != given) {
+                return fail("graph_param: 'type' '" + given + "' does not match socket '" +
+                            socket + "' of node '" + n->name + "', which takes a " +
+                            sock_type_name(declared));
+            }
+        }
+        // Default value: `value` when given (same JSON-type dispatch as
+        // graph_set, numbers crossing float/int), else the socket's own
+        // literal when it is the declared type. A socket whose literal was
+        // mis-set to another type has no usable default, and the parameter
+        // refuses to guess one.
+        SockValue def;
+        if (op.contains("value")) {
+            const auto& jv = op["value"];
+            if (jv.is_number()) def = SockValue::of_float(jv.get<float>());
+            else if (jv.is_string()) def = SockValue::of_string(jv.get<std::string>());
+            else if (jv.is_array() && jv.size() >= 3) {
+                def = SockValue::of_vec3({jv[0].get<float>(), jv[1].get<float>(),
+                                          jv[2].get<float>()});
+            } else {
+                if (mutates) doc.undo_once();
+                return fail("graph_param: 'value' must be a number, a string, or 3 numbers");
+            }
+            if (declared == SockValue::Type::Int && def.type == SockValue::Type::Float) {
+                def = SockValue::of_int(static_cast<int>(std::lround(def.f)));
+            } else if (declared == SockValue::Type::Float &&
+                       def.type == SockValue::Type::Int) {
+                def = SockValue::of_float(static_cast<float>(def.i));
+            }
+            if (def.type != declared) {
+                if (mutates) doc.undo_once();
+                return fail(std::string("graph_param: 'value' is a ") +
+                            sock_type_name(def.type) + " but socket '" + socket +
+                            "' of node '" + n->name + "' takes a " +
+                            sock_type_name(declared));
+            }
+        } else if (sock->literal.type == declared) {
+            def = sock->literal;
+        } else {
+            if (mutates) doc.undo_once();
+            return fail("graph_param: socket '" + socket + "' of node '" + n->name +
+                        "' has no usable default (its stored value is a " +
+                        sock_type_name(sock->literal.type) + ", not a " +
+                        sock_type_name(declared) + "); supply 'value'");
+        }
+        GraphParam prm;
+        prm.name = name;
+        prm.type = declared;
+        prm.def = def;
+        prm.node = n->name;
+        prm.socket = socket;
+        g->params.push_back(std::move(prm));
+        return {true,
+                "exposed '" + name + "' (" + sock_type_name(declared) + ") on graph '" +
+                    gname + "', driving '" + n->name + "." + socket + "'",
+                {{"graph", gname},
+                 {"name", name},
+                 {"type", sock_type_name(declared)},
+                 {"node", n->name},
+                 {"socket", socket}}};
     }
 
     if (kind == "graph_set") {
@@ -3041,6 +3264,17 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         if (sock->linked()) sock->link_node = -1;  // an explicit value unlinks
         sock->literal = v;
         sock->literal_set = true;
+        // Choosing the op an `op` node wraps creates its other sockets: the
+        // socket set depends on the op, so the node is re-seeded here, and a
+        // name the op table does not wrap is refused rather than leaving a
+        // node whose sockets mean nothing.
+        if (n->type == "op" && input == "op") {
+            std::string rerr;
+            if (!graph_op_reseed(*n, rerr)) {
+                if (mutates) doc.undo_once();
+                return fail("graph_set: " + rerr);
+            }
+        }
         return {true,
                 "set '" + n->name + "'." + input + " to " +
                     (v.type == SockValue::Type::Vec3
@@ -3177,13 +3411,33 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             }
             nodes.push_back(std::move(jn));
         }
+        nlohmann::json params = nlohmann::json::array();
+        for (const GraphParam& prm : g->params) {
+            nlohmann::json jp = nlohmann::json::object();
+            jp["name"] = prm.name;
+            jp["type"] = sock_type_name(prm.type);
+            jp["node"] = prm.node;
+            jp["socket"] = prm.socket;
+            if (prm.def.type == SockValue::Type::Vec3) {
+                jp["default"] = nlohmann::json::array({prm.def.v.x, prm.def.v.y, prm.def.v.z});
+            } else if (prm.def.type == SockValue::Type::String) {
+                jp["default"] = prm.def.s;
+            } else if (prm.def.type == SockValue::Type::Int) {
+                jp["default"] = prm.def.i;
+            } else {
+                jp["default"] = prm.def.f;
+            }
+            params.push_back(std::move(jp));
+        }
         return {true,
                 "'" + gname + "': " + std::to_string(g->nodes.size()) + " nodes, " +
-                    std::to_string(link_count) + " links, output " +
+                    std::to_string(link_count) + " links, " +
+                    std::to_string(g->params.size()) + " parameters, output " +
                     (g->output_node >= 0 ? g->nodes[static_cast<size_t>(g->output_node)].name
                                          : std::string("none")),
                 {{"graph", gname},
                  {"nodes", nodes},
+                 {"params", params},
                  {"node_count", g->nodes.size()},
                  {"links", link_count},
                  {"output_node", g->output_node >= 0
@@ -3200,16 +3454,34 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             for (const auto& sp : graph_node_inputs(t)) {
                 nlohmann::json js = nlohmann::json::object();
                 js["name"] = sp.first;
-                switch (sp.second) {
-                    case SockValue::Type::Float: js["type"] = "float"; break;
-                    case SockValue::Type::Int: js["type"] = "int"; break;
-                    case SockValue::Type::Vec3: js["type"] = "vec3"; break;
-                    case SockValue::Type::String: js["type"] = "string"; break;
-                    case SockValue::Type::Mesh: js["type"] = "mesh"; break;
-                }
+                js["type"] = sock_type_name(sp.second);
                 ins.push_back(std::move(js));
             }
             jt["inputs"] = std::move(ins);
+            if (t == "op") {
+                // The op algebra: which Kilnz ops an `op` node can wrap,
+                // and each one's parameters. The node's sockets are created
+                // from this table when its `op` socket is set.
+                nlohmann::json ops = nlohmann::json::array();
+                for (const std::string& o : graph_op_names()) {
+                    nlohmann::json jo = nlohmann::json::object();
+                    jo["op"] = o;
+                    nlohmann::json oins = nlohmann::json::array();
+                    for (const auto& sp : graph_op_inputs(o)) {
+                        nlohmann::json js = nlohmann::json::object();
+                        js["name"] = sp.first;
+                        js["type"] = sock_type_name(sp.second);
+                        oins.push_back(std::move(js));
+                    }
+                    jo["inputs"] = std::move(oins);
+                    ops.push_back(std::move(jo));
+                }
+                jt["ops"] = std::move(ops);
+            }
+            if (t == "group") {
+                jt["note"] = "inputs come from the target graph's parameters "
+                             "(graph_param); pass 'target' when creating the node";
+            }
             list.push_back(std::move(jt));
         }
         return {true, std::to_string(list.size()) + " node types",
@@ -3225,7 +3497,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             forced = resolve_graph_node(*g, op);
             if (forced < 0) return fail("graph_evaluate: " + graph_node_error(*g, op));
         }
-        const GraphResult r = evaluate_graph_in(s.graphs, *g, forced);
+        const GraphResult r = evaluate_graph_in(s.graphs, *g, forced, &s);
         if (!r.ok) {
             std::string msg = "graph_evaluate: " + r.error;
             if (!r.failed_node.empty()) msg += " (at node '" + r.failed_node + "')";
@@ -3249,6 +3521,44 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         s.edge_sel.clear();
         s.vert_sel.clear();
         const MeshStats& st = r.stats;
+        // One outcome row per node, so the caller can check each step of
+        // the graph — what a node produced, not just what the output did.
+        nlohmann::json outcomes = nlohmann::json::array();
+        for (const GraphNodeOutcome& oc : r.node_outcomes) {
+            nlohmann::json jo = nlohmann::json::object();
+            jo["name"] = oc.name;
+            jo["type"] = oc.type;
+            jo["evaluated"] = oc.evaluated;
+            if (!oc.evaluated) {
+                outcomes.push_back(std::move(jo));
+                continue;
+            }
+            jo["kind"] = oc.value_type;
+            if (oc.value_type == "mesh") {
+                jo["verts"] = oc.stats.verts;
+                jo["triangles"] = oc.stats.faces;
+                jo["volume"] = oc.volume;
+                jo["watertight"] = oc.stats.watertight() && oc.stats.non_finite == 0;
+                jo["boundary_edges"] = oc.stats.boundary_edges;
+                jo["nonmanifold_edges"] = oc.stats.nonmanifold_edges;
+                jo["degenerate_faces"] = oc.stats.degenerate_faces;
+                if (oc.have_bounds) {
+                    jo["bounds_min"] =
+                        nlohmann::json::array({oc.bmin[0], oc.bmin[1], oc.bmin[2]});
+                    jo["bounds_max"] =
+                        nlohmann::json::array({oc.bmax[0], oc.bmax[1], oc.bmax[2]});
+                }
+            } else if (oc.value_type == "float") {
+                jo["value"] = oc.f;
+            } else if (oc.value_type == "int") {
+                jo["value"] = oc.i;
+            } else if (oc.value_type == "vec3") {
+                jo["value"] = nlohmann::json::array({oc.v.x, oc.v.y, oc.v.z});
+            } else if (oc.value_type == "string") {
+                jo["value"] = oc.s;
+            }
+            outcomes.push_back(std::move(jo));
+        }
         return {true,
                 "graph '" + gname + "' evaluated " + std::to_string(r.nodes_evaluated) +
                     " nodes into '" + out_name + "': " + std::to_string(st.faces) +
@@ -3260,6 +3570,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                 {{"graph", gname},
                  {"name", out_name},
                  {"nodes_evaluated", r.nodes_evaluated},
+                 {"nodes", outcomes},
                  {"faces", st.faces},
                  {"verts", st.verts},
                  {"boundary_edges", st.boundary_edges},

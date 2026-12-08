@@ -1805,3 +1805,140 @@ non-convex booleans, which was never in scope for these slices.
   not yet wired into `BuildGate.judge()` (Pillar 3), baking / IBL
   deferred to P10/P11 (Pillar 4), shape keys not carried to LOD
   levels (Pillar 5).
+
+## v2.0 P9 slice 1 — Modifier stack + mirror / array / bevel (branch `kilnz/v2.0/modifier-stack`)
+
+The first P9 slice: a real modifier stack in the kernel
+(`engine/src/scene/modifier.hpp`, `engine/src/scene/modifier.cpp`).
+A stack is a named, ordered, non-destructive list held on a mesh
+(`Mesh::modifiers`): the base mesh is never touched by the stack,
+evaluation copies the base and applies the enabled modifiers in
+order, and `modifier_apply` bakes the evaluated result into the
+base. Six new ops, 164 → 170: `modifier_add`, `modifier_remove`,
+`modifier_set`, `modifier_move`, `modifier_eval`, `modifier_apply`,
+each with a dispatcher entry, a same-name DSL verb and a
+`docs/RPC.md` row; `check_op_sync` is green at 170/170, and the V1
+no-rebranding-Blender cap is still 42/42 dispatched ops without a
+same-name DSL verb — the new ops arrived with their verbs.
+
+- [x] **The stack.** `modifier_add` / `modifier_remove` /
+      `modifier_set` / `modifier_move` manage the list on a mesh
+      (addressed by `target` node, `mesh` name, or the selected
+      mesh — `name` is deliberately not read as a node name,
+      because in modifier ops it names the modifier). Names are
+      unique within the stack (auto-named `Mirror`, `Mirror_2`,
+      …); a duplicate explicit name is refused. `modifier_eval`
+      is non-mutating (no undo snapshot) and returns `data` with
+      the stack plus a `steps` array: the base row (index −1) and
+      one row per modifier with verts, triangles (fan-triangulated,
+      the count the exporter writes), volume (|signed volume|),
+      bounds, watertight, boundary/non-manifold/degenerate counts;
+      a disabled modifier reports `applied: false` with the
+      geometry unchanged. `modifier_apply` bakes the whole stack,
+      or with a `name` bakes the prefix through that modifier and
+      removes only it (later modifiers stay, evaluated against the
+      baked base); a disabled named modifier is refused, and an
+      evaluation failure bakes nothing. The stack is serialized
+      in scene JSON (save/load, undo, journal round-trip it; an
+      entry failing validation on load is dropped, never silently
+      repaired) and `describe` lists it on each mesh node.
+      Exporters still export the base mesh: a modified result is
+      exported only after it is applied, which is stated in
+      `docs/RPC.md`, not left for a caller to discover.
+- [x] **The three modifiers reuse the existing destructive kernels**
+      (`mirror_mesh`, `array_mesh`, `bevel_edges` in `edit.cpp`)
+      as evaluation kernels; the stack adds the ordering, the
+      enable flag, the per-step inspection, and the refusals the
+      kernels do not make. Mirror is in mesh-local space: a
+      centred cube mirrored across x is unchanged (8 verts, 12
+      tris, volume 8.0). Array duplicates `count` times (2..16)
+      stepped by `offset`. Bevel is a chamfer.
+- [x] **Measured ground truth (2×2×2 cube: 8 verts, 12 tris,
+      volume 8.0, bounds [−1, 1]³).**
+      Mirror closes an open box: delete the +x face and the box
+      is 8 verts, 10 tris, volume 20/3 = 6.666667, open with 4
+      boundary edges; mirror x closes it to 8 verts, 12 tris,
+      volume exactly 8.0, watertight, bounds [−1, 1]³. Mirror y
+      on the same open box does not close it (still 10 tris,
+      still open, volume 20/3).
+      Array x3, offset [2, 0, 0]: 24 verts, 36 tris, volume 24.0,
+      bounds x [−1, 5], watertight.
+      Bevel, all edges, is a chamfer with analytic volume
+      8 − 12t² + (16/3)t³ on the cube (twelve edge wedges remove
+      t²/2 per unit edge length; the eight corner tetrahedra are
+      added back once): t=0.12 → 24 verts, 44 tris, volume
+      7.836416, watertight; t=0.5 → 24 verts, 44 tris, volume
+      17/3 = 5.666667, watertight.
+      Bevel, one edge [0, 1], t=0.12: 12 verts, 14 tris, volume
+      7.9904, NOT watertight — 10 boundary edges. The kernel's
+      `bevel_edges` only builds a corner fan when a corner has
+      ≥ 3 offset verts, and a lone edge gives each end corner
+      only 2, so the two end corners stay open. The eval step
+      reports that honestly; the proven watertight case is the
+      all-edges bevel above.
+      Stack order is measurable: array x2 offset [3, 0, 0] then
+      mirror x gives 24 verts, 36 tris, volume 24.0, bounds x
+      [−4, 4]; mirror first then array gives 16 verts, 24 tris,
+      volume 16.0, bounds x [−1, 4].
+      Apply bakes: after `modifier_apply` the base mesh carries
+      the evaluated geometry (array x3: 24 verts, 18 quad faces,
+      36 tris) and the stack is empty; undo restores the stack.
+      Applying one named modifier bakes the prefix through it
+      and keeps the later modifiers (array then mirror, apply
+      Array: base 16 verts / 24 tris / volume 16.0, stack now
+      only Mirror, mirror step 36 tris / volume 24.0).
+      Determinism: an applied array+bevel stack exported to GLB
+      3× is byte-identical.
+- [x] **Refusals, all named.** Unknown modifier type; duplicate
+      name; array count 1 or 17; zero offset; bevel amount 0;
+      bevel amount wider than 0.45 × the shortest selected edge
+      (1.0 on the cube: the kernel would silently clamp it, so
+      the modifier refuses at evaluation instead); a bevel edge
+      that is a face diagonal ([0, 2] on the cube) or names a
+      missing vertex ([0, 99]); an unknown modifier name on
+      remove/set/move/apply; a move destination out of range; a
+      parameter from another modifier's type (`count` on a
+      mirror). A bevel edge that a previous modifier removed is
+      refused at evaluation with the reason ("a previous modifier
+      may have rebuilt the topology").
+- [x] **Skin, corner attributes and LOD levels do not survive
+      evaluation or baking.** The kernels move, duplicate and
+      rebuild vertices without remapping per-position skin or
+      per-corner UVs, so a copy that kept them would carry stale
+      arrays indexed by the wrong vertices. The evaluated mesh is
+      stripped of them before the first modifier runs, and a
+      baked mesh has none of them (its LOD levels, built from
+      the old base, are dropped too). Stated in the code and in
+      `docs/RPC.md`, not hidden.
+- [x] **Docs updated in the same change (TEAM.md rule 9):** op
+      count 164 → 170 in README.md, TEAM.md and pyproject.toml;
+      `docs/RPC.md` gains the six modifier op rows and the
+      slice-1 section; README.md gains the slice-1 section;
+      TEAM.md S1 debt updated (modifier stack landed; op algebra
+      still missing) and the test-file count corrected to 29
+      (it still said 20); SPEC Stage 6 status and ROADMAP-4.0.md
+      P9 status record the slice; `roadmaps/kilnz.json` P9 notes
+      record the slice; this TODO.md section records the
+      evidence. `check_doc_sync` is green.
+
+### Honestly still not done in P9 slice 1
+
+- The geometry-node-equivalent op algebra is P9 slice 2, not this
+  slice: there is no node-based way to compose ops yet, only the
+  linear stack.
+- A lone-edge bevel leaves its two end corners open (10 boundary
+  edges on the cube) — the kernel's `bevel_edges` corner fan
+  needs ≥ 3 offset verts per corner. The eval step reports it;
+  the bevel itself is not fixed here.
+- Exporters export the base mesh, not the evaluated stack: a
+  modified result must be applied before it can be exported.
+  That is a deliberate slice-1 boundary, stated in the docs.
+- `solid_from_mesh` still only accepts convex meshes, so a torus
+  solid cannot round-trip through a mesh; non-convex booleans
+  remain out of scope (unchanged from P7).
+- Carried gaps, unchanged by this slice: Blender 5.2 checks
+  (Pillars 2–5), cleanroom FBX writer for full PBR parity
+  (Pillar 2), FBX animation re-import loss (Pillar 2), `rig_check`
+  not yet wired into `BuildGate.judge()` (Pillar 3), baking / IBL
+  deferred to P10/P11 (Pillar 4), shape keys not carried to LOD
+  levels (Pillar 5).

@@ -678,6 +678,145 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         ops = nlohmann::json::array({op});
         return true;
     }
+    // Modifier stack verbs (v2.0 P9 slice 1). Forms:
+    // `modifier_add Box mirror [axis z] [name M]`,
+    // `modifier_add Box array count 4 offset 1.2 0 0`,
+    // `modifier_add Box array count 4 axis x spacing 1.2`,
+    // `modifier_add Box bevel amount 0.12 [edges all | edges 0 1 1 2]`,
+    // `modifier_remove Box Mirror` / `modifier_remove Box 0`,
+    // `modifier_set Box Array count 5` / `modifier_set Box Mirror enabled false`,
+    // `modifier_move Box Array 0`, `modifier_eval Box`,
+    // `modifier_apply Box` / `modifier_apply Box Array`.
+    if (c == "modifier_add") {
+        if (t.size() < 3) return false;
+        nlohmann::json op = {{"op", "modifier_add"}, {"target", t[1]}, {"type", lower_copy(t[2])}};
+        size_t i = 3;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "axis" && i + 1 < t.size()) {
+                op["axis"] = t[i + 1];
+                i += 2;
+            } else if (k == "count" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["count"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "spacing" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["spacing"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "amount" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["amount"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "offset") {
+                nlohmann::json off = nlohmann::json::array();
+                ++i;
+                while (i < t.size() && is_number(t[i]) && off.size() < 3) {
+                    off.push_back(to_f(t[i]));
+                    ++i;
+                }
+                if (off.size() == 3) op["offset"] = std::move(off);
+            } else if (k == "edges") {
+                ++i;
+                if (i < t.size() && lower_copy(t[i]) == "all") {
+                    op["edges"] = "all";
+                    ++i;
+                } else {
+                    nlohmann::json arr = nlohmann::json::array();
+                    while (i + 1 < t.size() && is_number(t[i]) && is_number(t[i + 1])) {
+                        arr.push_back(nlohmann::json::array(
+                            {static_cast<int>(to_f(t[i])), static_cast<int>(to_f(t[i + 1]))}));
+                        i += 2;
+                    }
+                    if (!arr.empty()) op["edges"] = std::move(arr);
+                }
+            } else if (k == "name" && i + 1 < t.size()) {
+                op["name"] = t[i + 1];
+                i += 2;
+            } else if (k == "enabled" && i + 1 < t.size()) {
+                const std::string v = lower_copy(t[i + 1]);
+                if (v == "false" || v == "off" || v == "0") op["enabled"] = false;
+                else if (v == "true" || v == "on" || v == "1") op["enabled"] = true;
+                i += 2;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "modifier_remove" || c == "modifier_apply") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", c}, {"target", t[1]}};
+        if (t.size() >= 3) {
+            if (is_number(t[2])) op["index"] = static_cast<int>(to_f(t[2]));
+            else op["name"] = t[2];
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "modifier_set") {
+        if (t.size() < 3) return false;
+        nlohmann::json op = {{"op", "modifier_set"}, {"target", t[1]}};
+        if (is_number(t[2])) op["index"] = static_cast<int>(to_f(t[2]));
+        else op["name"] = t[2];
+        size_t i = 3;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "axis" && i + 1 < t.size()) {
+                op["axis"] = t[i + 1];
+                i += 2;
+            } else if (k == "count" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["count"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "amount" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["amount"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "offset") {
+                nlohmann::json off = nlohmann::json::array();
+                ++i;
+                while (i < t.size() && is_number(t[i]) && off.size() < 3) {
+                    off.push_back(to_f(t[i]));
+                    ++i;
+                }
+                if (off.size() == 3) op["offset"] = std::move(off);
+            } else if (k == "edges") {
+                ++i;
+                if (i < t.size() && lower_copy(t[i]) == "all") {
+                    op["edges"] = "all";
+                    ++i;
+                } else {
+                    nlohmann::json arr = nlohmann::json::array();
+                    while (i + 1 < t.size() && is_number(t[i]) && is_number(t[i + 1])) {
+                        arr.push_back(nlohmann::json::array(
+                            {static_cast<int>(to_f(t[i])), static_cast<int>(to_f(t[i + 1]))}));
+                        i += 2;
+                    }
+                    if (!arr.empty()) op["edges"] = std::move(arr);
+                }
+            } else if (k == "enabled" && i + 1 < t.size()) {
+                const std::string v = lower_copy(t[i + 1]);
+                if (v == "false" || v == "off" || v == "0") op["enabled"] = false;
+                else if (v == "true" || v == "on" || v == "1") op["enabled"] = true;
+                i += 2;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "modifier_move") {
+        if (t.size() < 4 || !is_number(t[3])) return false;
+        nlohmann::json op = {{"op", "modifier_move"}, {"target", t[1]}, {"to", to_f(t[3])}};
+        if (is_number(t[2])) op["index"] = static_cast<int>(to_f(t[2]));
+        else op["name"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "modifier_eval") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "modifier_eval"}, {"target", t[1]}};
+        ops = nlohmann::json::array({op});
+        return true;
+    }
     if (c == "texture_import") {
         if (t.size() < 2) return false;
         nlohmann::json op = {{"op", "texture_import"}, {"path", t[1]}};

@@ -385,6 +385,89 @@ nlohmann::json sketch_report_json(const Sketch& sk) {
     return j;
 }
 
+/// The mesh a modifier op addresses. `target` names a node, `mesh` names
+/// a mesh directly, otherwise the selected mesh. `name` is deliberately
+/// NOT read here: in modifier ops it names the modifier, not the node,
+/// and resolve_node would misread it.
+Mesh* resolve_modifier_mesh(Scene& s, const nlohmann::json& op, std::string& err) {
+    if (op.contains("target") && op["target"].is_string()) {
+        std::string want = op["target"].get<std::string>();
+        int i = s.find_node(want);
+        if (i < 0) { err = "modifier: no node '" + want + "'"; return nullptr; }
+        int mi = s.nodes[static_cast<size_t>(i)].mesh;
+        if (mi < 0 || mi >= int(s.meshes.size())) {
+            err = "modifier: node '" + want + "' has no mesh";
+            return nullptr;
+        }
+        return &s.meshes[static_cast<size_t>(mi)];
+    }
+    if (op.contains("mesh") && op["mesh"].is_string()) {
+        std::string want = op["mesh"].get<std::string>();
+        for (auto& m : s.meshes)
+            if (m.name == want) return &m;
+        err = "modifier: no mesh '" + want + "'";
+        return nullptr;
+    }
+    Mesh* mesh = s.selected_mesh();
+    if (!mesh) err = "modifier: no mesh selected (pass 'target' to name a node)";
+    return mesh;
+}
+
+/// Index of the modifier `name` (or `index`) names in the stack. -1 with
+/// the reason when it is not there, so a typo fails instead of moving,
+/// removing or applying the wrong modifier.
+int find_modifier_index(const Mesh& m, const nlohmann::json& op, std::string& err) {
+    if (op.contains("name") && op["name"].is_string()) {
+        std::string want = op["name"].get<std::string>();
+        for (size_t i = 0; i < m.modifiers.size(); ++i)
+            if (m.modifiers[i].name == want) return int(i);
+        err = "no modifier '" + want + "' on mesh '" + m.name + "'";
+        return -1;
+    }
+    if (op.contains("index") && op["index"].is_number()) {
+        int i = int(op["index"].get<float>());
+        if (i < 0 || i >= int(m.modifiers.size())) {
+            err = "modifier index " + std::to_string(i) + " out of range (stack has " +
+                  std::to_string(m.modifiers.size()) + ")";
+            return -1;
+        }
+        return i;
+    }
+    err = "supply the modifier as 'name' or 'index'";
+    return -1;
+}
+
+/// Stack state for an op result, so a caller can check what the stack
+/// holds without a separate describe call.
+nlohmann::json modifier_stack_data(const Mesh& m) {
+    nlohmann::json d = nlohmann::json::object();
+    d["mesh"] = m.name;
+    d["modifiers"] = modifiers_to_json(m.modifiers);
+    return d;
+}
+
+/// A fresh stack name for a modifier of `type` on `m`: "Mirror",
+/// "Mirror_2", ... — unique within the stack, so find-by-name stays
+/// unambiguous.
+std::string unique_modifier_name(const Mesh& m, ModifierType type) {
+    std::string base;
+    switch (type) {
+        case ModifierType::Mirror: base = "Mirror"; break;
+        case ModifierType::Array: base = "Array"; break;
+        case ModifierType::Bevel: base = "Bevel"; break;
+    }
+    auto taken = [&](const std::string& n) {
+        for (const auto& mod : m.modifiers)
+            if (mod.name == n) return true;
+        return false;
+    };
+    if (!taken(base)) return base;
+    for (int k = 2;; ++k) {
+        std::string cand = base + "_" + std::to_string(k);
+        if (!taken(cand)) return cand;
+    }
+}
+
 }  // namespace
 
 OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
@@ -403,7 +486,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                    kind != "select_edge_loop" && kind != "select_edge_ring" && kind != "select_verts" &&
                    kind != "grow" && kind != "invert" && kind != "linked" && kind != "select_more" &&
                    kind != "mode" && kind != "list" && kind != "info" && kind != "describe" &&
-                   kind != "sketch_report";
+                   kind != "sketch_report" && kind != "modifier_eval";
     if (mutates) doc.push_undo();
 
     if (kind == "create") {
@@ -932,6 +1015,190 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         s.vert_sel.clear();
         s.edit_mode = EditMode::Object;
         return ok("array x" + std::to_string(count));
+    }
+
+    // Modifier stack (v2.0 P9 slice 1). Non-destructive: the base mesh is
+    // never touched by the stack; evaluation copies the base and applies
+    // the enabled modifiers in order. The evaluated result is inspectable
+    // through modifier_eval (per-step verts/faces/volume/bounds), and
+    // modifier_apply bakes it into the base. Exporters still export the
+    // base mesh, so a modified result is exported only after it is
+    // applied — that is stated here and in docs/RPC.md, not left for a
+    // caller to discover by exporting the wrong geometry.
+    if (kind == "modifier_add") {
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) { if (mutates) doc.undo_once(); return fail(err); }
+        Modifier mod;
+        if (!modifier_from_json(op, mod, err)) {
+            if (mutates) doc.undo_once();
+            return fail("modifier_add: " + err);
+        }
+        if (op.contains("name") && op["name"].is_string()) {
+            for (const auto& have : mesh->modifiers) {
+                if (have.name == mod.name) {
+                    if (mutates) doc.undo_once();
+                    return fail("modifier_add: mesh '" + mesh->name + "' already has a "
+                                "modifier named '" + mod.name + "'");
+                }
+            }
+        } else {
+            mod.name = unique_modifier_name(*mesh, mod.type);
+        }
+        mesh->modifiers.push_back(mod);
+        OpResult r = ok("added " + std::string(modifier_type_name(mod.type)) +
+                        " modifier '" + mod.name + "' to '" + mesh->name + "'");
+        r.data = modifier_stack_data(*mesh);
+        return r;
+    }
+
+    if (kind == "modifier_remove") {
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) { if (mutates) doc.undo_once(); return fail(err); }
+        int i = find_modifier_index(*mesh, op, err);
+        if (i < 0) { if (mutates) doc.undo_once(); return fail("modifier_remove: " + err); }
+        std::string name = mesh->modifiers[static_cast<size_t>(i)].name;
+        mesh->modifiers.erase(mesh->modifiers.begin() + i);
+        OpResult r = ok("removed modifier '" + name + "' from '" + mesh->name + "'");
+        r.data = modifier_stack_data(*mesh);
+        return r;
+    }
+
+    if (kind == "modifier_set") {
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) { if (mutates) doc.undo_once(); return fail(err); }
+        int i = find_modifier_index(*mesh, op, err);
+        if (i < 0) { if (mutates) doc.undo_once(); return fail("modifier_set: " + err); }
+        Modifier& mod = mesh->modifiers[static_cast<size_t>(i)];
+        if (!modifier_apply_params(mod, op, err)) {
+            if (mutates) doc.undo_once();
+            return fail("modifier_set: " + err);
+        }
+        OpResult r = ok("set modifier '" + mod.name + "' on '" + mesh->name + "'");
+        r.data = modifier_stack_data(*mesh);
+        return r;
+    }
+
+    if (kind == "modifier_move") {
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) { if (mutates) doc.undo_once(); return fail(err); }
+        int i = find_modifier_index(*mesh, op, err);
+        if (i < 0) { if (mutates) doc.undo_once(); return fail("modifier_move: " + err); }
+        if (!op.contains("to") || !op["to"].is_number()) {
+            if (mutates) doc.undo_once();
+            return fail("modifier_move: supply the destination as 'to' (index)");
+        }
+        int to = int(op["to"].get<float>());
+        if (to < 0 || to >= int(mesh->modifiers.size())) {
+            if (mutates) doc.undo_once();
+            return fail("modifier_move: 'to' index " + std::to_string(to) +
+                        " out of range (stack has " +
+                        std::to_string(mesh->modifiers.size()) + ")");
+        }
+        if (to == i) {
+            OpResult r = ok("modifier '" + mesh->modifiers[static_cast<size_t>(i)].name +
+                            "' is already at index " + std::to_string(to));
+            r.data = modifier_stack_data(*mesh);
+            return r;
+        }
+        Modifier mod = mesh->modifiers[static_cast<size_t>(i)];
+        mesh->modifiers.erase(mesh->modifiers.begin() + i);
+        mesh->modifiers.insert(mesh->modifiers.begin() + to, std::move(mod));
+        OpResult r = ok("moved modifier '" + mesh->modifiers[static_cast<size_t>(to)].name +
+                        "' to index " + std::to_string(to) + " on '" + mesh->name + "'");
+        r.data = modifier_stack_data(*mesh);
+        return r;
+    }
+
+    if (kind == "modifier_eval") {
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) return fail(err);
+        std::vector<ModifierStep> steps;
+        if (!evaluate_modifier_steps(*mesh, steps, err))
+            return fail("modifier_eval: " + err);
+        nlohmann::json d = nlohmann::json::object();
+        d["mesh"] = mesh->name;
+        d["modifiers"] = modifiers_to_json(mesh->modifiers);
+        nlohmann::json arr = nlohmann::json::array();
+        for (const auto& st : steps) arr.push_back(modifier_step_json(st));
+        d["steps"] = std::move(arr);
+        OpResult r = ok("evaluated " + std::to_string(mesh->modifiers.size()) +
+                        " modifier(s) on '" + mesh->name + "'");
+        r.data = std::move(d);
+        return r;
+    }
+
+    if (kind == "modifier_apply") {
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) { if (mutates) doc.undo_once(); return fail(err); }
+        // With a name, bake the prefix through that modifier and remove
+        // only it; later modifiers stay and will be evaluated against
+        // the baked base. Without a name, bake the whole stack.
+        int single = -1;
+        if (op.contains("name") || op.contains("index")) {
+            single = find_modifier_index(*mesh, op, err);
+            if (single < 0) { if (mutates) doc.undo_once(); return fail("modifier_apply: " + err); }
+            if (!mesh->modifiers[static_cast<size_t>(single)].enabled) {
+                if (mutates) doc.undo_once();
+                return fail("modifier_apply: modifier '" +
+                            mesh->modifiers[static_cast<size_t>(single)].name +
+                            "' is disabled; enable it before applying");
+            }
+        }
+        Mesh eval;
+        if (single >= 0) {
+            Mesh prefix = *mesh;
+            prefix.modifiers.erase(prefix.modifiers.begin() + single + 1, prefix.modifiers.end());
+            if (!evaluate_modifiers(prefix, eval, err)) {
+                if (mutates) doc.undo_once();
+                return fail("modifier_apply: " + err);
+            }
+        } else {
+            if (!evaluate_modifiers(*mesh, eval, err)) {
+                if (mutates) doc.undo_once();
+                return fail("modifier_apply: " + err);
+            }
+        }
+        std::string applied_name;
+        if (single >= 0) applied_name = mesh->modifiers[static_cast<size_t>(single)].name;
+        // Bake: the evaluated geometry becomes the base. Skin, corner
+        // attributes and LOD levels belonged to the old base and no
+        // longer index the baked vertices, so they are dropped with it.
+        mesh->positions = std::move(eval.positions);
+        mesh->faces = std::move(eval.faces);
+        mesh->vertices.clear();
+        mesh->indices.clear();
+        mesh->tri_face.clear();
+        mesh->skin.clear();
+        mesh->joints.clear();
+        mesh->joint_positions.clear();
+        mesh->inv_bind.clear();
+        mesh->shapes.clear();
+        mesh->corner_attr.clear();
+        mesh->has_uv = false;
+        mesh->lods.clear();
+        mesh->lod = 0;
+        mesh_sync_render(*mesh);
+        if (single >= 0) {
+            mesh->modifiers.erase(mesh->modifiers.begin() + single);
+        } else {
+            mesh->modifiers.clear();
+        }
+        OpResult r;
+        if (single >= 0) {
+            r = ok("applied modifier '" + applied_name + "' to '" + mesh->name + "' (" +
+                   std::to_string(mesh->faces.size()) + " faces)");
+        } else {
+            r = ok("applied the modifier stack to '" + mesh->name + "' (" +
+                   std::to_string(mesh->faces.size()) + " faces)");
+        }
+        r.data = modifier_stack_data(*mesh);
+        return r;
     }
 
     if (kind == "spin") {

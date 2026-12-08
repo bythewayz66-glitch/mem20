@@ -531,6 +531,10 @@ nlohmann::json scene_to_json(const Scene& s) {
             for (const auto& d : sh.delta) js["delta"].push_back(vec3_json(d));
             jm["shapes"].push_back(std::move(js));
         }
+        // Modifier stack (v2.0 P9 slice 1). The base geometry is stored
+        // as usual; the stack rides alongside it, so a save/load round
+        // trip keeps both the model and the recipe that modifies it.
+        if (!mesh.modifiers.empty()) jm["modifiers"] = modifiers_to_json(mesh.modifiers);
         j["meshes"].push_back(std::move(jm));
     }
     // B-Rep solids (v2.0 P7 slice 1). Vertices and face loops only;
@@ -766,6 +770,20 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
                         ca.has_uv = jc.value("has_uv", false);
                         mesh.corner_attr.push_back(ca);
                     }
+                }
+            }
+            // Modifier stack (v2.0 P9 slice 1). An entry that fails
+            // validation is dropped, never silently repaired; a duplicate
+            // name is dropped too, because find-by-name must stay unique.
+            if (jm.contains("modifiers") && jm["modifiers"].is_array()) {
+                for (const auto& jmod : jm["modifiers"]) {
+                    Modifier mod;
+                    std::string merr;
+                    if (!modifier_from_json(jmod, mod, merr)) continue;
+                    bool dupe = false;
+                    for (const auto& have : mesh.modifiers)
+                        if (have.name == mod.name) dupe = true;
+                    if (!dupe) mesh.modifiers.push_back(std::move(mod));
                 }
             }
             mesh_ensure_faces(mesh);

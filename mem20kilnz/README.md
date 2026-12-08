@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **164 ops** on the C++ kernel, with an automated drift guard
+- **170 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -189,6 +189,31 @@ done** — the only remaining P7 item is non-convex booleans, which
 was never in scope for these slices. See the P7 slice 4 section
 in `TODO.md` for the evidence, and `engine/docs/RPC.md` for the
 op reference.
+
+## v2.0 P9 slice 1 — Modifier stack + mirror / array / bevel (branch `kilnz/v2.0/modifier-stack`)
+
+The first P9 slice: a real modifier stack in the kernel. A stack is a
+named, ordered, non-destructive list held on a mesh — the base mesh is
+never touched by it; evaluation copies the base and applies the enabled
+modifiers in order, and `modifier_apply` bakes the evaluated result
+into the base. `modifier_eval` reports the geometry after the base and
+after each modifier (verts, triangles, volume, bounds, watertight), so
+an agent can see what each step did; `describe` lists the stack on
+each mesh node. Six new ops, 164 → 170, each with a dispatcher entry,
+a DSL verb and a `docs/RPC.md` row. Mirror is in mesh-local space —
+mirroring a centred cube is the identity, and mirroring a cube with
+its +x face deleted closes it (10 tris, volume 20/3, open → 12 tris,
+volume exactly 8.0, watertight). Array x3 offset [2, 0, 0] gives 24
+verts, 36 tris, volume 24.0. Bevel is a chamfer with the analytic
+volume 8 − 12t² + (16/3)t³ on a 2×2×2 cube: t=0.12 → 7.836416,
+t=0.5 → 17/3, both watertight. A lone-edge bevel leaves its two end
+corners open (10 boundary edges) — the kernel's `bevel_edges` only
+builds a corner fan with ≥ 3 offset verts, and the eval step reports
+that honestly instead of hiding it. Stack order is measurable: array
+then mirror gives 36 tris and volume 24.0, mirror then array gives 24
+tris and volume 16.0. The geometry-node-equivalent op algebra is P9
+slice 2, not this slice. See the P9 slice 1 section in `TODO.md` for
+the evidence, and `engine/docs/RPC.md` for the op reference.
 
 An asset is only shippable if it is *within budget*, *structurally sound*,
 *faithful to its brief* and *grounded in what the estate already knows*. The

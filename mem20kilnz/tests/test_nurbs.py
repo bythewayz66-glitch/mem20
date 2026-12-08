@@ -491,8 +491,8 @@ def test_nurbs_determinism_glb(kiln, tmp_path):
     assert hashes[0] == hashes[1] == hashes[2]
 
 
-def test_nurbs_op_surface_is_164(kiln):
-    assert kiln.ping()["ops"] == 164
+def test_nurbs_op_surface_is_170(kiln):
+    assert kiln.ping()["ops"] == 170
     names = kiln.op_names()
     for op in ("nurbs_curve", "nurbs_circle", "nurbs_surface", "nurbs_eval",
                "loft", "sweep", "revolve",

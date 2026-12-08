@@ -13,6 +13,7 @@ SRCS = \
   src/scene/edit.cpp \
   src/scene/rig.cpp \
   src/scene/mesh_ops.cpp \
+  src/scene/modifier.cpp \
   src/scene/decimate_qem.cpp \
   src/scene/voxel.cpp \
   src/scene/anim.cpp \

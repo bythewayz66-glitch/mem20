@@ -174,9 +174,12 @@ non-convex booleans, which was never in scope for these slices.
 This is the
 polygon↔exact-solid round trip — the differentiator nobody else has.
 
-### P9 Modifiers + node system — planned
-Real modifier stack, geometry-node-equivalent op algebra,
-evaluated-outcome inspection.
+### P9 Modifiers + node system — in progress (slice 1 landed Dec 8, 2026)
+Real modifier stack (landed in slice 1, branch
+`kilnz/v2.0/modifier-stack`: non-destructive ordered stack on the
+mesh, mirror/array/bevel, evaluated-outcome inspection via
+`modifier_eval`, 6 new ops, 164 → 170), geometry-node-equivalent op
+algebra (slice 2, not started), evaluated-outcome inspection.
 
 ### P10 Retopology, UV unwrap, sculpt, texturing — planned
 Seam-based unwrap (box/planar projection only today), sculpt,

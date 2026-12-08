@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../core/math.hpp"
+#include "modifier.hpp"
 #include "nurbs.hpp"
 #include "sketch.hpp"
 #include "solid.hpp"
@@ -101,6 +102,13 @@ struct Mesh {
     std::vector<LodLevel> lods;
     int lod = 0;
     bool smooth = false;
+    /// Modifier stack (v2.0 P9 slice 1). Ordered, non-destructive: the
+    /// base positions/faces are never touched by the stack; evaluation
+    /// copies the base and applies the enabled modifiers in order.
+    /// Serialized in scene JSON so save/load, undo and the journal all
+    /// round-trip it; an entry that fails validation on load is dropped,
+    /// never silently repaired.
+    std::vector<Modifier> modifiers;
     /// Three entries per face. Empty means "no authored corner attributes",
     /// in which case normals are computed and no UVs exist.
     std::vector<CornerAttr> corner_attr;
@@ -522,6 +530,52 @@ bool inset_faces(Mesh& m, const std::vector<int>& faces, float amount, std::vect
 bool delete_faces_mesh(Mesh& m, const std::vector<int>& faces);
 bool loop_cut(Mesh& m, Edge seed, int cuts, std::vector<Edge>& new_sel);
 bool bevel_edges(Mesh& m, const std::vector<Edge>& edges, float amount, std::vector<Edge>& new_sel);
+
+/// Modifier stack (v2.0 P9 slice 1). The stack is evaluated on a copy of
+/// the base mesh, in order, skipping disabled modifiers; a modifier that
+/// cannot run on the geometry it is given fails with the reason named.
+/// The evaluated mesh carries no skin, corner attributes or LOD levels:
+/// the kernels do not remap them, so keeping them would index the wrong
+/// vertices. `modifier_apply` bakes that same stripped geometry.
+nlohmann::json modifier_to_json(const Modifier& m);
+/// Parse a modifier from JSON (stored form, or the op form which also
+/// accepts axis as "x"/"y"/"z" and array offset as axis + spacing).
+/// A missing `name` is filled from the type; the caller owns uniqueness.
+bool modifier_from_json(const nlohmann::json& j, Modifier& out, std::string& err);
+/// A fully built modifier is in range: mirror axis 0..2, array count
+/// 2..16 with a non-zero offset, bevel amount > 0 with a non-empty
+/// explicit edge list when it does not bevel all edges.
+bool modifier_validate(const Modifier& m, std::string& err);
+/// Apply the parameters present in `j` to an existing modifier. Only
+/// the parameters of the modifier's own type are accepted; a parameter
+/// from another type is refused by name, never silently ignored.
+bool modifier_apply_params(Modifier& m, const nlohmann::json& j, std::string& err);
+/// Apply one modifier to `m` in place, on the caller's copy.
+bool apply_modifier(Mesh& m, const Modifier& mod, std::string& err);
+/// Evaluate the whole stack on a copy of `base`.
+bool evaluate_modifiers(const Mesh& base, Mesh& out, std::string& err);
+/// One row of an evaluated-outcome report: the geometry after the base
+/// (index -1, stage "base") or after one modifier (stage "modifier").
+/// `volume` is |signed volume|; a disabled modifier reports the
+/// geometry unchanged with applied=false.
+struct ModifierStep {
+    int index = -1;
+    std::string stage = "base";
+    std::string name;
+    std::string type;
+    bool enabled = true;
+    bool applied = false;
+    MeshStats stats;
+    double volume = 0.0;
+    bool have_bounds = false;
+    float bmin[3] = {0, 0, 0};
+    float bmax[3] = {0, 0, 0};
+};
+/// Evaluate the stack step by step, one row per modifier plus the base.
+bool evaluate_modifier_steps(const Mesh& base, std::vector<ModifierStep>& steps,
+                             std::string& err);
+nlohmann::json modifier_step_json(const ModifierStep& st);
+nlohmann::json modifiers_to_json(const std::vector<Modifier>& mods);
 std::vector<uint32_t> verts_of_faces(const Mesh& m, const std::vector<int>& faces);
 std::vector<uint32_t> verts_matching(const Mesh& m, const std::string& region);
 bool translate_verts(Mesh& m, const std::vector<uint32_t>& verts, Vec3 delta);

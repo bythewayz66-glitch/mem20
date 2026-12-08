@@ -650,6 +650,11 @@ nlohmann::json describe_scene(const Scene& s) {
                 }
                 jn["lod_levels"] = std::move(levels);
             }
+            // Modifier stack (v2.0 P9 slice 1), so a text-only agent can
+            // see the recipe, not just the base geometry. The evaluated
+            // result is what `modifier_eval` reports; describe shows the
+            // stack itself.
+            if (!m.modifiers.empty()) jn["modifiers"] = modifiers_to_json(m.modifiers);
             // Measured bounds, so a caller can answer "how big is this part"
             // without re-deriving them from the transform chain.
             bool have = false;

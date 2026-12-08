@@ -142,6 +142,9 @@ inline const std::vector<std::string>& op_names() {
         // 2D sketch constraint solver (v2.0 P7 slice 4)
         "sketch_create", "sketch_add", "sketch_constrain", "sketch_solve",
         "sketch_report", "sketch_extrude",
+        // Modifier stack (v2.0 P9 slice 1)
+        "modifier_add", "modifier_remove", "modifier_set", "modifier_move",
+        "modifier_eval", "modifier_apply",
         // lighting (v1.5 Pillar 4)
         "light_add", "light_set", "light_report",
         // import / export

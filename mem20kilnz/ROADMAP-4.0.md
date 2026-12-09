@@ -273,7 +273,13 @@ Slice 5 (Dec 8, 2026, branch `kilnz/v3.0/ai-features-5`):
 Family E, generation strategy, fully built — 20 new ops,
 270 → 290, 44 tests in `tests/test_p13e.py`; deterministic seeded
 variation of an intent plan scored by a named weighted fitness —
-no neural model, no GPU. Families F–L remain `not_built` and are
+no neural model, no GPU.
+Slice 6 (Dec 8, 2026, branch `kilnz/v3.0/ai-features-6`):
+Family F, verification as a service, fully built — 20 new ops,
+290 → 310, 52 tests in `tests/test_p13f.py`; all 20 gate ops are
+read-only; findings carry the node's name; preflight and import
+simulation are fixed documented rule tables, not target-engine SDKs.
+Families G–L remain `not_built` and are
 later slices; P17 has not started.
 
 ### P17 Generative pipeline — planned

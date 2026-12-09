@@ -9,6 +9,7 @@
 #include "../scene/proto.hpp"
 #include "../scene/prov.hpp"
 #include "../scene/gen.hpp"
+#include "../scene/gate.hpp"
 #include "../scene/verify.hpp"
 #include "../scene/retopo.hpp"
 #include "../scene/sculpt.hpp"
@@ -106,6 +107,14 @@ OpResult from_proto(const ProtoResult& r) {
 }
 
 OpResult from_gen(const GenResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_gate(const GateResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -714,6 +723,19 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     mutates = mutates &&
               kind != "gen_novelty" && kind != "gen_cluster_prompts" &&
               kind != "gen_batch_scoring";
+    // P13 slice 6 — Family F gate ops. All twenty are read-only:
+    // the gate measures and names the fix, it never applies one.
+    mutates = mutates &&
+              kind != "gate_validate" && kind != "gate_budget" &&
+              kind != "gate_report" && kind != "gate_preflight" &&
+              kind != "gate_import_sim" && kind != "gate_perf_predict" &&
+              kind != "gate_texture_budget" && kind != "gate_shader_variants" &&
+              kind != "gate_lod_chain" && kind != "gate_collision_proxy" &&
+              kind != "gate_material_count" && kind != "gate_uv_overlap" &&
+              kind != "gate_texel_density" && kind != "gate_normal_strength" &&
+              kind != "gate_nonmanifold" && kind != "gate_degenerate" &&
+              kind != "gate_scale_consistency" && kind != "gate_naming" &&
+              kind != "gate_interpenetration" && kind != "gate_fixable";
     // Family E conditional mutation: a gen op pushes undo only when
     // it stores state or writes the scene. A storing op that fails
     // writes nothing, so the dispatch block pops its undo entry.
@@ -6136,6 +6158,43 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else r = gen_batch_scoring_op(s, op);
         if ((!r.ok || !r.data.value("mutated", true)) && mutates) doc.undo.pop_back();
         return from_gen(r);
+    }
+
+    // P13 slice 6 — Family F verification as a service. One
+    // GateResult per op; all gate ops are read-only, so no undo
+    // entry is ever pushed for them.
+    if (kind == "gate_validate" || kind == "gate_budget" || kind == "gate_report" ||
+        kind == "gate_preflight" || kind == "gate_import_sim" ||
+        kind == "gate_perf_predict" || kind == "gate_texture_budget" ||
+        kind == "gate_shader_variants" || kind == "gate_lod_chain" ||
+        kind == "gate_collision_proxy" || kind == "gate_material_count" ||
+        kind == "gate_uv_overlap" || kind == "gate_texel_density" ||
+        kind == "gate_normal_strength" || kind == "gate_nonmanifold" ||
+        kind == "gate_degenerate" || kind == "gate_scale_consistency" ||
+        kind == "gate_naming" || kind == "gate_interpenetration" ||
+        kind == "gate_fixable") {
+        GateResult r;
+        if (kind == "gate_validate") r = gate_validate_op(s, op);
+        else if (kind == "gate_budget") r = gate_budget_op(s, op);
+        else if (kind == "gate_report") r = gate_report_op(s, op);
+        else if (kind == "gate_preflight") r = gate_preflight_op(s, op);
+        else if (kind == "gate_import_sim") r = gate_import_sim_op(s, op);
+        else if (kind == "gate_perf_predict") r = gate_perf_predict_op(s, op);
+        else if (kind == "gate_texture_budget") r = gate_texture_budget_op(s, op);
+        else if (kind == "gate_shader_variants") r = gate_shader_variants_op(s, op);
+        else if (kind == "gate_lod_chain") r = gate_lod_chain_op(s, op);
+        else if (kind == "gate_collision_proxy") r = gate_collision_proxy_op(s, op);
+        else if (kind == "gate_material_count") r = gate_material_count_op(s, op);
+        else if (kind == "gate_uv_overlap") r = gate_uv_overlap_op(s, op);
+        else if (kind == "gate_texel_density") r = gate_texel_density_op(s, op);
+        else if (kind == "gate_normal_strength") r = gate_normal_strength_op(s, op);
+        else if (kind == "gate_nonmanifold") r = gate_nonmanifold_op(s, op);
+        else if (kind == "gate_degenerate") r = gate_degenerate_op(s, op);
+        else if (kind == "gate_scale_consistency") r = gate_scale_consistency_op(s, op);
+        else if (kind == "gate_naming") r = gate_naming_op(s, op);
+        else if (kind == "gate_interpenetration") r = gate_interpenetration_op(s, op);
+        else r = gate_fixable_op(s, op);
+        return from_gate(r);
     }
 
     if (mutates) {

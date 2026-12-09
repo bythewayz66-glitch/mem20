@@ -3596,6 +3596,185 @@ regenerated (`tools/gen_p13_registry.py`: 255 novel, built 86, +
   `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
   levels (Pillar 5).
 
+## v3.0 P13 slice 6 — Family F verification as a service (branch `kilnz/v3.0/ai-features-6`)
+
+v3.0 is the autonomous asset factory (VISION.md §5, SPEC Stage 7):
+P13 the 255 AI-native features first, then P17. This slice builds
+the whole of Family F (20 features, 20 new ops, 290 → 310). Every
+Family F feature is a real, working capability with a test that
+proves it — not a registry entry alone. `p13_built.txt` lists all
+20 with their ops; the registry was regenerated
+(`tools/gen_p13_registry.py`: 255 novel, built 126, + 62 parity,
+built 0, = 317 tracked).
+
+- [x] **Family F, fully built** (20 features, 20 gate ops in
+      `engine/src/scene/gate.{hpp,cpp}`, stateless — no new Scene
+      state, nothing serialized):
+      - F01 `gate_validate` — full-scene verdict (pass/fail) from
+        topology, budgets, UV, texel, normal, LOD, collision,
+        scale, interpenetration and naming checks; findings are
+        `{code, severity, mesh, message, location}`.
+      - F02 `gate_budget` — the nine budget checks against the
+        documented defaults (65,535 tris/mesh, 1,000,000 total,
+        16 materials, 32 textures, 4,096 px, 256 MB, 512 draw
+        calls, 5 slots/material), overridable per call.
+      - F03 `gate_report` — the same checks as one report with a
+        per-check table, counts by severity, and the failing check
+        names.
+      - F04 `gate_preflight` — a fixed documented rule table for a
+        named target (unity / godot / unreal): index width, texture
+        edge, axis conversion, scale factor, collision-proxy and
+        lightmap-UV requirements. No target-engine SDK on this
+        host; the table is in `gate.hpp` and RPC.md.
+      - F05 `gate_import_sim` — predicted import outcome per
+        target: quads to triangulate, axis conversion, scale
+        factor, texture flip, lightmap-UV handling, collision
+        handling, and a vertex-split list for Unity's 65,535
+        limit.
+      - F06 `gate_perf_predict` — 1 draw call per mesh node, 32
+        bytes per vertex, texture bytes × 4/3 for mipmaps.
+      - F07 `gate_texture_budget` — per-texture and total memory
+        (a 256 px checker is 0.0038866666666666663 MB).
+      - F08 `gate_shader_variants` — worst case 2^n over the n
+        binary features used anywhere (warn 256, fail 1024).
+      - F09 `gate_lod_chain` — LOD levels against the 60/30/15%
+        ceilings from `budgets.py`; a 32-segment sphere builds
+        LODs at exactly 576/288/144 triangles.
+      - F10 `gate_collision_proxy` — `COL_` / `UCX_` meshes by
+        name; enclosing by bounds, 1% tolerance; a missing proxy
+        is a warning per visual mesh (fail only with
+        `require_collision`); a too-small proxy is not an orphan.
+      - F11 `gate_material_count` — material, texture and
+        per-material slot counts against the budgets.
+      - F12 `gate_uv_overlap` — per-triangle overlap on a 16×16
+        grid; a box-UV'd cube measures overlap fraction 1.0 with
+        hottest cell 12.
+      - F13 `gate_texel_density` — sqrt(uv_area × texel_count /
+        world_area) per face from the base-colour texture; a
+        box-UV'd cube with a 256 px checker measures a uniform
+        256.0 texels/world unit (CV 0.0); CV warn 0.5, fail 1.0.
+      - F14 `gate_normal_strength` — PNG normal-map decode and
+        mean/max angular deviation; the checker as a normal map
+        measures mean 72.36780515867056°, max 90° (strong over
+        45°); JPEG normal maps are refused, never silently skipped.
+      - F15 `gate_nonmanifold` — edges shared by ≠2 faces, with
+        locations; two cubes sharing one edge, joined and welded
+        at 0.001, measure exactly 1 non-manifold edge (4 faces).
+      - F16 `gate_degenerate` — zero-area faces, non-finite
+        vertices and duplicate vertices (0.0001 tolerance).
+      - F17 `gate_scale_consistency` — world-space bounding-box
+        diagonals against the median; a 0.01-size cube among unit
+        cubes is a `scale_outlier` warn (ratio 0.01).
+      - F18 `gate_naming` — PascalCase letters, digits,
+        underscores, starting uppercase, no spaces, for meshes,
+        nodes, materials and textures.
+      - F19 `gate_interpenetration` — triangle pairs in world
+        space with a bounding-box prefilter and segment-triangle
+        test; coincident unit cubes measure push-out axis 0 (x),
+        distance 1.0; coplanar overlaps are not counted; pairs
+        over a 200,000 triangle product are skipped and reported
+        `not_checked`.
+      - F20 `gate_fixable` — every finding annotated with a fixing
+        op and params, or listed `unfixable` with a reason.
+        `holes` → `fill`; `nonmanifold_edge` → `remesh`;
+        `degenerate_face` → `weld_distance`; `inverted_winding` →
+        `flip_normals`; over-budget triangles → `decimate`;
+        too-large texture / texture-memory-over → `texture_bake`;
+        UV overlap / out-of-range / texel variance → `uv_unwrap`;
+        LOD failures → `lod`; missing collision → `create` a box
+        proxy `COL_<mesh>`; non-enclosing proxy → `scale` 1.1;
+        orphan proxy → `delete`; scale outlier → `scale`;
+        naming violation → `rename`; interpenetration →
+        `translate` with `delta`; vertex-limit → `decimate`.
+- [x] **All 20 gate ops are read-only.** No undo push, no tick
+      advance, no file writes. Verified by a test that runs a
+      gate on a scene, then runs it again and compares every
+      byte of the JSON.
+- [x] **Findings carry the node's name, not the mesh name.**
+      `create` names the node (e.g. "CubeA") but the mesh itself
+      is named after the primitive ("Cube"), so mesh names repeat
+      across nodes and cannot identify a finding. Node names are
+      unique in the scene and are what ops address via `target`.
+      This was caught by three failing tests (F17, F19, F20) and
+      fixed at the source in `gate.cpp` (`mesh_label`); the
+      import-sim vertex-split list uses node names too. The one
+      place that still checks mesh names is F18, where the mesh
+      name itself is the thing being validated.
+- [x] **Two engine bugs found by the tests, fixed at root cause
+      in this slice:**
+      (1) `gate_collision_proxy` crashed the engine
+      (`terminate called`, nlohmann type_error.302 "type must be
+      string, but is null") whenever a proxy existed but did not
+      enclose a visual mesh: the orphan loop called
+      `.value("proxy", "")` on a finding whose proxy is null, and
+      nlohmann's `value()` throws on null instead of returning
+      the default. Fixed with an explicit `contains` + `is_string`
+      check. (2) The same orphan logic marked a too-small proxy
+      as both `collision_not_enclosing` and `collision_orphan`;
+      a proxy named `COL_<visual>` has an intended mesh and is
+      not an orphan — the orphan test now also matches the
+      `COL_`/`UCX_` name prefix.
+- [x] **A fill limit, recorded honestly, not worked around.**
+      `fill` fills a boundary loop that has no face; a lone
+      plane's boundary loop already has a face, so `fill`
+      correctly refuses it ("fill: no loop"). The end-to-end
+      fix test therefore deletes the top face of a cube, runs
+      the `fill` that `gate_fixable` recommends, and proves the
+      `holes` finding is gone. The F20 table still maps `holes` →
+      `fill`; the plane case is the documented exception.
+- [x] **Unfixable codes are reported, never given a made-up op**
+      (kernel gap, recorded here and in `gate.hpp` / RPC.md):
+      `normal_strength` (no normal-map strength op),
+      `over_budget_materials`, `over_budget_textures`,
+      `shader_variant_explosion`, `material_slots_over` (no
+      material-merge or slot-clear op), `non_finite` (no op
+      repairs NaN/infinite vertices).
+- [x] **Gates, all green:** clean C++ build, 0 warnings /
+      0 errors; `tests/check_op_sync.py` exit 0 (310
+      dispatched / 310 advertised / 310 in `initialize` /
+      ping 310 / docs 310 / DSL verbs 303, no-verb list still
+      42); `tests/check_vision_gates.py` exit 0;
+      `tests/check_doc_sync.py` exit 0; full pytest
+      **800 passed, 7 skipped** (baseline 748 passed / 7
+      skipped before the slice, +52 new tests in
+      `tests/test_p13f.py`). The stale pinned-count assertions
+      in the older suites (290 → 310, built 106 → 126, opset
+      version `1:310:fnv1a:dfe0b5ccc93a02bd`, schema coverage
+      242 → 262 generic) were updated in the same change.
+
+### Honestly still not done in P13 slice 6
+
+- **Families G–L are `not_built`** (129 features): G 20, H 18,
+  I 18, J 20, K 10, L 43. They are later slices; nothing here
+  fakes them — `p13_list` says `not_built` for each one.
+- **P17 has not started.** Neural generation stays
+  hardware-gated (no GPU on this host) and is never faked.
+- **Preflight and import simulation are rule tables, not SDKs.**
+  No Unity, Godot or Unreal install exists on this host; the
+  rules are fixed, documented tables in `gate.hpp` and RPC.md.
+  They predict the documented behaviour; they are not a live
+  import through the target engine.
+- **No normal-map strength op and no material-merge /
+  slot-clear op exist in the kernel.** Six fixable-looking codes
+  are honestly reported unfixable by `gate_fixable` (see above).
+  Building those ops is a later kernel decision, not a gate
+  decision.
+- **A lone plane's hole cannot be filled by `fill`.** See the
+  fill limit above.
+- Carried gaps, unchanged by this slice: `translate` asymmetry
+  (op moves the node, graph node bakes the transform — P9 slice
+  2); lone-edge bevel leaves open corners (P9 slice 1);
+  exporters export the base mesh, not the evaluated stack (P9
+  slice 1); skin/corner attributes and LOD levels do not survive
+  modifier evaluation or baking (P9 slice 1); `solid_from_mesh`
+  convex-only (P7); single-edge fillet scoped to extruded ends
+  (P7 slice 3); sweep tangent kink at closed-path seam (P7 slice
+  2); no sketch revolve (P7 slice 4); Blender 5.2 / Godot checks
+  (Pillars 2–5); cleanroom FBX writer (Pillar 2); FBX animation
+  re-import loss (Pillar 2); `rig_check` not wired into
+  `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
+  levels (Pillar 5).
+
 ## v3.0 P13 slice 5 — Family E generation strategy (branch `kilnz/v3.0/ai-features-5`)
 
 v3.0 is the autonomous asset factory (VISION.md §5, SPEC Stage 7):

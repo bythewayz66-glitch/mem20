@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **290 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **310 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -124,6 +124,12 @@ agent protocol, fully built — 30 new ops, 240 → 270, all measured in
 multi-agent means named actors or session ids sharing one engine; time is a
 logical tick; receipts are unsigned FNV-1a hash chains with signing as the
 Python layer's job. See the P13 slice 4 section in `TODO.md`.
+P13 slice 6 (v3.0) is done on branch `kilnz/v3.0/ai-features-6`: Family F,
+verification as a service, fully built — 20 new ops, 290 → 310, all measured in
+`tests/test_p13f.py` (52 tests). All 20 gate ops are read-only; findings carry
+the node's name (unique, and what ops address via `target`); preflight and
+import simulation are fixed documented rule tables, not target-engine SDKs.
+See the P13 slice 6 section in `TODO.md`.
 P13 slice 5 (v3.0) is done on branch `kilnz/v3.0/ai-features-5`: Family E,
 generation strategy, fully built — 20 new ops, 270 → 290, all measured in
 `tests/test_p13e.py` (44 tests). Deterministic seeded variation of an intent

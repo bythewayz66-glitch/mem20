@@ -184,6 +184,14 @@ Each op is an object with field "op". Supported ops:
   - {\"op\":\"gen_negative_prompt\",\"brief\":\"a red cube\",\"negatives\":[\"sphere\"]}  (stored per brief; candidates that violate a negative are rejected with the reason named)  / {\"op\":\"gen_weight_schedule\",\"action\":\"create\",\"name\":\"s1\",\"preset\":\"balanced\"}  (balanced / conformance_first / diversity_first / budget_first; step function by generation)  / {\"op\":\"gen_curriculum\",\"briefs\":[\"a red cube\",\"a red cube next to a blue sphere\"]}  (simple-to-complex order; next returns the following brief)
   - {\"op\":\"gen_reference_lock\",\"action\":\"lock\",\"mesh\":\"Cube\"}  (pin a reference as a style anchor; check scores a mesh against it)  / {\"op\":\"gen_batch_scoring\"}  (a whole batch: 0.5 mean fitness + 0.3 diversity + 0.2 coherence)
 
+- Verification as a service, Family F (v3.0 P13 slice 6). The gate other tools call: every op measures the live scene against a named rule and reports the measurement with its verdict. All gate ops are read-only; the gate never fixes anything itself, it names the fix. Preflight and import-sim are fixed, documented rule tables over measured scene values — no target-engine SDK and no engine install on this host. Collision proxies are a naming convention (COL_ / UCX_ meshes). Findings with no fixing op in the kernel are listed under `unfixable` with the reason, never given a made-up op.
+  - {\"op\":\"gate_validate\"}  (the full gate suite: topology, budgets, UV, texel density, normals, LODs, collision, scale, naming, interpenetration)  / {\"op\":\"gate_budget\",\"max_total_tris\":1000}  (enforce poly, texture and material budgets)  / {\"op\":\"gate_report\"}  (machine-readable conformance report, schema kiln-gate-report/1)
+  - {\"op\":\"gate_preflight\",\"target\":\"unity\"}  (pre-flight for unity, godot or unreal)  / {\"op\":\"gate_import_sim\",\"target\":\"unreal\"}  (predict what the target engine will do: triangulation, axis conversion, scale, vertex splits)  / {\"op\":\"gate_perf_predict\"}  (draw calls, triangles, texture memory: 1 draw call per mesh node, 32 bytes per vertex, texture bytes x 4/3 for mipmaps)
+  - {\"op\":\"gate_texture_budget\"}  (texture memory and dimension budgets)  / {\"op\":\"gate_shader_variants\"}  (worst case 2^n over the binary features used anywhere)  / {\"op\":\"gate_lod_chain\"}  (each LOD reduces and stays valid, ratios under the 60/30/15% ceilings)
+  - {\"op\":\"gate_collision_proxy\"}  (COL_ / UCX_ proxies enclose the visual mesh)  / {\"op\":\"gate_material_count\"}  (material and slot budgets)  / {\"op\":\"gate_uv_overlap\"}  (16x16 UV heatmap; a face overlaps when it shares a cell with another face)
+  - {\"op\":\"gate_texel_density\"}  (texels per world unit per face; variance reported as coefficient of variation)  / {\"op\":\"gate_normal_strength\"}  (mean angular deviation of the normal map from flat; under 2 deg is wasted, over 45 deg is too strong)  / {\"op\":\"gate_nonmanifold\"}  (edges shared by more than two faces, with locations)  / {\"op\":\"gate_degenerate\"}  (zero-area faces, duplicate vertices, non-finite vertices)
+  - {\"op\":\"gate_scale_consistency\"}  (bounding diagonal vs the scene median; over 10x either way warns)  / {\"op\":\"gate_naming\"}  (PascalCase letters, digits and underscores, starting uppercase, no spaces)  / {\"op\":\"gate_interpenetration\"}  (triangle-triangle intersection in world space; coplanar overlaps not counted)  / {\"op\":\"gate_fixable\"}  (every finding with its fixing op, or under `unfixable` with the reason)
+
 Y is up. A cube of size 1 sitting on the ground has translation [0,0.5,0].
 To extrude a side: select_faces with a region, then extrude. Prefer few ops. Name objects clearly.)";
 
@@ -2708,6 +2716,44 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         ops = nlohmann::json::array({{{"op", "gen_batch_scoring"}, {"population", t[1]}}});
         return true;
     }
+    // Verification as a service, Family F (v3.0 P13 slice 6). Every
+    // gate op is read-only; the verbs take an optional mesh name
+    // (gate_preflight / gate_import_sim take the target engine
+    // instead). A bare verb runs the op on the whole scene.
+    auto gate_noargs = [&](const char* name) -> bool {
+        ops = nlohmann::json::array({{{"op", name}}});
+        return true;
+    };
+    auto gate_mesh = [&](const char* name) -> bool {
+        if (t.size() < 2) return gate_noargs(name);
+        ops = nlohmann::json::array({{{"op", name}, {"mesh", t[1]}}});
+        return true;
+    };
+    auto gate_target = [&](const char* name) -> bool {
+        if (t.size() < 2) return gate_noargs(name);
+        ops = nlohmann::json::array({{{"op", name}, {"target", t[1]}}});
+        return true;
+    };
+    if (c == "gate_validate") return gate_mesh("gate_validate");
+    if (c == "gate_budget") return gate_mesh("gate_budget");
+    if (c == "gate_report") return gate_mesh("gate_report");
+    if (c == "gate_preflight") return gate_target("gate_preflight");
+    if (c == "gate_import_sim") return gate_target("gate_import_sim");
+    if (c == "gate_perf_predict") return gate_noargs("gate_perf_predict");
+    if (c == "gate_texture_budget") return gate_noargs("gate_texture_budget");
+    if (c == "gate_shader_variants") return gate_noargs("gate_shader_variants");
+    if (c == "gate_lod_chain") return gate_mesh("gate_lod_chain");
+    if (c == "gate_collision_proxy") return gate_mesh("gate_collision_proxy");
+    if (c == "gate_material_count") return gate_noargs("gate_material_count");
+    if (c == "gate_uv_overlap") return gate_mesh("gate_uv_overlap");
+    if (c == "gate_texel_density") return gate_mesh("gate_texel_density");
+    if (c == "gate_normal_strength") return gate_mesh("gate_normal_strength");
+    if (c == "gate_nonmanifold") return gate_mesh("gate_nonmanifold");
+    if (c == "gate_degenerate") return gate_mesh("gate_degenerate");
+    if (c == "gate_scale_consistency") return gate_mesh("gate_scale_consistency");
+    if (c == "gate_naming") return gate_noargs("gate_naming");
+    if (c == "gate_interpenetration") return gate_mesh("gate_interpenetration");
+    if (c == "gate_fixable") return gate_mesh("gate_fixable");
     return false;
 }
 

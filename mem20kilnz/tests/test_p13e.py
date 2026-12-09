@@ -24,10 +24,10 @@ geometry.
 
 Ground truth recorded here so a regression has to argue with a number:
 
-- Registry: Family E is 20/20 built; novel built is 106
-  (16 A + 20 B + 20 C + 30 D + 20 E). Op surface is 290 (270 + 20
-  Family E ops). The opset version is
-  ``1:290:fnv1a:efa1e219f10eaf9a``.
+- Registry: Family E is 20/20 built; novel built is 126
+  (16 A + 20 B + 20 C + 30 D + 20 E + 20 F). Op surface is 310 (290 + 20
+  Family F ops). The opset version is
+  ``1:310:fnv1a:dfe0b5ccc93a02bd``.
 - A default unit cube is 12 triangles, 8 vertices, volume 1.0.
 - ``gen_cluster_prompts`` merges at token Jaccard >= 0.6: "a red
   cube" and "a red cube on a table" share 3 of 5 tokens (0.6) and
@@ -87,10 +87,10 @@ def _materialized_cube(kiln):
 
 def test_e_registry_counts(kiln):
     status = kiln.op({"op": "p13_status"})["data"]
-    assert status["novel"] == {"total": 255, "built": 106}
+    assert status["novel"] == {"total": 255, "built": 126}
     assert status["parity"] == {"total": 62, "built": 0}
     assert status["tracked"] == 317
-    assert status["built"] == 106
+    assert status["built"] == 126
     assert status["families"]["E"] == {"total": 20, "built": 20, "novel": True}
     fam_e = kiln.op({"op": "p13_list", "family": "E"})["data"]
     assert fam_e["count"] == 20
@@ -99,12 +99,12 @@ def test_e_registry_counts(kiln):
     assert all(f["status"] == "built" for f in fam_e["features"])
     assert all(f["ops"] for f in fam_e["features"]), "a built feature names its op"
     built = kiln.op({"op": "p13_list", "status": "built"})["data"]
-    assert built["count"] == 106
-    assert {f["family"] for f in built["features"]} == {"A", "B", "C", "D", "E"}
+    assert built["count"] == 126
+    assert {f["family"] for f in built["features"]} == {"A", "B", "C", "D", "E", "F"}
 
 
-def test_e_op_surface_290(kiln):
-    assert kiln.ping()["ops"] == 290
+def test_e_op_surface_310(kiln):
+    assert kiln.ping()["ops"] == 310
     names = kiln.op_names()
     for name in FAMILY_E_OPS:
         assert name in names, name
@@ -112,8 +112,8 @@ def test_e_op_surface_290(kiln):
 
 def test_e_opset_version(kiln):
     data = kiln.op({"op": "proto_opset_version"})["data"]
-    assert data["version"] == "1:290:fnv1a:efa1e219f10eaf9a"
-    assert data["ops"] == 290
+    assert data["version"] == "1:310:fnv1a:dfe0b5ccc93a02bd"
+    assert data["ops"] == 310
 
 
 # ---------------------------------------------------------------------------

@@ -215,6 +215,14 @@ inline const std::vector<std::string>& op_names() {
         "gen_retry_strategy", "gen_learn_prompt", "gen_category_templates",
         "gen_negative_prompt", "gen_weight_schedule", "gen_curriculum",
         "gen_reference_lock", "gen_batch_scoring",
+        // Family F (P13 slice 6): verification as a service.
+        "gate_validate", "gate_budget", "gate_report", "gate_preflight",
+        "gate_import_sim", "gate_perf_predict", "gate_texture_budget",
+        "gate_shader_variants", "gate_lod_chain", "gate_collision_proxy",
+        "gate_material_count", "gate_uv_overlap", "gate_texel_density",
+        "gate_normal_strength", "gate_nonmanifold", "gate_degenerate",
+        "gate_scale_consistency", "gate_naming", "gate_interpenetration",
+        "gate_fixable",
     };
     return kOps;
 }

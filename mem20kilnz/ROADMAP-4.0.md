@@ -249,7 +249,7 @@ are all landed; the next version is v3.0 (P13, then P17).
 
 Only on top of v1.5 + v2.0 being real (`VISION.md` §4).
 
-### P13 The 255 AI-native features, families A–L — slice 4 done
+### P13 The 255 AI-native features, families A–L — slice 5 done
 On a stable kernel only. Explicitly **not** on the critical path
 before v2.0; do not let the 255 jump it. Count discipline: proposal
 claimed 263, mechanical recount showed 212, family L (43
@@ -269,7 +269,12 @@ Family C, provenance and determinism, fully built — 20 new ops,
 2026, branch `kilnz/v3.0/ai-features-4`): Family D, agent
 protocol, fully built — 30 new ops, 240 → 270, 64 tests in
 `tests/test_proto.py`; no network, no server, no second process.
-Families E–L remain `not_built` and are later slices; P17 has not started.
+Slice 5 (Dec 8, 2026, branch `kilnz/v3.0/ai-features-5`):
+Family E, generation strategy, fully built — 20 new ops,
+270 → 290, 44 tests in `tests/test_p13e.py`; deterministic seeded
+variation of an intent plan scored by a named weighted fitness —
+no neural model, no GPU. Families F–L remain `not_built` and are
+later slices; P17 has not started.
 
 ### P17 Generative pipeline — planned
 Provider registry, hardware preflight, licence gate, lineage,

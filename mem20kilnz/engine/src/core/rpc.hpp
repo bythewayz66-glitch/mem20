@@ -208,6 +208,13 @@ inline const std::vector<std::string>& op_names() {
         "proto_dep_resolve", "proto_error_taxonomy", "proto_self_describing_error",
         "proto_status", "proto_namespace", "proto_receipt", "proto_plan_apply",
         "proto_cost_benefit", "proto_opset_version",
+        // Family E (P13 slice 5): generation strategy.
+        "gen_seed_search", "gen_population", "gen_novelty", "gen_quarantine",
+        "gen_budget_first", "gen_family", "gen_style_transfer", "gen_set_coherence",
+        "gen_diversity", "gen_coverage", "gen_gap_drive", "gen_cluster_prompts",
+        "gen_retry_strategy", "gen_learn_prompt", "gen_category_templates",
+        "gen_negative_prompt", "gen_weight_schedule", "gen_curriculum",
+        "gen_reference_lock", "gen_batch_scoring",
     };
     return kOps;
 }

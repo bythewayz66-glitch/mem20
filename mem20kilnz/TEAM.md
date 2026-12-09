@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **270 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **290 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -112,6 +112,27 @@ done in the render: normal/occlusion/emissive textures are not sampled; the env 
 is an 8-tap cone sample, not a prefiltered env map; SSS is slab transmission, not a dipole
 random walk; baking is direct light only; volumes are homogeneous only; denoise is a bilateral
 filter, not a temporal or learning-based denoiser. See the P11 slice 2 section in `TODO.md`.
+P13 slice 3 (v3.0) is done on branch `kilnz/v3.0/ai-features-3`: Family C,
+provenance and determinism, fully built — 20 new ops, 220 → 240, all measured in
+`tests/test_p13c.py` (43 tests). Lineage is derived by replaying the recorded op
+journal and diffing geometry; the recipe is the journal itself; content hashes
+are kiln-local FNV-1a, not braid BLAKE3 CIDs. See the P13 slice 3 section in
+`TODO.md`.
+P13 slice 4 (v3.0) is done on branch `kilnz/v3.0/ai-features-4`: Family D,
+agent protocol, fully built — 30 new ops, 240 → 270, all measured in
+`tests/test_proto.py` (64 tests). No network, no server, no second process —
+multi-agent means named actors or session ids sharing one engine; time is a
+logical tick; receipts are unsigned FNV-1a hash chains with signing as the
+Python layer's job. See the P13 slice 4 section in `TODO.md`.
+P13 slice 5 (v3.0) is done on branch `kilnz/v3.0/ai-features-5`: Family E,
+generation strategy, fully built — 20 new ops, 270 → 290, all measured in
+`tests/test_p13e.py` (44 tests). Deterministic seeded variation of an intent
+plan, scored by a named weighted fitness (critique / conformance / budget /
+novelty / style) — no neural model, no GPU: candidates build on fresh scenes
+and only an explicit apply writes the winner live, atomically; quarantine
+keeps the failed plan so it can be restored, never silently retried; style is
+material parameters only, never reshaped geometry. See the P13 slice 5 section
+in `TODO.md`.
 
 P13 slice 1 (v3.0) is done on branch `kilnz/v3.0/ai-features-1`: the P13 registry
 (generated from PROPOSAL.md §6.2 by `tools/gen_p13_registry.py` — 255 novel features

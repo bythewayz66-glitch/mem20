@@ -399,7 +399,7 @@ def test_sketch_ops_via_dsl(kiln):
 
 
 def test_sketch_op_surface_is_174(kiln):
-    assert kiln.ping()["ops"] == 270
+    assert kiln.ping()["ops"] == 290
     names = kiln.op_names()
     for op in ("sketch_create", "sketch_add", "sketch_constrain",
                "sketch_solve", "sketch_report", "sketch_extrude"):

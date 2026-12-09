@@ -689,6 +689,8 @@ nlohmann::json scene_to_json(const Scene& s) {
     j["provenance"] = provenance_to_json(s.provenance);
     // Agent-protocol state (v3.0 P13 slice 4, Family D). Same rule.
     j["protocol"] = protocol_to_json(s.protocol);
+    // Generation state (v3.0 P13 slice 5, Family E). Same rule.
+    j["gen"] = gen_state_to_json(s.gen);
     return j;
 }
 
@@ -1104,6 +1106,9 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
     // Agent-protocol state (v3.0 P13 slice 4, Family D). Same rule.
     if (j.contains("protocol") && j["protocol"].is_object())
         protocol_from_json(j["protocol"], s.protocol);
+    // Generation state (v3.0 P13 slice 5, Family E). Same rule.
+    if (j.contains("gen") && j["gen"].is_object())
+        gen_state_from_json(j["gen"], s.gen);
     if (j.contains("nodes")) {
         for (const auto& jn : j["nodes"]) {
             Node n;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../core/math.hpp"
+#include "gen.hpp"
 #include "intent.hpp"
 #include "modifier.hpp"
 #include "proto.hpp"
@@ -456,6 +457,13 @@ struct Scene {
     /// idempotency keys, plans, jobs and checkpoints. Serialized in
     /// scene JSON like the intent and provenance state.
     ProtocolState protocol;
+
+    /// Generation state (v3.0 P13 slice 5, Family E): populations,
+    /// quarantine, templates, reference lock, weight schedules, retry
+    /// log, learned prompt adjustments, coverage plans, curricula and
+    /// stored negatives. Serialized in scene JSON like the intent,
+    /// provenance and protocol state.
+    GenState gen;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

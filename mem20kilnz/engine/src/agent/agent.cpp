@@ -175,6 +175,15 @@ Each op is an object with field "op". Supported ops:
   - {"op":"proto_status"}  (verified status: journal replay + invariants; a claim is verified, never asserted)  / {"op":"proto_namespace","action":"create","namespace":"alice"}  (create/assign/delete/list; create with "namespace" prefixes node names)  / {"op":"proto_receipt"}  (hash-chain receipt for a journal entry)
   - {"op":"proto_plan_apply","action":"plan","ops":[...]}  (plan/review/apply/status/delete/list)  / {"op":"proto_cost_benefit","routes":[{"name":"a","ops":[...]}]}  (cheapest route)  / {"op":"proto_opset_version"}  ("1:<count>:<hash>"; pass "seen" to detect a change)
 
+- Generation strategy, Family E (v3.0 P13 slice 5). Deterministic seeded variation of an intent plan, scored by a named fitness (critique 0.5 / conformance 0.3 / budget 0.2, renormalized over the components that apply). No neural model: a seed jitters the plan (size +/-5%, translation +/-0.1, albedo +/-0.05, curved segments from {12,24,32,48}) through a splitmix64 stream. Candidates build on fresh scenes; only apply/materialize writes the winner live, atomically. Quarantine keeps the failed plan so it can be restored, never silently retried. Style is material parameters only, never reshaped geometry.
+  - {\"op\":\"gen_seed_search\",\"brief\":\"a red cube\",\"count\":8}  (ranked candidates; apply materializes the winner)  / {\"op\":\"gen_population\",\"brief\":\"a red cube\",\"count\":8,\"keep\":2,\"name\":\"p1\"}  (score, keep the best, the rest recorded rejected)  / {\"op\":\"gen_novelty\",\"population\":\"p1\"}  (most novel seed + a diverse subset)
+  - {\"op\":\"gen_quarantine\",\"action\":\"list\"}  (list/add/restore/clear; restore rebuilds the stored plan)  / {\"op\":\"gen_budget_first\",\"brief\":\"a red sphere\",\"max_tris\":1000}  (budget from the start; over-budget candidates rejected with the count named)  / {\"op\":\"gen_family\",\"mesh\":\"Cube\",\"count\":3}  (variants of one approved design, scored by critique + fidelity)
+  - {\"op\":\"gen_style_transfer\",\"source\":\"Cube\",\"target\":\"Ball\"}  (material parameters only: albedo, roughness, metallic, emission, sss)  / {\"op\":\"gen_set_coherence\"}  (scale to the reference/median longest dimension, palette remap, unified roughness/metallic)  / {\"op\":\"gen_diversity\",\"threshold\":0.1}  (pairwise feature distances; cull quarantines the lower-fitness duplicate)
+  - {\"op\":\"gen_coverage\",\"types\":[\"cube\",\"sphere\"]}  (which types are present, which are missing)  / {\"op\":\"gen_gap_drive\",\"plan\":\"cov1\"}  (one brief per missing type, best of 3 seeds, materialized)  / {\"op\":\"gen_cluster_prompts\",\"prompts\":[\"a red cube\",\"a red box\"]}  (token Jaccard + union-find, default threshold 0.6)
+  - {\"op\":\"gen_retry_strategy\",\"brief\":\"a red cube\",\"failure\":\"too many triangles\"}  (a different strategy for the cause, never a repeat; unhandled causes are recorded with no strategy)  / {\"op\":\"gen_learn_prompt\",\"brief\":\"a detailed red cube\",\"failure\":\"too many triangles\"}  (fixed rewrite table; unhandled causes recorded with no rewrite)  / {\"op\":\"gen_category_templates\",\"action\":\"list\"}  (list/get/add/instantiate; built-ins use grammar shape words only)
+  - {\"op\":\"gen_negative_prompt\",\"brief\":\"a red cube\",\"negatives\":[\"sphere\"]}  (stored per brief; candidates that violate a negative are rejected with the reason named)  / {\"op\":\"gen_weight_schedule\",\"action\":\"create\",\"name\":\"s1\",\"preset\":\"balanced\"}  (balanced / conformance_first / diversity_first / budget_first; step function by generation)  / {\"op\":\"gen_curriculum\",\"briefs\":[\"a red cube\",\"a red cube next to a blue sphere\"]}  (simple-to-complex order; next returns the following brief)
+  - {\"op\":\"gen_reference_lock\",\"action\":\"lock\",\"mesh\":\"Cube\"}  (pin a reference as a style anchor; check scores a mesh against it)  / {\"op\":\"gen_batch_scoring\"}  (a whole batch: 0.5 mean fitness + 0.3 diversity + 0.2 coherence)
+
 Y is up. A cube of size 1 sitting on the ground has translation [0,0.5,0].
 To extrude a side: select_faces with a region, then extrude. Prefer few ops. Name objects clearly.)";
 
@@ -2519,6 +2528,184 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
     if (c == "proto_opset_version") {
         if (t.size() < 2) return proto_noargs("proto_opset_version");
         ops = nlohmann::json::array({{{"op", "proto_opset_version"}, {"seen", t[1]}}});
+        return true;
+    }
+    // Generation strategy, Family E (v3.0 P13 slice 5). Brief-taking
+    // verbs join the remaining tokens like brief_op; the ones that
+    // need structured input take positional tokens, and multi-prompt
+    // verbs split the joined remainder on " | " (prompts, and the
+    // brief | cause pair for retry/learn/negative).
+    auto gen_noargs = [&](const char* name) -> bool {
+        ops = nlohmann::json::array({{{"op", name}}});
+        return true;
+    };
+    auto gen_brief = [&](const char* name) -> bool {
+        if (t.size() < 2) return gen_noargs(name);
+        ops = nlohmann::json::array({{{"op", name}, {"brief", brief_from(1)}}});
+        return true;
+    };
+    auto gen_split_bar = [&](const std::string& rest) -> std::vector<std::string> {
+        std::vector<std::string> parts;
+        size_t start = 0;
+        while (true) {
+            size_t pos = rest.find(" | ", start);
+            if (pos == std::string::npos) {
+                parts.push_back(rest.substr(start));
+                break;
+            }
+            parts.push_back(rest.substr(start, pos - start));
+            start = pos + 3;
+        }
+        return parts;
+    };
+    if (c == "gen_seed_search") return gen_brief("gen_seed_search");
+    if (c == "gen_population") return gen_brief("gen_population");
+    if (c == "gen_budget_first") {
+        if (t.size() < 2) return gen_noargs("gen_budget_first");
+        nlohmann::json op = {{"op", "gen_budget_first"}};
+        std::string brief = brief_from(1);
+        size_t max_pos = brief.rfind(" max ");
+        if (max_pos != std::string::npos) {
+            try {
+                op["max_tris"] = std::stoull(brief.substr(max_pos + 5));
+                brief = brief.substr(0, max_pos);
+            } catch (...) {
+            }
+        }
+        op["brief"] = brief;
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "gen_novelty") {
+        if (t.size() < 2) return gen_noargs("gen_novelty");
+        ops = nlohmann::json::array({{{"op", "gen_novelty"}, {"population", t[1]}}});
+        return true;
+    }
+    if (c == "gen_quarantine") {
+        nlohmann::json op = {{"op", "gen_quarantine"}};
+        if (t.size() >= 2) op["action"] = t[1];
+        if (t.size() >= 3) op["mesh"] = t[2];
+        if (t.size() >= 4) op["reason"] = brief_from(3);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "gen_family") {
+        if (t.size() < 2) return gen_noargs("gen_family");
+        nlohmann::json op = {{"op", "gen_family"}, {"mesh", t[1]}};
+        if (t.size() >= 3) {
+            try {
+                op["count"] = std::stoi(t[2]);
+            } catch (...) {
+                return false;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "gen_style_transfer") {
+        if (t.size() < 3) return gen_noargs("gen_style_transfer");
+        ops = nlohmann::json::array(
+            {{{"op", "gen_style_transfer"}, {"source", t[1]}, {"target", t[2]}}});
+        return true;
+    }
+    if (c == "gen_set_coherence") {
+        nlohmann::json op = {{"op", "gen_set_coherence"}};
+        if (t.size() >= 2) {
+            nlohmann::json meshes = nlohmann::json::array();
+            for (size_t i = 1; i < t.size(); ++i) meshes.push_back(t[i]);
+            op["meshes"] = meshes;
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "gen_diversity") {
+        if (t.size() < 2) return gen_noargs("gen_diversity");
+        ops = nlohmann::json::array({{{"op", "gen_diversity"}, {"population", t[1]}}});
+        return true;
+    }
+    if (c == "gen_coverage") {
+        if (t.size() < 2) return gen_noargs("gen_coverage");
+        nlohmann::json types = nlohmann::json::array();
+        for (size_t i = 1; i < t.size(); ++i) types.push_back(t[i]);
+        ops = nlohmann::json::array({{{"op", "gen_coverage"}, {"types", types}}});
+        return true;
+    }
+    if (c == "gen_gap_drive") {
+        if (t.size() < 2) return gen_noargs("gen_gap_drive");
+        ops = nlohmann::json::array({{{"op", "gen_gap_drive"}, {"plan", t[1]}}});
+        return true;
+    }
+    if (c == "gen_cluster_prompts") {
+        if (t.size() < 2) return gen_noargs("gen_cluster_prompts");
+        nlohmann::json prompts = nlohmann::json::array();
+        for (const auto& p : gen_split_bar(brief_from(1))) prompts.push_back(p);
+        ops = nlohmann::json::array({{{"op", "gen_cluster_prompts"}, {"prompts", prompts}}});
+        return true;
+    }
+    if (c == "gen_retry_strategy" || c == "gen_learn_prompt") {
+        if (t.size() < 2) return gen_noargs(c.c_str());
+        std::vector<std::string> parts = gen_split_bar(brief_from(1));
+        nlohmann::json op = {{"op", c}};
+        op["brief"] = parts[0];
+        if (parts.size() >= 2) op["failure"] = parts[1];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "gen_category_templates") {
+        nlohmann::json op = {{"op", "gen_category_templates"}};
+        if (t.size() >= 2) op["action"] = t[1];
+        if (t.size() >= 3) op["category"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "gen_negative_prompt") {
+        if (t.size() < 2) return gen_noargs("gen_negative_prompt");
+        std::vector<std::string> parts = gen_split_bar(brief_from(1));
+        nlohmann::json op = {{"op", "gen_negative_prompt"}};
+        op["brief"] = parts[0];
+        if (parts.size() >= 2) {
+            nlohmann::json negs = nlohmann::json::array();
+            size_t start = 0;
+            const std::string& rest = parts[1];
+            while (true) {
+                size_t pos = rest.find(',', start);
+                std::string w = rest.substr(start, pos == std::string::npos ? pos : pos - start);
+                size_t b = w.find_first_not_of(' ');
+                size_t e = w.find_last_not_of(' ');
+                if (b != std::string::npos) negs.push_back(w.substr(b, e - b + 1));
+                if (pos == std::string::npos) break;
+                start = pos + 1;
+            }
+            op["negatives"] = negs;
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "gen_weight_schedule") {
+        nlohmann::json op = {{"op", "gen_weight_schedule"}};
+        if (t.size() >= 2) op["action"] = t[1];
+        if (t.size() >= 3) op["name"] = t[2];
+        if (t.size() >= 4) op["preset"] = t[3];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "gen_curriculum") {
+        if (t.size() < 2) return gen_noargs("gen_curriculum");
+        nlohmann::json briefs = nlohmann::json::array();
+        for (const auto& p : gen_split_bar(brief_from(1))) briefs.push_back(p);
+        ops = nlohmann::json::array({{{"op", "gen_curriculum"}, {"briefs", briefs}}});
+        return true;
+    }
+    if (c == "gen_reference_lock") {
+        nlohmann::json op = {{"op", "gen_reference_lock"}};
+        if (t.size() >= 2) op["action"] = t[1];
+        if (t.size() >= 3) op["mesh"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "gen_batch_scoring") {
+        if (t.size() < 2) return gen_noargs("gen_batch_scoring");
+        ops = nlohmann::json::array({{{"op", "gen_batch_scoring"}, {"population", t[1]}}});
         return true;
     }
     return false;

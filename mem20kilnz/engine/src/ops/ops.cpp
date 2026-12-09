@@ -8,6 +8,7 @@
 #include "../scene/p13_registry.hpp"
 #include "../scene/proto.hpp"
 #include "../scene/prov.hpp"
+#include "../scene/gen.hpp"
 #include "../scene/verify.hpp"
 #include "../scene/retopo.hpp"
 #include "../scene/sculpt.hpp"
@@ -97,6 +98,14 @@ OpResult from_prov(const ProvResult& r) {
 }
 
 OpResult from_proto(const ProtoResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_gen(const GenResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -694,6 +703,42 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
               kind != "proto_stream" && kind != "proto_error_taxonomy" &&
               kind != "proto_self_describing_error" && kind != "proto_status" &&
               kind != "proto_opset_version" && kind != "proto_cost_benefit";
+    // P13 slice 5 — Family E read-only gen ops. The always-storing
+    // gen ops (population, family, style_transfer, set_coherence,
+    // gap_drive, retry_strategy, learn_prompt, negative_prompt) are
+    // NOT listed here, and neither are the conditional ones
+    // (seed_search, budget_first, diversity, coverage, quarantine,
+    // category_templates, weight_schedule, curriculum,
+    // reference_lock): whether they mutate depends on the op's own
+    // parameters, which the adjustment below reads.
+    mutates = mutates &&
+              kind != "gen_novelty" && kind != "gen_cluster_prompts" &&
+              kind != "gen_batch_scoring";
+    // Family E conditional mutation: a gen op pushes undo only when
+    // it stores state or writes the scene. A storing op that fails
+    // writes nothing, so the dispatch block pops its undo entry.
+    if (kind == "gen_seed_search" || kind == "gen_budget_first") {
+        mutates = (op.contains("apply") && op["apply"].is_boolean() && op["apply"].get<bool>()) ||
+                  op.contains("quarantine_below");
+    } else if (kind == "gen_diversity") {
+        mutates = op.contains("cull") && op["cull"].is_boolean() && op["cull"].get<bool>() &&
+                  op.contains("population");
+    } else if (kind == "gen_coverage") {
+        mutates = op.contains("name");
+    } else if (kind == "gen_quarantine") {
+        mutates = op.value("action", std::string("list")) != "list";
+    } else if (kind == "gen_category_templates") {
+        mutates = op.value("action", std::string("list")) == "add";
+    } else if (kind == "gen_weight_schedule") {
+        mutates = op.value("action", std::string("list")) == "create";
+    } else if (kind == "gen_curriculum") {
+        mutates = op.value("action", std::string("order")) == "order" && op.contains("name");
+    } else if (kind == "gen_reference_lock") {
+        const std::string action = op.value("action", std::string("status"));
+        mutates = action == "lock" || action == "unlock";
+    } else if (kind == "gen_negative_prompt") {
+        mutates = op.value("action", std::string("add")) != "list";
+    }
     // Family C conditional mutation: a prov op pushes undo only when
     // it actually stores state. A storing op that fails writes
     // nothing, so the dispatch block pops its undo entry.
@@ -6055,6 +6100,42 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else r = proto_opset_version_op(op);
         if ((!r.ok || !r.data.value("mutated", true)) && mutates) doc.undo.pop_back();
         return from_proto(r);
+    }
+
+    // P13 slice 5 — Family E generation strategy. One GenResult per
+    // op; the same "failed or unmutated storing op pops its undo
+    // entry" rule as Family C/D.
+    if (kind == "gen_seed_search" || kind == "gen_population" || kind == "gen_novelty" ||
+        kind == "gen_quarantine" || kind == "gen_budget_first" || kind == "gen_family" ||
+        kind == "gen_style_transfer" || kind == "gen_set_coherence" || kind == "gen_diversity" ||
+        kind == "gen_coverage" || kind == "gen_gap_drive" || kind == "gen_cluster_prompts" ||
+        kind == "gen_retry_strategy" || kind == "gen_learn_prompt" ||
+        kind == "gen_category_templates" || kind == "gen_negative_prompt" ||
+        kind == "gen_weight_schedule" || kind == "gen_curriculum" || kind == "gen_reference_lock" ||
+        kind == "gen_batch_scoring") {
+        GenResult r;
+        if (kind == "gen_seed_search") r = gen_seed_search_op(doc, op);
+        else if (kind == "gen_population") r = gen_population_op(doc, op);
+        else if (kind == "gen_novelty") r = gen_novelty_op(s, op);
+        else if (kind == "gen_quarantine") r = gen_quarantine_op(doc, op);
+        else if (kind == "gen_budget_first") r = gen_budget_first_op(doc, op);
+        else if (kind == "gen_family") r = gen_family_op(doc, op);
+        else if (kind == "gen_style_transfer") r = gen_style_transfer_op(s, op);
+        else if (kind == "gen_set_coherence") r = gen_set_coherence_op(s, op);
+        else if (kind == "gen_diversity") r = gen_diversity_op(doc, op);
+        else if (kind == "gen_coverage") r = gen_coverage_op(s, op);
+        else if (kind == "gen_gap_drive") r = gen_gap_drive_op(doc, op);
+        else if (kind == "gen_cluster_prompts") r = gen_cluster_prompts_op(op);
+        else if (kind == "gen_retry_strategy") r = gen_retry_strategy_op(s, op);
+        else if (kind == "gen_learn_prompt") r = gen_learn_prompt_op(s, op);
+        else if (kind == "gen_category_templates") r = gen_category_templates_op(s, op);
+        else if (kind == "gen_negative_prompt") r = gen_negative_prompt_op(s, op);
+        else if (kind == "gen_weight_schedule") r = gen_weight_schedule_op(s, op);
+        else if (kind == "gen_curriculum") r = gen_curriculum_op(s, op);
+        else if (kind == "gen_reference_lock") r = gen_reference_lock_op(s, op);
+        else r = gen_batch_scoring_op(s, op);
+        if ((!r.ok || !r.data.value("mutated", true)) && mutates) doc.undo.pop_back();
+        return from_gen(r);
     }
 
     if (mutates) {

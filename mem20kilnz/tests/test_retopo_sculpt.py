@@ -401,4 +401,4 @@ def test_smooth_flag_survives_save_load(kiln, tmp_path):
 
 
 def test_op_surface_is_176(kiln):
-    assert kiln.ping()["ops"] == 270
+    assert kiln.ping()["ops"] == 290

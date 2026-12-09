@@ -3595,3 +3595,211 @@ regenerated (`tools/gen_p13_registry.py`: 255 novel, built 86, +
   re-import loss (Pillar 2); `rig_check` not wired into
   `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
   levels (Pillar 5).
+
+## v3.0 P13 slice 5 — Family E generation strategy (branch `kilnz/v3.0/ai-features-5`)
+
+v3.0 is the autonomous asset factory (VISION.md §5, SPEC Stage 7):
+P13 the 255 AI-native features first, then P17. This slice builds
+the whole of Family E (20 features, 20 new ops, 270 → 290). Every
+Family E feature is a real, working capability with a test that
+proves it — not a registry entry alone. `p13_built.txt` lists all
+20 with their ops; the registry was regenerated
+(`tools/gen_p13_registry.py`: 255 novel, built 106, + 62 parity,
+built 0, = 317 tracked).
+
+- [x] **Family E, fully built** (20 features, 20 gen ops in
+      `engine/src/scene/gen.{hpp,cpp}`, state in `Scene::gen`,
+      serialized in scene JSON):
+      E01 `gen_seed_search` (search seed space using render
+      critique as fitness; ranked candidates, optional `apply`
+      materializes the winner atomically); E02 `gen_population`
+      (generate a population, score, keep the top-k, the rest
+      recorded rejected, never deleted; optional `apply`
+      materializes the kept); E03 `gen_novelty` (novelty over a
+      stored population or the live scene's meshes; greedy max-min
+      diverse subset); E04 `gen_quarantine` (auto-quarantine
+      failures and below-threshold candidates with their full plan;
+      list/add/restore/clear; restore rebuilds the stored plan);
+      E05 `gen_budget_first` (generate inside a hard budget from
+      the start; over-budget candidates rejected with the count
+      named); E06 `gen_family` (variants of one approved design:
+      clones on fresh nodes, per-variant scale and a fresh material
+      for colour jitter, scored by critique + fidelity);
+      E07 `gen_style_transfer` (material parameters only: albedo,
+      roughness, metallic, emission, sss — geometry untouched);
+      E08 `gen_set_coherence` (rescale to the reference/median
+      longest bbox dimension, remap albedo to the nearest palette
+      colour, unify roughness/metallic); E09 `gen_diversity`
+      (pairwise feature distances; `cull` quarantines the
+      lower-fitness duplicate with its plan); E10 `gen_coverage`
+      (present types from live mesh names up to the first `_`/digit
+      or an explicit `have` list; storable as a plan);
+      E11 `gen_gap_drive` (one brief `a {type}` per missing type,
+      E15 template when one exists, best of 3 seeds, materialized;
+      the coverage plan is refreshed afterwards);
+      E12 `gen_cluster_prompts` (token Jaccard + union-find at
+      threshold 0.6; representative is the prompt with the most
+      content tokens, ties to the first); E13 `gen_retry_strategy`
+      (fixed strategy table keyed on failure-cause words; never
+      repeats a strategy already in `tried`; unhandled causes
+      recorded with no strategy); E14 `gen_learn_prompt` (fixed
+      rewrite table over recorded failure causes; unhandled causes
+      recorded with no rewrite, never guessed);
+      E15 `gen_category_templates` (10 built-ins using only grammar
+      shape words, plus user templates stored in `Scene::gen`;
+      `instantiate` returns brief + parsed spec, read-only);
+      E16 `gen_negative_prompt` (stored per brief; candidate
+      builders reject violating candidates with the reason named;
+      `add` reports which compiled-plan steps the negatives would
+      affect); E17 `gen_weight_schedule` (named presets balanced /
+      conformance_first / diversity_first / budget_first, a step
+      function by generation, each converging to balanced by
+      generation 6; `apply` returns the weights in force);
+      E18 `gen_curriculum` (complexity = 2 per object clause + 1
+      per non-default placement + 1 per distinct shape, measured by
+      parsing the brief; `order` stores, `next` is read-only);
+      E19 `gen_reference_lock` (pin a reference asset as a style
+      anchor: palette, roughness, metallic, proportions, triangles,
+      volume; `check` scores a mesh per aspect);
+      E20 `gen_batch_scoring` (overall = 0.5 mean fitness + 0.3
+      diversity + 0.2 coherence, over a stored population or the
+      live scene). Every op has a dispatcher entry, a same-name DSL
+      verb in `engine/src/agent/agent.cpp` (the V1 no-verb list
+      stays at the pinned 42), and a row in `engine/docs/RPC.md`
+      (Family E section).
+- [x] **No neural model anywhere in Family E.** A "generation" is
+      a deterministic, seeded variation of the Family A intent
+      plan: the brief compiles once, and a seed jitters that plan
+      (size ±5% per axis, translation ±0.1 per axis, albedo ±0.05
+      per channel clamped to [0, 1], curved-primitive segments from
+      {12, 24, 32, 48}) through a splitmix64 stream, so the same
+      seed always builds the same candidate. The Ground plane step
+      and non-create steps are never jittered. Fitness is a named,
+      weighted formula over measured components, every component
+      reported separately: critique is Family B's
+      `verify_render_critique` score (its post-score correction
+      mutates only the disposable clone), conformance is Family A's
+      `intent_evaluate_checks` overall against the unjittered spec
+      and checks, budget is 1 inside `max_tris` and falls linearly
+      past it, novelty is the minimum normalized feature distance
+      to any other candidate, style is 1 minus the normalized
+      deviation from a locked reference. Default weights are
+      critique 0.5, conformance 0.3, budget 0.2, renormalized over
+      the components that apply. Candidates build on fresh
+      Documents, never on the live scene. Only an explicit `apply`
+      / materialize step writes the winner live, atomically
+      (Family D's transaction pattern, re-implemented locally:
+      snapshot + undo/journal sizes, journal-silent inner applies,
+      inner undo entries collapsed into the wrapper's; a failed
+      apply restores the snapshot and reports the failing step).
+      The feature vector is [log10(triangles+1), cbrt(volume),
+      bbox dx/dy/dz, mean albedo r/g/b], min-max normalized across
+      the batch with zero-range dimensions dropped; distance is
+      Euclidean over the kept dimensions divided by sqrt(dims).
+- [x] **Measured:** opset version
+      `1:290:fnv1a:efa1e219f10eaf9a`; seed search on "a red cube"
+      (3 candidates, best seed 1 at fitness 0.9049, all 12
+      triangles) is byte-identical across two runs (equal JSON);
+      a cube and a sphere are maximally different in every kept
+      feature dimension, so their normalized distance is exactly
+      1.0; cluster threshold 0.6 merges "a red cube" with "a red
+      cube on a table" (Jaccard 3/5) and keeps "a red cube" apart
+      from "a red box" (2/4 = 0.5); the retry table maps "too many
+      triangles" to budget_first with max_tris 500; the learn table
+      rewrites "a detailed red cube" after a triangles failure to
+      "a red cube simple low-poly"; curriculum complexity is 3 for
+      "a red cube" and 7 for "a red cube next to a blue sphere"; a
+      reference-locked cube scores 1.0 against itself; a Family E
+      scene exported 3× is byte-identical (equal sha256).
+- [x] **Bugs found by this slice's own tests and fixed in the
+      slice:** (1) `intent_plan_from_spec` returns an object
+      `{"steps": [...], ...}`, not an array — the candidate builder
+      iterated the object, so `step.value("op", "")` ran on the
+      steps array and crashed the engine (uncaught nlohmann
+      type_error.306, "cannot use value() with array"). The builder
+      now takes `plan["steps"]` and passes the whole plan object to
+      `intent_checks_from_spec`, which expects it; the same fix in
+      `gen_negative_prompt`'s affected-steps report. (2)
+      `gen_family` held a `const Mesh&` into `scene.meshes` across
+      `push_back` calls that reallocate the vector — the second
+      variant copied a dangling reference and crashed the engine
+      (std::bad_alloc). The source mesh is now copied by value
+      before the loop. (3) `brief_complexity` read the clause field
+      `"primitive"` (which the spec does not have — it is
+      `"shape"`) and looked for a `"placement"` clause kind
+      (placement is a field on an object clause, default type
+      `"row"`), so every brief scored 2×objects + 1. It now reads
+      `"shape"` and counts a placement only when its type is
+      neither empty nor `"row"`. (4) `verify_render_critique_op`
+      returns a `VerifyResult`, not JSON — the three call sites
+      now read `c.ok` / `c.data["rounds"]`. (5) `Mesh` stores
+      geometry in `positions` / `faces[].v`, not `verts` /
+      `faces[].size()` — the local measurement helpers now use the
+      real fields. (6) `Material::emission` is a scalar float, not
+      a Vec3 — the style report records it as a scalar.
+      (7) `JournalSuppress` is file-local to proto.cpp, so Family
+      E has its own RAII guard (`GenJournalSuppress`) with the same
+      increment/decrement discipline, so an outer suppression is
+      never broken by an inner apply. (8) The first full-suite run
+      after the slice exposed five test-side mistakes, not engine
+      bugs: the live-mesh novelty test counted 2 meshes where the
+      scene has 3; the family test asserted node order where the
+      plan's step order decides it; the diversity test expected a
+      maximally-different pair to be a duplicate at threshold 1.0
+      (distance is exactly 1.0, and the test is distance <
+      threshold); the no-gaps test computed the coverage plan
+      before the cube existed; the curriculum test expected
+      complexity 7 from the pre-fix formula. All five were fixed in
+      the tests with the measured values recorded in
+      `tests/test_p13e.py`.
+- [x] **Gates, all green:** clean C++ build, 0 warnings /
+      0 errors; `tests/check_op_sync.py` exit 0 (290
+      dispatched / 290 advertised / 290 in `initialize` /
+      ping 290 / docs 290 / DSL verbs 283, no-verb list still
+      42); `tests/check_vision_gates.py` exit 0;
+      `tests/check_doc_sync.py` exit 0; full pytest
+      **748 passed, 7 skipped** (baseline 704 passed / 7
+      skipped before the slice, +44 new tests in
+      `tests/test_p13e.py`). The 15 stale pinned-count
+      assertions in the older suites (270 → 290, built
+      86 → 106, opset version, schema coverage 222 → 242
+      generic) were updated in the same change.
+
+### Honestly still not done in P13 slice 5
+
+- **Families F–L are `not_built`** (149 features): F 20, G 20,
+  H 18, I 18, J 20, K 10, L 43. They are later slices;
+  nothing here fakes them — `p13_list` says `not_built` for
+  each one.
+- **P17 has not started.** Neural generation stays
+  hardware-gated (no GPU on this host) and is never faked.
+- **Style is material parameters only.** `gen_style_transfer`
+  and `gen_set_coherence` move albedo, roughness, metallic,
+  emission and subsurface scattering between materials; they do
+  not reshape geometry to look like the donor. That limit is
+  documented in `gen.hpp` and RPC.md, not hidden.
+- **Prompt learning and retry strategy are fixed tables, not a
+  language model.** A failure cause with no table row is
+  recorded unhandled with no rewrite and no strategy, never
+  guessed.
+- **A population is a record, not live geometry.** `gen_population`
+  stores candidate plans and scores; only `apply` materializes
+  meshes. A population built before a scene save survives the
+  round trip (tested), but its candidates are plans, not meshes.
+- **The tick counts Family E wrappers and their inner applies.**
+  A `gen_seed_search` with `apply` advances the tick once for the
+  wrapper plus once per inner plan step, the same mechanical
+  definition as Family D's transactions.
+- Carried gaps, unchanged by this slice: `translate` asymmetry
+  (op moves the node, graph node bakes the transform — P9 slice
+  2); lone-edge bevel leaves open corners (P9 slice 1);
+  exporters export the base mesh, not the evaluated stack (P9
+  slice 1); skin/corner attributes and LOD levels do not survive
+  modifier evaluation or baking (P9 slice 1); `solid_from_mesh`
+  convex-only (P7); single-edge fillet scoped to extruded ends
+  (P7 slice 3); sweep tangent kink at closed-path seam (P7 slice
+  2); no sketch revolve (P7 slice 4); Blender 5.2 / Godot checks
+  (Pillars 2–5); cleanroom FBX writer (Pillar 2); FBX animation
+  re-import loss (Pillar 2); `rig_check` not wired into
+  `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
+  levels (Pillar 5).

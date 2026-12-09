@@ -63,10 +63,10 @@ def _cube(kiln, name="Cube"):
 
 def test_k_registry_family_k_built(kiln):
     status = kiln.op({"op": "p13_status"})["data"]
-    assert status["novel"] == {"total": 255, "built": 211}
-    assert status["built"] == 211
+    assert status["novel"] == {"total": 255, "built": 254}
+    assert status["built"] == 254
     assert status["families"]["K"] == {"total": 10, "built": 10, "novel": True}
-    assert status["families"]["L"] == {"total": 43, "built": 0, "novel": True}
+    assert status["families"]["L"] == {"total": 43, "built": 43, "novel": True}
     fam_k = kiln.op({"op": "p13_list", "family": "K"})["data"]
     assert fam_k["count"] == 10
     assert fam_k["built"] == 10
@@ -75,9 +75,9 @@ def test_k_registry_family_k_built(kiln):
     ]
 
 
-def test_k_op_surface_395(kiln):
-    assert kiln.ping()["ops"] == 395
-    assert len(kiln.op_names()) == 395
+def test_k_op_surface_438(kiln):
+    assert kiln.ping()["ops"] == 438
+    assert len(kiln.op_names()) == 438
     for name in (
         "ux_single_canvas",
         "ux_plain_errors",
@@ -101,7 +101,7 @@ def test_k_op_surface_395(kiln):
 def test_k01_single_surface(kiln):
     d = kiln.op({"op": "ux_single_canvas"})["data"]
     assert d["surface"] == "apply_op"
-    assert d["ops"] == 395
+    assert d["ops"] == 438
     assert d["entry_point_count"] == 4
     assert d["entry_points"] == [
         "literal JSON op",

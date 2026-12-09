@@ -5,6 +5,7 @@
 #include "intent.hpp"
 #include "mem.hpp"
 #include "ux.hpp"
+#include "genpipe.hpp"
 #include "modifier.hpp"
 #include "proto.hpp"
 #include "prov.hpp"
@@ -480,6 +481,14 @@ struct Scene {
     /// markers anchored to live nodes. Serialized in scene JSON
     /// like the other family states.
     UxState ux;
+
+    /// Generative-pipeline state (v3.0 P13 slice 12, Family L):
+    /// provider registry, revision pins, weight records, workers,
+    /// jobs, GPU budgets, pipeline graphs, stage lineage, prompt
+    /// cache, repro bundles, camera paths, confidences, quarantine,
+    /// review reports, stage contracts and checkout provenance.
+    /// Serialized in scene JSON like the other family states.
+    GenPipeState genpipe;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

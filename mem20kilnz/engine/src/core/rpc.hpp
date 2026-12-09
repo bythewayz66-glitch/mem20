@@ -256,6 +256,22 @@ inline const std::vector<std::string>& op_names() {
         "ux_single_canvas", "ux_plain_errors", "ux_prompt_to_asset", "ux_nl_select",
         "ux_progressive", "ux_assumption_prompt", "ux_explain_undo", "ux_canvas_markers",
         "ux_plain_diff", "ux_plain_confidence",
+        // Family L (P13 slice 12): the generative pipeline layer.
+        "gen_provider_registry", "gen_hardware_preflight", "gen_licence_gate",
+        "gen_checkout_provenance", "gen_revision_pin", "gen_worker_dispatch",
+        "gen_capability_route", "gen_cost_estimate", "gen_weight_prefetch",
+        "gen_pipeline_graph", "gen_stage_lineage", "gen_cross_modal_verify",
+        "gen_degradation_report", "gen_fallback_chain", "gen_plan_dryrun",
+        "gen_gpu_budget", "gen_batch_shard", "gen_quarantine_class",
+        "gen_cross_host_replay", "gen_weight_verify", "gen_latent_roundtrip",
+        "gen_seed_derive", "gen_negative_report", "gen_multiview_consistency",
+        "gen_camera_path", "gen_gp_buffer", "gen_novelview_video",
+        "gen_interp_validate", "gen_video_to_4d", "gen_unified_raster",
+        "gen_keyframe_sheet", "gen_video_gate", "gen_av_sync_verify",
+        "gen_temporal_score", "gen_flicker_detect", "gen_geometry_video_roundtrip",
+        "gen_prompt_route", "gen_auto_escalate", "gen_confidence_propagate",
+        "gen_prompt_cache", "gen_review_report", "gen_stage_contract",
+        "gen_repro_bundle",
     };
     return kOps;
 }

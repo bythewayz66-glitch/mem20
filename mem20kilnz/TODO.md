@@ -5023,3 +5023,303 @@ built 0, = 317 tracked). The opset version is
   files (all verts at y=z=1.0; node translations read [1,1,1]) —
   pre-existing, needs its own investigation (exported FBX itself
   is proven correct by Blender).
+
+## v3.0 P13 slice 12 — Family L the generative pipeline layer (branch `kilnz/v3.0/ai-features-12`)
+
+v3.0 is the autonomous asset factory (VISION.md §5, SPEC Stage 7):
+P13 the 255 AI-native features first, then P17. This slice builds
+all 43 Family L features (43 new ops, 395 → 438). Every built
+Family L feature is a real, working capability with a test that
+proves it — not a registry entry alone. `p13_built.txt` lists L01–L43
+with their ops; the registry was regenerated
+(`tools/gen_p13_registry.py`: 255 novel, built 254, + 62 parity,
+built 0, = 317 tracked). The opset version is
+`1:438:fnv1a:59440dd69a4939d1`.
+
+- [x] **Family L, fully built** (43 features, 43 genpipe ops in
+      `engine/src/scene/genpipe.{hpp,cpp}`, plus a `GenPipeState`
+      on the Scene serialised in scene JSON): the routing, gating,
+      verifying and proving layer a neural generation step sits
+      on — not a generator. Design limits, stated in `genpipe.hpp`
+      and RPC.md, not hidden: no neural model, no VAE, no GPU on
+      this host; neural stages stay `waiting_for_worker` or
+      `assigned` and are never reported `done`; Kilnz-native
+      stages (`build_brief`, `render_turntable`, `gp_buffer`,
+      `keyframe_sheet`, `latent_roundtrip`) run for real; the
+      latent is Kilnz's own deterministic geometric latent
+      (bounds, volume, area, centroid, 8-bit quantised, 11 dims),
+      NOT a neural VAE; cost is an estimate from the registry
+      rate table, never a live price; cross-host replay verifies
+      conditions on this host; prompt-cache keys and braid-style
+      hashes are kiln-local FNV-1a. This is the layer P17's
+      generative pipeline sits on — P17 is the pipeline itself,
+      not a second copy of this layer.
+      - L01 `gen_provider_registry` — caller-supplied providers
+        only; starts empty, holds name/licence/vram/formats/rate/
+        models/modalities; malformed model entries refused.
+      - L02 `gen_hardware_preflight` — measures this host live
+        (cpus, RAM, GPU presence, VRAM, nvidia-smi when present);
+        a model needing 9999 GB VRAM fails naming the missing GPU.
+      - L03 `gen_licence_gate` — fixed table (apache-2.0, mit,
+        cc-by, cc-by-sa, cc-by-nc, cc-by-nc-sa, proprietary-eval,
+        proprietary-commercial); unknown ids refused, never
+        assumed permissive; cc-by-nc refuses commercial use.
+      - L04 `gen_checkout_provenance` — records artifact /
+        checkpoint / revision / licence / runtime / tick.
+      - L05 `gen_revision_pin` — pins a model revision; check
+        reads the live revision from the caller's `revision`
+        field and reports match or drift.
+      - L06 `gen_worker_dispatch` — workers register with VRAM
+        and backends; a native `build_brief` job dispatches to a
+        worker and really builds (status `done`, mesh in the
+        scene); a neural `text_to_3d` job is `assigned` to the
+        worker with the reason that the neural stage runs on the
+        worker, not in this engine; an unknown backend leaves the
+        job `waiting_for_worker`.
+      - L07 `gen_capability_route` — cheapest registered
+        provider meeting modality and VRAM; none meeting it is a
+        clean refusal naming the requirements.
+      - L08 `gen_cost_estimate` — gpu_seconds =
+        triangles/1000*0.6 + frames*0.25, cost = gpu_seconds*rate
+        (12000 tris + 10 frames at $0.50 = 9.7 GPU-s, $4.85);
+        measured live, never a live price feed.
+      - L09 `gen_weight_prefetch` / L20 `gen_weight_verify` —
+        real SHA-256 over a real file: cached / missing (the
+        engine has no download transport — the reason says so)
+        / mismatch.
+      - L10 `gen_pipeline_graph` — declare (DAG validated:
+        an input not produced by an earlier stage fails naming
+        it; `source` is the exempt graph input) and run:
+        Kilnz-native stages run for real, neural stages are
+        recorded `external` with the note that they run on a
+        generation backend, not in this engine.
+      - L11 `gen_stage_lineage` — record/trace artifact lineage
+        by parent stage; tracing an unknown artifact is an empty
+        chain, not a failure.
+      - L12 `gen_cross_modal_verify` — prompt leg scores the
+        live scene against the brief's shape/colour words
+        (\"a red cube\" on a plan-built red cube: 1.0; \"a blue
+        sphere\": 0.0, missing colour 'blue' and shape 'sphere');
+        image leg decodes a real PNG and reports colour distance
+        and silhouette IoU; a JPEG is refused softly (\"cannot
+        decode image as PNG: not a PNG file\" — the engine has no
+        JPEG decoder) and an unreadable path likewise.
+      - L13 `gen_degradation_report` — compares the stored
+        intent spec against the live scene and names every
+        dropped shape/colour word (\"a red cube next to a blue
+        sphere\" on an empty scene: 4 dropped; with the sphere
+        built first — anchor-first ordering — 2 dropped, kept
+        sphere/blue).
+      - L14 `gen_fallback_chain` — per-hop available/reason;
+        an all-ghost chain resolves to `chosen: null`, not a
+        failure.
+      - L15 `gen_plan_dryrun` — compiles the brief, prices it
+        from the live scene triangle count, applies nothing
+        (one 12-triangle cube live: 0.0072 GPU-s, $0.0036).
+      - L16 `gen_gpu_budget` — set/get/check/consume per scope;
+        over-consume refused naming used + asked + max.
+      - L17 `gen_batch_shard` — round-robin across idle
+        workers; no idle workers is a clean refusal.
+      - L18 `gen_quarantine_class` — `add` (not `quarantine`)
+        records with a Family D taxonomy class; any other class
+        fails naming the list.
+      - L19 `gen_cross_host_replay` — replays recorded ops on
+        a fresh Document and compares FNV-1a hashes; the replay
+        never touches the live scene.
+      - L21 `gen_latent_roundtrip` — geometric latent of the
+        TARGET mesh only (unit cube: volume 1.0, area 6.0,
+        11 dims, volume error < 0.1, centroid error < 0.1);
+        deterministic across runs.
+      - L22 `gen_seed_derive` — FNV-1a 64 over the prompt
+        bytes; same prompt, same seed; empty prompt refused.
+      - L23 `gen_negative_report` — tokenizes each negative
+        and checks every shape/colour word it contains
+        (\"no cylinder\" honoured, \"no cube\" violated, \"no
+        red\" violated, \"no blue\" honoured, \"no red cubes\"
+        violated with both checks, \"no elephants\"
+        unmeasurable with honoured null).
+      - L24 `gen_multiview_consistency` — 8 rendered views,
+        mean silhouette IoU 0.843, consistency score 0.883 on a
+        red cube.
+      - L25 `gen_camera_path` — create/sample (t 0.5 between
+        [2,1,2] and [-2,1,2] is eye [0,1,2]) and orbit, which
+        is always 12 keyframes (30-degree steps); `frames`
+        sets the duration, not the keyframe count; bad keyframes
+        refused.
+      - L26 `gen_gp_buffer` — real software rasterizer:
+        colour/depth/normals/opacity channels, covered pixels,
+        coverage, mean depth; writes a real `GPB1` file.
+      - L27 `gen_novelview_video` — real MJPEG AVI (RIFF/AVI
+        header, MJPG frames, sha256 over the file); 4 frames at
+        12 fps, 4/4 covered.
+      - L28 `gen_interp_validate` — frame interpolation quality:
+        mean abs diff 0.010, PSNR 18.14 dB, mean flow 4.92 px
+        over 5440 samples.
+      - L29 `gen_video_to_4d` — visual hull carved from
+        rendered silhouettes: single cube source volume 1.025,
+        silhouette IoU 0.837, hull mesh added to the scene.
+      - L30 `gen_unified_raster` — mesh raster plus explicit
+        splats (one splat at [0,0.5,0] radius 0.5 covers 22
+        pixels); writes a real PNG.
+      - L31 `gen_keyframe_sheet` — 8 views in a 3x3 sheet,
+        480x270 PNG.
+      - L32 `gen_video_gate` — duration/fps/resolution/codec
+        limits; codec only checked against `allowed_codecs`
+        when supplied.
+      - L33 `gen_av_sync_verify` — median/mean/max offset and
+        jitter against a threshold (0.04 s); in-sync and
+        out-of-sync both measured.
+      - L34 `gen_temporal_score` — per-frame diffs over 8
+        views, score 0.878 on a red cube.
+      - L35 `gen_flicker_detect` — per-pixel variance over 8
+        views, flicker pixels and bounding box.
+      - L36 `gen_geometry_video_roundtrip` — hull the scene,
+        re-measure: single cube source volume 1.0 exact,
+        IoU 0.862, volume error 0.354.
+      - L37 `gen_prompt_route` — modality from the prompt's
+        output word (\"a red cube\" is modality `mesh`); an
+        unroutable modality fails naming it.
+      - L38 `gen_auto_escalate` — moves to the next provider
+        in the chain, stored under `escalation:from->to`; no
+        stronger provider after the last is a clean refusal.
+      - L39 `gen_confidence_propagate` — per-modality
+        confidences multiplied per stage downstream (0.9 * 0.9
+        = 0.81); out-of-range refused.
+      - L40 `gen_prompt_cache` — put/get by FNV-1a prompt key;
+        get bumps the use count; unknown prompt is a miss.
+      - L41 `gen_review_report` — create/get/export a review
+        record (artifact, prompt, provider, model, revision,
+        confidences, cost, gates, lineage).
+      - L42 `gen_stage_contract` — declare per-stage
+        input/output contracts and check them against a graph;
+        a contract input never produced is a violation naming
+        the stage.
+      - L43 `gen_repro_bundle` — prompts/seeds/revisions/
+        outputs plus a manifest hash; verify recomputes and
+        compares.
+- **Bugs found by probing and fixed at root cause in this
+  slice** (all in `genpipe.cpp` unless noted):
+  1. `gen_degradation_report` crashed the engine
+     (nlohmann type_error.302, process terminated): the intent
+     spec stores colour as an RGB array under `clause["color"]`
+     and the word under `clause["color_name"]`; the op called
+     `clause.value("color", std::string(""))`, and nlohmann's
+     `value()` throws when the key exists with the wrong type.
+     Fixed with explicit `is_string` checks reading
+     `color_name`/`colour_name` and `shape`.
+  2. Systemic nlohmann `value()` throw hazard: `value()`
+     throws type_error.302 whenever a key exists with a wrong
+     type, and the dispatcher does not catch it, so any
+     wrong-typed caller field terminated the engine (same bug
+     class as Family F's `gate_collision_proxy` null crash).
+     Fixed with type-safe helpers next to `req_str` (already
+     type-safe): `str_field` (+ overload with caller default),
+     `num_field`, `int_field` (accepts any JSON number),
+     `bool_field` — wrong-typed fields read as the default
+     instead of throwing. ~61 numeric, ~27 string and 3 bool
+     `.value()` sites replaced, plus the modalities read in
+     confidence propagate. A hostile-input probe (17
+     wrong-typed cases) now returns clean OpFailed refusals
+     or safe defaults and the engine stays alive (ping 438).
+  3. Unchecked `.get<>()` on caller/state JSON: splat
+     pos/color element reads, `gen_gp_buffer` /
+     `gen_unified_raster` eye/target reads, camera-path
+     keyframe validation (every keyframe's eye/target must be
+     3-number arrays), interpolation lambdas (bad vectors read
+     as origin), `gen_video_gate` max_* reads (via
+     `num_field`/`int_field`, -1 = absent).
+  4. Fail-fast entry-point validation: provider register
+     refuses models that are not objects with a string `name`
+     and a non-array `models`; pipeline declare refuses
+     non-string stage `kind`/`brief`.
+  5. Visual hull parity bug (L29/L36): `point_in_mesh` over
+     the flat `scene_tris` list misclassified voxels inside
+     an even number of overlapping closed meshes — two
+     identical plan-built cubes voxelized to source_volume 0.0
+     and silhouette IoU 0.0. Fixed by refactoring `scene_tris`
+     into per-node `node_tris` + `scene_tris_by_mesh`; the
+     source voxelization tests each mesh separately and counts
+     a voxel as inside if inside ANY mesh. Verified: 2-cube
+     round-trip IoU 0.0 → 0.837, video_to_4d source_volume 0.0
+     → 1.025; single-cube video_to_4d was already correct.
+     The same defect had depressed the hull round-trip IoU
+     (0.148 → 0.862 after the fix).
+  6. Latent volume bug (L21): `gen_latent_roundtrip`
+     measured volume/area over the whole scene while
+     bounds/centroid came from the target mesh — on a 2-cube
+     scene the target Cube reported source_volume 2.0. Fixed
+     with `mesh_local_volume_area` (divergence theorem over
+     the target's own local triangles, same space as
+     bounds/centroid). Verified: 2-cube scene, target Cube →
+     source_volume 1.0, area 6.0.
+  7. Negative report never measurable (L23):
+     `gen_negative_report_op` tested the whole phrase (\"no
+     cylinder\") against single-word shape/colour tables, so
+     every negative reported `measurable: false, honoured:
+     null`. Fixed by tokenizing the phrase, matching
+     shape/colour words per token with plural handling
+     (\"cylinders\"→\"cylinder\", \"boxes\"→\"box\"), and
+     reporting per-word `checks` plus top-level
+     present/honoured. Verified: \"no cylinder\" honoured,
+     \"no cube\" violated, \"no red\" violated, \"no blue\"
+     honoured, \"no red cubes\" violated with both checks,
+     \"no purple elephants\" measurable via \"purple\" only.
+- **Test corrections, all measured live, none of them code
+  changes:** `describe` returns its payload as a JSON string
+  in `message`, not in `data` — the test helper uses the
+  client's `describe()`; the intent plan builds the placement
+  anchor first, so for \"a red cube next to a blue sphere\" the
+  sphere is step 0 and the degradation report keeps
+  sphere/blue when only step 0 is built; an orbit is always
+  12 keyframes (30-degree steps) whatever `frames` says;
+  `gen_quarantine_class` acts on `action: "add"`, not
+  `\"quarantine\"`; `gen_batch_shard` takes a `\"batch\"`
+  array, not `\"items\"`; `gen_negative_report` takes a
+  `\"negatives\"` array, not `\"negative\"`; tracing an
+  unknown lineage artifact returns an empty chain and an
+  all-ghost fallback chain returns `chosen: null` — both are
+  honest empty results, not failures; a JPEG image leg is a
+  soft unmeasurable refusal, not an OpFailed; earlier test
+  files' pinned counts were updated to live values (438 ops,
+  254 novel built, opset `1:438:fnv1a:59440dd69a4939d1`,
+  built-family sets now include L, Family L 43/43).
+- **Verification:** clean C++ build, 0 warnings / 0 errors
+  (kiln 7,810,264 bytes); `check_op_sync.py` exit 0 — 438
+  dispatched / 438 advertised / 438 in `initialize` / ping
+  438 / docs 438 / DSL verbs 431, no-verb list still at the
+  pinned 42; `check_vision_gates.py` exit 0 (V1/V2/V3 pass);
+  `check_doc_sync.py` exit 0 (op count 438); full pytest
+  **1116 passed, 7 skipped — twice in a row** (baseline 1058
+  passed / 7 skipped; +58 new tests in
+  `tests/test_p13l.py`); determinism: same Family L scene
+  exported 3x byte-identical; registry grep-verified: 255
+  novel, built 254 (+ 62 parity, built 0 = 317 tracked).
+- **P13 is now complete except H17 Alembic** (`not_built`:
+  no HDF5/Alembic SDK on the host and no Alembic reader to
+  verify against; a cleanroom Ogawa container written blind
+  would violate verify-don't-guess). Do not mark P13 done
+  while H17 is `not_built` without surfacing that to Jesse
+  or recording the decision.
+- **P17 has not started.** Family L is the routing/gating/
+  verifying layer P17's generative pipeline sits on — do not
+  duplicate it; P17 is the pipeline itself. Neural generation
+  stays hardware-gated (no GPU on this host) and is never
+  faked.
+- Carried gaps, unchanged by this slice: the QEM decimator still
+  inverts faces on spheres (Family G's `geo_lod_autorepair` fixes
+  the levels it finds; the decimator itself is not fixed);
+  `translate` asymmetry (op moves the node, graph node bakes the
+  transform — P9 slice 2); lone-edge bevel leaves open corners (P9
+  slice 1); exporters export the base mesh, not the evaluated
+  stack (P9 slice 1); skin/corner attributes and LOD levels do
+  not survive modifier evaluation or baking (P9 slice 1);
+  `solid_from_mesh` convex-only (P7); single-edge fillet scoped
+  to extruded ends (P7 slice 3); sweep tangent kink at
+  closed-path seam (P7 slice 2); no sketch revolve (P7 slice 4);
+  Blender 5.2 / Godot checks (Pillars 2–5); FBX animation
+  re-import loss (Pillar 2); `rig_check` not wired into
+  `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
+  levels (Pillar 5); kiln's FBX import mangles kiln-written FBX
+  files (all verts at y=z=1.0; node translations read [1,1,1]) —
+  pre-existing, needs its own investigation (exported FBX itself
+  is proven correct by Blender).

@@ -2931,6 +2931,52 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
     if (c == "ux_canvas_markers") return gate_noargs("ux_canvas_markers");
     if (c == "ux_plain_diff") return gate_noargs("ux_plain_diff");
     if (c == "ux_plain_confidence") return gate_noargs("ux_plain_confidence");
+    // Generative pipeline layer, Family L (v3.0 P13 slice 12).
+    // All forty-three take their parameters as JSON; the verbs exist
+    // so every genpipe op is reachable from the DSL by its own name.
+    if (c == "gen_provider_registry") return gate_noargs("gen_provider_registry");
+    if (c == "gen_hardware_preflight") return gate_noargs("gen_hardware_preflight");
+    if (c == "gen_licence_gate") return gate_noargs("gen_licence_gate");
+    if (c == "gen_checkout_provenance") return gate_noargs("gen_checkout_provenance");
+    if (c == "gen_revision_pin") return gate_noargs("gen_revision_pin");
+    if (c == "gen_worker_dispatch") return gate_noargs("gen_worker_dispatch");
+    if (c == "gen_capability_route") return gate_noargs("gen_capability_route");
+    if (c == "gen_cost_estimate") return gate_noargs("gen_cost_estimate");
+    if (c == "gen_weight_prefetch") return gate_noargs("gen_weight_prefetch");
+    if (c == "gen_pipeline_graph") return gate_noargs("gen_pipeline_graph");
+    if (c == "gen_stage_lineage") return gate_noargs("gen_stage_lineage");
+    if (c == "gen_cross_modal_verify") return gate_noargs("gen_cross_modal_verify");
+    if (c == "gen_degradation_report") return gate_noargs("gen_degradation_report");
+    if (c == "gen_fallback_chain") return gate_noargs("gen_fallback_chain");
+    if (c == "gen_plan_dryrun") return gate_noargs("gen_plan_dryrun");
+    if (c == "gen_gpu_budget") return gate_noargs("gen_gpu_budget");
+    if (c == "gen_batch_shard") return gate_noargs("gen_batch_shard");
+    if (c == "gen_quarantine_class") return gate_noargs("gen_quarantine_class");
+    if (c == "gen_cross_host_replay") return gate_noargs("gen_cross_host_replay");
+    if (c == "gen_weight_verify") return gate_noargs("gen_weight_verify");
+    if (c == "gen_latent_roundtrip") return gate_noargs("gen_latent_roundtrip");
+    if (c == "gen_seed_derive") return gate_noargs("gen_seed_derive");
+    if (c == "gen_negative_report") return gate_noargs("gen_negative_report");
+    if (c == "gen_multiview_consistency") return gate_noargs("gen_multiview_consistency");
+    if (c == "gen_camera_path") return gate_noargs("gen_camera_path");
+    if (c == "gen_gp_buffer") return gate_noargs("gen_gp_buffer");
+    if (c == "gen_novelview_video") return gate_noargs("gen_novelview_video");
+    if (c == "gen_interp_validate") return gate_noargs("gen_interp_validate");
+    if (c == "gen_video_to_4d") return gate_noargs("gen_video_to_4d");
+    if (c == "gen_unified_raster") return gate_noargs("gen_unified_raster");
+    if (c == "gen_keyframe_sheet") return gate_noargs("gen_keyframe_sheet");
+    if (c == "gen_video_gate") return gate_noargs("gen_video_gate");
+    if (c == "gen_av_sync_verify") return gate_noargs("gen_av_sync_verify");
+    if (c == "gen_temporal_score") return gate_noargs("gen_temporal_score");
+    if (c == "gen_flicker_detect") return gate_noargs("gen_flicker_detect");
+    if (c == "gen_geometry_video_roundtrip") return gate_noargs("gen_geometry_video_roundtrip");
+    if (c == "gen_prompt_route") return gate_noargs("gen_prompt_route");
+    if (c == "gen_auto_escalate") return gate_noargs("gen_auto_escalate");
+    if (c == "gen_confidence_propagate") return gate_noargs("gen_confidence_propagate");
+    if (c == "gen_prompt_cache") return gate_noargs("gen_prompt_cache");
+    if (c == "gen_review_report") return gate_noargs("gen_review_report");
+    if (c == "gen_stage_contract") return gate_noargs("gen_stage_contract");
+    if (c == "gen_repro_bundle") return gate_noargs("gen_repro_bundle");
     return false;
 }
 

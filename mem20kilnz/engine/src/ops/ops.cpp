@@ -15,6 +15,7 @@
 #include "../scene/rigi.hpp"
 #include "../scene/mem.hpp"
 #include "../scene/ux.hpp"
+#include "../scene/genpipe.hpp"
 #include "../scene/verify.hpp"
 #include "../scene/retopo.hpp"
 #include "../scene/sculpt.hpp"
@@ -160,6 +161,14 @@ OpResult from_mem(const MemResult& r) {
 }
 
 OpResult from_ux(const UxResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_genpipe(const GenPipeResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -899,6 +908,106 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         mutates = false;
     } else if (kind == "ux_plain_confidence") {
         mutates = false;
+    }
+    // P13 slice 12 — Family L generative pipeline layer. A genpipe
+    // op pushes undo only when it stores state in Scene::genpipe or
+    // writes meshes to the live scene. File exports (GP buffer,
+    // video, keyframe sheet, review report) touch no scene state.
+    // gen_video_to_4d adds the hull mesh, so it always mutates.
+    if (kind == "gen_provider_registry") {
+        const std::string action = op.value("action", std::string("list"));
+        mutates = action == "register" || action == "remove";
+    } else if (kind == "gen_hardware_preflight") {
+        mutates = false;
+    } else if (kind == "gen_licence_gate") {
+        mutates = false;
+    } else if (kind == "gen_checkout_provenance") {
+        mutates = op.value("action", std::string("list")) == "record";
+    } else if (kind == "gen_revision_pin") {
+        mutates = op.value("action", std::string("list")) == "pin";
+    } else if (kind == "gen_worker_dispatch") {
+        const std::string action = op.value("action", std::string("list"));
+        mutates = action != "list" && action != "get";
+    } else if (kind == "gen_capability_route") {
+        mutates = false;
+    } else if (kind == "gen_cost_estimate") {
+        mutates = false;
+    } else if (kind == "gen_weight_prefetch") {
+        mutates = true;
+    } else if (kind == "gen_pipeline_graph") {
+        mutates = op.value("action", std::string("list")) == "declare" ||
+                  op.value("action", std::string("list")) == "run";
+    } else if (kind == "gen_stage_lineage") {
+        mutates = op.value("action", std::string("list")) == "record";
+    } else if (kind == "gen_cross_modal_verify") {
+        mutates = false;
+    } else if (kind == "gen_degradation_report") {
+        mutates = false;
+    } else if (kind == "gen_fallback_chain") {
+        mutates = false;
+    } else if (kind == "gen_plan_dryrun") {
+        mutates = false;
+    } else if (kind == "gen_gpu_budget") {
+        const std::string action = op.value("action", std::string("get"));
+        mutates = action == "set" || action == "consume";
+    } else if (kind == "gen_batch_shard") {
+        mutates = op.value("action", std::string("split")) == "split";
+    } else if (kind == "gen_quarantine_class") {
+        mutates = op.value("action", std::string("list")) == "add";
+    } else if (kind == "gen_cross_host_replay") {
+        mutates = op.value("action", std::string("list")) == "record";
+    } else if (kind == "gen_weight_verify") {
+        mutates = false;
+    } else if (kind == "gen_latent_roundtrip") {
+        mutates = false;
+    } else if (kind == "gen_seed_derive") {
+        mutates = false;
+    } else if (kind == "gen_negative_report") {
+        mutates = false;
+    } else if (kind == "gen_multiview_consistency") {
+        mutates = false;
+    } else if (kind == "gen_camera_path") {
+        const std::string action = op.value("action", std::string("list"));
+        mutates = action == "create" || action == "orbit";
+    } else if (kind == "gen_gp_buffer") {
+        mutates = false;
+    } else if (kind == "gen_novelview_video") {
+        mutates = false;
+    } else if (kind == "gen_interp_validate") {
+        mutates = false;
+    } else if (kind == "gen_video_to_4d") {
+        mutates = true;
+    } else if (kind == "gen_unified_raster") {
+        mutates = false;
+    } else if (kind == "gen_keyframe_sheet") {
+        mutates = false;
+    } else if (kind == "gen_video_gate") {
+        mutates = false;
+    } else if (kind == "gen_av_sync_verify") {
+        mutates = false;
+    } else if (kind == "gen_temporal_score") {
+        mutates = false;
+    } else if (kind == "gen_flicker_detect") {
+        mutates = false;
+    } else if (kind == "gen_geometry_video_roundtrip") {
+        mutates = false;
+    } else if (kind == "gen_prompt_route") {
+        mutates = false;
+    } else if (kind == "gen_auto_escalate") {
+        mutates = true;  // escalate is the only action; a failure pops the entry
+    } else if (kind == "gen_confidence_propagate") {
+        const std::string action = op.value("action", std::string("list"));
+        mutates = action == "record" || action == "propagate";
+    } else if (kind == "gen_prompt_cache") {
+        mutates = op.value("action", std::string("list")) == "put" ||
+                  op.value("action", std::string("list")) == "get";
+    } else if (kind == "gen_review_report") {
+        const std::string action = op.value("action", std::string("list"));
+        mutates = action == "create";
+    } else if (kind == "gen_stage_contract") {
+        mutates = op.value("action", std::string("list")) == "declare";
+    } else if (kind == "gen_repro_bundle") {
+        mutates = op.value("action", std::string("list")) == "create";
     }
     // Family E conditional mutation: a gen op pushes undo only when
     // it stores state or writes the scene. A storing op that fails
@@ -6535,6 +6644,81 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else r = ux_plain_confidence_op(s, op);
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_ux(r);
+    }
+
+    // P13 slice 12 — Family L generative pipeline layer. One
+    // GenPipeResult per op; the Document-taking ops (worker
+    // dispatch, pipeline graph, cross-host replay, video to 4D)
+    // get the whole Document because they apply inner ops, run
+    // stages, or add meshes; the rest work on the Scene.
+    if (kind == "gen_provider_registry" || kind == "gen_hardware_preflight" ||
+        kind == "gen_licence_gate" || kind == "gen_checkout_provenance" ||
+        kind == "gen_revision_pin" || kind == "gen_worker_dispatch" ||
+        kind == "gen_capability_route" || kind == "gen_cost_estimate" ||
+        kind == "gen_weight_prefetch" || kind == "gen_pipeline_graph" ||
+        kind == "gen_stage_lineage" || kind == "gen_cross_modal_verify" ||
+        kind == "gen_degradation_report" || kind == "gen_fallback_chain" ||
+        kind == "gen_plan_dryrun" || kind == "gen_gpu_budget" ||
+        kind == "gen_batch_shard" || kind == "gen_quarantine_class" ||
+        kind == "gen_cross_host_replay" || kind == "gen_weight_verify" ||
+        kind == "gen_latent_roundtrip" || kind == "gen_seed_derive" ||
+        kind == "gen_negative_report" || kind == "gen_multiview_consistency" ||
+        kind == "gen_camera_path" || kind == "gen_gp_buffer" ||
+        kind == "gen_novelview_video" || kind == "gen_interp_validate" ||
+        kind == "gen_video_to_4d" || kind == "gen_unified_raster" ||
+        kind == "gen_keyframe_sheet" || kind == "gen_video_gate" ||
+        kind == "gen_av_sync_verify" || kind == "gen_temporal_score" ||
+        kind == "gen_flicker_detect" || kind == "gen_geometry_video_roundtrip" ||
+        kind == "gen_prompt_route" || kind == "gen_auto_escalate" ||
+        kind == "gen_confidence_propagate" || kind == "gen_prompt_cache" ||
+        kind == "gen_review_report" || kind == "gen_stage_contract" ||
+        kind == "gen_repro_bundle") {
+        GenPipeResult r;
+        if (kind == "gen_provider_registry") r = gen_provider_registry_op(s, op);
+        else if (kind == "gen_hardware_preflight") r = gen_hardware_preflight_op(s, op);
+        else if (kind == "gen_licence_gate") r = gen_licence_gate_op(s, op);
+        else if (kind == "gen_checkout_provenance") r = gen_checkout_provenance_op(s, op);
+        else if (kind == "gen_revision_pin") r = gen_revision_pin_op(s, op);
+        else if (kind == "gen_worker_dispatch") r = gen_worker_dispatch_op(doc, op);
+        else if (kind == "gen_capability_route") r = gen_capability_route_op(s, op);
+        else if (kind == "gen_cost_estimate") r = gen_cost_estimate_op(s, op);
+        else if (kind == "gen_weight_prefetch") r = gen_weight_prefetch_op(s, op);
+        else if (kind == "gen_pipeline_graph") r = gen_pipeline_graph_op(doc, op);
+        else if (kind == "gen_stage_lineage") r = gen_stage_lineage_op(s, op);
+        else if (kind == "gen_cross_modal_verify") r = gen_cross_modal_verify_op(s, op);
+        else if (kind == "gen_degradation_report") r = gen_degradation_report_op(s, op);
+        else if (kind == "gen_fallback_chain") r = gen_fallback_chain_op(s, op);
+        else if (kind == "gen_plan_dryrun") r = gen_plan_dryrun_op(s, op);
+        else if (kind == "gen_gpu_budget") r = gen_gpu_budget_op(s, op);
+        else if (kind == "gen_batch_shard") r = gen_batch_shard_op(s, op);
+        else if (kind == "gen_quarantine_class") r = gen_quarantine_class_op(s, op);
+        else if (kind == "gen_cross_host_replay") r = gen_cross_host_replay_op(doc, op);
+        else if (kind == "gen_weight_verify") r = gen_weight_verify_op(s, op);
+        else if (kind == "gen_latent_roundtrip") r = gen_latent_roundtrip_op(s, op);
+        else if (kind == "gen_seed_derive") r = gen_seed_derive_op(s, op);
+        else if (kind == "gen_negative_report") r = gen_negative_report_op(s, op);
+        else if (kind == "gen_multiview_consistency") r = gen_multiview_consistency_op(s, op);
+        else if (kind == "gen_camera_path") r = gen_camera_path_op(s, op);
+        else if (kind == "gen_gp_buffer") r = gen_gp_buffer_op(s, op);
+        else if (kind == "gen_novelview_video") r = gen_novelview_video_op(s, op);
+        else if (kind == "gen_interp_validate") r = gen_interp_validate_op(s, op);
+        else if (kind == "gen_video_to_4d") r = gen_video_to_4d_op(doc, op);
+        else if (kind == "gen_unified_raster") r = gen_unified_raster_op(s, op);
+        else if (kind == "gen_keyframe_sheet") r = gen_keyframe_sheet_op(s, op);
+        else if (kind == "gen_video_gate") r = gen_video_gate_op(s, op);
+        else if (kind == "gen_av_sync_verify") r = gen_av_sync_verify_op(s, op);
+        else if (kind == "gen_temporal_score") r = gen_temporal_score_op(s, op);
+        else if (kind == "gen_flicker_detect") r = gen_flicker_detect_op(s, op);
+        else if (kind == "gen_geometry_video_roundtrip") r = gen_geometry_video_roundtrip_op(s, op);
+        else if (kind == "gen_prompt_route") r = gen_prompt_route_op(s, op);
+        else if (kind == "gen_auto_escalate") r = gen_auto_escalate_op(s, op);
+        else if (kind == "gen_confidence_propagate") r = gen_confidence_propagate_op(s, op);
+        else if (kind == "gen_prompt_cache") r = gen_prompt_cache_op(s, op);
+        else if (kind == "gen_review_report") r = gen_review_report_op(s, op);
+        else if (kind == "gen_stage_contract") r = gen_stage_contract_op(s, op);
+        else r = gen_repro_bundle_op(s, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_genpipe(r);
     }
 
     if (mutates) {

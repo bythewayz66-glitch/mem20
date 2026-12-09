@@ -695,6 +695,8 @@ nlohmann::json scene_to_json(const Scene& s) {
     j["mem"] = mem_state_to_json(s.mem);
     // MSPaint-floor state (v3.0 P13 slice 11, Family K). Same rule.
     j["ux"] = ux_state_to_json(s.ux);
+    // Generative-pipeline state (v3.0 P13 slice 12, Family L). Same rule.
+    j["genpipe"] = genpipe_state_to_json(s.genpipe);
     return j;
 }
 
@@ -1119,6 +1121,9 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
     // MSPaint-floor state (v3.0 P13 slice 11, Family K). Same rule.
     if (j.contains("ux") && j["ux"].is_object())
         ux_state_from_json(j["ux"], s.ux);
+    // Generative-pipeline state (v3.0 P13 slice 12, Family L). Same rule.
+    if (j.contains("genpipe") && j["genpipe"].is_object())
+        genpipe_state_from_json(j["genpipe"], s.genpipe);
     if (j.contains("nodes")) {
         for (const auto& jn : j["nodes"]) {
             Node n;

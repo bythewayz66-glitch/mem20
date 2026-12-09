@@ -249,7 +249,7 @@ are all landed; the next version is v3.0 (P13, then P17).
 
 Only on top of v1.5 + v2.0 being real (`VISION.md` §4).
 
-### P13 The 255 AI-native features, families A–L — slice 11 done
+### P13 The 255 AI-native features, families A–L — slice 12 done
 On a stable kernel only. Explicitly **not** on the critical path
 before v2.0; do not let the 255 jump it. Count discipline: proposal
 claimed 263, mechanical recount showed 212, family L (43
@@ -327,8 +327,36 @@ run, plain diffs, confidence in words not decimals. Two engine
 bugs fixed on the way: `rpc::nearest_op` could never suggest a
 typo fix, and an unspecified-evaluation-order `std::move` crashed
 the plain-error explain path.
-Family L remains `not_built` and is
-the last P13 family; P17 has not started.
+Slice 12 (Dec 9, 2026, branch `kilnz/v3.0/ai-features-12`):
+Family L, the generative pipeline layer, fully built — 43 new ops,
+395 → 438, 58 tests in `tests/test_p13l.py`, opset
+`1:438:fnv1a:59440dd69a4939d1`; the routing, gating, verifying and
+proving layer a neural generation step sits on, not a generator:
+provider registry, hardware preflight, licence gate, checkout
+provenance, revision pins, worker dispatch (native stages run for
+real, neural stages stay assigned/waiting, never done), capability
+routing, cost estimates from the registry rate table, weight
+prefetch/verify by real SHA-256, pipeline graphs (neural stages
+recorded external), stage lineage, cross-modal verification,
+degradation reports, fallback chains, dry-runs, GPU budgets, batch
+sharding, quarantine classes, cross-host replay, a deterministic
+geometric latent (not a neural VAE), seed derivation, negative
+reports, multiview consistency, camera paths, GP buffers, real
+MJPEG novel-view video, interpolation validation, video-to-4D
+visual hulls, unified raster, keyframe sheets, video gates, AV sync,
+temporal scores, flicker detection, geometry-video round-trips,
+prompt routing, auto-escalation, confidence propagation, prompt
+cache, review reports, stage contracts, reproducible bundles. Seven
+real bugs fixed at root cause, including a nlohmann `value()` throw
+that terminated the engine on any wrong-typed caller field (now a
+type-safe read), a visual-hull parity bug that voxelized overlapping
+cubes to zero, and a latent that measured the whole scene instead of
+its target. No neural model, no VAE, no GPU on this host — neural
+generation stays gated, never faked.
+Family L is done; P13 is now complete except H17 Alembic
+(`not_built`: no HDF5/Alembic SDK on the host, no Alembic reader to
+verify against), which must be surfaced, not silently marked done.
+P17 has not started.
 
 ### P17 Generative pipeline — planned
 Provider registry, hardware preflight, licence gate, lineage,

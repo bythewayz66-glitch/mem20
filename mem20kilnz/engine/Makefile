@@ -25,6 +25,7 @@ SRCS = \
   src/scene/interop.cpp \
   src/scene/rigi.cpp \
   src/scene/mem.cpp \
+  src/scene/ux.cpp \
   src/scene/mesh_ops.cpp \
   src/scene/modifier.cpp \
   src/scene/decimate_qem.cpp \

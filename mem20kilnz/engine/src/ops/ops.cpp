@@ -14,6 +14,7 @@
 #include "../scene/interop.hpp"
 #include "../scene/rigi.hpp"
 #include "../scene/mem.hpp"
+#include "../scene/ux.hpp"
 #include "../scene/verify.hpp"
 #include "../scene/retopo.hpp"
 #include "../scene/sculpt.hpp"
@@ -151,6 +152,14 @@ OpResult from_rigi(const RigiResult& r) {
 }
 
 OpResult from_mem(const MemResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_ux(const UxResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -863,6 +872,33 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         mutates = op.value("action", std::string("list")) == "create";
     } else if (kind == "mem_trump") {
         mutates = op.value("action", std::string("list")) == "decide";
+    }
+    // P13 slice 11 — Family K MSPaint floor. ux_prompt_to_asset
+    // always mutates (it builds); ux_canvas_markers mutates except
+    // on list; ux_explain_undo performs the undo itself and must
+    // NOT push an undo entry first (like the `undo` op, it is
+    // read-only here so the stack it reads is the real one); the
+    // rest only read, measure, or set the selection like `select`.
+    if (kind == "ux_single_canvas") {
+        mutates = false;
+    } else if (kind == "ux_plain_errors") {
+        mutates = false;
+    } else if (kind == "ux_prompt_to_asset") {
+        mutates = true;
+    } else if (kind == "ux_nl_select") {
+        mutates = false;
+    } else if (kind == "ux_progressive") {
+        mutates = false;
+    } else if (kind == "ux_assumption_prompt") {
+        mutates = false;
+    } else if (kind == "ux_explain_undo") {
+        mutates = false;
+    } else if (kind == "ux_canvas_markers") {
+        mutates = op.value("action", std::string("list")) != "list";
+    } else if (kind == "ux_plain_diff") {
+        mutates = false;
+    } else if (kind == "ux_plain_confidence") {
+        mutates = false;
     }
     // Family E conditional mutation: a gen op pushes undo only when
     // it stores state or writes the scene. A storing op that fails
@@ -6474,6 +6510,31 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else r = mem_trump_op(s, op);
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_mem(r);
+    }
+
+    // P13 slice 11 — Family K MSPaint floor. One UxResult per op;
+    // the Document-taking ops (plain_errors try, prompt_to_asset,
+    // explain_undo, plain_diff) get the whole Document because they
+    // run ops on a scratch copy, apply a plan, or read the undo
+    // stack; the rest work on the Scene.
+    if (kind == "ux_single_canvas" || kind == "ux_plain_errors" ||
+        kind == "ux_prompt_to_asset" || kind == "ux_nl_select" ||
+        kind == "ux_progressive" || kind == "ux_assumption_prompt" ||
+        kind == "ux_explain_undo" || kind == "ux_canvas_markers" ||
+        kind == "ux_plain_diff" || kind == "ux_plain_confidence") {
+        UxResult r;
+        if (kind == "ux_single_canvas") r = ux_single_canvas_op(s, op);
+        else if (kind == "ux_plain_errors") r = ux_plain_errors_op(doc, op);
+        else if (kind == "ux_prompt_to_asset") r = ux_prompt_to_asset_op(doc, op);
+        else if (kind == "ux_nl_select") r = ux_nl_select_op(s, op);
+        else if (kind == "ux_progressive") r = ux_progressive_op(s, op);
+        else if (kind == "ux_assumption_prompt") r = ux_assumption_prompt_op(s, op);
+        else if (kind == "ux_explain_undo") r = ux_explain_undo_op(doc, op);
+        else if (kind == "ux_canvas_markers") r = ux_canvas_markers_op(s, op);
+        else if (kind == "ux_plain_diff") r = ux_plain_diff_op(doc, op);
+        else r = ux_plain_confidence_op(s, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_ux(r);
     }
 
     if (mutates) {

@@ -249,7 +249,7 @@ are all landed; the next version is v3.0 (P13, then P17).
 
 Only on top of v1.5 + v2.0 being real (`VISION.md` §4).
 
-### P13 The 255 AI-native features, families A–L — slice 10 done
+### P13 The 255 AI-native features, families A–L — slice 11 done
 On a stable kernel only. Explicitly **not** on the critical path
 before v2.0; do not let the 255 jump it. Count discipline: proposal
 claimed 263, mechanical recount showed 212, family L (43
@@ -314,8 +314,21 @@ advertisement, failure log, shared recipes, dedup, request queue
 with quotas, lifecycle, release bundles, trump decisions. No live
 mem20 server and no network in the engine: named actors share one
 engine, and a record that was never acted on says so.
-Families K–L remain `not_built` and are
-later slices; P17 has not started.
+Slice 11 (Dec 9, 2026, branch `kilnz/v3.0/ai-features-11`):
+Family K, the MSPaint floor, fully built — 10 new ops,
+385 → 395, 40 tests in `tests/test_p13k.py`; the MSPaint floor as
+agent-facing plain-language guarantees on the one command surface,
+not a human UI (Kilnz is AI-first, no human frontend): one canvas,
+plain errors with one fix offered (including a nearest-op
+suggestion and try-on-a-copy), prompt to asset, natural-language
+selection, progressive detail, assumption prompts, undo that says
+what it undid, canvas markers as data records built from a gate
+run, plain diffs, confidence in words not decimals. Two engine
+bugs fixed on the way: `rpc::nearest_op` could never suggest a
+typo fix, and an unspecified-evaluation-order `std::move` crashed
+the plain-error explain path.
+Family L remains `not_built` and is
+the last P13 family; P17 has not started.
 
 ### P17 Generative pipeline — planned
 Provider registry, hardware preflight, licence gate, lineage,

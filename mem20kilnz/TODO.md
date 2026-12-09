@@ -4857,3 +4857,169 @@ built 0, = 317 tracked). The opset version is
   files (all verts at y=z=1.0; node translations read [1,1,1]) —
   pre-existing, needs its own investigation (exported FBX itself
   is proven correct by Blender).
+
+## v3.0 P13 slice 11 — Family K the MSPaint floor (branch `kilnz/v3.0/ai-features-11`)
+
+v3.0 is the autonomous asset factory (VISION.md §5, SPEC Stage 7):
+P13 the 255 AI-native features first, then P17. This slice builds
+all 10 Family K features (10 new ops, 385 → 395). Every built
+Family K feature is a real, working capability with a test that
+proves it — not a registry entry alone. `p13_built.txt` lists K01–K10
+with their ops; the registry was regenerated
+(`tools/gen_p13_registry.py`: 255 novel, built 211, + 62 parity,
+built 0, = 317 tracked). The opset version is
+`1:395:fnv1a:a7167e4fb1c56043`.
+
+- [x] **Family K, fully built** (10 features, 10 ux ops in
+      `engine/src/scene/ux.{hpp,cpp}`, plus a `UxState` on the Scene
+      serialised in scene JSON): the MSPaint floor as agent-facing
+      plain-language guarantees on the one command surface — not a
+      human UI, not a second scene model. Design decision, stated in
+      `ux.hpp` and RPC.md: Kilnz is AI-first with no human frontend
+      (Jesse, Dec 7, 2026; vision gate V2), so there is no human
+      canvas in this engine, no pixels, no GUI code and no new
+      human-UI dependency. "Single canvas" is the one command
+      surface (`apply_op` over JSON-RPC 2.0, four entry points:
+      literal JSON, kiln DSL verb, English intent brief, LLM tool
+      call); "zero modes" means no build op branches on editor mode
+      (verified: `edit_mode` is read in exactly three places in
+      `ops.cpp`, all sub-selection resolution); canvas markers are
+      data records anchored to live nodes (node name + 3D anchor +
+      severity + plain message), stored in `Scene::ux` and
+      serialised in scene JSON — nothing in this engine draws them.
+      P16 (the human floor) remains a separate open decision, not
+      settled by Family K.
+      - K01 `ux_single_canvas` — reports the surface, the four
+        entry points, the current edit mode and what it affects
+        (sub-selection granularity only), and that zero build ops
+        read the mode.
+      - K02 `ux_plain_errors` — a documented 10-pattern table
+        rewrites a real dispatcher error into one plain sentence
+        plus one fix; an unmatched error is reported verbatim; a
+        mistyped op name gets the nearest known op as its fix
+        (`action: explain`); `action: try` runs an op (given under
+        `try_op`, not `op`, which is the dispatch key) on a scratch
+        copy of the live scene and plain-languages the outcome, and
+        refuses file-writing ops up front because the copy would
+        write the file too; `action: catalog` lists the table.
+      - K03 `ux_prompt_to_asset` — one brief in, one visible
+        result out: compiles through the Family A intent compiler,
+        validates the plan on a scratch copy, then applies it
+        atomically — a failure partway restores the scene instead
+        of leaving half an asset. The result is the first mesh node
+        added, measured live (name, triangles, colour, shape, one
+        sentence); for "a red cube next to a blue sphere" that is
+        the blue Sphere (528 triangles), because the plan builds
+        the placement anchor first. A brief with no buildable
+        object is refused with the compiler's own plain question,
+        never guessed.
+      - K04 `ux_nl_select` — scores live measurements (mesh name,
+        measured roundness from bounds and triangle count, material
+        colour dominance against the same eighteen colour words the
+        DSL uses, measured size and position extremes) against the
+        words in the phrase ("pick the round thing", "pick the
+        leftmost"); a tie at the top score is refused with both
+        candidates named, and a phrase that matches nothing fails
+        naming what the scene holds. Selection only, like `select`.
+      - K05 `ux_progressive` — simple by default, full depth one
+        step away: `summary` gives one plain sentence per asset
+        plus scene totals; `detail` with a `target` gives the full
+        measured breakdown (triangles, vertices, bounds, size,
+        material, modifiers, LOD levels, skin joints, UVs).
+      - K06 `ux_assumption_prompt` — takes a brief (or the stored
+        spec) and rewords the intent compiler's assumptions as
+        plain questions with their defaults ("I'll assume no size
+        given for the cube; using 1 m — is that right?").
+      - K07 `ux_explain_undo` — diffs the live scene against the
+        last undo snapshot with the same differ `ux_plain_diff`
+        uses, performs the undo, and narrates it in words ("Added
+        CubeB (12 triangles)."); listed read-only in the dispatcher
+        so no undo entry is pushed first (like the `undo` op
+        itself). The first cube's creation also adds the default
+        material, so undoing it narrates both the node and the
+        material.
+      - K08 `ux_canvas_markers` — `add`/`list`/`clear` manage
+        markers (id, target node name, 3D anchor at the node
+        translation or mesh centroid, severity, message, code,
+        tick); `from_gate` builds them from a `gate_validate` run
+        (fail becomes error, warn becomes warning, info stays
+        info), skipping duplicates; markers serialise in scene
+        JSON, so save/load, undo and the journal round-trip them.
+        On a lone sphere with `max_tris_per_mesh: 100` the gate
+        reports six findings, so six markers are added.
+      - K09 `ux_plain_diff` — diffs the live scene against the
+        last undo snapshot, or two given scene JSON snapshots
+        (`before`/`after`), and reports what changed in plain
+        sentences (added/removed nodes with triangle counts, moves
+        with distance and direction words, resizes, turns, material
+        colour changes naming the material — "Material changed
+        colour from silver to red." — triangle counts, texture
+        adds/removes) plus a structured change list.
+      - K10 `ux_plain_confidence` — renders `verify_confidence`'s
+        measured numbers through fixed word bands (certain ≥0.9,
+        confident ≥0.75, fairly sure ≥0.6, unsure ≥0.4, doubtful
+        ≥0.2, guessing below); the message carries no decimals,
+        the numbers stay in the returned data for audit, with the
+        weakest check named in words.
+- **Bugs fixed during this slice:**
+  - `rpc::nearest_op` (engine/src/core/rpc.hpp) could never
+    suggest anything for a typo: it only accepted candidates
+    shorter than the input, so a dropped character — the common
+    typo, e.g. "decimat" for "decimate" — could never match, and
+    the cost underflowed (`size_t`) for the extra-character case.
+    The second loop could never return a hit; only exact
+    case-differences ever suggested. Fixed to allow candidates up
+    to 3 characters longer or shorter, with an absolute cost and a
+    two-direction subsequence check. Only caller is Family K's
+    nearest-op fix; `proto_gap` uses proto.cpp's own Levenshtein
+    nearest_op and is unaffected (its test still passes).
+  - Unspecified argument evaluation order + `std::move` in the
+    same call crashed `ux_plain_errors` explain/try and miscounted
+    `ux_assumption_prompt`: the compiler moved `out`/`prompts`
+    into the data object before the message argument read
+    `out["plain"]` / `prompts.size()`, so explain threw
+    type_error.302 ("type must be string, but is null") on a
+    moved-from object and K06 reported count 0 with one prompt.
+    Fixed by building the message and capturing the count before
+    the move, in both places; the whole module was audited for the
+    same pattern and the other eleven `std::move` call sites read
+    nothing they move in the same call.
+  - `ux_plain_errors` `try` took the op to try under the key
+    `"op"`, which collides with the dispatch key — a Python dict
+    cannot hold both, so the outer op name was lost and every try
+    failed with "op object requires 'op'". The op to try now
+    travels under `"try_op"` (documented in `ux.hpp` and RPC.md).
+  - `ux_nl_select` did not recognise "leftmost"/"rightmost"/
+    "topmost"/"bottommost"/"frontmost"/"backmost" as position
+    words, so "pick the leftmost" failed; added.
+- **Test corrections, all measured live, none of them code
+  changes:** the intent-built sphere is 528 triangles, not 2208
+  (that was the Pillar 5 acceptance sphere, built with explicit
+  segments); the plan builds the placement anchor first, so K03's
+  visible result is the blue Sphere and K05 lists the blue Cube
+  first; the differ names triangle counts for added mesh nodes
+  ("Added CubeB (12 triangles).") and names the material, whose
+  default albedo word is silver, for colour changes; a lone
+  sphere's gate run reports six findings, not one.
+- **Family L is `not_built`** (43 features). It is the last P13
+  family; nothing here fakes it.
+- **P17 has not started.** Neural generation stays
+  hardware-gated (no GPU on this host) and is never faked.
+- Carried gaps, unchanged by this slice: the QEM decimator still
+  inverts faces on spheres (Family G's `geo_lod_autorepair` fixes
+  the levels it finds; the decimator itself is not fixed);
+  `translate` asymmetry (op moves the node, graph node bakes the
+  transform — P9 slice 2); lone-edge bevel leaves open corners (P9
+  slice 1); exporters export the base mesh, not the evaluated
+  stack (P9 slice 1); skin/corner attributes and LOD levels do
+  not survive modifier evaluation or baking (P9 slice 1);
+  `solid_from_mesh` convex-only (P7); single-edge fillet scoped
+  to extruded ends (P7 slice 3); sweep tangent kink at
+  closed-path seam (P7 slice 2); no sketch revolve (P7 slice 4);
+  Blender 5.2 / Godot checks (Pillars 2–5); FBX animation
+  re-import loss (Pillar 2); `rig_check` not wired into
+  `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
+  levels (Pillar 5); kiln's FBX import mangles kiln-written FBX
+  files (all verts at y=z=1.0; node translations read [1,1,1]) —
+  pre-existing, needs its own investigation (exported FBX itself
+  is proven correct by Blender).

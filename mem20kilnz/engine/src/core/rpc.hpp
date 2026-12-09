@@ -252,6 +252,10 @@ inline const std::vector<std::string>& op_names() {
         "mem_failure_log", "mem_recipe_share", "mem_dedup", "mem_request_queue",
         "mem_request_protocol", "mem_quota", "mem_lifecycle", "mem_release_bundle",
         "mem_trump",
+        // Family K (P13 slice 11): the MSPaint floor.
+        "ux_single_canvas", "ux_plain_errors", "ux_prompt_to_asset", "ux_nl_select",
+        "ux_progressive", "ux_assumption_prompt", "ux_explain_undo", "ux_canvas_markers",
+        "ux_plain_diff", "ux_plain_confidence",
     };
     return kOps;
 }
@@ -283,15 +287,25 @@ inline std::string nearest_op(const std::string& name) {
     std::size_t best = std::string::npos;
     std::string hit;
     for (const auto& o : op_names()) {
-        if (o.size() > want.size()) continue;
-        // Everything the caller wrote must appear, in order, in the candidate.
+        // A dropped or extra character is at most 3 apart in length,
+        // either way: the candidate may be longer (caller dropped a
+        // character, e.g. "decimat" for "decimate") or shorter (caller
+        // added one). The shorter string must appear, in order, in
+        // the longer one. (An earlier version only accepted candidates
+        // shorter than the input, so a dropped character — the common
+        // typo — could never match, and the cost underflowed for the
+        // extra-character case; the second loop could never return.)
+        const std::size_t cost =
+            o.size() > want.size() ? o.size() - want.size() : want.size() - o.size();
+        if (cost > 3) continue;
+        const std::string& shorter = o.size() <= want.size() ? o : want;
+        const std::string& longer = o.size() <= want.size() ? want : o;
         std::size_t i = 0, j = 0;
-        while (i < want.size() && j < o.size()) {
-            if (want[i] == o[j]) ++i;
+        while (i < shorter.size() && j < longer.size()) {
+            if (shorter[i] == longer[j]) ++i;
             ++j;
         }
-        if (i != want.size()) continue;
-        std::size_t cost = o.size() - want.size();
+        if (i != shorter.size()) continue;
         if (cost < best) {
             best = cost;
             hit = o;

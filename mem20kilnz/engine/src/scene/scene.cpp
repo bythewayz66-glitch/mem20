@@ -693,6 +693,8 @@ nlohmann::json scene_to_json(const Scene& s) {
     j["gen"] = gen_state_to_json(s.gen);
     // mem20 substrate state (v3.0 P13 slice 10, Family J). Same rule.
     j["mem"] = mem_state_to_json(s.mem);
+    // MSPaint-floor state (v3.0 P13 slice 11, Family K). Same rule.
+    j["ux"] = ux_state_to_json(s.ux);
     return j;
 }
 
@@ -1114,6 +1116,9 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
     // mem20 substrate state (v3.0 P13 slice 10, Family J). Same rule.
     if (j.contains("mem") && j["mem"].is_object())
         mem_state_from_json(j["mem"], s.mem);
+    // MSPaint-floor state (v3.0 P13 slice 11, Family K). Same rule.
+    if (j.contains("ux") && j["ux"].is_object())
+        ux_state_from_json(j["ux"], s.ux);
     if (j.contains("nodes")) {
         for (const auto& jn : j["nodes"]) {
             Node n;

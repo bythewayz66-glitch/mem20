@@ -2918,6 +2918,19 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
     if (c == "mem_lifecycle") return gate_noargs("mem_lifecycle");
     if (c == "mem_release_bundle") return gate_noargs("mem_release_bundle");
     if (c == "mem_trump") return gate_noargs("mem_trump");
+    // MSPaint floor, Family K (v3.0 P13 slice 11).
+    // All ten take their parameters as JSON; the verbs exist so
+    // every ux op is reachable from the DSL by its own name.
+    if (c == "ux_single_canvas") return gate_noargs("ux_single_canvas");
+    if (c == "ux_plain_errors") return gate_noargs("ux_plain_errors");
+    if (c == "ux_prompt_to_asset") return gate_noargs("ux_prompt_to_asset");
+    if (c == "ux_nl_select") return gate_noargs("ux_nl_select");
+    if (c == "ux_progressive") return gate_noargs("ux_progressive");
+    if (c == "ux_assumption_prompt") return gate_noargs("ux_assumption_prompt");
+    if (c == "ux_explain_undo") return gate_noargs("ux_explain_undo");
+    if (c == "ux_canvas_markers") return gate_noargs("ux_canvas_markers");
+    if (c == "ux_plain_diff") return gate_noargs("ux_plain_diff");
+    if (c == "ux_plain_confidence") return gate_noargs("ux_plain_confidence");
     return false;
 }
 

@@ -206,3 +206,13 @@ J17 mem_quota
 J18 mem_lifecycle
 J19 mem_release_bundle
 J20 mem_trump
+K01 ux_single_canvas
+K02 ux_plain_errors
+K03 ux_prompt_to_asset
+K04 ux_nl_select
+K05 ux_progressive
+K06 ux_assumption_prompt
+K07 ux_explain_undo
+K08 ux_canvas_markers
+K09 ux_plain_diff
+K10 ux_plain_confidence

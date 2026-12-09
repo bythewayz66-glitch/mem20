@@ -4,6 +4,7 @@
 #include "gen.hpp"
 #include "intent.hpp"
 #include "mem.hpp"
+#include "ux.hpp"
 #include "modifier.hpp"
 #include "proto.hpp"
 #include "prov.hpp"
@@ -466,14 +467,19 @@ struct Scene {
     /// provenance and protocol state.
     GenState gen;
 
-    /// mem20 substrate state (v3.0 P13 slice 10, Family J):
-    /// toolchest registration, asset catalogue, braid chain,
-    /// learned skills, crew fan-outs, split tasks, cross-tool
-    /// chains, external labels, failure log, confidence handoffs,
-    /// capability advertisement, shared recipes, asset requests,
-    /// quotas, lifecycle, release bundles and trump decisions.
-    /// Serialized in scene JSON like the other family states.
+    /// mem20 substrate state (v3.0 P13 slice 10, Family J): toolchest
+    /// registration, asset catalogue, braid chain, learned skills,
+    /// crew fan-outs, split tasks, cross-tool chains, external
+    /// labels, failure log, confidence handoffs, capability
+    /// advertisement, shared recipes, asset requests, quotas,
+    /// lifecycle, release bundles and trump decisions. Serialized in
+    /// scene JSON like the other family states.
     MemState mem;
+
+    /// MSPaint-floor state (v3.0 P13 slice 11, Family K): canvas
+    /// markers anchored to live nodes. Serialized in scene JSON
+    /// like the other family states.
+    UxState ux;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

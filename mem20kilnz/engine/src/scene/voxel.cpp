@@ -52,18 +52,36 @@ struct Field {
     /// of on cell-edge midpoints removes the one-cell bias that a purely binary
     /// field has, which is what was destroying thin features in the boolean.
     std::vector<Vec3> surf_sum;
+    /// Sum of the outward normals of the triangles that reached each cell. Used
+    /// to decide which side of the surface a shell cell's centre lies on.
+    std::vector<Vec3> surf_nrm;
     std::vector<uint32_t> surf_n;
+    /// For a kSurface cell, which side of the surface its centre is on: 1 inside,
+    /// 0 outside. Kept separate from `state` on purpose. Overwriting the state
+    /// with kInterior/kExterior made the cell stop straddling, and surface nets
+    /// only places a vertex in a cell that straddles, so the boundary lost its
+    /// vertices and the surface opened up (346 boundary edges at res 64). The
+    /// cell has to stay kSurface for extraction and still count as solid for the
+    /// volume, which is exactly what a side flag gives.
+    std::vector<uint8_t> side;
 
     size_t index(int i, int j, int k) const {
         return static_cast<size_t>((k * ny + j) * nx + i);
     }
     uint8_t& at(int i, int j, int k) { return state[index(i, j, k)]; }
     uint8_t at(int i, int j, int k) const { return state[index(i, j, k)]; }
-    /// True only for interior cells, so callers cannot read a surface cell as
-    /// solid.
+    /// True only for cells that count as solid: genuine interior, or a shell
+    /// cell whose centre fell on the inside of the surface.
     bool inside(int i, int j, int k) const {
-        return i >= 0 && j >= 0 && k >= 0 && i < nx && j < ny && k < nz &&
-               at(i, j, k) == kInterior;
+        if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) return false;
+        const size_t ci = index(i, j, k);
+        if (state[ci] == kInterior) return true;
+        return state[ci] == kSurface && side[ci] != 0;
+    }
+    /// Same test addressed by flat index, for the cell-wise boolean combine.
+    bool inside_at(size_t ci) const {
+        if (state[ci] == kInterior) return true;
+        return state[ci] == kSurface && side[ci] != 0;
     }
     Vec3 corner(int i, int j, int k) const {
         return Vec3{lo.x + i * cell, lo.y + j * cell, lo.z + k * cell};
@@ -198,6 +216,12 @@ void rasterize(const Mesh& m, Field& f) {
                             f.state[ci] = kSurface;
                             f.surf_sum[ci] = f.surf_sum[ci] +
                                               closest_on_tri(f.corner(i, j, k), a, b, c);
+                            // Outward normal of this triangle, accumulated so a
+                            // cell touched by several triangles gets their mean
+                            // direction rather than the last one's.
+                            const Vec3 tn = cross(b - a, c - a);
+                            const float tl = length(tn);
+                            if (tl > 1e-12f) f.surf_nrm[ci] = f.surf_nrm[ci] + tn * (1.0f / tl);
                             f.surf_n[ci] += 1;
                         }
                     }
@@ -269,7 +293,9 @@ bool make_grid(const std::vector<const Mesh*>& parts, int res, Field& f) {
     if (cells > 48.0 * 1024.0 * 1024.0) return false;
     f.state.assign(static_cast<std::size_t>(cells), kEmpty);
     f.surf_sum.assign(static_cast<std::size_t>(cells), Vec3{0, 0, 0});
+    f.surf_nrm.assign(static_cast<std::size_t>(cells), Vec3{0, 0, 0});
     f.surf_n.assign(static_cast<std::size_t>(cells), 0);
+    f.side.assign(static_cast<std::size_t>(cells), 0);
     return true;
 }
 
@@ -292,10 +318,83 @@ bool make_grid(const std::vector<const Mesh*>& parts, int res, Field& f) {
 /// removes the raggedness and restores a clean 2-manifold while keeping the
 /// sub-cell boundary position, so the accuracy survives. Only shell cells are
 /// touched, so genuine interior and exterior are never eroded.
+/// Classify each shell cell as inside or outside by which side of the recorded
+/// surface its centre falls on, then smooth the result with a majority vote.
+///
+/// This is the step the comment above describes and that was never called: the
+/// one-cell shell was left as "not solid", which eroded every solid by a full
+/// cell all round. That is the fixed bias behind the boolean volume floor — it
+/// does not shrink as the grid refines, because the shell is always one cell
+/// thick, so the error plateaus instead of converging.
+///
+/// The side test is a dot product: the vector from the closest surface point to
+/// the cell centre, projected onto the outward normal, is negative when the
+/// centre is behind the surface, i.e. inside.
+void reclassify_shell(Field& f) {
+    std::vector<size_t> shell;
+    for (int k = 0; k < f.nz; ++k) {
+        for (int j = 0; j < f.ny; ++j) {
+            for (int i = 0; i < f.nx; ++i) {
+                const size_t ci = f.index(i, j, k);
+                if (f.state[ci] != kSurface) continue;
+                shell.push_back(ci);
+                if (f.surf_n[ci] == 0) {
+                    // No triangle reached this cell, so there is no surface to
+                    // be on a side of. It counts as outside.
+                    f.side[ci] = 0;
+                    continue;
+                }
+                const Vec3 centre = f.corner(i, j, k) +
+                                    Vec3{f.cell * 0.5f, f.cell * 0.5f, f.cell * 0.5f};
+                const Vec3 sp = f.surf_sum[ci] / static_cast<float>(f.surf_n[ci]);
+                const Vec3 nrm = f.surf_nrm[ci];
+                const float nl = length(nrm);
+                if (!(nl > 1e-12f)) {
+                    f.side[ci] = 0;
+                    continue;
+                }
+                const float s = dot(centre - sp, nrm * (1.0f / nl));
+                f.side[ci] = s < 0.0f ? 1 : 0;
+            }
+        }
+    }
+
+    // Majority vote over the shell's side flags only. Classifying each cell
+    // independently leaves a ragged boundary where neighbours disagree, which
+    // shows up as non-manifold edges; two passes settle it without moving the
+    // boundary more than one cell. Genuine interior and exterior are never
+    // touched, and the state stays kSurface so extraction still sees the
+    // straddle.
+    static const int kStep[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0},
+                                    {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+    for (int pass = 0; pass < 2; ++pass) {
+        std::vector<uint8_t> next = f.side;
+        for (size_t ci : shell) {
+            const int i = static_cast<int>(ci % static_cast<size_t>(f.nx));
+            const int j = static_cast<int>((ci / static_cast<size_t>(f.nx)) %
+                                           static_cast<size_t>(f.ny));
+            const int k = static_cast<int>(ci / (static_cast<size_t>(f.nx) *
+                                                 static_cast<size_t>(f.ny)));
+            int in = 0, out = 0;
+            for (const auto& s : kStep) {
+                const int ni = i + s[0], nj = j + s[1], nk = k + s[2];
+                if (ni < 0 || nj < 0 || nk < 0 || ni >= f.nx || nj >= f.ny || nk >= f.nz)
+                    continue;
+                if (f.inside(ni, nj, nk)) ++in;
+                else ++out;
+            }
+            if (in > out) next[ci] = 1;
+            else if (out > in) next[ci] = 0;
+        }
+        f.side.swap(next);
+    }
+}
+
 bool voxelize(const Mesh& m, int res, Field& f) {
     if (!make_grid({&m}, res, f)) return false;
     rasterize(m, f);
     flood_exterior(f);
+    reclassify_shell(f);
     return true;
 }
 
@@ -512,35 +611,114 @@ bool boolean_mesh(const Mesh& a, const Mesh& b, Mesh& out, int mode, int res) {
     fb.state.assign(base.state.size(), kEmpty);
     fa.surf_sum.assign(base.state.size(), Vec3{0, 0, 0});
     fb.surf_sum.assign(base.state.size(), Vec3{0, 0, 0});
+    fa.surf_nrm.assign(base.state.size(), Vec3{0, 0, 0});
+    fb.surf_nrm.assign(base.state.size(), Vec3{0, 0, 0});
     fa.surf_n.assign(base.state.size(), 0);
     fb.surf_n.assign(base.state.size(), 0);
     rasterize(a, fa);
     rasterize(b, fb);
     flood_exterior(fa);
     flood_exterior(fb);
+    // Each operand's shell must be resolved to inside/outside before the two
+    // fields are combined, or the combination inherits the one-cell erosion.
+    reclassify_shell(fa);
+    reclassify_shell(fb);
 
     const size_t n = base.state.size();
     Field fo = base;
     fo.state.assign(n, kEmpty);
-    for (size_t i = 0; i < n; ++i) {
-        const bool in_a = fa.state[i] == kInterior;
-        const bool in_b = fb.state[i] == kInterior;
+    for (size_t i = 0; i < n; +*i) {
+        // Side-aware containment: a shell cell whose centre fell inside counts
+        // as solid. Reading only kInterior here is what left the one-cell shell
+        // out of the solid and produced the fixed volume bias.
+        const bool in_a = fa.inside_at(i);
+        const bool in_b = fb.inside_at(i);
         const bool solid = mode == 0 ? (in_a || in_b)
                                      : (mode == 1 ? (in_a && !in_b) : (in_a && in_b));
         fo.state[i] = solid ? kInterior : kExterior;
-        // Take the surface point from whichever operand's triangles actually
-        // reached this cell, not from whichever operand contains it. Those are
-        // different questions: a cell on the lens boundary where sphere B cuts
-        // through is still inside sphere A, so choosing by containment pulled
-        // the boundary onto A and collapsed the intersection to half its volume
-        // while leaving the bounding box correct.
-        if (fa.surf_n[i] > 0) {
+        // Which operand's surface forms the output boundary here? A surface
+        // point is only meaningful if it is not buried inside the other
+        // operand. Taking A's point whenever A's triangles reached the cell
+        // snapped union vertices onto A's surface even where A was buried in B.
+        bool a_live = false, b_live = false;
+        if (mode == 0) {         // union: a surface is live only outside the other
+            a_live = !in_b;
+            b_live = !in_a;
+        } else if (mode == 1) {  // difference: A outside B, B's wall inside A
+            a_live = !in_b;
+            b_live = in_a;
+        } else {                 // intersect: each surface live inside the other
+            a_live = in_b;
+            b_live = in_a;
+        }
+        const bool has_a = fa.surf_n[i] > 0 && a_live;
+        const bool has_b = fb.surf_n[i] > 0 && b_live;
+        if (has_a && has_b) {
+            // Both surfaces are live, so the boundary passes through both. Take
+            // the one nearer the cell centre: that is the surface the extracted
+            // vertex is actually being placed on.
+            const int ci = static_cast<int>(i % static_cast<size_t>(base.nx));
+            const int cj = static_cast<int>((i / static_cast<size_t>(base.nx)) %
+                                            static_cast<size_t>(base.ny));
+            const int ck = static_cast<int>(i / (static_cast<size_t>(base.nx) *
+                                                 static_cast<size_t>(base.ny)));
+            const Vec3 centre = base.corner(ci, cj, ck) +
+                                Vec3{base.cell * 0.5f, base.cell * 0.5f,
+                                     base.cell * 0.5f};
+            const Vec3 pa = fa.surf_sum[i] / static_cast<float>(fa.surf_n[i]);
+            const Vec3 pb = fb.surf_sum[i] / static_cast<float>(fb.surf_n[i]);
+            if (length(pa - centre) <= length(pb - centre)) {
+                fo.surf_sum[i] = fa.surf_sum[i];
+                fo.surf_n[i] = fa.surf_n[i];
+            } else {
+                fo.surf_sum[i] = fb.surf_sum[i];
+                fo.surf_n[i] = fb.surf_n[i];
+            }
+        } else if (has_a) {
             fo.surf_sum[i] = fa.surf_sum[i];
             fo.surf_n[i] = fa.surf_n[i];
-        } else {
+        } else if (has_b) {
+            fo.surf_sum[i] = fb.surf_sum[i];
+            fo.surf_n[i] = fb.surf_n[i];
+        } else if (fa.surf_n[i] > 0) {
+            fo.surf_sum[i] = fa.surf_sum[i];
+            fo.surf_n[i] = fa.surf_n[i];
+        } else if (fb.surf_n[i] > 0) {
             fo.surf_sum[i] = fb.surf_sum[i];
             fo.surf_n[i] = fb.surf_n[i];
         }
+    }
+
+    // Drop isolated cells from the combined field. Surface nets needs all four
+    // cells around an edge to carry a vertex, so a single solid cell with no
+    // solid neighbour, or a single empty cell buried in solid, leaves a hole in
+    // the extracted surface. The side-aware combine can create such cells where
+    // the two operands' shells interleave, and a hole is a watertightness
+    // regression even when the volume is better. A speak carries no volume, so
+    // removing it costs nothing.
+    static const int kStep[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0},
+                                    {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+    for (int pass = 0; pass < 2; ++pass) {
+        std::vector<uint8_t> next = fo.state;
+        for (int k = 0; k < fo.nz; ++k) {
+            for (int j = 0; j < fo.ny; ++j) {
+                for (int i = 0; i < fo.nx; ++i) {
+                    const size_t ci = fo.index(i, j, k);
+                    const uint8_t self = fo.state[ci];
+                    if (self != kInterior && self != kExterior) continue;
+                    int same = 0;
+                    for (const auto& s : kStep) {
+                        const int ni = i + s[0], nj = j + s[1], nk = k + s[2];
+                        if (ni < 0 || nj < 0 || nk < 0 || ni >= fo.nx || nj >= fo.ny ||
+                            nk >= fo.nz)
+                            continue;
+                        if (fo.state[fo.index(ni, nj, nk)] == self) ++same;
+                    }
+                    if (same == 0) next[ci] = self == kInterior ? kExterior : kInterior;
+                }
+            }
+        }
+        fo.state.swap(next);
     }
     return surface_nets(fo, out);
 }

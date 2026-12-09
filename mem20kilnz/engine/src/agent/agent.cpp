@@ -205,6 +205,13 @@ Each op is an object with field "op". Supported ops:
   - {\"op\":\"interop_rig_map_infer\",\"source_root\":\"Hips\",\"target_root\":\"Hips\"}  (auto-infer a bone map between two rigs)  / {\"op\":\"interop_retarget_foot\",\"clip\":\"Walk\",\"source_root\":\"Hips\",\"target_root\":\"Hips\"}  (retarget animation preserving foot contacts)  / {\"op\":\"interop_axis_convert\",\"from_up\":\"y\",\"to_up\":\"z\"}  (Y-up / Z-up / handedness conversion, verified by round-trip)  / {\"op\":\"interop_bake_transforms\"}  (bake transform hierarchies safely; skinned and shared meshes are refused with the reason)
   - {\"op\":\"interop_fbx_write\",\"path\":\"model.fbx\"}  (cleanroom FBX 7.4 writer, binary or `format` ascii)  / {\"op\":\"interop_fbx_read\",\"path\":\"model.fbx\"}  (cleanroom FBX reader, binary or ASCII)  / {\"op\":\"interop_step\",\"path\":\"model.step\",\"format\":\"step\",\"action\":\"write\"}  (STEP and IGES read/write, faceted subset)  / {\"op\":\"interop_usd\",\"path\":\"model.usda\",\"format\":\"usd\",\"action\":\"write\"}  (USD and USDZ read/write)  / {\"op\":\"interop_compat_report\",\"target\":\"unity\"}  (full compatibility report for a target engine, schema kiln-compat-report/1)
 
+- Rigging and animation intelligence, Family I (v3.0 P13 slice 9). The animation domain taken seriously: rigs from measured proportions, motion analysed and repaired from what the clip actually does, gaits and plans synthesised as real keyframes. No learned motion model and no pose estimator anywhere: gaits are named phase curves over the biped's real bone names, plans solve the live two-bone IK toward a stated goal. Retargeting and motion blending preserve foot contacts by vertical root correction at planted frames (joint angles remap 1:1 by name); foot-slide removal shifts the Hips location keys. Pole vectors come from live chain geometry; FK/IK blending interpolates Euler degrees and reports the tip positions so the blend can be checked.
+  - {\"op\":\"rig_from_proportions\",\"height\":1.7,\"leg_length\":0.85}  (biped rig from measured proportions; digitigrade adds metatarsals)  / {\"op\":\"rig_family\",\"family\":\"fish\",\"segments\":6}  (biped, quadruped, avian, insect, serpent or fish, with measured height/span)  / {\"op\":\"rig_digitigrade\",\"stance\":\"digitigrade\"}  (convert leg chains between digitigrade and plantigrade, heel height measured before/after)  / {\"op\":\"rig_facial\",\"head_mesh\":\"Head\"}  (face and ear rig placed from measured head-mesh bounds)
+  - {\"op\":\"rig_control_rig\",\"mode\":\"auto\"}  (FK for the axial chain, IK for limb tips; fk/ik/both delegate to the kernel control rig)  / {\"op\":\"rig_map_infer\",\"source_root\":\"Hips\",\"target_root\":\"Hips\"}  (bone map by name tokens, hierarchy depth and bone-length ratio, with roles and confidence)  / {\"op\":\"rig_retarget\",\"clip\":\"Walk\",\"source_root\":\"Hips\",\"target_root\":\"Hips\"}  (retarget with foot-contact preservation; writes `<clip>_retargeted`)  / {\"op\":\"rig_foot_slide\",\"clip\":\"Walk\"}  (detect foot sliding; `\"apply\": true` removes it)
+  - {\"op\":\"rig_ground_align\",\"ground_y\":0}  (plant onto a ground mesh or plane, tilt from the measured slope between the feet)  / {\"op\":\"rig_pole_vector\",\"tip\":\"Hand.L\"}  (pole vector, bend angle; `\"apply\": true` with `\"pole\"` twists the mid joint)  / {\"op\":\"rig_fk_ik_blend\",\"tip\":\"Hand.L\",\"target\":[0.5,1.2,0.3],\"blend\":0.5}  (FK/IK blend for a two-bone chain, tip positions reported)  / {\"op\":\"rig_weight_norm\"}  (diagnose weight defects per class, apply the minimal cleanup)
+  - {\"op\":\"rig_mocap_import\",\"path\":\"walk.bvh\"}  (BVH/FBX import plus cleanup: static rotation tracks dropped, foot sliding removed)  / {\"op\":\"rig_motion_blend\",\"a\":\"Walk\",\"b\":\"Run\",\"weight\":0.5}  (blend two clips into a new clip, contact-aware)  / {\"op\":\"rig_procedural_gait\",\"gait\":\"walk\",\"frames\":24}  (walk, run or idle cycle as real keyframes)  / {\"op\":\"rig_motion_plan\",\"goal\":{\"type\":\"reach\",\"bone\":\"Hand.R\",\"target\":[0.5,1.2,0.3]}}  (plan reach, move_to, crouch or look_at as a keyframed clip, reached error measured)
+  - {\"op\":\"rig_validate\"}  (every rig problem: orphans, cycles, duplicates, zero-length bones, asymmetry, missing bones, bad weights, dangling controls)  / {\"op\":\"rig_solve_report\"}  (which solver produced a pose and why: constraints re-run, IK residuals, per-bone provenance)
+
 Y is up. A cube of size 1 sitting on the ground has translation [0,0.5,0].
 To extrude a side: select_faces with a region, then extrude. Prefer few ops. Name objects clearly.)";
 
@@ -2860,6 +2867,27 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
     if (c == "interop_step") return interop_path("interop_step");
     if (c == "interop_usd") return interop_path("interop_usd");
     if (c == "interop_compat_report") return interop_target("interop_compat_report");
+    // Rigging and animation intelligence, Family I (v3.0 P13 slice 9).
+    // All eighteen take their parameters as JSON; the verbs exist so
+    // every rigi op is reachable from the DSL by its own name.
+    if (c == "rig_from_proportions") return gate_noargs("rig_from_proportions");
+    if (c == "rig_family") return gate_noargs("rig_family");
+    if (c == "rig_digitigrade") return gate_noargs("rig_digitigrade");
+    if (c == "rig_facial") return gate_noargs("rig_facial");
+    if (c == "rig_control_rig") return gate_noargs("rig_control_rig");
+    if (c == "rig_map_infer") return gate_noargs("rig_map_infer");
+    if (c == "rig_retarget") return gate_noargs("rig_retarget");
+    if (c == "rig_foot_slide") return gate_noargs("rig_foot_slide");
+    if (c == "rig_ground_align") return gate_noargs("rig_ground_align");
+    if (c == "rig_pole_vector") return gate_noargs("rig_pole_vector");
+    if (c == "rig_fk_ik_blend") return gate_noargs("rig_fk_ik_blend");
+    if (c == "rig_weight_norm") return gate_noargs("rig_weight_norm");
+    if (c == "rig_mocap_import") return gate_noargs("rig_mocap_import");
+    if (c == "rig_motion_blend") return gate_noargs("rig_motion_blend");
+    if (c == "rig_procedural_gait") return gate_noargs("rig_procedural_gait");
+    if (c == "rig_motion_plan") return gate_noargs("rig_motion_plan");
+    if (c == "rig_validate") return gate_noargs("rig_validate");
+    if (c == "rig_solve_report") return gate_noargs("rig_solve_report");
     return false;
 }
 

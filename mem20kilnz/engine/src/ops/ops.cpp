@@ -12,6 +12,7 @@
 #include "../scene/gate.hpp"
 #include "../scene/geo.hpp"
 #include "../scene/interop.hpp"
+#include "../scene/rigi.hpp"
 #include "../scene/verify.hpp"
 #include "../scene/retopo.hpp"
 #include "../scene/sculpt.hpp"
@@ -133,6 +134,14 @@ OpResult from_geo(const GeoResult& r) {
 }
 
 OpResult from_interop(const InteropResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_rigi(const RigiResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -782,6 +791,17 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     // scene, step/usd write does not.
     if (kind == "interop_step" || kind == "interop_usd")
         mutates = op.value("action", std::string("write")) == "read";
+    // P13 slice 9 — Family I read-only rigi ops. The mutating rigi
+    // ops (from_proportions, family, digitigrade, facial, control_rig,
+    // retarget, ground_align, fk_ik_blend, weight_norm, mocap_import,
+    // motion_blend, procedural_gait, motion_plan) are NOT listed here.
+    // foot_slide and pole_vector are conditional: they mutate only
+    // with "apply": true.
+    mutates = mutates &&
+              kind != "rig_map_infer" && kind != "rig_validate" &&
+              kind != "rig_solve_report";
+    if (kind == "rig_foot_slide" || kind == "rig_pole_vector")
+        mutates = op.contains("apply") && op["apply"].is_boolean() && op["apply"].get<bool>();
     // Family E conditional mutation: a gen op pushes undo only when
     // it stores state or writes the scene. A storing op that fails
     // writes nothing, so the dispatch block pops its undo entry.
@@ -6318,6 +6338,42 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else r = interop_compat_report_op(s, op);
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_interop(r);
+    }
+
+    // P13 slice 9 — Family I rigging and animation intelligence. One
+    // RigiResult per op; the thirteen mutating ops push undo, the three
+    // read-only ops (map_infer, validate, solve_report) do not, and
+    // foot_slide / pole_vector mutate only with "apply": true.
+    if (kind == "rig_from_proportions" || kind == "rig_family" ||
+        kind == "rig_digitigrade" || kind == "rig_facial" ||
+        kind == "rig_control_rig" || kind == "rig_map_infer" ||
+        kind == "rig_retarget" || kind == "rig_foot_slide" ||
+        kind == "rig_ground_align" || kind == "rig_pole_vector" ||
+        kind == "rig_fk_ik_blend" || kind == "rig_weight_norm" ||
+        kind == "rig_mocap_import" || kind == "rig_motion_blend" ||
+        kind == "rig_procedural_gait" || kind == "rig_motion_plan" ||
+        kind == "rig_validate" || kind == "rig_solve_report") {
+        RigiResult r;
+        if (kind == "rig_from_proportions") r = rig_from_proportions_op(s, op);
+        else if (kind == "rig_family") r = rig_family_op(s, op);
+        else if (kind == "rig_digitigrade") r = rig_digitigrade_op(s, op);
+        else if (kind == "rig_facial") r = rig_facial_op(s, op);
+        else if (kind == "rig_control_rig") r = rig_control_rig_op(s, op);
+        else if (kind == "rig_map_infer") r = rig_map_infer_op(s, op);
+        else if (kind == "rig_retarget") r = rig_retarget_op(s, op);
+        else if (kind == "rig_foot_slide") r = rig_foot_slide_op(s, op);
+        else if (kind == "rig_ground_align") r = rig_ground_align_op(s, op);
+        else if (kind == "rig_pole_vector") r = rig_pole_vector_op(s, op);
+        else if (kind == "rig_fk_ik_blend") r = rig_fk_ik_blend_op(s, op);
+        else if (kind == "rig_weight_norm") r = rig_weight_norm_op(s, op);
+        else if (kind == "rig_mocap_import") r = rig_mocap_import_op(s, op);
+        else if (kind == "rig_motion_blend") r = rig_motion_blend_op(s, op);
+        else if (kind == "rig_procedural_gait") r = rig_procedural_gait_op(s, op);
+        else if (kind == "rig_motion_plan") r = rig_motion_plan_op(s, op);
+        else if (kind == "rig_validate") r = rig_validate_op(s, op);
+        else r = rig_solve_report_op(s, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_rigi(r);
     }
 
     if (mutates) {

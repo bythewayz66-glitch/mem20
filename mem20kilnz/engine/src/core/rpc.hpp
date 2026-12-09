@@ -239,6 +239,12 @@ inline const std::vector<std::string>& op_names() {
         "interop_retarget_foot", "interop_axis_convert", "interop_bake_transforms",
         "interop_fbx_write", "interop_fbx_read", "interop_step", "interop_usd",
         "interop_compat_report",
+        // Family I (P13 slice 9): rigging and animation intelligence.
+        "rig_from_proportions", "rig_family", "rig_digitigrade", "rig_facial",
+        "rig_control_rig", "rig_map_infer", "rig_retarget", "rig_foot_slide",
+        "rig_ground_align", "rig_pole_vector", "rig_fk_ik_blend", "rig_weight_norm",
+        "rig_mocap_import", "rig_motion_blend", "rig_procedural_gait",
+        "rig_motion_plan", "rig_validate", "rig_solve_report",
     };
     return kOps;
 }

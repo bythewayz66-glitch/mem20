@@ -4287,6 +4287,207 @@ built 0, = 317 tracked).
   `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
   levels (Pillar 5).
 
+## v3.0 P13 slice 9 — Family I rigging and animation intelligence (branch `kilnz/v3.0/ai-features-9`)
+
+v3.0 is the autonomous asset factory (VISION.md §5, SPEC Stage 7):
+P13 the 255 AI-native features first, then P17. This slice builds
+all 18 Family I features (18 new ops, 347 → 365). Every built
+Family I feature is a real, working capability with a test that
+proves it — not a registry entry alone. `p13_built.txt` lists I01–I18
+with their ops; the registry was regenerated
+(`tools/gen_p13_registry.py`: 255 novel, built 181, + 62 parity,
+built 0, = 317 tracked). The opset version is
+`1:365:fnv1a:13abf7441d0ed983`.
+
+- [x] **Family I, fully built** (18 features, 18 rigi ops in
+      `engine/src/scene/rigi.{hpp,cpp}`, approximately 2,600
+      lines): proportions-built rigs; rig families including a new
+      fish rig; digitigrade/plantigrade conversion with measured
+      heel heights; facial rigs from head-mesh bounds; control
+      rigs; bone-map inference; foot-preserving retarget; foot-slide
+      detection and removal; ground alignment; pole vectors; FK/IK
+      blending; skin weight normalisation; mocap import and cleanup;
+      motion blending; procedural gaits; motion planning; rig
+      validation; solve reports. Design limits are stated in
+      `rigi.hpp` and RPC.md, not hidden: the FK/IK blend is an
+      Euler lerp over pose rotations (the blended tip is not the
+      midpoint of the FK/IK tips); foot-slide removal shifts the
+      single root, so it cannot fix two feet sliding in opposite
+      directions at once; mocap import is assimp's importer with
+      cleanup on top, not a cleanroom reader; motion planning
+      solves from the live pose with the kernel's two-bone IK and
+      aim, it is not a full-body solver.
+      - I01 `rig_from_proportions` — a 1.8 m biped with 0.9 m legs
+        builds 19 bones and measures 1.800000 m to the head top;
+        digitigrade adds 2 metatarsals (21 bones) at the same
+        height. A leg longer than the height is refused.
+      - I02 `rig_family` — biped 19, quadruped 18 bones; the new
+        fish rig with 4 segments builds 9 bones spanning 0.75 m.
+        Unknown family refused.
+      - I03 `rig_digitigrade` — biped heel 0.130 → 0.225 m, 2 legs
+        converted; the round trip back to plantigrade is exact
+        (0.225 → 0.130, metatarsals removed, feet re-parented).
+      - I04 `rig_facial` — 11 face/ear bones from the Head bone's
+        length (head 0.280 x 0.224 x 0.252 m) or from measured
+        head-mesh bounds when `head_mesh` is given. No Head bone
+        is refused.
+      - I05 `rig_control_rig` — `auto` builds 9 controls on the
+        biped (5 FK on the axial chain, 4 IK on the limb tips),
+        `CTRL_` named, empty-type nodes. With no rig it builds 0
+        controls rather than failing.
+      - I06 `rig_map_infer` — biped to the separator-variant rig:
+        8 mapped, mean confidence 0.7599; Spine → Spine_ exact
+        1.0, Hips → Pelvis structural 0.45, UpperLeg.L → Thigh_L
+        structural 0.588 with role leg_L. Missing root refused.
+      - I07 `rig_retarget` — the 5-frame walk retargets onto the
+        Pelvis rig as `walk_retargeted`: 2 tracks mapped, 1
+        dropped, 5 planted frames, 3 corrected, max correction
+        0.05 m.
+      - I08 `rig_foot_slide` — the walk clip reports max slide
+        0.05 m over 2 frames (7 contact frames); with `apply`
+        the slide measures 0.0 afterwards, 2 frames corrected.
+      - I09 `rig_ground_align` — onto a plane at y 0.2 the rig
+        lifts 0.07 m with residual 0.0; onto y 0.0 it drops
+        0.13 m, residual 0.0.
+      - I10 `rig_pole_vector` — a 30-degree forearm bend measures
+        bend 150.0 deg, pole distance 0.0646 m; applying the
+        reported pole twists the mid joint to residual 0.0198
+        deg.
+      - I11 `rig_fk_ik_blend` — blend 0.5 toward [0.6, 1.3, 0.3]
+        reports IK residual 0.0221 m and blended tip
+        [0.6692, 1.3657, 0.1506]; blend 0 is exactly the FK tip
+        and blend 1 exactly the IK tip. An unreachable target
+        returns a large residual (7.29 m), not a refusal.
+      - I12 `rig_weight_norm` — a clean skinned sphere reports
+        0 bad sums, 0 zero-weight vertices, 0 bad joints, mode
+        `none`, changed 0; no skinned mesh is refused.
+      - I13 `rig_mocap_import` — a 3-frame BVH imports 3 tracks
+        / 9 keys at 24 fps; the static Hips rotation track is
+        dropped, leaving 2 tracks / 6 keys. Rename is by `clip`,
+        and a rename collision is refused before importing.
+      - I14 `rig_motion_blend` — walk x walk2 at weight 0.5
+        blends 1 track, copies 2, over 5 frames.
+      - I15 `rig_procedural_gait` — walk over 24 frames: 12
+        tracks, 60 keys, stride 0.6 m, swing 21.04 deg, foot lift
+        0.060 m, loop closure 0.0; run lifts higher than walk;
+        idle lifts under 0.01 m.
+      - I16 `rig_motion_plan` — reach Hand.L to [0.5, 1.2, 0.3]
+        keys 2 bones with reached error under 0.05 m; crouch to
+        0.7 m keys 5 bones with error 0.0. Unknown goal type
+        refused.
+      - I17 `rig_validate` — a clean biped validates with 0
+        errors, 0 warnings; deleting the Hand.L leaf reports 1
+        error, code `missing_bone`.
+      - I18 `rig_solve_report` — a clean biped reports 0
+        constraints applied, 0 IK chains, 19 provenance entries
+        all `rest`; posing Forearm.L traces it as `manual`.
+
+## P13 slice 9 — bugs found in the slice (all fixed at root cause)
+
+1. **I01 built a character taller than requested.** The torso
+   offsets (0.35/0.35/0.30 of torso) plus a half-head offset for
+   the Head bone summed past the torso, so a 1.8 m request
+   measured 1.68 m at the head origin and 1.92 m at the head top.
+   The offsets now sum to exactly the torso (0.30/0.30/0.25/0.15)
+   and `measured_height` reads the head bone's top: 1.800000 m
+   for 1.8 m requested.
+2. **I03's pose snapshot undid the stance conversion.** The
+   snapshot restored node translations as well as bone poses, so
+   the foot's new metatarsal-relative translation was silently
+   reverted (heel measured -0.117 m after converting back). I03
+   now takes a pose-only snapshot (bone pose deltas, frame,
+   active clip); the structural change survives.
+3. **I06 called an upper leg an arm.** `bone_role` checked arm
+   tokens before leg tokens and matched bare "upper", so
+   UpperLeg.L got role arm_L. Leg tokens are checked first and
+   "upper" counts as an arm only paired with "arm".
+4. **Foot-slide correction double-counted and did not hold.**
+   The correction loop evaluated the root track inside the loop,
+   reading back earlier corrections through interpolation, and
+   wrote keys only at slide frames — so the clip's next root key
+   undid the correction on the following frame (0.05 m became
+   0.10 m after "fixing"). The fix captures the original root
+   locations before any key is written and pins the accumulated
+   correction at every frame until the foot lifts; the shared
+   `remove_slide` helper now carries the fixed loop and
+   `rig_foot_slide` calls it instead of duplicating it.
+5. **`ensure_root_track_bracket` was an empty stub.** It is now
+   implemented as a start-only anchor (a key at the clip start
+   with the value the clip evaluates to there). An anchor at the
+   end was tried and rejected: it forces the root back to its
+   pre-correction value on the last frame and reintroduces the
+   slide the correction just removed.
+6. **I13's rename parameter is `clip`, not `name`.** Passing
+   `name` was silently ignored and the clip kept assimp's name
+   (`Motion`). The parameter is documented as `clip` in RPC.md;
+   the op reads nothing else for the rename.
+
+## P13 slice 9 — verification
+
+- Clean C++ build, 0 warnings / 0 errors (kiln 6,732,304 bytes).
+- `check_op_sync.py` exit 0 — 365 dispatched / 365 advertised /
+  365 in `initialize` / ping 365 / docs 365 / DSL verbs 358,
+  no-verb list still at the pinned 42.
+- `check_vision_gates.py` exit 0 — V1/V2/V3 pass.
+- `check_doc_sync.py` exit 0 — op count 365 in README/TEAM/pyproject.
+- Full pytest: **957 passed, 7 skipped**, twice in a row (baseline
+  904 passed / 7 skipped; +53 new tests in `tests/test_p13i.py`).
+  The 32 failures on the first full run were the earlier slices'
+  pinned op counts (347), registry counts (163), families sets
+  (A–H) and opset versions (`1:347:fnv1a:8866c33710b720fe`) — all
+  updated to the live values (365, 181, A–I,
+  `1:365:fnv1a:13abf7441d0ed983`), following the slice 6/7/8
+  convention. No test was weakened to pass.
+- Determinism: the same textured, metallic scene exported to GLB
+  three times with one SHA-256 (be1eb82fe96037b7), and to
+  cleanroom FBX three times with one SHA-256 (cbd3733f4f733cfe).
+- Registry by grep/registry: 255 novel (built **181**: 16 A + 20 B
+  + 20 C + 30 D + 20 E + 20 F + 20 G + 17 H + 18 I) + 62 parity
+  (built 0) = **317 tracked**; opset version
+  `1:365:fnv1a:13abf7441d0ed983`.
+
+### Honestly still not done in P13 slice 9
+
+- **Families J–L are `not_built`** (74 features): J 20, K 10,
+  L 43. They are later slices; nothing here fakes them.
+- **H17 Alembic is still `not_built`** (the only Family H feature
+  left). No HDF5/Alembic SDK on the host, no Alembic reader to
+  verify against.
+- **P17 has not started.** Neural generation stays
+  hardware-gated (no GPU on this host) and is never faked.
+- **`rig_control_rig` modes `fk` and `ik` are untested.** Only
+  `auto` is covered by tests (9 controls on the biped: 5 FK +
+  4 IK); the other two modes exist and run, but no test pins
+  their control sets.
+- **`rig_mocap_import` skips slide cleanup without a Hips
+  root.** The cleanup runs only when a Hips bone exists; without
+  one it is skipped and `slide_before` / `slide_after` report
+  0.0, which is the absence of a measurement, not a clean clip.
+- **`rig_validate` does not flag a bone orphaned to the scene
+  root by `delete`.** Deleting Forearm.L leaves Hand.L parentless
+  at the root and still validates clean; the missing-bone check
+  catches a deleted leaf instead. An orphan that is still
+  reachable is not the same as a broken rig, but the distinction
+  is the validator's, not the user's.
+- Carried gaps, unchanged by this slice: the QEM decimator still
+  inverts faces on spheres (Family G's `geo_lod_autorepair` fixes
+  the levels it finds; the decimator itself is not fixed);
+  `translate` asymmetry (op moves the node, graph node bakes the
+  transform — P9 slice 2); lone-edge bevel leaves open corners (P9
+  slice 1); exporters export the base mesh, not the evaluated
+  stack (P9 slice 1); skin/corner attributes and LOD levels do
+  not survive modifier evaluation or baking (P9 slice 1);
+  `solid_from_mesh` convex-only (P7); single-edge fillet scoped
+  to extruded ends (P7 slice 3); sweep tangent kink at
+  closed-path seam (P7 slice 2); no sketch revolve (P7 slice 4);
+  Blender 5.2 / Godot checks (Pillars 2–5); cleanroom FBX writer
+  (Pillar 2); FBX animation re-import loss (Pillar 2); kiln's
+  FBX import mangles kiln-written FBX files (all verts at
+  y=z=1.0; pre-existing, needs its own investigation — the
+  exported FBX itself is proven correct by Blender);
+  `rig_check` not wired into `BuildGate.judge()` (Pillar 3);
+  shape keys not carried to LOD levels (Pillar 5).
+
 ## v3.0 P13 slice 8 — Family H cross-engine interop (branch `kilnz/v3.0/ai-features-8`)
 
 v3.0 is the autonomous asset factory (VISION.md §5, SPEC Stage 7):

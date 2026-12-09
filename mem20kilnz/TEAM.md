@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **347 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **365 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -146,6 +146,16 @@ tables, not engine installs; Draco/meshopt/KTX2 are detected and honestly
 reported unsupported (no decoders in kiln). H17 Alembic is not built: no
 HDF5/Alembic SDK on this host and no Alembic reader to verify against. See
 the P13 slice 8 section in `TODO.md`.
+P13 slice 9 (v3.0) is done on branch `kilnz/v3.0/ai-features-9`: Family I,
+rigging and animation intelligence, fully built — 18 new ops, 347 → 365, all
+measured in `tests/test_p13i.py` (53 tests). Proportions-built rigs,
+digitigrade/plantigrade conversion with measured heel heights, facial rigs
+from head-mesh bounds, control rigs, bone-map inference, foot-preserving
+retarget, foot-slide removal, ground alignment, pole vectors, FK/IK
+blending, weight normalisation, mocap import and cleanup, motion blending,
+procedural gaits, motion planning, rig validation and solve reports — every
+number measured from live world positions, clips and weights, never claimed.
+See the P13 slice 9 section in `TODO.md`.
 P13 slice 5 (v3.0) is done on branch `kilnz/v3.0/ai-features-5`: Family E,
 generation strategy, fully built — 20 new ops, 270 → 290, all measured in
 `tests/test_p13e.py` (44 tests). Deterministic seeded variation of an intent

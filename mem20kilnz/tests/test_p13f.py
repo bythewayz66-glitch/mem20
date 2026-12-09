@@ -11,10 +11,10 @@ Findings with no fixing op in the kernel are listed under
 
 Ground truth recorded here so a regression has to argue with a number:
 
-- Registry: Family F is 20/20 built; novel built is 163
-  (16 A + 20 B + 20 C + 30 D + 20 E + 20 F + 20 G + 17 H). Op surface is 347
-  (330 + 17 Family H ops). The opset version is
-  ``1:347:fnv1a:8866c33710b720fe``.
+- Registry: Family F is 20/20 built; novel built is 181
+  (16 A + 20 B + 20 C + 30 D + 20 E + 20 F + 20 G + 17 H + 18 I). Op surface is 365
+  (347 + 18 Family I ops). The opset version is
+  ``1:365:fnv1a:13abf7441d0ed983``.
 - A default unit cube is 12 triangles, 8 vertices, volume 1.0.
   It validates with verdict pass: 0 fails, 1 warn
   (collision_missing), 4 infos (no_uvs, no_texel_density,
@@ -83,10 +83,10 @@ def _codes(data):
 
 def test_f_registry_counts(kiln):
     status = kiln.op({"op": "p13_status"})["data"]
-    assert status["novel"] == {"total": 255, "built": 163}
+    assert status["novel"] == {"total": 255, "built": 181}
     assert status["parity"] == {"total": 62, "built": 0}
     assert status["tracked"] == 317
-    assert status["built"] == 163
+    assert status["built"] == 181
     assert status["families"]["F"] == {"total": 20, "built": 20, "novel": True}
     fam_f = kiln.op({"op": "p13_list", "family": "F"})["data"]
     assert fam_f["count"] == 20
@@ -95,12 +95,12 @@ def test_f_registry_counts(kiln):
     assert all(f["status"] == "built" for f in fam_f["features"])
     assert all(f["ops"] for f in fam_f["features"]), "a built feature names its op"
     built = kiln.op({"op": "p13_list", "status": "built"})["data"]
-    assert built["count"] == 163
-    assert {f["family"] for f in built["features"]} == {"A", "B", "C", "D", "E", "F", "G", "H"}
+    assert built["count"] == 181
+    assert {f["family"] for f in built["features"]} == {"A", "B", "C", "D", "E", "F", "G", "H", "I"}
 
 
 def test_f_op_surface_330(kiln):
-    assert kiln.ping()["ops"] == 347
+    assert kiln.ping()["ops"] == 365
     names = kiln.op_names()
     for name in FAMILY_F_OPS:
         assert name in names, name
@@ -108,8 +108,8 @@ def test_f_op_surface_330(kiln):
 
 def test_f_opset_version(kiln):
     data = kiln.op({"op": "proto_opset_version"})["data"]
-    assert data["version"] == "1:347:fnv1a:8866c33710b720fe"
-    assert data["ops"] == 347
+    assert data["version"] == "1:365:fnv1a:13abf7441d0ed983"
+    assert data["ops"] == 365
 
 
 # ---------------------------------------------------------------------------

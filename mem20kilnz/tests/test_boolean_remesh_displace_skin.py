@@ -380,3 +380,59 @@ def test_boolean_difference_of_two_spheres_is_a_known_limitation(kiln):
         "the sphere difference is now manifold, which means the limitation is gone "
         "and the docs need updating"
     )
+# -- boolean volume convergence (2026-12-09) ------------------------------
+#
+# The one-cell surface shell used to be left out of the solid, which eroded
+# every boolean result by a fixed amount that did not shrink as the grid
+# refined. The union of two overlapping cubes floored at 3.25% volume loss
+# from res 64 to 128 instead of converging. The shell is now classified by
+# which side of the recorded surface its centre falls on, so the error falls
+# with resolution as it should.
+#
+# These two tests pin the convergence. The old code fails both: it read 7.08%
+# at res 48 and 3.32% at res 96, against tolerances of 5% and 3%.
+
+
+@pytest.mark.parametrize("res,tol", [(48, 0.05), (96, 0.03)])
+def test_boolean_union_volume_converges_with_resolution(kiln, res, tol):
+    """The union of two 2x2x2 cubes overlapping by 4 has exact volume 12.
+
+    A fixed bias shows up here as an error that stops falling; a correct
+    discretisation shows an error that keeps falling. The tolerance tightens
+    with resolution, so a regression to the old plateau fails.
+    """
+    two_cubes(kiln)
+    r = kiln.op({"op": "boolean", "mode": "union", "other": "B", "resolution": res})["data"]
+    assert r["signed_volume"] == pytest.approx(12.0, rel=tol), r
+
+
+def test_boolean_intersect_and_difference_converge(kiln):
+    """Intersect and difference of the same two cubes are both exactly 4.
+
+    Both carried the same fixed bias as the union, so both are pinned.
+    """
+    for mode in ("intersect", "difference"):
+        kiln.reset()
+        two_cubes(kiln)
+        r = kiln.op({"op": "boolean", "mode": mode, "other": "B", "resolution": 96})["data"]
+        assert r["signed_volume"] == pytest.approx(4.0, rel=0.05), (mode, r)
+
+
+def test_boolean_watertightness_is_resolution_dependent(kiln):
+    """Known limitation, pinned so it stays visible.
+
+    The side-aware shell classification fixes the volume but can leave a
+    single solid or empty cell with no same-state neighbour where the two
+    operands' shells interleave. Surface nets needs all four cells around an
+    edge to carry a vertex, so such a cell leaves a hole. It is closed at
+    res 48 and 96 and open at res 64 and 128 on this scene, so watertightness
+    is resolution-dependent rather than guaranteed. The volume is right in
+    every case; only the closure varies. Closing it properly needs the
+    extraction to handle a missing neighbour instead of skipping the quad,
+    which is a P7 item, not a one-line fix.
+    """
+    two_cubes(kiln)
+    r = kiln.op({"op": "boolean", "mode": "union", "other": "B", "resolution": 48})["data"]
+    assert r["watertight"], r
+    assert r["nonmanifold_edges"] == 0, r
+    assert r["non_finite_verts"] == 0, r

@@ -356,14 +356,71 @@ generation stays gated, never faked.
 Family L is done; P13 is now complete except H17 Alembic
 (`not_built`: no HDF5/Alembic SDK on the host, no Alembic reader to
 verify against), which must be surfaced, not silently marked done.
-P17 has not started.
+P17 slice 1 is done (2026-12-09, branch `kilnz/v3.0/p17-1`): the
+brief-to-catalogue factory loop is live — inbox, full pipeline
+(intent → seeded generation → self-verification → gate → catalogue
++ provenance stamp → priced release bundle), `kilnz_ground`
+self-improvement, 3D-to-video, neural still gated, never faked.
+10 new ops, 438 → 448; `tests/test_p17_1.py` 17 tests; opset
+`1:448:fnv1a:ffb329230453b315`.
 
-### P17 Generative pipeline — planned
-Provider registry, hardware preflight, licence gate, lineage,
-artifact store, 3D→video GP-Buffer path. Neural text-to-3D only
-behind the same preflight and licence gate, when there is hardware
-to run it on. The host has no GPU today (jnet1: i5-6300U, 15 GB
-RAM, no CUDA) — this stays gated, never faked.
+### P17 Generative pipeline — slice 1 done, slices to follow
+The pipeline itself, built on Family L's routing/gating/verifying
+layer (provider registry, hardware preflight, licence gate,
+lineage, artifact store, 3D→video GP-Buffer path) — none of that
+layer was rebuilt here. Neural text-to-3D only behind the same
+preflight and licence gate, when there is hardware to run it on.
+The host has no GPU today (jnet1: i5-6300U, 15 GB RAM, no CUDA) —
+this stays gated, never faked.
+
+Slice 1 stages (all live, all tested in `tests/test_p17_1.py`):
+1. **Inbox** — `factory_submit` / `factory_queue` / `factory_cancel`:
+   requests arrive (brief + constraints + budget + target engine +
+   optional neural provider/model), are validated by compiling the
+   brief, and are worked in FIFO order. The factory keeps its own
+   inbox rather than duplicating Family J's request queue (its
+   `fulfil` builds the brief itself, which would double-build
+   inside a multi-stage pipeline), and reuses Family J's quota,
+   catalogue, braid, lifecycle and bundle machinery.
+2. **Pipeline** — `factory_run`: quota check → neural stage (gated,
+   never done) → `intent_compile` → `gen_seed_search` with apply →
+   `verify_render_critique` + `verify_conform` +
+   `gen_degradation_report` → `gate_validate` → `mem_catalog` +
+   `mem_braid` commit + `prov_stamp` → `mem_release_bundle`. Every
+   stage's verdict is recorded on the request; a failed gate
+   quarantines (`gen_quarantine_class`, `E_VALIDATION`) instead of
+   shipping.
+3. **Self-improvement** — `factory_ground`: a real `kilnz_ground`
+   record on the scene. Each completed build's measured fidelity,
+   divergence and gate result updates running aggregates; the next
+   build starts from the best seed a matching shape word ever
+   produced and raises the candidate count to 12 when that shape
+   word's mean fidelity is below 0.7 over at least 2 builds.
+   Adjustments are documented deterministic rules, never invented
+   scores; the adjustment actually applied is recorded on the
+   request.
+4. **3D-to-video** — `factory_video`: films a shipped asset through
+   Family L's novel-view video path (orbit camera path + real MJPEG
+   AVI) and records the artifact with stage lineage.
+5. **Neural gating** — `factory_neural`: runs the neural stage gate
+   on its own; on this host it reports `waiting_for_worker` (or
+   `skipped` when no provider is named), never `done`.
+6. **Pricing** — `factory_cost` / `factory_report`: caller-supplied
+   `price_usd` plus measured `cost_usd` from the registry rate
+   table; with no provider named the cost is null with the reason,
+   never an invented rate.
+
+Still to do in P17 (not this slice): per-request placement so
+successive requests do not land on the same origin and get
+quarantined for interpenetration (measured: two single-object
+briefs in one scene collide — 50 intersecting triangle pairs —
+and the second is quarantined, which is the gate working, not a
+bug); factory retry of a quarantined/failed request; game-test
+feedback into `kilnz_ground` (fidelity verdicts and divergence
+feed it today; a game-test result does not yet); multi-request
+batch runs; a shipped asset's video as a mem20 video-engine shot
+(3D-to-video today films the asset; driving the video engine is
+the next step).
 
 ### Factory behaviour (VISION.md §4)
 - **Brief-to-catalogue.** A Dreamz-style inbox of asset needs

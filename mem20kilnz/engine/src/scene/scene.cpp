@@ -697,6 +697,8 @@ nlohmann::json scene_to_json(const Scene& s) {
     j["ux"] = ux_state_to_json(s.ux);
     // Generative-pipeline state (v3.0 P13 slice 12, Family L). Same rule.
     j["genpipe"] = genpipe_state_to_json(s.genpipe);
+    // Factory state (v3.0 P17 slice 1). Same rule.
+    j["factory"] = factory_state_to_json(s.factory);
     return j;
 }
 
@@ -1124,6 +1126,9 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
     // Generative-pipeline state (v3.0 P13 slice 12, Family L). Same rule.
     if (j.contains("genpipe") && j["genpipe"].is_object())
         genpipe_state_from_json(j["genpipe"], s.genpipe);
+    // Factory state (v3.0 P17 slice 1). Same rule.
+    if (j.contains("factory") && j["factory"].is_object())
+        factory_state_from_json(j["factory"], s.factory);
     if (j.contains("nodes")) {
         for (const auto& jn : j["nodes"]) {
             Node n;

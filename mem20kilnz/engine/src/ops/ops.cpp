@@ -16,6 +16,7 @@
 #include "../scene/mem.hpp"
 #include "../scene/ux.hpp"
 #include "../scene/genpipe.hpp"
+#include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
 #include "../scene/retopo.hpp"
 #include "../scene/sculpt.hpp"
@@ -169,6 +170,14 @@ OpResult from_ux(const UxResult& r) {
 }
 
 OpResult from_genpipe(const GenPipeResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_factory(const FactoryResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -1008,6 +1017,18 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         mutates = op.value("action", std::string("list")) == "declare";
     } else if (kind == "gen_repro_bundle") {
         mutates = op.value("action", std::string("list")) == "create";
+    }
+    // P17 slice 1 — the brief-to-catalogue factory loop. A factory
+    // op pushes undo only when it stores state in Scene::factory or
+    // writes meshes to the live scene. factory_run, factory_video
+    // and factory_neural apply inner ops; they trim the inner undo
+    // entries themselves, so one factory op is one undo step.
+    if (kind == "factory_submit" || kind == "factory_run" || kind == "factory_video" ||
+        kind == "factory_neural" || kind == "factory_cancel") {
+        mutates = true;
+    } else if (kind == "factory_queue" || kind == "factory_status" || kind == "factory_ground" ||
+               kind == "factory_cost" || kind == "factory_report") {
+        mutates = false;
     }
     // Family E conditional mutation: a gen op pushes undo only when
     // it stores state or writes the scene. A storing op that fails
@@ -6719,6 +6740,28 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else r = gen_repro_bundle_op(s, op);
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_genpipe(r);
+    }
+
+    // P17 slice 1 — the brief-to-catalogue factory loop. One
+    // FactoryResult per op; the Document-taking ops get the whole
+    // Document because they apply inner ops through the dispatcher.
+    if (kind == "factory_submit" || kind == "factory_queue" || kind == "factory_run" ||
+        kind == "factory_status" || kind == "factory_ground" || kind == "factory_video" ||
+        kind == "factory_neural" || kind == "factory_cost" || kind == "factory_cancel" ||
+        kind == "factory_report") {
+        FactoryResult r;
+        if (kind == "factory_submit") r = factory_submit_op(doc, op);
+        else if (kind == "factory_queue") r = factory_queue_op(s, op);
+        else if (kind == "factory_run") r = factory_run_op(doc, op);
+        else if (kind == "factory_status") r = factory_status_op(s, op);
+        else if (kind == "factory_ground") r = factory_ground_op(s, op);
+        else if (kind == "factory_video") r = factory_video_op(doc, op);
+        else if (kind == "factory_neural") r = factory_neural_op(doc, op);
+        else if (kind == "factory_cost") r = factory_cost_op(s, op);
+        else if (kind == "factory_cancel") r = factory_cancel_op(s, op);
+        else r = factory_report_op(s, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_factory(r);
     }
 
     if (mutates) {

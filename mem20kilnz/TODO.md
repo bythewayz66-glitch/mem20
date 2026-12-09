@@ -5300,11 +5300,12 @@ built 0, = 317 tracked). The opset version is
   would violate verify-don't-guess). Do not mark P13 done
   while H17 is `not_built` without surfacing that to Jesse
   or recording the decision.
-- **P17 has not started.** Family L is the routing/gating/
-  verifying layer P17's generative pipeline sits on — do not
-  duplicate it; P17 is the pipeline itself. Neural generation
-  stays hardware-gated (no GPU on this host) and is never
-  faked.
+- **P17 slice 1 is done** (2026-12-09, branch `kilnz/v3.0/p17-1`,
+  see the P17 slice 1 section at the end of this file). Family L
+  is the routing/gating/verifying layer P17's generative pipeline
+  sits on — do not duplicate it; P17 is the pipeline itself.
+  Neural generation stays hardware-gated (no GPU on this host)
+  and is never faked.
 - Carried gaps, unchanged by this slice: the QEM decimator still
   inverts faces on spheres (Family G's `geo_lod_autorepair` fixes
   the levels it finds; the decimator itself is not fixed);
@@ -5318,6 +5319,157 @@ built 0, = 317 tracked). The opset version is
   closed-path seam (P7 slice 2); no sketch revolve (P7 slice 4);
   Blender 5.2 / Godot checks (Pillars 2–5); FBX animation
   re-import loss (Pillar 2); `rig_check` not wired into
+  `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
+  levels (Pillar 5); kiln's FBX import mangles kiln-written FBX
+  files (all verts at y=z=1.0; node translations read [1,1,1]) —
+  pre-existing, needs its own investigation (exported FBX itself
+  is proven correct by Blender).
+
+## v3.0 P17 slice 1 — the brief-to-catalogue factory loop (branch `kilnz/v3.0/p17-1`)
+
+v3.0 is the autonomous asset factory (VISION.md §5, SPEC Stage 7):
+P13 the 255 AI-native features first, then P17. This slice builds
+the pipeline itself on Family L's layer — 10 new ops, 438 → 448.
+New module `engine/src/scene/factory.{hpp,cpp}` (~1,000 lines) with
+`FactoryState` on the Scene, serialised in scene JSON (save/load,
+undo, journal round-trip it). Every op has a dispatcher entry, a
+same-name DSL verb, and RPC documentation, so the no-verb list
+stays at the pinned 42. Opset version is
+`1:448:fnv1a:ffb329230453b315`.
+
+- [x] **Inbox** (`factory_submit` / `factory_queue` /
+      `factory_cancel`): requests arrive (brief + constraints +
+      budget + target engine + optional neural provider/model),
+      are validated by compiling the brief (at least one object
+      clause; unknown engine, unregistered provider/model,
+      negative budget or negative price refused), and are worked
+      FIFO. The factory keeps its own inbox rather than duplicating
+      Family J's request queue — its `fulfil` builds the brief
+      itself, which would double-build inside a multi-stage
+      pipeline — and reuses Family J's quota, catalogue, braid,
+      lifecycle and bundle machinery.
+- [x] **Pipeline** (`factory_run`): quota check (Family J,
+      refused before any work, request stays queued) → neural
+      stage (gated, never done) → `intent_compile` →
+      `gen_seed_search` with apply → `verify_render_critique` +
+      `verify_conform` + `gen_degradation_report` →
+      `gate_validate` → `mem_catalog` + `mem_braid` commit +
+      `prov_stamp` → `mem_release_bundle`. Every stage's verdict
+      is recorded on the request; a failed gate quarantines
+      (`gen_quarantine_class`, `E_VALIDATION`) instead of shipping.
+      One run is one undo step: inner undo entries are trimmed and
+      the run is journal-suppressed. A hard failure restores the
+      pre-run scene snapshot and marks the request `failed`.
+- [x] **Self-improvement** (`factory_ground`): a real
+      `kilnz_ground` record — running aggregates (builds,
+      sum_fidelity, sum_divergence, gate_passes, per-shape-word
+      same + last_best_seed/last_fidelity), means computed on read,
+      null with no builds. The next build starts from the best seed
+      a matching shape word ever produced and raises the candidate
+      count to 12 when that shape word's mean fidelity is below 0.7
+      over at least 2 builds. Adjustments are documented
+      deterministic rules, never invented scores; the adjustment
+      actually applied is recorded on the request.
+- [x] **3D-to-video** (`factory_video`): films a shipped asset
+      through Family L's novel-view video path (orbit camera path
+      + real MJPEG AVI) and records the artifact (path, frames,
+      fps, bytes, sha256, codec, camera path) with stage lineage
+      (parent = bundle id). Refuses an unshipped request.
+- [x] **Neural gating** (`factory_neural`): runs the neural stage
+      gate on its own — preflight → licence → worker dispatch
+      submit + dispatch. On this no-GPU host it reports
+      `waiting_for_worker` (no workers registered; a model needing
+      GPU fails preflight with the reason named), never `done`.
+- [x] **Pricing** (`factory_cost` / `factory_report` /
+      `factory_status`): caller-supplied `price_usd` plus measured
+      `cost_usd` from the registry rate table
+      (`gpu_seconds = triangles/1000*0.6 + frames*0.25`); with no
+      provider named the cost is null with the reason, never an
+      invented rate.
+
+Measured: "a red cube" ships — Cube, 12 triangles, fidelity in
+(0,1], divergence 0.0, gate pass, bundle verifies against the live
+scene; cost for 12 triangles at $0.50/GPU-s is $0.0036. "a red
+sphere" with max_tris 10 is quarantined (gate fail ≥ 1) with no
+catalogue entry and no bundle. A request over quota is refused
+before any work and stays queued. Two runs of single-object briefs
+in one scene collide at the origin — the second cube is
+quarantined with 50 intersecting triangle pairs (and the engine's
+own `Cube.001` uniquified name trips the gate's naming convention)
+— which is the gate working, not a bug; per-request placement is
+remaining P17 work, recorded below. Same seeded scene exported
+3× byte-identical.
+
+## P17 slice 1 — bugs found in the slice (all fixed at root cause)
+
+- One build warning: `run_neural_stage` took an unused
+  `FactoryState& f` parameter — the parameter is unnamed now; the
+  build is 0 warnings / 0 errors.
+- Two tests were written against guessed result shapes and failed
+  on the real ones: the lineage trace returns `chain` (with
+  `hops`), not `lineage`; the second cube's node name is
+  `Cube.001` (the engine's uniquifier uses a `.001` suffix), not
+  `Cube_2`. Both tests now assert the live shapes.
+
+## P17 slice 1 — verification
+
+- Clean C++ rebuild from scratch, 0 warnings / 0 errors
+  (kiln 8,027,768 bytes).
+- `check_op_sync.py` exit 0 — 448 dispatched / 448 advertised /
+  448 in `initialize` / ping 448 / docs 448 / DSL verbs 441,
+  no-verb list still at the pinned 42.
+- `check_vision_gates.py` exit 0 (V1/V2/V3 pass).
+- `check_doc_sync.py` exit 0 (op count 448 in
+  README/TEAM/pyproject).
+- Full pytest **1133 passed, 7 skipped**, twice in a row
+  (baseline 1116, +17 new tests in `tests/test_p17_1.py`).
+  The first full run showed 31 failures, all earlier slices'
+  pinned counts (438 ops, opset `1:438:fnv1a:59440dd69a4939d1`,
+  `ops_generic` 390) — updated to live values (448 ops, opset
+  `1:448:fnv1a:ffb329230453b315`, `ops_generic` 400) with the
+  test names renamed to 448 following the slice 6 convention;
+  no test was weakened.
+- Determinism: same factory-run scene exported 3×, 1 unique
+  SHA-256 (in-suite `test_factory_run_export_deterministic`).
+- Registry re-generated (`tools/gen_p13_registry.py`): 255 novel,
+  built 254 (+ 62 parity, built 0 = 317 tracked) — P13 still
+  254/255; H17 Alembic remains the only unbuilt P13 feature.
+- `mcp/tools/kilnz_tools.py` needs no change — it contains no
+  per-family op enumeration.
+
+## P17 slice 1 — remaining P17 work (not this slice)
+
+- Per-request placement: successive requests build at the plan's
+  origin in one shared scene, so two single-object briefs collide
+  and the second is quarantined for interpenetration (measured:
+  50 intersecting triangle pairs). Lay requests out (e.g. a grid
+  offset per request) so a queue of requests can all ship.
+- The engine's uniquifier produces `Cube.001`-style names, which
+  the engine's own gate rejects as a naming violation (dots are
+  not in the PascalCase convention). Changing the uniquifier is a
+  kernel decision, not a factory one — recorded here, not silently
+  fixed.
+- Factory retry of a quarantined/failed request.
+- Game-test feedback into `kilnz_ground` (fidelity verdicts and
+  divergence feed it today; a game-test result does not yet).
+- Multi-request batch runs.
+- A shipped asset's video as a mem20 video-engine shot
+  (3D-to-video today films the asset; driving the video engine is
+  the next step).
+- Carried gaps, unchanged by this slice: H17 Alembic `not_built`
+  (no HDF5/Alembic SDK on host, no reader to verify against);
+  the QEM decimator still inverts faces on spheres (Family G's
+  `geo_lod_autorepair` fixes the levels it finds; the decimator
+  itself is not fixed); `translate` asymmetry (op moves the node,
+  graph node bakes the transform — P9 slice 2); lone-edge bevel
+  leaves open corners (P9 slice 1); exporters export the base
+  mesh, not the evaluated stack (P9 slice 1); skin/corner
+  attributes and LOD levels do not survive modifier evaluation or
+  baking (P9 slice 1); `solid_from_mesh` convex-only (P7);
+  single-edge fillet scoped to extruded ends (P7 slice 3); sweep
+  tangent kink at closed-path seam (P7 slice 2); no sketch revolve
+  (P7 slice 4); Blender 5.2 / Godot checks (Pillars 2–5); FBX
+  animation re-import loss (Pillar 2); `rig_check` not wired into
   `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
   levels (Pillar 5); kiln's FBX import mangles kiln-written FBX
   files (all verts at y=z=1.0; node translations read [1,1,1]) —

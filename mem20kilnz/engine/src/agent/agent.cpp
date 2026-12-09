@@ -2977,6 +2977,20 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
     if (c == "gen_review_report") return gate_noargs("gen_review_report");
     if (c == "gen_stage_contract") return gate_noargs("gen_stage_contract");
     if (c == "gen_repro_bundle") return gate_noargs("gen_repro_bundle");
+    // P17 slice 1 — the brief-to-catalogue factory loop. Bare verbs
+    // run the op with no arguments (submit/run need their fields
+    // through JSON-RPC); the verbs exist so the op surface stays
+    // reachable from the DSL like every other family.
+    if (c == "factory_submit") return gate_noargs("factory_submit");
+    if (c == "factory_queue") return gate_noargs("factory_queue");
+    if (c == "factory_run") return gate_noargs("factory_run");
+    if (c == "factory_status") return gate_noargs("factory_status");
+    if (c == "factory_ground") return gate_noargs("factory_ground");
+    if (c == "factory_video") return gate_noargs("factory_video");
+    if (c == "factory_neural") return gate_noargs("factory_neural");
+    if (c == "factory_cost") return gate_noargs("factory_cost");
+    if (c == "factory_cancel") return gate_noargs("factory_cancel");
+    if (c == "factory_report") return gate_noargs("factory_report");
     return false;
 }
 

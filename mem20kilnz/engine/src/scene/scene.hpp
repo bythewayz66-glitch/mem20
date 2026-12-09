@@ -6,6 +6,7 @@
 #include "mem.hpp"
 #include "ux.hpp"
 #include "genpipe.hpp"
+#include "factory.hpp"
 #include "modifier.hpp"
 #include "proto.hpp"
 #include "prov.hpp"
@@ -489,6 +490,11 @@ struct Scene {
     /// review reports, stage contracts and checkout provenance.
     /// Serialized in scene JSON like the other family states.
     GenPipeState genpipe;
+
+    /// Factory state (v3.0 P17 slice 1): the brief-to-catalogue
+    /// inbox and kilnz_ground. Serialized in scene JSON like the
+    /// other family states.
+    FactoryState factory;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

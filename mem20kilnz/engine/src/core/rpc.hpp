@@ -272,6 +272,10 @@ inline const std::vector<std::string>& op_names() {
         "gen_prompt_route", "gen_auto_escalate", "gen_confidence_propagate",
         "gen_prompt_cache", "gen_review_report", "gen_stage_contract",
         "gen_repro_bundle",
+        // P17 slice 1: the brief-to-catalogue factory loop.
+        "factory_submit", "factory_queue", "factory_run", "factory_status",
+        "factory_ground", "factory_video", "factory_neural", "factory_cost",
+        "factory_cancel", "factory_report",
     };
     return kOps;
 }

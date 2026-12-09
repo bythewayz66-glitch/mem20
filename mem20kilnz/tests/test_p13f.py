@@ -12,9 +12,9 @@ Findings with no fixing op in the kernel are listed under
 Ground truth recorded here so a regression has to argue with a number:
 
 - Registry: Family F is 20/20 built; novel built is 254
-  (16 A + 20 B + 20 C + 30 D + 20 E + 20 F + 20 G + 17 H + 18 I + 20 J + 10 K + 43 L). Op surface is 438
-  (395 + 43 Family L ops). The opset version is
-  ``1:438:fnv1a:59440dd69a4939d1``.
+  (16 A + 20 B + 20 C + 30 D + 20 E + 20 F + 20 G + 17 H + 18 I + 20 J + 10 K + 43 L). Op surface is 448
+  (438 + 10 factory ops). The opset version is
+  ``1:448:fnv1a:ffb329230453b315``.
 - A default unit cube is 12 triangles, 8 vertices, volume 1.0.
   It validates with verdict pass: 0 fails, 1 warn
   (collision_missing), 4 infos (no_uvs, no_texel_density,
@@ -99,8 +99,8 @@ def test_f_registry_counts(kiln):
     assert {f["family"] for f in built["features"]} == {"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"}
 
 
-def test_f_op_surface_330(kiln):
-    assert kiln.ping()["ops"] == 438
+def test_f_op_surface_448(kiln):
+    assert kiln.ping()["ops"] == 448
     names = kiln.op_names()
     for name in FAMILY_F_OPS:
         assert name in names, name
@@ -108,8 +108,8 @@ def test_f_op_surface_330(kiln):
 
 def test_f_opset_version(kiln):
     data = kiln.op({"op": "proto_opset_version"})["data"]
-    assert data["version"] == "1:438:fnv1a:59440dd69a4939d1"
-    assert data["ops"] == 438
+    assert data["version"] == "1:448:fnv1a:ffb329230453b315"
+    assert data["ops"] == 448
 
 
 # ---------------------------------------------------------------------------

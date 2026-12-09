@@ -877,8 +877,8 @@ def test_registry_h17_not_built_and_h_done(kiln):
     h17 = [r for r in rows if r["id"] == "H17"][0]
     assert h17["status"] == "not_built"
     status = kiln.op({"op": "p13_status"})["data"]
-    assert status["built"] == 181
-    assert status["novel"]["built"] == 181
+    assert status["built"] == 201
+    assert status["novel"]["built"] == 201
     assert status["novel"]["total"] == 255
     assert status["parity"]["built"] == 0
     assert status["parity"]["total"] == 62
@@ -887,5 +887,7 @@ def test_registry_h17_not_built_and_h_done(kiln):
                                         "total": 18}
     assert status["families"]["I"] == {"built": 18, "novel": True,
                                         "total": 18}
-    for fam in ("J", "K", "L"):
+    assert status["families"]["J"] == {"built": 20, "novel": True,
+                                        "total": 20}
+    for fam in ("K", "L"):
         assert status["families"][fam]["built"] == 0

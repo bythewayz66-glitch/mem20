@@ -13,6 +13,7 @@
 #include "../scene/geo.hpp"
 #include "../scene/interop.hpp"
 #include "../scene/rigi.hpp"
+#include "../scene/mem.hpp"
 #include "../scene/verify.hpp"
 #include "../scene/retopo.hpp"
 #include "../scene/sculpt.hpp"
@@ -142,6 +143,14 @@ OpResult from_interop(const InteropResult& r) {
 }
 
 OpResult from_rigi(const RigiResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_mem(const MemResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -802,6 +811,59 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
               kind != "rig_solve_report";
     if (kind == "rig_foot_slide" || kind == "rig_pole_vector")
         mutates = op.contains("apply") && op["apply"].is_boolean() && op["apply"].get<bool>();
+    // P13 slice 10 — Family J mem20 substrate integration. A mem op
+    // pushes undo only when it stores state in Scene::mem or writes
+    // meshes to the live scene. The read-only actions are named per
+    // op below; everything else stores or mutates. File exports
+    // (failure log, release bundle) touch no scene state.
+    if (kind == "mem_toolchest") {
+        mutates = op.value("action", std::string("status")) == "register";
+    } else if (kind == "mem_catalog") {
+        const std::string action = op.value("action", std::string("list"));
+        mutates = action == "add" || action == "remove";
+    } else if (kind == "mem_braid") {
+        mutates = op.value("action", std::string("list")) == "commit";
+    } else if (kind == "mem_skill_capture") {
+        const std::string action = op.value("action", std::string("list"));
+        mutates = action == "capture" || action == "run";
+    } else if (kind == "mem_crew_fanout") {
+        mutates = op.value("action", std::string("run")) == "run";
+    } else if (kind == "mem_task_split") {
+        mutates = op.value("action", std::string("split")) == "split";
+    } else if (kind == "mem_cross_tool") {
+        mutates = true;
+    } else if (kind == "mem_fallback_label") {
+        mutates = op.value("action", std::string("list")) == "add";
+    } else if (kind == "mem_roadmap_report") {
+        mutates = false;
+    } else if (kind == "mem_confidence_handoff") {
+        mutates = op.value("action", std::string("list")) == "send";
+    } else if (kind == "mem_capability_advertise") {
+        mutates = true;
+    } else if (kind == "mem_failure_log") {
+        mutates = op.value("action", std::string("list")) == "log";
+    } else if (kind == "mem_recipe_share") {
+        const std::string action = op.value("action", std::string("list"));
+        // fetch bumps the recipe's use count, which is scene state.
+        mutates = action == "share" || action == "fetch";
+    } else if (kind == "mem_dedup") {
+        mutates = op.value("action", std::string("report")) == "mark";
+    } else if (kind == "mem_request_queue") {
+        const std::string action = op.value("action", std::string("list"));
+        mutates = action == "submit" || action == "claim" || action == "fulfil" ||
+                  action == "refuse";
+    } else if (kind == "mem_request_protocol") {
+        mutates = false;
+    } else if (kind == "mem_quota") {
+        const std::string action = op.value("action", std::string("get"));
+        mutates = action == "set" || action == "consume";
+    } else if (kind == "mem_lifecycle") {
+        mutates = op.value("action", std::string("list")) == "transition";
+    } else if (kind == "mem_release_bundle") {
+        mutates = op.value("action", std::string("list")) == "create";
+    } else if (kind == "mem_trump") {
+        mutates = op.value("action", std::string("list")) == "decide";
+    }
     // Family E conditional mutation: a gen op pushes undo only when
     // it stores state or writes the scene. A storing op that fails
     // writes nothing, so the dispatch block pops its undo entry.
@@ -6374,6 +6436,44 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else r = rig_solve_report_op(s, op);
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_rigi(r);
+    }
+
+    // P13 slice 10 — Family J mem20 substrate integration. One
+    // MemResult per op; the Document-taking ops (skill run/capture,
+    // crew fan-out, cross-tool chains, recipe share, request queue)
+    // get the whole Document because they read the journal or apply
+    // inner ops, the rest work on the Scene.
+    if (kind == "mem_toolchest" || kind == "mem_catalog" || kind == "mem_braid" ||
+        kind == "mem_skill_capture" || kind == "mem_crew_fanout" || kind == "mem_task_split" ||
+        kind == "mem_cross_tool" || kind == "mem_fallback_label" ||
+        kind == "mem_roadmap_report" || kind == "mem_confidence_handoff" ||
+        kind == "mem_capability_advertise" || kind == "mem_failure_log" ||
+        kind == "mem_recipe_share" || kind == "mem_dedup" || kind == "mem_request_queue" ||
+        kind == "mem_request_protocol" || kind == "mem_quota" || kind == "mem_lifecycle" ||
+        kind == "mem_release_bundle" || kind == "mem_trump") {
+        MemResult r;
+        if (kind == "mem_toolchest") r = mem_toolchest_op(s, op);
+        else if (kind == "mem_catalog") r = mem_catalog_op(s, op);
+        else if (kind == "mem_braid") r = mem_braid_op(s, op);
+        else if (kind == "mem_skill_capture") r = mem_skill_capture_op(doc, op);
+        else if (kind == "mem_crew_fanout") r = mem_crew_fanout_op(doc, op);
+        else if (kind == "mem_task_split") r = mem_task_split_op(s, op);
+        else if (kind == "mem_cross_tool") r = mem_cross_tool_op(doc, op);
+        else if (kind == "mem_fallback_label") r = mem_fallback_label_op(s, op);
+        else if (kind == "mem_roadmap_report") r = mem_roadmap_report_op(s, op);
+        else if (kind == "mem_confidence_handoff") r = mem_confidence_handoff_op(s, op);
+        else if (kind == "mem_capability_advertise") r = mem_capability_advertise_op(s, op);
+        else if (kind == "mem_failure_log") r = mem_failure_log_op(s, op);
+        else if (kind == "mem_recipe_share") r = mem_recipe_share_op(doc, op);
+        else if (kind == "mem_dedup") r = mem_dedup_op(s, op);
+        else if (kind == "mem_request_queue") r = mem_request_queue_op(doc, op);
+        else if (kind == "mem_request_protocol") r = mem_request_protocol_op(s, op);
+        else if (kind == "mem_quota") r = mem_quota_op(s, op);
+        else if (kind == "mem_lifecycle") r = mem_lifecycle_op(s, op);
+        else if (kind == "mem_release_bundle") r = mem_release_bundle_op(s, op);
+        else r = mem_trump_op(s, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_mem(r);
     }
 
     if (mutates) {

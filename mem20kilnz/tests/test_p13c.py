@@ -95,10 +95,10 @@ def _sha256(path: Path) -> str:
 
 def test_c_registry_counts(kiln):
     status = kiln.op({"op": "p13_status"})["data"]
-    assert status["novel"] == {"total": 255, "built": 181}
+    assert status["novel"] == {"total": 255, "built": 201}
     assert status["parity"] == {"total": 62, "built": 0}
     assert status["tracked"] == 317
-    assert status["built"] == 181
+    assert status["built"] == 201
     assert status["families"]["C"] == {"total": 20, "built": 20, "novel": True}
     fam_c = kiln.op({"op": "p13_list", "family": "C"})["data"]
     assert fam_c["count"] == 20
@@ -107,12 +107,12 @@ def test_c_registry_counts(kiln):
     assert all(f["status"] == "built" for f in fam_c["features"])
     assert all(f["ops"] for f in fam_c["features"]), "a built feature names its op"
     built = kiln.op({"op": "p13_list", "status": "built"})["data"]
-    assert built["count"] == 181
-    assert {f["family"] for f in built["features"]} == {"A", "B", "C", "D", "E", "F", "G", "H", "I"}
+    assert built["count"] == 201
+    assert {f["family"] for f in built["features"]} == {"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"}
 
 
 def test_c_op_surface_240(kiln):
-    assert kiln.ping()["ops"] == 365
+    assert kiln.ping()["ops"] == 385
     names = kiln.op_names()
     for name in FAMILY_C_OPS:
         assert name in names, name
@@ -204,7 +204,7 @@ def test_c04_stamp_fields_and_store(kiln):
     data = kiln.op({"op": "prov_stamp"})["data"]
     assert data["spec_hash"].startswith("fnv1a:")
     assert data["engine_version"] == 1
-    assert data["op_count"] == 365
+    assert data["op_count"] == 385
     assert data["op_set_hash"].startswith("fnv1a:")
     assert data["stored"] is False
     data = kiln.op({"op": "prov_stamp", "store": True})["data"]
@@ -222,7 +222,7 @@ def test_c05_environment(kiln):
     assert data["compiler"]
     assert data["assimp"].startswith("5.")
     assert data["zlib"]
-    assert data["op_count"] == 365
+    assert data["op_count"] == 385
     assert data["protocol_version"] == 1
     assert data["cores"] >= 1
 
@@ -241,7 +241,7 @@ def test_c_seed_stamp_recipe_embed_in_glb(kiln, tmp_path):
     kiln.export(str(out))
     extras = _glb_json(out)["asset"]["extras"]["kiln"]
     assert extras["seed"] == 42
-    assert extras["stamp"]["op_count"] == 365
+    assert extras["stamp"]["op_count"] == 385
     assert extras["recipe_hash"].startswith("fnv1a:")
     assert [step["op"] for step in extras["recipe"]] == ["new", "create", "prov_seed",
                                                          "prov_recipe", "prov_stamp"]

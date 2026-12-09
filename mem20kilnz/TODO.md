@@ -4721,3 +4721,139 @@ built 0, = 317 tracked). The opset version is
   re-import loss (Pillar 2); `rig_check` not wired into
   `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
   levels (Pillar 5).
+
+## v3.0 P13 slice 10 — Family J mem20 substrate integration (branch `kilnz/v3.0/ai-features-10`)
+
+v3.0 is the autonomous asset factory (VISION.md §5, SPEC Stage 7):
+P13 the 255 AI-native features first, then P17. This slice builds
+all 20 Family J features (20 new ops, 365 → 385). Every built
+Family J feature is a real, working capability with a test that
+proves it — not a registry entry alone. `p13_built.txt` lists J01–J20
+with their ops; the registry was regenerated
+(`tools/gen_p13_registry.py`: 255 novel, built 201, + 62 parity,
+built 0, = 317 tracked). The opset version is
+`1:385:fnv1a:ba2f0dc264867954`.
+
+- [x] **Family J, fully built** (20 features, 20 mem ops in
+      `engine/src/scene/mem.{hpp,cpp}`, approximately 1,900
+      lines, plus a `MemState` on the Scene serialised in scene
+      JSON): toolchest registration; asset catalogue; braid
+      lineage; journal-learned skills; crew fan-out; task
+      splitting; cross-tool chains; external labelling; roadmap
+      reporting; confidence handoffs; capability advertisement;
+      failure log; shared recipes; estate-wide dedup; request
+      queue with quotas; lifecycle; release bundles; trump
+      decisions. Design limits are stated in `mem.hpp` and RPC.md,
+      not hidden: there is no live mem20 server, no network and no
+      second process in the engine — named actors share one engine,
+      crew members run sequentially, and a record that was never
+      acted on says so; braid commits are kiln-local FNV-1a hashes,
+      not submitted anywhere; a skill is only the journal ops that
+      actually ran; quotas are enforced at fulfil time, measured on
+      a fresh Document first so an over-quota fulfil refuses before
+      touching the live scene.
+      - J01 `mem_toolchest` — registration carries the live op
+        count (385), the live P13 built counts (201 novel) and the
+        honest hardware line (cpu-only, no GPU); status before
+        register reports `registered: false`.
+      - J02 `mem_catalog` — a cube catalogues at 12 triangles with
+        a content hash over name, positions and faces; node
+        transforms do not change the hash (content is mesh
+        geometry, not placement); an external asset must name its
+        tool and is auto-labelled external.
+      - J03 `mem_braid` — commits chain by parent with the content
+        hash as the id; verify recomputes from the live mesh and
+        fails the commit whose asset is gone from the scene.
+      - J04 `mem_skill_capture` — learns the last N successful
+        journal ops (a failed op is never learned; an empty
+        journal refuses); run replays them atomically and a second
+        cube appears.
+      - J05 `mem_crew_fanout` — two briefs across two members build
+        `ana_Cube` and `bo_Sphere`; an uncompilable brief is
+        reported failed per member, not invented.
+      - J06 `mem_task_split` — "a red cube next to a blue sphere"
+        splits into its intent-plan steps, assigned round-robin
+        with dependency lists.
+      - J07 `mem_cross_tool` — Kilnz steps execute live, external
+        steps are recorded `external` and never executed; a failed
+        Kilnz step restores the scene snapshot (verified: only the
+        pre-existing node remains).
+      - J08 `mem_fallback_label` — labels external output with the
+        tool; an unlabelled output checks as native.
+      - J09 `mem_roadmap_report` — 201 of 255 novel built, ops 385,
+        opset `1:385:fnv1a:ba2f0dc264867954`, from the live registry.
+      - J10 `mem_confidence_handoff` — handoffs carry confidence
+        and uncertainty 0–1; out-of-range values are refused.
+      - J11 `mem_capability_advertise` — matches the live surface
+        (385 ops, 201 novel built).
+      - J12 `mem_failure_log` — "no mesh named 'Cube'" classifies
+        E_NOT_FOUND via the Family D taxonomy; export writes the
+        log as JSON. The log's field for the failed op is
+        `failed_op`: the dispatch key `op` is the log op itself.
+      - J13 `mem_recipe_share` — share from explicit ops or from
+        the journal; fetch bumps the use count; a duplicate id is
+        refused.
+      - J14 `mem_dedup` — the same mesh catalogued twice is one
+        group with one duplicate; `mark` records `duplicate_of`
+        the first catalogued entry.
+      - J15 `mem_request_queue` — submit, claim, fulfil builds "a
+        red cube" into a catalogued draft asset; the fair order
+        interleaves agents (ana, bo, ana); refuse needs a reason;
+        an over-quota fulfil is refused and builds nothing.
+      - J16 `mem_request_protocol` — a valid request validates; an
+        invalid one names every problem (missing agent, empty
+        brief, bad priority, negative max_tris, unknown field).
+      - J17 `mem_quota` — set/get/check/consume with remaining
+        counts; over-consume is refused; no quota is unlimited.
+      - J18 `mem_lifecycle` — draft → review → published with
+        history (3 entries) mirrored into the catalogue; draft →
+        published is refused with the allowed list.
+      - J19 `mem_release_bundle` — two catalogued assets bundle
+        with a manifest hash and a JSON export; verify recomputes
+        the manifest hash and re-checks live hashes, and fails
+        when an asset is deleted.
+      - J20 `mem_trump` — a decision is final until an explicit
+        override with a new reason; the earlier decision is kept
+        in history, never rewritten.
+- **Bugs found by the tests and fixed at root cause in this slice:**
+  catalogue `name` defaulted to empty instead of the target node
+  name; `find_mesh` fell back to the mesh-name table, so a deleted
+  node's orphaned mesh still "existed" for braid/bundle verify —
+  lookup is now by live node name only; the failure log read the
+  dispatch key `op` as the failed op (now `failed_op`); the quota
+  consume response lacked the remaining counts; the request fulfil
+  checked the triangle quota after applying the plan (now measured
+  on a fresh Document first); the cross-tool chain did not restore
+  the scene on a failed Kilnz step (now atomic like a transaction);
+  the release-bundle verify looked up the catalogue name instead
+  of the catalogued node name (catalogue entries now carry
+  `target`).
+- **Family D taxonomy quirk, observed not fixed:** the error
+  taxonomy's fallback for an unclassifiable message is
+  `kErrorClasses[7]`, which is E_IO — so "something unexpected
+  broke" classifies E_IO, and E_INTERNAL is unreachable through
+  classification. That is Family D's behaviour; the test pins it
+  rather than pretending otherwise. Changing the fallback is a
+  Family D decision, not a Family J fix.
+- **Families K–L are `not_built`** (53 features): K 10, L 43.
+  They are later slices; nothing here fakes them.
+- **P17 has not started.** Neural generation stays
+  hardware-gated (no GPU on this host) and is never faked.
+- Carried gaps, unchanged by this slice: the QEM decimator still
+  inverts faces on spheres (Family G's `geo_lod_autorepair` fixes
+  the levels it finds; the decimator itself is not fixed);
+  `translate` asymmetry (op moves the node, graph node bakes the
+  transform — P9 slice 2); lone-edge bevel leaves open corners (P9
+  slice 1); exporters export the base mesh, not the evaluated
+  stack (P9 slice 1); skin/corner attributes and LOD levels do
+  not survive modifier evaluation or baking (P9 slice 1);
+  `solid_from_mesh` convex-only (P7); single-edge fillet scoped
+  to extruded ends (P7 slice 3); sweep tangent kink at
+  closed-path seam (P7 slice 2); no sketch revolve (P7 slice 4);
+  Blender 5.2 / Godot checks (Pillars 2–5); FBX animation
+  re-import loss (Pillar 2); `rig_check` not wired into
+  `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
+  levels (Pillar 5); kiln's FBX import mangles kiln-written FBX
+  files (all verts at y=z=1.0; node translations read [1,1,1]) —
+  pre-existing, needs its own investigation (exported FBX itself
+  is proven correct by Blender).

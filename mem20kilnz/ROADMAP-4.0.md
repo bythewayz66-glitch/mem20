@@ -249,7 +249,7 @@ are all landed; the next version is v3.0 (P13, then P17).
 
 Only on top of v1.5 + v2.0 being real (`VISION.md` §4).
 
-### P13 The 255 AI-native features, families A–L — slice 5 done
+### P13 The 255 AI-native features, families A–L — slice 10 done
 On a stable kernel only. Explicitly **not** on the critical path
 before v2.0; do not let the 255 jump it. Count discipline: proposal
 claimed 263, mechanical recount showed 212, family L (43
@@ -296,7 +296,25 @@ and 7.5 + ASCII) that assimp can import and that reads assimp's
 own exports, STEP AP214 and IGES type 128 read/write, USDA text
 and USDZ read/write. H17 Alembic stays `not_built`: no HDF5/Alembic
 SDK on the host and no Alembic reader to verify against.
-Families I–L remain `not_built` and are
+Slice 9 (Dec 9, 2026, branch `kilnz/v3.0/ai-features-9`):
+Family I, rigging and animation intelligence, fully built — 18 new
+ops, 347 → 365, 53 tests in `tests/test_p13i.py`; proportions-built
+rigs, fish rig, digitigrade conversion, facial rigs, control rigs,
+bone-map inference, foot-preserving retarget, foot-slide removal,
+ground alignment, pole vectors, FK/IK blending, weight
+normalisation, mocap import and cleanup, motion blending,
+procedural gaits, motion planning, rig validation, solve reports.
+Slice 10 (Dec 9, 2026, branch `kilnz/v3.0/ai-features-10`):
+Family J, mem20 substrate integration, fully built — 20 new ops,
+365 → 385, 61 tests in `tests/test_p13j.py`; toolchest
+registration, asset catalogue, braid lineage, journal-learned
+skills, crew fan-out, task splitting, cross-tool chains, external
+labelling, roadmap reporting, confidence handoffs, capability
+advertisement, failure log, shared recipes, dedup, request queue
+with quotas, lifecycle, release bundles, trump decisions. No live
+mem20 server and no network in the engine: named actors share one
+engine, and a record that was never acted on says so.
+Families K–L remain `not_built` and are
 later slices; P17 has not started.
 
 ### P17 Generative pipeline — planned

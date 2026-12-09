@@ -691,6 +691,8 @@ nlohmann::json scene_to_json(const Scene& s) {
     j["protocol"] = protocol_to_json(s.protocol);
     // Generation state (v3.0 P13 slice 5, Family E). Same rule.
     j["gen"] = gen_state_to_json(s.gen);
+    // mem20 substrate state (v3.0 P13 slice 10, Family J). Same rule.
+    j["mem"] = mem_state_to_json(s.mem);
     return j;
 }
 
@@ -1109,6 +1111,9 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
     // Generation state (v3.0 P13 slice 5, Family E). Same rule.
     if (j.contains("gen") && j["gen"].is_object())
         gen_state_from_json(j["gen"], s.gen);
+    // mem20 substrate state (v3.0 P13 slice 10, Family J). Same rule.
+    if (j.contains("mem") && j["mem"].is_object())
+        mem_state_from_json(j["mem"], s.mem);
     if (j.contains("nodes")) {
         for (const auto& jn : j["nodes"]) {
             Node n;

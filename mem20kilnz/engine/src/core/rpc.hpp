@@ -245,6 +245,13 @@ inline const std::vector<std::string>& op_names() {
         "rig_ground_align", "rig_pole_vector", "rig_fk_ik_blend", "rig_weight_norm",
         "rig_mocap_import", "rig_motion_blend", "rig_procedural_gait",
         "rig_motion_plan", "rig_validate", "rig_solve_report",
+        // Family J (P13 slice 10): mem20 substrate integration.
+        "mem_toolchest", "mem_catalog", "mem_braid", "mem_skill_capture",
+        "mem_crew_fanout", "mem_task_split", "mem_cross_tool", "mem_fallback_label",
+        "mem_roadmap_report", "mem_confidence_handoff", "mem_capability_advertise",
+        "mem_failure_log", "mem_recipe_share", "mem_dedup", "mem_request_queue",
+        "mem_request_protocol", "mem_quota", "mem_lifecycle", "mem_release_bundle",
+        "mem_trump",
     };
     return kOps;
 }

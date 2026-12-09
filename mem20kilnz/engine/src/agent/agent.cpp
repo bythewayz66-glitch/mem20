@@ -212,6 +212,13 @@ Each op is an object with field "op". Supported ops:
   - {\"op\":\"rig_mocap_import\",\"path\":\"walk.bvh\"}  (BVH/FBX import plus cleanup: static rotation tracks dropped, foot sliding removed)  / {\"op\":\"rig_motion_blend\",\"a\":\"Walk\",\"b\":\"Run\",\"weight\":0.5}  (blend two clips into a new clip, contact-aware)  / {\"op\":\"rig_procedural_gait\",\"gait\":\"walk\",\"frames\":24}  (walk, run or idle cycle as real keyframes)  / {\"op\":\"rig_motion_plan\",\"goal\":{\"type\":\"reach\",\"bone\":\"Hand.R\",\"target\":[0.5,1.2,0.3]}}  (plan reach, move_to, crouch or look_at as a keyframed clip, reached error measured)
   - {\"op\":\"rig_validate\"}  (every rig problem: orphans, cycles, duplicates, zero-length bones, asymmetry, missing bones, bad weights, dangling controls)  / {\"op\":\"rig_solve_report\"}  (which solver produced a pose and why: constraints re-run, IK residuals, per-bone provenance)
 
+- mem20 substrate integration, Family J (v3.0 P13 slice 10). Kilnz as a citizen of mem20: toolchest registration any agent can discover, a memory-backed asset catalogue, content-addressed lineage in the braid (kiln-local FNV-1a hashes, not submitted anywhere), skills learned from journal ops that actually ran, crew fan-out and task splitting for subagents, chains with mem20yetiz and other organs (external steps are recorded, never executed), honest external-output labelling, roadmap reporting from the live registry, confidence handoffs, failure propagation with the Family D error taxonomy, shared recipes, estate-wide dedup by content hash, a request queue with a schema and quotas enforced at fulfil time, asset lifecycle, reproducible release bundles, and a recorded final say on native-vs-delegated. No live mem20 server and no network in this engine: named actors share one engine, and a record that was never acted on says so.
+  - {\"op\":\"mem_toolchest\",\"action\":\"register\"}  (register Kilnz: live op count, families, hardware)  / {\"op\":\"mem_catalog\",\"action\":\"add\",\"target\":\"Cube\"}  (catalogue a live mesh, measured hash and triangles)  / {\"op\":\"mem_braid\",\"action\":\"commit\",\"asset\":\"Cube\"}  (braid commit, FNV-1a hash chain)  / {\"op\":\"mem_skill_capture\",\"action\":\"capture\",\"name\":\"box-and-paint\"}  (learn a skill from the journal's successful ops)
+  - {\"op\":\"mem_crew_fanout\",\"name\":\"crew-1\",\"members\":[\"a\",\"b\"],\"briefs\":[\"a red cube\",\"a blue sphere\"]}  (fan out briefs across a crew; each builds for real)  / {\"op\":\"mem_task_split\",\"brief\":\"a red cube next to a blue sphere\",\"agents\":[\"a\",\"b\"]}  (split an intent plan into tasks with dependencies)  / {\"op\":\"mem_cross_tool\",\"steps\":[{\"tool\":\"kilnz\",\"op\":{\"op\":\"create\",\"primitive\":\"cube\"}},{\"tool\":\"mem20yetiz\",\"op\":\"render\"}]}  (chain Kilnz with other organs; external steps are not executed)  / {\"op\":\"mem_fallback_label\",\"action\":\"add\",\"output\":\"hero.png\",\"tool\":\"blender\"}  (label external output honestly)
+  - {\"op\":\"mem_roadmap_report\"}  (P13 progress from the live registry)  / {\"op\":\"mem_confidence_handoff\",\"action\":\"send\",\"from\":\"a\",\"to\":\"b\",\"confidence\":0.9,\"uncertainty\":0.1,\"payload\":\"hero\"}  (pass confidence between agents)  / {\"op\":\"mem_capability_advertise\"}  (advertise capabilities: live ops, families, hardware)  / {\"op\":\"mem_failure_log\",\"action\":\"log\",\"message\":\"no mesh named 'Cube'\"}  (log a failure, classified by the error taxonomy)
+  - {\"op\":\"mem_recipe_share\",\"action\":\"share\",\"brief\":\"a red cube\",\"ops\":[{\"op\":\"create\",\"primitive\":\"cube\"}]}  (share a prompt-to-op recipe)  / {\"op\":\"mem_dedup\",\"action\":\"report\"}  (estate-wide dedup by content hash)  / {\"op\":\"mem_request_queue\",\"action\":\"submit\",\"agent\":\"dreamer\",\"brief\":\"a red cube\"}  (request an asset; fulfil builds it, quota-checked)  / {\"op\":\"mem_request_protocol\",\"request\":{\"agent\":\"dreamer\",\"brief\":\"a red cube\"}}  (validate a request against the schema)
+  - {\"op\":\"mem_quota\",\"action\":\"set\",\"agent\":\"dreamer\",\"max_assets\":5,\"max_triangles\":10000}  (per-agent quotas)  / {\"op\":\"mem_lifecycle\",\"action\":\"transition\",\"asset\":\"Cube\",\"to\":\"review\"}  (draft, review, publish, archived)  / {\"op\":\"mem_release_bundle\",\"action\":\"create\",\"assets\":[\"Cube\"]}  (reproducible bundle with provenance and manifest hash)  / {\"op\":\"mem_trump\",\"action\":\"decide\",\"task\":\"hero-model\",\"decision\":\"native\",\"reason\":\"needs kiln rigging\"}  (final say on native-vs-delegated, recorded)
+
 Y is up. A cube of size 1 sitting on the ground has translation [0,0.5,0].
 To extrude a side: select_faces with a region, then extrude. Prefer few ops. Name objects clearly.)";
 
@@ -2888,6 +2895,29 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
     if (c == "rig_motion_plan") return gate_noargs("rig_motion_plan");
     if (c == "rig_validate") return gate_noargs("rig_validate");
     if (c == "rig_solve_report") return gate_noargs("rig_solve_report");
+    // mem20 substrate integration, Family J (v3.0 P13 slice 10).
+    // All twenty take their parameters as JSON; the verbs exist so
+    // every mem op is reachable from the DSL by its own name.
+    if (c == "mem_toolchest") return gate_noargs("mem_toolchest");
+    if (c == "mem_catalog") return gate_noargs("mem_catalog");
+    if (c == "mem_braid") return gate_noargs("mem_braid");
+    if (c == "mem_skill_capture") return gate_noargs("mem_skill_capture");
+    if (c == "mem_crew_fanout") return gate_noargs("mem_crew_fanout");
+    if (c == "mem_task_split") return gate_noargs("mem_task_split");
+    if (c == "mem_cross_tool") return gate_noargs("mem_cross_tool");
+    if (c == "mem_fallback_label") return gate_noargs("mem_fallback_label");
+    if (c == "mem_roadmap_report") return gate_noargs("mem_roadmap_report");
+    if (c == "mem_confidence_handoff") return gate_noargs("mem_confidence_handoff");
+    if (c == "mem_capability_advertise") return gate_noargs("mem_capability_advertise");
+    if (c == "mem_failure_log") return gate_noargs("mem_failure_log");
+    if (c == "mem_recipe_share") return gate_noargs("mem_recipe_share");
+    if (c == "mem_dedup") return gate_noargs("mem_dedup");
+    if (c == "mem_request_queue") return gate_noargs("mem_request_queue");
+    if (c == "mem_request_protocol") return gate_noargs("mem_request_protocol");
+    if (c == "mem_quota") return gate_noargs("mem_quota");
+    if (c == "mem_lifecycle") return gate_noargs("mem_lifecycle");
+    if (c == "mem_release_bundle") return gate_noargs("mem_release_bundle");
+    if (c == "mem_trump") return gate_noargs("mem_trump");
     return false;
 }
 

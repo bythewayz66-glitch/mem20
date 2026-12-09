@@ -3,6 +3,7 @@
 #include "../core/math.hpp"
 #include "gen.hpp"
 #include "intent.hpp"
+#include "mem.hpp"
 #include "modifier.hpp"
 #include "proto.hpp"
 #include "prov.hpp"
@@ -464,6 +465,15 @@ struct Scene {
     /// stored negatives. Serialized in scene JSON like the intent,
     /// provenance and protocol state.
     GenState gen;
+
+    /// mem20 substrate state (v3.0 P13 slice 10, Family J):
+    /// toolchest registration, asset catalogue, braid chain,
+    /// learned skills, crew fan-outs, split tasks, cross-tool
+    /// chains, external labels, failure log, confidence handoffs,
+    /// capability advertisement, shared recipes, asset requests,
+    /// quotas, lifecycle, release bundles and trump decisions.
+    /// Serialized in scene JSON like the other family states.
+    MemState mem;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

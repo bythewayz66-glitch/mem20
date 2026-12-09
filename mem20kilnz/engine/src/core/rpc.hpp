@@ -276,6 +276,9 @@ inline const std::vector<std::string>& op_names() {
         "factory_submit", "factory_queue", "factory_run", "factory_status",
         "factory_ground", "factory_video", "factory_neural", "factory_cost",
         "factory_cancel", "factory_report",
+        // P17 slice 2: placement, retry, game-test feedback, batch runs,
+        // video-engine shots.
+        "factory_retry", "factory_gametest", "factory_batch", "factory_shot",
     };
     return kOps;
 }

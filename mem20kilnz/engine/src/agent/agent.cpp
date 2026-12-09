@@ -2991,6 +2991,14 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
     if (c == "factory_cost") return gate_noargs("factory_cost");
     if (c == "factory_cancel") return gate_noargs("factory_cancel");
     if (c == "factory_report") return gate_noargs("factory_report");
+    // P17 slice 2 — placement, retry, game-test feedback, batch runs,
+    // video-engine shots. Bare verbs run the op with no arguments
+    // (the fields go through JSON-RPC); the verbs exist so the op
+    // surface stays reachable from the DSL like every other family.
+    if (c == "factory_retry") return gate_noargs("factory_retry");
+    if (c == "factory_gametest") return gate_noargs("factory_gametest");
+    if (c == "factory_batch") return gate_noargs("factory_batch");
+    if (c == "factory_shot") return gate_noargs("factory_shot");
     return false;
 }
 

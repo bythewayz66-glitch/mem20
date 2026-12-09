@@ -55,7 +55,10 @@
 // factory_queue, factory_status, factory_ground, factory_cost,
 // factory_report. factory_video writes a video file but also stores
 // the artifact record on the request, so it mutates.
-// factory_neural submits a dispatch job, so it mutates. A storing
+// factory_neural submits a dispatch job, so it mutates. factory_retry
+// and factory_batch run requests, factory_gametest stores a game-test
+// result and updates kilnz_ground, factory_shot writes the shot-plan
+// file and stores the shot record — all four mutate. A storing
 // op that fails writes nothing, so its undo entry is popped by the
 // dispatcher.
 
@@ -81,14 +84,22 @@ struct FactoryState {
     /// [{"stage", "verdict", "detail", "tick"}], "verdicts": {...},
     /// "asset", "catalogue", "bundle_id", "price_usd",
     /// "cost_usd", "neural": {...}, "ground_applied": {...},
-    /// "attempts", "created_tick", "finished_tick"}. Status is
+    /// "attempts", "retries", "placement": {...},
+    /// "game_tests": [...], "video": {...}, "shot": {...},
+    /// "created_tick", "finished_tick"}. Status is
     /// "queued", "running", "shipped", "quarantined", "failed" or
-    /// "cancelled".
+    /// "cancelled". "retries" counts factory_retry attempts
+    /// (capped at 3); "placement" is the grid cell and offset the
+    /// run laid the asset out on; "game_tests" is the audit trail
+    /// of game-test results recorded against the shipped asset;
+    /// "shot" is the mem20videoz shot record when packaged.
     nlohmann::json requests = nlohmann::json::object();
     /// kilnz_ground: {"builds", "sum_fidelity",
-    /// "sum_divergence", "gate_passes", "by_shape": {word:
+    /// "sum_divergence", "gate_passes", "game_tests",
+    /// "game_passes", "by_shape": {word:
     /// {"builds", "sum_fidelity", "sum_divergence",
-    /// "gate_passes", "last_best_seed", "last_fidelity"}}}.
+    /// "gate_passes", "game_tests", "game_passes",
+    /// "last_best_seed", "last_fidelity"}}}.
     /// Means are computed on read; nothing here is a guess.
     nlohmann::json ground = nlohmann::json::object();
     /// Monotonic sequence for ids and logical ticks inside this
@@ -148,5 +159,37 @@ FactoryResult factory_cancel_op(Scene& scene, const nlohmann::json& op);
 // P17.10 — factory_report: counts by status, measured build
 // aggregates, shipped bundles with prices. Read-only.
 FactoryResult factory_report_op(const Scene& scene, const nlohmann::json& op);
+// P17.11 — factory_retry: retry a quarantined or failed request.
+// A retry is a fresh run with the learned ground context; the
+// retry count is recorded and capped at 3 (MAX_FACTORY_RETRIES),
+// so a request that keeps failing stays quarantined instead of
+// looping forever. Mutating.
+FactoryResult factory_retry_op(Document& doc, const nlohmann::json& op);
+// P17.12 — factory_gametest: record a game-test result against a
+// shipped asset — pass/fail as reported by the game, plus measured
+// detail (live triangle count, a fresh gate run) — and feed the
+// outcome into kilnz_ground the same deterministic way fidelity
+// does, so the next build's ground context learns from it.
+// Mutating.
+FactoryResult factory_gametest_op(Document& doc, const nlohmann::json& op);
+// P17.13 — factory_batch: run a batch of queued requests in one
+// call, in submission order, with a per-request verdict for each
+// and one summary. A failure in one request never aborts the
+// others. Mutating; the whole batch is one undo step.
+FactoryResult factory_batch_op(Document& doc, const nlohmann::json& op);
+// P17.14 — factory_shot: package a shipped, filmed asset as a shot
+// for mem20's video engine: a mem20videoz shot-plan JSON (written
+// to 'path', validating against mem20videoz's schema) plus a shot
+// record with the asset, the orbit camera path, a GP-Buffer
+// reference and lineage to the bundle. The status is
+// `ready_for_video_engine`: the plan is consumable by the video
+// engine, which has NOT run it — kiln never claims the engine
+// rendered anything. Mutating.
+FactoryResult factory_shot_op(Document& doc, const nlohmann::json& op);
+
+/// The factory retry cap: a quarantined/failed request may be
+/// retried this many times, then it stays quarantined. Named in
+/// the refusal so the cap is a decision, not a silent stop.
+inline constexpr int kMaxFactoryRetries = 3;
 
 }  // namespace kiln

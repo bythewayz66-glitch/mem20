@@ -125,8 +125,8 @@ def test_run_ships_red_cube(kiln):
     out = _run(kiln, rid)
     req = out["request"]
     assert req["status"] == "shipped"
-    assert _stages(req) == ["quota", "neural", "intent", "generate", "verify",
-                            "gate", "catalogue", "bundle", "ground"]
+    assert _stages(req) == ["quota", "neural", "intent", "generate", "placement",
+                            "verify", "gate", "catalogue", "bundle", "ground"]
     assert req["verdicts"]["neural"]["status"] == "skipped"
     gen = req["verdicts"]["generate"]
     assert gen["asset"] == "Cube"
@@ -175,18 +175,24 @@ def test_ground_feeds_next_build(kiln):
     best_seed = out1["request"]["verdicts"]["generate"]["best_seed"]
     second = _submit(kiln, "a blue cube")
     out2 = _run(kiln, second["id"])
-    # The second cube lands on the first one's origin, so the gate
-    # honestly quarantines it: 50 intersecting triangle pairs. The
-    # factory does not yet offset successive requests, so two
-    # single-object briefs in one scene always collide; that is
-    # recorded as remaining P17 work in TODO.md, not hidden.
-    assert out2["request"]["status"] == "quarantined"
+    # Slice 2 placement: the second cube is laid out on the next
+    # grid cell instead of landing on the first one's origin, and
+    # its engine-uniquified `Cube.001` name is sanitized to
+    # `Cube001` so the gate's naming convention passes. Both ship.
+    assert out2["request"]["status"] == "shipped"
+    assert out2["request"]["verdicts"]["generate"]["asset"] == "Cube001"
+    # Cell (1, 0): the step is the cube's jittered width + 1 m, so
+    # the offset is ~2 m in x, exactly 0 in y/z.
+    assert out2["request"]["placement"]["cell"] == [1, 0]
+    off = out2["request"]["placement"]["offset"]
+    assert 1.9 < off[0] < 2.1 and off[1] == 0 and off[2] == 0
+    assert out2["request"]["placement"]["renamed"] == {"Cube.001": "Cube001"}
     gate = out2["request"]["verdicts"]["gate"]
-    assert gate["verdict"] == "fail"
-    assert any(f["code"] == "interpenetration" for f in gate["findings"])
-    # The ground still learned from the quarantined build, and the
-    # next build demonstrably started from the first build's best
-    # seed even though it did not ship.
+    assert gate["verdict"] == "pass"
+    assert not any(f["code"] == "interpenetration" for f in gate["findings"])
+    assert not any(f["code"] == "naming_violation" for f in gate["findings"])
+    # The ground still learned from both builds, and the second
+    # build demonstrably started from the first build's best seed.
     applied = out2["request"]["ground_applied"]
     assert applied["seeds"][0] == best_seed
     assert applied["candidate_count"] in (8, 12)

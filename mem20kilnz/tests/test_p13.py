@@ -160,8 +160,8 @@ def test_p13_list_filters(kiln):
     assert parity["count"] == 62
 
 
-def test_op_surface_448(kiln):
-    assert kiln.ping()["ops"] == 448
+def test_op_surface_452(kiln):
+    assert kiln.ping()["ops"] == 452
     names = kiln.op_names()
     for name in FAMILY_A_OPS + ("p13_list", "p13_status"):
         assert name in names, name

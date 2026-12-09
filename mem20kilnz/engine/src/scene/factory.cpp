@@ -31,7 +31,9 @@
 #include "scene.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <fstream>
 #include <set>
 
 namespace kiln {
@@ -105,6 +107,159 @@ const Mesh* find_mesh(const Scene& s, const std::string& name) {
     return nullptr;
 }
 
+/// The gate's naming convention, replicated here so the factory can
+/// fix a name before the gate ever sees it (gate.cpp's name_ok /
+/// sanitize_name — PascalCase letters, digits and underscores,
+/// starting with an uppercase letter). The factory does not change
+/// the convention; it applies it. Changing the convention itself is
+/// a kernel decision, not a factory one.
+bool factory_name_ok(const std::string& name) {
+    if (name.empty()) return false;
+    unsigned char c0 = static_cast<unsigned char>(name[0]);
+    if (c0 < 'A' || c0 > 'Z') return false;
+    for (size_t i = 1; i < name.size(); ++i) {
+        unsigned char c = static_cast<unsigned char>(name[i]);
+        bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                  (c >= '0' && c <= '9') || c == '_';
+        if (!ok) return false;
+    }
+    return true;
+}
+
+std::string factory_sanitize_name(const std::string& name) {
+    std::string out;
+    for (char ch : name) {
+        unsigned char c = static_cast<unsigned char>(ch);
+        bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                  (c >= '0' && c <= '9') || c == '_';
+        if (ok) out.push_back(ch);
+    }
+    if (out.empty()) out = "Asset";
+    if (out[0] >= 'a' && out[0] <= 'z') out[0] = static_cast<char>(out[0] - 'a' + 'A');
+    if (out[0] < 'A' || out[0] > 'Z') out = "Asset_" + out;
+    return out;
+}
+
+/// World-space bounds of one mesh node (positions through the node
+/// world matrix). False when the node has no mesh or no positions.
+bool node_world_bounds(const Scene& s, int node_index, double lo[3], double hi[3]) {
+    const Node& n = s.nodes[node_index];
+    if (n.type != NodeType::Mesh || n.mesh < 0 ||
+        n.mesh >= static_cast<int>(s.meshes.size()))
+        return false;
+    const Mesh& m = s.meshes[static_cast<size_t>(n.mesh)];
+    if (m.positions.empty()) return false;
+    Mat4 w = s.world_matrix(node_index);
+    bool first = true;
+    for (const Vec3& p : m.positions) {
+        Vec3 q = transform_point(w, p);
+        if (first) {
+            lo[0] = hi[0] = q.x;
+            lo[1] = hi[1] = q.y;
+            lo[2] = hi[2] = q.z;
+            first = false;
+        } else {
+            lo[0] = std::min(lo[0], static_cast<double>(q.x));
+            hi[0] = std::max(hi[0], static_cast<double>(q.x));
+            lo[1] = std::min(lo[1], static_cast<double>(q.y));
+            hi[1] = std::max(hi[1], static_cast<double>(q.y));
+            lo[2] = std::min(lo[2], static_cast<double>(q.z));
+            hi[2] = std::max(hi[2], static_cast<double>(q.z));
+        }
+    }
+    return true;
+}
+
+bool aabbs_overlap(const double alo[3], const double ahi[3], const double blo[3],
+                   const double bhi[3], double gap) {
+    for (int a = 0; a < 3; ++a)
+        if (alo[a] - gap > bhi[a] || blo[a] - gap > ahi[a]) return false;
+    return true;
+}
+
+/// Per-request placement: lay a freshly built group out on a grid
+/// so successive requests in one shared scene do not land on each
+/// other and get quarantined for interpenetration. The grid step
+/// comes from the group's own world bounds plus a 1 m margin, so a
+/// big asset gets big cells and a small asset gets small ones.
+/// Cells are tried row-major (4 columns, up to 64 rows) and the
+/// first cell whose shifted group bounds clear every other mesh
+/// node's world bounds wins; when no cell is free the group is
+/// placed right of everything in the scene, which always clears
+/// because nothing extends past the scene's max x. Deterministic:
+/// the same scene state always yields the same cell. Returns the
+/// offset, the cell, and whether the fallback was used.
+struct Placement {
+    double offset[3] = {0, 0, 0};
+    int col = 0;
+    int row = 0;
+    bool fallback = false;
+};
+
+Placement place_group(const Scene& s, const std::vector<int>& group_nodes) {
+    Placement out;
+    double glo[3] = {0, 0, 0}, ghi[3] = {0, 0, 0};
+    bool have_group = false;
+    for (int ni : group_nodes) {
+        double lo[3], hi[3];
+        if (!node_world_bounds(s, ni, lo, hi)) continue;
+        if (!have_group) {
+            for (int a = 0; a < 3; ++a) {
+                glo[a] = lo[a];
+                ghi[a] = hi[a];
+            }
+            have_group = true;
+        } else {
+            for (int a = 0; a < 3; ++a) {
+                glo[a] = std::min(glo[a], lo[a]);
+                ghi[a] = std::max(ghi[a], hi[a]);
+            }
+        }
+    }
+    if (!have_group) return out;
+    std::set<int> group_set(group_nodes.begin(), group_nodes.end());
+    std::vector<std::array<double, 6>> others;
+    double scene_max_x = glo[0];
+    for (int i = 0; i < static_cast<int>(s.nodes.size()); ++i) {
+        if (group_set.count(i)) continue;
+        double lo[3], hi[3];
+        if (!node_world_bounds(s, i, lo, hi)) continue;
+        others.push_back({lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]});
+        scene_max_x = std::max(scene_max_x, hi[0]);
+    }
+    const double step_x = std::max(1.0, (ghi[0] - glo[0]) + 1.0);
+    const double step_z = std::max(1.0, (ghi[2] - glo[2]) + 1.0);
+    const double gap = 0.02;
+    for (int row = 0; row < 64; ++row) {
+        for (int col = 0; col < 4; ++col) {
+            const double ox = col * step_x;
+            const double oz = row * step_z;
+            const double clo[3] = {glo[0] + ox, glo[1], glo[2] + oz};
+            const double chi[3] = {ghi[0] + ox, ghi[1], ghi[2] + oz};
+            bool clear = true;
+            for (const auto& o : others) {
+                if (aabbs_overlap(clo, chi, &o[0], &o[3], gap)) {
+                    clear = false;
+                    break;
+                }
+            }
+            if (clear) {
+                out.offset[0] = ox;
+                out.offset[1] = 0;
+                out.offset[2] = oz;
+                out.col = col;
+                out.row = row;
+                return out;
+            }
+        }
+    }
+    out.offset[0] = (scene_max_x + 1.0) - glo[0];
+    out.offset[1] = 0;
+    out.offset[2] = 0;
+    out.fallback = true;
+    return out;
+}
+
 /// While non-zero, apply_op does not append journal entries. The
 /// factory's own journal entry is the record of the whole run; the
 /// inners are leaves of that batch, not standalone entries.
@@ -143,6 +298,8 @@ void ensure_ground(FactoryState& f) {
     if (!f.ground.contains("sum_fidelity")) f.ground["sum_fidelity"] = 0.0;
     if (!f.ground.contains("sum_divergence")) f.ground["sum_divergence"] = 0.0;
     if (!f.ground.contains("gate_passes")) f.ground["gate_passes"] = 0;
+    if (!f.ground.contains("game_tests")) f.ground["game_tests"] = 0;
+    if (!f.ground.contains("game_passes")) f.ground["game_passes"] = 0;
     if (!f.ground.contains("by_shape")) f.ground["by_shape"] = nlohmann::json::object();
 }
 
@@ -152,6 +309,8 @@ void ensure_shape_ground(nlohmann::json& by_shape, const std::string& word) {
                           {"sum_fidelity", 0.0},
                           {"sum_divergence", 0.0},
                           {"gate_passes", 0},
+                          {"game_tests", 0},
+                          {"game_passes", 0},
                           {"last_best_seed", nullptr},
                           {"last_fidelity", nullptr}};
 }
@@ -171,6 +330,12 @@ nlohmann::json ground_json(const FactoryState& f) {
     out["gate_pass_rate"] =
         builds > 0 ? nlohmann::json(static_cast<double>(f.ground.value("gate_passes", 0)) / builds)
                    : nlohmann::json(nullptr);
+    const int game_tests = f.ground.value("game_tests", 0);
+    out["game_tests"] = game_tests;
+    out["game_pass_rate"] =
+        game_tests > 0
+            ? nlohmann::json(static_cast<double>(f.ground.value("game_passes", 0)) / game_tests)
+            : nlohmann::json(nullptr);
     nlohmann::json by_shape = nlohmann::json::object();
     if (f.ground.contains("by_shape") && f.ground["by_shape"].is_object()) {
         for (auto it = f.ground["by_shape"].begin(); it != f.ground["by_shape"].end(); ++it) {
@@ -187,6 +352,12 @@ nlohmann::json ground_json(const FactoryState& f) {
                                                            it.value().value("gate_passes", 0)) /
                                                        b)
                                       : nlohmann::json(nullptr);
+            const int gt = it.value().value("game_tests", 0);
+            e["game_tests"] = gt;
+            e["game_pass_rate"] =
+                gt > 0 ? nlohmann::json(static_cast<double>(it.value().value("game_passes", 0)) /
+                                        gt)
+                       : nlohmann::json(nullptr);
             by_shape[it.key()] = e;
         }
     }
@@ -198,18 +369,41 @@ nlohmann::json ground_json(const FactoryState& f) {
 /// documented rules over measured past outcomes:
 /// - candidate count 8, or 12 when any shape word in the brief has
 ///   at least 2 past builds with mean fidelity below 0.7;
+/// - candidate count 12 also when any shape word in the brief has
+///   at least 2 recorded game tests with a pass rate below 0.5 —
+///   the game said the asset did not play, so the next build tries
+///   more candidates before shipping;
 /// - seed list starts from the best seed a matching shape word ever
 ///   produced, then 0..count-1, deduplicated.
+/// The "reasons" list names every rule that fired, so a build is
+/// auditable against the ground it started from.
 nlohmann::json ground_adjustments(const FactoryState& f, const std::vector<std::string>& words) {
     int count = 8;
     nlohmann::json seeds = nlohmann::json::array();
+    nlohmann::json reasons = nlohmann::json::array();
     std::set<int> seen;
     if (f.ground.contains("by_shape") && f.ground["by_shape"].is_object()) {
         for (const auto& w : words) {
             if (!f.ground["by_shape"].contains(w)) continue;
             const auto& e = f.ground["by_shape"][w];
             const int b = e.value("builds", 0);
-            if (b >= 2 && e.value("sum_fidelity", 0.0) / b < 0.7) count = 12;
+            if (b >= 2 && e.value("sum_fidelity", 0.0) / b < 0.7) {
+                count = 12;
+                reasons.push_back("mean fidelity " +
+                                  std::to_string(e.value("sum_fidelity", 0.0) / b) + " < 0.7 for '" +
+                                  w + "' over " + std::to_string(b) + " builds");
+            }
+            const int gt = e.value("game_tests", 0);
+            if (gt >= 2 &&
+                static_cast<double>(e.value("game_passes", 0)) / gt < 0.5) {
+                count = 12;
+                reasons.push_back("game-test pass rate " +
+                                  std::to_string(static_cast<double>(
+                                                     e.value("game_passes", 0)) /
+                                                 gt) +
+                                  " < 0.5 for '" + w + "' over " + std::to_string(gt) +
+                                  " game tests");
+            }
             if (e.contains("last_best_seed") && e["last_best_seed"].is_number_integer()) {
                 int s = e["last_best_seed"].get<int>();
                 if (!seen.count(s)) {
@@ -225,7 +419,7 @@ nlohmann::json ground_adjustments(const FactoryState& f, const std::vector<std::
             seeds.push_back(i);
         }
     }
-    return {{"candidate_count", count}, {"seeds", seeds}};
+    return {{"candidate_count", count}, {"seeds", seeds}, {"reasons", reasons}};
 }
 
 /// Record one pipeline stage on the request and in its verdicts.
@@ -260,6 +454,23 @@ void update_ground(FactoryState& f, const std::vector<std::string>& words, doubl
         e["gate_passes"] = e.value("gate_passes", 0) + (gate_pass ? 1 : 0);
         e["last_best_seed"] = best_seed;
         e["last_fidelity"] = fidelity;
+    }
+}
+
+/// Update kilnz_ground from one game-test result. The pass/fail is
+/// the game's own verdict as reported; the counts are what the
+/// next build's ground rule reads. A game test is not a build, so
+/// it never touches the build aggregates — only the game-test ones.
+void update_ground_gametest(FactoryState& f, const std::vector<std::string>& words,
+                            bool passed) {
+    ensure_ground(f);
+    f.ground["game_tests"] = f.ground.value("game_tests", 0) + 1;
+    f.ground["game_passes"] = f.ground.value("game_passes", 0) + (passed ? 1 : 0);
+    for (const auto& w : words) {
+        ensure_shape_ground(f.ground["by_shape"], w);
+        auto& e = f.ground["by_shape"][w];
+        e["game_tests"] = e.value("game_tests", 0) + 1;
+        e["game_passes"] = e.value("game_passes", 0) + (passed ? 1 : 0);
     }
 }
 
@@ -461,6 +672,10 @@ FactoryResult factory_submit_op(Document& doc, const nlohmann::json& op) {
     req["neural"] = nullptr;
     req["ground_applied"] = nullptr;
     req["attempts"] = 0;
+    req["retries"] = 0;
+    req["placement"] = nullptr;
+    req["game_tests"] = nlohmann::json::array();
+    req["shot"] = nullptr;
     req["created_tick"] = tick;
     req["finished_tick"] = 0;
     f.requests[id] = req;
@@ -584,14 +799,20 @@ FactoryResult run_request(Document& doc, const std::string& id) {
     const std::vector<std::string> words = spec_shape_words(spec);
 
     // Stage 3 — seeded generation (Family E), with the ground
-    // adjustments for this brief applied and recorded.
+    // adjustments for this brief applied and recorded. The stage
+    // verdict is recorded after placement (stage 3b), so it names
+    // the placed asset with its measured triangle count.
     int best_seed = -1;
     double best_fitness = 0.0;
     std::string asset;
     int asset_tris = 0;
+    int candidate_count = 0;
+    int requested_candidates = 0;
+    std::vector<std::string> new_nodes;
     {
         nlohmann::json adj = ground_adjustments(f, words);
         req["ground_applied"] = adj;
+        requested_candidates = adj.value("candidate_count", 0);
         const std::vector<std::string> before = mesh_node_names(doc.scene);
         OpResult g = apply_op(doc, {{"op", "gen_seed_search"},
                                     {"brief", brief},
@@ -604,28 +825,101 @@ FactoryResult run_request(Document& doc, const std::string& id) {
             return hard_fail("generate", "seed search built no candidate to apply");
         best_seed = g.data.value("applied_seed", -1);
         best_fitness = g.data.value("best_fitness", 0.0);
+        candidate_count = static_cast<int>(
+            g.data.value("candidates", nlohmann::json::array()).size());
         const std::vector<std::string> after = mesh_node_names(doc.scene);
         std::set<std::string> had(before.begin(), before.end());
         for (const auto& n : after) {
-            if (!had.count(n)) {
-                asset = n;
-                break;
+            if (!had.count(n)) new_nodes.push_back(n);
+        }
+        if (new_nodes.empty())
+            return hard_fail("generate", "seed search applied but no new mesh node appeared");
+    }
+
+    // Stage 3b — per-request placement. Every request builds at
+    // the plan's origin, so without this a queue of single-object
+    // briefs lands on one spot and the second is quarantined for
+    // interpenetration (slice 1 measured 50 intersecting triangle
+    // pairs). The new group is laid out on the grid (see
+    // place_group) and translated there as one unit, so a
+    // multi-object brief keeps its relative layout. The engine
+    // uniquifies a repeated name to `Cube.001`, which the gate's
+    // naming convention rejects, so a new node whose name breaks
+    // the convention is renamed to its sanitized form first (a
+    // free name is kept verbatim by the rename op). Both steps run
+    // before verify and the gate, so the gate judges the placed,
+    // named asset — not the origin pile.
+    {
+        nlohmann::json renames = nlohmann::json::object();
+        std::set<std::string> taken;
+        for (const auto& n : doc.scene.nodes) taken.insert(n.name);
+        std::vector<std::string> placed_names;
+        for (const auto& old_name : new_nodes) {
+            std::string cur = old_name;
+            if (!factory_name_ok(cur)) {
+                std::string base = factory_sanitize_name(cur);
+                std::string cand = base;
+                int suffix = 2;
+                taken.erase(cur);
+                while (taken.count(cand)) {
+                    cand = base + "_" + std::to_string(suffix++);
+                }
+                OpResult rn = apply_op(doc, {{"op", "rename"},
+                                             {"target", cur},
+                                             {"to", cand}});
+                if (!rn.ok) return hard_fail("placement", "rename failed: " + rn.message);
+                taken.insert(cand);
+                renames[cur] = cand;
+                cur = cand;
+            }
+            placed_names.push_back(cur);
+        }
+        std::vector<int> group_idx;
+        for (const auto& nm : placed_names) {
+            for (int i = 0; i < static_cast<int>(doc.scene.nodes.size()); ++i) {
+                if (doc.scene.nodes[i].name == nm &&
+                    doc.scene.nodes[i].type == NodeType::Mesh) {
+                    group_idx.push_back(i);
+                    break;
+                }
             }
         }
-        if (asset.empty())
-            return hard_fail("generate", "seed search applied but no new mesh node appeared");
+        if (group_idx.empty())
+            return hard_fail("placement", "placed nodes vanished from the scene");
+        Placement pl = place_group(doc.scene, group_idx);
+        if (pl.offset[0] != 0 || pl.offset[1] != 0 || pl.offset[2] != 0) {
+            nlohmann::json delta = {pl.offset[0], pl.offset[1], pl.offset[2]};
+            for (const auto& nm : placed_names) {
+                OpResult tr = apply_op(doc, {{"op", "translate"},
+                                             {"target", nm},
+                                             {"delta", delta}});
+                if (!tr.ok) return hard_fail("placement", "translate failed: " + tr.message);
+            }
+        }
+        asset = placed_names.front();
         const Mesh* m = find_mesh(doc.scene, asset);
         if (m) asset_tris = mesh_triangle_count(*m);
         req["asset"] = asset;
+        req["placement"] = {{"cell", {pl.col, pl.row}},
+                            {"offset", {pl.offset[0], pl.offset[1], pl.offset[2]}},
+                            {"fallback", pl.fallback},
+                            {"renamed", renames},
+                            {"nodes", placed_names}};
         record_stage(req, f, "generate", "applied",
                      {{"best_seed", best_seed},
                       {"best_fitness", best_fitness},
                       {"asset", asset},
                       {"asset_triangles", asset_tris},
-                      {"candidate_count", adj["candidate_count"]},
-                      {"candidates", static_cast<int>(
-                                         g.data.value("candidates", nlohmann::json::array())
-                                             .size())}});
+                      {"candidate_count", requested_candidates},
+                      {"candidates", candidate_count}});
+        record_stage(req, f, "placement", "placed",
+                     {{"asset", asset},
+                      {"asset_triangles", asset_tris},
+                      {"cell", {pl.col, pl.row}},
+                      {"offset", {pl.offset[0], pl.offset[1], pl.offset[2]}},
+                      {"fallback", pl.fallback},
+                      {"renamed", renames},
+                      {"nodes", placed_names}});
     }
 
     // Quota consume (Family J) with the measured triangles. A
@@ -1070,6 +1364,318 @@ FactoryResult factory_report_op(const Scene& scene, const nlohmann::json& op) {
                       {"total_cost_usd", total_cost},
                       {"costed_bundles", costed},
                       {"ground", ground_json(f)}});
+}
+
+// ---------------------------------------------------------------------------
+// P17.11 — factory_retry
+// ---------------------------------------------------------------------------
+
+FactoryResult factory_retry_op(Document& doc, const nlohmann::json& op) {
+    FactoryState& f = doc.scene.factory;
+    const std::string id = fstr(op, "id");
+    if (id.empty()) return fail_result("factory_retry: 'id' is required");
+    if (!f.requests.contains(id))
+        return fail_result("factory_retry: no request '" + id + "'");
+    nlohmann::json& req = f.requests[id];
+    const std::string status = req.value("status", std::string(""));
+    if (status != "quarantined" && status != "failed")
+        return fail_result("factory_retry: request '" + id + "' is " + status +
+                           "; only a quarantined or failed request can be retried");
+    const int retries = req.value("retries", 0);
+    if (retries >= kMaxFactoryRetries)
+        return fail_result("factory_retry: request '" + id + "' has been retried " +
+                           std::to_string(kMaxFactoryRetries) +
+                           " times (the factory cap); it stays " + status);
+    // A retry is a fresh run: the request goes back to queued, the
+    // retry is counted, and run_request picks up the ground the
+    // failed attempt fed back — including any game-test outcomes
+    // recorded since. The previous attempt's asset stays in the
+    // scene, quarantined; placement lays the fresh build out on
+    // the next free grid cell, so the retry cannot collide with
+    // its own predecessor.
+    req["retries"] = retries + 1;
+    req["status"] = "queued";
+    record_stage(req, f, "retry", "queued",
+                 {{"retry", retries + 1},
+                  {"max_retries", kMaxFactoryRetries},
+                  {"previous_status", status}});
+    JournalSuppress guard(doc);
+    return run_request(doc, id);
+}
+
+// ---------------------------------------------------------------------------
+// P17.12 — factory_gametest
+// ---------------------------------------------------------------------------
+
+FactoryResult factory_gametest_op(Document& doc, const nlohmann::json& op) {
+    FactoryState& f = doc.scene.factory;
+    const std::string id = fstr(op, "id");
+    if (id.empty()) return fail_result("factory_gametest: 'id' is required");
+    if (!f.requests.contains(id))
+        return fail_result("factory_gametest: no request '" + id + "'");
+    nlohmann::json& req = f.requests[id];
+    if (req.value("status", std::string("")) != "shipped")
+        return fail_result("factory_gametest: request '" + id + "' is " +
+                           req.value("status", std::string("")) +
+                           "; only a shipped asset can be game-tested");
+    const std::string result = fstr(op, "result");
+    if (result != "pass" && result != "fail")
+        return fail_result("factory_gametest: 'result' must be 'pass' or 'fail'");
+    const std::string asset = req.value("asset", std::string(""));
+    const Mesh* m = asset.empty() ? nullptr : find_mesh(doc.scene, asset);
+    if (!m)
+        return fail_result("factory_gametest: asset '" + asset + "' is no longer in the scene");
+    const int measured_tris = mesh_triangle_count(*m);
+    // A caller-reported triangle count is recorded as reported and
+    // compared against the measured count, never trusted over it:
+    // the game may have LOD'd the mesh, so a mismatch is a fact to
+    // record, not an error to refuse.
+    nlohmann::json reported = nullptr;
+    bool mismatch = false;
+    if (op.contains("triangles")) {
+        if (!op["triangles"].is_number_integer() || op["triangles"].get<int>() < 0)
+            return fail_result("factory_gametest: 'triangles' must be a non-negative integer");
+        reported = op["triangles"].get<int>();
+        mismatch = reported.get<int>() != measured_tris;
+    }
+    // Measured: a fresh gate run over the live scene. The gate is
+    // scene-wide, so the verdict is labelled as such — the game
+    // loads the asset, kiln can only gate the scene it is in.
+    OpResult gv = apply_op(doc, {{"op", "gate_validate"}});
+    if (!gv.ok) return fail_result("factory_gametest: gate failed: " + gv.message);
+    nlohmann::json finding_codes = nlohmann::json::array();
+    for (const auto& fd : gv.data.value("findings", nlohmann::json::array())) {
+        if (fd.is_object() && fd.contains("code"))
+            finding_codes.push_back(fd["code"]);
+    }
+    const bool passed = result == "pass";
+    // Shape words from the brief, recompiled deterministically, so
+    // the ground update keys on the same words the build did.
+    nlohmann::json spec = intent_parse_brief(req.value("brief", std::string("")));
+    const std::vector<std::string> words = spec_shape_words(spec);
+    update_ground_gametest(f, words, passed);
+    nlohmann::json rec = {{"result", result},
+                          {"passed", passed},
+                          {"asset", asset},
+                          {"triangles_measured", measured_tris},
+                          {"triangles_reported", reported},
+                          {"triangle_mismatch", mismatch},
+                          {"gate_verdict", gv.data.value("verdict", std::string(""))},
+                          {"gate_fail_count",
+                           gv.data.value("counts", nlohmann::json::object()).value("fail", 0)},
+                          {"gate_findings", finding_codes},
+                          {"load", fstr(op, "load")},
+                          {"notes", fstr(op, "notes")},
+                          {"tick", ++f.seq}};
+    req["game_tests"].push_back(rec);
+    record_stage(req, f, "gametest", passed ? "pass" : "fail", rec);
+    return ok_result("game test for '" + id + "': " + result + " (" + asset + ", " +
+                         std::to_string(measured_tris) + " triangles measured, gate " +
+                         gv.data.value("verdict", std::string("")) + ")",
+                     {{"id", id}, {"game_test", rec}});
+}
+
+// ---------------------------------------------------------------------------
+// P17.13 — factory_batch
+// ---------------------------------------------------------------------------
+
+FactoryResult factory_batch_op(Document& doc, const nlohmann::json& op) {
+    FactoryState& f = doc.scene.factory;
+    std::vector<std::string> ids;
+    if (op.contains("ids")) {
+        if (!op["ids"].is_array())
+            return fail_result("factory_batch: 'ids' must be an array of request ids");
+        for (const auto& v : op["ids"]) {
+            if (!v.is_string())
+                return fail_result("factory_batch: 'ids' must contain only strings");
+            ids.push_back(v.get<std::string>());
+        }
+    } else {
+        for (const auto& [key, req] : ordered_requests(f)) {
+            if (req.value("status", std::string("")) == "queued") ids.push_back(key);
+        }
+    }
+    if (ids.empty()) return fail_result("factory_batch: no queued request to run");
+    // The whole batch is one undo step and one journal entry: the
+    // guard holds for every run, and each run trims its own inner
+    // undo entries. A hard failure inside one run restores that
+    // run's snapshot and marks that request failed; the loop
+    // continues with the next request.
+    JournalSuppress guard(doc);
+    nlohmann::json results = nlohmann::json::array();
+    int shipped = 0, quarantined = 0, failed = 0, skipped = 0;
+    for (const auto& id : ids) {
+        if (!f.requests.contains(id)) {
+            results.push_back({{"id", id},
+                               {"status", "unknown"},
+                               {"ok", false},
+                               {"message", "no request '" + id + "'"}});
+            ++skipped;
+            continue;
+        }
+        const std::string status = f.requests[id].value("status", std::string(""));
+        if (status != "queued") {
+            results.push_back({{"id", id},
+                               {"status", status},
+                               {"ok", false},
+                               {"message", "request '" + id + "' is " + status + ", not queued"}});
+            ++skipped;
+            continue;
+        }
+        FactoryResult r = run_request(doc, id);
+        const std::string done = f.requests[id].value("status", std::string(""));
+        results.push_back(
+            {{"id", id}, {"status", done}, {"ok", r.ok}, {"message", r.message}});
+        if (done == "shipped")
+            ++shipped;
+        else if (done == "quarantined")
+            ++quarantined;
+        else if (done == "failed")
+            ++failed;
+        else
+            ++skipped;
+    }
+    nlohmann::json summary = {{"total", static_cast<int>(ids.size())},
+                              {"shipped", shipped},
+                              {"quarantined", quarantined},
+                              {"failed", failed},
+                              {"skipped", skipped}};
+    return ok_result("factory batch: " + std::to_string(shipped) + " shipped, " +
+                         std::to_string(quarantined) + " quarantined, " +
+                         std::to_string(failed) + " failed, " + std::to_string(skipped) +
+                         " skipped",
+                     {{"results", results}, {"summary", summary}});
+}
+
+// ---------------------------------------------------------------------------
+// P17.14 — factory_shot
+// ---------------------------------------------------------------------------
+
+FactoryResult factory_shot_op(Document& doc, const nlohmann::json& op) {
+    FactoryState& f = doc.scene.factory;
+    const std::string id = fstr(op, "id");
+    if (id.empty()) return fail_result("factory_shot: 'id' is required");
+    if (!f.requests.contains(id))
+        return fail_result("factory_shot: no request '" + id + "'");
+    nlohmann::json& req = f.requests[id];
+    if (req.value("status", std::string("")) != "shipped")
+        return fail_result("factory_shot: request '" + id + "' is " +
+                           req.value("status", std::string("")) +
+                           "; only a shipped asset can be packaged as a shot");
+    if (!req.contains("video") || !req["video"].is_object())
+        return fail_result("factory_shot: request '" + id +
+                           "' has no filmed video; run factory_video first");
+    const std::string path = fstr(op, "path");
+    if (path.empty()) return fail_result("factory_shot: 'path' for the shot-plan JSON is required");
+    const std::string asset = req.value("asset", std::string(""));
+    if (asset.empty() || !find_mesh(doc.scene, asset))
+        return fail_result("factory_shot: asset '" + asset + "' is no longer in the scene");
+    const nlohmann::json video = req["video"];
+    const std::string bundle = req.value("bundle_id", std::string(""));
+    const std::string camera_path = video.value("camera_path", std::string(""));
+    const int width = video.value("width", 320);
+    const int height = video.value("height", 180);
+    const int fps = video.value("fps", 12);
+    const double duration = video.value("duration_s", 1.0);
+    const std::string gpb_path = fstr(op, "gp_buffer_path", path + ".gpbuffer");
+    JournalSuppress guard(doc);
+    const size_t saved_undo = doc.undo.size();
+    auto trim_undo = [&]() {
+        if (doc.undo.size() > saved_undo) doc.undo.resize(saved_undo);
+    };
+    // GP-Buffer: a real raster of the live scene (colour, depth,
+    // normals, opacity) for the video engine's 3D path. It
+    // rasterizes the scene as it stands, so it is labelled with
+    // the shot's asset rather than claimed to be the asset alone.
+    OpResult gpb = apply_op(doc, {{"op", "gen_gp_buffer"},
+                                  {"path", gpb_path},
+                                  {"width", width},
+                                  {"height", height}});
+    if (!gpb.ok) {
+        trim_undo();
+        return fail_result("factory_shot: GP-Buffer failed: " + gpb.message);
+    }
+    // The shot plan: mem20videoz's shot-plan schema (title,
+    // width/height/fps, scenes with a camera and 2D elements).
+    // The video engine has no image element type — its own README
+    // says the Kilnz frame reaches it as a still the renderer
+    // pans/zooms, and that wiring is a later step — so the plan
+    // carries the title card for the shot and the record below
+    // carries the filmed video, the orbit camera path and the
+    // GP-Buffer. The plan must validate against the schema; the
+    // Python tests check that with the real validator.
+    const std::string title = "Kilnz factory shot: " + req.value("brief", asset);
+    nlohmann::json plan = {
+        {"title", title},
+        {"width", width},
+        {"height", height},
+        {"fps", fps},
+        {"scenes",
+         nlohmann::json::array(
+             {{{"name", asset},
+               {"duration_s", duration},
+               {"background", "#0C0C0C"},
+               {"camera", {{"zoom", {1.0, 1.15}}, {"pan", {0, 0, 0, 0}}}},
+               {"elements",
+                nlohmann::json::array(
+                    {{{"type", "gradient"}, {"top", "#0C0C0C"}, {"bottom", "#2A1E12"}},
+                     {{"type", "text"},
+                      {"text", asset + " — " + bundle},
+                      {"x", width / 2},
+                      {"y", height - 20},
+                      {"size", 28},
+                      {"fill", "#DED6C4"},
+                      {"font", "bold"}}})}}})}};
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    if (!out) {
+        trim_undo();
+        return fail_result("factory_shot: cannot write shot plan '" + path + "'");
+    }
+    out << plan.dump(2) << "\n";
+    out.close();
+    if (!out) {
+        trim_undo();
+        return fail_result("factory_shot: failed writing shot plan '" + path + "'");
+    }
+    OpResult lin = apply_op(doc, {{"op", "gen_stage_lineage"},
+                                  {"action", "record"},
+                                  {"artifact", path},
+                                  {"stage", "factory_shot"},
+                                  {"parent", bundle}});
+    if (!lin.ok) {
+        trim_undo();
+        return fail_result("factory_shot: lineage failed: " + lin.message);
+    }
+    nlohmann::json shot = {
+        {"path", path},
+        {"status", "ready_for_video_engine"},
+        {"engine", "mem20videoz"},
+        {"asset", asset},
+        {"bundle_id", bundle},
+        {"camera_path", camera_path},
+        {"gp_buffer",
+         {{"path", gpb_path},
+          {"bytes", gpb.data.value("bytes", 0)},
+          {"covered_pixels", gpb.data.value("covered_pixels", 0)},
+          {"coverage", gpb.data.value("coverage", 0.0)},
+          {"mean_depth", gpb.data.value("mean_depth", 0.0)},
+          {"channels", gpb.data.value("channels", nlohmann::json::array())}}},
+        {"video", video},
+        {"plan",
+         {{"title", title},
+          {"width", width},
+          {"height", height},
+          {"fps", fps},
+          {"duration_s", duration},
+          {"scenes", 1}}},
+        {"note", "shot plan validates against mem20videoz's shot-plan schema; the video "
+                 "engine has not run it"}};
+    req["shot"] = shot;
+    record_stage(req, f, "shot", "ready_for_video_engine",
+                 {{"path", path}, {"gp_buffer", gpb_path}, {"camera_path", camera_path}});
+    trim_undo();
+    return ok_result("request '" + id + "' packaged as a video-engine shot: " + path,
+                     {{"id", id}, {"shot", shot}});
 }
 
 }  // namespace kiln

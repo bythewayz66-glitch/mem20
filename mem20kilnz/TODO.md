@@ -5306,6 +5306,14 @@ built 0, = 317 tracked). The opset version is
   sits on — do not duplicate it; P17 is the pipeline itself.
   Neural generation stays hardware-gated (no GPU on this host)
   and is never faked.
+- **P17 slice 2 is done** (2026-12-09, branch `kilnz/v3.0/p17-2`,
+  see the P17 slice 2 section at the end of this file) — the five
+  remaining P17 items are all built: per-request placement,
+  factory retry, game-test feedback into `kilnz_ground`,
+  multi-request batch runs, and video-engine shots. **P17 is
+  complete.** The only unbuilt item in the v3.0 scope remains
+  H17 Alembic (`not_built`), to surface to Jesse at the v3.0
+  milestone.
 - Carried gaps, unchanged by this slice: the QEM decimator still
   inverts faces on spheres (Family G's `geo_lod_autorepair` fixes
   the levels it finds; the decimator itself is not fixed);
@@ -5397,7 +5405,7 @@ in one scene collide at the origin — the second cube is
 quarantined with 50 intersecting triangle pairs (and the engine's
 own `Cube.001` uniquified name trips the gate's naming convention)
 — which is the gate working, not a bug; per-request placement is
-remaining P17 work, recorded below. Same seeded scene exported
+built in P17 slice 2 (see the section below). Same seeded scene exported
 3× byte-identical.
 
 ## P17 slice 1 — bugs found in the slice (all fixed at root cause)
@@ -5437,25 +5445,177 @@ remaining P17 work, recorded below. Same seeded scene exported
 - `mcp/tools/kilnz_tools.py` needs no change — it contains no
   per-family op enumeration.
 
-## P17 slice 1 — remaining P17 work (not this slice)
+## v3.0 P17 slice 2 — placement, retry, game-test feedback, batch runs, video-engine shots (branch `kilnz/v3.0/p17-2`)
 
-- Per-request placement: successive requests build at the plan's
-  origin in one shared scene, so two single-object briefs collide
-  and the second is quarantined for interpenetration (measured:
-  50 intersecting triangle pairs). Lay requests out (e.g. a grid
-  offset per request) so a queue of requests can all ship.
-- The engine's uniquifier produces `Cube.001`-style names, which
-  the engine's own gate rejects as a naming violation (dots are
-  not in the PascalCase convention). Changing the uniquifier is a
-  kernel decision, not a factory one — recorded here, not silently
-  fixed.
-- Factory retry of a quarantined/failed request.
-- Game-test feedback into `kilnz_ground` (fidelity verdicts and
-  divergence feed it today; a game-test result does not yet).
-- Multi-request batch runs.
-- A shipped asset's video as a mem20 video-engine shot
-  (3D-to-video today films the asset; driving the video engine is
-  the next step).
+v3.0 is the autonomous asset factory (VISION.md §5, SPEC Stage 7).
+This slice builds the five remaining P17 items recorded by slice 1
+— 4 new ops, 448 → 452. The factory module
+`engine/src/scene/factory.{hpp,cpp}` grows to ~1,680 lines. Every
+op has a dispatcher entry, a same-name DSL verb, and RPC
+documentation, so the no-verb list stays at the pinned 42. Opset
+version is `1:452:fnv1a:6a5a521f8759806d`.
+
+- [x] **Per-request placement** (behaviour change inside
+      `factory_run`, stage 3b, after generate, before verify):
+      each request's new nodes are laid out on a row-major grid
+      (4 columns × up to 64 rows) in one shared scene. The step
+      per axis is the new group's world AABB extent + 1.0 m
+      (minimum 1.0 m); the first cell whose AABB clears every
+      existing node by a 0.02 m gap wins, and the fallback puts
+      the group right of everything in the scene, so placement
+      always finds a free cell. Before placing, node names that
+      break the gate's PascalCase convention are sanitized
+      (`Cube.001` → `Cube001`, with a `_2`/`_3`… suffix when the
+      sanitized name is taken) via the `rename` op, because the
+      gate would otherwise still fail the second cube on naming
+      after placement alone. The group is moved as one unit with
+      the `translate` op through the dispatcher (all new nodes
+      get the same delta, so a multi-object brief keeps its
+      relative layout); a zero offset is skipped, since the op
+      refuses it. Measured: a queue of three single-object briefs
+      (red cube, blue sphere, green cube) all ship — cells
+      [0,0], [1,0], [2,0], offsets [0,0,0], [2.02,0,0],
+      [4.05,0,0] — and the node translations reported by
+      `describe` differ by exactly the placement offsets. The
+      placement is recorded on the request and as a `placement`
+      stage verdict.
+- [x] **Factory retry** (`factory_retry`): only a `quarantined`
+      or `failed` request can be retried; anything else (shipped,
+      queued, unknown) is refused with the reason named. A retry
+      counts (`retries` += 1), records a `retry` stage, returns
+      the request to `queued`, and runs the full pipeline fresh —
+      it picks up the ground the failed attempt fed back, and
+      placement lays the fresh build on the next free cell (the
+      quarantined predecessor stays in the scene, so a retry
+      cannot collide with itself). The cap is
+      `kMaxFactoryRetries = 3`, declared in `factory.hpp`; the
+      fourth retry is refused naming the cap. Measured: an
+      over-budget sphere (max_tris 10) quarantines, retries three
+      times (retries 1–3, attempts 2–4, quarantined each time),
+      and the fourth call is refused with "3 times" in the
+      message.
+- [x] **Game-test feedback into `kilnz_ground`**
+      (`factory_gametest`): records a game-test result
+      (`pass`/`fail`, required) against a shipped request whose
+      asset is still in the scene. The triangle count is measured
+      from the live mesh (authoritative; a caller-reported count
+      that disagrees is recorded as `triangle_mismatch: true`
+      with both numbers, never trusted over the measurement), a
+      fresh `gate_validate` run is recorded (labelled scene-wide,
+      since kiln can only gate the scene it is in), and the
+      engine load result and notes are stored verbatim. The
+      result is appended to the request's `game_tests` audit
+      trail, recorded as a `gametest` stage, and fed to the ground
+      via `update_ground_gametest`. The ground rule is
+      deterministic and mirrors fidelity: candidate count becomes
+      12 when any shape word in the brief has ≥2 recorded game
+      tests with a pass rate below 0.5 (fidelity's bar is ≥2
+      builds with mean fidelity below 0.7). `ground_adjustments`
+      now also returns a `reasons` array naming every rule that
+      fired, and the ground record carries `game_tests` /
+      `game_passes` (top-level and per shape word).
+      Measured: after 1 pass + 2 fails on cube assets
+      (pass rate 1/3), a new cube build's `ground_applied` shows
+      candidate count 12 with a game-test reason.
+- [x] **Multi-request batch runs** (`factory_batch`): runs a
+      batch of queued requests in one call — an explicit `ids`
+      array (run in the order given) or all queued in submission
+      order — and returns per-request verdicts (`{id, status,
+      ok, message}`) plus one summary (`{total, shipped,
+      quarantined, failed, skipped}`). An unknown id or a
+      request that is not queued is recorded as `skipped`, never
+      aborting the loop; a failure in one request never aborts
+      the others. The whole batch is one undo step and one
+      journal entry (one `JournalSuppress` guard); each run
+      trims its own inner undo entries and restores its own
+      snapshot on hard failure. Measured: a batch of three
+      (cube, over-budget sphere, cube) ships 2 and quarantines 1,
+      the third shipping despite the middle one failing; an empty
+      batch is refused.
+- [x] **Video as a mem20 video-engine shot** (`factory_shot`):
+      requires a shipped request with a filmed video (run
+      `factory_video` first). It writes a real GP-Buffer raster
+      of the live scene (`gen_gp_buffer`, `GPB1`, default path
+      `<plan path>.gpbuffer`, overridable via `gp_buffer_path`),
+      writes a mem20videoz shot-plan JSON (title from the brief,
+      width/height/fps and duration from the filmed video, one
+      scene named for the asset, obsidian background, camera zoom
+      [1.0, 1.15] slow push-in, gradient + bold text title card
+      naming asset and bundle), and records stage lineage
+      (`stage: factory_shot`, parent = bundle id). The plan
+      validates against `mem20videoz.domain.validate_plan` —
+      mem20videoz's shot-plan schema has only 2D element types
+      (gradient, rect, ellipse, polygon, text, dots), no image
+      element, and its own README says the Kilnz frame reaches it
+      as a still the renderer pans/zooms and that wiring is a
+      later step, so the plan carries the title card while the
+      shot record carries the filmed AVI, the orbit camera path
+      and the GP-Buffer. The shot's status is exactly
+      `ready_for_video_engine`: mem20videoz has no callable
+      render interface from kiln, so the engine has not run it —
+      never claimed otherwise. Measured: plan validates, GP-Buffer
+      is a real raster (bytes > 0, covered pixels > 0), lineage
+      trace shows one hop (`factory_shot`, parent = bundle id).
+
+## P17 slice 2 — bugs found in the slice (all fixed at root cause)
+
+- The host lost libassimp between the baseline build and the
+  slice-2 build (`assimp/Importer.hpp: No such file or directory`
+  on `src/io/fbx_import.cpp`) — reinstalled with
+  `sudo apt-get update && sudo apt-get install -y libassimp-dev`
+  (libassimp 5.3.1; apt update took 34 s, not the feared 14 min).
+  The slice-2 code itself compiled clean on the first attempt.
+- Two tests were written against guessed result shapes and failed
+  on the real ones: `describe` reports node type `"mesh"`
+  (lowercase), not `"Mesh"`; and the plan's own base translation
+  (same for every object, about [0.42, 0.51, 0.06]) means a node's
+  translation is the placement offset plus that base — the test
+  now asserts the differences between node translations equal
+  the differences between placement offsets exactly. Both tests
+  assert the live shapes.
+
+## P17 slice 2 — verification
+
+- Clean C++ rebuild, 0 warnings / 0 errors (kiln 8,113,120
+  bytes; the first build attempt was killed mid-way by the
+  exec time limit and the second failed only on the missing
+  libassimp headers — neither failure was in slice-2 code).
+- `check_op_sync.py` exit 0 — 452 dispatched / 452 advertised /
+  452 in `initialize` / ping 452 / docs 452 / DSL verbs 445,
+  no-verb list still at the pinned 42.
+- `check_vision_gates.py` exit 0 (V1/V2/V3 pass).
+- `check_doc_sync.py` exit 0 (op count 452 in
+  README/TEAM/pyproject).
+- Full pytest **1144 passed, 7 skipped**, twice in a row
+  (baseline 1133, +11 new tests in `tests/test_p17_2.py`;
+  `tests/test_p17_1.py` updated: the stage list gains
+  `"placement"` after `"generate"`, and the second cube now
+  ships instead of being quarantined). The pinned counts were
+  updated to live values (452 ops, opset
+  `1:452:fnv1a:6a5a521f8759806d`, `ops_generic` 404) with the
+  test names renamed to 452 following the slice 6 convention;
+  no test was weakened.
+- Determinism: same factory-run scene exported 3×, 1 unique
+  SHA-256 (`3fa1bcdda738be806986902fcf0269e6ce15a44423a8e2ed56a46736b93e92af`;
+  in-suite `test_batch_export_deterministic`).
+- `mcp/tools/kilnz_tools.py` needs no change — it contains no
+  per-family op enumeration.
+- **P17 is complete.** All five remaining items are built and
+  tested; nothing in P17 remains. The only unbuilt item in the
+  v3.0 scope is H17 Alembic (`not_built`), unchanged by this
+  slice.
+
+## P17 — complete (slices 1–2)
+
+- All five remaining P17 items are built in slice 2 (see the
+  section above): per-request placement, factory retry,
+  game-test feedback into `kilnz_ground`, multi-request batch
+  runs, and video-engine shots.
+- The engine's uniquifier producing `Cube.001`-style names,
+  which the engine's own gate rejects as a naming violation,
+  is worked around in the factory (sanitized before the gate);
+  changing the uniquifier itself remains a kernel decision, not
+  a factory one — recorded here, not silently fixed.
 - Carried gaps, unchanged by this slice: H17 Alembic `not_built`
   (no HDF5/Alembic SDK on host, no reader to verify against);
   the QEM decimator still inverts faces on spheres (Family G's

@@ -1023,8 +1023,13 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     // writes meshes to the live scene. factory_run, factory_video
     // and factory_neural apply inner ops; they trim the inner undo
     // entries themselves, so one factory op is one undo step.
+    // P17 slice 2 — factory_retry and factory_batch run requests,
+    // factory_gametest stores a game-test result and updates
+    // kilnz_ground, factory_shot writes the shot-plan file and
+    // stores the shot record: all four mutate.
     if (kind == "factory_submit" || kind == "factory_run" || kind == "factory_video" ||
-        kind == "factory_neural" || kind == "factory_cancel") {
+        kind == "factory_neural" || kind == "factory_cancel" || kind == "factory_retry" ||
+        kind == "factory_gametest" || kind == "factory_batch" || kind == "factory_shot") {
         mutates = true;
     } else if (kind == "factory_queue" || kind == "factory_status" || kind == "factory_ground" ||
                kind == "factory_cost" || kind == "factory_report") {
@@ -6745,10 +6750,13 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     // P17 slice 1 — the brief-to-catalogue factory loop. One
     // FactoryResult per op; the Document-taking ops get the whole
     // Document because they apply inner ops through the dispatcher.
+    // P17 slice 2 adds factory_retry, factory_gametest,
+    // factory_batch and factory_shot.
     if (kind == "factory_submit" || kind == "factory_queue" || kind == "factory_run" ||
         kind == "factory_status" || kind == "factory_ground" || kind == "factory_video" ||
         kind == "factory_neural" || kind == "factory_cost" || kind == "factory_cancel" ||
-        kind == "factory_report") {
+        kind == "factory_report" || kind == "factory_retry" || kind == "factory_gametest" ||
+        kind == "factory_batch" || kind == "factory_shot") {
         FactoryResult r;
         if (kind == "factory_submit") r = factory_submit_op(doc, op);
         else if (kind == "factory_queue") r = factory_queue_op(s, op);
@@ -6759,6 +6767,10 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "factory_neural") r = factory_neural_op(doc, op);
         else if (kind == "factory_cost") r = factory_cost_op(s, op);
         else if (kind == "factory_cancel") r = factory_cancel_op(s, op);
+        else if (kind == "factory_retry") r = factory_retry_op(doc, op);
+        else if (kind == "factory_gametest") r = factory_gametest_op(doc, op);
+        else if (kind == "factory_batch") r = factory_batch_op(doc, op);
+        else if (kind == "factory_shot") r = factory_shot_op(doc, op);
         else r = factory_report_op(s, op);
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_factory(r);

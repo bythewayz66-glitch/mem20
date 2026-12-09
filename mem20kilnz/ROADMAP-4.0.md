@@ -363,8 +363,14 @@ brief-to-catalogue factory loop is live — inbox, full pipeline
 self-improvement, 3D-to-video, neural still gated, never faked.
 10 new ops, 438 → 448; `tests/test_p17_1.py` 17 tests; opset
 `1:448:fnv1a:ffb329230453b315`.
+P17 slice 2 is done (2026-12-09, branch `kilnz/v3.0/p17-2`): the
+five remaining P17 items are built — per-request placement,
+factory retry, game-test feedback into `kilnz_ground`,
+multi-request batch runs, and video-engine shots. 4 new ops,
+448 → 452; `tests/test_p17_2.py` 11 tests; opset
+`1:452:fnv1a:6a5a521f8759806d`. **P17 is complete.**
 
-### P17 Generative pipeline — slice 1 done, slices to follow
+### P17 Generative pipeline — done
 The pipeline itself, built on Family L's routing/gating/verifying
 layer (provider registry, hardware preflight, licence gate,
 lineage, artifact store, 3D→video GP-Buffer path) — none of that
@@ -410,17 +416,45 @@ Slice 1 stages (all live, all tested in `tests/test_p17_1.py`):
    table; with no provider named the cost is null with the reason,
    never an invented rate.
 
-Still to do in P17 (not this slice): per-request placement so
-successive requests do not land on the same origin and get
-quarantined for interpenetration (measured: two single-object
-briefs in one scene collide — 50 intersecting triangle pairs —
-and the second is quarantined, which is the gate working, not a
-bug); factory retry of a quarantined/failed request; game-test
-feedback into `kilnz_ground` (fidelity verdicts and divergence
-feed it today; a game-test result does not yet); multi-request
-batch runs; a shipped asset's video as a mem20 video-engine shot
-(3D-to-video today films the asset; driving the video engine is
-the next step).
+Slice 2 stages (all live, all tested in `tests/test_p17_2.py`):
+7. **Per-request placement** — inside `factory_run`, after
+   generate, before verify: each request's new nodes are laid out
+   on a row-major grid (4 columns × up to 64 rows) with a 1.0 m
+   margin, so a queue of single-object briefs lands on successive
+   free cells instead of colliding at the plan's origin. Names
+   that break the gate's PascalCase convention are sanitized
+   first (`Cube.001` → `Cube001`), so a second cube ships
+   instead of failing naming. A queue of three single-object
+   briefs all ships, with node translations differing by exactly
+   the placement offsets.
+8. **Factory retry** — `factory_retry`: re-runs a quarantined or
+   failed request from scratch with the ground the failed attempt
+   fed back; records the retry count; refuses anything else and
+   refuses a fourth retry, naming the cap of 3.
+9. **Game-test feedback** — `factory_gametest`: records a
+   game-test result (pass/fail + measured triangles from the live
+   mesh + a fresh gate run + load result + notes) against a
+   shipped asset and feeds it into `kilnz_ground`, so a shape
+   word with ≥2 game tests and a pass rate below 0.5 raises the
+   next build's candidate count to 12 — the same deterministic
+   rule fidelity uses.
+10. **Batch runs** — `factory_batch`: runs a batch of queued
+    requests in one call (explicit `ids` or all queued), with
+    per-request verdicts and one summary; a failure in one never
+    aborts the others, and an unknown or non-queued id is
+    recorded as `skipped`.
+11. **Video-engine shots** — `factory_shot`: packages a shipped,
+    filmed asset as a shot for mem20's video engine — a real
+    GP-Buffer raster, a mem20videoz shot-plan JSON that validates
+    against `mem20videoz.domain.validate_plan`, and stage lineage
+    to the bundle. The shot's status is `ready_for_video_engine`:
+    mem20videoz has no callable render interface from kiln, so
+    the engine has not run it — never claimed otherwise.
+
+P17 is complete. Nothing in P17 remains; the only unbuilt item in
+the v3.0 scope is H17 Alembic (`not_built`: no HDF5/Alembic SDK on
+the host, no Alembic reader to verify against), which must be
+surfaced, not silently marked done.
 
 ### Factory behaviour (VISION.md §4)
 - **Brief-to-catalogue.** A Dreamz-style inbox of asset needs

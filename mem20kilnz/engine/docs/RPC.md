@@ -232,7 +232,7 @@ Per-material colour space: every material records whether its `albedo` numbers a
 | `set_frame` / `frame_at` | `frame` | `{"op":"set_frame","frame":12}` |
 | `retarget` | `clip`, optional `map` (object: source bone name → rig bone name) | `{"op":"retarget","clip":"Walk"}` — renames tracks by `map` before the name match, so mocap whose joint names differ from the rig's is not dropped wholesale; reports `mapped` and `dropped`. |
 | `ik` / `ik_two_bone` | `target` (bone), `at` (position) | `{"op":"ik_two_bone","target":"Hand.L","at":[0.5,1,0]}` |
-| `skin` | `bones` (list of bone names; omit to bind every bone) | `{"op":"skin","bones":["Hips","Spine"]}` |
+| `skin` | `bones` (list of bone names; omit to bind every bone) | `{"op":"skin","bones":["Hips","Spine"]}` — binds every vertex to up to four bones with smooth falloff weights; `inv_bind` is the inverse of each bone's rest matrix (the same values `bind_mesh` computes), so at rest the skinning palette is identity and a skinned mesh keeps its shape in GLB/FBX exports — identity matrices would bake each bone's rest translation into the vertices (Dec 9, 2026 fix; a +/-0.5 sphere skinned to bones at x +/-0.4 used to export stretched to x +/-0.9) |
 
 **Level of detail**
 

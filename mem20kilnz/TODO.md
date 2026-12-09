@@ -896,6 +896,27 @@ new ops have DSL verbs, so the V1 cap holds); vision gates V1–V3 green;
       Pillar 2 open item, unchanged.)
 - [x] **Determinism.** Same rigged scene exported 3x to GLB: 1
       unique SHA-256.
+- [x] **Skin inverse-bind fix (Dec 9, 2026, branch
+      `kilnz/fix/skin-inverse-bind`, base Family H `1edabee`).** The
+      Dec 8 Blender 5.2.0 / Godot 4.7.2 export test (full report
+      `workspace/.tmp-export-test-out/EXPORT_TEST_REPORT.md`) found
+      that `skin` wrote identity inverse-bind matrices, so the GLB
+      and FBX exporters baked each bone's rest translation into the
+      vertices: a +/-0.5 sphere skinned to bones at x +/-0.4 came out
+      stretched to x +/-0.9 at rest (1.8x), compounding to 2.6x wide
+      in Blender with the armature modifier on. `skin_mesh` now takes
+      the Scene and fills `inv_bind` with the inverse of each bone's
+      rest matrix, exactly as `bind_mesh` computes it, so at rest the
+      skinning palette is identity. Measured after the fix on the same
+      asset: exported GLB POSITION bounds exactly +/-0.5 on all axes,
+      inverseBindMatrices translations +0.4 / -0.4; the same FBX
+      opened in Blender 5.2.0 reads a true sphere (+/-0.5 m on all
+      axes, armature on and off identical). Posing B2 +0.3 in x still
+      deforms (max x 0.8), so skinning is not neutered. Regression
+      tests `test_skin_keeps_rest_pose_bounds_in_exported_glb` and
+      `test_skin_still_deforms_under_pose` in `tests/test_rigging.py`
+      (both fail against the pre-fix binary). Full suite 904 passed,
+      7 skipped, twice; determinism 1 unique SHA-256 over 3 exports.
 
 ### Still open after this slice (not this pillar)
 
@@ -904,6 +925,27 @@ new ops have DSL verbs, so the V1 cap holds); vision gates V1–V3 green;
       posed again there with the same joints driving the same mesh.
       Verified here through Kilnz's own re-import only — there is no
       Blender on this host and jnet1 was off-limits for this task.
+      (Update Dec 8, 2026: the export test did run Blender 5.2.0 LTS
+      and Godot 4.7.2 against the Pillar 5 acceptance asset — GLB
+      opens correctly in both with tris/texture/bones/lights/LODs
+      exact — and found the skin inverse-bind bug, fixed above, plus
+      Blender 5.2.0's FBX importer crashing on any FBX containing a
+      light, which is Blender's bug, not Kilnz's. A full biped
+      re-pose in Blender is still untested.)
+- [ ] **Kiln's FBX import mangles kiln-written FBX files (found
+      Dec 9, 2026 while verifying the skin fix; pre-existing, not
+      caused by it).** Importing kiln's own FBX output with
+      `import_fbx` returns mesh positions (x, 1.0, 1.0) — every vertex
+      at y = z = 1.0 — and every node with translation [1, 1, 1]:
+      measured identically with the pre-fix binary on both the
+      pre-fix and the fixed FBX. A Blender-written FBX cube imports
+      with correct positions (+/-1.0) but its node translation reads
+      [100, 100, 100] (the cm scale read as a translation), so the
+      importer's node-transform reading is wrong in general and the
+      position mangling is specific to kiln-written files. The
+      exported FBX file itself is proven correct by Blender (true
+      sphere, +/-0.5). The `test_rigged_fbx_round_trip` test only
+      checks bone count, which is why this shipped unnoticed.
 - [ ] **`rig_check` wired into `BuildGate.judge()`.** The op exists
       and is the gate hook; the ecosystem wiring is a follow-on.
 - [ ] **Assimp's FBX importer loses animation keys; kiln's FBX

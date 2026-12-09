@@ -14,6 +14,7 @@ so compound rotations came back wrong.
 import hashlib
 import json
 import math
+import struct
 
 import pytest
 
@@ -310,6 +311,75 @@ def test_weight_cleanup_and_rig_check(kiln):
     res = kiln.op({"op": "rig_check", "target": "M"})
     assert res["data"] == {"bad_joint": 0, "bad_sum": 0, "meshes": 1,
                            "unbound_bones": 0, "verts": 8, "zero_weight": 0}
+
+
+# -- skin inverse bind (Dec 8, 2026 Blender/Godot export-test bug) --------
+
+def _skinned_sphere(kiln):
+    """The Pillar 5 acceptance asset's skinned sphere: a true sphere at rest,
+    two bones at x +/-0.4, falloff 0.6."""
+    kiln.op({"op": "create", "primitive": "sphere", "name": "Ball",
+             "size": [1, 1, 1]})
+    kiln.op({"op": "subdivide", "levels": 2})
+    kiln.op({"op": "create", "primitive": "bone", "name": "B1",
+             "translation": [-0.4, 0, 0]})
+    kiln.op({"op": "create", "primitive": "bone", "name": "B2",
+             "translation": [0.4, 0, 0]})
+    kiln.op({"op": "select", "target": "Ball"})
+    kiln.op({"op": "skin", "bones": ["B1", "B2"], "falloff": 0.6})
+
+
+def _glb_accessor(doc, bin_, idx):
+    a = doc["accessors"][idx]
+    fmt, size = {5126: ("f", 4), 5123: ("H", 2), 5125: ("I", 4)}[a["componentType"]]
+    ncomp = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}[a["type"]]
+    bv = doc["bufferViews"][a["bufferView"]]
+    base = bv.get("byteOffset", 0) + a.get("byteOffset", 0)
+    return [struct.unpack_from("<" + fmt * ncomp, bin_, base + i * size * ncomp)
+            for i in range(a["count"])]
+
+
+def test_skin_keeps_rest_pose_bounds_in_exported_glb(kiln, tmp_path):
+    """Regression test for the Dec 8, 2026 export-test bug: `skin` wrote
+    identity inverse-bind matrices, so the GLB/FBX exporters baked each
+    bone's rest translation into the vertices and a +/-0.5 sphere came out
+    stretched to x +/-0.9 at rest. The inverse binds must be the inverse of
+    the bone rest matrices, so at rest the skinning palette is identity and
+    the exported positions stay a true sphere. Pillar 3 only pinned
+    'weights sum to 1', which is why this shipped."""
+    _skinned_sphere(kiln)
+    path = tmp_path / "skinned.glb"
+    kiln.export(str(path))
+    doc, bin_ = read_glb(path)
+    prim = doc["meshes"][0]["primitives"][0]
+    pos = _glb_accessor(doc, bin_, prim["attributes"]["POSITION"])
+    for i, axis in enumerate("xyz"):
+        lo = min(p[i] for p in pos)
+        hi = max(p[i] for p in pos)
+        assert lo == pytest.approx(-0.5, abs=1e-4), f"{axis} min {lo}"
+        assert hi == pytest.approx(0.5, abs=1e-4), f"{axis} max {hi}"
+    ibm = _glb_accessor(doc, bin_, doc["skins"][0]["inverseBindMatrices"])
+    assert len(ibm) == 2
+    # B1 rests at x -0.4, so its inverse bind translates +0.4; B2 the mirror.
+    assert ibm[0][12] == pytest.approx(0.4, abs=1e-4)
+    assert ibm[1][12] == pytest.approx(-0.4, abs=1e-4)
+    weights = _glb_accessor(doc, bin_, prim["attributes"]["WEIGHTS_0"])
+    assert max(abs(sum(w) - 1.0) for w in weights) < 1e-4
+
+
+def test_skin_still_deforms_under_pose(kiln, tmp_path):
+    """The inverse-bind fix must not neuter skinning: posing B2 +0.3 in x
+    must still pull its side of the sphere right."""
+    _skinned_sphere(kiln)
+    kiln.op({"op": "pose", "target": "B2", "translation": [0.3, 0, 0]})
+    kiln.op({"op": "select", "target": "Ball"})
+    path = tmp_path / "posed.glb"
+    kiln.export(str(path))
+    doc, bin_ = read_glb(path)
+    prim = doc["meshes"][0]["primitives"][0]
+    pos = _glb_accessor(doc, bin_, prim["attributes"]["POSITION"])
+    assert max(p[0] for p in pos) > 0.6
+    assert min(p[0] for p in pos) > -0.55
 
 
 # -- mocap -----------------------------------------------------------------

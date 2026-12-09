@@ -5484,7 +5484,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             mesh->joint_positions.push_back(
                 transform_point(s.world_matrix(b), Vec3{0, 0, 0}));
         }
-        if (!skin_mesh(*mesh, bones, falloff)) {
+        if (!skin_mesh(s, *mesh, bones, falloff)) {
             return fail("skin: the mesh has no geometry to bind");
         }
         int unbound = 0;

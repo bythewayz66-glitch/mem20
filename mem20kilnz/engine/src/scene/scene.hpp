@@ -525,7 +525,11 @@ bool displace_mesh(Mesh& m, float amplitude, float frequency, int seed, int octa
 /// filling `skin`, `joints` and `inv_bind` the way the importers do. A vertex
 /// beyond every bone's falloff binds fully to the nearest, so none is left
 /// unbound. `falloff` is the bone radius in world units, clamped to (0, 1].
-bool skin_mesh(Mesh& m, const std::vector<int>& bone_nodes, float falloff);
+/// `inv_bind` holds the inverse of each bone's rest matrix (the same values
+/// `bind_mesh` computes), so at rest the skinning palette is identity and a
+/// skinned mesh keeps its shape: identity matrices here would apply each
+/// bone's rest translation to the vertices and stretch the mesh.
+bool skin_mesh(Scene& s, Mesh& m, const std::vector<int>& bone_nodes, float falloff);
 
 /// Expand position-indexed skin weights to render-vertex-indexed weights.
 ///

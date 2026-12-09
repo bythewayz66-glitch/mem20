@@ -6,6 +6,7 @@
 #include "../render/post.hpp"
 #include "../scene/intent.hpp"
 #include "../scene/p13_registry.hpp"
+#include "../scene/proto.hpp"
 #include "../scene/prov.hpp"
 #include "../scene/verify.hpp"
 #include "../scene/retopo.hpp"
@@ -88,6 +89,14 @@ OpResult from_verify(const VerifyResult& r) {
 }
 
 OpResult from_prov(const ProvResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_proto(const ProtoResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -208,6 +217,7 @@ void Document::push_undo() {
     undo.push_back(scene_to_json(scene));
     if (static_cast<int>(undo.size()) > max_undo) undo.erase(undo.begin());
     redo.clear();
+    ++undo_seq;
 }
 
 bool Document::undo_once() {
@@ -247,9 +257,23 @@ void Document::record(const nlohmann::json& op, const OpResult& r) {
 }
 
 /// Single funnel for every applied op, so early returns are journaled too.
+/// The logical tick (Family D) advances here: a mutating op pushes
+/// exactly once (undo_seq), a read-only op never pushes, and a failed
+/// op's entry is popped by the dispatch block — so a failed op never
+/// advances the tick. The sequence (not the stack size) is the signal
+/// so the tick still advances when the undo stack is at its cap; an
+/// op that reports mutated=false in its data (a duplicate
+/// idempotency key, an empty transaction) had its entry popped too,
+/// so that flag is honoured as well. Branch bookkeeping records the
+/// op on the checked-out branch for later merges.
 OpResult apply_op(Document& doc, const nlohmann::json& op) {
+    const uint64_t seq_before = doc.undo_seq;
     OpResult r = apply_op_impl(doc, op);
-    doc.record(op, r);
+    const bool mutated =
+        r.ok && doc.undo_seq > seq_before && r.data.value("mutated", true);
+    if (mutated) doc.scene.protocol.tick += 1;
+    protocol_note_applied(doc, op, mutated);
+    if (doc.journal_suppress == 0) doc.record(op, r);
     return r;
 }
 
@@ -596,7 +620,8 @@ std::string unique_modifier_name(const Mesh& m, ModifierType type) {
 }  // namespace
 
 OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
-    if (!op.is_object() || !op.contains("op")) return fail("op object requires 'op'");
+    if (!op.is_object() || !op.contains("op") || !op["op"].is_string())
+        return fail("op object requires 'op' (a string op name)");
     std::string kind = op["op"].get<std::string>();
     Scene& s = doc.scene;
 
@@ -655,6 +680,20 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
               kind != "prov_lineage_through_edit" && kind != "prov_semantic_diff" &&
               kind != "prov_intent_diff" && kind != "prov_recipe_portable" &&
               kind != "prov_recipe_minimize";
+    // P13 slice 4 — Family D read-only proto ops. The storing proto
+    // ops (transaction, idempotency, readonly, fork, lock, lease,
+    // checkpoint, job, namespace, plan_apply, partial_failure,
+    // dep_resolve) are NOT listed here: whether they mutate depends
+    // on the op's own action, which the adjustment below reads.
+    mutates = mutates &&
+              kind != "proto_schema" && kind != "proto_capabilities" &&
+              kind != "proto_gap" && kind != "proto_dry_run" &&
+              kind != "proto_preconditions" && kind != "proto_postconditions" &&
+              kind != "proto_invariants" && kind != "proto_cost_estimate" &&
+              kind != "proto_constraint_solve" && kind != "proto_parallel_partition" &&
+              kind != "proto_stream" && kind != "proto_error_taxonomy" &&
+              kind != "proto_self_describing_error" && kind != "proto_status" &&
+              kind != "proto_opset_version" && kind != "proto_cost_benefit";
     // Family C conditional mutation: a prov op pushes undo only when
     // it actually stores state. A storing op that fails writes
     // nothing, so the dispatch block pops its undo entry.
@@ -669,16 +708,54 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         mutates = !(op.contains("verify") && op["verify"].is_boolean() &&
                     op["verify"].get<bool>());
     else if (kind == "prov_honest_origin") mutates = op.contains("override");
+    // Family D conditional mutation: a proto op pushes undo only when
+    // its action stores state. A storing op that fails writes
+    // nothing, so the dispatch block pops its undo entry.
+    if (kind == "proto_readonly" || kind == "proto_fork" || kind == "proto_lock" ||
+        kind == "proto_lease" || kind == "proto_namespace") {
+        mutates = op.value("action", std::string("list")) != "list";
+    } else if (kind == "proto_checkpoint" || kind == "proto_job" || kind == "proto_plan_apply") {
+        const std::string action = op.value("action", std::string("list"));
+        mutates = action != "list" && action != "status";
+    }
+    // Family D enforcement: a held write lock or lease, or a
+    // read-only session, blocks a mutating op before it runs (and
+    // before any undo entry is pushed).
+    if (mutates) {
+        std::string block_reason;
+        if (protocol_blocks_write(s, op, block_reason)) return fail(block_reason);
+    }
     if (mutates) doc.push_undo();
 
     if (kind == "create") {
         std::string prims = require_str(op, "primitive", "cube");
         PrimType prim;
+        // P13 slice 4 — Family D namespace: a create with a
+        // "namespace" field prefixes the node name (and the mesh
+        // name, so the two stay equal), and the namespace must be
+        // registered first.
+        std::string ns_prefix;
+        if (op.contains("namespace")) {
+            if (!op["namespace"].is_string() || op["namespace"].get<std::string>().empty()) {
+                if (mutates) doc.undo.pop_back();
+                return fail("create: 'namespace' must be a non-empty string");
+            }
+            const std::string ns = op["namespace"].get<std::string>();
+            bool registered = false;
+            for (const auto& n : s.protocol.namespaces)
+                if (n.is_string() && n.get<std::string>() == ns) registered = true;
+            if (!registered) {
+                if (mutates) doc.undo.pop_back();
+                return fail("create: unknown namespace '" + ns +
+                            "' (fix: proto_namespace create '" + ns + "')");
+            }
+            ns_prefix = ns + "/";
+        }
         if (!parse_prim(prims, prim)) {
             if (prims == "camera") {
                 Node n;
                 n.type = NodeType::Camera;
-                n.name = require_str(op, "name", "Camera");
+                n.name = ns_prefix + require_str(op, "name", "Camera");
                 n.translation = require_vec3(op, "translation", {4, 3, 5});
                 n.rotation_deg = require_vec3(op, "rotation", {-20, 35, 0});
                 n.fov_deg = require_f(op, "fov", 50);
@@ -690,10 +767,10 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             if (prims == "light" || prims == "sun" || prims == "point" || prims == "spot") {
                 Node n;
                 n.type = NodeType::Light;
-                n.name = require_str(op, "name",
-                                     prims == "point"   ? "Point"
-                                     : prims == "spot" ? "Spot"
-                                                      : "Sun");
+                n.name = ns_prefix + require_str(op, "name",
+                                                 prims == "point"   ? "Point"
+                                                 : prims == "spot" ? "Spot"
+                                                                  : "Sun");
                 n.light = prims == "point"   ? LightType::Point
                           : prims == "spot" ? LightType::Spot
                                             : LightType::Sun;
@@ -719,7 +796,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             if (prims == "empty") {
                 Node n;
                 n.type = NodeType::Empty;
-                n.name = require_str(op, "name", "Empty");
+                n.name = ns_prefix + require_str(op, "name", "Empty");
                 n.translation = require_vec3(op, "translation");
                 int i = s.add_node(n);
                 s.selection = i;
@@ -731,7 +808,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                 // built scene and untestable without a fixture file.
                 Node n;
                 n.type = NodeType::Bone;
-                n.name = require_str(op, "name", "Bone");
+                n.name = ns_prefix + require_str(op, "name", "Bone");
                 n.translation = require_vec3(op, "translation");
                 n.rotation_deg = require_vec3(op, "rotation");
                 n.scale = require_vec3(op, "scale", {1, 1, 1});
@@ -790,6 +867,11 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         n.type = NodeType::Mesh;
         n.name = require_str(op, "name", prim_name(prim));
         if (!n.name.empty()) n.name[0] = static_cast<char>(std::toupper(n.name[0]));
+        n.name = ns_prefix + n.name;
+        // Keep the mesh name equal to the node name under a
+        // namespace; without one the mesh keeps the primitive name,
+        // exactly as before.
+        if (!ns_prefix.empty()) s.meshes[mi].name = n.name;
         n.mesh = mi;
         n.material = mati;
         n.translation = require_vec3(op, "translation");
@@ -5919,6 +6001,60 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else r = prov_honest_origin_op(s, op, doc.journal);
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_prov(r);
+    }
+
+    // P13 slice 4 — Family D agent protocol (v3.0). The
+    // journal-reading ops take doc.journal; the storing ops take the
+    // scene or document and write Scene::protocol. A storing op that
+    // fails writes no state, so its undo entry is popped here; an op
+    // that succeeds but changed nothing (a duplicate idempotency key,
+    // an empty transaction) reports mutated=false in its data, and
+    // its undo entry is popped too, so the tick does not advance.
+    if (kind == "proto_schema" || kind == "proto_capabilities" || kind == "proto_gap" ||
+        kind == "proto_transaction" || kind == "proto_dry_run" || kind == "proto_idempotency" ||
+        kind == "proto_preconditions" || kind == "proto_postconditions" ||
+        kind == "proto_invariants" || kind == "proto_readonly" || kind == "proto_fork" ||
+        kind == "proto_lock" || kind == "proto_lease" || kind == "proto_cost_estimate" ||
+        kind == "proto_budget_plan" || kind == "proto_constraint_solve" ||
+        kind == "proto_parallel_partition" || kind == "proto_partial_failure" ||
+        kind == "proto_checkpoint" || kind == "proto_job" || kind == "proto_stream" ||
+        kind == "proto_dep_resolve" || kind == "proto_error_taxonomy" ||
+        kind == "proto_self_describing_error" || kind == "proto_status" ||
+        kind == "proto_namespace" || kind == "proto_receipt" || kind == "proto_plan_apply" ||
+        kind == "proto_cost_benefit" || kind == "proto_opset_version") {
+        ProtoResult r;
+        if (kind == "proto_schema") r = proto_schema_op(op);
+        else if (kind == "proto_capabilities") r = proto_capabilities_op(op);
+        else if (kind == "proto_gap") r = proto_gap_op(op);
+        else if (kind == "proto_transaction") r = proto_transaction_op(doc, op);
+        else if (kind == "proto_dry_run") r = proto_dry_run_op(doc, op);
+        else if (kind == "proto_idempotency") r = proto_idempotency_op(doc, op);
+        else if (kind == "proto_preconditions") r = proto_preconditions_op(s, op);
+        else if (kind == "proto_postconditions") r = proto_postconditions_op(doc, op);
+        else if (kind == "proto_invariants") r = proto_invariants_op(s, op);
+        else if (kind == "proto_readonly") r = proto_readonly_op(s, op);
+        else if (kind == "proto_fork") r = proto_fork_op(doc, op);
+        else if (kind == "proto_lock") r = proto_lock_op(s, op);
+        else if (kind == "proto_lease") r = proto_lease_op(s, op);
+        else if (kind == "proto_cost_estimate") r = proto_cost_estimate_op(s, op);
+        else if (kind == "proto_budget_plan") r = proto_budget_plan_op(doc, op);
+        else if (kind == "proto_constraint_solve") r = proto_constraint_solve_op(doc, op);
+        else if (kind == "proto_parallel_partition") r = proto_parallel_partition_op(op);
+        else if (kind == "proto_partial_failure") r = proto_partial_failure_op(doc, op);
+        else if (kind == "proto_checkpoint") r = proto_checkpoint_op(doc, op);
+        else if (kind == "proto_job") r = proto_job_op(doc, op);
+        else if (kind == "proto_stream") r = proto_stream_op(s, doc.journal, op);
+        else if (kind == "proto_dep_resolve") r = proto_dep_resolve_op(doc, op);
+        else if (kind == "proto_error_taxonomy") r = proto_error_taxonomy_op(op);
+        else if (kind == "proto_self_describing_error") r = proto_self_describing_error_op(op);
+        else if (kind == "proto_status") r = proto_status_op(doc, op);
+        else if (kind == "proto_namespace") r = proto_namespace_op(s, op);
+        else if (kind == "proto_receipt") r = proto_receipt_op(s, doc.journal, op);
+        else if (kind == "proto_plan_apply") r = proto_plan_apply_op(doc, op);
+        else if (kind == "proto_cost_benefit") r = proto_cost_benefit_op(s, op);
+        else r = proto_opset_version_op(op);
+        if ((!r.ok || !r.data.value("mutated", true)) && mutates) doc.undo.pop_back();
+        return from_proto(r);
     }
 
     if (mutates) {

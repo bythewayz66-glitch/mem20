@@ -164,6 +164,16 @@ Each op is an object with field "op". Supported ops:
   - {"op":"prov_rebuild_verify"}  (replay, export, byte-compare with the reference)  / {"op":"prov_tamper_detect"}  (against the stored manifest; prov_tamper_detect store saves it)  / {"op":"prov_lineage_through_edit","mesh":"Cube"}  (the op chain that touched one mesh)
   - {"op":"prov_semantic_diff","from":0,"to":5}  (what changed between two journal points)  / {"op":"prov_intent_diff"}  (human ops vs agent ops)  / {"op":"prov_braid_commit"}  (content-addressed lineage commit record; verify re-derives the chain)
   - {"op":"prov_recipe_portable"}  (does the recipe run on another machine?)  / {"op":"prov_recipe_minimize"}  (smallest reproducing op set)  / {"op":"prov_honest_origin"}  (generated vs authored vs imported, per mesh)
+- Agent protocol, Family D (v3.0 P13 slice 4). Many actors sharing one scene: schemas, capability handshake, atomic batches, dry runs, idempotency, pre/postconditions, invariants, read-only sessions, forks, locks, leases, costs, budgets, jobs, streams, dependency order, error taxonomy, receipts, reviewable plans and the op-set version. Time is a logical tick (one per applied mutating op); leases expire in ticks, not seconds. Receipts are unsigned content hashes; signing is the caller's job.
+  - {"op":"proto_schema","name":"create"}  (parameter table for one op)  / {"op":"proto_capabilities","requested":["create","decimate"]}  (which wanted ops exist)  / {"op":"proto_gap","ops":["creat"]}  (nearest known op for an unknown name)
+  - {"op":"proto_transaction","ops":[...]}  (all ops or none)  / {"op":"proto_dry_run","ops":[...]}  (predict on a clone; file ops never run)  / {"op":"proto_idempotency","inner":{...},"key":"k1"}  (a retried op cannot double-apply)
+  - {"op":"proto_preconditions","inner":{...}}  / {"op":"proto_postconditions","inner":{...}}  / {"op":"proto_invariants"}  (scene lint)  / {"op":"proto_readonly","action":"start","session":"s1"}  (start/end/list)
+  - {"op":"proto_fork","action":"fork","branch":"feature"}  (fork/checkout/merge/delete/list)  / {"op":"proto_lock","action":"acquire","owner":"alice"}  (acquire/release/list; scope defaults to the scene)  / {"op":"proto_lease","action":"acquire","owner":"alice","ttl":10}  (acquire/release/renew/list; ttl is ticks)
+  - {"op":"proto_cost_estimate","inner":{...}}  / {"op":"proto_budget_plan","mesh":"Cube","max_tris":1000}  / {"op":"proto_constraint_solve","meshes":[{"name":"Cube"}],"total_tris":1000}  / {"op":"proto_parallel_partition","ops":[...]}  (independent op sets)
+  - {"op":"proto_partial_failure","ops":[...]}  (apply what can apply, report the rest)  / {"op":"proto_checkpoint","action":"create","ops":[...]}  (create/apply/resume/restart/status/delete/list)  / {"op":"proto_job","action":"create","ops":[...]}  (create/step/cancel/status/list)
+  - {"op":"proto_stream","what":"journal","since":0,"count":10}  (chunked results)  / {"op":"proto_dep_resolve","ops":[...]}  (dependency order, then atomic apply)  / {"op":"proto_error_taxonomy"}  (the error table)  / {"op":"proto_self_describing_error","message":"..."}  (class + fix op)
+  - {"op":"proto_status"}  (verified status: journal replay + invariants; a claim is verified, never asserted)  / {"op":"proto_namespace","action":"create","namespace":"alice"}  (create/assign/delete/list; create with "namespace" prefixes node names)  / {"op":"proto_receipt"}  (hash-chain receipt for a journal entry)
+  - {"op":"proto_plan_apply","action":"plan","ops":[...]}  (plan/review/apply/status/delete/list)  / {"op":"proto_cost_benefit","routes":[{"name":"a","ops":[...]}]}  (cheapest route)  / {"op":"proto_opset_version"}  ("1:<count>:<hash>"; pass "seen" to detect a change)
 
 Y is up. A cube of size 1 sitting on the ground has translation [0,0.5,0].
 To extrude a side: select_faces with a region, then extrude. Prefer few ops. Name objects clearly.)";
@@ -2334,6 +2344,183 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
     if (c == "prov_recipe_portable") return prov_noargs("prov_recipe_portable");
     if (c == "prov_recipe_minimize") return prov_noargs("prov_recipe_minimize");
     if (c == "prov_honest_origin") return prov_noargs("prov_honest_origin");
+    // Agent protocol, Family D (v3.0 P13 slice 4). Plain verbs; the
+    // ones that need structured input (op arrays, routes, plans) take
+    // no tokens here and fail at the op level with a clear message
+    // naming what is missing, so a bare verb is never a parse error.
+    auto proto_noargs = [&](const char* name) -> bool {
+        ops = nlohmann::json::array({{{"op", name}}});
+        return true;
+    };
+    auto proto_action = [&](const char* name) -> bool {
+        // `proto_fork fork feature` / bare `proto_fork` (list).
+        nlohmann::json op = {{"op", name}};
+        if (t.size() >= 2) op["action"] = t[1];
+        if (t.size() >= 3) {
+            if (std::string(name) == "proto_fork") op["branch"] = t[2];
+            else if (std::string(name) == "proto_readonly") op["session"] = t[2];
+            else if (std::string(name) == "proto_checkpoint" || std::string(name) == "proto_job" ||
+                     std::string(name) == "proto_plan_apply")
+                op["id"] = t[2];
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    };
+    if (c == "proto_schema") {
+        if (t.size() < 2) return proto_noargs("proto_schema");
+        ops = nlohmann::json::array({{{"op", "proto_schema"}, {"name", t[1]}}});
+        return true;
+    }
+    if (c == "proto_capabilities") {
+        if (t.size() < 2) return proto_noargs("proto_capabilities");
+        nlohmann::json requested = nlohmann::json::array();
+        for (size_t i = 1; i < t.size(); ++i) requested.push_back(t[i]);
+        ops = nlohmann::json::array({{{"op", "proto_capabilities"}, {"requested", requested}}});
+        return true;
+    }
+    if (c == "proto_gap") {
+        if (t.size() < 2) return proto_noargs("proto_gap");
+        nlohmann::json names = nlohmann::json::array();
+        for (size_t i = 1; i < t.size(); ++i) names.push_back(t[i]);
+        ops = nlohmann::json::array({{{"op", "proto_gap"}, {"ops", names}}});
+        return true;
+    }
+    if (c == "proto_transaction") return proto_noargs("proto_transaction");
+    if (c == "proto_dry_run") return proto_noargs("proto_dry_run");
+    if (c == "proto_idempotency") return proto_noargs("proto_idempotency");
+    if (c == "proto_preconditions") return proto_noargs("proto_preconditions");
+    if (c == "proto_postconditions") return proto_noargs("proto_postconditions");
+    if (c == "proto_invariants") return proto_noargs("proto_invariants");
+    if (c == "proto_readonly") return proto_action("proto_readonly");
+    if (c == "proto_fork") return proto_action("proto_fork");
+    if (c == "proto_lock") {
+        nlohmann::json op = {{"op", "proto_lock"}};
+        if (t.size() >= 2) op["action"] = t[1];
+        if (t.size() >= 3) op["owner"] = t[2];
+        if (t.size() >= 4) op["scope"] = t[3];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "proto_lease") {
+        nlohmann::json op = {{"op", "proto_lease"}};
+        if (t.size() >= 2) op["action"] = t[1];
+        if (t.size() >= 3) op["owner"] = t[2];
+        // After the owner: a number is a ttl, anything else a scope.
+        for (size_t i = 3; i < t.size(); ++i) {
+            try {
+                size_t used = 0;
+                const unsigned long long v = std::stoull(t[i], &used);
+                if (used == t[i].size()) {
+                    op["ttl"] = v;
+                    continue;
+                }
+            } catch (...) {
+            }
+            op["scope"] = t[i];
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "proto_cost_estimate") return proto_noargs("proto_cost_estimate");
+    if (c == "proto_budget_plan") {
+        if (t.size() < 3) return proto_noargs("proto_budget_plan");
+        try {
+            ops = nlohmann::json::array({{{"op", "proto_budget_plan"},
+                                          {"mesh", t[1]},
+                                          {"max_tris", std::stoull(t[2])}}});
+        } catch (...) {
+            return false;
+        }
+        return true;
+    }
+    if (c == "proto_constraint_solve") return proto_noargs("proto_constraint_solve");
+    if (c == "proto_parallel_partition") return proto_noargs("proto_parallel_partition");
+    if (c == "proto_partial_failure") return proto_noargs("proto_partial_failure");
+    if (c == "proto_checkpoint") return proto_action("proto_checkpoint");
+    if (c == "proto_job") {
+        nlohmann::json op = {{"op", "proto_job"}};
+        if (t.size() >= 2) op["action"] = t[1];
+        if (t.size() >= 3) op["id"] = t[2];
+        if (t.size() >= 4) {
+            try {
+                op["count"] = std::stoi(t[3]);
+            } catch (...) {
+                return false;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "proto_stream") {
+        nlohmann::json op = {{"op", "proto_stream"}};
+        if (t.size() >= 2) op["what"] = t[1];
+        if (t.size() >= 3) {
+            try {
+                op["since"] = std::stoi(t[2]);
+            } catch (...) {
+                return false;
+            }
+        }
+        if (t.size() >= 4) {
+            try {
+                op["count"] = std::stoi(t[3]);
+            } catch (...) {
+                return false;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "proto_dep_resolve") return proto_noargs("proto_dep_resolve");
+    if (c == "proto_error_taxonomy") {
+        if (t.size() < 2) return proto_noargs("proto_error_taxonomy");
+        ops = nlohmann::json::array({{{"op", "proto_error_taxonomy"}, {"message", brief_from(1)}}});
+        return true;
+    }
+    if (c == "proto_self_describing_error") {
+        if (t.size() < 2) return proto_noargs("proto_self_describing_error");
+        ops = nlohmann::json::array(
+            {{{"op", "proto_self_describing_error"}, {"message", brief_from(1)}}});
+        return true;
+    }
+    if (c == "proto_status") return proto_noargs("proto_status");
+    if (c == "proto_namespace") {
+        nlohmann::json op = {{"op", "proto_namespace"}};
+        if (t.size() >= 2) op["action"] = t[1];
+        if (t.size() >= 3) op["namespace"] = t[2];
+        if (t.size() >= 4) op["mesh"] = t[3];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "proto_receipt") {
+        if (t.size() < 2) return proto_noargs("proto_receipt");
+        try {
+            ops = nlohmann::json::array({{{"op", "proto_receipt"},
+                                          {"journal_index", std::stoull(t[1])}}});
+        } catch (...) {
+            return false;
+        }
+        return true;
+    }
+    if (c == "proto_plan_apply") {
+        nlohmann::json op = {{"op", "proto_plan_apply"}};
+        if (t.size() >= 2) op["action"] = t[1];
+        if (t.size() >= 3) op["id"] = t[2];
+        if (t.size() >= 4 && lower_copy(t[1]) == "review") {
+            const std::string v = lower_copy(t[3]);
+            if (v == "approve" || v == "approved" || v == "yes") op["approved"] = true;
+            else if (v == "reject" || v == "rejected" || v == "no") op["approved"] = false;
+            else return false;
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "proto_cost_benefit") return proto_noargs("proto_cost_benefit");
+    if (c == "proto_opset_version") {
+        if (t.size() < 2) return proto_noargs("proto_opset_version");
+        ops = nlohmann::json::array({{{"op", "proto_opset_version"}, {"seen", t[1]}}});
+        return true;
+    }
     return false;
 }
 

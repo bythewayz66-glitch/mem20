@@ -198,6 +198,16 @@ inline const std::vector<std::string>& op_names() {
         "prov_lineage_through_edit", "prov_semantic_diff", "prov_intent_diff",
         "prov_braid_commit", "prov_recipe_portable", "prov_recipe_minimize",
         "prov_honest_origin",
+        // agent protocol, Family D (v3.0 P13 slice 4)
+        "proto_schema", "proto_capabilities", "proto_gap", "proto_transaction",
+        "proto_dry_run", "proto_idempotency", "proto_preconditions",
+        "proto_postconditions", "proto_invariants", "proto_readonly",
+        "proto_fork", "proto_lock", "proto_lease", "proto_cost_estimate",
+        "proto_budget_plan", "proto_constraint_solve", "proto_parallel_partition",
+        "proto_partial_failure", "proto_checkpoint", "proto_job", "proto_stream",
+        "proto_dep_resolve", "proto_error_taxonomy", "proto_self_describing_error",
+        "proto_status", "proto_namespace", "proto_receipt", "proto_plan_apply",
+        "proto_cost_benefit", "proto_opset_version",
     };
     return kOps;
 }

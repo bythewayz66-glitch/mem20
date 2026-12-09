@@ -3,6 +3,7 @@
 #include "../core/math.hpp"
 #include "intent.hpp"
 #include "modifier.hpp"
+#include "proto.hpp"
 #include "prov.hpp"
 #include "nurbs.hpp"
 #include "sketch.hpp"
@@ -449,6 +450,12 @@ struct Scene {
     /// baseline manifest, braid commit chain and origin overrides.
     /// Serialized in scene JSON like the intent state.
     ProvenanceState provenance;
+
+    /// Agent-protocol state (v3.0 P13 slice 4, Family D): logical
+    /// tick, branches, locks, leases, read-only sessions, namespaces,
+    /// idempotency keys, plans, jobs and checkpoints. Serialized in
+    /// scene JSON like the intent and provenance state.
+    ProtocolState protocol;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

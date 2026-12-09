@@ -687,6 +687,8 @@ nlohmann::json scene_to_json(const Scene& s) {
     j["intent"] = intent_state_to_json(s.intent);
     // Provenance state (v3.0 P13 slice 3, Family C). Same rule.
     j["provenance"] = provenance_to_json(s.provenance);
+    // Agent-protocol state (v3.0 P13 slice 4, Family D). Same rule.
+    j["protocol"] = protocol_to_json(s.protocol);
     return j;
 }
 
@@ -1099,6 +1101,9 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
     // an entry that fails validation is dropped by the loader.
     if (j.contains("provenance") && j["provenance"].is_object())
         provenance_from_json(j["provenance"], s.provenance);
+    // Agent-protocol state (v3.0 P13 slice 4, Family D). Same rule.
+    if (j.contains("protocol") && j["protocol"].is_object())
+        protocol_from_json(j["protocol"], s.protocol);
     if (j.contains("nodes")) {
         for (const auto& jn : j["nodes"]) {
             Node n;

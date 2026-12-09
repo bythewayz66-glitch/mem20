@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **240 ops** on the C++ kernel, with an automated drift guard
+- **270 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -329,7 +329,9 @@ P13 slice 2 is done: Family B, self-verification, fully built —
 determinism, fully built — 20 new ops, 220 → 240, all measured in
 `tests/test_p13c.py` (43 tests), including the Family A
 suite-ordering wart fix (a suite generated after the plan runs now
-scores 10/10). Novel built is 56 of 255; families D–L are
+scores 10/10). P13 slice 4 is done: Family D, agent protocol,
+fully built — 30 new ops, 240 → 270, all measured in
+`tests/test_proto.py`. Novel built is 86 of 255; families E–L are
 `not_built`; P17 has not started.
 
 An asset is only shippable if it is *within budget*, *structurally sound*,

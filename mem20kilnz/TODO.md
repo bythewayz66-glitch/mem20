@@ -3364,3 +3364,234 @@ built 0, = 317 tracked).
   re-import loss (Pillar 2); `rig_check` not wired into
   `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
   levels (Pillar 5).
+
+## v3.0 P13 slice 4 — Family D agent protocol (branch `kilnz/v3.0/ai-features-4`)
+
+v3.0 is the autonomous asset factory (VISION.md §5, SPEC Stage 7):
+P13 the 255 AI-native features first, then P17. This slice builds
+the whole of Family D (30 features, 30 new ops, 240 → 270) — the
+largest family. Every Family D feature is a real, working capability
+with a test that proves it — not a registry entry alone.
+`p13_built.txt` lists all 30 with their ops; the registry was
+regenerated (`tools/gen_p13_registry.py`: 255 novel, built 86, +
+62 parity, built 0, = 317 tracked).
+
+- [x] **Family D, fully built** (30 features, 30 proto ops in
+      `engine/src/scene/proto.{hpp,cpp}`):
+      D01 `proto_schema` (parameter table for one op, generated
+      from the live op list); D02 `proto_capabilities` (which
+      requested ops exist, nearest-name suggestions, opset hash);
+      D03 `proto_gap` (nearest known op for an unknown name, from
+      an array or a quoted name mined from a message);
+      D04 `proto_transaction` (atomic batch: validate on a clone,
+      apply live with rollback of scene, journal and undo);
+      D05 `proto_dry_run` (predict on a clone; file ops never
+      execute; `live_unchanged` proved by scene signatures);
+      D06 `proto_idempotency` (run once per key; a repeat returns
+      the stored receipt and changes nothing); D07
+      `proto_preconditions` (declared preconditions checked
+      without applying); D08 `proto_postconditions` (apply on a
+      clone, verify, live scene untouched); D09 `proto_invariants`
+      (linter: watertight, no_degenerate, finite, non_empty,
+      valid_materials); D10 `proto_readonly` (read-only sessions;
+      the dispatcher refuses mutating ops carrying one);
+      D11 `proto_fork` (branches: snapshot + ops while checked
+      out; merge replays them atomically); D12 `proto_lock`
+      (scene- or mesh-scoped locks, dispatcher-enforced);
+      D13 `proto_lease` (leases with a TTL in logical ticks);
+      D14 `proto_cost_estimate` (static estimator with documented
+      constants; unknown ops report `"known": false`);
+      D15 `proto_budget_plan` (decimate plan for a triangle
+      budget + texture-bytes budget, verified on a clone);
+      D16 `proto_constraint_solve` (proportional allocation
+      across meshes with per-mesh caps, verified on a clone);
+      D17 `proto_parallel_partition` (greedy list-colouring on
+      the read/write conflict graph); D18 `proto_partial_failure`
+      (non-atomic batch; applied indices + classified failures);
+      D19 `proto_checkpoint` (snapshot + ops + applied count;
+      failure pauses, `count` limits one step, restart restores
+      the snapshot); D20 `proto_job` (up to `count` ops per
+      step; cancel stops a non-done job); D21 `proto_stream`
+      (chunked journal/mesh results with `next_since`);
+      D22 `proto_dep_resolve` (Kahn's algorithm, deterministic
+      lowest-ready-index order, atomic); D23
+      `proto_error_taxonomy` (10 error classes, plus
+      classification of a message); D24
+      `proto_self_describing_error` (class + plain-language
+      suggestion + `fix` {op, params}); D25 `proto_status`
+      (journal replay + invariant linter; `claim` fields verified
+      against the live scene with evidence, never asserted);
+      D26 `proto_namespace` (namespaces; assign renames mesh +
+      nodes under the `ns/` prefix); D27 `proto_receipt`
+      (FNV-1a hash chain over the journal, UNSIGNED in-engine —
+      signing is the Python layer's job, the same split as
+      `prov_braid_commit`); D28 `proto_plan_apply` (plan /
+      review / apply; only an approved plan applies, atomically);
+      D29 `proto_cost_benefit` (cheapest route by estimated ms;
+      known routes rank above lower-bound routes); D30
+      `proto_opset_version` (`"1:<count>:<hash>"`; `seen`
+      comparison reports `changed`, and a hash cannot name what
+      changed). Every op has a dispatcher entry, a same-name DSL
+      verb in `engine/src/agent/agent.cpp` (the V1 no-verb list
+      stays at the pinned 42), and a row in `engine/docs/RPC.md`
+      (Family D section).
+- [x] **No network, no server, no second process.** "Multi-agent"
+      means named actors (the `actor` field) or session ids
+      sharing one engine. Locks and leases are enforced in the
+      dispatcher for actor-tagged ops; ops with no actor are
+      anonymous and are blocked while a write lock is held. Time
+      is a logical tick, +1 per successfully applied mutating op
+      (counted from `Document::undo_seq` growth in the `apply_op`
+      wrapper, so failed ops never advance it; a `mutated: false`
+      data flag also suppresses the tick). Lease TTL is in ticks
+      (ops), not seconds. Preconditions are declared in the
+      protocol table and enforced by the protocol batch executors
+      (transaction, plan_apply, job step, checkpoint apply,
+      dep_resolve, merge); single ops keep their own validation
+      so base-op failure messages do not change. Schemas are
+      generated from the live advertised op list at call time:
+      full parameter tables for the 30 proto ops + 18 core ops,
+      generic (honestly flagged) for the rest. Forks are
+      snapshots (scene JSON with `protocol` stripped) plus the
+      ops applied while checked out, recorded by the `apply_op`
+      wrapper; merge replays those ops by name onto the target.
+      Protocol state lives in `Scene::protocol` and is serialized
+      in scene JSON, so save/load, undo and the journal round-trip
+      it. The cost model is a static estimator with documented
+      constants; unknown ops report `"known": false`.
+- [x] **Counts are triangles, not stored faces.** A unit cube is
+      12 triangles, 6 stored faces; a default unit sphere
+      (segments 24) is 528 triangles, 288 stored faces, 266
+      vertices. Budgets are written in triangles and Family C's
+      semantic diff counts triangles, so every budget, estimate
+      and metrics path in this slice counts triangles
+      (`mesh_triangles`, quads as two), with `stored_faces`
+      reported alongside. Decimate is selection-based (it uses
+      the selected mesh and ignores the `mesh` field), so budget
+      and constraint plans are `[select, decimate]`; the `mesh`
+      field stays on the decimate for the cost estimator, which
+      does read it. Mesh names are the primitive's name
+      ("Sphere") while nodes carry the name the caller gave
+      ("Ball"); the protocol's mesh lookup resolves either, the
+      same as the rest of the engine.
+- [x] **Measured:** opset version
+      `1:270:fnv1a:29bd8d7c207876b3`; schema coverage 48 full /
+      222 generic / 270 total; budget plan on a 528-triangle
+      sphere to 300 triangles at ratio 0.569, verified on a clone
+      and re-measured live at exactly 300; constraint solve on
+      two spheres to 600 total (300/300) and with a per-mesh cap
+      of 100 (100/900); cost estimate for a cube create is exact
+      (12 triangles, 8 vertices, 0.12 ms); error taxonomy has 10
+      classes; receipt chain links (receipt[1].prev_hash ==
+      receipt[0].hash, receipt[0].prev_hash == genesis); a
+      transaction-built scene exported 3× is byte-identical
+      (equal sha256). `proto_status` after a transaction reports
+      ok with replay + invariants passing.
+- [x] **Bugs found by this slice's own tests and fixed in the
+      slice:** (1) The inner op of `proto_idempotency`,
+      `proto_preconditions`, `proto_postconditions` and
+      `proto_cost_estimate` was taken under the key `"op"` — a
+      duplicate JSON key, since `"op"` already names the op
+      itself, so the inner op could never be addressed, and a
+      raw duplicate-key request crashed the engine (uncaught
+      nlohmann type_error in the dispatcher). The parameter is
+      now `"inner"` (schema tables, op bodies, DSL help text,
+      RPC.md), and the dispatcher fails a non-string `op` kind
+      gracefully instead of terminating. (2) `restore_snapshot`
+      was a use-after-free: `scene_from_json` resets the scene,
+      which owns the snapshot the reference aliases, so
+      checkpoint restart crashed (type_error.306, "cannot use
+      value() with null"). The snapshot is copied before the
+      reset; fork checkout had the same latent hazard and is
+      fixed by the same change. (3) The journal double-applied
+      batched ops: a wrapper's inner ops were journaled as well
+      as the wrapper, so replay applied them twice and
+      `proto_status` failed after any transaction, checkpoint
+      apply, job step or dep_resolve. Live inner applies are now
+      journal-silent (`Document::journal_suppress`, RAII
+      `JournalSuppress`); the wrapper's entry is the record of
+      the whole batch. The branch log is unaffected — it still
+      notes every leaf op, which is what a merge replays. The
+      idempotency receipt's `journal_index` now points at the
+      wrapper's own forthcoming entry. (4) Merge passed
+      `check_all_preconditions=false` to the batch executor, so
+      a same-name collision silently deduped to `Shared_2`
+      instead of failing — the `name_free` precondition added
+      for exactly this case was never consulted. Merge now
+      enforces preconditions, and the budget/constraint plan
+      verifications do too. (5) Job, plan and checkpoint create
+      silently ignored a caller-supplied id and generated
+      `job<N>` / `plan<N>` / `cp<N>` — an agent that passed
+      `j1` then stepped `j1` got "no job 'j1'". Caller ids are
+      now honoured (generated only when omitted); duplicates are
+      refused. (6) `find_mesh` matched only the mesh's own name,
+      so a budget plan for "Ball" failed with "no mesh 'Ball'"
+      (the mesh is "Sphere"); it now falls back to the mesh
+      behind a node of that name, and `node_name_for_mesh` was
+      fixed the same way. (7) The budget solver measured stored
+      faces while budgets are in triangles (cube 6 vs 12, sphere
+      288 vs 528); all budget, estimate, metrics, stream and
+      claim paths now count triangles. (8) `proto_cost_benefit`
+      ranked an uncostable route "cheapest" because its
+      placeholder estimate is 0.0 ms. Known routes now rank above
+      lower-bound routes; among equally-known routes the cheapest
+      wins. (9) The host lost libassimp again (host replacement
+      — `/tmp` does not survive it, and neither did the earlier
+      `/tmp/assimp-debs` recovery): the link failed with
+      "cannot find -lassimp" between two builds. Reinstalled
+      `libassimp-dev` 5.3.1 via apt (`apt-get update` first —
+      the package lists were stale). The build is 0 warnings.
+- [x] **Gates, all green:** clean C++ build, 0 warnings /
+      0 errors; `tests/check_op_sync.py` exit 0 (270
+      dispatched / 270 advertised / 270 in `initialize` /
+      ping 270 / docs 270 / DSL verbs 263, no-verb list still
+      42); `tests/check_vision_gates.py` exit 0;
+      `tests/check_doc_sync.py` exit 0; full pytest
+      **704 passed, 7 skipped** (baseline 640 passed / 7
+      skipped before the slice, +64 new tests in
+      `tests/test_proto.py`). The 15 stale pinned-count
+      assertions in the older suites (240 → 270, built
+      56 → 86, stamp `op_count` 240 → 270) were updated in the
+      same change.
+
+### Honestly still not done in P13 slice 4
+
+- **Families E–L are `not_built`** (169 features): E 20, F 20,
+  G 20, H 18, I 18, J 20, K 10, L 43. They are later slices;
+  nothing here fakes them — `p13_list` says `not_built` for
+  each one.
+- **P17 has not started.** Neural generation stays
+  hardware-gated (no GPU on this host) and is never faked.
+- **D27 receipts are unsigned in-engine.** The proposal says
+  "signed receipts"; the engine provides unsigned FNV-1a hash
+  chains with signing as the Python layer's job (the same split
+  as `prov_braid_commit`). Recorded as a deviation in RPC.md and
+  in `proto.hpp`, not a missing feature.
+- **The tick counts wrappers as ops.** A 2-op transaction
+  advances it by 3 (2 inners + the wrapper). That is the
+  mechanical definition (undo_seq growth), documented in RPC.md
+  — but a lease TTL measured in "ops" therefore expires faster
+  across batched work than across the same ops applied singly.
+- **Read-only ops are journaled.** A stream sees its own
+  predecessors (the second journal page holds the first stream
+  call), and the latest receipt is the receipt call itself.
+  Harmless for replay (they are no-ops for the scene) but the
+  journal grows with every read.
+- **Undo restores the tick.** An undone op no longer counts
+  toward it, so the tick is the count of currently-applied
+  mutating ops, not a lifetime total.
+- **`proto_invariants` check needs a named invariant** (`lint`
+  runs all five); the DSL bare verb runs the default.
+- Carried gaps, unchanged by this slice: `translate` asymmetry
+  (op moves the node, graph node bakes the transform — P9 slice
+  2); lone-edge bevel leaves open corners (P9 slice 1);
+  exporters export the base mesh, not the evaluated stack (P9
+  slice 1); skin/corner attributes and LOD levels do not survive
+  modifier evaluation or baking (P9 slice 1); `solid_from_mesh`
+  convex-only (P7); single-edge fillet scoped to extruded ends
+  (P7 slice 3); sweep tangent kink at closed-path seam (P7 slice
+  2); no sketch revolve (P7 slice 4); Blender 5.2 / Godot checks
+  (Pillars 2–5); cleanroom FBX writer (Pillar 2); FBX animation
+  re-import loss (Pillar 2); `rig_check` not wired into
+  `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
+  levels (Pillar 5).

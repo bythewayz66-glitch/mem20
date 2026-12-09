@@ -199,6 +199,12 @@ Each op is an object with field "op". Supported ops:
   - {\"op\":\"geo_health_score\"}  (one 0..1 health number with itemised deductions)  / {\"op\":\"geo_budget_allocate\",\"total_tris\":1000}  (spend a triangle budget where it is visible; plan only unless `apply` is true)  / {\"op\":\"geo_detail_allocate\"}  (spend texels where they are seen, by face visibility)  / {\"op\":\"geo_engine_breakage\"}  (predict what Unity will complain about, from its documented importer rules)
   - {\"op\":\"geo_pack_feedback\"}  (UV packing that iterates on measured overlap)  / {\"op\":\"geo_rig_from_image\",\"path\":\"ref.png\"}  (propose a rig and bone map from a PNG silhouette)  / {\"op\":\"geo_retopo_agent\"}  (quad retopology that re-runs on measured defect feedback)  / {\"op\":\"geo_complexity_map\"}  (agent-readable per-voxel complexity map)
 
+- Cross-engine interop, Family H (v3.0 P13 slice 8). Format handling as intent preservation: every conversion reports what it keeps, loses, or approximates in intent terms. H13/H14 are a cleanroom FBX 7.4 reader and writer (geometry, normals, UVs, Phong materials with PBR custom properties, hierarchy, transforms; no skinning, animation, lights or embedded textures yet). H15 is a faceted STEP/IGES subset (triangles as planar faces, millimetres). H16 is USDA text and USDZ (stored-entry zip); the binary .usd crate is not supported. H17 Alembic is not built (no HDF5/Alembic SDK on this host). Target-engine checks are fixed documented rule tables over measured scene values — no Unity, Godot or Unreal install on this host. Draco, meshopt and KTX2 are detected and honestly reported unsupported (no decoders in kiln).
+  - {\"op\":\"interop_intent_preserving\",\"format\":\"fbx\"}  (convert and report what was lost, in intent terms; writes the file when `path` is given)  / {\"op\":\"interop_lossy_predict\",\"format\":\"glb\"}  (predict loss before converting)  / {\"op\":\"interop_auto_format\",\"target\":\"godot\"}  (choose the right format for a target engine)  / {\"op\":\"interop_multi_target\"}  (one asset, validated for Unity, Godot and Unreal in a single call)
+  - {\"op\":\"interop_roundtrip_gate\"}  (round-trip verification as a standard gate: export, re-import, compare counts/volume/bounds)  / {\"op\":\"interop_extension_aware\",\"path\":\"model.glb\"}  (Draco, meshopt, KTX2 detection and handling)  / {\"op\":\"interop_unit_normalize\",\"units\":\"cm\",\"up\":\"z\"}  (auto-normalize scale, units and axis)  / {\"op\":\"interop_material_intent\",\"format\":\"fbx\"}  (preserve material intent across formats)
+  - {\"op\":\"interop_rig_map_infer\",\"source_root\":\"Hips\",\"target_root\":\"Hips\"}  (auto-infer a bone map between two rigs)  / {\"op\":\"interop_retarget_foot\",\"clip\":\"Walk\",\"source_root\":\"Hips\",\"target_root\":\"Hips\"}  (retarget animation preserving foot contacts)  / {\"op\":\"interop_axis_convert\",\"from_up\":\"y\",\"to_up\":\"z\"}  (Y-up / Z-up / handedness conversion, verified by round-trip)  / {\"op\":\"interop_bake_transforms\"}  (bake transform hierarchies safely; skinned and shared meshes are refused with the reason)
+  - {\"op\":\"interop_fbx_write\",\"path\":\"model.fbx\"}  (cleanroom FBX 7.4 writer, binary or `format` ascii)  / {\"op\":\"interop_fbx_read\",\"path\":\"model.fbx\"}  (cleanroom FBX reader, binary or ASCII)  / {\"op\":\"interop_step\",\"path\":\"model.step\",\"format\":\"step\",\"action\":\"write\"}  (STEP and IGES read/write, faceted subset)  / {\"op\":\"interop_usd\",\"path\":\"model.usda\",\"format\":\"usd\",\"action\":\"write\"}  (USD and USDZ read/write)  / {\"op\":\"interop_compat_report\",\"target\":\"unity\"}  (full compatibility report for a target engine, schema kiln-compat-report/1)
+
 Y is up. A cube of size 1 sitting on the ground has translation [0,0.5,0].
 To extrude a side: select_faces with a region, then extrude. Prefer few ops. Name objects clearly.)";
 
@@ -2810,6 +2816,50 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
     }
     if (c == "geo_retopo_agent") return geo_mesh("geo_retopo_agent");
     if (c == "geo_complexity_map") return geo_mesh("geo_complexity_map");
+    // Cross-engine interop, Family H (v3.0 P13 slice 8). Most interop
+    // verbs take a format or a target engine; the file verbs take a
+    // path; fbx_write takes path + format; step/usd take path +
+    // action + format.
+    auto interop_format = [&](const char* name) -> bool {
+        if (t.size() < 2) return gate_noargs(name);
+        ops = nlohmann::json::array({{{"op", name}, {"format", t[1]}}});
+        return true;
+    };
+    auto interop_target = [&](const char* name) -> bool {
+        if (t.size() < 2) return gate_noargs(name);
+        ops = nlohmann::json::array({{{"op", name}, {"target", t[1]}}});
+        return true;
+    };
+    auto interop_path = [&](const char* name) -> bool {
+        if (t.size() < 2) return gate_noargs(name);
+        ops = nlohmann::json::array({{{"op", name}, {"path", t[1]}}});
+        return true;
+    };
+    if (c == "interop_intent_preserving") return interop_format("interop_intent_preserving");
+    if (c == "interop_lossy_predict") return interop_format("interop_lossy_predict");
+    if (c == "interop_auto_format") return interop_target("interop_auto_format");
+    if (c == "interop_multi_target") return gate_noargs("interop_multi_target");
+    if (c == "interop_roundtrip_gate") return gate_noargs("interop_roundtrip_gate");
+    if (c == "interop_extension_aware") return interop_path("interop_extension_aware");
+    if (c == "interop_unit_normalize") return gate_noargs("interop_unit_normalize");
+    if (c == "interop_material_intent") return interop_format("interop_material_intent");
+    if (c == "interop_rig_map_infer") return gate_noargs("interop_rig_map_infer");
+    if (c == "interop_retarget_foot") return gate_noargs("interop_retarget_foot");
+    if (c == "interop_axis_convert") return gate_noargs("interop_axis_convert");
+    if (c == "interop_bake_transforms") return gate_noargs("interop_bake_transforms");
+    if (c == "interop_fbx_write") {
+        if (t.size() < 2) return gate_noargs("interop_fbx_write");
+        if (t.size() < 3)
+            ops = nlohmann::json::array({{{"op", "interop_fbx_write"}, {"path", t[1]}}});
+        else
+            ops = nlohmann::json::array(
+                {{{"op", "interop_fbx_write"}, {"path", t[1]}, {"format", t[2]}}});
+        return true;
+    }
+    if (c == "interop_fbx_read") return interop_path("interop_fbx_read");
+    if (c == "interop_step") return interop_path("interop_step");
+    if (c == "interop_usd") return interop_path("interop_usd");
+    if (c == "interop_compat_report") return interop_target("interop_compat_report");
     return false;
 }
 

@@ -13,10 +13,10 @@ proposal reads a PNG silhouette's proportions, never a pose.
 
 Ground truth recorded here so a regression has to argue with a number:
 
-- Registry: Family G is 20/20 built; novel built is 146
-  (16 A + 20 B + 20 C + 30 D + 20 E + 20 F + 20 G). Op surface is 330
-  (310 + 20 Family G ops). The opset version is
-  ``1:330:fnv1a:0bdce2976850e6f6``.
+- Registry: Family G is 20/20 built; novel built is 163
+  (16 A + 20 B + 20 C + 30 D + 20 E + 20 F + 20 G + 17 H). Op surface is 347
+  (330 + 17 Family H ops). The opset version is
+  ``1:347:fnv1a:8866c33710b720fe``.
 - A default unit cube explains as box-like, 12 triangles, volume
   1.0, oddities ["no UVs", "no LOD levels"]. A 32-segment sphere
   explains as sphere-like with bbox fill 0.515. A plane explains as
@@ -145,10 +145,10 @@ def _person_png(path: Path) -> None:
 
 def test_g_registry_counts(kiln):
     status = kiln.op({"op": "p13_status"})["data"]
-    assert status["novel"] == {"total": 255, "built": 146}
+    assert status["novel"] == {"total": 255, "built": 163}
     assert status["parity"] == {"total": 62, "built": 0}
     assert status["tracked"] == 317
-    assert status["built"] == 146
+    assert status["built"] == 163
     assert status["families"]["G"] == {"total": 20, "built": 20, "novel": True}
     fam_g = kiln.op({"op": "p13_list", "family": "G"})["data"]
     assert fam_g["count"] == 20
@@ -157,12 +157,12 @@ def test_g_registry_counts(kiln):
     assert all(f["status"] == "built" for f in fam_g["features"])
     assert all(f["ops"] for f in fam_g["features"]), "a built feature names its op"
     built = kiln.op({"op": "p13_list", "status": "built"})["data"]
-    assert built["count"] == 146
-    assert {f["family"] for f in built["features"]} == {"A", "B", "C", "D", "E", "F", "G"}
+    assert built["count"] == 163
+    assert {f["family"] for f in built["features"]} == {"A", "B", "C", "D", "E", "F", "G", "H"}
 
 
 def test_g_op_surface_330(kiln):
-    assert kiln.ping()["ops"] == 330
+    assert kiln.ping()["ops"] == 347
     names = kiln.op_names()
     for name in FAMILY_G_OPS:
         assert name in names, name
@@ -170,8 +170,8 @@ def test_g_op_surface_330(kiln):
 
 def test_g_opset_version(kiln):
     data = kiln.op({"op": "proto_opset_version"})["data"]
-    assert data["version"] == "1:330:fnv1a:0bdce2976850e6f6"
-    assert data["ops"] == 330
+    assert data["version"] == "1:347:fnv1a:8866c33710b720fe"
+    assert data["ops"] == 347
 
 
 # ---------------------------------------------------------------------------

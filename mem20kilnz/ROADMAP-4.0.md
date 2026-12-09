@@ -285,7 +285,18 @@ Family G, novel geometry intelligence, fully built — 20 new ops,
 measure and are read-only, seven repair and mutate; visibility is a
 real software rasterizer, engine breakage is a fixed Unity rule
 table, the rig proposal reads a PNG silhouette's proportions.
-Families H–L remain `not_built` and are
+Slice 8 (Dec 9, 2026, branch `kilnz/v3.0/ai-features-8`):
+Family H, cross-engine interop, built except H17 — 17 new ops,
+330 → 347, 53 tests in `tests/test_p13h.py`; loss model, material
+intent, target ranking, multi-target checks, round-trip gate,
+extension awareness, unit normalisation, rig-map inference,
+foot-preserving retarget, axis conversion, transform baking, a
+cleanroom FBX 7.4 writer (binary + ASCII) and reader (binary 7.4
+and 7.5 + ASCII) that assimp can import and that reads assimp's
+own exports, STEP AP214 and IGES type 128 read/write, USDA text
+and USDZ read/write. H17 Alembic stays `not_built`: no HDF5/Alembic
+SDK on the host and no Alembic reader to verify against.
+Families I–L remain `not_built` and are
 later slices; P17 has not started.
 
 ### P17 Generative pipeline — planned

@@ -231,6 +231,14 @@ inline const std::vector<std::string>& op_names() {
         "geo_budget_allocate", "geo_detail_allocate", "geo_engine_breakage",
         "geo_pack_feedback", "geo_rig_from_image", "geo_retopo_agent",
         "geo_complexity_map",
+        // Family H (P13 slice 8): cross-engine interop. H17 Alembic is
+        // not built (no HDF5/Alembic SDK on this host), so it has no op.
+        "interop_intent_preserving", "interop_lossy_predict", "interop_auto_format",
+        "interop_multi_target", "interop_roundtrip_gate", "interop_extension_aware",
+        "interop_unit_normalize", "interop_material_intent", "interop_rig_map_infer",
+        "interop_retarget_foot", "interop_axis_convert", "interop_bake_transforms",
+        "interop_fbx_write", "interop_fbx_read", "interop_step", "interop_usd",
+        "interop_compat_report",
     };
     return kOps;
 }

@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **330 ops** on the C++ kernel, with an automated drift guard
+- **347 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -338,7 +338,11 @@ as a service, fully built — 20 new ops, 290 → 310, all measured in
 `tests/test_p13f.py` (52 tests). P13 slice 7 is done: Family G, novel geometry
 intelligence, fully built — 20 new ops, 310 → 330, all measured in
 `tests/test_p13g.py`. Novel built is 146 of 255; families H–L are
-`not_built`; P17 has not started.
+`not_built`; P17 has not started. P13 slice 8 is done: Family H, cross-engine
+interop, built except H17 Alembic — 17 new ops, 330 → 347, all measured in
+`tests/test_p13h.py`. Novel built is 163 of 255; H17 Alembic is `not_built`
+(no HDF5/Alembic SDK on this host, no Alembic reader to verify against);
+families I–L are `not_built`; P17 has not started.
 
 An asset is only shippable if it is *within budget*, *structurally sound*,
 *faithful to its brief* and *grounded in what the estate already knows*. The

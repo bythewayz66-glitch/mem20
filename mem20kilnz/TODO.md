@@ -4244,3 +4244,237 @@ built 0, = 317 tracked).
   re-import loss (Pillar 2); `rig_check` not wired into
   `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
   levels (Pillar 5).
+
+## v3.0 P13 slice 8 — Family H cross-engine interop (branch `kilnz/v3.0/ai-features-8`)
+
+v3.0 is the autonomous asset factory (VISION.md §5, SPEC Stage 7):
+P13 the 255 AI-native features first, then P17. This slice builds
+17 of the 18 Family H features (17 new ops, 330 → 347). Every built
+Family H feature is a real, working capability with a test that
+proves it — not a registry entry alone. `p13_built.txt` lists H01–H16
+and H18 with their ops; the registry was regenerated
+(`tools/gen_p13_registry.py`: 255 novel, built 163, + 62 parity,
+built 0, = 317 tracked). The opset version is
+`1:347:fnv1a:8866c33710b720fe`.
+
+- [x] **Family H, built except H17** (17 features, 17 interop ops
+      in `engine/src/scene/interop.{hpp,cpp}`, approximately 5,300
+      lines): loss model and material intent over a shared
+      `FormatCaps` table; target-format ranking; multi-target
+      checks; round-trip gate; extension awareness; unit
+      normalisation; rig-map inference and foot-preserving retarget;
+      axis conversion; transform baking; a cleanroom FBX 7.4
+      writer (binary + ASCII) and reader (binary 7.4 32-bit and 7.5
+      64-bit records + ASCII); STEP AP214 faceted and IGES type 128
+      read/write; USDA text and USDZ read/write. Design limits are
+      stated in `interop.hpp` and RPC.md, not hidden: preflight and
+      import simulation are fixed documented rule tables, no
+      target-engine SDK is installed on this host; the FBX writer
+      carries no skinning, animation, lights or embedded textures;
+      STEP/IGES are faceted triangles only (no B-Rep, no NURBS
+      surfaces); the binary .usd crate format is neither written
+      nor read.
+      - H01 `interop_intent_preserving` — writes the scene in the
+        requested format and reports what survives: a metallic cube
+        to FBX loses metallic as a first-class slot (Phong has none)
+        and carries it as the `Kilnz_Metallic` custom property,
+        roughness maps to Phong shininess
+        `100 * (1 - roughness)^2`, geometry/normals/node hierarchy
+        are preserved.
+      - H02 `interop_lossy_predict` — same loss model without
+        writing: a plain cube to GLB loses only quads/ngons
+        (triangulation on write). Read-only; pushes no undo.
+      - H03 `interop_auto_format` — fixed documented ranking per
+        target: Godot glb 100 / fbx 60 / obj 40 / usd 20 / step 10 /
+        iges 10 / usdz 10; Unity and Unreal fbx 100; Blender glb
+        100 / fbx 80. Textures cost FBX and OBJ 10 points each.
+      - H04 `interop_multi_target` — Unity/Godot/Unreal checks in
+        one call: a no-UV cube fails with 3 errors
+        (`unity_no_uvs`, `godot_no_uvs`, `unreal_no_uvs`, each
+        fixed by `uv_box`); a textured cube passes.
+      - H05 `interop_roundtrip_gate` — writes and re-reads the
+        scene in glb, fbx, obj, step and usd and compares triangles,
+        volume and bounds: all five pass on a cube+sphere scene
+        (12 + 960 triangles, volume error under 1e-6).
+      - H06 `interop_extension_aware` — reads a file's glTF
+        extensions and reports support: a clean GLB has none and
+        is readable; `KHR_draco_mesh_compression` required is
+        unsupported (no Draco decoder in kiln) and unreadable;
+        `KHR_lights_punctual` is supported (kiln's reader imports
+        punctual lights). A missing file fails with "cannot read".
+      - H07 `interop_unit_normalize` — cm/mm/in to metres and
+        z-up to y-up, baked into local positions with the
+        `W^-1 * A * W` transform (node transforms untouched): a
+        100 cm cube becomes a 1 m cube; a 2×1×0.5 box at
+        [0, 0, 2], z-up, rescaled to longest edge 1.0, lands at
+        local bounds [-0.5, 0.875, -2.25] / [0.5, 1.125, -1.75].
+      - H08 `interop_material_intent` — per material, per slot,
+        mapped / approximated / dropped: GLB maps metallic to
+        `metallicFactor` and roughness to `roughnessFactor`; FBX
+        approximates both (roughness 0.3 → shininess 49.0); OBJ
+        drops metallic ("the format has no metallic slot").
+      - H09 `interop_rig_map_infer` — biped rig to a
+        separator-variant target rig: 8 mapped, mean confidence
+        0.9125 (Hips→Pelvis 0.9 synonym; UpperLeg.L→Thigh_L and
+        LowerLeg.L→Shin_L 0.7 by depth+length; the rest 1.0 by
+        name); 11 source bones unmatched (hands, chest, neck,
+        shoulders, right side); no Toe.L exists in the biped rig.
+      - H10 `interop_retarget_foot` — walk clip: planted frames
+        [2, 3, 4], corrections -0.08, max correction 0.08; the
+        retargeted clip is real in saved scene JSON (Pelvis track,
+        frame 2 y -0.13, frame 1 y 0.0).
+      - H11 `interop_axis_convert` — y→z rotates +90deg about X:
+        t [0, 0, 2] lands at [0, -2, 0], volume error under 1e-6,
+        verified true, and back again restores the scene. A
+        left-handed conversion honestly reports verified false
+        (max restore error 1.0, the cube edge) while the mesh stays
+        clean with 0 flipped faces. A no-op conversion is refused.
+      - H12 `interop_bake_transforms` — bakes world transforms
+        into local positions and detaches from parents: a rotated,
+        translated cube bakes to t [0, 0, 0] with volume 1.0. Shear
+        is a soft refusal in the result data, not an exception: a
+        parent scaled [2, 1, 1] with a rotated child refuses the
+        child ("world transform shears") and still bakes the
+        parent; a single node with scale + rotation bakes fine.
+      - H13 `interop_fbx_write` — cleanroom FBX 7.4, binary and
+        ASCII, deterministic across three writes (fixed hardcoded
+        CreationTimeStamp, fixed id base). Binary header is the
+        21-byte `Kaydara FBX Binary ` magic + NUL, version 7400 at
+        offset 23. ASCII arrays carry the `a:` prefix.
+      - H14 `interop_fbx_read` — cleanroom reader: a binary
+        round trip restores 1 mesh / 2 nodes with metallic 0.8,
+        roughness 0.3 and sss 0.25 through the `Kilnz_*`
+        properties; an ASCII round trip restores 1 mesh; an
+        assimp-written FBX 7.5 file reads (1 mesh); an empty file
+        is refused ("FBX file has no Objects section").
+      - H15 `interop_step` — STEP AP214 faceted (triangles as
+        `ADVANCED_FACE` with `PLANE`, millimetres) and IGES type
+        128 (degree 1x1) read/write: a 2 m cube reads back with
+        bounds ±1.0 m.
+      - H16 `interop_usd` — USDA text and USDZ (stored-entry zip,
+        single `model.usda`) read/write; a binary crate (PXR-USDC
+        magic) is refused. The reader sniffs content, not
+        extension, so USDA text at a `.usd` path reads.
+      - H18 `interop_compat_report` — schema
+        `kiln-compat-report/1`: a no-UV cube for Unity fails with
+        `unity_no_uvs` (fix `uv_box`), recommended format fbx; a
+        textured cube for Godot passes, recommended format glb.
+        `dropped_material_slots` is a count: metallic on FBX is 0
+        because it is approximated via `Kilnz_Metallic`, not
+        dropped.
+
+## P13 slice 8 — bugs found in the slice (all fixed at root cause)
+
+1. **The cleanroom FBX was invisible to assimp: the scene root was
+   never connected to id 0.** Assimp's converter walks the model
+   hierarchy from the implicit id-0 root node; the writer connected
+   every mesh model to the root model but never the root model to 0,
+   so assimp read 0 meshes with no error. The writer now emits
+   `C: "OO", root_model, 0`. Proven by reading assimp 5.3.1
+   `FBXDocument.cpp` / `FBXConverter.cpp` source, not by guessing.
+2. **Bool P values written as `C` are rejected by assimp.**
+   Assimp parses a `"bool"` P value with `ParseTokenAsInt`, which
+   requires an `I` token ("failed to parse I(nt), unexpected data
+   type (binary)"). The FBX SDK writes bool P values as int32, so
+   the writer now emits `fbx_prop_bool` as `I` (0/1). The reader
+   still accepts both `C` and `I`.
+3. **ASCII FBX arrays lacked the `a:` prefix** (`*72 {0, 1, ...}`
+   instead of `*72 { a: 0, 1, ...}`); assimp's ASCII parser failed
+   at the first array. The writer now emits it; the reader already
+   expected it.
+4. **The ASCII reader could not read the writer's own files.**
+   `read_name` consumed the `:` separator (`FBXHeaderExtension:`),
+   and the property loop skipped newlines, so a property-less node
+   such as `References:` made the parser read the next node's name
+   as a property value. `read_name` no longer accepts `:` and the
+   property loop skips only inline whitespace.
+5. **The binary reader had no 64-bit node records.** FBX 7.5
+   (what assimp's exporter writes) uses 25-byte records with u64
+   endOffset/numProps/propsLen; the reader assumed 13-byte 32-bit
+   records and failed with "endOffset out of range". The parser now
+   branches on version >= 7500.
+6. **The IGES writer omitted the `P` section letter at column 73,**
+   so its own reader found no parameter section; and the IGES
+   reader did not skip the leading entity-type number in a type
+   128 parameter list, so IK read as 128 and the control-point
+   offset ran past the end. Both fixed; IGES round-trips now.
+7. **The USD reader refused `.usd` by extension** even when the
+   content was USDA text — which is what the writer emits and the
+   round-trip gate writes (`roundtrip.usd`), so the gate's USD leg
+   failed. The reader now refuses only on the PXR-USDC magic.
+8. **The FBX reader dropped `Kilnz_SSS`.** The writer wrote the
+   property; the reader restored only `Kilnz_Metallic` and
+   `Kilnz_Roughness`. The reader now restores SSS too (0.25
+   round-trips).
+9. **Multi-target fix suggestions named a nonexistent op.**
+   `godot_format`, `godot_animation` and `blender_format` named
+   `export_glb`; the GLB export is the `export` RPC method. All
+   three now name `export`. (A test asserts no issue names
+   `export_glb`.)
+10. **CreationTimeStamp comment/code mismatch.** The writer's
+    comment said no timestamp is written while the code emitted a
+    hardcoded one. The comment now says the truth: a fixed
+    hardcoded timestamp is emitted, which is why writes are
+    deterministic across seconds.
+
+## P13 slice 8 — verification
+
+- Clean C++ build, 0 warnings / 0 errors (kiln 6,477,584 bytes).
+- `check_op_sync.py` exit 0 — 347 dispatched / 347 advertised /
+  347 in `initialize` / ping 347 / docs 347 / DSL verbs 340,
+  no-verb list still at the pinned 42.
+- `check_vision_gates.py` exit 0 — V1/V2/V3 pass.
+- `check_doc_sync.py` exit 0 — op count 347 in README/TEAM/pyproject.
+- Full pytest: **902 passed, 7 skipped**, twice in a row (baseline
+  849 passed / 7 skipped; +53 new tests in `tests/test_p13h.py`).
+  The 31 failures on the first full run were the earlier slices'
+  pinned op counts (330), registry counts (146), families sets
+  (A–G) and opset versions (`1:330:fnv1a:0bdce2976850e6f6`) — all
+  updated to the live values (347, 163, A–H,
+  `1:347:fnv1a:8866c33710b720fe`), following the slice 6/7
+  convention. No test was weakened to pass.
+- Determinism: the same textured, metallic scene exported to GLB
+  three times with one SHA-256, and to cleanroom FBX three times
+  with one SHA-256.
+- Assimp imports the cleanroom binary FBX: 1 mesh, 12 faces,
+  20 vertices, 1 material. The cleanroom reader reads assimp's
+  FBX 7.5 export: 1 mesh, 2 nodes.
+- Registry by grep/registry: 255 novel (built **163**: 16 A + 20 B
+  + 20 C + 30 D + 20 E + 20 F + 20 G + 17 H) + 62 parity (built 0)
+  = **317 tracked**; opset version `1:347:fnv1a:8866c33710b720fe`.
+
+### Honestly still not done in P13 slice 8
+
+- **H17 Alembic is `not_built`** (the only Family H feature left).
+  No HDF5/Alembic SDK on the host, no Alembic reader to verify
+  against, and a cleanroom Ogawa container written blind would
+  violate verify-don't-guess. It stays `not_built` with this reason
+  until an SDK or a reference reader exists to check against.
+- **Families I–L are `not_built`** (91 features): I 18, J 20,
+  K 10, L 43. They are later slices; nothing here fakes them.
+- **`interop_material_intent` does not report `sss` for any
+  format**, even when set. The FBX round trip carries SSS fine
+  (H14); the intent table just has no SSS row. A test pins the
+  gap so it cannot silently become a claim.
+- **Left-handed axis conversion is not round-trip-verified.**
+  `interop_axis_convert` with `handedness: left` reports verified
+  false with max restore error equal to the converted edge; the
+  mesh stays valid, but the mirror is not invertible through the
+  restore path. That is the op's honest answer, not a bug to hide.
+- **P17 has not started.** Neural generation stays
+  hardware-gated (no GPU on this host) and is never faked.
+- Carried gaps, unchanged by this slice: the QEM decimator still
+  inverts faces on spheres (Family G's `geo_lod_autorepair` fixes
+  the levels it finds; the decimator itself is not fixed);
+  `translate` asymmetry (op moves the node, graph node bakes the
+  transform — P9 slice 2); lone-edge bevel leaves open corners (P9
+  slice 1); exporters export the base mesh, not the evaluated
+  stack (P9 slice 1); skin/corner attributes and LOD levels do
+  not survive modifier evaluation or baking (P9 slice 1);
+  `solid_from_mesh` convex-only (P7); single-edge fillet scoped
+  to extruded ends (P7 slice 3); sweep tangent kink at
+  closed-path seam (P7 slice 2); no sketch revolve (P7 slice 4);
+  Blender 5.2 / Godot checks (Pillars 2–5); FBX animation
+  re-import loss (Pillar 2); `rig_check` not wired into
+  `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
+  levels (Pillar 5).

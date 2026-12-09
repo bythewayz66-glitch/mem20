@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **330 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **347 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -137,6 +137,15 @@ mutate. Visibility is a real software rasterizer (orthographic, 64x64, six axis
 views, z-buffered); engine breakage is a fixed Unity rule table, not a Unity
 install; the rig proposal reads a PNG silhouette's proportions, it does not see
 a pose. See the P13 slice 7 section in `TODO.md`.
+P13 slice 8 (v3.0) is done on branch `kilnz/v3.0/ai-features-8`: Family H,
+cross-engine interop, built except H17 Alembic — 17 new ops, 330 → 347, all
+measured in `tests/test_p13h.py`. Cleanroom FBX 7.4 reader/writer (binary and
+ASCII, no assimp path), faceted STEP/IGES subset, USDA/USDZ read/write, and
+intent-preserving conversion reporting; target-engine checks are fixed rule
+tables, not engine installs; Draco/meshopt/KTX2 are detected and honestly
+reported unsupported (no decoders in kiln). H17 Alembic is not built: no
+HDF5/Alembic SDK on this host and no Alembic reader to verify against. See
+the P13 slice 8 section in `TODO.md`.
 P13 slice 5 (v3.0) is done on branch `kilnz/v3.0/ai-features-5`: Family E,
 generation strategy, fully built — 20 new ops, 270 → 290, all measured in
 `tests/test_p13e.py` (44 tests). Deterministic seeded variation of an intent

@@ -11,6 +11,7 @@
 #include "../scene/gen.hpp"
 #include "../scene/gate.hpp"
 #include "../scene/geo.hpp"
+#include "../scene/interop.hpp"
 #include "../scene/verify.hpp"
 #include "../scene/retopo.hpp"
 #include "../scene/sculpt.hpp"
@@ -124,6 +125,14 @@ OpResult from_gate(const GateResult& r) {
 }
 
 OpResult from_geo(const GeoResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_interop(const InteropResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -758,6 +767,21 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
               kind != "geo_health_score" && kind != "geo_detail_allocate" &&
               kind != "geo_engine_breakage" && kind != "geo_rig_from_image" &&
               kind != "geo_complexity_map";
+    // P13 slice 8 — Family H read-only interop ops. The mutating
+    // interop ops (unit_normalize, retarget_foot, axis_convert,
+    // bake_transforms, fbx_read) are NOT listed here. step and usd
+    // are conditional: they mutate only when action is "read" (a
+    // write touches no scene state, like verify_evidence).
+    mutates = mutates &&
+              kind != "interop_intent_preserving" && kind != "interop_lossy_predict" &&
+              kind != "interop_auto_format" && kind != "interop_multi_target" &&
+              kind != "interop_roundtrip_gate" && kind != "interop_extension_aware" &&
+              kind != "interop_material_intent" && kind != "interop_rig_map_infer" &&
+              kind != "interop_fbx_write" && kind != "interop_compat_report";
+    // Family H conditional mutation: step/usd read appends to the
+    // scene, step/usd write does not.
+    if (kind == "interop_step" || kind == "interop_usd")
+        mutates = op.value("action", std::string("write")) == "read";
     // Family E conditional mutation: a gen op pushes undo only when
     // it stores state or writes the scene. A storing op that fails
     // writes nothing, so the dispatch block pops its undo entry.
@@ -6259,6 +6283,41 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else r = geo_complexity_map_op(s, op);
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_geo(r);
+    }
+
+    // P13 slice 8 — Family H cross-engine interop. One InteropResult
+    // per op; the five scene-changing ops (unit_normalize,
+    // retarget_foot, axis_convert, bake_transforms, fbx_read) and the
+    // read actions of step/usd mutate and push undo, the rest are
+    // read-only (file writes touch no scene state).
+    if (kind == "interop_intent_preserving" || kind == "interop_lossy_predict" ||
+        kind == "interop_auto_format" || kind == "interop_multi_target" ||
+        kind == "interop_roundtrip_gate" || kind == "interop_extension_aware" ||
+        kind == "interop_unit_normalize" || kind == "interop_material_intent" ||
+        kind == "interop_rig_map_infer" || kind == "interop_retarget_foot" ||
+        kind == "interop_axis_convert" || kind == "interop_bake_transforms" ||
+        kind == "interop_fbx_write" || kind == "interop_fbx_read" ||
+        kind == "interop_step" || kind == "interop_usd" || kind == "interop_compat_report") {
+        InteropResult r;
+        if (kind == "interop_intent_preserving") r = interop_intent_preserving_op(s, op);
+        else if (kind == "interop_lossy_predict") r = interop_lossy_predict_op(s, op);
+        else if (kind == "interop_auto_format") r = interop_auto_format_op(s, op);
+        else if (kind == "interop_multi_target") r = interop_multi_target_op(s, op);
+        else if (kind == "interop_roundtrip_gate") r = interop_roundtrip_gate_op(s, op);
+        else if (kind == "interop_extension_aware") r = interop_extension_aware_op(s, op);
+        else if (kind == "interop_unit_normalize") r = interop_unit_normalize_op(s, op);
+        else if (kind == "interop_material_intent") r = interop_material_intent_op(s, op);
+        else if (kind == "interop_rig_map_infer") r = interop_rig_map_infer_op(s, op);
+        else if (kind == "interop_retarget_foot") r = interop_retarget_foot_op(s, op);
+        else if (kind == "interop_axis_convert") r = interop_axis_convert_op(s, op);
+        else if (kind == "interop_bake_transforms") r = interop_bake_transforms_op(s, op);
+        else if (kind == "interop_fbx_write") r = interop_fbx_write_op(s, op);
+        else if (kind == "interop_fbx_read") r = interop_fbx_read_op(s, op);
+        else if (kind == "interop_step") r = interop_step_op(s, op);
+        else if (kind == "interop_usd") r = interop_usd_op(s, op);
+        else r = interop_compat_report_op(s, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_interop(r);
     }
 
     if (mutates) {

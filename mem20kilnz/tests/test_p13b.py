@@ -109,10 +109,10 @@ def _node_names(kiln) -> list[str]:
 
 def test_b_registry_counts(kiln):
     status = kiln.op({"op": "p13_status"})["data"]
-    assert status["novel"] == {"total": 255, "built": 146}
+    assert status["novel"] == {"total": 255, "built": 163}
     assert status["parity"] == {"total": 62, "built": 0}
     assert status["tracked"] == 317
-    assert status["built"] == 146
+    assert status["built"] == 163
     assert status["families"]["B"] == {"total": 20, "built": 20, "novel": True}
     fam_b = kiln.op({"op": "p13_list", "family": "B"})["data"]
     assert fam_b["count"] == 20
@@ -121,12 +121,12 @@ def test_b_registry_counts(kiln):
     assert all(f["status"] == "built" for f in fam_b["features"])
     assert all(f["ops"] for f in fam_b["features"]), "a built feature names its op"
     built = kiln.op({"op": "p13_list", "status": "built"})["data"]
-    assert built["count"] == 146
-    assert {f["family"] for f in built["features"]} == {"A", "B", "C", "D", "E", "F", "G"}
+    assert built["count"] == 163
+    assert {f["family"] for f in built["features"]} == {"A", "B", "C", "D", "E", "F", "G", "H"}
 
 
 def test_b_op_surface_220(kiln):
-    assert kiln.ping()["ops"] == 330
+    assert kiln.ping()["ops"] == 347
     names = kiln.op_names()
     for name in FAMILY_B_OPS:
         assert name in names, name

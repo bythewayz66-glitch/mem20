@@ -10,6 +10,7 @@
 #include "../scene/prov.hpp"
 #include "../scene/gen.hpp"
 #include "../scene/gate.hpp"
+#include "../scene/geo.hpp"
 #include "../scene/verify.hpp"
 #include "../scene/retopo.hpp"
 #include "../scene/sculpt.hpp"
@@ -115,6 +116,14 @@ OpResult from_gen(const GenResult& r) {
 }
 
 OpResult from_gate(const GateResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_geo(const GeoResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -736,6 +745,19 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
               kind != "gate_nonmanifold" && kind != "gate_degenerate" &&
               kind != "gate_scale_consistency" && kind != "gate_naming" &&
               kind != "gate_interpenetration" && kind != "gate_fixable";
+    // P13 slice 7 — Family G read-only geo ops. The seven mutating
+    // geo ops (canonicalize, silhouette_decimate, lod_autorepair,
+    // symmetry_repair, pack_feedback, retopo_agent, and
+    // budget_allocate with "apply") are NOT listed here: they change
+    // the scene and push undo like any other mutating op.
+    mutates = mutates &&
+              kind != "geo_explain" && kind != "geo_defect_survey" &&
+              kind != "geo_mesh_diff" && kind != "geo_curvature_budget" &&
+              kind != "geo_poly_attribution" && kind != "geo_cost_per_pixel" &&
+              kind != "geo_symmetry_detect" && kind != "geo_anomaly" &&
+              kind != "geo_health_score" && kind != "geo_detail_allocate" &&
+              kind != "geo_engine_breakage" && kind != "geo_rig_from_image" &&
+              kind != "geo_complexity_map";
     // Family E conditional mutation: a gen op pushes undo only when
     // it stores state or writes the scene. A storing op that fails
     // writes nothing, so the dispatch block pops its undo entry.
@@ -788,6 +810,10 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     // Family D enforcement: a held write lock or lease, or a
     // read-only session, blocks a mutating op before it runs (and
     // before any undo entry is pushed).
+    // Family G conditional mutation: geo_budget_allocate pushes undo
+    // only when it actually applies the plan.
+    if (kind == "geo_budget_allocate")
+        mutates = op.value("apply", false);
     if (mutates) {
         std::string block_reason;
         if (protocol_blocks_write(s, op, block_reason)) return fail(block_reason);
@@ -6195,6 +6221,44 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "gate_interpenetration") r = gate_interpenetration_op(s, op);
         else r = gate_fixable_op(s, op);
         return from_gate(r);
+    }
+
+    // P13 slice 7 — Family G geometry intelligence. One GeoResult
+    // per op; the seven repairing ops mutate and push undo, the
+    // thirteen measuring ops are read-only.
+    if (kind == "geo_explain" || kind == "geo_defect_survey" ||
+        kind == "geo_mesh_diff" || kind == "geo_canonicalize" ||
+        kind == "geo_curvature_budget" || kind == "geo_poly_attribution" ||
+        kind == "geo_cost_per_pixel" || kind == "geo_silhouette_decimate" ||
+        kind == "geo_lod_autorepair" || kind == "geo_symmetry_detect" ||
+        kind == "geo_symmetry_repair" || kind == "geo_anomaly" ||
+        kind == "geo_health_score" || kind == "geo_budget_allocate" ||
+        kind == "geo_detail_allocate" || kind == "geo_engine_breakage" ||
+        kind == "geo_pack_feedback" || kind == "geo_rig_from_image" ||
+        kind == "geo_retopo_agent" || kind == "geo_complexity_map") {
+        GeoResult r;
+        if (kind == "geo_explain") r = geo_explain_op(s, op);
+        else if (kind == "geo_defect_survey") r = geo_defect_survey_op(s, op);
+        else if (kind == "geo_mesh_diff") r = geo_mesh_diff_op(s, op);
+        else if (kind == "geo_canonicalize") r = geo_canonicalize_op(s, op);
+        else if (kind == "geo_curvature_budget") r = geo_curvature_budget_op(s, op);
+        else if (kind == "geo_poly_attribution") r = geo_poly_attribution_op(s, op);
+        else if (kind == "geo_cost_per_pixel") r = geo_cost_per_pixel_op(s, op);
+        else if (kind == "geo_silhouette_decimate") r = geo_silhouette_decimate_op(s, op);
+        else if (kind == "geo_lod_autorepair") r = geo_lod_autorepair_op(s, op);
+        else if (kind == "geo_symmetry_detect") r = geo_symmetry_detect_op(s, op);
+        else if (kind == "geo_symmetry_repair") r = geo_symmetry_repair_op(s, op);
+        else if (kind == "geo_anomaly") r = geo_anomaly_op(s, op);
+        else if (kind == "geo_health_score") r = geo_health_score_op(s, op);
+        else if (kind == "geo_budget_allocate") r = geo_budget_allocate_op(s, op);
+        else if (kind == "geo_detail_allocate") r = geo_detail_allocate_op(s, op);
+        else if (kind == "geo_engine_breakage") r = geo_engine_breakage_op(s, op);
+        else if (kind == "geo_pack_feedback") r = geo_pack_feedback_op(s, op);
+        else if (kind == "geo_rig_from_image") r = geo_rig_from_image_op(s, op);
+        else if (kind == "geo_retopo_agent") r = geo_retopo_agent_op(s, op);
+        else r = geo_complexity_map_op(s, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_geo(r);
     }
 
     if (mutates) {

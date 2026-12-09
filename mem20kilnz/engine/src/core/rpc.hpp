@@ -223,6 +223,14 @@ inline const std::vector<std::string>& op_names() {
         "gate_normal_strength", "gate_nonmanifold", "gate_degenerate",
         "gate_scale_consistency", "gate_naming", "gate_interpenetration",
         "gate_fixable",
+        // Family G (P13 slice 7): novel geometry intelligence.
+        "geo_explain", "geo_defect_survey", "geo_mesh_diff", "geo_canonicalize",
+        "geo_curvature_budget", "geo_poly_attribution", "geo_cost_per_pixel",
+        "geo_silhouette_decimate", "geo_lod_autorepair", "geo_symmetry_detect",
+        "geo_symmetry_repair", "geo_anomaly", "geo_health_score",
+        "geo_budget_allocate", "geo_detail_allocate", "geo_engine_breakage",
+        "geo_pack_feedback", "geo_rig_from_image", "geo_retopo_agent",
+        "geo_complexity_map",
     };
     return kOps;
 }

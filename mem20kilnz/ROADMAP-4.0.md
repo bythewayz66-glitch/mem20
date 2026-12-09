@@ -279,7 +279,13 @@ Family F, verification as a service, fully built — 20 new ops,
 290 → 310, 52 tests in `tests/test_p13f.py`; all 20 gate ops are
 read-only; findings carry the node's name; preflight and import
 simulation are fixed documented rule tables, not target-engine SDKs.
-Families G–L remain `not_built` and are
+Slice 7 (Dec 8, 2026, branch `kilnz/v3.0/ai-features-7`):
+Family G, novel geometry intelligence, fully built — 20 new ops,
+310 → 330, 49 tests in `tests/test_p13g.py`; thirteen geo ops
+measure and are read-only, seven repair and mutate; visibility is a
+real software rasterizer, engine breakage is a fixed Unity rule
+table, the rig proposal reads a PNG silhouette's proportions.
+Families H–L remain `not_built` and are
 later slices; P17 has not started.
 
 ### P17 Generative pipeline — planned

@@ -3775,6 +3775,268 @@ built 0, = 317 tracked).
   `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
   levels (Pillar 5).
 
+## v3.0 P13 slice 7 — Family G novel geometry intelligence (branch `kilnz/v3.0/ai-features-7`)
+
+v3.0 is the autonomous asset factory (VISION.md §5, SPEC Stage 7):
+P13 the 255 AI-native features first, then P17. This slice builds
+the whole of Family G (20 features, 20 new ops, 310 → 330). Every
+Family G feature is a real, working capability with a test that
+proves it — not a registry entry alone. `p13_built.txt` lists all
+20 with their ops; the registry was regenerated
+(`tools/gen_p13_registry.py`: 255 novel, built 146, + 62 parity,
+built 0, = 317 tracked). The opset version is
+`1:330:fnv1a:0bdce2976850e6f6`.
+
+- [x] **Family G, fully built** (20 features, 20 geo ops in
+      `engine/src/scene/geo.{hpp,cpp}`, approximately 2,900 lines):
+      thirteen ops measure and are read-only; seven repair and
+      mutate, pushing undo like any other mutating op. Design limits
+      are stated in `geo.hpp` and RPC.md, not hidden: no vision
+      model, no learned geometry model, no GPU anywhere.
+      - G01 `geo_explain` — describes a mesh in words from measured
+        proportions, not the primitive name: a box fills its bounding
+        box (fill over 0.85), a sphere fills about 52% of it, a flat
+        sheet is thin in one axis (under 5% of the longest). A unit
+        cube explains as box-like, 12 triangles, volume 1.0,
+        oddities ["no UVs", "no LOD levels"]; a 32-segment sphere is
+        sphere-like with bbox fill 0.515; a plane is a flat sheet.
+      - G02 `geo_defect_survey` — full defect census by class, with
+        the first 20 locations of each: boundary edges,
+        non-manifold edges, degenerate faces, duplicate vertices,
+        non-finite vertices and flipped faces (flipped only has
+        meaning on a closed mesh; on an open mesh it reports 0).
+        A unit cube is clean and watertight; a plane has exactly 4
+        boundary edges; flipping one cube face reports exactly 1
+        flipped face.
+      - G03 `geo_mesh_diff` — semantic diff between two meshes:
+        counts, volume, bounds and nearest-vertex distances both
+        ways, Hausdorff distance, verdict. A cube against itself is
+        identical with Hausdorff 0.0; a cube moved 5 units from an
+        identical cube measures mean distance 4.5 and Hausdorff 5.0.
+        Above a 200,000 vertex product the distance sample is
+        stride-capped and the cap is reported.
+      - G04 `geo_canonicalize` — centres each mesh at the origin,
+        scales its longest edge to 1.0, and — unless `align_axes` is
+        false — rotates its principal axes (Jacobi eigendecomposition
+        of the covariance, sign-fixed) onto world X/Y/Z. A 3x1x1 box
+        and a 1x3x1 box both come out 1.0 x 0.333 x 0.333. LOD levels
+        transform the same way; node transforms are untouched, and
+        the work is in local space.
+      - G05 `geo_curvature_budget` — per-vertex dihedral angle in
+        flat/low/medium/sharp buckets (under 5 / 5-30 / 30-90 / over
+        90 degrees), the top 10 vertices, and the share of total
+        curvature carried by the top 10% of vertices. A cube is
+        sharp 8 and nothing else (top-10% share 0.125); a
+        32-segment sphere is flat 2, low 480, medium 0, sharp 0.
+      - G06 `geo_poly_attribution` — faces split into regions joined
+        by edges under `crease_deg` (default 30), each with triangle
+        count, share, area, centroid and dominant-normal label. A
+        cube is 6 regions of 2 triangles; a sphere is 1 region of
+        960 triangles labelled "curved region".
+      - G07 `geo_cost_per_pixel` — cost-per-visible-pixel from a
+        real software rasterizer: orthographic, 64x64 by default,
+        six axis views, z-buffered. A cube is 12 total, 0 invisible,
+        22326 covered pixels.
+      - G08 `geo_silhouette_decimate` — decimates to preserve the
+        outline, not uniform area: it decimates, measures silhouette
+        IoU against the original over the same six views, and backs
+        off to gentler ratios (x 0.7 per attempt, down to
+        `min_ratio`, default 0.05) until the IoU meets `min_iou`
+        (default 0.95). A 32-segment sphere at ratio 0.5 lands at
+        480 triangles with IoU 0.9217, threshold met; undo restores
+        960. It refuses a mesh that is not a closed surface. It does
+        not freeze silhouette edges in the QEM solver (the solver
+        takes no freeze set); the backoff is the mechanism, and the
+        ratio used and IoU measured are both reported.
+      - G09 `geo_lod_autorepair` — detects and fixes holes and flips
+        in generated LODs: fills boundary loops with `fill_loops`
+        and flips level faces whose normal opposes the nearest LOD0
+        triangle's normal. On a 32-segment sphere it found and fixed
+        51/51, 50/50 and 39/39 flipped faces on levels 1-3 — the QEM
+        decimator genuinely inverts faces (a re-imported LOD1 GLB
+        measures 51 flipped faces before repair, 0 after). A repaired
+        level drops its corner attributes rather than writing
+        placeholder UVs (`uvs_dropped`).
+      - G10 `geo_symmetry_detect` — six candidate planes (x/y/z
+        through the centroid and through the bbox centre), scored by
+        mean nearest-vertex distance of mirrored vertices. A cube is
+        symmetric on plane x = 0 with score 0.0; a 0.3 grab sculpt
+        breaks it (score 0.039).
+      - G11 `geo_symmetry_repair` — averages each paired vertex
+        with its mirror counterpart across the best detected plane.
+        A 0.05 grab break is repaired to score 0.0 with max move
+        0.025 and 8/8 vertices paired. A 0.3 break leaves 2 vertices
+        unpaired and repairs nothing: a vertex with no counterpart
+        within tolerance is left alone and counted, never invented.
+      - G12 `geo_anomaly` — spikes (vertex farther than
+        `spike_factor`, default 3, times the mean edge length from
+        its 1-ring centroid), pinches, self-intersections
+        (segment-triangle tests, adjacent triangles skipped, pair
+        count capped at 200,000) and flipped normals. A clean cube
+        is all zeros; grabbing a sphere's pole vertex 0.5 out makes
+        exactly 1 spike (ring distance 0.5 against mean edge 0.096).
+      - G13 `geo_health_score` — one 0..1 number with itemised
+        deductions: 0.05 per boundary edge (max 0.30), 0.05 per
+        non-manifold edge (max 0.30), 0.02 per degenerate face (max
+        0.20), 0.02 per flipped face (max 0.20), 0.01 per duplicate
+        vertex (max 0.10), 0.50 per non-finite vertex, 0.05 for no
+        UVs, 0.05 for no LODs, UV overlap fraction x 0.15 (max
+        0.15). A unit cube scores 0.9, grade good; a plane scores
+        0.7, grade fair.
+      - G14 `geo_budget_allocate` — floors every mesh at
+        `floor_tris` (default 12), then distributes the remaining
+        `total_tris` by visibility share, with one redistribution
+        pass for meshes already under their allocation. Over a cube
+        (12 tris) and a 16-segment sphere (224 tris) with total 100,
+        the plan is cube 12 (keep) and sphere 88; applied, the
+        sphere lands at 86 triangles. Plan only unless `"apply":
+        true`, which decimates over-budget closed meshes and skips
+        the rest with the reason named.
+      - G15 `geo_detail_allocate` — each triangle weighted by area x
+        (0.25 + 0.75 x visibility over the six views); the texel
+        budget distributed by that weight. On a cube with 12000
+        texels the allocations sum to exactly 12000.0 across 12
+        triangles, mean 2000.0 texels per world unit squared.
+      - G16 `geo_engine_breakage` — predicts exactly what Unity will
+        complain about from a fixed, documented rule table over
+        measured values (65k vertex limit, no UVs, non-uniform /
+        negative scale, texture over 8192, non-power-of-two texture,
+        over 16 materials). A cube with no UVs is 1 fail (fix
+        `uv_unwrap`); with `uv_box` it is 0 fails, 0 warnings. No
+        Unity install and no target-engine SDK on this host; it
+        predicts the documented importer behaviour, it does not run
+        that importer.
+      - G17 `geo_pack_feedback` — UV packing that iterates on
+        measured overlap: repacks units into a grid, re-measuring
+        with `uv_quality` each iteration, until overlap is under
+        `max_overlap` (default 0.05) or `max_iterations` (default 5)
+        is reached. A chart whose own measured overlap is over the
+        threshold is split into single-face units before packing: a
+        per-chart affine move cannot fix overlap inside a chart — a
+        uv_box cube's faces all cover the same square inside one
+        chart, so packing charts whole left overlap at 1.0 through
+        all five iterations. After the fix a uv_box cube goes 1.0 ->
+        0.0125 in 1 iteration, packing 6 single-face units. A chart
+        that already packs cleanly stays whole, so a good unwrap is
+        not shredded: a cleanly unwrapped sphere runs 0 iterations
+        and stays at overlap 0.0.
+      - G18 `geo_rig_from_image` — proposes a rig and bone map from
+        a single reference image: segments the silhouette by alpha
+        when the image carries it, otherwise by colour distance from
+        the corner background colour (`threshold` default 48); picks
+        biped/quadruped from aspect; limb positions are row-width
+        minima in the leg and shoulder bands, joint heights at fixed
+        fractions of silhouette height. A 100x100 person silhouette
+        is biped, 15 bones, 16 joints, foreground fraction 0.1659.
+        This is silhouette proportions, not a pose estimate: there
+        is no vision model in the engine. JPEG is refused (kiln has
+        no JPEG decoder); an unsegmentable silhouette (under 1% or
+        over 95% foreground) and a missing file are both refused
+        with the reason.
+      - G19 `geo_retopo_agent` — runs `retopo` at the requested
+        `count` (default 1000) and, while the volume error is over
+        `max_volume_error_pct` (default 5.0) or the worst aspect is
+        over `max_aspect` (default 10.0), re-runs at 1.5x the target
+        and/or half the quad planarity, up to `max_attempts` (default
+        3), keeping the best attempt by score: volume error, plus
+        twice the aspect excess over the limit, plus ten times the
+        volume error over the limit. The volume penalty matters:
+        without it the first attempt (8.4% error, aspect 3) beat the
+        second (4.5% error, aspect 14) although only the second met
+        the limit. On a 32-segment sphere it takes 3 attempts and
+        keeps attempt 2 (960 -> 1740 triangles, watertight). Like
+        `retopo` itself the output has no UVs, skin weights, LOD
+        levels or modifier stack.
+      - G20 `geo_complexity_map` — per-face complexity 0.5 x (max
+        vertex dihedral / pi) + 0.5 x (1 - face area / max face area),
+        binned by centroid into a `grid` cubed voxel map (default 8)
+        over the mesh bounds. On a cube at grid 4 the mean complexity
+        is 0.25 in every cell.
+
+Bugs found by the tests and fixed at root cause in this slice:
+
+1. `geo_pack_feedback` could never reduce a uv_box cube's overlap:
+   it packed whole UV charts, but the overlap was inside the chart,
+   and a per-chart affine move preserves intra-chart overlap exactly
+   (overlap stayed 1.0 through all five iterations). Fixed by
+   measuring each chart's own overlap on a temporary mesh through
+   `uv_quality` and splitting a chart over the threshold into
+   single-face units before packing; charts that pack cleanly stay
+   whole.
+2. `geo_retopo_agent` kept the wrong best attempt: its score was
+   volume error plus aspect excess, so the first attempt (8.4%
+   error, aspect 3) beat the second (4.5% error, aspect 14)
+   although only the second met the volume limit. Fixed by scoring
+   volume error + 2x aspect excess + 10x volume error over the
+   limit.
+3. `geo_lod_autorepair` reported `flips_found` from the centroid
+   defect count while `flips_fixed` came from the LOD0-comparison
+   list, so level 2 read 51 found / 50 fixed. Both now come from
+   the comparison list (51/51, 50/50, 39/39).
+4. The QEM decimator inverts faces on spheres: 51 of 576 faces on
+   LOD1, 50 of 288 on LOD2, 39 of 144 on LOD3, all with outward
+   winding otherwise intact. This is a latent kernel defect, not a
+   Family G invention: `geo_lod_autorepair` now detects and repairs
+   it, and a re-imported repaired LOD1 measures 0 flipped faces.
+   The decimator itself is not fixed here.
+
+The full suite grew from 800 passed / 7 skipped (slice 6) to 849
+passed / 7 skipped, twice in a row, after updating the earlier
+slices' pinned op counts, registry counts, families sets and opset
+versions to the live values (330 ops, 146 built, `1:330:fnv1a:0bdce2976850e6f6`),
+following the slice 6 convention. One mid-slice full-suite run
+showed 60 failures from a full /tmp (512 MB tmpfs) and a host
+replacement that removed libassimp; both are environment faults,
+not code faults — /tmp was cleaned and libassimp-dev 5.3.1
+reinstalled via apt (the apt update took ~10 minutes on the host
+proxy, the cogent mirror retrying its indexes), after which the
+suite went green twice. The host replacement also wiped the kiln
+binary's runtime library, not the binary: the binary itself was
+untouched and runs again once libassimp is back.
+
+### Honestly still not done in P13 slice 7
+
+- **Families H–L are `not_built`** (109 features): H 18,
+  I 18, J 20, K 10, L 43. They are later slices; nothing here
+  fakes them — `p13_list` says `not_built` for each one.
+- **P17 has not started.** Neural generation stays
+  hardware-gated (no GPU on this host) and is never faked.
+- **The QEM decimator inverts faces.** `geo_lod_autorepair` fixes
+  the levels it finds, but the decimator itself still produces
+  flipped faces on spheres (51/576 on LOD1). Fixing the decimator
+  is a later kernel decision, not a Family G decision.
+- **LOD autorepair's hole path is untested end to end.** LOD levels
+  are not serialized in scene JSON and no op edits them, so a level
+  with a hole cannot be constructed through the public ops today;
+  the check path (healthy LODs, 0 holes) and the flip path (real
+  decimator flips) are tested, the fill path is exercised only
+  through `fill_loops` itself.
+- **Symmetry repair cannot fix a displacement larger than its
+  tolerance.** A vertex moved 0.3 has no mirror counterpart within
+  tolerance and is left alone by design; repair only averages
+  vertices that already have a counterpart.
+- **Rig-from-image is silhouette proportions, not pose.** Limb
+  positions are row-width minima and joint heights are fixed
+  fractions; a foreshortened or occluded figure will propose a
+  wrong rig and the op cannot tell.
+- **Retopo agent keeps the best attempt even when no attempt meets
+  both limits.** On a cube it keeps a 16.1% volume-error attempt
+  after 3 attempts; the score prefers the least-bad, it does not
+  refuse.
+- Carried gaps, unchanged by this slice: `translate` asymmetry
+  (op moves the node, graph node bakes the transform — P9 slice
+  2); lone-edge bevel leaves open corners (P9 slice 1);
+  exporters export the base mesh, not the evaluated stack (P9
+  slice 1); skin/corner attributes and LOD levels do not survive
+  modifier evaluation or baking (P9 slice 1); `solid_from_mesh`
+  convex-only (P7); single-edge fillet scoped to extruded ends
+  (P7 slice 3); sweep tangent kink at closed-path seam (P7 slice
+  2); no sketch revolve (P7 slice 4); Blender 5.2 / Godot checks
+  (Pillars 2–5); cleanroom FBX writer (Pillar 2); FBX animation
+  re-import loss (Pillar 2); `rig_check` not wired into
+  `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
+  levels (Pillar 5).
+
 ## v3.0 P13 slice 5 — Family E generation strategy (branch `kilnz/v3.0/ai-features-5`)
 
 v3.0 is the autonomous asset factory (VISION.md §5, SPEC Stage 7):

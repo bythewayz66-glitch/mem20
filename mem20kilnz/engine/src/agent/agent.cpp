@@ -192,6 +192,13 @@ Each op is an object with field "op". Supported ops:
   - {\"op\":\"gate_texel_density\"}  (texels per world unit per face; variance reported as coefficient of variation)  / {\"op\":\"gate_normal_strength\"}  (mean angular deviation of the normal map from flat; under 2 deg is wasted, over 45 deg is too strong)  / {\"op\":\"gate_nonmanifold\"}  (edges shared by more than two faces, with locations)  / {\"op\":\"gate_degenerate\"}  (zero-area faces, duplicate vertices, non-finite vertices)
   - {\"op\":\"gate_scale_consistency\"}  (bounding diagonal vs the scene median; over 10x either way warns)  / {\"op\":\"gate_naming\"}  (PascalCase letters, digits and underscores, starting uppercase, no spaces)  / {\"op\":\"gate_interpenetration\"}  (triangle-triangle intersection in world space; coplanar overlaps not counted)  / {\"op\":\"gate_fixable\"}  (every finding with its fixing op, or under `unfixable` with the reason)
 
+- Novel geometry intelligence, Family G (v3.0 P13 slice 7). Analysis and self-repair that mesh editors do not do. Thirteen geo ops measure and are read-only; seven repair and mutate (canonicalize, silhouette_decimate, lod_autorepair, symmetry_repair, pack_feedback, retopo_agent, and budget_allocate with `apply`). Visibility is measured with a real software rasterizer (orthographic, 64x64, six axis views, z-buffered). `geo_engine_breakage` and `geo_rig_from_image` are honest about their limits: breakage is a fixed Unity rule table over measured values, no Unity install on this host; the rig proposal reads a PNG silhouette's proportions, it does not see a pose.
+  - {\"op\":\"geo_explain\"}  (describe a mesh in words: shape class, size, what's odd)  / {\"op\":\"geo_defect_survey\"}  (full defect census by class, with locations)  / {\"op\":\"geo_mesh_diff\",\"a\":\"Cube\",\"b\":\"Ball\"}  (semantic diff: counts, volume, Hausdorff distance)  / {\"op\":\"geo_canonicalize\",\"a\":\"Cube\",\"b\":\"Ball\"}  (centre, uniform scale to unit longest edge, principal-axis alignment)
+  - {\"op\":\"geo_curvature_budget\"}  (where curvature is concentrated, by dihedral buckets)  / {\"op\":\"geo_poly_attribution\"}  (which feature costs which triangles, by crease-split regions)  / {\"op\":\"geo_cost_per_pixel\"}  (triangles per visible pixel from six rasterized views)  / {\"op\":\"geo_silhouette_decimate\",\"ratio\":0.5}  (decimate until the silhouette IoU meets the threshold, backing off to gentler ratios)
+  - {\"op\":\"geo_lod_autorepair\"}  (detect and fix holes and flips in generated LODs)  / {\"op\":\"geo_symmetry_detect\"}  (the asset's real symmetry plane, by mirror distance)  / {\"op\":\"geo_symmetry_repair\"}  (average paired vertices across the detected plane; unpaired vertices left alone)  / {\"op\":\"geo_anomaly\"}  (spikes, pinches, self-intersection, flipped normals)
+  - {\"op\":\"geo_health_score\"}  (one 0..1 health number with itemised deductions)  / {\"op\":\"geo_budget_allocate\",\"total_tris\":1000}  (spend a triangle budget where it is visible; plan only unless `apply` is true)  / {\"op\":\"geo_detail_allocate\"}  (spend texels where they are seen, by face visibility)  / {\"op\":\"geo_engine_breakage\"}  (predict what Unity will complain about, from its documented importer rules)
+  - {\"op\":\"geo_pack_feedback\"}  (UV packing that iterates on measured overlap)  / {\"op\":\"geo_rig_from_image\",\"path\":\"ref.png\"}  (propose a rig and bone map from a PNG silhouette)  / {\"op\":\"geo_retopo_agent\"}  (quad retopology that re-runs on measured defect feedback)  / {\"op\":\"geo_complexity_map\"}  (agent-readable per-voxel complexity map)
+
 Y is up. A cube of size 1 sitting on the ground has translation [0,0.5,0].
 To extrude a side: select_faces with a region, then extrude. Prefer few ops. Name objects clearly.)";
 
@@ -2754,6 +2761,55 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
     if (c == "gate_naming") return gate_noargs("gate_naming");
     if (c == "gate_interpenetration") return gate_mesh("gate_interpenetration");
     if (c == "gate_fixable") return gate_mesh("gate_fixable");
+    // Novel geometry intelligence, Family G (v3.0 P13 slice 7).
+    // Most geo verbs take an optional mesh name; mesh_diff and
+    // canonicalize take two mesh names (a/b); rig_from_image takes
+    // a file path; budget_allocate takes a total triangle count.
+    auto geo_mesh = [&](const char* name) -> bool {
+        if (t.size() < 2) return gate_noargs(name);
+        ops = nlohmann::json::array({{{"op", name}, {"mesh", t[1]}}});
+        return true;
+    };
+    if (c == "geo_explain") return geo_mesh("geo_explain");
+    if (c == "geo_defect_survey") return geo_mesh("geo_defect_survey");
+    if (c == "geo_mesh_diff") {
+        if (t.size() < 3) return gate_noargs("geo_mesh_diff");
+        ops = nlohmann::json::array(
+            {{{"op", "geo_mesh_diff"}, {"a", t[1]}, {"b", t[2]}}});
+        return true;
+    }
+    if (c == "geo_canonicalize") {
+        if (t.size() < 3) return geo_mesh("geo_canonicalize");
+        ops = nlohmann::json::array(
+            {{{"op", "geo_canonicalize"}, {"a", t[1]}, {"b", t[2]}}});
+        return true;
+    }
+    if (c == "geo_curvature_budget") return geo_mesh("geo_curvature_budget");
+    if (c == "geo_poly_attribution") return geo_mesh("geo_poly_attribution");
+    if (c == "geo_cost_per_pixel") return geo_mesh("geo_cost_per_pixel");
+    if (c == "geo_silhouette_decimate") return geo_mesh("geo_silhouette_decimate");
+    if (c == "geo_lod_autorepair") return geo_mesh("geo_lod_autorepair");
+    if (c == "geo_symmetry_detect") return geo_mesh("geo_symmetry_detect");
+    if (c == "geo_symmetry_repair") return geo_mesh("geo_symmetry_repair");
+    if (c == "geo_anomaly") return geo_mesh("geo_anomaly");
+    if (c == "geo_health_score") return geo_mesh("geo_health_score");
+    if (c == "geo_budget_allocate") {
+        if (t.size() < 2) return gate_noargs("geo_budget_allocate");
+        ops = nlohmann::json::array(
+            {{{"op", "geo_budget_allocate"},
+              {"total_tris", std::stoi(t[1])}}});
+        return true;
+    }
+    if (c == "geo_detail_allocate") return geo_mesh("geo_detail_allocate");
+    if (c == "geo_engine_breakage") return gate_noargs("geo_engine_breakage");
+    if (c == "geo_pack_feedback") return geo_mesh("geo_pack_feedback");
+    if (c == "geo_rig_from_image") {
+        if (t.size() < 2) return gate_noargs("geo_rig_from_image");
+        ops = nlohmann::json::array({{{"op", "geo_rig_from_image"}, {"path", t[1]}}});
+        return true;
+    }
+    if (c == "geo_retopo_agent") return geo_mesh("geo_retopo_agent");
+    if (c == "geo_complexity_map") return geo_mesh("geo_complexity_map");
     return false;
 }
 

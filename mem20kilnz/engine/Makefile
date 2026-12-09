@@ -21,6 +21,7 @@ SRCS = \
   src/scene/proto.cpp \
   src/scene/gen.cpp \
   src/scene/gate.cpp \
+  src/scene/geo.cpp \
   src/scene/mesh_ops.cpp \
   src/scene/modifier.cpp \
   src/scene/decimate_qem.cpp \

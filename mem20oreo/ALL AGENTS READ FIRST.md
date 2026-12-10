@@ -23,10 +23,10 @@ Building a **new programming language** where:
 
 | Purpose | Path |
 |---------|------|
-| **IDE Workspace** | `/home/jayson/OREO/IDE/` |
-| **Data/Research** | `/home/jayson/OREO/DATA/` |
+| **IDE Workspace** | `mem20oreo/IDE/` |
+| **Data/Research** | `mem20oreo/DATA/` |
 | **PostgreSQL Datastore** | Local PostgreSQL 18, database `neo4j_research` |
-| **Mem20 Memory** | `/home/jayson/mem20/` (MCP server) |
+| **Mem20 Memory** | `..` (MCP server) |
 | **mem20 Config** | `/root/.mem20/config.yaml` |
 
 ---
@@ -58,7 +58,7 @@ sudo -u postgres psql -d neo4j_research
 - **12 Categories:** Neo4j, Graph-Native Programming, Machine-Level Computing, Error Correcting Codes, Family & Kinship, Hardware Reverse Engineering, Information Theory, Open-Source Drivers, Programming Paradigms, Software Engineering at Machine Level, WebAssembly, Data Serialization
 - **29 Sources** → **29 Sections** → **139 Facts** (deduped: duplicate source URLs were ingested twice, inflating 139 facts to 285 rows)
 - **30 Subcategories** across all categories
-- **Sync:** `/root/.venv/bin/python DATA/sync_neo4j_to_oreo.py` regenerates `IDE/DATA/*.json` + `index.json` + `DATA/exports/*.csv` from the `neo4j_research` Postgres DB (was `family_and_kinship.json`, now `family_&_kinship.json`).
+- **Sync:** `python DATA/sync_neo4j_to_oreo.py` regenerates `IDE/DATA/*.json` + `index.json` + `DATA/exports/*.csv` from the `neo4j_research` Postgres DB (was `family_and_kinship.json`, now `family_&_kinship.json`).
 
 **Key Categories for OREO Language Design:**
 1. **Graph-Native Programming** — Languages where code IS a graph
@@ -72,7 +72,7 @@ sudo -u postgres psql -d neo4j_research
 
 ## 🧠 MEM20 — PERSISTENT MEMORY & COGNITIVE ENGINE
 
-**MCP Server:** `/home/jayson/mem20/mcp/mcp_server.py` (running as systemd service `mcp-server`)
+**MCP Server:** `../mcp/mcp_server.py` (running as systemd service `mcp-server`)
 
 **Tools Available (14):**
 | Domain | Tools |
@@ -103,7 +103,7 @@ sudo -u postgres psql -d neo4j_research
 
 ## 🛣️ ROADMAP SYSTEM
 
-Roadmaps stored as JSON in `/home/jayson/mem20/roadmaps/`
+Roadmaps stored as JSON in `../roadmaps/`
 
 **Example OREO Roadmap:**
 ```bash
@@ -137,7 +137,7 @@ server = await _connect_server('mem20', config)
 - [ ] Read this entire document
 - [ ] Verify PostgreSQL access: `sudo -u postgres psql -d neo4j_research -c "SELECT count(*) FROM research_facts;"`
 - [ ] Test mem20 MCP: Run a `memory_recall` query for "graph native programming"
-- [ ] Check OREO IDE workspace exists: `ls -la /home/jayson/OREO/IDE/`
+- [ ] Check OREO IDE workspace exists: `ls -la mem20oreo/IDE/`
 
 ### Context Loading (Do Second)
 - [ ] Query mem20 for "OREO language design" — check cognitive engine output
@@ -203,14 +203,14 @@ for r in recall(topic='Graph-Native Programming', k=5):
 
 # 3. Test mem20 cognitive engine
 python3 -c "
-import sys; sys.path.insert(0, '/home/jayson/mem20/cog')
+import sys; sys.path.insert(0, '../cog')
 from cognitive_engine import process_thought
 print(process_thought('How should OREO represent control flow as a graph?', 'analyze'))
 "
 
 # 4. Check roadmap
 python3 -c "
-import sys; sys.path.insert(0, '/home/jayson/mem20/mcp')
+import sys; sys.path.insert(0, '../mcp')
 from mcp_server import Mem20MCPServer
 import asyncio
 async def test():

@@ -121,3 +121,51 @@ neighbour was added and measured. It did not close the surface at res 64
 or 128, because the holes come from a missing fourth cell around an edge,
 not from an isolated cell. The filter was removed rather than shipped as
 dead code.
+
+## 17. One subject key for every op family (2026-12-10)
+
+Rejected. The first passthrough used `name` as the positional subject for
+`clip_*` and `graph_*` and `target` for everything else. Measured:
+`graph_node g1 type=primitive name=cube` failed with
+`graph_node: no graph named ''` — `graph_node` requires `graph`, and `name`
+is a *different* argument of the same op (the node's own name). A single
+rule across families therefore could not work: `graph_set` takes `graph`,
+`clip_set` takes `name`, `key` takes `target`. Fixed by choosing the subject
+key by family, and the test `test_graph_verbs_use_graph_as_subject` pins it.
+
+## 18. Counting DSL coverage by `c == "<op>"` alone (2026-12-10)
+
+Rejected as a metric. `check_op_sync.py` decides an op is unreachable if no
+`c == "<op name>"` exists. Measured against the real dispatcher, that
+over-counts in one direction and under-counts in the other:
+
+- **Over-counts.** 13 of the 42 op names are aliases whose canonical verb
+  emits a different op string — `flip` emits `flip_normals`, `loopcut`
+  emits `loop_cut`, `weld` emits `weld_distance`, `select faces` emits
+  `select_faces`. All were reachable; all were reported as gaps.
+- **Under-counts.** A compound verb (`select faces`, `delete faces`) is
+  reachable but its op name never appears as a `c ==` literal, so 9 ops
+  stay in the advisory after the passthrough landed.
+
+The advisory is a useful floor, not a coverage proof. Nothing in the build
+enforces that an advertised op is authorable, which is how 452 ops shipped
+with a third of them JSON-RPC-only. Correct metric: drive each op through
+`command()` and assert `ok`, which is what `test_dsl_verb_parity.py` starts
+and what a generated sweep would finish.
+
+## 19. Merging a branch that does not compile (2026-12-10)
+
+Recorded, not a code rejection. `main` at the start of this cycle failed to
+build: `src/scene/voxel.cpp:630` had `+*i` where `++i` was meant, landed by
+PR #528. `make` produced two errors and **no gate could run**. Nothing in
+the merge path compiles the tree — the gates are scripts a person or agent
+chooses to run. A `make` job on every PR is the fix; it is not in place.
+
+## 20. Trusting a test count without a baseline (2026-12-10)
+
+Recorded. After the DSL change the suite read `12 failed, 1142 passed`, which
+looks like 12 regressions. It is not: the unmodified tree reads
+`18 failed, 1136 passed`. Proven by reverting `agent.cpp`, rebuilding and
+re-running, then diffing the two `FAILED` lists with `comm`. The 6-test delta
+is exactly the new test file. Without that baseline the number would have
+been read backwards — "12 new failures" instead of "6 tests now pass".

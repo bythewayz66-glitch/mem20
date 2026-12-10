@@ -21,7 +21,7 @@ OREO is designed **AI-first** — the graph (GIR) is the native representation f
 ## 2. AI Code Generation
 
 ### 2.1 File
-`/home/jayson/OREO/IDE/ai_integration/codegen/gir_generator.py`
+`mem20oreo/IDE/ai_integration/codegen/gir_generator.py`
 
 ### 2.2 GIRGenerator Class
 
@@ -153,7 +153,7 @@ class ContractVerifier:
 ## 3. LLM Intent Hybrid Parser
 
 ### 3.1 File
-`/home/jayson/OREO/IDE/ai_integration/parser.py`
+`mem20oreo/IDE/ai_integration/parser.py`
 
 ### 3.2 Purpose
 Merges LLM-based intent parsing with deterministic rule-based parser for:
@@ -235,7 +235,7 @@ class ExplanationEngine:
 
 ### 5.1 File Structure
 ```
-/home/jayson/OREO/IDE/test_harness/
+mem20oreo/IDE/test_harness/
 ├── property_tests.py      # Property-based testing
 ├── fuzzing.py             # Mutation-based fuzzing
 ├── model_checking.py      # Finite-state model checking
@@ -247,7 +247,7 @@ class ExplanationEngine:
 ## 6. Property-Based Testing
 
 ### 6.1 File
-`/home/jayson/OREO/IDE/test_harness/property_tests.py`
+`mem20oreo/IDE/test_harness/property_tests.py`
 
 ### 6.2 Properties Tested
 
@@ -311,7 +311,7 @@ python3 -m pytest test_harness/property_tests.py::test_type_safety -v
 ## 7. Fuzzing
 
 ### 7.1 File
-`/home/jayson/OREO/IDE/test_harness/fuzzing.py`
+`mem20oreo/IDE/test_harness/fuzzing.py`
 
 ### 7.2 Targets
 
@@ -365,7 +365,7 @@ python3 -m test_harness.fuzzing --target interpreter --iterations 2000
 ## 8. Model Checking
 
 ### 8.1 File
-`/home/jayson/OREO/IDE/test_harness/model_checking.py`
+`mem20oreo/IDE/test_harness/model_checking.py`
 
 ### 8.2 Approach
 
@@ -397,7 +397,7 @@ When property fails:
 ## 9. Integration Tests
 
 ### 9.1 File
-`/home/jayson/OREO/IDE/test_harness/integration.py`
+`mem20oreo/IDE/test_harness/integration.py`
 
 ### 9.2 Test Scenarios
 
@@ -458,7 +458,7 @@ python3 -m pytest test_harness/integration.py --cov=parser --cov=runtime
 ## 10. Test Infrastructure
 
 ### 10.1 Configuration
-`/home/jayson/OREO/IDE/pyproject.toml` includes:
+`mem20oreo/IDE/pyproject.toml` includes:
 ```toml
 [tool.pytest.ini_options]
 testpaths = ["test_harness"]
@@ -506,12 +506,12 @@ jobs:
 
 | File | Lines | Purpose |
 |------|-------|---------|
-| `/home/jayson/OREO/IDE/ai_integration/codegen/gir_generator.py` | ~700 | AI → GIR generation |
-| `/home/jayson/OREO/IDE/ai_integration/parser.py` | ~1800 | Hybrid NL parser |
-| `/home/jayson/OREO/IDE/test_harness/property_tests.py` | ~1300 | Property-based tests |
-| `/home/jayson/OREO/IDE/test_harness/fuzzing.py` | ~1100 | Mutation fuzzing |
-| `/home/jayson/OREO/IDE/test_harness/model_checking.py` | ~900 | Finite-state model checking |
-| `/home/jayson/OREO/IDE/test_harness/integration.py` | ~1200 | End-to-end integration |
+| `mem20oreo/IDE/ai_integration/codegen/gir_generator.py` | ~700 | AI → GIR generation |
+| `mem20oreo/IDE/ai_integration/parser.py` | ~1800 | Hybrid NL parser |
+| `mem20oreo/IDE/test_harness/property_tests.py` | ~1300 | Property-based tests |
+| `mem20oreo/IDE/test_harness/fuzzing.py` | ~1100 | Mutation fuzzing |
+| `mem20oreo/IDE/test_harness/model_checking.py` | ~900 | Finite-state model checking |
+| `mem20oreo/IDE/test_harness/integration.py` | ~1200 | End-to-end integration |
 
 ---
 
@@ -530,4 +530,4 @@ python3 -m pytest test_harness/integration.py -k architecture -v
 
 ---
 
-*Generated from OREO source code — see `/home/jayson/OREO/IDE/ai_integration/` and `/home/jayson/OREO/IDE/test_harness/` for implementation.*
+*Generated from OREO source code — see `mem20oreo/IDE/ai_integration/` and `mem20oreo/IDE/test_harness/` for implementation.*

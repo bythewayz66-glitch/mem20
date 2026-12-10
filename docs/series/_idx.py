@@ -321,11 +321,11 @@ def hub(its, es):
           <h2>Gabe&rsquo;s WaterShack</h2>
           <p>Live action. The Z Corps spinoff, played straight by real actors &mdash; Gabe&rsquo;s
              shack, Jesse&rsquo;s front-yard tire, a magic tire key, and the night the water
-             drops six inches. <strong>Episode 1 &ldquo;Low Water&rdquo;</strong> is in production:
-             treatment published, production pack locked, 91 episodes planned. 16 minutes
-             1 second of Episode 1 footage is watchable on the page &mdash; Scenes 1&ndash;19,
-             96 clips, with sound. No full episode produced yet.</p>
-          <span class="go">Watch Episode 1 footage &rarr;</span>
+             drops six inches. <strong>Episode 1 &ldquo;Low Water&rdquo;</strong> is complete:
+             treatment published, production pack locked, 91 episodes planned. The full
+             30-minute episode is watchable on the page &mdash; Scenes 1&ndash;30,
+             180 clips, with sound.</p>
+          <span class="go">Watch Episode 1 &rarr;</span>
         </div>
       </a>
     </div>
@@ -346,8 +346,8 @@ def hub(its, es):
         <tr><td>Chronicles RSS</td><td class="mono">/series/chronicles/feed.xml</td><td>Live &mdash; subscribe</td></tr>
         <tr><td>Cartoon home</td><td class="mono">/series/cartoon/</td><td>Live &mdash; Episode 1 watchable; series bible published</td></tr>
         <tr><td>Cartoon series bible</td><td class="mono">comics/the-z-corps-cartoon/series-bible.md</td><td>Live &mdash; premise, characters, three-season storyline</td></tr>
-        <tr><td>WaterShack home</td><td class="mono">/series/watershack/</td><td>Live &mdash; in production; treatment + production pack published; 16 min of Episode 1 footage; no full episode yet</td></tr>
-        <tr><td>WaterShack Episode 1 footage</td><td class="mono">/series/watershack/episode-01.mp4</td><td>Live &mdash; 16 min 1 sec, Scenes 1&ndash;19, 96 clips, with sound; not the full 30-minute episode</td></tr>
+        <tr><td>WaterShack home</td><td class="mono">/series/watershack/</td><td>Live &mdash; Episode 1 complete; treatment + production pack published; full 30-minute episode watchable</td></tr>
+        <tr><td>WaterShack Episode 1</td><td class="mono">/series/watershack/episode-01.mp4</td><td>Live &mdash; full episode, 30 min 4 sec, Scenes 1&ndash;30, 180 clips, with sound</td></tr>
         <tr><td>WaterShack treatment</td><td class="mono">/series/watershack/gabes-watershack-treatment.pdf</td><td>Live &mdash; Episode 1 &ldquo;Low Water&rdquo;, 11 pages</td></tr>
         <tr><td>WaterShack production pack</td><td class="mono">/series/watershack/gabes-watershack-production-pack.pdf</td><td>Live &mdash; locked shooting document, 27 pages, 87 shots</td></tr>
       </tbody>

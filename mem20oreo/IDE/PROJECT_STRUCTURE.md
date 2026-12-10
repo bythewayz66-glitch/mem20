@@ -1,7 +1,7 @@
 # OREO IDE Workspace - Project Structure
 
 ```
-/home/jayson/OREO/IDE/
+mem20oreo/IDE/
 ├── spec/
 │   └── OREO_LANGUAGE_SPEC.md          # Language specification (this file)
 ├── parser/

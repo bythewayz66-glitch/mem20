@@ -128,7 +128,7 @@ def main():
         facts_by_cat[cid].append(
             dict(
                 fact_id=str(fid), key_term=key_term, fact_type=fact_type, value=value,
-                confidence=float(confidence or 1.0), source_url=url, source_title=title,
+                confidence=(float(confidence) if confidence is not None else 1.0), source_url=url, source_title=title,
                 source_id=str(source_id),
             )
         )
@@ -183,7 +183,7 @@ def main():
     completed = dedupe(
         dict(
             key_term=r[2], fact_type=r[3], value=r[4],
-            confidence=float(r[5] or 1.0), source_url=r[0], source_title=r[1],
+            confidence=(float(r[5]) if r[5] is not None else 1.0), source_url=r[0], source_title=r[1],
         )
         for r in all_fact_rows
     )

@@ -22,7 +22,7 @@ The visual editor is the **primary interface** for OREO — a node-graph canvas 
 ## 2. Canvas Renderer
 
 ### 2.1 File
-`/home/jayson/OREO/IDE/visual_editor/canvas/renderer.py` (721 lines)
+`mem20oreo/IDE/visual_editor/canvas/renderer.py` (721 lines)
 
 ### 2.2 Core Classes
 
@@ -133,7 +133,7 @@ Renders nodes with category-based colors:
 ## 3. Interaction System
 
 ### 3.1 File
-`/home/jayson/OREO/IDE/visual_editor/interaction/tools.py`
+`mem20oreo/IDE/visual_editor/interaction/tools.py`
 
 ### 3.2 Interaction Modes
 
@@ -185,7 +185,7 @@ def validate_connection(source_port: Port, target_port: Port) -> ValidationResul
 ## 4. Node Registry (Palette)
 
 ### 4.1 File
-`/home/jayson/OREO/IDE/visual_editor/nodes/node_registry.py`
+`mem20oreo/IDE/visual_editor/nodes/node_registry.py`
 
 ### 4.2 Registry Structure
 
@@ -238,7 +238,7 @@ class NodeRegistry:
 ## 5. Architecture Bridge (GraphLang)
 
 ### 5.1 File
-`/home/jayson/OREO/IDE/visual_editor/architecture.py`
+`mem20oreo/IDE/visual_editor/architecture.py`
 
 ### 5.2 Purpose
 Bridges the Architecture subsystem's self-contained web editor (merged from GraphLang) into the visual_editor module namespace.
@@ -277,7 +277,7 @@ python3 -m parser.architecture.visual
 
 ### 6.1 Structure
 ```
-/home/jayson/OREO/IDE/visual_editor/web/
+mem20oreo/IDE/visual_editor/web/
 ├── package.json
 ├── src/
 │   ├── main.tsx           # React entry
@@ -319,7 +319,7 @@ python3 -m parser.architecture.visual
 
 ### 6.3 Development
 ```bash
-cd /home/jayson/OREO/IDE/visual_editor/web
+cd mem20oreo/IDE/visual_editor/web
 npm install
 npm run dev  # Starts Vite dev server on :5173
 ```
@@ -370,12 +370,12 @@ When a node is selected, the properties panel shows:
 
 | File | Lines | Purpose |
 |------|-------|---------|
-| `/home/jayson/OREO/IDE/visual_editor/canvas/renderer.py` | 721 | Canvas rendering engine |
-| `/home/jayson/OREO/IDE/visual_editor/interaction/tools.py` | ~1700 | Interaction handling |
-| `/home/jayson/OREO/IDE/visual_editor/nodes/node_registry.py` | ~1600 | Node palette registry |
-| `/home/jayson/OREO/IDE/visual_editor/architecture.py` | ~500 | GraphLang bridge |
-| `/home/jayson/OREO/IDE/parser/architecture/visual.py` | ~1900 | Talk+draw web editor |
-| `/home/jayson/OREO/IDE/visual_editor/web/` | — | React frontend |
+| `mem20oreo/IDE/visual_editor/canvas/renderer.py` | 721 | Canvas rendering engine |
+| `mem20oreo/IDE/visual_editor/interaction/tools.py` | ~1700 | Interaction handling |
+| `mem20oreo/IDE/visual_editor/nodes/node_registry.py` | ~1600 | Node palette registry |
+| `mem20oreo/IDE/visual_editor/architecture.py` | ~500 | GraphLang bridge |
+| `mem20oreo/IDE/parser/architecture/visual.py` | ~1900 | Talk+draw web editor |
+| `mem20oreo/IDE/visual_editor/web/` | — | React frontend |
 
 ---
 
@@ -438,4 +438,4 @@ class CustomNodeRenderer(NodeRenderer):
 
 ---
 
-*Generated from OREO source code — see `/home/jayson/OREO/IDE/visual_editor/` and `/home/jayson/OREO/IDE/parser/architecture/` for implementation.*
+*Generated from OREO source code — see `mem20oreo/IDE/visual_editor/` and `mem20oreo/IDE/parser/architecture/` for implementation.*

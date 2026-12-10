@@ -627,7 +627,7 @@ bool boolean_mesh(const Mesh& a, const Mesh& b, Mesh& out, int mode, int res) {
     const size_t n = base.state.size();
     Field fo = base;
     fo.state.assign(n, kEmpty);
-    for (size_t i = 0; i < n; +*i) {
+    for (size_t i = 0; i < n; ++i) {
         // Side-aware containment: a shell cell whose centre fell inside counts
         // as solid. Reading only kInterior here is what left the one-cell shell
         // out of the solid and produced the fixed volume bias.

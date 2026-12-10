@@ -1,14 +1,35 @@
 CXX ?= g++
 CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra -Wno-missing-field-initializers -I src -I third_party -MMD -MP
-LDFLAGS ?= -lassimp
+LDFLAGS ?= -lassimp -lz
 LDFLAGS ?=
 PREFIX ?= /usr/local
 
 SRCS = \
   src/scene/scene.cpp \
+  src/scene/solid.cpp \
+  src/scene/sketch.cpp \
+  src/scene/nurbs.cpp \
+  src/scene/texture.cpp \
+  src/scene/unwrap.cpp \
+  src/scene/retopo.cpp \
+  src/scene/sculpt.cpp \
   src/scene/edit.cpp \
   src/scene/rig.cpp \
+  src/scene/intent.cpp \
+  src/scene/verify.cpp \
+  src/scene/prov.cpp \
+  src/scene/proto.cpp \
+  src/scene/gen.cpp \
+  src/scene/gate.cpp \
+  src/scene/geo.cpp \
+  src/scene/interop.cpp \
+  src/scene/rigi.cpp \
+  src/scene/mem.cpp \
+  src/scene/ux.cpp \
+  src/scene/genpipe.cpp \
+  src/scene/factory.cpp \
   src/scene/mesh_ops.cpp \
+  src/scene/modifier.cpp \
   src/scene/decimate_qem.cpp \
   src/scene/voxel.cpp \
   src/scene/anim.cpp \
@@ -20,7 +41,10 @@ SRCS = \
   src/io/gltf_import.cpp \
   src/io/obj.cpp \
   src/io/fbx_import.cpp \
+  src/io/fbx_export.cpp \
   src/render/software.cpp \
+  src/render/pathtrace.cpp \
+  src/render/post.cpp \
   src/rpc/rpc.cpp \
   src/app.cpp \
   src/main.cpp

@@ -2,6 +2,40 @@
 
 **Status:** awaiting Jayson's review. Nothing in this document is implemented.
 **Date:** 2026-09-25
+
+## Addendum — decisions Dec 7–8, 2026 (Jesse)
+
+The original text below is preserved for auditability. These decisions
+supersede the lines they name, and they govern v1.5 onward:
+
+- **AI only, not "AI first, human second".** The thesis line "AI first,
+  human second" and the "MSPaint's floor" human-onboarding commitment
+  (§1) are superseded: there is **no human frontend** — AI use only
+  (Jesse, Dec 7, 2026). The GUI is not a debugging lens for the
+  product; it is a frozen CMake option, capped by vision gate V2.
+  Preview PNGs exist only as agent verification.
+- **Blender's 2,010 ops are not a coverage target.** The §1 line
+  "The 2,010-operator surface of Blender is a *coverage* target"
+  and the §2 "Addressable parity units … order 4,000–5,000 units"
+  framing are superseded: chasing Blender's 2,010 ops is just
+  rebranding Blender (Jesse, Dec 8, 2026). Kilnz may end up with
+  2k, 3k or 4k ops, but they will be of our own design, not copies
+  of Blender's. Op count is neither a target nor a ceiling.
+  Vision gate V1 enforces this.
+- **v1.5 is locked.** Design: `DESIGN-1.5.md`. Long-term view:
+  `VISION.md`. Stages, gates and objectives:
+  `SPEC-STAGES-GATES-OBJECTIVES.md`. Vision gates V1–V3 run as
+  `python3 mem20kilnz/tests/check_vision_gates.py`. PR #525
+  (no Camera/Sun in GLB, sRGB→linear) merged Dec 7, 2026
+  (`1b462bd`). Pillar 1 (textures, op surface 126→131) done
+  Dec 8, 2026, commit `83605a8`, branch
+  `kilnz/texturing/texture-ops-v1`, pushed, not merged.
+- **Docs update with the change.** Every build/change updates its
+  `.md` files in the same PR (TEAM.md rule 9). Mechanical check:
+  `tests/check_doc_sync.py`.
+- The 18 phases P0–P17 in this proposal remain the plan of record;
+  v1.5 (textures, FBX/OBJ/GLB parity, rigging, lighting, LODs)
+  cuts across P3–P6/P10 and is specified in `DESIGN-1.5.md`.
 **Supersedes:** the 6-layer plan agreed earlier in session (that plan is the
 Phase 0–5 spine; this document widens the target and is now the source of truth
 for scope).

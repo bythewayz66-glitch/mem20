@@ -15,15 +15,15 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **103 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **452 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
-| Interchange | glTF 2.0 / GLB (import+export), OBJ, FBX via assimp | `engine/src/io/` |
+| Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
 | Python package | `mem20kilnz` — pipeline, refine, replay, validate, catalogue, budgets, describe, ingest, ecosystem, rpc, secrets, cli | `mem20kilnz/mem20kilnz/` |
 | MCP surface | `kilnz_status`, `kilnz_ground`, `kilnz_gate`, `kilnz_budget` | `mcp/tools/kilnz_tools.py` |
 | Build gate | wires 6 subsystems: memory_engine, mem20crewz, mem20verify, mem20dreamz, mem20corez, mem20cliz | `mem20kilnz/ecosystem.py` |
 | Roadmap | 18 phases, P0–P17 | `roadmaps/kilnz.json` |
-| Tests | 20 files under `mem20kilnz/tests/` | `tests/` |
+| Tests | 33 test files under `mem20kilnz/tests/` | `tests/` |
 
 **The invariant that governs everything:** the advertised op list, the dispatcher, the DSL verbs
 and the docs must agree. `tests/check_op_sync.py` fails the build if they drift. No seat may
@@ -44,9 +44,24 @@ a human decision.
 **Hard gates:** `check_op_sync.py` green; `mesh_metrics.py` shows no new degenerate faces,
 non-manifold edges or non-finite vertices; decimation stays watertight and hits the requested
 ratio; determinism preserved (same scene → byte-identical GLB).
-**Known debt it owns:** no modifiers system; graph-to-glTF export missing; graph instancing and
-parameterised node groups missing; procedural textures absent; curve nodes absent; animation
-easing beyond bezier, curve editor, morph targets and constraint-driven animation all missing.
+**Known debt it owns:** modifier stack landed (P9 slice 1: mirror/array/bevel, evaluated-outcome
+inspection); geometry-node-equivalent op algebra landed (P9 slice 2: `op` nodes wrapping 8 mesh
+ops, `scene_mesh` stack composition, `group` nodes + `graph_param`, per-node outcomes). The
+graph-to-glTF export line in this debt list was stale: `graph_evaluate` materializes its result
+as a scene mesh node, so the normal export path already carries it — verified by the slice-2
+tests (evaluated graph exports byte-identical 3×). Seam-based UV unwrap + texture baking landed
+(P10 slice 1: LSCM `uv_unwrap` / `uv_report`, `texture_bake`, real PNG decoder; also fixed
+`uv_box` / `uv_planar` ignoring `target`, and the render weld key xor-folding UVs). Retopology,
+sculpt and procedural noise textures landed (P10 slice 2: `retopo` with quad pairing and
+surface-projected relaxation, `sculpt` grab/smooth/inflate, `texture_create` kind `noise`; also
+fixed `Mesh.smooth` never being written to scene JSON, which silently unwelded every
+save/load and undo round trip). P10 is done. Still not fixed: LOD seam smear (LOD levels
+still use per-vertex UVs); the auto-seam tree cut makes spiky charts (an unwrapped sphere
+covers 31% of its atlas — a diameter-path cut would pack tighter, P10 follow-on, not fixed
+here); feature-preserving retopology projection (retopo chamfers sharp edges — the residual
+volume error on a cube at target 300 is 16.10%, falling to 2.53% at target 3000); curve
+nodes; animation easing beyond bezier, curve editor, morph targets and constraint-driven
+animation all missing.
 
 ### S2 — Interop & Pipeline (integration)
 **Owns:** `engine/src/io/*` (glTF, glTF import, OBJ, FBX, assimp), `mem20kilnz/pipeline.py`,
@@ -71,18 +86,106 @@ secrets only ever read from `/opt/mem20/secrets/.env`.
 **Known debt it owns:** `flip_normals` live but undocumented; skills for driving KilNZ and for
 the game production pipeline not written; `toolchest refresh` not run.
 
-### S4 — Editor, UI & Render
-**Owns:** `engine/src/gui/gui.cpp`, `engine/src/render/software.cpp`, preview PNG generation,
+### S4 — Render verification (no editor, no UI)
+**Owns:** `engine/src/render/software.cpp`, preview PNG generation,
 `describe.py` output as the text-only agent's view of a model.
-**Mandate:** the human surface is secondary but must not lie; the render must be a faithful
-preview of the exported asset.
+`engine/src/gui/gui.cpp` is frozen, not owned as a product surface:
+the CMake Vulkan + ImGui frontend is grandfathered, capped by the
+V2 vision gate (`gui.cpp` ≤ 800 lines, exactly two files in `gui/`),
+and is not a v1.5 deliverable.
+**Mandate:** there is no human frontend — AI use only (Jesse, Dec 7,
+2026). S4 verifies: the render must be a faithful preview of the
+exported asset.
 **Hard gates:** preview PNG matches the exported GLB; `describe` output is accurate enough that a
 text-only agent can do text-to-3D from it alone (world-space dimensions, per-part width and
-thickness, containment, parentage, hue-derived colour names, proportions).
+thickness, containment, parentage, hue-derived colour names, proportions). The path tracer
+landed in P11 slice 1 (`render_pathtrace`, `engine/src/render/pathtrace.cpp`): multi-bounce
+diffuse + GGX specular tracing with shadows, deterministic per seed, measured against analytic
+Lambertian / shadow / colour-bleed / specular cases — the tracer is physically based where the
+preview is stylised (a Point is colour×intensity/d², not the preview's 1/(1+0.1d²)), so the two
+renders are not expected to match pixel-for-pixel. P11 slice 2 completed the render — and v2.0
+with it: homogeneous fog (`fog_set`), subsurface slab transmission (`sss` / `sss_scale`),
+render passes with a compose op, a bilateral denoiser (`render_denoise`), light baking
+(`light_bake`, which closes the Pillar 4 deferral), and image-based lighting (`env_set`) — five
+new ops, 177 → 182, all measured in `tests/test_render2.py` (16 tests). Honestly still not
+done in the render: normal/occlusion/emissive textures are not sampled; the env specular term
+is an 8-tap cone sample, not a prefiltered env map; SSS is slab transmission, not a dipole
+random walk; baking is direct light only; volumes are homogeneous only; denoise is a bilateral
+filter, not a temporal or learning-based denoiser. See the P11 slice 2 section in `TODO.md`.
+P13 slice 3 (v3.0) is done on branch `kilnz/v3.0/ai-features-3`: Family C,
+provenance and determinism, fully built — 20 new ops, 220 → 240, all measured in
+`tests/test_p13c.py` (43 tests). Lineage is derived by replaying the recorded op
+journal and diffing geometry; the recipe is the journal itself; content hashes
+are kiln-local FNV-1a, not braid BLAKE3 CIDs. See the P13 slice 3 section in
+`TODO.md`.
+P13 slice 4 (v3.0) is done on branch `kilnz/v3.0/ai-features-4`: Family D,
+agent protocol, fully built — 30 new ops, 240 → 270, all measured in
+`tests/test_proto.py` (64 tests). No network, no server, no second process —
+multi-agent means named actors or session ids sharing one engine; time is a
+logical tick; receipts are unsigned FNV-1a hash chains with signing as the
+Python layer's job. See the P13 slice 4 section in `TODO.md`.
+P13 slice 6 (v3.0) is done on branch `kilnz/v3.0/ai-features-6`: Family F,
+verification as a service, fully built — 20 new ops, 290 → 310, all measured in
+`tests/test_p13f.py` (52 tests). All 20 gate ops are read-only; findings carry
+the node's name (unique, and what ops address via `target`); preflight and
+import simulation are fixed documented rule tables, not target-engine SDKs.
+See the P13 slice 6 section in `TODO.md`.
+P13 slice 7 (v3.0) is done on branch `kilnz/v3.0/ai-features-7`: Family G,
+novel geometry intelligence, fully built — 20 new ops, 310 → 330, all measured in
+`tests/test_p13g.py`. Thirteen geo ops measure and are read-only; seven repair and
+mutate. Visibility is a real software rasterizer (orthographic, 64x64, six axis
+views, z-buffered); engine breakage is a fixed Unity rule table, not a Unity
+install; the rig proposal reads a PNG silhouette's proportions, it does not see
+a pose. See the P13 slice 7 section in `TODO.md`.
+P13 slice 8 (v3.0) is done on branch `kilnz/v3.0/ai-features-8`: Family H,
+cross-engine interop, built except H17 Alembic — 17 new ops, 330 → 347, all
+measured in `tests/test_p13h.py`. Cleanroom FBX 7.4 reader/writer (binary and
+ASCII, no assimp path), faceted STEP/IGES subset, USDA/USDZ read/write, and
+intent-preserving conversion reporting; target-engine checks are fixed rule
+tables, not engine installs; Draco/meshopt/KTX2 are detected and honestly
+reported unsupported (no decoders in kiln). H17 Alembic is not built: no
+HDF5/Alembic SDK on this host and no Alembic reader to verify against. See
+the P13 slice 8 section in `TODO.md`.
+P13 slice 9 (v3.0) is done on branch `kilnz/v3.0/ai-features-9`: Family I,
+rigging and animation intelligence, fully built — 18 new ops, 347 → 365, all
+measured in `tests/test_p13i.py` (53 tests). Proportions-built rigs,
+digitigrade/plantigrade conversion with measured heel heights, facial rigs
+from head-mesh bounds, control rigs, bone-map inference, foot-preserving
+retarget, foot-slide removal, ground alignment, pole vectors, FK/IK
+blending, weight normalisation, mocap import and cleanup, motion blending,
+procedural gaits, motion planning, rig validation and solve reports — every
+number measured from live world positions, clips and weights, never claimed.
+See the P13 slice 9 section in `TODO.md`.
+P13 slice 5 (v3.0) is done on branch `kilnz/v3.0/ai-features-5`: Family E,
+generation strategy, fully built — 20 new ops, 270 → 290, all measured in
+`tests/test_p13e.py` (44 tests). Deterministic seeded variation of an intent
+plan, scored by a named weighted fitness (critique / conformance / budget /
+novelty / style) — no neural model, no GPU: candidates build on fresh scenes
+and only an explicit apply writes the winner live, atomically; quarantine
+keeps the failed plan so it can be restored, never silently retried; style is
+material parameters only, never reshaped geometry. See the P13 slice 5 section
+in `TODO.md`.
+
+P13 slice 1 (v3.0) is done on branch `kilnz/v3.0/ai-features-1`: the P13 registry
+(generated from PROPOSAL.md §6.2 by `tools/gen_p13_registry.py` — 255 novel features
+A–L plus 62 parity-equal in family M, 317 tracked) and Family A, the intent compiler,
+fully built — 18 new ops, 182 → 200, all measured in `tests/test_p13.py` (34 tests).
+Family A is a deterministic, rule-based compiler over a documented grammar, not a
+language model: a brief becomes a typed spec and an executable op plan, and
+`intent_conformance` scores the built asset against the brief clause by clause,
+with the Document journal as provenance. See the P13 slice 1 section in `TODO.md`.
+P13 slice 2 (v3.0) is done on branch `kilnz/v3.0/ai-features-2`: Family B,
+self-verification, fully built — 20 new ops, 200 → 220, all measured in
+`tests/test_p13b.py` (41 tests). Family B checks the asset against itself, its
+brief and its own history with rule-based measurements only — no vision model,
+no learned proportions, no ML calibration. `verify_render_critique` is the only
+mutating verify op; the rest are read-only and push no undo step. See the P13
+slice 2 section in `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
-**Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFORMANCE.md`, `failures.md`, `roadmaps/kilnz.json`,
-`PROPOSAL.md`.
+**Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,
+`PROPOSAL.md`, `DESIGN-1.5.md`, `VISION.md`, `SPEC-STAGES-GATES-OBJECTIVES.md`,
+`tests/check_vision_gates.py`, `tests/check_doc_sync.py`.
 **Mandate:** the roadmap is the plan of record; `TODO.md` is the checkable evidence list; nothing
 ships on an unverified claim.
 **Hard gates:** full pytest suite green against the real binary; every `[x]` in `TODO.md` backed
@@ -121,6 +224,18 @@ features are explicitly **not** on the critical path and must not be allowed to 
    Nothing waits on a person.
 8. **No silent scope narrowing.** If only part of a phase can be delivered, the delivered part
    ships and the remainder is written down as open. Never present partial as complete.
+9. **Docs update with the change (Jesse, Dec 8, 2026).** Every change
+   that alters behaviour, ops, budgets, scope or status must update
+   the `.md` files it touches — `README.md`, `TODO.md`,
+   `docs/RPC.md`, and `PROPOSAL.md` / `TEAM.md` / `VISION.md` /
+   `DESIGN-1.5.md` / `SPEC-STAGES-GATES-OBJECTIVES.md` where they
+   apply — in the same PR as the change, not afterwards. S5 rejects
+   a PR with stale docs. The mechanical check is
+   `tests/check_doc_sync.py`: it fails if the live op count, the
+   counts in `README.md` / `TEAM.md` / `pyproject.toml`, or the
+   v1.5 decision records disagree, and if any of the v1.5 spec
+   files is missing. Builders do not finish a build or a change
+   until the docs for it are updated and the doc-sync gate is green.
 
 ---
 

@@ -27,9 +27,11 @@ struct GltfImportStats {
     int meshes = 0;
     int primitives = 0;
     int materials = 0;
+    int textures = 0;
     int faces = 0;
     int vertices = 0;
     int cameras = 0;
+    int lights = 0;
     int skins = 0;
     int bones = 0;
     int skinned_vertices = 0;
@@ -45,14 +47,21 @@ bool export_gltf(const Scene& scene, const std::string& path, std::string& err);
 bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& preview,
                  std::string& err);
 
+// Five-argument form: as the preview form, plus the op journal the
+// exporter embeds under asset.extras.kiln when provenance embedding
+// is on (v3.0 P13 slice 3, Family C). A null journal means "no
+// journal available": the recipe is omitted, the rest still embeds.
+bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& preview,
+                 const std::vector<nlohmann::json>* journal, std::string& err);
+
 // Reads a glTF 2.0 or GLB file into `scene`, appending to whatever is already
 // there. Returns false and sets `err` on a hard failure; a primitive that is
 // merely unrepresentable is counted in the stats instead of aborting.
 GltfImportStats import_gltf(Scene& scene, const std::string& path, std::string& err);
 
-// What an OBJ import actually brought in. `vt` and `vn` are read but not
-// retained, because the Mesh model has nowhere to keep per-vertex attributes;
-// the op reports them rather than dropping them silently.
+// What an OBJ import actually brought in. `vt` and `vn` are read into the
+// mesh corner attributes, so a textured OBJ round-trips its UVs; the op
+// reports whether the file had them rather than dropping them silently.
 struct ObjImportNotes {
     bool had_uvs = false;
     bool had_normals = false;

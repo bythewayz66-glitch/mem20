@@ -922,3 +922,83 @@ obvious name, moved nothing and reported success. It now refuses a missing key
 and a zero delta. This is not part of the graph work; it was found because the
 graph's `translate` node and the op disagreed, and the graph turned out to be
 right.
+
+---
+
+## Dec 7–8, 2026 — v1.5 decisions, exporter fix, texturing (WORKED)
+
+- PR #525 `fix/kilnz-exporter-defects`, commit `438f49f`, **merged
+  Dec 7, 2026 ~21:37 MST, merge commit `1b462bd`**, merged by
+  bythewayz66-glitch, all checks green. Exporter now skips Camera
+  and Light nodes; DSL sRGB colours converted to linear on export.
+  Verified in the PR body with real exports (blue 0.0/0.15/0.8 →
+  baseColorFactor [0, 0.0196, 0.6038], one mesh node, no cameras
+  array). (WORKED)
+- Op surface **126 → 131** with v1.5 Pillar 1 (texturing), commit
+  `83605a8` on branch `kilnz/texturing/texture-ops-v1`, pushed to
+  GitHub, not merged. Five new ops: `texture_import`,
+  `texture_create`, `set_texture`, `uv_box`, `uv_planar`.
+  `check_op_sync.py` green at 131/131/131/131/131. Full pytest
+  suite **293 passed, 7 skipped** (assimp-model skips, unchanged).
+  Determinism: same textured build exported 3x, 1 unique hash.
+  (WORKED)
+- Vision gates V1–V3 implemented as
+  `tests/check_vision_gates.py` and run Dec 8, 2026: **OK, all
+  three pass** — V1 131 ops / 42 without a DSL verb, V2 gui.cpp
+  748 lines (cap 800), V3 0 TODO/FIXME/XXX markers, check_op_sync
+  exit 0, textured GLB deterministic (2,620 bytes) with
+  baseColorTexture + TEXCOORD_0 and no Camera/Sun. (WORKED)
+- Gate V2's own run discovered a pre-existing fact, recorded here:
+  the CMake build has a Vulkan + Dear ImGui frontend option
+  (`KILN_GUI`, ON by default, only when Vulkan is found) and
+  `gui.cpp` includes `<imgui.h>`; the Makefile build does not build
+  the GUI at all. That frontend is grandfathered and frozen by V2.
+  (WORKED)
+- Jesse, Dec 8, 2026 ~00:05 MST: chasing Blender's 2,010 ops is
+  just rebranding Blender — not wanted. Kilnz may end up with 2k,
+  3k or 4k ops, of our own design, not copies. (WORKED — recorded
+  from Jesse's message; V1 gate, DESIGN-1.5.md, VISION.md and
+  SPEC-STAGES-GATES-OBJECTIVES.md updated to say so.)
+- Op surface **131 → 132** with v1.5 Pillar 2 (export parity),
+  branch `kilnz/v1.5/export-parity`, pushed to GitHub, not merged.
+  One new op: `export_fbx` (assimp 5.3, FBX 7.5 binary).
+  `check_op_sync.py` green at 132; vision gates V1–V3 green (V1 132
+  ops / 42 without a DSL verb); `check_doc_sync.py` green. Full
+  pytest suite **300 passed, 7 skipped**. Determinism: same scene
+  exported 3x, GLB 1 hash
+  (`13686500363940a5…`), OBJ + `.mtl` 1 hash
+  (`a232f6a29fff20f7…`), FBX parsed node trees identical (byte hash
+  differs by CreationTimeStamp). (WORKED)
+- Pillar 2 measured assimp 5.3 FBX fidelity with standalone probes:
+  geometry, UVs, normals, skinning, diffuse, embedded texture and
+  animation curves survive; metallic dropped, roughness → Phong
+  shininess (shininess = 100·(1−roughness)²), no EmissiveFactor,
+  assimp invents Ambient/Specular (0.2, 0.2, 0.2). Cleanroom FBX
+  writer scoped as the follow-on, not built. (WORKED)
+- Pillar 2 found and fixed three real bugs: (1) skin is indexed by
+  position but exporters read it by render vertex — a textured cube
+  has 8 positions and 24 render vertices, so GLB silently dropped
+  the skin and the FBX exporter read past the array and wrote
+  corrupt bone weights; fixed with `expand_skin_to_render()` in
+  both exporters. (2) An animation channel with only position keys
+  makes assimp's exporter write empty R/S curves that assimp's own
+  importer segfaults on; the exporter now fills missing components
+  with one key holding the node's current transform. (3) FBX import
+  divided the raw 0..100 Phong exponent by 1024 and read roughness
+  0.35 back as 0.959; it now takes assimp's roughness factor, or
+  inverts with 1 − √(shininess/100). FBX import also now carries
+  bones and skin weights, which it previously dropped entirely.
+  (WORKED)
+- Per-material colour-space tracking landed in Pillar 2:
+  `Material::albedo_space` (SRGB | Linear), persisted in scene
+  JSON, glTF/FBX import set Linear, DSL-authored colours SRGB. The
+  0.477 → 0.193 import-then-re-export darkening is fixed. (WORKED)
+- V3 gate false positive fixed Dec 8, 2026: the token scan matched
+  the filename `TODO.md` in code comments; it now uses
+  `TODO(?!\.md)`. A bare `TODO` still fails. (WORKED)
+- Still open after Pillar 2: the Blender 5.2 check of kiln's FBX
+  (no Blender on this host, jnet1 off-limits for the task), the
+  cleanroom FBX writer, and assimp's FBX importer losing animation
+  keys on re-import (the file holds both keys; the importer reads
+  one) — plus kiln's own FBX import not reading animation clips
+  at all. (WORKED — recorded as open, not done.)

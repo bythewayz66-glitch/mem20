@@ -126,19 +126,47 @@ inline const std::vector<std::string>& op_names() {
         "to_sphere", "flatten", "randomize", "bisect", "snap", "split",
         "connect",
         // rigging and animation
-        "rig", "bind", "pose", "rest", "shape",
+        "rig", "bind", "pose", "rest", "shape", "control_rig", "control_drive",
+        "constraint_add", "constraint_apply", "foot_plant", "weight_cleanup",
+        "rig_check", "mocap_import",
         // level of detail
-        "lod",
+        "lod", "export_lods",
+        // B-Rep solids (v2.0 P7 slice 1)
+        "solid_create", "solid_boolean", "solid_volume", "solid_check",
+        "solid_tessellate", "solid_from_mesh",
+        // Fillets (v2.0 P7 slice 3)
+        "solid_fillet",
+        // NURBS curves and surfaces (v2.0 P7 slice 2)
+        "nurbs_curve", "nurbs_circle", "nurbs_surface", "nurbs_eval", "loft",
+        "sweep", "revolve",
+        // 2D sketch constraint solver (v2.0 P7 slice 4)
+        "sketch_create", "sketch_add", "sketch_constrain", "sketch_solve",
+        "sketch_report", "sketch_extrude",
+        // Modifier stack (v2.0 P9 slice 1)
+        "modifier_add", "modifier_remove", "modifier_set", "modifier_move",
+        "modifier_eval", "modifier_apply",
+        // lighting (v1.5 Pillar 4)
+        "light_add", "light_set", "light_report",
         // import / export
-        "import", "import_gltf", "import_obj", "import_fbx", "export_obj",
+        "import", "import_gltf", "import_obj", "import_fbx", "export_obj", "export_fbx",
+        // textures
+        "texture_import", "set_texture", "texture_create", "uv_box", "uv_planar",
+        // UV unwrap + texture baking (v2.0 P10 slice 1)
+        "uv_unwrap", "uv_report", "texture_bake",
         // mesh conditioning
         "decimate", "shade_smooth", "shade_flat", "recalc_normals", "separate_parts", "separate_loose",
         "subsurf", "subdivide_surface", "catmull_clark", "wireframe", "shrinkwrap",
         "boolean", "remesh", "displace", "skin",
+        // retopology + sculpt (v2.0 P10 slice 2)
+        "retopo", "sculpt",
+        // path tracer (v2.0 P11 slice 1)
+        "render_pathtrace",
+        // volumes, SSS, compositing, denoise, light baking, IBL (v2.0 P11 slice 2)
+        "env_set", "fog_set", "render_compose", "render_denoise", "light_bake",
         "clip_create", "clip_list", "clip_set", "clip_delete", "key", "retarget",
         "graph_create", "graph_node", "graph_set", "graph_link", "graph_unlink",
         "graph_delete_node", "graph_info", "graph_types", "graph_evaluate",
-        "graph_delete",
+        "graph_delete", "graph_param",
         "symmetrize", "mirror_symmetry", "boundary", "extrude_individual",
         "rotate_verts", "scale_verts", "shear_verts",
         // animation and ik
@@ -147,6 +175,110 @@ inline const std::vector<std::string>& op_names() {
         "describe",
         // camera
         "lookat", "frame", "focus", "set_camera",
+        // intent compilation, Family A (v3.0 P13 slice 1)
+        "intent_compile", "intent_clarify", "intent_conformance", "intent_deviate",
+        "intent_infer_params", "intent_negatives", "intent_multimodal", "intent_spec_diff",
+        "intent_to_tests", "intent_from_doc", "intent_completeness", "intent_assumptions",
+        "intent_decompose", "intent_expand_set", "intent_ambiguity_report", "intent_style_lock",
+        // P13 registry (v3.0 P13 slice 1)
+        "p13_list", "p13_status",
+        // self-verification, Family B (v3.0 P13 slice 2)
+        "verify_render_critique", "verify_silhouette", "verify_proportion",
+        "verify_conform", "verify_multi_view", "verify_topology_health",
+        "verify_repair_plan", "verify_adversarial", "verify_confidence",
+        "verify_uncertainty", "verify_hallucination_guard", "verify_convergence",
+        "verify_contact_sheet", "verify_material_critique", "verify_render_classify",
+        "verify_oracle_synth", "verify_evidence", "verify_self_diff",
+        "verify_regression_gate", "verify_spec_oracle_run",
+        // provenance and determinism, Family C (v3.0 P13 slice 3)
+        "prov_seed", "prov_recipe", "prov_replay", "prov_stamp",
+        "prov_environment", "prov_rng_isolation", "prov_determinism_check",
+        "prov_cross_machine", "prov_vertex_lineage", "prov_scene_graph_lineage",
+        "prov_change_journal", "prov_rebuild_verify", "prov_tamper_detect",
+        "prov_lineage_through_edit", "prov_semantic_diff", "prov_intent_diff",
+        "prov_braid_commit", "prov_recipe_portable", "prov_recipe_minimize",
+        "prov_honest_origin",
+        // agent protocol, Family D (v3.0 P13 slice 4)
+        "proto_schema", "proto_capabilities", "proto_gap", "proto_transaction",
+        "proto_dry_run", "proto_idempotency", "proto_preconditions",
+        "proto_postconditions", "proto_invariants", "proto_readonly",
+        "proto_fork", "proto_lock", "proto_lease", "proto_cost_estimate",
+        "proto_budget_plan", "proto_constraint_solve", "proto_parallel_partition",
+        "proto_partial_failure", "proto_checkpoint", "proto_job", "proto_stream",
+        "proto_dep_resolve", "proto_error_taxonomy", "proto_self_describing_error",
+        "proto_status", "proto_namespace", "proto_receipt", "proto_plan_apply",
+        "proto_cost_benefit", "proto_opset_version",
+        // Family E (P13 slice 5): generation strategy.
+        "gen_seed_search", "gen_population", "gen_novelty", "gen_quarantine",
+        "gen_budget_first", "gen_family", "gen_style_transfer", "gen_set_coherence",
+        "gen_diversity", "gen_coverage", "gen_gap_drive", "gen_cluster_prompts",
+        "gen_retry_strategy", "gen_learn_prompt", "gen_category_templates",
+        "gen_negative_prompt", "gen_weight_schedule", "gen_curriculum",
+        "gen_reference_lock", "gen_batch_scoring",
+        // Family F (P13 slice 6): verification as a service.
+        "gate_validate", "gate_budget", "gate_report", "gate_preflight",
+        "gate_import_sim", "gate_perf_predict", "gate_texture_budget",
+        "gate_shader_variants", "gate_lod_chain", "gate_collision_proxy",
+        "gate_material_count", "gate_uv_overlap", "gate_texel_density",
+        "gate_normal_strength", "gate_nonmanifold", "gate_degenerate",
+        "gate_scale_consistency", "gate_naming", "gate_interpenetration",
+        "gate_fixable",
+        // Family G (P13 slice 7): novel geometry intelligence.
+        "geo_explain", "geo_defect_survey", "geo_mesh_diff", "geo_canonicalize",
+        "geo_curvature_budget", "geo_poly_attribution", "geo_cost_per_pixel",
+        "geo_silhouette_decimate", "geo_lod_autorepair", "geo_symmetry_detect",
+        "geo_symmetry_repair", "geo_anomaly", "geo_health_score",
+        "geo_budget_allocate", "geo_detail_allocate", "geo_engine_breakage",
+        "geo_pack_feedback", "geo_rig_from_image", "geo_retopo_agent",
+        "geo_complexity_map",
+        // Family H (P13 slice 8): cross-engine interop. H17 Alembic is
+        // not built (no HDF5/Alembic SDK on this host), so it has no op.
+        "interop_intent_preserving", "interop_lossy_predict", "interop_auto_format",
+        "interop_multi_target", "interop_roundtrip_gate", "interop_extension_aware",
+        "interop_unit_normalize", "interop_material_intent", "interop_rig_map_infer",
+        "interop_retarget_foot", "interop_axis_convert", "interop_bake_transforms",
+        "interop_fbx_write", "interop_fbx_read", "interop_step", "interop_usd",
+        "interop_compat_report",
+        // Family I (P13 slice 9): rigging and animation intelligence.
+        "rig_from_proportions", "rig_family", "rig_digitigrade", "rig_facial",
+        "rig_control_rig", "rig_map_infer", "rig_retarget", "rig_foot_slide",
+        "rig_ground_align", "rig_pole_vector", "rig_fk_ik_blend", "rig_weight_norm",
+        "rig_mocap_import", "rig_motion_blend", "rig_procedural_gait",
+        "rig_motion_plan", "rig_validate", "rig_solve_report",
+        // Family J (P13 slice 10): mem20 substrate integration.
+        "mem_toolchest", "mem_catalog", "mem_braid", "mem_skill_capture",
+        "mem_crew_fanout", "mem_task_split", "mem_cross_tool", "mem_fallback_label",
+        "mem_roadmap_report", "mem_confidence_handoff", "mem_capability_advertise",
+        "mem_failure_log", "mem_recipe_share", "mem_dedup", "mem_request_queue",
+        "mem_request_protocol", "mem_quota", "mem_lifecycle", "mem_release_bundle",
+        "mem_trump",
+        // Family K (P13 slice 11): the MSPaint floor.
+        "ux_single_canvas", "ux_plain_errors", "ux_prompt_to_asset", "ux_nl_select",
+        "ux_progressive", "ux_assumption_prompt", "ux_explain_undo", "ux_canvas_markers",
+        "ux_plain_diff", "ux_plain_confidence",
+        // Family L (P13 slice 12): the generative pipeline layer.
+        "gen_provider_registry", "gen_hardware_preflight", "gen_licence_gate",
+        "gen_checkout_provenance", "gen_revision_pin", "gen_worker_dispatch",
+        "gen_capability_route", "gen_cost_estimate", "gen_weight_prefetch",
+        "gen_pipeline_graph", "gen_stage_lineage", "gen_cross_modal_verify",
+        "gen_degradation_report", "gen_fallback_chain", "gen_plan_dryrun",
+        "gen_gpu_budget", "gen_batch_shard", "gen_quarantine_class",
+        "gen_cross_host_replay", "gen_weight_verify", "gen_latent_roundtrip",
+        "gen_seed_derive", "gen_negative_report", "gen_multiview_consistency",
+        "gen_camera_path", "gen_gp_buffer", "gen_novelview_video",
+        "gen_interp_validate", "gen_video_to_4d", "gen_unified_raster",
+        "gen_keyframe_sheet", "gen_video_gate", "gen_av_sync_verify",
+        "gen_temporal_score", "gen_flicker_detect", "gen_geometry_video_roundtrip",
+        "gen_prompt_route", "gen_auto_escalate", "gen_confidence_propagate",
+        "gen_prompt_cache", "gen_review_report", "gen_stage_contract",
+        "gen_repro_bundle",
+        // P17 slice 1: the brief-to-catalogue factory loop.
+        "factory_submit", "factory_queue", "factory_run", "factory_status",
+        "factory_ground", "factory_video", "factory_neural", "factory_cost",
+        "factory_cancel", "factory_report",
+        // P17 slice 2: placement, retry, game-test feedback, batch runs,
+        // video-engine shots.
+        "factory_retry", "factory_gametest", "factory_batch", "factory_shot",
     };
     return kOps;
 }
@@ -178,15 +310,25 @@ inline std::string nearest_op(const std::string& name) {
     std::size_t best = std::string::npos;
     std::string hit;
     for (const auto& o : op_names()) {
-        if (o.size() > want.size()) continue;
-        // Everything the caller wrote must appear, in order, in the candidate.
+        // A dropped or extra character is at most 3 apart in length,
+        // either way: the candidate may be longer (caller dropped a
+        // character, e.g. "decimat" for "decimate") or shorter (caller
+        // added one). The shorter string must appear, in order, in
+        // the longer one. (An earlier version only accepted candidates
+        // shorter than the input, so a dropped character — the common
+        // typo — could never match, and the cost underflowed for the
+        // extra-character case; the second loop could never return.)
+        const std::size_t cost =
+            o.size() > want.size() ? o.size() - want.size() : want.size() - o.size();
+        if (cost > 3) continue;
+        const std::string& shorter = o.size() <= want.size() ? o : want;
+        const std::string& longer = o.size() <= want.size() ? want : o;
         std::size_t i = 0, j = 0;
-        while (i < want.size() && j < o.size()) {
-            if (want[i] == o[j]) ++i;
+        while (i < shorter.size() && j < longer.size()) {
+            if (shorter[i] == longer[j]) ++i;
             ++j;
         }
-        if (i != want.size()) continue;
-        std::size_t cost = o.size() - want.size();
+        if (i != shorter.size()) continue;
         if (cost < best) {
             best = cost;
             hit = o;

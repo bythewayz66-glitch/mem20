@@ -2,10 +2,31 @@
 
 #include "../io/assimp_io.hpp"
 #include "../io/gltf.hpp"
+#include "../render/pathtrace.hpp"
+#include "../render/post.hpp"
+#include "../scene/intent.hpp"
+#include "../scene/p13_registry.hpp"
+#include "../scene/proto.hpp"
+#include "../scene/prov.hpp"
+#include "../scene/gen.hpp"
+#include "../scene/gate.hpp"
+#include "../scene/geo.hpp"
+#include "../scene/interop.hpp"
+#include "../scene/rigi.hpp"
+#include "../scene/mem.hpp"
+#include "../scene/ux.hpp"
+#include "../scene/genpipe.hpp"
+#include "../scene/factory.hpp"
+#include "../scene/verify.hpp"
+#include "../scene/retopo.hpp"
+#include "../scene/sculpt.hpp"
+#include "../scene/texture.hpp"
+#include "../scene/unwrap.hpp"
 
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <fstream>
 #include <map>
 #include <set>
 #include <sstream>
@@ -57,6 +78,181 @@ std::string lower_copy(std::string s) {
 OpResult fail(const std::string& m) { return {false, m}; }
 OpResult ok(const std::string& m) { return {true, m}; }
 
+/// Convert an intent op's result (Family A / P13 registry) into the
+/// dispatcher's result shape. The intent module never touches the
+/// dispatcher, so this is the one conversion point.
+OpResult from_intent(const IntentResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_verify(const VerifyResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_prov(const ProvResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_proto(const ProtoResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_gen(const GenResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_gate(const GateResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_geo(const GeoResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_interop(const InteropResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_rigi(const RigiResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_mem(const MemResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_ux(const UxResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_genpipe(const GenPipeResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_factory(const FactoryResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+bool read_file_bytes(const std::string& path, std::vector<uint8_t>& out, std::string& err) {
+    std::ifstream f(path, std::ios::binary);
+    if (!f) {
+        err = "cannot read " + path;
+        return false;
+    }
+    f.seekg(0, std::ios::end);
+    std::streamoff n = f.tellg();
+    if (n < 0) {
+        err = "cannot size " + path;
+        return false;
+    }
+    if (n > 64 * 1024 * 1024) {
+        err = path + " is " + std::to_string(n) + " bytes, over the 64 MiB texture limit";
+        return false;
+    }
+    f.seekg(0, std::ios::beg);
+    out.resize(static_cast<size_t>(n));
+    if (n > 0) f.read(reinterpret_cast<char*>(out.data()), n);
+    if (!f) {
+        err = "read failed for " + path;
+        return false;
+    }
+    return true;
+}
+
+/// The material a texture op addresses: "material" names a material (created
+/// when it does not exist yet), otherwise the target node's material (created
+/// when the node has none). -1 when there is no material to address and no
+/// node to create one on.
+int resolve_material_for_texture(Scene& s, const nlohmann::json& op) {
+    if (op.contains("material") && op["material"].is_string()) {
+        const std::string want = op["material"].get<std::string>();
+        for (size_t i = 0; i < s.materials.size(); ++i)
+            if (s.materials[i].name == want) return static_cast<int>(i);
+        Material m;
+        m.name = want;
+        s.materials.push_back(m);
+        return static_cast<int>(s.materials.size()) - 1;
+    }
+    int i = resolve_node(s, op);
+    if (i < 0) return -1;
+    Node& n = s.nodes[static_cast<size_t>(i)];
+    if (n.material < 0) n.material = add_material(s, {0.72f, 0.73f, 0.76f});
+    return n.material;
+}
+
+std::string unique_texture_name(const Scene& s, std::string base) {
+    if (base.empty()) base = "Texture";
+    bool taken = false;
+    for (const auto& t : s.textures)
+        if (t.name == base) taken = true;
+    if (!taken) return base;
+    for (int k = 2;; ++k) {
+        const std::string cand = base + "_" + std::to_string(k);
+        taken = false;
+        for (const auto& t : s.textures)
+            if (t.name == cand) taken = true;
+        if (!taken) return cand;
+    }
+}
+
+Vec3 colour_from_op(const nlohmann::json& op, const char* key, Vec3 dflt) {
+    if (op.contains(key) && op[key].is_array() && op[key].size() >= 3)
+        return {op[key][0].get<float>(), op[key][1].get<float>(), op[key][2].get<float>()};
+    return require_vec3(op, key, dflt);
+}
+
 bool parse_axis(const std::string& s, Vec3& out) {
     std::string k = s;
     for (char& c : k) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -102,6 +298,7 @@ void Document::push_undo() {
     undo.push_back(scene_to_json(scene));
     if (static_cast<int>(undo.size()) > max_undo) undo.erase(undo.begin());
     redo.clear();
+    ++undo_seq;
 }
 
 bool Document::undo_once() {
@@ -141,9 +338,23 @@ void Document::record(const nlohmann::json& op, const OpResult& r) {
 }
 
 /// Single funnel for every applied op, so early returns are journaled too.
+/// The logical tick (Family D) advances here: a mutating op pushes
+/// exactly once (undo_seq), a read-only op never pushes, and a failed
+/// op's entry is popped by the dispatch block — so a failed op never
+/// advances the tick. The sequence (not the stack size) is the signal
+/// so the tick still advances when the undo stack is at its cap; an
+/// op that reports mutated=false in its data (a duplicate
+/// idempotency key, an empty transaction) had its entry popped too,
+/// so that flag is honoured as well. Branch bookkeeping records the
+/// op on the checked-out branch for later merges.
 OpResult apply_op(Document& doc, const nlohmann::json& op) {
+    const uint64_t seq_before = doc.undo_seq;
     OpResult r = apply_op_impl(doc, op);
-    doc.record(op, r);
+    const bool mutated =
+        r.ok && doc.undo_seq > seq_before && r.data.value("mutated", true);
+    if (mutated) doc.scene.protocol.tick += 1;
+    protocol_note_applied(doc, op, mutated);
+    if (doc.journal_suppress == 0) doc.record(op, r);
     return r;
 }
 
@@ -163,19 +374,6 @@ int ensure_default_camera(Scene& s) {
     cam.fov_deg = 50;
     s.active_camera = s.add_node(cam);
     return s.active_camera;
-}
-
-int ensure_default_sun(Scene& s) {
-    for (int i = 0; i < static_cast<int>(s.nodes.size()); ++i) {
-        if (s.nodes[i].type == NodeType::Light) return i;
-    }
-    Node L;
-    L.type = NodeType::Light;
-    L.name = "Sun";
-    L.light = LightType::Sun;
-    L.rotation_deg = {-50, 35, 0};
-    L.light_intensity = 1.15f;
-    return s.add_node(L);
 }
 
 namespace {
@@ -214,10 +412,297 @@ std::string graph_node_error(const NodeGraph& g, const nlohmann::json& op) {
     return "no node named '" + jn.get<std::string>() + "'. Nodes: " + names;
 }
 
+/// Declared type of one input socket of a node, from the node's static
+/// signature — the registry for plain types, the op table for `op` nodes
+/// (read from the node's `op` literal), the target graph's parameters for
+/// `group` nodes. This is the declared type, not the type of the literal
+/// currently stored there: graph_set stores whatever JSON type it is given,
+/// so a mis-set socket's literal can be the wrong type, and a parameter
+/// bound to it must follow the declaration, not the mistake. False when
+/// the socket does not exist.
+bool graph_declared_socket_type(const Scene& s, const GraphNode& n,
+                                const std::string& socket, SockValue::Type& type) {
+    if (n.type == "op") {
+        if (socket == "op") {
+            type = SockValue::Type::String;
+            return true;
+        }
+        if (socket == "mesh") {
+            type = SockValue::Type::Mesh;
+            return true;
+        }
+        for (const SockIn& sk : n.inputs) {
+            if (sk.name == "op" && sk.literal_set &&
+                sk.literal.type == SockValue::Type::String) {
+                for (const auto& sp : graph_op_inputs(sk.literal.s)) {
+                    if (sp.first == socket) {
+                        type = sp.second;
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+    if (n.type == "group") {
+        for (const auto& sp : graph_group_inputs(s.graphs, n.target_graph)) {
+            if (sp.first == socket) {
+                type = sp.second;
+                return true;
+            }
+        }
+        return false;
+    }
+    for (const auto& sp : graph_node_inputs(n.type)) {
+        if (sp.first == socket) {
+            type = sp.second;
+            return true;
+        }
+    }
+    return false;
+}
+
+const char* sock_type_name(SockValue::Type t) {
+    switch (t) {
+        case SockValue::Type::Float: return "float";
+        case SockValue::Type::Int: return "int";
+        case SockValue::Type::Vec3: return "vec3";
+        case SockValue::Type::String: return "string";
+        case SockValue::Type::Mesh: return "mesh";
+    }
+    return "value";
+}
+
+// --- NURBS ops (v2.0 P7 slice 2) -----------------------------------------
+// A mesh node from a mesh: the solid_tessellate pattern (mesh +
+// grey material + Mesh node, selected).
+int add_mesh_node(Scene& s, Mesh mesh, const std::string& node_name) {
+    mesh.name = node_name;
+    s.meshes.push_back(std::move(mesh));
+    const int mi = static_cast<int>(s.meshes.size()) - 1;
+    const int mati = add_material(s, {0.72f, 0.73f, 0.76f});
+    Node n;
+    n.type = NodeType::Mesh;
+    n.name = node_name;
+    if (!n.name.empty()) n.name[0] = static_cast<char>(std::toupper(n.name[0]));
+    n.mesh = mi;
+    n.material = mati;
+    const int ni = s.add_node(n);
+    s.selection = ni;
+    return ni;
+}
+
+/// Parse an array of [x, y, z] points. False with the reason when
+/// the shape is wrong; a non-array or a short point is refused, not
+/// padded.
+bool parse_vec3_array(const nlohmann::json& j, std::vector<Vec3>& out, std::string& err) {
+    if (!j.is_array()) {
+        err = "expected an array of [x, y, z] points";
+        return false;
+    }
+    for (const auto& p : j) {
+        if (!p.is_array() || p.size() < 3 || !p[0].is_number() || !p[1].is_number() ||
+            !p[2].is_number()) {
+            err = "each control point must be [x, y, z] numbers";
+            return false;
+        }
+        out.push_back({p[0].get<float>(), p[1].get<float>(), p[2].get<float>()});
+    }
+    return true;
+}
+
+/// Tessellate a NURBS surface into a solid (when the caps close it)
+/// and a mesh node. The surface itself is already stored by the
+/// caller, so a failed solid never loses the surface; false with
+/// the reason when the solid build fails.
+bool nurbs_surface_to_solid_and_node(Scene& s, const NurbsSurface& surf, bool cap_v0,
+                                     Vec3 cap_v0_center, bool cap_v1, Vec3 cap_v1_center,
+                                     bool cap_u0, Vec3 cap_u0_center, bool cap_u1,
+                                     Vec3 cap_u1_center, const std::string& solid_name,
+                                     const std::string& node_name, int nu, int nv,
+                                     double& volume_out, int& triangles_out,
+                                     std::string& err) {
+    Solid solid;
+    Mesh capped;
+    if (!nurbs_surface_to_solid(surf, nu, nv, cap_v0, cap_v0_center, cap_v1, cap_v1_center,
+                                cap_u0, cap_u0_center, cap_u1, cap_u1_center, solid, capped,
+                                err))
+        return false;
+    solid.name = solid_name;
+    const SolidStats st = solid_stats(solid);
+    s.solids.push_back(std::move(solid));
+    const int ni = add_mesh_node(s, capped, node_name);
+    volume_out = st.volume;
+    triangles_out = static_cast<int>(mesh_stats(s.meshes[s.nodes[ni].mesh]).faces);
+    return true;
+}
+
+std::string fmt_vec3(Vec3 v) {
+    return "(" + std::to_string(v.x) + ", " + std::to_string(v.y) + ", " +
+           std::to_string(v.z) + ")";
+}
+
+/// Full sketch report: geometry with solved parameters,
+/// constraints with their current residual, and the last solve's
+/// status. Shared by sketch_solve and sketch_report.
+nlohmann::json sketch_report_json(const Sketch& sk) {
+    nlohmann::json j = nlohmann::json::object();
+    j["name"] = sk.name;
+    j["status"] = sk.status;
+    j["max_residual"] = sk.max_residual;
+    j["dof"] = sk.dof;
+    j["free_vars"] = sk.free_vars;
+    j["worst_constraint"] = sk.worst_constraint;
+    j["solve_iterations"] = sk.solve_iterations;
+    j["geoms"] = nlohmann::json::array();
+    for (size_t i = 0; i < sk.geoms.size(); ++i) {
+        const SketchGeom& g = sk.geoms[i];
+        j["geoms"].push_back({{"index", static_cast<int>(i)},
+                              {"kind", sketch_geom_kind_name(g.kind)},
+                              {"params", g.p}});
+    }
+    std::vector<double> r;
+    std::vector<std::pair<int, int>> spans;
+    std::string rerr;
+    const std::vector<double> x = sketch_params(sk);
+    const bool have_r = sketch_residuals(sk, x, r, spans, rerr);
+    j["constraints"] = nlohmann::json::array();
+    for (size_t i = 0; i < sk.constraints.size(); ++i) {
+        const SketchConstraint& c = sk.constraints[i];
+        double residual = -1;
+        if (have_r) {
+            residual = 0;
+            for (int k = spans[i].first; k < spans[i].second; ++k)
+                residual = std::max(residual, std::fabs(r[static_cast<size_t>(k)]));
+        }
+        j["constraints"].push_back(
+            {{"index", static_cast<int>(i)},
+             {"type", sketch_constraint_kind_name(c.kind)},
+             {"a", {c.a.geom, c.a.part}},
+             {"b", {c.b.geom, c.b.part}},
+             {"value", c.value},
+             {"at", {c.at.x, c.at.y}},
+             {"residual", residual}});
+    }
+    return j;
+}
+
+/// The mesh a modifier op addresses. `target` names a node, `mesh` names
+/// a mesh directly, otherwise the selected mesh. `name` is deliberately
+/// NOT read here: in modifier ops it names the modifier, not the node,
+/// and resolve_node would misread it.
+Mesh* resolve_modifier_mesh(Scene& s, const nlohmann::json& op, std::string& err) {
+    if (op.contains("target") && op["target"].is_string()) {
+        std::string want = op["target"].get<std::string>();
+        int i = s.find_node(want);
+        if (i < 0) { err = "modifier: no node '" + want + "'"; return nullptr; }
+        int mi = s.nodes[static_cast<size_t>(i)].mesh;
+        if (mi < 0 || mi >= int(s.meshes.size())) {
+            err = "modifier: node '" + want + "' has no mesh";
+            return nullptr;
+        }
+        return &s.meshes[static_cast<size_t>(mi)];
+    }
+    if (op.contains("mesh") && op["mesh"].is_string()) {
+        std::string want = op["mesh"].get<std::string>();
+        for (auto& m : s.meshes)
+            if (m.name == want) return &m;
+        err = "modifier: no mesh '" + want + "'";
+        return nullptr;
+    }
+    Mesh* mesh = s.selected_mesh();
+    if (!mesh) err = "modifier: no mesh selected (pass 'target' to name a node)";
+    return mesh;
+}
+
+/// UV quality as a JSON object, shared by uv_unwrap and uv_report so the
+/// two ops can never disagree about what a chart measured.
+nlohmann::json uv_chart_json(const UvChartMetrics& cm) {
+    return {{"chart", cm.chart},
+            {"triangles", cm.triangles},
+            {"verts", cm.verts},
+            {"rms_log_stretch", cm.rms_log_stretch},
+            {"max_log_stretch", cm.max_log_stretch},
+            {"mean_conformal", cm.mean_conformal},
+            {"max_conformal", cm.max_conformal},
+            {"flipped", cm.flipped},
+            {"degenerate_uv", cm.degenerate_uv},
+            {"overlap_fraction", cm.overlap_fraction},
+            {"uv_area", cm.uv_area}};
+}
+
+nlohmann::json uv_quality_json(const UvQuality& q) {
+    nlohmann::json charts = nlohmann::json::array();
+    for (const UvChartMetrics& cm : q.charts) charts.push_back(uv_chart_json(cm));
+    return {{"charts", charts},
+            {"triangles", q.triangles},
+            {"flipped", q.flipped},
+            {"degenerate_uv", q.degenerate_uv},
+            {"mean_rms_log_stretch", q.mean_rms_log_stretch},
+            {"mean_conformal", q.mean_conformal},
+            {"overlap_fraction", q.overlap_fraction}};
+}
+
+/// Index of the modifier `name` (or `index`) names in the stack. -1 with
+/// the reason when it is not there, so a typo fails instead of moving,
+/// removing or applying the wrong modifier.
+int find_modifier_index(const Mesh& m, const nlohmann::json& op, std::string& err) {
+    if (op.contains("name") && op["name"].is_string()) {
+        std::string want = op["name"].get<std::string>();
+        for (size_t i = 0; i < m.modifiers.size(); ++i)
+            if (m.modifiers[i].name == want) return int(i);
+        err = "no modifier '" + want + "' on mesh '" + m.name + "'";
+        return -1;
+    }
+    if (op.contains("index") && op["index"].is_number()) {
+        int i = int(op["index"].get<float>());
+        if (i < 0 || i >= int(m.modifiers.size())) {
+            err = "modifier index " + std::to_string(i) + " out of range (stack has " +
+                  std::to_string(m.modifiers.size()) + ")";
+            return -1;
+        }
+        return i;
+    }
+    err = "supply the modifier as 'name' or 'index'";
+    return -1;
+}
+
+/// Stack state for an op result, so a caller can check what the stack
+/// holds without a separate describe call.
+nlohmann::json modifier_stack_data(const Mesh& m) {
+    nlohmann::json d = nlohmann::json::object();
+    d["mesh"] = m.name;
+    d["modifiers"] = modifiers_to_json(m.modifiers);
+    return d;
+}
+
+/// A fresh stack name for a modifier of `type` on `m`: "Mirror",
+/// "Mirror_2", ... — unique within the stack, so find-by-name stays
+/// unambiguous.
+std::string unique_modifier_name(const Mesh& m, ModifierType type) {
+    std::string base;
+    switch (type) {
+        case ModifierType::Mirror: base = "Mirror"; break;
+        case ModifierType::Array: base = "Array"; break;
+        case ModifierType::Bevel: base = "Bevel"; break;
+    }
+    auto taken = [&](const std::string& n) {
+        for (const auto& mod : m.modifiers)
+            if (mod.name == n) return true;
+        return false;
+    };
+    if (!taken(base)) return base;
+    for (int k = 2;; ++k) {
+        std::string cand = base + "_" + std::to_string(k);
+        if (!taken(cand)) return cand;
+    }
+}
+
 }  // namespace
 
 OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
-    if (!op.is_object() || !op.contains("op")) return fail("op object requires 'op'");
+    if (!op.is_object() || !op.contains("op") || !op["op"].is_string())
+        return fail("op object requires 'op' (a string op name)");
     std::string kind = op["op"].get<std::string>();
     Scene& s = doc.scene;
 
@@ -231,17 +716,416 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     bool mutates = kind != "select" && kind != "select_faces" && kind != "select_edges" &&
                    kind != "select_edge_loop" && kind != "select_edge_ring" && kind != "select_verts" &&
                    kind != "grow" && kind != "invert" && kind != "linked" && kind != "select_more" &&
-                   kind != "mode" && kind != "list" && kind != "info" && kind != "describe";
+                   kind != "mode" && kind != "list" && kind != "info" && kind != "describe" &&
+                   kind != "sketch_report" && kind != "modifier_eval" &&
+                   kind != "uv_report" && kind != "render_pathtrace" &&
+                   kind != "render_compose" && kind != "render_denoise" &&
+                   // P13 slice 1 — Family A read-only intent ops. The
+                   // four state-storing ops (intent_compile,
+                   // intent_multimodal, intent_to_tests, intent_style_lock)
+                   // are NOT listed here: they mutate Scene::intent.
+                   kind != "intent_clarify" && kind != "intent_conformance" &&
+                   kind != "intent_deviate" && kind != "intent_infer_params" &&
+                   kind != "intent_negatives" && kind != "intent_spec_diff" &&
+                   kind != "intent_from_doc" && kind != "intent_completeness" &&
+                   kind != "intent_assumptions" && kind != "intent_decompose" &&
+                   kind != "intent_expand_set" && kind != "intent_ambiguity_report" &&
+                   kind != "p13_list" && kind != "p13_status";
+    // P13 slice 2 — Family B read-only verify ops. verify_render_critique
+    // is NOT listed here: it applies corrections to the live scene, so
+    // it mutates and pushes undo like any other mutating op.
+    // verify_evidence and verify_contact_sheet write files but change
+    // nothing in the scene, so they are read-only here.
+    mutates = mutates &&
+              kind != "verify_silhouette" && kind != "verify_proportion" &&
+              kind != "verify_conform" && kind != "verify_multi_view" &&
+              kind != "verify_topology_health" && kind != "verify_repair_plan" &&
+              kind != "verify_adversarial" && kind != "verify_confidence" &&
+              kind != "verify_uncertainty" && kind != "verify_hallucination_guard" &&
+              kind != "verify_convergence" && kind != "verify_contact_sheet" &&
+              kind != "verify_material_critique" && kind != "verify_render_classify" &&
+              kind != "verify_oracle_synth" && kind != "verify_evidence" &&
+              kind != "verify_self_diff" && kind != "verify_regression_gate" &&
+              kind != "verify_spec_oracle_run";
+    // P13 slice 3 — Family C read-only prov ops. The seven
+    // conditionally-mutating prov ops (prov_seed, prov_recipe,
+    // prov_stamp, prov_change_journal, prov_tamper_detect,
+    // prov_braid_commit, prov_honest_origin) are NOT listed here:
+    // whether they mutate depends on the op's own parameters, which
+    // the adjustment below reads.
+    mutates = mutates &&
+              kind != "prov_replay" && kind != "prov_environment" &&
+              kind != "prov_rng_isolation" && kind != "prov_determinism_check" &&
+              kind != "prov_cross_machine" && kind != "prov_vertex_lineage" &&
+              kind != "prov_scene_graph_lineage" && kind != "prov_rebuild_verify" &&
+              kind != "prov_lineage_through_edit" && kind != "prov_semantic_diff" &&
+              kind != "prov_intent_diff" && kind != "prov_recipe_portable" &&
+              kind != "prov_recipe_minimize";
+    // P13 slice 4 — Family D read-only proto ops. The storing proto
+    // ops (transaction, idempotency, readonly, fork, lock, lease,
+    // checkpoint, job, namespace, plan_apply, partial_failure,
+    // dep_resolve) are NOT listed here: whether they mutate depends
+    // on the op's own action, which the adjustment below reads.
+    mutates = mutates &&
+              kind != "proto_schema" && kind != "proto_capabilities" &&
+              kind != "proto_gap" && kind != "proto_dry_run" &&
+              kind != "proto_preconditions" && kind != "proto_postconditions" &&
+              kind != "proto_invariants" && kind != "proto_cost_estimate" &&
+              kind != "proto_constraint_solve" && kind != "proto_parallel_partition" &&
+              kind != "proto_stream" && kind != "proto_error_taxonomy" &&
+              kind != "proto_self_describing_error" && kind != "proto_status" &&
+              kind != "proto_opset_version" && kind != "proto_cost_benefit";
+    // P13 slice 5 — Family E read-only gen ops. The always-storing
+    // gen ops (population, family, style_transfer, set_coherence,
+    // gap_drive, retry_strategy, learn_prompt, negative_prompt) are
+    // NOT listed here, and neither are the conditional ones
+    // (seed_search, budget_first, diversity, coverage, quarantine,
+    // category_templates, weight_schedule, curriculum,
+    // reference_lock): whether they mutate depends on the op's own
+    // parameters, which the adjustment below reads.
+    mutates = mutates &&
+              kind != "gen_novelty" && kind != "gen_cluster_prompts" &&
+              kind != "gen_batch_scoring";
+    // P13 slice 6 — Family F gate ops. All twenty are read-only:
+    // the gate measures and names the fix, it never applies one.
+    mutates = mutates &&
+              kind != "gate_validate" && kind != "gate_budget" &&
+              kind != "gate_report" && kind != "gate_preflight" &&
+              kind != "gate_import_sim" && kind != "gate_perf_predict" &&
+              kind != "gate_texture_budget" && kind != "gate_shader_variants" &&
+              kind != "gate_lod_chain" && kind != "gate_collision_proxy" &&
+              kind != "gate_material_count" && kind != "gate_uv_overlap" &&
+              kind != "gate_texel_density" && kind != "gate_normal_strength" &&
+              kind != "gate_nonmanifold" && kind != "gate_degenerate" &&
+              kind != "gate_scale_consistency" && kind != "gate_naming" &&
+              kind != "gate_interpenetration" && kind != "gate_fixable";
+    // P13 slice 7 — Family G read-only geo ops. The seven mutating
+    // geo ops (canonicalize, silhouette_decimate, lod_autorepair,
+    // symmetry_repair, pack_feedback, retopo_agent, and
+    // budget_allocate with "apply") are NOT listed here: they change
+    // the scene and push undo like any other mutating op.
+    mutates = mutates &&
+              kind != "geo_explain" && kind != "geo_defect_survey" &&
+              kind != "geo_mesh_diff" && kind != "geo_curvature_budget" &&
+              kind != "geo_poly_attribution" && kind != "geo_cost_per_pixel" &&
+              kind != "geo_symmetry_detect" && kind != "geo_anomaly" &&
+              kind != "geo_health_score" && kind != "geo_detail_allocate" &&
+              kind != "geo_engine_breakage" && kind != "geo_rig_from_image" &&
+              kind != "geo_complexity_map";
+    // P13 slice 8 — Family H read-only interop ops. The mutating
+    // interop ops (unit_normalize, retarget_foot, axis_convert,
+    // bake_transforms, fbx_read) are NOT listed here. step and usd
+    // are conditional: they mutate only when action is "read" (a
+    // write touches no scene state, like verify_evidence).
+    mutates = mutates &&
+              kind != "interop_intent_preserving" && kind != "interop_lossy_predict" &&
+              kind != "interop_auto_format" && kind != "interop_multi_target" &&
+              kind != "interop_roundtrip_gate" && kind != "interop_extension_aware" &&
+              kind != "interop_material_intent" && kind != "interop_rig_map_infer" &&
+              kind != "interop_fbx_write" && kind != "interop_compat_report";
+    // Family H conditional mutation: step/usd read appends to the
+    // scene, step/usd write does not.
+    if (kind == "interop_step" || kind == "interop_usd")
+        mutates = op.value("action", std::string("write")) == "read";
+    // P13 slice 9 — Family I read-only rigi ops. The mutating rigi
+    // ops (from_proportions, family, digitigrade, facial, control_rig,
+    // retarget, ground_align, fk_ik_blend, weight_norm, mocap_import,
+    // motion_blend, procedural_gait, motion_plan) are NOT listed here.
+    // foot_slide and pole_vector are conditional: they mutate only
+    // with "apply": true.
+    mutates = mutates &&
+              kind != "rig_map_infer" && kind != "rig_validate" &&
+              kind != "rig_solve_report";
+    if (kind == "rig_foot_slide" || kind == "rig_pole_vector")
+        mutates = op.contains("apply") && op["apply"].is_boolean() && op["apply"].get<bool>();
+    // P13 slice 10 — Family J mem20 substrate integration. A mem op
+    // pushes undo only when it stores state in Scene::mem or writes
+    // meshes to the live scene. The read-only actions are named per
+    // op below; everything else stores or mutates. File exports
+    // (failure log, release bundle) touch no scene state.
+    if (kind == "mem_toolchest") {
+        mutates = op.value("action", std::string("status")) == "register";
+    } else if (kind == "mem_catalog") {
+        const std::string action = op.value("action", std::string("list"));
+        mutates = action == "add" || action == "remove";
+    } else if (kind == "mem_braid") {
+        mutates = op.value("action", std::string("list")) == "commit";
+    } else if (kind == "mem_skill_capture") {
+        const std::string action = op.value("action", std::string("list"));
+        mutates = action == "capture" || action == "run";
+    } else if (kind == "mem_crew_fanout") {
+        mutates = op.value("action", std::string("run")) == "run";
+    } else if (kind == "mem_task_split") {
+        mutates = op.value("action", std::string("split")) == "split";
+    } else if (kind == "mem_cross_tool") {
+        mutates = true;
+    } else if (kind == "mem_fallback_label") {
+        mutates = op.value("action", std::string("list")) == "add";
+    } else if (kind == "mem_roadmap_report") {
+        mutates = false;
+    } else if (kind == "mem_confidence_handoff") {
+        mutates = op.value("action", std::string("list")) == "send";
+    } else if (kind == "mem_capability_advertise") {
+        mutates = true;
+    } else if (kind == "mem_failure_log") {
+        mutates = op.value("action", std::string("list")) == "log";
+    } else if (kind == "mem_recipe_share") {
+        const std::string action = op.value("action", std::string("list"));
+        // fetch bumps the recipe's use count, which is scene state.
+        mutates = action == "share" || action == "fetch";
+    } else if (kind == "mem_dedup") {
+        mutates = op.value("action", std::string("report")) == "mark";
+    } else if (kind == "mem_request_queue") {
+        const std::string action = op.value("action", std::string("list"));
+        mutates = action == "submit" || action == "claim" || action == "fulfil" ||
+                  action == "refuse";
+    } else if (kind == "mem_request_protocol") {
+        mutates = false;
+    } else if (kind == "mem_quota") {
+        const std::string action = op.value("action", std::string("get"));
+        mutates = action == "set" || action == "consume";
+    } else if (kind == "mem_lifecycle") {
+        mutates = op.value("action", std::string("list")) == "transition";
+    } else if (kind == "mem_release_bundle") {
+        mutates = op.value("action", std::string("list")) == "create";
+    } else if (kind == "mem_trump") {
+        mutates = op.value("action", std::string("list")) == "decide";
+    }
+    // P13 slice 11 — Family K MSPaint floor. ux_prompt_to_asset
+    // always mutates (it builds); ux_canvas_markers mutates except
+    // on list; ux_explain_undo performs the undo itself and must
+    // NOT push an undo entry first (like the `undo` op, it is
+    // read-only here so the stack it reads is the real one); the
+    // rest only read, measure, or set the selection like `select`.
+    if (kind == "ux_single_canvas") {
+        mutates = false;
+    } else if (kind == "ux_plain_errors") {
+        mutates = false;
+    } else if (kind == "ux_prompt_to_asset") {
+        mutates = true;
+    } else if (kind == "ux_nl_select") {
+        mutates = false;
+    } else if (kind == "ux_progressive") {
+        mutates = false;
+    } else if (kind == "ux_assumption_prompt") {
+        mutates = false;
+    } else if (kind == "ux_explain_undo") {
+        mutates = false;
+    } else if (kind == "ux_canvas_markers") {
+        mutates = op.value("action", std::string("list")) != "list";
+    } else if (kind == "ux_plain_diff") {
+        mutates = false;
+    } else if (kind == "ux_plain_confidence") {
+        mutates = false;
+    }
+    // P13 slice 12 — Family L generative pipeline layer. A genpipe
+    // op pushes undo only when it stores state in Scene::genpipe or
+    // writes meshes to the live scene. File exports (GP buffer,
+    // video, keyframe sheet, review report) touch no scene state.
+    // gen_video_to_4d adds the hull mesh, so it always mutates.
+    if (kind == "gen_provider_registry") {
+        const std::string action = op.value("action", std::string("list"));
+        mutates = action == "register" || action == "remove";
+    } else if (kind == "gen_hardware_preflight") {
+        mutates = false;
+    } else if (kind == "gen_licence_gate") {
+        mutates = false;
+    } else if (kind == "gen_checkout_provenance") {
+        mutates = op.value("action", std::string("list")) == "record";
+    } else if (kind == "gen_revision_pin") {
+        mutates = op.value("action", std::string("list")) == "pin";
+    } else if (kind == "gen_worker_dispatch") {
+        const std::string action = op.value("action", std::string("list"));
+        mutates = action != "list" && action != "get";
+    } else if (kind == "gen_capability_route") {
+        mutates = false;
+    } else if (kind == "gen_cost_estimate") {
+        mutates = false;
+    } else if (kind == "gen_weight_prefetch") {
+        mutates = true;
+    } else if (kind == "gen_pipeline_graph") {
+        mutates = op.value("action", std::string("list")) == "declare" ||
+                  op.value("action", std::string("list")) == "run";
+    } else if (kind == "gen_stage_lineage") {
+        mutates = op.value("action", std::string("list")) == "record";
+    } else if (kind == "gen_cross_modal_verify") {
+        mutates = false;
+    } else if (kind == "gen_degradation_report") {
+        mutates = false;
+    } else if (kind == "gen_fallback_chain") {
+        mutates = false;
+    } else if (kind == "gen_plan_dryrun") {
+        mutates = false;
+    } else if (kind == "gen_gpu_budget") {
+        const std::string action = op.value("action", std::string("get"));
+        mutates = action == "set" || action == "consume";
+    } else if (kind == "gen_batch_shard") {
+        mutates = op.value("action", std::string("split")) == "split";
+    } else if (kind == "gen_quarantine_class") {
+        mutates = op.value("action", std::string("list")) == "add";
+    } else if (kind == "gen_cross_host_replay") {
+        mutates = op.value("action", std::string("list")) == "record";
+    } else if (kind == "gen_weight_verify") {
+        mutates = false;
+    } else if (kind == "gen_latent_roundtrip") {
+        mutates = false;
+    } else if (kind == "gen_seed_derive") {
+        mutates = false;
+    } else if (kind == "gen_negative_report") {
+        mutates = false;
+    } else if (kind == "gen_multiview_consistency") {
+        mutates = false;
+    } else if (kind == "gen_camera_path") {
+        const std::string action = op.value("action", std::string("list"));
+        mutates = action == "create" || action == "orbit";
+    } else if (kind == "gen_gp_buffer") {
+        mutates = false;
+    } else if (kind == "gen_novelview_video") {
+        mutates = false;
+    } else if (kind == "gen_interp_validate") {
+        mutates = false;
+    } else if (kind == "gen_video_to_4d") {
+        mutates = true;
+    } else if (kind == "gen_unified_raster") {
+        mutates = false;
+    } else if (kind == "gen_keyframe_sheet") {
+        mutates = false;
+    } else if (kind == "gen_video_gate") {
+        mutates = false;
+    } else if (kind == "gen_av_sync_verify") {
+        mutates = false;
+    } else if (kind == "gen_temporal_score") {
+        mutates = false;
+    } else if (kind == "gen_flicker_detect") {
+        mutates = false;
+    } else if (kind == "gen_geometry_video_roundtrip") {
+        mutates = false;
+    } else if (kind == "gen_prompt_route") {
+        mutates = false;
+    } else if (kind == "gen_auto_escalate") {
+        mutates = true;  // escalate is the only action; a failure pops the entry
+    } else if (kind == "gen_confidence_propagate") {
+        const std::string action = op.value("action", std::string("list"));
+        mutates = action == "record" || action == "propagate";
+    } else if (kind == "gen_prompt_cache") {
+        mutates = op.value("action", std::string("list")) == "put" ||
+                  op.value("action", std::string("list")) == "get";
+    } else if (kind == "gen_review_report") {
+        const std::string action = op.value("action", std::string("list"));
+        mutates = action == "create";
+    } else if (kind == "gen_stage_contract") {
+        mutates = op.value("action", std::string("list")) == "declare";
+    } else if (kind == "gen_repro_bundle") {
+        mutates = op.value("action", std::string("list")) == "create";
+    }
+    // P17 slice 1 — the brief-to-catalogue factory loop. A factory
+    // op pushes undo only when it stores state in Scene::factory or
+    // writes meshes to the live scene. factory_run, factory_video
+    // and factory_neural apply inner ops; they trim the inner undo
+    // entries themselves, so one factory op is one undo step.
+    // P17 slice 2 — factory_retry and factory_batch run requests,
+    // factory_gametest stores a game-test result and updates
+    // kilnz_ground, factory_shot writes the shot-plan file and
+    // stores the shot record: all four mutate.
+    if (kind == "factory_submit" || kind == "factory_run" || kind == "factory_video" ||
+        kind == "factory_neural" || kind == "factory_cancel" || kind == "factory_retry" ||
+        kind == "factory_gametest" || kind == "factory_batch" || kind == "factory_shot") {
+        mutates = true;
+    } else if (kind == "factory_queue" || kind == "factory_status" || kind == "factory_ground" ||
+               kind == "factory_cost" || kind == "factory_report") {
+        mutates = false;
+    }
+    // Family E conditional mutation: a gen op pushes undo only when
+    // it stores state or writes the scene. A storing op that fails
+    // writes nothing, so the dispatch block pops its undo entry.
+    if (kind == "gen_seed_search" || kind == "gen_budget_first") {
+        mutates = (op.contains("apply") && op["apply"].is_boolean() && op["apply"].get<bool>()) ||
+                  op.contains("quarantine_below");
+    } else if (kind == "gen_diversity") {
+        mutates = op.contains("cull") && op["cull"].is_boolean() && op["cull"].get<bool>() &&
+                  op.contains("population");
+    } else if (kind == "gen_coverage") {
+        mutates = op.contains("name");
+    } else if (kind == "gen_quarantine") {
+        mutates = op.value("action", std::string("list")) != "list";
+    } else if (kind == "gen_category_templates") {
+        mutates = op.value("action", std::string("list")) == "add";
+    } else if (kind == "gen_weight_schedule") {
+        mutates = op.value("action", std::string("list")) == "create";
+    } else if (kind == "gen_curriculum") {
+        mutates = op.value("action", std::string("order")) == "order" && op.contains("name");
+    } else if (kind == "gen_reference_lock") {
+        const std::string action = op.value("action", std::string("status"));
+        mutates = action == "lock" || action == "unlock";
+    } else if (kind == "gen_negative_prompt") {
+        mutates = op.value("action", std::string("add")) != "list";
+    }
+    // Family C conditional mutation: a prov op pushes undo only when
+    // it actually stores state. A storing op that fails writes
+    // nothing, so the dispatch block pops its undo entry.
+    if (kind == "prov_seed") mutates = op.contains("seed");
+    else if (kind == "prov_recipe") mutates = op.contains("embed");
+    else if (kind == "prov_stamp")
+        mutates = op.contains("store") && op["store"].is_boolean() && op["store"].get<bool>();
+    else if (kind == "prov_change_journal") mutates = op.contains("annotate");
+    else if (kind == "prov_tamper_detect")
+        mutates = op.contains("store") && op["store"].is_boolean() && op["store"].get<bool>();
+    else if (kind == "prov_braid_commit")
+        mutates = !(op.contains("verify") && op["verify"].is_boolean() &&
+                    op["verify"].get<bool>());
+    else if (kind == "prov_honest_origin") mutates = op.contains("override");
+    // Family D conditional mutation: a proto op pushes undo only when
+    // its action stores state. A storing op that fails writes
+    // nothing, so the dispatch block pops its undo entry.
+    if (kind == "proto_readonly" || kind == "proto_fork" || kind == "proto_lock" ||
+        kind == "proto_lease" || kind == "proto_namespace") {
+        mutates = op.value("action", std::string("list")) != "list";
+    } else if (kind == "proto_checkpoint" || kind == "proto_job" || kind == "proto_plan_apply") {
+        const std::string action = op.value("action", std::string("list"));
+        mutates = action != "list" && action != "status";
+    }
+    // Family D enforcement: a held write lock or lease, or a
+    // read-only session, blocks a mutating op before it runs (and
+    // before any undo entry is pushed).
+    // Family G conditional mutation: geo_budget_allocate pushes undo
+    // only when it actually applies the plan.
+    if (kind == "geo_budget_allocate")
+        mutates = op.value("apply", false);
+    if (mutates) {
+        std::string block_reason;
+        if (protocol_blocks_write(s, op, block_reason)) return fail(block_reason);
+    }
     if (mutates) doc.push_undo();
 
     if (kind == "create") {
         std::string prims = require_str(op, "primitive", "cube");
         PrimType prim;
+        // P13 slice 4 — Family D namespace: a create with a
+        // "namespace" field prefixes the node name (and the mesh
+        // name, so the two stay equal), and the namespace must be
+        // registered first.
+        std::string ns_prefix;
+        if (op.contains("namespace")) {
+            if (!op["namespace"].is_string() || op["namespace"].get<std::string>().empty()) {
+                if (mutates) doc.undo.pop_back();
+                return fail("create: 'namespace' must be a non-empty string");
+            }
+            const std::string ns = op["namespace"].get<std::string>();
+            bool registered = false;
+            for (const auto& n : s.protocol.namespaces)
+                if (n.is_string() && n.get<std::string>() == ns) registered = true;
+            if (!registered) {
+                if (mutates) doc.undo.pop_back();
+                return fail("create: unknown namespace '" + ns +
+                            "' (fix: proto_namespace create '" + ns + "')");
+            }
+            ns_prefix = ns + "/";
+        }
         if (!parse_prim(prims, prim)) {
             if (prims == "camera") {
                 Node n;
                 n.type = NodeType::Camera;
-                n.name = require_str(op, "name", "Camera");
+                n.name = ns_prefix + require_str(op, "name", "Camera");
                 n.translation = require_vec3(op, "translation", {4, 3, 5});
                 n.rotation_deg = require_vec3(op, "rotation", {-20, 35, 0});
                 n.fov_deg = require_f(op, "fov", 50);
@@ -250,15 +1134,31 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                 s.selection = i;
                 return ok("created camera " + s.nodes[i].name);
             }
-            if (prims == "light" || prims == "sun" || prims == "point") {
+            if (prims == "light" || prims == "sun" || prims == "point" || prims == "spot") {
                 Node n;
                 n.type = NodeType::Light;
-                n.name = require_str(op, "name", prims == "point" ? "Point" : "Sun");
-                n.light = (prims == "point") ? LightType::Point : LightType::Sun;
+                n.name = ns_prefix + require_str(op, "name",
+                                                 prims == "point"   ? "Point"
+                                                 : prims == "spot" ? "Spot"
+                                                                  : "Sun");
+                n.light = prims == "point"   ? LightType::Point
+                          : prims == "spot" ? LightType::Spot
+                                            : LightType::Sun;
                 n.translation = require_vec3(op, "translation", {0, 3, 0});
                 n.rotation_deg = require_vec3(op, "rotation", {-50, 30, 0});
                 n.light_color = require_vec3(op, "albedo", n.light_color);
                 n.light_intensity = require_f(op, "intensity", 1);
+                n.light_range = require_f(op, "range", 0);
+                n.light_angle_deg = require_f(op, "angle", 60);
+                if (n.light_intensity < 0)
+                    return fail("create light: intensity must be >= 0, got " +
+                                std::to_string(n.light_intensity));
+                if (n.light_range < 0)
+                    return fail("create light: range must be >= 0 (0 = unlimited), got " +
+                                std::to_string(n.light_range));
+                if (n.light_angle_deg < 1 || n.light_angle_deg > 180)
+                    return fail("create light: angle must be 1..180 degrees, got " +
+                                std::to_string(n.light_angle_deg));
                 int i = s.add_node(n);
                 s.selection = i;
                 return ok("created light " + s.nodes[i].name);
@@ -266,7 +1166,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             if (prims == "empty") {
                 Node n;
                 n.type = NodeType::Empty;
-                n.name = require_str(op, "name", "Empty");
+                n.name = ns_prefix + require_str(op, "name", "Empty");
                 n.translation = require_vec3(op, "translation");
                 int i = s.add_node(n);
                 s.selection = i;
@@ -278,7 +1178,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                 // built scene and untestable without a fixture file.
                 Node n;
                 n.type = NodeType::Bone;
-                n.name = require_str(op, "name", "Bone");
+                n.name = ns_prefix + require_str(op, "name", "Bone");
                 n.translation = require_vec3(op, "translation");
                 n.rotation_deg = require_vec3(op, "rotation");
                 n.scale = require_vec3(op, "scale", {1, 1, 1});
@@ -317,10 +1217,31 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         int mati = add_material(s, albedo);
         if (op.contains("roughness")) s.materials[mati].roughness = require_f(op, "roughness", 0.45f);
         if (op.contains("metallic")) s.materials[mati].metallic = require_f(op, "metallic", 0);
+        if (op.contains("sss")) {
+            const float v = require_f(op, "sss", 0.0f);
+            if (v < 0.0f || v > 1.0f) {
+                if (mutates) doc.undo_once();
+                return fail("create: sss must be 0..1, got " + std::to_string(v));
+            }
+            s.materials[mati].sss = v;
+        }
+        if (op.contains("sss_scale")) {
+            const float v = require_f(op, "sss_scale", 0.2f);
+            if (!(v > 0.0f)) {
+                if (mutates) doc.undo_once();
+                return fail("create: sss_scale must be > 0, got " + std::to_string(v));
+            }
+            s.materials[mati].sss_scale = v;
+        }
         Node n;
         n.type = NodeType::Mesh;
         n.name = require_str(op, "name", prim_name(prim));
         if (!n.name.empty()) n.name[0] = static_cast<char>(std::toupper(n.name[0]));
+        n.name = ns_prefix + n.name;
+        // Keep the mesh name equal to the node name under a
+        // namespace; without one the mesh keeps the primitive name,
+        // exactly as before.
+        if (!ns_prefix.empty()) s.meshes[mi].name = n.name;
         n.mesh = mi;
         n.material = mati;
         n.translation = require_vec3(op, "translation");
@@ -746,6 +1667,190 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         return ok("array x" + std::to_string(count));
     }
 
+    // Modifier stack (v2.0 P9 slice 1). Non-destructive: the base mesh is
+    // never touched by the stack; evaluation copies the base and applies
+    // the enabled modifiers in order. The evaluated result is inspectable
+    // through modifier_eval (per-step verts/faces/volume/bounds), and
+    // modifier_apply bakes it into the base. Exporters still export the
+    // base mesh, so a modified result is exported only after it is
+    // applied — that is stated here and in docs/RPC.md, not left for a
+    // caller to discover by exporting the wrong geometry.
+    if (kind == "modifier_add") {
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) { if (mutates) doc.undo_once(); return fail(err); }
+        Modifier mod;
+        if (!modifier_from_json(op, mod, err)) {
+            if (mutates) doc.undo_once();
+            return fail("modifier_add: " + err);
+        }
+        if (op.contains("name") && op["name"].is_string()) {
+            for (const auto& have : mesh->modifiers) {
+                if (have.name == mod.name) {
+                    if (mutates) doc.undo_once();
+                    return fail("modifier_add: mesh '" + mesh->name + "' already has a "
+                                "modifier named '" + mod.name + "'");
+                }
+            }
+        } else {
+            mod.name = unique_modifier_name(*mesh, mod.type);
+        }
+        mesh->modifiers.push_back(mod);
+        OpResult r = ok("added " + std::string(modifier_type_name(mod.type)) +
+                        " modifier '" + mod.name + "' to '" + mesh->name + "'");
+        r.data = modifier_stack_data(*mesh);
+        return r;
+    }
+
+    if (kind == "modifier_remove") {
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) { if (mutates) doc.undo_once(); return fail(err); }
+        int i = find_modifier_index(*mesh, op, err);
+        if (i < 0) { if (mutates) doc.undo_once(); return fail("modifier_remove: " + err); }
+        std::string name = mesh->modifiers[static_cast<size_t>(i)].name;
+        mesh->modifiers.erase(mesh->modifiers.begin() + i);
+        OpResult r = ok("removed modifier '" + name + "' from '" + mesh->name + "'");
+        r.data = modifier_stack_data(*mesh);
+        return r;
+    }
+
+    if (kind == "modifier_set") {
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) { if (mutates) doc.undo_once(); return fail(err); }
+        int i = find_modifier_index(*mesh, op, err);
+        if (i < 0) { if (mutates) doc.undo_once(); return fail("modifier_set: " + err); }
+        Modifier& mod = mesh->modifiers[static_cast<size_t>(i)];
+        if (!modifier_apply_params(mod, op, err)) {
+            if (mutates) doc.undo_once();
+            return fail("modifier_set: " + err);
+        }
+        OpResult r = ok("set modifier '" + mod.name + "' on '" + mesh->name + "'");
+        r.data = modifier_stack_data(*mesh);
+        return r;
+    }
+
+    if (kind == "modifier_move") {
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) { if (mutates) doc.undo_once(); return fail(err); }
+        int i = find_modifier_index(*mesh, op, err);
+        if (i < 0) { if (mutates) doc.undo_once(); return fail("modifier_move: " + err); }
+        if (!op.contains("to") || !op["to"].is_number()) {
+            if (mutates) doc.undo_once();
+            return fail("modifier_move: supply the destination as 'to' (index)");
+        }
+        int to = int(op["to"].get<float>());
+        if (to < 0 || to >= int(mesh->modifiers.size())) {
+            if (mutates) doc.undo_once();
+            return fail("modifier_move: 'to' index " + std::to_string(to) +
+                        " out of range (stack has " +
+                        std::to_string(mesh->modifiers.size()) + ")");
+        }
+        if (to == i) {
+            OpResult r = ok("modifier '" + mesh->modifiers[static_cast<size_t>(i)].name +
+                            "' is already at index " + std::to_string(to));
+            r.data = modifier_stack_data(*mesh);
+            return r;
+        }
+        Modifier mod = mesh->modifiers[static_cast<size_t>(i)];
+        mesh->modifiers.erase(mesh->modifiers.begin() + i);
+        mesh->modifiers.insert(mesh->modifiers.begin() + to, std::move(mod));
+        OpResult r = ok("moved modifier '" + mesh->modifiers[static_cast<size_t>(to)].name +
+                        "' to index " + std::to_string(to) + " on '" + mesh->name + "'");
+        r.data = modifier_stack_data(*mesh);
+        return r;
+    }
+
+    if (kind == "modifier_eval") {
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) return fail(err);
+        std::vector<ModifierStep> steps;
+        if (!evaluate_modifier_steps(*mesh, steps, err))
+            return fail("modifier_eval: " + err);
+        nlohmann::json d = nlohmann::json::object();
+        d["mesh"] = mesh->name;
+        d["modifiers"] = modifiers_to_json(mesh->modifiers);
+        nlohmann::json arr = nlohmann::json::array();
+        for (const auto& st : steps) arr.push_back(modifier_step_json(st));
+        d["steps"] = std::move(arr);
+        OpResult r = ok("evaluated " + std::to_string(mesh->modifiers.size()) +
+                        " modifier(s) on '" + mesh->name + "'");
+        r.data = std::move(d);
+        return r;
+    }
+
+    if (kind == "modifier_apply") {
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) { if (mutates) doc.undo_once(); return fail(err); }
+        // With a name, bake the prefix through that modifier and remove
+        // only it; later modifiers stay and will be evaluated against
+        // the baked base. Without a name, bake the whole stack.
+        int single = -1;
+        if (op.contains("name") || op.contains("index")) {
+            single = find_modifier_index(*mesh, op, err);
+            if (single < 0) { if (mutates) doc.undo_once(); return fail("modifier_apply: " + err); }
+            if (!mesh->modifiers[static_cast<size_t>(single)].enabled) {
+                if (mutates) doc.undo_once();
+                return fail("modifier_apply: modifier '" +
+                            mesh->modifiers[static_cast<size_t>(single)].name +
+                            "' is disabled; enable it before applying");
+            }
+        }
+        Mesh eval;
+        if (single >= 0) {
+            Mesh prefix = *mesh;
+            prefix.modifiers.erase(prefix.modifiers.begin() + single + 1, prefix.modifiers.end());
+            if (!evaluate_modifiers(prefix, eval, err)) {
+                if (mutates) doc.undo_once();
+                return fail("modifier_apply: " + err);
+            }
+        } else {
+            if (!evaluate_modifiers(*mesh, eval, err)) {
+                if (mutates) doc.undo_once();
+                return fail("modifier_apply: " + err);
+            }
+        }
+        std::string applied_name;
+        if (single >= 0) applied_name = mesh->modifiers[static_cast<size_t>(single)].name;
+        // Bake: the evaluated geometry becomes the base. Skin, corner
+        // attributes and LOD levels belonged to the old base and no
+        // longer index the baked vertices, so they are dropped with it.
+        mesh->positions = std::move(eval.positions);
+        mesh->faces = std::move(eval.faces);
+        mesh->vertices.clear();
+        mesh->indices.clear();
+        mesh->tri_face.clear();
+        mesh->skin.clear();
+        mesh->joints.clear();
+        mesh->joint_positions.clear();
+        mesh->inv_bind.clear();
+        mesh->shapes.clear();
+        mesh->corner_attr.clear();
+        mesh->has_uv = false;
+        mesh->lods.clear();
+        mesh->lod = 0;
+        mesh_sync_render(*mesh);
+        if (single >= 0) {
+            mesh->modifiers.erase(mesh->modifiers.begin() + single);
+        } else {
+            mesh->modifiers.clear();
+        }
+        OpResult r;
+        if (single >= 0) {
+            r = ok("applied modifier '" + applied_name + "' to '" + mesh->name + "' (" +
+                   std::to_string(mesh->faces.size()) + " faces)");
+        } else {
+            r = ok("applied the modifier stack to '" + mesh->name + "' (" +
+                   std::to_string(mesh->faces.size()) + " faces)");
+        }
+        r.data = modifier_stack_data(*mesh);
+        return r;
+    }
+
     if (kind == "spin") {
         Mesh* mesh = s.selected_mesh();
         if (!mesh) return fail("spin: no mesh");
@@ -865,6 +1970,9 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         std::string k = require_str(op, "kind", require_str(op, "rig", "biped"));
         int root = -1;
         if (k == "quadruped" || k == "animal" || k == "dog" || k == "horse") root = rig_quadruped(s);
+        else if (k == "avian" || k == "bird") root = rig_avian(s);
+        else if (k == "insect" || k == "bug") root = rig_insect(s);
+        else if (k == "serpent" || k == "snake") root = rig_serpent(s);
         else if (k == "face" || k == "facial") root = rig_face(s);
         else {
             bool apose = require_str(op, "pose", "") == "apose" || require_str(op, "pose", "") == "a";
@@ -876,6 +1984,225 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             return fail("rig failed");
         }
         return ok(std::string("rigged ") + k + " at " + s.nodes[root].name);
+    }
+
+    if (kind == "control_rig") {
+        std::string mode = lower_copy(require_str(op, "mode", "ik"));
+        if (mode != "fk" && mode != "ik" && mode != "both") {
+            if (mutates) doc.undo_once();
+            return fail("control_rig: mode must be fk, ik or both");
+        }
+        const int n = build_control_rig(s, mode);
+        if (n < 0) {
+            if (mutates) doc.undo_once();
+            return fail("control_rig failed");
+        }
+        return {true,
+                "control rig (" + mode + "): " + std::to_string(n) + " controls created",
+                {{"mode", mode}, {"controls", n}}};
+    }
+
+    if (kind == "control_drive") {
+        const std::string control = require_str(op, "control", require_str(op, "target", ""));
+        if (control.empty()) {
+            if (mutates) doc.undo_once();
+            return fail("control_drive needs a 'control' (a CTRL_<bone> node)");
+        }
+        const bool has_t = op.contains("translation");
+        const bool has_r = op.contains("rotation");
+        if (!has_t && !has_r) {
+            if (mutates) doc.undo_once();
+            return fail("control_drive needs a 'translation' and/or 'rotation'");
+        }
+        Vec3 t = require_vec3(op, "translation", {0, 0, 0});
+        Vec3 r = require_vec3(op, "rotation", {0, 0, 0});
+        if (!drive_control(s, control, t, has_t, r, has_r)) {
+            if (mutates) doc.undo_once();
+            return fail("control_drive: '" + control +
+                        "' is not a control, its bone is missing, or an IK tip "
+                        "was driven without a translation");
+        }
+        return ok("drove " + control);
+    }
+
+    if (kind == "constraint_add") {
+        const std::string type = lower_copy(require_str(op, "type", "parent"));
+        const std::string target = require_str(op, "target", "");
+        const std::string source = require_str(op, "source", "");
+        if (type != "parent" && type != "point" && type != "orient" && type != "aim") {
+            if (mutates) doc.undo_once();
+            return fail("constraint_add: type must be parent, point, orient or aim");
+        }
+        if (target.empty() || source.empty()) {
+            if (mutates) doc.undo_once();
+            return fail("constraint_add needs a 'target' bone and a 'source' node");
+        }
+        const int ti = s.find_node(target);
+        const int si = s.find_node(source);
+        if (ti < 0 || s.nodes[static_cast<size_t>(ti)].type != NodeType::Bone) {
+            if (mutates) doc.undo_once();
+            return fail("constraint_add: '" + target + "' is not a bone");
+        }
+        if (si < 0) {
+            if (mutates) doc.undo_once();
+            return fail("constraint_add: no node '" + source + "'");
+        }
+        float w = require_f(op, "weight", 1.0f);
+        if (w < 0.0f) w = 0.0f;
+        if (w > 1.0f) w = 1.0f;
+        Constraint c;
+        c.name = "C_" + target + "_" + type;
+        c.type = type == "point"  ? ConstraintType::Point
+                 : type == "orient" ? ConstraintType::Orient
+                 : type == "aim"    ? ConstraintType::Aim
+                                    : ConstraintType::Parent;
+        c.target = target;
+        c.source = source;
+        c.weight = w;
+        for (const Constraint& old : s.constraints)
+            if (old.name == c.name) {
+                if (mutates) doc.undo_once();
+                return fail("constraint_add: '" + c.name + "' already exists");
+            }
+        s.constraints.push_back(std::move(c));
+        return {true,
+                "added " + type + " constraint on " + target + " from " + source,
+                {{"name", "C_" + target + "_" + type},
+                 {"type", type},
+                 {"target", target},
+                 {"source", source},
+                 {"weight", w},
+                 {"constraints", static_cast<int>(s.constraints.size())}}};
+    }
+
+    if (kind == "constraint_apply") {
+        int skipped = 0;
+        const int applied = apply_constraints(s, &skipped);
+        return {true,
+                "applied " + std::to_string(applied) + " constraint(s), " +
+                    std::to_string(skipped) + " skipped (missing target/source)",
+                {{"applied", applied}, {"skipped", skipped}}};
+    }
+
+    if (kind == "foot_plant") {
+        const std::string target = require_str(op, "target", "feet");
+        const float ground = require_f(op, "ground", 0.0f);
+        float residual = 0.0f;
+        if (!foot_plant(s, target, ground, &residual)) {
+            if (mutates) doc.undo_once();
+            return fail("foot_plant: '" + target +
+                        "' cannot reach the ground plane (residual " +
+                        std::to_string(residual) +
+                        "); the leg is too short or the target is not a foot "
+                        "with a two-bone chain");
+        }
+        return {true,
+                "planted " + target + " on y=" + std::to_string(ground) +
+                    " (residual " + std::to_string(residual) + ")",
+                {{"target", target}, {"ground", ground}, {"residual", residual}}};
+    }
+
+    if (kind == "weight_cleanup") {
+        Mesh* mesh = s.selected_mesh();
+        if (!mesh) {
+            for (auto& n : s.nodes)
+                if (n.type == NodeType::Mesh && n.mesh >= 0) {
+                    mesh = &s.meshes[n.mesh];
+                    break;
+                }
+        }
+        if (!mesh) return fail("weight_cleanup: no mesh");
+        std::string mode = lower_copy(require_str(op, "mode", "all"));
+        const float threshold = require_f(op, "threshold", 0.01f);
+        const int iterations = std::max(1, static_cast<int>(require_f(op, "iterations", 1.0f)));
+        WeightReport rep;
+        if (!weight_cleanup(*mesh, mode, threshold, iterations, &rep)) {
+            if (mutates) doc.undo_once();
+            return fail("weight_cleanup: the mesh is not skinned, the mode '" + mode +
+                        "' is not smooth/normalise/prune/all, or " +
+                        std::to_string(rep.zero_weight_after) +
+                        " vertices still have no weight and " +
+                        std::to_string(rep.max_sum_dev_after) +
+                        " is the worst weight-sum deviation after cleanup");
+        }
+        return {true,
+                "weight cleanup (" + mode + "): " + std::to_string(rep.verts) +
+                    " verts, zero-weight " + std::to_string(rep.zero_weight_before) + " -> " +
+                    std::to_string(rep.zero_weight_after) + ", worst sum deviation " +
+                    std::to_string(rep.max_sum_dev_before) + " -> " +
+                    std::to_string(rep.max_sum_dev_after) + ", pruned " +
+                    std::to_string(rep.pruned) + ", changed " + std::to_string(rep.changed),
+                {{"mode", mode},
+                 {"verts", rep.verts},
+                 {"zero_weight_before", rep.zero_weight_before},
+                 {"zero_weight_after", rep.zero_weight_after},
+                 {"max_sum_dev_before", rep.max_sum_dev_before},
+                 {"max_sum_dev_after", rep.max_sum_dev_after},
+                 {"pruned", rep.pruned},
+                 {"changed", rep.changed}}};
+    }
+
+    if (kind == "rig_check") {
+        RigCheck rep;
+        const bool okk = rig_check(s, &rep);
+        nlohmann::json data = {{"meshes", rep.meshes},
+                               {"verts", rep.verts},
+                               {"bad_sum", rep.bad_sum},
+                               {"zero_weight", rep.zero_weight},
+                               {"bad_joint", rep.bad_joint},
+                               {"unbound_bones", rep.unbound_bones}};
+        if (!okk) {
+            return {false,
+                    "rig_check failed: " + std::to_string(rep.bad_sum) +
+                        " verts with weights not summing to 1, " +
+                        std::to_string(rep.zero_weight) + " zero-weight verts, " +
+                        std::to_string(rep.bad_joint) + " bad joint slots, " +
+                        std::to_string(rep.unbound_bones) +
+                        " bones bound to no skinned mesh (" +
+                        std::to_string(rep.meshes) + " skinned meshes, " +
+                        std::to_string(rep.verts) + " verts checked)",
+                    data};
+        }
+        return {true,
+                "rig_check passed: " + std::to_string(rep.meshes) + " skinned mesh(es), " +
+                    std::to_string(rep.verts) + " verts, all weights sum to 1, no "
+                    "zero-weight verts, no bad joints, every bone bound",
+                data};
+    }
+
+    if (kind == "mocap_import") {
+        const std::string path = require_str(op, "path", "");
+        if (path.empty()) {
+            if (mutates) doc.undo_once();
+            return fail("mocap_import needs 'path'");
+        }
+        MocapImportStats stats;
+        std::string err;
+        if (!import_mocap(s, path, stats, err)) {
+            if (mutates) doc.undo_once();
+            return fail("mocap_import failed: " + err);
+        }
+        nlohmann::json unmatched = nlohmann::json::array();
+        for (const std::string& u : stats.unmatched) unmatched.push_back(u);
+        return {true,
+                "imported " + std::to_string(stats.clips) + " mocap clip(s) from " + path +
+                    ": " + std::to_string(stats.tracks) + " tracks, " +
+                    std::to_string(stats.keys) + " keys at " + std::to_string(stats.fps) +
+                    " fps, " + std::to_string(stats.dropped_static) +
+                    " constant location/scale track(s) dropped, " +
+                    std::to_string(stats.locations_absolute) +
+                    " location track(s) left absolute (node not in scene), " +
+                    std::to_string(stats.unmatched.size()) +
+                    " channel(s) naming nodes not in this scene",
+                {{"path", path},
+                 {"clips", stats.clips},
+                 {"tracks", stats.tracks},
+                 {"keys", stats.keys},
+                 {"fps", stats.fps},
+                 {"dropped_static", stats.dropped_static},
+                 {"locations_absolute", stats.locations_absolute},
+                 {"unmatched", unmatched},
+                 {"notice", stats.notice}}};
     }
 
     if (kind == "bind") {
@@ -950,12 +2277,719 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             if (mesh->lod > int(mesh->lods.size())) mesh->lod = int(mesh->lods.size());
             return ok("lod " + std::to_string(mesh->lod));
         }
-        if (!build_lods(*mesh, levels)) {
+        // Levels are LOD1..LOD3 only: budgets.py defines fractions for
+        // 1..3 and there is no LOD4 ceiling. A request for more is
+        // clamped, not silently extended.
+        if (levels > 3) levels = 3;
+        std::string err;
+        if (!build_lods(*mesh, levels, err)) {
             if (mutates) doc.undo_once();
-            return fail("lod failed");
+            return fail(err);
         }
         mesh->lod = 0;
         return ok("built " + std::to_string(mesh->lods.size()) + " lods");
+    }
+
+    // B-Rep solids (v2.0 P7 slice 1). Solids live in Scene::solids,
+    // addressed by name -- they are volumes, not render objects, so
+    // they have no node and no mesh until `solid_tessellate` makes
+    // one. Every op that produces a solid validates it first; a
+    // result that fails solid_check is never stored.
+    if (kind == "solid_create") {
+        const std::string prims = require_str(op, "primitive", "cube");
+        PrimType prim;
+        if (!parse_prim(prims, prim))
+            return fail("solid_create: unknown primitive '" + prims + "'");
+        const std::string name = require_str(op, "name", prim_name(prim));
+        if (find_solid(s, name) >= 0)
+            return fail("solid_create: a solid named '" + name + "' already exists");
+        const Vec3 size = require_vec3(op, "size", {1, 1, 1});
+        const int segments = static_cast<int>(require_f(op, "segments", 24));
+        Solid solid;
+        std::string err;
+        if (!solid_from_primitive(static_cast<int>(prim), size, segments, solid, err))
+            return fail(err);
+        // Solids have no node transform: they live in world space as
+        // built, so a placement offset moves the vertices themselves.
+        const Vec3 at = require_vec3(op, "translation");
+        if (at.x != 0 || at.y != 0 || at.z != 0)
+            for (Vec3& v : solid.verts) v = v + at;
+        solid.name = name;
+        const SolidStats st = solid_stats(solid);
+        s.solids.push_back(std::move(solid));
+        return ok("solid '" + name + "' created: " + std::to_string(st.faces) + " faces, " +
+                  std::to_string(st.verts) + " verts, volume " + std::to_string(st.volume));
+    }
+
+    if (kind == "solid_boolean") {
+        const std::string an = require_str(op, "a", "");
+        const std::string bn = require_str(op, "b", "");
+        const std::string mode_s = require_str(op, "mode", "union");
+        SolidBoolOp mode;
+        if (!parse_solid_bool_op(mode_s, mode))
+            return fail("solid_boolean: unknown mode '" + mode_s +
+                        "' (union, intersect or difference)");
+        const int ai = find_solid(s, an);
+        if (ai < 0) return fail("solid_boolean: no solid '" + an + "'");
+        const int bi = find_solid(s, bn);
+        if (bi < 0) return fail("solid_boolean: no solid '" + bn + "'");
+        if (ai == bi) return fail("solid_boolean: the two operands are the same solid");
+        const std::string name = require_str(op, "name", an + "_" + mode_s + "_" + bn);
+        if (find_solid(s, name) >= 0)
+            return fail("solid_boolean: a solid named '" + name + "' already exists");
+        Solid out;
+        std::string err;
+        if (!solid_boolean(s.solids[ai], s.solids[bi], mode, out, err)) return fail(err);
+        out.name = name;
+        const SolidStats st = solid_stats(out);
+        s.solids.push_back(std::move(out));
+        return ok("solid '" + name + "' (" + mode_s + " of '" + an + "' and '" + bn +
+                  "'): " + std::to_string(st.faces) + " faces, " +
+                  std::to_string(st.verts) + " verts, volume " + std::to_string(st.volume));
+    }
+
+    if (kind == "solid_volume") {
+        const std::string name = require_str(op, "solid", require_str(op, "name", ""));
+        const int i = find_solid(s, name);
+        if (i < 0) return fail("solid_volume: no solid '" + name + "'");
+        const SolidStats st = solid_stats(s.solids[i]);
+        return ok("solid '" + s.solids[i].name + "': volume " + std::to_string(st.volume) +
+                  ", surface area " + std::to_string(st.surface_area) + ", " +
+                  std::to_string(st.faces) + " faces, " + std::to_string(st.verts) + " verts");
+    }
+
+    if (kind == "solid_check") {
+        const std::string name = require_str(op, "solid", require_str(op, "name", ""));
+        const int i = find_solid(s, name);
+        if (i < 0) return fail("solid_check: no solid '" + name + "'");
+        SolidStats st;
+        std::string err;
+        if (!solid_check(s.solids[i], st, err)) return fail("solid '" + name + "' invalid: " + err);
+        return ok("solid '" + name + "' valid: watertight, " + std::to_string(st.faces) +
+                  " faces, " + std::to_string(st.edges) + " edges, volume " +
+                  std::to_string(st.volume));
+    }
+
+    if (kind == "solid_tessellate") {
+        const std::string name = require_str(op, "solid", require_str(op, "name", ""));
+        const int i = find_solid(s, name);
+        if (i < 0) return fail("solid_tessellate: no solid '" + name + "'");
+        Mesh mesh = solid_to_mesh(s.solids[i]);
+        const std::string node_name = require_str(op, "target", s.solids[i].name);
+        mesh.name = node_name;
+        s.meshes.push_back(std::move(mesh));
+        const int mi = static_cast<int>(s.meshes.size()) - 1;
+        const int mati = add_material(s, {0.72f, 0.73f, 0.76f});
+        Node n;
+        n.type = NodeType::Mesh;
+        n.name = node_name;
+        if (!n.name.empty()) n.name[0] = static_cast<char>(std::toupper(n.name[0]));
+        n.mesh = mi;
+        n.material = mati;
+        const int ni = s.add_node(n);
+        s.selection = ni;
+        const MeshStats mst = mesh_stats(s.meshes[mi]);
+        return ok("solid '" + name + "' tessellated to mesh '" + s.nodes[ni].name + "': " +
+                  std::to_string(mst.faces) + " triangles, volume " +
+                  std::to_string(mst.signed_volume));
+    }
+
+    if (kind == "solid_from_mesh") {
+        const int ni = resolve_node(s, op);
+        if (ni < 0 || s.nodes[ni].type != NodeType::Mesh || s.nodes[ni].mesh < 0 ||
+            s.nodes[ni].mesh >= static_cast<int>(s.meshes.size()))
+            return fail("solid_from_mesh: select or name a mesh node");
+        const std::string name = require_str(op, "name", s.nodes[ni].name + "_solid");
+        if (find_solid(s, name) >= 0)
+            return fail("solid_from_mesh: a solid named '" + name + "' already exists");
+        Solid solid;
+        std::string err;
+        if (!solid_from_mesh(s.meshes[s.nodes[ni].mesh], solid, err)) return fail(err);
+        solid.name = name;
+        const SolidStats st = solid_stats(solid);
+        s.solids.push_back(std::move(solid));
+        return ok("solid '" + name + "' from mesh '" + s.nodes[ni].name + "': " +
+                  std::to_string(st.faces) + " faces, " + std::to_string(st.verts) +
+                  " verts, volume " + std::to_string(st.volume));
+    }
+
+    // Fillets (v2.0 P7 slice 3). `edges` is "all" (every edge rounded
+    // by the offset construction) or "edge" with `edge` [v0, v1]
+    // vertex indices (one straight edge, trimmed faces + cylinder
+    // strip + cap faces). A result that fails the hardened
+    // solid_check is never stored.
+    if (kind == "solid_fillet") {
+        const std::string name = require_str(op, "solid", require_str(op, "name", ""));
+        const int i = find_solid(s, name);
+        if (i < 0) return fail("solid_fillet: no solid '" + name + "'");
+        const double radius = require_f(op, "radius", -1);
+        if (radius <= 0)
+            return fail("solid_fillet: radius must be a positive number, got " +
+                        std::to_string(radius));
+        const int segments = std::max(1, static_cast<int>(require_f(op, "segments", 8)));
+        const std::string mode = lower_copy(require_str(op, "edges", "all"));
+        const std::string out_name = require_str(op, "result", name + "_fillet");
+        if (find_solid(s, out_name) >= 0)
+            return fail("solid_fillet: a solid named '" + out_name + "' already exists");
+        Solid out;
+        std::string err;
+        if (mode == "all") {
+            if (!solid_fillet_all(s.solids[static_cast<size_t>(i)], radius, segments, out, err))
+                return fail(err);
+        } else if (mode == "edge") {
+            if (!op.contains("edge") || !op["edge"].is_array() || op["edge"].size() != 2 ||
+                !op["edge"][0].is_number() || !op["edge"][1].is_number())
+                return fail("solid_fillet: mode 'edge' needs 'edge' [v0, v1] vertex indices");
+            const uint32_t va = static_cast<uint32_t>(op["edge"][0].get<int>());
+            const uint32_t vb = static_cast<uint32_t>(op["edge"][1].get<int>());
+            if (!solid_fillet_edge(s.solids[static_cast<size_t>(i)], va, vb, radius, segments,
+                                   out, err))
+                return fail(err);
+        } else {
+            return fail("solid_fillet: unknown edges mode '" + mode +
+                        "' (all or edge)");
+        }
+        out.name = out_name;
+        const SolidStats st = solid_stats(out);
+        s.solids.push_back(std::move(out));
+        return ok("solid '" + out_name + "' filleted (" + mode + ", radius " +
+                  std::to_string(radius) + "): " + std::to_string(st.faces) + " faces, " +
+                  std::to_string(st.verts) + " verts, volume " + std::to_string(st.volume));
+    }
+
+    // NURBS curves and surfaces (v2.0 P7 slice 2). Curves and
+    // surfaces live in Scene::curves / Scene::surfaces, addressed by
+    // name like solids. Loft / sweep / revolve build a surface and,
+    // when the profiles close it, a solid plus a mesh node from the
+    // tessellated, capped surface. A surface that cannot be capped
+    // is still stored: the op reports the reason instead of failing,
+    // because the surface itself is real and usable.
+    if (kind == "nurbs_curve") {
+        const std::string name = require_str(op, "name", "Curve");
+        if (find_curve(s, name) >= 0)
+            return fail("nurbs_curve: a curve named '" + name + "' already exists");
+        NurbsCurve c;
+        c.name = name;
+        c.degree = static_cast<int>(require_f(op, "degree", 3));
+        std::string perr;
+        if (!op.contains("points") || !parse_vec3_array(op["points"], c.points, perr))
+            return fail("nurbs_curve: 'points' is required: " + perr);
+        if (op.contains("knots") && op["knots"].is_array())
+            c.knots = op["knots"].get<std::vector<double>>();
+        else
+            c.knots = nurbs_uniform_knots(c.points.size(), c.degree);
+        if (op.contains("weights") && op["weights"].is_array())
+            c.weights = op["weights"].get<std::vector<double>>();
+        else
+            c.weights.assign(c.points.size(), 1.0);
+        std::string verr;
+        if (!nurbs_validate_curve(c, verr)) return fail("nurbs_curve: " + verr);
+        c.closed = c.points.size() >= 2 &&
+                   length(c.points.front() - c.points.back()) <= 1e-9f;
+        const double umin = nurbs_curve_u_min(c), umax = nurbs_curve_u_max(c);
+        OpResult r = ok("curve '" + name + "': degree " + std::to_string(c.degree) + ", " +
+                        std::to_string(c.points.size()) + " control points, " +
+                        (c.closed ? "closed" : "open") + ", u in [" + std::to_string(umin) +
+                        ", " + std::to_string(umax) + "]");
+        r.data = {{"name", name},
+                  {"degree", c.degree},
+                  {"points", static_cast<int>(c.points.size())},
+                  {"closed", c.closed},
+                  {"u_min", umin},
+                  {"u_max", umax}};
+        s.curves.push_back(std::move(c));
+        return r;
+    }
+
+    if (kind == "nurbs_circle") {
+        const std::string name = require_str(op, "name", "Circle");
+        if (find_curve(s, name) >= 0)
+            return fail("nurbs_circle: a curve named '" + name + "' already exists");
+        const Vec3 center = require_vec3(op, "center", {0, 0, 0});
+        const double radius = require_f(op, "radius", 1.0f);
+        if (!(radius > 0.0))
+            return fail("nurbs_circle: radius must be positive, got " + std::to_string(radius));
+        std::string axis = lower_copy(require_str(op, "axis", "z"));
+        if (axis != "x" && axis != "y" && axis != "z")
+            return fail("nurbs_circle: axis must be 'x', 'y' or 'z', got '" + axis + "'");
+        NurbsCurve c = nurbs_circle_curve(center, radius, axis);
+        c.name = name;
+        std::string verr;
+        if (!nurbs_validate_curve(c, verr)) return fail("nurbs_circle: " + verr);
+        OpResult r = ok("circle '" + name + "': radius " + std::to_string(radius) +
+                        " in the plane normal to " + axis + ", centre " + fmt_vec3(center) +
+                        ", degree 2, 9 control points, closed");
+        r.data = {{"name", name}, {"radius", radius}, {"axis", axis}, {"closed", true}};
+        s.curves.push_back(std::move(c));
+        return r;
+    }
+
+    if (kind == "nurbs_surface") {
+        const std::string name = require_str(op, "name", "Surface");
+        if (find_surface(s, name) >= 0)
+            return fail("nurbs_surface: a surface named '" + name + "' already exists");
+        NurbsSurface surf;
+        surf.name = name;
+        surf.degree_u = static_cast<int>(require_f(op, "degree_u", 3));
+        surf.degree_v = static_cast<int>(require_f(op, "degree_v", 3));
+        if (!op.contains("points") || !op["points"].is_array() || op["points"].empty())
+            return fail("nurbs_surface: 'points' is required (rows of [x, y, z] points)");
+        std::string perr;
+        for (const auto& row : op["points"]) {
+            std::vector<Vec3> r;
+            if (!parse_vec3_array(row, r, perr))
+                return fail("nurbs_surface: 'points' is required: " + perr);
+            surf.points.push_back(std::move(r));
+        }
+        if (op.contains("knots_u") && op["knots_u"].is_array())
+            surf.knots_u = op["knots_u"].get<std::vector<double>>();
+        else
+            surf.knots_u = nurbs_uniform_knots(surf.points[0].size(), surf.degree_u);
+        if (op.contains("knots_v") && op["knots_v"].is_array())
+            surf.knots_v = op["knots_v"].get<std::vector<double>>();
+        else
+            surf.knots_v = nurbs_uniform_knots(surf.points.size(), surf.degree_v);
+        if (op.contains("weights") && op["weights"].is_array()) {
+            for (const auto& row : op["weights"]) {
+                if (!row.is_array()) return fail("nurbs_surface: 'weights' must be rows of numbers");
+                std::vector<double> wr;
+                for (const auto& w : row) {
+                    if (!w.is_number()) return fail("nurbs_surface: weights must be numbers");
+                    wr.push_back(w.get<double>());
+                }
+                surf.weights.push_back(std::move(wr));
+            }
+        } else {
+            surf.weights.assign(surf.points.size(),
+                                std::vector<double>(surf.points[0].size(), 1.0));
+        }
+        std::string verr;
+        if (!nurbs_validate_surface(surf, verr)) return fail("nurbs_surface: " + verr);
+        OpResult r = ok("surface '" + name + "': degrees " + std::to_string(surf.degree_u) +
+                        " x " + std::to_string(surf.degree_v) + ", " +
+                        std::to_string(surf.points.size()) + " x " +
+                        std::to_string(surf.points[0].size()) + " control points");
+        r.data = {{"name", name},
+                  {"degree_u", surf.degree_u},
+                  {"degree_v", surf.degree_v},
+                  {"rows", static_cast<int>(surf.points.size())},
+                  {"cols", static_cast<int>(surf.points[0].size())}};
+        s.surfaces.push_back(std::move(surf));
+        return r;
+    }
+
+    if (kind == "nurbs_eval") {
+        const std::string name = require_str(op, "target", require_str(op, "name", ""));
+        const int ci = find_curve(s, name);
+        if (ci >= 0) {
+            const NurbsCurve& c = s.curves[ci];
+            const double u = require_f(op, "u", 0.5f * static_cast<float>(nurbs_curve_u_min(c) +
+                                                                          nurbs_curve_u_max(c)));
+            if (u < nurbs_curve_u_min(c) - 1e-9 || u > nurbs_curve_u_max(c) + 1e-9)
+                return fail("nurbs_eval: u = " + std::to_string(u) + " is outside the curve "
+                            "range [" +
+                            std::to_string(nurbs_curve_u_min(c)) + ", " +
+                            std::to_string(nurbs_curve_u_max(c)) + "]");
+            const Vec3 p = nurbs_curve_point(c, u);
+            const Vec3 t = nurbs_curve_tangent(c, u);
+            OpResult r = ok("curve '" + name + "' at u = " + std::to_string(u) + ": point " +
+                            fmt_vec3(p) + ", tangent " + fmt_vec3(t));
+            r.data = {{"type", "curve"},
+                      {"name", name},
+                      {"u", u},
+                      {"point", {p.x, p.y, p.z}},
+                      {"tangent", {t.x, t.y, t.z}}};
+            return r;
+        }
+        const int si = find_surface(s, name);
+        if (si >= 0) {
+            const NurbsSurface& surf = s.surfaces[si];
+            const double u = require_f(op, "u", 0.5f * static_cast<float>(nurbs_surface_u_min(surf) +
+                                                                          nurbs_surface_u_max(surf)));
+            const double v = require_f(op, "v", 0.5f * static_cast<float>(nurbs_surface_v_min(surf) +
+                                                                          nurbs_surface_v_max(surf)));
+            if (u < nurbs_surface_u_min(surf) - 1e-9 || u > nurbs_surface_u_max(surf) + 1e-9 ||
+                v < nurbs_surface_v_min(surf) - 1e-9 || v > nurbs_surface_v_max(surf) + 1e-9)
+                return fail("nurbs_eval: (u, v) = (" + std::to_string(u) + ", " +
+                            std::to_string(v) + ") is outside the surface range");
+            const Vec3 p = nurbs_surface_point(surf, u, v);
+            const Vec3 n = nurbs_surface_normal(surf, u, v);
+            OpResult r = ok("surface '" + name + "' at (u, v) = (" + std::to_string(u) + ", " +
+                            std::to_string(v) + "): point " + fmt_vec3(p) + ", normal " +
+                            fmt_vec3(n));
+            r.data = {{"type", "surface"},
+                      {"name", name},
+                      {"u", u},
+                      {"v", v},
+                      {"point", {p.x, p.y, p.z}},
+                      {"normal", {n.x, n.y, n.z}}};
+            return r;
+        }
+        return fail("nurbs_eval: no curve or surface '" + name + "'");
+    }
+
+    if (kind == "loft") {
+        if (!op.contains("profiles") || !op["profiles"].is_array() ||
+            op["profiles"].size() < 2)
+            return fail("loft: 'profiles' is required (a list of at least two curve names)");
+        std::vector<NurbsCurve> profiles;
+        for (const auto& pj : op["profiles"]) {
+            if (!pj.is_string()) return fail("loft: profile names must be strings");
+            const int i = find_curve(s, pj.get<std::string>());
+            if (i < 0) return fail("loft: no curve '" + pj.get<std::string>() + "'");
+            profiles.push_back(s.curves[i]);
+        }
+        const std::string name = require_str(op, "name", "Loft");
+        if (find_surface(s, name) >= 0)
+            return fail("loft: a surface named '" + name + "' already exists");
+        // A closed solid needs every profile closed, planar and
+        // convex. Checked before anything is stored, so a refusal
+        // here leaves the scene untouched.
+        std::string no_solid;
+        for (const NurbsCurve& p : profiles)
+            if (!nurbs_profile_cappable(p, no_solid)) break;
+        if (no_solid.empty() && find_solid(s, name) >= 0)
+            return fail("loft: a solid named '" + name + "' already exists");
+        std::vector<const NurbsCurve*> ptrs;
+        for (const NurbsCurve& p : profiles) ptrs.push_back(&p);
+        NurbsSurface surf;
+        std::string err;
+        if (!nurbs_loft_surface(ptrs, surf, err)) return fail(err);
+        surf.name = name;
+        s.surfaces.push_back(surf);
+        const int nu = std::max(2, std::min(512, static_cast<int>(require_f(op, "nu", 64))));
+        const int nv = std::max(2, std::min(512, static_cast<int>(require_f(op, "nv", 32))));
+        const std::string node_name = require_str(op, "target", name);
+        OpResult r;
+        r.data = {{"name", name},
+                  {"surface", name},
+                  {"profiles", static_cast<int>(profiles.size())}};
+        if (no_solid.empty()) {
+            double volume = 0;
+            int tris = 0;
+            if (!nurbs_surface_to_solid_and_node(
+                    s, surf, true, nurbs_curve_centroid(profiles.front()), true,
+                    nurbs_curve_centroid(profiles.back()), false, {}, false, {}, name,
+                    node_name, nu, nv, volume, tris, err))
+                return fail(err);
+            r.ok = true;
+            r.message = "loft '" + name + "': surface through " +
+                        std::to_string(profiles.size()) + " profiles, solid '" + name +
+                        "' volume " + std::to_string(volume) + ", " + std::to_string(tris) +
+                        " triangles in mesh node '" + node_name + "'";
+            r.data["solid"] = name;
+            r.data["volume"] = volume;
+            r.data["triangles"] = tris;
+        } else {
+            r.ok = true;
+            r.message = "loft '" + name + "': surface through " +
+                        std::to_string(profiles.size()) +
+                        " profiles, no solid: " + no_solid;
+            r.data["solid"] = nullptr;
+            r.data["no_solid_reason"] = no_solid;
+        }
+        return r;
+    }
+
+    if (kind == "sweep") {
+        const std::string pname = require_str(op, "profile", "");
+        const int pi = find_curve(s, pname);
+        if (pi < 0) return fail("sweep: no curve '" + pname + "'");
+        const std::string pathn = require_str(op, "path_curve", "");
+        const int pai = find_curve(s, pathn);
+        if (pai < 0) return fail("sweep: no curve '" + pathn + "'");
+        const std::string name = require_str(op, "name", "Sweep");
+        if (find_surface(s, name) >= 0)
+            return fail("sweep: a surface named '" + name + "' already exists");
+        const NurbsCurve profile = s.curves[pi];
+        const NurbsCurve path = s.curves[pai];
+        std::string no_solid;
+        if (!nurbs_profile_cappable(profile, no_solid)) {
+            // Not cappable: surface only. The reason is carried
+            // through to the result below.
+        }
+        if (no_solid.empty() && find_solid(s, name) >= 0)
+            return fail("sweep: a solid named '" + name + "' already exists");
+        const int stations =
+            std::max(2, std::min(256, static_cast<int>(require_f(op, "stations", 16))));
+        NurbsSurface surf;
+        std::string err;
+        if (!nurbs_sweep_surface(profile, path, stations, surf, err)) return fail(err);
+        surf.name = name;
+        s.surfaces.push_back(surf);
+        const int nu = std::max(2, std::min(512, static_cast<int>(require_f(op, "nu", 64))));
+        const int nv = std::max(2, std::min(512, static_cast<int>(require_f(op, "nv", 32))));
+        const std::string node_name = require_str(op, "target", name);
+        OpResult r;
+        r.data = {{"name", name}, {"surface", name}, {"stations", stations}};
+        if (no_solid.empty()) {
+            double volume = 0;
+            int tris = 0;
+            if (path.closed) {
+                // The path closes on itself: the surface is already
+                // closed in v (the first and last station rows
+                // coincide), so no caps. Capping the seam ring would
+                // put a disc inside the tube and make its edges
+                // non-manifold.
+                if (!nurbs_surface_to_solid_and_node(s, surf, false, {}, false, {}, false,
+                                                     {}, false, {}, name, node_name, nu, nv,
+                                                     volume, tris, err))
+                    return fail(err);
+            } else {
+                const Vec3 c0 = nurbs_curve_point(path, nurbs_curve_u_min(path));
+                const Vec3 c1 = nurbs_curve_point(path, nurbs_curve_u_max(path));
+                if (!nurbs_surface_to_solid_and_node(s, surf, true, c0, true, c1, false, {},
+                                                     false, {}, name, node_name, nu, nv, volume,
+                                                     tris, err))
+                    return fail(err);
+            }
+            r.ok = true;
+            r.message = "sweep '" + name + "': profile '" + pname + "' along path '" + pathn +
+                        "', solid '" + name + "' volume " + std::to_string(volume) + ", " +
+                        std::to_string(tris) + " triangles in mesh node '" + node_name + "'";
+            r.data["solid"] = name;
+            r.data["volume"] = volume;
+            r.data["triangles"] = tris;
+        } else {
+            r.ok = true;
+            r.message = "sweep '" + name + "': surface of profile '" + pname + "' along path '" +
+                        pathn + "', no solid: " + no_solid;
+            r.data["solid"] = nullptr;
+            r.data["no_solid_reason"] = no_solid;
+        }
+        return r;
+    }
+
+    if (kind == "revolve") {
+        const std::string pname = require_str(op, "profile", "");
+        const int pi = find_curve(s, pname);
+        if (pi < 0) return fail("revolve: no curve '" + pname + "'");
+        const std::string name = require_str(op, "name", "Revolve");
+        if (find_surface(s, name) >= 0)
+            return fail("revolve: a surface named '" + name + "' already exists");
+        const NurbsCurve profile = s.curves[pi];
+        if (find_solid(s, name) >= 0)
+            return fail("revolve: a solid named '" + name + "' already exists");
+        NurbsSurface surf;
+        std::string err;
+        if (!nurbs_revolve_surface(profile, surf, err)) return fail(err);
+        surf.name = name;
+        s.surfaces.push_back(surf);
+        const int nu = std::max(2, std::min(512, static_cast<int>(require_f(op, "nu", 64))));
+        const int nv = std::max(2, std::min(512, static_cast<int>(require_f(op, "nv", 64))));
+        const std::string node_name = require_str(op, "target", name);
+        // The revolution closes in v by itself. The u ends need caps
+        // only when the profile is open: a profile point on the axis
+        // is a pole (its ring collapses to one vertex, so the cap
+        // fan skips itself), and a closed profile (a torus) needs no
+        // cap at all — capping its seam ring would put a disc inside
+        // the torus.
+        const bool need_caps = !profile.closed;
+        const Vec3 c0{0, 0, profile.points.front().z};
+        const Vec3 c1{0, 0, profile.points.back().z};
+        double volume = 0;
+        int tris = 0;
+        if (!nurbs_surface_to_solid_and_node(s, surf, false, {}, false, {}, need_caps, c0,
+                                             need_caps, c1, name, node_name, nu, nv, volume,
+                                             tris, err))
+            return fail(err);
+        OpResult r = ok("revolve '" + name + "': profile '" + pname +
+                        "' revolved about Z, solid '" + name + "' volume " +
+                        std::to_string(volume) + ", " + std::to_string(tris) +
+                        " triangles in mesh node '" + node_name + "'");
+        r.data = {{"name", name},
+                  {"surface", name},
+                  {"solid", name},
+                  {"volume", volume},
+                  {"triangles", tris}};
+        return r;
+    }
+
+    // 2D sketches (v2.0 P7 slice 4). A sketch is geometry plus
+    // constraints in Scene::sketches, addressed by name. The solver
+    // runs in double precision over the flat parameter vector; the
+    // ops below take doubles from the JSON, so a DSL line (float
+    // tokens) rounds its inputs to float first while JSON-RPC is
+    // exact. sketch_solve never fails a conflicting system: it
+    // reports "conflicting" with the worst constraint named.
+    if (kind == "sketch_create") {
+        const std::string name = require_str(op, "name", "Sketch");
+        if (find_sketch(s, name) >= 0)
+            return fail("sketch_create: a sketch named '" + name + "' already exists");
+        Sketch sk;
+        sk.name = name;
+        s.sketches.push_back(std::move(sk));
+        return ok("sketch '" + name + "' created");
+    }
+
+    if (kind == "sketch_add") {
+        const std::string sname = require_str(op, "sketch", require_str(op, "name", ""));
+        const int si = find_sketch(s, sname);
+        if (si < 0) return fail("sketch_add: no sketch '" + sname + "'");
+        const std::string kinds = lower_copy(require_str(op, "kind", ""));
+        SketchGeom g;
+        if (kinds == "point") g.kind = SketchGeomKind::Point;
+        else if (kinds == "line") g.kind = SketchGeomKind::Line;
+        else if (kinds == "circle") g.kind = SketchGeomKind::Circle;
+        else if (kinds == "arc") g.kind = SketchGeomKind::Arc;
+        else
+            return fail("sketch_add: unknown geometry kind '" + kinds +
+                        "' (point, line, circle, arc)");
+        auto read_xy = [&](const char* key, double& x, double& y) {
+            if (!op.contains(key) || !op[key].is_array() || op[key].size() < 2) return false;
+            x = op[key][0].get<double>();
+            y = op[key][1].get<double>();
+            return true;
+        };
+        auto read_num = [&](const char* key, double dflt) {
+            return op.contains(key) && op[key].is_number() ? op[key].get<double>() : dflt;
+        };
+        constexpr double kDeg = 3.14159265358979323846 / 180.0;
+        if (g.kind == SketchGeomKind::Point) {
+            double x = 0, y = 0;
+            bool have = read_xy("point", x, y);
+            if (!have && op.contains("points") && op["points"].is_array() &&
+                !op["points"].empty() && op["points"][0].is_array() &&
+                op["points"][0].size() >= 2) {
+                x = op["points"][0][0].get<double>();
+                y = op["points"][0][1].get<double>();
+                have = true;
+            }
+            if (!have) return fail("sketch_add: a point needs 'point' [x, y]");
+            g.p = {x, y};
+        } else if (g.kind == SketchGeomKind::Line) {
+            if (!op.contains("points") || !op["points"].is_array() ||
+                op["points"].size() < 2 || !op["points"][0].is_array() ||
+                !op["points"][1].is_array() || op["points"][0].size() < 2 ||
+                op["points"][1].size() < 2)
+                return fail("sketch_add: a line needs 'points' [[x1, y1], [x2, y2]]");
+            g.p = {op["points"][0][0].get<double>(), op["points"][0][1].get<double>(),
+                   op["points"][1][0].get<double>(), op["points"][1][1].get<double>()};
+        } else if (g.kind == SketchGeomKind::Circle) {
+            double cx = 0, cy = 0;
+            if (!read_xy("center", cx, cy))
+                return fail("sketch_add: a circle needs 'center' [x, y] and 'radius'");
+            const double r = read_num("radius", -1);
+            g.p = {cx, cy, r};
+        } else {
+            double cx = 0, cy = 0;
+            if (!read_xy("center", cx, cy))
+                return fail("sketch_add: an arc needs 'center' [x, y], 'radius', 'a0', 'a1'");
+            const double r = read_num("radius", -1);
+            const double a0 = read_num("a0", 0) * kDeg;
+            const double a1 = read_num("a1", 0) * kDeg;
+            g.p = {cx, cy, r, a0, a1};
+        }
+        std::string verr;
+        if (!sketch_validate_geom(g, verr)) return fail("sketch_add: " + verr);
+        Sketch& sk = s.sketches[static_cast<size_t>(si)];
+        sk.geoms.push_back(g);
+        OpResult r = ok("sketch '" + sname + "': " + sketch_geom_kind_name(g.kind) + " " +
+                        std::to_string(sk.geoms.size() - 1) + " added");
+        r.data = {{"sketch", sname},
+                  {"index", static_cast<int>(sk.geoms.size() - 1)},
+                  {"kind", sketch_geom_kind_name(g.kind)}};
+        return r;
+    }
+
+    if (kind == "sketch_constrain") {
+        const std::string sname = require_str(op, "sketch", require_str(op, "name", ""));
+        const int si = find_sketch(s, sname);
+        if (si < 0) return fail("sketch_constrain: no sketch '" + sname + "'");
+        const std::string types = lower_copy(require_str(op, "type", ""));
+        SketchConstraint c;
+        if (types == "coincident") c.kind = SketchConstraintKind::Coincident;
+        else if (types == "horizontal") c.kind = SketchConstraintKind::Horizontal;
+        else if (types == "vertical") c.kind = SketchConstraintKind::Vertical;
+        else if (types == "parallel") c.kind = SketchConstraintKind::Parallel;
+        else if (types == "perpendicular") c.kind = SketchConstraintKind::Perpendicular;
+        else if (types == "equal") c.kind = SketchConstraintKind::Equal;
+        else if (types == "distance") c.kind = SketchConstraintKind::Distance;
+        else if (types == "fixed") c.kind = SketchConstraintKind::Fixed;
+        else
+            return fail("sketch_constrain: unknown constraint type '" + types +
+                        "' (coincident, horizontal, vertical, parallel, perpendicular, "
+                        "equal, distance, fixed)");
+        auto parse_ref = [&](const char* key) {
+            SketchRef ref;
+            if (!op.contains(key)) return ref;
+            const auto& jr = op[key];
+            if (jr.is_number_integer()) {
+                ref.geom = jr.get<int>();
+            } else if (jr.is_array() && !jr.empty() && jr[0].is_number_integer()) {
+                ref.geom = jr[0].get<int>();
+                if (jr.size() >= 2 && jr[1].is_string()) ref.part = jr[1].get<std::string>();
+            }
+            return ref;
+        };
+        c.a = parse_ref("a");
+        c.b = parse_ref("b");
+        c.value = op.contains("value") && op["value"].is_number() ? op["value"].get<double>()
+                                                                  : 0;
+        if (op.contains("at") && op["at"].is_array() && op["at"].size() >= 2) {
+            c.at.x = op["at"][0].get<double>();
+            c.at.y = op["at"][1].get<double>();
+        }
+        Sketch& sk = s.sketches[static_cast<size_t>(si)];
+        std::string verr;
+        if (!sketch_validate_constraint(sk, c, verr)) return fail("sketch_constrain: " + verr);
+        sk.constraints.push_back(c);
+        OpResult r = ok("sketch '" + sname + "': " + types + " constraint " +
+                        std::to_string(sk.constraints.size() - 1) + " added");
+        r.data = {{"sketch", sname},
+                  {"index", static_cast<int>(sk.constraints.size() - 1)},
+                  {"type", types}};
+        return r;
+    }
+
+    if (kind == "sketch_solve" || kind == "sketch_report") {
+        const std::string sname = require_str(op, "sketch", require_str(op, "name", ""));
+        const int si = find_sketch(s, sname);
+        if (si < 0) return fail(std::string(kind) + ": no sketch '" + sname + "'");
+        Sketch& sk = s.sketches[static_cast<size_t>(si)];
+        if (kind == "sketch_solve") {
+            std::string serr;
+            if (!sketch_solve(sk, serr)) return fail("sketch_solve: " + serr);
+        }
+        OpResult r = ok("sketch '" + sname + "': " +
+                        (sk.status.empty() ? std::string("not solved yet") : sk.status) +
+                        ", max residual " + std::to_string(sk.max_residual) + ", dof " +
+                        std::to_string(sk.dof) + ", " +
+                        std::to_string(sk.solve_iterations) + " iterations");
+        r.data = sketch_report_json(sk);
+        return r;
+    }
+
+    if (kind == "sketch_extrude") {
+        const std::string sname = require_str(op, "sketch", require_str(op, "name", ""));
+        const int si = find_sketch(s, sname);
+        if (si < 0) return fail("sketch_extrude: no sketch '" + sname + "'");
+        const double depth = op.contains("depth") && op["depth"].is_number()
+                                 ? op["depth"].get<double>()
+                                 : 1.0;
+        const double chord_tol = op.contains("chord_tol") && op["chord_tol"].is_number()
+                                     ? op["chord_tol"].get<double>()
+                                     : 1e-3;
+        const std::string name = require_str(op, "result", sname + "_solid");
+        if (find_solid(s, name) >= 0)
+            return fail("sketch_extrude: a solid named '" + name + "' already exists");
+        Solid solid;
+        std::string err;
+        if (!sketch_extrude(s.sketches[static_cast<size_t>(si)], depth, chord_tol, solid, err))
+            return fail(err);
+        solid.name = name;
+        const SolidStats st = solid_stats(solid);
+        s.solids.push_back(std::move(solid));
+        OpResult r = ok("sketch '" + sname + "' extruded by " + std::to_string(depth) +
+                        ": solid '" + name + "', " + std::to_string(st.faces) +
+                        " faces, volume " + std::to_string(st.volume));
+        r.data = {{"sketch", sname},
+                  {"solid", name},
+                  {"depth", depth},
+                  {"volume", st.volume},
+                  {"faces", st.faces},
+                  {"verts", st.verts}};
+        return r;
     }
 
     if (kind == "describe") {
@@ -1314,10 +3348,36 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             n.material = add_material(s, {0.72f, 0.73f, 0.76f});
         }
         Material& m = s.materials[n.material];
-        if (op.contains("albedo")) m.albedo = require_vec3(op, "albedo", m.albedo);
+        if (op.contains("albedo")) {
+            // DSL-authored colours are sRGB display values, so an albedo
+            // set through this op is recorded as sRGB and the exporters
+            // convert it. Without this a colour set here and then
+            // re-imported from glTF would be treated as linear twice.
+            m.albedo = require_vec3(op, "albedo", m.albedo);
+            m.albedo_space = ColorSpace::SRGB;
+        }
         if (op.contains("roughness")) m.roughness = require_f(op, "roughness", m.roughness);
         if (op.contains("metallic")) m.metallic = require_f(op, "metallic", m.metallic);
         if (op.contains("emission")) m.emission = require_f(op, "emission", m.emission);
+        // SSS (v2.0 P11 slice 2): slab transmission, 0 = opaque.
+        // Out-of-range values are refused, not clamped: a material
+        // that silently means something else is a lying material.
+        if (op.contains("sss")) {
+            const float v = require_f(op, "sss", m.sss);
+            if (v < 0.0f || v > 1.0f) {
+                if (mutates) doc.undo_once();
+                return fail("set_material: sss must be 0..1, got " + std::to_string(v));
+            }
+            m.sss = v;
+        }
+        if (op.contains("sss_scale")) {
+            const float v = require_f(op, "sss_scale", m.sss_scale);
+            if (!(v > 0.0f)) {
+                if (mutates) doc.undo_once();
+                return fail("set_material: sss_scale must be > 0, got " + std::to_string(v));
+            }
+            m.sss_scale = v;
+        }
         return ok("material " + n.name);
     }
 
@@ -1558,6 +3618,61 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         NodeGraph* g = s.graph_named(gname);
         if (!g) return fail("graph_node: no graph named '" + gname + "'");
         const std::string type = require_str(op, "type", "");
+        // A `group` node instantiates another graph, so its sockets are that
+        // graph's exposed parameters rather than a static signature. It is
+        // not in the registry, and a target graph with no parameters cannot
+        // be instantiated — add one with graph_param first.
+        if (type == "group") {
+            const std::string target = require_str(op, "target", "");
+            if (target.empty()) {
+                return fail("graph_node: a group node needs 'target' naming the "
+                            "graph it instantiates");
+            }
+            const std::vector<GraphParam> params = graph_group_params(s.graphs, target);
+            if (params.empty()) {
+                const NodeGraph* tgt = s.graph_named(target);
+                if (!tgt) {
+                    std::string known;
+                    for (const NodeGraph& cand : s.graphs) {
+                        if (!known.empty()) known += ", ";
+                        known += cand.name;
+                    }
+                    return fail("graph_node: no graph named '" + target + "'" +
+                                (known.empty() ? std::string()
+                                              : " (graphs: " + known + ")"));
+                }
+                return fail("graph_node: graph '" + target +
+                            "' exposes no parameters; add one with graph_param first");
+            }
+            GraphNode n;
+            n.type = type;
+            n.name = require_str(op, "name", type + "_" + std::to_string(g->nodes.size()));
+            if (g->find_node(n.name) >= 0) {
+                return fail("graph_node: '" + gname + "' already has a node named '" +
+                            n.name + "'");
+            }
+            n.target_graph = target;
+            n.x = int(require_f(op, "x", 0.0f));
+            n.y = int(require_f(op, "y", 0.0f));
+            for (const GraphParam& prm : params) {
+                SockIn sock;
+                sock.name = prm.name;
+                sock.literal = prm.def;
+                n.inputs.push_back(std::move(sock));
+            }
+            const int idx = static_cast<int>(g->nodes.size());
+            g->nodes.push_back(std::move(n));
+            return {true,
+                    "added '" + g->nodes[static_cast<size_t>(idx)].name + "' (group over '" +
+                        target + "') to '" + gname + "' as node " + std::to_string(idx),
+                    {{"graph", gname},
+                     {"node", g->nodes[static_cast<size_t>(idx)].name},
+                     {"index", idx},
+                     {"type", type},
+                     {"target", target},
+                     {"inputs", params.size()},
+                     {"is_output", false}}};
+        }
         const std::vector<std::pair<std::string, SockValue::Type>> spec = graph_node_inputs(type);
         if (spec.empty()) {
             std::string known;
@@ -1595,6 +3710,113 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                  {"type", type},
                  {"inputs", spec.size()},
                  {"is_output", g->output_node == idx}}};
+    }
+
+    if (kind == "graph_param") {
+        const std::string gname = require_str(op, "graph", "");
+        NodeGraph* g = s.graph_named(gname);
+        if (!g) return fail("graph_param: no graph named '" + gname + "'");
+        const std::string name = require_str(op, "name", "");
+        if (name.empty()) return fail("graph_param: 'name' is required");
+        for (const GraphParam& have : g->params) {
+            if (have.name == name) {
+                return fail("graph_param: graph '" + gname +
+                            "' already exposes a parameter named '" + name + "'");
+            }
+        }
+        const int ni = resolve_graph_node(*g, op);
+        if (ni < 0) return fail("graph_param: " + graph_node_error(*g, op));
+        const GraphNode* n = g->node_at(ni);
+        const std::string socket = require_str(op, "socket", "");
+        const SockIn* sock = nullptr;
+        for (const SockIn& candidate : n->inputs) {
+            if (candidate.name == socket) {
+                sock = &candidate;
+                break;
+            }
+        }
+        if (!sock) {
+            std::string known;
+            for (const SockIn& candidate : n->inputs) {
+                if (!known.empty()) known += ", ";
+                known += candidate.name;
+            }
+            return fail("graph_param: node '" + n->name + "' has no input '" + socket +
+                        "'" + (known.empty() ? std::string() : " (inputs: " + known + ")"));
+        }
+        SockValue::Type declared;
+        if (!graph_declared_socket_type(s, *n, socket, declared)) {
+            return fail("graph_param: node '" + n->name + "' has no declared input '" +
+                        socket + "'");
+        }
+        if (declared == SockValue::Type::Mesh) {
+            return fail("graph_param: socket '" + socket + "' of node '" + n->name +
+                        "' is a mesh input, and a mesh cannot be a graph parameter");
+        }
+        // `type` is optional: when given it must match the socket's declared
+        // type, and when absent the declared type is the parameter's type.
+        if (op.contains("type") && op["type"].is_string()) {
+            const std::string given = op["type"].get<std::string>();
+            if (std::string(sock_type_name(declared)) != given) {
+                return fail("graph_param: 'type' '" + given + "' does not match socket '" +
+                            socket + "' of node '" + n->name + "', which takes a " +
+                            sock_type_name(declared));
+            }
+        }
+        // Default value: `value` when given (same JSON-type dispatch as
+        // graph_set, numbers crossing float/int), else the socket's own
+        // literal when it is the declared type. A socket whose literal was
+        // mis-set to another type has no usable default, and the parameter
+        // refuses to guess one.
+        SockValue def;
+        if (op.contains("value")) {
+            const auto& jv = op["value"];
+            if (jv.is_number()) def = SockValue::of_float(jv.get<float>());
+            else if (jv.is_string()) def = SockValue::of_string(jv.get<std::string>());
+            else if (jv.is_array() && jv.size() >= 3) {
+                def = SockValue::of_vec3({jv[0].get<float>(), jv[1].get<float>(),
+                                          jv[2].get<float>()});
+            } else {
+                if (mutates) doc.undo_once();
+                return fail("graph_param: 'value' must be a number, a string, or 3 numbers");
+            }
+            if (declared == SockValue::Type::Int && def.type == SockValue::Type::Float) {
+                def = SockValue::of_int(static_cast<int>(std::lround(def.f)));
+            } else if (declared == SockValue::Type::Float &&
+                       def.type == SockValue::Type::Int) {
+                def = SockValue::of_float(static_cast<float>(def.i));
+            }
+            if (def.type != declared) {
+                if (mutates) doc.undo_once();
+                return fail(std::string("graph_param: 'value' is a ") +
+                            sock_type_name(def.type) + " but socket '" + socket +
+                            "' of node '" + n->name + "' takes a " +
+                            sock_type_name(declared));
+            }
+        } else if (sock->literal.type == declared) {
+            def = sock->literal;
+        } else {
+            if (mutates) doc.undo_once();
+            return fail("graph_param: socket '" + socket + "' of node '" + n->name +
+                        "' has no usable default (its stored value is a " +
+                        sock_type_name(sock->literal.type) + ", not a " +
+                        sock_type_name(declared) + "); supply 'value'");
+        }
+        GraphParam prm;
+        prm.name = name;
+        prm.type = declared;
+        prm.def = def;
+        prm.node = n->name;
+        prm.socket = socket;
+        g->params.push_back(std::move(prm));
+        return {true,
+                "exposed '" + name + "' (" + sock_type_name(declared) + ") on graph '" +
+                    gname + "', driving '" + n->name + "." + socket + "'",
+                {{"graph", gname},
+                 {"name", name},
+                 {"type", sock_type_name(declared)},
+                 {"node", n->name},
+                 {"socket", socket}}};
     }
 
     if (kind == "graph_set") {
@@ -1650,6 +3872,17 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         if (sock->linked()) sock->link_node = -1;  // an explicit value unlinks
         sock->literal = v;
         sock->literal_set = true;
+        // Choosing the op an `op` node wraps creates its other sockets: the
+        // socket set depends on the op, so the node is re-seeded here, and a
+        // name the op table does not wrap is refused rather than leaving a
+        // node whose sockets mean nothing.
+        if (n->type == "op" && input == "op") {
+            std::string rerr;
+            if (!graph_op_reseed(*n, rerr)) {
+                if (mutates) doc.undo_once();
+                return fail("graph_set: " + rerr);
+            }
+        }
         return {true,
                 "set '" + n->name + "'." + input + " to " +
                     (v.type == SockValue::Type::Vec3
@@ -1786,13 +4019,33 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             }
             nodes.push_back(std::move(jn));
         }
+        nlohmann::json params = nlohmann::json::array();
+        for (const GraphParam& prm : g->params) {
+            nlohmann::json jp = nlohmann::json::object();
+            jp["name"] = prm.name;
+            jp["type"] = sock_type_name(prm.type);
+            jp["node"] = prm.node;
+            jp["socket"] = prm.socket;
+            if (prm.def.type == SockValue::Type::Vec3) {
+                jp["default"] = nlohmann::json::array({prm.def.v.x, prm.def.v.y, prm.def.v.z});
+            } else if (prm.def.type == SockValue::Type::String) {
+                jp["default"] = prm.def.s;
+            } else if (prm.def.type == SockValue::Type::Int) {
+                jp["default"] = prm.def.i;
+            } else {
+                jp["default"] = prm.def.f;
+            }
+            params.push_back(std::move(jp));
+        }
         return {true,
                 "'" + gname + "': " + std::to_string(g->nodes.size()) + " nodes, " +
-                    std::to_string(link_count) + " links, output " +
+                    std::to_string(link_count) + " links, " +
+                    std::to_string(g->params.size()) + " parameters, output " +
                     (g->output_node >= 0 ? g->nodes[static_cast<size_t>(g->output_node)].name
                                          : std::string("none")),
                 {{"graph", gname},
                  {"nodes", nodes},
+                 {"params", params},
                  {"node_count", g->nodes.size()},
                  {"links", link_count},
                  {"output_node", g->output_node >= 0
@@ -1809,16 +4062,34 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             for (const auto& sp : graph_node_inputs(t)) {
                 nlohmann::json js = nlohmann::json::object();
                 js["name"] = sp.first;
-                switch (sp.second) {
-                    case SockValue::Type::Float: js["type"] = "float"; break;
-                    case SockValue::Type::Int: js["type"] = "int"; break;
-                    case SockValue::Type::Vec3: js["type"] = "vec3"; break;
-                    case SockValue::Type::String: js["type"] = "string"; break;
-                    case SockValue::Type::Mesh: js["type"] = "mesh"; break;
-                }
+                js["type"] = sock_type_name(sp.second);
                 ins.push_back(std::move(js));
             }
             jt["inputs"] = std::move(ins);
+            if (t == "op") {
+                // The op algebra: which Kilnz ops an `op` node can wrap,
+                // and each one's parameters. The node's sockets are created
+                // from this table when its `op` socket is set.
+                nlohmann::json ops = nlohmann::json::array();
+                for (const std::string& o : graph_op_names()) {
+                    nlohmann::json jo = nlohmann::json::object();
+                    jo["op"] = o;
+                    nlohmann::json oins = nlohmann::json::array();
+                    for (const auto& sp : graph_op_inputs(o)) {
+                        nlohmann::json js = nlohmann::json::object();
+                        js["name"] = sp.first;
+                        js["type"] = sock_type_name(sp.second);
+                        oins.push_back(std::move(js));
+                    }
+                    jo["inputs"] = std::move(oins);
+                    ops.push_back(std::move(jo));
+                }
+                jt["ops"] = std::move(ops);
+            }
+            if (t == "group") {
+                jt["note"] = "inputs come from the target graph's parameters "
+                             "(graph_param); pass 'target' when creating the node";
+            }
             list.push_back(std::move(jt));
         }
         return {true, std::to_string(list.size()) + " node types",
@@ -1834,7 +4105,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             forced = resolve_graph_node(*g, op);
             if (forced < 0) return fail("graph_evaluate: " + graph_node_error(*g, op));
         }
-        const GraphResult r = evaluate_graph_in(s.graphs, *g, forced);
+        const GraphResult r = evaluate_graph_in(s.graphs, *g, forced, &s);
         if (!r.ok) {
             std::string msg = "graph_evaluate: " + r.error;
             if (!r.failed_node.empty()) msg += " (at node '" + r.failed_node + "')";
@@ -1858,6 +4129,44 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         s.edge_sel.clear();
         s.vert_sel.clear();
         const MeshStats& st = r.stats;
+        // One outcome row per node, so the caller can check each step of
+        // the graph — what a node produced, not just what the output did.
+        nlohmann::json outcomes = nlohmann::json::array();
+        for (const GraphNodeOutcome& oc : r.node_outcomes) {
+            nlohmann::json jo = nlohmann::json::object();
+            jo["name"] = oc.name;
+            jo["type"] = oc.type;
+            jo["evaluated"] = oc.evaluated;
+            if (!oc.evaluated) {
+                outcomes.push_back(std::move(jo));
+                continue;
+            }
+            jo["kind"] = oc.value_type;
+            if (oc.value_type == "mesh") {
+                jo["verts"] = oc.stats.verts;
+                jo["triangles"] = oc.stats.faces;
+                jo["volume"] = oc.volume;
+                jo["watertight"] = oc.stats.watertight() && oc.stats.non_finite == 0;
+                jo["boundary_edges"] = oc.stats.boundary_edges;
+                jo["nonmanifold_edges"] = oc.stats.nonmanifold_edges;
+                jo["degenerate_faces"] = oc.stats.degenerate_faces;
+                if (oc.have_bounds) {
+                    jo["bounds_min"] =
+                        nlohmann::json::array({oc.bmin[0], oc.bmin[1], oc.bmin[2]});
+                    jo["bounds_max"] =
+                        nlohmann::json::array({oc.bmax[0], oc.bmax[1], oc.bmax[2]});
+                }
+            } else if (oc.value_type == "float") {
+                jo["value"] = oc.f;
+            } else if (oc.value_type == "int") {
+                jo["value"] = oc.i;
+            } else if (oc.value_type == "vec3") {
+                jo["value"] = nlohmann::json::array({oc.v.x, oc.v.y, oc.v.z});
+            } else if (oc.value_type == "string") {
+                jo["value"] = oc.s;
+            }
+            outcomes.push_back(std::move(jo));
+        }
         return {true,
                 "graph '" + gname + "' evaluated " + std::to_string(r.nodes_evaluated) +
                     " nodes into '" + out_name + "': " + std::to_string(st.faces) +
@@ -1869,6 +4178,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                 {{"graph", gname},
                  {"name", out_name},
                  {"nodes_evaluated", r.nodes_evaluated},
+                 {"nodes", outcomes},
                  {"faces", st.faces},
                  {"verts", st.verts},
                  {"boundary_edges", st.boundary_edges},
@@ -2050,6 +4360,21 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         const int idx = s.find_clip(from);
         if (idx < 0) return fail("retarget: no clip named '" + from + "'");
         Clip* c = &s.clips[static_cast<size_t>(idx)];
+        // Optional name map, for mocap whose joint names differ from the
+        // rig's: {"LeftUpLeg": "UpperLeg.L"} renames the tracks before the
+        // name match, so a clip is not dropped wholesale for naming.
+        int mapped = 0;
+        if (op.contains("map") && op["map"].is_object()) {
+            for (auto it = op["map"].begin(); it != op["map"].end(); ++it) {
+                if (!it.value().is_string()) continue;
+                const std::string dst = it.value().get<std::string>();
+                for (Track& t : c->tracks)
+                    if (t.node == it.key()) {
+                        t.node = dst;
+                        ++mapped;
+                    }
+            }
+        }
         const int before = c->track_count();
         int dropped = 0;
         if (!retarget_clip(*c, s, &dropped)) {
@@ -2059,17 +4384,24 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         return {true,
                 "retargeted '" + from + "': " + std::to_string(before - dropped) +
                     " of " + std::to_string(before) + " tracks matched bones, " +
-                    std::to_string(dropped) + " dropped",
+                    std::to_string(dropped) + " dropped" +
+                    (mapped > 0 ? ", " + std::to_string(mapped) + " track(s) renamed by map" : ""),
                 {{"clip", from},
                  {"tracks_before", before},
                  {"tracks_after", c->track_count()},
                  {"dropped", dropped},
+                 {"mapped", mapped},
                  {"keys", c->key_count()}}};
     }
 
     if (kind == "frame_at" || kind == "set_frame") {
         const int f = int(require_f(op, "frame", float(s.frame)));
         const int driven = apply_frame(s, f);
+        // Constraints compose with the clip: the clip moves the bones, then
+        // the constraints pull their targets back to their sources. A scene
+        // with no constraints pays nothing here.
+        int skipped = 0;
+        const int constrained = apply_constraints(s, &skipped);
         if (driven == 0) {
             const Clip* c = s.active();
             if (!c) {
@@ -2090,7 +4422,9 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                  {"keys", c->key_count()},
                  {"start", c->start()},
                  {"end", c->end()},
-                 {"fps", c->fps}}};
+                 {"fps", c->fps},
+                 {"constraints", constrained},
+                 {"constraints_skipped", skipped}}};
     }
 
     if (kind == "ik" || kind == "ik_two_bone") {
@@ -2132,17 +4466,928 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                           std::to_string(notes.vertices) + " verts";
         nlohmann::json data = {{"meshes", notes.meshes},
                                {"faces", notes.faces},
-                               {"vertices", notes.vertices}};
-        std::vector<std::string> dropped;
-        if (notes.had_uvs) dropped.push_back("vt");
-        if (notes.had_normals) dropped.push_back("vn");
-        if (!dropped.empty()) {
-            msg += " (dropped:";
-            for (const auto& d : dropped) msg += " " + d;
-            msg += ")";
-            data["dropped_attributes"] = dropped;
-        }
+                               {"vertices", notes.vertices},
+                               {"had_uvs", notes.had_uvs},
+                               {"had_normals", notes.had_normals}};
         return {true, msg, data};
+    }
+
+    if (kind == "texture_import") {
+        std::string path = require_str(op, "path");
+        if (path.empty()) return fail("texture_import needs 'path'");
+        const std::string role = require_str(op, "role", "normal");
+        const int cap = texture_budget_cap(role);
+        if (cap < 0) {
+            if (mutates) doc.undo_once();
+            return fail("texture_import: unknown texture role '" + role +
+                        "'; known: hero, normal, modular, small");
+        }
+        if (op.contains("slot") &&
+            texture_slot_canonical(require_str(op, "slot", "base_color")).empty()) {
+            if (mutates) doc.undo_once();
+            return fail("texture_import: unknown texture slot '" + require_str(op, "slot") + "'");
+        }
+        if ((op.contains("material") || op.contains("target") || op.contains("name")) &&
+            !op.contains("material") && resolve_node(s, op) < 0) {
+            if (mutates) doc.undo_once();
+            return fail("texture_import: no target node");
+        }
+        std::vector<uint8_t> bytes;
+        std::string err;
+        if (!read_file_bytes(path, bytes, err)) {
+            if (mutates) doc.undo_once();
+            return fail("texture_import failed: " + err);
+        }
+        std::string mime;
+        int w = 0, h = 0;
+        if (!parse_image_dimensions(bytes, mime, w, h)) {
+            if (mutates) doc.undo_once();
+            return fail("texture_import: " + path +
+                        " is not a PNG or JPEG file (dimensions could not be read)");
+        }
+        if (std::max(w, h) > cap) {
+            if (mutates) doc.undo_once();
+            return fail("texture_import: " + std::to_string(w) + "x" + std::to_string(h) +
+                        " exceeds the " + role + " texture budget of " + std::to_string(cap) +
+                        "px");
+        }
+        std::string name = require_str(op, "name", "");
+        if (name.empty()) {
+            name = path.substr(path.find_last_of('/') == std::string::npos
+                                   ? 0
+                                   : path.find_last_of('/') + 1);
+            const size_t dot = name.find_last_of('.');
+            if (dot != std::string::npos) name = name.substr(0, dot);
+        }
+        Texture tex;
+        tex.name = unique_texture_name(s, name);
+        tex.mime_type = mime;
+        tex.bytes = std::move(bytes);
+        tex.source = path;
+        tex.width = w;
+        tex.height = h;
+        s.textures.push_back(std::move(tex));
+        const int ti = static_cast<int>(s.textures.size()) - 1;
+        nlohmann::json data = {{"texture", ti},
+                               {"name", s.textures[static_cast<size_t>(ti)].name},
+                               {"width", w},
+                               {"height", h},
+                               {"mime", mime}};
+        if (op.contains("material") || op.contains("target")) {
+            const int mi = resolve_material_for_texture(s, op);
+            if (mi < 0) {
+                if (mutates) doc.undo_once();
+                return fail("texture_import: no material to assign the texture to");
+            }
+            const std::string slot = require_str(op, "slot", "base_color");
+            const int texcoord = static_cast<int>(require_f(op, "texcoord", 0.0f));
+            if (!set_material_texture_slot(s.materials[static_cast<size_t>(mi)], slot, ti,
+                                           texcoord)) {
+                if (mutates) doc.undo_once();
+                return fail("texture_import: unknown texture slot '" + slot + "'");
+            }
+            data["slot"] = texture_slot_canonical(slot);
+            data["material"] = s.materials[static_cast<size_t>(mi)].name;
+        }
+        return {true,
+                "imported texture '" + s.textures[static_cast<size_t>(ti)].name + "' " +
+                    std::to_string(w) + "x" + std::to_string(h) + " " + mime,
+                data};
+    }
+
+    if (kind == "texture_create") {
+        const std::string kind_name = lower_copy(require_str(op, "kind", "checker"));
+        if (kind_name != "checker" && kind_name != "gradient" && kind_name != "noise") {
+            if (mutates) doc.undo_once();
+            return fail("texture_create: unknown kind '" + kind_name +
+                        "'; known: checker, gradient, noise");
+        }
+        if (op.contains("slot") &&
+            texture_slot_canonical(require_str(op, "slot", "base_color")).empty()) {
+            if (mutates) doc.undo_once();
+            return fail("texture_create: unknown texture slot '" + require_str(op, "slot") + "'");
+        }
+        const std::string role = require_str(op, "role", "normal");
+        const int cap = texture_budget_cap(role);
+        if (cap < 0) {
+            if (mutates) doc.undo_once();
+            return fail("texture_create: unknown texture role '" + role +
+                        "'; known: hero, normal, modular, small");
+        }
+        const int size = static_cast<int>(require_f(op, "size", 256.0f));
+        if (size < 1 || size > cap) {
+            if (mutates) doc.undo_once();
+            return fail("texture_create: size " + std::to_string(size) + " is outside 1.." +
+                        std::to_string(cap) + " for role '" + role + "'");
+        }
+        Vec3 a{1, 1, 1}, b{0, 0, 0};
+        if (op.contains("colors") && op["colors"].is_array() && op["colors"].size() >= 2) {
+            // colours arrive as [[r,g,b],[r,g,b]]; read them positionally.
+            const auto& cs = op["colors"];
+            if (cs[0].is_array() && cs[0].size() >= 3)
+                a = {cs[0][0].get<float>(), cs[0][1].get<float>(), cs[0][2].get<float>()};
+            if (cs[1].is_array() && cs[1].size() >= 3)
+                b = {cs[1][0].get<float>(), cs[1][1].get<float>(), cs[1][2].get<float>()};
+        } else {
+            a = colour_from_op(op, "color_a", a);
+            b = colour_from_op(op, "color_b", b);
+        }
+        std::string err;
+        std::vector<uint8_t> bytes;
+        int noise_seed = 0, noise_octaves = 4;
+        float noise_frequency = 4.0f;
+        std::string noise_mode = "fbm";
+        if (kind_name == "checker") {
+            const int cells = static_cast<int>(require_f(op, "cells", 8.0f));
+            bytes = make_checker_png(size, a, b, cells, err);
+        } else if (kind_name == "noise") {
+            // Procedural noise texture (v2.0 P10 slice 2): fBm value noise
+            // through the a -> b ramp, deterministic for a given seed.
+            noise_seed = static_cast<int>(require_f(op, "seed", 0.0f));
+            noise_octaves = static_cast<int>(require_f(op, "octaves", 4.0f));
+            noise_frequency = require_f(op, "frequency", 4.0f);
+            noise_mode = lower_copy(require_str(op, "mode", "fbm"));
+            bytes = make_noise_png(size, a, b, noise_seed, noise_octaves, noise_frequency,
+                                   noise_mode, err);
+        } else {
+            bytes = make_gradient_png(size, a, b, err);
+        }
+        if (bytes.empty()) {
+            if (mutates) doc.undo_once();
+            return fail("texture_create failed: " + err);
+        }
+        std::string mime;
+        int w = 0, h = 0;
+        if (!parse_image_dimensions(bytes, mime, w, h)) {
+            if (mutates) doc.undo_once();
+            return fail("texture_create: the generated PNG did not parse back");
+        }
+        Texture tex;
+        tex.name = unique_texture_name(s, require_str(op, "name", "Texture"));
+        tex.mime_type = mime;
+        tex.bytes = std::move(bytes);
+        tex.width = w;
+        tex.height = h;
+        s.textures.push_back(std::move(tex));
+        const int ti = static_cast<int>(s.textures.size()) - 1;
+        nlohmann::json data = {{"texture", ti},
+                               {"name", s.textures[static_cast<size_t>(ti)].name},
+                               {"kind", kind_name},
+                               {"size", size},
+                               {"width", w},
+                               {"height", h}};
+        if (kind_name == "noise") {
+            data["seed"] = noise_seed;
+            data["octaves"] = noise_octaves;
+            data["frequency"] = noise_frequency;
+            data["mode"] = noise_mode;
+        }
+        if (op.contains("material") || op.contains("target")) {
+            const int mi = resolve_material_for_texture(s, op);
+            if (mi < 0) {
+                if (mutates) doc.undo_once();
+                return fail("texture_create: no material to assign the texture to");
+            }
+            const std::string slot = require_str(op, "slot", "base_color");
+            const int texcoord = static_cast<int>(require_f(op, "texcoord", 0.0f));
+            if (!set_material_texture_slot(s.materials[static_cast<size_t>(mi)], slot, ti,
+                                           texcoord)) {
+                if (mutates) doc.undo_once();
+                return fail("texture_create: unknown texture slot '" + slot + "'");
+            }
+            data["slot"] = texture_slot_canonical(slot);
+            data["material"] = s.materials[static_cast<size_t>(mi)].name;
+        }
+        return {true,
+                "created " + kind_name + " texture '" +
+                    s.textures[static_cast<size_t>(ti)].name + "' " + std::to_string(w) + "x" +
+                    std::to_string(h),
+                data};
+    }
+
+    if (kind == "set_texture") {
+        int ti = -1;
+        if (op.contains("texture") && op["texture"].is_number_integer()) {
+            ti = op["texture"].get<int>();
+        } else if (op.contains("texture") && op["texture"].is_string()) {
+            const std::string want = op["texture"].get<std::string>();
+            for (size_t i = 0; i < s.textures.size(); ++i)
+                if (s.textures[i].name == want) ti = static_cast<int>(i);
+        }
+        if (ti < 0 || ti >= static_cast<int>(s.textures.size())) {
+            if (mutates) doc.undo_once();
+            return fail("set_texture: no such texture '" +
+                        (op.contains("texture") && op["texture"].is_string()
+                             ? op["texture"].get<std::string>()
+                             : std::string("?")) +
+                        "'");
+        }
+        const std::string slot = require_str(op, "slot", "base_color");
+        if (texture_slot_canonical(slot).empty()) {
+            if (mutates) doc.undo_once();
+            return fail("set_texture: unknown texture slot '" + slot + "'");
+        }
+        const int mi = resolve_material_for_texture(s, op);
+        if (mi < 0) {
+            if (mutates) doc.undo_once();
+            return fail("set_texture: no target node or material");
+        }
+        Material& mat = s.materials[static_cast<size_t>(mi)];
+        const int texcoord = op.contains("texcoord")
+                                 ? static_cast<int>(require_f(op, "texcoord", 0.0f))
+                                 : mat.texcoord;
+        if (!set_material_texture_slot(mat, slot, ti, texcoord)) {
+            if (mutates) doc.undo_once();
+            return fail("set_texture: unknown texture slot '" + slot + "'");
+        }
+        return {true,
+                "texture '" + s.textures[static_cast<size_t>(ti)].name + "' set as " +
+                    texture_slot_canonical(slot) + " on material '" + mat.name + "'",
+                {{"texture", ti},
+                 {"name", s.textures[static_cast<size_t>(ti)].name},
+                 {"slot", texture_slot_canonical(slot)},
+                 {"material", mat.name},
+                 {"texcoord", mat.texcoord}}};
+    }
+
+    if (kind == "uv_box") {
+        // The documented `target` was ignored: this read the selection, so
+        // uv_box on "Src" silently UV'd whichever node was selected last.
+        // Resolve the target like the other UV ops (selection is the
+        // fallback when no target is given).
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) {
+            if (mutates) doc.undo_once();
+            return fail("uv_box: " + err);
+        }
+        const float scale = require_f(op, "scale", 1.0f);
+        if (!(scale > 0.0f)) {
+            if (mutates) doc.undo_once();
+            return fail("uv_box: scale must be positive, got " + std::to_string(scale));
+        }
+        if (!apply_uv_box(*mesh, scale)) {
+            if (mutates) doc.undo_once();
+            return fail("uv_box: could not generate UVs for " + mesh->name);
+        }
+        return {true,
+                "box UVs on " + mesh->name + " at scale " + std::to_string(scale),
+                {{"mesh", mesh->name}, {"scale", scale}, {"has_uvs", mesh->has_uv}}};
+    }
+
+    if (kind == "uv_planar") {
+        // Same fix as uv_box: the documented `target` was ignored and the
+        // selection was used instead.
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) {
+            if (mutates) doc.undo_once();
+            return fail("uv_planar: " + err);
+        }
+        const std::string axis = lower_copy(require_str(op, "axis", "z"));
+        if (axis != "x" && axis != "y" && axis != "z") {
+            if (mutates) doc.undo_once();
+            return fail("uv_planar: axis must be x, y or z, got '" + axis + "'");
+        }
+        const float scale = require_f(op, "scale", 1.0f);
+        if (!(scale > 0.0f)) {
+            if (mutates) doc.undo_once();
+            return fail("uv_planar: scale must be positive, got " + std::to_string(scale));
+        }
+        if (!apply_uv_planar(*mesh, axis, scale)) {
+            if (mutates) doc.undo_once();
+            return fail("uv_planar: could not generate UVs for " + mesh->name);
+        }
+        return {true,
+                "planar UVs on " + mesh->name + " along " + axis + " at scale " +
+                    std::to_string(scale),
+                {{"mesh", mesh->name},
+                 {"axis", axis},
+                 {"scale", scale},
+                 {"has_uvs", mesh->has_uv}}};
+    }
+
+    // -- UV unwrap + texture baking (v2.0 P10 slice 1) --------------------
+    //
+    // uv_unwrap replaces box/planar projection with a real seam-based
+    // unwrap (LSCM per chart, shelf-packed into [0,1]^2) and reports the
+    // measured distortion per chart, so an agent can judge the unwrap
+    // without rendering anything. texture_bake resamples a source texture
+    // through UV space into a new texture in the scene store, which the
+    // existing exporters then carry like any other texture.
+    if (kind == "uv_unwrap") {
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) {
+            if (mutates) doc.undo_once();
+            return fail("uv_unwrap: " + err);
+        }
+        // Seams: "auto" (default), "none" (boundary only), or an explicit
+        // list of [a, b] vertex pairs.
+        bool auto_seams = true;
+        std::vector<Edge> seams;
+        if (op.contains("seams")) {
+            if (op["seams"].is_string()) {
+                const std::string mode = lower_copy(op["seams"].get<std::string>());
+                if (mode == "auto") {
+                    auto_seams = true;
+                } else if (mode == "none") {
+                    auto_seams = false;
+                } else {
+                    if (mutates) doc.undo_once();
+                    return fail("uv_unwrap: unknown seams mode '" + mode +
+                                "'; known: auto, none, or a list of [a, b] pairs");
+                }
+            } else if (op["seams"].is_array()) {
+                auto_seams = false;
+                for (const auto& je : op["seams"]) {
+                    if (!je.is_array() || je.size() < 2 || !je[0].is_number_integer() ||
+                        !je[1].is_number_integer()) {
+                        if (mutates) doc.undo_once();
+                        return fail("uv_unwrap: each seam must be an [a, b] vertex pair");
+                    }
+                    seams.push_back(make_edge(je[0].get<uint32_t>(), je[1].get<uint32_t>()));
+                }
+            } else {
+                if (mutates) doc.undo_once();
+                return fail("uv_unwrap: 'seams' must be \"auto\", \"none\", or a list of "
+                            "[a, b] pairs");
+            }
+        }
+        const double padding = require_f(op, "padding", 0.01f);
+        UnwrapResult r = apply_uv_unwrap(*mesh, seams, auto_seams, padding);
+        if (!r.ok) {
+            if (mutates) doc.undo_once();
+            return fail("uv_unwrap: " + r.error);
+        }
+        nlohmann::json data = uv_quality_json(r.quality);
+        data["mesh"] = mesh->name;
+        data["seams"] = r.seam_edges;
+        data["seam_mode"] = auto_seams ? "auto" : "explicit";
+        data["cg_iterations"] = r.cg_iterations;
+        data["cg_residual"] = r.cg_residual;
+        data["atlas_scale"] = r.atlas_scale;
+        return {true,
+                "unwrapped " + mesh->name + " into " +
+                    std::to_string(r.quality.charts.size()) + " chart(s)",
+                data};
+    }
+
+    if (kind == "uv_report") {
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) return fail("uv_report: " + err);
+        UvQuality q = uv_quality(*mesh);
+        if (!q.ok) return fail("uv_report: " + q.error);
+        nlohmann::json data = uv_quality_json(q);
+        data["mesh"] = mesh->name;
+        data["seam_edges"] = static_cast<int>(mesh->uv_seams.size());
+        return {true, "UV report for " + mesh->name, data};
+    }
+
+    // render_pathtrace: the path tracer (v2.0 P11 slice 1). Renders the
+    // scene to a PNG file. Read-only: it changes nothing in the scene,
+    // so it is on the non-mutating list above and pushes no undo state.
+    // The seed is read as a double, not through require_f: a float
+    // would silently round any seed above 2^24 and two different seeds
+    // would render the same image.
+    if (kind == "render_pathtrace") {
+        const std::string path = require_str(op, "path", "");
+        if (path.empty()) return fail("render_pathtrace needs 'path'");
+        if (path.size() < 4 || path.substr(path.size() - 4) != ".png")
+            return fail("render_pathtrace: path must end in '.png', got '" + path + "'");
+        PathTraceSettings st;
+        st.width = static_cast<int>(require_f(op, "width", 320.0f));
+        st.height = static_cast<int>(require_f(op, "height", 180.0f));
+        st.samples = static_cast<int>(require_f(op, "samples", 16.0f));
+        st.bounces = static_cast<int>(require_f(op, "bounces", 4.0f));
+        st.exposure = require_f(op, "exposure", 1.0f);
+        // Render passes (v2.0 P11 slice 2): comma-separated names from
+        // diffuse, specular, emission, shadow, depth, written next to
+        // the main image as <stem>_<pass>.png. `depth_far` is the
+        // distance a depth-pass value of 1.0 stands for.
+        st.passes = require_str(op, "passes", "");
+        st.depth_far = require_f(op, "depth_far", 10.0f);
+        double seed_f = 0.0;
+        if (op.contains("seed") && op["seed"].is_number()) seed_f = op["seed"].get<double>();
+        if (st.width < 8 || st.width > 1024)
+            return fail("render_pathtrace: width must be 8..1024, got " + std::to_string(st.width));
+        if (st.height < 8 || st.height > 1024)
+            return fail("render_pathtrace: height must be 8..1024, got " + std::to_string(st.height));
+        if (st.samples < 1 || st.samples > 1024)
+            return fail("render_pathtrace: samples must be 1..1024, got " + std::to_string(st.samples));
+        if (st.bounces < 0 || st.bounces > 16)
+            return fail("render_pathtrace: bounces must be 0..16, got " + std::to_string(st.bounces));
+        if (st.exposure <= 0.0f || st.exposure > 64.0f)
+            return fail("render_pathtrace: exposure must be > 0 and <= 64");
+        if (st.depth_far < 0.1f || st.depth_far > 1000.0f)
+            return fail("render_pathtrace: depth_far must be 0.1..1000, got " +
+                        std::to_string(st.depth_far));
+        if (seed_f < 0.0 || seed_f > 9007199254740992.0)
+            return fail("render_pathtrace: seed must be 0..2^53");
+        st.seed = static_cast<uint64_t>(seed_f);
+        Preview img;
+        PathTraceStats stats;
+        PathTracePasses passes;
+        std::string err;
+        if (!render_pathtrace(s, st, img, stats, err, &passes))
+            return fail("render_pathtrace: " + err);
+        std::vector<uint8_t> png;
+        if (!encode_png(img, png, err)) return fail("render_pathtrace: " + err);
+        std::ofstream f(path, std::ios::binary);
+        if (!f) return fail("render_pathtrace: cannot write " + path);
+        f.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
+        if (!f) return fail("render_pathtrace: write failed for " + path);
+        nlohmann::json pass_list = nlohmann::json::array();
+        const std::string stem = path.substr(0, path.size() - 4);
+        for (const auto& [name, pimg] : passes.images) {
+            const std::string ppath = stem + "_" + name + ".png";
+            std::vector<uint8_t> ppng;
+            if (!encode_png(pimg, ppng, err)) return fail("render_pathtrace: " + err);
+            std::ofstream pf(ppath, std::ios::binary);
+            if (!pf) return fail("render_pathtrace: cannot write " + ppath);
+            pf.write(reinterpret_cast<const char*>(ppng.data()),
+                     static_cast<std::streamsize>(ppng.size()));
+            if (!pf) return fail("render_pathtrace: write failed for " + ppath);
+            pass_list.push_back({{"name", name}, {"path", ppath}});
+        }
+        return {true,
+                "pathtraced " + std::to_string(stats.width) + "x" + std::to_string(stats.height) +
+                    " at " + std::to_string(stats.samples) + " samples, " +
+                    std::to_string(stats.bounces) + " bounces, seed " + std::to_string(stats.seed) +
+                    " to " + path,
+                {{"path", path},
+                 {"width", stats.width},
+                 {"height", stats.height},
+                 {"samples", stats.samples},
+                 {"bounces", stats.bounces},
+                 {"seed", stats.seed},
+                 {"exposure", stats.exposure},
+                 {"triangles", stats.triangles},
+                 {"hit_fraction", stats.hit_fraction},
+                 {"mean", {stats.mean.x, stats.mean.y, stats.mean.z}},
+                 {"seconds", stats.seconds},
+                 {"bytes", static_cast<int>(png.size())},
+                 {"passes", std::move(pass_list)}}};
+    }
+
+    // -- render environment + fog (v2.0 P11 slice 2) -----------------
+    //
+    // The environment is scene state, not a render parameter: it
+    // lives in Scene::env, survives save/load, undo and the journal,
+    // and every render after it is set uses it. Fog is the same:
+    // Scene::fog, one homogeneous density for the whole scene.
+
+    if (kind == "env_set") {
+        const std::string mode = lower_copy(require_str(op, "mode", "sky"));
+        if (mode == "none") {
+            s.env = Environment{};
+            return {true, "environment cleared", {{"enabled", false}}};
+        }
+        if (mode != "sky" && mode != "texture") {
+            if (mutates) doc.undo_once();
+            return fail("env_set: mode must be sky, texture or none, got '" + mode + "'");
+        }
+        Environment e;
+        e.enabled = true;
+        e.mode = mode;
+        e.intensity = require_f(op, "intensity", 1.0f);
+        if (e.intensity < 0.0f) {
+            if (mutates) doc.undo_once();
+            return fail("env_set: intensity must be >= 0, got " + std::to_string(e.intensity));
+        }
+        if (mode == "sky") {
+            e.zenith = require_vec3(op, "zenith", {0.35f, 0.55f, 0.9f});
+            e.horizon = require_vec3(op, "horizon", {0.85f, 0.9f, 1.0f});
+            e.ground = require_vec3(op, "ground", {0.25f, 0.22f, 0.2f});
+        } else {
+            const std::string tname = require_str(op, "texture", "");
+            if (tname.empty()) {
+                if (mutates) doc.undo_once();
+                return fail("env_set: texture mode needs 'texture'");
+            }
+            int ti = -1;
+            for (int i = 0; i < static_cast<int>(s.textures.size()); ++i) {
+                if (s.textures[static_cast<size_t>(i)].name == tname) {
+                    ti = i;
+                    break;
+                }
+            }
+            if (ti < 0) {
+                if (mutates) doc.undo_once();
+                return fail("env_set: no texture '" + tname + "'");
+            }
+            if (s.textures[static_cast<size_t>(ti)].mime_type != "image/png") {
+                if (mutates) doc.undo_once();
+                return fail("env_set: texture '" + tname + "' is " +
+                            s.textures[static_cast<size_t>(ti)].mime_type +
+                            ", not image/png (kiln has no JPEG decoder)");
+            }
+            e.tex = ti;
+        }
+        s.env = e;
+        return {true,
+                "environment set (" + mode + ")",
+                {{"enabled", true},
+                 {"mode", mode},
+                 {"intensity", e.intensity},
+                 {"texture", e.tex >= 0 ? s.textures[static_cast<size_t>(e.tex)].name
+                                        : std::string()}}};
+    }
+
+    if (kind == "fog_set") {
+        const float density = require_f(op, "density", 0.0f);
+        if (density < 0.0f || density > 100.0f) {
+            if (mutates) doc.undo_once();
+            return fail("fog_set: density must be 0..100, got " + std::to_string(density));
+        }
+        const float g = require_f(op, "g", 0.0f);
+        if (g < -1.0f || g > 1.0f) {
+            if (mutates) doc.undo_once();
+            return fail("fog_set: g must be -1..1, got " + std::to_string(g));
+        }
+        Fog f;
+        f.enabled = density > 0.0f;
+        f.density = density;
+        f.albedo = require_vec3(op, "albedo", {1.0f, 1.0f, 1.0f});
+        f.g = g;
+        s.fog = f;
+        return {true,
+                f.enabled ? "fog set" : "fog cleared",
+                {{"enabled", f.enabled},
+                 {"density", f.density},
+                 {"albedo", {f.albedo.x, f.albedo.y, f.albedo.z}},
+                 {"g", f.g}}};
+    }
+
+    // render_compose: sum render passes back into an image (v2.0 P11
+    // slice 2). Read-only: it reads PNG files and writes one, and
+    // changes nothing in the scene, so it is on the non-mutating
+    // list above and pushes no undo state.
+    if (kind == "render_compose") {
+        const std::string path = require_str(op, "path", "");
+        if (path.empty()) return fail("render_compose needs 'path'");
+        if (path.size() < 4 || path.substr(path.size() - 4) != ".png")
+            return fail("render_compose: path must end in '.png', got '" + path + "'");
+        std::vector<std::pair<std::string, std::vector<uint8_t>>> passes;
+        std::vector<std::string> used;
+        for (const char* name : {"diffuse", "specular", "emission"}) {
+            if (!op.contains(name)) continue;
+            const std::string ppath = require_str(op, name, "");
+            std::ifstream in(ppath, std::ios::binary);
+            if (!in) return fail(std::string("render_compose: cannot read pass '") + name +
+                                 "' at " + ppath);
+            std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(in)),
+                                       std::istreambuf_iterator<char>());
+            passes.emplace_back(name, std::move(bytes));
+            used.push_back(name);
+        }
+        if (passes.empty())
+            return fail("render_compose needs at least one of diffuse, specular, emission");
+        std::vector<uint8_t> png;
+        std::string err;
+        if (!compose_passes(passes, png, err)) return fail("render_compose: " + err);
+        std::ofstream f(path, std::ios::binary);
+        if (!f) return fail("render_compose: cannot write " + path);
+        f.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
+        if (!f) return fail("render_compose: write failed for " + path);
+        return {true,
+                "composed " + std::to_string(used.size()) + " pass(es) to " + path,
+                {{"path", path}, {"passes", used}, {"bytes", static_cast<int>(png.size())}}};
+    }
+
+    // render_denoise: bilateral denoise of a PNG (v2.0 P11 slice 2).
+    // Read-only, same as render_compose.
+    if (kind == "render_denoise") {
+        const std::string path = require_str(op, "path", "");
+        if (path.empty()) return fail("render_denoise needs 'path'");
+        std::string out_path = require_str(op, "out", "");
+        if (out_path.empty()) {
+            if (path.size() < 4 || path.substr(path.size() - 4) != ".png")
+                return fail("render_denoise: path must end in '.png', got '" + path + "'");
+            out_path = path.substr(0, path.size() - 4) + "_denoised.png";
+        }
+        if (out_path.size() < 4 || out_path.substr(out_path.size() - 4) != ".png")
+            return fail("render_denoise: out must end in '.png', got '" + out_path + "'");
+        const int radius = static_cast<int>(require_f(op, "radius", 2.0f));
+        const float sigma_space = require_f(op, "sigma_space", 1.5f);
+        const float sigma_color = require_f(op, "sigma_color", 0.1f);
+        std::ifstream in(path, std::ios::binary);
+        if (!in) return fail("render_denoise: cannot read " + path);
+        std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(in)),
+                                   std::istreambuf_iterator<char>());
+        std::vector<uint8_t> png;
+        DenoiseStats stats;
+        std::string err;
+        if (!denoise_png(bytes, radius, sigma_space, sigma_color, png, stats, err))
+            return fail("render_denoise: " + err);
+        std::ofstream f(out_path, std::ios::binary);
+        if (!f) return fail("render_denoise: cannot write " + out_path);
+        f.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
+        if (!f) return fail("render_denoise: write failed for " + out_path);
+        return {true,
+                "denoised " + path + " to " + out_path,
+                {{"path", out_path},
+                 {"noise_before", stats.noise_before},
+                 {"noise_after", stats.noise_after},
+                 {"mean_abs_change", stats.mean_abs_change},
+                 {"bytes", static_cast<int>(png.size())}}};
+    }
+
+    // light_bake: bake direct diffuse radiance into a texture (v2.0
+    // P11 slice 2). This closes the Pillar 4 deferral: the path
+    // tracer is the engine, and now the bake pass exists. The bake
+    // is direct light only (punctual lights with shadows and fog
+    // attenuation, plus environment irradiance) — no indirect
+    // bounces — and the baked texture is stored sRGB-encoded in the
+    // scene texture store, like texture_bake's output. `path` is
+    // optional: when given, the baked PNG is also written there.
+    if (kind == "light_bake") {
+        std::string err;
+        Mesh* target = resolve_modifier_mesh(s, op, err);
+        if (!target) {
+            if (mutates) doc.undo_once();
+            return fail("light_bake: " + err);
+        }
+        int node_idx = -1;
+        if (op.contains("target") && op["target"].is_string()) {
+            node_idx = s.find_node(op["target"].get<std::string>());
+        } else {
+            node_idx = s.selection;
+        }
+        if (node_idx < 0 || node_idx >= static_cast<int>(s.nodes.size())) {
+            if (mutates) doc.undo_once();
+            return fail("light_bake: no target node");
+        }
+        const int mi = s.nodes[static_cast<size_t>(node_idx)].material;
+        if (mi < 0 || mi >= static_cast<int>(s.materials.size())) {
+            if (mutates) doc.undo_once();
+            return fail("light_bake: node '" + s.nodes[static_cast<size_t>(node_idx)].name +
+                        "' has no material");
+        }
+        const Material& mat = s.materials[static_cast<size_t>(mi)];
+        const int size = static_cast<int>(require_f(op, "size", 256.0f));
+        LightBakeResult br;
+        if (!bake_light_map(s, node_idx, *target, mat, size, br, err)) {
+            if (mutates) doc.undo_once();
+            return fail("light_bake: " + err);
+        }
+        Texture baked;
+        baked.name = unique_texture_name(s, require_str(op, "name", "T_LightBaked"));
+        baked.mime_type = "image/png";
+        baked.bytes = br.png;
+        baked.width = br.width;
+        baked.height = br.height;
+        s.textures.push_back(std::move(baked));
+        const int bti = static_cast<int>(s.textures.size()) - 1;
+        const std::string out_path = require_str(op, "path", "");
+        if (!out_path.empty()) {
+            std::ofstream f(out_path, std::ios::binary);
+            if (!f) {
+                if (mutates) doc.undo_once();
+                return fail("light_bake: cannot write " + out_path);
+            }
+            f.write(reinterpret_cast<const char*>(br.png.data()),
+                    static_cast<std::streamsize>(br.png.size()));
+            if (!f) {
+                if (mutates) doc.undo_once();
+                return fail("light_bake: write failed for " + out_path);
+            }
+        }
+        return {true,
+                "baked direct light onto " + target->name + " as '" +
+                    s.textures[static_cast<size_t>(bti)].name + "'",
+                {{"texture", bti},
+                 {"name", s.textures[static_cast<size_t>(bti)].name},
+                 {"width", br.width},
+                 {"height", br.height},
+                 {"covered", br.covered},
+                 {"sampled_texels", br.sampled_texels},
+                 {"mean", {br.mean.x, br.mean.y, br.mean.z}},
+                 {"path", out_path}}};
+    }
+
+    if (kind == "texture_bake") {
+        std::string err;
+        Mesh* target = resolve_modifier_mesh(s, op, err);
+        if (!target) {
+            if (mutates) doc.undo_once();
+            return fail("texture_bake: " + err);
+        }
+        Mesh* source = target;
+        int source_node = -1;
+        if (op.contains("source") && op["source"].is_string()) {
+            const std::string want = op["source"].get<std::string>();
+            source_node = s.find_node(want);
+            if (source_node < 0) {
+                if (mutates) doc.undo_once();
+                return fail("texture_bake: no node '" + want + "'");
+            }
+            const int mi = s.nodes[static_cast<size_t>(source_node)].mesh;
+            if (mi < 0 || mi >= static_cast<int>(s.meshes.size())) {
+                if (mutates) doc.undo_once();
+                return fail("texture_bake: node '" + want + "' has no mesh");
+            }
+            source = &s.meshes[static_cast<size_t>(mi)];
+        } else if (op.contains("target") && op["target"].is_string()) {
+            source_node = s.find_node(op["target"].get<std::string>());
+        } else {
+            source_node = s.selection;
+        }
+        const std::string slot = texture_slot_canonical(require_str(op, "slot", "base_color"));
+        if (slot.empty()) {
+            if (mutates) doc.undo_once();
+            return fail("texture_bake: unknown texture slot '" + require_str(op, "slot") + "'");
+        }
+        if (source_node < 0 || source_node >= static_cast<int>(s.nodes.size())) {
+            if (mutates) doc.undo_once();
+            return fail("texture_bake: no source node");
+        }
+        const int smi = s.nodes[static_cast<size_t>(source_node)].material;
+        if (smi < 0 || smi >= static_cast<int>(s.materials.size())) {
+            if (mutates) doc.undo_once();
+            return fail("texture_bake: source node '" +
+                        s.nodes[static_cast<size_t>(source_node)].name + "' has no material");
+        }
+        const Material& mat = s.materials[static_cast<size_t>(smi)];
+        int ti = -1;
+        if (slot == "base_color") ti = mat.tex_base_color;
+        else if (slot == "metallic_roughness") ti = mat.tex_metallic_roughness;
+        else if (slot == "normal") ti = mat.tex_normal;
+        else if (slot == "occlusion") ti = mat.tex_occlusion;
+        else if (slot == "emissive") ti = mat.tex_emissive;
+        if (ti < 0 || ti >= static_cast<int>(s.textures.size())) {
+            if (mutates) doc.undo_once();
+            return fail("texture_bake: source material '" + mat.name +
+                        "' has no texture in slot '" + slot + "'");
+        }
+        const Texture& tex = s.textures[static_cast<size_t>(ti)];
+        const int size = static_cast<int>(require_f(op, "size", 256.0f));
+        const std::string filter = lower_copy(require_str(op, "filter", "bilinear"));
+        if (filter != "nearest" && filter != "bilinear") {
+            if (mutates) doc.undo_once();
+            return fail("texture_bake: unknown filter '" + filter +
+                        "'; known: nearest, bilinear");
+        }
+        BakeResult br = bake_texture(*target, *source, tex, size, filter == "bilinear");
+        if (!br.ok) {
+            if (mutates) doc.undo_once();
+            return fail("texture_bake: " + br.error);
+        }
+        Texture baked;
+        baked.name = unique_texture_name(s, require_str(op, "name", "T_Baked"));
+        baked.mime_type = "image/png";
+        baked.bytes = std::move(br.png);
+        baked.width = br.width;
+        baked.height = br.height;
+        s.textures.push_back(std::move(baked));
+        const int bti = static_cast<int>(s.textures.size()) - 1;
+        return {true,
+                "baked '" + br.source_texture + "' onto " + target->name + " as '" +
+                    s.textures[static_cast<size_t>(bti)].name + "'",
+                {{"texture", bti},
+                 {"name", s.textures[static_cast<size_t>(bti)].name},
+                 {"width", br.width},
+                 {"height", br.height},
+                 {"covered", br.covered},
+                 {"sampled_texels", br.sampled_texels},
+                 {"source_texture", br.source_texture},
+                 {"slot", slot},
+                 {"filter", filter}}};
+    }
+
+    // -- lighting (v1.5 Pillar 4) ----------------------------------------
+    //
+    // A light is real scene data, not a name list: type, sRGB colour,
+    // intensity, range and (for Spot) the full cone angle travel with the
+    // node through scene JSON, GLB (KHR_lights_punctual), FBX and the
+    // software renderer. Colour is sRGB in the scene and linear on
+    // export, the same discipline as Material::albedo. Baking is
+    // deferred, not faked: every light is live, and light_report says
+    // so (see DESIGN-1.5.md Pillar 4).
+    auto light_json = [](const Node& n) {
+        return nlohmann::json{
+            {"name", n.name},
+            {"type", n.light == LightType::Point   ? "point"
+                     : n.light == LightType::Spot ? "spot"
+                                                  : "sun"},
+            {"color", nlohmann::json::array({n.light_color.x, n.light_color.y, n.light_color.z})},
+            {"color_space", "srgb"},
+            {"intensity", n.light_intensity},
+            {"range", n.light_range},
+            {"angle_deg", n.light_angle_deg},
+            {"baked", false},
+        };
+    };
+    auto parse_light_type = [](const std::string& t, LightType& out) {
+        const std::string k = lower_copy(t);
+        if (k == "sun" || k == "directional") { out = LightType::Sun; return true; }
+        if (k == "point" || k == "omni") { out = LightType::Point; return true; }
+        if (k == "spot") { out = LightType::Spot; return true; }
+        return false;
+    };
+
+    if (kind == "light_add") {
+        LightType lt = LightType::Sun;
+        const std::string ts = require_str(op, "type", "sun");
+        if (!parse_light_type(ts, lt))
+            return fail("light_add: type must be sun, point or spot, got '" + ts + "'");
+        Node n;
+        n.type = NodeType::Light;
+        n.light = lt;
+        n.name = require_str(op, "name",
+                             lt == LightType::Point   ? "Point"
+                             : lt == LightType::Spot ? "Spot"
+                                                     : "Sun");
+        n.translation = require_vec3(op, "translation", {0, 3, 0});
+        n.rotation_deg = require_vec3(op, "rotation", {-50, 30, 0});
+        n.light_color = require_vec3(op, "color", require_vec3(op, "albedo", n.light_color));
+        n.light_intensity = require_f(op, "intensity", 1);
+        n.light_range = require_f(op, "range", 0);
+        n.light_angle_deg = require_f(op, "angle", 60);
+        if (n.light_intensity < 0)
+            return fail("light_add: intensity must be >= 0, got " +
+                        std::to_string(n.light_intensity));
+        if (n.light_range < 0)
+            return fail("light_add: range must be >= 0 (0 = unlimited), got " +
+                        std::to_string(n.light_range));
+        if (n.light_angle_deg < 1 || n.light_angle_deg > 180)
+            return fail("light_add: angle must be 1..180 degrees, got " +
+                        std::to_string(n.light_angle_deg));
+        int i = s.add_node(n);
+        s.selection = i;
+        return {true, "added light " + s.nodes[i].name, light_json(s.nodes[i])};
+    }
+
+    if (kind == "light_set") {
+        int i = resolve_node(s, op);
+        if (i < 0 || static_cast<size_t>(i) >= s.nodes.size() ||
+            s.nodes[static_cast<size_t>(i)].type != NodeType::Light)
+            return fail("light_set: target is not a light node");
+        Node& n = s.nodes[static_cast<size_t>(i)];
+        if (op.contains("type")) {
+            LightType lt;
+            if (!parse_light_type(require_str(op, "type", ""), lt))
+                return fail("light_set: type must be sun, point or spot, got '" +
+                            require_str(op, "type", "") + "'");
+            n.light = lt;
+        }
+        if (op.contains("color") || op.contains("albedo"))
+            n.light_color = require_vec3(op, "color", require_vec3(op, "albedo", n.light_color));
+        if (op.contains("intensity")) {
+            n.light_intensity = require_f(op, "intensity", n.light_intensity);
+            if (n.light_intensity < 0)
+                return fail("light_set: intensity must be >= 0, got " +
+                            std::to_string(n.light_intensity));
+        }
+        if (op.contains("range")) {
+            n.light_range = require_f(op, "range", n.light_range);
+            if (n.light_range < 0)
+                return fail("light_set: range must be >= 0 (0 = unlimited), got " +
+                            std::to_string(n.light_range));
+        }
+        if (op.contains("angle")) {
+            n.light_angle_deg = require_f(op, "angle", n.light_angle_deg);
+            if (n.light_angle_deg < 1 || n.light_angle_deg > 180)
+                return fail("light_set: angle must be 1..180 degrees, got " +
+                            std::to_string(n.light_angle_deg));
+        }
+        if (op.contains("translation")) n.translation = require_vec3(op, "translation", n.translation);
+        if (op.contains("rotation")) n.rotation_deg = require_vec3(op, "rotation", n.rotation_deg);
+        return {true, "set light " + n.name, light_json(n)};
+    }
+
+    if (kind == "light_report") {
+        nlohmann::json lights = nlohmann::json::array();
+        int suns = 0, points = 0, spots = 0;
+        for (const auto& n : s.nodes) {
+            if (n.type != NodeType::Light) continue;
+            if (n.light == LightType::Sun) ++suns;
+            else if (n.light == LightType::Point) ++points;
+            else ++spots;
+            lights.push_back(light_json(n));
+        }
+        return {true,
+                "lights: " + std::to_string(lights.size()) + " (" + std::to_string(suns) +
+                    " sun, " + std::to_string(points) + " point, " + std::to_string(spots) +
+                    " spot), all live, none baked",
+                {{"lights", lights},
+                 {"count", static_cast<int>(lights.size())},
+                 {"sun", suns},
+                 {"point", points},
+                 {"spot", spots},
+                 {"baking", "deferred — lightmap UVs + atlas + bake pass are a "
+                            "P10/P11 follow-on (see DESIGN-1.5.md Pillar 4); "
+                            "every light in this scene is live, none is baked"},
+                 {"coverage",
+                  {{"glb", "KHR_lights_punctual: sun/point/spot, colour linear, "
+                           "intensity as written, range + spot cone angles"},
+                   {"fbx", "sun/point/spot with effective colour (linear colour x "
+                           "intensity) as one value; colour/intensity separation "
+                           "is not recoverable through assimp; spot angle carried, "
+                           "range NOT carried (assimp has no range field)"},
+                   {"obj", "OBJ cannot carry lights: a light in the scene is not "
+                           "written to a .obj file"}}}}};
     }
 
     if (kind == "export_obj") {
@@ -2150,7 +5395,248 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         if (path.empty()) return fail("export_obj needs 'path'");
         std::string err;
         if (!export_obj(s, path, err)) return fail("export_obj failed: " + err);
+        int lights = 0;
+        for (const auto& n : s.nodes)
+            if (n.type == NodeType::Light) ++lights;
+        if (lights > 0)
+            return ok("wrote " + path + " (note: OBJ cannot carry lights; " +
+                      std::to_string(lights) + " light(s) in the scene were not written)");
         return ok("wrote " + path);
+    }
+
+    if (kind == "export_fbx") {
+        std::string path = require_str(op, "path");
+        if (path.empty()) return fail("export_fbx needs 'path'");
+        std::string err;
+        FbxExportStats st;
+        if (!export_fbx(s, path, st, err)) return fail("export_fbx failed: " + err);
+        // The report is the point: an FBX that quietly lost a material
+        // property is worse than one that says so. The dropped list and
+        // the notice travel in the result data, not in a log an agent
+        // never reads.
+        nlohmann::json dropped = nlohmann::json::array();
+        for (const auto& d : st.dropped) dropped.push_back(d);
+        return {true,
+                "wrote " + path + " (FBX, " + std::to_string(st.meshes) + " mesh(es), " +
+                    std::to_string(st.materials) + " material(s), " +
+                    std::to_string(st.lights) + " light(s), " +
+                    std::to_string(st.bones) + " bone(s), " + std::to_string(st.clips) +
+                    " clip(s))",
+                {{"path", path},
+                 {"nodes", st.nodes},
+                 {"meshes", st.meshes},
+                 {"materials", st.materials},
+                 {"textures", st.textures},
+                 {"lights", st.lights},
+                 {"bones", st.bones},
+                 {"animations", st.animations},
+                 {"clips", st.clips},
+                 {"dropped", dropped},
+                 {"notice", st.notice}}};
+    }
+
+    if (kind == "export_lods") {
+        // LOD delivery format (decided at Stage 4 start, recorded in
+        // DESIGN-1.5.md Pillar 5): separate files `_LOD0`..`_LOD3`, one
+        // per format. The alternative — one GLB with a named LOD
+        // extension (MSFT_lod) — was measured against reality and
+        // rejected: glTF core has no LOD concept, Blender's glTF
+        // add-on (4.4 / 5.1 manuals) does not list MSFT_lod among its
+        // supported extensions, Godot 4 does not build LOD groups from
+        // it on import (it generates its own LODs with meshoptimizer,
+        // and hand-made LODs are used as separate nodes with visibility
+        // ranges), and FBX / OBJ have no LOD extension at all. Separate
+        // files are the only format that works the same way in Blender,
+        // Godot, FBX, OBJ and GLB — and the only one verifiable here by
+        // re-import. A single-file MSFT_lod export is not built
+        // alongside: two half-done deliveries are worse than one real
+        // one.
+        std::string path = require_str(op, "path");
+        if (path.empty()) return fail("export_lods needs 'path'");
+        std::string format = op.value("format", std::string("glb"));
+        for (char& c : format) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        if (format != "glb" && format != "fbx" && format != "obj")
+            return fail("export_lods: unknown format '" + format + "' (glb, fbx or obj)");
+        int levels = 3;
+        if (op.contains("levels") && op["levels"].is_number())
+            levels = std::max(1, std::min(3, int(op["levels"].get<float>())));
+        // The path's extension, when present, must agree with the
+        // format: silently rewriting hero.obj as hero_LOD0.glb would
+        // be the exporter lying about what it wrote.
+        size_t dot = path.find_last_of('.');
+        size_t slash = path.find_last_of("/\\");
+        std::string stem = path;
+        if (dot != std::string::npos && (slash == std::string::npos || dot > slash)) {
+            std::string ext = path.substr(dot + 1);
+            for (char& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            if (ext != format)
+                return fail("export_lods: path extension '." + ext + "' does not match format '" +
+                            format + "'");
+            stem = path.substr(0, dot);
+        }
+        if (s.meshes.empty()) return fail("export_lods: the scene has no meshes");
+        auto tri_count = [](const Mesh& m) {
+            size_t n = 0;
+            for (const Face& f : m.faces)
+                if (f.v.size() >= 3) n += f.v.size() - 2;
+            return n;
+        };
+        // Build LODs for every mesh that does not have them yet. A mesh
+        // that cannot be reduced fails the whole export with the reason:
+        // shipping its LOD0 geometry at every level and calling it an
+        // LOD would be fake quality, and the per-level ceiling in the
+        // report would be a lie.
+        for (auto& m : s.meshes) {
+            if (int(m.lods.size()) < levels) {
+                std::string err;
+                if (!build_lods(m, levels, err)) {
+                    if (mutates) doc.undo_once();
+                    return fail(err);
+                }
+            }
+        }
+        int lights = 0;
+        for (const auto& n : s.nodes)
+            if (n.type == NodeType::Light) ++lights;
+        // Save every mesh's LOD0 data so the swap below can always be
+        // undone, including on an export failure halfway through.
+        struct SavedMesh {
+            Mesh* m;
+            std::vector<Vec3> positions;
+            std::vector<Face> faces;
+            std::vector<CornerAttr> corner_attr;
+            bool has_uv;
+            std::vector<SkinVert> skin;
+            bool smooth;
+            int lod;
+        };
+        std::vector<SavedMesh> saved;
+        saved.reserve(s.meshes.size());
+        for (auto& m : s.meshes) {
+            saved.push_back({&m, m.positions, m.faces, m.corner_attr, m.has_uv,
+                             m.skin, m.smooth, m.lod});
+        }
+        auto restore_all = [&]() {
+            for (auto& sv : saved) {
+                sv.m->positions = sv.positions;
+                sv.m->faces = sv.faces;
+                sv.m->corner_attr = sv.corner_attr;
+                sv.m->has_uv = sv.has_uv;
+                sv.m->skin = sv.skin;
+                sv.m->smooth = sv.smooth;
+                sv.m->lod = sv.lod;
+                mesh_sync_render(*sv.m);
+            }
+        };
+        nlohmann::json levels_json = nlohmann::json::array();
+        nlohmann::json files_json = nlohmann::json::array();
+        nlohmann::json dropped = nlohmann::json::array();
+        std::string notice;
+        static const float kFrac[3] = {0.60f, 0.30f, 0.15f};
+        for (int level = 0; level <= levels; ++level) {
+            restore_all();
+            if (level > 0) {
+                for (auto& m : s.meshes) {
+                    const LodLevel& lv = m.lods[level - 1];
+                    m.positions = lv.positions;
+                    m.faces = lv.faces;
+                    m.corner_attr = lv.corner_attr;
+                    m.has_uv = lv.has_uv;
+                    m.skin = lv.skin;
+                    m.smooth = lv.smooth;
+                    m.lod = level;
+                    mesh_sync_render(m);
+                }
+            }
+            size_t tris = 0, ceiling = 0;
+            bool any_uv = false, any_skinned = false;
+            for (auto& m : s.meshes) {
+                tris += tri_count(m);
+                // Ceiling per mesh: LOD0's triangles, or that count
+                // times the level fraction, summed over meshes.
+                size_t l0 = 0;
+                if (level == 0) {
+                    l0 = tri_count(m);
+                } else {
+                    // LOD0 count is the saved data's triangle count.
+                    size_t n = 0;
+                    for (const auto& sv : saved) {
+                        if (sv.m != &m) continue;
+                        for (const Face& f : sv.faces)
+                            if (f.v.size() >= 3) n += f.v.size() - 2;
+                    }
+                    l0 = n;
+                }
+                ceiling += level == 0
+                               ? l0
+                               : static_cast<size_t>(std::floor(double(l0) * double(kFrac[level - 1])));
+                if (m.has_uv) any_uv = true;
+                if (!m.skin.empty()) any_skinned = true;
+            }
+            const std::string out =
+                stem + "_LOD" + std::to_string(level) + "." + format;
+            std::string err;
+            bool wok = false;
+            if (format == "glb") {
+                // The journal is passed so the provenance recipe embeds
+                // when it is on (v3.0 P13 slice 3, Family C). The
+                // export_lods op itself is not in the journal yet — it
+                // is recorded after this returns — so the recipe
+                // reproduces the scene, not the export.
+                wok = export_gltf(s, out, GlbPreview{}, &doc.journal, err);
+            } else if (format == "obj") {
+                wok = export_obj(s, out, err);
+            } else {
+                FbxExportStats st;
+                wok = export_fbx(s, out, st, err);
+                // The same dropped items recur at every level; list each
+                // once, or the report reads as four different losses.
+                for (const auto& d : st.dropped) {
+                    bool seen = false;
+                    for (const auto& e : dropped)
+                        if (e.get<std::string>() == d) {
+                            seen = true;
+                            break;
+                        }
+                    if (!seen) dropped.push_back(d);
+                }
+                if (!st.notice.empty() && notice.empty()) notice = st.notice;
+            }
+            if (!wok) {
+                restore_all();
+                if (mutates) doc.undo_once();
+                return fail("export_lods: level " + std::to_string(level) + " failed: " + err);
+            }
+            files_json.push_back(out);
+            levels_json.push_back({{"level", level},
+                                   {"file", out},
+                                   {"triangles", tris},
+                                   {"ceiling", ceiling},
+                                   {"fraction", level == 0 ? 1.0 : double(kFrac[level - 1])},
+                                   {"has_uv", any_uv},
+                                   {"skinned", any_skinned},
+                                   {"lights", format == "obj" ? 0 : lights}});
+        }
+        restore_all();
+        if (format == "obj" && lights > 0) {
+            dropped.push_back("OBJ cannot carry lights; " + std::to_string(lights) +
+                              " light(s) in the scene were not written");
+            if (notice.empty())
+                notice = "OBJ cannot carry lights; lights are in the scene but not in the files";
+        }
+        if (format == "glb" && notice.empty())
+            notice = "separate _LOD0.._LOD3 files; Godot uses hand-made LODs as separate "
+                     "nodes with visibility ranges, and generates its own LODs on import";
+        return {true,
+                "wrote " + std::to_string(levels + 1) + " " + format +
+                    " LOD files (_LOD0.._LOD" + std::to_string(levels) + ")",
+                {{"format", format},
+                 {"levels", levels},
+                 {"files", files_json},
+                 {"levels_report", levels_json},
+                 {"lights_total", lights},
+                 {"dropped", dropped},
+                 {"notice", notice}}};
     }
 
     if (kind == "shade_smooth" || kind == "shade_flat") {
@@ -2251,7 +5737,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             mesh->joint_positions.push_back(
                 transform_point(s.world_matrix(b), Vec3{0, 0, 0}));
         }
-        if (!skin_mesh(*mesh, bones, falloff)) {
+        if (!skin_mesh(s, *mesh, bones, falloff)) {
             return fail("skin: the mesh has no geometry to bind");
         }
         int unbound = 0;
@@ -2440,6 +5926,101 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                  {"resolution", best_res}}};
     }
 
+    // -- Retopology + sculpt (v2.0 P10 slice 2) --------------------------
+    //
+    // retopo is the pipeline stage on top of `remesh`: voxel extraction to
+    // a target triangle count, then warped-quad splitting and
+    // surface-projected relaxation, with the measured quality in the
+    // result. sculpt is a brush stroke (grab / smooth / inflate) in a
+    // radius around a centre, with the displacement measured in world
+    // units. Both are undoable through the normal per-op snapshot.
+    if (kind == "retopo") {
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) {
+            if (mutates) doc.undo_once();
+            return fail("retopo: " + err);
+        }
+        // The count is `count` when both a mesh name and a count are
+        // given (a string `target` names the mesh); a bare numeric
+        // `target` is the count, for the `remesh` op's call shape.
+        long long target = 1000;
+        if (op.contains("count") && op["count"].is_number())
+            target = static_cast<long long>(op["count"].get<float>());
+        else if (op.contains("target") && op["target"].is_number())
+            target = static_cast<long long>(op["target"].get<float>());
+        const double max_planarity = require_f(op, "max_planarity", 0.05f);
+        Mesh out;
+        RetopoReport rep;
+        if (!retopo_mesh(*mesh, out, target, max_planarity, rep)) {
+            if (mutates) doc.undo_once();
+            return fail("retopo: " + rep.error);
+        }
+        // retopo_mesh replaces the whole mesh: the new surface has no
+        // correspondence to the old one, so UVs, skin weights, LOD levels
+        // and the modifier stack do not survive. That is stated here and
+        // in the docs rather than silently dropped.
+        *mesh = std::move(out);
+        mesh_sync_render(*mesh);
+        return {true,
+                "retopologized " + mesh->name + " from " +
+                    std::to_string(rep.faces_before) + " to " +
+                    std::to_string(rep.tris_after) + " triangles (" +
+                    std::to_string(rep.quads_after) + " quads), volume error " +
+                    std::to_string(rep.volume_error_pct) + "%",
+                {{"faces_before", rep.faces_before},
+                 {"tris_after", rep.tris_after},
+                 {"quads_after", rep.quads_after},
+                 {"quad_ratio", rep.quad_ratio},
+                 {"faces_target", rep.faces_target},
+                 {"volume_before", rep.volume_before},
+                 {"volume_after", rep.volume_after},
+                 {"volume_error_pct", rep.volume_error_pct},
+                 {"boundary_edges", rep.boundary_edges},
+                 {"nonmanifold_edges", rep.nonmanifold_edges},
+                 {"degenerate_faces", rep.degenerate_faces},
+                 {"watertight", rep.watertight},
+                 {"resolution", rep.resolution},
+                 {"quads_paired", rep.quads_paired},
+                 {"worst_aspect_before", rep.worst_aspect_before},
+                 {"worst_aspect_after", rep.worst_aspect_after},
+                 {"max_planarity_after", rep.max_planarity_after},
+                 {"uvs_preserved", false},
+                 {"skin_preserved", false}}};
+    }
+
+    if (kind == "sculpt") {
+        std::string err;
+        Mesh* mesh = resolve_modifier_mesh(s, op, err);
+        if (!mesh) {
+            if (mutates) doc.undo_once();
+            return fail("sculpt: " + err);
+        }
+        const std::string brush = lower_copy(require_str(op, "brush", "grab"));
+        const Vec3 center = op.contains("center") ? require_vec3(op, "center", mesh_centroid(*mesh))
+                                                   : mesh_centroid(*mesh);
+        const float radius = require_f(op, "radius", 0.5f);
+        const float strength = require_f(op, "strength", brush == "smooth" ? 0.5f : 0.1f);
+        const Vec3 direction = require_vec3(op, "direction", {0, 0, 1});
+        const int iterations = static_cast<int>(require_f(op, "iterations", 1.0f));
+        SculptReport rep;
+        if (!sculpt_mesh(*mesh, brush, center, radius, strength, direction, iterations, rep)) {
+            if (mutates) doc.undo_once();
+            return fail("sculpt: " + rep.error);
+        }
+        return {true,
+                "sculpted " + mesh->name + " (" + brush + "): " +
+                    std::to_string(rep.affected) + " verts moved, max displacement " +
+                    std::to_string(rep.max_displacement),
+                {{"brush", brush},
+                 {"affected", rep.affected},
+                 {"max_displacement", rep.max_displacement},
+                 {"mean_displacement", rep.mean_displacement},
+                 {"watertight", rep.watertight},
+                 {"boundary_edges", rep.boundary_edges},
+                 {"nonmanifold_edges", rep.nonmanifold_edges}}};
+    }
+
     if (kind == "decimate") {
         Mesh* mesh = s.selected_mesh();
         if (!mesh) return fail("decimate: no mesh");
@@ -2554,6 +6135,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         size_t nodes_before = s.nodes.size();
         size_t meshes_before = s.meshes.size();
         size_t materials_before = s.materials.size();
+        size_t textures_before = s.textures.size();
         GltfImportStats st;
         std::string err;
         // FBX and the other assimp formats go through assimp; glTF keeps its
@@ -2585,6 +6167,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                 s.nodes.resize(nodes_before);
                 s.meshes.resize(meshes_before);
                 s.materials.resize(materials_before);
+            s.textures.resize(textures_before);
                 return fail("import failed via assimp: " +
                             (err.empty() ? std::string("the file contains no mesh geometry")
                                          : err));
@@ -2603,6 +6186,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                 d["vertices"] = fst.vertices;
                 d["cameras"] = fst.cameras;
                 d["lights"] = fst.lights;
+                d["bones"] = fst.bones;
+                d["skins"] = fst.skins;
                 d["reader"] = "assimp";
                 if (!fst.dropped_attributes.empty()) {
                     d["dropped_attributes"] = fst.dropped_attributes;
@@ -2617,12 +6202,14 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             s.nodes.resize(nodes_before);
             s.meshes.resize(meshes_before);
             s.materials.resize(materials_before);
+            s.textures.resize(textures_before);
             return fail("import failed: " + err);
         }
         if (st.meshes == 0 && st.cameras == 0 && st.materials == 0) {
             s.nodes.resize(nodes_before);
             s.meshes.resize(meshes_before);
             s.materials.resize(materials_before);
+            s.textures.resize(textures_before);
             return fail("import read no geometry from " + path);
         }
         if (replace) {
@@ -2635,9 +6222,11 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         data["meshes"] = st.meshes;
         data["primitives"] = st.primitives;
         data["materials"] = st.materials;
+        data["textures"] = st.textures;
         data["faces"] = st.faces;
         data["vertices"] = st.vertices;
         data["cameras"] = st.cameras;
+        data["lights"] = st.lights;
         data["skins"] = st.skins;
         data["bones"] = st.bones;
         data["skinned_vertices"] = st.skinned_vertices;
@@ -2665,6 +6254,526 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             msg += ")";
         }
         return {true, msg, data};
+    }
+
+    // P13 slice 1 — Family A intent compilation and the P13 registry
+    // (v3.0). The conformance ops read the Document journal for
+    // provenance: which planned ops actually ran. A mutating intent op
+    // that fails writes no state, so its undo entry is popped here
+    // instead of leaving a no-op undo step behind.
+    if (kind == "intent_compile" || kind == "intent_clarify" || kind == "intent_conformance" ||
+        kind == "intent_deviate" || kind == "intent_infer_params" || kind == "intent_negatives" ||
+        kind == "intent_multimodal" || kind == "intent_spec_diff" || kind == "intent_to_tests" ||
+        kind == "intent_from_doc" || kind == "intent_completeness" || kind == "intent_assumptions" ||
+        kind == "intent_decompose" || kind == "intent_expand_set" ||
+        kind == "intent_ambiguity_report" || kind == "intent_style_lock" ||
+        kind == "p13_list" || kind == "p13_status") {
+        IntentResult r;
+        if (kind == "intent_compile") r = intent_compile_op(s, op);
+        else if (kind == "intent_clarify") r = intent_clarify_op(s, op);
+        else if (kind == "intent_conformance") r = intent_conformance_op(s, op, doc.journal);
+        else if (kind == "intent_deviate") r = intent_deviate_op(s, op, doc.journal);
+        else if (kind == "intent_infer_params") r = intent_infer_params_op(s, op);
+        else if (kind == "intent_negatives") r = intent_negatives_op(s, op, doc.journal);
+        else if (kind == "intent_multimodal") r = intent_multimodal_op(s, op);
+        else if (kind == "intent_spec_diff") r = intent_spec_diff_op(s, op);
+        else if (kind == "intent_to_tests") r = intent_to_tests_op(s, op);
+        else if (kind == "intent_from_doc") r = intent_from_doc_op(s, op);
+        else if (kind == "intent_completeness") r = intent_completeness_op(s, op);
+        else if (kind == "intent_assumptions") r = intent_assumptions_op(s, op);
+        else if (kind == "intent_decompose") r = intent_decompose_op(s, op);
+        else if (kind == "intent_expand_set") r = intent_expand_set_op(s, op);
+        else if (kind == "intent_ambiguity_report") r = intent_ambiguity_op(s, op);
+        else if (kind == "intent_style_lock") r = intent_style_lock_op(s, op);
+        else if (kind == "p13_list") r = p13_list_op(op);
+        else r = p13_status_op();
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_intent(r);
+    }
+
+    // P13 slice 2 — Family B self-verification (v3.0). The conformance
+    // and hallucination ops read the Document journal for provenance;
+    // the evidence ops read it for the bundle. A mutating verify op
+    // that fails writes no state, so its undo entry is popped here
+    // instead of leaving a no-op undo step behind.
+    if (kind == "verify_render_critique" || kind == "verify_silhouette" ||
+        kind == "verify_proportion" || kind == "verify_conform" ||
+        kind == "verify_multi_view" || kind == "verify_topology_health" ||
+        kind == "verify_repair_plan" || kind == "verify_adversarial" ||
+        kind == "verify_confidence" || kind == "verify_uncertainty" ||
+        kind == "verify_hallucination_guard" || kind == "verify_convergence" ||
+        kind == "verify_contact_sheet" || kind == "verify_material_critique" ||
+        kind == "verify_render_classify" || kind == "verify_oracle_synth" ||
+        kind == "verify_evidence" || kind == "verify_self_diff" ||
+        kind == "verify_regression_gate" || kind == "verify_spec_oracle_run") {
+        VerifyResult r;
+        if (kind == "verify_render_critique") r = verify_render_critique_op(s, op);
+        else if (kind == "verify_silhouette") r = verify_silhouette_op(s, op);
+        else if (kind == "verify_proportion") r = verify_proportion_op(s, op);
+        else if (kind == "verify_conform") r = verify_conform_op(s, op, doc.journal);
+        else if (kind == "verify_multi_view") r = verify_multi_view_op(s, op);
+        else if (kind == "verify_topology_health") r = verify_topology_health_op(s, op);
+        else if (kind == "verify_repair_plan") r = verify_repair_plan_op(s, op);
+        else if (kind == "verify_adversarial") r = verify_adversarial_op(s, op);
+        else if (kind == "verify_confidence") r = verify_confidence_op(s, op);
+        else if (kind == "verify_uncertainty") r = verify_uncertainty_op(s, op);
+        else if (kind == "verify_hallucination_guard")
+            r = verify_hallucination_guard_op(s, op, doc.journal);
+        else if (kind == "verify_convergence") r = verify_convergence_op(op);
+        else if (kind == "verify_contact_sheet") r = verify_contact_sheet_op(s, op);
+        else if (kind == "verify_material_critique") r = verify_material_critique_op(s, op);
+        else if (kind == "verify_render_classify") r = verify_render_classify_op(s, op);
+        else if (kind == "verify_oracle_synth") r = verify_oracle_synth_op(op);
+        else if (kind == "verify_evidence") r = verify_evidence_op(s, op, doc.journal);
+        else if (kind == "verify_self_diff") r = verify_self_diff_op(s, op);
+        else if (kind == "verify_regression_gate") r = verify_regression_gate_op(s, op);
+        else r = verify_spec_oracle_run_op(s, op, doc.journal);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_verify(r);
+    }
+
+    // P13 slice 3 — Family C provenance and determinism (v3.0). The
+    // journal-reading ops take doc.journal; the storing ops take the
+    // scene and write Scene::provenance. A storing op that fails
+    // writes no state, so its undo entry is popped here instead of
+    // leaving a no-op undo step behind.
+    if (kind == "prov_seed" || kind == "prov_recipe" || kind == "prov_replay" ||
+        kind == "prov_stamp" || kind == "prov_environment" || kind == "prov_rng_isolation" ||
+        kind == "prov_determinism_check" || kind == "prov_cross_machine" ||
+        kind == "prov_vertex_lineage" || kind == "prov_scene_graph_lineage" ||
+        kind == "prov_change_journal" || kind == "prov_rebuild_verify" ||
+        kind == "prov_tamper_detect" || kind == "prov_lineage_through_edit" ||
+        kind == "prov_semantic_diff" || kind == "prov_intent_diff" ||
+        kind == "prov_braid_commit" || kind == "prov_recipe_portable" ||
+        kind == "prov_recipe_minimize" || kind == "prov_honest_origin") {
+        ProvResult r;
+        if (kind == "prov_seed") r = prov_seed_op(s, op);
+        else if (kind == "prov_recipe") r = prov_recipe_op(s, op, doc.journal);
+        else if (kind == "prov_replay") r = prov_replay_op(s, op, doc.journal);
+        else if (kind == "prov_stamp") r = prov_stamp_op(s, op);
+        else if (kind == "prov_environment") r = prov_environment_op(op);
+        else if (kind == "prov_rng_isolation") r = prov_rng_isolation_op(s, op);
+        else if (kind == "prov_determinism_check") r = prov_determinism_check_op(s, op, doc.journal);
+        else if (kind == "prov_cross_machine") r = prov_cross_machine_op(s, op, doc.journal);
+        else if (kind == "prov_vertex_lineage") r = prov_vertex_lineage_op(doc.journal);
+        else if (kind == "prov_scene_graph_lineage")
+            r = prov_scene_graph_lineage_op(s, doc.journal);
+        else if (kind == "prov_change_journal") r = prov_change_journal_op(s, op, doc.journal);
+        else if (kind == "prov_rebuild_verify") r = prov_rebuild_verify_op(s, op, doc.journal);
+        else if (kind == "prov_tamper_detect") r = prov_tamper_detect_op(s, op, doc.journal);
+        else if (kind == "prov_lineage_through_edit")
+            r = prov_lineage_through_edit_op(s, op, doc.journal);
+        else if (kind == "prov_semantic_diff") r = prov_semantic_diff_op(s, op, doc.journal);
+        else if (kind == "prov_intent_diff") r = prov_intent_diff_op(s, op, doc.journal);
+        else if (kind == "prov_braid_commit") r = prov_braid_commit_op(s, op, doc.journal);
+        else if (kind == "prov_recipe_portable") r = prov_recipe_portable_op(doc.journal);
+        else if (kind == "prov_recipe_minimize") r = prov_recipe_minimize_op(doc.journal);
+        else r = prov_honest_origin_op(s, op, doc.journal);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_prov(r);
+    }
+
+    // P13 slice 4 — Family D agent protocol (v3.0). The
+    // journal-reading ops take doc.journal; the storing ops take the
+    // scene or document and write Scene::protocol. A storing op that
+    // fails writes no state, so its undo entry is popped here; an op
+    // that succeeds but changed nothing (a duplicate idempotency key,
+    // an empty transaction) reports mutated=false in its data, and
+    // its undo entry is popped too, so the tick does not advance.
+    if (kind == "proto_schema" || kind == "proto_capabilities" || kind == "proto_gap" ||
+        kind == "proto_transaction" || kind == "proto_dry_run" || kind == "proto_idempotency" ||
+        kind == "proto_preconditions" || kind == "proto_postconditions" ||
+        kind == "proto_invariants" || kind == "proto_readonly" || kind == "proto_fork" ||
+        kind == "proto_lock" || kind == "proto_lease" || kind == "proto_cost_estimate" ||
+        kind == "proto_budget_plan" || kind == "proto_constraint_solve" ||
+        kind == "proto_parallel_partition" || kind == "proto_partial_failure" ||
+        kind == "proto_checkpoint" || kind == "proto_job" || kind == "proto_stream" ||
+        kind == "proto_dep_resolve" || kind == "proto_error_taxonomy" ||
+        kind == "proto_self_describing_error" || kind == "proto_status" ||
+        kind == "proto_namespace" || kind == "proto_receipt" || kind == "proto_plan_apply" ||
+        kind == "proto_cost_benefit" || kind == "proto_opset_version") {
+        ProtoResult r;
+        if (kind == "proto_schema") r = proto_schema_op(op);
+        else if (kind == "proto_capabilities") r = proto_capabilities_op(op);
+        else if (kind == "proto_gap") r = proto_gap_op(op);
+        else if (kind == "proto_transaction") r = proto_transaction_op(doc, op);
+        else if (kind == "proto_dry_run") r = proto_dry_run_op(doc, op);
+        else if (kind == "proto_idempotency") r = proto_idempotency_op(doc, op);
+        else if (kind == "proto_preconditions") r = proto_preconditions_op(s, op);
+        else if (kind == "proto_postconditions") r = proto_postconditions_op(doc, op);
+        else if (kind == "proto_invariants") r = proto_invariants_op(s, op);
+        else if (kind == "proto_readonly") r = proto_readonly_op(s, op);
+        else if (kind == "proto_fork") r = proto_fork_op(doc, op);
+        else if (kind == "proto_lock") r = proto_lock_op(s, op);
+        else if (kind == "proto_lease") r = proto_lease_op(s, op);
+        else if (kind == "proto_cost_estimate") r = proto_cost_estimate_op(s, op);
+        else if (kind == "proto_budget_plan") r = proto_budget_plan_op(doc, op);
+        else if (kind == "proto_constraint_solve") r = proto_constraint_solve_op(doc, op);
+        else if (kind == "proto_parallel_partition") r = proto_parallel_partition_op(op);
+        else if (kind == "proto_partial_failure") r = proto_partial_failure_op(doc, op);
+        else if (kind == "proto_checkpoint") r = proto_checkpoint_op(doc, op);
+        else if (kind == "proto_job") r = proto_job_op(doc, op);
+        else if (kind == "proto_stream") r = proto_stream_op(s, doc.journal, op);
+        else if (kind == "proto_dep_resolve") r = proto_dep_resolve_op(doc, op);
+        else if (kind == "proto_error_taxonomy") r = proto_error_taxonomy_op(op);
+        else if (kind == "proto_self_describing_error") r = proto_self_describing_error_op(op);
+        else if (kind == "proto_status") r = proto_status_op(doc, op);
+        else if (kind == "proto_namespace") r = proto_namespace_op(s, op);
+        else if (kind == "proto_receipt") r = proto_receipt_op(s, doc.journal, op);
+        else if (kind == "proto_plan_apply") r = proto_plan_apply_op(doc, op);
+        else if (kind == "proto_cost_benefit") r = proto_cost_benefit_op(s, op);
+        else r = proto_opset_version_op(op);
+        if ((!r.ok || !r.data.value("mutated", true)) && mutates) doc.undo.pop_back();
+        return from_proto(r);
+    }
+
+    // P13 slice 5 — Family E generation strategy. One GenResult per
+    // op; the same "failed or unmutated storing op pops its undo
+    // entry" rule as Family C/D.
+    if (kind == "gen_seed_search" || kind == "gen_population" || kind == "gen_novelty" ||
+        kind == "gen_quarantine" || kind == "gen_budget_first" || kind == "gen_family" ||
+        kind == "gen_style_transfer" || kind == "gen_set_coherence" || kind == "gen_diversity" ||
+        kind == "gen_coverage" || kind == "gen_gap_drive" || kind == "gen_cluster_prompts" ||
+        kind == "gen_retry_strategy" || kind == "gen_learn_prompt" ||
+        kind == "gen_category_templates" || kind == "gen_negative_prompt" ||
+        kind == "gen_weight_schedule" || kind == "gen_curriculum" || kind == "gen_reference_lock" ||
+        kind == "gen_batch_scoring") {
+        GenResult r;
+        if (kind == "gen_seed_search") r = gen_seed_search_op(doc, op);
+        else if (kind == "gen_population") r = gen_population_op(doc, op);
+        else if (kind == "gen_novelty") r = gen_novelty_op(s, op);
+        else if (kind == "gen_quarantine") r = gen_quarantine_op(doc, op);
+        else if (kind == "gen_budget_first") r = gen_budget_first_op(doc, op);
+        else if (kind == "gen_family") r = gen_family_op(doc, op);
+        else if (kind == "gen_style_transfer") r = gen_style_transfer_op(s, op);
+        else if (kind == "gen_set_coherence") r = gen_set_coherence_op(s, op);
+        else if (kind == "gen_diversity") r = gen_diversity_op(doc, op);
+        else if (kind == "gen_coverage") r = gen_coverage_op(s, op);
+        else if (kind == "gen_gap_drive") r = gen_gap_drive_op(doc, op);
+        else if (kind == "gen_cluster_prompts") r = gen_cluster_prompts_op(op);
+        else if (kind == "gen_retry_strategy") r = gen_retry_strategy_op(s, op);
+        else if (kind == "gen_learn_prompt") r = gen_learn_prompt_op(s, op);
+        else if (kind == "gen_category_templates") r = gen_category_templates_op(s, op);
+        else if (kind == "gen_negative_prompt") r = gen_negative_prompt_op(s, op);
+        else if (kind == "gen_weight_schedule") r = gen_weight_schedule_op(s, op);
+        else if (kind == "gen_curriculum") r = gen_curriculum_op(s, op);
+        else if (kind == "gen_reference_lock") r = gen_reference_lock_op(s, op);
+        else r = gen_batch_scoring_op(s, op);
+        if ((!r.ok || !r.data.value("mutated", true)) && mutates) doc.undo.pop_back();
+        return from_gen(r);
+    }
+
+    // P13 slice 6 — Family F verification as a service. One
+    // GateResult per op; all gate ops are read-only, so no undo
+    // entry is ever pushed for them.
+    if (kind == "gate_validate" || kind == "gate_budget" || kind == "gate_report" ||
+        kind == "gate_preflight" || kind == "gate_import_sim" ||
+        kind == "gate_perf_predict" || kind == "gate_texture_budget" ||
+        kind == "gate_shader_variants" || kind == "gate_lod_chain" ||
+        kind == "gate_collision_proxy" || kind == "gate_material_count" ||
+        kind == "gate_uv_overlap" || kind == "gate_texel_density" ||
+        kind == "gate_normal_strength" || kind == "gate_nonmanifold" ||
+        kind == "gate_degenerate" || kind == "gate_scale_consistency" ||
+        kind == "gate_naming" || kind == "gate_interpenetration" ||
+        kind == "gate_fixable") {
+        GateResult r;
+        if (kind == "gate_validate") r = gate_validate_op(s, op);
+        else if (kind == "gate_budget") r = gate_budget_op(s, op);
+        else if (kind == "gate_report") r = gate_report_op(s, op);
+        else if (kind == "gate_preflight") r = gate_preflight_op(s, op);
+        else if (kind == "gate_import_sim") r = gate_import_sim_op(s, op);
+        else if (kind == "gate_perf_predict") r = gate_perf_predict_op(s, op);
+        else if (kind == "gate_texture_budget") r = gate_texture_budget_op(s, op);
+        else if (kind == "gate_shader_variants") r = gate_shader_variants_op(s, op);
+        else if (kind == "gate_lod_chain") r = gate_lod_chain_op(s, op);
+        else if (kind == "gate_collision_proxy") r = gate_collision_proxy_op(s, op);
+        else if (kind == "gate_material_count") r = gate_material_count_op(s, op);
+        else if (kind == "gate_uv_overlap") r = gate_uv_overlap_op(s, op);
+        else if (kind == "gate_texel_density") r = gate_texel_density_op(s, op);
+        else if (kind == "gate_normal_strength") r = gate_normal_strength_op(s, op);
+        else if (kind == "gate_nonmanifold") r = gate_nonmanifold_op(s, op);
+        else if (kind == "gate_degenerate") r = gate_degenerate_op(s, op);
+        else if (kind == "gate_scale_consistency") r = gate_scale_consistency_op(s, op);
+        else if (kind == "gate_naming") r = gate_naming_op(s, op);
+        else if (kind == "gate_interpenetration") r = gate_interpenetration_op(s, op);
+        else r = gate_fixable_op(s, op);
+        return from_gate(r);
+    }
+
+    // P13 slice 7 — Family G geometry intelligence. One GeoResult
+    // per op; the seven repairing ops mutate and push undo, the
+    // thirteen measuring ops are read-only.
+    if (kind == "geo_explain" || kind == "geo_defect_survey" ||
+        kind == "geo_mesh_diff" || kind == "geo_canonicalize" ||
+        kind == "geo_curvature_budget" || kind == "geo_poly_attribution" ||
+        kind == "geo_cost_per_pixel" || kind == "geo_silhouette_decimate" ||
+        kind == "geo_lod_autorepair" || kind == "geo_symmetry_detect" ||
+        kind == "geo_symmetry_repair" || kind == "geo_anomaly" ||
+        kind == "geo_health_score" || kind == "geo_budget_allocate" ||
+        kind == "geo_detail_allocate" || kind == "geo_engine_breakage" ||
+        kind == "geo_pack_feedback" || kind == "geo_rig_from_image" ||
+        kind == "geo_retopo_agent" || kind == "geo_complexity_map") {
+        GeoResult r;
+        if (kind == "geo_explain") r = geo_explain_op(s, op);
+        else if (kind == "geo_defect_survey") r = geo_defect_survey_op(s, op);
+        else if (kind == "geo_mesh_diff") r = geo_mesh_diff_op(s, op);
+        else if (kind == "geo_canonicalize") r = geo_canonicalize_op(s, op);
+        else if (kind == "geo_curvature_budget") r = geo_curvature_budget_op(s, op);
+        else if (kind == "geo_poly_attribution") r = geo_poly_attribution_op(s, op);
+        else if (kind == "geo_cost_per_pixel") r = geo_cost_per_pixel_op(s, op);
+        else if (kind == "geo_silhouette_decimate") r = geo_silhouette_decimate_op(s, op);
+        else if (kind == "geo_lod_autorepair") r = geo_lod_autorepair_op(s, op);
+        else if (kind == "geo_symmetry_detect") r = geo_symmetry_detect_op(s, op);
+        else if (kind == "geo_symmetry_repair") r = geo_symmetry_repair_op(s, op);
+        else if (kind == "geo_anomaly") r = geo_anomaly_op(s, op);
+        else if (kind == "geo_health_score") r = geo_health_score_op(s, op);
+        else if (kind == "geo_budget_allocate") r = geo_budget_allocate_op(s, op);
+        else if (kind == "geo_detail_allocate") r = geo_detail_allocate_op(s, op);
+        else if (kind == "geo_engine_breakage") r = geo_engine_breakage_op(s, op);
+        else if (kind == "geo_pack_feedback") r = geo_pack_feedback_op(s, op);
+        else if (kind == "geo_rig_from_image") r = geo_rig_from_image_op(s, op);
+        else if (kind == "geo_retopo_agent") r = geo_retopo_agent_op(s, op);
+        else r = geo_complexity_map_op(s, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_geo(r);
+    }
+
+    // P13 slice 8 — Family H cross-engine interop. One InteropResult
+    // per op; the five scene-changing ops (unit_normalize,
+    // retarget_foot, axis_convert, bake_transforms, fbx_read) and the
+    // read actions of step/usd mutate and push undo, the rest are
+    // read-only (file writes touch no scene state).
+    if (kind == "interop_intent_preserving" || kind == "interop_lossy_predict" ||
+        kind == "interop_auto_format" || kind == "interop_multi_target" ||
+        kind == "interop_roundtrip_gate" || kind == "interop_extension_aware" ||
+        kind == "interop_unit_normalize" || kind == "interop_material_intent" ||
+        kind == "interop_rig_map_infer" || kind == "interop_retarget_foot" ||
+        kind == "interop_axis_convert" || kind == "interop_bake_transforms" ||
+        kind == "interop_fbx_write" || kind == "interop_fbx_read" ||
+        kind == "interop_step" || kind == "interop_usd" || kind == "interop_compat_report") {
+        InteropResult r;
+        if (kind == "interop_intent_preserving") r = interop_intent_preserving_op(s, op);
+        else if (kind == "interop_lossy_predict") r = interop_lossy_predict_op(s, op);
+        else if (kind == "interop_auto_format") r = interop_auto_format_op(s, op);
+        else if (kind == "interop_multi_target") r = interop_multi_target_op(s, op);
+        else if (kind == "interop_roundtrip_gate") r = interop_roundtrip_gate_op(s, op);
+        else if (kind == "interop_extension_aware") r = interop_extension_aware_op(s, op);
+        else if (kind == "interop_unit_normalize") r = interop_unit_normalize_op(s, op);
+        else if (kind == "interop_material_intent") r = interop_material_intent_op(s, op);
+        else if (kind == "interop_rig_map_infer") r = interop_rig_map_infer_op(s, op);
+        else if (kind == "interop_retarget_foot") r = interop_retarget_foot_op(s, op);
+        else if (kind == "interop_axis_convert") r = interop_axis_convert_op(s, op);
+        else if (kind == "interop_bake_transforms") r = interop_bake_transforms_op(s, op);
+        else if (kind == "interop_fbx_write") r = interop_fbx_write_op(s, op);
+        else if (kind == "interop_fbx_read") r = interop_fbx_read_op(s, op);
+        else if (kind == "interop_step") r = interop_step_op(s, op);
+        else if (kind == "interop_usd") r = interop_usd_op(s, op);
+        else r = interop_compat_report_op(s, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_interop(r);
+    }
+
+    // P13 slice 9 — Family I rigging and animation intelligence. One
+    // RigiResult per op; the thirteen mutating ops push undo, the three
+    // read-only ops (map_infer, validate, solve_report) do not, and
+    // foot_slide / pole_vector mutate only with "apply": true.
+    if (kind == "rig_from_proportions" || kind == "rig_family" ||
+        kind == "rig_digitigrade" || kind == "rig_facial" ||
+        kind == "rig_control_rig" || kind == "rig_map_infer" ||
+        kind == "rig_retarget" || kind == "rig_foot_slide" ||
+        kind == "rig_ground_align" || kind == "rig_pole_vector" ||
+        kind == "rig_fk_ik_blend" || kind == "rig_weight_norm" ||
+        kind == "rig_mocap_import" || kind == "rig_motion_blend" ||
+        kind == "rig_procedural_gait" || kind == "rig_motion_plan" ||
+        kind == "rig_validate" || kind == "rig_solve_report") {
+        RigiResult r;
+        if (kind == "rig_from_proportions") r = rig_from_proportions_op(s, op);
+        else if (kind == "rig_family") r = rig_family_op(s, op);
+        else if (kind == "rig_digitigrade") r = rig_digitigrade_op(s, op);
+        else if (kind == "rig_facial") r = rig_facial_op(s, op);
+        else if (kind == "rig_control_rig") r = rig_control_rig_op(s, op);
+        else if (kind == "rig_map_infer") r = rig_map_infer_op(s, op);
+        else if (kind == "rig_retarget") r = rig_retarget_op(s, op);
+        else if (kind == "rig_foot_slide") r = rig_foot_slide_op(s, op);
+        else if (kind == "rig_ground_align") r = rig_ground_align_op(s, op);
+        else if (kind == "rig_pole_vector") r = rig_pole_vector_op(s, op);
+        else if (kind == "rig_fk_ik_blend") r = rig_fk_ik_blend_op(s, op);
+        else if (kind == "rig_weight_norm") r = rig_weight_norm_op(s, op);
+        else if (kind == "rig_mocap_import") r = rig_mocap_import_op(s, op);
+        else if (kind == "rig_motion_blend") r = rig_motion_blend_op(s, op);
+        else if (kind == "rig_procedural_gait") r = rig_procedural_gait_op(s, op);
+        else if (kind == "rig_motion_plan") r = rig_motion_plan_op(s, op);
+        else if (kind == "rig_validate") r = rig_validate_op(s, op);
+        else r = rig_solve_report_op(s, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_rigi(r);
+    }
+
+    // P13 slice 10 — Family J mem20 substrate integration. One
+    // MemResult per op; the Document-taking ops (skill run/capture,
+    // crew fan-out, cross-tool chains, recipe share, request queue)
+    // get the whole Document because they read the journal or apply
+    // inner ops, the rest work on the Scene.
+    if (kind == "mem_toolchest" || kind == "mem_catalog" || kind == "mem_braid" ||
+        kind == "mem_skill_capture" || kind == "mem_crew_fanout" || kind == "mem_task_split" ||
+        kind == "mem_cross_tool" || kind == "mem_fallback_label" ||
+        kind == "mem_roadmap_report" || kind == "mem_confidence_handoff" ||
+        kind == "mem_capability_advertise" || kind == "mem_failure_log" ||
+        kind == "mem_recipe_share" || kind == "mem_dedup" || kind == "mem_request_queue" ||
+        kind == "mem_request_protocol" || kind == "mem_quota" || kind == "mem_lifecycle" ||
+        kind == "mem_release_bundle" || kind == "mem_trump") {
+        MemResult r;
+        if (kind == "mem_toolchest") r = mem_toolchest_op(s, op);
+        else if (kind == "mem_catalog") r = mem_catalog_op(s, op);
+        else if (kind == "mem_braid") r = mem_braid_op(s, op);
+        else if (kind == "mem_skill_capture") r = mem_skill_capture_op(doc, op);
+        else if (kind == "mem_crew_fanout") r = mem_crew_fanout_op(doc, op);
+        else if (kind == "mem_task_split") r = mem_task_split_op(s, op);
+        else if (kind == "mem_cross_tool") r = mem_cross_tool_op(doc, op);
+        else if (kind == "mem_fallback_label") r = mem_fallback_label_op(s, op);
+        else if (kind == "mem_roadmap_report") r = mem_roadmap_report_op(s, op);
+        else if (kind == "mem_confidence_handoff") r = mem_confidence_handoff_op(s, op);
+        else if (kind == "mem_capability_advertise") r = mem_capability_advertise_op(s, op);
+        else if (kind == "mem_failure_log") r = mem_failure_log_op(s, op);
+        else if (kind == "mem_recipe_share") r = mem_recipe_share_op(doc, op);
+        else if (kind == "mem_dedup") r = mem_dedup_op(s, op);
+        else if (kind == "mem_request_queue") r = mem_request_queue_op(doc, op);
+        else if (kind == "mem_request_protocol") r = mem_request_protocol_op(s, op);
+        else if (kind == "mem_quota") r = mem_quota_op(s, op);
+        else if (kind == "mem_lifecycle") r = mem_lifecycle_op(s, op);
+        else if (kind == "mem_release_bundle") r = mem_release_bundle_op(s, op);
+        else r = mem_trump_op(s, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_mem(r);
+    }
+
+    // P13 slice 11 — Family K MSPaint floor. One UxResult per op;
+    // the Document-taking ops (plain_errors try, prompt_to_asset,
+    // explain_undo, plain_diff) get the whole Document because they
+    // run ops on a scratch copy, apply a plan, or read the undo
+    // stack; the rest work on the Scene.
+    if (kind == "ux_single_canvas" || kind == "ux_plain_errors" ||
+        kind == "ux_prompt_to_asset" || kind == "ux_nl_select" ||
+        kind == "ux_progressive" || kind == "ux_assumption_prompt" ||
+        kind == "ux_explain_undo" || kind == "ux_canvas_markers" ||
+        kind == "ux_plain_diff" || kind == "ux_plain_confidence") {
+        UxResult r;
+        if (kind == "ux_single_canvas") r = ux_single_canvas_op(s, op);
+        else if (kind == "ux_plain_errors") r = ux_plain_errors_op(doc, op);
+        else if (kind == "ux_prompt_to_asset") r = ux_prompt_to_asset_op(doc, op);
+        else if (kind == "ux_nl_select") r = ux_nl_select_op(s, op);
+        else if (kind == "ux_progressive") r = ux_progressive_op(s, op);
+        else if (kind == "ux_assumption_prompt") r = ux_assumption_prompt_op(s, op);
+        else if (kind == "ux_explain_undo") r = ux_explain_undo_op(doc, op);
+        else if (kind == "ux_canvas_markers") r = ux_canvas_markers_op(s, op);
+        else if (kind == "ux_plain_diff") r = ux_plain_diff_op(doc, op);
+        else r = ux_plain_confidence_op(s, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_ux(r);
+    }
+
+    // P13 slice 12 — Family L generative pipeline layer. One
+    // GenPipeResult per op; the Document-taking ops (worker
+    // dispatch, pipeline graph, cross-host replay, video to 4D)
+    // get the whole Document because they apply inner ops, run
+    // stages, or add meshes; the rest work on the Scene.
+    if (kind == "gen_provider_registry" || kind == "gen_hardware_preflight" ||
+        kind == "gen_licence_gate" || kind == "gen_checkout_provenance" ||
+        kind == "gen_revision_pin" || kind == "gen_worker_dispatch" ||
+        kind == "gen_capability_route" || kind == "gen_cost_estimate" ||
+        kind == "gen_weight_prefetch" || kind == "gen_pipeline_graph" ||
+        kind == "gen_stage_lineage" || kind == "gen_cross_modal_verify" ||
+        kind == "gen_degradation_report" || kind == "gen_fallback_chain" ||
+        kind == "gen_plan_dryrun" || kind == "gen_gpu_budget" ||
+        kind == "gen_batch_shard" || kind == "gen_quarantine_class" ||
+        kind == "gen_cross_host_replay" || kind == "gen_weight_verify" ||
+        kind == "gen_latent_roundtrip" || kind == "gen_seed_derive" ||
+        kind == "gen_negative_report" || kind == "gen_multiview_consistency" ||
+        kind == "gen_camera_path" || kind == "gen_gp_buffer" ||
+        kind == "gen_novelview_video" || kind == "gen_interp_validate" ||
+        kind == "gen_video_to_4d" || kind == "gen_unified_raster" ||
+        kind == "gen_keyframe_sheet" || kind == "gen_video_gate" ||
+        kind == "gen_av_sync_verify" || kind == "gen_temporal_score" ||
+        kind == "gen_flicker_detect" || kind == "gen_geometry_video_roundtrip" ||
+        kind == "gen_prompt_route" || kind == "gen_auto_escalate" ||
+        kind == "gen_confidence_propagate" || kind == "gen_prompt_cache" ||
+        kind == "gen_review_report" || kind == "gen_stage_contract" ||
+        kind == "gen_repro_bundle") {
+        GenPipeResult r;
+        if (kind == "gen_provider_registry") r = gen_provider_registry_op(s, op);
+        else if (kind == "gen_hardware_preflight") r = gen_hardware_preflight_op(s, op);
+        else if (kind == "gen_licence_gate") r = gen_licence_gate_op(s, op);
+        else if (kind == "gen_checkout_provenance") r = gen_checkout_provenance_op(s, op);
+        else if (kind == "gen_revision_pin") r = gen_revision_pin_op(s, op);
+        else if (kind == "gen_worker_dispatch") r = gen_worker_dispatch_op(doc, op);
+        else if (kind == "gen_capability_route") r = gen_capability_route_op(s, op);
+        else if (kind == "gen_cost_estimate") r = gen_cost_estimate_op(s, op);
+        else if (kind == "gen_weight_prefetch") r = gen_weight_prefetch_op(s, op);
+        else if (kind == "gen_pipeline_graph") r = gen_pipeline_graph_op(doc, op);
+        else if (kind == "gen_stage_lineage") r = gen_stage_lineage_op(s, op);
+        else if (kind == "gen_cross_modal_verify") r = gen_cross_modal_verify_op(s, op);
+        else if (kind == "gen_degradation_report") r = gen_degradation_report_op(s, op);
+        else if (kind == "gen_fallback_chain") r = gen_fallback_chain_op(s, op);
+        else if (kind == "gen_plan_dryrun") r = gen_plan_dryrun_op(s, op);
+        else if (kind == "gen_gpu_budget") r = gen_gpu_budget_op(s, op);
+        else if (kind == "gen_batch_shard") r = gen_batch_shard_op(s, op);
+        else if (kind == "gen_quarantine_class") r = gen_quarantine_class_op(s, op);
+        else if (kind == "gen_cross_host_replay") r = gen_cross_host_replay_op(doc, op);
+        else if (kind == "gen_weight_verify") r = gen_weight_verify_op(s, op);
+        else if (kind == "gen_latent_roundtrip") r = gen_latent_roundtrip_op(s, op);
+        else if (kind == "gen_seed_derive") r = gen_seed_derive_op(s, op);
+        else if (kind == "gen_negative_report") r = gen_negative_report_op(s, op);
+        else if (kind == "gen_multiview_consistency") r = gen_multiview_consistency_op(s, op);
+        else if (kind == "gen_camera_path") r = gen_camera_path_op(s, op);
+        else if (kind == "gen_gp_buffer") r = gen_gp_buffer_op(s, op);
+        else if (kind == "gen_novelview_video") r = gen_novelview_video_op(s, op);
+        else if (kind == "gen_interp_validate") r = gen_interp_validate_op(s, op);
+        else if (kind == "gen_video_to_4d") r = gen_video_to_4d_op(doc, op);
+        else if (kind == "gen_unified_raster") r = gen_unified_raster_op(s, op);
+        else if (kind == "gen_keyframe_sheet") r = gen_keyframe_sheet_op(s, op);
+        else if (kind == "gen_video_gate") r = gen_video_gate_op(s, op);
+        else if (kind == "gen_av_sync_verify") r = gen_av_sync_verify_op(s, op);
+        else if (kind == "gen_temporal_score") r = gen_temporal_score_op(s, op);
+        else if (kind == "gen_flicker_detect") r = gen_flicker_detect_op(s, op);
+        else if (kind == "gen_geometry_video_roundtrip") r = gen_geometry_video_roundtrip_op(s, op);
+        else if (kind == "gen_prompt_route") r = gen_prompt_route_op(s, op);
+        else if (kind == "gen_auto_escalate") r = gen_auto_escalate_op(s, op);
+        else if (kind == "gen_confidence_propagate") r = gen_confidence_propagate_op(s, op);
+        else if (kind == "gen_prompt_cache") r = gen_prompt_cache_op(s, op);
+        else if (kind == "gen_review_report") r = gen_review_report_op(s, op);
+        else if (kind == "gen_stage_contract") r = gen_stage_contract_op(s, op);
+        else r = gen_repro_bundle_op(s, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_genpipe(r);
+    }
+
+    // P17 slice 1 — the brief-to-catalogue factory loop. One
+    // FactoryResult per op; the Document-taking ops get the whole
+    // Document because they apply inner ops through the dispatcher.
+    // P17 slice 2 adds factory_retry, factory_gametest,
+    // factory_batch and factory_shot.
+    if (kind == "factory_submit" || kind == "factory_queue" || kind == "factory_run" ||
+        kind == "factory_status" || kind == "factory_ground" || kind == "factory_video" ||
+        kind == "factory_neural" || kind == "factory_cost" || kind == "factory_cancel" ||
+        kind == "factory_report" || kind == "factory_retry" || kind == "factory_gametest" ||
+        kind == "factory_batch" || kind == "factory_shot") {
+        FactoryResult r;
+        if (kind == "factory_submit") r = factory_submit_op(doc, op);
+        else if (kind == "factory_queue") r = factory_queue_op(s, op);
+        else if (kind == "factory_run") r = factory_run_op(doc, op);
+        else if (kind == "factory_status") r = factory_status_op(s, op);
+        else if (kind == "factory_ground") r = factory_ground_op(s, op);
+        else if (kind == "factory_video") r = factory_video_op(doc, op);
+        else if (kind == "factory_neural") r = factory_neural_op(doc, op);
+        else if (kind == "factory_cost") r = factory_cost_op(s, op);
+        else if (kind == "factory_cancel") r = factory_cancel_op(s, op);
+        else if (kind == "factory_retry") r = factory_retry_op(doc, op);
+        else if (kind == "factory_gametest") r = factory_gametest_op(doc, op);
+        else if (kind == "factory_batch") r = factory_batch_op(doc, op);
+        else if (kind == "factory_shot") r = factory_shot_op(doc, op);
+        else r = factory_report_op(s, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_factory(r);
     }
 
     if (mutates) {

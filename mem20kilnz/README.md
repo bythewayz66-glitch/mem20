@@ -4,25 +4,67 @@ A cleanroom, agent-first 3D subsystem for mem20: a C++ geometry kernel driven
 over JSON-RPC, wrapped in a Python package with budgets, a read-only glTF
 validator, and a CLI that turns a written brief into a real asset.
 
-The human surface is deliberately secondary. The primary caller is an agent.
+There is no human frontend. The caller is an agent — AI use only
+(Jesse, Dec 7, 2026). Preview PNGs exist only as agent verification,
+not as a human canvas.
 
 ## What is actually implemented
 
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **103 ops** on the C++ kernel, with an automated drift guard
+- **452 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
   without loss. 17 fixtures are covered; malformed files are rejected with a
   reason rather than crashing.
-- **OBJ import and export.**
+- **OBJ import and export.** Export writes `vt` lines, faces as `v/vt/vn`,
+  and a real `.mtl` with `map_Kd` / `map_Bump` / `map_Ke` pointing at the
+  texture files written alongside; import keeps the per-corner UVs and
+  normals the file carried.
+- **FBX export (new in v1.5 Pillar 2) and import, both via assimp 5.3.**
+  Export (`export_fbx`) writes geometry, UVs, normals, skinning, diffuse
+  colour, the embedded diffuse texture and animation curves (FBX 7.5
+  binary). The export report names what the format cannot carry:
+  metallic is dropped (no FBX/Phong slot), roughness is mapped to Phong
+  shininess, the emissive colour is in the file but assimp writes no
+  EmissiveFactor, and assimp invents Ambient/Specular (0.2, 0.2, 0.2).
+  Import reads bones and skin weights back (joints, inverse-bind
+  matrices, per-position weights). Full PBR parity needs a cleanroom
+  FBX writer — scoped as the follow-on, not built here. The FBX file
+  has not yet been opened in Blender 5.2; that verification is still
+  open (no Blender on this host).
+- **Textures.** Materials carry base-colour, metallic-roughness, normal,
+  occlusion and emissive slots over a scene texture store (encoded PNG/JPEG
+  bytes with real width/height read from the file header, checked against
+  the `budgets.py` texture cap for the role). Five ops: `texture_import`,
+  `texture_create` (checker / gradient PNG generated in memory),
+  `set_texture`, `uv_box`, `uv_planar`. The GLB exporter links all five
+  slots and the GLB importer preserves them, byte-identically.
 - **Mesh operations** including decimation, normals, booleans, remesh, smoothing,
   subdivision (loop, Catmull-Clark), wireframe, shrinkwrap, symmetrize, extrude,
   bevel, and per-vertex transform ops.
 - **Rig operations** including two-bone inverse kinematics, parenting, skinning,
   and pose application.
+- **Lighting (new in v1.5 Pillar 4).** Sun / Point / Spot lights are real
+  scene data — sRGB colour, intensity, range, and (for Spot) the cone
+  angle — carried in scene JSON and exported to GLB via
+  `KHR_lights_punctual` and to FBX as assimp lights (OBJ cannot carry
+  lights, and the export says so). Three ops: `light_add`, `light_set`,
+  `light_report` (which also reports per-format coverage; every
+  light is live — baking into a texture is the separate `light_bake`
+  op, v2.0 P11 slice 2). No default Sun is ever
+  injected; a light exists only if an agent or an import put it there.
+  The software renderer shades with the lights: a Sun brightens the
+  scene, a red Point light tints it red, a Spot's cone direction
+  matters. Measured FBX limits, named in the export report: range is
+  not carried (assimp's `aiLight` has no range field), colour and
+  intensity travel as one effective colour, and the written colour is
+  pre-divided by 10 because assimp's FBX exporter writes a constant
+  Intensity of 1000.0 while its importer applies Colour × Intensity /
+  100 — without the division every re-imported light would be 10× too
+  bright.
 - **A natural-language and JSON-RPC agent surface.** The engine prefers, in
   order: literal JSON, the kiln DSL, a built-in English intent handler, then an
   LLM.
@@ -31,8 +73,279 @@ not a roadmap.
   at the kernel.
 - **Authored triangle budgets** per asset family, with detail tiers and LOD
   ceilings (`mem20kilnz/budgets.py`).
+- **LODs that actually ship.** The `lod` op builds LOD1–3 with the QEM
+  decimator at 60 / 30 / 15% of the LOD0 triangle count, preserving
+  UVs, normals and skin weights through the decimation (the old
+  version dropped UVs and left skin indexed by dead vertices). The
+  `export_lods` op writes `_LOD0`…`_LOD3` files in GLB, FBX or OBJ —
+  separate files, not a single GLB with an MSFT_lod extension, because
+  Blender does not list MSFT_lod, Godot 4 does not build LOD groups
+  from it, and FBX/OBJ have no LOD extension at all. Each level is
+  measured on export: triangles at or under its ceiling, 0 degenerate
+  / non-finite / non-manifold, textures, skin and lights carried (OBJ
+  honestly cannot carry lights). A level that cannot reach its ceiling
+  fails with the reason instead of shipping over budget.
 
-## 4.0 — the build gate (`mem20kilnz/ecosystem.py`)
+## v1.5 — released Dec 8, 2026 (package 1.5.0)
+
+AI-first 3D modeler set to rival Blender, diamond quality — see
+`DESIGN-1.5.md` for the design, `VISION.md` for the long-term view,
+and `SPEC-STAGES-GATES-OBJECTIVES.md` for every stage, gate and
+objective with the command that proves it. Pillar 1 (textures) is
+done: see the Texture ops section in `TODO.md`. Pillar 2 (export
+parity: FBX/OBJ/GLB, per-material colour-space tracking) is done:
+see the Pillar 2 section in `TODO.md` — one scene exports to all
+three formats and re-imports with geometry, UVs, materials, skinning
+and animation intact, except the named FBX limits above and the
+still-open Blender 5.2 check. Pillar 3 (full rigging: rig families,
+control rigs, constraints, foot planting, weight cleanup, mocap) is
+done: see the Pillar 3 section in `TODO.md`. Pillar 4 (lighting:
+Sun/Point/Spot export to GLB and FBX, renderer shading, baking
+deferred with honest reporting) is done: see the Pillar 4 section in
+`TODO.md`. PR #525 (no Camera/Sun in GLB, sRGB→linear colours) is
+merged. Vision gates V1–V3 run as
+`python3 mem20kilnz/tests/check_vision_gates.py`.
+
+## v2.0 P7 slice 1 — solid kernel foundation (branch `kilnz/v2.0/solid-kernel-1`)
+
+A real B-Rep solid in the kernel: faces/edges/vertices with closed,
+watertight topology, convex-polyhedron exact CSG booleans (union,
+intersection, difference), and a tessellation bridge — six new ops
+(`solid_create`, `solid_boolean`, `solid_volume`, `solid_check`,
+`solid_tessellate`, `solid_from_mesh`), 144 → 150 ops. Measured:
+box–box union 1.5 / intersection 0.5 / difference 0.5 exact;
+sphere–sphere lens 0.159173 at segments 32 (−2.7% vs the analytic
+ideal, pure tessellation error) and 0.162497 at segments 64 (−0.69%);
+the volume identity S1∪S2 = S1+S2−S1∩S2 holds to 1e-6. NURBS +
+loft/sweep/revolve landed in P7 slice 2 (below); fillets and
+`solid_check` hardening landed in P7 slice 3 (below); the sketch
+constraint solver is the final P7 slice. See the P7 slice 1
+section in `TODO.md` for the evidence, and `engine/docs/RPC.md`
+for the op reference.
+
+## v2.0 P7 slice 2 — NURBS + loft / sweep / revolve (branch `kilnz/v2.0/solid-nurbs`)
+
+NURBS curves and surfaces as real kernel data, evaluated in double
+precision by de Boor, plus loft, sweep and revolve builders that
+tessellate through the slice-1 bridge into closed solids — seven new
+ops (`nurbs_curve`, `nurbs_circle`, `nurbs_surface`, `nurbs_eval`,
+`loft`, `sweep`, `revolve`), 150 → 157 ops. Measured: the exact
+rational circle evaluates on the circle to 2e-8; loft of two r=1
+circles 2 apart gives a cylinder of volume 6.273 vs 2π = 6.283
+(−0.16%, converging with resolution: 6.122 at nu=16, 6.281 at
+nu=128); sweep of an r=0.5 circle along a straight 3-long path
+2.352 vs 0.75π (−0.16%); sweep torus (R=1, r=0.25) 1.228 vs
+2π²Rr² = 1.234 (−0.45%); revolve cylinder 6.273 (−0.16%), cone
+2.091 vs 2π/3 (−0.16%), torus 1.230 (−0.32%). Solid → mesh → solid
+round-trips the loft cylinder with identical volume. Booleans on
+NURBS-derived solids are out of scope for this slice — measured: a
+lofted cylinder unions with a box at nv=2 but fails at the default
+nv=32 (the slice-1 boolean's T-junction splitting does not converge
+on the stacked-row triangulation); a torus is refused by the
+convexity check. Fillets landed in P7 slice 3 (below); the sketch
+constraint solver is the final P7 slice. See the P7 slice 2 section
+in `TODO.md` for the evidence, and `engine/docs/RPC.md` for the op
+reference.
+
+## v2.0 P7 slice 3 — Fillets + solid_check hardening (branch `kilnz/v2.0/solid-fillets`)
+
+A real fillet op (`solid_fillet`), 157 → 158 ops: all edges of a
+convex solid rounded by the offset/Minkowski construction (erode by
+r, then flat faces, slerp cylinder strips and slerp-subdivided
+spherical patches), or one edge rounded by trimming its two faces
+to their tangent lines and inserting a cylinder strip with the end
+faces' corners replaced by the arc — the single-edge form only for
+extruded ends, anything else refused with the reason named.
+Measured (radius 0.1, segments 16): unit cube, all edges, 0.975442
+vs analytic 0.975587 (−0.015%); box 2×1×1, all edges, 1.966808 vs
+1.967003 (−0.010%); unit cube, one edge, 0.997841 vs 0.997854
+(−0.0013%); all watertight, all converging with segment count.
+`solid_check` now verifies per-face outward winding — a
+mixed-orientation mesh with positive volume fails with "wound
+inward" (the slice-2 cap-winding bug class, now caught at load and
+at `solid_from_mesh`). See the P7 slice 3 section in `TODO.md` for
+the evidence, and `engine/docs/RPC.md` for the op reference.
+
+## v2.0 P7 slice 4 — Sketch constraint solver (branch `kilnz/v2.0/solid-sketch`)
+
+The final P7 slice: a real 2D sketch constraint solver in the
+kernel. A sketch is points, lines, circles and arcs plus
+constraints (coincident, horizontal, vertical, parallel,
+perpendicular, equal length, fixed distance, fixed point), solved
+by Levenberg–Marquardt in double precision to a 1e-9 residual
+tolerance (length constraints in world units, angle constraints
+in radians, via atan2 so the solver must rotate rather than
+stretch or collapse the geometry). The status is reported
+honestly — fully constrained, under-constrained (with the
+remaining degrees of freedom named), or conflicting (with the
+worst constraint and its residual) — never faked. A sloppy
+rectangle (corners off by up to 0.1) solves fully constrained to
+exactly (0,0), (2,0), (2,1), (0,1) and extrudes 3 deep to volume
+exactly 6.0 through the existing B-Rep path; a conflicting pair
+(distance 2.0 and 3.0 on the same points) reports conflicting
+with max residual ≈ 0.5; a single unconstrained line reports
+under-constrained with dof 4. Six new ops, 158 → 164, each with a
+dispatcher entry, a DSL verb and a `docs/RPC.md` row. **P7 is now
+done** — the only remaining P7 item is non-convex booleans, which
+was never in scope for these slices. See the P7 slice 4 section
+in `TODO.md` for the evidence, and `engine/docs/RPC.md` for the
+op reference.
+
+## v2.0 P9 slice 1 — Modifier stack + mirror / array / bevel (branch `kilnz/v2.0/modifier-stack`)
+
+The first P9 slice: a real modifier stack in the kernel. A stack is a
+named, ordered, non-destructive list held on a mesh — the base mesh is
+never touched by it; evaluation copies the base and applies the enabled
+modifiers in order, and `modifier_apply` bakes the evaluated result
+into the base. `modifier_eval` reports the geometry after the base and
+after each modifier (verts, triangles, volume, bounds, watertight), so
+an agent can see what each step did; `describe` lists the stack on
+each mesh node. Six new ops, 164 → 170, each with a dispatcher entry,
+a DSL verb and a `docs/RPC.md` row. Mirror is in mesh-local space —
+mirroring a centred cube is the identity, and mirroring a cube with
+its +x face deleted closes it (10 tris, volume 20/3, open → 12 tris,
+volume exactly 8.0, watertight). Array x3 offset [2, 0, 0] gives 24
+verts, 36 tris, volume 24.0. Bevel is a chamfer with the analytic
+volume 8 − 12t² + (16/3)t³ on a 2×2×2 cube: t=0.12 → 7.836416,
+t=0.5 → 17/3, both watertight. A lone-edge bevel leaves its two end
+corners open (10 boundary edges) — the kernel's `bevel_edges` only
+builds a corner fan with ≥ 3 offset verts, and the eval step reports
+that honestly instead of hiding it. Stack order is measurable: array
+then mirror gives 36 tris and volume 24.0, mirror then array gives 24
+tris and volume 16.0. The geometry-node-equivalent op algebra is P9
+slice 2, not this slice. See the P9 slice 1 section in `TODO.md` for
+the evidence, and `engine/docs/RPC.md` for the op reference.
+
+The second P9 slice: a geometry-node-equivalent op algebra in the
+kernel, of Kilnz's own design — a node graph where each node is a
+Kilnz op (or a composition of ops), not a copy of Blender's geometry
+nodes. An `op` node wraps one of eight value-level mesh ops (mirror,
+array, bevel, decimate, subdivide, solidify, extrude, inset) and
+calls the same kernel the op calls, so the graph and the op sequence
+it stands for produce the same mesh: same triangle counts through
+the exported GLB, volumes agreeing to 1e-6 relative (the export is
+float32). A `scene_mesh` node reads a scene mesh with its modifier
+stack evaluated (`stack: 1`, the default) or the base mesh (`stack:
+0`) — the graph/stack composition. A `group` node instantiates
+another graph; its parameters are exposed with `graph_param` and
+overridden per instance (count 3 → 5 on an arrayed cube: 36 → 60
+tris, volume 24.0 → 40.0, the sub-graph itself untouched).
+`graph_evaluate` reports one outcome row per node (mesh nodes:
+verts, triangles, volume, bounds, watertight; value nodes: the
+value; nodes on no path to the output: `evaluated: false`).
+One new op, 170 → 171. A graph with a missing input, a cycle, an
+unknown op, or an unset op socket is refused with the reason named,
+never silently evaluated. See the P9 slice 2 section in `TODO.md`
+for the evidence, and `engine/docs/RPC.md` for the op reference.
+
+P10 slice 1 (Dec 8, 2026, branch `kilnz/v2.0/uv-bake`) closes the
+two carried texturing gaps: seam-based UV unwrap and texture
+baking. `uv_unwrap` is a real LSCM unwrap (least-squares conformal
+maps, one chart at a time, solved in double precision by
+preconditioned conjugate gradients) over explicit `[a, b]` seam
+edges, `"auto"` seams (the complement of a dual spanning tree), or
+`"none"`; seams are stored on the mesh so the unwrap reproduces,
+and the op reports per-chart area stretch (RMS log stretch),
+conformal ratio, flipped and degenerate counts, and overlap. On a
+sphere it beats box UVs outright (RMS log stretch 0.1175 → ~0,
+mean conformal ratio 1.217 → 1.000, 264 flipped triangles → 0).
+`texture_bake` resamples a source texture through UV space — same
+mesh, or a different mesh matched by closest point — into a new PNG
+in the scene texture store, which the exporters then carry like any
+other texture; JPEG sources are refused, because kiln has no JPEG
+decoder. Three new ops, 171 → 174. See the P10 slice 1 section in
+`TODO.md` for the evidence, including the two real bugs the slice
+found and fixed (LSCM solved on split vertices, not per geometric
+vertex; the render weld key xor-folded UVs) and what it does not
+fix (LOD seam smear; retopology and sculpt are slice 2).
+
+P10 slice 2 (Dec 8, 2026, branch `kilnz/v2.0/retopo-sculpt`) is the
+final P10 slice: retopology, sculpt, and procedural noise textures.
+`retopo` rebuilds a closed mesh at a target triangle count — voxel
+surface-nets extraction by bisection over resolution, triangle
+pairing back into near-planar convex quads, then surface-projected
+Laplacian relaxation — and reports the measured volume error, quad
+ratio, and worst triangle aspect before and after. It beats the raw
+`remesh` extraction it stands on outright: a sphere at target 500
+goes from 19–39% volume loss to 4.56% (target 3000: 3.06%), and the
+relaxation fixes the extraction's sliver triangles (worst aspect
+1,848,188 → 2.87). The residual error is honest and explained: the
+source sphere's own facets sit inside the analytic sphere (facet
+centres at 0.4957 of a 0.5 radius), so the retopo mesh is faithful
+to the source, not to the ideal. `sculpt` is three real brushes —
+`grab`, `smooth`, `inflate` — with a `(1-(d/r)^2)^2` falloff over a
+stated radius and strength, reporting affected vertices and
+max/mean displacement in world units (inflate at strength 0.1
+moves the centre vertex 0.09979); only positions move, so topology
+and watertightness cannot break, and a sculpt undoes cleanly.
+`texture_create` gains a `noise` kind: deterministic 2D value-noise
+fBm (`fbm`, `billow`, `ridged`; same seed → byte-identical PNG,
+different seed → different bytes), carried in GLB exports as a
+`baseColorTexture`. Two new ops, 174 → 176. The slice also fixed a
+real pre-existing bug its undo test exposed: `Mesh.smooth` was
+never written to scene JSON, so every save/load and undo round
+trip silently turned a smooth sphere flat-shaded and it exported
+as a 1,104-vertex triangle soup instead of 266 shared vertices.
+P10 is done; v2.0 moves to P11 render. See the P10 slice 2 section
+in `TODO.md` for the evidence.
+
+P11 slice 1 lands the path tracer core: a real multi-bounce diffuse
++ GGX specular tracer (`render_pathtrace`, 176 → 177 ops) with
+next-event estimation over every punctual light, shadows, emissive
+surfaces as area lights, and base-colour / metallic-roughness texture
+sampling, deterministic per seed. Measured: a white plane under a
+straight-down Sun renders at sRGB 154 against the analytic
+albedo/π + specular (153.8); a sphere's shadow on a plane reads 0
+against a lit 187; a Cornell box floor shows red-minus-green 0.0 at
+bounces 0 and 28–40 at bounces 4 (second-bounce colour bleeding);
+a smooth sphere peaks at 192 where the same sphere at roughness 1.0
+peaks at 103, with the same hit count and means within 10%. The
+tracer is physically based where the preview is stylised (a Point
+is colour×intensity/d², not the preview's 1/(1+0.1d²)). See the P11
+slice 1 section in `TODO.md` for the evidence.
+
+P11 slice 2 completes the render — and v2.0 with it: homogeneous
+fog (`fog_set`, Beer–Lambert attenuation measured at exp(−1.5) over
+3 units), subsurface slab transmission (`sss` / `sss_scale`, a
+backlit 0.1 slab reads 229 against the analytic 228), render passes
+with a compose op (`render_pathtrace` `passes`, `render_compose`,
+composed image matches the direct render within 4 sRGB levels),
+a bilateral denoiser (`render_denoise`, local noise 0.00253 →
+0.00084 on a synthetic flat field), light baking (`light_bake`,
+a white plane bakes to 1/π = 0.3183, matching the direct-only
+render), and image-based lighting (`env_set`, a procedural sky or
+a lat–long texture — a scene lit only by the sky renders
+blue-dominant, the same scene with the env off renders black).
+Five new ops, 177 → 182. See the P11 slice 2 section in `TODO.md`
+for the evidence. v2.0 is complete; the next version is v3.0
+(P13, then P17). P13 slice 1 is done: the 255-feature
+registry (`p13_list` / `p13_status`, verified against PROPOSAL.md
+§6.2 by grep — 255 novel + 62 parity-equal tracked separately) and
+Family A, the intent compiler, fully built — 18 new ops, 182 → 200
+(see the P13 slice 1 section in `TODO.md` for the evidence).
+P13 slice 2 is done: Family B, self-verification, fully built —
+20 new ops, 200 → 220, all measured in `tests/test_p13b.py`
+(41 tests). P13 slice 3 is done: Family C, provenance and
+determinism, fully built — 20 new ops, 220 → 240, all measured in
+`tests/test_p13c.py` (43 tests), including the Family A
+suite-ordering wart fix (a suite generated after the plan runs now
+scores 10/10). P13 slice 4 is done: Family D, agent protocol,
+fully built — 30 new ops, 240 → 270, all measured in
+`tests/test_proto.py`. P13 slice 5 is done: Family E, generation
+strategy, fully built — 20 new ops, 270 → 290, all measured in
+`tests/test_p13e.py` (44 tests). P13 slice 6 is done: Family F, verification
+as a service, fully built — 20 new ops, 290 → 310, all measured in
+`tests/test_p13f.py` (52 tests). P13 slice 7 is done: Family G, novel geometry
+intelligence, fully built — 20 new ops, 310 → 330, all measured in
+`tests/test_p13g.py`. Novel built is 146 of 255; families H–L are
+`not_built`; P17 has not started. P13 slice 8 is done: Family H, cross-engine
+interop, built except H17 Alembic — 17 new ops, 330 → 347, all measured in
+`tests/test_p13h.py`. Novel built is 163 of 255; H17 Alembic is `not_built`
+(no HDF5/Alembic SDK on this host, no Alembic reader to verify against);
+families I–L are `not_built`; P17 has not started. P13 slice 9 is done:
+Family I, rigging and animation intelligence, fully built — 18 new ops,
+347 → 365, all measured in `tests/test_p13i.py` (53 tests). Novel built is
+181 of 255; families J–L are `not_built`; P17 has not started.
 
 An asset is only shippable if it is *within budget*, *structurally sound*,
 *faithful to its brief* and *grounded in what the estate already knows*. The

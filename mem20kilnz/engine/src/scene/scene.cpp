@@ -1,5 +1,7 @@
 #include "scene.hpp"
 
+#include "nurbs.hpp"
+
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -12,6 +14,53 @@ namespace {
 std::string lower(std::string s) {
     for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     return s;
+}
+
+// Texture bytes are binary, and scene JSON is text, so they are stored
+// base64. Standard alphabet with padding; the decoder ignores whitespace
+// and rejects characters outside the alphabet rather than guessing.
+std::string base64_encode(const std::vector<uint8_t>& data) {
+    static const char* kTable =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string out;
+    out.reserve((data.size() + 2) / 3 * 4);
+    for (size_t i = 0; i < data.size(); i += 3) {
+        const size_t rem = data.size() - i;
+        const uint32_t v = (uint32_t(data[i]) << 16) |
+                           (rem > 1 ? (uint32_t(data[i + 1]) << 8) : 0) |
+                           (rem > 2 ? uint32_t(data[i + 2]) : 0);
+        out.push_back(kTable[(v >> 18) & 63]);
+        out.push_back(kTable[(v >> 12) & 63]);
+        out.push_back(rem > 1 ? kTable[(v >> 6) & 63] : '=');
+        out.push_back(rem > 2 ? kTable[v & 63] : '=');
+    }
+    return out;
+}
+
+bool base64_decode(const std::string& s, std::vector<uint8_t>& out) {
+    auto val = [](char c) -> int {
+        if (c >= 'A' && c <= 'Z') return c - 'A';
+        if (c >= 'a' && c <= 'z') return c - 'a' + 26;
+        if (c >= '0' && c <= '9') return c - '0' + 52;
+        if (c == '+') return 62;
+        if (c == '/') return 63;
+        return -1;
+    };
+    out.clear();
+    int acc = 0, bits = 0;
+    for (char c : s) {
+        if (c == ' ' || c == '\n' || c == '\r' || c == '\t') continue;
+        if (c == '=') break;
+        const int v = val(c);
+        if (v < 0) return false;
+        acc = (acc << 6) | v;
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            out.push_back(static_cast<uint8_t>((acc >> bits) & 0xFF));
+        }
+    }
+    return true;
 }
 
 uint32_t add_pos(Mesh& m, Vec3 p) {
@@ -359,6 +408,30 @@ nlohmann::json scene_to_json(const Scene& s) {
     // static scene even though every op had been recorded.
     j["frame"] = s.frame;
     j["active_clip"] = s.active_clip;
+    // Render environment (v2.0 P11 slice 2): IBL sky/texture and fog.
+    // The env texture is stored by name, not index — indices shift when
+    // a texture is added or removed, names are the stable handle. A
+    // name that no longer resolves loads as the procedural sky, which
+    // is recorded in the loader, not hidden.
+    j["environment"] = {
+        {"enabled", s.env.enabled},
+        {"mode", s.env.mode},
+        {"zenith", vec3_json(s.env.zenith)},
+        {"horizon", vec3_json(s.env.horizon)},
+        {"ground", vec3_json(s.env.ground)},
+        {"intensity", s.env.intensity},
+        {"color_space", "srgb"},
+        {"texture", s.env.tex >= 0 && s.env.tex < static_cast<int>(s.textures.size())
+                        ? s.textures[static_cast<size_t>(s.env.tex)].name
+                        : ""},
+    };
+    j["fog"] = {
+        {"enabled", s.fog.enabled},
+        {"density", s.fog.density},
+        {"albedo", vec3_json(s.fog.albedo)},
+        {"albedo_space", "srgb"},
+        {"g", s.fog.g},
+    };
     j["graphs"] = graphs_to_json(s.graphs);
     j["clips"] = nlohmann::json::array();
     for (const Clip& c : s.clips) {
@@ -385,6 +458,18 @@ nlohmann::json scene_to_json(const Scene& s) {
         }
         j["clips"].push_back(std::move(jc));
     }
+    j["constraints"] = nlohmann::json::array();
+    for (const Constraint& c : s.constraints) {
+        const char* t = c.type == ConstraintType::Parent  ? "parent"
+                        : c.type == ConstraintType::Point ? "point"
+                        : c.type == ConstraintType::Orient ? "orient"
+                                                           : "aim";
+        j["constraints"].push_back({{"name", c.name},
+                                    {"type", t},
+                                    {"target", c.target},
+                                    {"source", c.source},
+                                    {"weight", c.weight}});
+    }
     j["edge_sel"] = nlohmann::json::array();
     for (auto e : s.edge_sel) {
         nlohmann::json je = nlohmann::json::array();
@@ -397,9 +482,29 @@ nlohmann::json scene_to_json(const Scene& s) {
         j["materials"].push_back({
             {"name", m.name},
             {"albedo", vec3_json(m.albedo)},
+            {"albedo_space", m.albedo_space == ColorSpace::Linear ? "linear" : "srgb"},
             {"roughness", m.roughness},
             {"metallic", m.metallic},
-            {"emission", m.emission}
+            {"emission", m.emission},
+            {"sss", m.sss},
+            {"sss_scale", m.sss_scale},
+            {"tex_base_color", m.tex_base_color},
+            {"tex_metallic_roughness", m.tex_metallic_roughness},
+            {"tex_normal", m.tex_normal},
+            {"tex_occlusion", m.tex_occlusion},
+            {"tex_emissive", m.tex_emissive},
+            {"texcoord", m.texcoord}
+        });
+    }
+    j["textures"] = nlohmann::json::array();
+    for (const auto& t : s.textures) {
+        j["textures"].push_back({
+            {"name", t.name},
+            {"mime_type", t.mime_type},
+            {"source", t.source},
+            {"width", t.width},
+            {"height", t.height},
+            {"data_b64", base64_encode(t.bytes)}
         });
     }
     j["meshes"] = nlohmann::json::array();
@@ -411,7 +516,28 @@ nlohmann::json scene_to_json(const Scene& s) {
         jm["faces"] = nlohmann::json::array();
         for (const auto& f : mesh.faces) jm["faces"].push_back(f.v);
         jm["lod"] = mesh.lod;
+        // Smooth shading rides with the mesh: primitives set it true and
+        // mesh_sync_render welds on the smooth normals, so a sphere exports
+        // as 266 shared vertices. It was never written, so every save/load
+        // and undo/redo round trip dropped it, the mesh re-synced
+        // flat-shaded, and the same sphere exported as a 1,104-vertex
+        // triangle soup. The default is false, matching Mesh.
+        jm["smooth"] = mesh.smooth;
         jm["joints"] = mesh.joints;
+        // Corner UVs and normals, in the same triangulated fan order
+        // mesh_sync_render reads. Without this a save/load round trip drops
+        // every UV a uv_box or uv_planar op just made, and the reloaded mesh
+        // exports with no TEXCOORD_0.
+        if (!mesh.corner_attr.empty()) {
+            jm["corner_attr"] = nlohmann::json::array();
+            for (const auto& ca : mesh.corner_attr) {
+                jm["corner_attr"].push_back({
+                    {"n", vec3_json(ca.n)},
+                    {"uv", nlohmann::json::array({ca.uv.x, ca.uv.y})},
+                    {"has_uv", ca.has_uv}
+                });
+            }
+        }
         if (!mesh.skin.empty()) {
             jm["skin"] = nlohmann::json::array();
             for (const auto& sv : mesh.skin) {
@@ -438,7 +564,98 @@ nlohmann::json scene_to_json(const Scene& s) {
             for (const auto& d : sh.delta) js["delta"].push_back(vec3_json(d));
             jm["shapes"].push_back(std::move(js));
         }
+        // Modifier stack (v2.0 P9 slice 1). The base geometry is stored
+        // as usual; the stack rides alongside it, so a save/load round
+        // trip keeps both the model and the recipe that modifies it.
+        if (!mesh.modifiers.empty()) jm["modifiers"] = modifiers_to_json(mesh.modifiers);
+        // UV seams (v2.0 P10 slice 1). The cut edges the last uv_unwrap
+        // used, so a save/load round trip keeps the unwrap reproducible:
+        // re-running uv_unwrap with the stored seams gives the same UVs.
+        if (!mesh.uv_seams.empty()) {
+            jm["uv_seams"] = nlohmann::json::array();
+            for (const Edge& e : mesh.uv_seams)
+                jm["uv_seams"].push_back(nlohmann::json::array({e.a, e.b}));
+        }
         j["meshes"].push_back(std::move(jm));
+    }
+    // B-Rep solids (v2.0 P7 slice 1). Vertices and face loops only;
+    // normals are re-derived from the winding on load, so a file that
+    // disagrees with its own winding is caught by solid_check rather
+    // than trusted.
+    j["solids"] = nlohmann::json::array();
+    for (const auto& solid : s.solids) {
+        nlohmann::json js = nlohmann::json::object();
+        js["name"] = solid.name;
+        js["verts"] = nlohmann::json::array();
+        for (const auto& p : solid.verts) js["verts"].push_back(vec3_json(p));
+        js["faces"] = nlohmann::json::array();
+        for (const auto& f : solid.faces) js["faces"].push_back(f.v);
+        j["solids"].push_back(std::move(js));
+    }
+    // NURBS curves and surfaces (v2.0 P7 slice 2). Degree, control
+    // points, knots and weights are stored verbatim; `closed` is
+    // re-derived from the points on load, not trusted.
+    j["curves"] = nlohmann::json::array();
+    for (const auto& c : s.curves) {
+        nlohmann::json jc = nlohmann::json::object();
+        jc["name"] = c.name;
+        jc["degree"] = c.degree;
+        jc["points"] = nlohmann::json::array();
+        for (const auto& p : c.points) jc["points"].push_back(vec3_json(p));
+        jc["knots"] = c.knots;
+        jc["weights"] = c.weights;
+        j["curves"].push_back(std::move(jc));
+    }
+    j["surfaces"] = nlohmann::json::array();
+    for (const auto& surf : s.surfaces) {
+        nlohmann::json js = nlohmann::json::object();
+        js["name"] = surf.name;
+        js["degree_u"] = surf.degree_u;
+        js["degree_v"] = surf.degree_v;
+        js["points"] = nlohmann::json::array();
+        for (const auto& row : surf.points) {
+            nlohmann::json jr = nlohmann::json::array();
+            for (const auto& p : row) jr.push_back(vec3_json(p));
+            js["points"].push_back(std::move(jr));
+        }
+        js["knots_u"] = surf.knots_u;
+        js["knots_v"] = surf.knots_v;
+        js["weights"] = surf.weights;
+        j["surfaces"].push_back(std::move(js));
+    }
+    // 2D sketches (v2.0 P7 slice 4). Geometry parameters and
+    // constraints are stored verbatim; the last solve's report
+    // (status, residual, degrees of freedom, free variables) is
+    // stored with them so a loaded sketch still says how
+    // constrained it is.
+    j["sketches"] = nlohmann::json::array();
+    for (const auto& sk : s.sketches) {
+        nlohmann::json jsk = nlohmann::json::object();
+        jsk["name"] = sk.name;
+        jsk["geoms"] = nlohmann::json::array();
+        for (const auto& g : sk.geoms) {
+            nlohmann::json jg = nlohmann::json::object();
+            jg["kind"] = sketch_geom_kind_name(g.kind);
+            jg["params"] = g.p;
+            jsk["geoms"].push_back(std::move(jg));
+        }
+        jsk["constraints"] = nlohmann::json::array();
+        for (const auto& c : sk.constraints) {
+            nlohmann::json jc = nlohmann::json::object();
+            jc["type"] = sketch_constraint_kind_name(c.kind);
+            jc["a"] = {c.a.geom, c.a.part};
+            jc["b"] = {c.b.geom, c.b.part};
+            jc["value"] = c.value;
+            jc["at"] = {c.at.x, c.at.y};
+            jsk["constraints"].push_back(std::move(jc));
+        }
+        jsk["status"] = sk.status;
+        jsk["max_residual"] = sk.max_residual;
+        jsk["dof"] = sk.dof;
+        jsk["free_vars"] = sk.free_vars;
+        jsk["worst_constraint"] = sk.worst_constraint;
+        jsk["solve_iterations"] = sk.solve_iterations;
+        j["sketches"].push_back(std::move(jsk));
     }
     j["nodes"] = nlohmann::json::array();
     for (const auto& n : s.nodes) {
@@ -453,14 +670,35 @@ nlohmann::json scene_to_json(const Scene& s) {
             {"mesh", n.mesh},
             {"material", n.material},
             {"fov_deg", n.fov_deg},
-            {"light", n.light == LightType::Point ? "point" : "sun"},
+            {"light", n.light == LightType::Point   ? "point"
+                        : n.light == LightType::Spot ? "spot"
+                                                     : "sun"},
             {"light_color", vec3_json(n.light_color)},
             {"light_intensity", n.light_intensity},
+            {"light_range", n.light_range},
+            {"light_angle_deg", n.light_angle_deg},
             {"pose_rot", vec3_json(n.pose_rot)},
             {"pose_loc", vec3_json(n.pose_loc)},
             {"bone_length", n.bone_length}
         });
     }
+    // Intent compilation state (v3.0 P13 slice 1). Old saves have no
+    // key; the loader leaves the default empty state.
+    j["intent"] = intent_state_to_json(s.intent);
+    // Provenance state (v3.0 P13 slice 3, Family C). Same rule.
+    j["provenance"] = provenance_to_json(s.provenance);
+    // Agent-protocol state (v3.0 P13 slice 4, Family D). Same rule.
+    j["protocol"] = protocol_to_json(s.protocol);
+    // Generation state (v3.0 P13 slice 5, Family E). Same rule.
+    j["gen"] = gen_state_to_json(s.gen);
+    // mem20 substrate state (v3.0 P13 slice 10, Family J). Same rule.
+    j["mem"] = mem_state_to_json(s.mem);
+    // MSPaint-floor state (v3.0 P13 slice 11, Family K). Same rule.
+    j["ux"] = ux_state_to_json(s.ux);
+    // Generative-pipeline state (v3.0 P13 slice 12, Family L). Same rule.
+    j["genpipe"] = genpipe_state_to_json(s.genpipe);
+    // Factory state (v3.0 P17 slice 1). Same rule.
+    j["factory"] = factory_state_to_json(s.factory);
     return j;
 }
 
@@ -483,16 +721,81 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
             if (je.is_array() && je.size() >= 2) s.edge_sel.push_back(make_edge(je[0].get<uint32_t>(), je[1].get<uint32_t>()));
         }
     }
+    // The environment texture is stored by name in JSON and resolved
+    // after the texture loop below (textures load after this block); a
+    // name that no longer resolves falls back to the procedural sky.
+    std::string env_tex_name;
+    if (j.contains("environment") && j["environment"].is_object()) {
+        const auto& je = j["environment"];
+        s.env.enabled = je.value("enabled", false);
+        s.env.mode = je.value("mode", "sky");
+        if (s.env.mode != "sky" && s.env.mode != "texture") s.env.mode = "sky";
+        s.env.zenith = vec3_from(je["zenith"], s.env.zenith);
+        s.env.horizon = vec3_from(je["horizon"], s.env.horizon);
+        s.env.ground = vec3_from(je["ground"], s.env.ground);
+        s.env.intensity = je.value("intensity", 1.0f);
+        s.env.tex = -1;
+        env_tex_name = je.value("texture", "");
+    }
+    if (j.contains("fog") && j["fog"].is_object()) {
+        const auto& jf = j["fog"];
+        s.fog.enabled = jf.value("enabled", false);
+        s.fog.density = jf.value("density", 0.0f);
+        s.fog.albedo = vec3_from(jf["albedo"], s.fog.albedo);
+        s.fog.g = jf.value("g", 0.0f);
+        if (s.fog.density < 0.0f) s.fog.density = 0.0f;
+        if (s.fog.g < -1.0f || s.fog.g > 1.0f) s.fog.g = 0.0f;
+    }
     if (j.contains("materials")) {
         for (const auto& jm : j["materials"]) {
             Material m;
             m.name = jm.value("name", "Material");
             m.albedo = vec3_from(jm["albedo"], m.albedo);
+            // Files saved before colour-space tracking have no key; their
+            // albedo values were written by the DSL path, so sRGB is the
+            // correct default, not a guess.
+            m.albedo_space = jm.value("albedo_space", "srgb") == "linear"
+                                 ? ColorSpace::Linear
+                                 : ColorSpace::SRGB;
             m.roughness = jm.value("roughness", 0.45f);
             m.metallic = jm.value("metallic", 0.0f);
             m.emission = jm.value("emission", 0.0f);
+            m.sss = jm.value("sss", 0.0f);
+            m.sss_scale = jm.value("sss_scale", 0.2f);
+            m.tex_base_color = jm.value("tex_base_color", -1);
+            m.tex_metallic_roughness = jm.value("tex_metallic_roughness", -1);
+            m.tex_normal = jm.value("tex_normal", -1);
+            m.tex_occlusion = jm.value("tex_occlusion", -1);
+            m.tex_emissive = jm.value("tex_emissive", -1);
+            m.texcoord = jm.value("texcoord", 0);
             s.materials.push_back(m);
         }
+    }
+    if (j.contains("textures") && j["textures"].is_array()) {
+        for (const auto& jt : j["textures"]) {
+            Texture t;
+            t.name = jt.value("name", "Texture");
+            t.mime_type = jt.value("mime_type", "image/png");
+            t.source = jt.value("source", "");
+            t.width = jt.value("width", 0);
+            t.height = jt.value("height", 0);
+            std::vector<uint8_t> bytes;
+            if (jt.contains("data_b64") && jt["data_b64"].is_string() &&
+                base64_decode(jt["data_b64"].get<std::string>(), bytes)) {
+                t.bytes = std::move(bytes);
+            }
+            s.textures.push_back(std::move(t));
+        }
+    }
+    if (s.env.mode == "texture" && !env_tex_name.empty()) {
+        s.env.tex = -1;
+        for (int ti = 0; ti < static_cast<int>(s.textures.size()); ++ti) {
+            if (s.textures[static_cast<size_t>(ti)].name == env_tex_name) {
+                s.env.tex = ti;
+                break;
+            }
+        }
+        if (s.env.tex < 0) s.env.mode = "sky";
     }
     if (j.contains("meshes")) {
         for (const auto& jm : j["meshes"]) {
@@ -520,6 +823,7 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
             }
             if (jm.contains("indices")) mesh.indices = jm["indices"].get<std::vector<uint32_t>>();
             mesh.lod = jm.value("lod", 0);
+            mesh.smooth = jm.value("smooth", false);
             if (jm.contains("joints") && jm["joints"].is_array()) mesh.joints = jm["joints"].get<std::vector<int>>();
             if (jm.contains("skin") && jm["skin"].is_array()) {
                 for (const auto& js : jm["skin"]) {
@@ -549,8 +853,200 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
                     mesh.shapes.push_back(std::move(sh));
                 }
             }
+            if (jm.contains("corner_attr") && jm["corner_attr"].is_array()) {
+                size_t tri_total = 0;
+                for (const auto& f : mesh.faces)
+                    if (f.v.size() >= 3) tri_total += f.v.size() - 2;
+                if (jm["corner_attr"].size() == tri_total * 3) {
+                    for (const auto& jc : jm["corner_attr"]) {
+                        CornerAttr ca;
+                        ca.n = vec3_from(jc["n"], {0, 1, 0});
+                        if (jc.contains("uv") && jc["uv"].is_array() && jc["uv"].size() >= 2)
+                            ca.uv = {jc["uv"][0].get<float>(), jc["uv"][1].get<float>()};
+                        ca.has_uv = jc.value("has_uv", false);
+                        mesh.corner_attr.push_back(ca);
+                    }
+                }
+            }
+            // Modifier stack (v2.0 P9 slice 1). An entry that fails
+            // validation is dropped, never silently repaired; a duplicate
+            // name is dropped too, because find-by-name must stay unique.
+            if (jm.contains("modifiers") && jm["modifiers"].is_array()) {
+                for (const auto& jmod : jm["modifiers"]) {
+                    Modifier mod;
+                    std::string merr;
+                    if (!modifier_from_json(jmod, mod, merr)) continue;
+                    bool dupe = false;
+                    for (const auto& have : mesh.modifiers)
+                        if (have.name == mod.name) dupe = true;
+                    if (!dupe) mesh.modifiers.push_back(std::move(mod));
+                }
+            }
+            // UV seams (v2.0 P10 slice 1). An entry naming a vertex the
+            // mesh does not have, or a degenerate edge, is dropped, never
+            // silently repaired; a duplicate is dropped too.
+            if (jm.contains("uv_seams") && jm["uv_seams"].is_array()) {
+                for (const auto& je : jm["uv_seams"]) {
+                    if (!je.is_array() || je.size() < 2) continue;
+                    const uint32_t a = je[0].get<uint32_t>(), b = je[1].get<uint32_t>();
+                    if (a >= mesh.positions.size() || b >= mesh.positions.size() || a == b)
+                        continue;
+                    const Edge e = make_edge(a, b);
+                    bool dupe = false;
+                    for (const Edge& have : mesh.uv_seams)
+                        if (have == e) dupe = true;
+                    if (!dupe) mesh.uv_seams.push_back(e);
+                }
+            }
             mesh_ensure_faces(mesh);
             s.meshes.push_back(std::move(mesh));
+        }
+    }
+    if (j.contains("solids") && j["solids"].is_array()) {
+        for (const auto& js : j["solids"]) {
+            Solid solid;
+            solid.name = js.value("name", "Solid");
+            if (js.contains("verts")) {
+                for (const auto& p : js["verts"]) solid.verts.push_back(vec3_from(p));
+            }
+            if (js.contains("faces")) {
+                for (const auto& jf : js["faces"]) {
+                    SolidFace f;
+                    if (jf.is_array()) f.v = jf.get<std::vector<uint32_t>>();
+                    if (f.v.size() < 3) continue;
+                    // Normal from the winding; a stored normal is never
+                    // trusted over the geometry that produced it. The
+                    // Newell normal over the whole polygon, not the
+                    // first triangle: a polygon whose first three
+                    // vertices are nearly collinear gets a noise normal
+                    // from the first triangle, which solid_check then
+                    // rightly rejects as disagreeing with the winding.
+                    Vec3 n{0, 0, 0};
+                    for (size_t i = 0; i < f.v.size(); ++i) {
+                        const Vec3 a = solid.verts[f.v[i]];
+                        const Vec3 b = solid.verts[f.v[(i + 1) % f.v.size()]];
+                        n = n + cross(a, b);
+                    }
+                    if (length(n) < 1e-12f) {
+                        const Vec3 a = solid.verts[f.v[0]];
+                        const Vec3 b = solid.verts[f.v[1]];
+                        const Vec3 c = solid.verts[f.v[2]];
+                        f.normal = normalize(cross(b - a, c - a));
+                    } else {
+                        f.normal = normalize(n);
+                    }
+                    solid.faces.push_back(std::move(f));
+                }
+            }
+            SolidStats sst;
+            std::string serr;
+            if (solid_check(solid, sst, serr)) s.solids.push_back(std::move(solid));
+        }
+    }
+    // NURBS curves and surfaces (v2.0 P7 slice 2). An entry that
+    // fails validation is dropped, never silently repaired; `closed`
+    // is re-derived from the points.
+    if (j.contains("curves") && j["curves"].is_array()) {
+        for (const auto& jc : j["curves"]) {
+            NurbsCurve c;
+            c.name = jc.value("name", "Curve");
+            c.degree = jc.value("degree", 0);
+            if (jc.contains("points"))
+                for (const auto& p : jc["points"]) c.points.push_back(vec3_from(p));
+            if (jc.contains("knots")) c.knots = jc["knots"].get<std::vector<double>>();
+            if (jc.contains("weights")) c.weights = jc["weights"].get<std::vector<double>>();
+            std::string verr;
+            if (c.points.size() >= 2)
+                c.closed = length(c.points.front() - c.points.back()) <= 1e-9f;
+            if (nurbs_validate_curve(c, verr)) s.curves.push_back(std::move(c));
+        }
+    }
+    if (j.contains("surfaces") && j["surfaces"].is_array()) {
+        for (const auto& js : j["surfaces"]) {
+            NurbsSurface surf;
+            surf.name = js.value("name", "Surface");
+            surf.degree_u = js.value("degree_u", 0);
+            surf.degree_v = js.value("degree_v", 0);
+            if (js.contains("points"))
+                for (const auto& jr : js["points"]) {
+                    std::vector<Vec3> row;
+                    if (jr.is_array())
+                        for (const auto& p : jr) row.push_back(vec3_from(p));
+                    surf.points.push_back(std::move(row));
+                }
+            if (js.contains("knots_u")) surf.knots_u = js["knots_u"].get<std::vector<double>>();
+            if (js.contains("knots_v")) surf.knots_v = js["knots_v"].get<std::vector<double>>();
+            if (js.contains("weights"))
+                surf.weights = js["weights"].get<std::vector<std::vector<double>>>();
+            std::string verr;
+            if (nurbs_validate_surface(surf, verr)) s.surfaces.push_back(std::move(surf));
+        }
+    }
+    // 2D sketches (v2.0 P7 slice 4). An entry whose geometry or
+    // constraints fail validation is dropped as a whole, never
+    // silently repaired; the stored solve report is informational
+    // and is kept verbatim.
+    if (j.contains("sketches") && j["sketches"].is_array()) {
+        for (const auto& jsk : j["sketches"]) {
+            Sketch sk;
+            sk.name = jsk.value("name", "Sketch");
+            bool ok = true;
+            if (jsk.contains("geoms")) {
+                for (const auto& jg : jsk["geoms"]) {
+                    SketchGeom g;
+                    const std::string kind = jg.value("kind", "");
+                    if (kind == "point") g.kind = SketchGeomKind::Point;
+                    else if (kind == "line") g.kind = SketchGeomKind::Line;
+                    else if (kind == "circle") g.kind = SketchGeomKind::Circle;
+                    else if (kind == "arc") g.kind = SketchGeomKind::Arc;
+                    else { ok = false; break; }
+                    if (jg.contains("params")) g.p = jg["params"].get<std::vector<double>>();
+                    std::string verr;
+                    if (!sketch_validate_geom(g, verr)) { ok = false; break; }
+                    sk.geoms.push_back(std::move(g));
+                }
+            }
+            auto parse_ref = [](const nlohmann::json& jr) {
+                SketchRef ref;
+                if (jr.is_array() && !jr.empty() && jr[0].is_number_integer())
+                    ref.geom = jr[0].get<int>();
+                if (jr.is_array() && jr.size() >= 2 && jr[1].is_string())
+                    ref.part = jr[1].get<std::string>();
+                return ref;
+            };
+            if (ok && jsk.contains("constraints")) {
+                for (const auto& jc : jsk["constraints"]) {
+                    SketchConstraint c;
+                    const std::string type = jc.value("type", "");
+                    if (type == "coincident") c.kind = SketchConstraintKind::Coincident;
+                    else if (type == "horizontal") c.kind = SketchConstraintKind::Horizontal;
+                    else if (type == "vertical") c.kind = SketchConstraintKind::Vertical;
+                    else if (type == "parallel") c.kind = SketchConstraintKind::Parallel;
+                    else if (type == "perpendicular") c.kind = SketchConstraintKind::Perpendicular;
+                    else if (type == "equal") c.kind = SketchConstraintKind::Equal;
+                    else if (type == "distance") c.kind = SketchConstraintKind::Distance;
+                    else if (type == "fixed") c.kind = SketchConstraintKind::Fixed;
+                    else { ok = false; break; }
+                    if (jc.contains("a")) c.a = parse_ref(jc["a"]);
+                    if (jc.contains("b")) c.b = parse_ref(jc["b"]);
+                    c.value = jc.value("value", 0.0);
+                    if (jc.contains("at") && jc["at"].is_array() && jc["at"].size() >= 2) {
+                        c.at.x = jc["at"][0].get<double>();
+                        c.at.y = jc["at"][1].get<double>();
+                    }
+                    std::string verr;
+                    if (!sketch_validate_constraint(sk, c, verr)) { ok = false; break; }
+                    sk.constraints.push_back(std::move(c));
+                }
+            }
+            if (!ok) continue;
+            sk.status = jsk.value("status", "");
+            sk.max_residual = jsk.value("max_residual", 0.0);
+            sk.dof = jsk.value("dof", -1);
+            if (jsk.contains("free_vars")) sk.free_vars = jsk["free_vars"].get<std::vector<std::string>>();
+            sk.worst_constraint = jsk.value("worst_constraint", "");
+            sk.solve_iterations = jsk.value("solve_iterations", 0);
+            s.sketches.push_back(std::move(sk));
         }
     }
     graphs_from_json(j.contains("graphs") ? j["graphs"] : nlohmann::json::array(),
@@ -591,6 +1087,48 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
             s.active_clip = s.clips.empty() ? -1 : 0;
         }
     }
+    if (j.contains("constraints") && j["constraints"].is_array()) {
+        s.constraints.clear();
+        for (const auto& jc : j["constraints"]) {
+            Constraint c;
+            c.name = jc.value("name", "");
+            const std::string t = jc.value("type", "parent");
+            c.type = t == "point"  ? ConstraintType::Point
+                     : t == "orient" ? ConstraintType::Orient
+                     : t == "aim"    ? ConstraintType::Aim
+                                     : ConstraintType::Parent;
+            c.target = jc.value("target", "");
+            c.source = jc.value("source", "");
+            c.weight = jc.value("weight", 1.0f);
+            if (!c.target.empty() && !c.source.empty()) s.constraints.push_back(c);
+        }
+    }
+    // Intent compilation state (v3.0 P13 slice 1). Old saves have no
+    // key; the default empty state stands.
+    if (j.contains("intent") && j["intent"].is_object())
+        intent_state_from_json(j["intent"], s.intent);
+    // Provenance state (v3.0 P13 slice 3, Family C). Same rule;
+    // an entry that fails validation is dropped by the loader.
+    if (j.contains("provenance") && j["provenance"].is_object())
+        provenance_from_json(j["provenance"], s.provenance);
+    // Agent-protocol state (v3.0 P13 slice 4, Family D). Same rule.
+    if (j.contains("protocol") && j["protocol"].is_object())
+        protocol_from_json(j["protocol"], s.protocol);
+    // Generation state (v3.0 P13 slice 5, Family E). Same rule.
+    if (j.contains("gen") && j["gen"].is_object())
+        gen_state_from_json(j["gen"], s.gen);
+    // mem20 substrate state (v3.0 P13 slice 10, Family J). Same rule.
+    if (j.contains("mem") && j["mem"].is_object())
+        mem_state_from_json(j["mem"], s.mem);
+    // MSPaint-floor state (v3.0 P13 slice 11, Family K). Same rule.
+    if (j.contains("ux") && j["ux"].is_object())
+        ux_state_from_json(j["ux"], s.ux);
+    // Generative-pipeline state (v3.0 P13 slice 12, Family L). Same rule.
+    if (j.contains("genpipe") && j["genpipe"].is_object())
+        genpipe_state_from_json(j["genpipe"], s.genpipe);
+    // Factory state (v3.0 P17 slice 1). Same rule.
+    if (j.contains("factory") && j["factory"].is_object())
+        factory_state_from_json(j["factory"], s.factory);
     if (j.contains("nodes")) {
         for (const auto& jn : j["nodes"]) {
             Node n;
@@ -609,9 +1147,14 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
             n.mesh = jn.value("mesh", -1);
             n.material = jn.value("material", -1);
             n.fov_deg = jn.value("fov_deg", 50.0f);
-            n.light = jn.value("light", "sun") == "point" ? LightType::Point : LightType::Sun;
+            const std::string lt = jn.value("light", "sun");
+            n.light = lt == "point" ? LightType::Point
+                      : lt == "spot" ? LightType::Spot
+                                     : LightType::Sun;
             n.light_color = vec3_from(jn["light_color"], n.light_color);
             n.light_intensity = jn.value("light_intensity", 1.0f);
+            n.light_range = jn.value("light_range", 0.0f);
+            n.light_angle_deg = jn.value("light_angle_deg", 60.0f);
             n.pose_rot = vec3_from(jn.contains("pose_rot") ? jn["pose_rot"] : nlohmann::json{}, {});
             n.pose_loc = vec3_from(jn.contains("pose_loc") ? jn["pose_loc"] : nlohmann::json{}, {});
             n.bone_length = jn.value("bone_length", 0.2f);

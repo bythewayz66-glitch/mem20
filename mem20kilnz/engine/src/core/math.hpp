@@ -57,6 +57,33 @@ inline Vec3 normalize(Vec3 v) {
 }
 inline Vec3 lerp(Vec3 a, Vec3 b, float t) { return a * (1 - t) + b * t; }
 inline float clamp01(float x) { return x < 0 ? 0 : (x > 1 ? 1 : x); }
+
+// sRGB <-> linear light, per the IEC 61966-2-1 curve. Shared here because
+// every exporter needs the same conversion: glTF baseColorFactor and
+// emissiveFactor are linear, FBX diffuse colours are linear, MTL Kd is
+// sRGB. A conversion done in two places with two formulas is how a
+// round trip drifts, so there is exactly one of each in the codebase.
+inline float srgb_to_linear(float c) {
+    if (c <= 0.0f) return 0.0f;
+    if (c >= 1.0f) return 1.0f;
+    if (c <= 0.04045f) return c / 12.92f;
+    return std::pow((c + 0.055f) / 1.055f, 2.4f);
+}
+
+inline float linear_to_srgb(float c) {
+    if (c <= 0.0f) return 0.0f;
+    if (c >= 1.0f) return 1.0f;
+    if (c <= 0.0031308f) return c * 12.92f;
+    return 1.055f * std::pow(c, 1.0f / 2.4f) - 0.055f;
+}
+
+inline Vec3 srgb_to_linear(Vec3 v) {
+    return {srgb_to_linear(v.x), srgb_to_linear(v.y), srgb_to_linear(v.z)};
+}
+
+inline Vec3 linear_to_srgb(Vec3 v) {
+    return {linear_to_srgb(v.x), linear_to_srgb(v.y), linear_to_srgb(v.z)};
+}
 inline float deg2rad(float d) { return d * 0.017453292519943295f; }
 inline float rad2deg(float r) { return r * 57.29577951308232f; }
 
@@ -255,17 +282,29 @@ inline Mat4 quat_to_mat(float qx, float qy, float qz, float qw) {
 }
 
 // Inverse of euler_xyz: XYZ degrees in, XYZ degrees out, for a rotation-only
-// matrix built as Rz * Ry * Rx. The sin(pi/2) branch is the gimbal-lock case.
+// matrix built as Rz * Ry * Rx. The cy <= 1e-6 branch is the gimbal-lock case.
+//
+// Both branches were wrong before Dec 8, 2026, and the main branch only
+// recovered ax when ay and az were both zero, because it read atan2(m21,
+// m11) instead of atan2(m21, m22) — m11 carries az and ay, m22 does not.
+// A compound rotation such as (67.7, -14.1, 48.3) came back as
+// (84.6, -14.1, 48.3), which silently broke two-bone IK: the root aim
+// (single-axis) was exact while the mid aim (compound) landed the foot
+// 0.15-0.53 away from its target. The gimbal branch had the same class
+// of error (atan2(-m12, m22) with m22 ~ 0 quantises the combined angle
+// to +/-90); at ay = +90 the surviving angle is atan2(m01, m11), at
+// ay = -90 it is atan2(-m01, m11), with az folded to 0.
 inline Vec3 mat_to_euler_xyz(const Mat4& m) {
     float cy = std::sqrt(m.at(0, 0) * m.at(0, 0) + m.at(1, 0) * m.at(1, 0));
     float ax, ay, az;
     if (cy > 1e-6f) {
-        ax = std::atan2(m.at(2, 1), m.at(1, 1));
+        ax = std::atan2(m.at(2, 1), m.at(2, 2));
         ay = std::atan2(-m.at(2, 0), cy);
         az = std::atan2(m.at(1, 0), m.at(0, 0));
     } else {
-        ax = std::atan2(-m.at(1, 2), m.at(2, 2));
         ay = std::atan2(-m.at(2, 0), cy);
+        ax = ay > 0.0f ? std::atan2(m.at(0, 1), m.at(1, 1))
+                       : std::atan2(-m.at(0, 1), m.at(1, 1));
         az = 0.0f;
     }
     return {rad2deg(ax), rad2deg(ay), rad2deg(az)};

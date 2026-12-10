@@ -1,6 +1,18 @@
 #pragma once
 
 #include "../core/math.hpp"
+#include "gen.hpp"
+#include "intent.hpp"
+#include "mem.hpp"
+#include "ux.hpp"
+#include "genpipe.hpp"
+#include "factory.hpp"
+#include "modifier.hpp"
+#include "proto.hpp"
+#include "prov.hpp"
+#include "nurbs.hpp"
+#include "sketch.hpp"
+#include "solid.hpp"
 
 #include <nlohmann/json.hpp>
 #include <string>
@@ -9,7 +21,12 @@
 namespace kiln {
 
 enum class NodeType { Mesh, Camera, Light, Empty, Bone };
-enum class LightType { Sun, Point };
+/// Sun = directional (parallel rays, no position falloff), Point = omni
+/// (radiates in all directions from its position), Spot = cone from its
+/// position along its -Z (rotation) axis. Spot arrived in v1.5 Pillar 4;
+/// before it a spot read back as a Sun, which is wrong in a way that
+/// looks right until the light is re-posed.
+enum class LightType { Sun, Point, Spot };
 enum class PrimType { Cube, Plane, Sphere, Cylinder, Cone, Torus };
 enum class EditMode { Object, Face, Edge, Vert };
 
@@ -45,17 +62,36 @@ struct ShapeKey {
 ///
 /// `positions` + `faces` are what the editing ops work on. Normals and UVs are
 /// per corner, because that is the only way a UV seam or a split normal can be
-/// expressed at all. Stored as a flat array of three entries per face, in face
-/// order, matching the triangulated fan order used by mesh_sync_render.
+/// expressed at all. Stored as a flat array of three entries per triangulated
+/// face, in fan order: a quad face contributes two triangles, six entries.
+/// mesh_sync_render counts triangles, not faces, when it checks the array, so
+/// a quad's second triangle reads its own corners instead of re-reading the
+/// first triangle's.
 struct CornerAttr {
     Vec3 n{0, 1, 0};
     Vec2 uv{0, 0};
     bool has_uv = false;
 };
 
+/// One reduced level of a mesh, built by build_lods() with the QEM
+/// decimator. A level is a complete mesh snapshot, not just positions:
+/// UVs (corner_attr), skin weights and the shading mode travel with it,
+/// because an LOD that silently drops its texture or its rig is not an
+/// LOD — it is a broken mesh at a smaller triangle count. Joints,
+/// inverse-bind matrices and materials are mesh-level data shared with
+/// LOD0, so they are not duplicated here. Shape keys are not carried:
+/// they are per-position deltas of the LOD0 mesh and do not survive a
+/// remap; a level never claims to carry them.
 struct LodLevel {
     std::vector<Vec3> positions;
     std::vector<Face> faces;
+    std::vector<CornerAttr> corner_attr;
+    bool has_uv = false;
+    /// Per-position skin weights, one entry per position, empty when the
+    /// source mesh is unskinned. Weights are merged on collapse and
+    /// renormalised to sum 1, exactly as rig_check requires of LOD0.
+    std::vector<SkinVert> skin;
+    bool smooth = false;
 };
 
 struct Mesh {
@@ -74,6 +110,18 @@ struct Mesh {
     std::vector<LodLevel> lods;
     int lod = 0;
     bool smooth = false;
+    /// Modifier stack (v2.0 P9 slice 1). Ordered, non-destructive: the
+    /// base positions/faces are never touched by the stack; evaluation
+    /// copies the base and applies the enabled modifiers in order.
+    /// Serialized in scene JSON so save/load, undo and the journal all
+    /// round-trip it; an entry that fails validation on load is dropped,
+    /// never silently repaired.
+    std::vector<Modifier> modifiers;
+    /// UV seam edges (v2.0 P10 slice 1). The cut edges the last uv_unwrap
+    /// used, stored so the unwrap is reproducible and survives save/load.
+    /// Serialized in scene JSON; an entry naming a vertex the mesh does
+    /// not have is dropped on load, never silently repaired.
+    std::vector<Edge> uv_seams;
     /// Three entries per face. Empty means "no authored corner attributes",
     /// in which case normals are computed and no UVs exist.
     std::vector<CornerAttr> corner_attr;
@@ -131,12 +179,112 @@ struct Clip {
     int key_count() const;
 };
 
+/// One image texture held in the scene.
+///
+/// The bytes are the encoded file as imported or generated (PNG or JPEG),
+/// never decoded pixels: kiln has no image decoder, and the exporters need
+/// the encoded bytes anyway. Colour textures (base colour, emissive) are
+/// sRGB data; data textures (metallic-roughness, normal, occlusion) are
+/// linear. Neither is ever converted on the way through, so an imported
+/// texture round-trips byte-identically.
+struct Texture {
+    std::string name;
+    std::string mime_type = "image/png";
+    std::vector<uint8_t> bytes;
+    /// Path the bytes were imported from, empty for generated textures.
+    std::string source;
+    int width = 0;
+    int height = 0;
+};
+
+/// What the numbers in Material::albedo mean. DSL-authored colours are
+/// sRGB display values (the numbers a person types for "blue"); glTF
+/// baseColorFactor and FBX diffuse colours are linear. Before this field
+/// existed the GLB exporter converted every material as if sRGB, so a
+/// glTF-imported material re-exported came out darker (0.477 -> 0.193).
+/// Exporters convert only when the space is SRGB; importers record the
+/// space the file's numbers were already in. Texture bytes are unaffected:
+/// they are sRGB or linear by slot, never converted.
+enum class ColorSpace { SRGB, Linear };
+
 struct Material {
     std::string name = "Material";
     Vec3 albedo{0.72f, 0.73f, 0.76f};
+    /// Space of `albedo` (and of the emissive colour derived from it).
+    /// SRGB unless an importer recorded otherwise.
+    ColorSpace albedo_space = ColorSpace::SRGB;
     float roughness = 0.45f;
     float metallic = 0.0f;
     float emission = 0.0f;
+    /// Subsurface scattering (v2.0 P11 slice 2): 0 is opaque, 1 is fully
+    /// translucent. The tracer models it as single-pass slab transmission
+    /// (Beer-Lambert through the measured thickness, mean free path
+    /// `sss_scale` in world units), not a dipole random walk — the model
+    /// is named where it is used, so nobody mistakes it for a full BSSRDF.
+    float sss = 0.0f;
+    float sss_scale = 0.2f;
+    /// Texture slots, as indices into Scene::textures, or -1 for none.
+    int tex_base_color = -1;
+    int tex_metallic_roughness = -1;
+    int tex_normal = -1;
+    int tex_occlusion = -1;
+    int tex_emissive = -1;
+    /// Which UV set the slots read (TEXCOORD_n). 0 unless set otherwise.
+    int texcoord = 0;
+};
+
+/// A live constraint: one bone driven by one node, evaluated on demand.
+///
+/// Constraints are data, not ops: they live in the scene, survive a
+/// save/load round trip, and are evaluated by `constraint_apply` (and by
+/// `set_frame`, after the clip is applied, so a clip and its constraints
+/// compose instead of fighting). `weight` blends between the bone's
+/// unconstrained pose (0) and the fully constrained pose (1); the blend
+/// is linear in Euler degrees for rotation and in world units for
+/// translation, which is documented rather than hidden.
+enum class ConstraintType { Parent, Point, Orient, Aim };
+
+struct Constraint {
+    std::string name;    ///< unique within the scene; "C_<target>_<type>" when auto-named
+    ConstraintType type = ConstraintType::Parent;
+    std::string target;  ///< bone name driven by the constraint
+    std::string source;  ///< node name driving it
+    float weight = 1.0f; ///< 0..1, clamped on add
+};
+
+/// Image-based lighting environment (v2.0 P11 slice 2). Either a
+/// procedural sky — a gradient from `zenith` to `horizon` above the
+/// horizon and `ground` below it, all sRGB like light colours — or a
+/// lat-long texture from the scene texture store (`tex` >= 0, PNG).
+/// A ray that misses every triangle returns the environment radiance
+/// in its direction; surface hits also take diffuse irradiance from
+/// it (fixed-quadrature, deterministic) and a cone-sampled specular
+/// reflection. The environment sphere is treated as 100 world units
+/// away for fog: a ray through fog scatters before it gets there.
+struct Environment {
+    bool enabled = false;
+    /// "sky" (procedural gradient) or "texture" (lat-long texture).
+    std::string mode = "sky";
+    Vec3 zenith{0.35f, 0.55f, 0.9f};
+    Vec3 horizon{0.85f, 0.9f, 1.0f};
+    Vec3 ground{0.25f, 0.22f, 0.2f};
+    float intensity = 1.0f;
+    int tex = -1;
+};
+
+/// Homogeneous participating medium (v2.0 P11 slice 2): one density
+/// for the whole scene. `density` is sigma_t per world unit;
+/// `albedo` is sigma_s / sigma_t (the fraction of interactions that
+/// scatter instead of absorbing); `g` is the Henyey-Greenstein
+/// asymmetry (-1 back-scattering, 0 isotropic, 1 forward). The Sun is
+/// treated as outside the medium, so its shadow rays are not
+/// attenuated by fog; Point/Spot lights are attenuated by
+/// exp(-density * distance) along the shadow ray.
+struct Fog {
+    bool enabled = false;
+    float density = 0.0f;
+    Vec3 albedo{1.0f, 1.0f, 1.0f};
+    float g = 0.0f;
 };
 
 struct Node {
@@ -151,8 +299,20 @@ struct Node {
     int material = -1;
     float fov_deg = 50.0f;
     LightType light = LightType::Sun;
+    /// sRGB display colour, like Material::albedo. Exporters convert to
+    /// linear (glTF KHR_lights_punctual colour and FBX diffuse are both
+    /// linear); importers convert back. The intensity is a separate
+    /// number and is never folded into the colour on the way through.
     Vec3 light_color{1, 0.96f, 0.90f};
     float light_intensity = 1.0f;
+    /// Range in world units for Point/Spot. 0 = unlimited (no falloff
+    /// distance is written to the file). Ignored for Sun.
+    float light_range = 0.0f;
+    /// Spot cone, FULL angle in degrees, 1..180, default 60. Exporters
+    /// write the outer half-angle (angle/2) and an inner cone at 0.75x
+    /// the outer; the inner cone is not stored, so a re-export uses the
+    /// same 0.75 ratio. Ignored for Sun/Point.
+    float light_angle_deg = 60.0f;
     Vec3 pose_rot{0, 0, 0};
     Vec3 pose_loc{0, 0, 0};
     float bone_length = 0.2f;
@@ -237,7 +397,24 @@ struct Scene {
     std::string name = "untitled";
     std::vector<Node> nodes;
     std::vector<Mesh> meshes;
+    /// B-Rep solids (v2.0 P7 slice 1). Addressed by name, not by node:
+    /// a solid is a volume, not a render object; it becomes a mesh
+    /// node only through `solid_tessellate`. Serialized in scene JSON
+    /// so save/load, undo and the journal all round-trip them.
+    std::vector<Solid> solids;
+    /// NURBS curves and surfaces (v2.0 P7 slice 2). Addressed by
+    /// name, like solids; serialized in scene JSON so save/load,
+    /// undo and the journal round-trip them. An entry that fails
+    /// validation on load is dropped, never silently repaired.
+    std::vector<NurbsCurve> curves;
+    std::vector<NurbsSurface> surfaces;
+    /// 2D sketches (v2.0 P7 slice 4). Addressed by name, like
+    /// solids; serialized in scene JSON so save/load, undo and the
+    /// journal round-trip them. An entry that fails validation on
+    /// load is dropped, never silently repaired.
+    std::vector<Sketch> sketches;
     std::vector<Material> materials;
+    std::vector<Texture> textures;
     uint32_t next_id = 1;
     int selection = -1;
     int active_camera = -1;
@@ -257,6 +434,67 @@ struct Scene {
     /// animated something, which it previously could not.
     std::vector<Clip> clips;
     int active_clip = -1;
+
+    /// Live constraints (see Constraint above). Serialized in scene JSON.
+    std::vector<Constraint> constraints;
+
+    /// Render environment: image-based lighting and fog (v2.0 P11
+    /// slice 2). Serialized in scene JSON so save/load, undo and the
+    /// journal all round-trip them.
+    Environment env;
+    Fog fog;
+
+    /// Intent compilation state (v3.0 P13 slice 1): the current brief
+    /// and everything compiled from it (spec, plan, conformance suite,
+    /// style lock). Serialized in scene JSON like every other scene
+    /// state, so save/load, undo and the journal round-trip it.
+    IntentState intent;
+
+    /// Provenance state (v3.0 P13 slice 3, Family C): generation
+    /// seed, embed flag, stamp, change-journal annotations, tamper
+    /// baseline manifest, braid commit chain and origin overrides.
+    /// Serialized in scene JSON like the intent state.
+    ProvenanceState provenance;
+
+    /// Agent-protocol state (v3.0 P13 slice 4, Family D): logical
+    /// tick, branches, locks, leases, read-only sessions, namespaces,
+    /// idempotency keys, plans, jobs and checkpoints. Serialized in
+    /// scene JSON like the intent and provenance state.
+    ProtocolState protocol;
+
+    /// Generation state (v3.0 P13 slice 5, Family E): populations,
+    /// quarantine, templates, reference lock, weight schedules, retry
+    /// log, learned prompt adjustments, coverage plans, curricula and
+    /// stored negatives. Serialized in scene JSON like the intent,
+    /// provenance and protocol state.
+    GenState gen;
+
+    /// mem20 substrate state (v3.0 P13 slice 10, Family J): toolchest
+    /// registration, asset catalogue, braid chain, learned skills,
+    /// crew fan-outs, split tasks, cross-tool chains, external
+    /// labels, failure log, confidence handoffs, capability
+    /// advertisement, shared recipes, asset requests, quotas,
+    /// lifecycle, release bundles and trump decisions. Serialized in
+    /// scene JSON like the other family states.
+    MemState mem;
+
+    /// MSPaint-floor state (v3.0 P13 slice 11, Family K): canvas
+    /// markers anchored to live nodes. Serialized in scene JSON
+    /// like the other family states.
+    UxState ux;
+
+    /// Generative-pipeline state (v3.0 P13 slice 12, Family L):
+    /// provider registry, revision pins, weight records, workers,
+    /// jobs, GPU budgets, pipeline graphs, stage lineage, prompt
+    /// cache, repro bundles, camera paths, confidences, quarantine,
+    /// review reports, stage contracts and checkout provenance.
+    /// Serialized in scene JSON like the other family states.
+    GenPipeState genpipe;
+
+    /// Factory state (v3.0 P17 slice 1): the brief-to-catalogue
+    /// inbox and kilnz_ground. Serialized in scene JSON like the
+    /// other family states.
+    FactoryState factory;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;
@@ -318,7 +556,50 @@ bool displace_mesh(Mesh& m, float amplitude, float frequency, int seed, int octa
 /// filling `skin`, `joints` and `inv_bind` the way the importers do. A vertex
 /// beyond every bone's falloff binds fully to the nearest, so none is left
 /// unbound. `falloff` is the bone radius in world units, clamped to (0, 1].
-bool skin_mesh(Mesh& m, const std::vector<int>& bone_nodes, float falloff);
+/// `inv_bind` holds the inverse of each bone's rest matrix (the same values
+/// `bind_mesh` computes), so at rest the skinning palette is identity and a
+/// skinned mesh keeps its shape: identity matrices here would apply each
+/// bone's rest translation to the vertices and stretch the mesh.
+bool skin_mesh(Scene& s, Mesh& m, const std::vector<int>& bone_nodes, float falloff);
+
+/// Expand position-indexed skin weights to render-vertex-indexed weights.
+///
+/// `Mesh::skin` is indexed by `positions` (that is how `bind_mesh` and the
+/// glTF/FBX importers fill it, and how `deform_positions` reads it), but
+/// the render mesh (`vertices`) welds on (position, normal, uv), so a
+/// flat-shaded or UV-seamed mesh has more render vertices than positions
+/// — a textured cube has 8 positions and 24 render vertices. An exporter
+/// that reads `skin[render_vertex]` reads past the end of the array; an
+/// exporter that checks `skin.size() == vertices.size()` silently drops
+/// the skin instead. Both are wrong. This expands by position: every
+/// render vertex copies the weights of the source position it was welded
+/// from (positions are exact copies, so the match is by quantised
+/// position, the same quantisation `mesh_sync_render` welds on).
+/// Returns empty when the mesh is not skinned, or when a render vertex
+/// cannot be mapped to a source position — in which case the caller must
+/// not write skin at all, rather than invent weights.
+std::vector<SkinVert> expand_skin_to_render(const Mesh& m);
+
+/// What one node produced when a graph was evaluated, so an agent can check
+/// each step instead of only the output: a mesh node reports verts,
+/// triangles, volume and bounds, a value node reports the value it computed.
+/// Nodes the demand-driven evaluator never reached (not on the path to the
+/// output) report evaluated=false and no measurements.
+struct GraphNodeOutcome {
+    std::string name;
+    std::string type;
+    bool evaluated = false;
+    std::string value_type;  ///< "mesh", "float", "int", "vec3", "string"
+    MeshStats stats;         ///< when value_type == "mesh"
+    double volume = 0.0;     ///< |signed volume|, when mesh
+    bool have_bounds = false;
+    float bmin[3] = {0, 0, 0};
+    float bmax[3] = {0, 0, 0};
+    float f = 0.0f;          ///< when value_type == "float"
+    int i = 0;               ///< when value_type == "int"
+    Vec3 v{0, 0, 0};         ///< when value_type == "vec3"
+    std::string s;           ///< when value_type == "string"
+};
 
 /// What a graph evaluation produced, with the measurements an agent needs to
 /// check it without rendering anything.
@@ -329,6 +610,7 @@ struct GraphResult {
     int nodes_evaluated = 0;
     Mesh mesh;
     MeshStats stats;
+    std::vector<GraphNodeOutcome> node_outcomes;  ///< one row per graph node
 };
 
 /// Graph serialization, shared by the undo snapshot, the json sidecar and the
@@ -341,16 +623,46 @@ void graphs_from_json(const nlohmann::json& arr, std::vector<NodeGraph>& out);
 /// parameter of that graph. Empty if the graph does not exist.
 std::vector<std::pair<std::string, SockValue::Type>> graph_group_inputs(
     const std::vector<NodeGraph>& all, const std::string& target);
+/// The exposed parameters themselves, so a caller can seed a group node's
+/// sockets with the right defaults. Empty if the graph does not exist.
+std::vector<GraphParam> graph_group_params(const std::vector<NodeGraph>& all,
+                                           const std::string& target);
+
+/// The op algebra (v2.0 P9 slice 2): a node of type `op` is one Kilnz op,
+/// chosen by its `op` socket, and its remaining sockets are that op's
+/// parameters. The table is the whole surface an `op` node can wrap: only
+/// ops that transform one mesh value into another belong here, and each one
+/// calls the same kernel the same-named op calls, so a graph node and the
+/// op sequence it stands for produce the same mesh. An op that needs a
+/// scene selection, a second mesh, a solid, or a sketch cannot be a node
+/// and is not in the table — the node refuses it by name instead of
+/// pretending to wrap it.
+std::vector<std::string> graph_op_names();
+/// Input sockets (after `op` and `mesh`) for the named op, empty if the op
+/// is not wrappable. The order is the order run_node reads them in.
+std::vector<std::pair<std::string, SockValue::Type>> graph_op_inputs(
+    const std::string& op);
+/// Rebuild an `op` node's inputs from its `op` socket: the `op` and `mesh`
+/// sockets are kept as they are (a linked mesh stays linked), every other
+/// socket is replaced by the chosen op's parameters at their defaults.
+/// False with `err` set when the `op` socket is empty or names an op the
+/// table does not wrap.
+bool graph_op_reseed(GraphNode& n, std::string& err);
 
 /// Evaluate `g` from its output node (or `forced_output` when >= 0), resolving
 /// `group` nodes against `all`. Reports the failing node and the reason rather
-/// than returning a partial mesh.
+/// than returning a partial mesh. With `scene` given, `scene_mesh` nodes can
+/// read meshes (and their modifier stacks) out of the scene; without it they
+/// refuse, because there is nothing to read from.
 GraphResult evaluate_graph_in(const std::vector<NodeGraph>& all, const NodeGraph& g,
-                              int forced_output = -1);
+                              int forced_output = -1, const Scene* scene = nullptr);
 
 /// Names of every registered node type, for discovery.
 std::vector<std::string> graph_node_types();
 /// Input socket names and types for a node type, empty if the type is unknown.
+/// `op` returns its two base sockets (`op`, `mesh`); the op-specific
+/// sockets come from graph_op_inputs once the op is chosen. `group` returns
+/// empty: its sockets come from the target graph's parameters.
 std::vector<std::pair<std::string, SockValue::Type>> graph_node_inputs(
     const std::string& type);
 /// Default value for one input of a node type, so a caller can set one socket and
@@ -387,6 +699,52 @@ bool inset_faces(Mesh& m, const std::vector<int>& faces, float amount, std::vect
 bool delete_faces_mesh(Mesh& m, const std::vector<int>& faces);
 bool loop_cut(Mesh& m, Edge seed, int cuts, std::vector<Edge>& new_sel);
 bool bevel_edges(Mesh& m, const std::vector<Edge>& edges, float amount, std::vector<Edge>& new_sel);
+
+/// Modifier stack (v2.0 P9 slice 1). The stack is evaluated on a copy of
+/// the base mesh, in order, skipping disabled modifiers; a modifier that
+/// cannot run on the geometry it is given fails with the reason named.
+/// The evaluated mesh carries no skin, corner attributes or LOD levels:
+/// the kernels do not remap them, so keeping them would index the wrong
+/// vertices. `modifier_apply` bakes that same stripped geometry.
+nlohmann::json modifier_to_json(const Modifier& m);
+/// Parse a modifier from JSON (stored form, or the op form which also
+/// accepts axis as "x"/"y"/"z" and array offset as axis + spacing).
+/// A missing `name` is filled from the type; the caller owns uniqueness.
+bool modifier_from_json(const nlohmann::json& j, Modifier& out, std::string& err);
+/// A fully built modifier is in range: mirror axis 0..2, array count
+/// 2..16 with a non-zero offset, bevel amount > 0 with a non-empty
+/// explicit edge list when it does not bevel all edges.
+bool modifier_validate(const Modifier& m, std::string& err);
+/// Apply the parameters present in `j` to an existing modifier. Only
+/// the parameters of the modifier's own type are accepted; a parameter
+/// from another type is refused by name, never silently ignored.
+bool modifier_apply_params(Modifier& m, const nlohmann::json& j, std::string& err);
+/// Apply one modifier to `m` in place, on the caller's copy.
+bool apply_modifier(Mesh& m, const Modifier& mod, std::string& err);
+/// Evaluate the whole stack on a copy of `base`.
+bool evaluate_modifiers(const Mesh& base, Mesh& out, std::string& err);
+/// One row of an evaluated-outcome report: the geometry after the base
+/// (index -1, stage "base") or after one modifier (stage "modifier").
+/// `volume` is |signed volume|; a disabled modifier reports the
+/// geometry unchanged with applied=false.
+struct ModifierStep {
+    int index = -1;
+    std::string stage = "base";
+    std::string name;
+    std::string type;
+    bool enabled = true;
+    bool applied = false;
+    MeshStats stats;
+    double volume = 0.0;
+    bool have_bounds = false;
+    float bmin[3] = {0, 0, 0};
+    float bmax[3] = {0, 0, 0};
+};
+/// Evaluate the stack step by step, one row per modifier plus the base.
+bool evaluate_modifier_steps(const Mesh& base, std::vector<ModifierStep>& steps,
+                             std::string& err);
+nlohmann::json modifier_step_json(const ModifierStep& st);
+nlohmann::json modifiers_to_json(const std::vector<Modifier>& mods);
 std::vector<uint32_t> verts_of_faces(const Mesh& m, const std::vector<int>& faces);
 std::vector<uint32_t> verts_matching(const Mesh& m, const std::string& region);
 bool translate_verts(Mesh& m, const std::vector<uint32_t>& verts, Vec3 delta);
@@ -427,9 +785,22 @@ bool scene_from_json(const nlohmann::json& j, Scene& s);
 int add_bone(Scene& s, const std::string& name, int parent, Vec3 local, Vec3 rest_rot, float length);
 int rig_biped(Scene& s, bool apose);
 int rig_quadruped(Scene& s);
+int rig_avian(Scene& s);
+int rig_insect(Scene& s);
+int rig_serpent(Scene& s);
 int rig_face(Scene& s);
 bool bind_mesh(Scene& s, int mesh_node);
 void deform_positions(const Scene& s, int mesh_node, std::vector<Vec3>& out);
+/// Build `levels` reduced levels (LOD1..LOD3) for a mesh with the QEM
+/// decimator, at the budgets.py fractions of the LOD0 triangle count
+/// (0.60 / 0.30 / 0.15). Each level is built from the original mesh, not
+/// chained from the previous level, so every level independently meets
+/// its own ceiling. A level that cannot reach its ceiling, or whose UVs
+/// or skin cannot be preserved, is not built: the function returns false
+/// and `err` names the level, the count reached and the ceiling. The
+/// two-argument form keeps the old call shape for callers that only
+/// need success or failure.
+bool build_lods(Mesh& m, int levels, std::string& err);
 bool build_lods(Mesh& m, int levels);
 nlohmann::json describe_scene(const Scene& s);
 bool catmull_clark(Mesh& m, int levels);
@@ -450,6 +821,65 @@ bool scale_verts(Mesh& m, const std::vector<uint32_t>& verts, Vec3 scl);
 std::vector<int> boundary_faces(const Mesh& m);
 std::vector<Mesh> separate_loose_meshes(Mesh& m);
 bool ik_two_bone(Scene& s, int tip, Vec3 target_world);
+/// Evaluate every stored constraint in order, writing the result onto the
+/// bones' pose. Returns the number of constraints applied; a constraint
+/// whose target or source is missing is skipped and counted in
+/// `skipped_out` (when non-null) rather than failing the whole pass.
+int apply_constraints(Scene& s, int* skipped_out);
+/// Build the control rig for the bones in the scene: FK controls
+/// (`CTRL_<bone>` for every bone) and/or IK controls (`CTRL_<end effector>`
+/// for hands, feet, head and hips). `mode` is "fk", "ik" or "both".
+/// Controls are Empty nodes parented to the scene root, placed at the
+/// bone's world position with its world rotation, so driving one is a
+/// world-space operation. Returns the number of controls created.
+int build_control_rig(Scene& s, const std::string& mode);
+/// Drive one control: set its world transform, then drive its bone — a
+/// hand/foot control through two-bone IK to the control's position, a
+/// hips/head control by copying its world transform onto the bone, an FK
+/// control by copying its world transform onto its bone. Returns false
+/// when the control does not exist or its bone has no usable chain.
+bool drive_control(Scene& s, const std::string& control, Vec3 translation,
+                   bool has_translation, Vec3 rotation_deg, bool has_rotation);
+/// Plant one foot (or every foot when `target` is "feet") on the ground
+/// plane: two-bone IK toward (foot.x, ground, foot.z). `residual_out`
+/// (when non-null) is the distance the foot still sits from the plane
+/// after the solve — 0 when the plant reached. Returns false when the
+/// foot cannot be planted within 0.01 of the plane (leg too short) or
+/// the target is not a foot with a two-bone chain.
+bool foot_plant(Scene& s, const std::string& target, float ground, float* residual_out);
+
+/// Weight report, before and after a cleanup pass.
+struct WeightReport {
+    int verts = 0;
+    int zero_weight_before = 0;
+    int zero_weight_after = 0;
+    float max_sum_dev_before = 0.0f;  ///< worst |sum(weights) - 1| over verts
+    float max_sum_dev_after = 0.0f;
+    int pruned = 0;                   ///< weights dropped below threshold
+    int changed = 0;                  ///< vertices whose weights moved
+};
+/// Clean the skin weights of one mesh: `mode` is "smooth", "normalise",
+/// "prune" or "all". Smooth averages each vertex with its face neighbours
+/// (one pass per `iterations`); normalise rescales every vertex so its
+/// weights sum to 1 and binds an all-zero vertex fully to its nearest
+/// joint; prune drops weights below `threshold` and renormalises.
+/// Fills `report` and returns false when the mesh is not skinned, or
+/// when any vertex still does not sum to 1 (within 1e-3) afterwards.
+bool weight_cleanup(Mesh& m, const std::string& mode, float threshold, int iterations,
+                    WeightReport* report);
+
+/// Rig-gate report: the checks a skinned asset must pass to be shippable.
+struct RigCheck {
+    int meshes = 0;
+    int verts = 0;
+    int bad_sum = 0;       ///< vertices whose weights do not sum to 1 (within 1e-3)
+    int zero_weight = 0;   ///< vertices with no weight at all
+    int bad_joint = 0;     ///< weight slots naming a joint that does not exist
+    int unbound_bones = 0; ///< bones in the scene bound to no skinned mesh
+};
+/// Check every skinned mesh in the scene. Returns false when any check
+/// fails, with the counts in `report`.
+bool rig_check(const Scene& s, RigCheck* report);
 /// Evaluate the active clip at `frame` and write the result onto the nodes.
 /// Returns the number of channels driven, or 0 when there is no active clip.
 int apply_frame(Scene& s, int frame);

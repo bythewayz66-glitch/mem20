@@ -1,6 +1,7 @@
 #include "gltf.hpp"
 
 #include "../core/preview.hpp"
+#include "../scene/prov.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -36,20 +37,17 @@ bool ends_with(const std::string& s, const std::string& e) {
     return s.size() >= e.size() && s.compare(s.size() - e.size(), e.size(), e) == 0;
 }
 
-// DSL-authored albedo values are sRGB display values (the numbers a person
-// types for "blue" or picks from a colour swatch), but glTF baseColorFactor
-// and emissiveFactor are linear. Writing the raw numbers made every export
-// come back washed out in Godot (DSL blue 0.15 read back as 0.42), so the
-// exporter converts on the way out. Imported glTF materials are already
-// linear in the scene, so a model imported and re-exported without touching
-// its colours will be converted a second time and come out darker; that
-// round-trip needs per-material colour-space tracking, which the scene does
-// not have yet.
-float srgb_to_linear(float c) {
-    if (c <= 0.0f) return 0.0f;
-    if (c >= 1.0f) return 1.0f;
-    if (c <= 0.04045f) return c / 12.92f;
-    return std::pow((c + 0.055f) / 1.055f, 2.4f);
+// glTF baseColorFactor and emissiveFactor are linear. A DSL-authored
+// material stores sRGB display values, so the exporter converts on the
+// way out — writing the raw numbers made every export come back washed
+// out in Godot (DSL blue 0.15 read back as 0.42). A material imported
+// from glTF already stores linear values and records that in
+// Material::albedo_space, so it is written as-is: converting it again
+// is the 0.477 -> 0.193 double conversion this tracking exists to stop.
+// The conversion itself lives in core/math.hpp, shared by every exporter.
+Vec3 albedo_linear(const Material& mat) {
+    return mat.albedo_space == ColorSpace::Linear ? mat.albedo
+                                                  : srgb_to_linear(mat.albedo);
 }
 
 // Append one preview PNG to a finished GLB buffer as the standard glTF image
@@ -121,7 +119,7 @@ void append_preview_image(nlohmann::json& g, std::vector<uint8_t>& bin, const Gl
 }  // namespace
 
 bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& preview,
-                 std::string& err) {
+                 const std::vector<nlohmann::json>* journal, std::string& err) {
   try {
     nlohmann::json g;
     g["asset"] = nlohmann::json::object();
@@ -135,6 +133,19 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
         g["asset"]["extras"] = nlohmann::json::object();
         const float rate = scene.clips.front().fps > 0.0f ? scene.clips.front().fps : 24.0f;
         g["asset"]["extras"]["kiln_fps"] = rate;
+    }
+    // Provenance (v3.0 P13 slice 3, Family C): seed, stamp, recipe,
+    // commit chain and manifest under asset.extras.kiln. Merged with
+    // the fps extras above, never replacing them; null when there is
+    // nothing to embed, so the no-provenance export stays
+    // byte-identical.
+    {
+        nlohmann::json prov = provenance_export_json(scene, journal);
+        if (!prov.is_null()) {
+            if (!g["asset"].contains("extras"))
+                g["asset"]["extras"] = nlohmann::json::object();
+            g["asset"]["extras"]["kiln"] = std::move(prov);
+        }
     }
     g["scene"] = 0;
     nlohmann::json sc = nlohmann::json::object();
@@ -150,23 +161,88 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
     g["meshes"] = nlohmann::json::array();
     g["materials"] = nlohmann::json::array();
     g["nodes"] = nlohmann::json::array();
+    g["images"] = nlohmann::json::array();
+    g["samplers"] = nlohmann::json::array();
+    g["textures"] = nlohmann::json::array();
+
+    // Scene textures, in scene order: image bytes go into the binary chunk
+    // as-is, so an imported texture round-trips byte-identically and a
+    // generated one is the PNG texture_create encoded. Colour textures are
+    // sRGB and data textures are linear by the glTF definition of the slots
+    // they land in; no conversion is applied to the bytes either way, which
+    // is what keeps an imported texture from being double-converted.
+    std::vector<int> texture_gltf(scene.textures.size(), -1);
+    int shared_sampler = -1;
+    for (size_t ti = 0; ti < scene.textures.size(); ++ti) {
+        const Texture& tex = scene.textures[ti];
+        if (tex.bytes.empty()) continue;
+        if (shared_sampler < 0) {
+            nlohmann::json smp = nlohmann::json::object();
+            smp["magFilter"] = 9729;   // LINEAR
+            smp["minFilter"] = 9987;   // LINEAR_MIPMAP_LINEAR
+            smp["wrapS"] = 10497;      // REPEAT
+            smp["wrapT"] = 10497;
+            shared_sampler = static_cast<int>(g["samplers"].size());
+            g["samplers"].push_back(std::move(smp));
+        }
+        pad4(bin, 0);
+        const uint32_t off = static_cast<uint32_t>(bin.size());
+        bin.insert(bin.end(), tex.bytes.begin(), tex.bytes.end());
+        pad4(bin, 0);
+        nlohmann::json bv = nlohmann::json::object();
+        bv["buffer"] = 0;
+        bv["byteOffset"] = off;
+        bv["byteLength"] = tex.bytes.size();
+        const int bv_index = static_cast<int>(g["bufferViews"].size());
+        g["bufferViews"].push_back(std::move(bv));
+        nlohmann::json img = nlohmann::json::object();
+        img["bufferView"] = bv_index;
+        img["mimeType"] = tex.mime_type;
+        img["name"] = tex.name;
+        const int img_index = static_cast<int>(g["images"].size());
+        g["images"].push_back(std::move(img));
+        nlohmann::json tx = nlohmann::json::object();
+        tx["sampler"] = shared_sampler;
+        tx["source"] = img_index;
+        tx["name"] = tex.name;
+        texture_gltf[ti] = static_cast<int>(g["textures"].size());
+        g["textures"].push_back(std::move(tx));
+    }
+
+    auto texture_ref = [&](int scene_index, const Material& mat) {
+        nlohmann::json ref = nlohmann::json::object();
+        ref["index"] = texture_gltf[static_cast<size_t>(scene_index)];
+        if (mat.texcoord != 0) ref["texCoord"] = mat.texcoord;
+        return ref;
+    };
+    auto slot_valid = [&](int scene_index) {
+        return scene_index >= 0 && scene_index < static_cast<int>(scene.textures.size()) &&
+               texture_gltf[static_cast<size_t>(scene_index)] >= 0;
+    };
 
     for (const auto& mat : scene.materials) {
         nlohmann::json pbr = nlohmann::json::object();
-        // baseColorFactor is linear; the scene stores DSL-authored sRGB.
-        pbr["baseColorFactor"] = nlohmann::json::array(
-            {srgb_to_linear(mat.albedo.x), srgb_to_linear(mat.albedo.y),
-             srgb_to_linear(mat.albedo.z), 1.0});
+        // baseColorFactor is linear; convert only an sRGB-stored albedo.
+        const Vec3 lin = albedo_linear(mat);
+        pbr["baseColorFactor"] = nlohmann::json::array({lin.x, lin.y, lin.z, 1.0});
         pbr["metallicFactor"] = mat.metallic;
         pbr["roughnessFactor"] = mat.roughness;
+        if (slot_valid(mat.tex_base_color))
+            pbr["baseColorTexture"] = texture_ref(mat.tex_base_color, mat);
+        if (slot_valid(mat.tex_metallic_roughness))
+            pbr["metallicRoughnessTexture"] =
+                texture_ref(mat.tex_metallic_roughness, mat);
         nlohmann::json jm = nlohmann::json::object();
         jm["name"] = mat.name;
         jm["pbrMetallicRoughness"] = pbr;
         // emissiveFactor is linear too, and it is derived from the albedo.
         jm["emissiveFactor"] = nlohmann::json::array(
-            {srgb_to_linear(mat.albedo.x) * mat.emission,
-             srgb_to_linear(mat.albedo.y) * mat.emission,
-             srgb_to_linear(mat.albedo.z) * mat.emission});
+            {lin.x * mat.emission, lin.y * mat.emission, lin.z * mat.emission});
+        if (slot_valid(mat.tex_normal)) jm["normalTexture"] = texture_ref(mat.tex_normal, mat);
+        if (slot_valid(mat.tex_occlusion))
+            jm["occlusionTexture"] = texture_ref(mat.tex_occlusion, mat);
+        if (slot_valid(mat.tex_emissive))
+            jm["emissiveTexture"] = texture_ref(mat.tex_emissive, mat);
         g["materials"].push_back(std::move(jm));
     }
 
@@ -238,19 +314,24 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
             }
             pad4(bin, 0);
         }
-        // Skinning attributes. Written only when the mesh is actually skinned and
-        // the weight count matches the render vertices, because a JOINTS_0 set of
-        // the wrong length makes the file invalid rather than merely wrong.
-        const bool skinned = !mesh.skin.empty() && mesh.skin.size() == mesh.vertices.size();
+        // Skinning attributes. Written only when the mesh is actually skinned.
+        // `mesh.skin` is indexed by source position, not by render vertex,
+        // so it is expanded here: a JOINTS_0 set of the wrong length makes
+        // the file invalid rather than merely wrong, and reading
+        // `skin[render_vertex]` directly reads past the array on a
+        // flat-shaded or UV-seamed mesh (a textured cube has 8 positions
+        // and 24 render vertices).
+        const std::vector<SkinVert> skin_exp = expand_skin_to_render(mesh);
+        const bool skinned = !skin_exp.empty();
         uint32_t joints_off = 0, weights_off = 0;
         if (skinned) {
             joints_off = static_cast<uint32_t>(bin.size());
-            for (const SkinVert& sv : mesh.skin) {
+            for (const SkinVert& sv : skin_exp) {
                 for (int k = 0; k < 4; ++k) append_u16(bin, sv.j[k]);
             }
             pad4(bin, 0);
             weights_off = static_cast<uint32_t>(bin.size());
-            for (const SkinVert& sv : mesh.skin) {
+            for (const SkinVert& sv : skin_exp) {
                 for (int k = 0; k < 4; ++k) append_f32(bin, sv.w[k]);
             }
             pad4(bin, 0);
@@ -277,10 +358,10 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
         if (skinned) {
             bv_joints = static_cast<int>(g["bufferViews"].size());
             g["bufferViews"].push_back(
-                buffer_view(joints_off, mesh.skin.size() * 8, 34962));
+                buffer_view(joints_off, skin_exp.size() * 8, 34962));
             bv_weights = static_cast<int>(g["bufferViews"].size());
             g["bufferViews"].push_back(
-                buffer_view(weights_off, mesh.skin.size() * 16, 34962));
+                buffer_view(weights_off, skin_exp.size() * 16, 34962));
         }
         int bv_idx = static_cast<int>(g["bufferViews"].size());
         g["bufferViews"].push_back(buffer_view(idx_off, mesh.indices.size() * (u32 ? 4 : 2), 34963));
@@ -300,9 +381,9 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
         int ac_joints = -1, ac_weights = -1;
         if (skinned) {
             ac_joints = static_cast<int>(g["accessors"].size());
-            g["accessors"].push_back(accessor(bv_joints, 5123, mesh.skin.size(), "VEC4"));
+            g["accessors"].push_back(accessor(bv_joints, 5123, skin_exp.size(), "VEC4"));
             ac_weights = static_cast<int>(g["accessors"].size());
-            g["accessors"].push_back(accessor(bv_weights, 5126, mesh.skin.size(), "VEC4"));
+            g["accessors"].push_back(accessor(bv_weights, 5126, skin_exp.size(), "VEC4"));
         }
         int ac_idx = static_cast<int>(g["accessors"].size());
         g["accessors"].push_back(accessor(bv_idx, u32 ? 5125 : 5123, mesh.indices.size(), "SCALAR"));
@@ -349,16 +430,62 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
         g["meshes"].push_back(std::move(jm));
     }
 
+    // -- lights (v1.5 Pillar 4): KHR_lights_punctual ----------------------
+    //
+    // Before this pillar the exporter skipped Light nodes entirely, so
+    // lighting never exported at all. A light now exports as a node with
+    // a KHR_lights_punctual extension pointing at a top-level light
+    // entry. Cameras are still skipped (PR #525): a default Camera must
+    // never leak into an export, and a light exists only if an agent or
+    // an import put it in the scene — there is no default Sun anywhere
+    // in this path. Colour is sRGB in the scene and linear in the file,
+    // the same discipline as Material::albedo. glTF intensity is in lux
+    // for a directional light and candela for point/spot; kiln's
+    // intensity is written as-is and documented as the glTF value, so
+    // a round trip through kiln's own importer is exact.
+    std::vector<int> light_index(scene.nodes.size(), -1);
+    nlohmann::json punctual = nlohmann::json::array();
+    for (size_t i = 0; i < scene.nodes.size(); ++i) {
+        const Node& n = scene.nodes[i];
+        if (n.type != NodeType::Light) continue;
+        nlohmann::json jl = nlohmann::json::object();
+        jl["name"] = n.name;
+        jl["type"] = n.light == LightType::Point   ? "point"
+                     : n.light == LightType::Spot ? "spot"
+                                                  : "directional";
+        const Vec3 lin = srgb_to_linear(n.light_color);
+        jl["color"] = nlohmann::json::array({lin.x, lin.y, lin.z});
+        jl["intensity"] = n.light_intensity;
+        if (n.light != LightType::Sun && n.light_range > 0) jl["range"] = n.light_range;
+        if (n.light == LightType::Spot) {
+            const float outer = deg2rad(n.light_angle_deg * 0.5f);
+            nlohmann::json spot = nlohmann::json::object();
+            spot["innerConeAngle"] = outer * 0.75f;
+            spot["outerConeAngle"] = outer;
+            jl["spot"] = std::move(spot);
+        }
+        light_index[i] = static_cast<int>(punctual.size());
+        punctual.push_back(std::move(jl));
+    }
+    if (!punctual.empty()) {
+        if (!g.contains("extensionsUsed")) g["extensionsUsed"] = nlohmann::json::array();
+        g["extensionsUsed"].push_back("KHR_lights_punctual");
+        if (!g.contains("extensions")) g["extensions"] = nlohmann::json::object();
+        g["extensions"]["KHR_lights_punctual"] =
+            nlohmann::json::object({{"lights", std::move(punctual)}});
+    }
+
     std::vector<int> node_index(scene.nodes.size(), -1);
     for (size_t i = 0; i < scene.nodes.size(); ++i) {
         const Node& n = scene.nodes[i];
-        // Cameras and lights are view/authoring aids, not modeled geometry:
-        // a GLB carries only meshes and their materials. The default Camera
-        // and Sun used to be injected at startup and ended up in every
-        // export, so Godot scenes arrived with a stray camera and light.
-        // Skipped nodes keep node_index -1, which the animation, skin and
-        // parenting passes below already treat as "not in the file".
-        if (n.type == NodeType::Camera || n.type == NodeType::Light) continue;
+        // Cameras are view/authoring aids, not modeled geometry: a GLB
+        // carries only meshes and their materials. The default Camera
+        // used to be injected at startup and ended up in every export,
+        // so Godot scenes arrived with a stray camera. Skipped nodes
+        // keep node_index -1, which the animation, skin and parenting
+        // passes below already treat as "not in the file". Lights are
+        // NOT skipped: they export as KHR_lights_punctual nodes above.
+        if (n.type == NodeType::Camera) continue;
         nlohmann::json jn = nlohmann::json::object();
         jn["name"] = n.name;
         jn["translation"] = nlohmann::json::array({n.translation.x, n.translation.y, n.translation.z});
@@ -375,6 +502,11 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
         float qz = cx * cy * sz - sx * sy * cz;
         float qw = cx * cy * cz + sx * sy * sz;
         jn["rotation"] = nlohmann::json::array({qx, qy, qz, qw});
+        if (n.type == NodeType::Light && light_index[i] >= 0) {
+            jn["extensions"] = nlohmann::json::object();
+            jn["extensions"]["KHR_lights_punctual"] =
+                nlohmann::json::object({{"light", light_index[i]}});
+        }
         if (n.type == NodeType::Mesh && n.mesh >= 0 && n.mesh < static_cast<int>(mesh_gltf.size()) &&
             mesh_gltf[n.mesh] >= 0) {
             jn["mesh"] = mesh_gltf[n.mesh];
@@ -403,8 +535,11 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
     // extensionsUsed naming it, so a reader that does not know the extension can
     // tell the recipe apart from anything it invented.
     if (!scene.graphs.empty()) {
-        g["extensionsUsed"] = nlohmann::json::array({"KHR_kiln_procedural"});
-        g["extensions"] = nlohmann::json::object();
+        // Append, do not overwrite: KHR_lights_punctual may already be
+        // in extensionsUsed from the lights pass above.
+        if (!g.contains("extensionsUsed")) g["extensionsUsed"] = nlohmann::json::array();
+        g["extensionsUsed"].push_back("KHR_kiln_procedural");
+        if (!g.contains("extensions")) g["extensions"] = nlohmann::json::object();
         nlohmann::json jk = nlohmann::json::object();
         jk["graphs"] = graphs_to_json(scene.graphs);
         jk["version"] = 1;
@@ -666,6 +801,12 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
     err = std::string("gltf: ") + e.what();
     return false;
   }
+}
+
+bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& preview,
+                 std::string& err) {
+    // No journal available: the recipe is omitted, the rest still embeds.
+    return export_gltf(scene, path, preview, nullptr, err);
 }
 
 bool export_gltf(const Scene& scene, const std::string& path, std::string& err) {

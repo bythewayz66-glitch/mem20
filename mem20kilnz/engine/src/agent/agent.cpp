@@ -67,6 +67,17 @@ Each op is an object with field "op". Supported ops:
 - {"op":"scale","target":"Box","scale":[x,y,z]}
 - {"op":"color","target":"Box","albedo":[r,g,b],"roughness":0.4,"metallic":0.1}
   (albedo values are sRGB display values, 0-1 like a colour picker; the glTF exporter converts them to linear baseColorFactor on export)
+- {"op":"texture_import","path":"brick.png","target":"Box","slot":"base_color","role":"normal"}
+  (PNG/JPEG only; the longest edge must fit the role budget: hero 2048, normal/modular 1024, small 512)
+- {"op":"texture_create","name":"T_Checker","kind":"checker|gradient|noise","size":256,"cells":8,"colors":[[1,1,1],[0,0,0]]}
+  (kind "noise" takes "mode":"fbm|billow|ridged","seed":0,"octaves":4,"frequency":4)
+- {"op":"set_texture","target":"Box","slot":"base_color","texture":"T_Checker"}
+- {"op":"uv_box","target":"Box","scale":1} or {"op":"uv_planar","target":"Box","axis":"z","scale":1}
+  (generate real UVs first, then assign a texture: a mesh with no UVs cannot show one)
+- {"op":"uv_unwrap","target":"Box","seams":"auto|none|[[a,b],...]","padding":0.01} or {"op":"uv_report","target":"Box"}
+  (seam-based LSCM unwrap; uv_report measures the UVs a mesh already carries: area stretch and conformal ratio per chart)
+- {"op":"texture_bake","target":"Box","source":"Other","size":256,"slot":"base_color","filter":"nearest|bilinear","name":"T_Baked"}
+  (resamples the source mesh's texture onto the target's UV layout; source defaults to the target; only PNG sources bake)
 - {"op":"parent","target":"Child","parent":"Parent"}
 - {"op":"lookat","eye":[x,y,z],"center":[x,y,z]}
 - {"op":"set_camera","target":"Camera","fov":50}
@@ -123,6 +134,90 @@ Each op is an object with field "op". Supported ops:
 - {"op":"new"}
 - {"op":"undo"}
 - {"op":"redo"}
+- Intent compilation, Family A (v3.0 P13 slice 1). The brief is a documented grammar — shapes (cube, sphere, cylinder, cone, torus, plane), sizes (big/small/tall, numbers with m/cm/mm), colours, finishes (rough/smooth/metallic/matte/glossy), counts, placement (next to/above/under/below/behind/in front of/on the ground/centered/in a row), styles (medieval/modern/rustic/industrial/futuristic/minimal), negatives ("no cylinders", "no sharp edges"). Words outside the grammar are reported as unmapped, never guessed.
+  - {"op":"intent_compile","brief":"a red cube next to a blue sphere"}  (compiles the brief into an op plan stored on the scene; run the plan's steps with apply_ops to build it)
+  - {"op":"intent_clarify"}  (blocking questions for the stored brief)
+  - {"op":"intent_conformance"}  (scores the live scene against the brief, 0-1 per check)
+  - {"op":"intent_deviate"}  (the checks that fail, with measured values)
+  - {"op":"intent_to_tests"}  (compiles the brief into a conformance suite stored on the scene)
+  - {"op":"intent_style_lock","style":"medieval"}  (locks a palette and finish ranges; or pass palette/roughness/metallic/banned directly)
+  - {"op":"intent_expand_set","theme":"medieval street|forest|village"}  (deterministic set plan)
+  - {"op":"p13_list","family":"A"}  / {"op":"p13_status"}  (the 255 AI-native features: which are built, which are not)
+- Self-verification, Family B (v3.0 P13 slice 2). Rule-based checks over the live scene, renders and journal — no vision model, no learned proportions, no ML calibration. B01 is the only mutating verify op (it applies corrections); the rest are read-only.
+  - {"op":"verify_render_critique"}  (render, score, apply the correction the measurement names, repeat until it converges)
+  - {"op":"verify_silhouette"}  (projected coverage mask score: coverage, components, holes, hull ratio)
+  - {"op":"verify_proportion"}  (humanoid bone ratios or brief-stated sizes against the reference table)
+  - {"op":"verify_conform"}  (does the render match the words: intent checks plus colour presence)
+  - {"op":"verify_multi_view"}  (front/side/three-quarter/top, worst view named)
+  - {"op":"verify_topology_health"}  (every defect class, per mesh)  / {"op":"verify_repair_plan"}  (ordered fix-op list)
+  - {"op":"verify_adversarial"}  (decimate, displace, shrink: what broke)  / {"op":"verify_confidence"}  (weighted aggregate with reasons)  / {"op":"verify_uncertainty"}  (weakest check named)
+  - {"op":"verify_hallucination_guard","claimed":[{"op":"create","name":"Box"}]}  (claimed ops the journal never saw)
+  - {"op":"verify_convergence","scores":[0.5,0.7,0.71]}  (stop on measured improvement, not a guess)
+  - {"op":"verify_contact_sheet","path":"sheet.png"}  (four views in one PNG)  / {"op":"verify_material_critique"}  (PBR plausibility)  / {"op":"verify_render_classify"}  (failure class, not vibe)
+  - {"op":"verify_oracle_synth","type":"chair"}  (author a pass/fail oracle for an asset type)  / {"op":"verify_spec_oracle_run"}  (run the stored suite)
+  - {"op":"verify_evidence","dir":"evidence"}  (bundle: renders, metrics, spec, journal)  / {"op":"verify_self_diff","baseline":"evidence/manifest.json"}  (what changed)  / {"op":"verify_regression_gate","baseline":"evidence/manifest.json"}  (block a degrading change)
+- Provenance and determinism, Family C (v3.0 P13 slice 3). Seeds, recipes, stamps, lineage and rebuild checks over the op journal — no model anywhere; hashes are kiln-local FNV-1a, not braid CIDs.
+  - {"op":"prov_seed","seed":42}  (set the generation seed; bare prov_seed reports it)  / {"op":"prov_recipe"}  (the op journal as the recipe; prov_recipe embed turns GLB embedding on)  / {"op":"prov_replay"}  (rebuild from the live journal, or from a file's embedded recipe with "path")
+  - {"op":"prov_stamp"}  (spec hash + engine version + op-set version; prov_stamp store saves it)  / {"op":"prov_environment"}  (engine build, flags, platform)  / {"op":"prov_rng_isolation","stream":"hero","count":8}  (independent deterministic draws per stream)
+  - {"op":"prov_determinism_check","build":true}  (two rebuilds byte-identical?)  / {"op":"prov_determinism_check","a":"x.glb","b":"y.glb"}  (two files byte-identical?)  / {"op":"prov_cross_machine"}  (conditions for cross-machine determinism)
+  - {"op":"prov_vertex_lineage"}  (which op produced which vertex)  / {"op":"prov_scene_graph_lineage"}  (prompt -> op -> node -> mesh)  / {"op":"prov_change_journal"}  (attributed change log)
+  - {"op":"prov_rebuild_verify"}  (replay, export, byte-compare with the reference)  / {"op":"prov_tamper_detect"}  (against the stored manifest; prov_tamper_detect store saves it)  / {"op":"prov_lineage_through_edit","mesh":"Cube"}  (the op chain that touched one mesh)
+  - {"op":"prov_semantic_diff","from":0,"to":5}  (what changed between two journal points)  / {"op":"prov_intent_diff"}  (human ops vs agent ops)  / {"op":"prov_braid_commit"}  (content-addressed lineage commit record; verify re-derives the chain)
+  - {"op":"prov_recipe_portable"}  (does the recipe run on another machine?)  / {"op":"prov_recipe_minimize"}  (smallest reproducing op set)  / {"op":"prov_honest_origin"}  (generated vs authored vs imported, per mesh)
+- Agent protocol, Family D (v3.0 P13 slice 4). Many actors sharing one scene: schemas, capability handshake, atomic batches, dry runs, idempotency, pre/postconditions, invariants, read-only sessions, forks, locks, leases, costs, budgets, jobs, streams, dependency order, error taxonomy, receipts, reviewable plans and the op-set version. Time is a logical tick (one per applied mutating op); leases expire in ticks, not seconds. Receipts are unsigned content hashes; signing is the caller's job.
+  - {"op":"proto_schema","name":"create"}  (parameter table for one op)  / {"op":"proto_capabilities","requested":["create","decimate"]}  (which wanted ops exist)  / {"op":"proto_gap","ops":["creat"]}  (nearest known op for an unknown name)
+  - {"op":"proto_transaction","ops":[...]}  (all ops or none)  / {"op":"proto_dry_run","ops":[...]}  (predict on a clone; file ops never run)  / {"op":"proto_idempotency","inner":{...},"key":"k1"}  (a retried op cannot double-apply)
+  - {"op":"proto_preconditions","inner":{...}}  / {"op":"proto_postconditions","inner":{...}}  / {"op":"proto_invariants"}  (scene lint)  / {"op":"proto_readonly","action":"start","session":"s1"}  (start/end/list)
+  - {"op":"proto_fork","action":"fork","branch":"feature"}  (fork/checkout/merge/delete/list)  / {"op":"proto_lock","action":"acquire","owner":"alice"}  (acquire/release/list; scope defaults to the scene)  / {"op":"proto_lease","action":"acquire","owner":"alice","ttl":10}  (acquire/release/renew/list; ttl is ticks)
+  - {"op":"proto_cost_estimate","inner":{...}}  / {"op":"proto_budget_plan","mesh":"Cube","max_tris":1000}  / {"op":"proto_constraint_solve","meshes":[{"name":"Cube"}],"total_tris":1000}  / {"op":"proto_parallel_partition","ops":[...]}  (independent op sets)
+  - {"op":"proto_partial_failure","ops":[...]}  (apply what can apply, report the rest)  / {"op":"proto_checkpoint","action":"create","ops":[...]}  (create/apply/resume/restart/status/delete/list)  / {"op":"proto_job","action":"create","ops":[...]}  (create/step/cancel/status/list)
+  - {"op":"proto_stream","what":"journal","since":0,"count":10}  (chunked results)  / {"op":"proto_dep_resolve","ops":[...]}  (dependency order, then atomic apply)  / {"op":"proto_error_taxonomy"}  (the error table)  / {"op":"proto_self_describing_error","message":"..."}  (class + fix op)
+  - {"op":"proto_status"}  (verified status: journal replay + invariants; a claim is verified, never asserted)  / {"op":"proto_namespace","action":"create","namespace":"alice"}  (create/assign/delete/list; create with "namespace" prefixes node names)  / {"op":"proto_receipt"}  (hash-chain receipt for a journal entry)
+  - {"op":"proto_plan_apply","action":"plan","ops":[...]}  (plan/review/apply/status/delete/list)  / {"op":"proto_cost_benefit","routes":[{"name":"a","ops":[...]}]}  (cheapest route)  / {"op":"proto_opset_version"}  ("1:<count>:<hash>"; pass "seen" to detect a change)
+
+- Generation strategy, Family E (v3.0 P13 slice 5). Deterministic seeded variation of an intent plan, scored by a named fitness (critique 0.5 / conformance 0.3 / budget 0.2, renormalized over the components that apply). No neural model: a seed jitters the plan (size +/-5%, translation +/-0.1, albedo +/-0.05, curved segments from {12,24,32,48}) through a splitmix64 stream. Candidates build on fresh scenes; only apply/materialize writes the winner live, atomically. Quarantine keeps the failed plan so it can be restored, never silently retried. Style is material parameters only, never reshaped geometry.
+  - {\"op\":\"gen_seed_search\",\"brief\":\"a red cube\",\"count\":8}  (ranked candidates; apply materializes the winner)  / {\"op\":\"gen_population\",\"brief\":\"a red cube\",\"count\":8,\"keep\":2,\"name\":\"p1\"}  (score, keep the best, the rest recorded rejected)  / {\"op\":\"gen_novelty\",\"population\":\"p1\"}  (most novel seed + a diverse subset)
+  - {\"op\":\"gen_quarantine\",\"action\":\"list\"}  (list/add/restore/clear; restore rebuilds the stored plan)  / {\"op\":\"gen_budget_first\",\"brief\":\"a red sphere\",\"max_tris\":1000}  (budget from the start; over-budget candidates rejected with the count named)  / {\"op\":\"gen_family\",\"mesh\":\"Cube\",\"count\":3}  (variants of one approved design, scored by critique + fidelity)
+  - {\"op\":\"gen_style_transfer\",\"source\":\"Cube\",\"target\":\"Ball\"}  (material parameters only: albedo, roughness, metallic, emission, sss)  / {\"op\":\"gen_set_coherence\"}  (scale to the reference/median longest dimension, palette remap, unified roughness/metallic)  / {\"op\":\"gen_diversity\",\"threshold\":0.1}  (pairwise feature distances; cull quarantines the lower-fitness duplicate)
+  - {\"op\":\"gen_coverage\",\"types\":[\"cube\",\"sphere\"]}  (which types are present, which are missing)  / {\"op\":\"gen_gap_drive\",\"plan\":\"cov1\"}  (one brief per missing type, best of 3 seeds, materialized)  / {\"op\":\"gen_cluster_prompts\",\"prompts\":[\"a red cube\",\"a red box\"]}  (token Jaccard + union-find, default threshold 0.6)
+  - {\"op\":\"gen_retry_strategy\",\"brief\":\"a red cube\",\"failure\":\"too many triangles\"}  (a different strategy for the cause, never a repeat; unhandled causes are recorded with no strategy)  / {\"op\":\"gen_learn_prompt\",\"brief\":\"a detailed red cube\",\"failure\":\"too many triangles\"}  (fixed rewrite table; unhandled causes recorded with no rewrite)  / {\"op\":\"gen_category_templates\",\"action\":\"list\"}  (list/get/add/instantiate; built-ins use grammar shape words only)
+  - {\"op\":\"gen_negative_prompt\",\"brief\":\"a red cube\",\"negatives\":[\"sphere\"]}  (stored per brief; candidates that violate a negative are rejected with the reason named)  / {\"op\":\"gen_weight_schedule\",\"action\":\"create\",\"name\":\"s1\",\"preset\":\"balanced\"}  (balanced / conformance_first / diversity_first / budget_first; step function by generation)  / {\"op\":\"gen_curriculum\",\"briefs\":[\"a red cube\",\"a red cube next to a blue sphere\"]}  (simple-to-complex order; next returns the following brief)
+  - {\"op\":\"gen_reference_lock\",\"action\":\"lock\",\"mesh\":\"Cube\"}  (pin a reference as a style anchor; check scores a mesh against it)  / {\"op\":\"gen_batch_scoring\"}  (a whole batch: 0.5 mean fitness + 0.3 diversity + 0.2 coherence)
+
+- Verification as a service, Family F (v3.0 P13 slice 6). The gate other tools call: every op measures the live scene against a named rule and reports the measurement with its verdict. All gate ops are read-only; the gate never fixes anything itself, it names the fix. Preflight and import-sim are fixed, documented rule tables over measured scene values — no target-engine SDK and no engine install on this host. Collision proxies are a naming convention (COL_ / UCX_ meshes). Findings with no fixing op in the kernel are listed under `unfixable` with the reason, never given a made-up op.
+  - {\"op\":\"gate_validate\"}  (the full gate suite: topology, budgets, UV, texel density, normals, LODs, collision, scale, naming, interpenetration)  / {\"op\":\"gate_budget\",\"max_total_tris\":1000}  (enforce poly, texture and material budgets)  / {\"op\":\"gate_report\"}  (machine-readable conformance report, schema kiln-gate-report/1)
+  - {\"op\":\"gate_preflight\",\"target\":\"unity\"}  (pre-flight for unity, godot or unreal)  / {\"op\":\"gate_import_sim\",\"target\":\"unreal\"}  (predict what the target engine will do: triangulation, axis conversion, scale, vertex splits)  / {\"op\":\"gate_perf_predict\"}  (draw calls, triangles, texture memory: 1 draw call per mesh node, 32 bytes per vertex, texture bytes x 4/3 for mipmaps)
+  - {\"op\":\"gate_texture_budget\"}  (texture memory and dimension budgets)  / {\"op\":\"gate_shader_variants\"}  (worst case 2^n over the binary features used anywhere)  / {\"op\":\"gate_lod_chain\"}  (each LOD reduces and stays valid, ratios under the 60/30/15% ceilings)
+  - {\"op\":\"gate_collision_proxy\"}  (COL_ / UCX_ proxies enclose the visual mesh)  / {\"op\":\"gate_material_count\"}  (material and slot budgets)  / {\"op\":\"gate_uv_overlap\"}  (16x16 UV heatmap; a face overlaps when it shares a cell with another face)
+  - {\"op\":\"gate_texel_density\"}  (texels per world unit per face; variance reported as coefficient of variation)  / {\"op\":\"gate_normal_strength\"}  (mean angular deviation of the normal map from flat; under 2 deg is wasted, over 45 deg is too strong)  / {\"op\":\"gate_nonmanifold\"}  (edges shared by more than two faces, with locations)  / {\"op\":\"gate_degenerate\"}  (zero-area faces, duplicate vertices, non-finite vertices)
+  - {\"op\":\"gate_scale_consistency\"}  (bounding diagonal vs the scene median; over 10x either way warns)  / {\"op\":\"gate_naming\"}  (PascalCase letters, digits and underscores, starting uppercase, no spaces)  / {\"op\":\"gate_interpenetration\"}  (triangle-triangle intersection in world space; coplanar overlaps not counted)  / {\"op\":\"gate_fixable\"}  (every finding with its fixing op, or under `unfixable` with the reason)
+
+- Novel geometry intelligence, Family G (v3.0 P13 slice 7). Analysis and self-repair that mesh editors do not do. Thirteen geo ops measure and are read-only; seven repair and mutate (canonicalize, silhouette_decimate, lod_autorepair, symmetry_repair, pack_feedback, retopo_agent, and budget_allocate with `apply`). Visibility is measured with a real software rasterizer (orthographic, 64x64, six axis views, z-buffered). `geo_engine_breakage` and `geo_rig_from_image` are honest about their limits: breakage is a fixed Unity rule table over measured values, no Unity install on this host; the rig proposal reads a PNG silhouette's proportions, it does not see a pose.
+  - {\"op\":\"geo_explain\"}  (describe a mesh in words: shape class, size, what's odd)  / {\"op\":\"geo_defect_survey\"}  (full defect census by class, with locations)  / {\"op\":\"geo_mesh_diff\",\"a\":\"Cube\",\"b\":\"Ball\"}  (semantic diff: counts, volume, Hausdorff distance)  / {\"op\":\"geo_canonicalize\",\"a\":\"Cube\",\"b\":\"Ball\"}  (centre, uniform scale to unit longest edge, principal-axis alignment)
+  - {\"op\":\"geo_curvature_budget\"}  (where curvature is concentrated, by dihedral buckets)  / {\"op\":\"geo_poly_attribution\"}  (which feature costs which triangles, by crease-split regions)  / {\"op\":\"geo_cost_per_pixel\"}  (triangles per visible pixel from six rasterized views)  / {\"op\":\"geo_silhouette_decimate\",\"ratio\":0.5}  (decimate until the silhouette IoU meets the threshold, backing off to gentler ratios)
+  - {\"op\":\"geo_lod_autorepair\"}  (detect and fix holes and flips in generated LODs)  / {\"op\":\"geo_symmetry_detect\"}  (the asset's real symmetry plane, by mirror distance)  / {\"op\":\"geo_symmetry_repair\"}  (average paired vertices across the detected plane; unpaired vertices left alone)  / {\"op\":\"geo_anomaly\"}  (spikes, pinches, self-intersection, flipped normals)
+  - {\"op\":\"geo_health_score\"}  (one 0..1 health number with itemised deductions)  / {\"op\":\"geo_budget_allocate\",\"total_tris\":1000}  (spend a triangle budget where it is visible; plan only unless `apply` is true)  / {\"op\":\"geo_detail_allocate\"}  (spend texels where they are seen, by face visibility)  / {\"op\":\"geo_engine_breakage\"}  (predict what Unity will complain about, from its documented importer rules)
+  - {\"op\":\"geo_pack_feedback\"}  (UV packing that iterates on measured overlap)  / {\"op\":\"geo_rig_from_image\",\"path\":\"ref.png\"}  (propose a rig and bone map from a PNG silhouette)  / {\"op\":\"geo_retopo_agent\"}  (quad retopology that re-runs on measured defect feedback)  / {\"op\":\"geo_complexity_map\"}  (agent-readable per-voxel complexity map)
+
+- Cross-engine interop, Family H (v3.0 P13 slice 8). Format handling as intent preservation: every conversion reports what it keeps, loses, or approximates in intent terms. H13/H14 are a cleanroom FBX 7.4 reader and writer (geometry, normals, UVs, Phong materials with PBR custom properties, hierarchy, transforms; no skinning, animation, lights or embedded textures yet). H15 is a faceted STEP/IGES subset (triangles as planar faces, millimetres). H16 is USDA text and USDZ (stored-entry zip); the binary .usd crate is not supported. H17 Alembic is not built (no HDF5/Alembic SDK on this host). Target-engine checks are fixed documented rule tables over measured scene values — no Unity, Godot or Unreal install on this host. Draco, meshopt and KTX2 are detected and honestly reported unsupported (no decoders in kiln).
+  - {\"op\":\"interop_intent_preserving\",\"format\":\"fbx\"}  (convert and report what was lost, in intent terms; writes the file when `path` is given)  / {\"op\":\"interop_lossy_predict\",\"format\":\"glb\"}  (predict loss before converting)  / {\"op\":\"interop_auto_format\",\"target\":\"godot\"}  (choose the right format for a target engine)  / {\"op\":\"interop_multi_target\"}  (one asset, validated for Unity, Godot and Unreal in a single call)
+  - {\"op\":\"interop_roundtrip_gate\"}  (round-trip verification as a standard gate: export, re-import, compare counts/volume/bounds)  / {\"op\":\"interop_extension_aware\",\"path\":\"model.glb\"}  (Draco, meshopt, KTX2 detection and handling)  / {\"op\":\"interop_unit_normalize\",\"units\":\"cm\",\"up\":\"z\"}  (auto-normalize scale, units and axis)  / {\"op\":\"interop_material_intent\",\"format\":\"fbx\"}  (preserve material intent across formats)
+  - {\"op\":\"interop_rig_map_infer\",\"source_root\":\"Hips\",\"target_root\":\"Hips\"}  (auto-infer a bone map between two rigs)  / {\"op\":\"interop_retarget_foot\",\"clip\":\"Walk\",\"source_root\":\"Hips\",\"target_root\":\"Hips\"}  (retarget animation preserving foot contacts)  / {\"op\":\"interop_axis_convert\",\"from_up\":\"y\",\"to_up\":\"z\"}  (Y-up / Z-up / handedness conversion, verified by round-trip)  / {\"op\":\"interop_bake_transforms\"}  (bake transform hierarchies safely; skinned and shared meshes are refused with the reason)
+  - {\"op\":\"interop_fbx_write\",\"path\":\"model.fbx\"}  (cleanroom FBX 7.4 writer, binary or `format` ascii)  / {\"op\":\"interop_fbx_read\",\"path\":\"model.fbx\"}  (cleanroom FBX reader, binary or ASCII)  / {\"op\":\"interop_step\",\"path\":\"model.step\",\"format\":\"step\",\"action\":\"write\"}  (STEP and IGES read/write, faceted subset)  / {\"op\":\"interop_usd\",\"path\":\"model.usda\",\"format\":\"usd\",\"action\":\"write\"}  (USD and USDZ read/write)  / {\"op\":\"interop_compat_report\",\"target\":\"unity\"}  (full compatibility report for a target engine, schema kiln-compat-report/1)
+
+- Rigging and animation intelligence, Family I (v3.0 P13 slice 9). The animation domain taken seriously: rigs from measured proportions, motion analysed and repaired from what the clip actually does, gaits and plans synthesised as real keyframes. No learned motion model and no pose estimator anywhere: gaits are named phase curves over the biped's real bone names, plans solve the live two-bone IK toward a stated goal. Retargeting and motion blending preserve foot contacts by vertical root correction at planted frames (joint angles remap 1:1 by name); foot-slide removal shifts the Hips location keys. Pole vectors come from live chain geometry; FK/IK blending interpolates Euler degrees and reports the tip positions so the blend can be checked.
+  - {\"op\":\"rig_from_proportions\",\"height\":1.7,\"leg_length\":0.85}  (biped rig from measured proportions; digitigrade adds metatarsals)  / {\"op\":\"rig_family\",\"family\":\"fish\",\"segments\":6}  (biped, quadruped, avian, insect, serpent or fish, with measured height/span)  / {\"op\":\"rig_digitigrade\",\"stance\":\"digitigrade\"}  (convert leg chains between digitigrade and plantigrade, heel height measured before/after)  / {\"op\":\"rig_facial\",\"head_mesh\":\"Head\"}  (face and ear rig placed from measured head-mesh bounds)
+  - {\"op\":\"rig_control_rig\",\"mode\":\"auto\"}  (FK for the axial chain, IK for limb tips; fk/ik/both delegate to the kernel control rig)  / {\"op\":\"rig_map_infer\",\"source_root\":\"Hips\",\"target_root\":\"Hips\"}  (bone map by name tokens, hierarchy depth and bone-length ratio, with roles and confidence)  / {\"op\":\"rig_retarget\",\"clip\":\"Walk\",\"source_root\":\"Hips\",\"target_root\":\"Hips\"}  (retarget with foot-contact preservation; writes `<clip>_retargeted`)  / {\"op\":\"rig_foot_slide\",\"clip\":\"Walk\"}  (detect foot sliding; `\"apply\": true` removes it)
+  - {\"op\":\"rig_ground_align\",\"ground_y\":0}  (plant onto a ground mesh or plane, tilt from the measured slope between the feet)  / {\"op\":\"rig_pole_vector\",\"tip\":\"Hand.L\"}  (pole vector, bend angle; `\"apply\": true` with `\"pole\"` twists the mid joint)  / {\"op\":\"rig_fk_ik_blend\",\"tip\":\"Hand.L\",\"target\":[0.5,1.2,0.3],\"blend\":0.5}  (FK/IK blend for a two-bone chain, tip positions reported)  / {\"op\":\"rig_weight_norm\"}  (diagnose weight defects per class, apply the minimal cleanup)
+  - {\"op\":\"rig_mocap_import\",\"path\":\"walk.bvh\"}  (BVH/FBX import plus cleanup: static rotation tracks dropped, foot sliding removed)  / {\"op\":\"rig_motion_blend\",\"a\":\"Walk\",\"b\":\"Run\",\"weight\":0.5}  (blend two clips into a new clip, contact-aware)  / {\"op\":\"rig_procedural_gait\",\"gait\":\"walk\",\"frames\":24}  (walk, run or idle cycle as real keyframes)  / {\"op\":\"rig_motion_plan\",\"goal\":{\"type\":\"reach\",\"bone\":\"Hand.R\",\"target\":[0.5,1.2,0.3]}}  (plan reach, move_to, crouch or look_at as a keyframed clip, reached error measured)
+  - {\"op\":\"rig_validate\"}  (every rig problem: orphans, cycles, duplicates, zero-length bones, asymmetry, missing bones, bad weights, dangling controls)  / {\"op\":\"rig_solve_report\"}  (which solver produced a pose and why: constraints re-run, IK residuals, per-bone provenance)
+
+- mem20 substrate integration, Family J (v3.0 P13 slice 10). Kilnz as a citizen of mem20: toolchest registration any agent can discover, a memory-backed asset catalogue, content-addressed lineage in the braid (kiln-local FNV-1a hashes, not submitted anywhere), skills learned from journal ops that actually ran, crew fan-out and task splitting for subagents, chains with mem20yetiz and other organs (external steps are recorded, never executed), honest external-output labelling, roadmap reporting from the live registry, confidence handoffs, failure propagation with the Family D error taxonomy, shared recipes, estate-wide dedup by content hash, a request queue with a schema and quotas enforced at fulfil time, asset lifecycle, reproducible release bundles, and a recorded final say on native-vs-delegated. No live mem20 server and no network in this engine: named actors share one engine, and a record that was never acted on says so.
+  - {\"op\":\"mem_toolchest\",\"action\":\"register\"}  (register Kilnz: live op count, families, hardware)  / {\"op\":\"mem_catalog\",\"action\":\"add\",\"target\":\"Cube\"}  (catalogue a live mesh, measured hash and triangles)  / {\"op\":\"mem_braid\",\"action\":\"commit\",\"asset\":\"Cube\"}  (braid commit, FNV-1a hash chain)  / {\"op\":\"mem_skill_capture\",\"action\":\"capture\",\"name\":\"box-and-paint\"}  (learn a skill from the journal's successful ops)
+  - {\"op\":\"mem_crew_fanout\",\"name\":\"crew-1\",\"members\":[\"a\",\"b\"],\"briefs\":[\"a red cube\",\"a blue sphere\"]}  (fan out briefs across a crew; each builds for real)  / {\"op\":\"mem_task_split\",\"brief\":\"a red cube next to a blue sphere\",\"agents\":[\"a\",\"b\"]}  (split an intent plan into tasks with dependencies)  / {\"op\":\"mem_cross_tool\",\"steps\":[{\"tool\":\"kilnz\",\"op\":{\"op\":\"create\",\"primitive\":\"cube\"}},{\"tool\":\"mem20yetiz\",\"op\":\"render\"}]}  (chain Kilnz with other organs; external steps are not executed)  / {\"op\":\"mem_fallback_label\",\"action\":\"add\",\"output\":\"hero.png\",\"tool\":\"blender\"}  (label external output honestly)
+  - {\"op\":\"mem_roadmap_report\"}  (P13 progress from the live registry)  / {\"op\":\"mem_confidence_handoff\",\"action\":\"send\",\"from\":\"a\",\"to\":\"b\",\"confidence\":0.9,\"uncertainty\":0.1,\"payload\":\"hero\"}  (pass confidence between agents)  / {\"op\":\"mem_capability_advertise\"}  (advertise capabilities: live ops, families, hardware)  / {\"op\":\"mem_failure_log\",\"action\":\"log\",\"message\":\"no mesh named 'Cube'\"}  (log a failure, classified by the error taxonomy)
+  - {\"op\":\"mem_recipe_share\",\"action\":\"share\",\"brief\":\"a red cube\",\"ops\":[{\"op\":\"create\",\"primitive\":\"cube\"}]}  (share a prompt-to-op recipe)  / {\"op\":\"mem_dedup\",\"action\":\"report\"}  (estate-wide dedup by content hash)  / {\"op\":\"mem_request_queue\",\"action\":\"submit\",\"agent\":\"dreamer\",\"brief\":\"a red cube\"}  (request an asset; fulfil builds it, quota-checked)  / {\"op\":\"mem_request_protocol\",\"request\":{\"agent\":\"dreamer\",\"brief\":\"a red cube\"}}  (validate a request against the schema)
+  - {\"op\":\"mem_quota\",\"action\":\"set\",\"agent\":\"dreamer\",\"max_assets\":5,\"max_triangles\":10000}  (per-agent quotas)  / {\"op\":\"mem_lifecycle\",\"action\":\"transition\",\"asset\":\"Cube\",\"to\":\"review\"}  (draft, review, publish, archived)  / {\"op\":\"mem_release_bundle\",\"action\":\"create\",\"assets\":[\"Cube\"]}  (reproducible bundle with provenance and manifest hash)  / {\"op\":\"mem_trump\",\"action\":\"decide\",\"task\":\"hero-model\",\"decision\":\"native\",\"reason\":\"needs kiln rigging\"}  (final say on native-vs-delegated, recorded)
 
 Y is up. A cube of size 1 sitting on the ground has translation [0,0.5,0].
 To extrude a side: select_faces with a region, then extrude. Prefer few ops. Name objects clearly.)";
@@ -254,6 +349,740 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         ops = nlohmann::json::array({{{"op", "export_obj"}, {"path", t[1]}}});
         return true;
     }
+    if (c == "export_fbx") {
+        if (t.size() < 2) return false;
+        ops = nlohmann::json::array({{{"op", "export_fbx"}, {"path", t[1]}}});
+        return true;
+    }
+    if (c == "export_lods") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "export_lods"}, {"path", t[1]}};
+        if (t.size() >= 3) {
+            const std::string f = lower_copy(t[2]);
+            if (f == "glb" || f == "fbx" || f == "obj") op["format"] = f;
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // Solid verbs (v2.0 P7 slice 1). Forms: `solid_create cube Box`,
+    // `solid_create sphere Ball size 1 1 1 segments 32`,
+    // `solid_create cube B translation 0.5 0 0`,
+    // `solid_boolean union A B Result`, `solid_volume Box`,
+    // `solid_check Box`, `solid_tessellate Box MeshName`,
+    // `solid_from_mesh Ball SolidName`.
+    if (c == "solid_create") {
+        nlohmann::json op = {{"op", "solid_create"}};
+        size_t i = 1;
+        if (i < t.size()) {
+            op["primitive"] = lower_copy(t[i]);
+            ++i;
+        }
+        if (i < t.size() && !is_number(t[i])) {
+            op["name"] = t[i];
+            ++i;
+        }
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "size" && i + 3 < t.size()) {
+                Vec3 v;
+                if (parse_vec3_tokens(t, i + 1, v)) op["size"] = vecj(v);
+                i += 4;
+            } else if (k == "translation" && i + 3 < t.size()) {
+                Vec3 v;
+                if (parse_vec3_tokens(t, i + 1, v)) op["translation"] = vecj(v);
+                i += 4;
+            } else if (k == "segments" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["segments"] = to_f(t[i + 1]);
+                i += 2;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "solid_boolean") {
+        if (t.size() < 4) return false;
+        nlohmann::json op = {{"op", "solid_boolean"}, {"mode", lower_copy(t[1])},
+                             {"a", t[2]}, {"b", t[3]}};
+        if (t.size() >= 5) op["name"] = t[4];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "solid_volume" || c == "solid_check") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["solid"] = t[1];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "solid_tessellate") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "solid_tessellate"}, {"solid", t[1]}};
+        if (t.size() >= 3) op["target"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "solid_from_mesh") {
+        nlohmann::json op = {{"op", "solid_from_mesh"}};
+        if (t.size() >= 2) op["target"] = t[1];
+        if (t.size() >= 3) op["name"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // Fillet verb (v2.0 P7 slice 3). Forms: `solid_fillet Box 0.1`,
+    // `solid_fillet Box 0.1 all segments 16`,
+    // `solid_fillet Box 0.1 edge 0 1`, `solid_fillet Box 0.1 all
+    // result RoundBox`.
+    if (c == "solid_fillet") {
+        if (t.size() < 3 || !is_number(t[2])) return false;
+        nlohmann::json op = {{"op", "solid_fillet"}, {"solid", t[1]}, {"radius", to_f(t[2])}};
+        size_t i = 3;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "all") {
+                op["edges"] = "all";
+                ++i;
+            } else if (k == "edge" && i + 2 < t.size() && is_number(t[i + 1]) &&
+                       is_number(t[i + 2])) {
+                op["edges"] = "edge";
+                op["edge"] = nlohmann::json::array(
+                    {static_cast<int>(to_f(t[i + 1])), static_cast<int>(to_f(t[i + 2]))});
+                i += 3;
+            } else if (k == "segments" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["segments"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "result" && i + 1 < t.size()) {
+                op["result"] = t[i + 1];
+                i += 2;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // NURBS verbs (v2.0 P7 slice 2). Forms: `nurbs_curve C degree 3
+    // points 0 0 0 1 0 0 1 1 0 0 1 0`, `nurbs_circle Ring radius 1
+    // center 0 0 0 axis z`, `nurbs_surface S rows 2 cols 4 points ...`
+    // (row-major triples), `nurbs_eval C u 0.5`, `nurbs_eval S u 0.5
+    // v 0.25`, `loft Loft P1 P2 [nu 64 nv 32]`, `sweep Pipe Prof Path
+    // stations 16`, `revolve Vase Prof [nu 64 nv 64]`.
+    if (c == "nurbs_curve") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "nurbs_curve"}, {"name", t[1]}};
+        size_t i = 2;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "degree" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["degree"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "points") {
+                nlohmann::json pts = nlohmann::json::array();
+                ++i;
+                while (i + 2 < t.size() && is_number(t[i]) && is_number(t[i + 1]) &&
+                       is_number(t[i + 2])) {
+                    pts.push_back({to_f(t[i]), to_f(t[i + 1]), to_f(t[i + 2])});
+                    i += 3;
+                }
+                op["points"] = std::move(pts);
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "nurbs_circle") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "nurbs_circle"}, {"name", t[1]}};
+        size_t i = 2;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "radius" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["radius"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "center" && i + 3 < t.size()) {
+                Vec3 v;
+                if (parse_vec3_tokens(t, i + 1, v)) op["center"] = vecj(v);
+                i += 4;
+            } else if (k == "axis" && i + 1 < t.size()) {
+                op["axis"] = lower_copy(t[i + 1]);
+                i += 2;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "nurbs_surface") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "nurbs_surface"}, {"name", t[1]}};
+        int rows = 0, cols = 0;
+        size_t i = 2;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "rows" && i + 1 < t.size() && is_number(t[i + 1])) {
+                rows = static_cast<int>(to_f(t[i + 1]));
+                i += 2;
+            } else if (k == "cols" && i + 1 < t.size() && is_number(t[i + 1])) {
+                cols = static_cast<int>(to_f(t[i + 1]));
+                i += 2;
+            } else if (k == "degree_u" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["degree_u"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "degree_v" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["degree_v"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "points") {
+                nlohmann::json flat = nlohmann::json::array();
+                ++i;
+                while (i + 2 < t.size() && is_number(t[i]) && is_number(t[i + 1]) &&
+                       is_number(t[i + 2])) {
+                    flat.push_back({to_f(t[i]), to_f(t[i + 1]), to_f(t[i + 2])});
+                    i += 3;
+                }
+                if (rows > 0 && cols > 0 && static_cast<int>(flat.size()) == rows * cols) {
+                    nlohmann::json grid = nlohmann::json::array();
+                    for (int r = 0; r < rows; ++r) {
+                        nlohmann::json row = nlohmann::json::array();
+                        for (int cc = 0; cc < cols; ++cc)
+                            row.push_back(flat[static_cast<size_t>(r * cols + cc)]);
+                        grid.push_back(std::move(row));
+                    }
+                    op["points"] = std::move(grid);
+                } else {
+                    op["points"] = std::move(flat);
+                }
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "nurbs_eval") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "nurbs_eval"}, {"target", t[1]}};
+        size_t i = 2;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if ((k == "u" || k == "v") && i + 1 < t.size() && is_number(t[i + 1])) {
+                op[k] = to_f(t[i + 1]);
+                i += 2;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "loft") {
+        if (t.size() < 4) return false;
+        nlohmann::json op = {{"op", "loft"}, {"name", t[1]}};
+        nlohmann::json profiles = nlohmann::json::array();
+        size_t i = 2;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if ((k == "nu" || k == "nv") && i + 1 < t.size() && is_number(t[i + 1])) {
+                op[k] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "target" && i + 1 < t.size()) {
+                op["target"] = t[i + 1];
+                i += 2;
+            } else {
+                profiles.push_back(t[i]);
+                ++i;
+            }
+        }
+        op["profiles"] = std::move(profiles);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "sweep") {
+        if (t.size() < 4) return false;
+        nlohmann::json op = {{"op", "sweep"},
+                             {"name", t[1]},
+                             {"profile", t[2]},
+                             {"path_curve", t[3]}};
+        size_t i = 4;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if ((k == "stations" || k == "nu" || k == "nv") && i + 1 < t.size() &&
+                is_number(t[i + 1])) {
+                op[k] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "target" && i + 1 < t.size()) {
+                op["target"] = t[i + 1];
+                i += 2;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "revolve") {
+        if (t.size() < 3) return false;
+        nlohmann::json op = {{"op", "revolve"}, {"name", t[1]}, {"profile", t[2]}};
+        size_t i = 3;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if ((k == "nu" || k == "nv") && i + 1 < t.size() && is_number(t[i + 1])) {
+                op[k] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "target" && i + 1 < t.size()) {
+                op["target"] = t[i + 1];
+                i += 2;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // Sketch verbs (v2.0 P7 slice 4). Forms: `sketch_create S`,
+    // `sketch_add S line 0 0 2 0`, `sketch_add S point 1 2`,
+    // `sketch_add S circle 0 0 1`, `sketch_add S arc 0 0 1 0 90`,
+    // `sketch_constrain S coincident 0 end 1 start`,
+    // `sketch_constrain S horizontal 0`,
+    // `sketch_constrain S parallel 0 1`,
+    // `sketch_constrain S distance 0 end 1 start 2.0`,
+    // `sketch_constrain S distance 0 2.0` (line length),
+    // `sketch_constrain S fixed 0 start 1 2`,
+    // `sketch_solve S`, `sketch_report S`,
+    // `sketch_extrude S 3`, `sketch_extrude S 3 result Box`.
+    if (c == "sketch_create") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "sketch_create"}, {"name", t[1]}};
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "sketch_add") {
+        if (t.size() < 3) return false;
+        const std::string kind = lower_copy(t[2]);
+        nlohmann::json op = {{"op", "sketch_add"}, {"sketch", t[1]}, {"kind", kind}};
+        if (kind == "point") {
+            if (t.size() < 5 || !is_number(t[3]) || !is_number(t[4])) return false;
+            op["point"] = {to_f(t[3]), to_f(t[4])};
+        } else if (kind == "line") {
+            if (t.size() < 7) return false;
+            for (size_t i = 3; i < 7; ++i)
+                if (!is_number(t[i])) return false;
+            op["points"] = {{to_f(t[3]), to_f(t[4])}, {to_f(t[5]), to_f(t[6])}};
+        } else if (kind == "circle") {
+            if (t.size() < 6) return false;
+            for (size_t i = 3; i < 6; ++i)
+                if (!is_number(t[i])) return false;
+            op["center"] = {to_f(t[3]), to_f(t[4])};
+            op["radius"] = to_f(t[5]);
+        } else if (kind == "arc") {
+            if (t.size() < 8) return false;
+            for (size_t i = 3; i < 8; ++i)
+                if (!is_number(t[i])) return false;
+            op["center"] = {to_f(t[3]), to_f(t[4])};
+            op["radius"] = to_f(t[5]);
+            op["a0"] = to_f(t[6]);
+            op["a1"] = to_f(t[7]);
+        } else {
+            return false;
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "sketch_constrain") {
+        if (t.size() < 4) return false;
+        const std::string type = lower_copy(t[2]);
+        nlohmann::json op = {{"op", "sketch_constrain"}, {"sketch", t[1]}, {"type", type}};
+        auto ref = [&](size_t i) {
+            nlohmann::json r = nlohmann::json::array({static_cast<int>(to_f(t[i]))});
+            if (i + 1 < t.size() && !is_number(t[i + 1])) {
+                r.push_back(lower_copy(t[i + 1]));
+            }
+            return r;
+        };
+        auto is_part = [&](const std::string& s) {
+            const std::string k = lower_copy(s);
+            return k == "start" || k == "end" || k == "center" || k == "point";
+        };
+        if (type == "coincident") {
+            if (t.size() < 7 || !is_number(t[3]) || !is_part(t[4]) || !is_number(t[5]) ||
+                !is_part(t[6]))
+                return false;
+            op["a"] = ref(3);
+            op["b"] = ref(5);
+        } else if (type == "horizontal" || type == "vertical") {
+            if (!is_number(t[3])) return false;
+            op["a"] = ref(3);
+        } else if (type == "parallel" || type == "perpendicular" || type == "equal") {
+            if (t.size() < 5 || !is_number(t[3]) || !is_number(t[4])) return false;
+            op["a"] = ref(3);
+            op["b"] = ref(4);
+        } else if (type == "distance") {
+            // Two forms: `distance A-ref B-ref value` or
+            // `distance line value` (a line's length).
+            if (t.size() < 5 || !is_number(t[3])) return false;
+            if (t.size() >= 6 && is_part(t[4]) && is_number(t[5])) {
+                if (t.size() < 8 || !is_part(t[6]) || !is_number(t[7])) return false;
+                op["a"] = ref(3);
+                op["b"] = ref(5);
+                op["value"] = to_f(t[7]);
+            } else if (is_number(t[4])) {
+                op["a"] = ref(3);
+                op["value"] = to_f(t[4]);
+            } else {
+                return false;
+            }
+        } else if (type == "fixed") {
+            if (t.size() < 7 || !is_number(t[3]) || !is_part(t[4]) || !is_number(t[5]) ||
+                !is_number(t[6]))
+                return false;
+            op["a"] = ref(3);
+            op["at"] = {to_f(t[5]), to_f(t[6])};
+        } else {
+            return false;
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "sketch_solve" || c == "sketch_report") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", c}, {"sketch", t[1]}};
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "sketch_extrude") {
+        if (t.size() < 3 || !is_number(t[2])) return false;
+        nlohmann::json op = {{"op", "sketch_extrude"}, {"sketch", t[1]}, {"depth", to_f(t[2])}};
+        size_t i = 3;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "result" && i + 1 < t.size()) {
+                op["result"] = t[i + 1];
+                i += 2;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // Modifier stack verbs (v2.0 P9 slice 1). Forms:
+    // `modifier_add Box mirror [axis z] [name M]`,
+    // `modifier_add Box array count 4 offset 1.2 0 0`,
+    // `modifier_add Box array count 4 axis x spacing 1.2`,
+    // `modifier_add Box bevel amount 0.12 [edges all | edges 0 1 1 2]`,
+    // `modifier_remove Box Mirror` / `modifier_remove Box 0`,
+    // `modifier_set Box Array count 5` / `modifier_set Box Mirror enabled false`,
+    // `modifier_move Box Array 0`, `modifier_eval Box`,
+    // `modifier_apply Box` / `modifier_apply Box Array`.
+    if (c == "modifier_add") {
+        if (t.size() < 3) return false;
+        nlohmann::json op = {{"op", "modifier_add"}, {"target", t[1]}, {"type", lower_copy(t[2])}};
+        size_t i = 3;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "axis" && i + 1 < t.size()) {
+                op["axis"] = t[i + 1];
+                i += 2;
+            } else if (k == "count" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["count"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "spacing" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["spacing"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "amount" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["amount"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "offset") {
+                nlohmann::json off = nlohmann::json::array();
+                ++i;
+                while (i < t.size() && is_number(t[i]) && off.size() < 3) {
+                    off.push_back(to_f(t[i]));
+                    ++i;
+                }
+                if (off.size() == 3) op["offset"] = std::move(off);
+            } else if (k == "edges") {
+                ++i;
+                if (i < t.size() && lower_copy(t[i]) == "all") {
+                    op["edges"] = "all";
+                    ++i;
+                } else {
+                    nlohmann::json arr = nlohmann::json::array();
+                    while (i + 1 < t.size() && is_number(t[i]) && is_number(t[i + 1])) {
+                        arr.push_back(nlohmann::json::array(
+                            {static_cast<int>(to_f(t[i])), static_cast<int>(to_f(t[i + 1]))}));
+                        i += 2;
+                    }
+                    if (!arr.empty()) op["edges"] = std::move(arr);
+                }
+            } else if (k == "name" && i + 1 < t.size()) {
+                op["name"] = t[i + 1];
+                i += 2;
+            } else if (k == "enabled" && i + 1 < t.size()) {
+                const std::string v = lower_copy(t[i + 1]);
+                if (v == "false" || v == "off" || v == "0") op["enabled"] = false;
+                else if (v == "true" || v == "on" || v == "1") op["enabled"] = true;
+                i += 2;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "modifier_remove" || c == "modifier_apply") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", c}, {"target", t[1]}};
+        if (t.size() >= 3) {
+            if (is_number(t[2])) op["index"] = static_cast<int>(to_f(t[2]));
+            else op["name"] = t[2];
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "modifier_set") {
+        if (t.size() < 3) return false;
+        nlohmann::json op = {{"op", "modifier_set"}, {"target", t[1]}};
+        if (is_number(t[2])) op["index"] = static_cast<int>(to_f(t[2]));
+        else op["name"] = t[2];
+        size_t i = 3;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "axis" && i + 1 < t.size()) {
+                op["axis"] = t[i + 1];
+                i += 2;
+            } else if (k == "count" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["count"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "amount" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["amount"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "offset") {
+                nlohmann::json off = nlohmann::json::array();
+                ++i;
+                while (i < t.size() && is_number(t[i]) && off.size() < 3) {
+                    off.push_back(to_f(t[i]));
+                    ++i;
+                }
+                if (off.size() == 3) op["offset"] = std::move(off);
+            } else if (k == "edges") {
+                ++i;
+                if (i < t.size() && lower_copy(t[i]) == "all") {
+                    op["edges"] = "all";
+                    ++i;
+                } else {
+                    nlohmann::json arr = nlohmann::json::array();
+                    while (i + 1 < t.size() && is_number(t[i]) && is_number(t[i + 1])) {
+                        arr.push_back(nlohmann::json::array(
+                            {static_cast<int>(to_f(t[i])), static_cast<int>(to_f(t[i + 1]))}));
+                        i += 2;
+                    }
+                    if (!arr.empty()) op["edges"] = std::move(arr);
+                }
+            } else if (k == "enabled" && i + 1 < t.size()) {
+                const std::string v = lower_copy(t[i + 1]);
+                if (v == "false" || v == "off" || v == "0") op["enabled"] = false;
+                else if (v == "true" || v == "on" || v == "1") op["enabled"] = true;
+                i += 2;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "modifier_move") {
+        if (t.size() < 4 || !is_number(t[3])) return false;
+        nlohmann::json op = {{"op", "modifier_move"}, {"target", t[1]}, {"to", to_f(t[3])}};
+        if (is_number(t[2])) op["index"] = static_cast<int>(to_f(t[2]));
+        else op["name"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "modifier_eval") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "modifier_eval"}, {"target", t[1]}};
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "graph_param") {
+        // graph_param <graph> <name> <node> <socket> [value...]
+        // The parameter's type comes from the socket it drives, so it is
+        // not spelled out here. The value is one number, three numbers for
+        // a vec3, or the remaining tokens joined as a string.
+        if (t.size() < 5) return false;
+        nlohmann::json op = {{"op", "graph_param"},
+                             {"graph", t[1]},
+                             {"name", t[2]},
+                             {"node", t[3]},
+                             {"socket", t[4]}};
+        if (t.size() > 5) {
+            bool all_num = true;
+            for (size_t i = 5; i < t.size(); ++i)
+                if (!is_number(t[i])) all_num = false;
+            if (all_num && t.size() == 6) {
+                op["value"] = to_f(t[5]);
+            } else if (all_num && t.size() == 8) {
+                op["value"] = nlohmann::json::array({to_f(t[5]), to_f(t[6]), to_f(t[7])});
+            } else if (all_num) {
+                return false;
+            } else {
+                std::string joined;
+                for (size_t i = 5; i < t.size(); ++i) {
+                    if (!joined.empty()) joined += " ";
+                    joined += t[i];
+                }
+                op["value"] = joined;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "texture_import") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "texture_import"}, {"path", t[1]}};
+        for (size_t i = 2; i < t.size(); ++i) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "base_color" || k == "metallic_roughness" || k == "normal" ||
+                k == "occlusion" || k == "emissive")
+                op["slot"] = k;
+            else if (k == "hero" || k == "normal" || k == "modular" || k == "small")
+                op["role"] = k;
+            else if (!op.contains("target"))
+                op["target"] = t[i];
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "texture_create") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "texture_create"}, {"name", t[1]}};
+        if (t.size() >= 3) op["kind"] = lower_copy(t[2]);
+        if (t.size() >= 4 && is_number(t[3])) op["size"] = int(to_f(t[3]));
+        if (t.size() >= 5 && is_number(t[4])) op["cells"] = int(to_f(t[4]));
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "set_texture") {
+        if (t.size() < 4) return false;
+        ops = nlohmann::json::array(
+            {{{"op", "set_texture"}, {"target", t[1]}, {"slot", lower_copy(t[2])},
+              {"texture", t[3]}}});
+        return true;
+    }
+    // Lighting verbs (v1.5 Pillar 4). Forms: `light_add spot Key`
+    // `light_add point Lamp intensity 2`, `light_set Sun intensity 2`,
+    // `light_report`. A bare `light_add` adds a Sun.
+    if (c == "light_add") {
+        nlohmann::json op = {{"op", "light_add"}};
+        size_t i = 1;
+        if (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "sun" || k == "point" || k == "spot") {
+                op["type"] = k;
+                ++i;
+            }
+        }
+        if (i < t.size() && !is_number(t[i])) {
+            op["name"] = t[i];
+            ++i;
+        }
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if ((k == "intensity" || k == "range" || k == "angle") && i + 1 < t.size() &&
+                is_number(t[i + 1])) {
+                op[k] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "color" && i + 3 < t.size()) {
+                Vec3 v;
+                if (parse_vec3_tokens(t, i + 1, v)) op["color"] = vecj(v);
+                i += 4;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "light_set") {
+        if (t.size() < 4) return false;
+        nlohmann::json op = {{"op", "light_set"}, {"target", t[1]}};
+        const std::string k = lower_copy(t[2]);
+        if (k == "intensity" || k == "range" || k == "angle") {
+            if (!is_number(t[3])) return false;
+            op[k] = to_f(t[3]);
+        } else if (k == "color") {
+            Vec3 v;
+            if (!parse_vec3_tokens(t, 3, v)) return false;
+            op["color"] = vecj(v);
+        } else if (k == "type") {
+            op["type"] = lower_copy(t[3]);
+        } else {
+            return false;
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "light_report") {
+        ops = nlohmann::json::array({nlohmann::json::object({{"op", "light_report"}})});
+        return true;
+    }
+    if (c == "uv_box") {
+        nlohmann::json op = {{"op", "uv_box"}};
+        if (t.size() >= 2) op["target"] = t[1];
+        if (t.size() >= 3 && is_number(t[2])) op["scale"] = to_f(t[2]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "uv_planar") {
+        nlohmann::json op = {{"op", "uv_planar"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "x" || k == "y" || k == "z") op["axis"] = k;
+            else if (is_number(t[i])) op["scale"] = to_f(t[i]);
+            else if (!op.contains("target")) op["target"] = t[i];
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "uv_unwrap") {
+        // uv_unwrap Ball [seams auto|none] [padding 0.02] — explicit seam
+        // lists are JSON-only; the DSL takes a mode or nothing (auto).
+        nlohmann::json op = {{"op", "uv_unwrap"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "auto" || k == "none") op["seams"] = k;
+            else if ((k == "padding" || k == "pad") && i + 1 < t.size())
+                op["padding"] = to_f(t[++i]);
+            else if (!op.contains("target")) op["target"] = t[i];
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "uv_report") {
+        nlohmann::json op = {{"op", "uv_report"}};
+        if (t.size() >= 2) op["target"] = t[1];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "texture_bake") {
+        // texture_bake Ball [size 256] [source Other] [name T_Baked]
+        // [filter nearest|bilinear] [slot base_color]
+        nlohmann::json op = {{"op", "texture_bake"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "size" && i + 1 < t.size()) op["size"] = to_f(t[++i]);
+            else if (k == "source" && i + 1 < t.size()) op["source"] = t[++i];
+            else if (k == "name" && i + 1 < t.size()) op["name"] = t[++i];
+            else if (k == "filter" && i + 1 < t.size()) op["filter"] = t[++i];
+            else if (k == "slot" && i + 1 < t.size()) op["slot"] = t[++i];
+            else if (is_number(t[i])) op["size"] = to_f(t[i]);
+            else if (!op.contains("target")) op["target"] = t[i];
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
     if (c == "subsurf" || c == "subdivide_surface" || c == "catmull_clark") {
         nlohmann::json op = {{"op", "subsurf"}};
         for (size_t i = 1; i < t.size(); ++i) {
@@ -383,6 +1212,175 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         ops = nlohmann::json::array({op});
         return true;
     }
+    if (c == "retopo") {
+        // retopo Ball [count 500] — rebuild at a target triangle count,
+        // with triangle pairing and surface-projected relaxation. The
+        // count rides on "count", not "target", because "target" names
+        // the mesh when it is a string.
+        nlohmann::json op = {{"op", "retopo"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            std::string k = lower_copy(t[i]);
+            if ((k == "count" || k == "target") && i + 1 < t.size())
+                op["count"] = to_f(t[++i]);
+            else if (is_number(t[i])) op["count"] = to_f(t[i]);
+            else if (!op.contains("target")) op["target"] = t[i];
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "sculpt") {
+        // sculpt Ball grab [center 0 0 0] [radius 0.5] [strength 0.1]
+        // [direction 0 0 1] — brush is grab, smooth or inflate; a bare
+        // number is the strength, a triple after "center" is the centre.
+        nlohmann::json op = {{"op", "sculpt"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            std::string k = lower_copy(t[i]);
+            if (k == "grab" || k == "smooth" || k == "inflate") op["brush"] = k;
+            else if (k == "center" && i + 3 < t.size()) {
+                Vec3 v;
+                if (parse_vec3_tokens(t, i + 1, v)) {
+                    op["center"] = vecj(v);
+                    i += 3;
+                }
+            } else if (k == "radius" && i + 1 < t.size()) op["radius"] = to_f(t[++i]);
+            else if (k == "strength" && i + 1 < t.size()) op["strength"] = to_f(t[++i]);
+            else if (k == "direction" && i + 3 < t.size()) {
+                Vec3 v;
+                if (parse_vec3_tokens(t, i + 1, v)) {
+                    op["direction"] = vecj(v);
+                    i += 3;
+                }
+            } else if (k == "iterations" && i + 1 < t.size())
+                op["iterations"] = int(to_f(t[++i]));
+            else if (is_number(t[i])) op["strength"] = to_f(t[i]);
+            else if (!op.contains("target")) op["target"] = t[i];
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "render_pathtrace") {
+        // render_pathtrace out.png [width 320] [height 180] [samples 16]
+        // [bounces 4] [seed 0] [exposure 1] [passes diffuse,specular]
+        // [depth_far 10] — the path tracer (v2.0 P11 slice 1, passes
+        // slice 2). The first bare token is the output path; bare
+        // numbers after a key are that key's value.
+        nlohmann::json op = {{"op", "render_pathtrace"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            std::string k = lower_copy(t[i]);
+            if ((k == "width" || k == "height" || k == "samples" || k == "bounces") &&
+                i + 1 < t.size())
+                op[k] = int(to_f(t[++i]));
+            else if (k == "seed" && i + 1 < t.size()) op["seed"] = to_f(t[++i]);
+            else if (k == "exposure" && i + 1 < t.size()) op["exposure"] = to_f(t[++i]);
+            else if (k == "depth_far" && i + 1 < t.size()) op["depth_far"] = to_f(t[++i]);
+            else if (k == "passes" && i + 1 < t.size()) op["passes"] = t[++i];
+            else if (!op.contains("path")) op["path"] = t[i];
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // Render environment + fog (v2.0 P11 slice 2). Forms:
+    // `env_set sky [zenith R G B] [horizon R G B] [ground R G B]
+    // [intensity 1]`, `env_set texture T [intensity 1]`,
+    // `env_set none`, `fog_set density 0.1 [albedo R G B] [g 0]`.
+    // A bare `fog_set` with no density clears the fog.
+    if (c == "env_set") {
+        nlohmann::json op = {{"op", "env_set"}};
+        size_t i = 1;
+        if (i < t.size()) {
+            const std::string m = lower_copy(t[i]);
+            if (m == "sky" || m == "texture" || m == "none") {
+                op["mode"] = m;
+                ++i;
+            }
+        }
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "intensity" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op[k] = to_f(t[i + 1]);
+                i += 2;
+            } else if ((k == "zenith" || k == "horizon" || k == "ground") && i + 3 < t.size()) {
+                Vec3 v;
+                if (parse_vec3_tokens(t, i + 1, v)) op[k] = vecj(v);
+                i += 4;
+            } else if (!op.contains("texture") && !is_number(t[i])) {
+                op["texture"] = t[i];
+                ++i;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "fog_set") {
+        nlohmann::json op = {{"op", "fog_set"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            const std::string k = lower_copy(t[i]);
+            if ((k == "density" || k == "g") && i + 1 < t.size() && is_number(t[i + 1])) {
+                op[k] = to_f(t[i + 1]);
+                i += 1;
+            } else if (k == "albedo" && i + 3 < t.size()) {
+                Vec3 v;
+                if (parse_vec3_tokens(t, i + 1, v)) op[k] = vecj(v);
+                i += 3;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // render_compose / render_denoise / light_bake (v2.0 P11 slice 2).
+    // Forms: `render_compose out.png diffuse d.png specular s.png`,
+    // `render_denoise in.png [out.png] [radius 2]`, `light_bake Ball
+    // [size 256] [name T_LightBaked] [path bake.png]`.
+    if (c == "render_compose") {
+        nlohmann::json op = {{"op", "render_compose"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            const std::string k = lower_copy(t[i]);
+            if ((k == "diffuse" || k == "specular" || k == "emission") && i + 1 < t.size()) {
+                op[k] = t[i + 1];
+                i += 1;
+            } else if (!op.contains("path")) {
+                op["path"] = t[i];
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "render_denoise") {
+        nlohmann::json op = {{"op", "render_denoise"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            const std::string k = lower_copy(t[i]);
+            if ((k == "radius" || k == "sigma_space" || k == "sigma_color") && i + 1 < t.size() &&
+                is_number(t[i + 1])) {
+                op[k] = to_f(t[i + 1]);
+                i += 1;
+            } else if (!op.contains("path")) {
+                op["path"] = t[i];
+            } else if (!op.contains("out")) {
+                op["out"] = t[i];
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "light_bake") {
+        nlohmann::json op = {{"op", "light_bake"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "size" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op[k] = to_f(t[i + 1]);
+                i += 1;
+            } else if ((k == "name" || k == "path") && i + 1 < t.size()) {
+                op[k] = t[i + 1];
+                i += 1;
+            } else if (!op.contains("target")) {
+                op["target"] = t[i];
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
     if (c == "recalc_normals" || c == "recalc" || c == "fix_normals") {
         ops = nlohmann::json::array({{{"op", "recalc_normals"}}});
         return true;
@@ -404,7 +1402,7 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         std::string primtok = lower_copy(t[1]);
         PrimType dummy;
         if (!parse_prim(primtok, dummy) && primtok != "camera" && primtok != "light" &&
-            primtok != "sun" && primtok != "point" && primtok != "empty")
+            primtok != "sun" && primtok != "point" && primtok != "spot" && primtok != "empty")
             return false;
         nlohmann::json op = {{"op", "create"}, {"primitive", primtok}};
         size_t i = 2;
@@ -779,6 +1777,66 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         ops = nlohmann::json::array({nlohmann::json::object({{"op", "bind"}})});
         return true;
     }
+    if (c == "control_rig") {
+        nlohmann::json op = nlohmann::json::object();
+        op["op"] = "control_rig";
+        if (t.size() >= 2) op["mode"] = lower_copy(t[1]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "control_drive") {
+        nlohmann::json op = nlohmann::json::object();
+        op["op"] = "control_drive";
+        size_t i = 1;
+        if (t.size() >= 2 && !is_number(t[1])) {
+            op["control"] = t[1];
+            i = 2;
+        }
+        Vec3 v;
+        if (parse_vec3_tokens(t, i, v)) op["translation"] = vecj(v);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "constraint_add") {
+        nlohmann::json op = nlohmann::json::object();
+        op["op"] = "constraint_add";
+        if (t.size() >= 2) op["type"] = lower_copy(t[1]);
+        if (t.size() >= 3) op["target"] = t[2];
+        if (t.size() >= 4) op["source"] = t[3];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "constraint_apply") {
+        ops = nlohmann::json::array({nlohmann::json::object({{"op", "constraint_apply"}})});
+        return true;
+    }
+    if (c == "foot_plant") {
+        nlohmann::json op = nlohmann::json::object();
+        op["op"] = "foot_plant";
+        if (t.size() >= 2 && !is_number(t[1])) op["target"] = t[1];
+        for (size_t i = 1; i < t.size(); ++i)
+            if (is_number(t[i])) op["ground"] = to_f(t[i]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "weight_cleanup") {
+        nlohmann::json op = nlohmann::json::object();
+        op["op"] = "weight_cleanup";
+        if (t.size() >= 2 && !is_number(t[1])) op["mode"] = lower_copy(t[1]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "mocap_import") {
+        nlohmann::json op = nlohmann::json::object();
+        op["op"] = "mocap_import";
+        if (t.size() >= 2) op["path"] = t[1];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "rig_check") {
+        ops = nlohmann::json::array({nlohmann::json::object({{"op", "rig_check"}})});
+        return true;
+    }
     if (c == "pose") {
         nlohmann::json op = nlohmann::json::object();
         op["op"] = "pose";
@@ -968,6 +2026,979 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         ops = nlohmann::json::array({op});
         return true;
     }
+    // Intent compilation, Family A (v3.0 P13 slice 1). Free-text verbs:
+    // the remaining tokens are joined as the brief, so
+    // `intent_compile a red cube next to a blue sphere` is one op.
+    // The brief language is a documented grammar (shapes, sizes,
+    // colours, finishes, counts, placement, styles, negatives), not
+    // free-form English — words outside it become blocking questions
+    // instead of guessed geometry.
+    auto brief_from = [&](size_t from) {
+        std::string b;
+        for (size_t i = from; i < t.size(); ++i) {
+            if (!b.empty()) b += " ";
+            b += t[i];
+        }
+        return b;
+    };
+    auto brief_op = [&](const char* name, bool required) -> bool {
+        std::string b = brief_from(1);
+        if (required && b.empty()) return false;
+        nlohmann::json op = {{"op", name}};
+        if (!b.empty()) op["brief"] = b;
+        ops = nlohmann::json::array({op});
+        return true;
+    };
+    if (c == "intent_compile") return brief_op("intent_compile", true);
+    if (c == "intent_clarify") return brief_op("intent_clarify", false);
+    if (c == "intent_conformance") return brief_op("intent_conformance", false);
+    if (c == "intent_deviate") return brief_op("intent_deviate", false);
+    if (c == "intent_infer_params") return brief_op("intent_infer_params", true);
+    if (c == "intent_negatives") return brief_op("intent_negatives", false);
+    if (c == "intent_to_tests") return brief_op("intent_to_tests", false);
+    if (c == "intent_from_doc") {
+        std::string d = brief_from(1);
+        if (d.empty()) return false;
+        ops = nlohmann::json::array({{{"op", "intent_from_doc"}, {"doc", d}}});
+        return true;
+    }
+    if (c == "intent_completeness") return brief_op("intent_completeness", false);
+    if (c == "intent_assumptions") return brief_op("intent_assumptions", false);
+    if (c == "intent_decompose") return brief_op("intent_decompose", false);
+    if (c == "intent_ambiguity_report" || c == "intent_ambiguity")
+        return brief_op("intent_ambiguity_report", false);
+    if (c == "intent_multimodal") {
+        // `intent_multimodal <text...> [image NAME] [mesh NAME] [sketch NAME]`
+        nlohmann::json op = {{"op", "intent_multimodal"}};
+        std::string text;
+        for (size_t i = 1; i < t.size(); ++i) {
+            const std::string k = lower_copy(t[i]);
+            if ((k == "image" || k == "mesh" || k == "sketch") && i + 1 < t.size()) {
+                op[k] = t[i + 1];
+                ++i;
+            } else {
+                if (!text.empty()) text += " ";
+                text += t[i];
+            }
+        }
+        if (!text.empty()) op["text"] = text;
+        if (text.empty() && !op.contains("image") && !op.contains("mesh") &&
+            !op.contains("sketch"))
+            return false;
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "intent_spec_diff") {
+        // Two briefs separated by `|` or `::`:
+        // `intent_spec_diff a red cube | a blue cube`
+        size_t sep = std::string::npos;
+        for (size_t i = 1; i < t.size(); ++i)
+            if (t[i] == "|" || t[i] == "::") sep = i;
+        if (sep == std::string::npos || sep == 1 || sep + 1 >= t.size()) return false;
+        std::string a, b;
+        for (size_t i = 1; i < sep; ++i) {
+            if (!a.empty()) a += " ";
+            a += t[i];
+        }
+        for (size_t i = sep + 1; i < t.size(); ++i) {
+            if (!b.empty()) b += " ";
+            b += t[i];
+        }
+        ops = nlohmann::json::array(
+            {{{"op", "intent_spec_diff"}, {"brief_a", a}, {"brief_b", b}}});
+        return true;
+    }
+    if (c == "intent_expand_set") {
+        std::string theme = brief_from(1);
+        if (theme.empty()) return false;
+        ops = nlohmann::json::array({{{"op", "intent_expand_set"}, {"theme", theme}}});
+        return true;
+    }
+    if (c == "intent_style_lock") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "intent_style_lock"}};
+        const std::string second = lower_copy(t[1]);
+        if (second == "medieval" || second == "modern" || second == "rustic" ||
+            second == "industrial" || second == "futuristic" || second == "minimal") {
+            op["style"] = second;
+            ops = nlohmann::json::array({op});
+            return true;
+        }
+        // Custom lock: `intent_style_lock palette red blue roughness 0.2 0.6
+        // metallic 0 0.1 banned cylinder` — keywords take the values that
+        // follow until the next keyword.
+        for (size_t i = 1; i < t.size(); ++i) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "palette" || k == "banned") {
+                nlohmann::json arr = nlohmann::json::array();
+                while (i + 1 < t.size()) {
+                    const std::string v = lower_copy(t[i + 1]);
+                    if (v == "palette" || v == "banned" || v == "roughness" ||
+                        v == "metallic" || v == "name")
+                        break;
+                    arr.push_back(t[i + 1]);
+                    ++i;
+                }
+                op[k] = arr;
+            } else if ((k == "roughness" || k == "metallic") && i + 2 < t.size() &&
+                       is_number(t[i + 1]) && is_number(t[i + 2])) {
+                op[k] = nlohmann::json::array({to_f(t[i + 1]), to_f(t[i + 2])});
+                i += 2;
+            } else if (k == "name" && i + 1 < t.size()) {
+                op["name"] = t[i + 1];
+                ++i;
+            } else {
+                return false;
+            }
+        }
+        if (!op.contains("palette") && !op.contains("roughness") && !op.contains("metallic") &&
+            !op.contains("banned"))
+            return false;
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "p13_list") {
+        nlohmann::json op = {{"op", "p13_list"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "family" && i + 1 < t.size()) {
+                op["family"] = t[i + 1];
+                ++i;
+            } else if (k == "status" && i + 1 < t.size()) {
+                op["status"] = t[i + 1];
+                ++i;
+            } else if (k == "novel") {
+                op["novel"] = true;
+            } else if (k == "parity") {
+                op["parity"] = true;
+            } else {
+                return false;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "p13_status") {
+        ops = nlohmann::json::array({{{"op", "p13_status"}}});
+        return true;
+    }
+    // Self-verification, Family B (v3.0 P13 slice 2). Plain verbs; the
+    // ones that need structured input take it as trailing tokens.
+    auto verify_noargs = [&](const char* name) -> bool {
+        ops = nlohmann::json::array({{{"op", name}}});
+        return true;
+    };
+    if (c == "verify_render_critique") {
+        nlohmann::json op = {{"op", "verify_render_critique"}};
+        for (size_t i = 1; i < t.size(); ++i) {
+            if (lower_copy(t[i]) == "max_rounds" && i + 1 < t.size()) {
+                try {
+                    op["max_rounds"] = std::stoi(t[i + 1]);
+                } catch (...) {
+                    return false;
+                }
+                ++i;
+            } else {
+                return false;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "verify_silhouette") return verify_noargs("verify_silhouette");
+    if (c == "verify_proportion") return verify_noargs("verify_proportion");
+    if (c == "verify_conform") return verify_noargs("verify_conform");
+    if (c == "verify_multi_view") return verify_noargs("verify_multi_view");
+    if (c == "verify_topology_health") return verify_noargs("verify_topology_health");
+    if (c == "verify_repair_plan") return verify_noargs("verify_repair_plan");
+    if (c == "verify_adversarial") return verify_noargs("verify_adversarial");
+    if (c == "verify_confidence") return verify_noargs("verify_confidence");
+    if (c == "verify_uncertainty") return verify_noargs("verify_uncertainty");
+    if (c == "verify_hallucination_guard") {
+        // `verify_hallucination_guard create color` claims those ops
+        // were applied; each trailing token is one claimed op name.
+        if (t.size() < 2) return false;
+        nlohmann::json claimed = nlohmann::json::array();
+        for (size_t i = 1; i < t.size(); ++i) claimed.push_back({{"op", t[i]}});
+        ops = nlohmann::json::array(
+            {{{"op", "verify_hallucination_guard"}, {"claimed", std::move(claimed)}}});
+        return true;
+    }
+    if (c == "verify_convergence") {
+        // `verify_convergence 0.9 0.92 0.93` — the measured score series.
+        if (t.size() < 3) return false;
+        nlohmann::json scores = nlohmann::json::array();
+        for (size_t i = 1; i < t.size(); ++i) {
+            try {
+                scores.push_back(std::stod(t[i]));
+            } catch (...) {
+                return false;
+            }
+        }
+        ops = nlohmann::json::array(
+            {{{"op", "verify_convergence"}, {"scores", std::move(scores)}}});
+        return true;
+    }
+    if (c == "verify_contact_sheet") {
+        if (t.size() < 2) return false;
+        ops = nlohmann::json::array(
+            {{{"op", "verify_contact_sheet"}, {"path", t[1]}}});
+        return true;
+    }
+    if (c == "verify_material_critique") return verify_noargs("verify_material_critique");
+    if (c == "verify_render_classify") return verify_noargs("verify_render_classify");
+    if (c == "verify_oracle_synth") {
+        if (t.size() < 2) return false;
+        ops = nlohmann::json::array(
+            {{{"op", "verify_oracle_synth"}, {"type", t[1]}}});
+        return true;
+    }
+    if (c == "verify_evidence") {
+        if (t.size() < 2) return false;
+        ops = nlohmann::json::array({{{"op", "verify_evidence"}, {"dir", t[1]}}});
+        return true;
+    }
+    if (c == "verify_self_diff") {
+        if (t.size() < 2) return false;
+        ops = nlohmann::json::array(
+            {{{"op", "verify_self_diff"}, {"baseline", t[1]}}});
+        return true;
+    }
+    if (c == "verify_regression_gate") {
+        if (t.size() < 2) return false;
+        ops = nlohmann::json::array(
+            {{{"op", "verify_regression_gate"}, {"baseline", t[1]}}});
+        return true;
+    }
+    if (c == "verify_spec_oracle_run") return verify_noargs("verify_spec_oracle_run");
+    // Provenance and determinism, Family C (v3.0 P13 slice 3). Plain
+    // verbs; the ones that need structured input take it as trailing
+    // tokens. `prov_seed 42` sets the generation seed; bare `prov_seed`
+    // reports it.
+    auto prov_noargs = [&](const char* name) -> bool {
+        ops = nlohmann::json::array({{{"op", name}}});
+        return true;
+    };
+    if (c == "prov_seed") {
+        if (t.size() < 2) return prov_noargs("prov_seed");
+        try {
+            ops = nlohmann::json::array(
+                {{{"op", "prov_seed"}, {"seed", std::stoull(t[1])}}});
+        } catch (...) {
+            return false;
+        }
+        return true;
+    }
+    if (c == "prov_recipe") {
+        if (t.size() >= 2 && lower_copy(t[1]) == "embed") {
+            ops = nlohmann::json::array(
+                {{{"op", "prov_recipe"}, {"embed", true}}});
+            return true;
+        }
+        return prov_noargs("prov_recipe");
+    }
+    if (c == "prov_replay") {
+        if (t.size() < 2) return prov_noargs("prov_replay");
+        ops = nlohmann::json::array({{{"op", "prov_replay"}, {"path", t[1]}}});
+        return true;
+    }
+    if (c == "prov_stamp") {
+        if (t.size() >= 2 && lower_copy(t[1]) == "store") {
+            ops = nlohmann::json::array(
+                {{{"op", "prov_stamp"}, {"store", true}}});
+            return true;
+        }
+        return prov_noargs("prov_stamp");
+    }
+    if (c == "prov_environment") return prov_noargs("prov_environment");
+    if (c == "prov_rng_isolation") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "prov_rng_isolation"}, {"stream", t[1]}};
+        for (size_t i = 2; i + 1 < t.size(); i += 2) {
+            try {
+                if (lower_copy(t[i]) == "count") op["count"] = std::stoi(t[i + 1]);
+                else if (lower_copy(t[i]) == "offset") op["offset"] = std::stoi(t[i + 1]);
+            } catch (...) {
+                return false;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "prov_determinism_check") {
+        if (t.size() >= 3) {
+            ops = nlohmann::json::array(
+                {{{"op", "prov_determinism_check"}, {"a", t[1]}, {"b", t[2]}}});
+            return true;
+        }
+        if (t.size() >= 2 && lower_copy(t[1]) == "build") {
+            ops = nlohmann::json::array(
+                {{{"op", "prov_determinism_check"}, {"build", true}}});
+            return true;
+        }
+        return false;
+    }
+    if (c == "prov_cross_machine") return prov_noargs("prov_cross_machine");
+    if (c == "prov_vertex_lineage") return prov_noargs("prov_vertex_lineage");
+    if (c == "prov_scene_graph_lineage") return prov_noargs("prov_scene_graph_lineage");
+    if (c == "prov_change_journal") return prov_noargs("prov_change_journal");
+    if (c == "prov_rebuild_verify") {
+        if (t.size() < 2) return prov_noargs("prov_rebuild_verify");
+        ops = nlohmann::json::array(
+            {{{"op", "prov_rebuild_verify"}, {"path", t[1]}}});
+        return true;
+    }
+    if (c == "prov_tamper_detect") {
+        if (t.size() >= 2 && lower_copy(t[1]) == "store") {
+            ops = nlohmann::json::array(
+                {{{"op", "prov_tamper_detect"}, {"store", true}}});
+            return true;
+        }
+        return prov_noargs("prov_tamper_detect");
+    }
+    if (c == "prov_lineage_through_edit") {
+        if (t.size() < 2) return false;
+        ops = nlohmann::json::array(
+            {{{"op", "prov_lineage_through_edit"}, {"mesh", t[1]}}});
+        return true;
+    }
+    if (c == "prov_semantic_diff") {
+        if (t.size() >= 3) {
+            try {
+                ops = nlohmann::json::array(
+                    {{{"op", "prov_semantic_diff"},
+                      {"from", std::stoi(t[1])},
+                      {"to", std::stoi(t[2])}}});
+            } catch (...) {
+                return false;
+            }
+            return true;
+        }
+        return prov_noargs("prov_semantic_diff");
+    }
+    if (c == "prov_intent_diff") return prov_noargs("prov_intent_diff");
+    if (c == "prov_braid_commit") {
+        if (t.size() >= 2 && lower_copy(t[1]) == "verify") {
+            ops = nlohmann::json::array(
+                {{{"op", "prov_braid_commit"}, {"verify", true}}});
+            return true;
+        }
+        return prov_noargs("prov_braid_commit");
+    }
+    if (c == "prov_recipe_portable") return prov_noargs("prov_recipe_portable");
+    if (c == "prov_recipe_minimize") return prov_noargs("prov_recipe_minimize");
+    if (c == "prov_honest_origin") return prov_noargs("prov_honest_origin");
+    // Agent protocol, Family D (v3.0 P13 slice 4). Plain verbs; the
+    // ones that need structured input (op arrays, routes, plans) take
+    // no tokens here and fail at the op level with a clear message
+    // naming what is missing, so a bare verb is never a parse error.
+    auto proto_noargs = [&](const char* name) -> bool {
+        ops = nlohmann::json::array({{{"op", name}}});
+        return true;
+    };
+    auto proto_action = [&](const char* name) -> bool {
+        // `proto_fork fork feature` / bare `proto_fork` (list).
+        nlohmann::json op = {{"op", name}};
+        if (t.size() >= 2) op["action"] = t[1];
+        if (t.size() >= 3) {
+            if (std::string(name) == "proto_fork") op["branch"] = t[2];
+            else if (std::string(name) == "proto_readonly") op["session"] = t[2];
+            else if (std::string(name) == "proto_checkpoint" || std::string(name) == "proto_job" ||
+                     std::string(name) == "proto_plan_apply")
+                op["id"] = t[2];
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    };
+    if (c == "proto_schema") {
+        if (t.size() < 2) return proto_noargs("proto_schema");
+        ops = nlohmann::json::array({{{"op", "proto_schema"}, {"name", t[1]}}});
+        return true;
+    }
+    if (c == "proto_capabilities") {
+        if (t.size() < 2) return proto_noargs("proto_capabilities");
+        nlohmann::json requested = nlohmann::json::array();
+        for (size_t i = 1; i < t.size(); ++i) requested.push_back(t[i]);
+        ops = nlohmann::json::array({{{"op", "proto_capabilities"}, {"requested", requested}}});
+        return true;
+    }
+    if (c == "proto_gap") {
+        if (t.size() < 2) return proto_noargs("proto_gap");
+        nlohmann::json names = nlohmann::json::array();
+        for (size_t i = 1; i < t.size(); ++i) names.push_back(t[i]);
+        ops = nlohmann::json::array({{{"op", "proto_gap"}, {"ops", names}}});
+        return true;
+    }
+    if (c == "proto_transaction") return proto_noargs("proto_transaction");
+    if (c == "proto_dry_run") return proto_noargs("proto_dry_run");
+    if (c == "proto_idempotency") return proto_noargs("proto_idempotency");
+    if (c == "proto_preconditions") return proto_noargs("proto_preconditions");
+    if (c == "proto_postconditions") return proto_noargs("proto_postconditions");
+    if (c == "proto_invariants") return proto_noargs("proto_invariants");
+    if (c == "proto_readonly") return proto_action("proto_readonly");
+    if (c == "proto_fork") return proto_action("proto_fork");
+    if (c == "proto_lock") {
+        nlohmann::json op = {{"op", "proto_lock"}};
+        if (t.size() >= 2) op["action"] = t[1];
+        if (t.size() >= 3) op["owner"] = t[2];
+        if (t.size() >= 4) op["scope"] = t[3];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "proto_lease") {
+        nlohmann::json op = {{"op", "proto_lease"}};
+        if (t.size() >= 2) op["action"] = t[1];
+        if (t.size() >= 3) op["owner"] = t[2];
+        // After the owner: a number is a ttl, anything else a scope.
+        for (size_t i = 3; i < t.size(); ++i) {
+            try {
+                size_t used = 0;
+                const unsigned long long v = std::stoull(t[i], &used);
+                if (used == t[i].size()) {
+                    op["ttl"] = v;
+                    continue;
+                }
+            } catch (...) {
+            }
+            op["scope"] = t[i];
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "proto_cost_estimate") return proto_noargs("proto_cost_estimate");
+    if (c == "proto_budget_plan") {
+        if (t.size() < 3) return proto_noargs("proto_budget_plan");
+        try {
+            ops = nlohmann::json::array({{{"op", "proto_budget_plan"},
+                                          {"mesh", t[1]},
+                                          {"max_tris", std::stoull(t[2])}}});
+        } catch (...) {
+            return false;
+        }
+        return true;
+    }
+    if (c == "proto_constraint_solve") return proto_noargs("proto_constraint_solve");
+    if (c == "proto_parallel_partition") return proto_noargs("proto_parallel_partition");
+    if (c == "proto_partial_failure") return proto_noargs("proto_partial_failure");
+    if (c == "proto_checkpoint") return proto_action("proto_checkpoint");
+    if (c == "proto_job") {
+        nlohmann::json op = {{"op", "proto_job"}};
+        if (t.size() >= 2) op["action"] = t[1];
+        if (t.size() >= 3) op["id"] = t[2];
+        if (t.size() >= 4) {
+            try {
+                op["count"] = std::stoi(t[3]);
+            } catch (...) {
+                return false;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "proto_stream") {
+        nlohmann::json op = {{"op", "proto_stream"}};
+        if (t.size() >= 2) op["what"] = t[1];
+        if (t.size() >= 3) {
+            try {
+                op["since"] = std::stoi(t[2]);
+            } catch (...) {
+                return false;
+            }
+        }
+        if (t.size() >= 4) {
+            try {
+                op["count"] = std::stoi(t[3]);
+            } catch (...) {
+                return false;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "proto_dep_resolve") return proto_noargs("proto_dep_resolve");
+    if (c == "proto_error_taxonomy") {
+        if (t.size() < 2) return proto_noargs("proto_error_taxonomy");
+        ops = nlohmann::json::array({{{"op", "proto_error_taxonomy"}, {"message", brief_from(1)}}});
+        return true;
+    }
+    if (c == "proto_self_describing_error") {
+        if (t.size() < 2) return proto_noargs("proto_self_describing_error");
+        ops = nlohmann::json::array(
+            {{{"op", "proto_self_describing_error"}, {"message", brief_from(1)}}});
+        return true;
+    }
+    if (c == "proto_status") return proto_noargs("proto_status");
+    if (c == "proto_namespace") {
+        nlohmann::json op = {{"op", "proto_namespace"}};
+        if (t.size() >= 2) op["action"] = t[1];
+        if (t.size() >= 3) op["namespace"] = t[2];
+        if (t.size() >= 4) op["mesh"] = t[3];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "proto_receipt") {
+        if (t.size() < 2) return proto_noargs("proto_receipt");
+        try {
+            ops = nlohmann::json::array({{{"op", "proto_receipt"},
+                                          {"journal_index", std::stoull(t[1])}}});
+        } catch (...) {
+            return false;
+        }
+        return true;
+    }
+    if (c == "proto_plan_apply") {
+        nlohmann::json op = {{"op", "proto_plan_apply"}};
+        if (t.size() >= 2) op["action"] = t[1];
+        if (t.size() >= 3) op["id"] = t[2];
+        if (t.size() >= 4 && lower_copy(t[1]) == "review") {
+            const std::string v = lower_copy(t[3]);
+            if (v == "approve" || v == "approved" || v == "yes") op["approved"] = true;
+            else if (v == "reject" || v == "rejected" || v == "no") op["approved"] = false;
+            else return false;
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "proto_cost_benefit") return proto_noargs("proto_cost_benefit");
+    if (c == "proto_opset_version") {
+        if (t.size() < 2) return proto_noargs("proto_opset_version");
+        ops = nlohmann::json::array({{{"op", "proto_opset_version"}, {"seen", t[1]}}});
+        return true;
+    }
+    // Generation strategy, Family E (v3.0 P13 slice 5). Brief-taking
+    // verbs join the remaining tokens like brief_op; the ones that
+    // need structured input take positional tokens, and multi-prompt
+    // verbs split the joined remainder on " | " (prompts, and the
+    // brief | cause pair for retry/learn/negative).
+    auto gen_noargs = [&](const char* name) -> bool {
+        ops = nlohmann::json::array({{{"op", name}}});
+        return true;
+    };
+    auto gen_brief = [&](const char* name) -> bool {
+        if (t.size() < 2) return gen_noargs(name);
+        ops = nlohmann::json::array({{{"op", name}, {"brief", brief_from(1)}}});
+        return true;
+    };
+    auto gen_split_bar = [&](const std::string& rest) -> std::vector<std::string> {
+        std::vector<std::string> parts;
+        size_t start = 0;
+        while (true) {
+            size_t pos = rest.find(" | ", start);
+            if (pos == std::string::npos) {
+                parts.push_back(rest.substr(start));
+                break;
+            }
+            parts.push_back(rest.substr(start, pos - start));
+            start = pos + 3;
+        }
+        return parts;
+    };
+    if (c == "gen_seed_search") return gen_brief("gen_seed_search");
+    if (c == "gen_population") return gen_brief("gen_population");
+    if (c == "gen_budget_first") {
+        if (t.size() < 2) return gen_noargs("gen_budget_first");
+        nlohmann::json op = {{"op", "gen_budget_first"}};
+        std::string brief = brief_from(1);
+        size_t max_pos = brief.rfind(" max ");
+        if (max_pos != std::string::npos) {
+            try {
+                op["max_tris"] = std::stoull(brief.substr(max_pos + 5));
+                brief = brief.substr(0, max_pos);
+            } catch (...) {
+            }
+        }
+        op["brief"] = brief;
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "gen_novelty") {
+        if (t.size() < 2) return gen_noargs("gen_novelty");
+        ops = nlohmann::json::array({{{"op", "gen_novelty"}, {"population", t[1]}}});
+        return true;
+    }
+    if (c == "gen_quarantine") {
+        nlohmann::json op = {{"op", "gen_quarantine"}};
+        if (t.size() >= 2) op["action"] = t[1];
+        if (t.size() >= 3) op["mesh"] = t[2];
+        if (t.size() >= 4) op["reason"] = brief_from(3);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "gen_family") {
+        if (t.size() < 2) return gen_noargs("gen_family");
+        nlohmann::json op = {{"op", "gen_family"}, {"mesh", t[1]}};
+        if (t.size() >= 3) {
+            try {
+                op["count"] = std::stoi(t[2]);
+            } catch (...) {
+                return false;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "gen_style_transfer") {
+        if (t.size() < 3) return gen_noargs("gen_style_transfer");
+        ops = nlohmann::json::array(
+            {{{"op", "gen_style_transfer"}, {"source", t[1]}, {"target", t[2]}}});
+        return true;
+    }
+    if (c == "gen_set_coherence") {
+        nlohmann::json op = {{"op", "gen_set_coherence"}};
+        if (t.size() >= 2) {
+            nlohmann::json meshes = nlohmann::json::array();
+            for (size_t i = 1; i < t.size(); ++i) meshes.push_back(t[i]);
+            op["meshes"] = meshes;
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "gen_diversity") {
+        if (t.size() < 2) return gen_noargs("gen_diversity");
+        ops = nlohmann::json::array({{{"op", "gen_diversity"}, {"population", t[1]}}});
+        return true;
+    }
+    if (c == "gen_coverage") {
+        if (t.size() < 2) return gen_noargs("gen_coverage");
+        nlohmann::json types = nlohmann::json::array();
+        for (size_t i = 1; i < t.size(); ++i) types.push_back(t[i]);
+        ops = nlohmann::json::array({{{"op", "gen_coverage"}, {"types", types}}});
+        return true;
+    }
+    if (c == "gen_gap_drive") {
+        if (t.size() < 2) return gen_noargs("gen_gap_drive");
+        ops = nlohmann::json::array({{{"op", "gen_gap_drive"}, {"plan", t[1]}}});
+        return true;
+    }
+    if (c == "gen_cluster_prompts") {
+        if (t.size() < 2) return gen_noargs("gen_cluster_prompts");
+        nlohmann::json prompts = nlohmann::json::array();
+        for (const auto& p : gen_split_bar(brief_from(1))) prompts.push_back(p);
+        ops = nlohmann::json::array({{{"op", "gen_cluster_prompts"}, {"prompts", prompts}}});
+        return true;
+    }
+    if (c == "gen_retry_strategy" || c == "gen_learn_prompt") {
+        if (t.size() < 2) return gen_noargs(c.c_str());
+        std::vector<std::string> parts = gen_split_bar(brief_from(1));
+        nlohmann::json op = {{"op", c}};
+        op["brief"] = parts[0];
+        if (parts.size() >= 2) op["failure"] = parts[1];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "gen_category_templates") {
+        nlohmann::json op = {{"op", "gen_category_templates"}};
+        if (t.size() >= 2) op["action"] = t[1];
+        if (t.size() >= 3) op["category"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "gen_negative_prompt") {
+        if (t.size() < 2) return gen_noargs("gen_negative_prompt");
+        std::vector<std::string> parts = gen_split_bar(brief_from(1));
+        nlohmann::json op = {{"op", "gen_negative_prompt"}};
+        op["brief"] = parts[0];
+        if (parts.size() >= 2) {
+            nlohmann::json negs = nlohmann::json::array();
+            size_t start = 0;
+            const std::string& rest = parts[1];
+            while (true) {
+                size_t pos = rest.find(',', start);
+                std::string w = rest.substr(start, pos == std::string::npos ? pos : pos - start);
+                size_t b = w.find_first_not_of(' ');
+                size_t e = w.find_last_not_of(' ');
+                if (b != std::string::npos) negs.push_back(w.substr(b, e - b + 1));
+                if (pos == std::string::npos) break;
+                start = pos + 1;
+            }
+            op["negatives"] = negs;
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "gen_weight_schedule") {
+        nlohmann::json op = {{"op", "gen_weight_schedule"}};
+        if (t.size() >= 2) op["action"] = t[1];
+        if (t.size() >= 3) op["name"] = t[2];
+        if (t.size() >= 4) op["preset"] = t[3];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "gen_curriculum") {
+        if (t.size() < 2) return gen_noargs("gen_curriculum");
+        nlohmann::json briefs = nlohmann::json::array();
+        for (const auto& p : gen_split_bar(brief_from(1))) briefs.push_back(p);
+        ops = nlohmann::json::array({{{"op", "gen_curriculum"}, {"briefs", briefs}}});
+        return true;
+    }
+    if (c == "gen_reference_lock") {
+        nlohmann::json op = {{"op", "gen_reference_lock"}};
+        if (t.size() >= 2) op["action"] = t[1];
+        if (t.size() >= 3) op["mesh"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "gen_batch_scoring") {
+        if (t.size() < 2) return gen_noargs("gen_batch_scoring");
+        ops = nlohmann::json::array({{{"op", "gen_batch_scoring"}, {"population", t[1]}}});
+        return true;
+    }
+    // Verification as a service, Family F (v3.0 P13 slice 6). Every
+    // gate op is read-only; the verbs take an optional mesh name
+    // (gate_preflight / gate_import_sim take the target engine
+    // instead). A bare verb runs the op on the whole scene.
+    auto gate_noargs = [&](const char* name) -> bool {
+        ops = nlohmann::json::array({{{"op", name}}});
+        return true;
+    };
+    auto gate_mesh = [&](const char* name) -> bool {
+        if (t.size() < 2) return gate_noargs(name);
+        ops = nlohmann::json::array({{{"op", name}, {"mesh", t[1]}}});
+        return true;
+    };
+    auto gate_target = [&](const char* name) -> bool {
+        if (t.size() < 2) return gate_noargs(name);
+        ops = nlohmann::json::array({{{"op", name}, {"target", t[1]}}});
+        return true;
+    };
+    if (c == "gate_validate") return gate_mesh("gate_validate");
+    if (c == "gate_budget") return gate_mesh("gate_budget");
+    if (c == "gate_report") return gate_mesh("gate_report");
+    if (c == "gate_preflight") return gate_target("gate_preflight");
+    if (c == "gate_import_sim") return gate_target("gate_import_sim");
+    if (c == "gate_perf_predict") return gate_noargs("gate_perf_predict");
+    if (c == "gate_texture_budget") return gate_noargs("gate_texture_budget");
+    if (c == "gate_shader_variants") return gate_noargs("gate_shader_variants");
+    if (c == "gate_lod_chain") return gate_mesh("gate_lod_chain");
+    if (c == "gate_collision_proxy") return gate_mesh("gate_collision_proxy");
+    if (c == "gate_material_count") return gate_noargs("gate_material_count");
+    if (c == "gate_uv_overlap") return gate_mesh("gate_uv_overlap");
+    if (c == "gate_texel_density") return gate_mesh("gate_texel_density");
+    if (c == "gate_normal_strength") return gate_mesh("gate_normal_strength");
+    if (c == "gate_nonmanifold") return gate_mesh("gate_nonmanifold");
+    if (c == "gate_degenerate") return gate_mesh("gate_degenerate");
+    if (c == "gate_scale_consistency") return gate_mesh("gate_scale_consistency");
+    if (c == "gate_naming") return gate_noargs("gate_naming");
+    if (c == "gate_interpenetration") return gate_mesh("gate_interpenetration");
+    if (c == "gate_fixable") return gate_mesh("gate_fixable");
+    // Novel geometry intelligence, Family G (v3.0 P13 slice 7).
+    // Most geo verbs take an optional mesh name; mesh_diff and
+    // canonicalize take two mesh names (a/b); rig_from_image takes
+    // a file path; budget_allocate takes a total triangle count.
+    auto geo_mesh = [&](const char* name) -> bool {
+        if (t.size() < 2) return gate_noargs(name);
+        ops = nlohmann::json::array({{{"op", name}, {"mesh", t[1]}}});
+        return true;
+    };
+    if (c == "geo_explain") return geo_mesh("geo_explain");
+    if (c == "geo_defect_survey") return geo_mesh("geo_defect_survey");
+    if (c == "geo_mesh_diff") {
+        if (t.size() < 3) return gate_noargs("geo_mesh_diff");
+        ops = nlohmann::json::array(
+            {{{"op", "geo_mesh_diff"}, {"a", t[1]}, {"b", t[2]}}});
+        return true;
+    }
+    if (c == "geo_canonicalize") {
+        if (t.size() < 3) return geo_mesh("geo_canonicalize");
+        ops = nlohmann::json::array(
+            {{{"op", "geo_canonicalize"}, {"a", t[1]}, {"b", t[2]}}});
+        return true;
+    }
+    if (c == "geo_curvature_budget") return geo_mesh("geo_curvature_budget");
+    if (c == "geo_poly_attribution") return geo_mesh("geo_poly_attribution");
+    if (c == "geo_cost_per_pixel") return geo_mesh("geo_cost_per_pixel");
+    if (c == "geo_silhouette_decimate") return geo_mesh("geo_silhouette_decimate");
+    if (c == "geo_lod_autorepair") return geo_mesh("geo_lod_autorepair");
+    if (c == "geo_symmetry_detect") return geo_mesh("geo_symmetry_detect");
+    if (c == "geo_symmetry_repair") return geo_mesh("geo_symmetry_repair");
+    if (c == "geo_anomaly") return geo_mesh("geo_anomaly");
+    if (c == "geo_health_score") return geo_mesh("geo_health_score");
+    if (c == "geo_budget_allocate") {
+        if (t.size() < 2) return gate_noargs("geo_budget_allocate");
+        ops = nlohmann::json::array(
+            {{{"op", "geo_budget_allocate"},
+              {"total_tris", std::stoi(t[1])}}});
+        return true;
+    }
+    if (c == "geo_detail_allocate") return geo_mesh("geo_detail_allocate");
+    if (c == "geo_engine_breakage") return gate_noargs("geo_engine_breakage");
+    if (c == "geo_pack_feedback") return geo_mesh("geo_pack_feedback");
+    if (c == "geo_rig_from_image") {
+        if (t.size() < 2) return gate_noargs("geo_rig_from_image");
+        ops = nlohmann::json::array({{{"op", "geo_rig_from_image"}, {"path", t[1]}}});
+        return true;
+    }
+    if (c == "geo_retopo_agent") return geo_mesh("geo_retopo_agent");
+    if (c == "geo_complexity_map") return geo_mesh("geo_complexity_map");
+    // Cross-engine interop, Family H (v3.0 P13 slice 8). Most interop
+    // verbs take a format or a target engine; the file verbs take a
+    // path; fbx_write takes path + format; step/usd take path +
+    // action + format.
+    auto interop_format = [&](const char* name) -> bool {
+        if (t.size() < 2) return gate_noargs(name);
+        ops = nlohmann::json::array({{{"op", name}, {"format", t[1]}}});
+        return true;
+    };
+    auto interop_target = [&](const char* name) -> bool {
+        if (t.size() < 2) return gate_noargs(name);
+        ops = nlohmann::json::array({{{"op", name}, {"target", t[1]}}});
+        return true;
+    };
+    auto interop_path = [&](const char* name) -> bool {
+        if (t.size() < 2) return gate_noargs(name);
+        ops = nlohmann::json::array({{{"op", name}, {"path", t[1]}}});
+        return true;
+    };
+    if (c == "interop_intent_preserving") return interop_format("interop_intent_preserving");
+    if (c == "interop_lossy_predict") return interop_format("interop_lossy_predict");
+    if (c == "interop_auto_format") return interop_target("interop_auto_format");
+    if (c == "interop_multi_target") return gate_noargs("interop_multi_target");
+    if (c == "interop_roundtrip_gate") return gate_noargs("interop_roundtrip_gate");
+    if (c == "interop_extension_aware") return interop_path("interop_extension_aware");
+    if (c == "interop_unit_normalize") return gate_noargs("interop_unit_normalize");
+    if (c == "interop_material_intent") return interop_format("interop_material_intent");
+    if (c == "interop_rig_map_infer") return gate_noargs("interop_rig_map_infer");
+    if (c == "interop_retarget_foot") return gate_noargs("interop_retarget_foot");
+    if (c == "interop_axis_convert") return gate_noargs("interop_axis_convert");
+    if (c == "interop_bake_transforms") return gate_noargs("interop_bake_transforms");
+    if (c == "interop_fbx_write") {
+        if (t.size() < 2) return gate_noargs("interop_fbx_write");
+        if (t.size() < 3)
+            ops = nlohmann::json::array({{{"op", "interop_fbx_write"}, {"path", t[1]}}});
+        else
+            ops = nlohmann::json::array(
+                {{{"op", "interop_fbx_write"}, {"path", t[1]}, {"format", t[2]}}});
+        return true;
+    }
+    if (c == "interop_fbx_read") return interop_path("interop_fbx_read");
+    if (c == "interop_step") return interop_path("interop_step");
+    if (c == "interop_usd") return interop_path("interop_usd");
+    if (c == "interop_compat_report") return interop_target("interop_compat_report");
+    // Rigging and animation intelligence, Family I (v3.0 P13 slice 9).
+    // All eighteen take their parameters as JSON; the verbs exist so
+    // every rigi op is reachable from the DSL by its own name.
+    if (c == "rig_from_proportions") return gate_noargs("rig_from_proportions");
+    if (c == "rig_family") return gate_noargs("rig_family");
+    if (c == "rig_digitigrade") return gate_noargs("rig_digitigrade");
+    if (c == "rig_facial") return gate_noargs("rig_facial");
+    if (c == "rig_control_rig") return gate_noargs("rig_control_rig");
+    if (c == "rig_map_infer") return gate_noargs("rig_map_infer");
+    if (c == "rig_retarget") return gate_noargs("rig_retarget");
+    if (c == "rig_foot_slide") return gate_noargs("rig_foot_slide");
+    if (c == "rig_ground_align") return gate_noargs("rig_ground_align");
+    if (c == "rig_pole_vector") return gate_noargs("rig_pole_vector");
+    if (c == "rig_fk_ik_blend") return gate_noargs("rig_fk_ik_blend");
+    if (c == "rig_weight_norm") return gate_noargs("rig_weight_norm");
+    if (c == "rig_mocap_import") return gate_noargs("rig_mocap_import");
+    if (c == "rig_motion_blend") return gate_noargs("rig_motion_blend");
+    if (c == "rig_procedural_gait") return gate_noargs("rig_procedural_gait");
+    if (c == "rig_motion_plan") return gate_noargs("rig_motion_plan");
+    if (c == "rig_validate") return gate_noargs("rig_validate");
+    if (c == "rig_solve_report") return gate_noargs("rig_solve_report");
+    // mem20 substrate integration, Family J (v3.0 P13 slice 10).
+    // All twenty take their parameters as JSON; the verbs exist so
+    // every mem op is reachable from the DSL by its own name.
+    if (c == "mem_toolchest") return gate_noargs("mem_toolchest");
+    if (c == "mem_catalog") return gate_noargs("mem_catalog");
+    if (c == "mem_braid") return gate_noargs("mem_braid");
+    if (c == "mem_skill_capture") return gate_noargs("mem_skill_capture");
+    if (c == "mem_crew_fanout") return gate_noargs("mem_crew_fanout");
+    if (c == "mem_task_split") return gate_noargs("mem_task_split");
+    if (c == "mem_cross_tool") return gate_noargs("mem_cross_tool");
+    if (c == "mem_fallback_label") return gate_noargs("mem_fallback_label");
+    if (c == "mem_roadmap_report") return gate_noargs("mem_roadmap_report");
+    if (c == "mem_confidence_handoff") return gate_noargs("mem_confidence_handoff");
+    if (c == "mem_capability_advertise") return gate_noargs("mem_capability_advertise");
+    if (c == "mem_failure_log") return gate_noargs("mem_failure_log");
+    if (c == "mem_recipe_share") return gate_noargs("mem_recipe_share");
+    if (c == "mem_dedup") return gate_noargs("mem_dedup");
+    if (c == "mem_request_queue") return gate_noargs("mem_request_queue");
+    if (c == "mem_request_protocol") return gate_noargs("mem_request_protocol");
+    if (c == "mem_quota") return gate_noargs("mem_quota");
+    if (c == "mem_lifecycle") return gate_noargs("mem_lifecycle");
+    if (c == "mem_release_bundle") return gate_noargs("mem_release_bundle");
+    if (c == "mem_trump") return gate_noargs("mem_trump");
+    // MSPaint floor, Family K (v3.0 P13 slice 11).
+    // All ten take their parameters as JSON; the verbs exist so
+    // every ux op is reachable from the DSL by its own name.
+    if (c == "ux_single_canvas") return gate_noargs("ux_single_canvas");
+    if (c == "ux_plain_errors") return gate_noargs("ux_plain_errors");
+    if (c == "ux_prompt_to_asset") return gate_noargs("ux_prompt_to_asset");
+    if (c == "ux_nl_select") return gate_noargs("ux_nl_select");
+    if (c == "ux_progressive") return gate_noargs("ux_progressive");
+    if (c == "ux_assumption_prompt") return gate_noargs("ux_assumption_prompt");
+    if (c == "ux_explain_undo") return gate_noargs("ux_explain_undo");
+    if (c == "ux_canvas_markers") return gate_noargs("ux_canvas_markers");
+    if (c == "ux_plain_diff") return gate_noargs("ux_plain_diff");
+    if (c == "ux_plain_confidence") return gate_noargs("ux_plain_confidence");
+    // Generative pipeline layer, Family L (v3.0 P13 slice 12).
+    // All forty-three take their parameters as JSON; the verbs exist
+    // so every genpipe op is reachable from the DSL by its own name.
+    if (c == "gen_provider_registry") return gate_noargs("gen_provider_registry");
+    if (c == "gen_hardware_preflight") return gate_noargs("gen_hardware_preflight");
+    if (c == "gen_licence_gate") return gate_noargs("gen_licence_gate");
+    if (c == "gen_checkout_provenance") return gate_noargs("gen_checkout_provenance");
+    if (c == "gen_revision_pin") return gate_noargs("gen_revision_pin");
+    if (c == "gen_worker_dispatch") return gate_noargs("gen_worker_dispatch");
+    if (c == "gen_capability_route") return gate_noargs("gen_capability_route");
+    if (c == "gen_cost_estimate") return gate_noargs("gen_cost_estimate");
+    if (c == "gen_weight_prefetch") return gate_noargs("gen_weight_prefetch");
+    if (c == "gen_pipeline_graph") return gate_noargs("gen_pipeline_graph");
+    if (c == "gen_stage_lineage") return gate_noargs("gen_stage_lineage");
+    if (c == "gen_cross_modal_verify") return gate_noargs("gen_cross_modal_verify");
+    if (c == "gen_degradation_report") return gate_noargs("gen_degradation_report");
+    if (c == "gen_fallback_chain") return gate_noargs("gen_fallback_chain");
+    if (c == "gen_plan_dryrun") return gate_noargs("gen_plan_dryrun");
+    if (c == "gen_gpu_budget") return gate_noargs("gen_gpu_budget");
+    if (c == "gen_batch_shard") return gate_noargs("gen_batch_shard");
+    if (c == "gen_quarantine_class") return gate_noargs("gen_quarantine_class");
+    if (c == "gen_cross_host_replay") return gate_noargs("gen_cross_host_replay");
+    if (c == "gen_weight_verify") return gate_noargs("gen_weight_verify");
+    if (c == "gen_latent_roundtrip") return gate_noargs("gen_latent_roundtrip");
+    if (c == "gen_seed_derive") return gate_noargs("gen_seed_derive");
+    if (c == "gen_negative_report") return gate_noargs("gen_negative_report");
+    if (c == "gen_multiview_consistency") return gate_noargs("gen_multiview_consistency");
+    if (c == "gen_camera_path") return gate_noargs("gen_camera_path");
+    if (c == "gen_gp_buffer") return gate_noargs("gen_gp_buffer");
+    if (c == "gen_novelview_video") return gate_noargs("gen_novelview_video");
+    if (c == "gen_interp_validate") return gate_noargs("gen_interp_validate");
+    if (c == "gen_video_to_4d") return gate_noargs("gen_video_to_4d");
+    if (c == "gen_unified_raster") return gate_noargs("gen_unified_raster");
+    if (c == "gen_keyframe_sheet") return gate_noargs("gen_keyframe_sheet");
+    if (c == "gen_video_gate") return gate_noargs("gen_video_gate");
+    if (c == "gen_av_sync_verify") return gate_noargs("gen_av_sync_verify");
+    if (c == "gen_temporal_score") return gate_noargs("gen_temporal_score");
+    if (c == "gen_flicker_detect") return gate_noargs("gen_flicker_detect");
+    if (c == "gen_geometry_video_roundtrip") return gate_noargs("gen_geometry_video_roundtrip");
+    if (c == "gen_prompt_route") return gate_noargs("gen_prompt_route");
+    if (c == "gen_auto_escalate") return gate_noargs("gen_auto_escalate");
+    if (c == "gen_confidence_propagate") return gate_noargs("gen_confidence_propagate");
+    if (c == "gen_prompt_cache") return gate_noargs("gen_prompt_cache");
+    if (c == "gen_review_report") return gate_noargs("gen_review_report");
+    if (c == "gen_stage_contract") return gate_noargs("gen_stage_contract");
+    if (c == "gen_repro_bundle") return gate_noargs("gen_repro_bundle");
+    // P17 slice 1 — the brief-to-catalogue factory loop. Bare verbs
+    // run the op with no arguments (submit/run need their fields
+    // through JSON-RPC); the verbs exist so the op surface stays
+    // reachable from the DSL like every other family.
+    if (c == "factory_submit") return gate_noargs("factory_submit");
+    if (c == "factory_queue") return gate_noargs("factory_queue");
+    if (c == "factory_run") return gate_noargs("factory_run");
+    if (c == "factory_status") return gate_noargs("factory_status");
+    if (c == "factory_ground") return gate_noargs("factory_ground");
+    if (c == "factory_video") return gate_noargs("factory_video");
+    if (c == "factory_neural") return gate_noargs("factory_neural");
+    if (c == "factory_cost") return gate_noargs("factory_cost");
+    if (c == "factory_cancel") return gate_noargs("factory_cancel");
+    if (c == "factory_report") return gate_noargs("factory_report");
+    // P17 slice 2 — placement, retry, game-test feedback, batch runs,
+    // video-engine shots. Bare verbs run the op with no arguments
+    // (the fields go through JSON-RPC); the verbs exist so the op
+    // surface stays reachable from the DSL like every other family.
+    if (c == "factory_retry") return gate_noargs("factory_retry");
+    if (c == "factory_gametest") return gate_noargs("factory_gametest");
+    if (c == "factory_batch") return gate_noargs("factory_batch");
+    if (c == "factory_shot") return gate_noargs("factory_shot");
     return false;
 }
 
@@ -1036,8 +3067,11 @@ bool nl_intent(const std::string& line, Document& doc, nlohmann::json& ops) {
         ops = nlohmann::json::array({{{"op", "create"}, {"primitive", "camera"}}});
         return true;
     }
-    if (create_like && (s.find("sun") != std::string::npos || s.find("light") != std::string::npos)) {
-        std::string p = s.find("point") != std::string::npos ? "point" : "sun";
+    if (create_like && (s.find("sun") != std::string::npos || s.find("light") != std::string::npos ||
+                        s.find("spot") != std::string::npos)) {
+        std::string p = s.find("spot") != std::string::npos    ? "spot"
+                        : s.find("point") != std::string::npos ? "point"
+                                                               : "sun";
         ops = nlohmann::json::array({{{"op", "create"}, {"primitive", p}}});
         return true;
     }

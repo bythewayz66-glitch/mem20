@@ -889,7 +889,7 @@ bool displace_mesh(Mesh& m, float amplitude, float frequency, int seed, int octa
     return true;
 }
 
-bool skin_mesh(Mesh& m, const std::vector<int>& bone_nodes, float falloff) {
+bool skin_mesh(Scene& s, Mesh& m, const std::vector<int>& bone_nodes, float falloff) {
     if (m.positions.empty() || bone_nodes.empty()) return false;
     if (m.faces.empty()) return false;
     if (falloff <= 0.0f) falloff = 0.001f;
@@ -898,9 +898,14 @@ bool skin_mesh(Mesh& m, const std::vector<int>& bone_nodes, float falloff) {
 
     // Joint list and inverse bind matrices are carried on the mesh, matching what
     // the glTF and FBX importers produce, so a skinned mesh exports the same way
-    // an imported one does.
+    // an imported one does. The inverse bind is the inverse of each bone's rest
+    // matrix, exactly as bind_mesh computes it: at rest the skinning palette is
+    // then identity and the mesh keeps its shape. Identity matrices would bake
+    // each bone's rest translation into the vertices and stretch the mesh.
     m.joints = bone_nodes;
-    m.inv_bind.assign(bone_nodes.size(), Mat4::identity());
+    m.inv_bind.resize(bone_nodes.size());
+    for (size_t i = 0; i < bone_nodes.size(); ++i)
+        m.inv_bind[i] = invert_affine(s.rest_matrix(bone_nodes[i]));
     m.skin.assign(m.positions.size(), SkinVert{});
 
     const size_t nb = bone_nodes.size();

@@ -125,11 +125,125 @@ bool would_flip(const Vec3& a, const Vec3& p, const Vec3& c, const Vec3& face_n)
     return dot(n1 / len, face_n) <= 0.0f;
 }
 
+/// Merge two vertices' skin weights into one, for a collapse.
+/// Weights are summed per joint (a vertex that had a joint from both
+/// sides keeps the sum), renormalised to 1, and capped at 4 joints —
+/// the strongest four win, ties broken by lower joint index so the
+/// result is deterministic. A vertex with no weights at all stays
+/// weightless rather than inventing a weight on joint 0.
+SkinVert merge_skin(const SkinVert& a, const SkinVert& b) {
+    std::map<uint16_t, float> acc;
+    auto add = [&](const SkinVert& sv) {
+        for (int k = 0; k < 4; ++k)
+            if (sv.w[k] > 1e-6f) acc[sv.j[k]] += sv.w[k];
+    };
+    add(a);
+    add(b);
+    SkinVert out;
+    for (int k = 0; k < 4; ++k) {
+        out.j[k] = 0;
+        out.w[k] = 0.0f;
+    }
+    if (acc.empty()) return out;
+    std::vector<std::pair<uint16_t, float>> items(acc.begin(), acc.end());
+    std::sort(items.begin(), items.end(), [](const auto& x, const auto& y) {
+        if (x.second != y.second) return x.second > y.second;
+        return x.first < y.first;
+    });
+    if (items.size() > 4) items.resize(4);
+    float sum = 0.0f;
+    for (const auto& it : items) sum += it.second;
+    // Store sorted by joint index: the stored order is then independent
+    // of the weight order the merge produced.
+    std::sort(items.begin(), items.end(),
+              [](const auto& x, const auto& y) { return x.first < y.first; });
+    for (size_t k = 0; k < items.size(); ++k) {
+        out.j[k] = items[k].first;
+        out.w[k] = sum > 1e-6f ? items[k].second / sum : 0.0f;
+    }
+    return out;
+}
+
 }  // namespace
 
 bool decimate_qem(Mesh& m, float ratio, int max_collapses) {
     if (m.faces.empty() || m.positions.size() < 4) return false;
     if (!(ratio > 0.0f) || ratio >= 1.0f) return false;
+
+    // ---- per-vertex attributes, built BEFORE anything is dropped ----
+    //
+    // QEM works on positions, but a decimated mesh that loses its UVs or
+    // its skin weights is not a smaller version of the mesh — it is a
+    // different, broken one. The old version dropped corner attributes
+    // outright and left `skin` indexed by the pre-decimation positions,
+    // so a decimated skinned mesh had weights that belonged to vertices
+    // that no longer exist. These arrays travel with the vertex through
+    // every collapse and are remapped once at the end, next to the
+    // positions.
+    //
+    // A vertex on a UV seam has several corner UVs that disagree. No
+    // single value is the "right" one; the representative kept here is
+    // the UV of the corner on the largest-area incident face, which is
+    // deterministic and is the face that dominates what the vertex
+    // shows. Merging two vertices averages their UVs, so the error a
+    // collapse introduces is bounded by half the UV distance between
+    // the two merged vertices — small on a dense mesh, and measured by
+    // the LOD tests rather than assumed.
+    const size_t nv0 = m.positions.size();
+    std::vector<Vec2> vert_uv(nv0, Vec2{0, 0});
+    std::vector<char> vert_has_uv(nv0, 0);
+    std::vector<Vec3> vert_n(nv0, Vec3{0, 0, 0});
+    std::vector<char> vert_has_n(nv0, 0);
+    const bool has_skin = m.skin.size() == m.positions.size() && !m.joints.empty() &&
+                          m.inv_bind.size() == m.joints.size();
+    std::vector<SkinVert> vert_skin = has_skin ? m.skin : std::vector<SkinVert>{};
+    {
+        size_t tri_total = 0;
+        for (const Face& f : m.faces)
+            if (f.v.size() >= 3) tri_total += f.v.size() - 2;
+        const bool corners_usable = m.corner_attr.size() == tri_total * 3;
+        std::vector<float> best_area(nv0, -1.0f);
+        size_t tri_index = 0;
+        for (const Face& f : m.faces) {
+            if (f.v.size() < 3) continue;
+            for (size_t i = 1; i + 1 < f.v.size(); ++i) {
+                const uint32_t tri[3] = {f.v[0], f.v[i], f.v[i + 1]};
+                const Vec3& pa = m.positions[tri[0]];
+                const Vec3& pb = m.positions[tri[1]];
+                const Vec3& pc = m.positions[tri[2]];
+                const float area = 0.5f * length(cross(pb - pa, pc - pa));
+                for (int k = 0; k < 3; ++k) {
+                    const uint32_t v = tri[k];
+                    if (v >= nv0) continue;
+                    if (corners_usable) {
+                        const CornerAttr& ca = m.corner_attr[tri_index * 3 + k];
+                        if (ca.has_uv && area > best_area[v]) {
+                            best_area[v] = area;
+                            vert_uv[v] = ca.uv;
+                            vert_has_uv[v] = 1;
+                        }
+                        if (length(ca.n) > 1e-9f) {
+                            vert_n[v] = vert_n[v] + ca.n;
+                            vert_has_n[v] = 1;
+                        }
+                    }
+                }
+                ++tri_index;
+            }
+        }
+        if (!corners_usable && m.smooth) {
+            // No authored normals: the smooth normals mesh_sync_render
+            // would compute are the ones to carry.
+            const std::vector<Vec3> vn = vertex_normals(m);
+            for (size_t i = 0; i < nv0 && i < vn.size(); ++i) {
+                vert_n[i] = vn[i];
+                vert_has_n[i] = 1;
+            }
+        }
+        for (size_t i = 0; i < nv0; ++i) {
+            if (vert_has_n[i]) vert_n[i] = normalize(vert_n[i]);
+        }
+    }
 
     // Triangulate first. The link condition is only defined on triangles --
     // "the vertex opposite the edge" has no meaning in an n-gon -- and the
@@ -406,6 +520,27 @@ bool decimate_qem(Mesh& m, float ratio, int max_collapses) {
         m.positions[a] = e.target;
         vq[a] = vq[a] + vq[b];
 
+        // The survivor inherits the merged attributes. UVs average (the
+        // new point sits between the two old ones); normals average and
+        // renormalise; skin weights merge per joint and renormalise.
+        // A vertex that had no UV keeps none unless the vertex it
+        // absorbed had one.
+        if (vert_has_uv[a] || vert_has_uv[b]) {
+            if (vert_has_uv[a] && vert_has_uv[b]) {
+                vert_uv[a] = Vec2{(vert_uv[a].x + vert_uv[b].x) * 0.5f,
+                                 (vert_uv[a].y + vert_uv[b].y) * 0.5f};
+            } else if (vert_has_uv[b]) {
+                vert_uv[a] = vert_uv[b];
+            }
+            vert_has_uv[a] = 1;
+        }
+        if (vert_has_n[a] || vert_has_n[b]) {
+            const Vec3 n = vert_n[a] + vert_n[b];
+            if (length(n) > 1e-9f) vert_n[a] = n / length(n);
+            vert_has_n[a] = 1;
+        }
+        if (has_skin) vert_skin[a] = merge_skin(vert_skin[a], vert_skin[b]);
+
         // ---- hole boundary, in order ----
         //
         // Collapsing (a, b) deletes the two triangles that shared the edge, and
@@ -628,10 +763,57 @@ bool decimate_qem(Mesh& m, float ratio, int max_collapses) {
     if (nf.size() < 1) return false;
     m.positions = std::move(np);
     m.faces = std::move(nf);
-    // Corner attributes no longer line up after remapping, so drop them rather
-    // than let mesh_sync_render read the wrong face's UVs.
-    m.corner_attr.clear();
-    m.has_uv = false;
+    // Remap the per-vertex attributes with the same remap as the
+    // positions, then rebuild the corner attributes from them. The old
+    // code dropped corner attributes here and left `skin` indexed by
+    // the pre-decimation positions, which silently corrupted every
+    // textured or skinned mesh it touched.
+    std::vector<Vec2> nuv(m.positions.size(), Vec2{0, 0});
+    std::vector<char> nuv_has(m.positions.size(), 0);
+    std::vector<Vec3> nn(m.positions.size(), Vec3{0, 0, 0});
+    std::vector<char> nn_has(m.positions.size(), 0);
+    std::vector<SkinVert> nskin;
+    if (has_skin) nskin.assign(m.positions.size(), SkinVert{});
+    for (size_t i = 0; i < nv; ++i) {
+        if (vdead[i]) continue;
+        const uint32_t r = remap[i];
+        nuv[r] = vert_uv[i];
+        nuv_has[r] = vert_has_uv[i];
+        nn[r] = vert_n[i];
+        nn_has[r] = vert_has_n[i];
+        if (has_skin) nskin[r] = vert_skin[i];
+    }
+    if (has_skin) m.skin = std::move(nskin);
+    bool any_uv = false;
+    for (char h : nuv_has)
+        if (h) {
+            any_uv = true;
+            break;
+        }
+    if (any_uv) {
+        // Three corners per triangle, in the same fan order
+        // mesh_sync_render reads. A corner's UV is its vertex's UV;
+        // its normal is the carried smooth normal on a smooth mesh and
+        // the face normal otherwise, so flat shading survives exactly
+        // and smooth shading survives approximately.
+        std::vector<CornerAttr> ca;
+        ca.reserve(m.faces.size() * 3);
+        for (size_t fi = 0; fi < m.faces.size(); ++fi) {
+            const Vec3 fn = face_normal(m, static_cast<int>(fi));
+            for (uint32_t v : m.faces[fi].v) {
+                CornerAttr c;
+                c.uv = nuv[v];
+                c.has_uv = nuv_has[v] != 0;
+                c.n = (m.smooth && nn_has[v]) ? nn[v] : fn;
+                ca.push_back(c);
+            }
+        }
+        m.corner_attr = std::move(ca);
+        m.has_uv = true;
+    } else {
+        m.corner_attr.clear();
+        m.has_uv = false;
+    }
     mesh_sync_render(m);
     return true;
 }

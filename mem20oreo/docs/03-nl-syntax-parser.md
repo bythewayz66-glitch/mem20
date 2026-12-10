@@ -83,7 +83,7 @@
 
 ### 3.1 File Structure
 ```
-/home/jayson/OREO/IDE/parser/nl_parser/
+mem20oreo/IDE/parser/nl_parser/
 ├── semantic_parser.py      # NL → computational GIR
 ├── architecture_router.py  # NL → Architecture package (GraphLang)
 └── __init__.py
@@ -155,7 +155,7 @@ Merged from the GraphLang project — a self-contained NL+visual architecture mo
 
 ### 4.1 Files
 ```
-/home/jayson/OREO/IDE/parser/architecture/
+mem20oreo/IDE/parser/architecture/
 ├── lines.py        # Speech → Intent → Cypher
 ├── runtime.py      # Handshake enforcement (CONNECTS_TO + AUTHENTICATES_WITH)
 ├── emit.py         # Emit runnable web app from graph
@@ -369,13 +369,13 @@ The visual editor accepts NL input via:
 
 | File | Lines | Purpose |
 |------|-------|---------|
-| `/home/jayson/OREO/IDE/parser/nl_parser/semantic_parser.py` | ~1600 | Computational NL → GIR |
-| `/home/jayson/OREO/IDE/parser/nl_parser/architecture_router.py` | ~250 | Architecture NL router |
-| `/home/jayson/OREO/IDE/parser/architecture/lines.py` | ~1900 | Speech → Intent → Cypher |
-| `/home/jayson/OREO/IDE/parser/architecture/runtime.py` | ~600 | Handshake runtime |
-| `/home/jayson/OREO/IDE/parser/architecture/emit.py` | ~500 | Emit web app |
-| `/home/jayson/OREO/IDE/parser/architecture/visual.py` | ~1900 | Talk+draw web editor |
-| `/home/jayson/OREO/IDE/spec/NL_CYPHER_SPEC.md` | 328 | Cypher templates reference |
+| `mem20oreo/IDE/parser/nl_parser/semantic_parser.py` | ~1600 | Computational NL → GIR |
+| `mem20oreo/IDE/parser/nl_parser/architecture_router.py` | ~250 | Architecture NL router |
+| `mem20oreo/IDE/parser/architecture/lines.py` | ~1900 | Speech → Intent → Cypher |
+| `mem20oreo/IDE/parser/architecture/runtime.py` | ~600 | Handshake runtime |
+| `mem20oreo/IDE/parser/architecture/emit.py` | ~500 | Emit web app |
+| `mem20oreo/IDE/parser/architecture/visual.py` | ~1900 | Talk+draw web editor |
+| `mem20oreo/IDE/spec/NL_CYPHER_SPEC.md` | 328 | Cypher templates reference |
 
 ---
 
@@ -408,4 +408,4 @@ The visual editor accepts NL input via:
 
 ---
 
-*Generated from OREO source code — see `/home/jayson/OREO/IDE/parser/nl_parser/` and `/home/jayson/OREO/IDE/parser/architecture/` for implementation.*
+*Generated from OREO source code — see `mem20oreo/IDE/parser/nl_parser/` and `mem20oreo/IDE/parser/architecture/` for implementation.*

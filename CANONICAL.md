@@ -34,7 +34,7 @@ canonical:
   (11 files, v1.0.1). Historical / reference only.
 - `JaysonAIOnline/mem20-site` — marketing website, not the codebase.
 - `JaysonAIOnline/mem20kilnz-engine`, `JaysonAIOnline/hermes-messenger`,
-  `JaysonAIOnline/oreo`, `JaysonAIOnline/sales`, `JaysonAIOnline/mem20-unimpc-3d` —
+  `bythewayz66-glitch/oreo`, `JaysonAIOnline/sales`, `JaysonAIOnline/mem20-unimpc-3d` —
   component / satellite repositories.
 
 Direct pushes to `JaysonAIOnline/*` are read-only for the canonical publishing account.

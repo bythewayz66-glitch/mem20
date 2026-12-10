@@ -19,7 +19,7 @@ Connects via TCP (peer auth not available to a script running as root):
 All overridable via env: NEO4J_RESEARCH_DB, _USER, _HOST, _PASSWORD.
 
 Usage:
-  /root/.venv/bin/python DATA/sync_neo4j_to_oreo.py
+  python DATA/sync_neo4j_to_oreo.py
 """
 from __future__ import annotations
 

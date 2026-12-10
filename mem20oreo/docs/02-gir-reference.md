@@ -196,7 +196,7 @@ class Graph:
 
 ## 7. Validation Rules
 
-**File:** `/home/jayson/OREO/IDE/parser/gir/validation.py`
+**File:** `mem20oreo/IDE/parser/gir/validation.py`
 
 ### 7.1 Graph Well-Formedness
 - All edge source/target node IDs exist in graph
@@ -357,13 +357,13 @@ response = runtime.handle_request("page_landing")  # Returns 403 if no handshake
 
 | File | Lines | Purpose |
 |------|-------|---------|
-| `/home/jayson/OREO/IDE/parser/gir/nodes.py` | 719 | All node definitions |
-| `/home/jayson/OREO/IDE/parser/gir/edges.py` | ~500 | Edge definitions |
-| `/home/jayson/OREO/IDE/parser/gir/types.py` | ~500 | Type system |
-| `/home/jayson/OREO/IDE/parser/gir/validation.py` | ~500 | Graph validation, type checking |
-| `/home/jayson/OREO/IDE/src/gir/nodes.rs` | ~1400 | Rust node definitions |
-| `/home/jayson/OREO/IDE/src/gir/edges.rs` | ~800 | Rust edge definitions |
-| `/home/jayson/OREO/IDE/src/gir/type_checker.rs` | ~1600 | Bidirectional type checker |
+| `mem20oreo/IDE/parser/gir/nodes.py` | 719 | All node definitions |
+| `mem20oreo/IDE/parser/gir/edges.py` | ~500 | Edge definitions |
+| `mem20oreo/IDE/parser/gir/types.py` | ~500 | Type system |
+| `mem20oreo/IDE/parser/gir/validation.py` | ~500 | Graph validation, type checking |
+| `mem20oreo/IDE/src/gir/nodes.rs` | ~1400 | Rust node definitions |
+| `mem20oreo/IDE/src/gir/edges.rs` | ~800 | Rust edge definitions |
+| `mem20oreo/IDE/src/gir/type_checker.rs` | ~1600 | Bidirectional type checker |
 
 ---
 
@@ -410,4 +410,4 @@ LOOP Node (kind: FOR_EACH)
 
 ---
 
-*Generated from OREO source code — see `/home/jayson/OREO/IDE/parser/gir/` for implementation.*
+*Generated from OREO source code — see `mem20oreo/IDE/parser/gir/` for implementation.*

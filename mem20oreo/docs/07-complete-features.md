@@ -329,7 +329,7 @@ Test Harness (test_harness/)
 ### Phase 1: Research — COMPLETED
 
 - **Date:** August 2026
-- **Deliverables:** Research materials in `/home/jayson/OREO/IDE/docs/`
+- **Deliverables:** Research materials in `mem20oreo/IDE/docs/`
 - **Sources:** Neo4j, Graph-Native Programming, Machine-Level Computing, ECC, Information Theory
 
 ### Phase 2: Spec — COMPLETED

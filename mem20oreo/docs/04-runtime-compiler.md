@@ -57,7 +57,7 @@ class GraphInterpreter:
 ## 2. Graph Interpreter Implementation
 
 ### 2.1 File
-`/home/jayson/OREO/IDE/runtime/interpreter/evaluator.py`
+`mem20oreo/IDE/runtime/interpreter/evaluator.py`
 
 ### 2.2 Core Classes
 
@@ -238,7 +238,7 @@ class ConcurrencyScope:
 | `JAVASCRIPT` | JS/TS source | `.js`/`.ts` | 🔄 Planned |
 
 ### 5.2 File
-`/home/jayson/OREO/IDE/runtime/compiler/backends.py`
+`mem20oreo/IDE/runtime/compiler/backends.py`
 
 ### 5.3 Abstract Interface
 
@@ -465,12 +465,12 @@ Each instruction is a line: `opcode [operand...]`
 
 | File | Lines | Purpose |
 |------|-------|---------|
-| `/home/jayson/OREO/IDE/runtime/interpreter/evaluator.py` | ~1700 | Graph interpreter |
-| `/home/jayson/OREO/IDE/runtime/compiler/backends.py` | 565 | Compiler backends (bytecode + stubs) |
-| `/home/jayson/OREO/IDE/src/runtime/interpreter/` | ~2000 | Rust interpreter |
-| `/home/jayson/OREO/IDE/src/runtime/compiler/` | ~1500 | Rust compiler |
-| `/home/jayson/OREO/IDE/src/runtime/memory/` | ~1200 | Memory model |
-| `/home/jayson/OREO/IDE/src/runtime/concurrency/` | ~1000 | Structured concurrency |
+| `mem20oreo/IDE/runtime/interpreter/evaluator.py` | ~1700 | Graph interpreter |
+| `mem20oreo/IDE/runtime/compiler/backends.py` | 565 | Compiler backends (bytecode + stubs) |
+| `mem20oreo/IDE/src/runtime/interpreter/` | ~2000 | Rust interpreter |
+| `mem20oreo/IDE/src/runtime/compiler/` | ~1500 | Rust compiler |
+| `mem20oreo/IDE/src/runtime/memory/` | ~1200 | Memory model |
+| `mem20oreo/IDE/src/runtime/concurrency/` | ~1000 | Structured concurrency |
 
 ---
 
@@ -527,4 +527,4 @@ python3 -m parser.architecture.visual
 
 ---
 
-*Generated from OREO source code — see `/home/jayson/OREO/IDE/runtime/` and `/home/jayson/OREO/IDE/src/runtime/` for implementation.*
+*Generated from OREO source code — see `mem20oreo/IDE/runtime/` and `mem20oreo/IDE/src/runtime/` for implementation.*

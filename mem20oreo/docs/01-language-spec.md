@@ -147,7 +147,7 @@ Where clauses: where T: Clone + Send + Sync
 ```
 
 ### 3.6 Rust Implementation (bidirectional type checker)
-The type checker lives in `/home/jayson/OREO/IDE/src/gir/type_checker.rs` and implements:
+The type checker lives in `mem20oreo/IDE/src/gir/type_checker.rs` and implements:
 - Bidirectional type checking (synthesis + checking)
 - Effect inference and subsumption
 - Constraint solving for generics
@@ -183,10 +183,10 @@ The type checker lives in `/home/jayson/OREO/IDE/src/gir/type_checker.rs` and im
 The architecture subsystem (merged from GraphLang) provides a separate NL layer for **application architecture modeling** (pages, databases, auth handshakes, includes).
 
 **Key files:**
-- `/home/jayson/OREO/IDE/parser/architecture/lines.py` — NL intent inference
-- `/home/jayson/OREO/IDE/parser/architecture/runtime.py` — Relationship runtime (handshake enforcement)
-- `/home/jayson/OREO/IDE/parser/architecture/emit.py` — Emit runnable web apps from graph
-- `/home/jayson/OREO/IDE/parser/architecture/visual.py` — Talk+draw web editor with voice
+- `mem20oreo/IDE/parser/architecture/lines.py` — NL intent inference
+- `mem20oreo/IDE/parser/architecture/runtime.py` — Relationship runtime (handshake enforcement)
+- `mem20oreo/IDE/parser/architecture/emit.py` — Emit runnable web apps from graph
+- `mem20oreo/IDE/parser/architecture/visual.py` — Talk+draw web editor with voice
 
 **NL → Cypher patterns (from NL_CYPHER_SPEC.md):**
 
@@ -239,22 +239,22 @@ The architecture subsystem (merged from GraphLang) provides a separate NL layer 
 - **Diff view** — compare two graph versions
 
 ### 5.5 Implementation
-**Python canvas renderer** (`/home/jayson/OREO/IDE/visual_editor/canvas/renderer.py`):
+**Python canvas renderer** (`mem20oreo/IDE/visual_editor/canvas/renderer.py`):
 - `Viewport` — zoom/pan, coordinate transforms, fit-to-content
 - `NodeRenderer` — typed node colors, port rendering, labels
 - `EdgeRenderer` — Bezier curves, data/control edge styling
 - `RenderContext` — selection, hover, drag state, minimap
 
-**Node Registry** (`/home/jayson/OREO/IDE/visual_editor/nodes/node_registry.py`):
+**Node Registry** (`mem20oreo/IDE/visual_editor/nodes/node_registry.py`):
 - Registry of node types available in the visual editor palette
 - Category organization (Value, Operation, Control, Type, Effect, Meta, Scope)
 - Search/filter by category, name, description
 
-**Architecture Bridge** (`/home/jayson/OREO/IDE/visual_editor/architecture.py`):
+**Architecture Bridge** (`mem20oreo/IDE/visual_editor/architecture.py`):
 - Bridges the Architecture subsystem's self-contained web editor
 - Imports `parser.architecture.visual` (GraphLang talk+draw editor)
 
-**Web Frontend** (`/home/jayson/OREO/IDE/visual_editor/web/`):
+**Web Frontend** (`mem20oreo/IDE/visual_editor/web/`):
 - Node.js/React frontend for the canvas
 - WebSocket connection to Python backend for live execution
 
@@ -281,7 +281,7 @@ The architecture subsystem (merged from GraphLang) provides a separate NL layer 
 - **Actors** — optional, for distributed
 
 ### 6.4 Graph Interpreter (Reference Implementation)
-**File:** `/home/jayson/OREO/IDE/runtime/interpreter/evaluator.py`
+**File:** `mem20oreo/IDE/runtime/interpreter/evaluator.py`
 
 ```python
 class GraphInterpreter:
@@ -322,7 +322,7 @@ class GraphInterpreter:
 | `JAVASCRIPT` | JavaScript/TypeScript | 🔄 Planned |
 
 ### 7.2 Bytecode Compiler (Implemented)
-**File:** `/home/jayson/OREO/IDE/runtime/compiler/backends.py`
+**File:** `mem20oreo/IDE/runtime/compiler/backends.py`
 
 ```python
 class BytecodeCompiler(CompilerBackend):
@@ -350,7 +350,7 @@ class BytecodeCompiler(CompilerBackend):
 ## 8. AI Integration
 
 ### 8.1 Code Generation
-**File:** `/home/jayson/OREO/IDE/ai_integration/codegen/gir_generator.py`
+**File:** `mem20oreo/IDE/ai_integration/codegen/gir_generator.py`
 
 - AI outputs GIR directly (not text)
 - Type-checks as it generates
@@ -371,7 +371,7 @@ class BytecodeCompiler(CompilerBackend):
 - "Show me" → visual subgraph extraction
 
 ### 8.4 LLM Intent Hybrid Parser
-**File:** `/home/jayson/OREO/IDE/ai_integration/parser.py`
+**File:** `mem20oreo/IDE/ai_integration/parser.py`
 
 Merges LLM-based intent parsing with deterministic rule-based parser for:
 - Architecture NL commands (pages, databases, auth)
@@ -382,7 +382,7 @@ Merges LLM-based intent parsing with deterministic rule-based parser for:
 ## 9. Test Harness
 
 ### 9.1 Property-Based Testing
-**File:** `/home/jayson/OREO/IDE/test_harness/property_tests.py`
+**File:** `mem20oreo/IDE/test_harness/property_tests.py`
 
 - Generates random GIR graphs
 - Verifies type safety, effect safety
@@ -390,21 +390,21 @@ Merges LLM-based intent parsing with deterministic rule-based parser for:
 - Validates interpreter vs. compiler equivalence
 
 ### 9.2 Fuzzing
-**File:** `/home/jayson/OREO/IDE/test_harness/fuzzing.py`
+**File:** `mem20oreo/IDE/test_harness/fuzzing.py`
 
 - Mutation-based fuzzing of GIR graphs
 - Targets: parser, type checker, interpreter, compiler
 - Coverage-guided (instrumented bytecode)
 
 ### 9.3 Model Checking
-**File:** `/home/jayson/OREO/IDE/test_harness/model_checking.py`
+**File:** `mem20oreo/IDE/test_harness/model_checking.py`
 
 - Finite-state subgraph exploration
 - Verifies safety/liveness properties
 - Counterexample generation
 
 ### 9.4 Integration Tests
-**File:** `/home/jayson/OREO/IDE/test_harness/integration.py`
+**File:** `mem20oreo/IDE/test_harness/integration.py`
 
 - End-to-end: NL → Parse → Type-check → Interpret → Compile → Execute
 - Architecture subsystem: NL → Graph → Runtime handshake → Emit → Hit routes

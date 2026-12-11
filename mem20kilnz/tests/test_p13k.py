@@ -76,8 +76,8 @@ def test_k_registry_family_k_built(kiln):
 
 
 def test_k_op_surface_502(kiln):
-    assert kiln.ping()["ops"] == 502
-    assert len(kiln.op_names()) == 502
+    assert kiln.ping()["ops"] == 514
+    assert len(kiln.op_names()) == 514
     for name in (
         "ux_single_canvas",
         "ux_plain_errors",
@@ -101,7 +101,7 @@ def test_k_op_surface_502(kiln):
 def test_k01_single_surface(kiln):
     d = kiln.op({"op": "ux_single_canvas"})["data"]
     assert d["surface"] == "apply_op"
-    assert d["ops"] == 502
+    assert d["ops"] == 514
     assert d["entry_point_count"] == 4
     assert d["entry_points"] == [
         "literal JSON op",

@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **502 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **514 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -242,6 +242,16 @@ texture sampling in the software preview renderer (the sequencer
 and tracker render through it), 8 new ops, 494 → 502, measured
 in `tests/test_p14_sequencer.py` (mean drift 0.27 px on synthetic
 footage). See the v4.0 slice 7 section in `TODO.md`.
+v4.0 slice 8 (P15 FreeCAD tail) is done on branch
+`kilnz/v4.0/p15-freecad-tail`: STEP/IGES, sketch/solid kernel,
+geometry measures and character rigging already existed; built
+here are Draft (2D entities + measured dimensions, SVG/DXF),
+Path/CAM (profile/pocket/drill toolpaths, mm G-code), Robot
+(serial-chain FK + damped-least-squares IK), BIM (parametric
+wall/slab/column/beam with quantities), Inspection
+(closest-surface deviation) and Measure queries, 12 new ops,
+502 → 514, measured in `tests/test_p15_freecad_tail.py`. See the
+v4.0 slice 8 section in `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

@@ -771,6 +771,8 @@ nlohmann::json scene_to_json(const Scene& s) {
     j["factory"] = factory_state_to_json(s.factory);
     // Sequencer + motion tracking (v4.0 P14). Same rule.
     j["seq"] = seq_state_to_json(s.seq);
+    // FreeCAD tail (v4.0 P15). Same rule.
+    j["p15"] = p15_state_to_json(s.p15);
     // Material shader graphs (v4.0 P5). Same rule.
     j["shaders"] = shaders_to_json(s.shaders);
     return j;
@@ -1329,6 +1331,9 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
     // Sequencer + motion tracking (v4.0 P14). Same rule.
     if (j.contains("seq") && j["seq"].is_object())
         seq_state_from_json(j["seq"], s.seq);
+    // FreeCAD tail (v4.0 P15). Same rule.
+    if (j.contains("p15") && j["p15"].is_object())
+        p15_state_from_json(j["p15"], s.p15);
     // Material shader graphs (v4.0 P5). Same rule.
     if (j.contains("shaders") && j["shaders"].is_array())
         shaders_from_json(j["shaders"], s.shaders);

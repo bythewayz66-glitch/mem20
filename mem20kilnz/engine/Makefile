@@ -37,6 +37,7 @@ SRCS = \
   src/scene/p8.cpp \
   src/scene/physics.cpp \
   src/scene/seq.cpp \
+  src/scene/p15.cpp \
   src/scene/mesh_ops.cpp \
   src/scene/modifier.cpp \
   src/scene/decimate_qem.cpp \

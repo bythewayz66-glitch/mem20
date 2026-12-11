@@ -303,6 +303,11 @@ inline const std::vector<std::string>& op_names() {
         // P14 sequencer + motion tracking (v4.0 slice 7).
         "seq_config", "seq_add", "seq_remove", "seq_report", "seq_render",
         "track_points", "track_camera", "track_validate",
+        // P15 FreeCAD tail (v4.0 slice 8).
+        "draft_create", "draft_add", "draft_report", "draft_export",
+        "cam_toolpath", "robot_create", "robot_fk", "robot_ik",
+        "bim_element", "bim_report", "inspect_deviation",
+        "measure_query",
     };
     return kOps;
 }

@@ -6464,3 +6464,124 @@ and tracker render through.
   translation bug was untouched in this slice per scope and
   fixed in the commit below this one (see the FBX section
   above).
+
+## v4.0 slice 8 — P15 FreeCAD tail (Dec 11, 2026)
+
+Branch `kilnz/v4.0/p15-freecad-tail`, base `39844a6` (P14 done:
+502 ops, 1330 tests). Recon first: STEP/IGES faceted read/write
+(Family H), the sketch solver + solid kernel (P7),
+geometry-intelligence measures (Families B/G — `geo_mesh_diff`
+nearest-vertex Hausdorff, defect surveys, health scores) and
+character rigging with two-bone IK (Pillar 3 / Family I)
+already existed and were not rebuilt. The gaps were Draft,
+Path/CAM, Robot, BIM, Inspection (closest-surface, not
+nearest-vertex) and direct Measure queries. Built in
+`engine/src/scene/p15.{hpp,cpp}` (~1,500 lines), state on the
+Scene as JSON (`P15State`, like `SeqState`) so save/load, undo
+and the journal round-trip drafts, robots and BIM records.
+
+- **Draft** (`draft_create/add/report/export`): named 2D entity
+  sets on an xy/xz/yz plane — line, rectangle, circle, arc,
+  polyline (open/closed), dimension, annotation. Dimension
+  values are measured from endpoints, never typed in. Report:
+  entity count, total geometry length (dimensions/annotations
+  excluded), closed area (rectangle/circle/closed polyline
+  shoelace), bounds, per-entity length/area. Export: real SVG
+  (y-flipped group transform, viewBox from measured bounds,
+  dimension/annotation text counter-flipped) and minimal DXF
+  ENTITIES (LINE/CIRCLE/ARC/TEXT). Measured: rectangle 4x3
+  perimeter 14 / area 12, circle r=2 length 4pi / area 4pi,
+  closed polyline (3-4-5 triangle legs) length 12 / area 6,
+  dimension (0,0)-(3,4) value 5. Zero-length line,
+  non-positive radius/size, duplicate draft, unknown
+  draft/kind/plane refused by name. No constraint solver —
+  that is the P7 sketch, and draft does not pretend to be it.
+- **Path/CAM** (`cam_toolpath`): 2.5D profile (inside/outside),
+  pocket (concentric offsets at `stepover` x tool diameter,
+  centre line/point cut last) and drill (named points) for
+  rectangle/circle profiles. Tool-centre path offset by the
+  tool radius; stepdown passes `ceil(depth/stepdown)` reach
+  full depth; G-code in millimetres (scene metres x1000,
+  stated in the result and the program header) with
+  G21/G90/G17, M3 S<spindle>, rapids at safe_z, plunges at
+  plunge feed, G1 cutting at feed, M5/M30. Arcs are segmented
+  into linear moves so the returned points and the program
+  describe the same path. Measured: 0.2x0.1 pocket, 0.01 tool
+  — every cutting point within |x| <= 0.095, |y| <= 0.045
+  (inset exactly the tool radius), 3 passes for
+  depth 0.03 / stepdown 0.01 (0.025 rounds up to 3), cut
+  length 11.4 m over all passes/contours, z reaches -0.03;
+  circle profile R=0.05, tool 0.01, inside — point radii
+  0.045; outside profile radii 0.055; drill points exact xy,
+  z to -depth. Tool larger than the profile/pocket refused
+  with both sizes named. No machine is controlled and no
+  post-processor dialect beyond plain linear G-code is claimed.
+- **Robot** (`robot_create/fk/ik`): serial kinematic chain,
+  each joint rotates about its axis (x/y/z or vector) then
+  translates by its link vector (`length` = link along local
+  X). FK is exact composition reporting base + joint origins
+  + end effector. IK is damped least squares over a numeric
+  Jacobian with backtracking (a step that grows the error is
+  never accepted) and joint limits clamped every iteration.
+  Measured: 2-link z arm L=1,1 — [0,0] -> (2,0,0),
+  [90,0] -> (0,2,0), [90,-90] -> (1,1,0) with mid joint
+  (0,1,0); IK to (1,1,0) converged, error 4.4e-14 m,
+  6 iterations, FK round-trips; unreachable (3,0,0) reports
+  converged=false, error 1.0 m; limits respected under
+  clamping. Position only — orientation targets are not
+  solved and not claimed.
+- **BIM** (`bim_element/report`): parametric wall (along X,
+  height Y, thickness Z, rectangular openings cut as real
+  segment geometry — full-height slabs between openings plus
+  below/above each), slab, column, beam. Each creates a mesh
+  node and a quantity record; analytic volume and measured
+  mesh volume both reported. Measured: wall 6x3x0.2 with
+  openings 1x2.1 (sill 0) and 1.2x1.2 (sill 0.9) — analytic
+  volume 2.892, mesh volume 2.8920001, face area 18, opening
+  area 3.54, net face 14.46, watertight; slab/column/beam
+  volumes exact. Overlapping, out-of-wall and too-tall
+  openings refused. `bim_report` totals by kind. No IFC
+  export claimed.
+- **Inspection** (`inspect_deviation`): sample vertices of a
+  mesh node against the triangles of a reference node, both
+  world space, closest point on triangle (Ericson region
+  tests, double precision), sign from the reference face
+  normal at the closest point. Measured: identical mesh max
+  deviation 0; cube translated +0.01 x — max 0.01, mean
+  0.005, RMS 0.01/sqrt(2), signed mean +0.005, 50% within
+  0.005, worst point x=1.01; cube scaled 2.02 vs 2.0 — every
+  corner deviation sqrt(3)*0.01, signed mean positive
+  (float32 positions move these by ~1e-8, test tolerance
+  1e-6). Samples are vertices, not face interiors — stated,
+  so a face-centre bulge between vertices is not measured.
+- **Measure** (`measure_query`): distance (2 points or node
+  origins), angle (degrees, vertex middle), length (polyline
+  or NURBS curve via `curve_arc_length`), area and volume
+  from world triangles. Measured: distance 5 (3-4-5), angle
+  90, polyline length 7, cube 2^3 area 24 / volume 8.
+- **Persistence:** draft + robot + BIM survive save/load
+  (report counts, FK and quantities read back); DSL verbs for
+  all 12 ops smoke-tested.
+- **Op surface:** 502 → 514, opset
+  `1:514:fnv1a:a82a0005409be5d3`. Twelve new ops, each with a
+  same-name DSL verb; V1 no-verb count stays at the cap of 42.
+  Stale pins updated across the suite (op counts, opset
+  strings and bare hashes, `ops_generic` 454 → 466).
+- **Verification:** clean build from scratch (`make clean`
+  then full rebuild), 0 warnings/errors; op sync exit 0 (514
+  dispatched/advertised/initialize/ping/documented, 42
+  no-verb); vision gates exit 0; doc sync exit 0 (op count
+  514). Full pytest **1363 passed, 7 skipped, twice** (33 new
+  tests in `tests/test_p15_freecad_tail.py`; baseline at base
+  was 1330/7). Scene layout changed (`P15State` on Scene), so
+  results were only trusted after the clean rebuild — the
+  slice 5 stale-object lesson.
+- **Honestly not carried / still open:** no draft constraint
+  solver, layers, or dimension styles; CAM is 2.5D
+  rectangle/circle only (no arbitrary profile polygon, no
+  3D surfacing, no tool library, no feeds/speeds calculation
+  — feed and spindle are caller-supplied and recorded); robot
+  IK is position-only with no collision avoidance, dynamics
+  or trajectory planning; BIM is box elements only (no
+  pitched roofs, stairs, MEP, IFC); inspection samples
+  vertices only. STEP/IGES remain the Family H faceted subset.

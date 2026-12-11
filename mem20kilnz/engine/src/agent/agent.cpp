@@ -226,6 +226,11 @@ Each op is an object with field "op". Supported ops:
 - Sequencer + motion tracking (v4.0 P14). The sequencer is a strip timeline stored on the scene: scene strips (live scene posed by apply_frame at a mapped scene frame, through a named camera), colour strips and image strips on numbered channels, composited bottom-up with opacity and fade ramps (a crossfade is the incoming strip fading in over what is beneath). seq_report is the exact cut list; seq_render writes a real MJPEG AVI and/or PNG frames with exact frame counts. No audio: Kilnz has no audio surface and the cut list says so. Motion tracking is classical NCC template matching (fixed first-frame template, parabolic subpixel peak, lost flag under a named score) over rendered scene frames or supplied PNGs; track_camera solves the camera by Levenberg-Marquardt PnP over the renderer's exact projection from tracked points plus known 3D points (roll unobservable: the renderer uses pitch/yaw only) and can bake a camera node + clip. track_validate measures tracker drift and solve error on synthetic footage with a known camera path.
   - {\"op\":\"seq_add\",\"name\":\"ShotA\",\"kind\":\"scene\",\"start\":1,\"duration\":48,\"source_in\":1,\"camera\":\"CamA\"}  / {\"op\":\"seq_add\",\"name\":\"ShotB\",\"kind\":\"scene\",\"start\":41,\"duration\":48,\"source_in\":1,\"camera\":\"CamB\",\"channel\":1,\"fade_in\":8}  (8-frame crossfade)  / {\"op\":\"seq_report\"}  (cut list)  / {\"op\":\"seq_render\",\"path\":\"cut.avi\"}  (exact frames, MJPEG AVI)
   - {\"op\":\"track_points\",\"seeds\":[{\"name\":\"corner\",\"x\":120.5,\"y\":80.5}],\"frame_start\":1,\"frame_end\":48,\"store\":\"shot1\"}  / {\"op\":\"track_camera\",\"track\":\"shot1\",\"points3d\":{\"corner\":[0.5,1,0]},\"init_eye\":[4,2,6],\"bake_clip\":\"solved\"}  (PnP solve, baked camera clip)  / {\"op\":\"track_validate\",\"points3d\":[{\"name\":\"corner\",\"point\":[0.5,1,0]}]}  (drift + pose error vs known path)
+- FreeCAD tail (v4.0 P15): Draft, Path/CAM, Robot, BIM, Inspection, Measure (STEP/IGES already existed, Family H). Draft is a named 2D entity set on a plane (line/rectangle/circle/arc/polyline/dimension/annotation; dimensions carry measured values) exported to SVG/DXF. cam_toolpath makes a 2.5D profile/pocket/drill toolpath with tool-radius offset and stepdown passes, emitting millimetre G-code (scene metres x1000) with feed/spindle recorded; no machine is controlled. Robot is a serial kinematic chain: exact FK, damped-least-squares IK with joint limits and measured end-effector error (position only). BIM elements are parametric wall (real opening cutouts)/slab/column/beam mesh nodes with analytic quantities checked against measured mesh volume. inspect_deviation measures closest-surface deviation of a mesh against a reference (max/RMS/signed/within-tolerance). measure_query answers distance/angle/length/area/volume directly.
+  - {\"op\":\"draft_create\",\"name\":\"Plan\"}  / {\"op\":\"draft_add\",\"draft\":\"Plan\",\"kind\":\"rectangle\",\"corner\":[0,0],\"size\":[4,3]}  / {\"op\":\"draft_add\",\"draft\":\"Plan\",\"kind\":\"dimension\",\"from\":[0,0],\"to\":[4,0],\"offset\":-0.5}  / {\"op\":\"draft_report\",\"draft\":\"Plan\"}  / {\"op\":\"draft_export\",\"draft\":\"Plan\",\"path\":\"plan.svg\",\"format\":\"svg\"}
+  - {\"op\":\"cam_toolpath\",\"mode\":\"pocket\",\"shape\":\"rectangle\",\"size\":[0.2,0.1],\"tool_diameter\":0.01,\"depth\":0.03,\"stepdown\":0.01,\"feed\":800,\"spindle\":12000,\"path\":\"pocket.nc\"}  (mm G-code, passes + cut length + time estimate)
+  - {\"op\":\"robot_create\",\"name\":\"Arm\",\"joints\":[{\"axis\":\"z\",\"length\":1},{\"axis\":\"z\",\"length\":1}]}  / {\"op\":\"robot_fk\",\"robot\":\"Arm\",\"angles_deg\":[90,-90]}  / {\"op\":\"robot_ik\",\"robot\":\"Arm\",\"target\":[1,1,0]}  (error + converged reported)
+  - {\"op\":\"bim_element\",\"name\":\"Wall1\",\"kind\":\"wall\",\"length\":6,\"height\":3,\"thickness\":0.2,\"openings\":[{\"x\":1,\"width\":1,\"height\":2.1,\"sill\":0}]}  / {\"op\":\"bim_report\"}  (quantities by kind)  / {\"op\":\"inspect_deviation\",\"mesh\":\"Part\",\"reference\":\"Ref\",\"tolerance\":0.001}  / {\"op\":\"measure_query\",\"kind\":\"distance\",\"points\":[[0,0,0],[3,4,0]]}
 
 
 - mem20 substrate integration, Family J (v3.0 P13 slice 10). Kilnz as a citizen of mem20: toolchest registration any agent can discover, a memory-backed asset catalogue, content-addressed lineage in the braid (kiln-local FNV-1a hashes, not submitted anywhere), skills learned from journal ops that actually ran, crew fan-out and task splitting for subagents, chains with mem20yetiz and other organs (external steps are recorded, never executed), honest external-output labelling, roadmap reporting from the live registry, confidence handoffs, failure propagation with the Family D error taxonomy, shared recipes, estate-wide dedup by content hash, a request queue with a schema and quotas enforced at fulfil time, asset lifecycle, reproducible release bundles, and a recorded final say on native-vs-delegated. No live mem20 server and no network in this engine: named actors share one engine, and a record that was never acted on says so.
@@ -1452,6 +1457,187 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         nlohmann::json op = {{"op", "track_validate"}};
         if (t.size() >= 2 && is_number(t[1]))
             op["frames"] = static_cast<int>(to_f(t[1]));
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+
+    // FreeCAD tail (v4.0 P15). One verb per op, so the V1
+    // no-verb count stays at its pinned 42. The verbs run the
+    // documented default specs; full specs go through JSON.
+    if (c == "draft_create") {
+        // draft_create <name> [plane]
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "draft_create"}, {"name", t[1]}};
+        if (t.size() >= 3) op["plane"] = lower_copy(t[2]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "draft_add") {
+        // draft_add <draft> line x1 y1 x2 y2 |
+        // draft_add <draft> rectangle x y w h |
+        // draft_add <draft> circle cx cy r
+        if (t.size() < 3) return false;
+        const std::string kind = lower_copy(t[2]);
+        nlohmann::json op = {{"op", "draft_add"},
+                             {"draft", t[1]},
+                             {"kind", kind}};
+        auto num = [&](size_t i) {
+            return i < t.size() && is_number(t[i]);
+        };
+        if (kind == "line") {
+            if (!num(3) || !num(4) || !num(5) || !num(6)) return false;
+            op["points"] = nlohmann::json::array(
+                {nlohmann::json::array({to_f(t[3]), to_f(t[4])}),
+                 nlohmann::json::array({to_f(t[5]), to_f(t[6])})});
+        } else if (kind == "rectangle") {
+            if (!num(3) || !num(4) || !num(5) || !num(6)) return false;
+            op["corner"] = nlohmann::json::array({to_f(t[3]), to_f(t[4])});
+            op["size"] = nlohmann::json::array({to_f(t[5]), to_f(t[6])});
+        } else if (kind == "circle") {
+            if (!num(3) || !num(4) || !num(5)) return false;
+            op["center"] = nlohmann::json::array({to_f(t[3]), to_f(t[4])});
+            op["radius"] = to_f(t[5]);
+        } else {
+            return false;
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "draft_report") {
+        if (t.size() < 2) return false;
+        ops = nlohmann::json::array(
+            {{{"op", "draft_report"}, {"draft", t[1]}}});
+        return true;
+    }
+    if (c == "draft_export") {
+        // draft_export <draft> <path> [svg|dxf]
+        if (t.size() < 3) return false;
+        nlohmann::json op = {{"op", "draft_export"},
+                             {"draft", t[1]},
+                             {"path", t[2]}};
+        if (t.size() >= 4) op["format"] = lower_copy(t[3]);
+        else if (t[2].size() > 4 &&
+                 lower_copy(t[2].substr(t[2].size() - 4)) == ".dxf")
+            op["format"] = "dxf";
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "cam_toolpath") {
+        // cam_toolpath <profile|pocket|drill> <rectangle|circle>
+        // (documented default spec; full spec goes through JSON)
+        nlohmann::json op = {{"op", "cam_toolpath"},
+                             {"mode", t.size() >= 2 ? lower_copy(t[1])
+                                                    : "pocket"},
+                             {"shape", t.size() >= 3 ? lower_copy(t[2])
+                                                     : "rectangle"},
+                             {"size", nlohmann::json::array({0.2, 0.1})},
+                             {"radius", 0.05},
+                             {"tool_diameter", 0.01},
+                             {"depth", 0.03},
+                             {"stepdown", 0.01},
+                             {"feed", 800},
+                             {"spindle", 12000}};
+        if (op["mode"] == "drill")
+            op["points"] = nlohmann::json::array(
+                {nlohmann::json::array({0.0, 0.0})});
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "robot_create") {
+        // robot_create <name> <len1> <len2> ... (z-axis joints)
+        if (t.size() < 3) return false;
+        nlohmann::json joints = nlohmann::json::array();
+        for (size_t i = 2; i < t.size(); ++i) {
+            if (!is_number(t[i])) return false;
+            joints.push_back({{"axis", "z"}, {"length", to_f(t[i])}});
+        }
+        ops = nlohmann::json::array({{{"op", "robot_create"},
+                                      {"name", t[1]},
+                                      {"joints", joints}}});
+        return true;
+    }
+    if (c == "robot_fk") {
+        // robot_fk <robot> <deg...>
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "robot_fk"}, {"robot", t[1]}};
+        if (t.size() >= 3) {
+            nlohmann::json angles = nlohmann::json::array();
+            for (size_t i = 2; i < t.size(); ++i) {
+                if (!is_number(t[i])) return false;
+                angles.push_back(to_f(t[i]));
+            }
+            op["angles_deg"] = angles;
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "robot_ik") {
+        // robot_ik <robot> <x> <y> <z>
+        if (t.size() < 5 || !is_number(t[2]) || !is_number(t[3]) ||
+            !is_number(t[4]))
+            return false;
+        ops = nlohmann::json::array(
+            {{{"op", "robot_ik"},
+              {"robot", t[1]},
+              {"target", nlohmann::json::array(
+                             {to_f(t[2]), to_f(t[3]), to_f(t[4])})}}});
+        return true;
+    }
+    if (c == "bim_element") {
+        // bim_element <name> <kind> <length> <height> <thickness>
+        if (t.size() < 6 || !is_number(t[3]) || !is_number(t[4]) ||
+            !is_number(t[5]))
+            return false;
+        const std::string kind = lower_copy(t[2]);
+        nlohmann::json op = {{"op", "bim_element"},
+                             {"name", t[1]},
+                             {"kind", kind},
+                             {"length", to_f(t[3])},
+                             {"height", to_f(t[4])},
+                             {"thickness", to_f(t[5])},
+                             {"width", to_f(t[5])}};
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "bim_report") {
+        ops = nlohmann::json::array({{{"op", "bim_report"}}});
+        return true;
+    }
+    if (c == "inspect_deviation") {
+        // inspect_deviation <mesh> <reference> [tolerance]
+        if (t.size() < 3) return false;
+        nlohmann::json op = {{"op", "inspect_deviation"},
+                             {"mesh", t[1]},
+                             {"reference", t[2]}};
+        if (t.size() >= 4 && is_number(t[3])) op["tolerance"] = to_f(t[3]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "measure_query") {
+        // measure_query distance x1 y1 z1 x2 y2 z2 |
+        // measure_query angle x1 y1 z1 x2 y2 z2 x3 y3 z3 |
+        // measure_query area|volume <mesh>
+        if (t.size() < 2) return false;
+        const std::string kind = lower_copy(t[1]);
+        nlohmann::json op = {{"op", "measure_query"}, {"kind", kind}};
+        if (kind == "area" || kind == "volume") {
+            if (t.size() < 3) return false;
+            op["mesh"] = t[2];
+        } else if (kind == "distance" || kind == "angle" ||
+                   kind == "length") {
+            if ((t.size() - 2) % 3 != 0 || t.size() < 8) return false;
+            nlohmann::json pts = nlohmann::json::array();
+            for (size_t i = 2; i + 2 < t.size(); i += 3) {
+                if (!is_number(t[i]) || !is_number(t[i + 1]) ||
+                    !is_number(t[i + 2]))
+                    return false;
+                pts.push_back(nlohmann::json::array(
+                    {to_f(t[i]), to_f(t[i + 1]), to_f(t[i + 2])}));
+            }
+            op["points"] = pts;
+        } else {
+            return false;
+        }
         ops = nlohmann::json::array({op});
         return true;
     }

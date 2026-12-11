@@ -627,8 +627,42 @@ caller-supplied init; geometric corners and occluded points are
 measured template-tracking failure modes (drift 5-17 px on the
 corner scene) — track textured surface points.
 
-### P15 FreeCAD tail — planned
-Draft, Path/CAM, Robot, BIM, Inspection, Measure, STEP/IGES.
+### P15 FreeCAD tail — done (v4.0 slice 8, Dec 11, 2026)
+STEP/IGES (Family H), the sketch solver and solid kernel (P7),
+geometry-intelligence measures (Families B/G) and character
+rigging (Pillar 3 / Family I) already existed and were not
+rebuilt. Built here, in Kilnz's own idiom: Draft — named 2D
+entity sets on a plane (line/rectangle/circle/arc/polyline/
+dimension/annotation, dimensions measured from endpoints,
+total length / closed area / bounds reported, SVG + DXF
+export); Path/CAM — 2.5D profile (inside/outside), pocket
+(concentric offsets) and drill toolpaths, tool-centre offset
+by the tool radius, stepdown passes to full depth, millimetre
+G-code (scene metres x1000) with feed/plunge/spindle recorded,
+cut length and time estimate measured; Robot — serial
+kinematic chain, exact FK composition, damped-least-squares
+IK over a numeric Jacobian with joint limits clamped and
+measured end-effector error (position only, unreachable
+targets report converged=false); BIM — parametric wall (real
+opening cutouts as segment geometry), slab, column and beam
+mesh nodes with analytic quantities reported beside measured
+mesh volume; Inspection — closest-surface deviation of sample
+vertices against a reference mesh (max/RMS/mean, signed mean,
+within-tolerance share); Measure — distance/angle/length/
+area/volume queries. Measured: rectangle pocket tool centre
+inset exactly by the tool radius on every cutting point,
+circle profile radius 0.045 for R=0.05 with a 0.01 tool,
+2-link IK to (1,1,0) error 4.4e-14 m in 6 iterations,
+unreachable target error 1.0 m reported not converged,
+wall 6x3x0.2 with two openings analytic volume 2.892 vs
+measured mesh 2.8920001, translated-cube inspection max 0.01 /
+RMS 0.01/sqrt(2) / 50% within 0.005. Op count 502 → 514,
+opset `1:514:fnv1a:a82a0005409be5d3`, V1 no-verb count stays
+42. Evidence in `TODO.md`. Named limits: no draft constraint
+solver (P7 sketch), CAM arcs segmented to linear moves and no
+post-processor dialect beyond plain G-code, no machine
+control, robot orientation not solved, no IFC export,
+inspection samples vertices (not face interiors).
 
 ### P16 MSPaint floor — planned in the roadmap; CONFLICTS with a Jesse decision
 P16 was defined as 8 human acceptance criteria for a human

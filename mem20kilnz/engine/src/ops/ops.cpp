@@ -25,6 +25,7 @@
 #include "../scene/p8.hpp"
 #include "../scene/physics.hpp"
 #include "../scene/seq.hpp"
+#include "../scene/p15.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -295,6 +296,14 @@ OpResult from_factory(const FactoryResult& r) {
 }
 
 OpResult from_seq(const SeqResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_p15(const P15Result& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -1426,6 +1435,18 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     } else if (kind == "track_camera") {
         mutates = op.contains("bake_clip") && op["bake_clip"].is_string() &&
                   !op["bake_clip"].get<std::string>().empty();
+    }
+    // P15 FreeCAD tail: draft_create/add, robot_create and
+    // bim_element store state (bim also writes a mesh node); the
+    // rest read or write files only.
+    if (kind == "draft_create" || kind == "draft_add" ||
+        kind == "robot_create" || kind == "bim_element") {
+        mutates = true;
+    } else if (kind == "draft_report" || kind == "draft_export" ||
+               kind == "cam_toolpath" || kind == "robot_fk" ||
+               kind == "robot_ik" || kind == "bim_report" ||
+               kind == "inspect_deviation" || kind == "measure_query") {
+        mutates = false;
     }
     if (kind == "factory_submit" || kind == "factory_run" || kind == "factory_video" ||
         kind == "factory_neural" || kind == "factory_cancel" || kind == "factory_retry" ||
@@ -9410,6 +9431,31 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else r = track_validate_op(s, op);
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_seq(r);
+    }
+
+    // P15 — FreeCAD tail. One P15Result per op.
+    if (kind == "draft_create" || kind == "draft_add" ||
+        kind == "draft_report" || kind == "draft_export" ||
+        kind == "cam_toolpath" || kind == "robot_create" ||
+        kind == "robot_fk" || kind == "robot_ik" ||
+        kind == "bim_element" || kind == "bim_report" ||
+        kind == "inspect_deviation" || kind == "measure_query") {
+        P15Result r;
+        if (kind == "draft_create") r = draft_create_op(s, op);
+        else if (kind == "draft_add") r = draft_add_op(s, op);
+        else if (kind == "draft_report") r = draft_report_op(s, op);
+        else if (kind == "draft_export") r = draft_export_op(s, op);
+        else if (kind == "cam_toolpath") r = cam_toolpath_op(s, op);
+        else if (kind == "robot_create") r = robot_create_op(s, op);
+        else if (kind == "robot_fk") r = robot_fk_op(s, op);
+        else if (kind == "robot_ik") r = robot_ik_op(s, op);
+        else if (kind == "bim_element") r = bim_element_op(s, op);
+        else if (kind == "bim_report") r = bim_report_op(s, op);
+        else if (kind == "inspect_deviation")
+            r = inspect_deviation_op(s, op);
+        else r = measure_query_op(s, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_p15(r);
     }
 
     if (mutates) {

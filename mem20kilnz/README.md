@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **502 ops** on the C++ kernel, with an automated drift guard
+- **514 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -158,6 +158,32 @@ not a roadmap.
   footage and not solved; geometric corners and occluded points
   drift badly under template tracking (measured, in TODO.md) —
   track textured surface points.
+- **FreeCAD tail (v4.0 P15).** STEP/IGES, the sketch solver, the
+  solid kernel, geometry-intelligence measures and character
+  rigging already existed; this slice built the remaining tail.
+  Twelve ops, each with a DSL verb: `draft_create`/`draft_add`/
+  `draft_report`/`draft_export` (named 2D entity sets on a plane —
+  line/rectangle/circle/arc/polyline/dimension/annotation,
+  dimensions measured from endpoints, SVG/DXF export);
+  `cam_toolpath` (2.5D profile/pocket/drill, tool-radius offset,
+  stepdown passes, millimetre G-code with feed/spindle recorded,
+  cut length and time estimate measured; no machine controlled);
+  `robot_create`/`robot_fk`/`robot_ik` (serial kinematic chain,
+  exact FK, damped-least-squares IK with joint limits and
+  measured end-effector error, position only);
+  `bim_element`/`bim_report` (parametric wall with real opening
+  cutouts, slab, column, beam as mesh nodes with analytic
+  quantities checked against measured mesh volume);
+  `inspect_deviation` (closest-surface deviation vs a reference:
+  max/RMS/signed/within-tolerance); `measure_query`
+  (distance/angle/length/area/volume). Measured: pocket tool
+  centre stays inset by the tool radius, 2-link IK error
+  4.4e-14 m in 6 iterations, wall-with-two-openings analytic
+  volume 2.892 vs mesh 2.8920001, translated-cube deviation
+  max 0.01 / RMS 0.01/sqrt(2) / 50% within 0.005. Named limits:
+  no draft constraint solver (that is the P7 sketch), no CAM
+  post-processor dialect beyond plain linear G-code, no robot
+  orientation targets, no IFC export.
 - **Mesh operations** including decimation, normals, booleans, remesh, smoothing,
   subdivision (loop, Catmull-Clark), wireframe, shrinkwrap, symmetrize, extrude,
   bevel, and per-vertex transform ops.

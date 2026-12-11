@@ -8,6 +8,7 @@
 #include "genpipe.hpp"
 #include "factory.hpp"
 #include "seq.hpp"
+#include "p15.hpp"
 #include "modifier.hpp"
 #include "proto.hpp"
 #include "prov.hpp"
@@ -660,6 +661,11 @@ struct Scene {
     /// config, strips and stored track records. Serialized in
     /// scene JSON like the other family states.
     SeqState seq;
+
+    /// FreeCAD-tail state (v4.0 P15): drafts, robot arms and BIM
+    /// quantity records. Serialized in scene JSON like the other
+    /// family states.
+    P15State p15;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

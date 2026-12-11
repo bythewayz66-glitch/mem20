@@ -94,8 +94,8 @@
     },
     {
       "name": "P15 FreeCAD tail: Draft, Path/CAM, Robot, BIM, Inspection, Measure, STEP/IGES",
-      "status": "planned",
-      "notes": "",
+      "status": "done",
+      "notes": "P15 DONE 2026-12-11, branch kilnz/v4.0/p15-freecad-tail: STEP/IGES, sketch/solid kernel, geometry measures and character rigging already existed; built Draft (2D entities + measured dimensions, SVG/DXF), Path/CAM (profile/pocket/drill, mm G-code), Robot (serial-chain FK + DLS IK), BIM (wall/slab/column/beam quantities), Inspection (closest-surface deviation), Measure queries. 12 new ops, 502 -> 514, opset 1:514:fnv1a:a82a0005409be5d3.",
       "jobid": "ad84c451-2a16-4ab8-b5ee-3b639f84f44f"
     },
     {

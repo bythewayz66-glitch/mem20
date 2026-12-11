@@ -120,9 +120,17 @@ void append_preview_image(nlohmann::json& g, std::vector<uint8_t>& bin, const Gl
 
 }  // namespace
 
-bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& preview,
+bool export_gltf(const Scene& scene_in, const std::string& path, const GlbPreview& preview,
                  const std::vector<nlohmann::json>* journal, std::string& err) {
   try {
+    // Evaluated modifier stacks (v4.5): the file carries the
+    // geometry the stack produces, not the base mesh. Provenance
+    // below still describes the authored scene and its journal.
+    Scene eval_scene;
+    ExportModifierReport mod_report;
+    if (!scene_evaluated_for_export(scene_in, eval_scene, mod_report, err))
+        return false;
+    const Scene& scene = eval_scene;
     nlohmann::json g;
     g["asset"] = nlohmann::json::object();
     g["asset"]["version"] = "2.0";
@@ -142,7 +150,7 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
     // nothing to embed, so the no-provenance export stays
     // byte-identical.
     {
-        nlohmann::json prov = provenance_export_json(scene, journal);
+        nlohmann::json prov = provenance_export_json(scene_in, journal);
         if (!prov.is_null()) {
             if (!g["asset"].contains("extras"))
                 g["asset"]["extras"] = nlohmann::json::object();

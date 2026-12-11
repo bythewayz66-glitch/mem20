@@ -38,6 +38,37 @@ std::string lower_ascii(std::string s) {
     return s;
 }
 
+/// Metres per file unit for an FBX file (v4.5). FBX declares its
+/// unit in GlobalSettings UnitScaleFactor: 1 unit = that many
+/// centimetres, so metres-per-unit = UnitScaleFactor / 100.
+/// Blender's default export declares 1.0 and writes centimetre
+/// transforms (a cube at (1,2,3) m arrives at [100,300,-200] with
+/// scale [100,100,100] and +-1 geometry); kiln's exporters declare
+/// 100.0 and write metres, so kiln files convert by exactly 1 and
+/// round-trip unchanged. A missing declaration takes the FBX
+/// default of 1.0 (centimetres). Non-FBX formats assimp reads
+/// through this path declare no FBX unit and are not converted.
+double fbx_metres_per_unit(const aiScene* ai, const std::string& path,
+                           double& unit_scale_factor) {
+    unit_scale_factor = -1.0;
+    const std::size_t dot = path.rfind('.');
+    if (dot == std::string::npos) return 1.0;
+    if (lower_ascii(path.substr(dot)) != ".fbx") return 1.0;
+    double usf = 1.0;
+    if (ai && ai->mMetaData) {
+        double d = 0.0;
+        float f = 0.0f;
+        if (ai->mMetaData->Get("UnitScaleFactor", d) && d > 0.0 &&
+            std::isfinite(d))
+            usf = d;
+        else if (ai->mMetaData->Get("UnitScaleFactor", f) && f > 0.0f &&
+                 std::isfinite(f))
+            usf = static_cast<double>(f);
+    }
+    unit_scale_factor = usf;
+    return usf / 100.0;
+}
+
 Vec3 to_vec3(const aiVector3D& v) { return Vec3{v.x, v.y, v.z}; }
 Vec3 to_vec3(const aiColor3D& c) { return Vec3{c.r, c.g, c.b}; }
 Vec2 to_vec2(const aiVector3D& v) { return Vec2{v.x, v.y}; }
@@ -94,11 +125,11 @@ Mat4 to_mat4(const aiMatrix4x4& a) {
 /// and its translation as its scale. Measured Dec 11, 2026 on a
 /// nested scene: Child at translation [0.25, -0.5, 0.75] with scale
 /// [2, 1, 0.5] came back with the two fields exchanged exactly.
-void split_matrix(const aiMatrix4x4& m, Node& n) {
+void split_matrix(const aiMatrix4x4& m, Node& n, double k) {
     aiVector3D t(0, 0, 0), sc(1, 1, 1);
     aiQuaternion q(1, 0, 0, 0);
     m.Decompose(sc, q, t);
-    n.translation = Vec3{t.x, t.y, t.z};
+    n.translation = Vec3{t.x, t.y, t.z} * static_cast<float>(k);
     n.scale = Vec3{sc.x, sc.y, sc.z};
     n.rotation_deg = quat_to_euler_deg(q);
 }
@@ -157,7 +188,7 @@ struct SkinSource {
 
 /// Build one mesh from an assimp mesh, welding corners on (pos, normal, uv).
 int add_mesh(Scene& s, const aiMesh* am, FbxImportStats& stats,
-             std::vector<uint32_t>* vert_to_pos) {
+             std::vector<uint32_t>* vert_to_pos, double k) {
     if (!am || am->mNumVertices == 0 || am->mNumFaces == 0) return -1;
     Mesh mesh;
     mesh.name = am->mName.length > 0 ? am->mName.C_Str() : "mesh";
@@ -186,8 +217,9 @@ int add_mesh(Scene& s, const aiMesh* am, FbxImportStats& stats,
         auto it = weld.find(key);
         if (it != weld.end()) return it->second;
         uint32_t id = static_cast<uint32_t>(mesh.positions.size());
-        mesh.positions.push_back(Vec3{p.x, p.y, p.z});
-        mesh.vertices.push_back(Vertex{Vec3{p.x, p.y, p.z}, nrm, uv});
+        const Vec3 pos = Vec3{p.x, p.y, p.z} * static_cast<float>(k);
+        mesh.positions.push_back(pos);
+        mesh.vertices.push_back(Vertex{pos, nrm, uv});
         pos_normal.push_back(nrm);
         pos_uv.push_back(uv);
         pos_has_uv.push_back(has_uvs ? 1 : 0);
@@ -233,20 +265,20 @@ int add_mesh(Scene& s, const aiMesh* am, FbxImportStats& stats,
 
 int import_node(Scene& s, const aiScene* sc, const aiNode* an, FbxImportStats& stats,
                 int parent, const std::set<std::string>& bone_names,
-                std::vector<SkinSource>* skin_sources);
+                std::vector<SkinSource>* skin_sources, double k);
 
 int import_children(Scene& s, const aiScene* sc, const aiNode* an, FbxImportStats& stats,
                     int parent, const std::set<std::string>& bone_names,
-                    std::vector<SkinSource>* skin_sources) {
+                    std::vector<SkinSource>* skin_sources, double k) {
     for (unsigned i = 0; i < an->mNumChildren; ++i) {
-        import_node(s, sc, an->mChildren[i], stats, parent, bone_names, skin_sources);
+        import_node(s, sc, an->mChildren[i], stats, parent, bone_names, skin_sources, k);
     }
     return parent;
 }
 
 int import_node(Scene& s, const aiScene* sc, const aiNode* an, FbxImportStats& stats,
                 int parent, const std::set<std::string>& bone_names,
-                std::vector<SkinSource>* skin_sources) {
+                std::vector<SkinSource>* skin_sources, double k) {
     if (!an) return -1;
     int self = parent;
     if (an->mNumMeshes > 0) {
@@ -263,7 +295,7 @@ int import_node(Scene& s, const aiScene* sc, const aiNode* an, FbxImportStats& s
         Node group;
         group.type = NodeType::Empty;
         group.name = an->mName.length > 0 ? an->mName.C_Str() : "group";
-        split_matrix(an->mTransformation, group);
+        split_matrix(an->mTransformation, group, k);
         group.parent = parent;
         self = s.add_node(group);
         ++stats.nodes;
@@ -278,7 +310,7 @@ int import_node(Scene& s, const aiScene* sc, const aiNode* an, FbxImportStats& s
                 mat = add_material(s, sc->mMaterials[am->mMaterialIndex], stats);
             }
             std::vector<uint32_t> vert_to_pos;
-            int mi = add_mesh(s, am, stats, &vert_to_pos);
+            int mi = add_mesh(s, am, stats, &vert_to_pos, k);
             if (mi < 0) continue;
             if (skin_sources) {
                 SkinSource src;
@@ -310,7 +342,7 @@ int import_node(Scene& s, const aiScene* sc, const aiNode* an, FbxImportStats& s
             Node n;
             n.type = NodeType::Bone;
             n.name = name;
-            split_matrix(an->mTransformation, n);
+            split_matrix(an->mTransformation, n, k);
             n.bone_length = 0.2f;
             n.parent = parent;
             self = s.add_node(n);
@@ -323,7 +355,7 @@ int import_node(Scene& s, const aiScene* sc, const aiNode* an, FbxImportStats& s
             Node n;
             n.type = NodeType::Camera;
             n.name = name;
-            split_matrix(an->mTransformation, n);
+            split_matrix(an->mTransformation, n, k);
             n.fov_deg = sc->mCameras[i]->mHorizontalFOV * 2.0f;
             n.parent = parent;
             self = s.add_node(n);
@@ -336,7 +368,7 @@ int import_node(Scene& s, const aiScene* sc, const aiNode* an, FbxImportStats& s
             Node n;
             n.type = NodeType::Light;
             n.name = name;
-            split_matrix(an->mTransformation, n);
+            split_matrix(an->mTransformation, n, k);
             // Spot used to fall through to Sun here: a spot read back as
             // a directional light is wrong in a way that looks right
             // until the light is re-posed. Map all three types.
@@ -380,13 +412,13 @@ int import_node(Scene& s, const aiScene* sc, const aiNode* an, FbxImportStats& s
             Node n;
             n.type = NodeType::Empty;
             n.name = name.empty() ? "empty" : name;
-            split_matrix(an->mTransformation, n);
+            split_matrix(an->mTransformation, n, k);
             n.parent = parent;
             self = s.add_node(n);
             ++stats.nodes;
         }
     }
-    return import_children(s, sc, an, stats, self, bone_names, skin_sources);
+    return import_children(s, sc, an, stats, self, bone_names, skin_sources, k);
 }
 
 /// Apply skinning to the meshes collected by import_node, now that the bone
@@ -394,7 +426,7 @@ int import_node(Scene& s, const aiScene* sc, const aiNode* an, FbxImportStats& s
 /// are mapped through the weld table to positions; a position touched by
 /// more than four joints keeps its four strongest weights, normalised.
 void apply_skins(Scene& s, const std::vector<SkinSource>& sources,
-                 FbxImportStats& stats) {
+                 FbxImportStats& stats, double k) {
     for (const SkinSource& src : sources) {
         if (!src.am || src.am->mNumBones == 0) continue;
         if (src.mesh_slot < 0 || src.mesh_slot >= static_cast<int>(s.meshes.size()))
@@ -421,7 +453,13 @@ void apply_skins(Scene& s, const std::vector<SkinSource>& sources,
             }
             bone_to_local[b] = static_cast<int>(joint_slots.size());
             joint_slots.push_back(slot);
-            inv_bind.push_back(to_mat4(bone->mOffsetMatrix));
+            Mat4 ib = to_mat4(bone->mOffsetMatrix);
+            // The offset matrix translation is in file units like
+            // every other position; its rotation/scale part is not.
+            ib.at(0, 3) *= static_cast<float>(k);
+            ib.at(1, 3) *= static_cast<float>(k);
+            ib.at(2, 3) *= static_cast<float>(k);
+            inv_bind.push_back(ib);
         }
         if (joint_slots.empty()) continue;
         std::vector<std::vector<std::pair<uint16_t, float>>> per_pos(
@@ -467,71 +505,21 @@ void apply_skins(Scene& s, const std::vector<SkinSource>& sources,
     }
 }
 
-}  // namespace
 
-FbxImportStats import_fbx(Scene& scene, const std::string& path, std::string& err) {
-    FbxImportStats stats;
-    Assimp::Importer importer;
-    // Triangulate so every face is a triangle, and join identical vertices so the
-    // weld map in add_mesh has something to work with. GenSmoothNormals is
-    // deliberately NOT requested: a file with no normals should be reported as
-    // having none rather than being given invented ones.
-    const unsigned flags = aiProcess_Triangulate | aiProcess_JoinIdenticalVertices |
-                           aiProcess_SortByPType | aiProcess_FlipUVs;
-    const aiScene* ai = importer.ReadFile(path, flags);
-    if (!ai) {
-        err = "fbx import failed: " + std::string(importer.GetErrorString());
-        return stats;
-    }
-    if (!ai->mRootNode) {
-        err = "fbx import failed: the file has no root node";
-        return stats;
-    }
-    if (!(ai->mFlags & AI_SCENE_FLAGS_INCOMPLETE)) {
-        stats.notice = std::string("assimp: ") + ai->mName.C_Str();
-    }
-    // Bone names first: a node is a bone only because a mesh's bone list
-    // names it, and the mesh nodes are imported before their bones in
-    // tree order, so the set has to exist before the walk starts.
-    std::set<std::string> bone_names;
-    for (unsigned mi = 0; mi < ai->mNumMeshes; ++mi) {
-        const aiMesh* am = ai->mMeshes[mi];
-        if (!am) continue;
-        for (unsigned b = 0; b < am->mNumBones; ++b)
-            if (am->mBones[b]) bone_names.insert(am->mBones[b]->mName.C_Str());
-    }
-    std::vector<SkinSource> skin_sources;
-    stats.root = import_node(scene, ai, ai->mRootNode, stats, -1, bone_names,
-                             &skin_sources);
-    apply_skins(scene, skin_sources, stats);
-    if (stats.meshes == 0) {
-        if (ai->mNumAnimations > 0) {
-            err = "fbx import produced no mesh geometry, but the file has " +
-                  std::to_string(ai->mNumAnimations) +
-                  " animation(s): use mocap_import for animation-only files";
-        } else {
-            err = "fbx import produced no mesh geometry";
-        }
-        return stats;
-    }
-    return stats;
-}
-
-bool import_mocap(Scene& scene, const std::string& path,
-                  MocapImportStats& stats, std::string& err) {
-    Assimp::Importer importer;
-    // No postprocessing: triangulating or joining vertices is geometry work
-    // and this import reads animations only; a postprocess step that drops
-    // a node would silently lose a track.
-    const aiScene* ai = importer.ReadFile(path, 0);
-    if (!ai) {
-        err = "mocap import failed: " + std::string(importer.GetErrorString());
-        return false;
-    }
-    if (ai->mNumAnimations == 0) {
-        err = "mocap import failed: the file has no animations";
-        return false;
-    }
+/// Import every aiAnimation as a kiln clip: position, rotation and
+/// scale channels per node. Shared by import_fbx (animation rides
+/// with the geometry, v4.5) and import_mocap (animation only).
+/// Position keys are converted by `k` metres-per-unit like every
+/// other position; rotation and scale keys are unitless. Bone
+/// Location tracks convert to pose deltas against the rig in the
+/// scene; other nodes keep absolute parent-frame positions, which
+/// is what applying a clip to them means. Constant Location/Scale
+/// tracks are dropped and counted (see the loop). Mesh/morph
+/// channels are named in `dropped`, never silent.
+void import_animations(Scene& scene, const aiScene* ai,
+                       const std::string& path, double k,
+                       MocapImportStats& stats,
+                       std::vector<std::string>& dropped) {
     const std::string stem = [&]() {
         const std::size_t slash = path.find_last_of("/\\");
         std::string base = slash == std::string::npos ? path : path.substr(slash + 1);
@@ -620,9 +608,10 @@ bool import_mocap(Scene& scene, const std::string& path,
                 clip.tracks.push_back(std::move(t));
             };
             add_track(Channel::Location, na->mNumPositionKeys,
-                      [&](unsigned k) -> std::pair<double, Vec3> {
-                          const aiVectorKey& key = na->mPositionKeys[k];
-                          return {key.mTime, to_vec3(key.mValue)};
+                      [&](unsigned i) -> std::pair<double, Vec3> {
+                          const aiVectorKey& key = na->mPositionKeys[i];
+                          return {key.mTime,
+                                  to_vec3(key.mValue) * static_cast<float>(k)};
                       });
             add_track(Channel::Rotation, na->mNumRotationKeys,
                       [&](unsigned k) -> std::pair<double, Vec3> {
@@ -635,6 +624,16 @@ bool import_mocap(Scene& scene, const std::string& path,
                           return {key.mTime, to_vec3(key.mValue)};
                       });
         }
+        // Mesh and morph channels have no kiln clip form; name
+        // them instead of dropping them silently (v4.5).
+        if (anim->mNumMeshChannels > 0)
+            dropped.push_back("animation mesh channels (" +
+                              std::to_string(anim->mNumMeshChannels) +
+                              " in '" + clip.name + "')");
+        if (anim->mNumMorphMeshChannels > 0)
+            dropped.push_back("animation morph channels (" +
+                              std::to_string(anim->mNumMorphMeshChannels) +
+                              " in '" + clip.name + "')");
         if (clip.tracks.empty()) continue;
         clip.sort_keys();
         stats.tracks += clip.track_count();
@@ -643,16 +642,120 @@ bool import_mocap(Scene& scene, const std::string& path,
         scene.clips.push_back(std::move(clip));
         ++stats.clips;
     }
+    std::sort(stats.unmatched.begin(), stats.unmatched.end());
+    stats.unmatched.erase(std::unique(stats.unmatched.begin(), stats.unmatched.end()),
+                          stats.unmatched.end());
+    if (scene.active_clip < 0 && !scene.clips.empty())
+        scene.active_clip = static_cast<int>(scene.clips.size()) - 1;
+}
+
+}  // namespace
+
+FbxImportStats import_fbx(Scene& scene, const std::string& path, std::string& err) {
+    FbxImportStats stats;
+    Assimp::Importer importer;
+    // Triangulate so every face is a triangle, and join identical vertices so the
+    // weld map in add_mesh has something to work with. GenSmoothNormals is
+    // deliberately NOT requested: a file with no normals should be reported as
+    // having none rather than being given invented ones.
+    const unsigned flags = aiProcess_Triangulate | aiProcess_JoinIdenticalVertices |
+                           aiProcess_SortByPType | aiProcess_FlipUVs;
+    const aiScene* ai = importer.ReadFile(path, flags);
+    if (!ai) {
+        err = "fbx import failed: " + std::string(importer.GetErrorString());
+        return stats;
+    }
+    if (!ai->mRootNode) {
+        err = "fbx import failed: the file has no root node";
+        return stats;
+    }
+    if (!(ai->mFlags & AI_SCENE_FLAGS_INCOMPLETE)) {
+        stats.notice = std::string("assimp: ") + ai->mName.C_Str();
+    }
+    // Bone names first: a node is a bone only because a mesh's bone list
+    // names it, and the mesh nodes are imported before their bones in
+    // tree order, so the set has to exist before the walk starts.
+    std::set<std::string> bone_names;
+    for (unsigned mi = 0; mi < ai->mNumMeshes; ++mi) {
+        const aiMesh* am = ai->mMeshes[mi];
+        if (!am) continue;
+        for (unsigned b = 0; b < am->mNumBones; ++b)
+            if (am->mBones[b]) bone_names.insert(am->mBones[b]->mName.C_Str());
+    }
+    // Units (v4.5): convert file units to metres by the declared
+    // UnitScaleFactor. Blender centimetre files land at real size;
+    // kiln files declare metres and convert by exactly 1.
+    const double k = fbx_metres_per_unit(ai, path, stats.unit_scale_factor);
+    stats.metres_per_unit = k;
+    if (k != 1.0) {
+        std::ostringstream unit_note;
+        unit_note << "units: declared UnitScaleFactor "
+                  << stats.unit_scale_factor << " (cm per unit); positions, "
+                  << "translations and animation position keys converted "
+                  << "to metres x" << k;
+        stats.notice = stats.notice.empty() ? unit_note.str()
+                                            : stats.notice + "; " + unit_note.str();
+    }
+    std::vector<SkinSource> skin_sources;
+    stats.root = import_node(scene, ai, ai->mRootNode, stats, -1, bone_names,
+                             &skin_sources, k);
+    apply_skins(scene, skin_sources, stats, k);
+    if (stats.meshes == 0) {
+        if (ai->mNumAnimations > 0) {
+            err = "fbx import produced no mesh geometry, but the file has " +
+                  std::to_string(ai->mNumAnimations) +
+                  " animation(s): use mocap_import for animation-only files";
+        } else {
+            err = "fbx import produced no mesh geometry";
+        }
+        return stats;
+    }
+    // Animation rides with the geometry (v4.5): clips in the file
+    // import as kiln clips through the same core mocap_import
+    // uses, instead of being dropped because the caller asked for
+    // a mesh. Unmatched track nodes and mesh/morph channels are
+    // named in dropped_attributes.
+    if (ai->mNumAnimations > 0) {
+        MocapImportStats anim_stats;
+        import_animations(scene, ai, path, k, anim_stats,
+                          stats.dropped_attributes);
+        stats.clips = anim_stats.clips;
+        stats.tracks = anim_stats.tracks;
+        stats.keys = anim_stats.keys;
+        for (const std::string& node : anim_stats.unmatched)
+            stats.dropped_attributes.push_back(
+                "animation track for node '" + node +
+                "' (node not in scene; track kept for retargeting)");
+    }
+    return stats;
+}
+
+bool import_mocap(Scene& scene, const std::string& path,
+                  MocapImportStats& stats, std::string& err) {
+    Assimp::Importer importer;
+    // No postprocessing: triangulating or joining vertices is geometry work
+    // and this import reads animations only; a postprocess step that drops
+    // a node would silently lose a track.
+    const aiScene* ai = importer.ReadFile(path, 0);
+    if (!ai) {
+        err = "mocap import failed: " + std::string(importer.GetErrorString());
+        return false;
+    }
+    if (ai->mNumAnimations == 0) {
+        err = "mocap import failed: the file has no animations";
+        return false;
+    }
+    double unit_scale_factor = -1.0;
+    const double k = fbx_metres_per_unit(ai, path, unit_scale_factor);
+    std::vector<std::string> dropped;
+    import_animations(scene, ai, path, k, stats, dropped);
     if (stats.clips == 0) {
         err = "mocap import failed: the file's animations have no channels with keys";
         return false;
     }
-    std::sort(stats.unmatched.begin(), stats.unmatched.end());
-    stats.unmatched.erase(std::unique(stats.unmatched.begin(), stats.unmatched.end()),
-                          stats.unmatched.end());
     stats.notice = std::string("assimp: ") + ai->mName.C_Str();
-    if (scene.active_clip < 0 && !scene.clips.empty())
-        scene.active_clip = static_cast<int>(scene.clips.size()) - 1;
+    for (const std::string& d : dropped)
+        stats.notice += "; dropped " + d;
     return true;
 }
 

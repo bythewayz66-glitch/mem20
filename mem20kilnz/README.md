@@ -274,6 +274,24 @@ not a roadmap.
   `over_budget_materials`, `over_budget_textures`,
   `shader_variant_explosion` and `material_slots_over`. 3 ops,
   529 → 532. Evidence in `tests/test_kernel_ops.py`.
+- **Import/export fixes (v4.5 slice 3).** FBX import converts by
+  the file's declared `UnitScaleFactor` (centimetres per unit):
+  Blender files declare 1.0 and now land in metres instead of
+  100x too far out, kiln files declare 100 (metres) and round-trip
+  unchanged, and the conversion is stated in the import result
+  (`unit_scale_factor`, `metres_per_unit`). `import_fbx` also
+  imports animation clips (position/rotation/scale node channels)
+  through the same core as `mocap_import` instead of dropping
+  them; mesh/morph channels and unmatched track nodes are named
+  in `dropped_attributes`. Exporters (GLB/FBX/OBJ and the LOD
+  files) write the evaluated modifier stack, with applied
+  modifiers named in the result (`applied_modifiers`) and
+  evaluation losses (skin, shape keys, corner UVs on modified
+  meshes) named in `dropped`; the base mesh in the scene is
+  unchanged. Shape keys decimate with the mesh through the QEM
+  collapse mapping, so LOD GLB files carry morph targets, and
+  GLB import reads morph targets back as shape keys. No new ops
+  (532). Evidence in `tests/test_v45_import_export.py`.
 - **Mesh operations** including decimation, normals, booleans, remesh, smoothing,
   subdivision (loop, Catmull-Clark), wireframe, shrinkwrap, symmetrize, extrude,
   bevel, and per-vertex transform ops.

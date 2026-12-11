@@ -22,6 +22,18 @@ struct FbxImportStats {
     int bones = 0;
     int skins = 0;
     int root = -1;
+    /// Animation brought in with the geometry (v4.5): clips, tracks
+    /// and keys actually imported. Mesh/morph channels assimp
+    /// exposes are named in dropped_attributes, never silent.
+    int clips = 0;
+    int tracks = 0;
+    int keys = 0;
+    /// Declared FBX UnitScaleFactor (1 unit = this many cm; -1 when
+    /// the format declares none) and the metres-per-unit factor
+    /// applied to positions, translations and animation position
+    /// keys on import (v4.5). 1.0 means no conversion happened.
+    double unit_scale_factor = -1.0;
+    double metres_per_unit = 1.0;
     std::vector<std::string> dropped_attributes;
     std::string notice;
 };
@@ -49,6 +61,10 @@ struct FbxExportStats {
     int bones = 0;
     int animations = 0;
     int clips = 0;
+    /// Modifier stacks evaluated for this export (v4.5), named
+    /// "mesh:modifier (type)"; data evaluation stripped rides in
+    /// `dropped` with the rest of the losses.
+    std::vector<std::string> applied_modifiers;
     std::vector<std::string> dropped;
     std::string notice;
 };

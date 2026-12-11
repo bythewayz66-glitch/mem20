@@ -442,7 +442,8 @@ void collect_exts(const nlohmann::json& j, Report& rep) {
     }
 }
 
-bool read_primitive(const Doc& d, const nlohmann::json& jp, Mesh& mesh, bool& smooth,
+bool read_primitive(const Doc& d, const nlohmann::json& jm,
+                    const nlohmann::json& jp, Mesh& mesh, bool& smooth,
                     int& material, Report& rep, std::string& err) {
     int mode = jp.value("mode", kModeTriangles);
     if (mode < kModeTriangles) {
@@ -476,6 +477,48 @@ bool read_primitive(const Doc& d, const nlohmann::json& jp, Mesh& mesh, bool& sm
     for (size_t i = 0; i < pos.count; ++i)
         mesh.positions.push_back({acc_f(pos, i, 0, pos_norm), acc_f(pos, i, 1, pos_norm),
                                  acc_f(pos, i, 2, pos_norm)});
+
+    // Morph targets (v4.5): primitive targets become shape keys —
+    // POSITION deltas per vertex, names from extras.targetNames,
+    // values from the mesh weights. Normal/tangent targets have
+    // no kiln form and are named as dropped.
+    if (jp.contains("targets") && jp["targets"].is_array()) {
+        const auto& names = jget(jget(jm, "extras"), "targetNames");
+        const auto& weights = jget(jm, "weights");
+        int ti = 0;
+        for (const auto& jt : jp["targets"]) {
+            if (jt.is_object() && jt.contains("POSITION") &&
+                jt["POSITION"].is_number_integer()) {
+                Accessor ma = read_accessor(d, jt["POSITION"].get<int>());
+                if (ma.ok && ma.count == pos.count && ma.components >= 3) {
+                    ShapeKey sh;
+                    sh.name = (names.is_array() &&
+                               ti < static_cast<int>(names.size()) &&
+                               names[static_cast<size_t>(ti)].is_string())
+                                  ? names[static_cast<size_t>(ti)].get<std::string>()
+                                  : "morph_" + std::to_string(ti);
+                    sh.value = (weights.is_array() &&
+                                ti < static_cast<int>(weights.size()) &&
+                                weights[static_cast<size_t>(ti)].is_number())
+                                   ? weights[static_cast<size_t>(ti)].get<float>()
+                                   : 0.0f;
+                    sh.delta.reserve(ma.count);
+                    for (size_t i = 0; i < ma.count; ++i)
+                        sh.delta.push_back({acc_f(ma, i, 0, false),
+                                            acc_f(ma, i, 1, false),
+                                            acc_f(ma, i, 2, false)});
+                    mesh.shapes.push_back(std::move(sh));
+                } else {
+                    rep.dropped.insert("MORPH_TARGET_" + std::to_string(ti));
+                }
+            }
+            if (jt.is_object() && jt.contains("NORMAL"))
+                rep.dropped.insert("MORPH_NORMAL");
+            if (jt.is_object() && jt.contains("TANGENT"))
+                rep.dropped.insert("MORPH_TANGENT");
+            ++ti;
+        }
+    }
 
     Accessor nrm;
     bool has_nrm = false;
@@ -812,7 +855,7 @@ GltfImportStats import_gltf(Scene& scene, const std::string& path, std::string& 
                     b.mesh.name = mesh_name + (prims.size() > 1 ? "_" + std::to_string(prim_counter)
                                                                 : std::string());
                     bool smooth = false;
-                    if (!read_primitive(d, jp, b.mesh, smooth, b.material, rep, err)) {
+                    if (!read_primitive(d, jm, jp, b.mesh, smooth, b.material, rep, err)) {
                         if (!err.empty()) return;
                         continue;
                     }

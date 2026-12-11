@@ -7025,3 +7025,80 @@ defect only.
   by several slots, or already unreferenced) stay unfixable with
   the measured reason. Material names resolve to the first match
   (auto-created materials all start named `Material`).
+
+## v4.5 slice 3 — import/export fixes (Dec 11, 2026)
+
+Branch `kilnz/v4.5/import-export-fixes`, base `63ac445` (main,
+532 ops). Four items from Jesse's v4.5 list; no new ops.
+
+- [x] **FBX centimetre units.** Root cause measured with Blender
+  5.2.0 + an assimp probe: both Blender and kiln files declared
+  `UnitScaleFactor = 1.0` (FBX convention: centimetres per unit).
+  Blender encodes centimetres (transforms x100, node scale x100);
+  kiln wrote metre values under a centimetre declaration. Fix:
+  import converts positions, node translations, inverse-bind
+  translations and animation position keys by
+  `UnitScaleFactor / 100` metres per unit (scale/rotation are
+  unitless and untouched); kiln exporters (assimp and cleanroom)
+  now declare `UnitScaleFactor = 100` (metres), so kiln files
+  convert by exactly 1 and round-trip unchanged. Result states
+  `unit_scale_factor`, `metres_per_unit` and a notice. Measured:
+  Blender cube at (1,2,3) m imports at translation [1,3,-2],
+  positions ±0.01, scale [100,100,100] (was [100,300,-200], ±1);
+  kiln cube at [1,3,-2] round-trips identical. Honest
+  consequence: kiln FBX files written before this slice declare
+  centimetres but hold metres, so they now import 100x smaller —
+  indistinguishable from Blender files, and the declaration is
+  the only truth a reader has. Non-FBX formats through the same
+  assimp path are not converted (no declared FBX unit).
+- [x] **FBX animation keys.** `import_fbx` imported no clips;
+  the clip core already existed in `import_mocap`. Extracted to
+  a shared `import_animations`: position/rotation/scale node
+  channels, bone Location converted to pose deltas, constant
+  Location/Scale tracks dropped and counted, position keys unit
+  converted. `mocap_import` on an FBX gets the same conversion
+  (BVH unchanged — no declared unit). Mesh/morph animation
+  channels and unmatched track nodes are named in
+  `dropped_attributes`, never silent. Measured against Blender
+  5.2.0: cube keyed frames 1→25 (location (0,0,0)→(2,0,0),
+  rotation z 0→90°, scale 1→(1,2,1), 24 fps) imports as 1 clip,
+  3 tracks, 75 keys; location x 0→2 m (not 200), rotation starts
+  at Blender's baked -90° x axis conversion, scale 100→200 on y.
+  Kiln clip FBX round-trip keeps its location keys 0→2.
+  Animation-only files still fail `import_fbx` directing to
+  `mocap_import`, so clips never leak on the failure path.
+- [x] **Exporters export evaluated modifier stack.** GLB (core
+  `export_gltf`, so RPC export, DSL and internal callers agree),
+  FBX, OBJ and `export_lods` evaluate enabled modifiers on a
+  copy; LODs build from evaluated geometry. Results name
+  `applied_modifiers` (`mesh:modifier (type)`) and evaluation
+  losses in `dropped`: the kernels do not remap skin weights,
+  shape-key deltas or corner UVs/normals, so a modified mesh
+  exports without them, named. Evaluation also strips shape
+  keys now (they were left stale-indexed). Base mesh and stack
+  in the scene are unchanged after export, including on failure.
+  Measured: array x3 offset [2,0,0] on a 2 m cube exports bounds
+  x [-1,5] in GLB/OBJ and span 6.0 re-imported from FBX; LOD0 of
+  an arrayed sphere carries the second copy; unmodified export
+  reports empty applied/dropped.
+- [x] **Shape keys to LODs.** QEM decimator carries valid shape
+  keys through collapses (deltas averaged like UVs, remapped at
+  compaction; stale keys whose delta list does not cover the
+  positions are dropped, same rule as skin). `build_lods` stores
+  them per level; `export_lods` swaps them with the level
+  geometry and reports `morph_targets` per level. GLB import now
+  reads morph targets back as shape keys (names from
+  `extras.targetNames`, values from mesh weights; normal/tangent
+  targets named dropped) — it ignored them before. Measured:
+  sphere (subdivide 2) with a `bulge` key (delta 0.5*x) exports
+  LOD0–LOD3 each with 1 morph target, morph count == level
+  vertex count, delta max within the authored bound and > 0.2
+  at every level, weights [0.0]; LOD2 re-imports with the
+  `bulge` shape key covering its positions.
+- **Honestly not carried:** morph normal/tangent targets (no
+  kiln form); FBX mesh/morph animation channels (named, not
+  imported); modifier evaluation still cannot remap
+  skin/shape/UV data (named in `dropped`); pre-slice kiln FBX
+  files import 100x smaller per their centimetre declaration.
+  Evidence in `tests/test_v45_import_export.py` (9 tests) plus
+  the updated Blender pin in `tests/test_p3_interop.py`.

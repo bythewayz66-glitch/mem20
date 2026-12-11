@@ -788,7 +788,10 @@ FbxNode fbx_build_tree(const Scene& scene, const std::vector<RenderMesh>& meshes
     }
     root.children.push_back(header);
 
-    // GlobalSettings: Y-up, cm (FBX default unit), right-handed.
+    // GlobalSettings: Y-up, right-handed, units declared in metres
+    // (UnitScaleFactor 100 = 100 cm per unit; the values written
+    // are kiln's metres, v4.5 — declaring the FBX centimetre
+    // default on metre values made the file lie about its size).
     FbxNode settings;
     settings.name = "GlobalSettings";
     {
@@ -808,8 +811,8 @@ FbxNode fbx_build_tree(const Scene& scene, const std::vector<RenderMesh>& meshes
         props.children.push_back(fbx_prop70_int("CoordAxisSign", 1));
         props.children.push_back(fbx_prop70_int("OriginalUpAxis", 1));
         props.children.push_back(fbx_prop70_int("OriginalUpAxisSign", 1));
-        props.children.push_back(fbx_prop70_double("UnitScaleFactor", 1.0));
-        props.children.push_back(fbx_prop70_double("OriginalUnitScaleFactor", 1.0));
+        props.children.push_back(fbx_prop70_double("UnitScaleFactor", 100.0));
+        props.children.push_back(fbx_prop70_double("OriginalUnitScaleFactor", 100.0));
         props.children.push_back(fbx_prop70_color("AmbientColor", 0, 0, 0));
         props.children.push_back(fbx_prop70_string("DefaultCamera", "Producer Perspective"));
         props.children.push_back(fbx_prop70_enum("TimeMode", 6));

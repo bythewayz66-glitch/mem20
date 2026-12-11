@@ -84,9 +84,10 @@ struct CornerAttr {
 /// because an LOD that silently drops its texture or its rig is not an
 /// LOD — it is a broken mesh at a smaller triangle count. Joints,
 /// inverse-bind matrices and materials are mesh-level data shared with
-/// LOD0, so they are not duplicated here. Shape keys are not carried:
-/// they are per-position deltas of the LOD0 mesh and do not survive a
-/// remap; a level never claims to carry them.
+/// LOD0, so they are not duplicated here. Shape keys are carried
+/// (v4.5): the QEM decimator merges each collapse's two deltas by
+/// averaging, exactly as it merges UVs, so a level's morph targets
+/// are the same keys at the level's resolution.
 struct LodLevel {
     std::vector<Vec3> positions;
     std::vector<Face> faces;
@@ -96,6 +97,9 @@ struct LodLevel {
     /// source mesh is unskinned. Weights are merged on collapse and
     /// renormalised to sum 1, exactly as rig_check requires of LOD0.
     std::vector<SkinVert> skin;
+    /// Shape keys at this level's resolution: same names and values
+    /// as LOD0, one delta per level position.
+    std::vector<ShapeKey> shapes;
     bool smooth = false;
 };
 
@@ -985,6 +989,29 @@ bool modifier_apply_params(Modifier& m, const nlohmann::json& j, std::string& er
 bool apply_modifier(Mesh& m, const Modifier& mod, std::string& err);
 /// Evaluate the whole stack on a copy of `base`.
 bool evaluate_modifiers(const Mesh& base, Mesh& out, std::string& err);
+/// What an export-time modifier evaluation did, for the export
+/// result: `applied` names each enabled modifier as
+/// "mesh:modifier (type)"; `dropped` names the per-vertex data
+/// evaluation strips on those meshes (skin, corner UVs/normals,
+/// shape keys — the kernels do not remap them).
+struct ExportModifierReport {
+    std::vector<std::string> applied;
+    std::vector<std::string> dropped;
+};
+/// Copy `in` to `out` with every mesh's enabled modifier stack
+/// evaluated (v4.5): exporters write the evaluated geometry, not
+/// the base mesh, and the live scene is never touched. A mesh with
+/// no enabled modifiers is copied unchanged, so an unmodified
+/// scene exports byte-identically to before. Evaluation failure
+/// is an export failure with the modifier named, never a silent
+/// fall back to base geometry.
+bool scene_evaluated_for_export(const Scene& in, Scene& out,
+                                ExportModifierReport& report,
+                                std::string& err);
+/// The report scene_evaluated_for_export would produce, without
+/// evaluating: enabled modifier names and the data evaluation
+/// would strip. For export ops that report before/after writing.
+ExportModifierReport export_modifier_report(const Scene& scene);
 /// One row of an evaluated-outcome report: the geometry after the base
 /// (index -1, stage "base") or after one modifier (stage "modifier").
 /// `volume` is |signed volume|; a disabled modifier reports the

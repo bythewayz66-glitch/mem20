@@ -197,6 +197,16 @@ bool decimate_qem(Mesh& m, float ratio, int max_collapses) {
     const bool has_skin = m.skin.size() == m.positions.size() && !m.joints.empty() &&
                           m.inv_bind.size() == m.joints.size();
     std::vector<SkinVert> vert_skin = has_skin ? m.skin : std::vector<SkinVert>{};
+    // Shape keys (v4.5): per-position deltas travel like skin weights.
+    // A key whose delta list does not cover the position list is stale
+    // (authored against another topology); it is dropped rather than
+    // left indexed by vertices that no longer exist — the same rule
+    // skin already follows. Valid keys merge by averaging on collapse,
+    // as UVs do: the survivor sits between the two old points, so its
+    // delta is the mean of theirs.
+    std::vector<ShapeKey> vert_shapes;
+    for (const ShapeKey& sh : m.shapes)
+        if (sh.delta.size() == nv0) vert_shapes.push_back(sh);
     {
         size_t tri_total = 0;
         for (const Face& f : m.faces)
@@ -540,6 +550,8 @@ bool decimate_qem(Mesh& m, float ratio, int max_collapses) {
             vert_has_n[a] = 1;
         }
         if (has_skin) vert_skin[a] = merge_skin(vert_skin[a], vert_skin[b]);
+        for (ShapeKey& sh : vert_shapes)
+            sh.delta[a] = (sh.delta[a] + sh.delta[b]) * 0.5f;
 
         // ---- hole boundary, in order ----
         //
@@ -784,6 +796,17 @@ bool decimate_qem(Mesh& m, float ratio, int max_collapses) {
         if (has_skin) nskin[r] = vert_skin[i];
     }
     if (has_skin) m.skin = std::move(nskin);
+    // Shape keys remap with the same table; names and values ride along.
+    m.shapes.clear();
+    for (ShapeKey& sh : vert_shapes) {
+        std::vector<Vec3> nd(m.positions.size(), Vec3{0, 0, 0});
+        for (size_t i = 0; i < nv; ++i) {
+            if (vdead[i]) continue;
+            nd[remap[i]] = sh.delta[i];
+        }
+        sh.delta = std::move(nd);
+        m.shapes.push_back(std::move(sh));
+    }
     bool any_uv = false;
     for (char h : nuv_has)
         if (h) {

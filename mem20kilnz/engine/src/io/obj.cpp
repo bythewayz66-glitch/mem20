@@ -282,7 +282,13 @@ bool import_obj(Scene& scene, const std::string& path, std::string& err,
     return true;
 }
 
-bool export_obj(const Scene& scene, const std::string& path, std::string& err) {
+bool export_obj(const Scene& scene_in, const std::string& path, std::string& err) {
+    // Evaluated modifier stacks (v4.5), as in the GLB exporter.
+    Scene eval_scene;
+    ExportModifierReport mod_report;
+    if (!scene_evaluated_for_export(scene_in, eval_scene, mod_report, err))
+        return false;
+    const Scene& scene = eval_scene;
     // The .mtl lives next to the .obj and the texture images live next to
     // both, referenced by basename, so the three files move as a set.
     std::string dir;

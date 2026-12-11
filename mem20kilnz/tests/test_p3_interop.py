@@ -597,13 +597,18 @@ BLENDER = os.path.expanduser(
 @pytest.mark.skipif(not os.path.exists(BLENDER),
                     reason="Blender binary not on this host")
 def test_p3_assimp_fbx_import_blender_written(kiln, tmp_path):
-    """A Blender-written FBX imports with its real translation.
+    """A Blender-written FBX imports at real size, in metres.
 
-    Before the fix this read translation [100, 100, 100] — the
-    centimetre scale — and scale [100, 300, -200], the position.
-    assimp returns FBX node transforms in centimetres, so Blender's
-    cube at (1, 2, 3) m arrives at [100, 300, -200] (x, z, -y)
-    with scale [100, 100, 100]; positions are the cube's own ±1.
+    History: before the P3 fix this read translation [100, 100, 100]
+    — the centimetre scale — and scale [100, 300, -200], the
+    position. After P3 it read translation [100, 300, -200] (x, z,
+    -y in centimetres) with scale [100, 100, 100] and positions ±1:
+    correct numbers in the file's centimetre units, but the scene
+    is metres, so the cube landed 100x too far out. v4.5 converts
+    by the declared UnitScaleFactor (1.0 = centimetres): the cube
+    now arrives at [1, 3, -2] m, positions ±0.01, node scale
+    [100, 100, 100] unchanged (scale is unitless and carries the
+    centimetre geometry to metre world size).
     """
     script = tmp_path / "make_fbx.py"
     script.write_text(
@@ -615,14 +620,17 @@ def test_p3_assimp_fbx_import_blender_written(kiln, tmp_path):
         % str(tmp_path / "blender_cube.fbx"))
     subprocess.run([BLENDER, "-b", "--python", str(script)],
                    check=True, capture_output=True, timeout=300)
-    kiln.op({"op": "import_fbx", "path": str(tmp_path / "blender_cube.fbx")})
+    data = kiln.op({"op": "import_fbx",
+                    "path": str(tmp_path / "blender_cube.fbx")})["data"]
+    assert data["unit_scale_factor"] == pytest.approx(1.0)
+    assert data["metres_per_unit"] == pytest.approx(0.01)
     scene = _saved_scene(kiln, tmp_path)
     cube = _node_by_name(scene, "BlenderCube")
-    assert cube["translation"] == pytest.approx([100.0, 300.0, -200.0])
+    assert cube["translation"] == pytest.approx([1.0, 3.0, -2.0])
     assert cube["scale"] == pytest.approx([100.0, 100.0, 100.0])
     xs = [p[0] for p in scene["meshes"][0]["positions"]]
-    assert min(xs) == pytest.approx(-1.0)
-    assert max(xs) == pytest.approx(1.0)
+    assert min(xs) == pytest.approx(-0.01)
+    assert max(xs) == pytest.approx(0.01)
 
 
 def test_p3_roundtrip_gate_stl_ply_explicit(kiln, tmp_path):

@@ -371,6 +371,7 @@ bool build_lods(Mesh& m, int levels, std::string& err) {
         lv.corner_attr = work.corner_attr;
         lv.has_uv = work.has_uv;
         lv.skin = work.skin;
+        lv.shapes = work.shapes;
         lv.smooth = work.smooth;
         built.push_back(std::move(lv));
     }

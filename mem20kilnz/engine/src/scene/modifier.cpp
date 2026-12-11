@@ -7,13 +7,14 @@
 // the kernels do not make (a bevel amount the kernel would silently
 // clamp, an edge that is no longer in the mesh).
 //
-// Skin weights and corner attributes do not survive evaluation: the
-// kernels move, duplicate and rebuild vertices without remapping
-// per-position skin or per-corner UVs, so a copy that kept them would
-// carry stale arrays indexed by the wrong vertices. The evaluated mesh
-// is stripped of them before the first modifier runs, and `modifier_apply`
-// bakes that same stripped geometry — a baked mesh has no skin and no
-// corner attributes, and its LOD levels (built from the old base) are
+// Skin weights, shape keys and corner attributes do not survive
+// evaluation: the kernels move, duplicate and rebuild vertices
+// without remapping per-position skin/shape deltas or per-corner
+// UVs, so a copy that kept them would carry stale arrays indexed
+// by the wrong vertices. The evaluated mesh is stripped of them
+// before the first modifier runs, and `modifier_apply` bakes that
+// same stripped geometry — a baked mesh has no skin, no shape keys
+// and no corner attributes, and its LOD levels (built from the old base) are
 // dropped too. That is stated in the op docs, not hidden.
 
 #include "scene.hpp"
@@ -455,6 +456,7 @@ bool apply_modifier(Mesh& m, const Modifier& mod, std::string& err) {
 bool evaluate_modifiers(const Mesh& base, Mesh& out, std::string& err) {
     out = base;
     out.skin.clear();
+    out.shapes.clear();
     out.corner_attr.clear();
     out.has_uv = false;
     out.lods.clear();
@@ -476,6 +478,7 @@ bool evaluate_modifier_steps(const Mesh& base, std::vector<ModifierStep>& steps,
     steps.clear();
     Mesh work = base;
     work.skin.clear();
+    work.shapes.clear();
     work.corner_attr.clear();
     work.has_uv = false;
     work.lods.clear();
@@ -507,6 +510,63 @@ bool evaluate_modifier_steps(const Mesh& base, std::vector<ModifierStep>& steps,
         st.applied = true;
         fill_step(st, work);
         steps.push_back(std::move(st));
+    }
+    return true;
+}
+
+ExportModifierReport export_modifier_report(const Scene& scene) {
+    ExportModifierReport report;
+    for (const Mesh& m : scene.meshes) {
+        bool any_enabled = false;
+        for (const Modifier& mod : m.modifiers) {
+            if (!mod.enabled) continue;
+            any_enabled = true;
+            report.applied.push_back(m.name + ":" + mod.name + " (" +
+                                     modifier_type_name(mod.type) + ")");
+        }
+        if (!any_enabled) continue;
+        if (!m.skin.empty())
+            report.dropped.push_back(
+                "skin weights on '" + m.name +
+                "': modifier evaluation does not remap them, so the "
+                "exported evaluated mesh is unskinned");
+        if (!m.shapes.empty())
+            report.dropped.push_back(
+                "shape keys on '" + m.name +
+                "': modifier evaluation does not remap morph deltas, "
+                "so the exported evaluated mesh has no morph targets");
+        if (m.has_uv)
+            report.dropped.push_back(
+                "corner UVs/normals on '" + m.name +
+                "': modifier evaluation does not remap corner "
+                "attributes, so the exported evaluated mesh has no UVs");
+    }
+    return report;
+}
+
+bool scene_evaluated_for_export(const Scene& in, Scene& out,
+                                ExportModifierReport& report,
+                                std::string& err) {
+    report = export_modifier_report(in);
+    out = in;
+    if (report.applied.empty()) return true;
+    for (Mesh& m : out.meshes) {
+        bool any_enabled = false;
+        for (const Modifier& mod : m.modifiers)
+            if (mod.enabled) any_enabled = true;
+        if (!any_enabled) continue;
+        Mesh eval;
+        if (!evaluate_modifiers(m, eval, err)) {
+            err = "export: modifier evaluation failed on mesh '" + m.name +
+                  "': " + err;
+            return false;
+        }
+        // The evaluated mesh is the export geometry; its stack is
+        // spent. Clearing it keeps a second export of the copy (or
+        // an LOD swap inside it) from evaluating twice.
+        eval.modifiers.clear();
+        eval.name = m.name;
+        m = std::move(eval);
     }
     return true;
 }

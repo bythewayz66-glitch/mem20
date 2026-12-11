@@ -441,6 +441,11 @@ bool m_export(Session& s, const json& params, json& result, int& code, std::stri
     result["path"] = path;
     result["nodes"] = static_cast<int>(s.doc.scene.nodes.size());
     result["meshes"] = static_cast<int>(s.doc.scene.meshes.size());
+    // Evaluated modifier stacks (v4.5): name what was applied and
+    // what evaluation stripped.
+    const ExportModifierReport mod_report = export_modifier_report(s.doc.scene);
+    result["applied_modifiers"] = mod_report.applied;
+    result["dropped"] = mod_report.dropped;
     return true;
 }
 

@@ -8634,10 +8634,26 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         int lights = 0;
         for (const auto& n : s.nodes)
             if (n.type == NodeType::Light) ++lights;
+        // Evaluated modifier stacks (v4.5): name what was applied
+        // and what evaluation stripped, in the result.
+        const ExportModifierReport mod_report = export_modifier_report(s);
+        nlohmann::json dropped = nlohmann::json::array();
+        for (const std::string& d : mod_report.dropped) dropped.push_back(d);
         if (lights > 0)
-            return ok("wrote " + path + " (note: OBJ cannot carry lights; " +
-                      std::to_string(lights) + " light(s) in the scene were not written)");
-        return ok("wrote " + path);
+            dropped.push_back("OBJ cannot carry lights; " +
+                              std::to_string(lights) +
+                              " light(s) in the scene were not written");
+        std::string msg = "wrote " + path;
+        if (!mod_report.applied.empty())
+            msg += " (modifier stack evaluated: " +
+                   std::to_string(mod_report.applied.size()) + " applied)";
+        if (lights > 0)
+            msg += " (note: OBJ cannot carry lights; " +
+                   std::to_string(lights) + " light(s) in the scene were not written)";
+        return {true, msg,
+                {{"path", path},
+                 {"applied_modifiers", mod_report.applied},
+                 {"dropped", dropped}}};
     }
 
     if (kind == "export_fbx") {
@@ -8667,6 +8683,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                  {"bones", st.bones},
                  {"animations", st.animations},
                  {"clips", st.clips},
+                 {"applied_modifiers", st.applied_modifiers},
                  {"dropped", dropped},
                  {"notice", st.notice}}};
     }
@@ -8717,23 +8734,11 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                 if (f.v.size() >= 3) n += f.v.size() - 2;
             return n;
         };
-        // Build LODs for every mesh that does not have them yet. A mesh
-        // that cannot be reduced fails the whole export with the reason:
-        // shipping its LOD0 geometry at every level and calling it an
-        // LOD would be fake quality, and the per-level ceiling in the
-        // report would be a lie.
-        for (auto& m : s.meshes) {
-            if (int(m.lods.size()) < levels) {
-                std::string err;
-                if (!build_lods(m, levels, err)) {
-                    if (mutates) doc.undo_once();
-                    return fail(err);
-                }
-            }
-        }
-        int lights = 0;
-        for (const auto& n : s.nodes)
-            if (n.type == NodeType::Light) ++lights;
+        // Evaluated modifier stacks (v4.5): LODs are built from the
+        // evaluated geometry, so LOD0 is what the stack produces and
+        // every level reduces that. The live meshes are restored
+        // whole afterwards — base geometry, stack and prior LODs.
+        const ExportModifierReport mod_report = export_modifier_report(s);
         // Save every mesh's LOD0 data so the swap below can always be
         // undone, including on an export failure halfway through.
         struct SavedMesh {
@@ -8743,34 +8748,106 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             std::vector<CornerAttr> corner_attr;
             bool has_uv;
             std::vector<SkinVert> skin;
+            std::vector<ShapeKey> shapes;
             bool smooth;
             int lod;
+            std::vector<Modifier> modifiers;
+            std::vector<LodLevel> lods;
+            bool evaluated = false;
+            Mesh authored;
         };
         std::vector<SavedMesh> saved;
         saved.reserve(s.meshes.size());
         for (auto& m : s.meshes) {
             saved.push_back({&m, m.positions, m.faces, m.corner_attr, m.has_uv,
-                             m.skin, m.smooth, m.lod});
+                             m.skin, m.shapes, m.smooth, m.lod, m.modifiers,
+                             m.lods, false, m});
         }
-        auto restore_all = [&]() {
+        auto restore_geometry = [&]() {
             for (auto& sv : saved) {
                 sv.m->positions = sv.positions;
                 sv.m->faces = sv.faces;
                 sv.m->corner_attr = sv.corner_attr;
                 sv.m->has_uv = sv.has_uv;
                 sv.m->skin = sv.skin;
+                sv.m->shapes = sv.shapes;
                 sv.m->smooth = sv.smooth;
                 sv.m->lod = sv.lod;
                 mesh_sync_render(*sv.m);
             }
         };
+        auto restore_all = [&]() {
+            // Evaluated meshes go back to the authored mesh whole
+            // (base geometry, stack, prior LODs); the rest keep the
+            // LODs this export built, as before.
+            for (auto& sv : saved) {
+                if (sv.evaluated) *sv.m = sv.authored;
+            }
+            restore_geometry();
+            for (auto& sv : saved) {
+                if (sv.evaluated) *sv.m = sv.authored;
+                mesh_sync_render(*sv.m);
+            }
+        };
+        if (!mod_report.applied.empty()) {
+            for (auto& sv : saved) {
+                Mesh& m = *sv.m;
+                bool any_enabled = false;
+                for (const Modifier& mod : m.modifiers)
+                    if (mod.enabled) any_enabled = true;
+                if (!any_enabled) continue;
+                Mesh eval;
+                std::string err;
+                if (!evaluate_modifiers(m, eval, err)) {
+                    restore_all();
+                    if (mutates) doc.undo_once();
+                    return fail("export_lods: modifier evaluation failed on mesh '" +
+                                m.name + "': " + err);
+                }
+                eval.modifiers.clear();
+                eval.name = m.name;
+                m = std::move(eval);
+                sv.evaluated = true;
+                // The saved LOD0 state is now the evaluated geometry:
+                // levels swap from it, and the final restore puts
+                // the authored base back from the fields below.
+                sv.positions = m.positions;
+                sv.faces = m.faces;
+                sv.corner_attr = m.corner_attr;
+                sv.has_uv = m.has_uv;
+                sv.skin = m.skin;
+                sv.shapes = m.shapes;
+                sv.smooth = m.smooth;
+                sv.lod = 0;
+            }
+        }
+        // Build LODs for every mesh that does not have them yet. A mesh
+        // that cannot be reduced fails the whole export with the reason:
+        // shipping its LOD0 geometry at every level and calling it an
+        // LOD would be fake quality, and the per-level ceiling in the
+        // report would be a lie.
+        for (auto& m : s.meshes) {
+            if (int(m.lods.size()) < levels) {
+                std::string err;
+                if (!build_lods(m, levels, err)) {
+                    restore_all();
+                    if (mutates) doc.undo_once();
+                    return fail(err);
+                }
+            }
+        }
+        int lights = 0;
+        for (const auto& n : s.nodes)
+            if (n.type == NodeType::Light) ++lights;
         nlohmann::json levels_json = nlohmann::json::array();
         nlohmann::json files_json = nlohmann::json::array();
         nlohmann::json dropped = nlohmann::json::array();
         std::string notice;
         static const float kFrac[3] = {0.60f, 0.30f, 0.15f};
         for (int level = 0; level <= levels; ++level) {
-            restore_all();
+            // Geometry only: modifiers stay cleared and built LODs
+            // stay in place until the final restore_all.
+            restore_geometry();
             if (level > 0) {
                 for (auto& m : s.meshes) {
                     const LodLevel& lv = m.lods[level - 1];
@@ -8779,6 +8856,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                     m.corner_attr = lv.corner_attr;
                     m.has_uv = lv.has_uv;
                     m.skin = lv.skin;
+                    m.shapes = lv.shapes;
                     m.smooth = lv.smooth;
                     m.lod = level;
                     mesh_sync_render(m);
@@ -8786,6 +8864,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             }
             size_t tris = 0, ceiling = 0;
             bool any_uv = false, any_skinned = false;
+            size_t morphs = 0;
             for (auto& m : s.meshes) {
                 tris += tri_count(m);
                 // Ceiling per mesh: LOD0's triangles, or that count
@@ -8808,6 +8887,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                                : static_cast<size_t>(std::floor(double(l0) * double(kFrac[level - 1])));
                 if (m.has_uv) any_uv = true;
                 if (!m.skin.empty()) any_skinned = true;
+                morphs += m.shapes.size();
             }
             const std::string out =
                 stem + "_LOD" + std::to_string(level) + "." + format;
@@ -8851,9 +8931,11 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                                    {"fraction", level == 0 ? 1.0 : double(kFrac[level - 1])},
                                    {"has_uv", any_uv},
                                    {"skinned", any_skinned},
+                                   {"morph_targets", morphs},
                                    {"lights", format == "obj" ? 0 : lights}});
         }
         restore_all();
+        for (const std::string& d : mod_report.dropped) dropped.push_back(d);
         if (format == "obj" && lights > 0) {
             dropped.push_back("OBJ cannot carry lights; " + std::to_string(lights) +
                               " light(s) in the scene were not written");
@@ -8871,6 +8953,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                  {"files", files_json},
                  {"levels_report", levels_json},
                  {"lights_total", lights},
+                 {"applied_modifiers", mod_report.applied},
                  {"dropped", dropped},
                  {"notice", notice}}};
     }
@@ -9424,13 +9507,27 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                 d["lights"] = fst.lights;
                 d["bones"] = fst.bones;
                 d["skins"] = fst.skins;
+                d["clips"] = fst.clips;
+                d["tracks"] = fst.tracks;
+                d["keys"] = fst.keys;
+                d["unit_scale_factor"] = fst.unit_scale_factor;
+                d["metres_per_unit"] = fst.metres_per_unit;
+                if (!fst.notice.empty()) d["notice"] = fst.notice;
                 d["reader"] = "assimp";
                 if (!fst.dropped_attributes.empty()) {
                     d["dropped_attributes"] = fst.dropped_attributes;
                 }
-                return {true, "imported " + std::to_string(fst.meshes) + " mesh(es), " +
-                                 std::to_string(fst.vertices) + " vertices via assimp",
-                        d};
+                std::string msg = "imported " + std::to_string(fst.meshes) +
+                                  " mesh(es), " + std::to_string(fst.vertices) +
+                                  " vertices via assimp";
+                if (fst.clips > 0)
+                    msg += ", " + std::to_string(fst.clips) + " clip(s) (" +
+                           std::to_string(fst.tracks) + " tracks, " +
+                           std::to_string(fst.keys) + " keys)";
+                if (fst.metres_per_unit != 1.0)
+                    msg += " (units converted to metres x" +
+                           std::to_string(fst.metres_per_unit) + ")";
+                return {true, msg, d};
             }
         }
         st = import_gltf(s, path, err);

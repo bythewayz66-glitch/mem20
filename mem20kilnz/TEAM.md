@@ -320,6 +320,16 @@ material budgets and undroppable textures stay unfixable with
 the measured reason. 3 new ops, 529 → 532, measured in
 `tests/test_kernel_ops.py`. See the v4.5 slice 2 section in
 `TODO.md`.
+v4.5 slice 3 (import/export fixes) is done on branch
+`kilnz/v4.5/import-export-fixes`: FBX units convert by declared
+UnitScaleFactor (Blender cm in, metres in scene; kiln declares
+metres and round-trips unchanged), `import_fbx` imports
+animation clips, exporters write the evaluated modifier stack
+with applied/losses named, and shape keys ride QEM decimation
+into LOD morph targets (GLB import reads morphs back). No new
+ops; 532 stands. Measured in
+`tests/test_v45_import_export.py`. See the v4.5 slice 3 section
+in `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

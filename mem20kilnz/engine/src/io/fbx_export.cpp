@@ -112,12 +112,29 @@ void set_trs(aiNode* n, const Node& src) {
 
 }  // namespace
 
-bool export_fbx(const Scene& scene, const std::string& path,
+bool export_fbx(const Scene& scene_in, const std::string& path,
                 FbxExportStats& stats, std::string& err) {
     stats = FbxExportStats();
+    // Evaluated modifier stacks (v4.5), as in the GLB exporter.
+    Scene eval_scene;
+    ExportModifierReport mod_report;
+    if (!scene_evaluated_for_export(scene_in, eval_scene, mod_report, err))
+        return false;
+    const Scene& scene = eval_scene;
+    stats.applied_modifiers = mod_report.applied;
+    for (const std::string& d : mod_report.dropped) stats.dropped.push_back(d);
     aiScene* out = new aiScene();
     try {
         out->mRootNode = make_node(scene.name.empty() ? "Scene" : scene.name);
+        // Units (v4.5): kiln works in metres and writes metre
+        // values, so declare them: FBX UnitScaleFactor is cm per
+        // unit, and 100 declares 1 unit = 1 m. The exporter used
+        // to leave assimp's default 1.0 (centimetres) on metre
+        // values, which made kiln files indistinguishable from
+        // Blender's centimetre files on re-import.
+        out->mMetaData = new aiMetadata();
+        out->mMetaData->Add("UnitScaleFactor", 100.0);
+        out->mMetaData->Add("OriginalUnitScaleFactor", 100.0);
 
         // -- materials -----------------------------------------------------
         // One assimp material per scene material, in scene order. A scene

@@ -157,6 +157,25 @@ GRAPH_INDEX = os.path.join(STORE_DIR, "memory_graph.json")
 SIMULATED_LEDGER = os.path.join(STORE_DIR, "simulated_ledger.jsonl")
 SIM_TTL_DAYS = int(os.environ.get("MEM20_SIM_TTL_DAYS", "30"))
 
+# Recall content cap (issue #480): evidence turns average ~1,206 chars, so
+# the old 500-char recall truncation cut values mid-number ("$400,000" ->
+# "$400,0"). Jesse ordered 500 -> 5000 (dadc399); the cap stays configurable
+# via MEM20_RECALL_CONTENT_LIMIT (0 or negative = unlimited) and truncation
+# is never silent: results carry content_truncated/content_length so a
+# reader can tell a cut fact from a complete one.
+RECALL_CONTENT_LIMIT = int(os.environ.get("MEM20_RECALL_CONTENT_LIMIT", "5000"))
+
+
+def _recall_content_fields(content):
+    """Content fields for a recall result, with explicit truncation state."""
+    text = content or ""
+    limit = RECALL_CONTENT_LIMIT
+    if limit and limit > 0 and len(text) > limit:
+        return {"content": text[:limit], "content_truncated": True,
+                "content_length": len(text)}
+    return {"content": text, "content_truncated": False,
+            "content_length": len(text)}
+
 # Step 7.4 hardening — external attestation for prediction-error promotions.
 # A careless/compromised caller can no longer force promotion with just a boolean
 # flag + free-text note. Register a verifier that confirms a real prediction error
@@ -1717,7 +1736,7 @@ def recall_graph(entity: str, hops: int = 2, max_results: int = 20,
             "id": fid, "ts": r.get("ts"), "topic": r.get("topic"),
             "tags": r.get("tags"), "priority": r.get("priority"),
             "epistemic_status": r.get("epistemic_status") or UNLABELED,
-            "content": (r.get("content") or "")[:5000],
+            **_recall_content_fields(r.get("content") or ""),
         })
 
     return {
@@ -1939,7 +1958,7 @@ def recall_standing_instructions(k: int = 20, topic: str | None = None,
             "epistemic_status": r.get("epistemic_status") or UNLABELED,
             "confidence": r.get("confidence"),
             "source": r.get("source"),
-            "content": r.get("content", "")[:5000],
+            **_recall_content_fields(r.get("content", "")),
             "standing_instruction": True,
             "_retrieval": {"mode": "standing-instructions",
                            "vector_ran": False, "bm25_ran": False},
@@ -4703,7 +4722,7 @@ def recall_semantic(query: str, k: int = 5, topic: str | None = None,
             "epistemic_status": full_rec.get("epistemic_status") or UNLABELED,
             "confidence": full_rec.get("confidence"),
             "source": full_rec.get("source"),
-            "content": full_rec.get("content", "")[:5000],
+            **_recall_content_fields(full_rec.get("content", "")),
         })
 
         if len(results) >= k:
@@ -4964,7 +4983,7 @@ def _bm25_top(query_text: str, limit: int, topic: str | None,
                     "epistemic_status": full_rec.get("epistemic_status") or UNLABELED,
                     "confidence": full_rec.get("confidence"),
                     "source": full_rec.get("source"),
-                    "content": full_rec.get("content", "")[:5000],
+                    **_recall_content_fields(full_rec.get("content", "")),
                     "_bm25_score": float(scores[idx]),
                 })
     except Exception as e:
@@ -5027,6 +5046,8 @@ def _recall_instruction_guided(query: str, k: int, topic: str | None,
                 "confidence": r["confidence"],
                 "source": r["source"],
                 "content": r["content"],
+                "content_truncated": r.get("content_truncated", False),
+                "content_length": r.get("content_length", len(r["content"])),
                 "standing_instruction": STANDING_INSTRUCTION_TAG in (r.get("tags") or []),
                 "_vector_rank": float("inf"),
                 "_bm25_rank": rank,
@@ -5580,6 +5601,8 @@ def recall_hybrid(query: str, k: int = 5, topic: str | None = None,
             "confidence": r.get("confidence"),
             "source": r.get("source"),
             "content": r["content"],
+            "content_truncated": r.get("content_truncated", False),
+            "content_length": r.get("content_length", len(r["content"])),
             # A standing instruction found by similarity is still a standing
             # instruction: the caller can tell it apart from an ordinary fact.
             "standing_instruction": STANDING_INSTRUCTION_TAG in (r.get("tags") or []),

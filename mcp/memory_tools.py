@@ -22,26 +22,34 @@ except ImportError:
     print("Error: mcp package not installed. Please install with: pip install mcp")
     sys.exit(1)
 
-sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
 try:
-    from memory import recall, remember, status as mem_status, rebuild_index, ledger_view
+    from engine_loader import load_cognitive_engine, load_memory_engine
+except ImportError:  # installed as mem20_runtime.mcp.* package
+    from .engine_loader import load_cognitive_engine, load_memory_engine
+
+try:
+    _memory_engine = load_memory_engine()
+    remember = _memory_engine.remember
+    recall = _memory_engine.recall
+    mem_status = _memory_engine.status
+    rebuild_index = _memory_engine.rebuild_index
+    ledger_view = _memory_engine.ledger_view
     MEMORY_SYSTEM_AVAILABLE = True
-except ImportError:
+except Exception:
     MEMORY_SYSTEM_AVAILABLE = False
 
 
 def _engine():
     """Return the loaded memory engine module.
 
-    The engine is imported once at module scope from MEM20_STORE_PATH. Handlers
-    used to re-run `sys.path.insert` and `from memory import ...` inside every
-    call, which both repeated the import machinery per query and silently picked
-    up whichever `memory` module happened to be first on sys.path.
+    The engine is loaded once at module scope by explicit file path
+    (engine_loader, issue #456) and registered as sys.modules["memory"].
+    The store directory (MEM20_STORE_PATH) holds data only; it is never
+    put on sys.path, so handler `from memory import ...` statements
+    resolve to the real engine from the module cache.
     """
     if not MEMORY_SYSTEM_AVAILABLE:
-        raise RuntimeError(
-            "memory engine not importable from "
-            f"{os.environ.get('MEM20_STORE_PATH', os.path.expanduser('~/.mem20/store'))}")
+        raise RuntimeError("memory engine not loadable via engine_loader")
     import memory as _m
     return _m
 
@@ -1130,7 +1138,6 @@ class MemoryToolsMixin:
             return "Error: query is required"
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import recall_semantic
             
             results = recall_semantic(query, k, topic if topic else None, tags)
@@ -1466,7 +1473,6 @@ class MemoryToolsMixin:
             
             if store and (entities or relationships):
                 # Store as memories
-                sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
                 from memory import remember
                 
                 for e in entities:
@@ -1494,7 +1500,6 @@ class MemoryToolsMixin:
         generate_summaries = args.get("generate_summaries", True)
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import _load_ledger, SUPERSEDED, remember
             import numpy as np
             
@@ -1553,8 +1558,8 @@ class MemoryToolsMixin:
                     if generate_summaries and len(cluster) >= 3:
                         # Generate summary using cognitive engine
                         try:
-                            sys.path.insert(0, os.environ.get("MEM20_COG_PATH", os.environ.get("MEM20_COG_PATH", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cog"))))
-                            from cognitive_engine import process_thought
+                            process_thought = load_cognitive_engine().process_thought
+
                             
                             combined = "\n".join([f"- {f.get('content', '')[:300]}" for f in cluster_facts[:10]])
                             summary_prompt = f"Summarize these related memories into a higher-level observation:\n\n{combined}\n\nProvide a concise summary that captures the common theme."
@@ -1589,7 +1594,6 @@ class MemoryToolsMixin:
             return "Error: fact_id is required"
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import assess_confidence
             
             result = assess_confidence(fact_id, confidence)
@@ -1604,7 +1608,6 @@ class MemoryToolsMixin:
             return "Error: fact_id and status are required"
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import set_epistemic_status
             
             result = set_epistemic_status(fact_id, status)
@@ -1619,7 +1622,6 @@ class MemoryToolsMixin:
             return "Error: topic is required"
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import detect_knowledge_gaps
             
             result = detect_knowledge_gaps(topic, threshold)
@@ -1640,7 +1642,6 @@ class MemoryToolsMixin:
         topic = args.get("topic", "")
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import self_audit
             
             result = self_audit(fact_id if fact_id else None, topic if topic else None)
@@ -1666,7 +1667,6 @@ class MemoryToolsMixin:
         if not topic or not content:
             return "Error: topic and content are required"
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import remember_simulated
             rec = remember_simulated(
                 topic=topic,
@@ -1686,7 +1686,6 @@ class MemoryToolsMixin:
         if not sim_id:
             return "Error: sim_id is required"
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import promote_simulated_to_grounded
             res = promote_simulated_to_grounded(
                 sim_id,
@@ -1702,7 +1701,6 @@ class MemoryToolsMixin:
             return f"Error promoting simulated fact: {e}"
     async def _memory_label_coverage(self, args: Dict) -> str:
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import label_coverage
             cov = label_coverage()
             # An empty store has no coverage to report; saying 100% would be a
@@ -1723,7 +1721,6 @@ class MemoryToolsMixin:
     async def _memory_backfill_labels(self, args: Dict) -> str:
         dry_run = bool(args.get("dry_run", False))
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import backfill_epistemic_labels
             rep = backfill_epistemic_labels(dry_run=dry_run)
             if rep.get("dry_run"):
@@ -1734,7 +1731,6 @@ class MemoryToolsMixin:
             return f"Error backfilling labels: {e}"
     async def _memory_list_simulated(self, args: Dict) -> str:
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import list_simulated
             res = list_simulated(active_only=bool(args.get("active_only", True)))
             if not res["count"]:
@@ -1748,7 +1744,6 @@ class MemoryToolsMixin:
             return f"Error listing simulated facts: {e}"
     async def _memory_quarantine_simulated(self, args: Dict) -> str:
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import quarantine_expired_simulated
             res = quarantine_expired_simulated()
             return f"Quarantined {res['count']} expired simulated fact(s): {res['quarantined']}"
@@ -1756,7 +1751,6 @@ class MemoryToolsMixin:
             return f"Error quarantining simulated facts: {e}"
     async def _memory_audit_contamination(self, args: Dict) -> str:
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import audit_contamination
             res = audit_contamination()
             out = ["**Memory Contamination Audit (Step 7.4)**", ""]
@@ -1780,7 +1774,6 @@ class MemoryToolsMixin:
         if not fact_ids:
             return "Error: fact_ids required"
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import epistemic_veto
             res = epistemic_veto(fact_ids)
             out = [f"VETO: {res['veto']}", res["message"]]
@@ -1798,7 +1791,6 @@ class MemoryToolsMixin:
             return "Error: block_id and content are required"
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import pin_block
             
             result = pin_block(block_id, content, reason)
@@ -1812,7 +1804,6 @@ class MemoryToolsMixin:
             return "Error: block_id is required"
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import unpin_block
             
             result = unpin_block(block_id)
@@ -1821,7 +1812,6 @@ class MemoryToolsMixin:
             return f"Error unpinning block: {str(e)}"
     async def _memory_list_pinned_blocks(self, args: Dict) -> str:
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import list_pinned_blocks
             
             result = list_pinned_blocks()
@@ -1845,7 +1835,6 @@ class MemoryToolsMixin:
             return "Error: block_id is required"
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import get_pinned_block
             
             result = get_pinned_block(block_id)
@@ -1884,7 +1873,6 @@ class MemoryToolsMixin:
             # Chunk the text
             chunks = [full_text[i:i+chunk_size] for i in range(0, len(full_text), chunk_size)]
             
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import remember
             
             stored_count = 0
@@ -1925,7 +1913,6 @@ class MemoryToolsMixin:
             if not text.strip():
                 return f"No text extracted from image: {file_path}"
             
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import remember
             
             remember(
@@ -1961,7 +1948,6 @@ class MemoryToolsMixin:
             if not text.strip():
                 return f"No speech detected in audio: {file_path}"
             
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import remember
             
             remember(
@@ -2015,7 +2001,6 @@ class MemoryToolsMixin:
                 
                 summary = f"File: {file_path}\nLanguage: {language}\nClasses: {', '.join(classes) if classes else 'None'}\nFunctions: {', '.join(functions) if functions else 'None'}\nImports: {', '.join(imports) if imports else 'None'}\n\nFull code:\n{code[:2000]}"
                 
-                sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
                 from memory import remember
                 
                 remember(
@@ -2040,7 +2025,6 @@ class MemoryToolsMixin:
             return "Error: namespace is required"
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import recall, remember
 
             existing = _namespace_meta(namespace, recall)
@@ -2069,7 +2053,6 @@ class MemoryToolsMixin:
             return f"Error creating namespace: {str(e)}"
     async def _memory_namespace_list(self, args: Dict) -> str:
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import recall
             
             results = recall(topic="namespace_meta", k=50)
@@ -2107,7 +2090,6 @@ class MemoryToolsMixin:
                     "hypothesis / unlabeled.")
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import recall, remember, store_with_update_check
 
             allowed, reason, _ = _namespace_access(namespace, actor, "write", recall)
@@ -2159,7 +2141,6 @@ class MemoryToolsMixin:
             return "Error: namespace and query are required"
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import _bm25_tokens, recall
 
             allowed, reason, _ = _namespace_access(namespace, actor, "read", recall)
@@ -2202,7 +2183,6 @@ class MemoryToolsMixin:
 
         try:
             # Use the existing secret scrubbing from memory.py
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import _scrub_secrets
             
             cleaned, detected = _scrub_secrets(content)
@@ -2223,7 +2203,6 @@ class MemoryToolsMixin:
                 output += f"\n**Redacted Content:**\n{cleaned}"
             elif action == "quarantine":
                 # Store in quarantine
-                sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
                 from memory import remember
                 remember(
                     topic="quarantine",
@@ -2251,7 +2230,6 @@ class MemoryToolsMixin:
                     "coexisting agents never shadow each other; state who the model belongs to.")
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import recall, remember
 
             slug = _slugify_identity(identity)
@@ -2305,7 +2283,6 @@ class MemoryToolsMixin:
         identity = args.get("identity", "")
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import recall
 
             if identity:
@@ -2353,7 +2330,6 @@ class MemoryToolsMixin:
         focus = args.get("focus", "all")
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import recall, self_audit
 
             target = args.get("identity", "")
@@ -2410,7 +2386,6 @@ class MemoryToolsMixin:
 
         try:
             # Load ledger and find facts for topic
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import _load_ledger, SUPERSEDED
             
             recs = _load_ledger()
@@ -2477,7 +2452,6 @@ class MemoryToolsMixin:
             return "Error: entity is required"
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import _load_ledger, SUPERSEDED
             
             recs = _load_ledger()
@@ -2550,7 +2524,6 @@ class MemoryToolsMixin:
 
         try:
             # Store feedback in ledger
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import remember, _append_ledger
             
             # Store feedback as a remember event. A trust rating is an observation of

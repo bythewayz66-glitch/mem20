@@ -25,7 +25,6 @@ from typing import Dict, List, Any, Optional, Tuple
 sys.path.insert(0, os.environ.get("MEM20_ENGINE_PATH", str(Path(__file__).resolve().parents[1])))
 from llm import chat, achat, LLMError  # noqa: E402
 
-sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", "/root/.hermes/memories/store"))
 try:
     from memory import remember, recall, run_plan_execution_guard  # noqa: E402
     MEMORY_AVAILABLE = True

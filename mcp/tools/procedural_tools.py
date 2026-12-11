@@ -30,6 +30,17 @@ except ImportError as _mcp_sdk_exc:  # pragma: no cover - only without the SDK
     MCP_SDK_AVAILABLE = False
     MCP_SDK_IMPORT_ERROR = _mcp_sdk_exc
 
+try:
+    from engine_loader import load_memory_engine
+except ImportError:  # installed as mem20_runtime.mcp.* package
+    from ..engine_loader import load_memory_engine
+
+try:
+    load_memory_engine()
+except Exception:
+    pass
+
+
 class ProceduralToolsMixin:
     """Procedural skill tools for mem20."""
 
@@ -136,7 +147,6 @@ class ProceduralToolsMixin:
             return "Error: name, description, and steps are required"
 
         try:
-            sys.path.insert(0, self._procedural_store_path())
             from memory import procedural_add_skill
 
             result = procedural_add_skill(name, description, steps, preconditions, effects, category)
@@ -151,7 +161,6 @@ class ProceduralToolsMixin:
             return "Error: name is required"
 
         try:
-            sys.path.insert(0, self._procedural_store_path())
             from memory import procedural_get_skill
 
             result = procedural_get_skill(name)
@@ -177,7 +186,6 @@ class ProceduralToolsMixin:
         preconditions = args.get("preconditions", {})
 
         try:
-            sys.path.insert(0, self._procedural_store_path())
             from memory import procedural_find_skills
 
             skills = procedural_find_skills(category if category else None, preconditions if preconditions else None)
@@ -201,7 +209,6 @@ class ProceduralToolsMixin:
             return "Error: name is required"
 
         try:
-            sys.path.insert(0, self._procedural_store_path())
             from memory import procedural_execute_skill
 
             result = procedural_execute_skill(name, context)
@@ -226,7 +233,6 @@ class ProceduralToolsMixin:
             return "Error: name is required"
 
         try:
-            sys.path.insert(0, self._procedural_store_path())
             from memory import procedural_learn
 
             result = procedural_learn(name, success, modified_steps if modified_steps else None,
@@ -240,7 +246,6 @@ class ProceduralToolsMixin:
         category = args.get("category", "")
 
         try:
-            sys.path.insert(0, self._procedural_store_path())
             from memory import procedural_list_skills
 
             skills = procedural_list_skills(category if category else None)

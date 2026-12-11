@@ -6976,3 +6976,52 @@ defect only.
       Kilnz tests (issue #545) — the regression reached
       main because nothing ran them there. Adding CI is
       a separate slice, not done here.
+
+## v4.5 slice 2 — kernel ops: normal-strength, material-merge, slot-clear (Dec 11, 2026)
+
+- [x] **Recon:** Family F `gate_fixable` marked `normal_strength`
+      unfixable ("no normal-map strength op exists") and
+      `over_budget_materials`, `over_budget_textures`,
+      `shader_variant_explosion`, `material_slots_over` unfixable
+      ("no material-merge or slot-clear op exists"). The material
+      already carried `normal_scale` (v4.0 P5) and `set_material`
+      could set it, but the gate measured the raw map ignoring the
+      scale, so no repair could re-validate. `shader_variant_
+      explosion` was in the fix table defensively; no check
+      generates it as a finding.
+- [x] **Built:** `normal_strength` (absolute `scale`, or
+      `target_mean_deg` solved by bisection on the shared
+      measurement), `material_merge` (`into` wins scalars; empty
+      slots adopt `from`'s textures; nodes reassigned; orphaned
+      textures dropped and reported), `slot_clear` (empties a
+      slot; a texture left unreferenced is dropped and reported;
+      already-empty is an honest no-op). Each with a same-name
+      DSL verb; V1 no-verb count stays exactly 42. Ops
+      529 → 532, opset `1:532:fnv1a:50ad2d8f51988083`.
+- [x] **Gate wiring:** `check_normal` measures effective strength
+      (normal_scale applied to tangent-space XY, glTF semantics;
+      raw map mean reported as `map_mean_deg`), sharing
+      `measure_normal_strength` with the op. `gate_fixable` names
+      real repairs for all five codes: normal solve to the band
+      midpoint, slot_clear on the least structural slot,
+      least-used material merged into most-used, slot_clear on
+      the only slot referencing a texture, slot_clear on the only
+      slot contributing a shader feature. Counts over budget by
+      more than one converge by re-running `gate_fixable`.
+- [x] **Measured:** strong map 81.9505 deg solved to 23.5 deg at
+      normal_scale 0.0614918; weak map 1.14554 deg solved to
+      23.5 deg at 21.7448; both re-validate clean. Merge adopted
+      normal+emissive, dropped the orphaned base_color texture,
+      reassigned nodes with `into` scalars winning. Slot clear
+      round-trips through GLB export (emissiveTexture absent) and
+      save/load. Evidence in `tests/test_kernel_ops.py` (21 tests).
+- **Honestly not carried:** a black/white checkerboard used as a
+  normal map floors at 45.00004 deg effective (half its texels
+  point into the surface) — scaling cannot fix it, and both the
+  op and the gate refuse with the floor named instead of naming
+  a made-up repair. A near-flat map needing scale over the
+  honest cap of 64 is refused the same way. A material budget
+  below one and textures no single slot_clear can drop (shared
+  by several slots, or already unreferenced) stay unfixable with
+  the measured reason. Material names resolve to the first match
+  (auto-created materials all start named `Material`).

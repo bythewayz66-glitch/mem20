@@ -91,6 +91,46 @@ std::string texture_slot_canonical(const std::string& slot);
 bool set_material_texture_slot(Material& mat, const std::string& slot, int tex_index,
                                int texcoord);
 
+/// The texture index in `slot` on `mat`, or -1 when the slot is empty
+/// or the slot name is unknown.
+int material_texture_slot(const Material& mat, const std::string& slot);
+
+/// Empty `slot` on `mat` (v4.5 kernel ops). Returns the texture index
+/// that was cleared, or -1 when the slot was already empty or the slot
+/// name is unknown. The texture itself stays in the scene store; the
+/// caller decides whether an unreferenced texture is dropped.
+int clear_material_texture_slot(Material& mat, const std::string& slot);
+
+// ---------------------------------------------------------------------------
+// Normal-map strength (v4.5 kernel ops).
+//
+// The strength a renderer actually applies is the map's texel normals
+// with their tangent-space XY scaled by the material's normal_scale
+// (glTF normalTexture.scale semantics): effective normal =
+// normalize(nx*scale, ny*scale, nz). The gate (Family F) and the
+// `normal_strength` op share this one measurement so a repair the gate
+// names re-validates under the same numbers it was judged by.
+// ---------------------------------------------------------------------------
+
+struct NormalStrength {
+    double mean_deg = 0.0;  ///< mean angular deviation from flat (0,0,1)
+    double p95_deg = 0.0;
+    double max_deg = 0.0;
+    size_t texels = 0;      ///< readable texels measured
+};
+
+/// Measure the effective strength of a PNG normal map at `scale`.
+/// False with `err` when the bytes do not decode or hold no readable
+/// texels. JPEG has no decoder and is refused by the caller.
+bool measure_normal_strength(const std::vector<uint8_t>& png_bytes, double scale,
+                             NormalStrength& out, std::string& err);
+
+/// The largest normal_scale the `normal_strength` op will solve for.
+/// Past this the map is so flat that scaling amplifies quantisation
+/// noise, not detail; the op refuses and names the required scale
+/// instead of pretending the repair is honest.
+inline constexpr double kMaxSolvedNormalScale = 64.0;
+
 // ---------------------------------------------------------------------------
 // UV generation on the selected mesh.
 //

@@ -72,6 +72,12 @@ Each op is an object with field "op". Supported ops:
 - {"op":"texture_create","name":"T_Checker","kind":"checker|gradient|noise","size":256,"cells":8,"colors":[[1,1,1],[0,0,0]]}
   (kind "noise" takes "mode":"fbm|billow|ridged","seed":0,"octaves":4,"frequency":4)
 - {"op":"set_texture","target":"Box","slot":"base_color","texture":"T_Checker"}
+- {"op":"normal_strength","target":"Box","scale":0.5} or {"op":"normal_strength","target":"Box","target_mean_deg":23.5}
+  (sets the material's normal_scale directly, or solves it from the PNG normal map so the effective mean deviation hits the target; a flat map is refused — scaling cannot create detail)
+- {"op":"material_merge","into":"Hero","from":"HeroAlt"}
+  (into wins every scalar/PBR property; empty texture slots on into adopt from's textures; nodes using from move to into; from is removed and its orphaned textures dropped and reported)
+- {"op":"slot_clear","target":"Box","slot":"emissive"}
+  (empties one texture slot; a texture left unreferenced is dropped from the store and reported — undo restores it)
 - {"op":"uv_box","target":"Box","scale":1} or {"op":"uv_planar","target":"Box","axis":"z","scale":1}
   (generate real UVs first, then assign a texture: a mesh with no UVs cannot show one)
 - {"op":"uv_unwrap","target":"Box","seams":"auto|none|[[a,b],...]","padding":0.01} or {"op":"uv_report","target":"Box"}
@@ -1815,6 +1821,55 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         ops = nlohmann::json::array(
             {{{"op", "set_texture"}, {"target", t[1]}, {"slot", lower_copy(t[2])},
               {"texture", t[3]}}});
+        return true;
+    }
+    // Kernel material repairs (v4.5). Forms:
+    // `normal_strength Box 0.5` (absolute scale),
+    // `normal_strength Box mean 23.5` (solve from the map),
+    // `material_merge Hero HeroAlt`, `slot_clear Box emissive`.
+    // A leading `material` token addresses a material by name
+    // instead of a node: `slot_clear material Hero emissive`.
+    if (c == "normal_strength") {
+        if (t.size() < 3) return false;
+        nlohmann::json op = {{"op", "normal_strength"}};
+        size_t i = 1;
+        if (lower_copy(t[i]) == "material") {
+            if (t.size() < 4) return false;
+            op["material"] = t[2];
+            i = 3;
+        } else {
+            op["target"] = t[1];
+            i = 2;
+        }
+        if (lower_copy(t[i]) == "mean") {
+            if (i + 1 >= t.size() || !is_number(t[i + 1])) return false;
+            op["target_mean_deg"] = to_f(t[i + 1]);
+        } else if (is_number(t[i])) {
+            op["scale"] = to_f(t[i]);
+        } else {
+            return false;
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "material_merge") {
+        if (t.size() < 3) return false;
+        ops = nlohmann::json::array(
+            {{{"op", "material_merge"}, {"into", t[1]}, {"from", t[2]}}});
+        return true;
+    }
+    if (c == "slot_clear") {
+        if (t.size() < 3) return false;
+        nlohmann::json op = {{"op", "slot_clear"}};
+        if (lower_copy(t[1]) == "material") {
+            if (t.size() < 4) return false;
+            op["material"] = t[2];
+            op["slot"] = lower_copy(t[3]);
+        } else {
+            op["target"] = t[1];
+            op["slot"] = lower_copy(t[2]);
+        }
+        ops = nlohmann::json::array({op});
         return true;
     }
     // Lighting verbs (v1.5 Pillar 4). Forms: `light_add spot Key`

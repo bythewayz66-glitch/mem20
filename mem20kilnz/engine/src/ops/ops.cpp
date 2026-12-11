@@ -376,6 +376,89 @@ int resolve_material_for_texture(Scene& s, const nlohmann::json& op) {
     return n.material;
 }
 
+/// A material by exact name, or -1. Unlike resolve_material_for_texture
+/// this never creates one: the v4.5 kernel ops (normal_strength,
+/// material_merge, slot_clear) repair what exists, and silently
+/// inventing the material they were asked to repair would hide the
+/// caller's mistake.
+int find_material(const Scene& s, const std::string& name) {
+    for (size_t i = 0; i < s.materials.size(); ++i)
+        if (s.materials[i].name == name) return static_cast<int>(i);
+    return -1;
+}
+
+/// The existing material an op addresses: "material" names one,
+/// otherwise the target node's material. -1 with `err` naming what
+/// was missing; nothing is created.
+int resolve_existing_material(Scene& s, const nlohmann::json& op, std::string& err) {
+    if (op.contains("material") && op["material"].is_string()) {
+        const std::string want = op["material"].get<std::string>();
+        const int mi = find_material(s, want);
+        if (mi < 0) err = "no material named '" + want + "'";
+        return mi;
+    }
+    const int i = resolve_node(s, op);
+    if (i < 0) {
+        err = "no target node or material";
+        return -1;
+    }
+    const int mi = s.nodes[static_cast<size_t>(i)].material;
+    if (mi < 0 || mi >= static_cast<int>(s.materials.size()))
+        err = "node '" + s.nodes[static_cast<size_t>(i)].name + "' has no material";
+    return mi;
+}
+
+/// Drop textures that no material slot references any more, restricted
+/// to `candidates` (the indices an op just unreferenced), remapping
+/// every material slot index. Returns the removed texture names.
+/// slot_clear and material_merge are the releasing ops: a texture they
+/// leave orphaned would inflate the texture budget forever with no op
+/// able to remove it, so they drop it and report it. Undo restores it
+/// (whole-scene snapshots). set_texture replacement deliberately does
+/// not do this — the replaced texture may be reassigned next.
+std::vector<std::string> drop_unreferenced_textures(Scene& s,
+                                                    const std::set<int>& candidates) {
+    std::vector<std::string> removed;
+    if (candidates.empty()) return removed;
+    std::set<int> referenced;
+    for (const Material& m : s.materials) {
+        for (int ti : {m.tex_base_color, m.tex_metallic_roughness, m.tex_normal,
+                       m.tex_occlusion, m.tex_emissive})
+            if (ti >= 0) referenced.insert(ti);
+    }
+    std::set<int> drop;
+    for (int idx : candidates)
+        if (idx >= 0 && idx < static_cast<int>(s.textures.size()) &&
+            !referenced.count(idx))
+            drop.insert(idx);
+    if (drop.empty()) return removed;
+    std::map<int, int> remap;
+    std::vector<Texture> kept;
+    for (size_t i = 0; i < s.textures.size(); ++i) {
+        const int idx = static_cast<int>(i);
+        if (drop.count(idx)) {
+            removed.push_back(s.textures[i].name);
+            continue;
+        }
+        remap[idx] = static_cast<int>(kept.size());
+        kept.push_back(std::move(s.textures[i]));
+    }
+    s.textures = std::move(kept);
+    auto fix = [&](int& field) {
+        if (field < 0) return;
+        const auto it = remap.find(field);
+        field = it == remap.end() ? -1 : it->second;
+    };
+    for (Material& m : s.materials) {
+        fix(m.tex_base_color);
+        fix(m.tex_metallic_roughness);
+        fix(m.tex_normal);
+        fix(m.tex_occlusion);
+        fix(m.tex_emissive);
+    }
+    return removed;
+}
+
 std::string unique_texture_name(const Scene& s, std::string base) {
     if (base.empty()) base = "Texture";
     bool taken = false;
@@ -7615,6 +7698,252 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                  {"slot", texture_slot_canonical(slot)},
                  {"material", mat.name},
                  {"texcoord", mat.texcoord}}};
+    }
+
+    // v4.5 kernel ops: the three repairs Family F used to report as
+    // unfixable (normal_strength, over_budget_materials /
+    // over_budget_textures / shader_variant_explosion /
+    // material_slots_over) because the kernel had no op for them.
+    if (kind == "normal_strength") {
+        std::string err;
+        const int mi = resolve_existing_material(s, op, err);
+        if (mi < 0) {
+            if (mutates) doc.undo_once();
+            return fail("normal_strength: " + err);
+        }
+        Material& mat = s.materials[static_cast<size_t>(mi)];
+        const bool has_scale = op.contains("scale");
+        const bool has_target = op.contains("target_mean_deg");
+        if (has_scale == has_target) {
+            if (mutates) doc.undo_once();
+            return fail("normal_strength: give exactly one of 'scale' (absolute "
+                        "normal_scale) or 'target_mean_deg' (solve the scale from "
+                        "the map)");
+        }
+        // Measure the effective strength at a given scale when the map
+        // is a decodable PNG; null when there is nothing to measure.
+        auto measure_at = [&](double scale) -> nlohmann::json {
+            if (mat.tex_normal < 0 ||
+                mat.tex_normal >= static_cast<int>(s.textures.size()))
+                return nullptr;
+            const Texture& tex = s.textures[static_cast<size_t>(mat.tex_normal)];
+            if (tex.mime_type == "image/jpeg") return nullptr;
+            NormalStrength ns;
+            std::string merr;
+            if (!measure_normal_strength(tex.bytes, scale, ns, merr)) return nullptr;
+            return ns.mean_deg;
+        };
+        const float before = mat.normal_scale;
+        const nlohmann::json mean_before = measure_at(before);
+        double solved = 0.0;
+        if (has_scale) {
+            const float v = require_f(op, "scale", 0.0f);
+            if (!(v > 0.0f) || !finite(v)) {
+                if (mutates) doc.undo_once();
+                return fail("normal_strength: scale must be > 0, got " +
+                            std::to_string(v));
+            }
+            solved = v;
+        } else {
+            const double target = require_f(op, "target_mean_deg", 0.0f);
+            if (!(target > 0.0) || !(target < 90.0)) {
+                if (mutates) doc.undo_once();
+                return fail("normal_strength: target_mean_deg must be in (0, 90), "
+                            "got " +
+                            std::to_string(target));
+            }
+            if (mat.tex_normal < 0 ||
+                mat.tex_normal >= static_cast<int>(s.textures.size())) {
+                if (mutates) doc.undo_once();
+                return fail("normal_strength: material '" + mat.name +
+                            "' has no normal map to solve a scale from; use "
+                            "'scale' to set normal_scale directly");
+            }
+            const Texture& tex = s.textures[static_cast<size_t>(mat.tex_normal)];
+            if (tex.mime_type == "image/jpeg") {
+                if (mutates) doc.undo_once();
+                return fail("normal_strength: normal map '" + tex.name +
+                            "' is JPEG, which kiln cannot decode; use 'scale' "
+                            "to set normal_scale directly");
+            }
+            NormalStrength map_ns;
+            std::string merr;
+            if (!measure_normal_strength(tex.bytes, 1.0, map_ns, merr)) {
+                if (mutates) doc.undo_once();
+                return fail("normal_strength: cannot measure normal map '" +
+                            tex.name + "': " + merr);
+            }
+            if (map_ns.mean_deg <= 0.0) {
+                if (mutates) doc.undo_once();
+                return fail("normal_strength: normal map '" + tex.name +
+                            "' is flat (mean deviation 0 deg); scaling cannot "
+                            "create detail that is not in the map");
+            }
+            // Effective mean deviation rises monotonically with scale,
+            // so bisection on the shared measurement solves it exactly.
+            auto mean_at = [&](double scale) {
+                NormalStrength ns;
+                std::string e;
+                measure_normal_strength(tex.bytes, scale, ns, e);
+                return ns.mean_deg;
+            };
+            if (mean_at(1e-6) > target) {
+                // Texels pointing into the surface (nz < 0) stay at
+                // 90 deg no matter how far XY is scaled down, so the
+                // effective mean has a floor scaling cannot cross.
+                if (mutates) doc.undo_once();
+                return fail("normal_strength: even at scale ~0 the effective "
+                            "mean deviation of '" +
+                            tex.name + "' is " + std::to_string(mean_at(1e-6)) +
+                            " deg (texels pointing into the surface cannot be "
+                            "scaled flat); target " + std::to_string(target) +
+                            " deg is unreachable by scaling");
+            }
+            if (mean_at(kMaxSolvedNormalScale) < target) {
+                const double approx =
+                    std::tan(target * 3.141592653589793 / 180.0) /
+                    std::tan(map_ns.mean_deg * 3.141592653589793 / 180.0);
+                if (mutates) doc.undo_once();
+                return fail("normal_strength: reaching " + std::to_string(target) +
+                            " deg from a " + std::to_string(map_ns.mean_deg) +
+                            " deg map needs scale ~" + std::to_string(approx) +
+                            ", over the honest cap of " +
+                            std::to_string(kMaxSolvedNormalScale) +
+                            "; the map is too flat to strengthen by scaling");
+            }
+            double lo = 1e-6, hi = kMaxSolvedNormalScale;
+            for (int it = 0; it < 60; ++it) {
+                const double mid = 0.5 * (lo + hi);
+                if (mean_at(mid) < target) lo = mid;
+                else hi = mid;
+            }
+            solved = 0.5 * (lo + hi);
+        }
+        mat.normal_scale = static_cast<float>(solved);
+        return {true,
+                "normal strength on material '" + mat.name + "': normal_scale " +
+                    std::to_string(before) + " -> " + std::to_string(mat.normal_scale),
+                {{"material", mat.name},
+                 {"normal_scale_before", before},
+                 {"normal_scale", mat.normal_scale},
+                 {"mean_deg_before", mean_before},
+                 {"mean_deg", measure_at(mat.normal_scale)}}};
+    }
+
+    if (kind == "material_merge") {
+        const std::string into_name = require_str(op, "into", "");
+        const std::string from_name = require_str(op, "from", "");
+        if (into_name.empty() || from_name.empty()) {
+            if (mutates) doc.undo_once();
+            return fail("material_merge: 'into' and 'from' material names are "
+                        "required");
+        }
+        const int into_idx = find_material(s, into_name);
+        const int from_idx = find_material(s, from_name);
+        if (into_idx < 0 || from_idx < 0) {
+            if (mutates) doc.undo_once();
+            return fail("material_merge: no material named '" +
+                        (into_idx < 0 ? into_name : from_name) + "'");
+        }
+        if (into_idx == from_idx) {
+            if (mutates) doc.undo_once();
+            return fail("material_merge: cannot merge material '" + into_name +
+                        "' into itself");
+        }
+        const int materials_before = static_cast<int>(s.materials.size());
+        Material& into = s.materials[static_cast<size_t>(into_idx)];
+        const Material from = s.materials[static_cast<size_t>(from_idx)];
+        // Semantics (documented in RPC.md): `into` wins every scalar and
+        // PBR property. Texture slots are the one adoption rule: a slot
+        // empty on `into` adopts `from`'s texture, a filled slot keeps
+        // its own. texcoord follows `into`, unless `into` had no slots
+        // at all and adopted some — then it takes `from`'s, so the
+        // adopted maps read the UV set they were authored against.
+        const char* slot_names[5] = {"base_color", "metallic_roughness", "normal",
+                                     "occlusion", "emissive"};
+        int* into_slots[5] = {&into.tex_base_color, &into.tex_metallic_roughness,
+                              &into.tex_normal, &into.tex_occlusion,
+                              &into.tex_emissive};
+        const int from_slots[5] = {from.tex_base_color, from.tex_metallic_roughness,
+                                   from.tex_normal, from.tex_occlusion,
+                                   from.tex_emissive};
+        bool into_had_slot = false;
+        for (int k = 0; k < 5; ++k)
+            if (*into_slots[k] >= 0) into_had_slot = true;
+        nlohmann::json adopted = nlohmann::json::array();
+        std::set<int> orphan_candidates;
+        for (int k = 0; k < 5; ++k) {
+            if (from_slots[k] < 0) continue;
+            if (*into_slots[k] < 0) {
+                *into_slots[k] = from_slots[k];
+                adopted.push_back(slot_names[k]);
+            } else {
+                orphan_candidates.insert(from_slots[k]);
+            }
+        }
+        if (!into_had_slot && !adopted.empty()) into.texcoord = from.texcoord;
+        // Nodes using `from` move to `into`; indices above the removed
+        // material shift down by one.
+        const int new_into = into_idx > from_idx ? into_idx - 1 : into_idx;
+        int reassigned = 0;
+        for (Node& n : s.nodes) {
+            if (n.material == from_idx) {
+                n.material = new_into;
+                ++reassigned;
+            } else if (n.material > from_idx) {
+                --n.material;
+            }
+        }
+        s.materials.erase(s.materials.begin() + from_idx);
+        const std::vector<std::string> removed =
+            drop_unreferenced_textures(s, orphan_candidates);
+        nlohmann::json removed_json = nlohmann::json::array();
+        for (const std::string& name : removed) removed_json.push_back(name);
+        return {true,
+                "merged material '" + from_name + "' into '" + into_name + "' (" +
+                    std::to_string(reassigned) + " nodes reassigned)",
+                {{"into", into_name},
+                 {"from", from_name},
+                 {"materials_before", materials_before},
+                 {"materials_after", static_cast<int>(s.materials.size())},
+                 {"nodes_reassigned", reassigned},
+                 {"slots_adopted", adopted},
+                 {"textures_removed", removed_json}}};
+    }
+
+    if (kind == "slot_clear") {
+        std::string err;
+        const int mi = resolve_existing_material(s, op, err);
+        if (mi < 0) {
+            if (mutates) doc.undo_once();
+            return fail("slot_clear: " + err);
+        }
+        const std::string slot = require_str(op, "slot", "");
+        const std::string canonical = texture_slot_canonical(slot);
+        if (canonical.empty()) {
+            if (mutates) doc.undo_once();
+            return fail("slot_clear: unknown texture slot '" + slot + "'");
+        }
+        Material& mat = s.materials[static_cast<size_t>(mi)];
+        const int was = clear_material_texture_slot(mat, canonical);
+        nlohmann::json cleared = nullptr;
+        nlohmann::json texture_removed = nullptr;
+        if (was >= 0 && was < static_cast<int>(s.textures.size())) {
+            cleared = s.textures[static_cast<size_t>(was)].name;
+            const std::vector<std::string> removed =
+                drop_unreferenced_textures(s, {was});
+            if (!removed.empty()) texture_removed = removed[0];
+        }
+        return {true,
+                was >= 0 ? "cleared " + canonical + " slot on material '" + mat.name +
+                               "'"
+                         : canonical + " slot on material '" + mat.name +
+                               "' was already empty",
+                {{"material", mat.name},
+                 {"slot", canonical},
+                 {"was_set", was >= 0},
+                 {"cleared", cleared},
+                 {"texture_removed", texture_removed}}};
     }
 
     if (kind == "uv_box") {

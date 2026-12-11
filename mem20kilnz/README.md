@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **529 ops** on the C++ kernel, with an automated drift guard
+- **532 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -258,6 +258,22 @@ not a roadmap.
   thresholds (`min_wall`, `max_overhang_fraction`,
   `overhang_angle`, `build_dir`, `allow_voids`). 1 op,
   528 → 529. Evidence in `tests/test_manufacture_kernel.py`.
+- **Kernel material repairs (v4.5 slice 2).** `normal_strength`,
+  `material_merge` and `slot_clear` close the three Family F gate
+  codes that used to be honestly unfixable. The gate now measures
+  effective normal strength (map texels with the material's
+  `normal_scale` applied, glTF semantics), and `normal_strength`
+  solves the scale from the map to a target mean deviation using
+  the same measurement — a flat map, or one whose texels point
+  into the surface, is refused with the measured floor named.
+  `material_merge` consolidates two materials (`into` wins every
+  scalar; empty slots adopt `from`'s textures; nodes reassigned;
+  orphaned textures dropped and reported). `slot_clear` empties a
+  texture slot and drops a texture left unreferenced.
+  `gate_fixable` now names real repairs for `normal_strength`,
+  `over_budget_materials`, `over_budget_textures`,
+  `shader_variant_explosion` and `material_slots_over`. 3 ops,
+  529 → 532. Evidence in `tests/test_kernel_ops.py`.
 - **Mesh operations** including decimation, normals, booleans, remesh, smoothing,
   subdivision (loop, Catmull-Clark), wireframe, shrinkwrap, symmetrize, extrude,
   bevel, and per-vertex transform ops.

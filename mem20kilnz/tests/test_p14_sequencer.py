@@ -132,7 +132,7 @@ POINTS3D = [
 
 
 def test_p14_op_surface_is_502(kiln):
-    assert kiln.ping()["ops"] == 529
+    assert kiln.ping()["ops"] == 532
     names = kiln.op_names()
     for name in ("seq_config", "seq_add", "seq_remove", "seq_report",
                  "seq_render", "track_points", "track_camera",

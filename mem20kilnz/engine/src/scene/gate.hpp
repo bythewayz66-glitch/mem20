@@ -44,12 +44,13 @@
 //   finding whose code has a real fixing op in the kernel carries
 //   that op and its params; a finding with no fixing op is listed
 //   under `unfixable` with the reason, never given a made-up op.
-//   The codes with no fixing op today are `normal_strength` (no
-//   normal-map strength op exists), `over_budget_materials`,
+//   Since v4.5 the kernel has `normal_strength`, `material_merge`
+//   and `slot_clear`, so `normal_strength`, `over_budget_materials`,
 //   `over_budget_textures`, `shader_variant_explosion` and
-//   `material_slots_over` (no material-merge or slot-clear op
-//   exists). That is a kernel gap, recorded here and in TODO.md,
-//   not a property of the gate.
+//   `material_slots_over` carry real repairs (a flat normal map, a
+//   sub-one material budget, or textures no single slot_clear can
+//   drop stay unfixable, with the measured reason). `non_finite`
+//   and the informational codes remain unfixable.
 // - All gate ops are read-only: they push no undo entry, advance
 //   no tick, and write no files. The gate never fixes anything
 //   itself; it names the fix.

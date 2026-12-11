@@ -42,7 +42,7 @@ def describe(kiln):
 # -- op surface ---------------------------------------------------------
 
 def test_p8_op_surface_is_502(kiln):
-    assert kiln.ping()["ops"] == 529
+    assert kiln.ping()["ops"] == 532
     names = kiln.op_names()
     for name in ("text_create", "metaball_create", "metaball_add",
                  "metaball_field", "metaball_polygonize", "cloud_create",

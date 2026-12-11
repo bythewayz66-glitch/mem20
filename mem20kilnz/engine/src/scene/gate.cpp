@@ -685,10 +685,15 @@ std::vector<GateFinding> check_texel(const Scene& s, const std::vector<int>& nod
 }
 
 /// Normal-map strength: decode the PNG normal map and measure the
-/// mean angular deviation of its texel normals from flat (0, 0, 1).
-/// A nearly flat map is a wasted texture; a wildly tilted map is a
-/// strength error. JPEG normal maps are refused (kiln has no JPEG
-/// decoder) and reported, never silently skipped.
+/// mean angular deviation of its texel normals from flat (0, 0, 1),
+/// with the material's normal_scale applied to the tangent-space XY
+/// (glTF normalTexture.scale semantics, v4.5) — the strength a
+/// renderer actually applies, so the `normal_strength` repair the
+/// gate names re-validates under the same numbers. The raw map
+/// measurement rides along as `map_mean_deg`. A nearly flat effective
+/// map is a wasted texture; a wildly tilted one is a strength error.
+/// JPEG normal maps are refused (kiln has no JPEG decoder) and
+/// reported, never silently skipped.
 std::vector<GateFinding> check_normal(const Scene& s, const std::vector<int>& nodes,
                                       const GateBudgets& b, nlohmann::json& detail) {
     std::vector<GateFinding> out;
@@ -697,8 +702,10 @@ std::vector<GateFinding> check_normal(const Scene& s, const std::vector<int>& no
         const Node& n = s.nodes[ni];
         const std::string name = mesh_label(s, ni);
         const Texture* tex = nullptr;
+        const Material* material = nullptr;
         if (n.material >= 0 && n.material < static_cast<int>(s.materials.size())) {
             const Material& mat = s.materials[n.material];
+            material = &mat;
             if (mat.tex_normal >= 0 && mat.tex_normal < static_cast<int>(s.textures.size()))
                 tex = &s.textures[mat.tex_normal];
         }
@@ -720,56 +727,43 @@ std::vector<GateFinding> check_normal(const Scene& s, const std::vector<int>& no
                            {{"texture", tex->name}}});
             continue;
         }
-        int w = 0, h = 0;
-        std::vector<uint8_t> rgba;
+        const double scale = material != nullptr ? material->normal_scale : 1.0;
+        NormalStrength eff, raw;
         std::string err;
-        if (!decode_png_rgba(tex->bytes, w, h, rgba, err)) {
+        if (!measure_normal_strength(tex->bytes, scale, eff, err) ||
+            !measure_normal_strength(tex->bytes, 1.0, raw, err)) {
             entry["strength"] = nullptr;
             detail.push_back(entry);
             out.push_back({"normal_map_unreadable", "warn", name,
-                           "normal map '" + tex->name + "' failed to decode: " + err,
+                           "normal map '" + tex->name + "' is unreadable: " + err,
                            {{"texture", tex->name}}});
             continue;
         }
-        double sum_deg = 0.0, max_deg = 0.0;
-        std::vector<double> degs;
-        size_t count = rgba.size() / 4;
-        for (size_t i = 0; i < count; ++i) {
-            double nx = 2.0 * rgba[i * 4] / 255.0 - 1.0;
-            double ny = 2.0 * rgba[i * 4 + 1] / 255.0 - 1.0;
-            double nz = 2.0 * rgba[i * 4 + 2] / 255.0 - 1.0;
-            double len = std::sqrt(nx * nx + ny * ny + nz * nz);
-            if (len < 1e-9) continue;
-            double cosang = clamp01(nz / len);
-            double deg = std::acos(cosang) * 180.0 / 3.141592653589793;
-            degs.push_back(deg);
-            sum_deg += deg;
-            max_deg = std::max(max_deg, deg);
-        }
-        if (degs.empty()) {
-            entry["strength"] = nullptr;
-            detail.push_back(entry);
-            out.push_back({"normal_map_unreadable", "warn", name,
-                           "normal map '" + tex->name + "' has no readable texels",
-                           {{"texture", tex->name}}});
-            continue;
-        }
-        std::sort(degs.begin(), degs.end());
-        double mean_deg = sum_deg / degs.size();
-        double p95 = degs[static_cast<size_t>(0.95 * (degs.size() - 1))];
-        entry["strength"] = {{"mean_deg", mean_deg}, {"p95_deg", p95}, {"max_deg", max_deg}};
+        const double mean_deg = eff.mean_deg;
+        entry["strength"] = {{"mean_deg", mean_deg},
+                             {"p95_deg", eff.p95_deg},
+                             {"max_deg", eff.max_deg},
+                             {"map_mean_deg", raw.mean_deg},
+                             {"normal_scale", scale}};
         detail.push_back(entry);
+        const nlohmann::json location = {
+            {"mean_deg", mean_deg},
+            {"map_mean_deg", raw.mean_deg},
+            {"normal_scale", scale},
+            {"material", material != nullptr ? material->name : std::string()}};
         if (mean_deg < b.normal_weak_deg) {
             out.push_back({"normal_strength", "warn", name,
-                           "normal map mean deviation " + std::to_string(mean_deg) +
-                               " deg is under " + std::to_string(b.normal_weak_deg) +
+                           "normal map effective mean deviation " +
+                               std::to_string(mean_deg) + " deg is under " +
+                               std::to_string(b.normal_weak_deg) +
                                " deg: the map is nearly flat",
-                           {{"mean_deg", mean_deg}}});
+                           location});
         } else if (mean_deg > b.normal_strong_deg) {
             out.push_back({"normal_strength", "warn", name,
-                           "normal map mean deviation " + std::to_string(mean_deg) +
-                               " deg exceeds " + std::to_string(b.normal_strong_deg) + " deg",
-                           {{"mean_deg", mean_deg}}});
+                           "normal map effective mean deviation " +
+                               std::to_string(mean_deg) + " deg exceeds " +
+                               std::to_string(b.normal_strong_deg) + " deg",
+                           location});
         }
     }
     return out;
@@ -1156,7 +1150,7 @@ struct FixEntry {
     std::string reason;
 };
 
-FixEntry fix_for(const GateFinding& f, const Scene& s) {
+FixEntry fix_for(const GateFinding& f, const Scene& s, const GateBudgets& b) {
     const std::string& code = f.code;
     const std::string& mesh = f.mesh;
     if (code == "holes") return {true, "fill", {{"target", mesh}}, ""};
@@ -1237,15 +1231,167 @@ FixEntry fix_for(const GateFinding& f, const Scene& s) {
         return {false, "", {},
                 "informational: unbound bones are a rigging smell, not a broken "
                 "mesh; bind them to a skinned mesh or remove them"};
-    if (code == "normal_strength")
+    // v4.5 kernel ops: normal_strength, material_merge and slot_clear
+    // close the codes that used to be unfixable here. Each mapping
+    // names a repair that measurably moves the finding toward the
+    // budget; where one application is not enough (counts over by
+    // more than one), re-running gate_fixable names the next step.
+    if (code == "normal_strength") {
+        const double mean_deg = f.location.value("mean_deg", 0.0);
+        const double map_mean = f.location.value("map_mean_deg", mean_deg);
+        const double scale = f.location.value("normal_scale", 1.0);
+        if (map_mean <= 0.0 || mean_deg <= 0.0)
+            return {false, "", {},
+                    "the normal map is flat (mean deviation 0 deg); scaling "
+                    "cannot create detail that is not in the map"};
+        const double target = 0.5 * (b.normal_weak_deg + b.normal_strong_deg);
+        const double approx = scale * std::tan(target * 3.141592653589793 / 180.0) /
+                              std::tan(mean_deg * 3.141592653589793 / 180.0);
+        if (approx > kMaxSolvedNormalScale)
+            return {false, "", {},
+                    "reaching " + std::to_string(target) + " deg from a " +
+                        std::to_string(map_mean) + " deg map needs normal_scale ~" +
+                        std::to_string(approx) + ", over the honest cap of " +
+                        std::to_string(kMaxSolvedNormalScale) +
+                        "; the map is too flat to strengthen by scaling"};
+        // Exact reachability, measured on the map itself: texels
+        // pointing into the surface (nz < 0) pin the effective mean
+        // at a floor no scale crosses (a checkerboard used as a
+        // normal map floors at 45 deg), so naming the repair then
+        // would be a made-up fix.
+        for (const Node& n : s.nodes) {
+            if (n.name != mesh || n.material < 0 ||
+                n.material >= static_cast<int>(s.materials.size()))
+                continue;
+            const Material& mat = s.materials[static_cast<size_t>(n.material)];
+            if (mat.tex_normal < 0 ||
+                mat.tex_normal >= static_cast<int>(s.textures.size()))
+                break;
+            const Texture& tex = s.textures[static_cast<size_t>(mat.tex_normal)];
+            NormalStrength floor_ns, ceil_ns;
+            std::string err;
+            if (measure_normal_strength(tex.bytes, 1e-6, floor_ns, err) &&
+                floor_ns.mean_deg > target)
+                return {false, "", {},
+                        "even at normal_scale ~0 the effective mean deviation "
+                        "of '" +
+                            tex.name + "' is " + std::to_string(floor_ns.mean_deg) +
+                            " deg (texels pointing into the surface cannot be "
+                            "scaled flat); scaling cannot bring it into the " +
+                            std::to_string(b.normal_weak_deg) + "-" +
+                            std::to_string(b.normal_strong_deg) + " deg band"};
+            if (measure_normal_strength(tex.bytes, kMaxSolvedNormalScale, ceil_ns,
+                                        err) &&
+                ceil_ns.mean_deg < target)
+                return {false, "", {},
+                        "even at the honest normal_scale cap of " +
+                            std::to_string(kMaxSolvedNormalScale) +
+                            " the effective mean deviation of '" + tex.name +
+                            "' is only " + std::to_string(ceil_ns.mean_deg) +
+                            " deg; the map is too flat to strengthen by scaling"};
+            break;
+        }
+        return {true, "normal_strength",
+                {{"target", mesh}, {"target_mean_deg", target}}, ""};
+    }
+    if (code == "material_slots_over") {
+        // Clear the least structural slot first: emissive, then
+        // occlusion, metallic_roughness, normal, base_color last.
+        for (const Material& mat : s.materials) {
+            if (mat.name != mesh) continue;
+            const std::pair<const char*, int> slots[5] = {
+                {"emissive", mat.tex_emissive},
+                {"occlusion", mat.tex_occlusion},
+                {"metallic_roughness", mat.tex_metallic_roughness},
+                {"normal", mat.tex_normal},
+                {"base_color", mat.tex_base_color}};
+            for (const auto& [slot, ti] : slots)
+                if (ti >= 0)
+                    return {true, "slot_clear",
+                            {{"material", mat.name}, {"slot", slot}}, ""};
+        }
         return {false, "", {},
-                "no normal-map strength op exists in the kernel; the map must be "
-                "re-authored outside kiln"};
-    if (code == "over_budget_materials" || code == "over_budget_textures" ||
-        code == "shader_variant_explosion" || code == "material_slots_over")
+                "material '" + mesh + "' has no texture slot left to clear"};
+    }
+    if (code == "over_budget_materials") {
+        if (s.materials.size() < 2)
+            return {false, "", {},
+                    "the budget allows fewer than one material; merging cannot "
+                    "go below a single material"};
+        // Merge the least-used material into the most-used one: the
+        // fewest nodes change appearance, deterministically.
+        std::vector<int> users(s.materials.size(), 0);
+        for (const Node& n : s.nodes)
+            if (n.material >= 0 && n.material < static_cast<int>(users.size()))
+                ++users[static_cast<size_t>(n.material)];
+        int into = 0, from = -1;
+        for (size_t i = 1; i < users.size(); ++i)
+            if (users[i] > users[static_cast<size_t>(into)]) into = static_cast<int>(i);
+        for (size_t i = 0; i < users.size(); ++i) {
+            if (static_cast<int>(i) == into) continue;
+            if (from < 0 || users[i] < users[static_cast<size_t>(from)])
+                from = static_cast<int>(i);
+        }
+        return {true, "material_merge",
+                {{"into", s.materials[static_cast<size_t>(into)].name},
+                 {"from", s.materials[static_cast<size_t>(from)].name}},
+                ""};
+    }
+    if (code == "over_budget_textures") {
+        // slot_clear drops a texture left unreferenced, so clearing
+        // the only slot that references a texture reduces the store
+        // count by one. Shared or already-unreferenced textures
+        // cannot be dropped that way.
+        std::map<int, int> refs;
+        for (const Material& mat : s.materials)
+            for (int ti : {mat.tex_base_color, mat.tex_metallic_roughness,
+                           mat.tex_normal, mat.tex_occlusion, mat.tex_emissive})
+                if (ti >= 0) ++refs[ti];
+        for (size_t ti = 0; ti < s.textures.size(); ++ti) {
+            if (refs[static_cast<int>(ti)] != 1) continue;
+            for (const Material& mat : s.materials) {
+                const std::pair<const char*, int> slots[5] = {
+                    {"base_color", mat.tex_base_color},
+                    {"metallic_roughness", mat.tex_metallic_roughness},
+                    {"normal", mat.tex_normal},
+                    {"occlusion", mat.tex_occlusion},
+                    {"emissive", mat.tex_emissive}};
+                for (const auto& [slot, idx] : slots)
+                    if (idx == static_cast<int>(ti))
+                        return {true, "slot_clear",
+                                {{"material", mat.name}, {"slot", slot}}, ""};
+            }
+        }
         return {false, "", {},
-                "no material-merge or slot-clear op exists in the kernel; materials must "
-                "be consolidated by hand"};
+                "no texture is referenced by exactly one slot, so slot_clear "
+                "cannot drop one from the store; shared textures must be "
+                "unshared first and unreferenced textures have no slot to clear"};
+    }
+    if (code == "shader_variant_explosion") {
+        // Variants are 2^n over the feature union; clearing the only
+        // slot that contributes a feature halves the estimate.
+        const char* slot_names[5] = {"base_color", "metallic_roughness", "normal",
+                                     "occlusion", "emissive"};
+        for (int k = 0; k < 5; ++k) {
+            int contributors = 0;
+            const Material* only = nullptr;
+            for (const Material& mat : s.materials) {
+                const int slots[5] = {mat.tex_base_color, mat.tex_metallic_roughness,
+                                      mat.tex_normal, mat.tex_occlusion,
+                                      mat.tex_emissive};
+                if (slots[k] >= 0) {
+                    ++contributors;
+                    only = &mat;
+                }
+            }
+            if (contributors == 1 && only != nullptr)
+                return {true, "slot_clear",
+                        {{"material", only->name}, {"slot", slot_names[k]}}, ""};
+        }
+        return {false, "", {},
+                "every shader feature is contributed by more than one slot, so "
+                "no single slot_clear reduces the variant estimate"};
+    }
     if (code == "non_finite")
         return {false, "", {},
                 "no op repairs NaN/infinite vertices; the mesh must be rebuilt from its "
@@ -2156,7 +2302,7 @@ GateResult gate_fixable_op(const Scene& scene, const nlohmann::json& op) {
     nlohmann::json fixable = nlohmann::json::array();
     nlohmann::json unfixable = nlohmann::json::array();
     for (const auto& f : fs) {
-        FixEntry fix = fix_for(f, scene);
+        FixEntry fix = fix_for(f, scene, b);
         nlohmann::json j = finding_json(f);
         if (fix.fixable) {
             j["fix_op"] = fix.fix_op;

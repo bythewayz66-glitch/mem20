@@ -474,6 +474,65 @@ bool set_material_texture_slot(Material& mat, const std::string& slot, int tex_i
     return true;
 }
 
+int material_texture_slot(const Material& mat, const std::string& slot) {
+    const std::string c = texture_slot_canonical(slot);
+    if (c == "base_color") return mat.tex_base_color;
+    if (c == "metallic_roughness") return mat.tex_metallic_roughness;
+    if (c == "normal") return mat.tex_normal;
+    if (c == "occlusion") return mat.tex_occlusion;
+    if (c == "emissive") return mat.tex_emissive;
+    return -1;
+}
+
+int clear_material_texture_slot(Material& mat, const std::string& slot) {
+    const std::string c = texture_slot_canonical(slot);
+    int* field = nullptr;
+    if (c == "base_color") field = &mat.tex_base_color;
+    else if (c == "metallic_roughness") field = &mat.tex_metallic_roughness;
+    else if (c == "normal") field = &mat.tex_normal;
+    else if (c == "occlusion") field = &mat.tex_occlusion;
+    else if (c == "emissive") field = &mat.tex_emissive;
+    if (field == nullptr) return -1;
+    const int was = *field;
+    *field = -1;
+    return was;
+}
+
+bool measure_normal_strength(const std::vector<uint8_t>& png_bytes, double scale,
+                             NormalStrength& out, std::string& err) {
+    int w = 0, h = 0;
+    std::vector<uint8_t> rgba;
+    if (!decode_png_rgba(png_bytes, w, h, rgba, err)) return false;
+    std::vector<double> degs;
+    degs.reserve(rgba.size() / 4);
+    double sum_deg = 0.0, max_deg = 0.0;
+    const size_t count = rgba.size() / 4;
+    for (size_t i = 0; i < count; ++i) {
+        // glTF normalTexture.scale multiplies the tangent-space XY.
+        const double nx = (2.0 * rgba[i * 4] / 255.0 - 1.0) * scale;
+        const double ny = (2.0 * rgba[i * 4 + 1] / 255.0 - 1.0) * scale;
+        const double nz = 2.0 * rgba[i * 4 + 2] / 255.0 - 1.0;
+        const double len = std::sqrt(nx * nx + ny * ny + nz * nz);
+        if (len < 1e-9) continue;
+        double cosang = nz / len;
+        cosang = cosang < 0.0 ? 0.0 : (cosang > 1.0 ? 1.0 : cosang);
+        const double deg = std::acos(cosang) * 180.0 / 3.141592653589793;
+        degs.push_back(deg);
+        sum_deg += deg;
+        max_deg = std::max(max_deg, deg);
+    }
+    if (degs.empty()) {
+        err = "normal map has no readable texels";
+        return false;
+    }
+    std::sort(degs.begin(), degs.end());
+    out.mean_deg = sum_deg / static_cast<double>(degs.size());
+    out.p95_deg = degs[static_cast<size_t>(0.95 * (degs.size() - 1))];
+    out.max_deg = max_deg;
+    out.texels = degs.size();
+    return true;
+}
+
 namespace {
 
 void mesh_bounds(const Mesh& m, Vec3& lo, Vec3& hi) {

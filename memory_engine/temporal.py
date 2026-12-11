@@ -19,6 +19,8 @@ class TimelineEvent:
     valid_to: str | None
     action: str
     origin: str = "grounded"
+    content_truncated: bool = False
+    content_length: int = 0
 
 
 @dataclass(frozen=True)
@@ -58,7 +60,10 @@ def timeline(
     include_simulated: bool = False,
 ) -> list[TimelineEvent]:
     """Ordered history of a topic: remembers + supersessions visible on the ledger."""
-    from memory_engine.memory import _load_ledger, _load_simulated_ledger, SUPERSEDED
+    from memory_engine.memory import (
+        _load_ledger, _load_simulated_ledger, SUPERSEDED,
+        _recall_content_fields,
+    )
 
     events: list[TimelineEvent] = []
     for r in _load_ledger() or []:
@@ -73,10 +78,13 @@ def timeline(
             continue
         if until and vf and vf > until:
             continue
+        _cf = _recall_content_fields(str(r.get("content", "")))
         events.append(TimelineEvent(
             id=str(r.get("id", "")),
             topic=str(r.get("topic", topic)),
-            content=str(r.get("content", ""))[:5000],
+            content=_cf["content"],
+            content_truncated=_cf["content_truncated"],
+            content_length=_cf["content_length"],
             valid_from=str(vf),
             valid_to=r.get("valid_to"),
             action=str(action or "remember"),
@@ -93,10 +101,13 @@ def timeline(
                 continue
             if until and vf and vf > until:
                 continue
+            _cf = _recall_content_fields(str(r.get("content", "")))
             events.append(TimelineEvent(
                 id=str(r.get("id", "")),
                 topic=str(r.get("topic", topic)),
-                content=str(r.get("content", ""))[:5000],
+                content=_cf["content"],
+                content_truncated=_cf["content_truncated"],
+                content_length=_cf["content_length"],
                 valid_from=str(vf),
                 valid_to=r.get("valid_to"),
                 action=str(r.get("action") or "simulate"),

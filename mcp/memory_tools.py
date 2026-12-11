@@ -379,7 +379,23 @@ def _fact_line(r, prefix=""):
     pri = r.get("priority", "-")
     status = r.get("epistemic_status") or "unlabeled"
     mark = _EPISTEMIC_MARK.get(status, f"[{status}]")
-    content = r.get("content", "")[:5000]
+    # Issue #480: never truncate silently. Cap is configurable via
+    # MEM20_RECALL_CONTENT_LIMIT (default 5000, 0 = unlimited, matching
+    # memory_engine.memory.RECALL_CONTENT_LIMIT); a cut fact carries an
+    # explicit marker with the full length, including when the engine
+    # already truncated it upstream (content_truncated/content_length).
+    content = r.get("content", "") or ""
+    try:
+        _limit = int(os.environ.get("MEM20_RECALL_CONTENT_LIMIT", "5000"))
+    except ValueError:
+        _limit = 5000
+    _total = r.get("content_length") or len(content)
+    if r.get("content_truncated"):
+        content += (f"\n   [TRUNCATED: showing first {len(content)} of "
+                    f"{_total} chars]")
+    elif _limit and _limit > 0 and len(content) > _limit:
+        content = content[:_limit] + (
+            f"\n   [TRUNCATED: showing first {_limit} of {_total} chars]")
     historical = ""
     if r.get("superseded_by"):
         overwritten = (r.get("valid_to") or "")[:10] or "unknown date"

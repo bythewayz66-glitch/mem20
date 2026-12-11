@@ -400,11 +400,28 @@ bool voxelize(const Mesh& m, int res, Field& f) {
 
 /// Naive surface nets. One vertex per cell that straddles the isosurface, and one
 /// quad per sign-changing grid edge spanning the four cells around it.
-bool surface_nets(const Field& f, Mesh& out) {
+///
+/// `shell_counts_inside` selects the sign field, and the two callers need
+/// different ones. The boolean combine resolves each operand's shell by side
+/// (reclassify_shell) so containment is true to the recorded surface, and its
+/// combined field is binary, so extraction there reads the side-aware test.
+/// Remesh/retopo extraction is designed around the interior-only sign field:
+/// topology sits at the shell's inner boundary, vertices snap to the recorded
+/// surface points, and retopo relaxation recovers the resulting inset bias.
+/// Feeding extraction the side-aware field instead shifted the boundary a
+/// layer outward, away from the cells holding the recorded points, and
+/// retopo fidelity regressed on every measure (issue #545) while boolean
+/// volume convergence depended only on the combine, not on extraction.
+bool surface_nets(const Field& f, Mesh& out, bool shell_counts_inside) {
     if (f.nx < 3 || f.ny < 3 || f.nz < 3) return false;
     const int cx = f.nx - 1, cy = f.ny - 1, cz = f.nz - 1;
     auto cidx = [cx, cy](int i, int j, int k) {
         return static_cast<std::size_t>((k * cy + j) * cx + i);
+    };
+    auto inside = [&](int i, int j, int k) {
+        if (shell_counts_inside) return f.inside(i, j, k);
+        return i >= 0 && j >= 0 && k >= 0 && i < f.nx && j < f.ny && k < f.nz &&
+               f.at(i, j, k) == kInterior;
     };
     std::vector<int> cell_vertex(static_cast<std::size_t>(cx) * cy * cz, -1);
 
@@ -418,7 +435,7 @@ bool surface_nets(const Field& f, Mesh& out) {
                 bool s[8];
                 int mask = 0;
                 for (int c = 0; c < 8; ++c) {
-                    s[c] = f.inside(i + ((c >> 0) & 1), j + ((c >> 1) & 1),
+                    s[c] = inside(i + ((c >> 0) & 1), j + ((c >> 1) & 1),
                                     k + ((c >> 2) & 1));
                     if (s[c]) mask |= 1 << c;
                 }
@@ -494,11 +511,11 @@ bool surface_nets(const Field& f, Mesh& out) {
     for (int k = 1; k < cz; ++k) {
         for (int j = 1; j < cy; ++j) {
             for (int i = 0; i < cx; ++i) {
-                if (f.inside(i, j, k) == f.inside(i + 1, j, k)) continue;
+                if (inside(i, j, k) == inside(i + 1, j, k)) continue;
                 const int c[4] = {cell_vertex[cidx(i, j, k)], cell_vertex[cidx(i, j - 1, k)],
                                   cell_vertex[cidx(i, j - 1, k - 1)],
                                   cell_vertex[cidx(i, j, k - 1)]};
-                quad(c, Vec3{f.inside(i, j, k) ? 1.0f : -1.0f, 0.0f, 0.0f});
+                quad(c, Vec3{inside(i, j, k) ? 1.0f : -1.0f, 0.0f, 0.0f});
             }
         }
     }
@@ -506,7 +523,7 @@ bool surface_nets(const Field& f, Mesh& out) {
     for (int k = 1; k < cz; ++k) {
         for (int j = 0; j < cy; ++j) {
             for (int i = 1; i < cx; ++i) {
-                if (f.inside(i, j, k) == f.inside(i, j + 1, k)) continue;
+                if (inside(i, j, k) == inside(i, j + 1, k)) continue;
                 const int c[4] = {cell_vertex[cidx(i, j, k)], cell_vertex[cidx(i, j, k - 1)],
                                   cell_vertex[cidx(i - 1, j, k - 1)],
                                   cell_vertex[cidx(i - 1, j, k)]};
@@ -515,7 +532,7 @@ bool surface_nets(const Field& f, Mesh& out) {
                 // passes. This one was negated, which wound every y quad
                 // inwards: still watertight, still the right size, but the
                 // divergence-theorem volume cancelled to a third of the truth.
-                quad(c, Vec3{0.0f, f.inside(i, j, k) ? 1.0f : -1.0f, 0.0f});
+                quad(c, Vec3{0.0f, inside(i, j, k) ? 1.0f : -1.0f, 0.0f});
             }
         }
     }
@@ -523,11 +540,11 @@ bool surface_nets(const Field& f, Mesh& out) {
     for (int k = 0; k < cz; ++k) {
         for (int j = 1; j < cy; ++j) {
             for (int i = 1; i < cx; ++i) {
-                if (f.inside(i, j, k) == f.inside(i, j, k + 1)) continue;
+                if (inside(i, j, k) == inside(i, j, k + 1)) continue;
                 const int c[4] = {cell_vertex[cidx(i, j, k)], cell_vertex[cidx(i - 1, j, k)],
                                   cell_vertex[cidx(i - 1, j - 1, k)],
                                   cell_vertex[cidx(i, j - 1, k)]};
-                quad(c, Vec3{0.0f, 0.0f, f.inside(i, j, k) ? 1.0f : -1.0f});
+                quad(c, Vec3{0.0f, 0.0f, inside(i, j, k) ? 1.0f : -1.0f});
             }
         }
     }
@@ -593,7 +610,9 @@ MeshStats mesh_stats(const Mesh& m) {
 bool remesh_mesh(const Mesh& in, Mesh& out, int res) {
     Field f;
     if (!voxelize(in, res, f)) return false;
-    return surface_nets(f, out);
+    // Interior-only sign field: see surface_nets. The shell side flags that
+    // voxelize computed are for boolean containment, not for extraction here.
+    return surface_nets(f, out, false);
 }
 
 bool boolean_mesh(const Mesh& a, const Mesh& b, Mesh& out, int mode, int res) {
@@ -720,7 +739,9 @@ bool boolean_mesh(const Mesh& a, const Mesh& b, Mesh& out, int mode, int res) {
         }
         fo.state.swap(next);
     }
-    return surface_nets(fo, out);
+    // Side-aware sign field: the combined field is binary, and containment was
+    // resolved by shell side in the combine above (see surface_nets).
+    return surface_nets(fo, out, true);
 }
 
 }  // namespace kiln

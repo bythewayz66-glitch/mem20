@@ -6926,3 +6926,53 @@ defect only.
   imported STL refuses with its boundary-edge count named
   (the manufacture check on such a mesh names the same
   defects); welding on import is not built here.
+
+## v4.5 step 1 — merge Kilnz v4.0 into main + issue #545 (Dec 11, 2026)
+
+- [x] **Merge:** Kilnz v4.0 tip `2c04a97` merged into
+      origin/main `92b97b5` as `788eacc` (clean textual
+      merge; Jesse ordered v4.5 merge-to-main first,
+      Dec 11, 2026).
+- [x] **Issue #545 — retopo regression from the boolean
+      shell fix:** main commit `3937c19` classified the
+      voxel surface shell by side so boolean containment
+      stopped eroding solids by one cell (union error
+      3.25% plateau → 1.20% at res 96). It changed the
+      shared `Field::inside()`, which `surface_nets` also
+      samples as its extraction sign field, so remesh/
+      retopo extraction topology shifted a layer outward,
+      away from the cells holding the recorded surface
+      points vertices snap to. Seven retopo tests failed
+      identically on pure origin/main and on the merge
+      tree (volume error 3.563% vs raw remesh 1.694%,
+      cube quad_ratio 0.467, error rising with density
+      3.563% → 5.968%, triangle counts 444/960/220
+      against pins 540/1740/300).
+- [x] **Fix:** extraction sign semantics are now an
+      explicit `surface_nets` parameter. The boolean
+      combine keeps side-aware containment
+      (`inside_at`, shell classified by side); its
+      combined field is binary, so boolean output is
+      unchanged. Remesh/retopo extraction reads the
+      interior-only sign field it was designed around —
+      topology at the shell's inner boundary, vertices
+      snapped to recorded surface points, relaxation
+      recovering the inset bias. No test pins changed.
+- [x] **Measured after:** retopo sphere target 500
+      volume error 4.559% (raw remesh extraction bias
+      49.474% at that setting, recovered by relaxation),
+      target 3000 error 3.055% (falls with density),
+      540 triangles, worst aspect 1,848,188 → 2.87;
+      cube quad_ratio 0.724, 300 triangles, watertight.
+      Boolean union of two overlapping cubes: error
+      2.74% at res 48, 1.20% at res 96, watertight —
+      convergence from `3937c19` intact.
+- [x] **Verification:** clean rebuild, 0 warnings; op
+      sync, vision gates, doc sync exit 0 (529 ops);
+      P16 acceptance PASS 8/8. Full pytest **1418
+      passed, 7 skipped** (1414 from the Kilnz branch
+      plus main's 4 boolean convergence tests).
+- **Honestly not carried:** no CI workflow runs the
+      Kilnz tests (issue #545) — the regression reached
+      main because nothing ran them there. Adding CI is
+      a separate slice, not done here.

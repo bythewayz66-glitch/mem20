@@ -57,3 +57,67 @@ def test_health_endpoint_serves_metrics():
     finally:
         if httpd is not None:
             httpd.shutdown()
+
+
+def _call(s, name, arguments):
+    import asyncio
+
+    params = type("P", (), {"name": name, "arguments": arguments})()
+    return asyncio.new_event_loop().run_until_complete(s._handle_call_tool(None, params))
+
+
+def test_memory_tool_failure_is_mcp_error():
+    """#477: plain-text memory failures must carry is_error=True."""
+    s = server.Mem20MCPServer()
+    # Missing epistemic_status: handler returns "Error: ..." prose, no store write.
+    res = _call(s, "memory_store", {"content": "x"})
+    assert res.is_error is True
+    assert res.content[0].text.startswith("Error:")
+    res = _call(s, "memory_recall_semantic", {})
+    assert res.is_error is True
+    assert "query is required" in res.content[0].text
+
+
+def test_memory_error_classifier_shapes():
+    f = server._is_memory_error_result
+    for text in (
+        "Error storing memory: boom",
+        "Error: query is required",
+        "Access denied: namespace does not exist",
+        "No memories found for query: 'x'",
+        "No self-model found for identity 'a'.",
+        "VETO / BLOCKED: simulated",
+    ):
+        assert f("memory_store", text) is True, text
+        assert f("self_model_get", text) is True, text
+    for text in (
+        "Stored in mem20 memory: [general] hi",
+        "Memory recall results for 'x':\n\nError handling notes...",
+        "**Self-Model — a**",
+        "✅ Stored in shared namespace: ns",
+        "No contradictions found for topic: x",
+    ):
+        assert f("memory_recall", text) is False, text
+    # Non-memory tools are untouched: their success text may start with Error.
+    assert f("some_other_tool", "Error: not a memory failure") is False
+    assert f("memory_store", None) is False
+
+
+def test_memory_tool_success_stays_not_error():
+    s = server.Mem20MCPServer()
+
+    async def fake_execute(tool_name, arguments):
+        return "Stored in mem20 memory: [general] hi (tags: )"
+
+    s._execute_tool = fake_execute
+    res = _call(s, "memory_store", {"content": "hi", "epistemic_status": "observed"})
+    assert res.is_error is False
+    assert res.content[0].text.startswith("Stored in mem20 memory:")
+
+    async def fake_denied(tool_name, arguments):
+        return "Access denied: namespace does not exist"
+
+    s._execute_tool = fake_denied
+    res = _call(s, "memory_shared_recall", {"namespace": "nope", "query": "x"})
+    assert res.is_error is True
+    assert res.content[0].text.startswith("Access denied")

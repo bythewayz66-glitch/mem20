@@ -40,8 +40,8 @@
     },
     {
       "name": "P6 Animation (all of it): curves, interpolation, easing, drivers, NLA, procedural gaits, motion planning",
-      "status": "planned",
-      "notes": "",
+      "status": "done",
+      "notes": "v4.0 slice 4 (Dec 11, 2026), branch kilnz/v4.0/p6-animation, base 3c991c9: clips/key/step-linear-bezier interpolation, procedural gaits, goal motion plans and two-clip motion blend already existed (Pillar 3, Family I) and were verified, not rebuilt. Built here: easing on every segment (28 analytic curves sine/quad/cubic/quart/expo/circ/back/bounce/elastic in/out/inout plus none, ease_eval), f-curve editing (curve_report/curve_edit: delete/move/set value/interp/ease/tangents, scale_time/offset_time with collision refusal), drivers (driver_add/remove/report/eval: linear/signed-square/signed-sqrt/sine/abs expressions with scale/offset/clamp, cycles refused at add, dependency-order evaluation after clip/NLA), NLA layering (nla_add/remove/set/report: repeat, weight, fades, replace/additive over the active clip), anim_bake (stack or clip, optionally with drivers, to a plain linear clip - the glTF export path for easing/NLA/drivers, all three named by interop loss prediction until baked), motion_path (arc-length Catmull-Rom root motion at constant speed, yaw facing travel, closed loops, eased progress). 13 new ops each with a DSL verb; op count 466 -> 479, opset 1:479:fnv1a:02fb8ebc68b7904f, V1 no-verb stays 42. Full pytest 1267 passed, 7 skipped (54 new); gates green. Not carried: easing/drivers/NLA in any file format (bake first); drivers are named expressions, not scripting; motion_path yaw only, rig roots only.",
       "jobid": "e8249bcf-a453-499b-9cf0-2a82ecf43398"
     },
     {

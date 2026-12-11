@@ -211,6 +211,11 @@ Each op is an object with field "op". Supported ops:
   - {\"op\":\"rig_ground_align\",\"ground_y\":0}  (plant onto a ground mesh or plane, tilt from the measured slope between the feet)  / {\"op\":\"rig_pole_vector\",\"tip\":\"Hand.L\"}  (pole vector, bend angle; `\"apply\": true` with `\"pole\"` twists the mid joint)  / {\"op\":\"rig_fk_ik_blend\",\"tip\":\"Hand.L\",\"target\":[0.5,1.2,0.3],\"blend\":0.5}  (FK/IK blend for a two-bone chain, tip positions reported)  / {\"op\":\"rig_weight_norm\"}  (diagnose weight defects per class, apply the minimal cleanup)
   - {\"op\":\"rig_mocap_import\",\"path\":\"walk.bvh\"}  (BVH/FBX import plus cleanup: static rotation tracks dropped, foot sliding removed)  / {\"op\":\"rig_motion_blend\",\"a\":\"Walk\",\"b\":\"Run\",\"weight\":0.5}  (blend two clips into a new clip, contact-aware)  / {\"op\":\"rig_procedural_gait\",\"gait\":\"walk\",\"frames\":24}  (walk, run or idle cycle as real keyframes)  / {\"op\":\"rig_motion_plan\",\"goal\":{\"type\":\"reach\",\"bone\":\"Hand.R\",\"target\":[0.5,1.2,0.3]}}  (plan reach, move_to, crouch or look_at as a keyframed clip, reached error measured)
   - {\"op\":\"rig_validate\"}  (every rig problem: orphans, cycles, duplicates, zero-length bones, asymmetry, missing bones, bad weights, dangling controls)  / {\"op\":\"rig_solve_report\"}  (which solver produced a pose and why: constraints re-run, IK residuals, per-bone provenance)
+- Animation, all of it (v4.0 P6). F-curves are first-class: curve_report lists keys/interp/ease/tangents and samples a frame; curve_edit deletes, moves, retimes (scale_time/offset_time, collision-refused) and sets value/interp/ease/tangents. Easing warps segment time with the analytic sine/quad/cubic/quart/expo/circ/back/bounce/elastic in/out/inout curves (key op takes "ease"; ease_eval measures one). Drivers compute one channel component from another by a named expression (linear/square/sqrt/sine/abs, scale/offset/clamp), cycle-refused, evaluated in dependency order after the clip sample. NLA strips place clips on the timeline with repeat, weight, fades and replace/additive blending over the active clip, in stack order. anim_bake samples the stack (or one clip, optionally with drivers) into a plain linear clip, which is how easing/NLA/drivers reach glTF. motion_path keys a node or rig root along an arc-length-parameterized Catmull-Rom spline through waypoints, facing travel direction.
+  - {\"op\":\"curve_report\",\"clip\":\"bob\",\"frame\":12}  (curves, keys, sampled value)  / {\"op\":\"curve_edit\",\"action\":\"set_ease\",\"target\":\"Box\",\"channel\":\"location\",\"frame\":1,\"ease\":\"cubic_out\"}  (delete/move/set_value/set_interp/set_ease/set_tangents/scale_time/offset_time)  / {\"op\":\"ease_eval\",\"ease\":\"bounce_out\",\"u\":0.5}  (analytic easing value; no args lists all 28)
+  - {\"op\":\"driver_add\",\"name\":\"gear\",\"source\":\"Wheel\",\"source_channel\":\"rotation\",\"source_axis\":\"x\",\"target\":\"Axle\",\"target_channel\":\"rotation\",\"target_axis\":\"x\",\"mode\":\"linear\",\"scale\":-0.5}  / {\"op\":\"driver_eval\"}  (apply drivers now; set_frame applies them too)  / {\"op\":\"nla_add\",\"name\":\"wave\",\"clip\":\"Wave\",\"start\":10,\"weight\":0.5,\"fade_in\":6,\"blend\":\"additive\"}  / {\"op\":\"nla_report\",\"frame\":12}  (strips with influence at a frame)
+  - {\"op\":\"anim_bake\",\"name\":\"baked\",\"source\":\"stack\",\"drivers\":true}  (stack to plain clip for export)  / {\"op\":\"motion_path\",\"target\":\"Hips\",\"name\":\"patrol\",\"frames\":96,\"waypoints\":[[0,1,0],[2,1,0],[2,1,2],[0,1,2]],\"closed\":true}  (constant-speed spline, facing travel)
+
 
 - mem20 substrate integration, Family J (v3.0 P13 slice 10). Kilnz as a citizen of mem20: toolchest registration any agent can discover, a memory-backed asset catalogue, content-addressed lineage in the braid (kiln-local FNV-1a hashes, not submitted anywhere), skills learned from journal ops that actually ran, crew fan-out and task splitting for subagents, chains with mem20yetiz and other organs (external steps are recorded, never executed), honest external-output labelling, roadmap reporting from the live registry, confidence handoffs, failure propagation with the Family D error taxonomy, shared recipes, estate-wide dedup by content hash, a request queue with a schema and quotas enforced at fulfil time, asset lifecycle, reproducible release bundles, and a recorded final say on native-vs-delegated. No live mem20 server and no network in this engine: named actors share one engine, and a record that was never acted on says so.
   - {\"op\":\"mem_toolchest\",\"action\":\"register\"}  (register Kilnz: live op count, families, hardware)  / {\"op\":\"mem_catalog\",\"action\":\"add\",\"target\":\"Cube\"}  (catalogue a live mesh, measured hash and triangles)  / {\"op\":\"mem_braid\",\"action\":\"commit\",\"asset\":\"Cube\"}  (braid commit, FNV-1a hash chain)  / {\"op\":\"mem_skill_capture\",\"action\":\"capture\",\"name\":\"box-and-paint\"}  (learn a skill from the journal's successful ops)
@@ -1056,6 +1061,129 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
     if (c == "pbr_check") {
         nlohmann::json op = {{"op", "pbr_check"}};
         if (t.size() >= 2) op["target"] = t[1];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // Animation, all of it (v4.0 P6). One verb per op, so the V1
+    // no-verb count stays at its pinned 42.
+    if (c == "ease_eval") {
+        nlohmann::json op = {{"op", "ease_eval"}};
+        if (t.size() >= 2) op["ease"] = t[1];
+        if (t.size() >= 3 && is_number(t[2])) op["u"] = to_f(t[2]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "curve_report") {
+        nlohmann::json op = {{"op", "curve_report"}};
+        if (t.size() >= 2) op["clip"] = t[1];
+        if (t.size() >= 3) op["target"] = t[2];
+        if (t.size() >= 4 && is_number(t[3])) op["frame"] = static_cast<int>(to_f(t[3]));
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "curve_edit") {
+        // curve_edit <action> <target> <channel> <frame> [to_frame|ease|interp]
+        if (t.size() < 5 || !is_number(t[4])) return false;
+        nlohmann::json op = {{"op", "curve_edit"},
+                             {"action", t[1]},
+                             {"target", t[2]},
+                             {"channel", t[3]},
+                             {"frame", static_cast<int>(to_f(t[4]))}};
+        if (t.size() >= 6) {
+            if (t[1] == "move" && is_number(t[5]))
+                op["to_frame"] = static_cast<int>(to_f(t[5]));
+            else if (t[1] == "set_ease") op["ease"] = t[5];
+            else if (t[1] == "set_interp") op["interp"] = t[5];
+            else if (t[1] == "scale_time" && is_number(t[5]))
+                op["factor"] = to_f(t[5]);
+            else if (t[1] == "offset_time" && is_number(t[5]))
+                op["offset"] = static_cast<int>(to_f(t[5]));
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "driver_add") {
+        // driver_add <name> <source> <target> [mode] [scale] [offset]
+        // (location.x -> location.x; use the JSON op for other axes)
+        if (t.size() < 4) return false;
+        nlohmann::json op = {{"op", "driver_add"},
+                             {"name", t[1]},
+                             {"source", t[2]},
+                             {"target", t[3]}};
+        if (t.size() >= 5) op["mode"] = t[4];
+        if (t.size() >= 6 && is_number(t[5])) op["scale"] = to_f(t[5]);
+        if (t.size() >= 7 && is_number(t[6])) op["offset"] = to_f(t[6]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "driver_remove") {
+        if (t.size() < 2) return false;
+        ops = nlohmann::json::array({nlohmann::json::object(
+            {{"op", "driver_remove"}, {"name", t[1]}})});
+        return true;
+    }
+    if (c == "driver_report") {
+        ops = nlohmann::json::array({nlohmann::json::object({{"op", "driver_report"}})});
+        return true;
+    }
+    if (c == "driver_eval") {
+        ops = nlohmann::json::array({nlohmann::json::object({{"op", "driver_eval"}})});
+        return true;
+    }
+    if (c == "nla_add") {
+        // nla_add <name> <clip> [start] [weight] [blend]
+        if (t.size() < 3) return false;
+        nlohmann::json op = {{"op", "nla_add"}, {"name", t[1]}, {"clip", t[2]}};
+        if (t.size() >= 4 && is_number(t[3])) op["start"] = static_cast<int>(to_f(t[3]));
+        if (t.size() >= 5 && is_number(t[4])) op["weight"] = to_f(t[4]);
+        if (t.size() >= 6) op["blend"] = t[5];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "nla_remove") {
+        if (t.size() < 2) return false;
+        ops = nlohmann::json::array({nlohmann::json::object(
+            {{"op", "nla_remove"}, {"name", t[1]}})});
+        return true;
+    }
+    if (c == "nla_set") {
+        // nla_set <name> <weight>
+        if (t.size() < 3 || !is_number(t[2])) return false;
+        ops = nlohmann::json::array({nlohmann::json::object(
+            {{"op", "nla_set"}, {"name", t[1]}, {"weight", to_f(t[2])}})});
+        return true;
+    }
+    if (c == "nla_report") {
+        nlohmann::json op = {{"op", "nla_report"}};
+        if (t.size() >= 2 && is_number(t[1]))
+            op["frame"] = static_cast<int>(to_f(t[1]));
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "anim_bake") {
+        // anim_bake <name> [stack|clip]
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "anim_bake"}, {"name", t[1]}};
+        if (t.size() >= 3) op["source"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "motion_path") {
+        // motion_path <target> <name> <frames> <x y z> [<x y z> ...]
+        if (t.size() < 10 || !is_number(t[3]) || (t.size() - 4) % 3 != 0)
+            return false;
+        nlohmann::json op = {{"op", "motion_path"},
+                             {"target", t[1]},
+                             {"name", t[2]},
+                             {"frames", static_cast<int>(to_f(t[3]))}};
+        nlohmann::json wps = nlohmann::json::array();
+        for (size_t i = 4; i + 2 < t.size(); i += 3) {
+            if (!is_number(t[i]) || !is_number(t[i + 1]) || !is_number(t[i + 2]))
+                return false;
+            wps.push_back(nlohmann::json::array(
+                {to_f(t[i]), to_f(t[i + 1]), to_f(t[i + 2])}));
+        }
+        op["waypoints"] = wps;
         ops = nlohmann::json::array({op});
         return true;
     }

@@ -133,6 +133,35 @@ struct Mesh {
 /// How a keyframe interpolates towards the next one.
 enum class Interp { Step, Linear, Bezier };
 
+/// Easing applied to the segment parameter before interpolation
+/// (v4.0 P6). `None` is the plain parameter. The named curves are the
+/// standard analytic definitions (sine/quad/cubic/quart/expo/circ/
+/// back/bounce/elastic, each in/out/in-out); they warp time, so they
+/// compose with Linear and Bezier segments and are ignored by Step.
+/// glTF has no easing slot: an eased segment exports as its interp
+/// mode only, so `anim_bake` is how the eased shape reaches a file.
+enum class Ease {
+    None = 0,
+    SineIn, SineOut, SineInOut,
+    QuadIn, QuadOut, QuadInOut,
+    CubicIn, CubicOut, CubicInOut,
+    QuartIn, QuartOut, QuartInOut,
+    ExpoIn, ExpoOut, ExpoInOut,
+    CircIn, CircOut, CircInOut,
+    BackIn, BackOut, BackInOut,
+    BounceIn, BounceOut, BounceInOut,
+    ElasticIn, ElasticOut, ElasticInOut
+};
+
+/// Canonical name ("sine_in", ...) for an easing, "none" for None.
+const char* ease_name(Ease e);
+/// Parse a canonical name or an "ease_in_sine" style alias.
+/// Returns false (and leaves `out` alone) for an unknown name.
+bool parse_ease(const std::string& s, Ease& out);
+/// Eased parameter for u in [0,1], by the analytic definition.
+/// Endpoints are exact: f(0)=0 and f(1)=1 for every curve.
+double ease_apply(Ease e, double u);
+
 /// One channel of one node over time.
 ///
 /// `in_tan` and `out_tan` are Hermite slopes in value units per frame, which is
@@ -145,6 +174,9 @@ struct Keyframe {
     Interp interp = Interp::Linear;
     Vec3 in_tan{0, 0, 0};
     Vec3 out_tan{0, 0, 0};
+    /// Time warp for the segment starting at this key (v4.0 P6).
+    /// Last field so existing aggregate initializers keep compiling.
+    Ease ease = Ease::None;
 };
 
 /// Which transform a track drives.
@@ -177,6 +209,57 @@ struct Clip {
     const Track* track_for(const std::string& node, Channel channel) const;
     int track_count() const { return static_cast<int>(tracks.size()); }
     int key_count() const;
+};
+
+/// A driver (v4.0 P6): one component of one node's channel computed
+/// from one component of another's, evaluated after the clip/NLA
+/// sample in `apply_frame`, in dependency order. The expression is a
+/// named function, never arbitrary code:
+///   linear: offset + scale * x
+///   square: offset + scale * x * |x|      (signed, keeps direction)
+///   sqrt:   offset + scale * sign(x) * sqrt(|x|)
+///   sine:   offset + scale * sin(x degrees)
+///   abs:    offset + scale * |x|
+/// `clamp` then bounds the result to [min_value, max_value]. Drivers
+/// form a graph over (node, channel, axis); a cycle is refused at
+/// `driver_add` time and skipped (counted) if one arrives via load.
+struct Driver {
+    std::string name;
+    std::string source_node;
+    Channel source_channel = Channel::Location;
+    int source_axis = 0;  ///< 0=x, 1=y, 2=z
+    std::string target_node;
+    Channel target_channel = Channel::Location;
+    int target_axis = 0;
+    std::string mode = "linear";
+    double scale = 1.0;
+    double offset = 0.0;
+    bool clamp = false;
+    double min_value = 0.0;
+    double max_value = 0.0;
+    bool enabled = true;
+};
+
+/// One NLA strip (v4.0 P6): a clip placed on the timeline and blended
+/// over whatever the strips below it (and the active clip) produced.
+/// Strips evaluate in vector order. `start` is the first timeline
+/// frame; the strip plays the clip `repeat` times at clip speed, so
+/// its length is ceil(clip_span * repeat) frames. Influence is
+/// `weight` ramped by `fade_in`/`fade_out` frames at the ends.
+/// Replace strips lerp the running value toward the strip value by
+/// the influence; additive strips add (strip value minus the clip's
+/// first-frame value) scaled by the influence, so an additive clip
+/// authored around its start pose layers motion without a jump.
+struct NlaStrip {
+    std::string name;
+    std::string clip;
+    int start = 1;
+    double repeat = 1.0;
+    double weight = 1.0;
+    int fade_in = 0;
+    int fade_out = 0;
+    bool additive = false;
+    bool enabled = true;
 };
 
 /// One image texture held in the scene.
@@ -486,6 +569,13 @@ struct Scene {
     /// animated something, which it previously could not.
     std::vector<Clip> clips;
     int active_clip = -1;
+
+    /// Drivers and NLA strips (v4.0 P6). Serialized in scene JSON
+    /// like the clips, so save/load, undo and the journal round-trip
+    /// them; an entry naming a node/clip that does not exist is kept
+    /// (it may resolve after an import) but skipped at evaluation.
+    std::vector<Driver> drivers;
+    std::vector<NlaStrip> nla_strips;
 
     /// Live constraints (see Constraint above). Serialized in scene JSON.
     std::vector<Constraint> constraints;
@@ -1025,6 +1115,59 @@ struct ClipSample {
     Vec3 scale{1, 1, 1};
 };
 void sample_clip(const Clip& c, int frame, std::vector<std::pair<std::string, ClipSample>>& out);
+
+/// A sampled pose with channel presence (v4.0 P6). `sample_clip`
+/// loses which channels a clip actually drives; NLA blending and
+/// baking need presence, because blending a default scale of 1 over
+/// a real one would invent motion.
+struct AnimSample {
+    Vec3 location{0, 0, 0};
+    Vec3 rotation_deg{0, 0, 0};
+    Vec3 scale{1, 1, 1};
+    bool has_location = false;
+    bool has_rotation = false;
+    bool has_scale = false;
+};
+void sample_clip_full(const Clip& c, int frame,
+                      std::vector<std::pair<std::string, AnimSample>>& out);
+
+/// Influence of an NLA strip at a timeline frame: 0 when disabled,
+/// outside its placed range, or naming a missing clip; otherwise
+/// weight ramped by the fades. Also reports the clip-local frame.
+double nla_strip_influence(const Scene& s, const NlaStrip& strip, int frame,
+                           int* local_frame_out);
+/// Last timeline frame a strip covers, or start-1 when its clip is
+/// missing/empty.
+int nla_strip_end(const Scene& s, const NlaStrip& strip);
+/// Sample the whole animation stack at `frame`: active clip first,
+/// then each enabled NLA strip in order. Drivers are NOT applied
+/// here (they read live node values); see apply_drivers.
+void sample_animation(const Scene& s, int frame,
+                      std::vector<std::pair<std::string, AnimSample>>& out);
+
+/// Evaluate one driver's expression at source value x.
+double driver_expression(const Driver& d, double x);
+/// True when adding `candidate` would close a dependency cycle
+/// among the scene's enabled drivers.
+bool driver_creates_cycle(const Scene& s, const Driver& candidate);
+/// Apply every enabled driver to the live nodes, in dependency
+/// order. Returns how many applied; drivers naming a missing node
+/// or caught in a loaded cycle are counted in `skipped_out`.
+int apply_drivers(Scene& s, int* skipped_out);
+/// Apply drivers onto a sampled pose instead of the live nodes
+/// (for anim_bake): source values come from the sample when the
+/// channel is present there, else from the live node.
+int apply_drivers_to_samples(Scene& s,
+                             std::vector<std::pair<std::string, AnimSample>>& samples,
+                             int* skipped_out);
+
+/// Point and tangent on a Catmull-Rom spline through `waypoints` at
+/// arc-length parameter u in [0,1] (v4.0 P6 motion planning), so
+/// equal u steps move equal distances. `closed` wraps the spline.
+/// Returns false for fewer than 2 waypoints or a zero-length path;
+/// `length_out` receives the measured arc length.
+bool motion_path_sample(const std::vector<Vec3>& waypoints, bool closed, double u,
+                        Vec3& pos_out, Vec3& tangent_out, double& length_out);
 
 /// Re-map a clip's tracks onto the bones present in `target`, matching by bone
 /// name. Tracks with no counterpart are dropped and counted in `dropped_out`

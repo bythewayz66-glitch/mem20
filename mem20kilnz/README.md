@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **466 ops** on the C++ kernel, with an automated drift guard
+- **479 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -64,6 +64,22 @@ not a roadmap.
   fields. Blender 5.2.0 reads the exported material back as BLEND /
   backface-culling off / metallic 0.7 / roughness 0.35 / normal-map
   strength 2.0 (measured Dec 10, 2026).
+- **Animation, all of it (v4.0 P6).** Clips of per-channel f-curves
+  (step/linear/bezier, tangents) with easing on every segment — the
+  analytic sine/quad/cubic/quart/expo/circ/back/bounce/elastic
+  in/out/inout curves, measured by `ease_eval` — plus `curve_report` /
+  `curve_edit` (delete, move, retime with collision refusal, set
+  value/interp/ease/tangents). Drivers compute one channel component
+  from another by a named expression, cycle-refused, evaluated in
+  dependency order. NLA strips layer clips over the active clip with
+  repeat, weight, fades and replace/additive blending. `anim_bake`
+  samples the whole stack (optionally with drivers) into a plain
+  linear clip — how easing/NLA/drivers reach glTF, which carries none
+  of them; loss prediction names all three until baked.
+  `motion_path` keys a node or rig root along an arc-length
+  Catmull-Rom spline at constant speed, facing travel. Thirteen ops,
+  each with a DSL verb. Procedural gaits and goal motion plans are
+  Family I (`rig_procedural_gait`, `rig_motion_plan`).
 - **Mesh operations** including decimation, normals, booleans, remesh, smoothing,
   subdivision (loop, Catmull-Clark), wireframe, shrinkwrap, symmetrize, extrude,
   bevel, and per-vertex transform ops.

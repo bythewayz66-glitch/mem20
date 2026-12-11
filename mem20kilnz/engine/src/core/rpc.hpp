@@ -164,6 +164,12 @@ inline const std::vector<std::string>& op_names() {
         // volumes, SSS, compositing, denoise, light baking, IBL (v2.0 P11 slice 2)
         "env_set", "fog_set", "render_compose", "render_denoise", "light_bake",
         "clip_create", "clip_list", "clip_set", "clip_delete", "key", "retarget",
+        // animation, all of it (v4.0 P6): f-curves, easing, drivers,
+        // NLA layering, baking, path motion planning
+        "ease_eval", "curve_report", "curve_edit",
+        "driver_add", "driver_remove", "driver_report", "driver_eval",
+        "nla_add", "nla_remove", "nla_set", "nla_report",
+        "anim_bake", "motion_path",
         "graph_create", "graph_node", "graph_set", "graph_link", "graph_unlink",
         "graph_delete_node", "graph_info", "graph_types", "graph_evaluate",
         "graph_delete", "graph_param",

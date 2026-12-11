@@ -107,6 +107,79 @@ std::string lower_copy(std::string s) {
     return s;
 }
 
+// Animation channel/axis naming (v4.0 P6), shared by the curve,
+// driver and NLA ops so every surface spells them the same way.
+bool parse_channel(const std::string& s, Channel& out) {
+    const std::string t = lower_copy(s);
+    if (t == "location" || t == "translation") out = Channel::Location;
+    else if (t == "rotation") out = Channel::Rotation;
+    else if (t == "scale") out = Channel::Scale;
+    else return false;
+    return true;
+}
+const char* channel_name(Channel ch) {
+    return ch == Channel::Location ? "location"
+           : ch == Channel::Rotation ? "rotation"
+                                     : "scale";
+}
+bool parse_axis(const nlohmann::json& op, const char* key, int& out) {
+    if (!op.contains(key)) return true;
+    if (op[key].is_number()) {
+        out = static_cast<int>(op[key].get<double>());
+        return out >= 0 && out <= 2;
+    }
+    if (op[key].is_string()) {
+        const std::string t = lower_copy(op[key].get<std::string>());
+        if (t == "x") out = 0;
+        else if (t == "y") out = 1;
+        else if (t == "z") out = 2;
+        else return false;
+        return true;
+    }
+    return false;
+}
+const char* axis_name(int axis) { return axis == 0 ? "x" : (axis == 1 ? "y" : "z"); }
+nlohmann::json vec3_arr(Vec3 v) { return nlohmann::json::array({v.x, v.y, v.z}); }
+const char* interp_name(Interp i) {
+    return i == Interp::Step ? "step" : (i == Interp::Bezier ? "bezier" : "linear");
+}
+bool parse_interp(const std::string& s, Interp& out) {
+    const std::string t = lower_copy(s);
+    if (t == "step") out = Interp::Step;
+    else if (t == "linear") out = Interp::Linear;
+    else if (t == "bezier" || t == "smooth") out = Interp::Bezier;
+    else return false;
+    return true;
+}
+nlohmann::json driver_json(const Driver& d) {
+    return {{"name", d.name},
+            {"source_node", d.source_node},
+            {"source_channel", channel_name(d.source_channel)},
+            {"source_axis", axis_name(d.source_axis)},
+            {"target_node", d.target_node},
+            {"target_channel", channel_name(d.target_channel)},
+            {"target_axis", axis_name(d.target_axis)},
+            {"mode", d.mode},
+            {"scale", d.scale},
+            {"offset", d.offset},
+            {"clamp", d.clamp},
+            {"min_value", d.min_value},
+            {"max_value", d.max_value},
+            {"enabled", d.enabled}};
+}
+nlohmann::json strip_json(const Scene& s, const NlaStrip& st) {
+    return {{"name", st.name},
+            {"clip", st.clip},
+            {"start", st.start},
+            {"end", nla_strip_end(s, st)},
+            {"repeat", st.repeat},
+            {"weight", st.weight},
+            {"fade_in", st.fade_in},
+            {"fade_out", st.fade_out},
+            {"blend", st.additive ? "additive" : "replace"},
+            {"enabled", st.enabled}};
+}
+
 OpResult fail(const std::string& m) { return {false, m}; }
 OpResult ok(const std::string& m) { return {true, m}; }
 
@@ -906,6 +979,11 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     // evaluated material onto the target node, so it mutates.
     mutates = mutates && kind != "shader_eval" && kind != "shader_report" &&
               kind != "pbr_check";
+    // v4.0 P6 — animation reports read only; curve_edit, driver
+    // add/remove/eval, NLA add/remove/set, anim_bake and motion_path
+    // store or move nodes, so they mutate.
+    mutates = mutates && kind != "ease_eval" && kind != "curve_report" &&
+              kind != "driver_report" && kind != "nla_report";
     // P13 slice 10 — Family J mem20 substrate integration. A mem op
     // pushes undo only when it stores state in Scene::mem or writes
     // meshes to the live scene. The read-only actions are named per
@@ -4858,12 +4936,15 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
 
         std::string mode = require_str(op, "interp", "linear");
         Interp interp = Interp::Linear;
-        if (mode == "step") interp = Interp::Step;
-        else if (mode == "linear") interp = Interp::Linear;
-        else if (mode == "bezier" || mode == "smooth") interp = Interp::Bezier;
-        else {
+        if (!parse_interp(mode, interp)) {
             return fail("key: unknown interpolation '" + mode +
                         "'; use step, linear or bezier");
+        }
+        Ease ease = Ease::None;
+        if (op.contains("ease") &&
+            !parse_ease(require_str(op, "ease", "none"), ease)) {
+            return fail("key: unknown easing '" + require_str(op, "ease", "") +
+                        "'; use ease_eval with no arguments to list them");
         }
 
         int written = 0;
@@ -4889,6 +4970,11 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                 if (k.frame == frame) {
                     k.value = value;
                     k.interp = interp;
+                    k.ease = ease;
+                    if (op.contains("in_tan"))
+                        k.in_tan = require_vec3(op, "in_tan", k.in_tan);
+                    if (op.contains("out_tan"))
+                        k.out_tan = require_vec3(op, "out_tan", k.out_tan);
                     found = true;
                     ++replaced;
                     break;
@@ -4899,6 +4985,9 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                 k.frame = frame;
                 k.value = value;
                 k.interp = interp;
+                k.ease = ease;
+                if (op.contains("in_tan")) k.in_tan = require_vec3(op, "in_tan", {});
+                if (op.contains("out_tan")) k.out_tan = require_vec3(op, "out_tan", {});
                 t->keys.push_back(k);
             }
             ++written;
@@ -4914,7 +5003,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                  {"channels", written},
                  {"replaced", replaced},
                  {"keys", c->key_count()},
-                 {"interp", mode}}};
+                 {"interp", mode},
+                 {"ease", ease_name(ease)}}};
     }
 
     if (kind == "retarget") {
@@ -4966,27 +5056,730 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         const int constrained = apply_constraints(s, &skipped);
         if (driven == 0) {
             const Clip* c = s.active();
-            if (!c) {
+            if (!c && s.nla_strips.empty() && s.drivers.empty()) {
                 return fail("set_frame: no active clip. Create one with "
                             "clip_create, then key something with the key op.");
             }
-            return fail("set_frame: clip '" + c->name + "' has no tracks to drive");
+            return fail("set_frame: nothing drives a node at frame " +
+                        std::to_string(f) +
+                        " (active clip empty, no NLA strip covers it, "
+                        "no driver applied)");
         }
         const Clip* c = s.active();
         return {true,
-                "frame " + std::to_string(s.frame) + " of clip '" + c->name + "' applied to " +
-                    std::to_string(driven) + " tracks (" +
-                    std::to_string(c->key_count()) + " keys, range " +
-                    std::to_string(c->start()) + ".." + std::to_string(c->end()) + ")",
+                "frame " + std::to_string(s.frame) + " applied: " +
+                    std::to_string(driven) + " channel(s) driven" +
+                    (c ? " by clip '" + c->name + "' (" +
+                             std::to_string(c->key_count()) + " keys, range " +
+                             std::to_string(c->start()) + ".." +
+                             std::to_string(c->end()) + ")"
+                       : std::string(" (no active clip)")) +
+                    (s.nla_strips.empty()
+                         ? ""
+                         : ", " + std::to_string(s.nla_strips.size()) +
+                               " NLA strip(s) in the stack") +
+                    (s.drivers.empty()
+                         ? ""
+                         : ", " + std::to_string(s.drivers.size()) + " driver(s)"),
                 {{"frame", s.frame},
-                 {"clip", c->name},
-                 {"tracks", driven},
-                 {"keys", c->key_count()},
-                 {"start", c->start()},
-                 {"end", c->end()},
-                 {"fps", c->fps},
+                 {"clip", c ? c->name : std::string("none")},
+                 {"tracks", c ? c->track_count() : 0},
+                 {"driven", driven},
+                 {"keys", c ? c->key_count() : 0},
+                 {"start", c ? c->start() : f},
+                 {"end", c ? c->end() : f},
+                 {"fps", c ? c->fps : 24.0f},
+                 {"nla_strips", s.nla_strips.size()},
+                 {"drivers", s.drivers.size()},
                  {"constraints", constrained},
                  {"constraints_skipped", skipped}}};
+    }
+
+    // Animation, all of it (v4.0 P6): f-curve editing, easing,
+    // drivers, NLA layering, baking and path motion planning. The
+    // clip/key/interp core, procedural gaits and goal motion plans
+    // already existed (Pillar 3, Family I); these ops are the gaps.
+    if (kind == "ease_eval") {
+        if (!op.contains("ease")) {
+            nlohmann::json names = nlohmann::json::array();
+            for (int i = 0; i <= 27; ++i)
+                names.push_back(ease_name(static_cast<Ease>(i)));
+            return {true,
+                    std::to_string(names.size()) +
+                        " easings (sine/quad/cubic/quart/expo/circ/back/"
+                        "bounce/elastic, each in/out/inout, plus none)",
+                    {{"easings", names}, {"count", names.size()}}};
+        }
+        Ease ease = Ease::None;
+        if (!parse_ease(require_str(op, "ease", ""), ease))
+            return fail("ease_eval: unknown easing '" +
+                        require_str(op, "ease", "") + "'");
+        const double u = require_f(op, "u", 0.5f);
+        if (!(u >= 0.0 && u <= 1.0))
+            return fail("ease_eval: u must be between 0 and 1, got " +
+                        std::to_string(u));
+        return {true,
+                std::string(ease_name(ease)) + "(" + std::to_string(u) + ") = " +
+                    std::to_string(ease_apply(ease, u)),
+                {{"ease", ease_name(ease)},
+                 {"u", u},
+                 {"value", ease_apply(ease, u)}}};
+    }
+
+    if (kind == "curve_report") {
+        const std::string clip_name = require_str(op, "clip", "");
+        const Clip* c = clip_name.empty() ? s.active() : s.clip_named(clip_name);
+        if (!c)
+            return fail("curve_report: no clip '" +
+                        (clip_name.empty() ? std::string("(active)") : clip_name) + "'");
+        const std::string node_filter = require_str(op, "target", "");
+        nlohmann::json tracks = nlohmann::json::array();
+        for (const Track& t : c->tracks) {
+            if (!node_filter.empty() && t.node != node_filter) continue;
+            if (op.contains("channel")) {
+                Channel want = Channel::Location;
+                if (!parse_channel(require_str(op, "channel", ""), want))
+                    return fail("curve_report: unknown channel '" +
+                                require_str(op, "channel", "") + "'");
+                if (t.channel != want) continue;
+            }
+            nlohmann::json keys = nlohmann::json::array();
+            for (const Keyframe& k : t.keys) {
+                keys.push_back({{"frame", k.frame},
+                                {"value", vec3_arr(k.value)},
+                                {"interp", interp_name(k.interp)},
+                                {"ease", ease_name(k.ease)},
+                                {"in_tan", vec3_arr(k.in_tan)},
+                                {"out_tan", vec3_arr(k.out_tan)}});
+            }
+            nlohmann::json row = {{"node", t.node},
+                                  {"channel", channel_name(t.channel)},
+                                  {"keys", keys}};
+            if (op.contains("frame")) {
+                const int f = int(require_f(op, "frame", float(s.frame)));
+                std::vector<std::pair<std::string, AnimSample>> samples;
+                sample_clip_full(*c, f, samples);
+                for (const auto& kv : samples) {
+                    if (kv.first != t.node) continue;
+                    row["sample_frame"] = f;
+                    row["sample"] = vec3_arr(t.channel == Channel::Location
+                                                 ? kv.second.location
+                                                 : t.channel == Channel::Rotation
+                                                       ? kv.second.rotation_deg
+                                                       : kv.second.scale);
+                }
+            }
+            tracks.push_back(std::move(row));
+        }
+        return {true,
+                "clip '" + c->name + "': " + std::to_string(tracks.size()) +
+                    " curve(s), " + std::to_string(c->key_count()) + " keys, range " +
+                    std::to_string(c->start()) + ".." + std::to_string(c->end()),
+                {{"clip", c->name},
+                 {"fps", c->fps},
+                 {"start", c->start()},
+                 {"end", c->end()},
+                 {"tracks", tracks}}};
+    }
+
+    if (kind == "curve_edit") {
+        const std::string clip_name = require_str(op, "clip", "");
+        Clip* c = clip_name.empty() ? s.active()
+                                    : const_cast<Clip*>(s.clip_named(clip_name));
+        if (!c)
+            return fail("curve_edit: no clip '" +
+                        (clip_name.empty() ? std::string("(active)") : clip_name) + "'");
+        const std::string node_name = require_str(op, "target", "");
+        Channel channel = Channel::Location;
+        if (!parse_channel(require_str(op, "channel", "location"), channel))
+            return fail("curve_edit: unknown channel '" +
+                        require_str(op, "channel", "") + "'");
+        Track* t = c->track_for(node_name, channel);
+        if (!t)
+            return fail("curve_edit: clip '" + c->name + "' has no " +
+                        channel_name(channel) + " curve for '" + node_name + "'");
+        const std::string action = lower_copy(require_str(op, "action", ""));
+        const int frame = int(require_f(op, "frame", float(s.frame)));
+        auto find_key = [&](int f) -> Keyframe* {
+            for (Keyframe& k : t->keys)
+                if (k.frame == f) return &k;
+            return nullptr;
+        };
+        if (action == "delete" || action == "delete_key") {
+            const size_t before = t->keys.size();
+            t->keys.erase(std::remove_if(t->keys.begin(), t->keys.end(),
+                                         [&](const Keyframe& k) {
+                                             return k.frame == frame;
+                                         }),
+                          t->keys.end());
+            if (t->keys.size() == before)
+                return fail("curve_edit: no key at frame " + std::to_string(frame) +
+                            " on '" + node_name + "' " + channel_name(channel));
+            if (t->keys.empty()) {
+                c->tracks.erase(std::remove_if(c->tracks.begin(), c->tracks.end(),
+                                               [&](const Track& tr) {
+                                                   return tr.node == node_name &&
+                                                          tr.channel == channel;
+                                               }),
+                                c->tracks.end());
+            }
+            return {true,
+                    "deleted key at frame " + std::to_string(frame) + " from '" +
+                        node_name + "' " + channel_name(channel),
+                    {{"clip", c->name},
+                     {"node", node_name},
+                     {"channel", channel_name(channel)},
+                     {"deleted_frame", frame},
+                     {"keys", c->key_count()}}};
+        }
+        if (action == "move" || action == "move_key") {
+            Keyframe* k = find_key(frame);
+            if (!k)
+                return fail("curve_edit: no key at frame " + std::to_string(frame));
+            const int to = int(require_f(op, "to_frame", float(frame)));
+            if (to != frame && find_key(to))
+                return fail("curve_edit: a key already exists at frame " +
+                            std::to_string(to) + "; delete it first");
+            k->frame = to;
+            c->sort_keys();
+            return {true,
+                    "moved key " + std::to_string(frame) + " -> " +
+                        std::to_string(to) + " on '" + node_name + "' " +
+                        channel_name(channel),
+                    {{"clip", c->name},
+                     {"node", node_name},
+                     {"channel", channel_name(channel)},
+                     {"from_frame", frame},
+                     {"to_frame", to},
+                     {"keys", c->key_count()}}};
+        }
+        if (action == "set_value" || action == "set_interp" || action == "set_ease" ||
+            action == "set_tangents") {
+            Keyframe* k = find_key(frame);
+            if (!k)
+                return fail("curve_edit: no key at frame " + std::to_string(frame));
+            if (action == "set_value") {
+                if (!op.contains("value"))
+                    return fail("curve_edit set_value needs 'value' [x, y, z]");
+                k->value = require_vec3(op, "value", k->value);
+            } else if (action == "set_interp") {
+                if (!parse_interp(require_str(op, "interp", ""), k->interp))
+                    return fail("curve_edit: unknown interpolation '" +
+                                require_str(op, "interp", "") + "'");
+            } else if (action == "set_ease") {
+                if (!parse_ease(require_str(op, "ease", ""), k->ease))
+                    return fail("curve_edit: unknown easing '" +
+                                require_str(op, "ease", "") + "'");
+            } else {
+                if (op.contains("in_tan"))
+                    k->in_tan = require_vec3(op, "in_tan", k->in_tan);
+                if (op.contains("out_tan"))
+                    k->out_tan = require_vec3(op, "out_tan", k->out_tan);
+                if (k->interp != Interp::Bezier) k->interp = Interp::Bezier;
+            }
+            return {true,
+                    action + " on '" + node_name + "' " + channel_name(channel) +
+                        " key at frame " + std::to_string(frame),
+                    {{"clip", c->name},
+                     {"node", node_name},
+                     {"channel", channel_name(channel)},
+                     {"frame", frame},
+                     {"value", vec3_arr(k->value)},
+                     {"interp", interp_name(k->interp)},
+                     {"ease", ease_name(k->ease)},
+                     {"in_tan", vec3_arr(k->in_tan)},
+                     {"out_tan", vec3_arr(k->out_tan)}}};
+        }
+        if (action == "scale_time" || action == "offset_time") {
+            const double factor = require_f(op, "factor", 1.0f);
+            const int anchor = int(require_f(op, "anchor", float(c->start())));
+            const int offset = int(require_f(op, "offset", 0.0f));
+            if (action == "scale_time" && !(factor > 0.0))
+                return fail("curve_edit scale_time: factor must be > 0, got " +
+                            std::to_string(factor));
+            // Compute first, refuse on collision, then apply: a
+            // half-retimed curve is worse than a refused edit.
+            std::vector<int> frames;
+            std::set<int> seen;
+            for (const Keyframe& k : t->keys) {
+                const int nf = action == "scale_time"
+                                   ? anchor + static_cast<int>(std::llround(
+                                                  (k.frame - anchor) * factor))
+                                   : k.frame + offset;
+                if (!seen.insert(nf).second)
+                    return fail("curve_edit " + action +
+                                ": two keys would land on frame " +
+                                std::to_string(nf) + "; refused, curve unchanged");
+                frames.push_back(nf);
+            }
+            for (size_t i = 0; i < t->keys.size(); ++i) t->keys[i].frame = frames[i];
+            c->sort_keys();
+            return {true,
+                    action + " on '" + node_name + "' " + channel_name(channel) +
+                        ": " + std::to_string(frames.size()) + " keys retimed",
+                    {{"clip", c->name},
+                     {"node", node_name},
+                     {"channel", channel_name(channel)},
+                     {"action", action},
+                     {"keys", c->key_count()},
+                     {"start", c->start()},
+                     {"end", c->end()}}};
+        }
+        return fail("curve_edit: unknown action '" + action +
+                    "'; use delete, move, set_value, set_interp, set_ease, "
+                    "set_tangents, scale_time or offset_time");
+    }
+
+    if (kind == "driver_add") {
+        Driver d;
+        d.name = require_str(op, "name", "");
+        d.source_node = require_str(op, "source", "");
+        d.target_node = require_str(op, "target", "");
+        if (d.name.empty()) return fail("driver_add needs 'name'");
+        for (const Driver& e : s.drivers)
+            if (e.name == d.name)
+                return fail("driver_add: a driver named '" + d.name + "' exists");
+        if (!parse_channel(require_str(op, "source_channel", "location"),
+                           d.source_channel))
+            return fail("driver_add: unknown source_channel '" +
+                        require_str(op, "source_channel", "") + "'");
+        if (!parse_channel(require_str(op, "target_channel", "location"),
+                           d.target_channel))
+            return fail("driver_add: unknown target_channel '" +
+                        require_str(op, "target_channel", "") + "'");
+        if (!parse_axis(op, "source_axis", d.source_axis) ||
+            !parse_axis(op, "target_axis", d.target_axis))
+            return fail("driver_add: axis must be x, y or z");
+        const Node* src = s.node_by_name(d.source_node);
+        const Node* dst = s.node_by_name(d.target_node);
+        if (!src) return fail("driver_add: no source node '" + d.source_node + "'");
+        if (!dst) return fail("driver_add: no target node '" + d.target_node + "'");
+        if (src->type == NodeType::Bone && d.source_channel == Channel::Scale)
+            return fail("driver_add: bone '" + d.source_node +
+                        "' has no pose scale to drive from");
+        if (dst->type == NodeType::Bone && d.target_channel == Channel::Scale)
+            return fail("driver_add: bone '" + d.target_node +
+                        "' has no pose scale to drive");
+        d.mode = lower_copy(require_str(op, "mode", "linear"));
+        if (d.mode != "linear" && d.mode != "square" && d.mode != "sqrt" &&
+            d.mode != "sine" && d.mode != "abs")
+            return fail("driver_add: unknown mode '" + d.mode +
+                        "'; use linear, square, sqrt, sine or abs");
+        d.scale = require_f(op, "scale", 1.0f);
+        d.offset = require_f(op, "offset", 0.0f);
+        if (op.contains("min_value") || op.contains("max_value")) {
+            d.clamp = true;
+            d.min_value = require_f(op, "min_value", -1.0e30f);
+            d.max_value = require_f(op, "max_value", 1.0e30f);
+            if (d.min_value > d.max_value)
+                return fail("driver_add: min_value is above max_value");
+        }
+        d.enabled = !op.contains("enabled") || op["enabled"].get<bool>();
+        if (driver_creates_cycle(s, d))
+            return fail("driver_add: '" + d.name +
+                        "' would close a dependency cycle (" + d.source_node + " " +
+                        channel_name(d.source_channel) + "." +
+                        axis_name(d.source_axis) + " -> " + d.target_node + " " +
+                        channel_name(d.target_channel) + "." +
+                        axis_name(d.target_axis) + ")");
+        s.drivers.push_back(d);
+        return {true,
+                "driver '" + d.name + "': " + d.target_node + " " +
+                    channel_name(d.target_channel) + "." + axis_name(d.target_axis) +
+                    " = " + d.mode + "(" + d.source_node + " " +
+                    channel_name(d.source_channel) + "." + axis_name(d.source_axis) +
+                    ")",
+                {{"driver", driver_json(s.drivers.back())},
+                 {"drivers", s.drivers.size()}}};
+    }
+
+    if (kind == "driver_remove") {
+        const std::string name = require_str(op, "name", "");
+        const size_t before = s.drivers.size();
+        s.drivers.erase(std::remove_if(s.drivers.begin(), s.drivers.end(),
+                                       [&](const Driver& d) {
+                                           return d.name == name;
+                                       }),
+                        s.drivers.end());
+        if (s.drivers.size() == before)
+            return fail("driver_remove: no driver named '" + name + "'");
+        return {true, "removed driver '" + name + "'",
+                {{"removed", name}, {"drivers", s.drivers.size()}}};
+    }
+
+    if (kind == "driver_report") {
+        nlohmann::json list = nlohmann::json::array();
+        for (const Driver& d : s.drivers) list.push_back(driver_json(d));
+        return {true, std::to_string(s.drivers.size()) + " driver(s)",
+                {{"drivers", list}, {"count", s.drivers.size()}}};
+    }
+
+    if (kind == "driver_eval") {
+        int skipped = 0;
+        const int applied = apply_drivers(s, &skipped);
+        return {true,
+                "applied " + std::to_string(applied) + " driver(s)" +
+                    (skipped ? ", " + std::to_string(skipped) + " skipped" : ""),
+                {{"applied", applied}, {"skipped", skipped}}};
+    }
+
+    if (kind == "nla_add") {
+        NlaStrip st;
+        st.name = require_str(op, "name", "");
+        st.clip = require_str(op, "clip", "");
+        if (st.name.empty()) return fail("nla_add needs 'name'");
+        for (const NlaStrip& e : s.nla_strips)
+            if (e.name == st.name)
+                return fail("nla_add: a strip named '" + st.name + "' exists");
+        if (!s.clip_named(st.clip))
+            return fail("nla_add: no clip '" + st.clip + "'");
+        st.start = int(require_f(op, "start", 1.0f));
+        st.repeat = require_f(op, "repeat", 1.0f);
+        st.weight = require_f(op, "weight", 1.0f);
+        st.fade_in = int(require_f(op, "fade_in", 0.0f));
+        st.fade_out = int(require_f(op, "fade_out", 0.0f));
+        const std::string blend = lower_copy(require_str(op, "blend", "replace"));
+        if (blend == "additive") st.additive = true;
+        else if (blend != "replace")
+            return fail("nla_add: blend must be replace or additive, got '" +
+                        blend + "'");
+        if (!(st.repeat > 0.0))
+            return fail("nla_add: repeat must be > 0, got " +
+                        std::to_string(st.repeat));
+        if (st.weight < 0.0 || st.weight > 1.0)
+            return fail("nla_add: weight must be between 0 and 1, got " +
+                        std::to_string(st.weight));
+        if (st.fade_in < 0 || st.fade_out < 0)
+            return fail("nla_add: fades must be >= 0 frames");
+        st.enabled = !op.contains("enabled") || op["enabled"].get<bool>();
+        s.nla_strips.push_back(st);
+        return {true,
+                "NLA strip '" + st.name + "' (" + st.clip + ") at frames " +
+                    std::to_string(st.start) + ".." +
+                    std::to_string(nla_strip_end(s, st)) + ", weight " +
+                    std::to_string(st.weight) + ", " + blend,
+                {{"strip", strip_json(s, s.nla_strips.back())},
+                 {"strips", s.nla_strips.size()}}};
+    }
+
+    if (kind == "nla_remove") {
+        const std::string name = require_str(op, "name", "");
+        const size_t before = s.nla_strips.size();
+        s.nla_strips.erase(std::remove_if(s.nla_strips.begin(), s.nla_strips.end(),
+                                          [&](const NlaStrip& st) {
+                                              return st.name == name;
+                                          }),
+                           s.nla_strips.end());
+        if (s.nla_strips.size() == before)
+            return fail("nla_remove: no strip named '" + name + "'");
+        return {true, "removed NLA strip '" + name + "'",
+                {{"removed", name}, {"strips", s.nla_strips.size()}}};
+    }
+
+    if (kind == "nla_set") {
+        const std::string name = require_str(op, "name", "");
+        NlaStrip* st = nullptr;
+        for (NlaStrip& e : s.nla_strips)
+            if (e.name == name) st = &e;
+        if (!st) return fail("nla_set: no strip named '" + name + "'");
+        if (op.contains("start")) st->start = int(require_f(op, "start", st->start));
+        if (op.contains("repeat")) {
+            const double r = require_f(op, "repeat", 1.0f);
+            if (!(r > 0.0)) return fail("nla_set: repeat must be > 0");
+            st->repeat = r;
+        }
+        if (op.contains("weight")) {
+            const double w = require_f(op, "weight", 1.0f);
+            if (w < 0.0 || w > 1.0)
+                return fail("nla_set: weight must be between 0 and 1");
+            st->weight = w;
+        }
+        if (op.contains("fade_in"))
+            st->fade_in = std::max(0, int(require_f(op, "fade_in", 0.0f)));
+        if (op.contains("fade_out"))
+            st->fade_out = std::max(0, int(require_f(op, "fade_out", 0.0f)));
+        if (op.contains("blend")) {
+            const std::string blend = lower_copy(require_str(op, "blend", ""));
+            if (blend == "additive") st->additive = true;
+            else if (blend == "replace") st->additive = false;
+            else return fail("nla_set: blend must be replace or additive");
+        }
+        if (op.contains("enabled")) st->enabled = op["enabled"].get<bool>();
+        if (op.contains("move")) {
+            const int to = int(require_f(op, "move", 0.0f));
+            if (to < 0 || to >= static_cast<int>(s.nla_strips.size()))
+                return fail("nla_set: move index out of range");
+            const NlaStrip copy = *st;
+            s.nla_strips.erase(std::remove_if(s.nla_strips.begin(),
+                                              s.nla_strips.end(),
+                                              [&](const NlaStrip& e) {
+                                                  return e.name == name;
+                                              }),
+                               s.nla_strips.end());
+            s.nla_strips.insert(s.nla_strips.begin() + to, copy);
+            st = &s.nla_strips[static_cast<size_t>(to)];
+        }
+        return {true, "NLA strip '" + name + "' updated",
+                {{"strip", strip_json(s, *st)}, {"strips", s.nla_strips.size()}}};
+    }
+
+    if (kind == "nla_report") {
+        nlohmann::json list = nlohmann::json::array();
+        for (const NlaStrip& st : s.nla_strips) {
+            nlohmann::json row = strip_json(s, st);
+            if (op.contains("frame")) {
+                const int f = int(require_f(op, "frame", float(s.frame)));
+                int local = f;
+                row["influence_at_frame"] = nla_strip_influence(s, st, f, &local);
+                row["local_frame"] = local;
+            }
+            list.push_back(std::move(row));
+        }
+        return {true, std::to_string(s.nla_strips.size()) + " NLA strip(s)",
+                {{"strips", list}, {"count", s.nla_strips.size()}}};
+    }
+
+    if (kind == "anim_bake") {
+        const std::string name = require_str(op, "name", "");
+        if (name.empty()) return fail("anim_bake needs 'name' for the baked clip");
+        if (s.clip_named(name))
+            return fail("anim_bake: a clip named '" + name + "' exists");
+        const std::string source = lower_copy(require_str(op, "source", "stack"));
+        const Clip* src_clip = nullptr;
+        if (source == "clip") {
+            const std::string cn = require_str(op, "clip", "");
+            src_clip = cn.empty() ? s.active() : s.clip_named(cn);
+            if (!src_clip) return fail("anim_bake: no source clip");
+        } else if (source != "stack" && source != "nla") {
+            return fail("anim_bake: source must be stack or clip, got '" +
+                        source + "'");
+        }
+        int start = int(require_f(op, "start", 0.0f));
+        int end = int(require_f(op, "end", 0.0f));
+        if (!op.contains("start") || !op.contains("end")) {
+            if (src_clip) {
+                start = src_clip->start();
+                end = src_clip->end();
+            } else {
+                start = s.active() ? s.active()->start() : 1;
+                end = s.active() ? s.active()->end() : 1;
+                for (const NlaStrip& st : s.nla_strips) {
+                    start = std::min(start, st.start);
+                    end = std::max(end, nla_strip_end(s, st));
+                }
+            }
+        }
+        const int step = int(require_f(op, "step", 1.0f));
+        if (step < 1) return fail("anim_bake: step must be >= 1");
+        if (end < start) return fail("anim_bake: end is before start");
+        if ((end - start) / step > 10000)
+            return fail("anim_bake: range too large to bake (over 10000 keys "
+                        "per track)");
+        const bool with_drivers =
+            op.contains("drivers") && op["drivers"].is_boolean() &&
+            op["drivers"].get<bool>();
+        Clip baked;
+        baked.name = name;
+        baked.fps = src_clip ? src_clip->fps
+                             : (s.active() ? s.active()->fps : 24.0f);
+        int frames_baked = 0;
+        int driver_applied = 0;
+        for (int f = start; f <= end; f += step) {
+            std::vector<std::pair<std::string, AnimSample>> samples;
+            if (src_clip) sample_clip_full(*src_clip, f, samples);
+            else sample_animation(s, f, samples);
+            if (with_drivers) driver_applied += apply_drivers_to_samples(s, samples, nullptr);
+            for (const auto& kv : samples) {
+                auto put = [&](Channel ch, bool has, Vec3 v) {
+                    if (!has) return;
+                    Track* t = baked.track_for(kv.first, ch);
+                    if (!t) {
+                        Track fresh;
+                        fresh.node = kv.first;
+                        fresh.channel = ch;
+                        baked.tracks.push_back(std::move(fresh));
+                        t = &baked.tracks.back();
+                    }
+                    Keyframe k;
+                    k.frame = f;
+                    k.value = v;
+                    k.interp = Interp::Linear;
+                    t->keys.push_back(k);
+                };
+                put(Channel::Location, kv.second.has_location, kv.second.location);
+                put(Channel::Rotation, kv.second.has_rotation, kv.second.rotation_deg);
+                put(Channel::Scale, kv.second.has_scale, kv.second.scale);
+            }
+            ++frames_baked;
+            if (f == end) break;
+            if (f + step > end && op.contains("end")) {
+                // Always land a key on the exact end frame.
+                f = end - step;
+            }
+        }
+        if (baked.tracks.empty())
+            return fail("anim_bake: nothing sampled in frames " +
+                        std::to_string(start) + ".." + std::to_string(end) +
+                        "; no clip created");
+        baked.sort_keys();
+        const int tracks = baked.track_count();
+        const int keys = baked.key_count();
+        s.clips.push_back(std::move(baked));
+        return {true,
+                "baked " + source + " frames " + std::to_string(start) + ".." +
+                    std::to_string(end) + " into clip '" + name + "' (" +
+                    std::to_string(tracks) + " tracks, " + std::to_string(keys) +
+                    " keys" +
+                    (with_drivers ? ", drivers applied " +
+                                        std::to_string(driver_applied) + " time(s)"
+                                  : "") +
+                    ")",
+                {{"clip", name},
+                 {"source", source},
+                 {"start", start},
+                 {"end", end},
+                 {"step", step},
+                 {"frames_baked", frames_baked},
+                 {"tracks", tracks},
+                 {"keys", keys},
+                 {"drivers_applied", driver_applied}}};
+    }
+
+    if (kind == "motion_path") {
+        const std::string target = require_str(op, "target", "");
+        const Node* node = s.node_by_name(target);
+        if (!node) return fail("motion_path: no node '" + target + "'");
+        const std::string clip_name = require_str(op, "name", "path");
+        if (s.clip_named(clip_name))
+            return fail("motion_path: a clip named '" + clip_name + "' exists");
+        if (!op.contains("waypoints") || !op["waypoints"].is_array() ||
+            op["waypoints"].size() < 2)
+            return fail("motion_path needs 'waypoints': at least two [x, y, z] "
+                        "points");
+        std::vector<Vec3> waypoints;
+        for (const auto& w : op["waypoints"]) {
+            if (!w.is_array() || w.size() < 3)
+                return fail("motion_path: every waypoint must be [x, y, z]");
+            waypoints.push_back({w[0].get<float>(), w[1].get<float>(),
+                                 w[2].get<float>()});
+        }
+        const bool closed =
+            op.contains("closed") && op["closed"].is_boolean() &&
+            op["closed"].get<bool>();
+        for (size_t i = 1; i < waypoints.size(); ++i)
+            if (length(waypoints[i] - waypoints[i - 1]) < 1e-9f)
+                return fail("motion_path: waypoint " + std::to_string(i) +
+                            " duplicates the previous one");
+        if (closed && length(waypoints.back() - waypoints.front()) < 1e-9f)
+            return fail("motion_path: closed path must not repeat the first "
+                        "waypoint at the end; the wrap closes it");
+        const int frames = int(require_f(op, "frames", 48.0f));
+        if (frames < 2 || frames > 960)
+            return fail("motion_path: frames must be between 2 and 960, got " +
+                        std::to_string(frames));
+        const int start = int(require_f(op, "start", 1.0f));
+        Ease ease = Ease::None;
+        if (op.contains("ease") &&
+            !parse_ease(require_str(op, "ease", "none"), ease))
+            return fail("motion_path: unknown easing '" +
+                        require_str(op, "ease", "") + "'");
+        const bool face =
+            !op.contains("face_direction") ||
+            (op["face_direction"].is_boolean() &&
+             op["face_direction"].get<bool>());
+        const bool is_bone = node->type == NodeType::Bone;
+        Vec3 rest_world{0, 0, 0};
+        if (is_bone) {
+            if (node->parent >= 0 &&
+                s.nodes[static_cast<size_t>(node->parent)].type == NodeType::Bone)
+                return fail("motion_path: bone '" + target +
+                            "' is not a root bone; path the rig root so the "
+                            "location keys are world offsets");
+            const Mat4 rest = s.rest_matrix(s.find_node(target));
+            rest_world = {rest.m[12], rest.m[13], rest.m[14]};
+        }
+        Vec3 probe_pos, probe_tan;
+        double path_length = 0.0;
+        if (!motion_path_sample(waypoints, closed, 0.0, probe_pos, probe_tan,
+                                path_length))
+            return fail("motion_path: waypoints form a zero-length path");
+        Clip clip;
+        clip.name = clip_name;
+        clip.fps = require_f(op, "fps", 24.0f);
+        if (!(clip.fps > 0.0f)) return fail("motion_path: fps must be > 0");
+        Track loc;
+        loc.node = target;
+        loc.channel = Channel::Location;
+        Track rot;
+        rot.node = target;
+        rot.channel = Channel::Rotation;
+        double prev_yaw = 0.0;
+        bool have_yaw = false;
+        Vec3 prev_pos{0, 0, 0};
+        double min_step = 1e30, max_step = 0.0;
+        Vec3 first_pos{0, 0, 0}, last_pos{0, 0, 0};
+        for (int i = 0; i < frames; ++i) {
+            const double u_raw =
+                frames == 1 ? 0.0 : static_cast<double>(i) / (frames - 1);
+            const double u = ease_apply(ease, u_raw);
+            Vec3 pos, tan;
+            double len = 0.0;
+            motion_path_sample(waypoints, closed, u, pos, tan, len);
+            if (i == 0) first_pos = pos;
+            last_pos = pos;
+            if (i > 0) {
+                const double d = length(pos - prev_pos);
+                min_step = std::min(min_step, d);
+                max_step = std::max(max_step, d);
+            }
+            prev_pos = pos;
+            Keyframe k;
+            k.frame = start + i;
+            k.value = is_bone ? pos - rest_world : pos;
+            k.interp = Interp::Linear;
+            loc.keys.push_back(k);
+            if (face) {
+                double yaw = std::atan2(static_cast<double>(tan.x),
+                                        static_cast<double>(tan.z)) *
+                             180.0 / 3.14159265358979323846;
+                if (have_yaw) {
+                    while (yaw - prev_yaw > 180.0) yaw -= 360.0;
+                    while (yaw - prev_yaw < -180.0) yaw += 360.0;
+                }
+                prev_yaw = yaw;
+                have_yaw = true;
+                Keyframe rk;
+                rk.frame = start + i;
+                rk.value = {0.0f, static_cast<float>(yaw), 0.0f};
+                rk.interp = Interp::Linear;
+                rot.keys.push_back(rk);
+            }
+        }
+        clip.tracks.push_back(std::move(loc));
+        if (face) clip.tracks.push_back(std::move(rot));
+        const int keys = clip.key_count();
+        s.clips.push_back(std::move(clip));
+        s.active_clip = static_cast<int>(s.clips.size()) - 1;
+        return {true,
+                "motion_path: '" + target + "' follows " +
+                    std::to_string(waypoints.size()) + " waypoints over " +
+                    std::to_string(frames) + " frames in clip '" + clip_name +
+                    "' (path length " + std::to_string(path_length) + ")",
+                {{"clip", clip_name},
+                 {"target", target},
+                 {"frames", frames},
+                 {"start", start},
+                 {"end", start + frames - 1},
+                 {"waypoints", waypoints.size()},
+                 {"closed", closed},
+                 {"ease", ease_name(ease)},
+                 {"face_direction", face},
+                 {"path_length", path_length},
+                 {"first_position", vec3_arr(first_pos)},
+                 {"last_position", vec3_arr(last_pos)},
+                 {"min_step", frames > 1 ? min_step : 0.0},
+                 {"max_step", max_step},
+                 {"keys", keys}}};
     }
 
     if (kind == "ik" || kind == "ik_two_bone") {

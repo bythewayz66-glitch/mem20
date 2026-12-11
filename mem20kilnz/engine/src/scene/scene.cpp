@@ -449,6 +449,7 @@ nlohmann::json scene_to_json(const Scene& s) {
                 jk["frame"] = k.frame;
                 jk["value"] = nlohmann::json::array({k.value.x, k.value.y, k.value.z});
                 jk["interp"] = static_cast<int>(k.interp);
+                jk["ease"] = static_cast<int>(k.ease);
                 jk["in_tan"] = nlohmann::json::array({k.in_tan.x, k.in_tan.y, k.in_tan.z});
                 jk["out_tan"] =
                     nlohmann::json::array({k.out_tan.x, k.out_tan.y, k.out_tan.z});
@@ -457,6 +458,36 @@ nlohmann::json scene_to_json(const Scene& s) {
             jc["tracks"].push_back(std::move(jt));
         }
         j["clips"].push_back(std::move(jc));
+    }
+    // Drivers and NLA strips (v4.0 P6), serialized like the clips.
+    j["drivers"] = nlohmann::json::array();
+    for (const Driver& d : s.drivers) {
+        j["drivers"].push_back({{"name", d.name},
+                                {"source_node", d.source_node},
+                                {"source_channel", static_cast<int>(d.source_channel)},
+                                {"source_axis", d.source_axis},
+                                {"target_node", d.target_node},
+                                {"target_channel", static_cast<int>(d.target_channel)},
+                                {"target_axis", d.target_axis},
+                                {"mode", d.mode},
+                                {"scale", d.scale},
+                                {"offset", d.offset},
+                                {"clamp", d.clamp},
+                                {"min_value", d.min_value},
+                                {"max_value", d.max_value},
+                                {"enabled", d.enabled}});
+    }
+    j["nla_strips"] = nlohmann::json::array();
+    for (const NlaStrip& st : s.nla_strips) {
+        j["nla_strips"].push_back({{"name", st.name},
+                                   {"clip", st.clip},
+                                   {"start", st.start},
+                                   {"repeat", st.repeat},
+                                   {"weight", st.weight},
+                                   {"fade_in", st.fade_in},
+                                   {"fade_out", st.fade_out},
+                                   {"additive", st.additive},
+                                   {"enabled", st.enabled}});
     }
     j["constraints"] = nlohmann::json::array();
     for (const Constraint& c : s.constraints) {
@@ -1094,6 +1125,10 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
                             k.frame = jk.value("frame", 1);
                             if (jk.contains("value")) k.value = vec3_from(jk["value"]);
                             k.interp = static_cast<Interp>(jk.value("interp", 1));
+                            const int ease_i = jk.value("ease", 0);
+                            k.ease = ease_i >= 0 && ease_i <= 27
+                                         ? static_cast<Ease>(ease_i)
+                                         : Ease::None;
                             if (jk.contains("in_tan")) k.in_tan = vec3_from(jk["in_tan"]);
                             if (jk.contains("out_tan")) k.out_tan = vec3_from(jk["out_tan"]);
                             t.keys.push_back(k);
@@ -1108,6 +1143,57 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
         s.active_clip = j.value("active_clip", s.clips.empty() ? -1 : 0);
         if (s.active_clip >= static_cast<int>(s.clips.size())) {
             s.active_clip = s.clips.empty() ? -1 : 0;
+        }
+    }
+    // Drivers and NLA strips (v4.0 P6). Entries with out-of-range
+    // channel/axis or a non-positive repeat are dropped on load,
+    // never silently repaired; a missing node/clip name is kept and
+    // skipped at evaluation (it may resolve after an import).
+    if (j.contains("drivers") && j["drivers"].is_array()) {
+        s.drivers.clear();
+        for (const auto& jd : j["drivers"]) {
+            Driver d;
+            d.name = jd.value("name", "");
+            d.source_node = jd.value("source_node", "");
+            d.target_node = jd.value("target_node", "");
+            const int sc = jd.value("source_channel", 0);
+            const int tc = jd.value("target_channel", 0);
+            d.source_axis = jd.value("source_axis", 0);
+            d.target_axis = jd.value("target_axis", 0);
+            if (d.name.empty() || d.source_node.empty() || d.target_node.empty() ||
+                sc < 0 || sc > 2 || tc < 0 || tc > 2 || d.source_axis < 0 ||
+                d.source_axis > 2 || d.target_axis < 0 || d.target_axis > 2)
+                continue;
+            d.source_channel = static_cast<Channel>(sc);
+            d.target_channel = static_cast<Channel>(tc);
+            d.mode = jd.value("mode", "linear");
+            d.scale = jd.value("scale", 1.0);
+            d.offset = jd.value("offset", 0.0);
+            d.clamp = jd.value("clamp", false);
+            d.min_value = jd.value("min_value", 0.0);
+            d.max_value = jd.value("max_value", 0.0);
+            d.enabled = jd.value("enabled", true);
+            s.drivers.push_back(std::move(d));
+        }
+    }
+    if (j.contains("nla_strips") && j["nla_strips"].is_array()) {
+        s.nla_strips.clear();
+        for (const auto& js : j["nla_strips"]) {
+            NlaStrip st;
+            st.name = js.value("name", "");
+            st.clip = js.value("clip", "");
+            st.start = js.value("start", 1);
+            st.repeat = js.value("repeat", 1.0);
+            st.weight = js.value("weight", 1.0);
+            st.fade_in = js.value("fade_in", 0);
+            st.fade_out = js.value("fade_out", 0);
+            st.additive = js.value("additive", false);
+            st.enabled = js.value("enabled", true);
+            if (st.name.empty() || st.clip.empty() || !(st.repeat > 0.0) ||
+                st.weight < 0.0 || st.weight > 1.0 || st.fade_in < 0 ||
+                st.fade_out < 0)
+                continue;
+            s.nla_strips.push_back(std::move(st));
         }
     }
     if (j.contains("constraints") && j["constraints"].is_array()) {

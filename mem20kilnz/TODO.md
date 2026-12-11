@@ -5982,3 +5982,83 @@ builds must run with `TMPDIR=/home/hatch/workspace/.tmp-build`
   untouched, per slice scope, still pinned by its test; the QEM
   decimator still inverts faces on spheres; `translate`
   asymmetry; the rest as listed in the P3 section above.
+
+## v4.0 slice 4 — P6 Animation, all of it (Dec 11, 2026)
+
+Branch `kilnz/v4.0/p6-animation`, base `3c991c9` (slice 3: 466 ops,
+1213 tests). Recon first: clips of per-channel tracks with
+step/linear/bezier interpolation and tangents, `key`, retarget,
+mocap import, procedural gaits (walk/run/idle), goal motion plans
+(reach/move_to/crouch/look_at) and two-clip contact-aware motion
+blend already existed (Pillar 3, Family I) and were not rebuilt.
+The gaps were easing, f-curve editing as data, drivers, NLA
+layering, and path-following motion planning. Those are what this
+slice built — 13 new ops, each with a same-name DSL verb:
+
+- **Easing** (`ease_eval`, `key`/`curve_edit` take `ease`): 28
+  curves — sine/quad/cubic/quart/expo/circ/back/bounce/elastic,
+  each in/out/inout, plus `none` — by their analytic definitions,
+  warping the segment parameter for linear and bezier segments
+  (step ignores it). Endpoints exact. Measured: cubic_in at u=0.5
+  keys y=1.25 on a 0→10 rise (not 5); `ease_eval` values match the
+  definitions to 1e-6 across the families.
+- **F-curves** (`curve_report`, `curve_edit`): report lists keys
+  with interp/ease/tangents and samples a frame; edit deletes,
+  moves (collision refused), sets value/interp/ease/tangents, and
+  retimes whole curves (`scale_time`/`offset_time` compute every
+  new frame first and refuse on a key collision, curve unchanged).
+- **Drivers** (`driver_add/remove/report/eval`): one channel
+  component from another by a named expression — linear, signed
+  square, signed sqrt, sine (degrees), abs — with scale/offset and
+  optional clamp. Cycles refused at add time (including
+  self-drivers); evaluation in dependency order after the
+  clip/NLA sample in `set_frame`, before constraints. Measured:
+  back-to-front chain A→B→C evaluates 3 → 6 → 60 in one pass;
+  bone scale refused (no pose scale to drive).
+- **NLA** (`nla_add/remove/set/report`): strips place clips on the
+  timeline over the active clip, in stack order, with repeat
+  (loops at clip speed; exact final frame of an integer repeat is
+  the clip end), weight, fade in/out ramps, and replace/additive
+  blending (additive adds the delta from the clip's first frame —
+  no jump at strip start, measured 5.0 → 7.0 over a +2 delta).
+  Measured: two half-weight replace strips compose
+  lerp(lerp(0,10,.5),20,.5) = 12.5; fade influence at offset 5 of
+  10 is exactly 0.5.
+- **Baking** (`anim_bake`): samples the stack (active clip + NLA)
+  or one clip, optionally with drivers, into a plain linear clip
+  with a key on the exact end frame. This is how easing, NLA and
+  drivers reach glTF, which carries none of them — and
+  `interop_lossy_predict` now names all three until baked
+  (measured in the suite).
+- **Motion planning, path form** (`motion_path`): keys a node or
+  rig-root bone along an arc-length-parameterized Catmull-Rom
+  spline through waypoints (200-step arc table per segment), so
+  equal frames move equal distances — measured 1.000 m steps on a
+  10 m straight run; closed patrol returns to its start with yaw
+  facing travel (+Z forward), unwrapped through the loop; easing
+  warps progress along the path (quad_in midpoint at 2.5 m of
+  10 m). Non-root bones refused by name.
+- **Persistence:** ease, drivers and strips serialize in scene
+  JSON; save/reload round-trip measured in the suite (values
+  reproduce after reload). Invalid loaded entries (out-of-range
+  channel/axis, non-positive repeat, weight outside 0..1) are
+  dropped, never repaired; missing node/clip names are kept and
+  skipped at evaluation.
+- **Op surface:** 466 → 479, opset `1:479:fnv1a:02fb8ebc68b7904f`.
+  Stale pins updated across the suite (op counts, opset strings
+  and bare hashes, `ops_generic` 418 → 431). V1 no-verb count
+  stays at the cap of 42.
+- **Verification:** clean C++ build, 0 warnings/errors; op sync
+  exit 0 (479 dispatched/advertised/initialize/ping/documented,
+  42 no-verb); vision gates exit 0; doc sync exit 0 (op count
+  479). Full pytest **1267 passed, 7 skipped, twice** (54 new tests in
+  `tests/test_p6_animation.py`; baseline at base was 1213/7).
+- **Honestly not carried / still open:** glTF/FBX/OBJ carry none
+  of easing, drivers or NLA — `anim_bake` is the export path and
+  loss prediction says so; drivers are named expressions, not a
+  scripting language (no arbitrary code, by design); NLA strips
+  have no per-strip time offset into the clip (start + repeat
+  only); motion_path faces yaw only (no pitch/roll banking) and
+  paths rig roots, not arbitrary bones; the assimp FBX import
+  translation bug is untouched, per slice scope, still pinned by
+  its test.

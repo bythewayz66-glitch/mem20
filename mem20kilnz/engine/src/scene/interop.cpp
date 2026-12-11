@@ -349,6 +349,28 @@ std::vector<LossItem> predict_loss(const Scene& scene, const FormatCaps& caps) {
                         "use the assimp-based export_fbx for skinned FBX"});
     if (scene_has_clips(scene) && !caps.animation)
         lost.push_back({"animation clips", "the format has no animation in kiln's writer", ""});
+    // v4.0 P6: easing, drivers and NLA are kiln-side evaluation, not
+    // file data in any writer here. anim_bake turns them into plain
+    // linear keys a file can carry.
+    {
+        bool any_ease = false;
+        for (const Clip& c : scene.clips)
+            for (const Track& t : c.tracks)
+                for (const Keyframe& k : t.keys)
+                    if (k.ease != Ease::None) any_ease = true;
+        if (any_ease)
+            lost.push_back({"keyframe easing",
+                            "the format stores interp modes only, no easing curves",
+                            "anim_bake the clip to dense linear keys first"});
+        if (!scene.drivers.empty())
+            lost.push_back({"drivers",
+                            "no writer here carries driver expressions",
+                            "anim_bake with drivers:true first"});
+        if (!scene.nla_strips.empty())
+            lost.push_back({"NLA strips",
+                            "the file carries clips, not the layered stack",
+                            "anim_bake the stack first"});
+    }
     if (scene_has_lights(scene) && !caps.lights)
         lost.push_back({"lights", "the format has no light nodes in kiln's writer", ""});
     if (scene_has_textures(scene) && !caps.textures_embedded)

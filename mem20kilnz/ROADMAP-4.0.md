@@ -523,9 +523,22 @@ positions). Verified live on branch
 fields; KHR_materials_* extensions are reported as not held.
 Evidence in `TODO.md`.
 
-### P6 Animation, all of it — planned
+### P6 Animation, all of it — done (v4.0 slice 4, Dec 11, 2026)
 Curves, interpolation, easing, drivers, NLA, procedural gaits,
-motion planning.
+motion planning. Clips/key/step-linear-bezier, procedural gaits
+and goal motion plans already existed (Pillar 3, Family I); this
+slice built the gaps: 28 analytic easing curves on every segment,
+f-curve editing (`curve_report`/`curve_edit`, retime collision
+refused), drivers (named expressions, cycle-refused,
+dependency-ordered), NLA strip layering (repeat/weight/fades,
+replace/additive), `anim_bake` (stack + drivers to a plain clip —
+the glTF export path for all three, named by loss prediction
+until baked) and `motion_path` (arc-length Catmull-Rom root
+motion at constant speed, facing travel). Verified live on
+branch `kilnz/v4.0/p6-animation` from `3c991c9`: clean build
+(0 warnings), op count 466 → 479, full pytest 1267 passed /
+7 skipped, gates green, V1 no-verb count stays 42. Evidence in
+`TODO.md`.
 
 ### P8 Curves, text, metaballs, volumes, clouds — planned
 

@@ -45,6 +45,20 @@
 //   reads only facevarying UVs (a vertex-scope `uv` arrives there
 //   as all zeros); the render mesh is already split at UV seams,
 //   so per-corner seam UVs survive.
+// - P3 STL is a cleanroom binary + ASCII triangle soup: one solid,
+//   world transforms baked, one facet normal per triangle computed
+//   from the geometry. The reader sniffs ASCII vs binary (a binary
+//   file whose header starts with "solid" is still binary) and
+//   rebuilds flat shading from the facet normals. No UVs, materials,
+//   rigs, animation, lights or hierarchy — the loss model says so.
+// - P3 PLY is a cleanroom PLY 1.0 writer (ASCII) and reader (ASCII +
+//   binary little-endian): one merged vertex/face list, world
+//   transforms baked, quads preserved as 4-index faces, per-vertex
+//   normals and UVs where the scene has them, vertex colours from
+//   the mesh material albedo. The reader is property-driven and
+//   skips unknown properties by type size; vertex colours come back
+//   as the mean colour on the material albedo, and the result says
+//   so. No skinning, animation, lights or hierarchy.
 // - H06 extension handling is detection plus an honest support
 //   verdict: Draco, meshopt and KTX2/BasisU are detected in a
 //   glTF/GLB file and reported, but kiln has no Draco decoder
@@ -117,6 +131,10 @@ InteropResult interop_step_op(Scene& scene, const nlohmann::json& op);
 InteropResult interop_usd_op(Scene& scene, const nlohmann::json& op);
 // H17 — Alembic geometry-cache read/write via the real SDK.
 InteropResult interop_alembic_op(Scene& scene, const nlohmann::json& op);
+// P3 (v4.0) — STL (binary + ASCII) and PLY (ASCII write, ASCII +
+// binary little-endian read) for manufacturing/mesh interop.
+InteropResult interop_stl_op(Scene& scene, const nlohmann::json& op);
+InteropResult interop_ply_op(Scene& scene, const nlohmann::json& op);
 // H18 — full compatibility report for a target engine.
 InteropResult interop_compat_report_op(const Scene& scene, const nlohmann::json& op);
 
@@ -155,6 +173,34 @@ bool abc_write(const Scene& scene, const std::string& path, std::string& err);
 // meshes. Returns the number of meshes read, or -1 with `err` set.
 // `notes` names anything the file carried that kiln could not represent.
 int abc_read(Scene& scene, const std::string& path, std::string& err,
+             std::vector<std::string>& notes);
+
+// --- STL I/O (cleanroom binary + ASCII; P3) -------------------------------
+// Writer: one merged solid, world transforms baked, one facet normal
+// per triangle computed from the geometry. `ascii` selects the text
+// form; binary is the default. Returns false with `err` set on failure.
+// Reader: sniffs ASCII vs binary (a binary file whose header starts
+// with "solid" is still binary), appends one mesh. Returns the number
+// of meshes read (always 1), or -1 with `err` set. `notes` names the
+// form read and anything the file carried that kiln could not represent.
+bool stl_write(const Scene& scene, const std::string& path, bool ascii,
+               std::string& err);
+int stl_read(Scene& scene, const std::string& path, std::string& err,
+             std::vector<std::string>& notes);
+
+// --- PLY I/O (cleanroom PLY 1.0; P3) --------------------------------------
+// Writer: ASCII PLY, one merged vertex/face list, world transforms
+// baked, quads preserved as 4-index faces, per-vertex normals and UVs
+// where the scene has them, vertex colours from the mesh material
+// albedo. Returns false with `err` set on failure.
+// Reader: ASCII + binary little-endian, property-driven (unknown
+// properties are skipped by type size). Appends one mesh. Returns the
+// number of meshes read (always 1), or -1 with `err` set. `notes`
+// names the form read, the mean vertex colour when one was applied to
+// the material, and anything the file carried that kiln could not
+// represent.
+bool ply_write(const Scene& scene, const std::string& path, std::string& err);
+int ply_read(Scene& scene, const std::string& path, std::string& err,
              std::vector<std::string>& notes);
 
 }  // namespace kiln

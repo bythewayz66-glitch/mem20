@@ -8,6 +8,8 @@
 #include <cstdint>
 #include <cstring>
 #include <fstream>
+#include <map>
+#include <tuple>
 #include <sstream>
 
 namespace kiln {
@@ -223,8 +225,10 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
     for (const auto& mat : scene.materials) {
         nlohmann::json pbr = nlohmann::json::object();
         // baseColorFactor is linear; convert only an sRGB-stored albedo.
+        // Its alpha is the material opacity (1.0 for the old default, so
+        // materials that never set it export byte-identically to before).
         const Vec3 lin = albedo_linear(mat);
-        pbr["baseColorFactor"] = nlohmann::json::array({lin.x, lin.y, lin.z, 1.0});
+        pbr["baseColorFactor"] = nlohmann::json::array({lin.x, lin.y, lin.z, mat.opacity});
         pbr["metallicFactor"] = mat.metallic;
         pbr["roughnessFactor"] = mat.roughness;
         if (slot_valid(mat.tex_base_color))
@@ -235,12 +239,30 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
         nlohmann::json jm = nlohmann::json::object();
         jm["name"] = mat.name;
         jm["pbrMetallicRoughness"] = pbr;
+        // glTF 2.0 core PBR (v4.0 P5): alphaMode only when it is not
+        // OPAQUE, alphaCutoff only for MASK, doubleSided only when true,
+        // normal scale and occlusion strength only when they differ from
+        // 1 — so a material that never set them exports exactly as before.
+        if (mat.alpha_mode == Material::AlphaMode::Mask) {
+            jm["alphaMode"] = "MASK";
+            jm["alphaCutoff"] = mat.alpha_cutoff;
+        } else if (mat.alpha_mode == Material::AlphaMode::Blend) {
+            jm["alphaMode"] = "BLEND";
+        }
+        if (mat.double_sided) jm["doubleSided"] = true;
         // emissiveFactor is linear too, and it is derived from the albedo.
         jm["emissiveFactor"] = nlohmann::json::array(
             {lin.x * mat.emission, lin.y * mat.emission, lin.z * mat.emission});
-        if (slot_valid(mat.tex_normal)) jm["normalTexture"] = texture_ref(mat.tex_normal, mat);
-        if (slot_valid(mat.tex_occlusion))
-            jm["occlusionTexture"] = texture_ref(mat.tex_occlusion, mat);
+        if (slot_valid(mat.tex_normal)) {
+            nlohmann::json nt = texture_ref(mat.tex_normal, mat);
+            if (mat.normal_scale != 1.0f) nt["scale"] = mat.normal_scale;
+            jm["normalTexture"] = std::move(nt);
+        }
+        if (slot_valid(mat.tex_occlusion)) {
+            nlohmann::json ot = texture_ref(mat.tex_occlusion, mat);
+            if (mat.occlusion_strength != 1.0f) ot["strength"] = mat.occlusion_strength;
+            jm["occlusionTexture"] = std::move(ot);
+        }
         if (slot_valid(mat.tex_emissive))
             jm["emissiveTexture"] = texture_ref(mat.tex_emissive, mat);
         g["materials"].push_back(std::move(jm));
@@ -423,10 +445,88 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
             sk["joints"] = nlohmann::json::array();
             g["skins"].push_back(std::move(sk));
         }
+
+        // Morph targets (v4.0 P12 physics bake): shape keys become
+        // glTF targets when every shape value is 0 (the baked case:
+        // base positions are frame zero, deltas carry the motion)
+        // and every delta covers the position list. A shape with a
+        // non-zero value is already folded into the exported base
+        // positions by deform_positions, so writing it again as a
+        // target would double it. Render vertices are mapped back
+        // to source positions by quantized position, the same
+        // expansion skinning uses; duplicate source positions make
+        // that mapping ambiguous, so morphs are skipped then rather
+        // than written wrong.
+        std::vector<float> morph_weights;
+        std::vector<std::string> morph_names;
+        {
+            bool morph_ok = !mesh.shapes.empty();
+            for (const auto& sh : mesh.shapes)
+                morph_ok = morph_ok && sh.value == 0.0f &&
+                           sh.delta.size() == mesh.positions.size();
+            auto quant = [](float x) {
+                return static_cast<int>(std::lround(x * 10000.0f));
+            };
+            std::map<std::tuple<int, int, int>, size_t> by_pos;
+            if (morph_ok) {
+                for (size_t i = 0; i < mesh.positions.size(); ++i) {
+                    const Vec3& mp = mesh.positions[i];
+                    auto key = std::make_tuple(quant(mp.x), quant(mp.y),
+                                               quant(mp.z));
+                    if (!by_pos.emplace(key, i).second) morph_ok = false;
+                }
+            }
+            if (morph_ok) {
+                prim["targets"] = nlohmann::json::array();
+                for (const auto& sh : mesh.shapes) {
+                    const uint32_t off =
+                        static_cast<uint32_t>(bin.size());
+                    Vec3 dmin{0, 0, 0}, dmax{0, 0, 0};
+                    bool first = true;
+                    for (const Vertex& v : mesh.vertices) {
+                        auto it = by_pos.find(std::make_tuple(
+                            quant(v.p.x), quant(v.p.y), quant(v.p.z)));
+                        const Vec3 d = it == by_pos.end()
+                                           ? Vec3{0, 0, 0}
+                                           : sh.delta[it->second];
+                        append_f32(bin, d.x);
+                        append_f32(bin, d.y);
+                        append_f32(bin, d.z);
+                        if (first) { dmin = d; dmax = d; first = false; }
+                        dmin = {std::min(dmin.x, d.x),
+                                std::min(dmin.y, d.y),
+                                std::min(dmin.z, d.z)};
+                        dmax = {std::max(dmax.x, d.x),
+                                std::max(dmax.y, d.y),
+                                std::max(dmax.z, d.z)};
+                    }
+                    pad4(bin, 0);
+                    const int bv = static_cast<int>(g["bufferViews"].size());
+                    g["bufferViews"].push_back(buffer_view(
+                        off, mesh.vertices.size() * 12, 34962));
+                    const int ac = static_cast<int>(g["accessors"].size());
+                    auto acc = accessor(bv, 5126, mesh.vertices.size(),
+                                        "VEC3");
+                    acc["min"] = nlohmann::json::array({dmin.x, dmin.y, dmin.z});
+                    acc["max"] = nlohmann::json::array({dmax.x, dmax.y, dmax.z});
+                    g["accessors"].push_back(std::move(acc));
+                    nlohmann::json target = nlohmann::json::object();
+                    target["POSITION"] = ac;
+                    prim["targets"].push_back(std::move(target));
+                    morph_weights.push_back(0.0f);
+                    morph_names.push_back(sh.name);
+                }
+            }
+        }
         mesh_gltf[mi] = static_cast<int>(g["meshes"].size());
         nlohmann::json jm = nlohmann::json::object();
         jm["name"] = mesh.name;
         jm["primitives"] = nlohmann::json::array({prim});
+        if (!morph_weights.empty()) {
+            jm["weights"] = morph_weights;
+            jm["extras"] = nlohmann::json::object();
+            jm["extras"]["targetNames"] = morph_names;
+        }
         g["meshes"].push_back(std::move(jm));
     }
 
@@ -608,10 +708,21 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
                     }
                 }
                 if (ni < 0 || node_index[static_cast<size_t>(ni)] < 0) continue;
-                const bool cubic = t.keys.front().interp == Interp::Bezier ||
-                                   t.keys.back().interp == Interp::Bezier;
+                const bool is_weights = t.channel == Channel::Weights;
+                if (is_weights &&
+                    (t.keys.front().weights.empty() ||
+                     t.keys.back().weights.size() !=
+                         t.keys.front().weights.size()))
+                    continue;  // no morph weights to write
+                const bool cubic =
+                    !is_weights &&
+                    (t.keys.front().interp == Interp::Bezier ||
+                     t.keys.back().interp == Interp::Bezier);
                 const bool is_rot = t.channel == Channel::Rotation;
-                const int comps = is_rot ? 4 : 3;
+                const int comps =
+                    is_weights
+                        ? static_cast<int>(t.keys.front().weights.size())
+                        : (is_rot ? 4 : 3);
 
                 // input: key times in seconds, required to be strictly increasing
                 const uint32_t t_off = static_cast<uint32_t>(bin.size());
@@ -660,7 +771,9 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
                             }
                         }
                     };
-                    if (cubic) {
+                    if (is_weights) {
+                        for (float w : k.weights) append_f32(bin, w);
+                    } else if (cubic) {
                         const Vec3 in_t = k.in_tan;
                         const Vec3 out_t = k.out_tan;
                         push(in_t, Vec3{0, 0, 0});
@@ -675,9 +788,11 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
                 const int bv_o = static_cast<int>(g["bufferViews"].size());
                 g["bufferViews"].push_back(buffer_view(o_off, olen, 34962));
                 const int ac_o = static_cast<int>(g["accessors"].size());
-                g["accessors"].push_back(
-                    accessor(bv_o, 5126, t.keys.size() * (cubic ? 3u : 1u),
-                             is_rot ? "VEC4" : "VEC3"));
+                g["accessors"].push_back(accessor(
+                    bv_o, 5126,
+                    t.keys.size() * (cubic ? 3u : 1u) *
+                        (is_weights ? static_cast<size_t>(comps) : 1u),
+                    is_weights ? "SCALAR" : (is_rot ? "VEC4" : "VEC3")));
 
                 nlohmann::json smp = nlohmann::json::object();
                 smp["input"] = ac_t;
@@ -691,9 +806,12 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
                 ch["sampler"] = si;
                 ch["target"] = nlohmann::json::object();
                 ch["target"]["node"] = node_index[static_cast<size_t>(ni)];
-                ch["target"]["path"] = is_rot ? "rotation"
-                                              : (t.channel == Channel::Scale ? "scale"
-                                                                          : "translation");
+                ch["target"]["path"] =
+                    is_weights ? "weights"
+                               : (is_rot ? "rotation"
+                                         : (t.channel == Channel::Scale
+                                                ? "scale"
+                                                : "translation"));
                 janim["channels"].push_back(std::move(ch));
                 ++written;
             }

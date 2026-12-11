@@ -7,10 +7,15 @@
 #include "ux.hpp"
 #include "genpipe.hpp"
 #include "factory.hpp"
+#include "seq.hpp"
+#include "p15.hpp"
+#include "collab.hpp"
+#include "market.hpp"
 #include "modifier.hpp"
 #include "proto.hpp"
 #include "prov.hpp"
 #include "nurbs.hpp"
+#include "p8.hpp"
 #include "sketch.hpp"
 #include "solid.hpp"
 
@@ -133,6 +138,35 @@ struct Mesh {
 /// How a keyframe interpolates towards the next one.
 enum class Interp { Step, Linear, Bezier };
 
+/// Easing applied to the segment parameter before interpolation
+/// (v4.0 P6). `None` is the plain parameter. The named curves are the
+/// standard analytic definitions (sine/quad/cubic/quart/expo/circ/
+/// back/bounce/elastic, each in/out/in-out); they warp time, so they
+/// compose with Linear and Bezier segments and are ignored by Step.
+/// glTF has no easing slot: an eased segment exports as its interp
+/// mode only, so `anim_bake` is how the eased shape reaches a file.
+enum class Ease {
+    None = 0,
+    SineIn, SineOut, SineInOut,
+    QuadIn, QuadOut, QuadInOut,
+    CubicIn, CubicOut, CubicInOut,
+    QuartIn, QuartOut, QuartInOut,
+    ExpoIn, ExpoOut, ExpoInOut,
+    CircIn, CircOut, CircInOut,
+    BackIn, BackOut, BackInOut,
+    BounceIn, BounceOut, BounceInOut,
+    ElasticIn, ElasticOut, ElasticInOut
+};
+
+/// Canonical name ("sine_in", ...) for an easing, "none" for None.
+const char* ease_name(Ease e);
+/// Parse a canonical name or an "ease_in_sine" style alias.
+/// Returns false (and leaves `out` alone) for an unknown name.
+bool parse_ease(const std::string& s, Ease& out);
+/// Eased parameter for u in [0,1], by the analytic definition.
+/// Endpoints are exact: f(0)=0 and f(1)=1 for every curve.
+double ease_apply(Ease e, double u);
+
 /// One channel of one node over time.
 ///
 /// `in_tan` and `out_tan` are Hermite slopes in value units per frame, which is
@@ -145,10 +179,20 @@ struct Keyframe {
     Interp interp = Interp::Linear;
     Vec3 in_tan{0, 0, 0};
     Vec3 out_tan{0, 0, 0};
+    /// Time warp for the segment starting at this key (v4.0 P6).
+    Ease ease = Ease::None;
+    /// Morph-target weights (v4.0 P12 physics bake): one weight per
+    /// shape key on the target mesh, used only by Weights tracks.
+    /// Empty on every transform key. Last field so existing
+    /// aggregate initializers keep compiling.
+    std::vector<float> weights;
 };
 
 /// Which transform a track drives.
-enum class Channel { Location = 0, Rotation = 1, Scale = 2 };
+/// Weights (v4.0 P12) drives morph-target weights: the key's
+/// `weights` vector holds one weight per shape key, which is how a
+/// baked cloth/soft simulation ships in glTF (path "weights").
+enum class Channel { Location = 0, Rotation = 1, Scale = 2, Weights = 3 };
 
 struct Track {
     std::string node;   ///< node name, so a clip survives a scene rebuild
@@ -177,6 +221,57 @@ struct Clip {
     const Track* track_for(const std::string& node, Channel channel) const;
     int track_count() const { return static_cast<int>(tracks.size()); }
     int key_count() const;
+};
+
+/// A driver (v4.0 P6): one component of one node's channel computed
+/// from one component of another's, evaluated after the clip/NLA
+/// sample in `apply_frame`, in dependency order. The expression is a
+/// named function, never arbitrary code:
+///   linear: offset + scale * x
+///   square: offset + scale * x * |x|      (signed, keeps direction)
+///   sqrt:   offset + scale * sign(x) * sqrt(|x|)
+///   sine:   offset + scale * sin(x degrees)
+///   abs:    offset + scale * |x|
+/// `clamp` then bounds the result to [min_value, max_value]. Drivers
+/// form a graph over (node, channel, axis); a cycle is refused at
+/// `driver_add` time and skipped (counted) if one arrives via load.
+struct Driver {
+    std::string name;
+    std::string source_node;
+    Channel source_channel = Channel::Location;
+    int source_axis = 0;  ///< 0=x, 1=y, 2=z
+    std::string target_node;
+    Channel target_channel = Channel::Location;
+    int target_axis = 0;
+    std::string mode = "linear";
+    double scale = 1.0;
+    double offset = 0.0;
+    bool clamp = false;
+    double min_value = 0.0;
+    double max_value = 0.0;
+    bool enabled = true;
+};
+
+/// One NLA strip (v4.0 P6): a clip placed on the timeline and blended
+/// over whatever the strips below it (and the active clip) produced.
+/// Strips evaluate in vector order. `start` is the first timeline
+/// frame; the strip plays the clip `repeat` times at clip speed, so
+/// its length is ceil(clip_span * repeat) frames. Influence is
+/// `weight` ramped by `fade_in`/`fade_out` frames at the ends.
+/// Replace strips lerp the running value toward the strip value by
+/// the influence; additive strips add (strip value minus the clip's
+/// first-frame value) scaled by the influence, so an additive clip
+/// authored around its start pose layers motion without a jump.
+struct NlaStrip {
+    std::string name;
+    std::string clip;
+    int start = 1;
+    double repeat = 1.0;
+    double weight = 1.0;
+    int fade_in = 0;
+    int fade_out = 0;
+    bool additive = false;
+    bool enabled = true;
 };
 
 /// One image texture held in the scene.
@@ -223,6 +318,20 @@ struct Material {
     /// is named where it is used, so nobody mistakes it for a full BSSRDF.
     float sss = 0.0f;
     float sss_scale = 0.2f;
+    /// glTF 2.0 core PBR (v4.0 P5): opacity and its blend mode, whether the
+    /// material renders both faces, and the strengths of the normal and
+    /// occlusion maps. The exporter writes alphaMode only when it is not
+    /// OPAQUE, baseColorFactor carries opacity as its alpha, and
+    /// normalTexture.scale / occlusionTexture.strength carry the two
+    /// strengths — all four are core glTF properties, not extensions.
+    /// AlphaMode::Mask needs alpha_cutoff in (0, 1); Blend ignores it.
+    enum class AlphaMode { Opaque, Mask, Blend };
+    float opacity = 1.0f;
+    AlphaMode alpha_mode = AlphaMode::Opaque;
+    float alpha_cutoff = 0.5f;
+    bool double_sided = false;
+    float normal_scale = 1.0f;
+    float occlusion_strength = 1.0f;
     /// Texture slots, as indices into Scene::textures, or -1 for none.
     int tex_base_color = -1;
     int tex_metallic_roughness = -1;
@@ -393,6 +502,36 @@ struct NodeGraph {
     const GraphNode* node_at(int i) const;
 };
 
+/// A node in a material shader graph (v4.0 P5). Unlike the P9 op graph,
+/// whose nodes wrap mesh operations, a shader node produces one value
+/// for the material model: a float, a colour, a texture reference, or a
+/// normal-map binding (texture + scale). Inputs reuse SockIn, so a link
+/// always wins over the literal and disconnecting restores it — the same
+/// semantics as the op graph, on a different value domain. A node's
+/// output type is fixed by its registry entry; linking a float output
+/// into a colour socket (or any other mismatch) is refused at
+/// evaluation time with both nodes named, never silently converted.
+struct ShaderNode {
+    std::string type;  ///< registry key
+    std::string name;  ///< unique within the graph, for readable ops
+    std::vector<SockIn> inputs;
+    int x = 0, y = 0;  ///< layout, so a non-visual agent can place it
+};
+
+/// A shader graph: one material, expressed as nodes. Evaluation is
+/// demand-driven from the single `output` node and resolves to a
+/// Material, starting from a base material (the target's current one,
+/// or a default) so a socket the graph leaves alone keeps the base
+/// value instead of zeroing it. Serialized in scene JSON like the op
+/// graphs, so save/load, undo and the journal round-trip it.
+struct ShaderGraph {
+    std::string name;
+    std::vector<ShaderNode> nodes;
+    int find_node(const std::string& n) const;
+    ShaderNode* node_at(int i);
+    const ShaderNode* node_at(int i) const;
+};
+
 struct Scene {
     std::string name = "untitled";
     std::vector<Node> nodes;
@@ -413,6 +552,15 @@ struct Scene {
     /// journal round-trip them. An entry that fails validation on
     /// load is dropped, never silently repaired.
     std::vector<Sketch> sketches;
+    /// Metaball sets and cloud volumes (v4.0 P8). Addressed by
+    /// name, like solids and curves; serialized in scene JSON so
+    /// save/load, undo and the journal round-trip them. An entry
+    /// that fails validation on load is dropped, never silently
+    /// repaired. A metaball set becomes a mesh only through
+    /// `metaball_polygonize`; a cloud volume is render state the
+    /// path tracer integrates, not a mesh.
+    std::vector<MetaballSet> metaballs;
+    std::vector<CloudVolume> clouds;
     std::vector<Material> materials;
     std::vector<Texture> textures;
     uint32_t next_id = 1;
@@ -430,10 +578,25 @@ struct Scene {
     const NodeGraph* graph_named(const std::string& n) const;
     int find_graph(const std::string& n) const;
 
+    /// Material shader graphs (v4.0 P5). Serialized in scene JSON like
+    /// the op graphs, so save/load, undo and the journal round-trip them.
+    std::vector<ShaderGraph> shaders;
+
+    ShaderGraph* shader_named(const std::string& n);
+    const ShaderGraph* shader_named(const std::string& n) const;
+    int find_shader(const std::string& n) const;
+
     /// Animation clips. Serialized so the journal can replay a build that
     /// animated something, which it previously could not.
     std::vector<Clip> clips;
     int active_clip = -1;
+
+    /// Drivers and NLA strips (v4.0 P6). Serialized in scene JSON
+    /// like the clips, so save/load, undo and the journal round-trip
+    /// them; an entry naming a node/clip that does not exist is kept
+    /// (it may resolve after an import) but skipped at evaluation.
+    std::vector<Driver> drivers;
+    std::vector<NlaStrip> nla_strips;
 
     /// Live constraints (see Constraint above). Serialized in scene JSON.
     std::vector<Constraint> constraints;
@@ -495,6 +658,28 @@ struct Scene {
     /// inbox and kilnz_ground. Serialized in scene JSON like the
     /// other family states.
     FactoryState factory;
+
+    /// Sequencer + motion-tracking state (v4.0 P14): timeline
+    /// config, strips and stored track records. Serialized in
+    /// scene JSON like the other family states.
+    SeqState seq;
+
+    /// FreeCAD-tail state (v4.0 P15): drafts, robot arms and BIM
+    /// quantity records. Serialized in scene JSON like the other
+    /// family states.
+    P15State p15;
+
+    /// Collaborative-modelling state (beyond v3.0, v4.0 slice 10):
+    /// presence register and submission registry for modelling
+    /// together through the shared journal. Serialized in scene
+    /// JSON like the other family states.
+    CollabState collab;
+
+    /// Marketplace state (beyond v3.0, v4.0 slice 11): listings
+    /// with provenance manifests and frozen GLB payloads, plus the
+    /// append-only transaction ledger. Serialized in scene JSON
+    /// like the other family states.
+    MarketState market;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;
@@ -560,7 +745,12 @@ bool displace_mesh(Mesh& m, float amplitude, float frequency, int seed, int octa
 /// `bind_mesh` computes), so at rest the skinning palette is identity and a
 /// skinned mesh keeps its shape: identity matrices here would apply each
 /// bone's rest translation to the vertices and stretch the mesh.
-bool skin_mesh(Scene& s, Mesh& m, const std::vector<int>& bone_nodes, float falloff);
+/// Distances are measured in world space: vertices go through the mesh
+/// node's world matrix, the same transform `bind_mesh` applies. Measuring
+/// mesh-local vertices against world bone positions binds a translated
+/// mesh to whichever bones happen to sit near the origin.
+bool skin_mesh(Scene& s, int mesh_node, Mesh& m, const std::vector<int>& bone_nodes,
+               float falloff);
 
 /// Expand position-indexed skin weights to render-vertex-indexed weights.
 ///
@@ -618,6 +808,78 @@ struct GraphResult {
 nlohmann::json graph_to_json(const NodeGraph& g);
 nlohmann::json graphs_to_json(const std::vector<NodeGraph>& graphs);
 void graphs_from_json(const nlohmann::json& arr, std::vector<NodeGraph>& out);
+
+/// Material shader graph (v4.0 P5): a material expressed as nodes, evaluated
+/// to the same Material struct `set_material` writes, so a graph and the op
+/// sequence it stands for produce the same material. Node types and their
+/// sockets (output kind in brackets):
+///
+///   value(value:float) -> float
+///   color(color:vec3) -> vec3
+///   texture(texture:string) -> texture
+///   mix(a:vec3, b:vec3, factor:float) -> vec3 (or float when a and b are floats)
+///   math(a:float, b:float, op:string) -> float
+///   normal_map(texture:string, scale:float) -> normal
+///   output(base_color:vec3, metallic:float, roughness:float, emissive:float,
+///          opacity:float, normal:normal, base_color_tex:texture,
+///          mr_tex:texture, occlusion_tex:texture, emissive_tex:texture)
+///
+/// A texture socket's literal is the texture's name ("" is unset); a normal
+/// socket's literal is likewise "" when unset. `math` op is one of
+/// add/sub/mul/div/min/max/pow/invert; invert ignores b, division by zero
+/// and non-finite results are refused, never produced.
+std::vector<std::string> shader_node_types();
+/// Input sockets (name + default literal) for the named shader node type,
+/// empty when the type is unknown.
+std::vector<std::pair<std::string, SockValue>> shader_node_inputs(
+    const std::string& type);
+/// Default literal of one socket of one shader node type.
+SockValue shader_socket_default(const std::string& type, const std::string& socket);
+/// Output kind of a shader node type: "float", "vec3", "texture", "normal",
+/// or "" for the output node (which has no output) and unknown types.
+std::string shader_node_output_kind(const std::string& type);
+
+/// One row of a shader evaluation, so an agent can check what each node
+/// produced without rendering anything.
+struct ShaderNodeOutcome {
+    std::string name;
+    std::string type;
+    bool evaluated = false;
+    std::string value_kind;  ///< "float", "vec3", "texture", "normal"
+    float f = 0.0f;          ///< when value_kind == "float"
+    Vec3 v{0, 0, 0};         ///< when value_kind == "vec3"
+    std::string tex;         ///< texture name, when texture or normal
+    float scale = 1.0f;      ///< normal scale, when value_kind == "normal"
+};
+
+/// What a shader evaluation produced. `material` starts from `base` and
+/// only the sockets the output node resolves change it, so a socket the
+/// graph leaves alone keeps the base value.
+struct ShaderEvalResult {
+    bool ok = false;
+    std::string error;        ///< empty when ok
+    std::string failed_node;  ///< node that failed, for a readable error
+    Material material;
+    int nodes_evaluated = 0;
+    std::vector<ShaderNodeOutcome> node_outcomes;  ///< one row per graph node
+};
+
+/// Evaluate a shader graph to a Material. Demand-driven from the single
+/// `output` node with explicit cycle detection; a failure names the node
+/// that failed and why. Texture names must resolve to scene textures, and
+/// metallic/roughness/opacity/emissive/base_color must be finite and in
+/// range — a graph that computes an impossible factor is refused, not
+/// clamped, because a material that silently means something else is a
+/// lying material.
+ShaderEvalResult shader_evaluate(const Scene& scene, const ShaderGraph& g,
+                                 const Material& base);
+
+/// Shader graph serialization, in the same name-based format as the op
+/// graphs: one format, one implementation, shared by the undo snapshot
+/// and the json sidecar.
+nlohmann::json shader_to_json(const ShaderGraph& g);
+nlohmann::json shaders_to_json(const std::vector<ShaderGraph>& shaders);
+void shaders_from_json(const nlohmann::json& arr, std::vector<ShaderGraph>& out);
 
 /// Sockets a `group` node instantiating `target` would expose: one per
 /// parameter of that graph. Empty if the graph does not exist.
@@ -863,10 +1125,13 @@ struct WeightReport {
 /// (one pass per `iterations`); normalise rescales every vertex so its
 /// weights sum to 1 and binds an all-zero vertex fully to its nearest
 /// joint; prune drops weights below `threshold` and renormalises.
+/// `mesh_world` is the mesh node's world matrix: joint positions are
+/// world-space, so the nearest-joint rebind must measure the vertex in
+/// world space too.
 /// Fills `report` and returns false when the mesh is not skinned, or
 /// when any vertex still does not sum to 1 (within 1e-3) afterwards.
-bool weight_cleanup(Mesh& m, const std::string& mode, float threshold, int iterations,
-                    WeightReport* report);
+bool weight_cleanup(const Mat4& mesh_world, Mesh& m, const std::string& mode,
+                    float threshold, int iterations, WeightReport* report);
 
 /// Rig-gate report: the checks a skinned asset must pass to be shippable.
 struct RigCheck {
@@ -893,6 +1158,59 @@ struct ClipSample {
     Vec3 scale{1, 1, 1};
 };
 void sample_clip(const Clip& c, int frame, std::vector<std::pair<std::string, ClipSample>>& out);
+
+/// A sampled pose with channel presence (v4.0 P6). `sample_clip`
+/// loses which channels a clip actually drives; NLA blending and
+/// baking need presence, because blending a default scale of 1 over
+/// a real one would invent motion.
+struct AnimSample {
+    Vec3 location{0, 0, 0};
+    Vec3 rotation_deg{0, 0, 0};
+    Vec3 scale{1, 1, 1};
+    bool has_location = false;
+    bool has_rotation = false;
+    bool has_scale = false;
+};
+void sample_clip_full(const Clip& c, int frame,
+                      std::vector<std::pair<std::string, AnimSample>>& out);
+
+/// Influence of an NLA strip at a timeline frame: 0 when disabled,
+/// outside its placed range, or naming a missing clip; otherwise
+/// weight ramped by the fades. Also reports the clip-local frame.
+double nla_strip_influence(const Scene& s, const NlaStrip& strip, int frame,
+                           int* local_frame_out);
+/// Last timeline frame a strip covers, or start-1 when its clip is
+/// missing/empty.
+int nla_strip_end(const Scene& s, const NlaStrip& strip);
+/// Sample the whole animation stack at `frame`: active clip first,
+/// then each enabled NLA strip in order. Drivers are NOT applied
+/// here (they read live node values); see apply_drivers.
+void sample_animation(const Scene& s, int frame,
+                      std::vector<std::pair<std::string, AnimSample>>& out);
+
+/// Evaluate one driver's expression at source value x.
+double driver_expression(const Driver& d, double x);
+/// True when adding `candidate` would close a dependency cycle
+/// among the scene's enabled drivers.
+bool driver_creates_cycle(const Scene& s, const Driver& candidate);
+/// Apply every enabled driver to the live nodes, in dependency
+/// order. Returns how many applied; drivers naming a missing node
+/// or caught in a loaded cycle are counted in `skipped_out`.
+int apply_drivers(Scene& s, int* skipped_out);
+/// Apply drivers onto a sampled pose instead of the live nodes
+/// (for anim_bake): source values come from the sample when the
+/// channel is present there, else from the live node.
+int apply_drivers_to_samples(Scene& s,
+                             std::vector<std::pair<std::string, AnimSample>>& samples,
+                             int* skipped_out);
+
+/// Point and tangent on a Catmull-Rom spline through `waypoints` at
+/// arc-length parameter u in [0,1] (v4.0 P6 motion planning), so
+/// equal u steps move equal distances. `closed` wraps the spline.
+/// Returns false for fewer than 2 waypoints or a zero-length path;
+/// `length_out` receives the measured arc length.
+bool motion_path_sample(const std::vector<Vec3>& waypoints, bool closed, double u,
+                        Vec3& pos_out, Vec3& tangent_out, double& length_out);
 
 /// Re-map a clip's tracks onto the bones present in `target`, matching by bone
 /// name. Tracks with no counterpart are dropped and counted in `dropped_out`

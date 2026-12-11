@@ -489,7 +489,7 @@ struct PlainErrorPattern {
 const PlainErrorPattern kPlainErrors[] = {
     {"unknown op",
      "I don't know that command.",
-     "Check the spelling against the op list, or ask me for the closest match."},
+     "Ask for the closest matching command name."},
     {"not found",
      "I couldn't find what you named.",
      "List the scene first and use one of the names it shows."},
@@ -504,7 +504,7 @@ const PlainErrorPattern kPlainErrors[] = {
      "Use a number inside the range the last list showed."},
     {"requires 'op'",
      "The command arrived without a name on it.",
-     "Send it again with an 'op' field naming the command."},
+     "Send it again with a command name."},
     {"no buildable object",
      "That brief doesn't describe anything to build.",
      "Name a shape, like 'a red cube'."},
@@ -513,15 +513,16 @@ const PlainErrorPattern kPlainErrors[] = {
      "Build something first, then measure it."},
     {"already exists",
      "That name is already taken.",
-     "Pick a different name, or remove the old one first."},
+     "Pick a different name."},
     {"must be",
      "One of the values isn't the kind I need.",
-     "Read the error again — it names the value — and send the right kind."},
+     "Send that value again in the kind the error names."},
 };
 
 /// Rewrite a raw engine error into one plain sentence plus one fix.
-/// Never invents a cause: an unmatched error is reported verbatim
-/// with the one fix that always applies. A mistyped op name gets the
+/// Never invents a cause: an unmatched error keeps its raw text in the
+/// structured result, but the plain sentence does not repeat jargon the
+/// reader may not know. A mistyped op name gets the
 /// nearest known op as its fix — checked before the table, because
 /// the table's "unknown op" entry would otherwise swallow it.
 nlohmann::json plain_error_json(const std::string& raw) {
@@ -548,8 +549,8 @@ nlohmann::json plain_error_json(const std::string& raw) {
         }
     }
     return {{"raw", raw},
-            {"plain", "Something went wrong: " + raw},
-            {"fix", "Tell me the op you ran and what you were trying to do, and I'll walk through it."},
+            {"plain", "Something went wrong, and I don't know why yet."},
+            {"fix", "Try the same command on a copy to get a clearer reason."},
             {"pattern", "unmatched"}};
 }
 

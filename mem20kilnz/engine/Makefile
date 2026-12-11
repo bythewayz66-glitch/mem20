@@ -34,12 +34,19 @@ SRCS = \
   src/scene/ux.cpp \
   src/scene/genpipe.cpp \
   src/scene/factory.cpp \
+  src/scene/p8.cpp \
+  src/scene/physics.cpp \
+  src/scene/seq.cpp \
+  src/scene/p15.cpp \
+  src/scene/collab.cpp \
+  src/scene/market.cpp \
   src/scene/mesh_ops.cpp \
   src/scene/modifier.cpp \
   src/scene/decimate_qem.cpp \
   src/scene/voxel.cpp \
   src/scene/anim.cpp \
   src/scene/nodegraph.cpp \
+  src/scene/shader.cpp \
   src/scene/rig_ops.cpp \
   src/ops/ops.cpp \
   src/agent/agent.cpp \

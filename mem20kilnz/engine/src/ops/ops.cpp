@@ -22,6 +22,12 @@
 #include "../scene/sculpt.hpp"
 #include "../scene/texture.hpp"
 #include "../scene/unwrap.hpp"
+#include "../scene/p8.hpp"
+#include "../scene/physics.hpp"
+#include "../scene/seq.hpp"
+#include "../scene/p15.hpp"
+#include "../scene/collab.hpp"
+#include "../scene/market.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -54,6 +60,38 @@ float require_f(const nlohmann::json& j, const char* k, float d = 0) {
     return d;
 }
 
+/// One material as JSON, in the same shape scene_to_json writes, so an op
+/// result and a saved scene describe the same material the same way.
+nlohmann::json material_to_json(const Scene& s, const Material& m) {
+    auto tex_name = [&](int idx) -> nlohmann::json {
+        if (idx < 0 || idx >= static_cast<int>(s.textures.size())) return nullptr;
+        return s.textures[static_cast<size_t>(idx)].name;
+    };
+    return {{"name", m.name},
+            {"albedo", nlohmann::json::array({m.albedo.x, m.albedo.y, m.albedo.z})},
+            {"albedo_space", m.albedo_space == ColorSpace::Linear ? "linear" : "srgb"},
+            {"roughness", m.roughness},
+            {"metallic", m.metallic},
+            {"emission", m.emission},
+            {"sss", m.sss},
+            {"sss_scale", m.sss_scale},
+            {"opacity", m.opacity},
+            {"alpha_mode",
+             m.alpha_mode == Material::AlphaMode::Mask
+                 ? "mask"
+                 : (m.alpha_mode == Material::AlphaMode::Blend ? "blend" : "opaque")},
+            {"alpha_cutoff", m.alpha_cutoff},
+            {"double_sided", m.double_sided},
+            {"normal_scale", m.normal_scale},
+            {"occlusion_strength", m.occlusion_strength},
+            {"tex_base_color", tex_name(m.tex_base_color)},
+            {"tex_metallic_roughness", tex_name(m.tex_metallic_roughness)},
+            {"tex_normal", tex_name(m.tex_normal)},
+            {"tex_occlusion", tex_name(m.tex_occlusion)},
+            {"tex_emissive", tex_name(m.tex_emissive)},
+            {"texcoord", m.texcoord}};
+}
+
 int resolve_node(Scene& s, const nlohmann::json& op) {
     if (op.contains("id") && op["id"].is_number_integer()) return s.find_node_id(op["id"].get<uint32_t>());
     if (op.contains("target") && op["target"].is_string()) return s.find_node(op["target"].get<std::string>());
@@ -73,6 +111,80 @@ int add_material(Scene& s, Vec3 albedo) {
 std::string lower_copy(std::string s) {
     for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     return s;
+}
+
+// Animation channel/axis naming (v4.0 P6), shared by the curve,
+// driver and NLA ops so every surface spells them the same way.
+bool parse_channel(const std::string& s, Channel& out) {
+    const std::string t = lower_copy(s);
+    if (t == "location" || t == "translation") out = Channel::Location;
+    else if (t == "rotation") out = Channel::Rotation;
+    else if (t == "scale") out = Channel::Scale;
+    else return false;
+    return true;
+}
+const char* channel_name(Channel ch) {
+    return ch == Channel::Location ? "location"
+           : ch == Channel::Rotation ? "rotation"
+           : ch == Channel::Weights ? "weights"
+                                     : "scale";
+}
+bool parse_axis(const nlohmann::json& op, const char* key, int& out) {
+    if (!op.contains(key)) return true;
+    if (op[key].is_number()) {
+        out = static_cast<int>(op[key].get<double>());
+        return out >= 0 && out <= 2;
+    }
+    if (op[key].is_string()) {
+        const std::string t = lower_copy(op[key].get<std::string>());
+        if (t == "x") out = 0;
+        else if (t == "y") out = 1;
+        else if (t == "z") out = 2;
+        else return false;
+        return true;
+    }
+    return false;
+}
+const char* axis_name(int axis) { return axis == 0 ? "x" : (axis == 1 ? "y" : "z"); }
+nlohmann::json vec3_arr(Vec3 v) { return nlohmann::json::array({v.x, v.y, v.z}); }
+const char* interp_name(Interp i) {
+    return i == Interp::Step ? "step" : (i == Interp::Bezier ? "bezier" : "linear");
+}
+bool parse_interp(const std::string& s, Interp& out) {
+    const std::string t = lower_copy(s);
+    if (t == "step") out = Interp::Step;
+    else if (t == "linear") out = Interp::Linear;
+    else if (t == "bezier" || t == "smooth") out = Interp::Bezier;
+    else return false;
+    return true;
+}
+nlohmann::json driver_json(const Driver& d) {
+    return {{"name", d.name},
+            {"source_node", d.source_node},
+            {"source_channel", channel_name(d.source_channel)},
+            {"source_axis", axis_name(d.source_axis)},
+            {"target_node", d.target_node},
+            {"target_channel", channel_name(d.target_channel)},
+            {"target_axis", axis_name(d.target_axis)},
+            {"mode", d.mode},
+            {"scale", d.scale},
+            {"offset", d.offset},
+            {"clamp", d.clamp},
+            {"min_value", d.min_value},
+            {"max_value", d.max_value},
+            {"enabled", d.enabled}};
+}
+nlohmann::json strip_json(const Scene& s, const NlaStrip& st) {
+    return {{"name", st.name},
+            {"clip", st.clip},
+            {"start", st.start},
+            {"end", nla_strip_end(s, st)},
+            {"repeat", st.repeat},
+            {"weight", st.weight},
+            {"fade_in", st.fade_in},
+            {"fade_out", st.fade_out},
+            {"blend", st.additive ? "additive" : "replace"},
+            {"enabled", st.enabled}};
 }
 
 OpResult fail(const std::string& m) { return {false, m}; }
@@ -178,6 +290,38 @@ OpResult from_genpipe(const GenPipeResult& r) {
 }
 
 OpResult from_factory(const FactoryResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_seq(const SeqResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_p15(const P15Result& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_collab(const CollabResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_market(const MarketResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -296,7 +440,8 @@ std::vector<uint32_t> current_verts(const Scene& s, const Mesh& mesh) {
 
 void Document::push_undo() {
     undo.push_back(scene_to_json(scene));
-    if (static_cast<int>(undo.size()) > max_undo) undo.erase(undo.begin());
+    if (max_undo > 0 && static_cast<int>(undo.size()) > max_undo)
+        undo.erase(undo.begin());
     redo.clear();
     ++undo_seq;
 }
@@ -324,25 +469,144 @@ void Document::reset() {
     journal.clear();
 }
 
-void Document::record(const nlohmann::json& op, const OpResult& r) {
+void Document::record(const nlohmann::json& op, const OpResult& r, bool mutated) {
     nlohmann::json entry = nlohmann::json::object();
     entry["op"] = op;
     entry["ok"] = r.ok;
     entry["message"] = r.message;
+    entry["mutated"] = mutated;
+    if (op.is_object() && op.contains("actor") && op["actor"].is_string() &&
+        !op["actor"].get<std::string>().empty())
+        entry["actor"] = op["actor"];
     if (!r.data.is_null() && !(r.data.is_object() && r.data.empty())) entry["data"] = r.data;
     journal.push_back(std::move(entry));
-    if (static_cast<int>(journal.size()) > max_journal) {
+    if (max_journal > 0 && static_cast<int>(journal.size()) > max_journal) {
         journal.erase(journal.begin(),
                      journal.begin() + (static_cast<int>(journal.size()) - max_journal));
     }
 }
 
+nlohmann::json Document::session_to_json() const {
+    nlohmann::json j = scene_to_json(scene);
+    j["_session"] = {{"version", 1},
+                     {"undo", undo},
+                     {"redo", redo},
+                     {"journal", journal},
+                     {"undo_seq", undo_seq}};
+    return j;
+}
+
+bool Document::restore_session_json(const nlohmann::json& j, std::string& err) {
+    if (!j.is_object() || !j.contains("_session") || !j["_session"].is_object()) {
+        err = "session document has no _session record";
+        return false;
+    }
+    const nlohmann::json& s = j["_session"];
+    if (s.value("version", 0) != 1) {
+        err = "unsupported _session version";
+        return false;
+    }
+    for (const char* key : {"undo", "redo", "journal"}) {
+        if (!s.contains(key) || !s[key].is_array()) {
+            err = std::string("_session.") + key + " must be an array";
+            return false;
+        }
+    }
+    if (!s.contains("undo_seq") || !s["undo_seq"].is_number_unsigned()) {
+        err = "_session.undo_seq must be an unsigned integer";
+        return false;
+    }
+    Document next;
+    next.max_undo = max_undo;
+    next.max_journal = max_journal;
+    if (!scene_from_json(j, next.scene)) {
+        err = "session document scene did not parse";
+        return false;
+    }
+    for (const char* key : {"undo", "redo"}) {
+        std::vector<nlohmann::json>& stack = key[0] == 'u' ? next.undo : next.redo;
+        for (const auto& snapshot : s[key]) {
+            Scene trial;
+            if (!snapshot.is_object() || !scene_from_json(snapshot, trial)) {
+                err = std::string("_session.") + key +
+                      " holds a snapshot that did not parse";
+                return false;
+            }
+            stack.push_back(snapshot);
+        }
+    }
+    for (const auto& entry : s["journal"]) {
+        if (!entry.is_object()) {
+            err = "_session.journal holds a non-object entry";
+            return false;
+        }
+        next.journal.push_back(entry);
+    }
+    next.undo_seq = s["undo_seq"].get<uint64_t>();
+    *this = std::move(next);
+    return true;
+}
+
+bool save_document(const Document& doc, const std::string& path, std::string& err) {
+    std::ofstream f(path);
+    if (!f) {
+        err = "cannot write " + path;
+        return false;
+    }
+    f << doc.session_to_json().dump(2);
+    if (!f) {
+        err = "cannot write " + path;
+        return false;
+    }
+    return true;
+}
+
+bool load_document(Document& doc, const std::string& path, std::string& err,
+                   bool* session_restored) {
+    if (session_restored) *session_restored = false;
+    std::ifstream f(path);
+    if (!f) {
+        err = "cannot read " + path;
+        return false;
+    }
+    std::ostringstream ss;
+    ss << f.rdbuf();
+    nlohmann::json j;
+    try {
+        j = nlohmann::json::parse(ss.str());
+    } catch (const std::exception& e) {
+        err = e.what();
+        return false;
+    }
+    if (j.is_object() && j.contains("_session")) {
+        if (!doc.restore_session_json(j, err)) return false;
+        if (session_restored) *session_restored = true;
+        return true;
+    }
+    // A plain scene JSON (no session record) loads undoably into the
+    // live session, as `open` always has — but validate first, so a
+    // wrong file leaves the live scene and stacks exactly as they were.
+    Scene trial;
+    if (!scene_from_json(j, trial)) {
+        err = "scene document did not parse";
+        return false;
+    }
+    doc.push_undo();
+    doc.scene = std::move(trial);
+    return true;
+}
+
 /// Single funnel for every applied op, so early returns are journaled too.
+/// One exception, beyond v3.0: the three collab read ops
+/// (collab_presence, collab_log, collab_replay) read the journal
+/// itself, so journaling them would move the journal head under
+/// every actor who checks it and grow the log by being read. They
+/// are not journaled; every other op is, read-only or not.
 /// The logical tick (Family D) advances here: a mutating op pushes
 /// exactly once (undo_seq), a read-only op never pushes, and a failed
 /// op's entry is popped by the dispatch block — so a failed op never
 /// advances the tick. The sequence (not the stack size) is the signal
-/// so the tick still advances when the undo stack is at its cap; an
+/// because wrappers trim inner undo entries back to one; an
 /// op that reports mutated=false in its data (a duplicate
 /// idempotency key, an empty transaction) had its entry popped too,
 /// so that flag is honoured as well. Branch bookkeeping records the
@@ -354,7 +618,14 @@ OpResult apply_op(Document& doc, const nlohmann::json& op) {
         r.ok && doc.undo_seq > seq_before && r.data.value("mutated", true);
     if (mutated) doc.scene.protocol.tick += 1;
     protocol_note_applied(doc, op, mutated);
-    if (doc.journal_suppress == 0) doc.record(op, r);
+    const std::string kind =
+        op.is_object() && op.contains("op") && op["op"].is_string()
+            ? op["op"].get<std::string>()
+            : std::string("");
+    const bool journal_read = kind == "collab_presence" ||
+                              kind == "collab_log" || kind == "collab_replay";
+    if (doc.journal_suppress == 0 && !journal_read)
+        doc.record(op, r, mutated);
     return r;
 }
 
@@ -393,6 +664,35 @@ int resolve_graph_node(const NodeGraph& g, const nlohmann::json& op) {
     }
     if (jn.is_string()) return g.find_node(jn.get<std::string>());
     return -1;
+}
+
+int resolve_shader_node(const ShaderGraph& g, const nlohmann::json& op) {
+    if (!op.contains("node")) return -1;
+    const auto& jn = op["node"];
+    if (jn.is_number_integer()) {
+        const int i = jn.get<int>();
+        if (i < 0 || i >= static_cast<int>(g.nodes.size())) return -1;
+        return i;
+    }
+    if (jn.is_string()) return g.find_node(jn.get<std::string>());
+    return -1;
+}
+
+std::string shader_node_error(const ShaderGraph& g, const nlohmann::json& op) {
+    if (!op.contains("node")) {
+        return "no 'node' given. Pass an index or a node name.";
+    }
+    const auto& jn = op["node"];
+    std::string names;
+    for (const ShaderNode& n : g.nodes) {
+        if (!names.empty()) names += ", ";
+        names += n.name;
+    }
+    if (jn.is_number_integer()) {
+        return "node index " + std::to_string(jn.get<int>()) + " is out of range. Nodes: " +
+               names;
+    }
+    return "no node named '" + jn.get<std::string>() + "'. Nodes: " + names;
 }
 
 std::string graph_node_error(const NodeGraph& g, const nlohmann::json& op) {
@@ -698,6 +998,215 @@ std::string unique_modifier_name(const Mesh& m, ModifierType type) {
     }
 }
 
+
+// --- Physics ops (v4.0 P12) ----------------------------------------------
+// Spec parsing shared by the five physics ops. Every field is
+// type-checked: a wrong-typed value is a named refusal, never a
+// silent default, because a simulation run on guessed parameters
+// produces confident wrong motion.
+
+bool phys_num(const nlohmann::json& j, const char* k, double d, double& out,
+              std::string& err) {
+    out = d;
+    if (!j.contains(k)) return true;
+    if (!j[k].is_number()) {
+        err = std::string("'") + k + "' must be a number";
+        return false;
+    }
+    out = j[k].get<double>();
+    return std::isfinite(out);
+}
+
+bool phys_vec3(const nlohmann::json& j, const char* k, DVec3 d, DVec3& out,
+               std::string& err) {
+    out = d;
+    if (!j.contains(k)) return true;
+    const auto& v = j[k];
+    if (!v.is_array() || v.size() != 3 || !v[0].is_number() ||
+        !v[1].is_number() || !v[2].is_number()) {
+        err = std::string("'") + k + "' must be [x, y, z] numbers";
+        return false;
+    }
+    out = {v[0].get<double>(), v[1].get<double>(), v[2].get<double>()};
+    return true;
+}
+
+bool phys_bool(const nlohmann::json& j, const char* k, bool d, bool& out,
+               std::string& err) {
+    out = d;
+    if (!j.contains(k)) return true;
+    if (!j[k].is_boolean()) {
+        err = std::string("'") + k + "' must be true or false";
+        return false;
+    }
+    out = j[k].get<bool>();
+    return true;
+}
+
+nlohmann::json dvec3_arr(DVec3 v) {
+    return nlohmann::json::array({v.x, v.y, v.z});
+}
+
+bool parse_force_fields(const nlohmann::json& op,
+                        std::vector<ForceField>& out, std::string& err) {
+    if (!op.contains("fields")) return true;
+    if (!op["fields"].is_array()) {
+        err = "'fields' must be an array of force field objects";
+        return false;
+    }
+    for (const auto& jf : op["fields"]) {
+        if (!jf.is_object()) {
+            err = "every force field must be an object";
+            return false;
+        }
+        ForceField f;
+        f.kind = lower_copy(require_str(jf, "kind", "gravity"));
+        if (!phys_vec3(jf, "vector", f.vector, f.vector, err) ||
+            !phys_vec3(jf, "center", f.center, f.center, err) ||
+            !phys_vec3(jf, "axis", f.axis, f.axis, err) ||
+            !phys_num(jf, "strength", f.strength, f.strength, err) ||
+            !phys_num(jf, "radius", f.radius, f.radius, err))
+            return false;
+        if (!force_field_validate(f, err)) return false;
+        out.push_back(f);
+    }
+    return true;
+}
+
+bool parse_phys_planes(const nlohmann::json& op,
+                       std::vector<PhysPlane>& out, std::string& err) {
+    if (!op.contains("planes")) return true;
+    if (!op["planes"].is_array()) {
+        err = "'planes' must be an array of plane objects";
+        return false;
+    }
+    for (const auto& jp : op["planes"]) {
+        if (!jp.is_object()) {
+            err = "every plane must be an object";
+            return false;
+        }
+        PhysPlane p;
+        if (!phys_vec3(jp, "normal", p.normal, p.normal, err) ||
+            !phys_num(jp, "offset", p.offset, p.offset, err) ||
+            !phys_num(jp, "restitution", p.restitution, p.restitution,
+                      err) ||
+            !phys_num(jp, "friction", p.friction, p.friction, err))
+            return false;
+        out.push_back(p);
+    }
+    return true;
+}
+
+bool parse_colliders(const nlohmann::json& op,
+                     std::vector<PhysCollider>& out, std::string& err) {
+    if (!op.contains("colliders")) return true;
+    if (!op["colliders"].is_array()) {
+        err = "'colliders' must be an array of collider objects";
+        return false;
+    }
+    for (const auto& jc : op["colliders"]) {
+        if (!jc.is_object()) {
+            err = "every collider must be an object";
+            return false;
+        }
+        PhysCollider c;
+        c.kind = lower_copy(require_str(jc, "kind", "plane"));
+        if (!phys_vec3(jc, "normal", c.normal, c.normal, err) ||
+            !phys_vec3(jc, "center", c.center, c.center, err) ||
+            !phys_num(jc, "offset", c.offset, c.offset, err) ||
+            !phys_num(jc, "radius", c.radius, c.radius, err) ||
+            !phys_num(jc, "friction", c.friction, c.friction, err))
+            return false;
+        out.push_back(c);
+    }
+    return true;
+}
+
+bool parse_pins(const nlohmann::json& op, std::vector<int>& out,
+                std::string& err) {
+    if (!op.contains("pins")) return true;
+    if (!op["pins"].is_array()) {
+        err = "'pins' must be an array of particle indices";
+        return false;
+    }
+    for (const auto& jp : op["pins"]) {
+        if (!jp.is_number_integer()) {
+            err = "'pins' entries must be integer indices";
+            return false;
+        }
+        out.push_back(jp.get<int>());
+    }
+    return true;
+}
+
+/// Bake sampled vertex positions into a mesh node: base positions
+/// are the first sample, each later sample is a shape key, and a
+/// Weights clip steps the weights so glTF plays the simulation as
+/// morph targets. Returns false with the reason on a name clash.
+bool bake_vertex_samples(Scene& s, const std::string& node_name,
+                         const std::string& clip_name, double fps,
+                         int sample_every, double dt,
+                         const std::vector<std::vector<DVec3>>& samples,
+                         const std::vector<int>& sample_steps,
+                         const std::vector<std::vector<uint32_t>>& faces,
+                         bool smooth, std::string& err) {
+    if (samples.size() < 2) {
+        err = "bake needs at least two samples (lower sample_every)";
+        return false;
+    }
+    if (s.find_node(node_name) >= 0) {
+        err = "a node named '" + node_name + "' exists";
+        return false;
+    }
+    if (!clip_name.empty() && s.clip_named(clip_name)) {
+        err = "a clip named '" + clip_name + "' exists";
+        return false;
+    }
+    Mesh mesh;
+    for (const DVec3& p : samples[0]) mesh.positions.push_back(p.to_vec3());
+    for (const auto& f : faces) {
+        Face face;
+        face.v = f;
+        mesh.faces.push_back(std::move(face));
+    }
+    mesh.smooth = smooth;
+    for (size_t k = 1; k < samples.size(); ++k) {
+        ShapeKey shape;
+        shape.name = "frame_" + std::to_string(sample_steps[k]);
+        shape.value = 0.0f;
+        for (size_t i = 0; i < samples[k].size(); ++i)
+            shape.delta.push_back((samples[k][i] - samples[0][i]).to_vec3());
+        mesh.shapes.push_back(std::move(shape));
+    }
+    mesh_sync_render(mesh);
+    const int ni = add_mesh_node(s, std::move(mesh), node_name);
+    const std::string actual_node = s.nodes[static_cast<size_t>(ni)].name;
+    if (!clip_name.empty()) {
+        Clip clip;
+        clip.name = clip_name;
+        clip.fps = static_cast<float>(fps);
+        Track track;
+        track.node = actual_node;
+        track.channel = Channel::Weights;
+        const int shape_count = static_cast<int>(samples.size()) - 1;
+        for (size_t k = 0; k < samples.size(); ++k) {
+            Keyframe key;
+            key.frame = 1 + static_cast<int>(std::llround(
+                                sample_steps[k] * dt * fps));
+            key.interp = Interp::Linear;
+            key.weights.assign(static_cast<size_t>(shape_count), 0.0f);
+            if (k > 0) key.weights[k - 1] = 1.0f;
+            track.keys.push_back(std::move(key));
+        }
+        (void)sample_every;
+        clip.tracks.push_back(std::move(track));
+        clip.sort_keys();
+        s.clips.push_back(std::move(clip));
+    }
+    return true;
+}
+
+
 }  // namespace
 
 OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
@@ -824,8 +1333,10 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
               kind != "interop_material_intent" && kind != "interop_rig_map_infer" &&
               kind != "interop_fbx_write" && kind != "interop_compat_report";
     // Family H conditional mutation: step/usd/alembic read appends to
-    // the scene, step/usd/alembic write does not.
-    if (kind == "interop_step" || kind == "interop_usd" || kind == "interop_alembic")
+    // the scene, step/usd/alembic write does not. P3 stl/ply are the
+    // same: read appends, write touches no scene state.
+    if (kind == "interop_step" || kind == "interop_usd" || kind == "interop_alembic" ||
+        kind == "interop_stl" || kind == "interop_ply")
         mutates = op.value("action", std::string("write")) == "read";
     // P13 slice 9 — Family I read-only rigi ops. The mutating rigi
     // ops (from_proportions, family, digitigrade, facial, control_rig,
@@ -838,6 +1349,33 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
               kind != "rig_solve_report";
     if (kind == "rig_foot_slide" || kind == "rig_pole_vector")
         mutates = op.contains("apply") && op["apply"].is_boolean() && op["apply"].get<bool>();
+    // v4.0 P5 — shader graph and PBR compliance. shader_eval,
+    // shader_report and pbr_check read only; shader_apply writes the
+    // evaluated material onto the target node, so it mutates.
+    mutates = mutates && kind != "shader_eval" && kind != "shader_report" &&
+              kind != "pbr_check";
+    // v4.0 P6 — animation reports read only; curve_edit, driver
+    // add/remove/eval, NLA add/remove/set, anim_bake and motion_path
+    // store or move nodes, so they mutate.
+    mutates = mutates && kind != "ease_eval" && kind != "curve_report" &&
+              kind != "driver_report" && kind != "nla_report";
+    // v4.0 P8 — field/density/report/measure read only; text,
+    // metaball create/add/polygonize, cloud create and curve_mesh
+    // store scene state or add nodes, so they mutate.
+    mutates = mutates && kind != "metaball_field" &&
+              kind != "cloud_density" && kind != "cloud_report" &&
+              kind != "curve_measure";
+    // v4.0 P12 — physics_field reads only; the simulations are pure
+    // functions of their spec and mutate only when they bake a clip
+    // or write a node / apply a final state into the scene.
+    if (kind == "physics_field") {
+        mutates = false;
+    } else if (kind == "physics_rigid" || kind == "physics_cloth" ||
+               kind == "physics_soft" || kind == "physics_particles") {
+        mutates = op.contains("bake_clip") || op.contains("node") ||
+                  (op.contains("apply") && op["apply"].is_boolean() &&
+                   op["apply"].get<bool>());
+    }
     // P13 slice 10 — Family J mem20 substrate integration. A mem op
     // pushes undo only when it stores state in Scene::mem or writes
     // meshes to the live scene. The read-only actions are named per
@@ -1027,6 +1565,61 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     // factory_gametest stores a game-test result and updates
     // kilnz_ground, factory_shot writes the shot-plan file and
     // stores the shot record: all four mutate.
+    // P14 sequencer + motion tracking: seq_config/add/remove store
+    // timeline state; seq_report/seq_render/track_validate read
+    // (seq_render writes files only); track_points mutates only
+    // with 'store', track_camera only with 'bake_clip'.
+    if (kind == "seq_config" || kind == "seq_add" || kind == "seq_remove") {
+        mutates = true;
+    } else if (kind == "seq_report" || kind == "seq_render" ||
+               kind == "track_validate") {
+        mutates = false;
+    } else if (kind == "track_points") {
+        mutates = op.contains("store") && op["store"].is_string() &&
+                  !op["store"].get<std::string>().empty();
+    } else if (kind == "track_camera") {
+        mutates = op.contains("bake_clip") && op["bake_clip"].is_string() &&
+                  !op["bake_clip"].get<std::string>().empty();
+    }
+    // P15 FreeCAD tail: draft_create/add, robot_create and
+    // bim_element store state (bim also writes a mesh node); the
+    // rest read or write files only.
+    if (kind == "draft_create" || kind == "draft_add" ||
+        kind == "robot_create" || kind == "bim_element") {
+        mutates = true;
+    } else if (kind == "draft_report" || kind == "draft_export" ||
+               kind == "cam_toolpath" || kind == "robot_fk" ||
+               kind == "robot_ik" || kind == "bim_report" ||
+               kind == "inspect_deviation" || kind == "measure_query") {
+        mutates = false;
+    }
+    // Beyond v3.0 collaborative modelling: join/leave store
+    // presence, submit/undo change the scene (a refused submit or
+    // undo writes nothing, so the dispatch block pops its undo
+    // entry); presence/log/replay read only.
+    if (kind == "collab_join" || kind == "collab_leave" ||
+        kind == "collab_submit" || kind == "collab_undo") {
+        mutates = true;
+    } else if (kind == "collab_presence" || kind == "collab_log" ||
+               kind == "collab_replay") {
+        mutates = false;
+    }
+    // Beyond v3.0 asset marketplace: list/acquire/delist change
+    // marketplace state (a refused acquire or delist writes
+    // nothing, so the dispatch block pops its undo entry);
+    // search/listing/verify/ledger read only.
+    if (kind == "market_list" || kind == "market_acquire" ||
+        kind == "market_delist") {
+        mutates = true;
+    } else if (kind == "market_search" || kind == "market_listing" ||
+               kind == "market_verify" || kind == "market_ledger") {
+        mutates = false;
+    }
+    // Beyond v3.0 manufacture-grade solid kernel (v4.0 slice 12):
+    // the manufacture check reads only.
+    if (kind == "solid_manufacture_check") {
+        mutates = false;
+    }
     if (kind == "factory_submit" || kind == "factory_run" || kind == "factory_video" ||
         kind == "factory_neural" || kind == "factory_cancel" || kind == "factory_retry" ||
         kind == "factory_gametest" || kind == "factory_batch" || kind == "factory_shot") {
@@ -2103,11 +2696,29 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     }
 
     if (kind == "weight_cleanup") {
-        Mesh* mesh = s.selected_mesh();
+        // `target` names the mesh node to clean (v4.0 P4: the gate's rig
+        // findings fix through this op, so the fix must be addressable).
+        // Without it, the selected mesh, else the first mesh node — the
+        // old behaviour, unchanged.
+        Mesh* mesh = nullptr;
+        int mesh_node = -1;
+        if (op.contains("target") && op["target"].is_string()) {
+            const int ti = s.find_node(op["target"].get<std::string>());
+            if (ti < 0 || s.nodes[ti].type != NodeType::Mesh || s.nodes[ti].mesh < 0)
+                return fail("weight_cleanup: no mesh node named '" +
+                            op["target"].get<std::string>() + "'");
+            mesh_node = ti;
+            mesh = &s.meshes[s.nodes[ti].mesh];
+        }
         if (!mesh) {
-            for (auto& n : s.nodes)
-                if (n.type == NodeType::Mesh && n.mesh >= 0) {
-                    mesh = &s.meshes[n.mesh];
+            mesh = s.selected_mesh();
+            if (mesh) mesh_node = s.selection;
+        }
+        if (!mesh) {
+            for (size_t i = 0; i < s.nodes.size(); ++i)
+                if (s.nodes[i].type == NodeType::Mesh && s.nodes[i].mesh >= 0) {
+                    mesh_node = static_cast<int>(i);
+                    mesh = &s.meshes[s.nodes[i].mesh];
                     break;
                 }
         }
@@ -2116,7 +2727,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         const float threshold = require_f(op, "threshold", 0.01f);
         const int iterations = std::max(1, static_cast<int>(require_f(op, "iterations", 1.0f)));
         WeightReport rep;
-        if (!weight_cleanup(*mesh, mode, threshold, iterations, &rep)) {
+        if (!weight_cleanup(s.world_matrix(mesh_node), *mesh, mode, threshold,
+                            iterations, &rep)) {
             if (mutates) doc.undo_once();
             return fail("weight_cleanup: the mesh is not skinned, the mode '" + mode +
                         "' is not smooth/normalise/prune/all, or " +
@@ -2455,6 +3067,107 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         return ok("solid '" + out_name + "' filleted (" + mode + ", radius " +
                   std::to_string(radius) + "): " + std::to_string(st.faces) + " faces, " +
                   std::to_string(st.verts) + " verts, volume " + std::to_string(st.volume));
+    }
+
+    // Manufacture check (v4.0 slice 12, beyond v3.0 solid kernel):
+    // can this part be made, with measured evidence. Takes a solid
+    // by name (`solid`) or a mesh node (`target`); thresholds are
+    // the caller's (`min_wall`, `max_overhang_fraction`,
+    // `overhang_angle`, `build_dir`, `allow_voids`). The op itself
+    // succeeds whenever the part exists — the verdict is in the
+    // data, like the Family F gates — because a failing part is a
+    // measurement, not an error.
+    if (kind == "solid_manufacture_check") {
+        ManufactureThresholds th;
+        th.min_wall = require_f(op, "min_wall", 0.0);
+        th.max_overhang_fraction = require_f(op, "max_overhang_fraction", -1.0);
+        th.overhang_angle_deg = require_f(op, "overhang_angle", 45.0);
+        th.build_dir = require_vec3(op, "build_dir", {0, 0, 1});
+        th.allow_voids = op.value("allow_voids", false);
+        if (th.min_wall < 0)
+            return fail("solid_manufacture_check: min_wall cannot be negative");
+        if (th.overhang_angle_deg <= 0 || th.overhang_angle_deg >= 90)
+            return fail("solid_manufacture_check: overhang_angle must be "
+                        "between 0 and 90 degrees");
+        if (th.build_dir.x == 0 && th.build_dir.y == 0 && th.build_dir.z == 0)
+            return fail("solid_manufacture_check: build_dir cannot be zero");
+        ManufactureReport rep;
+        std::string part_name;
+        const std::string solid_name =
+            require_str(op, "solid", require_str(op, "name", ""));
+        if (!solid_name.empty()) {
+            const int i = find_solid(s, solid_name);
+            if (i < 0)
+                return fail("solid_manufacture_check: no solid '" + solid_name + "'");
+            rep = solid_manufacture_check(s.solids[i], th);
+            part_name = s.solids[i].name;
+        } else {
+            const int ni = resolve_node(s, op);
+            if (ni < 0 || s.nodes[ni].type != NodeType::Mesh ||
+                s.nodes[ni].mesh < 0 ||
+                s.nodes[ni].mesh >= static_cast<int>(s.meshes.size()))
+                return fail("solid_manufacture_check: name a solid ('solid') "
+                            "or a mesh node ('target')");
+            rep = mesh_manufacture_check(s.meshes[s.nodes[ni].mesh], th);
+            part_name = s.nodes[ni].name;
+        }
+        OpResult r;
+        r.ok = true;
+        r.message = std::string("manufacture check '") + part_name + "': " +
+                    (rep.passed ? "pass" : "fail") + " — volume " +
+                    std::to_string(rep.volume) + ", min wall " +
+                    std::to_string(rep.min_wall_thickness) + " (sampled at " +
+                    std::to_string(rep.wall_samples) + " centroids), overhang " +
+                    std::to_string(rep.overhang_fraction) + ", " +
+                    std::to_string(rep.defects.size()) + " defect(s)";
+        auto vec = [](Vec3 v) {
+            return nlohmann::json::array({v.x, v.y, v.z});
+        };
+        nlohmann::json defects = nlohmann::json::array();
+        for (const std::string& d : rep.defects) defects.push_back(d);
+        nlohmann::json crossings = nlohmann::json::array();
+        for (const Vec3& p : rep.self_intersection_points)
+            crossings.push_back(vec(p));
+        r.data = {
+            {"verdict", rep.passed ? "pass" : "fail"},
+            {"passed", rep.passed},
+            {"defects", defects},
+            {"watertight", rep.watertight},
+            {"boundary_edges", rep.boundary_edges},
+            {"nonmanifold_edges", rep.nonmanifold_edges},
+            {"degenerate_faces", rep.degenerate_faces},
+            {"shells", rep.shells},
+            {"void_shells", rep.void_shells},
+            {"void_volume", rep.void_volume},
+            {"self_intersections", rep.self_intersections},
+            {"self_intersection_points", crossings},
+            {"volume", rep.volume},
+            {"surface_area", rep.surface_area},
+            {"triangles", rep.triangles},
+            {"min_wall_thickness", rep.min_wall_thickness},
+            {"median_wall_thickness", rep.median_wall_thickness},
+            {"min_wall_at", vec(rep.min_wall_at)},
+            {"wall_samples", rep.wall_samples},
+            {"wall_method",
+             "inward ray from every surface triangle centroid to the "
+             "first exit surface; sampled minimum, not a proof over "
+             "the whole surface"},
+            {"overhang_area", rep.overhang_area},
+            {"overhang_fraction", rep.overhang_fraction},
+            {"base_area", rep.base_area},
+            {"overhang_angle_deg", th.overhang_angle_deg},
+            {"build_dir", vec(th.build_dir)},
+            {"min_edge_length", rep.min_edge_length},
+            {"min_face_area", rep.min_face_area},
+            {"max_planarity_deviation", rep.max_planarity_deviation},
+            {"bbox_min", vec(rep.bbox_min)},
+            {"bbox_max", vec(rep.bbox_max)},
+            {"thresholds",
+             {{"min_wall", th.min_wall},
+              {"max_overhang_fraction", th.max_overhang_fraction},
+              {"allow_voids", th.allow_voids}}},
+        };
+        return r;
     }
 
     // NURBS curves and surfaces (v2.0 P7 slice 2). Curves and
@@ -3359,6 +4072,60 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         if (op.contains("roughness")) m.roughness = require_f(op, "roughness", m.roughness);
         if (op.contains("metallic")) m.metallic = require_f(op, "metallic", m.metallic);
         if (op.contains("emission")) m.emission = require_f(op, "emission", m.emission);
+        // PBR core fields (v4.0 P5): opacity, alpha mode, double-sided,
+        // normal scale, occlusion strength. Out-of-range values are
+        // refused, not clamped: a material that silently means something
+        // else is a lying material.
+        if (op.contains("opacity")) {
+            const float v = require_f(op, "opacity", m.opacity);
+            if (v < 0.0f || v > 1.0f) {
+                if (mutates) doc.undo_once();
+                return fail("set_material: opacity must be 0..1, got " + std::to_string(v));
+            }
+            m.opacity = v;
+        }
+        if (op.contains("alpha_mode")) {
+            const std::string v = require_str(op, "alpha_mode", "");
+            if (v == "opaque") {
+                m.alpha_mode = Material::AlphaMode::Opaque;
+            } else if (v == "mask") {
+                m.alpha_mode = Material::AlphaMode::Mask;
+            } else if (v == "blend") {
+                m.alpha_mode = Material::AlphaMode::Blend;
+            } else {
+                if (mutates) doc.undo_once();
+                return fail("set_material: alpha_mode must be opaque, mask or blend, got '" +
+                            v + "'");
+            }
+        }
+        if (op.contains("alpha_cutoff")) {
+            const float v = require_f(op, "alpha_cutoff", m.alpha_cutoff);
+            if (v <= 0.0f || v >= 1.0f) {
+                if (mutates) doc.undo_once();
+                return fail("set_material: alpha_cutoff must be in (0, 1), got " +
+                            std::to_string(v));
+            }
+            m.alpha_cutoff = v;
+        }
+        if (op.contains("double_sided") && op["double_sided"].is_boolean())
+            m.double_sided = op["double_sided"].get<bool>();
+        if (op.contains("normal_scale")) {
+            const float v = require_f(op, "normal_scale", m.normal_scale);
+            if (!(v > 0.0f)) {
+                if (mutates) doc.undo_once();
+                return fail("set_material: normal_scale must be > 0, got " + std::to_string(v));
+            }
+            m.normal_scale = v;
+        }
+        if (op.contains("occlusion_strength")) {
+            const float v = require_f(op, "occlusion_strength", m.occlusion_strength);
+            if (v < 0.0f || v > 1.0f) {
+                if (mutates) doc.undo_once();
+                return fail("set_material: occlusion_strength must be 0..1, got " +
+                            std::to_string(v));
+            }
+            m.occlusion_strength = v;
+        }
         // SSS (v2.0 P11 slice 2): slab transmission, 0 = opaque.
         // Out-of-range values are refused, not clamped: a material
         // that silently means something else is a lying material.
@@ -4200,6 +4967,427 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                 {{"deleted", gname}, {"remaining", s.graphs.size()}}};
     }
 
+    // Material shader graphs (v4.0 P5). A shader graph is one material
+    // expressed as nodes, evaluated to the same Material struct
+    // `set_material` writes — see scene.hpp for the node registry.
+    // Mutating ops push undo like any other; shader_eval and pbr_check
+    // are read-only.
+    if (kind == "shader_create") {
+        const std::string name = require_str(op, "name", "Shader");
+        if (s.shader_named(name)) return fail("shader_create: a shader named '" + name + "' exists");
+        ShaderGraph g;
+        g.name = name;
+        s.shaders.push_back(std::move(g));
+        return {true, "created shader '" + name + "'",
+                {{"name", name}, {"index", static_cast<int>(s.shaders.size()) - 1}}};
+    }
+
+    if (kind == "shader_node") {
+        const std::string gname = require_str(op, "graph", "");
+        ShaderGraph* g = s.shader_named(gname);
+        if (!g) return fail("shader_node: no shader named '" + gname + "'");
+        const std::string type = require_str(op, "type", "");
+        const std::vector<std::pair<std::string, SockValue>> spec = shader_node_inputs(type);
+        if (spec.empty()) {
+            std::string known;
+            for (const std::string& t : shader_node_types()) {
+                if (!known.empty()) known += ", ";
+                known += t;
+            }
+            return fail("shader_node: unknown node type '" + type + "'. Known types: " + known);
+        }
+        ShaderNode n;
+        n.type = type;
+        n.name = require_str(op, "name", type + "_" + std::to_string(g->nodes.size()));
+        if (g->find_node(n.name) >= 0) {
+            return fail("shader_node: '" + gname + "' already has a node named '" + n.name + "'");
+        }
+        n.x = int(require_f(op, "x", 0.0f));
+        n.y = int(require_f(op, "y", 0.0f));
+        // Seed every socket with the type's default, so a caller can set one
+        // value and leave the rest alone, and so describe lists the full
+        // signature. The output node's sockets are the exception in
+        // meaning, not in form: an untouched output socket keeps the base
+        // material's value at evaluation (see shader_evaluate).
+        for (const auto& sp : spec) {
+            SockIn sock;
+            sock.name = sp.first;
+            sock.literal = sp.second;
+            n.inputs.push_back(std::move(sock));
+        }
+        const int idx = static_cast<int>(g->nodes.size());
+        g->nodes.push_back(std::move(n));
+        return {true,
+                "added '" + g->nodes[static_cast<size_t>(idx)].name + "' (" + type + ") to '" +
+                    gname + "' as node " + std::to_string(idx),
+                {{"graph", gname},
+                 {"node", g->nodes[static_cast<size_t>(idx)].name},
+                 {"index", idx},
+                 {"type", type},
+                 {"output_kind", shader_node_output_kind(type)},
+                 {"inputs", spec.size()}}};
+    }
+
+    if (kind == "shader_set") {
+        const std::string gname = require_str(op, "graph", "");
+        ShaderGraph* g = s.shader_named(gname);
+        if (!g) return fail("shader_set: no shader named '" + gname + "'");
+        const int ni = resolve_shader_node(*g, op);
+        if (ni < 0) return fail("shader_set: " + shader_node_error(*g, op));
+        ShaderNode* n = g->node_at(ni);
+        // Named "socket" rather than "input": the Python client rewrites any
+        // field called "input" into an absolute path (see graph_set).
+        const std::string input = require_str(op, "socket", "");
+        SockIn* sock = nullptr;
+        for (SockIn& candidate : n->inputs) {
+            if (candidate.name == input) {
+                sock = &candidate;
+                break;
+            }
+        }
+        if (!sock) {
+            std::string known;
+            for (const SockIn& candidate : n->inputs) {
+                if (!known.empty()) known += ", ";
+                known += candidate.name;
+            }
+            return fail("shader_set: node '" + n->name + "' has no input '" + input +
+                        "'. It has: " + known);
+        }
+        // The literal is chosen by the JSON type, so a caller does not have to
+        // spell out which variant of a numeric socket it means.
+        SockValue v;
+        if (op.contains("value")) {
+            const auto& jv = op["value"];
+            if (jv.is_number()) v = SockValue::of_float(jv.get<float>());
+            else if (jv.is_string()) v = SockValue::of_string(jv.get<std::string>());
+            else if (jv.is_array() && jv.size() >= 3) {
+                v = SockValue::of_vec3({jv[0].get<float>(), jv[1].get<float>(),
+                                        jv[2].get<float>()});
+            } else {
+                return fail("shader_set: 'value' must be a number, a string, or 3 numbers");
+            }
+        } else if (op.contains("vec3")) {
+            v = SockValue::of_vec3(require_vec3(op, "vec3", {0, 0, 0}));
+        } else if (op.contains("string")) {
+            v = SockValue::of_string(require_str(op, "string", ""));
+        } else if (op.contains("number")) {
+            v = SockValue::of_float(require_f(op, "number", 0.0f));
+        } else {
+            return fail("shader_set: supply 'value', or one of vec3, string, number");
+        }
+        if (sock->linked()) sock->link_node = -1;  // an explicit value unlinks
+        sock->literal = v;
+        sock->literal_set = true;
+        return {true,
+                "set '" + n->name + "'." + input + " to " +
+                    (v.type == SockValue::Type::Vec3
+                         ? ("(" + std::to_string(v.v.x) + ", " + std::to_string(v.v.y) + ", " +
+                            std::to_string(v.v.z) + ")")
+                         : (v.type == SockValue::Type::String ? v.s
+                                                              : std::to_string(v.f))),
+                {{"graph", gname}, {"node", n->name}, {"input", input},
+                 {"linked", sock->linked()}}};
+    }
+
+    if (kind == "shader_link") {
+        const std::string gname = require_str(op, "graph", "");
+        ShaderGraph* g = s.shader_named(gname);
+        if (!g) return fail("shader_link: no shader named '" + gname + "'");
+        const int to_i = resolve_shader_node(*g, op);
+        if (to_i < 0) return fail("shader_link: " + shader_node_error(*g, op));
+        const std::string from_name = require_str(op, "from", "");
+        const int from_i = g->find_node(from_name);
+        if (from_i < 0) {
+            return fail("shader_link: no node named '" + from_name + "' in '" + gname + "'");
+        }
+        if (from_i == to_i) {
+            return fail("shader_link: a node cannot be linked to itself ('" + from_name + "')");
+        }
+        ShaderNode* to = g->node_at(to_i);
+        ShaderNode* from = g->node_at(from_i);
+        const std::string input = require_str(op, "socket", "");
+        SockIn* sock = nullptr;
+        for (SockIn& candidate : to->inputs) {
+            if (candidate.name == input) {
+                sock = &candidate;
+                break;
+            }
+        }
+        if (!sock) return fail("shader_link: node '" + to->name + "' has no input '" + input + "'");
+        // A link into the output node is type-checked at evaluation, like
+        // every other link; checking here would need the source's output
+        // kind, which the registry already records, but a linked value's
+        // kind is what matters (a mix node outputs vec3 or float depending
+        // on its inputs), so the check belongs to the evaluator.
+        sock->link_node = from_i;
+        sock->link_sock = int(require_f(op, "from_socket", 0.0f));
+        return {true,
+                "linked " + from->name + " -> " + to->name + "." + input,
+                {{"graph", gname}, {"from", from->name}, {"to", to->name},
+                 {"input", input}, {"socket", sock->link_sock}}};
+    }
+
+    if (kind == "shader_unlink") {
+        const std::string gname = require_str(op, "graph", "");
+        ShaderGraph* g = s.shader_named(gname);
+        if (!g) return fail("shader_unlink: no shader named '" + gname + "'");
+        const int ni = resolve_shader_node(*g, op);
+        if (ni < 0) return fail("shader_unlink: " + shader_node_error(*g, op));
+        ShaderNode* n = g->node_at(ni);
+        const std::string input = require_str(op, "socket", "");
+        for (SockIn& candidate : n->inputs) {
+            if (candidate.name == input) {
+                if (!candidate.linked()) {
+                    return fail("shader_unlink: '" + n->name + "." + input +
+                                "' is not linked");
+                }
+                candidate.link_node = -1;
+                candidate.literal_set = false;
+                return {true, "unlinked " + n->name + "." + input + ", literal restored",
+                        {{"graph", gname}, {"node", n->name}, {"input", input}}};
+            }
+        }
+        return fail("shader_unlink: node '" + n->name + "' has no input '" + input + "'");
+    }
+
+    if (kind == "shader_delete_node") {
+        const std::string gname = require_str(op, "graph", "");
+        ShaderGraph* g = s.shader_named(gname);
+        if (!g) return fail("shader_delete_node: no shader named '" + gname + "'");
+        const int ni = resolve_shader_node(*g, op);
+        if (ni < 0) return fail("shader_delete_node: " + shader_node_error(*g, op));
+        const std::string name = g->nodes[static_cast<size_t>(ni)].name;
+        g->nodes.erase(g->nodes.begin() + ni);
+        // Deleting shifts every later index, so links must be repaired or they
+        // silently start feeding the wrong node.
+        for (ShaderNode& n : g->nodes) {
+            for (SockIn& sk : n.inputs) {
+                if (sk.link_node < 0) continue;
+                if (sk.link_node == ni) {
+                    sk.link_node = -1;
+                } else if (sk.link_node > ni) {
+                    sk.link_node -= 1;
+                }
+            }
+        }
+        return {true, "deleted '" + name + "' from '" + gname + "', links repaired",
+                {{"graph", gname}, {"deleted", name}, {"nodes", g->nodes.size()}}};
+    }
+
+    if (kind == "shader_delete") {
+        const std::string gname = require_str(op, "graph", "");
+        const int gi = s.find_shader(gname);
+        if (gi < 0) return fail("shader_delete: no shader named '" + gname + "'");
+        s.shaders.erase(s.shaders.begin() + gi);
+        return {true, "deleted shader '" + gname + "', " + std::to_string(s.shaders.size()) +
+                         " remain",
+                {{"deleted", gname}, {"remaining", s.shaders.size()}}};
+    }
+
+    if (kind == "shader_report") {
+        if (!op.contains("graph")) {
+            nlohmann::json list = nlohmann::json::array();
+            for (const ShaderGraph& g : s.shaders) {
+                list.push_back({{"name", g.name},
+                                {"nodes", static_cast<int>(g.nodes.size())}});
+            }
+            return {true,
+                    std::to_string(s.shaders.size()) + " shader graph(s)",
+                    {{"shaders", list}}};
+        }
+        const std::string gname = require_str(op, "graph", "");
+        const ShaderGraph* g = s.shader_named(gname);
+        if (!g) return fail("shader_report: no shader named '" + gname + "'");
+        nlohmann::json nodes = nlohmann::json::array();
+        for (const ShaderNode& n : g->nodes) {
+            nlohmann::json jn = nlohmann::json::object();
+            jn["name"] = n.name;
+            jn["type"] = n.type;
+            jn["output_kind"] = shader_node_output_kind(n.type);
+            nlohmann::json sockets = nlohmann::json::array();
+            for (const SockIn& sk : n.inputs) {
+                nlohmann::json js = nlohmann::json::object();
+                js["name"] = sk.name;
+                if (sk.linked() && sk.link_node >= 0 &&
+                    sk.link_node < static_cast<int>(g->nodes.size())) {
+                    js["from"] = g->nodes[static_cast<size_t>(sk.link_node)].name;
+                } else if (sk.literal.type == SockValue::Type::Vec3) {
+                    js["value"] = nlohmann::json::array(
+                        {sk.literal.v.x, sk.literal.v.y, sk.literal.v.z});
+                } else if (sk.literal.type == SockValue::Type::String) {
+                    js["value"] = sk.literal.s;
+                } else if (sk.literal.type == SockValue::Type::Int) {
+                    js["value"] = sk.literal.i;
+                } else {
+                    js["value"] = sk.literal.f;
+                }
+                js["set"] = sk.literal_set;
+                sockets.push_back(std::move(js));
+            }
+            jn["sockets"] = std::move(sockets);
+            nodes.push_back(std::move(jn));
+        }
+        return {true, "shader '" + gname + "': " + std::to_string(g->nodes.size()) + " node(s)",
+                {{"graph", gname}, {"nodes", nodes}}};
+    }
+
+    // Evaluate a shader graph without writing anything: the base material
+    // is the target node's current material when `target` names a node
+    // with one, else a default material. Read-only — pushes no undo state.
+    auto shader_eval_impl = [&](bool apply) -> OpResult {
+        const std::string gname = require_str(op, "graph", "");
+        const ShaderGraph* g = s.shader_named(gname);
+        if (!g) {
+            return fail(std::string(apply ? "shader_apply: " : "shader_eval: ") +
+                        "no shader named '" + gname + "'");
+        }
+        const std::string verb = apply ? "shader_apply" : "shader_eval";
+        Material base;
+        Node* target_node = nullptr;
+        if (op.contains("target") && op["target"].is_string()) {
+            const int ti = s.find_node(op["target"].get<std::string>());
+            if (ti < 0)
+                return fail(verb + ": no node named '" + op["target"].get<std::string>() + "'");
+            target_node = &s.nodes[ti];
+            if (target_node->material >= 0 &&
+                target_node->material < static_cast<int>(s.materials.size()))
+                base = s.materials[target_node->material];
+        }
+        ShaderEvalResult r = shader_evaluate(s, *g, base);
+        nlohmann::json outcomes = nlohmann::json::array();
+        for (const ShaderNodeOutcome& oc : r.node_outcomes) {
+            nlohmann::json jo = nlohmann::json::object();
+            jo["name"] = oc.name;
+            jo["type"] = oc.type;
+            jo["evaluated"] = oc.evaluated;
+            if (oc.evaluated && !oc.value_kind.empty()) {
+                jo["kind"] = oc.value_kind;
+                // Not named `kind`: the op-sync checker reads `kind == "..."`
+                // in this file as op dispatch, and these are value types.
+                const std::string& vk = oc.value_kind;
+                if (vk == "float") jo["value"] = oc.f;
+                if (vk == "vec3")
+                    jo["value"] = nlohmann::json::array({oc.v.x, oc.v.y, oc.v.z});
+                if (vk == "texture" || vk == "normal") {
+                    jo["texture"] = oc.tex;
+                    if (vk == "normal") jo["scale"] = oc.scale;
+                }
+            }
+            outcomes.push_back(std::move(jo));
+        }
+        if (!r.ok) {
+            if (apply && mutates) doc.undo_once();
+            return {false,
+                    verb + ": " + r.error,
+                    {{"graph", gname},
+                     {"failed_node", r.failed_node},
+                     {"nodes", outcomes}}};
+        }
+        if (apply) {
+            if (!target_node)
+                return fail("shader_apply: a target node is required to write the material");
+            if (target_node->material < 0) {
+                target_node->material = add_material(s, {0.72f, 0.73f, 0.76f});
+            }
+            Material& m = s.materials[target_node->material];
+            m = r.material;
+            m.name = target_node->name;
+            return {true,
+                    "shader '" + gname + "' applied to '" + target_node->name + "'",
+                    {{"graph", gname},
+                     {"target", target_node->name},
+                     {"material", material_to_json(s, m)},
+                     {"nodes_evaluated", r.nodes_evaluated},
+                     {"nodes", outcomes}}};
+        }
+        return {true,
+                "shader '" + gname + "' evaluated " + std::to_string(r.nodes_evaluated) +
+                    " node(s)",
+                {{"graph", gname},
+                 {"material", material_to_json(s, r.material)},
+                 {"nodes_evaluated", r.nodes_evaluated},
+                 {"nodes", outcomes}}};
+    };
+
+    if (kind == "shader_eval") {
+        return shader_eval_impl(false);
+    }
+
+    if (kind == "shader_apply") {
+        return shader_eval_impl(true);
+    }
+
+    // glTF 2.0 core PBR compliance (v4.0 P5): every material in the scene
+    // (or the target node's material) checked against the core spec's
+    // rules for the properties kiln holds — factors in range, textures
+    // present, alpha mode consistent, normal scale and occlusion strength
+    // in range — plus what the exporter will write for each material.
+    // Read-only. Extensions (KHR_materials_*) are not core properties and
+    // are reported as not held, never claimed.
+    if (kind == "pbr_check") {
+        std::vector<int> mats;
+        if (op.contains("target") && op["target"].is_string()) {
+            const int ti = s.find_node(op["target"].get<std::string>());
+            if (ti < 0)
+                return fail("pbr_check: no node named '" + op["target"].get<std::string>() + "'");
+            if (s.nodes[ti].material >= 0) mats.push_back(s.nodes[ti].material);
+        } else {
+            for (size_t i = 0; i < s.materials.size(); ++i) mats.push_back(static_cast<int>(i));
+        }
+        nlohmann::json rows = nlohmann::json::array();
+        int failures = 0;
+        for (int mi : mats) {
+            const Material& m = s.materials[mi];
+            std::vector<std::string> issues;
+            auto in01 = [](float v) { return std::isfinite(v) && v >= 0.0f && v <= 1.0f; };
+            if (!in01(m.roughness)) issues.push_back("roughness out of 0..1");
+            if (!in01(m.metallic)) issues.push_back("metallic out of 0..1");
+            if (!in01(m.emission)) issues.push_back("emission out of 0..1");
+            if (!in01(m.opacity)) issues.push_back("opacity out of 0..1");
+            if (m.alpha_mode == Material::AlphaMode::Mask &&
+                !(m.alpha_cutoff > 0.0f && m.alpha_cutoff < 1.0f))
+                issues.push_back("alpha_cutoff must be in (0, 1) for MASK");
+            if (!(m.normal_scale > 0.0f) || !std::isfinite(m.normal_scale))
+                issues.push_back("normal_scale must be > 0");
+            if (!in01(m.occlusion_strength)) issues.push_back("occlusion_strength out of 0..1");
+            if (!std::isfinite(m.albedo.x) || !std::isfinite(m.albedo.y) ||
+                !std::isfinite(m.albedo.z) || m.albedo.x < 0.0f || m.albedo.x > 1.0f ||
+                m.albedo.y < 0.0f || m.albedo.y > 1.0f || m.albedo.z < 0.0f || m.albedo.z > 1.0f)
+                issues.push_back("albedo components out of 0..1");
+            auto slot_ok = [&](int idx, const char* slot) {
+                if (idx != -1 && (idx < 0 || idx >= static_cast<int>(s.textures.size())))
+                    issues.push_back(std::string("texture slot '") + slot +
+                                     "' names a texture that is not in the scene");
+            };
+            slot_ok(m.tex_base_color, "base_color");
+            slot_ok(m.tex_metallic_roughness, "metallic_roughness");
+            slot_ok(m.tex_normal, "normal");
+            slot_ok(m.tex_occlusion, "occlusion");
+            slot_ok(m.tex_emissive, "emissive");
+            if (!issues.empty()) ++failures;
+            nlohmann::json row = material_to_json(s, m);
+            row["compliant"] = issues.empty();
+            row["issues"] = issues;
+            row["exports"] = {{"alphaMode",
+                               m.alpha_mode == Material::AlphaMode::Mask
+                                   ? "MASK"
+                                   : (m.alpha_mode == Material::AlphaMode::Blend ? "BLEND"
+                                                                                 : "OPAQUE")},
+                              {"doubleSided", m.double_sided},
+                              {"normalTexture_scale", m.normal_scale},
+                              {"occlusionTexture_strength", m.occlusion_strength}};
+            rows.push_back(std::move(row));
+        }
+        return {true,
+                std::to_string(mats.size() - failures) + " of " + std::to_string(mats.size()) +
+                    " material(s) glTF 2.0 core compliant",
+                {{"materials", rows},
+                 {"checked", static_cast<int>(mats.size())},
+                 {"compliant", static_cast<int>(mats.size()) - failures},
+                 {"failed", failures}}};
+    }
+
     if (kind == "clip_create") {
         const std::string name = require_str(op, "name", "Clip");
         if (s.clip_named(name)) return fail("clip_create: a clip named '" + name + "' exists");
@@ -4296,12 +5484,15 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
 
         std::string mode = require_str(op, "interp", "linear");
         Interp interp = Interp::Linear;
-        if (mode == "step") interp = Interp::Step;
-        else if (mode == "linear") interp = Interp::Linear;
-        else if (mode == "bezier" || mode == "smooth") interp = Interp::Bezier;
-        else {
+        if (!parse_interp(mode, interp)) {
             return fail("key: unknown interpolation '" + mode +
                         "'; use step, linear or bezier");
+        }
+        Ease ease = Ease::None;
+        if (op.contains("ease") &&
+            !parse_ease(require_str(op, "ease", "none"), ease)) {
+            return fail("key: unknown easing '" + require_str(op, "ease", "") +
+                        "'; use ease_eval with no arguments to list them");
         }
 
         int written = 0;
@@ -4327,6 +5518,11 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                 if (k.frame == frame) {
                     k.value = value;
                     k.interp = interp;
+                    k.ease = ease;
+                    if (op.contains("in_tan"))
+                        k.in_tan = require_vec3(op, "in_tan", k.in_tan);
+                    if (op.contains("out_tan"))
+                        k.out_tan = require_vec3(op, "out_tan", k.out_tan);
                     found = true;
                     ++replaced;
                     break;
@@ -4337,6 +5533,9 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                 k.frame = frame;
                 k.value = value;
                 k.interp = interp;
+                k.ease = ease;
+                if (op.contains("in_tan")) k.in_tan = require_vec3(op, "in_tan", {});
+                if (op.contains("out_tan")) k.out_tan = require_vec3(op, "out_tan", {});
                 t->keys.push_back(k);
             }
             ++written;
@@ -4352,7 +5551,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                  {"channels", written},
                  {"replaced", replaced},
                  {"keys", c->key_count()},
-                 {"interp", mode}}};
+                 {"interp", mode},
+                 {"ease", ease_name(ease)}}};
     }
 
     if (kind == "retarget") {
@@ -4404,28 +5604,1735 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         const int constrained = apply_constraints(s, &skipped);
         if (driven == 0) {
             const Clip* c = s.active();
-            if (!c) {
+            if (!c && s.nla_strips.empty() && s.drivers.empty()) {
                 return fail("set_frame: no active clip. Create one with "
                             "clip_create, then key something with the key op.");
             }
-            return fail("set_frame: clip '" + c->name + "' has no tracks to drive");
+            return fail("set_frame: nothing drives a node at frame " +
+                        std::to_string(f) +
+                        " (active clip empty, no NLA strip covers it, "
+                        "no driver applied)");
         }
         const Clip* c = s.active();
         return {true,
-                "frame " + std::to_string(s.frame) + " of clip '" + c->name + "' applied to " +
-                    std::to_string(driven) + " tracks (" +
-                    std::to_string(c->key_count()) + " keys, range " +
-                    std::to_string(c->start()) + ".." + std::to_string(c->end()) + ")",
+                "frame " + std::to_string(s.frame) + " applied: " +
+                    std::to_string(driven) + " channel(s) driven" +
+                    (c ? " by clip '" + c->name + "' (" +
+                             std::to_string(c->key_count()) + " keys, range " +
+                             std::to_string(c->start()) + ".." +
+                             std::to_string(c->end()) + ")"
+                       : std::string(" (no active clip)")) +
+                    (s.nla_strips.empty()
+                         ? ""
+                         : ", " + std::to_string(s.nla_strips.size()) +
+                               " NLA strip(s) in the stack") +
+                    (s.drivers.empty()
+                         ? ""
+                         : ", " + std::to_string(s.drivers.size()) + " driver(s)"),
                 {{"frame", s.frame},
-                 {"clip", c->name},
-                 {"tracks", driven},
-                 {"keys", c->key_count()},
-                 {"start", c->start()},
-                 {"end", c->end()},
-                 {"fps", c->fps},
+                 {"clip", c ? c->name : std::string("none")},
+                 {"tracks", c ? c->track_count() : 0},
+                 {"driven", driven},
+                 {"keys", c ? c->key_count() : 0},
+                 {"start", c ? c->start() : f},
+                 {"end", c ? c->end() : f},
+                 {"fps", c ? c->fps : 24.0f},
+                 {"nla_strips", s.nla_strips.size()},
+                 {"drivers", s.drivers.size()},
                  {"constraints", constrained},
                  {"constraints_skipped", skipped}}};
     }
+
+    // Animation, all of it (v4.0 P6): f-curve editing, easing,
+    // drivers, NLA layering, baking and path motion planning. The
+    // clip/key/interp core, procedural gaits and goal motion plans
+    // already existed (Pillar 3, Family I); these ops are the gaps.
+    if (kind == "ease_eval") {
+        if (!op.contains("ease")) {
+            nlohmann::json names = nlohmann::json::array();
+            for (int i = 0; i <= 27; ++i)
+                names.push_back(ease_name(static_cast<Ease>(i)));
+            return {true,
+                    std::to_string(names.size()) +
+                        " easings (sine/quad/cubic/quart/expo/circ/back/"
+                        "bounce/elastic, each in/out/inout, plus none)",
+                    {{"easings", names}, {"count", names.size()}}};
+        }
+        Ease ease = Ease::None;
+        if (!parse_ease(require_str(op, "ease", ""), ease))
+            return fail("ease_eval: unknown easing '" +
+                        require_str(op, "ease", "") + "'");
+        const double u = require_f(op, "u", 0.5f);
+        if (!(u >= 0.0 && u <= 1.0))
+            return fail("ease_eval: u must be between 0 and 1, got " +
+                        std::to_string(u));
+        return {true,
+                std::string(ease_name(ease)) + "(" + std::to_string(u) + ") = " +
+                    std::to_string(ease_apply(ease, u)),
+                {{"ease", ease_name(ease)},
+                 {"u", u},
+                 {"value", ease_apply(ease, u)}}};
+    }
+
+    if (kind == "curve_report") {
+        const std::string clip_name = require_str(op, "clip", "");
+        const Clip* c = clip_name.empty() ? s.active() : s.clip_named(clip_name);
+        if (!c)
+            return fail("curve_report: no clip '" +
+                        (clip_name.empty() ? std::string("(active)") : clip_name) + "'");
+        const std::string node_filter = require_str(op, "target", "");
+        nlohmann::json tracks = nlohmann::json::array();
+        for (const Track& t : c->tracks) {
+            if (!node_filter.empty() && t.node != node_filter) continue;
+            if (op.contains("channel")) {
+                Channel want = Channel::Location;
+                if (!parse_channel(require_str(op, "channel", ""), want))
+                    return fail("curve_report: unknown channel '" +
+                                require_str(op, "channel", "") + "'");
+                if (t.channel != want) continue;
+            }
+            nlohmann::json keys = nlohmann::json::array();
+            for (const Keyframe& k : t.keys) {
+                keys.push_back({{"frame", k.frame},
+                                {"value", vec3_arr(k.value)},
+                                {"interp", interp_name(k.interp)},
+                                {"ease", ease_name(k.ease)},
+                                {"in_tan", vec3_arr(k.in_tan)},
+                                {"out_tan", vec3_arr(k.out_tan)}});
+            }
+            nlohmann::json row = {{"node", t.node},
+                                  {"channel", channel_name(t.channel)},
+                                  {"keys", keys}};
+            if (op.contains("frame")) {
+                const int f = int(require_f(op, "frame", float(s.frame)));
+                std::vector<std::pair<std::string, AnimSample>> samples;
+                sample_clip_full(*c, f, samples);
+                for (const auto& kv : samples) {
+                    if (kv.first != t.node) continue;
+                    row["sample_frame"] = f;
+                    row["sample"] = vec3_arr(t.channel == Channel::Location
+                                                 ? kv.second.location
+                                                 : t.channel == Channel::Rotation
+                                                       ? kv.second.rotation_deg
+                                                       : kv.second.scale);
+                }
+            }
+            tracks.push_back(std::move(row));
+        }
+        return {true,
+                "clip '" + c->name + "': " + std::to_string(tracks.size()) +
+                    " curve(s), " + std::to_string(c->key_count()) + " keys, range " +
+                    std::to_string(c->start()) + ".." + std::to_string(c->end()),
+                {{"clip", c->name},
+                 {"fps", c->fps},
+                 {"start", c->start()},
+                 {"end", c->end()},
+                 {"tracks", tracks}}};
+    }
+
+    if (kind == "curve_edit") {
+        const std::string clip_name = require_str(op, "clip", "");
+        Clip* c = clip_name.empty() ? s.active()
+                                    : const_cast<Clip*>(s.clip_named(clip_name));
+        if (!c)
+            return fail("curve_edit: no clip '" +
+                        (clip_name.empty() ? std::string("(active)") : clip_name) + "'");
+        const std::string node_name = require_str(op, "target", "");
+        Channel channel = Channel::Location;
+        if (!parse_channel(require_str(op, "channel", "location"), channel))
+            return fail("curve_edit: unknown channel '" +
+                        require_str(op, "channel", "") + "'");
+        Track* t = c->track_for(node_name, channel);
+        if (!t)
+            return fail("curve_edit: clip '" + c->name + "' has no " +
+                        channel_name(channel) + " curve for '" + node_name + "'");
+        const std::string action = lower_copy(require_str(op, "action", ""));
+        const int frame = int(require_f(op, "frame", float(s.frame)));
+        auto find_key = [&](int f) -> Keyframe* {
+            for (Keyframe& k : t->keys)
+                if (k.frame == f) return &k;
+            return nullptr;
+        };
+        if (action == "delete" || action == "delete_key") {
+            const size_t before = t->keys.size();
+            t->keys.erase(std::remove_if(t->keys.begin(), t->keys.end(),
+                                         [&](const Keyframe& k) {
+                                             return k.frame == frame;
+                                         }),
+                          t->keys.end());
+            if (t->keys.size() == before)
+                return fail("curve_edit: no key at frame " + std::to_string(frame) +
+                            " on '" + node_name + "' " + channel_name(channel));
+            if (t->keys.empty()) {
+                c->tracks.erase(std::remove_if(c->tracks.begin(), c->tracks.end(),
+                                               [&](const Track& tr) {
+                                                   return tr.node == node_name &&
+                                                          tr.channel == channel;
+                                               }),
+                                c->tracks.end());
+            }
+            return {true,
+                    "deleted key at frame " + std::to_string(frame) + " from '" +
+                        node_name + "' " + channel_name(channel),
+                    {{"clip", c->name},
+                     {"node", node_name},
+                     {"channel", channel_name(channel)},
+                     {"deleted_frame", frame},
+                     {"keys", c->key_count()}}};
+        }
+        if (action == "move" || action == "move_key") {
+            Keyframe* k = find_key(frame);
+            if (!k)
+                return fail("curve_edit: no key at frame " + std::to_string(frame));
+            const int to = int(require_f(op, "to_frame", float(frame)));
+            if (to != frame && find_key(to))
+                return fail("curve_edit: a key already exists at frame " +
+                            std::to_string(to) + "; delete it first");
+            k->frame = to;
+            c->sort_keys();
+            return {true,
+                    "moved key " + std::to_string(frame) + " -> " +
+                        std::to_string(to) + " on '" + node_name + "' " +
+                        channel_name(channel),
+                    {{"clip", c->name},
+                     {"node", node_name},
+                     {"channel", channel_name(channel)},
+                     {"from_frame", frame},
+                     {"to_frame", to},
+                     {"keys", c->key_count()}}};
+        }
+        if (action == "set_value" || action == "set_interp" || action == "set_ease" ||
+            action == "set_tangents") {
+            Keyframe* k = find_key(frame);
+            if (!k)
+                return fail("curve_edit: no key at frame " + std::to_string(frame));
+            if (action == "set_value") {
+                if (!op.contains("value"))
+                    return fail("curve_edit set_value needs 'value' [x, y, z]");
+                k->value = require_vec3(op, "value", k->value);
+            } else if (action == "set_interp") {
+                if (!parse_interp(require_str(op, "interp", ""), k->interp))
+                    return fail("curve_edit: unknown interpolation '" +
+                                require_str(op, "interp", "") + "'");
+            } else if (action == "set_ease") {
+                if (!parse_ease(require_str(op, "ease", ""), k->ease))
+                    return fail("curve_edit: unknown easing '" +
+                                require_str(op, "ease", "") + "'");
+            } else {
+                if (op.contains("in_tan"))
+                    k->in_tan = require_vec3(op, "in_tan", k->in_tan);
+                if (op.contains("out_tan"))
+                    k->out_tan = require_vec3(op, "out_tan", k->out_tan);
+                if (k->interp != Interp::Bezier) k->interp = Interp::Bezier;
+            }
+            return {true,
+                    action + " on '" + node_name + "' " + channel_name(channel) +
+                        " key at frame " + std::to_string(frame),
+                    {{"clip", c->name},
+                     {"node", node_name},
+                     {"channel", channel_name(channel)},
+                     {"frame", frame},
+                     {"value", vec3_arr(k->value)},
+                     {"interp", interp_name(k->interp)},
+                     {"ease", ease_name(k->ease)},
+                     {"in_tan", vec3_arr(k->in_tan)},
+                     {"out_tan", vec3_arr(k->out_tan)}}};
+        }
+        if (action == "scale_time" || action == "offset_time") {
+            const double factor = require_f(op, "factor", 1.0f);
+            const int anchor = int(require_f(op, "anchor", float(c->start())));
+            const int offset = int(require_f(op, "offset", 0.0f));
+            if (action == "scale_time" && !(factor > 0.0))
+                return fail("curve_edit scale_time: factor must be > 0, got " +
+                            std::to_string(factor));
+            // Compute first, refuse on collision, then apply: a
+            // half-retimed curve is worse than a refused edit.
+            std::vector<int> frames;
+            std::set<int> seen;
+            for (const Keyframe& k : t->keys) {
+                const int nf = action == "scale_time"
+                                   ? anchor + static_cast<int>(std::llround(
+                                                  (k.frame - anchor) * factor))
+                                   : k.frame + offset;
+                if (!seen.insert(nf).second)
+                    return fail("curve_edit " + action +
+                                ": two keys would land on frame " +
+                                std::to_string(nf) + "; refused, curve unchanged");
+                frames.push_back(nf);
+            }
+            for (size_t i = 0; i < t->keys.size(); ++i) t->keys[i].frame = frames[i];
+            c->sort_keys();
+            return {true,
+                    action + " on '" + node_name + "' " + channel_name(channel) +
+                        ": " + std::to_string(frames.size()) + " keys retimed",
+                    {{"clip", c->name},
+                     {"node", node_name},
+                     {"channel", channel_name(channel)},
+                     {"action", action},
+                     {"keys", c->key_count()},
+                     {"start", c->start()},
+                     {"end", c->end()}}};
+        }
+        return fail("curve_edit: unknown action '" + action +
+                    "'; use delete, move, set_value, set_interp, set_ease, "
+                    "set_tangents, scale_time or offset_time");
+    }
+
+    if (kind == "driver_add") {
+        Driver d;
+        d.name = require_str(op, "name", "");
+        d.source_node = require_str(op, "source", "");
+        d.target_node = require_str(op, "target", "");
+        if (d.name.empty()) return fail("driver_add needs 'name'");
+        for (const Driver& e : s.drivers)
+            if (e.name == d.name)
+                return fail("driver_add: a driver named '" + d.name + "' exists");
+        if (!parse_channel(require_str(op, "source_channel", "location"),
+                           d.source_channel))
+            return fail("driver_add: unknown source_channel '" +
+                        require_str(op, "source_channel", "") + "'");
+        if (!parse_channel(require_str(op, "target_channel", "location"),
+                           d.target_channel))
+            return fail("driver_add: unknown target_channel '" +
+                        require_str(op, "target_channel", "") + "'");
+        if (!parse_axis(op, "source_axis", d.source_axis) ||
+            !parse_axis(op, "target_axis", d.target_axis))
+            return fail("driver_add: axis must be x, y or z");
+        const Node* src = s.node_by_name(d.source_node);
+        const Node* dst = s.node_by_name(d.target_node);
+        if (!src) return fail("driver_add: no source node '" + d.source_node + "'");
+        if (!dst) return fail("driver_add: no target node '" + d.target_node + "'");
+        if (src->type == NodeType::Bone && d.source_channel == Channel::Scale)
+            return fail("driver_add: bone '" + d.source_node +
+                        "' has no pose scale to drive from");
+        if (dst->type == NodeType::Bone && d.target_channel == Channel::Scale)
+            return fail("driver_add: bone '" + d.target_node +
+                        "' has no pose scale to drive");
+        d.mode = lower_copy(require_str(op, "mode", "linear"));
+        if (d.mode != "linear" && d.mode != "square" && d.mode != "sqrt" &&
+            d.mode != "sine" && d.mode != "abs")
+            return fail("driver_add: unknown mode '" + d.mode +
+                        "'; use linear, square, sqrt, sine or abs");
+        d.scale = require_f(op, "scale", 1.0f);
+        d.offset = require_f(op, "offset", 0.0f);
+        if (op.contains("min_value") || op.contains("max_value")) {
+            d.clamp = true;
+            d.min_value = require_f(op, "min_value", -1.0e30f);
+            d.max_value = require_f(op, "max_value", 1.0e30f);
+            if (d.min_value > d.max_value)
+                return fail("driver_add: min_value is above max_value");
+        }
+        d.enabled = !op.contains("enabled") || op["enabled"].get<bool>();
+        if (driver_creates_cycle(s, d))
+            return fail("driver_add: '" + d.name +
+                        "' would close a dependency cycle (" + d.source_node + " " +
+                        channel_name(d.source_channel) + "." +
+                        axis_name(d.source_axis) + " -> " + d.target_node + " " +
+                        channel_name(d.target_channel) + "." +
+                        axis_name(d.target_axis) + ")");
+        s.drivers.push_back(d);
+        return {true,
+                "driver '" + d.name + "': " + d.target_node + " " +
+                    channel_name(d.target_channel) + "." + axis_name(d.target_axis) +
+                    " = " + d.mode + "(" + d.source_node + " " +
+                    channel_name(d.source_channel) + "." + axis_name(d.source_axis) +
+                    ")",
+                {{"driver", driver_json(s.drivers.back())},
+                 {"drivers", s.drivers.size()}}};
+    }
+
+    if (kind == "driver_remove") {
+        const std::string name = require_str(op, "name", "");
+        const size_t before = s.drivers.size();
+        s.drivers.erase(std::remove_if(s.drivers.begin(), s.drivers.end(),
+                                       [&](const Driver& d) {
+                                           return d.name == name;
+                                       }),
+                        s.drivers.end());
+        if (s.drivers.size() == before)
+            return fail("driver_remove: no driver named '" + name + "'");
+        return {true, "removed driver '" + name + "'",
+                {{"removed", name}, {"drivers", s.drivers.size()}}};
+    }
+
+    if (kind == "driver_report") {
+        nlohmann::json list = nlohmann::json::array();
+        for (const Driver& d : s.drivers) list.push_back(driver_json(d));
+        return {true, std::to_string(s.drivers.size()) + " driver(s)",
+                {{"drivers", list}, {"count", s.drivers.size()}}};
+    }
+
+    if (kind == "driver_eval") {
+        int skipped = 0;
+        const int applied = apply_drivers(s, &skipped);
+        return {true,
+                "applied " + std::to_string(applied) + " driver(s)" +
+                    (skipped ? ", " + std::to_string(skipped) + " skipped" : ""),
+                {{"applied", applied}, {"skipped", skipped}}};
+    }
+
+    if (kind == "nla_add") {
+        NlaStrip st;
+        st.name = require_str(op, "name", "");
+        st.clip = require_str(op, "clip", "");
+        if (st.name.empty()) return fail("nla_add needs 'name'");
+        for (const NlaStrip& e : s.nla_strips)
+            if (e.name == st.name)
+                return fail("nla_add: a strip named '" + st.name + "' exists");
+        if (!s.clip_named(st.clip))
+            return fail("nla_add: no clip '" + st.clip + "'");
+        st.start = int(require_f(op, "start", 1.0f));
+        st.repeat = require_f(op, "repeat", 1.0f);
+        st.weight = require_f(op, "weight", 1.0f);
+        st.fade_in = int(require_f(op, "fade_in", 0.0f));
+        st.fade_out = int(require_f(op, "fade_out", 0.0f));
+        const std::string blend = lower_copy(require_str(op, "blend", "replace"));
+        if (blend == "additive") st.additive = true;
+        else if (blend != "replace")
+            return fail("nla_add: blend must be replace or additive, got '" +
+                        blend + "'");
+        if (!(st.repeat > 0.0))
+            return fail("nla_add: repeat must be > 0, got " +
+                        std::to_string(st.repeat));
+        if (st.weight < 0.0 || st.weight > 1.0)
+            return fail("nla_add: weight must be between 0 and 1, got " +
+                        std::to_string(st.weight));
+        if (st.fade_in < 0 || st.fade_out < 0)
+            return fail("nla_add: fades must be >= 0 frames");
+        st.enabled = !op.contains("enabled") || op["enabled"].get<bool>();
+        s.nla_strips.push_back(st);
+        return {true,
+                "NLA strip '" + st.name + "' (" + st.clip + ") at frames " +
+                    std::to_string(st.start) + ".." +
+                    std::to_string(nla_strip_end(s, st)) + ", weight " +
+                    std::to_string(st.weight) + ", " + blend,
+                {{"strip", strip_json(s, s.nla_strips.back())},
+                 {"strips", s.nla_strips.size()}}};
+    }
+
+    if (kind == "nla_remove") {
+        const std::string name = require_str(op, "name", "");
+        const size_t before = s.nla_strips.size();
+        s.nla_strips.erase(std::remove_if(s.nla_strips.begin(), s.nla_strips.end(),
+                                          [&](const NlaStrip& st) {
+                                              return st.name == name;
+                                          }),
+                           s.nla_strips.end());
+        if (s.nla_strips.size() == before)
+            return fail("nla_remove: no strip named '" + name + "'");
+        return {true, "removed NLA strip '" + name + "'",
+                {{"removed", name}, {"strips", s.nla_strips.size()}}};
+    }
+
+    if (kind == "nla_set") {
+        const std::string name = require_str(op, "name", "");
+        NlaStrip* st = nullptr;
+        for (NlaStrip& e : s.nla_strips)
+            if (e.name == name) st = &e;
+        if (!st) return fail("nla_set: no strip named '" + name + "'");
+        if (op.contains("start")) st->start = int(require_f(op, "start", st->start));
+        if (op.contains("repeat")) {
+            const double r = require_f(op, "repeat", 1.0f);
+            if (!(r > 0.0)) return fail("nla_set: repeat must be > 0");
+            st->repeat = r;
+        }
+        if (op.contains("weight")) {
+            const double w = require_f(op, "weight", 1.0f);
+            if (w < 0.0 || w > 1.0)
+                return fail("nla_set: weight must be between 0 and 1");
+            st->weight = w;
+        }
+        if (op.contains("fade_in"))
+            st->fade_in = std::max(0, int(require_f(op, "fade_in", 0.0f)));
+        if (op.contains("fade_out"))
+            st->fade_out = std::max(0, int(require_f(op, "fade_out", 0.0f)));
+        if (op.contains("blend")) {
+            const std::string blend = lower_copy(require_str(op, "blend", ""));
+            if (blend == "additive") st->additive = true;
+            else if (blend == "replace") st->additive = false;
+            else return fail("nla_set: blend must be replace or additive");
+        }
+        if (op.contains("enabled")) st->enabled = op["enabled"].get<bool>();
+        if (op.contains("move")) {
+            const int to = int(require_f(op, "move", 0.0f));
+            if (to < 0 || to >= static_cast<int>(s.nla_strips.size()))
+                return fail("nla_set: move index out of range");
+            const NlaStrip copy = *st;
+            s.nla_strips.erase(std::remove_if(s.nla_strips.begin(),
+                                              s.nla_strips.end(),
+                                              [&](const NlaStrip& e) {
+                                                  return e.name == name;
+                                              }),
+                               s.nla_strips.end());
+            s.nla_strips.insert(s.nla_strips.begin() + to, copy);
+            st = &s.nla_strips[static_cast<size_t>(to)];
+        }
+        return {true, "NLA strip '" + name + "' updated",
+                {{"strip", strip_json(s, *st)}, {"strips", s.nla_strips.size()}}};
+    }
+
+    if (kind == "nla_report") {
+        nlohmann::json list = nlohmann::json::array();
+        for (const NlaStrip& st : s.nla_strips) {
+            nlohmann::json row = strip_json(s, st);
+            if (op.contains("frame")) {
+                const int f = int(require_f(op, "frame", float(s.frame)));
+                int local = f;
+                row["influence_at_frame"] = nla_strip_influence(s, st, f, &local);
+                row["local_frame"] = local;
+            }
+            list.push_back(std::move(row));
+        }
+        return {true, std::to_string(s.nla_strips.size()) + " NLA strip(s)",
+                {{"strips", list}, {"count", s.nla_strips.size()}}};
+    }
+
+    if (kind == "anim_bake") {
+        const std::string name = require_str(op, "name", "");
+        if (name.empty()) return fail("anim_bake needs 'name' for the baked clip");
+        if (s.clip_named(name))
+            return fail("anim_bake: a clip named '" + name + "' exists");
+        const std::string source = lower_copy(require_str(op, "source", "stack"));
+        const Clip* src_clip = nullptr;
+        if (source == "clip") {
+            const std::string cn = require_str(op, "clip", "");
+            src_clip = cn.empty() ? s.active() : s.clip_named(cn);
+            if (!src_clip) return fail("anim_bake: no source clip");
+        } else if (source != "stack" && source != "nla") {
+            return fail("anim_bake: source must be stack or clip, got '" +
+                        source + "'");
+        }
+        int start = int(require_f(op, "start", 0.0f));
+        int end = int(require_f(op, "end", 0.0f));
+        if (!op.contains("start") || !op.contains("end")) {
+            if (src_clip) {
+                start = src_clip->start();
+                end = src_clip->end();
+            } else {
+                start = s.active() ? s.active()->start() : 1;
+                end = s.active() ? s.active()->end() : 1;
+                for (const NlaStrip& st : s.nla_strips) {
+                    start = std::min(start, st.start);
+                    end = std::max(end, nla_strip_end(s, st));
+                }
+            }
+        }
+        const int step = int(require_f(op, "step", 1.0f));
+        if (step < 1) return fail("anim_bake: step must be >= 1");
+        if (end < start) return fail("anim_bake: end is before start");
+        if ((end - start) / step > 10000)
+            return fail("anim_bake: range too large to bake (over 10000 keys "
+                        "per track)");
+        const bool with_drivers =
+            op.contains("drivers") && op["drivers"].is_boolean() &&
+            op["drivers"].get<bool>();
+        Clip baked;
+        baked.name = name;
+        baked.fps = src_clip ? src_clip->fps
+                             : (s.active() ? s.active()->fps : 24.0f);
+        int frames_baked = 0;
+        int driver_applied = 0;
+        for (int f = start; f <= end; f += step) {
+            std::vector<std::pair<std::string, AnimSample>> samples;
+            if (src_clip) sample_clip_full(*src_clip, f, samples);
+            else sample_animation(s, f, samples);
+            if (with_drivers) driver_applied += apply_drivers_to_samples(s, samples, nullptr);
+            for (const auto& kv : samples) {
+                auto put = [&](Channel ch, bool has, Vec3 v) {
+                    if (!has) return;
+                    Track* t = baked.track_for(kv.first, ch);
+                    if (!t) {
+                        Track fresh;
+                        fresh.node = kv.first;
+                        fresh.channel = ch;
+                        baked.tracks.push_back(std::move(fresh));
+                        t = &baked.tracks.back();
+                    }
+                    Keyframe k;
+                    k.frame = f;
+                    k.value = v;
+                    k.interp = Interp::Linear;
+                    t->keys.push_back(k);
+                };
+                put(Channel::Location, kv.second.has_location, kv.second.location);
+                put(Channel::Rotation, kv.second.has_rotation, kv.second.rotation_deg);
+                put(Channel::Scale, kv.second.has_scale, kv.second.scale);
+            }
+            ++frames_baked;
+            if (f == end) break;
+            if (f + step > end && op.contains("end")) {
+                // Always land a key on the exact end frame.
+                f = end - step;
+            }
+        }
+        if (baked.tracks.empty())
+            return fail("anim_bake: nothing sampled in frames " +
+                        std::to_string(start) + ".." + std::to_string(end) +
+                        "; no clip created");
+        baked.sort_keys();
+        const int tracks = baked.track_count();
+        const int keys = baked.key_count();
+        s.clips.push_back(std::move(baked));
+        return {true,
+                "baked " + source + " frames " + std::to_string(start) + ".." +
+                    std::to_string(end) + " into clip '" + name + "' (" +
+                    std::to_string(tracks) + " tracks, " + std::to_string(keys) +
+                    " keys" +
+                    (with_drivers ? ", drivers applied " +
+                                        std::to_string(driver_applied) + " time(s)"
+                                  : "") +
+                    ")",
+                {{"clip", name},
+                 {"source", source},
+                 {"start", start},
+                 {"end", end},
+                 {"step", step},
+                 {"frames_baked", frames_baked},
+                 {"tracks", tracks},
+                 {"keys", keys},
+                 {"drivers_applied", driver_applied}}};
+    }
+
+    if (kind == "motion_path") {
+        const std::string target = require_str(op, "target", "");
+        const Node* node = s.node_by_name(target);
+        if (!node) return fail("motion_path: no node '" + target + "'");
+        const std::string clip_name = require_str(op, "name", "path");
+        if (s.clip_named(clip_name))
+            return fail("motion_path: a clip named '" + clip_name + "' exists");
+        if (!op.contains("waypoints") || !op["waypoints"].is_array() ||
+            op["waypoints"].size() < 2)
+            return fail("motion_path needs 'waypoints': at least two [x, y, z] "
+                        "points");
+        std::vector<Vec3> waypoints;
+        for (const auto& w : op["waypoints"]) {
+            if (!w.is_array() || w.size() < 3)
+                return fail("motion_path: every waypoint must be [x, y, z]");
+            waypoints.push_back({w[0].get<float>(), w[1].get<float>(),
+                                 w[2].get<float>()});
+        }
+        const bool closed =
+            op.contains("closed") && op["closed"].is_boolean() &&
+            op["closed"].get<bool>();
+        for (size_t i = 1; i < waypoints.size(); ++i)
+            if (length(waypoints[i] - waypoints[i - 1]) < 1e-9f)
+                return fail("motion_path: waypoint " + std::to_string(i) +
+                            " duplicates the previous one");
+        if (closed && length(waypoints.back() - waypoints.front()) < 1e-9f)
+            return fail("motion_path: closed path must not repeat the first "
+                        "waypoint at the end; the wrap closes it");
+        const int frames = int(require_f(op, "frames", 48.0f));
+        if (frames < 2 || frames > 960)
+            return fail("motion_path: frames must be between 2 and 960, got " +
+                        std::to_string(frames));
+        const int start = int(require_f(op, "start", 1.0f));
+        Ease ease = Ease::None;
+        if (op.contains("ease") &&
+            !parse_ease(require_str(op, "ease", "none"), ease))
+            return fail("motion_path: unknown easing '" +
+                        require_str(op, "ease", "") + "'");
+        const bool face =
+            !op.contains("face_direction") ||
+            (op["face_direction"].is_boolean() &&
+             op["face_direction"].get<bool>());
+        const bool is_bone = node->type == NodeType::Bone;
+        Vec3 rest_world{0, 0, 0};
+        if (is_bone) {
+            if (node->parent >= 0 &&
+                s.nodes[static_cast<size_t>(node->parent)].type == NodeType::Bone)
+                return fail("motion_path: bone '" + target +
+                            "' is not a root bone; path the rig root so the "
+                            "location keys are world offsets");
+            const Mat4 rest = s.rest_matrix(s.find_node(target));
+            rest_world = {rest.m[12], rest.m[13], rest.m[14]};
+        }
+        Vec3 probe_pos, probe_tan;
+        double path_length = 0.0;
+        if (!motion_path_sample(waypoints, closed, 0.0, probe_pos, probe_tan,
+                                path_length))
+            return fail("motion_path: waypoints form a zero-length path");
+        Clip clip;
+        clip.name = clip_name;
+        clip.fps = require_f(op, "fps", 24.0f);
+        if (!(clip.fps > 0.0f)) return fail("motion_path: fps must be > 0");
+        Track loc;
+        loc.node = target;
+        loc.channel = Channel::Location;
+        Track rot;
+        rot.node = target;
+        rot.channel = Channel::Rotation;
+        double prev_yaw = 0.0;
+        bool have_yaw = false;
+        Vec3 prev_pos{0, 0, 0};
+        double min_step = 1e30, max_step = 0.0;
+        Vec3 first_pos{0, 0, 0}, last_pos{0, 0, 0};
+        for (int i = 0; i < frames; ++i) {
+            const double u_raw =
+                frames == 1 ? 0.0 : static_cast<double>(i) / (frames - 1);
+            const double u = ease_apply(ease, u_raw);
+            Vec3 pos, tan;
+            double len = 0.0;
+            motion_path_sample(waypoints, closed, u, pos, tan, len);
+            if (i == 0) first_pos = pos;
+            last_pos = pos;
+            if (i > 0) {
+                const double d = length(pos - prev_pos);
+                min_step = std::min(min_step, d);
+                max_step = std::max(max_step, d);
+            }
+            prev_pos = pos;
+            Keyframe k;
+            k.frame = start + i;
+            k.value = is_bone ? pos - rest_world : pos;
+            k.interp = Interp::Linear;
+            loc.keys.push_back(k);
+            if (face) {
+                double yaw = std::atan2(static_cast<double>(tan.x),
+                                        static_cast<double>(tan.z)) *
+                             180.0 / 3.14159265358979323846;
+                if (have_yaw) {
+                    while (yaw - prev_yaw > 180.0) yaw -= 360.0;
+                    while (yaw - prev_yaw < -180.0) yaw += 360.0;
+                }
+                prev_yaw = yaw;
+                have_yaw = true;
+                Keyframe rk;
+                rk.frame = start + i;
+                rk.value = {0.0f, static_cast<float>(yaw), 0.0f};
+                rk.interp = Interp::Linear;
+                rot.keys.push_back(rk);
+            }
+        }
+        clip.tracks.push_back(std::move(loc));
+        if (face) clip.tracks.push_back(std::move(rot));
+        const int keys = clip.key_count();
+        s.clips.push_back(std::move(clip));
+        s.active_clip = static_cast<int>(s.clips.size()) - 1;
+        return {true,
+                "motion_path: '" + target + "' follows " +
+                    std::to_string(waypoints.size()) + " waypoints over " +
+                    std::to_string(frames) + " frames in clip '" + clip_name +
+                    "' (path length " + std::to_string(path_length) + ")",
+                {{"clip", clip_name},
+                 {"target", target},
+                 {"frames", frames},
+                 {"start", start},
+                 {"end", start + frames - 1},
+                 {"waypoints", waypoints.size()},
+                 {"closed", closed},
+                 {"ease", ease_name(ease)},
+                 {"face_direction", face},
+                 {"path_length", path_length},
+                 {"first_position", vec3_arr(first_pos)},
+                 {"last_position", vec3_arr(last_pos)},
+                 {"min_step", frames > 1 ? min_step : 0.0},
+                 {"max_step", max_step},
+                 {"keys", keys}}};
+    }
+
+    // -- Curves, text, metaballs, volumes, clouds (v4.0 P8) --------
+    if (kind == "text_create") {
+        const std::string text = require_str(op, "text", "");
+        if (text.empty())
+            return fail("text_create needs 'text': the string to build");
+        std::string font = require_str(op, "font", "");
+        if (font.empty()) font = text_default_font();
+        if (font.empty())
+            return fail("text_create: no TrueType font found on this host "
+                        "(looked for DejaVu/Liberation/Noto); pass 'font' "
+                        "with a .ttf path");
+        const std::string name = require_str(op, "name", "Text");
+        if (s.find_node(name) >= 0)
+            return fail("text_create: a node named '" + name + "' exists");
+        const double size = require_f(op, "size", 1.0f);
+        const double depth = require_f(op, "depth", 0.2f);
+        Mesh mesh;
+        TextStats stats;
+        std::string err;
+        if (!text_build_mesh(text, font, size, depth, mesh, stats, err))
+            return fail("text_create: " + err);
+        const int ni = add_mesh_node(s, std::move(mesh), name);
+        return {true,
+                "text_create: '" + s.nodes[size_t(ni)].name + "' from \"" +
+                    text + "\" in " + font + " (" +
+                    std::to_string(stats.triangles) + " triangles, advance " +
+                    std::to_string(stats.advance) + ")",
+                {{"node", s.nodes[size_t(ni)].name},
+                 {"font", stats.font_path},
+                 {"glyphs", stats.glyphs},
+                 {"missing_glyphs", stats.missing},
+                 {"advance", stats.advance},
+                 {"cap_height", stats.cap_height},
+                 {"triangles", stats.triangles},
+                 {"volume", stats.volume},
+                 {"watertight", stats.watertight},
+                 {"local_min", vec3_arr(stats.lo)},
+                 {"local_max", vec3_arr(stats.hi)}}};
+    }
+
+    if (kind == "metaball_create") {
+        MetaballSet set;
+        set.name = require_str(op, "name", "Metaballs");
+        for (const auto& existing : s.metaballs)
+            if (existing.name == set.name)
+                return fail("metaball_create: a set named '" + set.name +
+                            "' exists");
+        set.threshold = require_f(op, "threshold", 0.5f);
+        if (op.contains("balls")) {
+            if (!op["balls"].is_array())
+                return fail("metaball_create: 'balls' must be an array of "
+                            "{center, radius, strength}");
+            for (const auto& jb : op["balls"]) {
+                if (!jb.is_object())
+                    return fail("metaball_create: every ball must be an "
+                                "object {center, radius, strength}");
+                Metaball b;
+                b.center = require_vec3(jb, "center", {0, 0, 0});
+                b.radius = require_f(jb, "radius", 1.0f);
+                b.strength = require_f(jb, "strength", 1.0f);
+                set.balls.push_back(b);
+            }
+        }
+        std::string err;
+        if (!metaball_validate(set, err))
+            return fail("metaball_create: " + err);
+        const int count = int(set.balls.size());
+        const float threshold = set.threshold;
+        const std::string name = set.name;
+        s.metaballs.push_back(std::move(set));
+        return {true,
+                "metaball_create: set '" + name + "' with " +
+                    std::to_string(count) + " balls at threshold " +
+                    std::to_string(threshold),
+                {{"name", name}, {"balls", count}, {"threshold", threshold}}};
+    }
+
+    if (kind == "metaball_add") {
+        const std::string name = require_str(op, "set", "");
+        MetaballSet* set = nullptr;
+        for (auto& existing : s.metaballs)
+            if (existing.name == name) set = &existing;
+        if (!set)
+            return fail("metaball_add: no metaball set '" + name + "'");
+        Metaball b;
+        b.center = require_vec3(op, "center", {0, 0, 0});
+        b.radius = require_f(op, "radius", 1.0f);
+        b.strength = require_f(op, "strength", 1.0f);
+        MetaballSet probe = *set;
+        probe.balls.push_back(b);
+        std::string err;
+        if (!metaball_validate(probe, err))
+            return fail("metaball_add: " + err);
+        set->balls.push_back(b);
+        return {true,
+                "metaball_add: set '" + name + "' now has " +
+                    std::to_string(set->balls.size()) + " balls",
+                {{"name", name},
+                 {"balls", static_cast<int>(set->balls.size())},
+                 {"center", vec3_arr(b.center)},
+                 {"radius", b.radius},
+                 {"strength", b.strength}}};
+    }
+
+    if (kind == "metaball_field") {
+        const std::string name = require_str(op, "set", "");
+        const MetaballSet* set = nullptr;
+        for (const auto& existing : s.metaballs)
+            if (existing.name == name) set = &existing;
+        if (!set)
+            return fail("metaball_field: no metaball set '" + name + "'");
+        if (!op.contains("point"))
+            return fail("metaball_field needs 'point': [x, y, z]");
+        const Vec3 p = require_vec3(op, "point", {0, 0, 0});
+        const double f = metaball_field(*set, p);
+        const Vec3 grad = metaball_gradient(*set, p);
+        return {true,
+                "metaball_field: '" + name + "' at " + fmt_vec3(p) + " = " +
+                    std::to_string(f) + " (threshold " +
+                    std::to_string(set->threshold) + ")",
+                {{"name", name},
+                 {"point", vec3_arr(p)},
+                 {"field", f},
+                 {"threshold", set->threshold},
+                 {"inside", f >= set->threshold},
+                 {"gradient", vec3_arr(grad)}}};
+    }
+
+    if (kind == "metaball_polygonize") {
+        const std::string name = require_str(op, "set", "");
+        const MetaballSet* set = nullptr;
+        for (const auto& existing : s.metaballs)
+            if (existing.name == name) set = &existing;
+        if (!set)
+            return fail("metaball_polygonize: no metaball set '" + name + "'");
+        const std::string node_name = require_str(op, "name", name);
+        if (s.find_node(node_name) >= 0)
+            return fail("metaball_polygonize: a node named '" + node_name +
+                        "' exists");
+        const int resolution = int(require_f(op, "resolution", 64.0f));
+        if (resolution < 8 || resolution > 192)
+            return fail("metaball_polygonize: resolution must be 8..192, "
+                        "got " +
+                        std::to_string(resolution));
+        Mesh mesh;
+        bool clipped = false;
+        std::string err;
+        if (!metaball_polygonize(*set, resolution, mesh, clipped, err))
+            return fail("metaball_polygonize: " + err);
+        const MeshStats ms = mesh_stats(mesh);
+        const int ni = add_mesh_node(s, std::move(mesh), node_name);
+        return {true,
+                "metaball_polygonize: '" + s.nodes[size_t(ni)].name +
+                    "' from set '" + name + "' (" +
+                    std::to_string(ms.faces) + " triangles, volume " +
+                    std::to_string(std::fabs(ms.signed_volume)) + ")",
+                {{"node", s.nodes[size_t(ni)].name},
+                 {"set", name},
+                 {"resolution", resolution},
+                 {"triangles", ms.faces},
+                 {"verts", ms.verts},
+                 {"volume", std::fabs(ms.signed_volume)},
+                 {"surface_area", ms.surface_area},
+                 {"watertight", ms.watertight()},
+                 {"boundary_edges", ms.boundary_edges},
+                 {"clipped_by_bounds", clipped}}};
+    }
+
+    if (kind == "cloud_create") {
+        CloudVolume c;
+        c.name = require_str(op, "name", "Cloud");
+        for (const auto& existing : s.clouds)
+            if (existing.name == c.name)
+                return fail("cloud_create: a cloud named '" + c.name +
+                            "' exists");
+        c.center = require_vec3(op, "center", {0, 0, 0});
+        c.size = require_vec3(op, "size", {2, 2, 2});
+        c.density = require_f(op, "density", 1.0f);
+        c.albedo = require_vec3(op, "albedo", {1, 1, 1});
+        c.g = require_f(op, "g", 0.0f);
+        c.noise = require_f(op, "noise", 1.0f);
+        c.coverage = require_f(op, "coverage", 0.0f);
+        c.frequency = require_f(op, "frequency", 1.0f);
+        c.octaves = int(require_f(op, "octaves", 4.0f));
+        c.seed = int(require_f(op, "seed", 1.0f));
+        c.falloff = require_f(op, "falloff", 0.25f);
+        std::string err;
+        if (!cloud_validate(c, err)) return fail("cloud_create: " + err);
+        const double mean = cloud_mean_density(c);
+        const std::string name = c.name;
+        const float density = c.density;
+        s.clouds.push_back(std::move(c));
+        return {true,
+                "cloud_create: '" + name + "' density " +
+                    std::to_string(density) + ", measured mean density " +
+                    std::to_string(mean),
+                {{"name", name},
+                 {"density", density},
+                 {"mean_density", mean}}};
+    }
+
+    if (kind == "cloud_density") {
+        const std::string name = require_str(op, "cloud", "");
+        const CloudVolume* cloud = nullptr;
+        for (const auto& existing : s.clouds)
+            if (existing.name == name) cloud = &existing;
+        if (!cloud)
+            return fail("cloud_density: no cloud '" + name + "'");
+        if (!op.contains("point"))
+            return fail("cloud_density needs 'point': [x, y, z]");
+        const Vec3 p = require_vec3(op, "point", {0, 0, 0});
+        const float sigma = cloud_density(*cloud, p);
+        return {true,
+                "cloud_density: '" + name + "' at " + fmt_vec3(p) +
+                    " sigma_t = " + std::to_string(sigma),
+                {{"name", name},
+                 {"point", vec3_arr(p)},
+                 {"density", sigma}}};
+    }
+
+    if (kind == "cloud_report") {
+        const std::string name = require_str(op, "cloud", "");
+        const CloudVolume* cloud = nullptr;
+        for (const auto& existing : s.clouds)
+            if (existing.name == name) cloud = &existing;
+        if (!cloud) return fail("cloud_report: no cloud '" + name + "'");
+        const CloudVolume& c = *cloud;
+        const double mean = cloud_mean_density(c);
+        // Optical depth through the centre along each axis, and the
+        // transmittance it implies: the numbers a render will show.
+        nlohmann::json axes = nlohmann::json::object();
+        const char* axis_names[3] = {"x", "y", "z"};
+        for (int a = 0; a < 3; ++a) {
+            Vec3 dir{0, 0, 0};
+            if (a == 0) dir.x = 1.0f;
+            else if (a == 1) dir.y = 1.0f;
+            else dir.z = 1.0f;
+            const Vec3 origin = c.center - dir * 100.0f;
+            const float tau = cloud_optical_depth(c, origin, dir, 200.0f, 256);
+            axes[axis_names[a]] = {{"optical_depth", tau},
+                                   {"transmittance", std::exp(-double(tau))}};
+        }
+        return {true,
+                "cloud_report: '" + name + "' mean density " +
+                    std::to_string(mean) + ", centre optical depth x/y/z " +
+                    std::to_string(axes["x"]["optical_depth"].get<float>()) +
+                    "/" +
+                    std::to_string(axes["y"]["optical_depth"].get<float>()) +
+                    "/" +
+                    std::to_string(axes["z"]["optical_depth"].get<float>()),
+                {{"name", name},
+                 {"center", vec3_arr(c.center)},
+                 {"size", vec3_arr(c.size)},
+                 {"density", c.density},
+                 {"mean_density", mean},
+                 {"noise", c.noise},
+                 {"coverage", c.coverage},
+                 {"axes", axes}}};
+    }
+
+    if (kind == "curve_measure") {
+        const std::string name = require_str(op, "curve", "");
+        const int ci = find_curve(s, name);
+        if (ci < 0) return fail("curve_measure: no curve '" + name + "'");
+        const NurbsCurve& c = s.curves[size_t(ci)];
+        const double length = curve_arc_length(c);
+        Vec3 lo, hi;
+        curve_bounds(c, lo, hi);
+        return {true,
+                "curve_measure: '" + name + "' length " +
+                    std::to_string(length) + (c.closed ? " (closed)" : ""),
+                {{"curve", name},
+                 {"length", length},
+                 {"closed", c.closed},
+                 {"degree", c.degree},
+                 {"points", static_cast<int>(c.points.size())},
+                 {"bounds_min", vec3_arr(lo)},
+                 {"bounds_max", vec3_arr(hi)}}};
+    }
+
+    if (kind == "curve_mesh") {
+        const std::string name = require_str(op, "curve", "");
+        const int ci = find_curve(s, name);
+        if (ci < 0) return fail("curve_mesh: no curve '" + name + "'");
+        const std::string node_name = require_str(op, "name", name);
+        if (s.find_node(node_name) >= 0)
+            return fail("curve_mesh: a node named '" + node_name + "' exists");
+        const double radius = require_f(op, "radius", 0.1f);
+        const int sides = int(require_f(op, "sides", 16.0f));
+        const int stations = int(require_f(op, "stations", 64.0f));
+        Mesh mesh;
+        double length = 0.0;
+        std::string err;
+        if (!curve_tube_mesh(s.curves[size_t(ci)], radius, sides, stations,
+                             mesh, length, err))
+            return fail("curve_mesh: " + err);
+        const MeshStats ms = mesh_stats(mesh);
+        const bool closed = s.curves[size_t(ci)].closed;
+        const int ni = add_mesh_node(s, std::move(mesh), node_name);
+        return {true,
+                "curve_mesh: '" + s.nodes[size_t(ni)].name + "' tube along '" +
+                    name + "' (length " + std::to_string(length) + ", " +
+                    std::to_string(ms.faces) + " triangles)",
+                {{"node", s.nodes[size_t(ni)].name},
+                 {"curve", name},
+                 {"radius", radius},
+                 {"sides", sides},
+                 {"stations", stations},
+                 {"closed", closed},
+                 {"length", length},
+                 {"triangles", ms.faces},
+                 {"volume", std::fabs(ms.signed_volume)},
+                 {"watertight", ms.watertight()}}};
+    }
+
+
+    // -- Physics (v4.0 P12) ------------------------------------------
+    if (kind == "physics_field") {
+        ForceField f;
+        f.kind = lower_copy(require_str(op, "kind", "gravity"));
+        std::string err;
+        DVec3 point{0, 0, 0}, velocity{0, 0, 0};
+        if (!phys_vec3(op, "vector", f.vector, f.vector, err) ||
+            !phys_vec3(op, "center", f.center, f.center, err) ||
+            !phys_vec3(op, "axis", f.axis, f.axis, err) ||
+            !phys_num(op, "strength", f.strength, f.strength, err) ||
+            !phys_num(op, "radius", f.radius, f.radius, err) ||
+            !phys_vec3(op, "point", point, point, err) ||
+            !phys_vec3(op, "velocity", velocity, velocity, err))
+            return fail("physics_field: " + err);
+        if (!force_field_validate(f, err))
+            return fail("physics_field: " + err);
+        const DVec3 a = force_field_accel(f, point, velocity);
+        return {true,
+                "physics_field: " + f.kind + " acceleration at " +
+                    fmt_vec3(point.to_vec3()) + " = " +
+                    fmt_vec3(a.to_vec3()),
+                {{"kind", f.kind},
+                 {"point", dvec3_arr(point)},
+                 {"velocity", dvec3_arr(velocity)},
+                 {"acceleration", dvec3_arr(a)},
+                 {"magnitude", dlen(a)}}};
+    }
+
+    if (kind == "physics_rigid") {
+        std::string err;
+        RigidSpec spec;
+        double num = 0;
+        if (!phys_vec3(op, "gravity", spec.gravity, spec.gravity, err) ||
+            !phys_num(op, "dt", spec.dt, spec.dt, err) ||
+            !phys_num(op, "steps", spec.steps, num, err))
+            return fail("physics_rigid: " + err);
+        spec.steps = static_cast<int>(num);
+        if (!phys_num(op, "sample_every", 0, num, err))
+            return fail("physics_rigid: " + err);
+        spec.sample_every = static_cast<int>(num);
+        if (!phys_num(op, "solver_iterations", spec.solver_iterations, num,
+                      err))
+            return fail("physics_rigid: " + err);
+        spec.solver_iterations = static_cast<int>(num);
+        if (!parse_force_fields(op, spec.fields, err) ||
+            !parse_phys_planes(op, spec.planes, err))
+            return fail("physics_rigid: " + err);
+        bool ground = true;
+        if (!phys_bool(op, "ground", true, ground, err))
+            return fail("physics_rigid: " + err);
+        if (ground && spec.planes.empty()) {
+            PhysPlane p;
+            double rest = 0.5, fric = 0.5;
+            if (!phys_num(op, "ground_restitution", rest, rest, err) ||
+                !phys_num(op, "ground_friction", fric, fric, err))
+                return fail("physics_rigid: " + err);
+            p.restitution = rest;
+            p.friction = fric;
+            spec.planes.push_back(p);
+        }
+        if (op.contains("bodies")) {
+            if (!op["bodies"].is_array())
+                return fail("physics_rigid: 'bodies' must be an array");
+            for (const auto& jb : op["bodies"]) {
+                if (!jb.is_object())
+                    return fail("physics_rigid: every body must be an object");
+                RigidBody b;
+                b.name = require_str(jb, "name", "");
+                b.shape = lower_copy(require_str(jb, "shape", "sphere"));
+                DVec3 euler{0, 0, 0};
+                if (!phys_vec3(jb, "position", b.position, b.position, err) ||
+                    !phys_vec3(jb, "velocity", b.velocity, b.velocity, err) ||
+                    !phys_vec3(jb, "angular_velocity", b.angular_velocity,
+                               b.angular_velocity, err) ||
+                    !phys_vec3(jb, "rotation", euler, euler, err) ||
+                    !phys_vec3(jb, "half_extents", b.half_extents,
+                               b.half_extents, err) ||
+                    !phys_num(jb, "mass", b.mass, b.mass, err) ||
+                    !phys_num(jb, "radius", b.radius, b.radius, err) ||
+                    !phys_num(jb, "restitution", b.restitution,
+                              b.restitution, err) ||
+                    !phys_num(jb, "friction", b.friction, b.friction, err) ||
+                    !phys_num(jb, "linear_damping", b.linear_damping,
+                              b.linear_damping, err) ||
+                    !phys_num(jb, "angular_damping", b.angular_damping,
+                              b.angular_damping, err) ||
+                    !phys_bool(jb, "static", false, b.is_static, err))
+                    return fail("physics_rigid: " + err);
+                b.orientation = dquat_from_euler_deg(euler);
+                spec.bodies.push_back(b);
+            }
+        } else {
+            RigidBody b;
+            b.name = "Ball";
+            b.position = {0, 2, 0};
+            spec.bodies.push_back(b);
+        }
+        if (op.contains("constraints")) {
+            if (!op["constraints"].is_array())
+                return fail("physics_rigid: 'constraints' must be an array");
+            auto body_index = [&](const nlohmann::json& jc, const char* k,
+                                  int dflt) {
+                if (!jc.contains(k)) return dflt;
+                if (jc[k].is_number_integer()) return jc[k].get<int>();
+                if (jc[k].is_string()) {
+                    for (size_t i = 0; i < spec.bodies.size(); ++i)
+                        if (spec.bodies[i].name == jc[k].get<std::string>())
+                            return static_cast<int>(i);
+                }
+                return -2;
+            };
+            for (const auto& jc : op["constraints"]) {
+                if (!jc.is_object())
+                    return fail(
+                        "physics_rigid: every constraint must be an object");
+                RigidConstraint c;
+                c.kind = lower_copy(require_str(jc, "kind", "distance"));
+                c.a = body_index(jc, "a", -1);
+                c.b = body_index(jc, "b", -1);
+                if (c.a == -2 || c.b == -2)
+                    return fail("physics_rigid: constraint names an "
+                                "unknown body");
+                if (!phys_vec3(jc, "anchor", c.anchor, c.anchor, err) ||
+                    !phys_num(jc, "rest_length", c.rest_length,
+                              c.rest_length, err) ||
+                    !phys_num(jc, "stiffness", c.stiffness, c.stiffness,
+                              err) ||
+                    !phys_num(jc, "damping", c.damping, c.damping, err))
+                    return fail("physics_rigid: " + err);
+                spec.constraints.push_back(c);
+            }
+        }
+        const std::string bake_clip = require_str(op, "bake_clip", "");
+        double fps = 24.0;
+        if (!phys_num(op, "fps", fps, fps, err) || !(fps > 0.0))
+            return fail("physics_rigid: fps must be positive");
+        bool apply_final = false;
+        if (!phys_bool(op, "apply", false, apply_final, err))
+            return fail("physics_rigid: " + err);
+        if (!bake_clip.empty()) {
+            if (s.clip_named(bake_clip))
+                return fail("physics_rigid: a clip named '" + bake_clip +
+                            "' exists");
+            if (spec.sample_every <= 0)
+                spec.sample_every =
+                    std::max(1, static_cast<int>(std::llround(
+                                    1.0 / (fps * spec.dt))));
+        }
+        RigidResult result;
+        if (!rigid_simulate(spec, result, err))
+            return fail("physics_rigid: " + err);
+        nlohmann::json bodies = nlohmann::json::array();
+        for (const RigidBody& b : result.bodies) {
+            bodies.push_back(
+                {{"name", b.name},
+                 {"shape", b.shape},
+                 {"position", dvec3_arr(b.position)},
+                 {"velocity", dvec3_arr(b.velocity)},
+                 {"rotation", dvec3_arr(dquat_to_euler_deg(b.orientation))},
+                 {"angular_velocity", dvec3_arr(b.angular_velocity)},
+                 {"speed", dlen(b.velocity)}});
+        }
+        nlohmann::json data = {{"bodies", bodies},
+                               {"steps", spec.steps},
+                               {"dt", spec.dt},
+                               {"time", spec.steps * spec.dt},
+                               {"contacts", result.contacts},
+                               {"max_penetration", result.max_penetration},
+                               {"energy_initial", result.energy_initial},
+                               {"energy_final", result.energy_final},
+                               {"momentum_initial", result.momentum_initial},
+                               {"momentum_final", result.momentum_final}};
+        if (spec.sample_every > 0 && bake_clip.empty()) {
+            nlohmann::json samples = nlohmann::json::array();
+            for (const RigidSample& sample : result.samples) {
+                nlohmann::json positions = nlohmann::json::array();
+                for (const DVec3& p : sample.positions)
+                    positions.push_back(dvec3_arr(p));
+                samples.push_back({{"step", sample.step},
+                                   {"time", sample.time},
+                                   {"positions", positions}});
+            }
+            data["samples"] = samples;
+        }
+        if (!bake_clip.empty() || apply_final) {
+            // Create mesh nodes for bodies that have none, so the
+            // baked clip drives real geometry in an export.
+            for (size_t i = 0; i < spec.bodies.size(); ++i) {
+                const RigidBody& b = spec.bodies[i];
+                if (s.find_node(b.name) >= 0) continue;
+                Mesh mesh = b.shape == "box"
+                                ? make_primitive(
+                                      PrimType::Cube,
+                                      (b.half_extents * 2.0).to_vec3(), 1)
+                                : make_primitive(
+                                      PrimType::Sphere,
+                                      Vec3{static_cast<float>(b.radius * 2),
+                                           static_cast<float>(b.radius * 2),
+                                           static_cast<float>(b.radius * 2)},
+                                      24);
+                mesh.smooth = b.shape != "box";
+                const int ni = add_mesh_node(s, std::move(mesh), b.name);
+                s.nodes[static_cast<size_t>(ni)].translation =
+                    b.position.to_vec3();
+            }
+            if (apply_final) {
+                for (const RigidBody& b : result.bodies) {
+                    const int ni = s.find_node(b.name);
+                    if (ni < 0) continue;
+                    s.nodes[static_cast<size_t>(ni)].translation =
+                        b.position.to_vec3();
+                    s.nodes[static_cast<size_t>(ni)].rotation_deg =
+                        dquat_to_euler_deg(b.orientation).to_vec3();
+                }
+            }
+            if (!bake_clip.empty()) {
+                Clip clip;
+                clip.name = bake_clip;
+                clip.fps = static_cast<float>(fps);
+                for (size_t i = 0; i < spec.bodies.size(); ++i) {
+                    Track loc, rot;
+                    loc.node = spec.bodies[i].name;
+                    loc.channel = Channel::Location;
+                    rot.node = spec.bodies[i].name;
+                    rot.channel = Channel::Rotation;
+                    for (const RigidSample& sample : result.samples) {
+                        const int frame = 1 + static_cast<int>(std::llround(
+                                                  sample.time * fps));
+                        Keyframe lk, rk;
+                        lk.frame = frame;
+                        lk.value = sample.positions[i].to_vec3();
+                        rk.frame = frame;
+                        rk.value = sample.euler_deg[i].to_vec3();
+                        loc.keys.push_back(lk);
+                        rot.keys.push_back(rk);
+                    }
+                    clip.tracks.push_back(std::move(loc));
+                    clip.tracks.push_back(std::move(rot));
+                }
+                clip.sort_keys();
+                data["bake_clip"] = bake_clip;
+                data["bake_tracks"] = clip.track_count();
+                data["bake_keys"] = clip.key_count();
+                s.clips.push_back(std::move(clip));
+            }
+        }
+        return {true,
+                "physics_rigid: " + std::to_string(spec.bodies.size()) +
+                    " bodies, " + std::to_string(spec.steps) + " steps, " +
+                    std::to_string(result.contacts) + " contact impulses",
+                data};
+    }
+
+    if (kind == "physics_cloth") {
+        std::string err;
+        ClothSpec spec;
+        double num = 0;
+        if (!phys_num(op, "nx", spec.nx, num, err))
+            return fail("physics_cloth: " + err);
+        spec.nx = static_cast<int>(num);
+        if (!phys_num(op, "ny", spec.ny, num, err))
+            return fail("physics_cloth: " + err);
+        spec.ny = static_cast<int>(num);
+        if (!phys_num(op, "spacing", spec.spacing, spec.spacing, err) ||
+            !phys_vec3(op, "origin", spec.origin, spec.origin, err) ||
+            !phys_vec3(op, "axis_u", spec.axis_u, spec.axis_u, err) ||
+            !phys_vec3(op, "axis_v", spec.axis_v, spec.axis_v, err) ||
+            !phys_vec3(op, "gravity", spec.gravity, spec.gravity, err) ||
+            !phys_num(op, "dt", spec.dt, spec.dt, err) ||
+            !phys_num(op, "damping", spec.damping, spec.damping, err) ||
+            !phys_num(op, "thickness", spec.thickness, spec.thickness,
+                      err) ||
+            !parse_force_fields(op, spec.fields, err) ||
+            !parse_colliders(op, spec.colliders, err) ||
+            !parse_pins(op, spec.pins, err))
+            return fail("physics_cloth: " + err);
+        if (!phys_num(op, "steps", spec.steps, num, err))
+            return fail("physics_cloth: " + err);
+        spec.steps = static_cast<int>(num);
+        if (!phys_num(op, "iterations", spec.iterations, num, err))
+            return fail("physics_cloth: " + err);
+        spec.iterations = static_cast<int>(num);
+        if (!phys_num(op, "sample_every", 0, num, err))
+            return fail("physics_cloth: " + err);
+        spec.sample_every = static_cast<int>(num);
+        const std::string pin_edge =
+            lower_copy(require_str(op, "pin_edge", ""));
+        if (!pin_edge.empty()) {
+            if (pin_edge == "top") {
+                for (int i = 0; i < spec.nx; ++i) spec.pins.push_back(i);
+            } else if (pin_edge == "corners") {
+                spec.pins.push_back(0);
+                spec.pins.push_back(spec.nx - 1);
+            } else if (pin_edge != "none") {
+                return fail("physics_cloth: pin_edge must be top, corners "
+                            "or none");
+            }
+        }
+        bool ground = false;
+        if (!phys_bool(op, "ground", false, ground, err))
+            return fail("physics_cloth: " + err);
+        if (ground) {
+            PhysCollider c;
+            c.kind = "plane";
+            spec.colliders.push_back(c);
+        }
+        const std::string node_name = require_str(op, "node", "");
+        const std::string bake_clip = require_str(op, "bake_clip", "");
+        double fps = 24.0;
+        if (!phys_num(op, "fps", fps, fps, err) || !(fps > 0.0))
+            return fail("physics_cloth: fps must be positive");
+        if (!bake_clip.empty() && node_name.empty())
+            return fail("physics_cloth: bake_clip needs 'node' for the "
+                        "cloth mesh");
+        if (!node_name.empty() && s.find_node(node_name) >= 0)
+            return fail("physics_cloth: a node named '" + node_name +
+                        "' exists");
+        if (!bake_clip.empty() && s.clip_named(bake_clip))
+            return fail("physics_cloth: a clip named '" + bake_clip +
+                        "' exists");
+        if (!bake_clip.empty() && spec.sample_every <= 0)
+            spec.sample_every =
+                std::max(1, static_cast<int>(std::llround(1.0 / (fps * spec.dt))));
+        PbdResult result;
+        if (!cloth_simulate(spec, result, err))
+            return fail("physics_cloth: " + err);
+        nlohmann::json data = {
+            {"particles", spec.nx * spec.ny},
+            {"constraints", result.constraints},
+            {"steps", spec.steps},
+            {"dt", spec.dt},
+            {"max_constraint_error", result.max_constraint_error},
+            {"mean_speed", result.mean_speed},
+            {"max_speed", result.max_speed},
+            {"centroid", dvec3_arr(result.centroid)},
+            {"bounds_min", dvec3_arr(result.bounds_min)},
+            {"bounds_max", dvec3_arr(result.bounds_max)},
+            {"min_collider_clearance", result.min_collider_clearance}};
+        nlohmann::json positions = nlohmann::json::array();
+        for (const DVec3& p : result.positions)
+            positions.push_back(dvec3_arr(p));
+        data["positions"] = positions;
+        if (!node_name.empty()) {
+            std::vector<std::vector<uint32_t>> faces;
+            for (int j = 0; j + 1 < spec.ny; ++j)
+                for (int i = 0; i + 1 < spec.nx; ++i) {
+                    const uint32_t a = static_cast<uint32_t>(j * spec.nx + i);
+                    const uint32_t b = a + 1;
+                    const uint32_t c = a + static_cast<uint32_t>(spec.nx);
+                    const uint32_t d = c + 1;
+                    faces.push_back({a, c, b});
+                    faces.push_back({b, c, d});
+                }
+            if (!bake_clip.empty()) {
+                if (!bake_vertex_samples(s, node_name, bake_clip, fps,
+                                         spec.sample_every, spec.dt,
+                                         result.samples, result.sample_steps,
+                                         faces, true, err))
+                    return fail("physics_cloth: " + err);
+                data["bake_clip"] = bake_clip;
+                data["bake_samples"] =
+                    static_cast<int>(result.samples.size());
+            } else {
+                Mesh mesh;
+                for (const DVec3& p : result.positions)
+                    mesh.positions.push_back(p.to_vec3());
+                for (const auto& f : faces) {
+                    Face face;
+                    face.v = f;
+                    mesh.faces.push_back(std::move(face));
+                }
+                mesh.smooth = true;
+                mesh_sync_render(mesh);
+                add_mesh_node(s, std::move(mesh), node_name);
+            }
+            data["node"] = node_name;
+        }
+        return {true,
+                "physics_cloth: " + std::to_string(spec.nx * spec.ny) +
+                    " particles, max constraint error " +
+                    std::to_string(result.max_constraint_error) +
+                    ", mean speed " + std::to_string(result.mean_speed),
+                data};
+    }
+
+    if (kind == "physics_soft") {
+        std::string err;
+        SoftSpec spec;
+        double num = 0;
+        const std::string target = require_str(op, "target", "");
+        std::vector<std::vector<uint32_t>> faces;
+        if (!target.empty()) {
+            const int ni = s.find_node(target);
+            if (ni < 0)
+                return fail("physics_soft: no node '" + target + "'");
+            const Node& node = s.nodes[static_cast<size_t>(ni)];
+            if (node.mesh < 0 ||
+                node.mesh >= static_cast<int>(s.meshes.size()))
+                return fail("physics_soft: '" + target + "' has no mesh");
+            const Mesh& mesh = s.meshes[static_cast<size_t>(node.mesh)];
+            // World-space vertices: node translation/rotation/scale
+            // applied, so the simulation runs where the mesh sits.
+            const Mat4 world = s.world_matrix(ni);
+            for (const Vec3& p : mesh.positions)
+                spec.positions.push_back(DVec3(transform_point(world, p)));
+            for (const Face& f : mesh.faces) faces.push_back(f.v);
+        } else {
+            double radius = 0.5;
+            DVec3 center{0, 1, 0};
+            if (!phys_num(op, "radius", radius, radius, err) ||
+                !phys_vec3(op, "center", center, center, err))
+                return fail("physics_soft: " + err);
+            if (!(radius > 0.0))
+                return fail("physics_soft: radius must be positive");
+            Mesh sphere = make_primitive(
+                PrimType::Sphere,
+                Vec3{static_cast<float>(radius * 2),
+                     static_cast<float>(radius * 2),
+                     static_cast<float>(radius * 2)},
+                16);
+            for (const Vec3& p : sphere.positions)
+                spec.positions.push_back(DVec3(p) + center);
+            for (const Face& f : sphere.faces) faces.push_back(f.v);
+        }
+        spec.faces = faces;
+        if (!phys_num(op, "pressure", spec.pressure, spec.pressure, err) ||
+            !phys_num(op, "volume_stiffness", spec.volume_stiffness,
+                      spec.volume_stiffness, err) ||
+            !phys_num(op, "edge_stiffness", spec.edge_stiffness,
+                      spec.edge_stiffness, err) ||
+            !phys_vec3(op, "gravity", spec.gravity, spec.gravity, err) ||
+            !phys_num(op, "dt", spec.dt, spec.dt, err) ||
+            !phys_num(op, "damping", spec.damping, spec.damping, err) ||
+            !phys_num(op, "thickness", spec.thickness, spec.thickness,
+                      err) ||
+            !parse_force_fields(op, spec.fields, err) ||
+            !parse_colliders(op, spec.colliders, err) ||
+            !parse_pins(op, spec.pins, err))
+            return fail("physics_soft: " + err);
+        if (!phys_num(op, "steps", spec.steps, num, err))
+            return fail("physics_soft: " + err);
+        spec.steps = static_cast<int>(num);
+        if (!phys_num(op, "iterations", spec.iterations, num, err))
+            return fail("physics_soft: " + err);
+        spec.iterations = static_cast<int>(num);
+        if (!phys_num(op, "sample_every", 0, num, err))
+            return fail("physics_soft: " + err);
+        spec.sample_every = static_cast<int>(num);
+        bool ground = true;
+        if (!phys_bool(op, "ground", true, ground, err))
+            return fail("physics_soft: " + err);
+        if (ground) {
+            bool has_plane = false;
+            for (const PhysCollider& c : spec.colliders)
+                has_plane = has_plane || "plane" == c.kind;
+            if (!has_plane) {
+                PhysCollider c;
+                c.kind = "plane";
+                spec.colliders.push_back(c);
+            }
+        }
+        const std::string node_name = require_str(op, "node", "");
+        const std::string bake_clip = require_str(op, "bake_clip", "");
+        double fps = 24.0;
+        if (!phys_num(op, "fps", fps, fps, err) || !(fps > 0.0))
+            return fail("physics_soft: fps must be positive");
+        if (!bake_clip.empty() && node_name.empty())
+            return fail("physics_soft: bake_clip needs 'node' for the "
+                        "soft mesh");
+        if (!node_name.empty() && s.find_node(node_name) >= 0)
+            return fail("physics_soft: a node named '" + node_name +
+                        "' exists");
+        if (!bake_clip.empty() && s.clip_named(bake_clip))
+            return fail("physics_soft: a clip named '" + bake_clip +
+                        "' exists");
+        if (!bake_clip.empty() && spec.sample_every <= 0)
+            spec.sample_every =
+                std::max(1, static_cast<int>(std::llround(1.0 / (fps * spec.dt))));
+        PbdResult result;
+        if (!soft_simulate(spec, result, err))
+            return fail("physics_soft: " + err);
+        const double volume_ratio =
+            result.volume_initial != 0.0
+                ? result.volume_final / result.volume_initial
+                : 0.0;
+        nlohmann::json data = {
+            {"vertices", static_cast<int>(spec.positions.size())},
+            {"constraints", result.constraints},
+            {"steps", spec.steps},
+            {"dt", spec.dt},
+            {"volume_initial", result.volume_initial},
+            {"volume_final", result.volume_final},
+            {"volume_ratio", volume_ratio},
+            {"max_constraint_error", result.max_constraint_error},
+            {"mean_speed", result.mean_speed},
+            {"max_speed", result.max_speed},
+            {"centroid", dvec3_arr(result.centroid)},
+            {"bounds_min", dvec3_arr(result.bounds_min)},
+            {"bounds_max", dvec3_arr(result.bounds_max)},
+            {"min_collider_clearance", result.min_collider_clearance}};
+        if (!node_name.empty()) {
+            if (!bake_clip.empty()) {
+                if (!bake_vertex_samples(s, node_name, bake_clip, fps,
+                                         spec.sample_every, spec.dt,
+                                         result.samples, result.sample_steps,
+                                         faces, true, err))
+                    return fail("physics_soft: " + err);
+                data["bake_clip"] = bake_clip;
+                data["bake_samples"] =
+                    static_cast<int>(result.samples.size());
+            } else {
+                Mesh mesh;
+                for (const DVec3& p : result.positions)
+                    mesh.positions.push_back(p.to_vec3());
+                for (const auto& f : faces) {
+                    Face face;
+                    face.v = f;
+                    mesh.faces.push_back(std::move(face));
+                }
+                mesh.smooth = true;
+                mesh_sync_render(mesh);
+                add_mesh_node(s, std::move(mesh), node_name);
+            }
+            data["node"] = node_name;
+        }
+        return {true,
+                "physics_soft: volume ratio " + std::to_string(volume_ratio) +
+                    ", max edge strain " +
+                    std::to_string(result.max_constraint_error),
+                data};
+    }
+
+    if (kind == "physics_particles") {
+        std::string err;
+        ParticleSpec spec;
+        double num = 0;
+        if (!phys_vec3(op, "origin", spec.origin, spec.origin, err) ||
+            !phys_vec3(op, "direction", spec.direction, spec.direction,
+                       err) ||
+            !phys_num(op, "speed", spec.speed, spec.speed, err) ||
+            !phys_num(op, "speed_spread", spec.speed_spread,
+                      spec.speed_spread, err) ||
+            !phys_num(op, "spread_deg", spec.spread_deg, spec.spread_deg,
+                      err) ||
+            !phys_num(op, "rate", spec.rate, spec.rate, err) ||
+            !phys_num(op, "lifetime", spec.lifetime, spec.lifetime, err) ||
+            !phys_num(op, "lifetime_spread", spec.lifetime_spread,
+                      spec.lifetime_spread, err) ||
+            !phys_vec3(op, "gravity", spec.gravity, spec.gravity, err) ||
+            !phys_num(op, "drag", spec.drag, spec.drag, err) ||
+            !phys_num(op, "restitution", spec.restitution,
+                      spec.restitution, err) ||
+            !phys_num(op, "friction", spec.friction, spec.friction, err) ||
+            !phys_num(op, "dt", spec.dt, spec.dt, err) ||
+            !parse_force_fields(op, spec.fields, err) ||
+            !parse_phys_planes(op, spec.planes, err))
+            return fail("physics_particles: " + err);
+        if (!phys_num(op, "burst", spec.burst, num, err))
+            return fail("physics_particles: " + err);
+        spec.burst = static_cast<int>(num);
+        if (!phys_num(op, "steps", spec.steps, num, err))
+            return fail("physics_particles: " + err);
+        spec.steps = static_cast<int>(num);
+        if (!phys_num(op, "max_particles", spec.max_particles, num, err))
+            return fail("physics_particles: " + err);
+        spec.max_particles = static_cast<int>(num);
+        if (!phys_num(op, "sample_every", 0, num, err))
+            return fail("physics_particles: " + err);
+        spec.sample_every = static_cast<int>(num);
+        if (!phys_num(op, "seed", 1, num, err))
+            return fail("physics_particles: " + err);
+        spec.seed = static_cast<uint64_t>(static_cast<int64_t>(num));
+        bool ground = false;
+        if (!phys_bool(op, "ground", false, ground, err))
+            return fail("physics_particles: " + err);
+        if (ground && spec.planes.empty()) {
+            PhysPlane p;
+            p.restitution = spec.restitution;
+            p.friction = spec.friction;
+            spec.planes.push_back(p);
+        }
+        const std::string bake_clip = require_str(op, "bake_clip", "");
+        const std::string node_prefix =
+            require_str(op, "node_prefix", "Particle");
+        double fps = 24.0;
+        double particle_size = 0.03;
+        if (!phys_num(op, "fps", fps, fps, err) || !(fps > 0.0) ||
+            !phys_num(op, "particle_size", particle_size, particle_size,
+                      err) ||
+            !(particle_size > 0.0))
+            return fail("physics_particles: fps and particle_size must "
+                        "be positive");
+        if (!bake_clip.empty()) {
+            if (s.clip_named(bake_clip))
+                return fail("physics_particles: a clip named '" + bake_clip +
+                            "' exists");
+            spec.record_history = true;
+            if (spec.sample_every <= 0)
+                spec.sample_every = std::max(
+                    1, static_cast<int>(std::llround(1.0 / (fps * spec.dt))));
+            const double expected =
+                spec.burst + spec.rate * spec.dt * spec.steps;
+            if (expected > 256)
+                return fail("physics_particles: bake_clip is capped at "
+                            "256 particle nodes; lower rate/burst/steps");
+        }
+        ParticleResult result;
+        if (!particles_simulate(spec, result, err))
+            return fail("physics_particles: " + err);
+        nlohmann::json data = {{"emitted", result.emitted},
+                               {"alive", result.alive},
+                               {"dead", result.dead},
+                               {"steps", spec.steps},
+                               {"dt", spec.dt},
+                               {"seed", static_cast<int64_t>(spec.seed)},
+                               {"hash", result.hash},
+                               {"mean_position",
+                                dvec3_arr(result.mean_position)},
+                               {"bounds_min", dvec3_arr(result.bounds_min)},
+                               {"bounds_max", dvec3_arr(result.bounds_max)}};
+        if (!result.alive_samples.empty()) {
+            nlohmann::json alive = nlohmann::json::array();
+            for (const auto& kv : result.alive_samples)
+                alive.push_back({{"step", kv.first}, {"alive", kv.second}});
+            data["alive_samples"] = alive;
+        }
+        nlohmann::json positions = nlohmann::json::array();
+        const size_t cap = std::min<size_t>(result.positions.size(), 4096);
+        for (size_t i = 0; i < cap; ++i)
+            positions.push_back(dvec3_arr(result.positions[i]));
+        data["positions"] = positions;
+        data["positions_returned"] = static_cast<int>(cap);
+        if (!bake_clip.empty()) {
+            Clip clip;
+            clip.name = bake_clip;
+            clip.fps = static_cast<float>(fps);
+            for (size_t i = 0; i < result.history.size(); ++i) {
+                const std::string name =
+                    node_prefix + "_" + std::to_string(i);
+                if (s.find_node(name) >= 0)
+                    return fail("physics_particles: a node named '" + name +
+                                "' exists");
+                Mesh mesh = make_primitive(
+                    PrimType::Sphere,
+                    Vec3{static_cast<float>(particle_size * 2),
+                         static_cast<float>(particle_size * 2),
+                         static_cast<float>(particle_size * 2)},
+                    8);
+                mesh.smooth = true;
+                const int ni = add_mesh_node(s, std::move(mesh), name);
+                s.nodes[static_cast<size_t>(ni)].translation =
+                    spec.origin.to_vec3();
+                Track loc, scale;
+                loc.node = name;
+                loc.channel = Channel::Location;
+                scale.node = name;
+                scale.channel = Channel::Scale;
+                for (size_t k = 0; k < result.history_steps.size(); ++k) {
+                    const int frame =
+                        1 + static_cast<int>(std::llround(
+                                result.history_steps[k] * spec.dt * fps));
+                    Keyframe lk, sk;
+                    lk.frame = frame;
+                    lk.value = result.history[i][k].to_vec3();
+                    sk.frame = frame;
+                    const float alive_scale =
+                        result.history_alive[i][k] ? 1.0f : 0.0f;
+                    sk.value = {alive_scale, alive_scale, alive_scale};
+                    loc.keys.push_back(lk);
+                    scale.keys.push_back(sk);
+                }
+                clip.tracks.push_back(std::move(loc));
+                clip.tracks.push_back(std::move(scale));
+            }
+            clip.sort_keys();
+            data["bake_clip"] = bake_clip;
+            data["bake_tracks"] = clip.track_count();
+            data["bake_keys"] = clip.key_count();
+            s.clips.push_back(std::move(clip));
+        }
+        return {true,
+                "physics_particles: emitted " +
+                    std::to_string(result.emitted) + ", alive " +
+                    std::to_string(result.alive) + ", hash " + result.hash,
+                data};
+    }
+
 
     if (kind == "ik" || kind == "ik_two_bone") {
         int i = resolve_node(s, op);
@@ -5737,7 +8644,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             mesh->joint_positions.push_back(
                 transform_point(s.world_matrix(b), Vec3{0, 0, 0}));
         }
-        if (!skin_mesh(s, *mesh, bones, falloff)) {
+        if (!skin_mesh(s, s.selection, *mesh, bones, falloff)) {
             return fail("skin: the mesh has no geometry to bind");
         }
         int unbound = 0;
@@ -6541,8 +9448,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     // P13 slice 8 — Family H cross-engine interop. One InteropResult
     // per op; the five scene-changing ops (unit_normalize,
     // retarget_foot, axis_convert, bake_transforms, fbx_read) and the
-    // read actions of step/usd mutate and push undo, the rest are
-    // read-only (file writes touch no scene state).
+    // read actions of step/usd/alembic/stl/ply mutate and push undo,
+    // the rest are read-only (file writes touch no scene state).
     if (kind == "interop_intent_preserving" || kind == "interop_lossy_predict" ||
         kind == "interop_auto_format" || kind == "interop_multi_target" ||
         kind == "interop_roundtrip_gate" || kind == "interop_extension_aware" ||
@@ -6551,6 +9458,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "interop_axis_convert" || kind == "interop_bake_transforms" ||
         kind == "interop_fbx_write" || kind == "interop_fbx_read" ||
         kind == "interop_step" || kind == "interop_usd" || kind == "interop_alembic" ||
+        kind == "interop_stl" || kind == "interop_ply" ||
         kind == "interop_compat_report") {
         InteropResult r;
         if (kind == "interop_intent_preserving") r = interop_intent_preserving_op(s, op);
@@ -6570,6 +9478,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "interop_step") r = interop_step_op(s, op);
         else if (kind == "interop_usd") r = interop_usd_op(s, op);
         else if (kind == "interop_alembic") r = interop_alembic_op(s, op);
+        else if (kind == "interop_stl") r = interop_stl_op(s, op);
+        else if (kind == "interop_ply") r = interop_ply_op(s, op);
         else r = interop_compat_report_op(s, op);
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_interop(r);
@@ -6776,6 +9686,85 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else r = factory_report_op(s, op);
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_factory(r);
+    }
+
+    // P14 — sequencer + motion tracking. One SeqResult per op.
+    if (kind == "seq_config" || kind == "seq_add" || kind == "seq_remove" ||
+        kind == "seq_report" || kind == "seq_render" ||
+        kind == "track_points" || kind == "track_camera" ||
+        kind == "track_validate") {
+        SeqResult r;
+        if (kind == "seq_config") r = seq_config_op(s, op);
+        else if (kind == "seq_add") r = seq_add_op(s, op);
+        else if (kind == "seq_remove") r = seq_remove_op(s, op);
+        else if (kind == "seq_report") r = seq_report_op(s, op);
+        else if (kind == "seq_render") r = seq_render_op(s, op);
+        else if (kind == "track_points") r = track_points_op(s, op);
+        else if (kind == "track_camera") r = track_camera_op(s, op);
+        else r = track_validate_op(s, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_seq(r);
+    }
+
+    // P15 — FreeCAD tail. One P15Result per op.
+    if (kind == "draft_create" || kind == "draft_add" ||
+        kind == "draft_report" || kind == "draft_export" ||
+        kind == "cam_toolpath" || kind == "robot_create" ||
+        kind == "robot_fk" || kind == "robot_ik" ||
+        kind == "bim_element" || kind == "bim_report" ||
+        kind == "inspect_deviation" || kind == "measure_query") {
+        P15Result r;
+        if (kind == "draft_create") r = draft_create_op(s, op);
+        else if (kind == "draft_add") r = draft_add_op(s, op);
+        else if (kind == "draft_report") r = draft_report_op(s, op);
+        else if (kind == "draft_export") r = draft_export_op(s, op);
+        else if (kind == "cam_toolpath") r = cam_toolpath_op(s, op);
+        else if (kind == "robot_create") r = robot_create_op(s, op);
+        else if (kind == "robot_fk") r = robot_fk_op(s, op);
+        else if (kind == "robot_ik") r = robot_ik_op(s, op);
+        else if (kind == "bim_element") r = bim_element_op(s, op);
+        else if (kind == "bim_report") r = bim_report_op(s, op);
+        else if (kind == "inspect_deviation")
+            r = inspect_deviation_op(s, op);
+        else r = measure_query_op(s, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_p15(r);
+    }
+
+    // Beyond v3.0 — collaborative agent modelling via shared
+    // journal. One CollabResult per op.
+    if (kind == "collab_join" || kind == "collab_leave" ||
+        kind == "collab_presence" || kind == "collab_submit" ||
+        kind == "collab_undo" || kind == "collab_log" ||
+        kind == "collab_replay") {
+        CollabResult r;
+        if (kind == "collab_join") r = collab_join_op(doc, op);
+        else if (kind == "collab_leave") r = collab_leave_op(doc, op);
+        else if (kind == "collab_presence") r = collab_presence_op(doc, op);
+        else if (kind == "collab_submit") r = collab_submit_op(doc, op);
+        else if (kind == "collab_undo") r = collab_undo_op(doc, op);
+        else if (kind == "collab_log") r = collab_log_op(doc, op);
+        else r = collab_replay_op(doc, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_collab(r);
+    }
+
+    // Beyond v3.0 — public asset marketplace, provenance as
+    // product. One MarketResult per op.
+    if (kind == "market_list" || kind == "market_search" ||
+        kind == "market_listing" || kind == "market_acquire" ||
+        kind == "market_delist" || kind == "market_verify" ||
+        kind == "market_ledger") {
+        MarketResult r;
+        if (kind == "market_list") r = market_list_op(doc, op);
+        else if (kind == "market_search") r = market_search_op(doc, op);
+        else if (kind == "market_listing") r = market_listing_op(doc, op);
+        else if (kind == "market_acquire") r = market_acquire_op(doc, op);
+        else if (kind == "market_delist") r = market_delist_op(doc, op);
+        else if (kind == "market_verify") r = market_verify_op(doc, op);
+        else r = market_ledger_op(doc, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_market(r);
     }
 
     if (mutates) {

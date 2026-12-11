@@ -75,9 +75,9 @@ def test_k_registry_family_k_built(kiln):
     ]
 
 
-def test_k_op_surface_453(kiln):
-    assert kiln.ping()["ops"] == 453
-    assert len(kiln.op_names()) == 453
+def test_k_op_surface_502(kiln):
+    assert kiln.ping()["ops"] == 529
+    assert len(kiln.op_names()) == 529
     for name in (
         "ux_single_canvas",
         "ux_plain_errors",
@@ -101,7 +101,7 @@ def test_k_op_surface_453(kiln):
 def test_k01_single_surface(kiln):
     d = kiln.op({"op": "ux_single_canvas"})["data"]
     assert d["surface"] == "apply_op"
-    assert d["ops"] == 453
+    assert d["ops"] == 529
     assert d["entry_point_count"] == 4
     assert d["entry_points"] == [
         "literal JSON op",
@@ -149,12 +149,16 @@ def test_k02_explain_unknown_op_suggests_nearest(kiln):
     assert d["pattern"] == "unknown op (nearest)"
 
 
-def test_k02_explain_unmatched_is_verbatim(kiln):
+def test_k02_explain_unmatched_keeps_raw_out_of_plain_sentence(kiln):
+    # P16 criterion 4: the raw error stays in the structured result,
+    # but the plain sentence repeats no unknown words or jargon.
     d = kiln.op({"op": "ux_plain_errors", "action": "explain",
                  "error": "frobnicate exploded"})["data"]["result"]
     assert d["pattern"] == "unmatched"
-    assert "frobnicate exploded" in d["plain"]
-    assert d["fix"]
+    assert d["raw"] == "frobnicate exploded"
+    assert "frobnicate" not in d["plain"]
+    assert d["plain"] == "Something went wrong, and I don't know why yet."
+    assert d["fix"] == "Try the same command on a copy to get a clearer reason."
 
 
 def test_k02_catalog(kiln):

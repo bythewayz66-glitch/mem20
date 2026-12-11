@@ -449,14 +449,46 @@ nlohmann::json scene_to_json(const Scene& s) {
                 jk["frame"] = k.frame;
                 jk["value"] = nlohmann::json::array({k.value.x, k.value.y, k.value.z});
                 jk["interp"] = static_cast<int>(k.interp);
+                jk["ease"] = static_cast<int>(k.ease);
                 jk["in_tan"] = nlohmann::json::array({k.in_tan.x, k.in_tan.y, k.in_tan.z});
                 jk["out_tan"] =
                     nlohmann::json::array({k.out_tan.x, k.out_tan.y, k.out_tan.z});
+                if (!k.weights.empty()) jk["weights"] = k.weights;
                 jt["keys"].push_back(std::move(jk));
             }
             jc["tracks"].push_back(std::move(jt));
         }
         j["clips"].push_back(std::move(jc));
+    }
+    // Drivers and NLA strips (v4.0 P6), serialized like the clips.
+    j["drivers"] = nlohmann::json::array();
+    for (const Driver& d : s.drivers) {
+        j["drivers"].push_back({{"name", d.name},
+                                {"source_node", d.source_node},
+                                {"source_channel", static_cast<int>(d.source_channel)},
+                                {"source_axis", d.source_axis},
+                                {"target_node", d.target_node},
+                                {"target_channel", static_cast<int>(d.target_channel)},
+                                {"target_axis", d.target_axis},
+                                {"mode", d.mode},
+                                {"scale", d.scale},
+                                {"offset", d.offset},
+                                {"clamp", d.clamp},
+                                {"min_value", d.min_value},
+                                {"max_value", d.max_value},
+                                {"enabled", d.enabled}});
+    }
+    j["nla_strips"] = nlohmann::json::array();
+    for (const NlaStrip& st : s.nla_strips) {
+        j["nla_strips"].push_back({{"name", st.name},
+                                   {"clip", st.clip},
+                                   {"start", st.start},
+                                   {"repeat", st.repeat},
+                                   {"weight", st.weight},
+                                   {"fade_in", st.fade_in},
+                                   {"fade_out", st.fade_out},
+                                   {"additive", st.additive},
+                                   {"enabled", st.enabled}});
     }
     j["constraints"] = nlohmann::json::array();
     for (const Constraint& c : s.constraints) {
@@ -488,6 +520,15 @@ nlohmann::json scene_to_json(const Scene& s) {
             {"emission", m.emission},
             {"sss", m.sss},
             {"sss_scale", m.sss_scale},
+            {"opacity", m.opacity},
+            {"alpha_mode",
+             m.alpha_mode == Material::AlphaMode::Mask
+                 ? "mask"
+                 : (m.alpha_mode == Material::AlphaMode::Blend ? "blend" : "opaque")},
+            {"alpha_cutoff", m.alpha_cutoff},
+            {"double_sided", m.double_sided},
+            {"normal_scale", m.normal_scale},
+            {"occlusion_strength", m.occlusion_strength},
             {"tex_base_color", m.tex_base_color},
             {"tex_metallic_roughness", m.tex_metallic_roughness},
             {"tex_normal", m.tex_normal},
@@ -657,6 +698,35 @@ nlohmann::json scene_to_json(const Scene& s) {
         jsk["solve_iterations"] = sk.solve_iterations;
         j["sketches"].push_back(std::move(jsk));
     }
+    // Metaball sets and cloud volumes (v4.0 P8): stored verbatim,
+    // validated on load.
+    j["metaballs"] = nlohmann::json::array();
+    for (const auto& set : s.metaballs) {
+        nlohmann::json jm = nlohmann::json::object();
+        jm["name"] = set.name;
+        jm["threshold"] = set.threshold;
+        jm["balls"] = nlohmann::json::array();
+        for (const auto& b : set.balls)
+            jm["balls"].push_back({{"center", vec3_json(b.center)},
+                                   {"radius", b.radius},
+                                   {"strength", b.strength}});
+        j["metaballs"].push_back(std::move(jm));
+    }
+    j["clouds"] = nlohmann::json::array();
+    for (const auto& c : s.clouds) {
+        j["clouds"].push_back({{"name", c.name},
+                                {"center", vec3_json(c.center)},
+                                {"size", vec3_json(c.size)},
+                                {"density", c.density},
+                                {"albedo", vec3_json(c.albedo)},
+                                {"g", c.g},
+                                {"noise", c.noise},
+                                {"coverage", c.coverage},
+                                {"frequency", c.frequency},
+                                {"octaves", c.octaves},
+                                {"seed", c.seed},
+                                {"falloff", c.falloff}});
+    }
     j["nodes"] = nlohmann::json::array();
     for (const auto& n : s.nodes) {
         j["nodes"].push_back({
@@ -699,6 +769,16 @@ nlohmann::json scene_to_json(const Scene& s) {
     j["genpipe"] = genpipe_state_to_json(s.genpipe);
     // Factory state (v3.0 P17 slice 1). Same rule.
     j["factory"] = factory_state_to_json(s.factory);
+    // Sequencer + motion tracking (v4.0 P14). Same rule.
+    j["seq"] = seq_state_to_json(s.seq);
+    // FreeCAD tail (v4.0 P15). Same rule.
+    j["p15"] = p15_state_to_json(s.p15);
+    // Collaborative modelling (beyond v3.0). Same rule.
+    j["collab"] = collab_to_json(s.collab);
+    // Asset marketplace (beyond v3.0). Same rule.
+    j["market"] = market_to_json(s.market);
+    // Material shader graphs (v4.0 P5). Same rule.
+    j["shaders"] = shaders_to_json(s.shaders);
     return j;
 }
 
@@ -762,6 +842,18 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
             m.emission = jm.value("emission", 0.0f);
             m.sss = jm.value("sss", 0.0f);
             m.sss_scale = jm.value("sss_scale", 0.2f);
+            // Files saved before the v4.0 P5 PBR fields have no keys; the
+            // defaults are the old behaviour (opaque, single-sided,
+            // unit strengths), not a guess.
+            m.opacity = jm.value("opacity", 1.0f);
+            const std::string am = jm.value("alpha_mode", "opaque");
+            m.alpha_mode = am == "mask"    ? Material::AlphaMode::Mask
+                           : am == "blend" ? Material::AlphaMode::Blend
+                                           : Material::AlphaMode::Opaque;
+            m.alpha_cutoff = jm.value("alpha_cutoff", 0.5f);
+            m.double_sided = jm.value("double_sided", false);
+            m.normal_scale = jm.value("normal_scale", 1.0f);
+            m.occlusion_strength = jm.value("occlusion_strength", 1.0f);
             m.tex_base_color = jm.value("tex_base_color", -1);
             m.tex_metallic_roughness = jm.value("tex_metallic_roughness", -1);
             m.tex_normal = jm.value("tex_normal", -1);
@@ -1049,6 +1141,58 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
             s.sketches.push_back(std::move(sk));
         }
     }
+    // Metaball sets and cloud volumes (v4.0 P8). An entry that
+    // fails validation is dropped, never silently repaired. Field
+    // reads are type-checked: a malformed entry drops instead of
+    // throwing out of the load.
+    auto json_str = [](const nlohmann::json& o, const char* k,
+                       const std::string& d) {
+        return o.contains(k) && o[k].is_string() ? o[k].get<std::string>() : d;
+    };
+    auto json_num = [](const nlohmann::json& o, const char* k, double d) {
+        return o.contains(k) && o[k].is_number() ? o[k].get<double>() : d;
+    };
+    if (j.contains("metaballs") && j["metaballs"].is_array()) {
+        for (const auto& jm : j["metaballs"]) {
+            if (!jm.is_object()) continue;
+            MetaballSet set;
+            set.name = json_str(jm, "name", "");
+            set.threshold = float(json_num(jm, "threshold", 0.5));
+            if (jm.contains("balls") && jm["balls"].is_array()) {
+                for (const auto& jb : jm["balls"]) {
+                    if (!jb.is_object()) continue;
+                    Metaball b;
+                    if (jb.contains("center")) b.center = vec3_from(jb["center"]);
+                    b.radius = float(json_num(jb, "radius", 1.0));
+                    b.strength = float(json_num(jb, "strength", 1.0));
+                    set.balls.push_back(b);
+                }
+            }
+            std::string verr;
+            if (metaball_validate(set, verr))
+                s.metaballs.push_back(std::move(set));
+        }
+    }
+    if (j.contains("clouds") && j["clouds"].is_array()) {
+        for (const auto& jc : j["clouds"]) {
+            if (!jc.is_object()) continue;
+            CloudVolume c;
+            c.name = json_str(jc, "name", "");
+            if (jc.contains("center")) c.center = vec3_from(jc["center"]);
+            if (jc.contains("size")) c.size = vec3_from(jc["size"], c.size);
+            c.density = float(json_num(jc, "density", 1.0));
+            if (jc.contains("albedo")) c.albedo = vec3_from(jc["albedo"], c.albedo);
+            c.g = float(json_num(jc, "g", 0.0));
+            c.noise = float(json_num(jc, "noise", 1.0));
+            c.coverage = float(json_num(jc, "coverage", 0.0));
+            c.frequency = float(json_num(jc, "frequency", 1.0));
+            c.octaves = int(json_num(jc, "octaves", 4));
+            c.seed = int(json_num(jc, "seed", 1));
+            c.falloff = float(json_num(jc, "falloff", 0.25));
+            std::string verr;
+            if (cloud_validate(c, verr)) s.clouds.push_back(std::move(c));
+        }
+    }
     graphs_from_json(j.contains("graphs") ? j["graphs"] : nlohmann::json::array(),
                        s.graphs);
     // Read clips back. Without this a replay of a journal that contained a clip
@@ -1071,8 +1215,16 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
                             k.frame = jk.value("frame", 1);
                             if (jk.contains("value")) k.value = vec3_from(jk["value"]);
                             k.interp = static_cast<Interp>(jk.value("interp", 1));
+                            const int ease_i = jk.value("ease", 0);
+                            k.ease = ease_i >= 0 && ease_i <= 27
+                                         ? static_cast<Ease>(ease_i)
+                                         : Ease::None;
                             if (jk.contains("in_tan")) k.in_tan = vec3_from(jk["in_tan"]);
                             if (jk.contains("out_tan")) k.out_tan = vec3_from(jk["out_tan"]);
+                            if (jk.contains("weights") && jk["weights"].is_array())
+                                for (const auto& w : jk["weights"])
+                                    if (w.is_number())
+                                        k.weights.push_back(w.get<float>());
                             t.keys.push_back(k);
                         }
                     }
@@ -1085,6 +1237,57 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
         s.active_clip = j.value("active_clip", s.clips.empty() ? -1 : 0);
         if (s.active_clip >= static_cast<int>(s.clips.size())) {
             s.active_clip = s.clips.empty() ? -1 : 0;
+        }
+    }
+    // Drivers and NLA strips (v4.0 P6). Entries with out-of-range
+    // channel/axis or a non-positive repeat are dropped on load,
+    // never silently repaired; a missing node/clip name is kept and
+    // skipped at evaluation (it may resolve after an import).
+    if (j.contains("drivers") && j["drivers"].is_array()) {
+        s.drivers.clear();
+        for (const auto& jd : j["drivers"]) {
+            Driver d;
+            d.name = jd.value("name", "");
+            d.source_node = jd.value("source_node", "");
+            d.target_node = jd.value("target_node", "");
+            const int sc = jd.value("source_channel", 0);
+            const int tc = jd.value("target_channel", 0);
+            d.source_axis = jd.value("source_axis", 0);
+            d.target_axis = jd.value("target_axis", 0);
+            if (d.name.empty() || d.source_node.empty() || d.target_node.empty() ||
+                sc < 0 || sc > 2 || tc < 0 || tc > 2 || d.source_axis < 0 ||
+                d.source_axis > 2 || d.target_axis < 0 || d.target_axis > 2)
+                continue;
+            d.source_channel = static_cast<Channel>(sc);
+            d.target_channel = static_cast<Channel>(tc);
+            d.mode = jd.value("mode", "linear");
+            d.scale = jd.value("scale", 1.0);
+            d.offset = jd.value("offset", 0.0);
+            d.clamp = jd.value("clamp", false);
+            d.min_value = jd.value("min_value", 0.0);
+            d.max_value = jd.value("max_value", 0.0);
+            d.enabled = jd.value("enabled", true);
+            s.drivers.push_back(std::move(d));
+        }
+    }
+    if (j.contains("nla_strips") && j["nla_strips"].is_array()) {
+        s.nla_strips.clear();
+        for (const auto& js : j["nla_strips"]) {
+            NlaStrip st;
+            st.name = js.value("name", "");
+            st.clip = js.value("clip", "");
+            st.start = js.value("start", 1);
+            st.repeat = js.value("repeat", 1.0);
+            st.weight = js.value("weight", 1.0);
+            st.fade_in = js.value("fade_in", 0);
+            st.fade_out = js.value("fade_out", 0);
+            st.additive = js.value("additive", false);
+            st.enabled = js.value("enabled", true);
+            if (st.name.empty() || st.clip.empty() || !(st.repeat > 0.0) ||
+                st.weight < 0.0 || st.weight > 1.0 || st.fade_in < 0 ||
+                st.fade_out < 0)
+                continue;
+            s.nla_strips.push_back(std::move(st));
         }
     }
     if (j.contains("constraints") && j["constraints"].is_array()) {
@@ -1129,6 +1332,21 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
     // Factory state (v3.0 P17 slice 1). Same rule.
     if (j.contains("factory") && j["factory"].is_object())
         factory_state_from_json(j["factory"], s.factory);
+    // Sequencer + motion tracking (v4.0 P14). Same rule.
+    if (j.contains("seq") && j["seq"].is_object())
+        seq_state_from_json(j["seq"], s.seq);
+    // FreeCAD tail (v4.0 P15). Same rule.
+    if (j.contains("p15") && j["p15"].is_object())
+        p15_state_from_json(j["p15"], s.p15);
+    // Collaborative modelling (beyond v3.0). Same rule.
+    if (j.contains("collab") && j["collab"].is_object())
+        collab_from_json(j["collab"], s.collab);
+    // Asset marketplace (beyond v3.0). Same rule.
+    if (j.contains("market") && j["market"].is_object())
+        market_from_json(j["market"], s.market);
+    // Material shader graphs (v4.0 P5). Same rule.
+    if (j.contains("shaders") && j["shaders"].is_array())
+        shaders_from_json(j["shaders"], s.shaders);
     if (j.contains("nodes")) {
         for (const auto& jn : j["nodes"]) {
             Node n;

@@ -3,6 +3,7 @@
 #include "../core/ambient_occlusion.hpp"
 #include "../core/contact_shadow.hpp"
 #include "../core/samples.hpp"
+#include "../scene/texture.hpp"
 
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include <stb_image_write.h>
@@ -10,6 +11,7 @@
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <map>
 
 namespace kiln {
 namespace {
@@ -186,6 +188,45 @@ Vec3 shade(Vec3 n, Vec3 albedo, Vec3 p, const std::vector<LightEval>& lights,
         add_light(to, l.col, att);
     }
     return ambient + diff + spec;
+}
+
+/// A decoded base-colour texture for the preview rasteriser
+/// (v4.0 P14). Before this slice the preview flat-shaded material
+/// albedo and never sampled textures, so a textured asset previewed
+/// — and sequencer-rendered, and tracked — as flat colour. The
+/// path tracer already sampled base colour; the preview now does
+/// too, with the same bilinear repeat-wrap convention. Only PNG
+/// decodes (the engine has no JPEG decoder) and only TEXCOORD_0 is
+/// read (Vertex carries one UV set); anything else falls back to
+/// the flat albedo, exactly as the tracer falls back.
+struct DecodedTex {
+    int w = 0;
+    int h = 0;
+    std::vector<uint8_t> rgba;
+    bool ok = false;
+};
+
+Vec3 sample_base_tex(const DecodedTex& t, Vec2 uv) {
+    auto wrap = [](float x) {
+        float f = std::fmod(x, 1.0f);
+        return f < 0.0f ? f + 1.0f : f;
+    };
+    auto texel = [&](int x, int y) {
+        x = ((x % t.w) + t.w) % t.w;
+        y = ((y % t.h) + t.h) % t.h;
+        const size_t i = (static_cast<size_t>(y) * t.w + x) * 4;
+        return Vec3{t.rgba[i] / 255.0f, t.rgba[i + 1] / 255.0f,
+                    t.rgba[i + 2] / 255.0f};
+    };
+    const float fx = wrap(uv.x) * t.w - 0.5f;
+    const float fy = wrap(uv.y) * t.h - 0.5f;
+    const int x0 = int(std::floor(fx));
+    const int y0 = int(std::floor(fy));
+    const float tx = fx - x0;
+    const float ty = fy - y0;
+    const Vec3 c00 = texel(x0, y0), c10 = texel(x0 + 1, y0);
+    const Vec3 c01 = texel(x0, y0 + 1), c11 = texel(x0 + 1, y0 + 1);
+    return lerp(lerp(c00, c10, tx), lerp(c01, c11, tx), ty);
 }
 
 // ---------------------------------------------------------------------------
@@ -396,6 +437,24 @@ static Preview render_preview_raw(const Scene& scene, int w, int h, GBuffer* gb)
     Cam cam = make_cam(scene, w, h);
     Mat4 vp = mul(cam.proj, cam.view);
 
+    // Base-colour textures decoded once per render call, keyed by
+    // texture index. A texture that does not decode stays in the
+    // cache with ok=false so it is not retried per node.
+    std::map<int, DecodedTex> tex_cache;
+    for (const Material& m : scene.materials) {
+        const int ti = m.tex_base_color;
+        if (ti < 0 || ti >= static_cast<int>(scene.textures.size()) ||
+            m.texcoord != 0 || tex_cache.count(ti))
+            continue;
+        DecodedTex dt;
+        std::string derr;
+        const Texture& tex = scene.textures[ti];
+        if (tex.mime_type == "image/png" &&
+            decode_png_rgba(tex.bytes, dt.w, dt.h, dt.rgba, derr))
+            dt.ok = true;
+        tex_cache[ti] = std::move(dt);
+    }
+
     auto project = [&](Vec3 p, Vec3& ndc, float& wz) -> bool {
         Vec4 c = mul(vp, Vec4{p, 1});
         if (c.w <= 1e-5f) return false;
@@ -455,7 +514,9 @@ static Preview render_preview_raw(const Scene& scene, int w, int h, GBuffer* gb)
         }
     }
 
-    auto raster = [&](Vec3 p0, Vec3 p1, Vec3 p2, Vec3 n0, Vec3 n1, Vec3 n2, Vec3 albedo, float metallic) {
+    auto raster = [&](Vec3 p0, Vec3 p1, Vec3 p2, Vec3 n0, Vec3 n1, Vec3 n2,
+                      Vec3 albedo, float metallic, Vec2 uv0, Vec2 uv1,
+                      Vec2 uv2, const DecodedTex* tex) {
         Vec3 q0, q1, q2;
         float w0, w1, w2;
         if (!project(p0, q0, w0) || !project(p1, q1, w1) || !project(p2, q2, w2)) return;
@@ -468,6 +529,7 @@ static Preview render_preview_raw(const Scene& scene, int w, int h, GBuffer* gb)
             std::swap(s1, s2);
             std::swap(n1, n2);
             std::swap(w1, w2);
+            std::swap(uv1, uv2);
             area = -area;
         }
         if (area > -1e-4f) return;
@@ -497,7 +559,23 @@ static Preview render_preview_raw(const Scene& scene, int w, int h, GBuffer* gb)
                     gb->hit[id] = 1;
                 }
                 const Vec3 wp = p0 * a + p1 * b + p2 * c;
-                put(img, x, y, shade(n, albedo, wp, cam.lights, metallic));
+                Vec3 alb = albedo;
+                if (tex && tex->ok) {
+                    // Perspective-correct UV: interpolate uv/w and
+                    // 1/w in screen space, divide per pixel. Screen-
+                    // linear UVs swim on a swinging camera, which
+                    // is exactly what sequencer renders and motion
+                    // tracking cannot tolerate.
+                    const float iw = a / w0 + b / w1 + c / w2;
+                    const Vec2 uv{(uv0.x * a / w0 + uv1.x * b / w1 +
+                                   uv2.x * c / w2) /
+                                      iw,
+                                  (uv0.y * a / w0 + uv1.y * b / w1 +
+                                   uv2.y * c / w2) /
+                                      iw};
+                    alb = albedo * sample_base_tex(*tex, uv);
+                }
+                put(img, x, y, shade(n, alb, wp, cam.lights, metallic));
             }
         }
     };
@@ -518,9 +596,12 @@ static Preview render_preview_raw(const Scene& scene, int w, int h, GBuffer* gb)
         Mat4 M = scene.world_matrix(ni);
         Vec3 albedo{0.7f, 0.7f, 0.72f};
         float metallic = 0;
+        const DecodedTex* tex = nullptr;
         if (n.material >= 0 && n.material < static_cast<int>(scene.materials.size())) {
             albedo = scene.materials[n.material].albedo;
             metallic = scene.materials[n.material].metallic;
+            auto it = tex_cache.find(scene.materials[n.material].tex_base_color);
+            if (it != tex_cache.end() && it->second.ok) tex = &it->second;
         }
         for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
             const Vertex& a = mesh.vertices[mesh.indices[i]];
@@ -543,7 +624,8 @@ static Preview render_preview_raw(const Scene& scene, int w, int h, GBuffer* gb)
                     }
                 }
             }
-            raster(p0, p1, p2, n0, n1, n2, alb, metallic);
+            raster(p0, p1, p2, n0, n1, n2, alb, metallic, a.uv, b.uv, c.uv,
+                   tex);
         }
         if (ni == scene.selection && scene.edit_mode == EditMode::Vert) {
             Vec3 vcol{0.95f, 0.48f, 0.16f};

@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **453 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **529 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -182,6 +182,131 @@ brief and its own history with rule-based measurements only — no vision model,
 no learned proportions, no ML calibration. `verify_render_critique` is the only
 mutating verify op; the rest are read-only and push no undo step. See the P13
 slice 2 section in `TODO.md`.
+v4.0 slice 3 (P4 Rigging finished + P5 Materials/PBR finished) is done on
+branch `kilnz/v4.0/p4p5-rigging-materials`: node-graph shading
+(`engine/src/scene/shader.cpp` — value/color/texture/mix/math/normal_map
+into one output node, demand-driven with named cycle errors) and the full
+glTF 2.0 core PBR material model (opacity/alpha mode/double-sided/normal
+scale/occlusion strength, exported only when non-default so untouched
+materials export byte-identically), 11 new ops, 455 → 466, all measured in
+`tests/test_shader_graph.py`, `tests/test_pbr.py` and
+`tests/test_blender_repose.py`. `rig_check` now runs inside
+`gate_validate` when a skinned mesh exists, and the Blender 5.2.0 re-pose
+check closes the last Pillar 3 leftover (45° pose: 527/1106 verts moved,
+max 0.478 m, return error 0.0). FBX/OBJ do not carry the new PBR fields;
+KHR_materials_* extensions are reported as not held. See the v4.0 slice 3
+section in `TODO.md`.
+v4.0 slice 4 (P6 Animation, all of it) is done on branch
+`kilnz/v4.0/p6-animation`: clips/key/interp, procedural gaits and goal
+motion plans already existed (Pillar 3, Family I); built here are
+easing on every segment (28 analytic curves, `ease_eval`), f-curve
+editing (`curve_report`/`curve_edit`), drivers (named expressions,
+cycle-refused, dependency-ordered), NLA strip layering (repeat,
+weight, fades, replace/additive), `anim_bake` (stack/drivers to a
+plain clip for glTF, which carries none of them) and `motion_path`
+(arc-length Catmull-Rom root motion, facing travel), 13 new ops,
+466 → 479, all measured in `tests/test_p6_animation.py`. See the
+v4.0 slice 4 section in `TODO.md`.
+v4.0 slice 5 (P8 Curves, text, metaballs, volumes, clouds) is
+done on branch `kilnz/v4.0/p8-curves-text`: NURBS/loft/sweep/
+revolve (P7) and homogeneous fog (P11) already existed; built
+here are text from a real host TrueType font (cleanroom
+glyf/cmap/hmtx/kern, extruded watertight), the metaball implicit
+field with analytic evaluation and surface-nets polygonization,
+bounded fBm cloud volumes in the path tracer (delta tracking,
+quadrature shadow transmittance, Beer-Lambert exact at constant
+density), and curve finishing (`curve_measure`, capped
+`curve_mesh` tube), 10 new ops, 479 → 489, all measured in
+`tests/test_p8_curves_text.py`. See the v4.0 slice 5 section in
+`TODO.md`.
+v4.0 slice 6 (P12 Physics) is done on branch
+`kilnz/v4.0/p12-physics`: collision-proxy gates, motion plans and
+clips already existed; built here are rigid body dynamics
+(sphere/box, inertia, restitution/friction, SAT and plane
+contacts, rod/spring constraints), PBD cloth and soft bodies
+(volume/pressure constraint), a seeded particle emitter, analytic
+force fields, and bake-to-clip for every solver (morph-target
+weights for cloth/soft, new glTF morph export), 5 new ops,
+489 → 494, all measured against analytic results in
+`tests/test_p12_physics.py`. See the v4.0 slice 6 section in
+`TODO.md`.
+v4.0 slice 7 (P14 Sequencer + motion tracking) is done on branch
+`kilnz/v4.0/p14-sequencer`: NLA/drivers/easing/`anim_bake`,
+Family L sheets/GP/MJPEG/AV-sync and `factory_shot` already
+existed; built here are the strip timeline (scene/color/image
+strips on channels, in/out, speed, fades, exact cut list,
+MJPEG/PNG render), colour KLT + colour NCC feature tracking over
+rendered or PNG footage, LM PnP camera solve with bake-to-clip,
+`track_validate` ground-truth measurement, and base-colour
+texture sampling in the software preview renderer (the sequencer
+and tracker render through it), 8 new ops, 494 → 502, measured
+in `tests/test_p14_sequencer.py` (mean drift 0.27 px on synthetic
+footage). See the v4.0 slice 7 section in `TODO.md`.
+v4.0 slice 8 (P15 FreeCAD tail) is done on branch
+`kilnz/v4.0/p15-freecad-tail`: STEP/IGES, sketch/solid kernel,
+geometry measures and character rigging already existed; built
+here are Draft (2D entities + measured dimensions, SVG/DXF),
+Path/CAM (profile/pocket/drill toolpaths, mm G-code), Robot
+(serial-chain FK + damped-least-squares IK), BIM (parametric
+wall/slab/column/beam with quantities), Inspection
+(closest-surface deviation) and Measure queries, 12 new ops,
+502 → 514, measured in `tests/test_p15_freecad_tail.py`. See the
+v4.0 slice 8 section in `TODO.md`.
+v4.0 slice 9 (P16 MSPaint floor, agent-only) is done on branch
+`kilnz/v4.0/p16-agent-floor`: Jesse redefined P16 on Dec 11, 2026
+as an agent-only acceptance floor; `tools/p16_acceptance.py` judges
+the eight PROPOSAL.md §5 criteria through the protocol, each
+reported separately with its agent translation written beside it,
+measured in `tests/test_p16_agent_floor.py`. Three gaps found by
+the harness and fixed: plain-error alternatives/unmatched jargon,
+the 80-snapshot undo cap (undo/journal now unlimited), and
+scene-only save (save/open now carry the whole session). No new
+ops; 514 and the opset are unchanged. See the v4.0 slice 9
+section in `TODO.md`.
+v4.0 slice 10 (beyond v3.0: collaborative agent modelling) is
+done on branch `kilnz/v4.0/collab-journal`: named actors share
+one scene through the journal — presence register, op batches
+submitted against a journal head with name-based touch-set
+conflict detection (refusals name every conflicting entry and
+are journaled as first-class data), deterministic journal-order
+merge, per-actor undo by journal reconstruction that refuses
+over dependent work, and a replay that reconstructs the scene
+from the journal alone, byte-identical. 7 new ops, 514 → 521,
+measured in `tests/test_collab_journal.py`. Transport stated
+plainly: actors share one engine over RPC; there is no network
+server and no multi-process sync. See the v4.0 slice 10 section
+in `TODO.md`.
+v4.0 slice 11 (beyond v3.0: public asset marketplace, provenance
+as product) is done on branch `kilnz/v4.0/asset-marketplace`:
+listings snapshot a node's subtree as GLB bytes frozen at listing
+time with a SHA-256 content hash, the Family C provenance
+manifest and the Family F gate verdict recorded on the listing;
+search/listing discovery, hash-verified acquisition that refuses
+tampering by name, seller-only delisting, and an append-only
+ledger with per-actor totals. 7 new ops, 521 → 528, measured in
+`tests/test_marketplace.py`. Money boundary stated plainly:
+price is recorded data, no payment rail is connected, no money
+moves, settlement is reported not settled; a real-money shop is
+Jesse's master decision. See the v4.0 slice 11 section in
+`TODO.md`.
+v4.0 slice 12 (beyond v3.0: manufacture-grade solid kernel —
+the final piece of v4.0) is done on branch
+`kilnz/v4.0/solid-kernel-manufacture`: booleans exact on any
+valid closed solid, convex or not (piece classification
+against the other solid's actual surface via BVH ray parity
+with exact winding-number fallback; closed-loop intersection
+splitting; worklist T-junction splitting), NURBS-derived
+solids boolean at full density, `solid_create` accepts torus,
+`solid_from_mesh` accepts any closed mesh, and
+`solid_manufacture_check` reports watertight/manifold defects
+named, enclosed voids, separate bodies, self-intersections
+located, sampled minimum wall thickness with sample count and
+method, overhang against a build direction, held tolerances,
+and a verdict against caller thresholds. 1 new op, 528 → 529,
+measured in `tests/test_manufacture_kernel.py`. Fillets remain
+convex-only, refused by name. With this slice **v4.0 is
+complete**: P0–P17 done plus all three beyond-v3.0 items. See
+the v4.0 slice 12 section in `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

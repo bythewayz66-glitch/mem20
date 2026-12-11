@@ -164,9 +164,28 @@ inline const std::vector<std::string>& op_names() {
         // volumes, SSS, compositing, denoise, light baking, IBL (v2.0 P11 slice 2)
         "env_set", "fog_set", "render_compose", "render_denoise", "light_bake",
         "clip_create", "clip_list", "clip_set", "clip_delete", "key", "retarget",
+        // animation, all of it (v4.0 P6): f-curves, easing, drivers,
+        // NLA layering, baking, path motion planning
+        "ease_eval", "curve_report", "curve_edit",
+        "driver_add", "driver_remove", "driver_report", "driver_eval",
+        "nla_add", "nla_remove", "nla_set", "nla_report",
+        "anim_bake", "motion_path",
+        // curves, text, metaballs, volumes, clouds (v4.0 P8)
+        "text_create",
+        "metaball_create", "metaball_add", "metaball_field",
+        "metaball_polygonize",
+        "cloud_create", "cloud_density", "cloud_report",
+        "curve_measure", "curve_mesh",
+        // physics (v4.0 P12): rigid, cloth, soft, particles, fields
+        "physics_field", "physics_rigid", "physics_cloth",
+        "physics_soft", "physics_particles",
         "graph_create", "graph_node", "graph_set", "graph_link", "graph_unlink",
         "graph_delete_node", "graph_info", "graph_types", "graph_evaluate",
         "graph_delete", "graph_param",
+        // material shader graphs + glTF PBR compliance (v4.0 P5)
+        "shader_create", "shader_node", "shader_set", "shader_link", "shader_unlink",
+        "shader_delete_node", "shader_delete", "shader_report", "shader_eval",
+        "shader_apply", "pbr_check",
         "symmetrize", "mirror_symmetry", "boundary", "extrude_individual",
         "rotate_verts", "scale_verts", "shear_verts",
         // animation and ik
@@ -239,7 +258,7 @@ inline const std::vector<std::string>& op_names() {
         "interop_unit_normalize", "interop_material_intent", "interop_rig_map_infer",
         "interop_retarget_foot", "interop_axis_convert", "interop_bake_transforms",
         "interop_fbx_write", "interop_fbx_read", "interop_step", "interop_usd",
-        "interop_alembic",
+        "interop_alembic", "interop_stl", "interop_ply",
         "interop_compat_report",
         // Family I (P13 slice 9): rigging and animation intelligence.
         "rig_from_proportions", "rig_family", "rig_digitigrade", "rig_facial",
@@ -281,6 +300,23 @@ inline const std::vector<std::string>& op_names() {
         // P17 slice 2: placement, retry, game-test feedback, batch runs,
         // video-engine shots.
         "factory_retry", "factory_gametest", "factory_batch", "factory_shot",
+        // P14 sequencer + motion tracking (v4.0 slice 7).
+        "seq_config", "seq_add", "seq_remove", "seq_report", "seq_render",
+        "track_points", "track_camera", "track_validate",
+        // P15 FreeCAD tail (v4.0 slice 8).
+        "draft_create", "draft_add", "draft_report", "draft_export",
+        "cam_toolpath", "robot_create", "robot_fk", "robot_ik",
+        "bim_element", "bim_report", "inspect_deviation",
+        "measure_query",
+        // Beyond v3.0 collaborative agent modelling (v4.0 slice 10).
+        "collab_join", "collab_leave", "collab_presence",
+        "collab_submit", "collab_undo", "collab_log", "collab_replay",
+        // Beyond v3.0 public asset marketplace (v4.0 slice 11).
+        "market_list", "market_search", "market_listing",
+        "market_acquire", "market_delist", "market_verify",
+        "market_ledger",
+        // Beyond v3.0 manufacture-grade solid kernel (v4.0 slice 12).
+        "solid_manufacture_check",
     };
     return kOps;
 }

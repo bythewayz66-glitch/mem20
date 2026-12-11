@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **453 ops** on the C++ kernel, with an automated drift guard
+- **529 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -42,11 +42,237 @@ not a roadmap.
   `texture_create` (checker / gradient PNG generated in memory),
   `set_texture`, `uv_box`, `uv_planar`. The GLB exporter links all five
   slots and the GLB importer preserves them, byte-identically.
+- **Node-graph shading (v4.0 P5).** A material shader graph, distinct from
+  the P9 op graph: `value` / `color` / `texture` / `mix` / `math` /
+  `normal_map` nodes feeding one `output` node, evaluated demand-driven
+  with cycle detection that names the node and the path. Eleven ops
+  (`shader_create` … `shader_apply`, `pbr_check`), each with a DSL verb.
+  An output socket the graph never touched keeps the base material's
+  value; out-of-range factors are refused, never clamped. A graph
+  produces exactly the material the equivalent `set_material` sequence
+  produces — asserted field-for-field in `tests/test_shader_graph.py`.
+- **Full glTF 2.0 core PBR (v4.0 P5).** Materials hold opacity and alpha
+  mode (opaque / mask / blend with cutoff), double-sided, normal scale
+  and occlusion strength alongside the five texture slots. The GLB
+  exporter writes `alphaMode` / `alphaCutoff` / `doubleSided` /
+  `normalTexture.scale` / `occlusionTexture.strength` only when they
+  differ from the spec defaults, so a material that never set them
+  exports exactly as before; the importer reads them back.
+  `pbr_check` validates every material against the core rules and
+  reports what the exporter will write; KHR_materials_* extensions are
+  reported as not held, never claimed. FBX and OBJ do not carry the new
+  fields. Blender 5.2.0 reads the exported material back as BLEND /
+  backface-culling off / metallic 0.7 / roughness 0.35 / normal-map
+  strength 2.0 (measured Dec 10, 2026).
+- **Animation, all of it (v4.0 P6).** Clips of per-channel f-curves
+  (step/linear/bezier, tangents) with easing on every segment — the
+  analytic sine/quad/cubic/quart/expo/circ/back/bounce/elastic
+  in/out/inout curves, measured by `ease_eval` — plus `curve_report` /
+  `curve_edit` (delete, move, retime with collision refusal, set
+  value/interp/ease/tangents). Drivers compute one channel component
+  from another by a named expression, cycle-refused, evaluated in
+  dependency order. NLA strips layer clips over the active clip with
+  repeat, weight, fades and replace/additive blending. `anim_bake`
+  samples the whole stack (optionally with drivers) into a plain
+  linear clip — how easing/NLA/drivers reach glTF, which carries none
+  of them; loss prediction names all three until baked.
+  `motion_path` keys a node or rig root along an arc-length
+  Catmull-Rom spline at constant speed, facing travel. Thirteen ops,
+  each with a DSL verb. Procedural gaits and goal motion plans are
+  Family I (`rig_procedural_gait`, `rig_motion_plan`).
+- **Curves, text, metaballs, volumes, clouds (v4.0 P8).** NURBS
+  curves/surfaces with loft/sweep/revolve (P7) and homogeneous fog
+  (P11) already existed; this slice built the gaps. `text_create`
+  extrudes a string from a real TrueType font file on the host —
+  cleanroom glyf/cmap/hmtx/kern reader, quadratic outlines
+  flattened, triangulated with holes, watertight — with measured
+  advance/cap height/volume; no font is vendored and a missing
+  font is refused by name (kern-table kerning only, no GPOS, no
+  hinting, no CFF). Metaballs are an implicit field with compact
+  support (Wyvill polynomial, negative strength carves),
+  evaluable analytically (`metaball_field`) and polygonized by
+  scalar-field surface nets (`metaball_polygonize`, volume
+  measured against the analytic iso-sphere). Clouds are bounded
+  heterogeneous volumes — fBm value-noise extinction in a box
+  with edge falloff — rendered by the path tracer via delta
+  tracking, with shadow transmittance (Sun included) by
+  deterministic optical-depth quadrature; a constant-density
+  cloud reproduces Beer-Lambert exactly, which is how the tests
+  measure extinction. `curve_measure` reports NURBS arc length
+  and bounds; `curve_mesh` builds a capped bevel tube along a
+  curve with parallel-transport frames. Ten ops, each with a DSL
+  verb, measured in `tests/test_p8_curves_text.py`.
+- **Physics (v4.0 P12).** Collision-proxy gate checks, motion plans
+  and clip machinery already existed; this slice built the dynamics.
+  Five ops, each with a DSL verb, fixed-step deterministic CPU
+  simulation in double precision: `physics_rigid` (spheres and
+  oriented boxes with inertia, restitution and Coulomb friction;
+  sphere-sphere, sphere-box, box-box SAT and plane contacts;
+  distance-rod and spring constraints), `physics_cloth` (PBD grid,
+  structural/shear/bend constraints, plane/sphere colliders),
+  `physics_soft` (PBD mesh-edge constraints plus a volume/pressure
+  constraint), `physics_particles` (seeded emitter, cone spread,
+  lifetime, drag, plane bounce; same seed replays bit-identically)
+  and `physics_field` (analytic gravity/wind/wind-drag/drag/vortex/
+  attractor accelerations, shared by every solver). Simulations are
+  pure functions of their spec and bake into the scene on request:
+  rigid bodies and particles to location/rotation/scale clip
+  tracks, cloth and soft bodies to shape keys plus a morph-weights
+  clip — both ship in a GLB (morph targets and a weights channel,
+  new in this slice). Measured against analytic results in
+  `tests/test_p12_physics.py`: free fall exact under velocity
+  Verlet, bounce rebound at e^2 of the drop, pendulum period
+  2*pi*sqrt(L/g), elastic collision velocity exchange, cloth
+  constraint error and collider clearance, soft volume recovery,
+  particle alive-count arithmetic. One contact point per pair: not
+  a stacking engine, and no mesh-mesh collision.
+- **Sequencer + motion tracking (v4.0 P14).** NLA strips, drivers,
+  easing, `anim_bake`, Family L keyframe sheets/GP buffers/MJPEG
+  video and `factory_shot` already existed; this slice built the
+  shot timeline and the tracker. Eight ops, each with a DSL verb:
+  `seq_config`/`seq_add`/`seq_remove` place scene/color/image
+  strips on channels with in/out points, speed and fade ramps
+  (a crossfade is a higher-channel strip fading in over the one
+  beneath); `seq_report` is the exact cut list (placed ranges,
+  mapped scene in/out, top-strip runs, gaps, same-channel
+  overlaps, and an honest "audio: none"); `seq_render` renders
+  the timeline to MJPEG AVI and/or PNG frames with exact frame
+  counts and a deterministic hash. `track_points` tracks feature
+  points across rendered scene frames or supplied PNG files by
+  colour Lucas-Kanade verified with colour NCC (global NCC search
+  as recovery); `track_camera` solves the camera by
+  Levenberg-Marquardt PnP over the renderer's exact projection
+  and can bake the solve to a camera node + clip;
+  `track_validate` measures drift and solve error against a known
+  camera path. Measured on synthetic footage (24 frames,
+  320x180, six interior points on textured faces, camera swing
+  eye (4,2,6.5) to (-4,2,6.5)): mean drift 0.27 px, max 0.97 px,
+  0 lost; camera from tracked points mean eye error 0.08 m,
+  forward error 0.54 degrees, reprojection RMS 0.19 px; solver
+  fed exact projections recovers the eye to 0.007 m mean. The
+  software preview now samples base-colour PNG textures
+  (perspective-correct UVs), so sequencer scene strips and
+  tracking footage show the texture the path tracer already saw.
+  Named limits: no audio; image strips are nearest-neighbour
+  stretched PNG only; camera roll is unobservable in Kilnz
+  footage and not solved; geometric corners and occluded points
+  drift badly under template tracking (measured, in TODO.md) —
+  track textured surface points.
+- **FreeCAD tail (v4.0 P15).** STEP/IGES, the sketch solver, the
+  solid kernel, geometry-intelligence measures and character
+  rigging already existed; this slice built the remaining tail.
+  Twelve ops, each with a DSL verb: `draft_create`/`draft_add`/
+  `draft_report`/`draft_export` (named 2D entity sets on a plane —
+  line/rectangle/circle/arc/polyline/dimension/annotation,
+  dimensions measured from endpoints, SVG/DXF export);
+  `cam_toolpath` (2.5D profile/pocket/drill, tool-radius offset,
+  stepdown passes, millimetre G-code with feed/spindle recorded,
+  cut length and time estimate measured; no machine controlled);
+  `robot_create`/`robot_fk`/`robot_ik` (serial kinematic chain,
+  exact FK, damped-least-squares IK with joint limits and
+  measured end-effector error, position only);
+  `bim_element`/`bim_report` (parametric wall with real opening
+  cutouts, slab, column, beam as mesh nodes with analytic
+  quantities checked against measured mesh volume);
+  `inspect_deviation` (closest-surface deviation vs a reference:
+  max/RMS/signed/within-tolerance); `measure_query`
+  (distance/angle/length/area/volume). Measured: pocket tool
+  centre stays inset by the tool radius, 2-link IK error
+  4.4e-14 m in 6 iterations, wall-with-two-openings analytic
+  volume 2.892 vs mesh 2.8920001, translated-cube deviation
+  max 0.01 / RMS 0.01/sqrt(2) / 50% within 0.005. Named limits:
+  no draft constraint solver (that is the P7 sketch), no CAM
+  post-processor dialect beyond plain linear G-code, no robot
+  orientation targets, no IFC export.
+- **Agent-only acceptance floor (v4.0 P16).** Jesse redefined the
+  MSPaint floor on Dec 11, 2026: the eight criteria in
+  `PROPOSAL.md` §5 judged by an agent through the protocol, not a
+  human at a canvas. `tools/p16_acceptance.py` is the judge — it
+  drives the real binary over JSON-RPC, counts interactions, and
+  reports each criterion separately with measured evidence (2
+  interactions to a finished GLB; no banned vocabulary on the
+  default path; prompt and explicit paths byte-identical; 85
+  mutations undone with narration; a mid-task session handed to a
+  fresh engine with scene, markers, journal and undo intact).
+  Building it fixed three real gaps: plain-error fixes that offered
+  alternatives and an unmatched fallback that repeated raw jargon,
+  an 80-snapshot undo cap (undo and journal are now unlimited),
+  and save writing the scene only — save now writes the whole
+  session (`_session`: undo, redo, journal, tick) and open restores
+  it exactly; a plain scene JSON still loads undoably. No new ops.
+- **Collaborative agent modelling (beyond v3.0).** Several named
+  actors build one scene through the shared journal
+  (`collab_join`/`collab_leave`/`collab_presence` for who is in
+  the scene and what they last did; `collab_submit` for an op
+  batch authored against a journal head — disjoint touch sets
+  merge in journal order, same-object conflicts refuse with every
+  conflicting entry named and the refusal journaled as data;
+  `collab_undo` reverts one actor's submission by journal
+  reconstruction without clobbering another's, refusing over
+  dependent work; `collab_log`/`collab_replay` read the journal
+  and rebuild the scene from it alone, byte-identical). Actors
+  share one engine over RPC — no network server, no
+  multi-process sync claimed. 7 ops, 514 → 521.
+- **Public asset marketplace (beyond v3.0), provenance as
+  product.** `market_list` snapshots a node's subtree as GLB
+  bytes frozen at listing time, SHA-256 hashes them, and records
+  seller, title, tags, licence, price, the Family C provenance
+  manifest (per-mesh geometry hashes + recipe hash) and the
+  Family F gate verdict measured at listing time.
+  `market_search`/`market_listing` discover listings and inspect
+  provenance; `market_acquire` verifies payload and manifest
+  hashes against the listing before granting a licence and
+  appending to the ledger (optionally writing the delivered
+  GLB); `market_verify` checks delivered bytes against a listing
+  so tampering fails by name; `market_delist` withdraws a
+  listing (seller only); `market_ledger` reports transactions
+  and per-actor totals. Price is recorded data only — no payment
+  rail is connected, no money moves, and every result states
+  settlement as "not settled — no payment rail connected";
+  whether it becomes a real-money shop is Jesse's master
+  decision. Skinned assets and snapshots over 64 MiB are refused
+  by name; animation is not carried in the snapshot. 7 ops,
+  521 → 528.
+- **Manufacture-grade solid kernel (beyond v3.0, completes
+  v4.0).** Booleans are exact on any valid closed solid, convex
+  or not: each split piece is classified against the other
+  solid's actual surface (BVH ray parity, exact winding-number
+  fallback), so torus, L-bracket and NURBS-derived solids
+  (loft/sweep/revolve at full density) union/intersect/
+  difference with the volume identity exact on the tessellated
+  operands (torus/box union 1.330004 + intersect 0.114096 =
+  torus 0.444100 + box 1.0; loft at nu=64/nv=32 + box union
+  6.317225). `solid_create` accepts torus; `solid_from_mesh`
+  accepts any closed mesh; an invalid operand or result is
+  refused with the defect named, never stored wrong. Fillets
+  remain convex-only and refuse non-convex input by name.
+  `solid_manufacture_check` answers "can this part be made"
+  with measured evidence: watertight/manifold defects named,
+  enclosed voids with void volume, separate bodies,
+  self-intersections located, sampled minimum wall thickness
+  (inward ray from every surface centroid; sample count and
+  method reported — a sampled minimum, not a proof), overhang
+  area against a build direction with base-plate area
+  separate, held tolerances (smallest edge/face, worst
+  planarity deviation), and a pass/fail verdict against caller
+  thresholds (`min_wall`, `max_overhang_fraction`,
+  `overhang_angle`, `build_dir`, `allow_voids`). 1 op,
+  528 → 529. Evidence in `tests/test_manufacture_kernel.py`.
 - **Mesh operations** including decimation, normals, booleans, remesh, smoothing,
   subdivision (loop, Catmull-Clark), wireframe, shrinkwrap, symmetrize, extrude,
   bevel, and per-vertex transform ops.
 - **Rig operations** including two-bone inverse kinematics, parenting, skinning,
-  and pose application.
+  and pose application. `rig_check` runs inside `gate_validate` whenever
+  the scene has a skinned mesh (v4.0 P4): broken weight sums, zero-weight
+  vertices and bad joint slots fail the gate, unbound bones warn, and
+  `gate_fixable` names the `weight_cleanup` repair. A Blender 5.2.0
+  re-pose check is in the suite (`tests/test_blender_repose.py`):
+  posing bone B2 by 45° moved 527 of 1106 vertices (max 0.478 m), a
+  full 19-bone biped posed at UpperArm.L moved 8 of 54 vertices (max
+  0.222 m), and releasing either pose returned the mesh exactly
+  (error 0.0). The biped case found a real bug — `skin` measured
+  mesh-local vertices against world bone positions — fixed to world
+  space in the same slice.
 - **Lighting (new in v1.5 Pillar 4).** Sun / Point / Spot lights are real
   scene data — sRGB colour, intensity, range, and (for Spot) the cone
   angle — carried in scene JSON and exported to GLB via

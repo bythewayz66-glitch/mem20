@@ -85,6 +85,7 @@
 // storing op that fails writes nothing, so its undo entry is popped
 // by the dispatcher.
 
+#include <cstdint>
 #include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
@@ -317,5 +318,12 @@ GenPipeResult gen_stage_contract_op(Scene& scene, const nlohmann::json& op);
 // and outputs as a reproducible bundle with a manifest hash.
 // Mutating on create.
 GenPipeResult gen_repro_bundle_op(Scene& scene, const nlohmann::json& op);
+
+/// MJPEG AVI writer (Family L novel-view video), exported for the
+/// P14 sequencer so there is one AVI writer in the engine. Frames
+/// are packed RGB, w*h*3 bytes each; JPEG via stb, no ffmpeg.
+bool write_mjpeg_avi(const std::string& path,
+                     const std::vector<std::vector<uint8_t>>& frames_rgb,
+                     int w, int h, int fps, std::string& err);
 
 }  // namespace kiln

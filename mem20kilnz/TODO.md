@@ -49,8 +49,10 @@ Status key: `[x]` done with evidence · `[ ]` open · `[~]` in progress
 - [x] **Pillar 3 full rigging** — done Dec 8, 2026, see
       "Full rigging — v1.5 Pillar 3" below (branch
       `kilnz/v1.5/rigging`, op surface 132→140, pytest 323/7).
-      Still open from it: the Blender 5.2 re-pose check, and
-      `rig_check` wired into `BuildGate.judge()`.
+      Its two leftovers — the Blender 5.2 re-pose check and
+      `rig_check` wired into the gate — closed Dec 10, 2026 in
+      v4.0 slice 3 (there is no `BuildGate` class in the engine;
+      the wiring is into `gate_validate`'s suite).
 - [x] **Pillar 4 lighting** — done Dec 8, 2026, see
       "Lighting — v1.5 Pillar 4" below (branch
       `kilnz/v1.5/lighting`, op surface 140→143, pytest 335/7).
@@ -347,6 +349,11 @@ lossless, all 126 ops documented, all four gates green with output above.
       fallback, xAI disallowed). `openai/gpt-oss-120b` verified live.
 - [x] `validate` / `gate` separation with a derived verdict and a tested
       exit-code matrix. 43 tests pass, ruff clean.
+- [x] Verified live 2026-12-10 (v4.0 slice 1, branch kilnz/v4.0/p2-package,
+      base ea32c20): console scripts run, `mem20kilnz build-engine` clean
+      (0 warnings, 0 errors), op count 452, full pytest 1144 passed /
+      7 skipped, ruff clean on P2 files. P2 flipped to done in
+      roadmaps/kilnz.json.
 
 ## Phase 3 — Pipeline, gate, catalogue
 
@@ -930,24 +937,38 @@ new ops have DSL verbs, so the V1 cap holds); vision gates V1–V3 green;
       opens correctly in both with tris/texture/bones/lights/LODs
       exact — and found the skin inverse-bind bug, fixed above, plus
       Blender 5.2.0's FBX importer crashing on any FBX containing a
-      light, which is Blender's bug, not Kilnz's. A full biped
-      re-pose in Blender is still untested.)
-- [ ] **Kiln's FBX import mangles kiln-written FBX files (found
-      Dec 9, 2026 while verifying the skin fix; pre-existing, not
-      caused by it).** Importing kiln's own FBX output with
-      `import_fbx` returns mesh positions (x, 1.0, 1.0) — every vertex
-      at y = z = 1.0 — and every node with translation [1, 1, 1]:
-      measured identically with the pre-fix binary on both the
-      pre-fix and the fixed FBX. A Blender-written FBX cube imports
-      with correct positions (+/-1.0) but its node translation reads
-      [100, 100, 100] (the cm scale read as a translation), so the
-      importer's node-transform reading is wrong in general and the
-      position mangling is specific to kiln-written files. The
-      exported FBX file itself is proven correct by Blender (true
-      sphere, +/-0.5). The `test_rigged_fbx_round_trip` test only
-      checks bone count, which is why this shipped unnoticed.
-- [ ] **`rig_check` wired into `BuildGate.judge()`.** The op exists
-      and is the gate hook; the ecosystem wiring is a follow-on.
+      light, which is Blender's bug, not Kilnz's. Update Dec 10,
+      2026, v4.0 slice 3: the full biped re-pose in Blender is now
+      tested (`tests/test_blender_repose.py`) — and it found a real
+      bug: `skin` measured mesh-local vertices against world bone
+      positions, so a translated mesh bound to the bones nearest the
+      origin. Fixed to world space, like `bind_mesh`.)
+- [x] **Kiln's FBX import mangles kiln-written FBX files — FIXED
+      Dec 11, 2026 at Jesse's order** (found Dec 9, 2026 while
+      verifying the skin fix; pre-existing, not caused by it).
+      Root cause: assimp's `aiMatrix4x4::Decompose` takes
+      (scaling, rotation, position) and `split_matrix` in
+      `fbx_import.cpp` passed (position, rotation, scaling), so
+      every imported node read its scale as its translation
+      ([1, 1, 1] unscaled, [100, 100, 100] for a Blender cube) and
+      its translation as its scale. Mesh positions were always
+      correct; the Dec 9 (x, 1.0, 1.0) vertices were world-space
+      collapse from the swapped scale. The same path also stamped
+      the transform on both a group and its mesh node (twice in
+      world space at the root), reparented nested mesh children to
+      their grandparent, and dropped plain hierarchy empties with
+      their transforms — all fixed in the same change: the group
+      carries the transform once, mesh nodes are identity, empties
+      are preserved. Evidence in the FBX import fix section at the
+      end of this file; regression tests in
+      `tests/test_p3_interop.py` (`test_p3_assimp_fbx_import_*`).
+- [x] **`rig_check` wired into the gate** (Dec 10, 2026, v4.0
+      slice 3). There is no `BuildGate` class in the engine; the
+      suite behind `gate_validate`/`gate_fixable` is the gate.
+      `check_rig` runs whenever a skinned mesh exists: bad weight
+      sums, zero-weight verts and bad joint slots fail, unbound
+      bones warn, and the fix names `weight_cleanup` with a
+      `target` (the op gained one so the fix is addressable).
 - [ ] **Assimp's FBX importer loses animation keys; kiln's FBX
       import reads no animation clips.** Open from Pillar 2,
       unchanged by this pillar.
@@ -5774,3 +5795,1134 @@ builds must run with `TMPDIR=/home/hatch/workspace/.tmp-build`
   decimator still inverts faces on spheres; `translate`
   asymmetry; kiln's FBX import mangles kiln-written FBX
   files; the rest as listed in the P17 section above.
+
+## v4.0 P3 Interop, finished — STL + PLY (branch `kilnz/v4.0/p3-interop`)
+
+- **What was already there (verified, not rebuilt):** USD/USDZ
+  cleanroom read/write (Family H) and Alembic Ogawa `.abc`
+  read/write via the real Alembic 1.8.12 SDK (H17, Blender-verified
+  both directions). Loss prediction (`predict_loss` +
+  `interop_lossy_predict`) and the round-trip gate
+  (`interop_roundtrip_gate`) also already existed; the gate's
+  default list was `glb, fbx, obj, step, usd`.
+- **Built in this slice:** cleanroom STL binary + ASCII read/write
+  (`stl_write` / `stl_read`) and cleanroom PLY 1.0 (ASCII write,
+  ASCII + binary little-endian read; `ply_write` / `ply_read`), all
+  in `engine/src/scene/interop.cpp` with declarations in
+  `interop.hpp`. Wired into `write_format` / `read_format`, the
+  `FormatCaps` table (new `merges_meshes` field), the dispatcher
+  (`ops.cpp`), the RPC op list (`rpc.hpp`), DSL verbs in
+  `agent.cpp` (`interop_stl <path> [read|ascii]`,
+  `interop_ply <path> [read]`), and `engine/docs/RPC.md`.
+  Two new ops: `interop_stl`, `interop_ply`.
+- **STL, measured:** binary form is the 80-byte header + u32 count
+  + 50-byte records (12-tri cube = 84 + 600 bytes); ASCII form is
+  `solid kilnz` / `facet normal` / `outer loop` / `vertex` /
+  `endloop` / `endfacet` / `endsolid kilnz`. One merged solid,
+  world transforms baked, facet normals computed from the
+  geometry. The reader sniffs ASCII vs binary by parsing, not by
+  the first five bytes: a binary file whose header starts with
+  `solid` still reads as binary (pinned by test). Garbage,
+  truncated and empty files are refused cleanly (`ok: false`, no
+  crash). Determinism: same export twice = one SHA-256, both forms.
+- **PLY, measured:** ASCII write, one merged vertex/face list,
+  world transforms baked. A flat-shaded cube writes 24 vertices
+  (8 positions x 3 face normals) and 6 four-index faces — quads
+  are preserved, rebuilt from the render mesh's `tri_face` fan
+  groups. Per-vertex normals, UVs (where the scene has them) and
+  vertex colours (uchar rgb from the mesh material albedo) are
+  carried; a red textured cube reads back with its UVs intact
+  (GLB loss prediction afterwards lists no UV loss) and its mean
+  colour `(255, 0, 0)` on the material albedo, named in the note.
+  The reader is property-driven and skips unknown properties by
+  type size (pinned: binary PLY with a `confidence` float column
+  and with `texture_u`/`texture_v` names). Binary little-endian
+  read verified with hand-built files; big-endian and non-1.0
+  versions are refused with the reason named. Determinism: same
+  export twice = one SHA-256.
+- **Round-trip gate, measured:** defaults are now all ten formats
+  (`glb, fbx, obj, step, iges, usd, usdz, abc, stl, ply`). On a
+  cube + sphere (972 tris) every format passes: triangle counts
+  exact, volume error at most 3.7e-07 (OBJ), bounds error 0.0.
+  IGES was measured merging meshes (2 in, 1 back, geometry
+  identical) — that is why it was never in the old default list;
+  the gate now flags merge formats (`merges_meshes` in
+  `FormatCaps`: STL, PLY, IGES) and compares them on
+  triangles/volume/bounds only, saying so in the per-format note.
+- **Loss prediction, measured:** a textured cube loses UVs,
+  per-vertex normals, quads/ngons, embedded textures and skinning
+  to STL, and only embedded textures (plus skinning/animation/
+  lights/hierarchy where present) to PLY — UVs, normals and quads
+  are kept. A skinned cube lists `skinning (joints + weights)` as
+  lost for both, with the approximation pointing at `export_fbx`.
+  `interop_material_intent` for PLY approximates albedo as a
+  per-vertex colour instead of dropping it. `interop_auto_format`
+  now ranks all ten formats (new entries score the 10-point base).
+- **Op surface:** 453 → 455 (`interop_stl`, `interop_ply`),
+  opset `1:455:fnv1a:89f4a788ee7afb4a`. Stale pins updated across
+  the suite (op counts, opset strings, `ops_generic` 405 → 407);
+  the H03/H05 tests now pin the ten-format auto-format ranking
+  and gate defaults. V1 no-verb count stays at the cap of 42 —
+  the two new ops got same-name DSL verbs.
+- **Known open bug, pinned not fixed (per slice scope):** kiln's
+  assimp-based FBX import (`import_fbx`) reads every node
+  translation as `[1, 1, 1]` on a kiln-written FBX, while the
+  positions come back correct (±0.5). Measured live in this
+  slice (`test_p3_known_bug_assimp_fbx_import_reads_unit_translations`).
+  The cleanroom FBX reader the gate uses does NOT have this bug:
+  the gate passes FBX for a cube + sphere and for a translated
+  cube (bounds error 0.0). The importer fix is its own
+  investigation; do not "fix" the pinning test by changing the
+  expectation. (Update Dec 11, 2026: fixed — the pinning test is
+  now the regression test
+  `test_p3_assimp_fbx_import_translations_correct`; see the FBX
+  import fix section at the end of this file.)
+- **Verification:** clean C++ build, 0 warnings/errors;
+  op sync exit 0; vision gates exit 0; doc sync exit 0. Full
+  pytest **1177 passed, 7 skipped, twice** (25 new tests in
+  `tests/test_p3_interop.py`). ruff was not runnable on this host
+  (not installed; host replaced twice during the slice, libassimp
+  reinstalled via apt each time).
+- **Carried gaps, unchanged by this slice:** the QEM decimator
+  still inverts faces on spheres; `translate` asymmetry; the
+  assimp FBX import translation bug above; PLY has no binary
+  writer (ASCII only) and no big-endian read; STL/PLY carry no
+  skinning, animation, lights or hierarchy; the rest as listed in
+  the H17 section above.
+
+## v4.0 P4 Rigging finished + P5 Materials/PBR finished (branch `kilnz/v4.0/p4p5-rigging-materials`)
+
+- **What was already there (verified, not rebuilt):** Pillar 1
+  texturing (five material slots, GLB/OBJ carry), Pillar 3 rigging
+  (families, control rigs, constraints, foot planting, mocap), P10
+  texture baking + procedural noise textures, P11 IBL (`env_set`)
+  + light baking, the P9 node-graph op algebra, Family I rigging
+  intelligence, Family H cleanroom FBX. The genuine gaps were
+  node-graph *shading* (no material/shader graph existed) and the
+  glTF 2.0 core PBR fields the material model did not hold.
+- **Built in this slice — shader graph:** `engine/src/scene/shader.cpp`
+  (registry + demand-driven evaluator + name-based JSON, the P9
+  op-graph shape). Node types `value`, `color`, `texture`, `mix`,
+  `math` (add/sub/mul/div/min/max/pow/invert), `normal_map`,
+  `output`. Eleven new ops: `shader_create`, `shader_node`,
+  `shader_set`, `shader_link`, `shader_unlink`,
+  `shader_delete_node`, `shader_delete`, `shader_report`,
+  `shader_eval`, `shader_apply`, `pbr_check` — each with a
+  same-name DSL verb. Semantics: exactly one output node (zero or
+  two refused by name); cycle detection names the node and the
+  path; link wins over literal, an explicit `shader_set` unlinks;
+  an output socket neither linked nor set keeps the base
+  material's value; texture names must resolve at evaluation;
+  metallic/roughness/emissive/opacity and albedo components must
+  be finite and in 0..1 or evaluation refuses — no clamping. The
+  emissive socket is a strength over base colour, matching the
+  existing material model: the graph is a node front-end for the
+  same model, not a richer one. Measured: a brass graph
+  (colour + metallic 0.9 + roughness 0.25) produces exactly the
+  material the equivalent `set_material` sequence produces,
+  asserted field-for-field; mix/math compute (purple mix
+  [0.5, 0, 0.5], 1.8/2 = 0.9, float mix 0.35); errors name the
+  node (unknown texture, type mismatch, cycle, division by zero,
+  out-of-range factor). `tests/test_shader_graph.py`.
+- **Built in this slice — glTF core PBR:** `Material` gained
+  `opacity`, `alpha_mode` (opaque/mask/blend), `alpha_cutoff`,
+  `double_sided`, `normal_scale`, `occlusion_strength`.
+  `set_material`/`color` set them with range checks and named
+  refusals; scene JSON round-trips them (absent keys = old
+  defaults); `describe` reports them per node. GLB export writes
+  `alphaMode` only when not OPAQUE, `alphaCutoff` only for MASK,
+  `doubleSided` only when true, `normalTexture.scale` /
+  `occlusionTexture.strength` only when not 1, and
+  `baseColorFactor` alpha = opacity — a material that never set
+  them exports with no new keys (pinned by test). GLB import reads
+  all of them back, absent = spec defaults. `pbr_check` validates
+  every material (or a target node's) against the core rules and
+  reports what the exporter will write; KHR_materials_*
+  extensions are reported as not held, never claimed.
+  `tests/test_pbr.py`. Blender 5.2.0 reading the exported PBR GLB
+  (opacity 0.5, BLEND, double-sided, normal scale 2, occlusion
+  strength 0.5, metallic 0.7, roughness 0.35): blend_method
+  BLEND, surface_render_method BLENDED, backface culling off,
+  metallic 0.7, roughness 0.35, normal-map strength 2.0, alpha
+  wired through the node graph. Occlusion strength has no
+  Principled input in Blender and is not surfaced there; kiln
+  round-trips it itself.
+- **Pillar 3 leftovers closed:** `rig_check` runs inside
+  `gate_validate`'s suite (`check_rig` in `gate.cpp`) whenever a
+  skinned mesh exists — bad weight sums, zero-weight verts and
+  bad joint slots fail, unbound bones warn, thresholds mirror
+  `rig_check`; `gate_fixable` names the repair (`weight_cleanup`
+  normalise, now addressable via a `target` parameter; bad joint
+  honestly unfixable). There is no `BuildGate` class in the
+  engine — the gate suite is the wiring point. The Blender 5.2.0
+  re-pose check is in the suite (`tests/test_blender_repose.py`):
+  two-bone sphere posed 45° at B2 moved 527/1106 verts (max
+  0.478 m), full 19-bone biped posed at UpperArm.L moved 8/54
+  verts (max 0.222 m), releasing either pose returned the mesh
+  exactly (error 0.0).
+- **Bug found by the biped re-pose check, fixed at root cause:**
+  `skin` measured mesh-local vertices against world bone
+  positions, so a mesh translated away from the origin bound to
+  the bones nearest the origin — a body box at y=0.9 skinned to a
+  biped got foot weights on its chest and zero weight on every
+  upper-body bone, and posing UpperArm.L in Blender moved
+  nothing (max displacement 0.0). `skin_mesh` now measures in
+  world space through the mesh node's matrix, like `bind_mesh`;
+  `weight_cleanup`'s zero-weight rebind had the same mismatch and
+  is fixed the same way. Pinned by
+  `test_skin_measures_weights_in_world_space`.
+- **Op surface:** 455 → 466 (the eleven shader/PBR ops), opset
+  `1:466:fnv1a:3b6c9b0f3cdf02a7`. Stale pins updated across the
+  suite (op counts, opset strings and bare hashes, `ops_generic`
+  407 → 418). V1 no-verb count stays at the cap of 42 — every
+  new op got a same-name DSL verb.
+- **Verification:** clean C++ build, 0 warnings/errors; op sync
+  exit 0 (466 dispatched/advertised/initialize/ping/documented,
+  42 no-verb); vision gates exit 0; doc sync exit 0. Full pytest
+  **1213 passed, 7 skipped, twice** (35 new tests:
+  `test_shader_graph.py`, `test_pbr.py`, `test_blender_repose.py`;
+  baseline at base `26b6f2c` was 1178 passed / 7 skipped).
+- **Honestly not carried / still open:** FBX and OBJ do not carry
+  the new PBR fields (opacity/alpha mode/double-sided/normal
+  scale/occlusion strength) — GLB only; KHR_materials_*
+  extensions not held; per-slot independent texcoord sets still
+  open from Pillar 1; the assimp FBX import translation bug is
+  untouched, per slice scope, still pinned by its test; the QEM
+  decimator still inverts faces on spheres; `translate`
+  asymmetry; the rest as listed in the P3 section above.
+
+## v4.0 slice 4 — P6 Animation, all of it (Dec 11, 2026)
+
+Branch `kilnz/v4.0/p6-animation`, base `3c991c9` (slice 3: 466 ops,
+1213 tests). Recon first: clips of per-channel tracks with
+step/linear/bezier interpolation and tangents, `key`, retarget,
+mocap import, procedural gaits (walk/run/idle), goal motion plans
+(reach/move_to/crouch/look_at) and two-clip contact-aware motion
+blend already existed (Pillar 3, Family I) and were not rebuilt.
+The gaps were easing, f-curve editing as data, drivers, NLA
+layering, and path-following motion planning. Those are what this
+slice built — 13 new ops, each with a same-name DSL verb:
+
+- **Easing** (`ease_eval`, `key`/`curve_edit` take `ease`): 28
+  curves — sine/quad/cubic/quart/expo/circ/back/bounce/elastic,
+  each in/out/inout, plus `none` — by their analytic definitions,
+  warping the segment parameter for linear and bezier segments
+  (step ignores it). Endpoints exact. Measured: cubic_in at u=0.5
+  keys y=1.25 on a 0→10 rise (not 5); `ease_eval` values match the
+  definitions to 1e-6 across the families.
+- **F-curves** (`curve_report`, `curve_edit`): report lists keys
+  with interp/ease/tangents and samples a frame; edit deletes,
+  moves (collision refused), sets value/interp/ease/tangents, and
+  retimes whole curves (`scale_time`/`offset_time` compute every
+  new frame first and refuse on a key collision, curve unchanged).
+- **Drivers** (`driver_add/remove/report/eval`): one channel
+  component from another by a named expression — linear, signed
+  square, signed sqrt, sine (degrees), abs — with scale/offset and
+  optional clamp. Cycles refused at add time (including
+  self-drivers); evaluation in dependency order after the
+  clip/NLA sample in `set_frame`, before constraints. Measured:
+  back-to-front chain A→B→C evaluates 3 → 6 → 60 in one pass;
+  bone scale refused (no pose scale to drive).
+- **NLA** (`nla_add/remove/set/report`): strips place clips on the
+  timeline over the active clip, in stack order, with repeat
+  (loops at clip speed; exact final frame of an integer repeat is
+  the clip end), weight, fade in/out ramps, and replace/additive
+  blending (additive adds the delta from the clip's first frame —
+  no jump at strip start, measured 5.0 → 7.0 over a +2 delta).
+  Measured: two half-weight replace strips compose
+  lerp(lerp(0,10,.5),20,.5) = 12.5; fade influence at offset 5 of
+  10 is exactly 0.5.
+- **Baking** (`anim_bake`): samples the stack (active clip + NLA)
+  or one clip, optionally with drivers, into a plain linear clip
+  with a key on the exact end frame. This is how easing, NLA and
+  drivers reach glTF, which carries none of them — and
+  `interop_lossy_predict` now names all three until baked
+  (measured in the suite).
+- **Motion planning, path form** (`motion_path`): keys a node or
+  rig-root bone along an arc-length-parameterized Catmull-Rom
+  spline through waypoints (200-step arc table per segment), so
+  equal frames move equal distances — measured 1.000 m steps on a
+  10 m straight run; closed patrol returns to its start with yaw
+  facing travel (+Z forward), unwrapped through the loop; easing
+  warps progress along the path (quad_in midpoint at 2.5 m of
+  10 m). Non-root bones refused by name.
+- **Persistence:** ease, drivers and strips serialize in scene
+  JSON; save/reload round-trip measured in the suite (values
+  reproduce after reload). Invalid loaded entries (out-of-range
+  channel/axis, non-positive repeat, weight outside 0..1) are
+  dropped, never repaired; missing node/clip names are kept and
+  skipped at evaluation.
+- **Op surface:** 466 → 479, opset `1:479:fnv1a:02fb8ebc68b7904f`.
+  Stale pins updated across the suite (op counts, opset strings
+  and bare hashes, `ops_generic` 418 → 431). V1 no-verb count
+  stays at the cap of 42.
+- **Verification:** clean C++ build, 0 warnings/errors; op sync
+  exit 0 (479 dispatched/advertised/initialize/ping/documented,
+  42 no-verb); vision gates exit 0; doc sync exit 0 (op count
+  479). Full pytest **1267 passed, 7 skipped, twice** (54 new tests in
+  `tests/test_p6_animation.py`; baseline at base was 1213/7).
+- **Honestly not carried / still open:** glTF/FBX/OBJ carry none
+  of easing, drivers or NLA — `anim_bake` is the export path and
+  loss prediction says so; drivers are named expressions, not a
+  scripting language (no arbitrary code, by design); NLA strips
+  have no per-strip time offset into the clip (start + repeat
+  only); motion_path faces yaw only (no pitch/roll banking) and
+  paths rig roots, not arbitrary bones; the assimp FBX import
+  translation bug is untouched, per slice scope, still pinned by
+  its test.
+
+## v4.0 slice 5 — P8 Curves, text, metaballs, volumes, clouds (Dec 11, 2026)
+
+Branch `kilnz/v4.0/p8-curves-text`, base `b1d2233` (slice 4: 479
+ops, 1267 tests). Recon first: NURBS curves/surfaces with
+loft/sweep/revolve (P7), homogeneous fog in the path tracer
+(P11), procedural noise textures (P10) and voxel surface nets
+for remesh already existed and were not rebuilt. The gaps were
+text, metaballs, bounded heterogeneous volumes (clouds), and
+curve finishing (arc length, bevel tube with caps). Those are
+what this slice built — 10 new ops, each with a same-name DSL
+verb, kernel in `engine/src/scene/p8.{hpp,cpp}`:
+
+- **Text** (`text_create`): a string extruded from a real
+  TrueType font file on the host (default search DejaVu /
+  Liberation / Noto; `font` overrides). Cleanroom reader:
+  cmap format 12/4, glyf simple + composite (xy offsets, scale,
+  2x2), hmtx advances, kern-table kerning. Quadratic outlines
+  flattened adaptively, contours classified by containment
+  depth, holes bridged and ear-clipped, extruded with side
+  walls — watertight by construction, measured per build.
+  Multi-line via `\n`; missing codepoints use .notdef and are
+  counted in `missing_glyphs`, never dropped; invalid UTF-8 and
+  control characters refused by name. Measured: "H" at size 2
+  bounds height equals reported cap height; "Kilnz" advance no
+  wider than the sum of its letters (kerning never widens);
+  "O" watertight with volume below its bounding box (the
+  counter is a real hole); composite "é" watertight; GLB export
+  byte-identical twice.
+- **Metaballs** (`metaball_create/add/field/polygonize`):
+  compact-support implicit field, sum of
+  strength*(1-(d/r)^2)^2, exactly 0 outside every radius;
+  negative strength carves. `metaball_field` is analytic (value
+  + gradient, measured to 1e-9 against the definition).
+  Polygonization is scalar-field surface nets with interpolated
+  edge crossings and gradient-decided winding. Measured: one
+  ball s=1 r=1 t=0.5 polygonizes watertight with volume within
+  3% of the analytic iso-sphere (4/3*pi*(sqrt(1-sqrt(0.5)))^3 =
+  0.664) at resolution 96, converging from resolution 32; two
+  balls merge with the field-sum waist bulge (1.47 measured
+  against 2x single 1.33); a negative ball carves volume away;
+  threshold above the field peak refused naming the peak.
+- **Clouds** (`cloud_create/density/report`): bounded
+  heterogeneous volume — fBm value-noise extinction in an
+  axis-aligned box with coverage remap and edge falloff,
+  deterministic per seed. The path tracer delta-tracks free
+  flight inside cloud boxes (nearest collision among fog and
+  clouds wins, with that medium's albedo/phase); shadow rays
+  attenuate by exp(-tau) with tau by deterministic quadrature —
+  Sun included, unlike fog whose Sun sits outside the medium.
+  Measured: constant-density cloud (noise 0, falloff 0) reports
+  optical depth density*size exactly per axis; an emissive
+  panel behind a purely absorbing cloud renders at exp(-1) of
+  clear in linear light (tau = 0.5*2); a cloud between Sun and
+  floor cuts direct light into the predicted band; noisy-cloud
+  renders byte-identical three times at one seed. With no
+  clouds the RNG stream is exactly the fog-only one, so prior
+  renders replay unchanged.
+- **Curve finishing** (`curve_measure`, `curve_mesh`): arc
+  length by converged polyline sampling (radius-2 rational
+  circle measures 4*pi to 1e-4 relative; a 3+4 polyline exactly
+  7), bounds padded by measured chord bulge. `curve_mesh` is a
+  capped bevel tube: arc-length stations, parallel-transport
+  frames, fan caps on open curves, wrap on closed. Measured:
+  torus tube volume matches Pappus A_polygon*L within 2%;
+  open tube watertight at A_polygon*L within 5%.
+- **Persistence:** metaball sets and cloud volumes serialize in
+  scene JSON; save/reload round-trip and undo measured in the
+  suite; invalid loaded entries dropped, never repaired;
+  `describe` lists both.
+- **Op surface:** 479 → 489, opset `1:489:fnv1a:92cb31f9e660988d`.
+  Stale pins updated across the suite (op counts, opset strings
+  and bare hashes, `ops_generic` 431 → 441). V1 no-verb count
+  stays at the cap of 42.
+- **Verification:** clean C++ build from scratch, 0
+  warnings/errors; op sync exit 0 (489
+  dispatched/advertised/initialize/ping/documented, 42 no-verb);
+  vision gates exit 0; doc sync exit 0 (op count 489). Full
+  pytest **1289 passed, 7 skipped, twice** (22 new tests in
+  `tests/test_p8_curves_text.py`; baseline at base was 1267/7).
+  One build incident: the first incremental build linked stale
+  objects compiled against the pre-P8 `scene.hpp` (Scene layout
+  changed) and the binary segfaulted on any op; a clean rebuild
+  fixed it — dependency files from the interrupted base build
+  had not covered the header change.
+- **Honestly not carried / still open:** text reads kern-table
+  kerning only (no GPOS), no hinting, no CFF/OTTO fonts
+  (refused by name), composite point-matching refused by name,
+  no text-on-path or bevel on glyph edges; metaball sets and
+  clouds have no delete op (same as solids/curves — `new`
+  resets); clouds are axis-aligned boxes only (no rotated or
+  mesh-shaped volumes) and do not export to glTF/FBX/OBJ (no
+  format slot; they are render state); closed-curve tube frames
+  can carry a small parallel-transport holonomy twist at the
+  wrap on non-planar curves (watertight regardless); the assimp
+  FBX import translation bug is untouched, per slice scope,
+  still pinned by its test.
+
+## v4.0 slice 6 — P12 Physics (Dec 11, 2026)
+
+Branch `kilnz/v4.0/p12-physics` from `16de399` (slice 5, P8).
+Recon first: collision-proxy naming/enclosure checks already
+existed (Family F `gate_collision_proxy` — a naming convention,
+not dynamics), procedural motion plans/gaits (Family I), voxel
+fields and sculpt (P10), and the P6 clip machinery. None of it
+integrates motion: no gravity, no contact response, no cloth, no
+particles, no force fields. This slice builds exactly those gaps
+in `engine/src/scene/physics.{hpp,cpp}` — fixed-step deterministic
+CPU simulation, double precision, pure functions of their spec
+(the journal records the spec, so replay re-runs the simulation;
+an op mutates only when it bakes a clip or writes a node).
+
+- **Force fields** (`physics_field`): analytic accelerations —
+  gravity/wind constant vector, wind_drag strength*(wind-v),
+  drag -strength*v, vortex strength*tangent/(1+r), attractor
+  strength*unit(center-p)/(1+d^2) (negative repels), optional
+  hard radius cutoff. Measured against the closed forms to 1e-9.
+  The same fields feed every solver via the `fields` array.
+- **Rigid bodies** (`physics_rigid`): spheres and oriented boxes
+  with mass, inertia tensors, angular velocity and damping;
+  velocity-Verlet integration; sequential-impulse contacts with
+  positional correction — sphere-sphere, sphere-box (closest
+  point, centre-inside exit axis), box-box (15-axis SAT), every
+  shape against planes (box-plane per penetrating corner) —
+  restitution (product) and Coulomb friction (geometric mean,
+  capped at mu*jn), resting-contact restitution threshold so
+  bodies settle instead of micro-bouncing. Distance constraints
+  are rigid rods (projection + radial velocity removal), springs
+  are Hooke forces with damping. Measured: free fall exact
+  (y=5.095 after 1 s from 10, energy drift 2e-13); bounce rebound
+  centre height 1.322 vs analytic 0.5+0.64^2*2.0=1.319, max
+  penetration 0.0065 at dt 1/480; pendulum period within 3% of
+  2*pi*sqrt(L/g) with rod length held to 0.01; elastic equal-mass
+  collision exchanges velocities, momentum conserved to 1e-6;
+  box drops and rests flat; sphere rests on a static box top;
+  spring returns after one period 2*pi*sqrt(m/k).
+- **Cloth** (`physics_cloth`): PBD grid, structural/shear/bend
+  distance constraints (alternating Gauss-Seidel sweep direction
+  so the sheet does not walk sideways), plane/sphere colliders
+  with position- and velocity-level friction, pins by index or
+  edge. Measured: hanging 1x1 sheet settles with max constraint
+  error 0.0032 and mean speed ~0; drape over a r=0.5 sphere holds
+  clearance >= 0 (centre y=0.498, corner y=0.238, constraint
+  error 0.029); sheet on the ground plane ends flat above y=0.
+- **Soft bodies** (`physics_soft`): PBD on a closed mesh (an
+  existing node, world-transformed, or a generated sphere) —
+  mesh-edge distance constraints plus a volume constraint whose
+  target is rest*(1+pressure), the pressure model. Measured:
+  r=0.5 sphere dropped 0.5 settles on the plane with volume ratio
+  0.9996 (initial volume 0.491 vs analytic 0.524, tessellation),
+  max edge strain 0.063; pressure 0.5 in zero gravity inflates
+  past 1.2x volume.
+- **Particles** (`physics_particles`): seeded emitter (splitmix64;
+  same seed = identical positions and hash, different seed =
+  different hash), rate + burst with an exact emission
+  accumulator, uniform cone spread, lifetime with spread, linear
+  drag (distance matches v0/drag*(1-exp(-drag*t))), force fields,
+  plane bounce with restitution/friction. Alive count follows
+  rate/lifetime arithmetic (120/s, 0.5 s life: 120 emitted, ~60
+  alive at 1 s).
+- **Bake to clip / GLB:** rigid bodies bake location+rotation
+  tracks (mesh nodes created for bodies that have none; `apply`
+  moves nodes to the final state); particles bake one small
+  sphere node per particle (cap 256) with location+scale tracks
+  (scale 0 before birth/after death); cloth/soft bake a
+  frame-zero mesh node with one shape key per sampled frame plus
+  a morph-weights clip. That needed real glTF morph support, new
+  in this slice: shape keys export as morph targets with weights
+  and targetNames, a `Channel::Weights` track exports as a glTF
+  `weights` animation channel, and keyframe weights serialize in
+  scene JSON. FBX export skips weights tracks rather than writing
+  them as scaling. Measured: baked drop clip exports and
+  re-imports with both tracks; baked cloth GLB carries
+  samples-1 morph targets and a weights channel; undo removes a
+  bake in one step.
+- **Op surface:** 489 → 494, opset `1:494:fnv1a:e57ee4326d2bcc8b`.
+  Five new ops, each with a same-name DSL verb; V1 no-verb count
+  stays at the cap of 42. Stale pins updated across the suite
+  (op counts, opset strings and bare hashes, `ops_generic`
+  441 → 446).
+- **Verification:** clean C++ build from scratch, 0
+  warnings/errors; op sync exit 0 (494
+  dispatched/advertised/initialize/ping/documented, 42 no-verb);
+  vision gates exit 0; doc sync exit 0 (op count 494). Full
+  pytest **1315 passed, 7 skipped, twice** (26 new tests in
+  `tests/test_p12_physics.py`; baseline at base was 1289/7). The
+  Keyframe layout changed (weights vector), so the build was
+  clean from scratch before any result was trusted — the slice 5
+  stale-object lesson applied up front; no segfault this time.
+  Two real bugs found by measurement and fixed at root cause: the
+  plane-contact separation-velocity sign (bodies held position
+  while velocity accumulated gravity unboundedly), and cloth
+  drape drift (fixed sweep order plus position-only friction let
+  a draped sheet walk off its sphere).
+- **Honestly not carried / still open:** one contact point per
+  pair (box-plane excepted) — this is not a stacking engine and
+  tall stacks will jitter; no mesh-mesh collision (shapes are
+  sphere/box/plane only); no cloth self-collision or tearing; no
+  continuous collision detection, so a fast body can tunnel
+  through a thin shape at large dt (dt is capped at 0.1 and the
+  penetration is reported, not hidden); soft bodies have no
+  internal lattice, so volume/edge constraints are the whole
+  model; morph-target export covers zero-valued shape keys only
+  (a non-zero shape value is already folded into the exported
+  base positions, and writing it as a target would double it);
+  glTF morph import is not built (the weights channel exports;
+  re-importing it is named future work, not silently dropped
+  motion — the rigid/particle transform clips round-trip); a
+  large cloth overhanging a sphere is an unstable equilibrium and
+  eventually slides off, as it should. The assimp FBX import
+  translation bug is untouched, per slice scope, still pinned by
+  its test.
+
+## FBX import translation fix (branch `kilnz/fix/fbx-import-translations`, Dec 11, 2026)
+
+Jesse ordered the pinned FBX bug fixed. Root cause, proven by
+measurement before the fix: assimp's `aiMatrix4x4::Decompose`
+takes (scaling, rotation, position) and `split_matrix` in
+`engine/src/io/fbx_import.cpp` passed (position, rotation,
+scaling), exchanging the two vectors on every imported node.
+Measured before: kiln cube at origin read translation [1, 1, 1],
+scale [0, 0, 0], positions ±0.5 correct; nested Child at
+translation [0.25, -0.5, 0.75] scale [2, 1, 0.5] read back with
+the fields exchanged exactly; Blender 5.2.0 cube at (1, 2, 3) m
+read translation [100, 100, 100] (its centimetre scale) and
+scale [100, 300, -200] (its position). The Dec 9 (x, 1.0, 1.0)
+vertex mangling was world-space collapse from the swapped scale;
+mesh positions were always correct, and the cleanroom FBX reader
+never had the bug.
+
+- **Fix:** `m.Decompose(sc, q, t)` — argument order corrected,
+  with the trap documented at the call site. The same path had
+  three structural defects the swap had been masking, fixed
+  together: the transform was stamped on both a group empty and
+  its mesh node (twice in world space for a root mesh — Solo at
+  [3, 1, -2] landed at [6, 2, -4]); nested mesh children were
+  reparented to their grandparent, losing the intermediate
+  transform; plain hierarchy empties were dropped with their
+  transforms. Now the group carries the aiNode transform exactly
+  once, mesh nodes are identity, empties are preserved, and the
+  parent chain is faithful (Root [1, 2, 3] → Child
+  [0.25, -0.5, 0.75] scale [2, 1, 0.5] round-trips exactly;
+  three-deep mesh hierarchy world origin [1, 2, 2] as composed).
+- **Tests:** the pinning test is now
+  `test_p3_assimp_fbx_import_translations_correct`, plus
+  `test_p3_assimp_fbx_import_nested_hierarchy` and
+  `test_p3_assimp_fbx_import_blender_written` (Blender cube reads
+  translation [100, 300, -200], scale [100, 100, 100] — assimp
+  returns FBX transforms in centimetres; positions ±1).
+- **Verification:** clean build from scratch, 0 warnings/errors;
+  op sync, vision gates, doc sync all green (op count unchanged
+  at 494); full pytest **1317 passed, 7 skipped** (base 1315/7;
+  host was replaced mid-verification and libassimp reinstalled
+  via apt before the clean build).
+- **Honestly still open:** Blender-written FBX arrives in
+  centimetre units (translation and scale ×100 against kiln's
+  metre scenes) — consistent within the imported scene, but no
+  unit conversion is applied on import; assimp's FBX importer
+  still loses animation keys and kiln's FBX import reads no
+  animation clips (unchanged, separate item above).
+
+## v4.0 slice 7 — P14 Sequencer + motion tracking (Dec 11, 2026)
+
+Branch `kilnz/v4.0/p14-sequencer` from `d9eee36` (slice 6, P12).
+Recon first: no sequencer and no motion tracking existed. Already
+built and not rebuilt: NLA strips/drivers/easing/`anim_bake` (P6),
+Family L keyframe sheets, GP buffers, MJPEG novel-view video, AV
+sync and temporal scores, `factory_shot` (P17), the software
+renderer and P11 compositing. This slice builds exactly the gaps
+in `engine/src/scene/seq.{hpp,cpp}` — classical CPU methods,
+deterministic, every claim measured — plus base-colour texture
+sampling in the software preview renderer, which the sequencer
+and tracker render through.
+
+- **Sequencer** (`seq_config`, `seq_add`, `seq_remove`,
+  `seq_report`, `seq_render`): a strip timeline stored on the
+  scene (`SeqState` in scene JSON; invalid strips dropped on
+  load, never repaired; save/load and undo round-trip it).
+  Strip kinds: `scene` (live scene posed by `apply_frame` at
+  mapped scene frame `source_in + round((f-start)*speed)`,
+  through a named or the active camera), `color` (solid sRGB),
+  `image` (scene PNG texture, nearest-neighbour stretched; JPEG
+  refused by name — no JPEG decoder). Channels composite
+  bottom-up alpha-over on black; per-strip opacity plus
+  `fade_in`/`fade_out` ramps (fade-in alpha at frame f is
+  (f-start+1)/fade_in) express transitions — a crossfade is the
+  incoming strip on a higher channel fading in over the one
+  beneath. `seq_report` is the exact cut list: total frames,
+  duration, per-strip placed range and mapped scene in/out,
+  top-strip runs, gap frames, same-channel overlaps, and an
+  honest "audio: none" (Kilnz has no audio surface).
+  `seq_render` writes MJPEG AVI via the Family L writer and/or a
+  PNG frames directory, exact frame counts, per-strip top-frame
+  counts, FNV-1a hash; caps 3600 frames/call and 1920x1080;
+  scene renders cached per (strip, scene frame). Measured in
+  `tests/test_p14_sequencer.py`: cut-list arithmetic, overlap
+  naming, speed mapping, crossfade pixel math against the
+  documented ramp, AVI frame count exact and byte-deterministic
+  across runs, save/open round-trip and undo, refusals named.
+- **Preview texture sampling** (`engine/src/render/software.cpp`):
+  the software preview flat-shaded material albedo and never
+  sampled textures, so a textured asset previewed — and
+  sequencer-rendered, and tracked — as flat colour. It now
+  samples the base-colour PNG texture (bilinear, repeat wrap,
+  perspective-correct UV interpolation, TEXCOORD_0 only; JPEG or
+  a non-zero texcoord set falls back to flat albedo, the same
+  fallback the path tracer makes). Decoded once per render call.
+- **Motion tracking** (`track_points`): colour Lucas-Kanade
+  (damped Gauss-Newton SSD alignment of the previous frame's
+  patch, step-clamped) from a constant-velocity prediction,
+  verified by colour NCC (zero-mean template per channel, one
+  correlation over the concatenated RGB patch; integral images
+  per channel, candidates keep the seed's fractional offset);
+  global NCC search with parabolic subpixel peak is the recovery
+  path when the local step fails or scores under `min_score`,
+  with lost flags and a widening (x2, cap x4) recovery search.
+  Footage is rendered scene frames or supplied PNG files; a
+  featureless seed is refused by name; `store` saves the record
+  for `track_camera`. Colour is load-bearing: distinct albedos
+  can be luminance-matched (measured: the first test scene's
+  red/blue/green all sat at ~0.45 luminance and a grayscale
+  tracker saw flat patches).
+- **Camera solve** (`track_camera`): Levenberg-Marquardt PnP
+  over the renderer's exact projection (look_at + perspective,
+  pixel = (ndc*0.5+0.5)*size), 5 parameters (eye xyz, pitch,
+  yaw), numeric central-difference Jacobian, sequential init,
+  lost observations excluded and counted, frames with fewer
+  than 4 known points reported unsolved with the reason.
+  Optional bake to a camera node plus location/rotation clip.
+  Roll is not solved: the renderer derives its view from
+  pitch/yaw only, so roll is unobservable in Kilnz footage —
+  named in the result, not hidden.
+- **Ground-truth measurement** (`track_validate`): synthetic
+  footage along a known camera path, truth from the renderer's
+  own projection, reports per-point drift, lost frames, and
+  camera eye/forward error solved from tracked points and from
+  exact projections (the solver-only floor), init perturbed by
+  `init_offset` (default 0.3 m) and 3 degrees. Measured on the
+  test scene (24 frames, 320x180, six interior points on
+  textured front faces of three blocks spread in depth, eye
+  (4,2,6.5) to (-4,2,6.5) looking at (0,0.5,0)): **mean drift
+  0.27 px, max 0.97 px, 0 lost**; camera from tracked points
+  mean eye error 0.08 m, forward error 0.54 degrees,
+  reprojection RMS 0.19 px; solver from exact projections mean
+  eye error 0.007 m. The store -> solve -> bake workflow
+  recovers the swing endpoints within 0.15 m in the suite.
+  Controlled PNG footage (random-noise patch translating
+  3 px/frame) tracks exactly (score 1.0, position exact).
+- **Bugs found by measurement, fixed at root cause:** (1) NCC
+  variance floor: a flat patch's float-noise numerator divided
+  by near-zero variance scored 1.166 (> 1, mathematically
+  impossible) and flat sky won the search; variance under
+  n*0.25 now returns no-signal. (2) Global NCC search over
+  flat-shaded colour partitions has false peaks scoring 0.95+
+  tens of pixels away; the local KLT step is now primary and
+  cannot jump to them. (3) The preview renderer's missing
+  texture sampling (above) made scene footage featureless
+  inside faces.
+- **Op surface:** 494 → 502, opset
+  `1:502:fnv1a:c08750c252a6c024`. Eight new ops, each with a
+  same-name DSL verb; V1 no-verb count stays at the cap of 42.
+  Stale pins updated across the suite (op counts, opset strings
+  and bare hashes, `ops_generic` 446 → 454).
+- **Verification:** clean build from scratch (`make clean` then
+  full rebuild), 0 warnings/errors; op sync exit 0 (502
+  dispatched/advertised/initialize/ping/documented, 42 no-verb);
+  vision gates exit 0; doc sync exit 0 (op count 502). Full
+  pytest **1328 passed, 7 skipped, twice** (13 new tests in
+  `tests/test_p14_sequencer.py`; baseline at base was 1315/7).
+  Scene layout changed (`SeqState` on Scene), so results were
+  only trusted after the clean rebuild — the slice 5
+  stale-object lesson. One environmental incident recorded for
+  honesty: two overlapping background builds in this worktree
+  raced each other and deleted the kiln binary mid-pytest twice
+  (92 passed, then fixture errors); killing both, rebuilding
+  once, and re-running gave the green counts above. That was
+  build-process contention, not a code failure.
+- **Honestly not carried / still open:** no audio in the
+  sequencer (no audio surface exists to carry); image strips
+  are nearest-neighbour stretched PNG only; camera roll
+  unobservable and unsolved; PnP needs >= 4 known 3D points per
+  frame and a caller-supplied init (no structure-from-motion —
+  3D points are inputs, not solved); geometric corners and
+  points that become occluded are measured template-tracking
+  failure modes — on the original corner scene mean drift was
+  5-17 px per point with scores above 0.9, because the patch
+  content itself changes as the camera swings; track interior
+  textured surface points. Preview texture sampling covers
+  base colour only (normal/occlusion/emissive/metallic-roughness
+  maps are not sampled by the preview; the path tracer samples
+  base colour and metallic-roughness). The assimp FBX import
+  translation bug was untouched in this slice per scope and
+  fixed in the commit below this one (see the FBX section
+  above).
+
+## v4.0 slice 8 — P15 FreeCAD tail (Dec 11, 2026)
+
+Branch `kilnz/v4.0/p15-freecad-tail`, base `39844a6` (P14 done:
+502 ops, 1330 tests). Recon first: STEP/IGES faceted read/write
+(Family H), the sketch solver + solid kernel (P7),
+geometry-intelligence measures (Families B/G — `geo_mesh_diff`
+nearest-vertex Hausdorff, defect surveys, health scores) and
+character rigging with two-bone IK (Pillar 3 / Family I)
+already existed and were not rebuilt. The gaps were Draft,
+Path/CAM, Robot, BIM, Inspection (closest-surface, not
+nearest-vertex) and direct Measure queries. Built in
+`engine/src/scene/p15.{hpp,cpp}` (~1,500 lines), state on the
+Scene as JSON (`P15State`, like `SeqState`) so save/load, undo
+and the journal round-trip drafts, robots and BIM records.
+
+- **Draft** (`draft_create/add/report/export`): named 2D entity
+  sets on an xy/xz/yz plane — line, rectangle, circle, arc,
+  polyline (open/closed), dimension, annotation. Dimension
+  values are measured from endpoints, never typed in. Report:
+  entity count, total geometry length (dimensions/annotations
+  excluded), closed area (rectangle/circle/closed polyline
+  shoelace), bounds, per-entity length/area. Export: real SVG
+  (y-flipped group transform, viewBox from measured bounds,
+  dimension/annotation text counter-flipped) and minimal DXF
+  ENTITIES (LINE/CIRCLE/ARC/TEXT). Measured: rectangle 4x3
+  perimeter 14 / area 12, circle r=2 length 4pi / area 4pi,
+  closed polyline (3-4-5 triangle legs) length 12 / area 6,
+  dimension (0,0)-(3,4) value 5. Zero-length line,
+  non-positive radius/size, duplicate draft, unknown
+  draft/kind/plane refused by name. No constraint solver —
+  that is the P7 sketch, and draft does not pretend to be it.
+- **Path/CAM** (`cam_toolpath`): 2.5D profile (inside/outside),
+  pocket (concentric offsets at `stepover` x tool diameter,
+  centre line/point cut last) and drill (named points) for
+  rectangle/circle profiles. Tool-centre path offset by the
+  tool radius; stepdown passes `ceil(depth/stepdown)` reach
+  full depth; G-code in millimetres (scene metres x1000,
+  stated in the result and the program header) with
+  G21/G90/G17, M3 S<spindle>, rapids at safe_z, plunges at
+  plunge feed, G1 cutting at feed, M5/M30. Arcs are segmented
+  into linear moves so the returned points and the program
+  describe the same path. Measured: 0.2x0.1 pocket, 0.01 tool
+  — every cutting point within |x| <= 0.095, |y| <= 0.045
+  (inset exactly the tool radius), 3 passes for
+  depth 0.03 / stepdown 0.01 (0.025 rounds up to 3), cut
+  length 11.4 m over all passes/contours, z reaches -0.03;
+  circle profile R=0.05, tool 0.01, inside — point radii
+  0.045; outside profile radii 0.055; drill points exact xy,
+  z to -depth. Tool larger than the profile/pocket refused
+  with both sizes named. No machine is controlled and no
+  post-processor dialect beyond plain linear G-code is claimed.
+- **Robot** (`robot_create/fk/ik`): serial kinematic chain,
+  each joint rotates about its axis (x/y/z or vector) then
+  translates by its link vector (`length` = link along local
+  X). FK is exact composition reporting base + joint origins
+  + end effector. IK is damped least squares over a numeric
+  Jacobian with backtracking (a step that grows the error is
+  never accepted) and joint limits clamped every iteration.
+  Measured: 2-link z arm L=1,1 — [0,0] -> (2,0,0),
+  [90,0] -> (0,2,0), [90,-90] -> (1,1,0) with mid joint
+  (0,1,0); IK to (1,1,0) converged, error 4.4e-14 m,
+  6 iterations, FK round-trips; unreachable (3,0,0) reports
+  converged=false, error 1.0 m; limits respected under
+  clamping. Position only — orientation targets are not
+  solved and not claimed.
+- **BIM** (`bim_element/report`): parametric wall (along X,
+  height Y, thickness Z, rectangular openings cut as real
+  segment geometry — full-height slabs between openings plus
+  below/above each), slab, column, beam. Each creates a mesh
+  node and a quantity record; analytic volume and measured
+  mesh volume both reported. Measured: wall 6x3x0.2 with
+  openings 1x2.1 (sill 0) and 1.2x1.2 (sill 0.9) — analytic
+  volume 2.892, mesh volume 2.8920001, face area 18, opening
+  area 3.54, net face 14.46, watertight; slab/column/beam
+  volumes exact. Overlapping, out-of-wall and too-tall
+  openings refused. `bim_report` totals by kind. No IFC
+  export claimed.
+- **Inspection** (`inspect_deviation`): sample vertices of a
+  mesh node against the triangles of a reference node, both
+  world space, closest point on triangle (Ericson region
+  tests, double precision), sign from the reference face
+  normal at the closest point. Measured: identical mesh max
+  deviation 0; cube translated +0.01 x — max 0.01, mean
+  0.005, RMS 0.01/sqrt(2), signed mean +0.005, 50% within
+  0.005, worst point x=1.01; cube scaled 2.02 vs 2.0 — every
+  corner deviation sqrt(3)*0.01, signed mean positive
+  (float32 positions move these by ~1e-8, test tolerance
+  1e-6). Samples are vertices, not face interiors — stated,
+  so a face-centre bulge between vertices is not measured.
+- **Measure** (`measure_query`): distance (2 points or node
+  origins), angle (degrees, vertex middle), length (polyline
+  or NURBS curve via `curve_arc_length`), area and volume
+  from world triangles. Measured: distance 5 (3-4-5), angle
+  90, polyline length 7, cube 2^3 area 24 / volume 8.
+- **Persistence:** draft + robot + BIM survive save/load
+  (report counts, FK and quantities read back); DSL verbs for
+  all 12 ops smoke-tested.
+- **Op surface:** 502 → 514, opset
+  `1:514:fnv1a:a82a0005409be5d3`. Twelve new ops, each with a
+  same-name DSL verb; V1 no-verb count stays at the cap of 42.
+  Stale pins updated across the suite (op counts, opset
+  strings and bare hashes, `ops_generic` 454 → 466).
+- **Verification:** clean build from scratch (`make clean`
+  then full rebuild), 0 warnings/errors; op sync exit 0 (514
+  dispatched/advertised/initialize/ping/documented, 42
+  no-verb); vision gates exit 0; doc sync exit 0 (op count
+  514). Full pytest **1363 passed, 7 skipped, twice** (33 new
+  tests in `tests/test_p15_freecad_tail.py`; baseline at base
+  was 1330/7). Scene layout changed (`P15State` on Scene), so
+  results were only trusted after the clean rebuild — the
+  slice 5 stale-object lesson.
+- **Honestly not carried / still open:** no draft constraint
+  solver, layers, or dimension styles; CAM is 2.5D
+  rectangle/circle only (no arbitrary profile polygon, no
+  3D surfacing, no tool library, no feeds/speeds calculation
+  — feed and spindle are caller-supplied and recorded); robot
+  IK is position-only with no collision avoidance, dynamics
+  or trajectory planning; BIM is box elements only (no
+  pitched roofs, stairs, MEP, IFC); inspection samples
+  vertices only. STEP/IGES remain the Family H faceted subset.
+
+## v4.0 slice 9 — P16 MSPaint floor, agent-only (branch `kilnz/v4.0/p16-agent-floor`)
+
+Jesse redefined P16 on Dec 11, 2026 (~02:04 MST): "Redefine P16
+as an agent-only acceptance floor" — the eight PROPOSAL.md §5
+criteria judged by an agent working through the protocol, not a
+human at a canvas. Kilnz remains AI-only (Jesse, Dec 7, 2026; V2).
+
+- [x] **Acceptance harness** (`tools/p16_acceptance.py`): drives
+      the real binary over JSON-RPC, counts every interaction, and
+      reports each criterion separately with its original wording,
+      its agent translation written beside it, and measured
+      evidence. Exit 0 only when all eight pass; a raised
+      criterion is reported as a failed criterion, never hidden.
+      `tests/test_p16_agent_floor.py` (10 tests) runs the harness
+      once and asserts every criterion on its own evidence.
+- [x] **Criterion 1 — under 5 interactions:** blank session →
+      `ux_prompt_to_asset` → `export` = **2 interactions**, GLB
+      1,760 bytes, `glTF` magic, red cube 12 triangles.
+- [x] **Criterion 2 — zero vocabulary:** brief plus every
+      default-path message (prompt result, summary, assumption
+      questions, plain error) scanned for modifier/vertex/UV —
+      **no hits**. Depth vocabulary appears only in the explicitly
+      requested detail view (criterion 5).
+- [x] **Criterion 3 — prompt to visible result:** one brief
+      ("a red cube next to a blue sphere") returns one named result
+      (blue Sphere, 528 triangles); the next interaction renders
+      160×120 with 291 distinct colours, 598 red-dominant and 166
+      blue-dominant pixels.
+- [x] **Criterion 4 — plain failure, one fix:** all 10 catalogued
+      patterns, live dispatcher failures (not found, mistyped op,
+      detail target missing, duplicate name) and an unmatched
+      failure each produce exactly one plain sentence and exactly
+      one next action, no modelling jargon in either. **Failed
+      first, fixed:** two fixes offered alternatives ("or …") and
+      the unmatched fallback repeated the raw error verbatim,
+      jargon included. Fixes now name one action; the raw error
+      stays in the structured result only.
+- [x] **Criterion 5 — depth one step away:** summary finishes the
+      asset; one further `ux_progressive` detail interaction
+      reaches vertices/UVs/material/bounds. Depth is never
+      required to export.
+- [x] **Criterion 6 — undo total and narrated:** 85 mutating
+      interactions, 85 `ux_explain_undo` narrations, back to 0
+      objects, undo exhausted at blank. **Failed first, fixed:**
+      undo was capped at 80 snapshots (journal at 4,096); both
+      caps are removed, so total is literal.
+- [x] **Criterion 7 — entry paths byte-identical:** English prompt
+      path and explicit protocol path from the same red-cube spec
+      export GLBs with identical SHA-256
+      (`c895078a…a9a2c8`, 1,760 bytes each). There is no human
+      path; these are the two agent entry paths that replace it.
+- [x] **Criterion 8 — session handoff, no state loss:** agent one
+      builds, marks, selects, moves, saves; agent two opens in a
+      fresh engine process — marker present, undo reaches the
+      first agent's move ("Moved Cube 0.25 m to the right."),
+      journal restored (9 entries at measurement), finished GLB
+      and scene identical to an uninterrupted session.
+      **Failed first, fixed:** save wrote the scene only, losing
+      undo and journal. Save now writes the whole session (scene
+      plus `_session`: undo, redo, journal, tick) through both
+      RPC and DSL save/open; restore validates everything before
+      touching the live session; a plain scene JSON with no
+      `_session` record still loads undoably. Factory-ground
+      serialization is normalized so save/load is byte-stable.
+- [x] **Op surface:** no new ops — 514 before and after, opset
+      `1:514:fnv1a:a82a0005409be5d3` unchanged, V1 no-verb count
+      stays at the cap of 42.
+- [x] **Verification:** clean build from scratch (`make clean`
+      then full rebuild), 0 warnings; op sync exit 0 (514
+      dispatched/advertised/initialize/ping/documented, 42
+      no-verb); vision gates exit 0; doc sync exit 0 (op count
+      514). Full pytest **1373 passed, 7 skipped, twice** (10 new
+      tests; baseline at base was 1363/7). The host was replaced
+      mid-build (libassimp vanished, link killed); assimp was
+      reinstalled and the clean rebuild completed before any
+      result was trusted.
+- **Honestly not carried / still open:** criterion 4 is measured
+  over the full plain-error catalog plus representative live and
+  unmatched failures — no harness can enumerate every possible
+  future error string, so the unmatched fallback is the guarantee
+  for the rest. Whole-session saves are larger than scene-only
+  saves (every undo snapshot is a full scene); that is the price
+  of total undo across a handoff, stated rather than hidden.
+
+## v4.0 slice 10 — beyond v3.0: collaborative agent modelling (branch `kilnz/v4.0/collab-journal`)
+
+Jesse ordered v4.0 driven to the end including the beyond-3.0
+items (Dec 11, 2026 ~02:06 MST). ROADMAP-4.0.md beyond-v3.0:
+"Collaborative agent modelling: two agents building one scene
+through the same journal, with conflicts as first-class data."
+
+Already built and reused, not rebuilt: Family D agent protocol
+(named actors, locks/leases, transactions, receipts), Family C
+provenance (journal, replay-diff lineage), Family J crew fanout
+and request queue, P16 whole-session save/open. The genuine gap
+was several actors modelling in ONE scene through the shared
+journal; that is what this slice built (`engine/src/scene/
+collab.{hpp,cpp}`, `CollabState` on Scene, serialized).
+
+- [x] **Presence** (`collab_join`/`collab_leave`/
+      `collab_presence`): register of who is in the scene
+      (present/left, join tick, join count), last action per
+      actor read from the journal, unjoined journal actors named
+      as `not_joined`, head = journal length + FNV-1a hash + tick.
+      Re-join while present is a no-op success; leaving while
+      absent refuses. The three collab read ops are not journaled
+      — they read the journal itself, and journaling them would
+      move the head under every actor who checks it.
+- [x] **Shared-journal submission** (`collab_submit`): an actor
+      submits an op batch against the journal head it authored
+      against (`base`, optional `base_hash` verified). Touch sets
+      are name-based and conservative (identity fields
+      target/name/mesh/object/node/parent/child; no identity,
+      index targets, and scene-wide ops touch `*`). Every
+      mutating entry since the base is scanned: disjoint merges
+      in journal order (deterministic), intersecting refuses with
+      each conflict named (journal index, actor, op, objects,
+      submission) and nothing applied. The refusal is journaled
+      with its conflict record — conflicts as first-class data,
+      readable back through `collab_log`. Batches apply atomically
+      (clone-validate, journal-silent live apply, rollback).
+      Journal entries now stamp `actor` and `mutated`.
+- [x] **Per-actor undo** (`collab_undo`): undoes the actor's own
+      latest submission (or by id; another actor's refused) by
+      replaying the journal with that submission skipped — other
+      actors' work stands. Refuses, naming the blocking entry,
+      when later work touched the same objects; already-undone
+      submissions and their undo entries don't block (net effect
+      zero). Registry is history and is restored from live; the
+      logical tick never goes backwards.
+- [x] **Journal log + replay** (`collab_log`, `collab_replay`):
+      the shared journal readable with actor/op/ok/mutated/
+      touches and submission/conflict records; replay rebuilds
+      the scene from the journal alone and compares full scene
+      JSON byte-for-byte against live.
+- [x] **Measured** (`tests/test_collab_journal.py`, 14 tests):
+      two actors' disjoint concurrent batches merge to a GLB
+      byte-identical (SHA-256) to sequential application;
+      same-object conflict refused and named, nothing applied,
+      conflict readable in the log, rebased batch then lands;
+      scene-wide batch conflicts with anything; batch atomicity
+      (inner failure applies nothing); per-actor undo isolation
+      by node positions; undo refused over dependent work then
+      freed once that work is undone; journal replay
+      byte-identical; session save/open handoff keeps presence,
+      submissions and undo working after restore.
+- [x] **Op surface:** 7 new ops (`collab_join`, `collab_leave`,
+      `collab_presence`, `collab_submit`, `collab_undo`,
+      `collab_log`, `collab_replay`), each with a same-name DSL
+      verb — 514 → 521, opset `1:521:fnv1a:8c2094428e23770c`,
+      V1 no-verb count stays at the cap of 42.
+- [x] **Verification:** clean build from scratch (Scene layout
+      changed), 0 warnings; op sync, vision gates and doc sync
+      exit 0 (op count 521). Full pytest **1387 passed,
+      7 skipped** (14 new tests; baseline at base 1373/7).
+- **Honestly not carried / transport limits:** there is no
+  network server and no multi-process sync — actors share one
+  engine through the RPC surface; "concurrent" means batches
+  authored against the same head, serialized by the engine in
+  journal order. Touch sets are name-based: two different
+  objects sharing a name conflict conservatively, and a batch
+  with no nameable identity is scene-wide. Nested undo replay
+  is O(n²) in journal length in the worst case. A submission
+  whose journal entry is absent (scene-only save from before
+  P16) cannot be undone and says so.
+
+## v4.0 slice 11 — beyond v3.0: public asset marketplace (branch `kilnz/v4.0/asset-marketplace`)
+
+Provenance as product. What already existed and was reused, not
+rebuilt: Family C provenance (manifest, recipe hash, lineage),
+Family J catalogue + lifecycle + release bundles, P17 factory
+brief-to-catalogue, Family F verification gates, Family D
+receipts. The gap was the marketplace layer itself: list,
+discover, inspect provenance, acquire with delivered bytes
+verified, and a transaction ledger.
+
+- [x] **Listing** (`market_list`): snapshots the named node's
+      subtree as GLB bytes frozen at listing time, SHA-256
+      content hash, seller/title/tags/licence/price recorded,
+      Family C provenance manifest of the asset (per-mesh
+      geometry hashes + recipe hash) and the Family F gate
+      verdict measured at listing time stored on the listing.
+      Skinned assets and snapshots over 64 MiB refused by name;
+      animation clips not carried (recorded on the listing);
+      materials/textures carried whole.
+- [x] **Discovery** (`market_search`, `market_listing`): filter
+      by text, tag, seller, price ceiling, status; detail view
+      carries the full manifest and gate record, never the
+      payload bytes.
+- [x] **Acquisition** (`market_acquire`): verifies payload and
+      manifest hashes against the listing before granting a
+      licence; mismatch refuses naming both hashes and grants
+      nothing. Optionally writes the delivered GLB to a path.
+      Self-acquisition, duplicate licence, and delisted
+      acquisition refused by name.
+- [x] **Verification** (`market_verify`): delivered bytes (file
+      or stored payload) checked against the listing — expected
+      vs actual SHA-256 plus manifest check, so tampering fails
+      by name.
+- [x] **Delist + ledger** (`market_delist`, `market_ledger`):
+      seller-only withdrawal; append-only ledger with
+      per-actor sold/bought/net totals.
+- [x] **Measured** (`tests/test_marketplace.py`, 10 tests):
+      listed content hash equals Python hashlib SHA-256 of the
+      delivered GLB; snapshot frozen against later scene edits;
+      one flipped byte in the delivered file fails verification
+      with both hashes named; search returns exactly the
+      matching listings across query/tag/seller/price filters;
+      refusals grant nothing (ledger count unchanged); ledger
+      balances (alice sold 50/bought 40/net +10, bob net −25,
+      carol net +15, nets sum to zero, recorded total 90);
+      marketplace survives whole-session save/open with ids not
+      reused; all 7 DSL verbs smoke-tested.
+- [x] **Op surface:** 7 new ops (`market_list`, `market_search`,
+      `market_listing`, `market_acquire`, `market_delist`,
+      `market_verify`, `market_ledger`), each with a same-name
+      DSL verb — 521 → 528, opset
+      `1:528:fnv1a:78a2100e495bf010`, V1 no-verb count stays at
+      the cap of 42.
+- [x] **Verification:** clean build from scratch (Scene layout
+      changed), 0 warnings; op sync, vision gates and doc sync
+      exit 0 (op count 528). Full pytest **1397 passed,
+      7 skipped, twice** (10 new tests; baseline at base
+      1387/7).
+- **Money boundary, honestly not carried:** price is recorded
+  data only. No payment provider is connected, no money moves,
+  and every listing, acquisition and ledger entry states
+  settlement as "not settled — no payment rail connected".
+  Whether this becomes a real-money mem20 shop product is
+  Jesse's master decision; this slice builds the machinery
+  that decision would switch on and fakes no payment success.
+  Payloads ride in scene JSON (base64), so undo snapshots and
+  session saves carry them — the stated price of frozen,
+  hash-verified delivery.
+
+## v4.0 slice 12 — beyond v3.0: manufacture-grade solid kernel (done, Dec 11, 2026)
+
+Branch `kilnz/v4.0/solid-kernel-manufacture`, base `baefe84`
+(slice 11). Jesse's explicit go-ahead past the execution-risk
+flag on the worktree checkout, Dec 11, 2026 09:15 MST. This is
+the final piece of v4.0: with it, **v4.0 is complete** — all
+P0–P17 phases plus all three beyond-v3.0 items (collaborative
+agent modelling, public asset marketplace, manufacture-grade
+solid kernel).
+
+Recon first: P7's kernel was real (B-Rep, exact segment CSG,
+NURBS + loft/sweep/revolve, fillets, sketch solver) and was not
+rebuilt. The manufacture-blocking gaps, verified live before
+editing: classification used a face-plane test that was the
+convexity dependence itself (`solid_create torus` refused "not
+convex"); a lofted cylinder at default density (nu=64, nv=32)
+unioned with a box failed "T-junction splitting did not
+converge"; no wall-thickness/overhang/manufacture check existed
+anywhere in the engine; `solid_check` failed on the first
+defect only.
+
+- [x] **General boolean** (`solid.cpp`): BVH over operand
+      triangles; classification per split piece against the
+      other solid's actual surface (ray parity in 6 directions
+      with degenerate-crossing detection and retry, exact
+      generalized winding-number fallback); coincident-patch
+      ownership (closest-surface distance + parallel normals,
+      B copy dropped, A decides by normal direction and mode);
+      closed-loop intersection splitting (loop inside a face:
+      inside piece + bridged outside piece); ear-clip
+      triangulation with collinear pruning, on-edge ear
+      blocking and diagonal-inside checks; worklist T-junction
+      splitting with a vertex grid (was pass-based with a
+      20-pass cap — the NURBS density failure) and a tight
+      on-edge tolerance; duplicate-sliver-ear removal,
+      opposite-duplicate cancellation and single-triangle
+      boundary-hole fill for the curve-sliver configurations
+      measured below. Operands must be valid closed solids; an
+      invalid operand or result is refused with the defect
+      named, never stored wrong.
+- [x] **`solid_create` accepts torus; `solid_from_mesh` accepts
+      any closed mesh** (zero-area faces dropped; open mesh
+      refused with boundary/non-manifold counts named).
+      Fillets remain convex-only and refuse non-convex input
+      by name. `solid_stats` surface area via Newell;
+      `solid_to_mesh` ear-clips non-convex faces.
+- [x] **`solid_manufacture_check`** (1 new op, same-name DSL
+      verb): solid by name or mesh node target; thresholds
+      `min_wall`, `max_overhang_fraction`, `overhang_angle`
+      (default 45), `build_dir` (default [0,0,1]),
+      `allow_voids`, validated by name. Report: watertight /
+      boundary / non-manifold / degenerate counts, shells,
+      enclosed voids + void volume, separate bodies,
+      self-intersections + first crossing points, volume /
+      area / triangles, sampled min/median wall thickness
+      (inward ray from every surface triangle centroid; sample
+      count, location and method stated — a sampled minimum,
+      not a proof), overhang area/fraction with base-plate
+      area separate, held tolerances (min edge, min face area,
+      max planarity deviation, bbox), verdict + every defect
+      named. The op succeeds when the part exists; the verdict
+      is in the data.
+- [x] **Measured** (`tests/test_manufacture_kernel.py`, 17
+      tests): torus [2,1,2] seg64 volume 0.444100 vs analytic
+      0.447685 (−0.8% tessellation); torus/box union 1.330004,
+      intersect 0.114096, difference 0.330004, identities exact
+      to 1e-6; torus/torus identities exact; loft nu=64/nv=32
+      + box union 6.317225, intersect 0.955807, identity exact
+      against loft 6.273032 + box 1.0 (also pinned in
+      `test_nurbs.py`, flipped from the density-limit test);
+      L-bracket volume 3.0 exact, drilled 2.75 exact;
+      cylinder hole through a 2-cube 6.439277, exactly the
+      tessellated 32-gon prism removed; revolve-torus
+      round-trip and boolean (flipped in `test_nurbs.py`);
+      manufacture: unit cube pass (min wall exactly 1.0, 12
+      samples, overhang 0, base area 1.0), 0.01 plate fails
+      min_wall 0.02 naming thickness/location/samples, hollow
+      cube fails on 1 enclosed void of 0.125 and passes with
+      `allow_voids`, sphere seg48 overhang 0.150596 vs
+      analytic cap 0.146447, joined overlapping cubes fail
+      with separate-bodies + self-intersection defects, open
+      plane fails not-watertight; end-to-end bracket: sketch →
+      extrude → drill → manufacture pass (min wall 0.25) →
+      tessellate → solid round-trip same volume/verdict → STL
+      export (64 triangles).
+- [x] **Op surface:** 1 new op (`solid_manufacture_check`)
+      with a same-name DSL verb — 528 → 529, opset
+      `1:529:fnv1a:ac525189e4e0bf22`, V1 no-verb count stays
+      at the cap of 42.
+- [x] **Verification:** clean build from scratch, 0 warnings;
+      op sync, vision gates and doc sync exit 0 (op count
+      529). Full pytest **1414 passed, 7 skipped, twice**
+      (17 new tests; baseline at base 1397/7).
+- **Honestly not carried:** fillets convex-only (named
+  refusal); a star intersection configuration (three or more
+  chains meeting at one interior point) refused by name;
+  wall thickness is a sampled minimum, not a proof over the
+  whole surface; coincident surfaces triangulated differently
+  can still fail validation, honestly, rather than being
+  silently repaired; sweep closed-seam kink, no sketch
+  revolve, and single-edge fillet scope unchanged. STL import
+  is an unwelded triangle soup, so `solid_from_mesh` on an
+  imported STL refuses with its boundary-edge count named
+  (the manufacture check on such a mesh names the same
+  defects); welding on import is not built here.

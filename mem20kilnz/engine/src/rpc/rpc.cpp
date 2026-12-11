@@ -457,7 +457,7 @@ bool m_save(Session& s, const json& params, json& result, int& code, std::string
         return false;
     }
     std::string err;
-    if (!save_scene(s.doc.scene, path, err)) {
+    if (!save_document(s.doc, path, err)) {
         code = rpc::err::kIoError;
         message = err;
         data = {{"path", path}};
@@ -465,6 +465,7 @@ bool m_save(Session& s, const json& params, json& result, int& code, std::string
     }
     result = json::object();
     result["path"] = path;
+    result["session"] = true;
     return true;
 }
 
@@ -480,10 +481,11 @@ bool m_open(Session& s, const json& params, json& result, int& code, std::string
         code = rpc::err::kInvalidParams;
         return false;
     }
-    // Same as the `open` meta command: undoable, so a wrong file is recoverable.
-    s.doc.push_undo();
+    // A session document restores scene, undo, redo, journal and tick
+    // exactly (the P16 handoff); a plain scene JSON loads undoably.
     std::string err;
-    if (!load_scene(s.doc.scene, path, err)) {
+    bool session_restored = false;
+    if (!load_document(s.doc, path, err, &session_restored)) {
         code = rpc::err::kIoError;
         message = err;
         data = {{"path", path}};
@@ -492,6 +494,7 @@ bool m_open(Session& s, const json& params, json& result, int& code, std::string
     result = json::object();
     result["path"] = path;
     result["nodes"] = static_cast<int>(s.doc.scene.nodes.size());
+    result["session_restored"] = session_restored;
     return true;
 }
 

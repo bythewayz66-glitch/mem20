@@ -475,50 +475,292 @@ remains unbuilt — v3.0 is fully complete.
 Everything left in P0–P17, plus the beyond-v3.0 items. A phase
 below is "planned" in `roadmaps/kilnz.json` unless noted otherwise.
 
-### P2 Package — planned in the roadmap; code already exists
+### P2 Package — done (v4.0 slice 1, Dec 10, 2026)
 pyproject, console script, hardened RPC client, engine build
-harness, keys from `/opt/mem20/secrets/.env` only. The package
-already exists in the repo, so this phase needs a status
-correction at phase close, not new work from scratch.
+harness, keys from `/opt/mem20/secrets/.env` only. Verified live
+on branch `kilnz/v4.0/p2-package` from `ea32c20`: console scripts
+`mem20kilnz`/`kiln` run, engine builds clean (0 warnings, 0 errors),
+op count 452 live, full pytest 1144 passed / 7 skipped, ruff clean
+on the P2 files. Status corrected in `roadmaps/kilnz.json`; no new
+code was needed — the package already existed.
 
-### P3 Interop, finished — planned
+### P3 Interop, finished — done
 STL, PLY, USD, Alembic on top of the v1.5 FBX/OBJ/GLB work,
-round-trip gate, loss prediction.
+round-trip gate, loss prediction. USD/USDZ and Alembic were already
+built (Family H cleanroom USD, H17 Ogawa .abc via the real SDK,
+Blender-verified both directions); this slice built what was left:
+cleanroom STL (binary + ASCII) and PLY 1.0 (ASCII write, ASCII +
+binary little-endian read), wired into `write_format` /
+`read_format`, the `FormatCaps` table, the dispatcher, the RPC op
+list and DSL verbs (`interop_stl`, `interop_ply`). The round-trip
+gate now covers all ten formats by default (glb, fbx, obj, step,
+iges, usd, usdz, abc, stl, ply) and loss prediction covers the new
+formats from the same table. Verified live on branch
+`kilnz/v4.0/p3-interop` from `99b5371`: clean build (0 warnings),
+op count 453 → 455, full pytest 1177 passed / 7 skipped twice,
+gates green. Evidence in `TODO.md`.
 
-### P4 Rigging, finished and P5 Materials/PBR, finished — planned
+### P4 Rigging, finished and P5 Materials/PBR, finished — done (v4.0 slice 3, Dec 10, 2026)
 Node-graph shading, procedural textures, baking, IBL, full glTF
-PBR compliance, on top of v1.5 Pillars 1 and 3.
+PBR compliance, on top of v1.5 Pillars 1 and 3. Procedural
+textures, baking and IBL were already built (P10/P11); this slice
+built what was left: a material shader graph (value/color/
+texture/mix/math/normal_map into one output node, demand-driven,
+named cycle/type/range errors, exactly the material the
+equivalent `set_material` sequence produces) and the full glTF
+2.0 core PBR material model (opacity/alpha mode/double-sided/
+normal scale/occlusion strength, exported only when non-default
+so untouched materials export as before, read back on import,
+validated by `pbr_check`). The two Pillar 3 leftovers closed:
+`rig_check` runs inside `gate_validate` when a skinned mesh
+exists, and the Blender 5.2.0 re-pose check (two-bone sphere and
+full 19-bone biped) is in the suite — it found and fixed a real
+bug (`skin` measured mesh-local vertices against world bone
+positions). Verified live on branch
+`kilnz/v4.0/p4p5-rigging-materials` from `26b6f2c`: clean build
+(0 warnings), op count 455 → 466, full pytest 1213 passed /
+7 skipped twice, gates green. FBX/OBJ do not carry the new PBR
+fields; KHR_materials_* extensions are reported as not held.
+Evidence in `TODO.md`.
 
-### P6 Animation, all of it — planned
+### P6 Animation, all of it — done (v4.0 slice 4, Dec 11, 2026)
 Curves, interpolation, easing, drivers, NLA, procedural gaits,
-motion planning.
+motion planning. Clips/key/step-linear-bezier, procedural gaits
+and goal motion plans already existed (Pillar 3, Family I); this
+slice built the gaps: 28 analytic easing curves on every segment,
+f-curve editing (`curve_report`/`curve_edit`, retime collision
+refused), drivers (named expressions, cycle-refused,
+dependency-ordered), NLA strip layering (repeat/weight/fades,
+replace/additive), `anim_bake` (stack + drivers to a plain clip —
+the glTF export path for all three, named by loss prediction
+until baked) and `motion_path` (arc-length Catmull-Rom root
+motion at constant speed, facing travel). Verified live on
+branch `kilnz/v4.0/p6-animation` from `3c991c9`: clean build
+(0 warnings), op count 466 → 479, full pytest 1267 passed /
+7 skipped, gates green, V1 no-verb count stays 42. Evidence in
+`TODO.md`.
 
-### P8 Curves, text, metaballs, volumes, clouds — planned
+### P8 Curves, text, metaballs, volumes, clouds — done (v4.0 slice 5, Dec 11, 2026)
+NURBS curves/surfaces with loft/sweep/revolve (P7), homogeneous
+fog (P11), procedural noise textures (P10) and voxel surface
+nets already existed; this slice built the gaps: text extruded
+from a real host TrueType font (cleanroom glyf/cmap/hmtx/kern
+reader, triangulated with holes, watertight, measured advance/
+cap height/volume), metaballs as a compact-support implicit
+field with analytic evaluation and scalar-field surface-nets
+polygonization (volume measured against the analytic
+iso-sphere), bounded fBm cloud volumes rendered by delta
+tracking with quadrature shadow transmittance (constant density
+reproduces Beer-Lambert exactly), and curve finishing
+(`curve_measure` arc length/bounds, capped `curve_mesh` bevel
+tube). Verified live on branch `kilnz/v4.0/p8-curves-text` from
+`b1d2233`: clean build (0 warnings), op count 479 → 489, full
+pytest 1289 passed / 7 skipped, gates green, V1 no-verb count
+stays 42. Evidence in `TODO.md`.
 
-### P12 Physics — planned
-Cloth, soft body, particles, rigid body, collision, force fields.
+### P12 Physics — done (v4.0 slice 6, Dec 11, 2026)
+Collision-proxy gate checks (Family F), motion plans (Family I),
+voxel/sculpt (P10) and the clip machinery (P6) already existed;
+this slice built the dynamics: rigid bodies (spheres/oriented
+boxes, inertia tensors, angular velocity, sequential-impulse
+contacts — sphere-sphere, sphere-box, box-box SAT, shapes vs
+planes — restitution and Coulomb friction, distance-rod and
+spring constraints), PBD cloth (structural/shear/bend, plane and
+sphere colliders) and soft bodies (mesh-edge constraints plus a
+volume/pressure constraint), a seeded particle emitter (rate/
+burst, cone spread, lifetime, drag, plane bounce), and analytic
+force fields (gravity/wind/wind-drag/drag/vortex/attractor)
+shared by every solver. Fixed-step deterministic CPU simulation
+in double precision; every claim measured against an analytic
+result (free fall exact under velocity Verlet, rebound at e^2 of
+the drop, pendulum period 2*pi*sqrt(L/g), elastic velocity
+exchange, cloth constraint error/clearance, soft volume recovery,
+particle count arithmetic and seed determinism). Simulations bake
+into clips that ship in a GLB: location/rotation/scale tracks for
+rigid bodies and particles, shape keys plus a morph-weights clip
+for cloth/soft (glTF morph-target export is new in this slice).
+Verified live on branch `kilnz/v4.0/p12-physics` from `16de399`:
+clean build (0 warnings), op count 489 → 494, full pytest 1315
+passed / 7 skipped, gates green, V1 no-verb count stays 42.
+Evidence in `TODO.md`. Named limits: one contact point per pair
+(not a stacking engine), no mesh-mesh collision, no cloth
+self-collision, morph export only for zero-valued shape keys.
 
-### P14 Sequencer + motion tracking — planned
+### P14 Sequencer + motion tracking — done (v4.0 slice 7, Dec 11, 2026)
+NLA strips/drivers/easing/`anim_bake` (P6), Family L keyframe
+sheets, GP buffers, MJPEG novel-view video, AV sync and temporal
+scores, `factory_shot` (P17) and the P11 compositing machinery
+already existed and were not rebuilt. Built here: a sequencer
+proper — scene/color/image strips on channels stored on the
+scene (JSON round-trip, undo), in/out points, per-strip speed,
+opacity and fade ramps (crossfade = higher channel fading in),
+an exact cut list (`seq_report`: placed ranges, mapped scene
+in/out, top-strip runs, gap frames, same-channel overlaps,
+"audio: none" stated), and `seq_render` to MJPEG AVI (Family L
+writer) and/or PNG frames with exact frame counts, per-strip
+top-frame counts and a deterministic FNV-1a hash. Motion
+tracking: colour Lucas-Kanade from a constant-velocity
+prediction, verified by colour NCC (zero-mean per channel over
+the concatenated RGB patch), global NCC search as recovery,
+lost flags and widening recovery; footage is rendered scene
+frames or supplied PNG files. `track_camera` is LM PnP over the
+renderer's exact projection (eye + pitch/yaw; roll unobservable
+in Kilnz footage and named as such), sequential init, optional
+bake to a camera node + location/rotation clip.
+`track_validate` renders synthetic footage along a known camera
+path and reports drift and solve error against ground truth.
+The software preview renderer now samples base-colour PNG
+textures (bilinear, repeat wrap, perspective-correct UVs,
+TEXCOORD_0) — before this slice it flat-shaded albedo, so
+sequencer scene strips and tracking footage showed no texture.
+Measured (24 frames, 320x180, six interior points on textured
+faces spread in depth, eye (4,2,6.5) to (-4,2,6.5) looking at
+(0,0.5,0)): mean drift 0.27 px, max 0.97 px, 0 lost; camera
+from tracked points mean eye error 0.08 m, forward error
+0.54 degrees, RMS 0.19 px; solver from exact projections mean
+eye error 0.007 m (init perturbed 0.3 m / 3 degrees). Op count
+494 → 502, opset `1:502:fnv1a:c08750c252a6c024`, V1 no-verb
+count stays 42. Evidence in `TODO.md`. Named limits: no audio;
+image strips nearest-neighbour PNG only (JPEG refused by name);
+roll not solved; PnP needs >= 4 known points per frame and a
+caller-supplied init; geometric corners and occluded points are
+measured template-tracking failure modes (drift 5-17 px on the
+corner scene) — track textured surface points.
 
-### P15 FreeCAD tail — planned
-Draft, Path/CAM, Robot, BIM, Inspection, Measure, STEP/IGES.
+### P15 FreeCAD tail — done (v4.0 slice 8, Dec 11, 2026)
+STEP/IGES (Family H), the sketch solver and solid kernel (P7),
+geometry-intelligence measures (Families B/G) and character
+rigging (Pillar 3 / Family I) already existed and were not
+rebuilt. Built here, in Kilnz's own idiom: Draft — named 2D
+entity sets on a plane (line/rectangle/circle/arc/polyline/
+dimension/annotation, dimensions measured from endpoints,
+total length / closed area / bounds reported, SVG + DXF
+export); Path/CAM — 2.5D profile (inside/outside), pocket
+(concentric offsets) and drill toolpaths, tool-centre offset
+by the tool radius, stepdown passes to full depth, millimetre
+G-code (scene metres x1000) with feed/plunge/spindle recorded,
+cut length and time estimate measured; Robot — serial
+kinematic chain, exact FK composition, damped-least-squares
+IK over a numeric Jacobian with joint limits clamped and
+measured end-effector error (position only, unreachable
+targets report converged=false); BIM — parametric wall (real
+opening cutouts as segment geometry), slab, column and beam
+mesh nodes with analytic quantities reported beside measured
+mesh volume; Inspection — closest-surface deviation of sample
+vertices against a reference mesh (max/RMS/mean, signed mean,
+within-tolerance share); Measure — distance/angle/length/
+area/volume queries. Measured: rectangle pocket tool centre
+inset exactly by the tool radius on every cutting point,
+circle profile radius 0.045 for R=0.05 with a 0.01 tool,
+2-link IK to (1,1,0) error 4.4e-14 m in 6 iterations,
+unreachable target error 1.0 m reported not converged,
+wall 6x3x0.2 with two openings analytic volume 2.892 vs
+measured mesh 2.8920001, translated-cube inspection max 0.01 /
+RMS 0.01/sqrt(2) / 50% within 0.005. Op count 502 → 514,
+opset `1:514:fnv1a:a82a0005409be5d3`, V1 no-verb count stays
+42. Evidence in `TODO.md`. Named limits: no draft constraint
+solver (P7 sketch), CAM arcs segmented to linear moves and no
+post-processor dialect beyond plain G-code, no machine
+control, robot orientation not solved, no IFC export,
+inspection samples vertices (not face interiors).
 
-### P16 MSPaint floor — planned in the roadmap; CONFLICTS with a Jesse decision
+### P16 MSPaint floor, agent-only — done (v4.0 slice 9, Dec 11, 2026)
 P16 was defined as 8 human acceptance criteria for a human
-floor. Jesse decided Dec 7, 2026: no human frontend, AI use only.
-This phase needs redefining for 4.0 — most likely as an
-agent-only acceptance floor (the same criteria, judged by an
-agent through the protocol, not by a person at a canvas) — or
-dropping it. It is **not** silently kept as a human test for an
-AI-only tool. Decision for Jesse; not rewritten here on Playto's
-own authority.
+floor. Jesse decided Dec 7, 2026: no human frontend, AI use only,
+and on Dec 11, 2026 he redefined P16 himself: an agent-only
+acceptance floor, the same eight criteria judged by an agent
+working through the protocol, not by a person at a canvas. The
+judge is `tools/p16_acceptance.py`: it drives the real binary over
+JSON-RPC, counts every interaction, and reports each criterion
+separately with measured evidence — no aggregate score. The
+translations are written beside the criteria in the harness and
+here, visible rather than silent:
+1. Blank canvas → exported asset in under 5 interactions becomes
+   a blank agent session reaching a finished GLB in fewer than
+   five counted protocol interactions (measured: 2).
+2. Zero vocabulary in the default path is judged on the brief and
+   every default-path message shown to the agent (prompt result,
+   summary, assumption questions, plain error): no "modifier",
+   "vertex" or "UV" (measured: none).
+3. One prompt box returning a visible result becomes one English
+   brief through `ux_prompt_to_asset` returning one named result,
+   with the next interaction rendering a non-blank preview in
+   which both described colours are measurably present.
+4. A plain sentence plus a fix as a single click becomes exactly
+   one plain sentence plus exactly one next action, checked over
+   every catalogued plain-error pattern, representative live
+   dispatcher failures, and an unmatched failure; no modelling
+   jargon in either sentence. This criterion failed first: two
+   fixes offered alternatives and the unmatched fallback repeated
+   the raw error, jargon included. Both are fixed — the raw text
+   stays in the structured result, never in the plain sentence.
+5. Full depth one menu away becomes the default summary finishing
+   the asset without depth, with one further `ux_progressive`
+   detail interaction reaching the full measured breakdown.
+6. Undo total and free becomes 85 mutating interactions all undone
+   through `ux_explain_undo`, each narrated, back to a blank scene.
+   This failed first: undo was capped at 80 snapshots. The cap is
+   gone (undo and journal are unlimited), so "total" is literal.
+7. Agent path and human path byte-identical becomes the two agent
+   entry paths that replace the human one — English prompt versus
+   explicit protocol ops — producing byte-identical GLBs from the
+   same spec (measured: identical SHA-256).
+8. Human/agent session handoff becomes one agent handing a
+   mid-task session to a second agent in a fresh engine process
+   through save/open, with scene, markers, selection, journal and
+   undo surviving and the finished asset matching an uninterrupted
+   session. This failed first: save wrote the scene only, so undo
+   and journal were lost. Save now writes the whole session
+   (scene plus a `_session` record: undo, redo, journal, tick);
+   open restores it exactly, and a plain scene JSON with no
+   session record still loads undoably as before.
+No new ops (514, opset unchanged); the harness and its tests are
+the deliverable, plus the three fixes above. Evidence in
+`TODO.md`.
 
 ### Beyond v3.0 (VISION.md §4, unscheduled there)
 - Collaborative agent modelling: two agents building one scene
   through the same journal, with conflicts as first-class data.
+  **Done — v4.0 slice 10** (branch `kilnz/v4.0/collab-journal`):
+  presence register, batches submitted against a journal head,
+  touch-set conflict detection with named refusals journaled as
+  data, deterministic journal-order merge, per-actor undo by
+  reconstruction, journal replay byte-identical. 7 ops
+  (`collab_*`), 514 → 521. Transport: actors share one engine
+  over RPC; no network server, no multi-process sync claimed.
+  Evidence in `TODO.md`.
 - A public asset marketplace where provenance is the product.
+  **Done — v4.0 slice 11** (branch
+  `kilnz/v4.0/asset-marketplace`): listings snapshot a node's
+  subtree as GLB bytes frozen at listing time, SHA-256 content
+  hash, Family C provenance manifest and Family F gate verdict
+  on the listing; search/listing discovery, hash-verified
+  acquisition (tampering refused by name), seller-only delist,
+  append-only ledger with per-actor totals. 7 ops (`market_*`),
+  521 → 528. Money boundary: price is recorded data, no payment
+  rail connected, no money moves, settlement reported not
+  settled — a real-money shop remains Jesse's master decision.
+  Evidence in `TODO.md`.
 - A solid kernel good enough that a Kilnz model can be
-  manufactured, not just rendered.
+  manufactured, not just rendered. **Done — v4.0 slice 12**
+  (branch `kilnz/v4.0/solid-kernel-manufacture`): booleans
+  exact on any valid closed solid, convex or not (torus/box,
+  torus/torus, L-bracket drill and cylinder-hole identities
+  exact on the tessellated operands; loft at default
+  nu=64/nv=32 unions with a box, union 6.317225 + intersect
+  0.955807 = loft 6.273032 + box 1.0); `solid_create` accepts
+  torus, `solid_from_mesh` accepts any closed mesh;
+  `solid_manufacture_check` gives a pass/fail verdict with
+  measured evidence (defects named, enclosed voids, separate
+  bodies, self-intersections located, sampled min wall,
+  overhang, held tolerances). 1 op (`solid_manufacture_check`),
+  528 → 529. Fillets remain convex-only, refused by name.
+  Evidence in `TODO.md`.
+
+**v4.0 is complete** (Dec 11, 2026): all P0–P17 phases done
+plus all three beyond-v3.0 items (collaborative agent
+modelling, public asset marketplace, manufacture-grade solid
+kernel), 529 ops.
 
 ---
 
@@ -558,8 +800,8 @@ own authority.
 4. Per-material colour-space tracking: **landed in Pillar 2,
    Dec 8, 2026** (fixes the imported-albedo double conversion).
 5. Version bump: 0.1.0 → 1.5.0 only in the v1.5 release change.
-6. P16 redefinition (see above): agent-only acceptance floor, or
-   drop it.
+6. P16 redefinition: **decided by Jesse Dec 11, 2026 — agent-only
+   acceptance floor, built and measured (see P16 above).**
 7. v3.0 asset store: a mem20 shop product with real money, or not —
    a master decision, Jesse's.
 8. Neural generation hardware: dedicated GPU hardware, or not —

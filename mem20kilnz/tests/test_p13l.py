@@ -87,9 +87,9 @@ def test_l_registry_family_l_built(kiln):
     ]
 
 
-def test_l_op_surface_453(kiln):
-    assert kiln.ping()["ops"] == 453
-    assert len(kiln.op_names()) == 453
+def test_l_op_surface_502(kiln):
+    assert kiln.ping()["ops"] == 529
+    assert len(kiln.op_names()) == 529
     names = kiln.op_names()
     for i in range(1, 44):
         assert ("gen_" + _L_OPS[i - 1]) in names
@@ -1216,7 +1216,7 @@ def test_l_hostile_inputs_fail_cleanly_and_the_engine_survives(kiln):
             kiln.op(op)
         except OpFailed:
             pass  # a clean refusal is the correct outcome
-    assert kiln.ping()["ops"] == 453
+    assert kiln.ping()["ops"] == 529
 
 
 def test_l_no_neural_stage_is_ever_reported_done(kiln):

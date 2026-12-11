@@ -244,7 +244,7 @@ bool meta(Session& s, const std::string& line, std::string& reply) {
             return true;
         }
         std::string err;
-        if (!save_scene(s.doc.scene, t[1], err)) {
+        if (!save_document(s.doc, t[1], err)) {
             reply = err;
             return true;
         }
@@ -257,8 +257,7 @@ bool meta(Session& s, const std::string& line, std::string& reply) {
             return true;
         }
         std::string err;
-        s.doc.push_undo();
-        if (!load_scene(s.doc.scene, t[1], err)) {
+        if (!load_document(s.doc, t[1], err)) {
             reply = err;
             return true;
         }

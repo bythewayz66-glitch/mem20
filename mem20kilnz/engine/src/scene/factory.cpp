@@ -578,7 +578,13 @@ std::vector<std::pair<std::string, nlohmann::json>> ordered_requests(const Facto
 // ---------------------------------------------------------------------------
 
 nlohmann::json factory_state_to_json(const FactoryState& f) {
-    return {{"requests", f.requests}, {"ground", f.ground}, {"seq", f.seq}};
+    // Emit the normalized ground record that from_json produces, so a
+    // save/load round trip is byte-stable instead of gaining defaults.
+    FactoryState normalized = f;
+    ensure_ground(normalized);
+    return {{"requests", normalized.requests},
+            {"ground", normalized.ground},
+            {"seq", normalized.seq}};
 }
 
 void factory_state_from_json(const nlohmann::json& j, FactoryState& f) {

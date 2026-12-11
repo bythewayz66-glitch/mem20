@@ -275,31 +275,42 @@ struct FormatCaps {
     bool textures_embedded;  // texture bytes inside the file
     bool lights;             // light nodes
     bool hierarchy;          // node parent/child hierarchy
+    bool merges_meshes;      // true = the writer merges every mesh node
+                             // into one mesh on read (STL, PLY, IGES);
+                             // the round-trip gate does not compare mesh
+                             // counts for these formats
     bool units_cm;           // true = file unit is cm (FBX), false = m
     const char* up_axis;     // "y" or "z"
     const char* loss_note;   // the one-line intent summary of what is lost
 };
 
 const FormatCaps kCaps[] = {
-    {"glb", true, false, true, true, true, true, true, false, true, true, true, false, "y",
+    {"glb", true, false, true, true, true, true, true, false, true, true, true, false, false, "y",
      "quads are triangulated; cameras are not written by kiln's exporter"},
-    {"fbx", true, false, true, true, false, false, false, true, false, false, true, true, "y",
+    {"fbx", true, false, true, true, false, false, false, true, false, false, true, false, true, "y",
      "metallic dropped (Phong has no slot, carried as a custom property); "
      "roughness mapped to Phong shininess; skinning, animation, lights and "
      "embedded textures not carried by the cleanroom writer"},
-    {"obj", true, true, true, true, false, false, false, true, false, false, false, false, "y",
+    {"obj", true, true, true, true, false, false, false, true, false, false, false, false, false, "y",
      "no skinning, animation, lights or hierarchy; materials are diffuse/"
      "specular only in the .mtl"},
-    {"step", true, false, false, false, false, false, false, false, false, false, false, false,
+    {"step", true, false, false, false, false, false, false, false, false, false, false, false, false,
      "z", "faceted geometry only: no UVs, normals, materials, rigs, animation or hierarchy; units are mm"},
-    {"iges", true, false, false, false, false, false, false, false, false, false, false, false,
-     "z", "faceted surfaces only: no UVs, normals, materials, rigs, animation or hierarchy; units are mm"},
-    {"usd", true, false, true, true, false, false, true, false, false, false, true, false, "y",
+    {"iges", true, false, false, false, false, false, false, false, false, false, false, true, false,
+     "z", "faceted surfaces only: no UVs, normals, materials, rigs, animation or hierarchy; units are mm; all solids merge into one mesh on read"},
+    {"usd", true, false, true, true, false, false, true, false, false, false, true, false, false, "y",
      "no skinning or animation in v1; materials are UsdPreviewSurface only"},
-    {"usdz", true, false, true, true, false, false, true, false, false, false, true, false, "y",
+    {"usdz", true, false, true, true, false, false, true, false, false, false, true, false, false, "y",
      "no skinning or animation in v1; materials are UsdPreviewSurface only"},
-    {"abc", true, false, true, true, false, false, false, false, false, false, false, false, "y",
+    {"abc", true, false, true, true, false, false, false, false, false, false, false, false, false, "y",
      "geometry cache only: no skinning, animation, materials, lights, textures or hierarchy; static single sample"},
+    {"stl", true, false, false, false, false, false, false, false, false, false, false, true, false, "y",
+     "triangle soup only: no UVs, per-vertex normals, materials, rigs, animation, lights or hierarchy; "
+     "facet normals are stored per triangle and flat shading is reconstructed on read; world transforms "
+     "are baked; units are metres"},
+    {"ply", true, true, true, true, false, false, false, false, false, false, false, true, false, "y",
+     "single merged mesh: no skinning, animation, lights or hierarchy; materials are per-vertex colours "
+     "from the mesh material albedo; quads are preserved"},
 };
 
 const FormatCaps* find_caps(const std::string& format) {
@@ -338,6 +349,28 @@ std::vector<LossItem> predict_loss(const Scene& scene, const FormatCaps& caps) {
                         "use the assimp-based export_fbx for skinned FBX"});
     if (scene_has_clips(scene) && !caps.animation)
         lost.push_back({"animation clips", "the format has no animation in kiln's writer", ""});
+    // v4.0 P6: easing, drivers and NLA are kiln-side evaluation, not
+    // file data in any writer here. anim_bake turns them into plain
+    // linear keys a file can carry.
+    {
+        bool any_ease = false;
+        for (const Clip& c : scene.clips)
+            for (const Track& t : c.tracks)
+                for (const Keyframe& k : t.keys)
+                    if (k.ease != Ease::None) any_ease = true;
+        if (any_ease)
+            lost.push_back({"keyframe easing",
+                            "the format stores interp modes only, no easing curves",
+                            "anim_bake the clip to dense linear keys first"});
+        if (!scene.drivers.empty())
+            lost.push_back({"drivers",
+                            "no writer here carries driver expressions",
+                            "anim_bake with drivers:true first"});
+        if (!scene.nla_strips.empty())
+            lost.push_back({"NLA strips",
+                            "the file carries clips, not the layered stack",
+                            "anim_bake the stack first"});
+    }
     if (scene_has_lights(scene) && !caps.lights)
         lost.push_back({"lights", "the format has no light nodes in kiln's writer", ""});
     if (scene_has_textures(scene) && !caps.textures_embedded)
@@ -398,6 +431,9 @@ bool write_format(const Scene& scene, const std::string& format, const std::stri
     if (f == "usd" || f == "usda") return usd_write(scene, path, false, err);
     if (f == "usdz") return usd_write(scene, path, true, err);
     if (f == "abc") return abc_write(scene, path, err);
+    if (f == "stl") return stl_write(scene, path, false, err);
+    if (f == "stl_ascii" || f == "stl-ascii") return stl_write(scene, path, true, err);
+    if (f == "ply") return ply_write(scene, path, err);
     err = "no writer for format '" + format + "'";
     return false;
 }
@@ -428,6 +464,9 @@ int read_format(Scene& scene, const std::string& format, const std::string& path
     if (f == "iges" || f == "igs") return iges_read(scene, path, err, notes);
     if (f == "usd" || f == "usda" || f == "usdz") return usd_read(scene, path, err, notes);
     if (f == "abc") return abc_read(scene, path, err, notes);
+    if (f == "stl" || f == "stl_ascii" || f == "stl-ascii")
+        return stl_read(scene, path, err, notes);
+    if (f == "ply") return ply_read(scene, path, err, notes);
     err = "no reader for format '" + format + "'";
     return -1;
 }
@@ -4164,7 +4203,928 @@ bool valid_target(const std::string& t) {
     return t == "unity" || t == "godot" || t == "unreal" || t == "blender";
 }
 
+// ---------------------------------------------------------------------------
+// STL (P3) — cleanroom binary + ASCII read/write, no new dependency.
+//
+// STL is a triangle soup: one solid, no nodes, no UVs, no materials,
+// no skinning, no animation. The writer bakes every mesh node's world
+// matrix into the triangles (there is nowhere else to put it) and
+// stores one facet normal per triangle, computed from the geometry.
+// The reader sniffs ASCII vs binary the way every STL reader must:
+// a file starting with "solid" is ASCII only when it parses as ASCII
+// facets — a binary file whose 80-byte header happens to start with
+// "solid" is still binary, and the binary size check decides that.
+// ---------------------------------------------------------------------------
+
+struct StlTri {
+    Vec3 n, a, b, c;
+};
+
+Vec3 stl_facet_normal(const Vec3& a, const Vec3& b, const Vec3& c) {
+    const Vec3 u{b.x - a.x, b.y - a.y, b.z - a.z};
+    const Vec3 v{c.x - a.x, c.y - a.y, c.z - a.z};
+    Vec3 n{u.y * v.z - u.z * v.y, u.z * v.x - u.x * v.z, u.x * v.y - u.y * v.x};
+    const float len = std::sqrt(n.x * n.x + n.y * n.y + n.z * n.z);
+    // A degenerate triangle gets a flat normal rather than a zero one:
+    // a zero normal in a render vertex poisons every exporter after it.
+    if (len < 1e-9f) return {0, 0, 1};
+    return {n.x / len, n.y / len, n.z / len};
+}
+
+Vec3 stl_apply_mat(const Mat4& m, const Vec3& p) {
+    return {m.at(0, 0) * p.x + m.at(0, 1) * p.y + m.at(0, 2) * p.z + m.at(0, 3),
+            m.at(1, 0) * p.x + m.at(1, 1) * p.y + m.at(1, 2) * p.z + m.at(1, 3),
+            m.at(2, 0) * p.x + m.at(2, 1) * p.y + m.at(2, 2) * p.z + m.at(2, 3)};
+}
+
+Vec3 stl_xform_normal(const Mat4& w, const Vec3& v) {
+    // Normals transform by the inverse-transpose (same as bake_transforms).
+    const Mat4 inv = invert_affine(w);
+    Vec3 r{inv.at(0, 0) * v.x + inv.at(1, 0) * v.y + inv.at(2, 0) * v.z,
+           inv.at(0, 1) * v.x + inv.at(1, 1) * v.y + inv.at(2, 1) * v.z,
+           inv.at(0, 2) * v.x + inv.at(1, 2) * v.y + inv.at(2, 2) * v.z};
+    const float l = std::sqrt(r.x * r.x + r.y * r.y + r.z * r.z);
+    return l > 1e-9f ? Vec3{r.x / l, r.y / l, r.z / l} : v;
+}
+
+std::string file_stem(const std::string& path) {
+    const size_t slash = path.find_last_of("/\\");
+    const std::string base = slash == std::string::npos ? path : path.substr(slash + 1);
+    const size_t dot = base.rfind('.');
+    return dot == std::string::npos ? base : base.substr(0, dot);
+}
+
+void stl_put_f32(std::vector<uint8_t>& out, float v) {
+    uint32_t bits = 0;
+    std::memcpy(&bits, &v, sizeof(bits));
+    out.push_back(static_cast<uint8_t>(bits & 0xff));
+    out.push_back(static_cast<uint8_t>((bits >> 8) & 0xff));
+    out.push_back(static_cast<uint8_t>((bits >> 16) & 0xff));
+    out.push_back(static_cast<uint8_t>((bits >> 24) & 0xff));
+}
+
+void stl_put_u32(std::vector<uint8_t>& out, uint32_t v) {
+    out.push_back(static_cast<uint8_t>(v & 0xff));
+    out.push_back(static_cast<uint8_t>((v >> 8) & 0xff));
+    out.push_back(static_cast<uint8_t>((v >> 16) & 0xff));
+    out.push_back(static_cast<uint8_t>((v >> 24) & 0xff));
+}
+
+float stl_rd_f32(const uint8_t* p) {
+    const uint32_t bits = static_cast<uint32_t>(p[0]) | (static_cast<uint32_t>(p[1]) << 8) |
+                          (static_cast<uint32_t>(p[2]) << 16) |
+                          (static_cast<uint32_t>(p[3]) << 24);
+    float v = 0.0f;
+    std::memcpy(&v, &bits, sizeof(v));
+    return v;
+}
+
+std::string stl_num(double v) {
+    char buf[64];
+    std::snprintf(buf, sizeof(buf), "%.9g", v);
+    return buf;
+}
+
 }  // namespace
+
+bool stl_write(const Scene& scene, const std::string& path, bool ascii, std::string& err) {
+    const std::vector<RenderMesh> meshes = render_meshes(scene);
+    if (meshes.empty()) {
+        err = "nothing to write: the scene has no mesh nodes";
+        return false;
+    }
+    std::vector<StlTri> tris;
+    for (const RenderMesh& rm : meshes) {
+        const Mat4 w = scene.world_matrix(rm.node);
+        for (size_t i = 0; i + 2 < rm.idx.size(); i += 3) {
+            const Vec3 a = stl_apply_mat(w, rm.pos[rm.idx[i]]);
+            const Vec3 b = stl_apply_mat(w, rm.pos[rm.idx[i + 1]]);
+            const Vec3 c = stl_apply_mat(w, rm.pos[rm.idx[i + 2]]);
+            tris.push_back({stl_facet_normal(a, b, c), a, b, c});
+        }
+    }
+    if (tris.empty()) {
+        err = "nothing to write: the scene has no triangles";
+        return false;
+    }
+    if (ascii) {
+        std::ostringstream out;
+        out << "solid kilnz\n";
+        for (const StlTri& t : tris) {
+            out << " facet normal " << stl_num(t.n.x) << " " << stl_num(t.n.y) << " "
+                << stl_num(t.n.z) << "\n";
+            out << "  outer loop\n";
+            out << "   vertex " << stl_num(t.a.x) << " " << stl_num(t.a.y) << " " << stl_num(t.a.z)
+                << "\n";
+            out << "   vertex " << stl_num(t.b.x) << " " << stl_num(t.b.y) << " " << stl_num(t.b.z)
+                << "\n";
+            out << "   vertex " << stl_num(t.c.x) << " " << stl_num(t.c.y) << " " << stl_num(t.c.z)
+                << "\n";
+            out << "  endloop\n";
+            out << " endfacet\n";
+        }
+        out << "endsolid kilnz\n";
+        const std::string text = out.str();
+        return write_file_bytes(path, std::vector<uint8_t>(text.begin(), text.end()), err);
+    }
+    std::vector<uint8_t> bytes;
+    const std::string header = "Kilnz STL export (binary)";
+    bytes.insert(bytes.end(), header.begin(), header.end());
+    bytes.resize(80, 0);
+    stl_put_u32(bytes, static_cast<uint32_t>(tris.size()));
+    for (const StlTri& t : tris) {
+        stl_put_f32(bytes, t.n.x);
+        stl_put_f32(bytes, t.n.y);
+        stl_put_f32(bytes, t.n.z);
+        stl_put_f32(bytes, t.a.x);
+        stl_put_f32(bytes, t.a.y);
+        stl_put_f32(bytes, t.a.z);
+        stl_put_f32(bytes, t.b.x);
+        stl_put_f32(bytes, t.b.y);
+        stl_put_f32(bytes, t.b.z);
+        stl_put_f32(bytes, t.c.x);
+        stl_put_f32(bytes, t.c.y);
+        stl_put_f32(bytes, t.c.z);
+        bytes.push_back(0);
+        bytes.push_back(0);  // attribute byte count
+    }
+    return write_file_bytes(path, bytes, err);
+}
+
+bool stl_starts_word(const std::string& s, const char* w) {
+    const size_t n = std::strlen(w);
+    return s.size() >= n && s.compare(0, n, w) == 0 &&
+           (s.size() == n || s[n] == ' ' || s[n] == '\t');
+}
+
+bool stl_parse_ascii(const std::string& text, std::vector<StlTri>& tris, std::string& err) {
+    // Strict line grammar: solid / facet normal / outer loop / 3x vertex /
+    // endloop / endfacet / endsolid. A file that deviates is malformed,
+    // not a reason to guess — and a binary file never survives this
+    // grammar, which is what makes the sniff safe.
+    std::istringstream in(text);
+    std::string line;
+    auto next_line = [&]() -> bool {
+        while (std::getline(in, line)) {
+            const size_t b = line.find_first_not_of(" \t\r");
+            if (b == std::string::npos) continue;
+            const size_t e = line.find_last_not_of(" \t\r");
+            line = line.substr(b, e - b + 1);
+            return true;
+        }
+        return false;
+    };
+    auto parse_vec3 = [](const std::string& s, Vec3& v) {
+        std::istringstream ss(s);
+        return static_cast<bool>(ss >> v.x >> v.y >> v.z);
+    };
+    if (!next_line() || !stl_starts_word(line, "solid")) {
+        err = "not an ASCII STL file (missing 'solid')";
+        return false;
+    }
+    while (next_line()) {
+        if (stl_starts_word(line, "endsolid")) return true;
+        if (!stl_starts_word(line, "facet normal")) {
+            err = "malformed ASCII STL: expected 'facet normal', got '" + line + "'";
+            return false;
+        }
+        StlTri t;
+        if (!parse_vec3(line.substr(12), t.n)) {
+            err = "malformed ASCII STL: bad facet normal '" + line + "'";
+            return false;
+        }
+        if (!next_line() || line != "outer loop") {
+            err = "malformed ASCII STL: expected 'outer loop'";
+            return false;
+        }
+        Vec3* v[3] = {&t.a, &t.b, &t.c};
+        for (int k = 0; k < 3; ++k) {
+            if (!next_line() || !stl_starts_word(line, "vertex") ||
+                !parse_vec3(line.substr(6), *v[k])) {
+                err = "malformed ASCII STL: expected 'vertex x y z'";
+                return false;
+            }
+        }
+        if (!next_line() || line != "endloop") {
+            err = "malformed ASCII STL: expected 'endloop'";
+            return false;
+        }
+        if (!next_line() || line != "endfacet") {
+            err = "malformed ASCII STL: expected 'endfacet'";
+            return false;
+        }
+        tris.push_back(t);
+    }
+    err = "malformed ASCII STL: missing 'endsolid'";
+    return false;
+}
+
+int stl_read(Scene& scene, const std::string& path, std::string& err,
+             std::vector<std::string>& notes) {
+    std::vector<uint8_t> bytes;
+    if (!read_file_bytes(path, bytes, err)) return -1;
+    if (bytes.empty()) {
+        err = "empty STL file";
+        return -1;
+    }
+    std::vector<StlTri> tris;
+    bool ascii = false;
+    {
+        const std::string text(bytes.begin(), bytes.end());
+        size_t i = 0;
+        while (i < text.size() &&
+               (text[i] == ' ' || text[i] == '\t' || text[i] == '\r' || text[i] == '\n'))
+            ++i;
+        const bool starts_solid = text.size() - i >= 5 && text.compare(i, 5, "solid") == 0;
+        std::string perr;
+        if (starts_solid && stl_parse_ascii(text, tris, perr)) {
+            ascii = true;
+        } else if (starts_solid) {
+            // A binary file whose header starts with "solid" lands
+            // here: the ASCII parse fails and the binary size check
+            // below decides. The note names the failed parse so the
+            // fallback is visible instead of silent.
+            notes.push_back("STL header starts with 'solid' but the ASCII form does not parse (" +
+                            perr + "); reading as binary");
+        }
+    }
+    if (!ascii) {
+        if (bytes.size() < 84) {
+            err = "not a valid STL file (too small for a binary header)";
+            return -1;
+        }
+        const uint32_t count = fbx_rd_u32(bytes.data() + 80);
+        if (bytes.size() != 84 + static_cast<size_t>(count) * 50) {
+            err = "not a valid STL file (binary triangle count " + std::to_string(count) +
+                  " does not match the file size)";
+            return -1;
+        }
+        tris.clear();
+        for (uint32_t t = 0; t < count; ++t) {
+            const uint8_t* r = bytes.data() + 84 + static_cast<size_t>(t) * 50;
+            StlTri tri;
+            tri.n = {stl_rd_f32(r), stl_rd_f32(r + 4), stl_rd_f32(r + 8)};
+            tri.a = {stl_rd_f32(r + 12), stl_rd_f32(r + 16), stl_rd_f32(r + 20)};
+            tri.b = {stl_rd_f32(r + 24), stl_rd_f32(r + 28), stl_rd_f32(r + 32)};
+            tri.c = {stl_rd_f32(r + 36), stl_rd_f32(r + 40), stl_rd_f32(r + 44)};
+            tris.push_back(tri);
+        }
+    }
+    if (tris.empty()) {
+        err = "STL file contains no triangles";
+        return -1;
+    }
+    Mesh mesh;
+    mesh.name = file_stem(path);
+    for (const StlTri& t : tris) {
+        const uint32_t base = static_cast<uint32_t>(mesh.positions.size());
+        mesh.positions.push_back(t.a);
+        mesh.positions.push_back(t.b);
+        mesh.positions.push_back(t.c);
+        Face f;
+        f.v = {base, base + 1, base + 2};
+        mesh.faces.push_back(f);
+        // The stored facet normal is honoured when it is a real
+        // direction; a zero stored normal falls back to the computed
+        // one so no render vertex ends up with a zero normal.
+        const float nl = std::sqrt(t.n.x * t.n.x + t.n.y * t.n.y + t.n.z * t.n.z);
+        const Vec3 use = nl > 1e-9f ? Vec3{t.n.x / nl, t.n.y / nl, t.n.z / nl}
+                                    : stl_facet_normal(t.a, t.b, t.c);
+        for (int k = 0; k < 3; ++k) mesh.corner_attr.push_back(CornerAttr{use, {0, 0}, false});
+    }
+    mesh_sync_render(mesh);
+    scene.meshes.push_back(std::move(mesh));
+    const int mi = static_cast<int>(scene.meshes.size()) - 1;
+    Material mat;
+    mat.name = "Material";
+    scene.materials.push_back(mat);
+    Node n;
+    n.type = NodeType::Mesh;
+    n.name = scene.meshes[static_cast<size_t>(mi)].name;
+    n.mesh = mi;
+    n.material = static_cast<int>(scene.materials.size()) - 1;
+    scene.add_node(n);
+    notes.push_back("STL (" + std::string(ascii ? "ASCII" : "binary") + "): " +
+                    std::to_string(tris.size()) +
+                    " triangles in one merged mesh; flat shading reconstructed from facet normals");
+    return 1;
+}
+
+// ---------------------------------------------------------------------------
+// PLY (P3) — cleanroom PLY 1.0: ASCII write, ASCII + binary
+// little-endian read, no new dependency.
+//
+// PLY is the one mesh format here that carries per-vertex data: normals,
+// UVs and colours. The writer emits one merged vertex/face list with
+// world transforms baked, quads preserved as 4-index faces (rebuilt
+// from the render mesh's tri_face fan groups), per-vertex normals and
+// UVs where the scene has them, and vertex colours from each mesh
+// node's material albedo. The reader is property-driven: it reads
+// whatever properties a file declares (x/y/z/nx/ny/nz/u/v or
+// texture_u/texture_v/red/green/blue), skips unknown properties by
+// type size, and refuses files it cannot represent instead of
+// guessing. Vertex colours come back as the mean colour on the
+// material albedo, and the note says so.
+// ---------------------------------------------------------------------------
+
+std::string ply_num(double v) {
+    char buf[64];
+    std::snprintf(buf, sizeof(buf), "%.9g", v);
+    return buf;
+}
+
+size_t ply_type_size(const std::string& t) {
+    if (t == "char" || t == "uchar" || t == "int8" || t == "uint8") return 1;
+    if (t == "short" || t == "ushort" || t == "int16" || t == "uint16") return 2;
+    if (t == "int" || t == "uint" || t == "int32" || t == "uint32" || t == "float" ||
+        t == "float32")
+        return 4;
+    if (t == "double" || t == "float64") return 8;
+    return 0;
+}
+
+bool ply_type_is_int(const std::string& t) {
+    return t == "char" || t == "uchar" || t == "int8" || t == "uint8" || t == "short" ||
+           t == "ushort" || t == "int16" || t == "uint16" || t == "int" || t == "uint" ||
+           t == "int32" || t == "uint32";
+}
+
+bool ply_write(const Scene& scene, const std::string& path, std::string& err) {
+    struct PlyVert {
+        Vec3 p, n;
+        Vec2 uv;
+        uint8_t r, g, b;
+    };
+    struct PlyFace {
+        std::vector<uint32_t> v;
+    };
+    std::vector<PlyVert> verts;
+    std::vector<PlyFace> faces;
+    bool any_uv = false;
+    for (size_t ni = 0; ni < scene.nodes.size(); ++ni) {
+        const Node& node = scene.nodes[ni];
+        if (node.type != NodeType::Mesh || node.mesh < 0 ||
+            static_cast<size_t>(node.mesh) >= scene.meshes.size())
+            continue;
+        Mesh m = scene.meshes[static_cast<size_t>(node.mesh)];
+        std::vector<Vec3> def;
+        deform_positions(scene, static_cast<int>(ni), def);
+        if (def.size() == m.positions.size()) m.positions = std::move(def);
+        mesh_sync_render(m);
+        if (m.indices.empty() || m.vertices.empty()) continue;
+        const Mat4 w = scene.world_matrix(static_cast<int>(ni));
+        const uint32_t base = static_cast<uint32_t>(verts.size());
+        Vec3 rgb{0.72f, 0.73f, 0.76f};  // the default material albedo
+        if (node.material >= 0 &&
+            static_cast<size_t>(node.material) < scene.materials.size()) {
+            const Material& mat = scene.materials[static_cast<size_t>(node.material)];
+            rgb = mat.albedo_space == ColorSpace::Linear ? linear_to_srgb(mat.albedo)
+                                                         : mat.albedo;
+        }
+        auto to_uchar = [](float c) {
+            const float cl = std::max(0.0f, std::min(1.0f, c));
+            return static_cast<uint8_t>(std::lround(cl * 255.0f));
+        };
+        const uint8_t cr = to_uchar(rgb.x), cg = to_uchar(rgb.y), cb = to_uchar(rgb.z);
+        for (const Vertex& v : m.vertices) {
+            PlyVert pv;
+            pv.p = stl_apply_mat(w, v.p);
+            pv.n = stl_xform_normal(w, v.n);
+            pv.uv = v.uv;
+            pv.r = cr;
+            pv.g = cg;
+            pv.b = cb;
+            verts.push_back(pv);
+        }
+        if (m.has_uv) any_uv = true;
+        // Rebuild the source faces from the tri_face fan groups: a
+        // quad contributes two adjacent triangles sharing the fan
+        // centre, so the polygon is the first triangle plus, for each
+        // following triangle, the vertex that is neither the centre
+        // nor the last polygon vertex.
+        size_t t = 0;
+        while (t < m.indices.size() / 3) {
+            const int fi = m.tri_face[t];
+            std::vector<uint32_t> poly;
+            poly.push_back(m.indices[3 * t]);
+            poly.push_back(m.indices[3 * t + 1]);
+            poly.push_back(m.indices[3 * t + 2]);
+            ++t;
+            while (t < m.indices.size() / 3 && m.tri_face[t] == fi) {
+                const uint32_t cand[3] = {m.indices[3 * t], m.indices[3 * t + 1],
+                                          m.indices[3 * t + 2]};
+                for (int k = 0; k < 3; ++k)
+                    if (cand[k] != poly[0] && cand[k] != poly.back())
+                        poly.push_back(cand[k]);
+                ++t;
+            }
+            for (uint32_t& idx : poly) idx += base;
+            faces.push_back({std::move(poly)});
+        }
+    }
+    if (verts.empty() || faces.empty()) {
+        err = "nothing to write: the scene has no triangles";
+        return false;
+    }
+    std::ostringstream out;
+    out << "ply\nformat ascii 1.0\ncomment exported by Kilnz (cleanroom PLY writer 1.0)\n";
+    out << "element vertex " << verts.size() << "\n";
+    out << "property float x\nproperty float y\nproperty float z\n";
+    out << "property float nx\nproperty float ny\nproperty float nz\n";
+    if (any_uv) out << "property float u\nproperty float v\n";
+    out << "property uchar red\nproperty uchar green\nproperty uchar blue\n";
+    out << "element face " << faces.size() << "\n";
+    out << "property list uchar int vertex_indices\n";
+    out << "end_header\n";
+    for (const PlyVert& v : verts) {
+        out << ply_num(v.p.x) << " " << ply_num(v.p.y) << " " << ply_num(v.p.z) << " "
+            << ply_num(v.n.x) << " " << ply_num(v.n.y) << " " << ply_num(v.n.z);
+        if (any_uv) out << " " << ply_num(v.uv.x) << " " << ply_num(v.uv.y);
+        out << " " << static_cast<int>(v.r) << " " << static_cast<int>(v.g) << " "
+            << static_cast<int>(v.b) << "\n";
+    }
+    for (const PlyFace& f : faces) {
+        out << f.v.size();
+        for (uint32_t idx : f.v) out << " " << idx;
+        out << "\n";
+    }
+    const std::string text = out.str();
+    return write_file_bytes(path, std::vector<uint8_t>(text.begin(), text.end()), err);
+}
+
+struct PlyProp {
+    std::string name;
+    std::string type;        // scalar type, or "" for a list
+    bool is_list = false;
+    std::string count_type;  // list only
+    std::string item_type;   // list only
+};
+
+struct PlyElem {
+    std::string name;
+    int count = 0;
+    std::vector<PlyProp> props;
+};
+
+int ply_read(Scene& scene, const std::string& path, std::string& err,
+             std::vector<std::string>& notes) {
+    std::vector<uint8_t> bytes;
+    if (!read_file_bytes(path, bytes, err)) return -1;
+    if (bytes.empty()) {
+        err = "empty PLY file";
+        return -1;
+    }
+    // Header: line-based, up to end_header. `pos` ends up at the
+    // first body byte, which the binary path needs exactly.
+    size_t pos = 0;
+    auto next_header_line = [&](std::string& line) -> bool {
+        if (pos >= bytes.size()) return false;
+        size_t eol = pos;
+        while (eol < bytes.size() && bytes[eol] != '\n') ++eol;
+        line.assign(reinterpret_cast<const char*>(bytes.data() + pos), eol - pos);
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        pos = eol + 1;
+        return true;
+    };
+    std::string line;
+    if (!next_header_line(line) || line != "ply") {
+        err = "not a PLY file (missing 'ply' magic)";
+        return -1;
+    }
+    bool ascii = false, binary_le = false, saw_format = false;
+    std::vector<PlyElem> elems;
+    while (next_header_line(line)) {
+        if (line == "end_header") break;
+        std::istringstream ss(line);
+        std::string kw;
+        ss >> kw;
+        if (kw == "comment" || kw == "obj_info") continue;
+        if (kw == "format") {
+            std::string fmt, ver;
+            ss >> fmt >> ver;
+            if (ver != "1.0") {
+                err = "unsupported PLY version '" + ver + "' (only 1.0)";
+                return -1;
+            }
+            if (fmt == "ascii") ascii = true;
+            else if (fmt == "binary_little_endian") binary_le = true;
+            else {
+                err = "unsupported PLY format '" + fmt +
+                      "' (ascii and binary_little_endian only)";
+                return -1;
+            }
+            saw_format = true;
+        } else if (kw == "element") {
+            PlyElem e;
+            ss >> e.name >> e.count;
+            if (e.name.empty() || ss.fail() || e.count < 0) {
+                err = "malformed PLY element line '" + line + "'";
+                return -1;
+            }
+            elems.push_back(std::move(e));
+        } else if (kw == "property") {
+            if (elems.empty()) {
+                err = "PLY property before any element";
+                return -1;
+            }
+            std::string a;
+            ss >> a;
+            PlyProp p;
+            if (a == "list") {
+                ss >> p.count_type >> p.item_type >> p.name;
+                p.is_list = true;
+                if (p.count_type.empty() || p.item_type.empty() || p.name.empty()) {
+                    err = "malformed PLY list property '" + line + "'";
+                    return -1;
+                }
+            } else {
+                p.type = a;
+                ss >> p.name;
+                p.is_list = false;
+                if (p.name.empty()) {
+                    err = "malformed PLY property '" + line + "'";
+                    return -1;
+                }
+            }
+            elems.back().props.push_back(std::move(p));
+        } else {
+            err = "unsupported PLY header line '" + line + "'";
+            return -1;
+        }
+    }
+    if (line != "end_header") {
+        err = "malformed PLY file (missing 'end_header')";
+        return -1;
+    }
+    if (!saw_format) {
+        err = "malformed PLY file (missing 'format')";
+        return -1;
+    }
+    const PlyElem* ve = nullptr;
+    const PlyElem* fe = nullptr;
+    for (const PlyElem& e : elems) {
+        if (e.name == "vertex" && !ve) ve = &e;
+        if (e.name == "face" && !fe) fe = &e;
+    }
+    if (!ve) {
+        err = "PLY file has no vertex element";
+        return -1;
+    }
+    auto prop_idx = [](const PlyElem& e, const std::string& name) -> int {
+        for (size_t i = 0; i < e.props.size(); ++i)
+            if (e.props[i].name == name) return static_cast<int>(i);
+        return -1;
+    };
+    const int ix = prop_idx(*ve, "x"), iy = prop_idx(*ve, "y"), iz = prop_idx(*ve, "z");
+    if (ix < 0 || iy < 0 || iz < 0) {
+        err = "PLY vertex element has no x/y/z properties";
+        return -1;
+    }
+    const int inx = prop_idx(*ve, "nx"), iny = prop_idx(*ve, "ny"), inz = prop_idx(*ve, "nz");
+    int iu = prop_idx(*ve, "u");
+    if (iu < 0) iu = prop_idx(*ve, "texture_u");
+    int iv = prop_idx(*ve, "v");
+    if (iv < 0) iv = prop_idx(*ve, "texture_v");
+    const int ir = prop_idx(*ve, "red"), ig = prop_idx(*ve, "green"),
+              ib = prop_idx(*ve, "blue");
+    int face_list = -1;
+    if (fe)
+        for (size_t i = 0; i < fe->props.size(); ++i)
+            if (fe->props[i].is_list &&
+                (fe->props[i].name == "vertex_indices" || fe->props[i].name == "vertex_index"))
+                face_list = static_cast<int>(i);
+    if (!fe || face_list < 0) {
+        err = "PLY file has no face vertex_indices list";
+        return -1;
+    }
+    // Body: one row per element, in header order. ASCII reads tokens,
+    // binary reads typed values; both produce the same four arrays.
+    std::vector<Vec3> positions;
+    std::vector<Vec3> normals;
+    std::vector<Vec2> uvs;
+    std::vector<std::array<int, 3>> colors;
+    std::vector<std::vector<uint32_t>> faces;
+    const bool want_normals = inx >= 0 && iny >= 0 && inz >= 0;
+    const bool want_uvs = iu >= 0 && iv >= 0;
+    const bool want_colors = ir >= 0 && ig >= 0 && ib >= 0;
+    if (ascii) {
+        std::istringstream body(std::string(
+            reinterpret_cast<const char*>(bytes.data() + pos), bytes.size() - pos));
+        auto next_token = [&](std::string& tok) -> bool {
+            return static_cast<bool>(body >> tok);
+        };
+        auto next_num = [&](double& v) -> bool {
+            std::string tok;
+            if (!next_token(tok)) return false;
+            try {
+                size_t used = 0;
+                v = std::stod(tok, &used);
+                return used == tok.size();
+            } catch (...) {
+                return false;
+            }
+        };
+        for (const PlyElem& e : elems) {
+            const bool is_vertex = (&e == ve);
+            const bool is_face = (&e == fe);
+            for (int r = 0; r < e.count; ++r) {
+                if (is_vertex) {
+                    Vec3 p{0, 0, 0}, n{0, 0, 0};
+                    Vec2 uv{0, 0};
+                    std::array<int, 3> col{0, 0, 0};
+                    for (size_t pi = 0; pi < e.props.size(); ++pi) {
+                        double v = 0.0;
+                        if (!next_num(v)) {
+                            err = "truncated PLY file (vertex data ends early)";
+                            return -1;
+                        }
+                        const int i = static_cast<int>(pi);
+                        if (i == ix) p.x = static_cast<float>(v);
+                        if (i == iy) p.y = static_cast<float>(v);
+                        if (i == iz) p.z = static_cast<float>(v);
+                        if (i == inx) n.x = static_cast<float>(v);
+                        if (i == iny) n.y = static_cast<float>(v);
+                        if (i == inz) n.z = static_cast<float>(v);
+                        if (i == iu) uv.x = static_cast<float>(v);
+                        if (i == iv) uv.y = static_cast<float>(v);
+                        if (i == ir) col[0] = static_cast<int>(std::lround(v));
+                        if (i == ig) col[1] = static_cast<int>(std::lround(v));
+                        if (i == ib) col[2] = static_cast<int>(std::lround(v));
+                    }
+                    positions.push_back(p);
+                    if (want_normals) normals.push_back(n);
+                    if (want_uvs) uvs.push_back(uv);
+                    if (want_colors) colors.push_back(col);
+                } else if (is_face) {
+                    std::vector<uint32_t> idx;
+                    for (size_t pi = 0; pi < e.props.size(); ++pi) {
+                        const PlyProp& pr = e.props[pi];
+                        if (pr.is_list) {
+                            double c = 0.0;
+                            if (!next_num(c) || c < 0.0 || c > 1024.0) {
+                                err = "malformed PLY face list";
+                                return -1;
+                            }
+                            const int n = static_cast<int>(c);
+                            for (int k = 0; k < n; ++k) {
+                                double v = 0.0;
+                                if (!next_num(v)) {
+                                    err = "truncated PLY file (face data ends early)";
+                                    return -1;
+                                }
+                                if (static_cast<int>(pi) == face_list)
+                                    idx.push_back(static_cast<uint32_t>(v));
+                            }
+                        } else {
+                            double v = 0.0;
+                            if (!next_num(v)) {
+                                err = "truncated PLY file (face data ends early)";
+                                return -1;
+                            }
+                        }
+                    }
+                    faces.push_back(std::move(idx));
+                } else {
+                    // Any other element (edge, material, ...): consume
+                    // its rows and ignore them.
+                    for (size_t pi = 0; pi < e.props.size(); ++pi) {
+                        const PlyProp& pr = e.props[pi];
+                        if (pr.is_list) {
+                            double c = 0.0;
+                            if (!next_num(c) || c < 0.0 || c > 1024.0) {
+                                err = "malformed PLY list property";
+                                return -1;
+                            }
+                            for (int k = 0; k < static_cast<int>(c); ++k) {
+                                double v = 0.0;
+                                if (!next_num(v)) {
+                                    err = "truncated PLY file";
+                                    return -1;
+                                }
+                            }
+                        } else {
+                            double v = 0.0;
+                            if (!next_num(v)) {
+                                err = "truncated PLY file";
+                                return -1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    } else if (binary_le) {
+        const uint8_t* p = bytes.data() + pos;
+        const uint8_t* end = bytes.data() + bytes.size();
+        auto read_scalar = [&](const std::string& type, double& v) -> bool {
+            const size_t n = ply_type_size(type);
+            if (n == 0 || static_cast<size_t>(end - p) < n) return false;
+            if (type == "float" || type == "float32") {
+                float f = 0.0f;
+                std::memcpy(&f, p, 4);
+                v = f;
+            } else if (type == "double" || type == "float64") {
+                double d = 0.0;
+                std::memcpy(&d, p, 8);
+                v = d;
+            } else if (n == 1) {
+                v = ply_type_is_int(type) && (type == "char" || type == "int8")
+                        ? static_cast<int8_t>(*p)
+                        : *p;
+            } else if (n == 2) {
+                uint16_t u = static_cast<uint16_t>(p[0] | (p[1] << 8));
+                v = (type == "short" || type == "int16") ? static_cast<int16_t>(u) : u;
+            } else {
+                uint32_t u = static_cast<uint32_t>(p[0]) | (static_cast<uint32_t>(p[1]) << 8) |
+                             (static_cast<uint32_t>(p[2]) << 16) |
+                             (static_cast<uint32_t>(p[3]) << 24);
+                v = (type == "int" || type == "int32") ? static_cast<int32_t>(u) : u;
+            }
+            p += n;
+            return true;
+        };
+        for (const PlyElem& e : elems) {
+            const bool is_vertex = (&e == ve);
+            const bool is_face = (&e == fe);
+            for (int r = 0; r < e.count; ++r) {
+                if (is_vertex) {
+                    Vec3 pnt{0, 0, 0}, nrm{0, 0, 0};
+                    Vec2 uv{0, 0};
+                    std::array<int, 3> col{0, 0, 0};
+                    for (size_t pi = 0; pi < e.props.size(); ++pi) {
+                        double v = 0.0;
+                        if (!read_scalar(e.props[pi].type, v)) {
+                            err = "truncated PLY file (vertex data ends early)";
+                            return -1;
+                        }
+                        const int i = static_cast<int>(pi);
+                        if (i == ix) pnt.x = static_cast<float>(v);
+                        if (i == iy) pnt.y = static_cast<float>(v);
+                        if (i == iz) pnt.z = static_cast<float>(v);
+                        if (i == inx) nrm.x = static_cast<float>(v);
+                        if (i == iny) nrm.y = static_cast<float>(v);
+                        if (i == inz) nrm.z = static_cast<float>(v);
+                        if (i == iu) uv.x = static_cast<float>(v);
+                        if (i == iv) uv.y = static_cast<float>(v);
+                        if (i == ir) col[0] = static_cast<int>(std::lround(v));
+                        if (i == ig) col[1] = static_cast<int>(std::lround(v));
+                        if (i == ib) col[2] = static_cast<int>(std::lround(v));
+                    }
+                    positions.push_back(pnt);
+                    if (want_normals) normals.push_back(nrm);
+                    if (want_uvs) uvs.push_back(uv);
+                    if (want_colors) colors.push_back(col);
+                } else if (is_face) {
+                    std::vector<uint32_t> idx;
+                    for (size_t pi = 0; pi < e.props.size(); ++pi) {
+                        const PlyProp& pr = e.props[pi];
+                        if (pr.is_list) {
+                            if (!ply_type_is_int(pr.count_type) || ply_type_size(pr.count_type) == 0 ||
+                                ply_type_size(pr.item_type) == 0) {
+                                err = "malformed PLY face list (bad list types)";
+                                return -1;
+                            }
+                            double c = 0.0;
+                            if (!read_scalar(pr.count_type, c) || c < 0.0 || c > 1024.0) {
+                                err = "malformed PLY face list";
+                                return -1;
+                            }
+                            for (int k = 0; k < static_cast<int>(c); ++k) {
+                                double v = 0.0;
+                                if (!read_scalar(pr.item_type, v)) {
+                                    err = "truncated PLY file (face data ends early)";
+                                    return -1;
+                                }
+                                if (static_cast<int>(pi) == face_list)
+                                    idx.push_back(static_cast<uint32_t>(v));
+                            }
+                        } else {
+                            double v = 0.0;
+                            if (!read_scalar(pr.type, v)) {
+                                err = "truncated PLY file (face data ends early)";
+                                return -1;
+                            }
+                        }
+                    }
+                    faces.push_back(std::move(idx));
+                } else {
+                    for (size_t pi = 0; pi < e.props.size(); ++pi) {
+                        const PlyProp& pr = e.props[pi];
+                        if (pr.is_list) {
+                            if (!ply_type_is_int(pr.count_type) || ply_type_size(pr.count_type) == 0 ||
+                                ply_type_size(pr.item_type) == 0) {
+                                err = "malformed PLY list property";
+                                return -1;
+                            }
+                            double c = 0.0;
+                            if (!read_scalar(pr.count_type, c) || c < 0.0 || c > 1024.0) {
+                                err = "malformed PLY list property";
+                                return -1;
+                            }
+                            for (int k = 0; k < static_cast<int>(c); ++k) {
+                                double v = 0.0;
+                                if (!read_scalar(pr.item_type, v)) {
+                                    err = "truncated PLY file";
+                                    return -1;
+                                }
+                            }
+                        } else {
+                            double v = 0.0;
+                            if (!read_scalar(pr.type, v)) {
+                                err = "truncated PLY file";
+                                return -1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        err = "malformed PLY file (no usable format line)";
+        return -1;
+    }
+    if (faces.empty()) {
+        err = "PLY file contains no faces";
+        return -1;
+    }
+    Mesh mesh;
+    mesh.name = file_stem(path);
+    mesh.positions = positions;
+    int dropped = 0;
+    for (const auto& f : faces) {
+        if (f.size() < 3) {
+            ++dropped;
+            continue;
+        }
+        for (uint32_t idx : f)
+            if (idx >= positions.size()) {
+                err = "PLY face references vertex " + std::to_string(idx) + " of " +
+                      std::to_string(positions.size());
+                return -1;
+            }
+        Face face;
+        face.v = f;
+        mesh.faces.push_back(face);
+        // Corner attributes, three per fan triangle, in fan order —
+        // the layout mesh_sync_render requires.
+        for (size_t k = 1; k + 1 < f.size(); ++k) {
+            const uint32_t tri[3] = {f[0], f[k], f[k + 1]};
+            const Vec3 gn = stl_facet_normal(positions[tri[0]], positions[tri[1]],
+                                             positions[tri[2]]);
+            for (int c = 0; c < 3; ++c) {
+                CornerAttr ca;
+                ca.n = (want_normals && tri[c] < normals.size()) ? normals[tri[c]] : gn;
+                if (want_uvs && tri[c] < uvs.size()) {
+                    ca.uv = uvs[tri[c]];
+                    ca.has_uv = true;
+                }
+                mesh.corner_attr.push_back(ca);
+            }
+        }
+    }
+    if (mesh.faces.empty()) {
+        err = "PLY file contains no usable faces";
+        return -1;
+    }
+    mesh_sync_render(mesh);
+    scene.meshes.push_back(std::move(mesh));
+    const int mi = static_cast<int>(scene.meshes.size()) - 1;
+    Material mat;
+    mat.name = "Material";
+    if (want_colors && !colors.empty()) {
+        double sr = 0.0, sg = 0.0, sb = 0.0;
+        for (const auto& c : colors) {
+            sr += c[0];
+            sg += c[1];
+            sb += c[2];
+        }
+        const double n = static_cast<double>(colors.size());
+        const int mr = static_cast<int>(std::lround(sr / n));
+        const int mg = static_cast<int>(std::lround(sg / n));
+        const int mb = static_cast<int>(std::lround(sb / n));
+        mat.albedo = {static_cast<float>(mr) / 255.0f, static_cast<float>(mg) / 255.0f,
+                      static_cast<float>(mb) / 255.0f};
+        mat.albedo_space = ColorSpace::SRGB;
+        notes.push_back("mean vertex colour (" + std::to_string(mr) + ", " + std::to_string(mg) +
+                        ", " + std::to_string(mb) +
+                        ") applied to the material albedo; per-vertex colours are not stored "
+                        "separately");
+    }
+    scene.materials.push_back(mat);
+    Node node;
+    node.type = NodeType::Mesh;
+    node.name = scene.meshes[static_cast<size_t>(mi)].name;
+    node.mesh = mi;
+    node.material = static_cast<int>(scene.materials.size()) - 1;
+    scene.add_node(node);
+    if (dropped > 0)
+        notes.push_back("dropped " + std::to_string(dropped) +
+                        " degenerate face(s) with fewer than 3 indices");
+    notes.push_back("PLY (" + std::string(ascii ? "ASCII" : "binary_little_endian") + "): " +
+                    std::to_string(mesh.faces.size()) + " face(s), " +
+                    std::to_string(positions.size()) + " vertices in one merged mesh");
+    return 1;
+}
 
 InteropResult interop_lossy_predict_op(const Scene& scene, const nlohmann::json& op) {
     const std::string format = lower_str(json_str(op, "format", ""));
@@ -4172,7 +5132,7 @@ InteropResult interop_lossy_predict_op(const Scene& scene, const nlohmann::json&
     const FormatCaps* caps = find_caps(format);
     if (!caps)
         return fail_result("interop_lossy_predict: unknown format '" + format +
-                           "' (glb, fbx, obj, step, iges, usd, usdz)");
+                           "' (glb, fbx, obj, step, iges, usd, usdz, abc, stl, ply)");
     const std::vector<LossItem> lost = predict_loss(scene, *caps);
     nlohmann::json d;
     d["format"] = caps->format;
@@ -4193,7 +5153,7 @@ InteropResult interop_intent_preserving_op(const Scene& scene, const nlohmann::j
     const FormatCaps* caps = find_caps(format);
     if (!caps)
         return fail_result("interop_intent_preserving: unknown format '" + format +
-                           "' (glb, fbx, obj, step, iges, usd, usdz)");
+                           "' (glb, fbx, obj, step, iges, usd, usdz, abc, stl, ply)");
     const std::vector<LossItem> lost = predict_loss(scene, *caps);
     nlohmann::json d;
     d["format"] = caps->format;
@@ -4238,8 +5198,8 @@ InteropResult interop_auto_format_op(const Scene& scene, const nlohmann::json& o
     if (!valid_target(target))
         return fail_result("interop_auto_format: unknown target '" + target +
                            "' (unity, godot, unreal, blender)");
-    const std::vector<std::string> formats = {"glb", "fbx", "obj", "step", "iges", "usd",
-                                              "usdz"};
+    const std::vector<std::string> formats = {"glb", "fbx", "obj", "step", "iges",
+                                              "usd", "usdz", "abc", "stl", "ply"};
     struct Scored {
         std::string format;
         int score;
@@ -4323,7 +5283,8 @@ InteropResult interop_multi_target_op(const Scene& scene, const nlohmann::json& 
 }
 
 InteropResult interop_roundtrip_gate_op(const Scene& scene, const nlohmann::json& op) {
-    std::vector<std::string> formats = {"glb", "fbx", "obj", "step", "usd"};
+    std::vector<std::string> formats = {"glb", "fbx", "obj", "step", "iges",
+                                        "usd", "usdz", "abc", "stl", "ply"};
     if (op.contains("formats") && op["formats"].is_array()) {
         formats.clear();
         for (const auto& f : op["formats"])
@@ -4422,9 +5383,15 @@ InteropResult interop_roundtrip_gate_op(const Scene& scene, const nlohmann::json
             const double b1 = after["bounds_max"][k].get<double>() - after["bounds_min"][k].get<double>();
             if (b0 > 0.0) bound_err = std::max(bound_err, std::fabs(b1 - b0) / b0);
         }
+        // A format that merges every mesh into one (STL, PLY, IGES)
+        // cannot preserve the mesh count; triangles, volume and
+        // bounds are the comparison for those, and the result says so.
         const bool pass = tri_diff == 0 && vol_err <= 0.01 && bound_err <= 0.01 &&
-                          after["meshes"].get<int>() == before["meshes"].get<int>();
+                          (caps->merges_meshes ||
+                           after["meshes"].get<int>() == before["meshes"].get<int>());
         r["pass"] = pass;
+        if (caps->merges_meshes)
+            r["note"] = "format stores a single merged mesh; mesh count is not compared";
         r["triangles_before"] = before["triangles"];
         r["triangles_after"] = after["triangles"];
         r["volume_error"] = vol_err;
@@ -4897,7 +5864,7 @@ InteropResult interop_material_intent_op(const Scene& scene, const nlohmann::jso
     const FormatCaps* caps = find_caps(format);
     if (!caps)
         return fail_result("interop_material_intent: unknown format '" + format +
-                           "' (glb, fbx, obj, step, iges, usd, usdz)");
+                           "' (glb, fbx, obj, step, iges, usd, usdz, abc, stl, ply)");
     nlohmann::json mats = nlohmann::json::array();
     for (const Material& mat : scene.materials) {
         nlohmann::json m;
@@ -4937,6 +5904,23 @@ InteropResult interop_material_intent_op(const Scene& scene, const nlohmann::jso
                                   {"target", "emissive colour (no EmissiveFactor)"},
                                   {"value", mat.emission},
                                   {"note", "assimp's FBX importer reads emissive 0 from this file"}});
+        } else if (std::string(caps->format) == "ply") {
+            // PLY carries no material slots, but the writer writes the
+            // albedo as a per-vertex colour, so it is approximated
+            // rather than dropped.
+            const Vec3 srgb = mat.albedo_space == ColorSpace::Linear
+                                  ? linear_to_srgb(mat.albedo)
+                                  : mat.albedo;
+            approx.push_back({{"slot", "albedo"},
+                              {"target", "per-vertex colour (uchar rgb)"},
+                              {"value", {srgb.x, srgb.y, srgb.z}},
+                              {"note", "one colour per vertex, from the material albedo"}});
+            dropped.push_back({{"slot", "roughness"},
+                               {"reason", "the format carries no material slots"}});
+            dropped.push_back({{"slot", "metallic"},
+                               {"reason", "the format carries no material slots"}});
+            dropped.push_back({{"slot", "emission"},
+                               {"reason", "the format carries no material slots"}});
         } else {
             dropped.push_back({{"slot", "albedo"}, {"reason", "the format carries no materials"}});
             dropped.push_back({{"slot", "roughness"}, {"reason", "the format carries no materials"}});
@@ -5545,6 +6529,101 @@ InteropResult interop_alembic_op(Scene& scene, const nlohmann::json& op) {
     d["meshes"] = read;
     if (!notes.empty()) d["notes"] = notes;
     return ok_result("read " + std::to_string(read) + " mesh(es) from abc " + path, d);
+}
+
+// P3 — STL read/write (cleanroom binary + ASCII).
+InteropResult interop_stl_op(Scene& scene, const nlohmann::json& op) {
+    const std::string action = lower_str(json_str(op, "action", "write"));
+    const std::string format = lower_str(json_str(op, "format", "stl"));
+    const std::string path = json_str(op, "path", "");
+    if (path.empty()) return fail_result("interop_stl needs 'path'");
+    if (action != "write" && action != "read")
+        return fail_result("interop_stl: unknown action '" + action + "' (write, read)");
+    if (format != "stl" && format != "stl_ascii")
+        return fail_result("interop_stl: unknown format '" + format + "' (stl, stl_ascii)");
+    if (action == "write") {
+        std::string err;
+        if (!stl_write(scene, path, format == "stl_ascii", err))
+            return fail_result("interop_stl: " + err);
+        nlohmann::json d;
+        d["path"] = path;
+        d["format"] = format;
+        d["meshes"] = static_cast<int>(render_meshes(scene).size());
+        d["triangles"] = count_tris(scene);
+        d["note"] = "Binary STL (triangle soup): one solid, world transforms are baked, facet "
+                    "normals are stored per triangle; no UVs, per-vertex normals, materials, "
+                    "rigs, animation, lights or hierarchy. ASCII STL is the same geometry as "
+                    "text (format stl_ascii)";
+        return ok_result("wrote " + format + " to " + path, d);
+    }
+    const int before = count_tris(scene);
+    std::string err;
+    std::vector<std::string> notes;
+    const int read = stl_read(scene, path, err, notes);
+    if (read < 0) return fail_result("interop_stl: " + err);
+    nlohmann::json d;
+    d["path"] = path;
+    d["format"] = format;
+    d["meshes"] = read;
+    d["triangles"] = count_tris(scene) - before;
+    if (!notes.empty()) {
+        d["notes"] = notes;
+        std::string joined;
+        for (size_t i = 0; i < notes.size(); ++i) {
+            if (i) joined += "; ";
+            joined += notes[i];
+        }
+        d["note"] = joined;
+    }
+    return ok_result("read " + std::to_string(read) + " mesh(es) from " + format + " " + path, d);
+}
+
+// P3 — PLY read/write (cleanroom ASCII write, ASCII + binary
+// little-endian read).
+InteropResult interop_ply_op(Scene& scene, const nlohmann::json& op) {
+    const std::string action = lower_str(json_str(op, "action", "write"));
+    const std::string format = lower_str(json_str(op, "format", "ply"));
+    const std::string path = json_str(op, "path", "");
+    if (path.empty()) return fail_result("interop_ply needs 'path'");
+    if (action != "write" && action != "read")
+        return fail_result("interop_ply: unknown action '" + action + "' (write, read)");
+    if (format != "ply")
+        return fail_result("interop_ply: unknown format '" + format + "' (ply)");
+    if (action == "write") {
+        std::string err;
+        if (!ply_write(scene, path, err))
+            return fail_result("interop_ply: " + err);
+        nlohmann::json d;
+        d["path"] = path;
+        d["format"] = format;
+        d["meshes"] = static_cast<int>(render_meshes(scene).size());
+        d["triangles"] = count_tris(scene);
+        d["note"] = "ASCII PLY 1.0: one merged vertex/face list, world transforms are baked, "
+                    "quads are preserved as 4-index faces, per-vertex normals and UVs where "
+                    "the scene has them, vertex colours from the mesh material albedo; no "
+                    "skinning, animation, lights or hierarchy";
+        return ok_result("wrote " + format + " to " + path, d);
+    }
+    const int before = count_tris(scene);
+    std::string err;
+    std::vector<std::string> notes;
+    const int read = ply_read(scene, path, err, notes);
+    if (read < 0) return fail_result("interop_ply: " + err);
+    nlohmann::json d;
+    d["path"] = path;
+    d["format"] = format;
+    d["meshes"] = read;
+    d["triangles"] = count_tris(scene) - before;
+    if (!notes.empty()) {
+        d["notes"] = notes;
+        std::string joined;
+        for (size_t i = 0; i < notes.size(); ++i) {
+            if (i) joined += "; ";
+            joined += notes[i];
+        }
+        d["note"] = joined;
+    }
+    return ok_result("read " + std::to_string(read) + " mesh(es) from " + format + " " + path, d);
 }
 
 InteropResult interop_compat_report_op(const Scene& scene, const nlohmann::json& op) {

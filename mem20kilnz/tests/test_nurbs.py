@@ -35,14 +35,11 @@ Measured ground truth (defaults nu=64, nv=32 unless noted):
 - Revolve of an r=0.25 circle centred at (1,0,0) about Z: torus
   1.233701; measured 1.230 (nv=64), -0.32%.
 - Round trip: loft cylinder solid -> mesh -> solid keeps the volume
-  to 1e-6 relative. A torus solid (non-convex) is refused by
-  solid_from_mesh with a convexity reason, and its boolean is
-  refused the same way. A lofted cylinder unions with a box at
-  nv=2 but fails at the default nv=32 (T-junction splitting does
-  not converge, or the result is invalid with 1 boundary and 59
-  non-manifold edges at nu=64); booleans on NURBS-derived solids
-  are out of scope for this slice, and the failure is the honest
-  behaviour, not a gap hidden by a fake success.
+  to 1e-6 relative. (This slice refused torus solids by convexity
+  and failed loft booleans at default density; v4.0 slice 12
+  closed both — the flipped tests below pin the new behaviour:
+  torus round-trips and booleans, loft at nu=64/nv=32 unions with
+  a box at volume 6.317225 with the volume identity exact.)
 - Determinism: the same loft/sweep/revolve scene exported to GLB
   3x is byte-identical each time.
 """
@@ -416,42 +413,57 @@ def test_nurbs_solid_mesh_solid_roundtrip(kiln):
     kiln.op({"op": "solid_check", "solid": "Pipe2"})
 
 
-def test_nurbs_torus_solid_refuses_mesh_roundtrip_and_boolean(kiln):
+def test_nurbs_torus_solid_mesh_roundtrip_and_boolean(kiln):
+    # v4.0 slice 12 flipped this test: it pinned the convexity
+    # refusal of torus round-trip and boolean. Both now work.
     kiln.op({"op": "new"})
     kiln.op({"op": "nurbs_circle", "name": "Prof", "radius": 0.25,
              "center": [1, 0, 0], "axis": "y"})
     kiln.op({"op": "revolve", "name": "Torus", "profile": "Prof"})
+    v0 = _volume(kiln, "Torus")
     kiln.op({"op": "solid_tessellate", "solid": "Torus", "target": "TorusMesh"})
-    with pytest.raises(OpFailed, match="not convex"):
-        kiln.op({"op": "solid_from_mesh", "target": "TorusMesh", "name": "Torus2"})
+    kiln.op({"op": "solid_from_mesh", "target": "TorusMesh", "name": "Torus2"})
+    assert _volume(kiln, "Torus2") == pytest.approx(v0, rel=1e-6)
+    kiln.op({"op": "solid_check", "solid": "Torus2"})
     kiln.op({"op": "solid_create", "primitive": "cube", "name": "Box",
              "size": [1, 1, 1]})
-    with pytest.raises(OpFailed, match="not convex"):
-        kiln.op({"op": "solid_boolean", "mode": "union", "a": "Torus", "b": "Box",
-                 "name": "Bad"})
+    # The unit box sits in the torus hole (tube centreline r=1,
+    # tube r=0.25): disjoint, so the union volume is the sum and
+    # the intersection is honestly empty.
+    kiln.op({"op": "solid_boolean", "mode": "union", "a": "Torus", "b": "Box",
+             "name": "U"})
+    assert _volume(kiln, "U") == pytest.approx(v0 + 1.0, abs=1e-6)
+    kiln.op({"op": "solid_check", "solid": "U"})
+    with pytest.raises(OpFailed, match="empty result"):
+        kiln.op({"op": "solid_boolean", "mode": "intersect", "a": "Torus",
+                 "b": "Box", "name": "Bad"})
 
 
-def test_loft_cylinder_boolean_density_limit(kiln):
-    # The slice-1 boolean is density-sensitive on NURBS-derived
-    # solids, and this slice does not claim booleans on them.
-    # Measured: a lofted cylinder (convex, valid, watertight)
-    # unions with a box at nv=2, but at the default nv=32 the
-    # T-junction splitting does not converge (mid-height box) or
-    # the result is invalid (1 boundary, 59 non-manifold edges at
-    # nu=64). The boolean's convergence limit on stacked-row
-    # triangulations is a later-slice item — the tessellation is
-    # not thinned to fit it.
+def test_loft_cylinder_boolean_at_default_density(kiln):
+    # v4.0 slice 12 flipped this test: it pinned the density limit
+    # (loft boolean failing at default nu=64/nv=32). The boolean now
+    # works at full density, and the volume identity is exact on
+    # the tessellated operands: union 6.317225 + intersect 0.955807
+    # = loft 6.273032 + box 1.0.
     _two_circles(kiln)
     kiln.op({"op": "loft", "name": "Fine", "profiles": ["C0", "C1"]})
+    fine_v = _volume(kiln, "Fine")
     kiln.op({"op": "solid_create", "primitive": "cube", "name": "Box",
              "size": [1, 1, 1], "translation": [0.5, 0, 1.0]})
-    with pytest.raises(OpFailed):
-        kiln.op({"op": "solid_boolean", "mode": "union", "a": "Fine", "b": "Box",
-                 "name": "Bad"})
+    kiln.op({"op": "solid_boolean", "mode": "union", "a": "Fine", "b": "Box",
+             "name": "U"})
+    kiln.op({"op": "solid_boolean", "mode": "intersect", "a": "Fine", "b": "Box",
+             "name": "I"})
+    assert _volume(kiln, "U") == pytest.approx(6.317225, abs=1e-6)
+    assert _volume(kiln, "I") == pytest.approx(0.955807, abs=1e-6)
+    assert _volume(kiln, "U") + _volume(kiln, "I") == pytest.approx(
+        fine_v + 1.0, abs=1e-6)
+    kiln.op({"op": "solid_check", "solid": "U"})
+    kiln.op({"op": "solid_check", "solid": "I"})
     kiln.op({"op": "loft", "name": "Coarse", "profiles": ["C0", "C1"],
              "nu": 24, "nv": 2})
     r = kiln.op({"op": "solid_boolean", "mode": "union", "a": "Coarse",
-                 "b": "Box", "name": "U"})
+                 "b": "Box", "name": "UC"})
     assert "volume 6.260219" in r["message"]
 
 
@@ -491,8 +503,8 @@ def test_nurbs_determinism_glb(kiln, tmp_path):
     assert hashes[0] == hashes[1] == hashes[2]
 
 
-def test_nurbs_op_surface_is_453(kiln):
-    assert kiln.ping()["ops"] == 453
+def test_nurbs_op_surface_is_502(kiln):
+    assert kiln.ping()["ops"] == 529
     names = kiln.op_names()
     for op in ("nurbs_curve", "nurbs_circle", "nurbs_surface", "nurbs_eval",
                "loft", "sweep", "revolve",

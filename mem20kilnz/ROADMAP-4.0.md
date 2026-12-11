@@ -540,7 +540,23 @@ branch `kilnz/v4.0/p6-animation` from `3c991c9`: clean build
 7 skipped, gates green, V1 no-verb count stays 42. Evidence in
 `TODO.md`.
 
-### P8 Curves, text, metaballs, volumes, clouds — planned
+### P8 Curves, text, metaballs, volumes, clouds — done (v4.0 slice 5, Dec 11, 2026)
+NURBS curves/surfaces with loft/sweep/revolve (P7), homogeneous
+fog (P11), procedural noise textures (P10) and voxel surface
+nets already existed; this slice built the gaps: text extruded
+from a real host TrueType font (cleanroom glyf/cmap/hmtx/kern
+reader, triangulated with holes, watertight, measured advance/
+cap height/volume), metaballs as a compact-support implicit
+field with analytic evaluation and scalar-field surface-nets
+polygonization (volume measured against the analytic
+iso-sphere), bounded fBm cloud volumes rendered by delta
+tracking with quadrature shadow transmittance (constant density
+reproduces Beer-Lambert exactly), and curve finishing
+(`curve_measure` arc length/bounds, capped `curve_mesh` bevel
+tube). Verified live on branch `kilnz/v4.0/p8-curves-text` from
+`b1d2233`: clean build (0 warnings), op count 479 → 489, full
+pytest 1289 passed / 7 skipped, gates green, V1 no-verb count
+stays 42. Evidence in `TODO.md`.
 
 ### P12 Physics — planned
 Cloth, soft body, particles, rigid body, collision, force fields.

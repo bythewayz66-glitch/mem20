@@ -52,8 +52,8 @@
     },
     {
       "name": "P8 Curves, text, metaballs, volumes, clouds representations",
-      "status": "planned",
-      "notes": "",
+      "status": "done",
+      "notes": "v4.0 slice 5, Dec 11 2026, branch kilnz/v4.0/p8-curves-text: text from real host TrueType font (cleanroom glyf/cmap/hmtx/kern, extruded watertight), metaball implicit field + surface-nets polygonization, bounded fBm cloud volumes in path tracer (delta tracking, Beer-Lambert exact at constant density), curve measure + capped tube. NURBS/loft/sweep/revolve and homogeneous fog already existed (P7/P11). Ops 479 -> 489, pytest 1289/7, gates green.",
       "jobid": "f827f1c3-0bb3-46da-a413-3f507e9774d7"
     },
     {

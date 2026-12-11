@@ -398,8 +398,8 @@ def test_sketch_ops_via_dsl(kiln):
     assert _volume(kiln, "D_solid") == pytest.approx(6.0, abs=1e-6)
 
 
-def test_sketch_op_surface_is_479(kiln):
-    assert kiln.ping()["ops"] == 479
+def test_sketch_op_surface_is_489(kiln):
+    assert kiln.ping()["ops"] == 489
     names = kiln.op_names()
     for op in ("sketch_create", "sketch_add", "sketch_constrain",
                "sketch_solve", "sketch_report", "sketch_extrude"):

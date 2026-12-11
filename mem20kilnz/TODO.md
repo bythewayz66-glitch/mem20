@@ -6062,3 +6062,100 @@ slice built — 13 new ops, each with a same-name DSL verb:
   paths rig roots, not arbitrary bones; the assimp FBX import
   translation bug is untouched, per slice scope, still pinned by
   its test.
+
+## v4.0 slice 5 — P8 Curves, text, metaballs, volumes, clouds (Dec 11, 2026)
+
+Branch `kilnz/v4.0/p8-curves-text`, base `b1d2233` (slice 4: 479
+ops, 1267 tests). Recon first: NURBS curves/surfaces with
+loft/sweep/revolve (P7), homogeneous fog in the path tracer
+(P11), procedural noise textures (P10) and voxel surface nets
+for remesh already existed and were not rebuilt. The gaps were
+text, metaballs, bounded heterogeneous volumes (clouds), and
+curve finishing (arc length, bevel tube with caps). Those are
+what this slice built — 10 new ops, each with a same-name DSL
+verb, kernel in `engine/src/scene/p8.{hpp,cpp}`:
+
+- **Text** (`text_create`): a string extruded from a real
+  TrueType font file on the host (default search DejaVu /
+  Liberation / Noto; `font` overrides). Cleanroom reader:
+  cmap format 12/4, glyf simple + composite (xy offsets, scale,
+  2x2), hmtx advances, kern-table kerning. Quadratic outlines
+  flattened adaptively, contours classified by containment
+  depth, holes bridged and ear-clipped, extruded with side
+  walls — watertight by construction, measured per build.
+  Multi-line via `\n`; missing codepoints use .notdef and are
+  counted in `missing_glyphs`, never dropped; invalid UTF-8 and
+  control characters refused by name. Measured: "H" at size 2
+  bounds height equals reported cap height; "Kilnz" advance no
+  wider than the sum of its letters (kerning never widens);
+  "O" watertight with volume below its bounding box (the
+  counter is a real hole); composite "é" watertight; GLB export
+  byte-identical twice.
+- **Metaballs** (`metaball_create/add/field/polygonize`):
+  compact-support implicit field, sum of
+  strength*(1-(d/r)^2)^2, exactly 0 outside every radius;
+  negative strength carves. `metaball_field` is analytic (value
+  + gradient, measured to 1e-9 against the definition).
+  Polygonization is scalar-field surface nets with interpolated
+  edge crossings and gradient-decided winding. Measured: one
+  ball s=1 r=1 t=0.5 polygonizes watertight with volume within
+  3% of the analytic iso-sphere (4/3*pi*(sqrt(1-sqrt(0.5)))^3 =
+  0.664) at resolution 96, converging from resolution 32; two
+  balls merge with the field-sum waist bulge (1.47 measured
+  against 2x single 1.33); a negative ball carves volume away;
+  threshold above the field peak refused naming the peak.
+- **Clouds** (`cloud_create/density/report`): bounded
+  heterogeneous volume — fBm value-noise extinction in an
+  axis-aligned box with coverage remap and edge falloff,
+  deterministic per seed. The path tracer delta-tracks free
+  flight inside cloud boxes (nearest collision among fog and
+  clouds wins, with that medium's albedo/phase); shadow rays
+  attenuate by exp(-tau) with tau by deterministic quadrature —
+  Sun included, unlike fog whose Sun sits outside the medium.
+  Measured: constant-density cloud (noise 0, falloff 0) reports
+  optical depth density*size exactly per axis; an emissive
+  panel behind a purely absorbing cloud renders at exp(-1) of
+  clear in linear light (tau = 0.5*2); a cloud between Sun and
+  floor cuts direct light into the predicted band; noisy-cloud
+  renders byte-identical three times at one seed. With no
+  clouds the RNG stream is exactly the fog-only one, so prior
+  renders replay unchanged.
+- **Curve finishing** (`curve_measure`, `curve_mesh`): arc
+  length by converged polyline sampling (radius-2 rational
+  circle measures 4*pi to 1e-4 relative; a 3+4 polyline exactly
+  7), bounds padded by measured chord bulge. `curve_mesh` is a
+  capped bevel tube: arc-length stations, parallel-transport
+  frames, fan caps on open curves, wrap on closed. Measured:
+  torus tube volume matches Pappus A_polygon*L within 2%;
+  open tube watertight at A_polygon*L within 5%.
+- **Persistence:** metaball sets and cloud volumes serialize in
+  scene JSON; save/reload round-trip and undo measured in the
+  suite; invalid loaded entries dropped, never repaired;
+  `describe` lists both.
+- **Op surface:** 479 → 489, opset `1:489:fnv1a:92cb31f9e660988d`.
+  Stale pins updated across the suite (op counts, opset strings
+  and bare hashes, `ops_generic` 431 → 441). V1 no-verb count
+  stays at the cap of 42.
+- **Verification:** clean C++ build from scratch, 0
+  warnings/errors; op sync exit 0 (489
+  dispatched/advertised/initialize/ping/documented, 42 no-verb);
+  vision gates exit 0; doc sync exit 0 (op count 489). Full
+  pytest **1289 passed, 7 skipped, twice** (22 new tests in
+  `tests/test_p8_curves_text.py`; baseline at base was 1267/7).
+  One build incident: the first incremental build linked stale
+  objects compiled against the pre-P8 `scene.hpp` (Scene layout
+  changed) and the binary segfaulted on any op; a clean rebuild
+  fixed it — dependency files from the interrupted base build
+  had not covered the header change.
+- **Honestly not carried / still open:** text reads kern-table
+  kerning only (no GPOS), no hinting, no CFF/OTTO fonts
+  (refused by name), composite point-matching refused by name,
+  no text-on-path or bevel on glyph edges; metaball sets and
+  clouds have no delete op (same as solids/curves — `new`
+  resets); clouds are axis-aligned boxes only (no rotated or
+  mesh-shaped volumes) and do not export to glTF/FBX/OBJ (no
+  format slot; they are render state); closed-curve tube frames
+  can carry a small parallel-transport holonomy twist at the
+  wrap on non-planar curves (watertight regardless); the assimp
+  FBX import translation bug is untouched, per slice scope,
+  still pinned by its test.

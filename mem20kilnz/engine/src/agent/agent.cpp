@@ -215,6 +215,10 @@ Each op is an object with field "op". Supported ops:
   - {\"op\":\"curve_report\",\"clip\":\"bob\",\"frame\":12}  (curves, keys, sampled value)  / {\"op\":\"curve_edit\",\"action\":\"set_ease\",\"target\":\"Box\",\"channel\":\"location\",\"frame\":1,\"ease\":\"cubic_out\"}  (delete/move/set_value/set_interp/set_ease/set_tangents/scale_time/offset_time)  / {\"op\":\"ease_eval\",\"ease\":\"bounce_out\",\"u\":0.5}  (analytic easing value; no args lists all 28)
   - {\"op\":\"driver_add\",\"name\":\"gear\",\"source\":\"Wheel\",\"source_channel\":\"rotation\",\"source_axis\":\"x\",\"target\":\"Axle\",\"target_channel\":\"rotation\",\"target_axis\":\"x\",\"mode\":\"linear\",\"scale\":-0.5}  / {\"op\":\"driver_eval\"}  (apply drivers now; set_frame applies them too)  / {\"op\":\"nla_add\",\"name\":\"wave\",\"clip\":\"Wave\",\"start\":10,\"weight\":0.5,\"fade_in\":6,\"blend\":\"additive\"}  / {\"op\":\"nla_report\",\"frame\":12}  (strips with influence at a frame)
   - {\"op\":\"anim_bake\",\"name\":\"baked\",\"source\":\"stack\",\"drivers\":true}  (stack to plain clip for export)  / {\"op\":\"motion_path\",\"target\":\"Hips\",\"name\":\"patrol\",\"frames\":96,\"waypoints\":[[0,1,0],[2,1,0],[2,1,2],[0,1,2]],\"closed\":true}  (constant-speed spline, facing travel)
+- Curves, text, metaballs, volumes, clouds (v4.0 P8). text_create extrudes a string from a real TrueType font file on the host (cleanroom glyf/cmap/hmtx/kern reader; no font vendored, missing font refused by name; kern-table kerning, no GPOS, no hinting). Metaballs are an implicit field with compact support (Wyvill polynomial, negative strength carves), evaluable analytically and polygonized by scalar-field surface nets. Clouds are bounded heterogeneous volumes (fBm value-noise extinction in a box with edge falloff) the path tracer renders by delta tracking with quadrature shadow transmittance; noise 0 is a constant-density box that reproduces Beer-Lambert exactly. curve_measure reports NURBS arc length and bounds; curve_mesh builds a capped bevel tube along a curve with parallel-transport frames.
+  - {\"op\":\"text_create\",\"text\":\"Kilnz\",\"name\":\"Sign\",\"size\":1.0,\"depth\":0.2}  (extruded text mesh, watertight, advance measured)  / {\"op\":\"metaball_create\",\"name\":\"Blob\",\"threshold\":0.5,\"balls\":[{\"center\":[0,0.5,0],\"radius\":1.0}]}  / {\"op\":\"metaball_add\",\"set\":\"Blob\",\"center\":[0.8,0.5,0],\"radius\":0.8}  / {\"op\":\"metaball_field\",\"set\":\"Blob\",\"point\":[0,0.5,0]}  (analytic field + gradient)  / {\"op\":\"metaball_polygonize\",\"set\":\"Blob\",\"resolution\":64}  (isosurface mesh, volume measured)
+  - {\"op\":\"cloud_create\",\"name\":\"Cumulus\",\"center\":[0,3,0],\"size\":[6,2,4],\"density\":1.5,\"coverage\":0.3}  / {\"op\":\"cloud_density\",\"cloud\":\"Cumulus\",\"point\":[0,3,0]}  (sigma_t at a point)  / {\"op\":\"cloud_report\",\"cloud\":\"Cumulus\"}  (mean density, per-axis optical depth + transmittance)
+  - {\"op\":\"curve_measure\",\"curve\":\"Rail\"}  (arc length + bounds)  / {\"op\":\"curve_mesh\",\"curve\":\"Rail\",\"radius\":0.05,\"sides\":12,\"stations\":64}  (capped tube along the curve)
 
 
 - mem20 substrate integration, Family J (v3.0 P13 slice 10). Kilnz as a citizen of mem20: toolchest registration any agent can discover, a memory-backed asset catalogue, content-addressed lineage in the braid (kiln-local FNV-1a hashes, not submitted anywhere), skills learned from journal ops that actually ran, crew fan-out and task splitting for subagents, chains with mem20yetiz and other organs (external steps are recorded, never executed), honest external-output labelling, roadmap reporting from the live registry, confidence handoffs, failure propagation with the Family D error taxonomy, shared recipes, estate-wide dedup by content hash, a request queue with a schema and quotas enforced at fulfil time, asset lifecycle, reproducible release bundles, and a recorded final say on native-vs-delegated. No live mem20 server and no network in this engine: named actors share one engine, and a record that was never acted on says so.
@@ -1184,6 +1188,113 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
                 {to_f(t[i]), to_f(t[i + 1]), to_f(t[i + 2])}));
         }
         op["waypoints"] = wps;
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // Curves, text, metaballs, volumes, clouds (v4.0 P8). One verb
+    // per op, so the V1 no-verb count stays at its pinned 42.
+    if (c == "text_create") {
+        // text_create <name> <size> <depth> <text...>
+        if (t.size() < 5 || !is_number(t[2]) || !is_number(t[3]))
+            return false;
+        std::string text = t[4];
+        for (size_t i = 5; i < t.size(); ++i) text += " " + t[i];
+        ops = nlohmann::json::array({nlohmann::json::object(
+            {{"op", "text_create"},
+             {"name", t[1]},
+             {"size", to_f(t[2])},
+             {"depth", to_f(t[3])},
+             {"text", text}})});
+        return true;
+    }
+    if (c == "metaball_create") {
+        // metaball_create <name> [threshold]
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "metaball_create"}, {"name", t[1]}};
+        if (t.size() >= 3 && is_number(t[2])) op["threshold"] = to_f(t[2]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "metaball_add") {
+        // metaball_add <set> <x y z> [radius] [strength]
+        if (t.size() < 5 || !is_number(t[2]) || !is_number(t[3]) ||
+            !is_number(t[4]))
+            return false;
+        nlohmann::json op = {{"op", "metaball_add"},
+                             {"set", t[1]},
+                             {"center", nlohmann::json::array(
+                                            {to_f(t[2]), to_f(t[3]),
+                                             to_f(t[4])})}};
+        if (t.size() >= 6 && is_number(t[5])) op["radius"] = to_f(t[5]);
+        if (t.size() >= 7 && is_number(t[6])) op["strength"] = to_f(t[6]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "metaball_field") {
+        // metaball_field <set> <x y z>
+        if (t.size() < 5 || !is_number(t[2]) || !is_number(t[3]) ||
+            !is_number(t[4]))
+            return false;
+        ops = nlohmann::json::array({nlohmann::json::object(
+            {{"op", "metaball_field"},
+             {"set", t[1]},
+             {"point",
+              nlohmann::json::array({to_f(t[2]), to_f(t[3]), to_f(t[4])})}})});
+        return true;
+    }
+    if (c == "metaball_polygonize") {
+        // metaball_polygonize <set> [name] [resolution]
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "metaball_polygonize"}, {"set", t[1]}};
+        if (t.size() >= 3) op["name"] = t[2];
+        if (t.size() >= 4 && is_number(t[3]))
+            op["resolution"] = static_cast<int>(to_f(t[3]));
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "cloud_create") {
+        // cloud_create <name> [density] [noise]
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "cloud_create"}, {"name", t[1]}};
+        if (t.size() >= 3 && is_number(t[2])) op["density"] = to_f(t[2]);
+        if (t.size() >= 4 && is_number(t[3])) op["noise"] = to_f(t[3]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "cloud_density") {
+        // cloud_density <cloud> <x y z>
+        if (t.size() < 5 || !is_number(t[2]) || !is_number(t[3]) ||
+            !is_number(t[4]))
+            return false;
+        ops = nlohmann::json::array({nlohmann::json::object(
+            {{"op", "cloud_density"},
+             {"cloud", t[1]},
+             {"point",
+              nlohmann::json::array({to_f(t[2]), to_f(t[3]), to_f(t[4])})}})});
+        return true;
+    }
+    if (c == "cloud_report") {
+        if (t.size() < 2) return false;
+        ops = nlohmann::json::array({nlohmann::json::object(
+            {{"op", "cloud_report"}, {"cloud", t[1]}})});
+        return true;
+    }
+    if (c == "curve_measure") {
+        if (t.size() < 2) return false;
+        ops = nlohmann::json::array({nlohmann::json::object(
+            {{"op", "curve_measure"}, {"curve", t[1]}})});
+        return true;
+    }
+    if (c == "curve_mesh") {
+        // curve_mesh <curve> [name] [radius] [sides] [stations]
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "curve_mesh"}, {"curve", t[1]}};
+        if (t.size() >= 3) op["name"] = t[2];
+        if (t.size() >= 4 && is_number(t[3])) op["radius"] = to_f(t[3]);
+        if (t.size() >= 5 && is_number(t[4]))
+            op["sides"] = static_cast<int>(to_f(t[4]));
+        if (t.size() >= 6 && is_number(t[5]))
+            op["stations"] = static_cast<int>(to_f(t[5]));
         ops = nlohmann::json::array({op});
         return true;
     }

@@ -1,6 +1,7 @@
 #include "pathtrace.hpp"
 
 #include "../core/math.hpp"
+#include "../scene/p8.hpp"
 #include "../scene/texture.hpp"
 #include "../scene/unwrap.hpp"
 
@@ -543,6 +544,21 @@ struct PTContext {
     float fog_transmittance(float dist) const {
         return fog_on() ? std::exp(-fog_density * dist) : 1.0f;
     }
+    /// Bounded heterogeneous volumes (v4.0 P8). Unlike the fog,
+    /// whose Sun is treated as outside the medium, a cloud sits
+    /// inside the scene: it attenuates every light's shadow ray,
+    /// the Sun included, by exp(-tau) with tau the optical depth
+    /// along the segment (deterministic quadrature, so a
+    /// direct-only render stays noise-free).
+    const std::vector<CloudVolume>* clouds = nullptr;
+    bool clouds_on() const { return clouds && !clouds->empty(); }
+    float cloud_transmittance(Vec3 o, Vec3 d, float tmax) const {
+        if (!clouds_on()) return 1.0f;
+        float tau = 0.0f;
+        for (const CloudVolume& c : *clouds)
+            tau += cloud_optical_depth(c, o, d, tmax, 64);
+        return std::exp(-tau);
+    }
 };
 
 // ---------------------------------------------------------------------------
@@ -646,6 +662,7 @@ DirectOut direct_light(Vec3 p, Vec3 n, Vec3 v, const TriMat& m, const PTContext&
         }
         const float ndl = dot(n, dir);
         if (ndl <= 0.0f) continue;
+        e = e * ctx.cloud_transmittance(origin, dir, tmax);
         if (!skip_shadow && occluded(*ctx.bvh, *ctx.tris, origin, dir, tmax)) continue;
         out.diffuse = out.diffuse + diff * (1.0f / 3.14159265f) * e * ndl;
         // Specular only when the viewer is on the lit side of the
@@ -710,6 +727,7 @@ Vec3 diffuse_irradiance(Vec3 p, Vec3 n, const PTContext& ctx) {
         }
         const float ndl = dot(n, dir);
         if (ndl <= 0.0f) continue;
+        le = le * ctx.cloud_transmittance(origin, dir, tmax);
         if (occluded(*ctx.bvh, *ctx.tris, origin, dir, tmax)) continue;
         e = e + le * ndl;
     }
@@ -755,7 +773,8 @@ Vec3 hg_sample(Vec3 d, float g, Rng& rng) {
 // function. `travel` is the direction the ray was travelling when
 // it scattered. The scattering albedo is NOT in here: the caller
 // multiplies by it once, for the scatter event.
-Vec3 volume_direct(Vec3 p, Vec3 travel, const PTContext& ctx) {
+Vec3 volume_direct(Vec3 p, Vec3 travel, const PTContext& ctx,
+                   float phase_g) {
     Vec3 out{0, 0, 0};
     const Vec3 origin = p;
     for (const PTLight& l : ctx.lights) {
@@ -785,9 +804,10 @@ Vec3 volume_direct(Vec3 p, Vec3 travel, const PTContext& ctx) {
                 if (cone <= 0.0f) continue;
             }
         }
+        e = e * ctx.cloud_transmittance(origin, dir, tmax);
         if (occluded(*ctx.bvh, *ctx.tris, origin, dir, tmax)) continue;
         const float cos_theta = dot(dir, travel);
-        out = out + e * hg_phase(cos_theta, ctx.fog_g);
+        out = out + e * hg_phase(cos_theta, phase_g);
     }
     if (ctx.env.enabled) {
         // Full-sphere quadrature with the same fixed Fibonacci
@@ -803,7 +823,7 @@ Vec3 volume_direct(Vec3 p, Vec3 travel, const PTContext& ctx) {
             const float r = std::sqrt(std::max(0.0f, 1.0f - z * z));
             const float phi = float(i) * 2.399963f;
             const Vec3 d = t * (std::cos(phi) * r) + b * (std::sin(phi) * r) + travel * z;
-            sum = sum + env_radiance(ctx.env, normalize(d)) * hg_phase(z, ctx.fog_g);
+            sum = sum + env_radiance(ctx.env, normalize(d)) * hg_phase(z, phase_g);
         }
         out = out + sum * (4.0f * 3.14159265f / float(N));
     }
@@ -851,20 +871,60 @@ PathResult trace_path(const PTContext& ctx, Ray ray, int bounces, Rng& rng, floa
         // through fog scatters before it gets there, so the env is
         // fogged like anything else at that distance.
         const float seg = has_hit ? hit.t : 100.0f;
+        // Volume free-flight: the homogeneous fog samples its
+        // collision distance directly; each cloud (v4.0 P8) is
+        // delta-tracked against its density majorant. The nearest
+        // real collision among all media wins, with that medium's
+        // albedo and phase. With no clouds the RNG stream is
+        // exactly the fog-only one, so existing renders replay
+        // unchanged.
+        float vol_s = 1e30f;
+        Vec3 vol_albedo{1, 1, 1};
+        float vol_g = 0.0f;
         if (ctx.fog_on()) {
             const float u = std::max(1e-7f, 1.0f - rng.next_f());
             const float s = -std::log(u) / ctx.fog_density;
             if (s < seg) {
-                const Vec3 q = ray.o + ray.d * s;
-                res.diffuse =
-                    res.diffuse + throughput * ctx.fog_albedo * volume_direct(q, ray.d, ctx);
-                throughput = throughput * ctx.fog_albedo;
-                if (b == bounces) break;
-                const Vec3 nd = hg_sample(ray.d, ctx.fog_g, rng);
-                ray = Ray{q + nd * 1e-4f, nd};
-                if (b >= 2 && !roulette()) break;
-                continue;
+                vol_s = s;
+                vol_albedo = ctx.fog_albedo;
+                vol_g = ctx.fog_g;
             }
+        }
+        if (ctx.clouds_on()) {
+            for (const CloudVolume& cloud : *ctx.clouds) {
+                if (cloud.density <= 0.0f) continue;
+                float t0, t1;
+                if (!cloud_ray_interval(cloud, ray.o, ray.d, seg, t0, t1))
+                    continue;
+                // Delta tracking: candidate collisions from the
+                // majorant (density, since the shape field is in
+                // [0, 1]), accepted with probability sigma/majorant.
+                float t = t0;
+                while (true) {
+                    const float u = std::max(1e-7f, 1.0f - rng.next_f());
+                    t += -std::log(u) / cloud.density;
+                    if (t >= t1 || t >= vol_s) break;
+                    const float sigma =
+                        cloud_density(cloud, ray.o + ray.d * t);
+                    if (rng.next_f() * cloud.density < sigma) {
+                        vol_s = t;
+                        vol_albedo = cloud.albedo;
+                        vol_g = cloud.g;
+                        break;
+                    }
+                }
+            }
+        }
+        if (vol_s < seg) {
+            const Vec3 q = ray.o + ray.d * vol_s;
+            res.diffuse = res.diffuse + throughput * vol_albedo *
+                                            volume_direct(q, ray.d, ctx, vol_g);
+            throughput = throughput * vol_albedo;
+            if (b == bounces) break;
+            const Vec3 nd = hg_sample(ray.d, vol_g, rng);
+            ray = Ray{q + nd * 1e-4f, nd};
+            if (b >= 2 && !roulette()) break;
+            continue;
         }
         if (!has_hit) {
             // A miss returns the environment radiance in the ray's
@@ -1013,6 +1073,7 @@ bool render_pathtrace(const Scene& scene, const PathTraceSettings& st, Preview& 
     ctx.fog_density = scene.fog.enabled ? std::max(0.0f, scene.fog.density) : 0.0f;
     ctx.fog_albedo = scene.fog.albedo;
     ctx.fog_g = std::clamp(scene.fog.g, -1.0f, 1.0f);
+    ctx.clouds = &scene.clouds;
     const PTCam cam = make_pt_cam(scene, st.width, st.height);
 
     // Requested passes, validated up front so a bad name fails before
@@ -1252,6 +1313,7 @@ bool bake_light_map(const Scene& scene, int node_idx, const Mesh& target, const 
     ctx.fog_density = scene.fog.enabled ? std::max(0.0f, scene.fog.density) : 0.0f;
     ctx.fog_albedo = scene.fog.albedo;
     ctx.fog_g = std::clamp(scene.fog.g, -1.0f, 1.0f);
+    ctx.clouds = &scene.clouds;
     const Mat4 wmat =
         node_idx >= 0 && node_idx < static_cast<int>(scene.nodes.size())
             ? scene.world_matrix(node_idx)

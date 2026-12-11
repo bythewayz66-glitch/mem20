@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **479 ops** on the C++ kernel, with an automated drift guard
+- **489 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -80,6 +80,28 @@ not a roadmap.
   Catmull-Rom spline at constant speed, facing travel. Thirteen ops,
   each with a DSL verb. Procedural gaits and goal motion plans are
   Family I (`rig_procedural_gait`, `rig_motion_plan`).
+- **Curves, text, metaballs, volumes, clouds (v4.0 P8).** NURBS
+  curves/surfaces with loft/sweep/revolve (P7) and homogeneous fog
+  (P11) already existed; this slice built the gaps. `text_create`
+  extrudes a string from a real TrueType font file on the host —
+  cleanroom glyf/cmap/hmtx/kern reader, quadratic outlines
+  flattened, triangulated with holes, watertight — with measured
+  advance/cap height/volume; no font is vendored and a missing
+  font is refused by name (kern-table kerning only, no GPOS, no
+  hinting, no CFF). Metaballs are an implicit field with compact
+  support (Wyvill polynomial, negative strength carves),
+  evaluable analytically (`metaball_field`) and polygonized by
+  scalar-field surface nets (`metaball_polygonize`, volume
+  measured against the analytic iso-sphere). Clouds are bounded
+  heterogeneous volumes — fBm value-noise extinction in a box
+  with edge falloff — rendered by the path tracer via delta
+  tracking, with shadow transmittance (Sun included) by
+  deterministic optical-depth quadrature; a constant-density
+  cloud reproduces Beer-Lambert exactly, which is how the tests
+  measure extinction. `curve_measure` reports NURBS arc length
+  and bounds; `curve_mesh` builds a capped bevel tube along a
+  curve with parallel-transport frames. Ten ops, each with a DSL
+  verb, measured in `tests/test_p8_curves_text.py`.
 - **Mesh operations** including decimation, normals, booleans, remesh, smoothing,
   subdivision (loop, Catmull-Clark), wireframe, shrinkwrap, symmetrize, extrude,
   bevel, and per-vertex transform ops.

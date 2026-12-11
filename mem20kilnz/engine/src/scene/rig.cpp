@@ -827,6 +827,26 @@ nlohmann::json describe_scene(const Scene& s) {
                                 {"free_vars", sk.free_vars},
                                 {"worst_constraint", sk.worst_constraint}});
     }
+    // Metaball sets and cloud volumes (v4.0 P8): name and shape
+    // summary, so an agent can see the implicit surfaces and
+    // render volumes the kernel holds.
+    j["metaballs"] = nlohmann::json::array();
+    for (const auto& set : s.metaballs) {
+        j["metaballs"].push_back(
+            {{"name", set.name},
+             {"threshold", set.threshold},
+             {"balls", static_cast<int>(set.balls.size())}});
+    }
+    j["clouds"] = nlohmann::json::array();
+    for (const auto& c : s.clouds) {
+        j["clouds"].push_back(
+            {{"name", c.name},
+             {"center", nlohmann::json::array({c.center.x, c.center.y, c.center.z})},
+             {"size", nlohmann::json::array({c.size.x, c.size.y, c.size.z})},
+             {"density", c.density},
+             {"noise", c.noise},
+             {"coverage", c.coverage}});
+    }
     // Intent compilation (v3.0 P13 slice 1): brief, clause count, plan
     // steps, suite checks, style lock — empty object when nothing is
     // stored, so old scenes describe exactly as before.

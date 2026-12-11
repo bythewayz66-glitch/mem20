@@ -11,6 +11,7 @@
 #include "proto.hpp"
 #include "prov.hpp"
 #include "nurbs.hpp"
+#include "p8.hpp"
 #include "sketch.hpp"
 #include "solid.hpp"
 
@@ -540,6 +541,15 @@ struct Scene {
     /// journal round-trip them. An entry that fails validation on
     /// load is dropped, never silently repaired.
     std::vector<Sketch> sketches;
+    /// Metaball sets and cloud volumes (v4.0 P8). Addressed by
+    /// name, like solids and curves; serialized in scene JSON so
+    /// save/load, undo and the journal round-trip them. An entry
+    /// that fails validation on load is dropped, never silently
+    /// repaired. A metaball set becomes a mesh only through
+    /// `metaball_polygonize`; a cloud volume is render state the
+    /// path tracer integrates, not a mesh.
+    std::vector<MetaballSet> metaballs;
+    std::vector<CloudVolume> clouds;
     std::vector<Material> materials;
     std::vector<Texture> textures;
     uint32_t next_id = 1;

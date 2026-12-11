@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **479 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **489 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -207,6 +207,18 @@ plain clip for glTF, which carries none of them) and `motion_path`
 (arc-length Catmull-Rom root motion, facing travel), 13 new ops,
 466 → 479, all measured in `tests/test_p6_animation.py`. See the
 v4.0 slice 4 section in `TODO.md`.
+v4.0 slice 5 (P8 Curves, text, metaballs, volumes, clouds) is
+done on branch `kilnz/v4.0/p8-curves-text`: NURBS/loft/sweep/
+revolve (P7) and homogeneous fog (P11) already existed; built
+here are text from a real host TrueType font (cleanroom
+glyf/cmap/hmtx/kern, extruded watertight), the metaball implicit
+field with analytic evaluation and surface-nets polygonization,
+bounded fBm cloud volumes in the path tracer (delta tracking,
+quadrature shadow transmittance, Beer-Lambert exact at constant
+density), and curve finishing (`curve_measure`, capped
+`curve_mesh` tube), 10 new ops, 479 → 489, all measured in
+`tests/test_p8_curves_text.py`. See the v4.0 slice 5 section in
+`TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

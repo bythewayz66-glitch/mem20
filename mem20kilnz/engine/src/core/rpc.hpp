@@ -170,6 +170,12 @@ inline const std::vector<std::string>& op_names() {
         "driver_add", "driver_remove", "driver_report", "driver_eval",
         "nla_add", "nla_remove", "nla_set", "nla_report",
         "anim_bake", "motion_path",
+        // curves, text, metaballs, volumes, clouds (v4.0 P8)
+        "text_create",
+        "metaball_create", "metaball_add", "metaball_field",
+        "metaball_polygonize",
+        "cloud_create", "cloud_density", "cloud_report",
+        "curve_measure", "curve_mesh",
         "graph_create", "graph_node", "graph_set", "graph_link", "graph_unlink",
         "graph_delete_node", "graph_info", "graph_types", "graph_evaluate",
         "graph_delete", "graph_param",

@@ -243,6 +243,21 @@ Per-material colour space: every material records whether its `albedo` numbers a
 | `ik` / `ik_two_bone` | `target` (bone), `at` (position) | `{"op":"ik_two_bone","target":"Hand.L","at":[0.5,1,0]}` |
 | `skin` | `bones` (list of bone names; omit to bind every bone) | `{"op":"skin","bones":["Hips","Spine"]}` — binds every vertex to up to four bones with smooth falloff weights; `inv_bind` is the inverse of each bone's rest matrix (the same values `bind_mesh` computes), so at rest the skinning palette is identity and a skinned mesh keeps its shape in GLB/FBX exports — identity matrices would bake each bone's rest translation into the vertices (Dec 9, 2026 fix; a +/-0.5 sphere skinned to bones at x +/-0.4 used to export stretched to x +/-0.9) |
 
+**Curves, text, metaballs, volumes, clouds (v4.0 P8)**
+
+| op | arguments | example |
+|---|---|---|
+| `text_create` | `text`, `name`, `size` (em height, world units), `depth`, `font?` (.ttf path; default DejaVu/Liberation/Noto search) | `{"op":"text_create","text":"Kilnz","name":"Sign","size":1.0,"depth":0.2}` — extruded watertight mesh from a real TrueType font file (cleanroom glyf/cmap/hmtx/kern reader, quadratic outlines flattened and triangulated with holes). Baseline at y=0, extrusion +Z. Kern-table kerning; no GPOS, no hinting, no CFF. Missing codepoints use .notdef and are counted, never dropped; a missing font file is refused by name. Reports advance, cap height, triangles, volume, watertight. |
+| `metaball_create` | `name`, `threshold`, `balls` ([{center, radius, strength}]) | `{"op":"metaball_create","name":"Blob","threshold":0.5,"balls":[{"center":[0,0.5,0],"radius":1.0}]}` — implicit field set: sum of strength*(1-(d/r)^2)^2 inside each radius, exactly 0 outside. Negative strength carves. |
+| `metaball_add` | `set`, `center`, `radius`, `strength` | `{"op":"metaball_add","set":"Blob","center":[0.8,0.5,0],"radius":0.8}` |
+| `metaball_field` | `set`, `point` | `{"op":"metaball_field","set":"Blob","point":[0,0.5,0]}` — analytic field value and gradient at a point. Read-only. |
+| `metaball_polygonize` | `set`, `name?`, `resolution` (8..192) | `{"op":"metaball_polygonize","set":"Blob","resolution":64}` — threshold isosurface by scalar-field surface nets with interpolated crossings; reports triangles, volume, watertight, clipped_by_bounds. |
+| `cloud_create` | `name`, `center`, `size`, `density`, `albedo`, `g`, `noise` (0..1), `coverage` (0..<1), `frequency`, `octaves`, `seed`, `falloff` | `{"op":"cloud_create","name":"Cumulus","center":[0,3,0],"size":[6,2,4],"density":1.5,"coverage":0.3}` — bounded heterogeneous volume: fBm value-noise extinction in a box with edge falloff. The path tracer renders it by delta tracking; shadow rays (Sun included) attenuate by exp(-tau) via deterministic quadrature. Noise 0 + falloff 0 is a constant box reproducing Beer-Lambert exactly. |
+| `cloud_density` | `cloud`, `point` | `{"op":"cloud_density","cloud":"Cumulus","point":[0,3,0]}` — sigma_t at a point, deterministic. Read-only. |
+| `cloud_report` | `cloud` | `{"op":"cloud_report","cloud":"Cumulus"}` — measured mean density and per-axis centre optical depth + transmittance. Read-only. |
+| `curve_measure` | `curve` | `{"op":"curve_measure","curve":"Rail"}` — NURBS arc length (converged polyline) and bounds padded by measured chord bulge. Read-only. |
+| `curve_mesh` | `curve`, `name?`, `radius`, `sides` (3..128), `stations` (2..4096) | `{"op":"curve_mesh","curve":"Rail","radius":0.05,"sides":12,"stations":64}` — capped bevel tube along the curve, arc-length stations, parallel-transport frames; closed curves wrap without caps. Reports length, triangles, volume, watertight. |
+
 **Level of detail**
 
 | op | arguments | example |

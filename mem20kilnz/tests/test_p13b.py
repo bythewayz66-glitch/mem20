@@ -125,8 +125,8 @@ def test_b_registry_counts(kiln):
     assert {f["family"] for f in built["features"]} == {"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"}
 
 
-def test_b_op_surface_479(kiln):
-    assert kiln.ping()["ops"] == 479
+def test_b_op_surface_489(kiln):
+    assert kiln.ping()["ops"] == 489
     names = kiln.op_names()
     for name in FAMILY_B_OPS:
         assert name in names, name

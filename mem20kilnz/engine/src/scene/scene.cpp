@@ -697,6 +697,35 @@ nlohmann::json scene_to_json(const Scene& s) {
         jsk["solve_iterations"] = sk.solve_iterations;
         j["sketches"].push_back(std::move(jsk));
     }
+    // Metaball sets and cloud volumes (v4.0 P8): stored verbatim,
+    // validated on load.
+    j["metaballs"] = nlohmann::json::array();
+    for (const auto& set : s.metaballs) {
+        nlohmann::json jm = nlohmann::json::object();
+        jm["name"] = set.name;
+        jm["threshold"] = set.threshold;
+        jm["balls"] = nlohmann::json::array();
+        for (const auto& b : set.balls)
+            jm["balls"].push_back({{"center", vec3_json(b.center)},
+                                   {"radius", b.radius},
+                                   {"strength", b.strength}});
+        j["metaballs"].push_back(std::move(jm));
+    }
+    j["clouds"] = nlohmann::json::array();
+    for (const auto& c : s.clouds) {
+        j["clouds"].push_back({{"name", c.name},
+                                {"center", vec3_json(c.center)},
+                                {"size", vec3_json(c.size)},
+                                {"density", c.density},
+                                {"albedo", vec3_json(c.albedo)},
+                                {"g", c.g},
+                                {"noise", c.noise},
+                                {"coverage", c.coverage},
+                                {"frequency", c.frequency},
+                                {"octaves", c.octaves},
+                                {"seed", c.seed},
+                                {"falloff", c.falloff}});
+    }
     j["nodes"] = nlohmann::json::array();
     for (const auto& n : s.nodes) {
         j["nodes"].push_back({
@@ -1101,6 +1130,58 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
             sk.worst_constraint = jsk.value("worst_constraint", "");
             sk.solve_iterations = jsk.value("solve_iterations", 0);
             s.sketches.push_back(std::move(sk));
+        }
+    }
+    // Metaball sets and cloud volumes (v4.0 P8). An entry that
+    // fails validation is dropped, never silently repaired. Field
+    // reads are type-checked: a malformed entry drops instead of
+    // throwing out of the load.
+    auto json_str = [](const nlohmann::json& o, const char* k,
+                       const std::string& d) {
+        return o.contains(k) && o[k].is_string() ? o[k].get<std::string>() : d;
+    };
+    auto json_num = [](const nlohmann::json& o, const char* k, double d) {
+        return o.contains(k) && o[k].is_number() ? o[k].get<double>() : d;
+    };
+    if (j.contains("metaballs") && j["metaballs"].is_array()) {
+        for (const auto& jm : j["metaballs"]) {
+            if (!jm.is_object()) continue;
+            MetaballSet set;
+            set.name = json_str(jm, "name", "");
+            set.threshold = float(json_num(jm, "threshold", 0.5));
+            if (jm.contains("balls") && jm["balls"].is_array()) {
+                for (const auto& jb : jm["balls"]) {
+                    if (!jb.is_object()) continue;
+                    Metaball b;
+                    if (jb.contains("center")) b.center = vec3_from(jb["center"]);
+                    b.radius = float(json_num(jb, "radius", 1.0));
+                    b.strength = float(json_num(jb, "strength", 1.0));
+                    set.balls.push_back(b);
+                }
+            }
+            std::string verr;
+            if (metaball_validate(set, verr))
+                s.metaballs.push_back(std::move(set));
+        }
+    }
+    if (j.contains("clouds") && j["clouds"].is_array()) {
+        for (const auto& jc : j["clouds"]) {
+            if (!jc.is_object()) continue;
+            CloudVolume c;
+            c.name = json_str(jc, "name", "");
+            if (jc.contains("center")) c.center = vec3_from(jc["center"]);
+            if (jc.contains("size")) c.size = vec3_from(jc["size"], c.size);
+            c.density = float(json_num(jc, "density", 1.0));
+            if (jc.contains("albedo")) c.albedo = vec3_from(jc["albedo"], c.albedo);
+            c.g = float(json_num(jc, "g", 0.0));
+            c.noise = float(json_num(jc, "noise", 1.0));
+            c.coverage = float(json_num(jc, "coverage", 0.0));
+            c.frequency = float(json_num(jc, "frequency", 1.0));
+            c.octaves = int(json_num(jc, "octaves", 4));
+            c.seed = int(json_num(jc, "seed", 1));
+            c.falloff = float(json_num(jc, "falloff", 0.25));
+            std::string verr;
+            if (cloud_validate(c, verr)) s.clouds.push_back(std::move(c));
         }
     }
     graphs_from_json(j.contains("graphs") ? j["graphs"] : nlohmann::json::array(),

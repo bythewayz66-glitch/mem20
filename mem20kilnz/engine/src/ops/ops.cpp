@@ -22,6 +22,7 @@
 #include "../scene/sculpt.hpp"
 #include "../scene/texture.hpp"
 #include "../scene/unwrap.hpp"
+#include "../scene/p8.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -984,6 +985,12 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     // store or move nodes, so they mutate.
     mutates = mutates && kind != "ease_eval" && kind != "curve_report" &&
               kind != "driver_report" && kind != "nla_report";
+    // v4.0 P8 — field/density/report/measure read only; text,
+    // metaball create/add/polygonize, cloud create and curve_mesh
+    // store scene state or add nodes, so they mutate.
+    mutates = mutates && kind != "metaball_field" &&
+              kind != "cloud_density" && kind != "cloud_report" &&
+              kind != "curve_measure";
     // P13 slice 10 — Family J mem20 substrate integration. A mem op
     // pushes undo only when it stores state in Scene::mem or writes
     // meshes to the live scene. The read-only actions are named per
@@ -5780,6 +5787,321 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                  {"min_step", frames > 1 ? min_step : 0.0},
                  {"max_step", max_step},
                  {"keys", keys}}};
+    }
+
+    // -- Curves, text, metaballs, volumes, clouds (v4.0 P8) --------
+    if (kind == "text_create") {
+        const std::string text = require_str(op, "text", "");
+        if (text.empty())
+            return fail("text_create needs 'text': the string to build");
+        std::string font = require_str(op, "font", "");
+        if (font.empty()) font = text_default_font();
+        if (font.empty())
+            return fail("text_create: no TrueType font found on this host "
+                        "(looked for DejaVu/Liberation/Noto); pass 'font' "
+                        "with a .ttf path");
+        const std::string name = require_str(op, "name", "Text");
+        if (s.find_node(name) >= 0)
+            return fail("text_create: a node named '" + name + "' exists");
+        const double size = require_f(op, "size", 1.0f);
+        const double depth = require_f(op, "depth", 0.2f);
+        Mesh mesh;
+        TextStats stats;
+        std::string err;
+        if (!text_build_mesh(text, font, size, depth, mesh, stats, err))
+            return fail("text_create: " + err);
+        const int ni = add_mesh_node(s, std::move(mesh), name);
+        return {true,
+                "text_create: '" + s.nodes[size_t(ni)].name + "' from \"" +
+                    text + "\" in " + font + " (" +
+                    std::to_string(stats.triangles) + " triangles, advance " +
+                    std::to_string(stats.advance) + ")",
+                {{"node", s.nodes[size_t(ni)].name},
+                 {"font", stats.font_path},
+                 {"glyphs", stats.glyphs},
+                 {"missing_glyphs", stats.missing},
+                 {"advance", stats.advance},
+                 {"cap_height", stats.cap_height},
+                 {"triangles", stats.triangles},
+                 {"volume", stats.volume},
+                 {"watertight", stats.watertight},
+                 {"local_min", vec3_arr(stats.lo)},
+                 {"local_max", vec3_arr(stats.hi)}}};
+    }
+
+    if (kind == "metaball_create") {
+        MetaballSet set;
+        set.name = require_str(op, "name", "Metaballs");
+        for (const auto& existing : s.metaballs)
+            if (existing.name == set.name)
+                return fail("metaball_create: a set named '" + set.name +
+                            "' exists");
+        set.threshold = require_f(op, "threshold", 0.5f);
+        if (op.contains("balls")) {
+            if (!op["balls"].is_array())
+                return fail("metaball_create: 'balls' must be an array of "
+                            "{center, radius, strength}");
+            for (const auto& jb : op["balls"]) {
+                if (!jb.is_object())
+                    return fail("metaball_create: every ball must be an "
+                                "object {center, radius, strength}");
+                Metaball b;
+                b.center = require_vec3(jb, "center", {0, 0, 0});
+                b.radius = require_f(jb, "radius", 1.0f);
+                b.strength = require_f(jb, "strength", 1.0f);
+                set.balls.push_back(b);
+            }
+        }
+        std::string err;
+        if (!metaball_validate(set, err))
+            return fail("metaball_create: " + err);
+        const int count = int(set.balls.size());
+        const float threshold = set.threshold;
+        const std::string name = set.name;
+        s.metaballs.push_back(std::move(set));
+        return {true,
+                "metaball_create: set '" + name + "' with " +
+                    std::to_string(count) + " balls at threshold " +
+                    std::to_string(threshold),
+                {{"name", name}, {"balls", count}, {"threshold", threshold}}};
+    }
+
+    if (kind == "metaball_add") {
+        const std::string name = require_str(op, "set", "");
+        MetaballSet* set = nullptr;
+        for (auto& existing : s.metaballs)
+            if (existing.name == name) set = &existing;
+        if (!set)
+            return fail("metaball_add: no metaball set '" + name + "'");
+        Metaball b;
+        b.center = require_vec3(op, "center", {0, 0, 0});
+        b.radius = require_f(op, "radius", 1.0f);
+        b.strength = require_f(op, "strength", 1.0f);
+        MetaballSet probe = *set;
+        probe.balls.push_back(b);
+        std::string err;
+        if (!metaball_validate(probe, err))
+            return fail("metaball_add: " + err);
+        set->balls.push_back(b);
+        return {true,
+                "metaball_add: set '" + name + "' now has " +
+                    std::to_string(set->balls.size()) + " balls",
+                {{"name", name},
+                 {"balls", static_cast<int>(set->balls.size())},
+                 {"center", vec3_arr(b.center)},
+                 {"radius", b.radius},
+                 {"strength", b.strength}}};
+    }
+
+    if (kind == "metaball_field") {
+        const std::string name = require_str(op, "set", "");
+        const MetaballSet* set = nullptr;
+        for (const auto& existing : s.metaballs)
+            if (existing.name == name) set = &existing;
+        if (!set)
+            return fail("metaball_field: no metaball set '" + name + "'");
+        if (!op.contains("point"))
+            return fail("metaball_field needs 'point': [x, y, z]");
+        const Vec3 p = require_vec3(op, "point", {0, 0, 0});
+        const double f = metaball_field(*set, p);
+        const Vec3 grad = metaball_gradient(*set, p);
+        return {true,
+                "metaball_field: '" + name + "' at " + fmt_vec3(p) + " = " +
+                    std::to_string(f) + " (threshold " +
+                    std::to_string(set->threshold) + ")",
+                {{"name", name},
+                 {"point", vec3_arr(p)},
+                 {"field", f},
+                 {"threshold", set->threshold},
+                 {"inside", f >= set->threshold},
+                 {"gradient", vec3_arr(grad)}}};
+    }
+
+    if (kind == "metaball_polygonize") {
+        const std::string name = require_str(op, "set", "");
+        const MetaballSet* set = nullptr;
+        for (const auto& existing : s.metaballs)
+            if (existing.name == name) set = &existing;
+        if (!set)
+            return fail("metaball_polygonize: no metaball set '" + name + "'");
+        const std::string node_name = require_str(op, "name", name);
+        if (s.find_node(node_name) >= 0)
+            return fail("metaball_polygonize: a node named '" + node_name +
+                        "' exists");
+        const int resolution = int(require_f(op, "resolution", 64.0f));
+        if (resolution < 8 || resolution > 192)
+            return fail("metaball_polygonize: resolution must be 8..192, "
+                        "got " +
+                        std::to_string(resolution));
+        Mesh mesh;
+        bool clipped = false;
+        std::string err;
+        if (!metaball_polygonize(*set, resolution, mesh, clipped, err))
+            return fail("metaball_polygonize: " + err);
+        const MeshStats ms = mesh_stats(mesh);
+        const int ni = add_mesh_node(s, std::move(mesh), node_name);
+        return {true,
+                "metaball_polygonize: '" + s.nodes[size_t(ni)].name +
+                    "' from set '" + name + "' (" +
+                    std::to_string(ms.faces) + " triangles, volume " +
+                    std::to_string(std::fabs(ms.signed_volume)) + ")",
+                {{"node", s.nodes[size_t(ni)].name},
+                 {"set", name},
+                 {"resolution", resolution},
+                 {"triangles", ms.faces},
+                 {"verts", ms.verts},
+                 {"volume", std::fabs(ms.signed_volume)},
+                 {"surface_area", ms.surface_area},
+                 {"watertight", ms.watertight()},
+                 {"boundary_edges", ms.boundary_edges},
+                 {"clipped_by_bounds", clipped}}};
+    }
+
+    if (kind == "cloud_create") {
+        CloudVolume c;
+        c.name = require_str(op, "name", "Cloud");
+        for (const auto& existing : s.clouds)
+            if (existing.name == c.name)
+                return fail("cloud_create: a cloud named '" + c.name +
+                            "' exists");
+        c.center = require_vec3(op, "center", {0, 0, 0});
+        c.size = require_vec3(op, "size", {2, 2, 2});
+        c.density = require_f(op, "density", 1.0f);
+        c.albedo = require_vec3(op, "albedo", {1, 1, 1});
+        c.g = require_f(op, "g", 0.0f);
+        c.noise = require_f(op, "noise", 1.0f);
+        c.coverage = require_f(op, "coverage", 0.0f);
+        c.frequency = require_f(op, "frequency", 1.0f);
+        c.octaves = int(require_f(op, "octaves", 4.0f));
+        c.seed = int(require_f(op, "seed", 1.0f));
+        c.falloff = require_f(op, "falloff", 0.25f);
+        std::string err;
+        if (!cloud_validate(c, err)) return fail("cloud_create: " + err);
+        const double mean = cloud_mean_density(c);
+        const std::string name = c.name;
+        const float density = c.density;
+        s.clouds.push_back(std::move(c));
+        return {true,
+                "cloud_create: '" + name + "' density " +
+                    std::to_string(density) + ", measured mean density " +
+                    std::to_string(mean),
+                {{"name", name},
+                 {"density", density},
+                 {"mean_density", mean}}};
+    }
+
+    if (kind == "cloud_density") {
+        const std::string name = require_str(op, "cloud", "");
+        const CloudVolume* cloud = nullptr;
+        for (const auto& existing : s.clouds)
+            if (existing.name == name) cloud = &existing;
+        if (!cloud)
+            return fail("cloud_density: no cloud '" + name + "'");
+        if (!op.contains("point"))
+            return fail("cloud_density needs 'point': [x, y, z]");
+        const Vec3 p = require_vec3(op, "point", {0, 0, 0});
+        const float sigma = cloud_density(*cloud, p);
+        return {true,
+                "cloud_density: '" + name + "' at " + fmt_vec3(p) +
+                    " sigma_t = " + std::to_string(sigma),
+                {{"name", name},
+                 {"point", vec3_arr(p)},
+                 {"density", sigma}}};
+    }
+
+    if (kind == "cloud_report") {
+        const std::string name = require_str(op, "cloud", "");
+        const CloudVolume* cloud = nullptr;
+        for (const auto& existing : s.clouds)
+            if (existing.name == name) cloud = &existing;
+        if (!cloud) return fail("cloud_report: no cloud '" + name + "'");
+        const CloudVolume& c = *cloud;
+        const double mean = cloud_mean_density(c);
+        // Optical depth through the centre along each axis, and the
+        // transmittance it implies: the numbers a render will show.
+        nlohmann::json axes = nlohmann::json::object();
+        const char* axis_names[3] = {"x", "y", "z"};
+        for (int a = 0; a < 3; ++a) {
+            Vec3 dir{0, 0, 0};
+            if (a == 0) dir.x = 1.0f;
+            else if (a == 1) dir.y = 1.0f;
+            else dir.z = 1.0f;
+            const Vec3 origin = c.center - dir * 100.0f;
+            const float tau = cloud_optical_depth(c, origin, dir, 200.0f, 256);
+            axes[axis_names[a]] = {{"optical_depth", tau},
+                                   {"transmittance", std::exp(-double(tau))}};
+        }
+        return {true,
+                "cloud_report: '" + name + "' mean density " +
+                    std::to_string(mean) + ", centre optical depth x/y/z " +
+                    std::to_string(axes["x"]["optical_depth"].get<float>()) +
+                    "/" +
+                    std::to_string(axes["y"]["optical_depth"].get<float>()) +
+                    "/" +
+                    std::to_string(axes["z"]["optical_depth"].get<float>()),
+                {{"name", name},
+                 {"center", vec3_arr(c.center)},
+                 {"size", vec3_arr(c.size)},
+                 {"density", c.density},
+                 {"mean_density", mean},
+                 {"noise", c.noise},
+                 {"coverage", c.coverage},
+                 {"axes", axes}}};
+    }
+
+    if (kind == "curve_measure") {
+        const std::string name = require_str(op, "curve", "");
+        const int ci = find_curve(s, name);
+        if (ci < 0) return fail("curve_measure: no curve '" + name + "'");
+        const NurbsCurve& c = s.curves[size_t(ci)];
+        const double length = curve_arc_length(c);
+        Vec3 lo, hi;
+        curve_bounds(c, lo, hi);
+        return {true,
+                "curve_measure: '" + name + "' length " +
+                    std::to_string(length) + (c.closed ? " (closed)" : ""),
+                {{"curve", name},
+                 {"length", length},
+                 {"closed", c.closed},
+                 {"degree", c.degree},
+                 {"points", static_cast<int>(c.points.size())},
+                 {"bounds_min", vec3_arr(lo)},
+                 {"bounds_max", vec3_arr(hi)}}};
+    }
+
+    if (kind == "curve_mesh") {
+        const std::string name = require_str(op, "curve", "");
+        const int ci = find_curve(s, name);
+        if (ci < 0) return fail("curve_mesh: no curve '" + name + "'");
+        const std::string node_name = require_str(op, "name", name);
+        if (s.find_node(node_name) >= 0)
+            return fail("curve_mesh: a node named '" + node_name + "' exists");
+        const double radius = require_f(op, "radius", 0.1f);
+        const int sides = int(require_f(op, "sides", 16.0f));
+        const int stations = int(require_f(op, "stations", 64.0f));
+        Mesh mesh;
+        double length = 0.0;
+        std::string err;
+        if (!curve_tube_mesh(s.curves[size_t(ci)], radius, sides, stations,
+                             mesh, length, err))
+            return fail("curve_mesh: " + err);
+        const MeshStats ms = mesh_stats(mesh);
+        const bool closed = s.curves[size_t(ci)].closed;
+        const int ni = add_mesh_node(s, std::move(mesh), node_name);
+        return {true,
+                "curve_mesh: '" + s.nodes[size_t(ni)].name + "' tube along '" +
+                    name + "' (length " + std::to_string(length) + ", " +
+                    std::to_string(ms.faces) + " triangles)",
+                {{"node", s.nodes[size_t(ni)].name},
+                 {"curve", name},
+                 {"radius", radius},
+                 {"sides", sides},
+                 {"stations", stations},
+                 {"closed", closed},
+                 {"length", length},
+                 {"triangles", ms.faces},
+                 {"volume", std::fabs(ms.signed_volume)},
+                 {"watertight", ms.watertight()}}};
     }
 
     if (kind == "ik" || kind == "ik_two_bone") {

@@ -85,10 +85,19 @@ Mat4 to_mat4(const aiMatrix4x4& a) {
 }
 
 /// Decompose an assimp 4x4 into kiln's TRS node fields.
+///
+/// assimp's Decompose signature is (scaling, rotation, position) — in
+/// that order. This call used to pass (position, rotation, scaling),
+/// which silently swapped the two vectors: every imported node read
+/// its scale as its translation ([1, 1, 1] for an unscaled kiln cube,
+/// [100, 100, 100] for a Blender cube whose FBX scale is centimetres)
+/// and its translation as its scale. Measured Dec 11, 2026 on a
+/// nested scene: Child at translation [0.25, -0.5, 0.75] with scale
+/// [2, 1, 0.5] came back with the two fields exchanged exactly.
 void split_matrix(const aiMatrix4x4& m, Node& n) {
     aiVector3D t(0, 0, 0), sc(1, 1, 1);
     aiQuaternion q(1, 0, 0, 0);
-    m.Decompose(t, q, sc);
+    m.Decompose(sc, q, t);
     n.translation = Vec3{t.x, t.y, t.z};
     n.scale = Vec3{sc.x, sc.y, sc.z};
     n.rotation_deg = quat_to_euler_deg(q);
@@ -241,14 +250,23 @@ int import_node(Scene& s, const aiScene* sc, const aiNode* an, FbxImportStats& s
     if (!an) return -1;
     int self = parent;
     if (an->mNumMeshes > 0) {
+        // The aiNode becomes a group empty carrying its transform, and
+        // the mesh nodes under it stay identity: the transform must be
+        // applied exactly once. This used to create the group only at
+        // the root and stamp the same transform on the mesh node too,
+        // so a translated root mesh landed at twice its translation
+        // in world space, while a nested mesh node's children were
+        // parented to its grandparent and lost its transform entirely
+        // (measured Dec 11, 2026: Solo at [3, 1, -2] imported as a
+        // group and a mesh both at [3, 1, -2]; GrandCube in a
+        // three-deep hierarchy came back parented to the top group).
         Node group;
         group.type = NodeType::Empty;
         group.name = an->mName.length > 0 ? an->mName.C_Str() : "group";
         split_matrix(an->mTransformation, group);
-        if (parent < 0) {
-            self = s.add_node(group);
-            ++stats.nodes;
-        }
+        group.parent = parent;
+        self = s.add_node(group);
+        ++stats.nodes;
         for (unsigned i = 0; i < an->mNumMeshes; ++i) {
             const unsigned mi_index = an->mMeshes[i];
             if (mi_index >= sc->mNumMeshes) continue;
@@ -272,7 +290,8 @@ int import_node(Scene& s, const aiScene* sc, const aiNode* an, FbxImportStats& s
             Node n;
             n.type = NodeType::Mesh;
             n.name = am->mName.length > 0 ? am->mName.C_Str() : "mesh";
-            split_matrix(an->mTransformation, n);
+            // Identity local transform: the group above carries the
+            // aiNode's transform (see the group comment).
             n.mesh = mi;
             n.material = mat;
             n.parent = self;
@@ -351,6 +370,20 @@ int import_node(Scene& s, const aiScene* sc, const aiNode* an, FbxImportStats& s
             ++stats.nodes;
             ++stats.lights;
             done = true;
+        }
+        if (!done) {
+            // A plain hierarchy node. It used to be dropped, which
+            // silently lost its transform and reparented its children
+            // to its own parent; the file header promises the scene
+            // graph and transforms come across, so keep it as an
+            // empty carrying its transform.
+            Node n;
+            n.type = NodeType::Empty;
+            n.name = name.empty() ? "empty" : name;
+            split_matrix(an->mTransformation, n);
+            n.parent = parent;
+            self = s.add_node(n);
+            ++stats.nodes;
         }
     }
     return import_children(s, sc, an, stats, self, bone_names, skin_sources);

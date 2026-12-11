@@ -15,7 +15,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import struct
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -478,29 +480,149 @@ def test_p3_roundtrip_gate_defaults_cover_all_formats(kiln, tmp_path):
         assert by_format[name]["meshes_after"] == 2
 
 
-def test_p3_known_bug_assimp_fbx_import_reads_unit_translations(kiln, tmp_path):
-    """Known open bug, pinned — do NOT "fix" this test by changing
-    the expectation; fix the assimp-based FBX importer instead.
+def _saved_scene(kiln, tmp_path):
+    kiln.save(str(tmp_path / "scene.json"))
+    return json.loads((tmp_path / "scene.json").read_text())
 
-    A kiln-written FBX re-imported through `import_fbx` (assimp)
-    comes back with correct positions (±0.5) but every node
-    translation read as [1, 1, 1]. The cleanroom reader the
-    round-trip gate uses does NOT have this bug: the gate passes
-    FBX for the same asset, translated or not.
+
+def _node_by_name(scene, name):
+    return next(n for n in scene["nodes"] if n["name"] == name)
+
+
+def test_p3_assimp_fbx_import_translations_correct(kiln, tmp_path):
+    """Regression test for the FBX import translation bug (fixed
+    Dec 11, 2026 at Jesse's order; this test previously pinned the
+    bug as `test_p3_known_bug_assimp_fbx_import_reads_unit_translations`).
+
+    Root cause: assimp's `aiMatrix4x4::Decompose` takes
+    (scaling, rotation, position), and `split_matrix` passed
+    (position, rotation, scaling) — so every imported node read its
+    scale as its translation ([1, 1, 1] for an unscaled kiln cube,
+    [100, 100, 100] for a Blender cube) and its translation as its
+    scale ([0, 0, 0] here). Positions were always correct (±0.5);
+    the cleanroom FBX reader never had the bug.
     """
     _cube(kiln)
     path = tmp_path / "cube.fbx"
     kiln.op({"op": "export_fbx", "path": str(path)})
     kiln.op({"op": "new"})
     kiln.op({"op": "import_fbx", "path": str(path)})
-    kiln.save(str(tmp_path / "scene.json"))
-    scene = json.loads((tmp_path / "scene.json").read_text())
+    scene = _saved_scene(kiln, tmp_path)
     mesh = scene["meshes"][0]
     xs = [p[0] for p in mesh["positions"]]
     assert min(xs) == pytest.approx(-0.5)
     assert max(xs) == pytest.approx(0.5)
-    assert all(n["translation"] == [1.0, 1.0, 1.0]
-               for n in scene["nodes"]), scene["nodes"]
+    assert not any(n["translation"] == [1.0, 1.0, 1.0]
+                   for n in scene["nodes"]), scene["nodes"]
+    group = _node_by_name(scene, "Cube")
+    assert group["translation"] == [0.0, 0.0, 0.0]
+    assert group["scale"] == [1.0, 1.0, 1.0]
+    # The mesh node under the group is identity: the transform is
+    # applied exactly once, not once per node.
+    mesh_node = next(n for n in scene["nodes"] if n["type"] == "mesh")
+    assert mesh_node["translation"] == [0.0, 0.0, 0.0]
+    assert mesh_node["scale"] == [1.0, 1.0, 1.0]
+
+    # A translated cube keeps its translation, once.
+    kiln.op({"op": "new"})
+    kiln.op({"op": "create", "primitive": "cube", "name": "Solo",
+             "translation": [3.0, 1.0, -2.0]})
+    kiln.op({"op": "export_fbx", "path": str(path)})
+    kiln.op({"op": "new"})
+    kiln.op({"op": "import_fbx", "path": str(path)})
+    scene = _saved_scene(kiln, tmp_path)
+    solo = _node_by_name(scene, "Solo")
+    assert solo["translation"] == [3.0, 1.0, -2.0]
+    assert solo["scale"] == [1.0, 1.0, 1.0]
+
+
+def test_p3_assimp_fbx_import_nested_hierarchy(kiln, tmp_path):
+    """Distinct translations per level survive import, parented as a
+    chain. Before the fix the swap exchanged every translation with
+    its scale, nested mesh nodes were reparented to the top group,
+    and plain hierarchy empties were dropped with their transforms.
+    """
+    kiln.op({"op": "create", "primitive": "empty", "name": "Root",
+             "translation": [1.0, 2.0, 3.0]})
+    kiln.op({"op": "create", "primitive": "cube", "name": "Child",
+             "translation": [0.25, -0.5, 0.75], "scale": [2.0, 1.0, 0.5]})
+    kiln.op({"op": "parent", "target": "Child", "parent": "Root"})
+    path = tmp_path / "nested.fbx"
+    kiln.op({"op": "export_fbx", "path": str(path)})
+    kiln.op({"op": "new"})
+    kiln.op({"op": "import_fbx", "path": str(path)})
+    scene = _saved_scene(kiln, tmp_path)
+    root = _node_by_name(scene, "Root")
+    child = _node_by_name(scene, "Child")
+    assert root["translation"] == [1.0, 2.0, 3.0]
+    assert child["translation"] == [0.25, -0.5, 0.75]
+    assert child["scale"] == [2.0, 1.0, 0.5]
+    assert scene["nodes"][child["parent"]]["name"] == "Root"
+
+    # Three-deep mesh hierarchy: each level keeps its own transform
+    # and its place in the chain.
+    kiln.op({"op": "new"})
+    kiln.op({"op": "create", "primitive": "cube", "name": "ParentCube",
+             "translation": [1.0, 0.0, 0.0]})
+    kiln.op({"op": "create", "primitive": "cube", "name": "ChildCube",
+             "translation": [0.0, 2.0, 0.0], "scale": [0.5, 0.5, 0.5]})
+    kiln.op({"op": "create", "primitive": "cube", "name": "GrandCube",
+             "translation": [0.0, 0.0, 4.0]})
+    kiln.op({"op": "parent", "target": "ChildCube", "parent": "ParentCube"})
+    kiln.op({"op": "parent", "target": "GrandCube", "parent": "ChildCube"})
+    kiln.op({"op": "export_fbx", "path": str(path)})
+    kiln.op({"op": "new"})
+    kiln.op({"op": "import_fbx", "path": str(path)})
+    scene = _saved_scene(kiln, tmp_path)
+    parent = _node_by_name(scene, "ParentCube")
+    child = _node_by_name(scene, "ChildCube")
+    grand = _node_by_name(scene, "GrandCube")
+    assert parent["translation"] == [1.0, 0.0, 0.0]
+    assert child["translation"] == [0.0, 2.0, 0.0]
+    assert child["scale"] == [0.5, 0.5, 0.5]
+    assert grand["translation"] == [0.0, 0.0, 4.0]
+    assert scene["nodes"][child["parent"]]["name"] == "ParentCube"
+    assert scene["nodes"][grand["parent"]]["name"] == "ChildCube"
+    # World origin of GrandCube: [1,0,0] + [0,2,0] + 0.5*[0,0,4].
+    world = [parent["translation"][i] + child["translation"][i]
+             + child["scale"][i] * grand["translation"][i]
+             for i in range(3)]
+    assert world == pytest.approx([1.0, 2.0, 2.0])
+
+
+BLENDER = os.path.expanduser(
+    "~/workspace/.tmp-blender-test/blender-5.2.0-linux-x64/blender")
+
+
+@pytest.mark.skipif(not os.path.exists(BLENDER),
+                    reason="Blender binary not on this host")
+def test_p3_assimp_fbx_import_blender_written(kiln, tmp_path):
+    """A Blender-written FBX imports with its real translation.
+
+    Before the fix this read translation [100, 100, 100] — the
+    centimetre scale — and scale [100, 300, -200], the position.
+    assimp returns FBX node transforms in centimetres, so Blender's
+    cube at (1, 2, 3) m arrives at [100, 300, -200] (x, z, -y)
+    with scale [100, 100, 100]; positions are the cube's own ±1.
+    """
+    script = tmp_path / "make_fbx.py"
+    script.write_text(
+        "import bpy\n"
+        "bpy.ops.wm.read_factory_settings(use_empty=True)\n"
+        "bpy.ops.mesh.primitive_cube_add(size=2.0, location=(1.0, 2.0, 3.0))\n"
+        "bpy.context.active_object.name = 'BlenderCube'\n"
+        "bpy.ops.export_scene.fbx(filepath=%r)\n"
+        % str(tmp_path / "blender_cube.fbx"))
+    subprocess.run([BLENDER, "-b", "--python", str(script)],
+                   check=True, capture_output=True, timeout=300)
+    kiln.op({"op": "import_fbx", "path": str(tmp_path / "blender_cube.fbx")})
+    scene = _saved_scene(kiln, tmp_path)
+    cube = _node_by_name(scene, "BlenderCube")
+    assert cube["translation"] == pytest.approx([100.0, 300.0, -200.0])
+    assert cube["scale"] == pytest.approx([100.0, 100.0, 100.0])
+    xs = [p[0] for p in scene["meshes"][0]["positions"]]
+    assert min(xs) == pytest.approx(-1.0)
+    assert max(xs) == pytest.approx(1.0)
 
 
 def test_p3_roundtrip_gate_stl_ply_explicit(kiln, tmp_path):

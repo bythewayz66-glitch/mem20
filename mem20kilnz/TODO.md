@@ -943,20 +943,25 @@ new ops have DSL verbs, so the V1 cap holds); vision gates V1–V3 green;
       bug: `skin` measured mesh-local vertices against world bone
       positions, so a translated mesh bound to the bones nearest the
       origin. Fixed to world space, like `bind_mesh`.)
-- [ ] **Kiln's FBX import mangles kiln-written FBX files (found
-      Dec 9, 2026 while verifying the skin fix; pre-existing, not
-      caused by it).** Importing kiln's own FBX output with
-      `import_fbx` returns mesh positions (x, 1.0, 1.0) — every vertex
-      at y = z = 1.0 — and every node with translation [1, 1, 1]:
-      measured identically with the pre-fix binary on both the
-      pre-fix and the fixed FBX. A Blender-written FBX cube imports
-      with correct positions (+/-1.0) but its node translation reads
-      [100, 100, 100] (the cm scale read as a translation), so the
-      importer's node-transform reading is wrong in general and the
-      position mangling is specific to kiln-written files. The
-      exported FBX file itself is proven correct by Blender (true
-      sphere, +/-0.5). The `test_rigged_fbx_round_trip` test only
-      checks bone count, which is why this shipped unnoticed.
+- [x] **Kiln's FBX import mangles kiln-written FBX files — FIXED
+      Dec 11, 2026 at Jesse's order** (found Dec 9, 2026 while
+      verifying the skin fix; pre-existing, not caused by it).
+      Root cause: assimp's `aiMatrix4x4::Decompose` takes
+      (scaling, rotation, position) and `split_matrix` in
+      `fbx_import.cpp` passed (position, rotation, scaling), so
+      every imported node read its scale as its translation
+      ([1, 1, 1] unscaled, [100, 100, 100] for a Blender cube) and
+      its translation as its scale. Mesh positions were always
+      correct; the Dec 9 (x, 1.0, 1.0) vertices were world-space
+      collapse from the swapped scale. The same path also stamped
+      the transform on both a group and its mesh node (twice in
+      world space at the root), reparented nested mesh children to
+      their grandparent, and dropped plain hierarchy empties with
+      their transforms — all fixed in the same change: the group
+      carries the transform once, mesh nodes are identity, empties
+      are preserved. Evidence in the FBX import fix section at the
+      end of this file; regression tests in
+      `tests/test_p3_interop.py` (`test_p3_assimp_fbx_import_*`).
 - [x] **`rig_check` wired into the gate** (Dec 10, 2026, v4.0
       slice 3). There is no `BuildGate` class in the engine; the
       suite behind `gate_validate`/`gate_fixable` is the gate.
@@ -5868,7 +5873,10 @@ builds must run with `TMPDIR=/home/hatch/workspace/.tmp-build`
   the gate passes FBX for a cube + sphere and for a translated
   cube (bounds error 0.0). The importer fix is its own
   investigation; do not "fix" the pinning test by changing the
-  expectation.
+  expectation. (Update Dec 11, 2026: fixed — the pinning test is
+  now the regression test
+  `test_p3_assimp_fbx_import_translations_correct`; see the FBX
+  import fix section at the end of this file.)
 - **Verification:** clean C++ build, 0 warnings/errors;
   op sync exit 0; vision gates exit 0; doc sync exit 0. Full
   pytest **1177 passed, 7 skipped, twice** (25 new tests in
@@ -6274,3 +6282,51 @@ an op mutates only when it bakes a clip or writes a node).
   eventually slides off, as it should. The assimp FBX import
   translation bug is untouched, per slice scope, still pinned by
   its test.
+
+## FBX import translation fix (branch `kilnz/fix/fbx-import-translations`, Dec 11, 2026)
+
+Jesse ordered the pinned FBX bug fixed. Root cause, proven by
+measurement before the fix: assimp's `aiMatrix4x4::Decompose`
+takes (scaling, rotation, position) and `split_matrix` in
+`engine/src/io/fbx_import.cpp` passed (position, rotation,
+scaling), exchanging the two vectors on every imported node.
+Measured before: kiln cube at origin read translation [1, 1, 1],
+scale [0, 0, 0], positions ±0.5 correct; nested Child at
+translation [0.25, -0.5, 0.75] scale [2, 1, 0.5] read back with
+the fields exchanged exactly; Blender 5.2.0 cube at (1, 2, 3) m
+read translation [100, 100, 100] (its centimetre scale) and
+scale [100, 300, -200] (its position). The Dec 9 (x, 1.0, 1.0)
+vertex mangling was world-space collapse from the swapped scale;
+mesh positions were always correct, and the cleanroom FBX reader
+never had the bug.
+
+- **Fix:** `m.Decompose(sc, q, t)` — argument order corrected,
+  with the trap documented at the call site. The same path had
+  three structural defects the swap had been masking, fixed
+  together: the transform was stamped on both a group empty and
+  its mesh node (twice in world space for a root mesh — Solo at
+  [3, 1, -2] landed at [6, 2, -4]); nested mesh children were
+  reparented to their grandparent, losing the intermediate
+  transform; plain hierarchy empties were dropped with their
+  transforms. Now the group carries the aiNode transform exactly
+  once, mesh nodes are identity, empties are preserved, and the
+  parent chain is faithful (Root [1, 2, 3] → Child
+  [0.25, -0.5, 0.75] scale [2, 1, 0.5] round-trips exactly;
+  three-deep mesh hierarchy world origin [1, 2, 2] as composed).
+- **Tests:** the pinning test is now
+  `test_p3_assimp_fbx_import_translations_correct`, plus
+  `test_p3_assimp_fbx_import_nested_hierarchy` and
+  `test_p3_assimp_fbx_import_blender_written` (Blender cube reads
+  translation [100, 300, -200], scale [100, 100, 100] — assimp
+  returns FBX transforms in centimetres; positions ±1).
+- **Verification:** clean build from scratch, 0 warnings/errors;
+  op sync, vision gates, doc sync all green (op count unchanged
+  at 494); full pytest **1317 passed, 7 skipped** (base 1315/7;
+  host was replaced mid-verification and libassimp reinstalled
+  via apt before the clean build).
+- **Honestly still open:** Blender-written FBX arrives in
+  centimetre units (translation and scale ×100 against kiln's
+  metre scenes) — consistent within the imported scene, but no
+  unit conversion is applied on import; assimp's FBX importer
+  still loses animation keys and kiln's FBX import reads no
+  animation clips (unchanged, separate item above).

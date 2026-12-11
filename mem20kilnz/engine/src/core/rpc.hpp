@@ -315,6 +315,8 @@ inline const std::vector<std::string>& op_names() {
         "market_list", "market_search", "market_listing",
         "market_acquire", "market_delist", "market_verify",
         "market_ledger",
+        // Beyond v3.0 manufacture-grade solid kernel (v4.0 slice 12).
+        "solid_manufacture_check",
     };
     return kOps;
 }

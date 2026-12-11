@@ -1,6 +1,7 @@
 #pragma once
 
-/// Cleanroom B-Rep solid kernel (v2.0 P7 slice 1).
+/// Cleanroom B-Rep solid kernel (v2.0 P7 slice 1; manufacture
+/// grade in v4.0 slice 12, the beyond-v3.0 solid kernel).
 ///
 /// A Solid is a closed, watertight boundary representation: planar
 /// polygonal faces with a consistent outward winding, an explicit
@@ -11,27 +12,37 @@
 /// two faces, no degenerate faces, positive volume — checked by
 /// solid_check() and enforced by every op that produces one.
 ///
-/// Slice 1 scope (what is proven here, and what is not):
-/// - Solids built from closed convex primitives (cube, sphere,
-///   cylinder, cone). Plane (zero volume) and torus (not convex)
-///   are refused, with the reason named.
-/// - Exact booleans (union / intersection / difference) between two
-///   CONVEX polyhedral solids. "Exact" means exact on the polyhedral
-///   operands: triangles are split by the other solid's face planes
-///   and classified, never resampled on a grid (the voxel boolean in
-///   voxel.cpp is approximate and stays a mesh op). The deviation
-///   from the analytic volume of the ideal curved primitive is pure
-///   input tessellation error, measured separately in the tests.
+/// What is proven here, and what is not:
+/// - Solids built from closed primitives (cube, sphere, cylinder,
+///   cone, torus). A plane encloses no volume and is refused, with
+///   the reason named.
+/// - Exact booleans (union / intersection / difference) between any
+///   two valid closed solids — convex or not, including
+///   NURBS-derived solids (loft/sweep/revolve) at full tessellation
+///   density. "Exact" means exact on the polyhedral operands:
+///   triangles are split along the two surfaces' intersection
+///   segments and classified by offset samples tested against the
+///   other solid's actual surface (ray parity over a BVH, with an
+///   exact winding-number fallback), never resampled on a grid (the
+///   voxel boolean in voxel.cpp is approximate and stays a mesh
+///   op). The deviation from the analytic volume of the ideal
+///   curved primitive is pure input tessellation error, measured
+///   separately in the tests. An operand that is not a valid closed
+///   solid, and a result that fails solid_check, are refused with
+///   the defect named — a named refusal, never a wrong solid.
 /// - Tessellation bridge: solid -> mesh and mesh -> solid, with the
-///   volume measured on both sides of the round trip.
-/// - NOT in this slice: fillets, the sketch constraint solver. NURBS
-///   surfaces, loft/sweep/revolve arrive in P7 slice 2
-///   (nurbs.hpp). Booleans on a NURBS-derived solid are not claimed
-///   in this slice: measured, a lofted cylinder unions with a box
-///   at nv=2 but fails at the default nv=32 (the slice-1 boolean's
-///   T-junction splitting does not converge on the stacked-row side
-///   triangulation). A torus is refused outright by the convexity
-///   check.
+///   volume measured on both sides of the round trip. Non-convex
+///   faces are ear-clipped, so a tessellated L-shaped cap covers
+///   exactly its own area.
+/// - Manufacture check (solid_manufacture_check): can this part be
+///   made — watertight/manifold defects named, enclosed voids,
+///   self-intersections, sampled minimum wall thickness, overhang
+///   area against a build direction, and the geometric tolerances
+///   the part actually holds (smallest edge, smallest face, worst
+///   face planarity), with a pass/fail verdict against caller
+///   thresholds.
+/// - Fillets remain convex-only (P7 slice 3 constructions); a
+///   non-convex fillet input is refused with the reason named.
 
 #include "../core/math.hpp"
 
@@ -84,39 +95,38 @@ bool solid_check(const Solid& s, SolidStats& st, std::string& err);
 /// (within tolerance): the convexity this slice's booleans require.
 bool solid_is_convex(const Solid& s, std::string& err);
 
-/// Build a solid from a closed primitive. Cube, sphere, cylinder and
-/// cone only; plane (zero volume) and torus (not convex) are refused
-/// with the reason. `size` is the primitive size as in make_primitive;
+/// Build a solid from a closed primitive. Cube, sphere, cylinder,
+/// cone and torus; a plane encloses no volume and is refused with
+/// the reason. `size` is the primitive size as in make_primitive;
 /// `segments` is the tessellation of the curved primitives.
 bool solid_from_primitive(int prim, Vec3 size, int segments, Solid& out,
                           std::string& err);
 /// Build a solid from a mesh. The mesh must be closed and watertight
-/// (boundary_edges == 0, nonmanifold_edges == 0) and convex; a mesh
-/// that is not is refused with the reason, never silently repaired.
+/// (boundary_edges == 0, nonmanifold_edges == 0); convexity is NOT
+/// required (v4.0 slice 12 — the boolean no longer needs it). A mesh
+/// that is not closed is refused with the reason, never silently
+/// repaired.
 bool solid_from_mesh(const Mesh& m, Solid& out, std::string& err);
-/// Build a solid from a closed mesh with NO convexity requirement:
-/// the tessellated NURBS surfaces (loft, sweep, revolve) are closed
-/// and manifold but generally not convex, so they cannot go through
-/// solid_from_mesh's convex check. The closed/manifold/orientation
-/// checks still apply; booleans on the result still require convex
-/// operands, and are not claimed for NURBS-derived solids in this
-/// slice (measured: a lofted cylinder unions at nv=2 but fails at
-/// the default nv=32 — the slice-1 boolean's T-junction splitting
-/// does not converge on the stacked-row side triangulation; a torus
-/// is refused outright by the convexity check).
+/// Same construction as solid_from_mesh, kept as the named entry
+/// point the NURBS loft/sweep/revolve path uses: tessellated NURBS
+/// surfaces are closed and manifold but generally not convex. The
+/// closed/manifold/orientation checks apply in full.
 bool solid_from_closed_mesh(const Mesh& m, Solid& out, std::string& err);
-/// Tessellate a solid to a render mesh (fan-triangulated faces, no
-/// UVs, flat shading). The mesh carries the same triangles the solid
-/// does, so its signed volume equals the solid's volume.
+/// Tessellate a solid to a render mesh (ear-clipped triangle faces,
+/// no UVs, flat shading). Non-convex faces triangulate inside
+/// themselves, so the mesh's signed volume equals the solid's
+/// volume and its surface covers exactly the solid's surface.
 Mesh solid_to_mesh(const Solid& s);
 
 enum class SolidBoolOp { Union, Intersect, Difference };
 
-/// Exact boolean between two convex solids. The result is a valid
-/// closed solid (checked by solid_check before it is returned) or
-/// the call fails with the reason: non-convex operand, disjoint
-/// operands for intersection/difference, an empty result, or a
-/// result that fails validation. The `mode` string is "union",
+/// Exact boolean between two valid closed solids, convex or not
+/// (v4.0 slice 12). The result is a valid closed solid (checked by
+/// solid_check before it is returned) or the call fails with the
+/// reason: an operand that is not a valid closed solid, disjoint
+/// operands for intersection/difference, an empty result, surfaces
+/// meeting in a configuration the splitter does not handle (named),
+/// or a result that fails validation. The `mode` string is "union",
 /// "intersect" or "difference"; anything else is refused.
 bool solid_boolean(const Solid& a, const Solid& b, SolidBoolOp mode,
                    Solid& out, std::string& err);
@@ -158,6 +168,78 @@ bool solid_fillet_all(const Solid& s, double radius, int segments,
 bool solid_fillet_edge(const Solid& s, uint32_t va, uint32_t vb,
                        double radius, int segments, Solid& out,
                        std::string& err);
+
+/// Manufacture check (v4.0 slice 12): can this part be made, with
+/// measured evidence. Every number is measured from the part's own
+/// geometry; the verdict is against the caller's thresholds, and
+/// every failure is a named defect, never a bare score.
+///
+/// - Topology: watertight/manifold counts, degenerate faces,
+///   connected shells, and enclosed voids (inner shells wound
+///   around a cavity — unmanufacturable for most processes).
+/// - Self-intersections: triangle pairs that cross without sharing
+///   a vertex, counted with the first crossing points located.
+/// - Minimum wall thickness: sampled by casting a ray inward from
+///   every surface triangle's centroid to the first surface it
+///   exits through; the minimum, median and sample count are
+///   reported with the location of the thinnest sample. It is a
+///   sampled measurement and says so — a wall thinner than the
+///   sampling between centroids can hide, which is why the sample
+///   count is part of the report.
+/// - Overhang: surface area whose outward normal points down
+///   steeper than `overhang_angle_deg` from vertical against the
+///   build direction (faces resting on the build plate are
+///   reported separately as base area, not counted as overhang).
+/// - Tolerances the part actually holds: smallest edge, smallest
+///   face area, worst face planarity deviation, bounding box.
+struct ManufactureThresholds {
+    double min_wall = 0.0;               // 0 = report only
+    double max_overhang_fraction = -1.0; // <0 = report only
+    double overhang_angle_deg = 45.0;
+    Vec3 build_dir{0, 0, 1};
+    bool allow_voids = false;
+};
+
+struct ManufactureReport {
+    bool watertight = false;
+    int boundary_edges = 0;
+    int nonmanifold_edges = 0;
+    int degenerate_faces = 0;
+    int shells = 0;
+    int void_shells = 0;
+    double void_volume = 0.0;
+    int self_intersections = 0;
+    std::vector<Vec3> self_intersection_points;  // first few, located
+    double volume = 0.0;
+    double surface_area = 0.0;
+    int triangles = 0;
+    double min_wall_thickness = 0.0;
+    double median_wall_thickness = 0.0;
+    Vec3 min_wall_at{0, 0, 0};
+    int wall_samples = 0;
+    double overhang_area = 0.0;
+    double overhang_fraction = 0.0;
+    double base_area = 0.0;
+    double min_edge_length = 0.0;
+    double min_face_area = 0.0;
+    double max_planarity_deviation = 0.0;
+    Vec3 bbox_min{0, 0, 0};
+    Vec3 bbox_max{0, 0, 0};
+    bool passed = false;
+    std::vector<std::string> defects;  // named, one per failure
+};
+
+/// Run the manufacture check on a solid. Always fills the report;
+/// `passed` is the verdict against `th`. A part that is not even a
+/// valid closed solid still gets a full report with its defects
+/// named — that is the point of the check.
+ManufactureReport solid_manufacture_check(const Solid& s,
+                                          const ManufactureThresholds& th);
+/// Same check on a mesh (a part that arrives as a mesh node rather
+/// than a solid): faces are triangulated the same way, topology is
+/// measured on the mesh's own edge map.
+ManufactureReport mesh_manufacture_check(const Mesh& m,
+                                         const ManufactureThresholds& th);
 
 /// Scene-level lookup helpers (defined in scene.cpp next to the
 /// other Scene methods so the store stays in one place).

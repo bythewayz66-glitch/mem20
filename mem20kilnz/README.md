@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **528 ops** on the C++ kernel, with an automated drift guard
+- **529 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -233,6 +233,31 @@ not a roadmap.
   decision. Skinned assets and snapshots over 64 MiB are refused
   by name; animation is not carried in the snapshot. 7 ops,
   521 → 528.
+- **Manufacture-grade solid kernel (beyond v3.0, completes
+  v4.0).** Booleans are exact on any valid closed solid, convex
+  or not: each split piece is classified against the other
+  solid's actual surface (BVH ray parity, exact winding-number
+  fallback), so torus, L-bracket and NURBS-derived solids
+  (loft/sweep/revolve at full density) union/intersect/
+  difference with the volume identity exact on the tessellated
+  operands (torus/box union 1.330004 + intersect 0.114096 =
+  torus 0.444100 + box 1.0; loft at nu=64/nv=32 + box union
+  6.317225). `solid_create` accepts torus; `solid_from_mesh`
+  accepts any closed mesh; an invalid operand or result is
+  refused with the defect named, never stored wrong. Fillets
+  remain convex-only and refuse non-convex input by name.
+  `solid_manufacture_check` answers "can this part be made"
+  with measured evidence: watertight/manifold defects named,
+  enclosed voids with void volume, separate bodies,
+  self-intersections located, sampled minimum wall thickness
+  (inward ray from every surface centroid; sample count and
+  method reported — a sampled minimum, not a proof), overhang
+  area against a build direction with base-plate area
+  separate, held tolerances (smallest edge/face, worst
+  planarity deviation), and a pass/fail verdict against caller
+  thresholds (`min_wall`, `max_overhang_fraction`,
+  `overhang_angle`, `build_dir`, `allow_voids`). 1 op,
+  528 → 529. Evidence in `tests/test_manufacture_kernel.py`.
 - **Mesh operations** including decimation, normals, booleans, remesh, smoothing,
   subdivision (loop, Catmull-Clark), wireframe, shrinkwrap, symmetrize, extrude,
   bevel, and per-vertex transform ops.

@@ -1615,6 +1615,11 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                kind == "market_verify" || kind == "market_ledger") {
         mutates = false;
     }
+    // Beyond v3.0 manufacture-grade solid kernel (v4.0 slice 12):
+    // the manufacture check reads only.
+    if (kind == "solid_manufacture_check") {
+        mutates = false;
+    }
     if (kind == "factory_submit" || kind == "factory_run" || kind == "factory_video" ||
         kind == "factory_neural" || kind == "factory_cancel" || kind == "factory_retry" ||
         kind == "factory_gametest" || kind == "factory_batch" || kind == "factory_shot") {
@@ -3062,6 +3067,107 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         return ok("solid '" + out_name + "' filleted (" + mode + ", radius " +
                   std::to_string(radius) + "): " + std::to_string(st.faces) + " faces, " +
                   std::to_string(st.verts) + " verts, volume " + std::to_string(st.volume));
+    }
+
+    // Manufacture check (v4.0 slice 12, beyond v3.0 solid kernel):
+    // can this part be made, with measured evidence. Takes a solid
+    // by name (`solid`) or a mesh node (`target`); thresholds are
+    // the caller's (`min_wall`, `max_overhang_fraction`,
+    // `overhang_angle`, `build_dir`, `allow_voids`). The op itself
+    // succeeds whenever the part exists — the verdict is in the
+    // data, like the Family F gates — because a failing part is a
+    // measurement, not an error.
+    if (kind == "solid_manufacture_check") {
+        ManufactureThresholds th;
+        th.min_wall = require_f(op, "min_wall", 0.0);
+        th.max_overhang_fraction = require_f(op, "max_overhang_fraction", -1.0);
+        th.overhang_angle_deg = require_f(op, "overhang_angle", 45.0);
+        th.build_dir = require_vec3(op, "build_dir", {0, 0, 1});
+        th.allow_voids = op.value("allow_voids", false);
+        if (th.min_wall < 0)
+            return fail("solid_manufacture_check: min_wall cannot be negative");
+        if (th.overhang_angle_deg <= 0 || th.overhang_angle_deg >= 90)
+            return fail("solid_manufacture_check: overhang_angle must be "
+                        "between 0 and 90 degrees");
+        if (th.build_dir.x == 0 && th.build_dir.y == 0 && th.build_dir.z == 0)
+            return fail("solid_manufacture_check: build_dir cannot be zero");
+        ManufactureReport rep;
+        std::string part_name;
+        const std::string solid_name =
+            require_str(op, "solid", require_str(op, "name", ""));
+        if (!solid_name.empty()) {
+            const int i = find_solid(s, solid_name);
+            if (i < 0)
+                return fail("solid_manufacture_check: no solid '" + solid_name + "'");
+            rep = solid_manufacture_check(s.solids[i], th);
+            part_name = s.solids[i].name;
+        } else {
+            const int ni = resolve_node(s, op);
+            if (ni < 0 || s.nodes[ni].type != NodeType::Mesh ||
+                s.nodes[ni].mesh < 0 ||
+                s.nodes[ni].mesh >= static_cast<int>(s.meshes.size()))
+                return fail("solid_manufacture_check: name a solid ('solid') "
+                            "or a mesh node ('target')");
+            rep = mesh_manufacture_check(s.meshes[s.nodes[ni].mesh], th);
+            part_name = s.nodes[ni].name;
+        }
+        OpResult r;
+        r.ok = true;
+        r.message = std::string("manufacture check '") + part_name + "': " +
+                    (rep.passed ? "pass" : "fail") + " — volume " +
+                    std::to_string(rep.volume) + ", min wall " +
+                    std::to_string(rep.min_wall_thickness) + " (sampled at " +
+                    std::to_string(rep.wall_samples) + " centroids), overhang " +
+                    std::to_string(rep.overhang_fraction) + ", " +
+                    std::to_string(rep.defects.size()) + " defect(s)";
+        auto vec = [](Vec3 v) {
+            return nlohmann::json::array({v.x, v.y, v.z});
+        };
+        nlohmann::json defects = nlohmann::json::array();
+        for (const std::string& d : rep.defects) defects.push_back(d);
+        nlohmann::json crossings = nlohmann::json::array();
+        for (const Vec3& p : rep.self_intersection_points)
+            crossings.push_back(vec(p));
+        r.data = {
+            {"verdict", rep.passed ? "pass" : "fail"},
+            {"passed", rep.passed},
+            {"defects", defects},
+            {"watertight", rep.watertight},
+            {"boundary_edges", rep.boundary_edges},
+            {"nonmanifold_edges", rep.nonmanifold_edges},
+            {"degenerate_faces", rep.degenerate_faces},
+            {"shells", rep.shells},
+            {"void_shells", rep.void_shells},
+            {"void_volume", rep.void_volume},
+            {"self_intersections", rep.self_intersections},
+            {"self_intersection_points", crossings},
+            {"volume", rep.volume},
+            {"surface_area", rep.surface_area},
+            {"triangles", rep.triangles},
+            {"min_wall_thickness", rep.min_wall_thickness},
+            {"median_wall_thickness", rep.median_wall_thickness},
+            {"min_wall_at", vec(rep.min_wall_at)},
+            {"wall_samples", rep.wall_samples},
+            {"wall_method",
+             "inward ray from every surface triangle centroid to the "
+             "first exit surface; sampled minimum, not a proof over "
+             "the whole surface"},
+            {"overhang_area", rep.overhang_area},
+            {"overhang_fraction", rep.overhang_fraction},
+            {"base_area", rep.base_area},
+            {"overhang_angle_deg", th.overhang_angle_deg},
+            {"build_dir", vec(th.build_dir)},
+            {"min_edge_length", rep.min_edge_length},
+            {"min_face_area", rep.min_face_area},
+            {"max_planarity_deviation", rep.max_planarity_deviation},
+            {"bbox_min", vec(rep.bbox_min)},
+            {"bbox_max", vec(rep.bbox_max)},
+            {"thresholds",
+             {{"min_wall", th.min_wall},
+              {"max_overhang_fraction", th.max_overhang_fraction},
+              {"allow_voids", th.allow_voids}}},
+        };
+        return r;
     }
 
     // NURBS curves and surfaces (v2.0 P7 slice 2). Curves and

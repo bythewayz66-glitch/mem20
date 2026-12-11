@@ -36,12 +36,11 @@ Measured ground truth (segments 32 unless noted):
   0.780361, exactly half the tessellated cylinder, because the cube
   clips it to |y| <= 0.5 while the disc cross-section fits inside.
 - Sphere inside the cylinder: union is the cylinder, 1.560723.
-- Tessellation bridge: solid -> mesh -> solid round-trips a convex
-  solid with identical volume — including the lens, which is convex
-  (intersection of two convex sets). A non-convex mesh (torus) is
-  refused by solid_from_mesh with a convexity reason — this slice's
-  B-Rep is convex-polyhedron exact CSG, so the mesh->solid
-  direction only accepts convex meshes.
+- Tessellation bridge: solid -> mesh -> solid round-trips with
+  identical volume — including the lens. (This slice refused
+  non-convex meshes by convexity; v4.0 slice 12 removed that
+  limit — a torus mesh now round-trips, tested in
+  test_manufacture_kernel.py.)
 - Determinism: the same boolean scene exported to GLB 3x is
   byte-identical each time.
 """
@@ -225,10 +224,9 @@ def test_tessellation_bridge_round_trip(kiln):
 
 
 def test_lens_mesh_to_solid_round_trips(kiln):
-    # The lens is the intersection of two convex sets, so it is
-    # convex itself — the mesh->solid direction accepts it, and the
-    # volume round-trips. (The non-convex refusal is the torus test
-    # below: a torus mesh is refused with a convexity reason.)
+    # The lens round-trips mesh->solid with identical volume.
+    # (Non-convex meshes round-trip too since v4.0 slice 12; the
+    # torus case is in test_manufacture_kernel.py.)
     _two_spheres(kiln, segments=32)
     kiln.op({"op": "solid_boolean", "mode": "intersect", "a": "S1", "b": "S2",
              "name": "Lens"})
@@ -241,8 +239,10 @@ def test_lens_mesh_to_solid_round_trips(kiln):
 
 def test_solid_refusals(kiln):
     kiln.op({"op": "new"})
-    with pytest.raises(OpFailed, match="not convex"):
-        kiln.op({"op": "solid_create", "primitive": "torus", "name": "T"})
+    # Torus solids are accepted since v4.0 slice 12 (manufacture-
+    # grade kernel); a plane still encloses no volume.
+    kiln.op({"op": "solid_create", "primitive": "torus", "name": "T"})
+    _check(kiln, "T")
     with pytest.raises(OpFailed, match="encloses no volume"):
         kiln.op({"op": "solid_create", "primitive": "plane", "name": "P"})
     kiln.op({"op": "solid_create", "primitive": "cube", "name": "A", "size": [1, 1, 1]})
@@ -264,11 +264,14 @@ def test_solid_refusals(kiln):
         kiln.op({"op": "solid_volume", "solid": "Nope"})
 
 
-def test_solid_from_mesh_refuses_torus(kiln):
+def test_solid_from_mesh_accepts_torus(kiln):
+    # v4.0 slice 12: solid_from_mesh accepts any closed mesh, convex
+    # or not. (This test pinned the convexity refusal in P7 slice 1.)
     kiln.op({"op": "new"})
     kiln.op({"op": "create", "primitive": "torus", "name": "Torus"})
-    with pytest.raises(OpFailed, match="not convex"):
-        kiln.op({"op": "solid_from_mesh", "target": "Torus", "name": "TorusSolid"})
+    kiln.op({"op": "solid_from_mesh", "target": "Torus", "name": "TorusSolid"})
+    _check(kiln, "TorusSolid")
+    assert _volume(kiln, "TorusSolid") > 0
 
 
 def test_solid_boolean_determinism_glb(kiln, tmp_path):

@@ -6820,3 +6820,109 @@ verified, and a transaction ledger.
   Payloads ride in scene JSON (base64), so undo snapshots and
   session saves carry them — the stated price of frozen,
   hash-verified delivery.
+
+## v4.0 slice 12 — beyond v3.0: manufacture-grade solid kernel (done, Dec 11, 2026)
+
+Branch `kilnz/v4.0/solid-kernel-manufacture`, base `baefe84`
+(slice 11). Jesse's explicit go-ahead past the execution-risk
+flag on the worktree checkout, Dec 11, 2026 09:15 MST. This is
+the final piece of v4.0: with it, **v4.0 is complete** — all
+P0–P17 phases plus all three beyond-v3.0 items (collaborative
+agent modelling, public asset marketplace, manufacture-grade
+solid kernel).
+
+Recon first: P7's kernel was real (B-Rep, exact segment CSG,
+NURBS + loft/sweep/revolve, fillets, sketch solver) and was not
+rebuilt. The manufacture-blocking gaps, verified live before
+editing: classification used a face-plane test that was the
+convexity dependence itself (`solid_create torus` refused "not
+convex"); a lofted cylinder at default density (nu=64, nv=32)
+unioned with a box failed "T-junction splitting did not
+converge"; no wall-thickness/overhang/manufacture check existed
+anywhere in the engine; `solid_check` failed on the first
+defect only.
+
+- [x] **General boolean** (`solid.cpp`): BVH over operand
+      triangles; classification per split piece against the
+      other solid's actual surface (ray parity in 6 directions
+      with degenerate-crossing detection and retry, exact
+      generalized winding-number fallback); coincident-patch
+      ownership (closest-surface distance + parallel normals,
+      B copy dropped, A decides by normal direction and mode);
+      closed-loop intersection splitting (loop inside a face:
+      inside piece + bridged outside piece); ear-clip
+      triangulation with collinear pruning, on-edge ear
+      blocking and diagonal-inside checks; worklist T-junction
+      splitting with a vertex grid (was pass-based with a
+      20-pass cap — the NURBS density failure) and a tight
+      on-edge tolerance; duplicate-sliver-ear removal,
+      opposite-duplicate cancellation and single-triangle
+      boundary-hole fill for the curve-sliver configurations
+      measured below. Operands must be valid closed solids; an
+      invalid operand or result is refused with the defect
+      named, never stored wrong.
+- [x] **`solid_create` accepts torus; `solid_from_mesh` accepts
+      any closed mesh** (zero-area faces dropped; open mesh
+      refused with boundary/non-manifold counts named).
+      Fillets remain convex-only and refuse non-convex input
+      by name. `solid_stats` surface area via Newell;
+      `solid_to_mesh` ear-clips non-convex faces.
+- [x] **`solid_manufacture_check`** (1 new op, same-name DSL
+      verb): solid by name or mesh node target; thresholds
+      `min_wall`, `max_overhang_fraction`, `overhang_angle`
+      (default 45), `build_dir` (default [0,0,1]),
+      `allow_voids`, validated by name. Report: watertight /
+      boundary / non-manifold / degenerate counts, shells,
+      enclosed voids + void volume, separate bodies,
+      self-intersections + first crossing points, volume /
+      area / triangles, sampled min/median wall thickness
+      (inward ray from every surface triangle centroid; sample
+      count, location and method stated — a sampled minimum,
+      not a proof), overhang area/fraction with base-plate
+      area separate, held tolerances (min edge, min face area,
+      max planarity deviation, bbox), verdict + every defect
+      named. The op succeeds when the part exists; the verdict
+      is in the data.
+- [x] **Measured** (`tests/test_manufacture_kernel.py`, 17
+      tests): torus [2,1,2] seg64 volume 0.444100 vs analytic
+      0.447685 (−0.8% tessellation); torus/box union 1.330004,
+      intersect 0.114096, difference 0.330004, identities exact
+      to 1e-6; torus/torus identities exact; loft nu=64/nv=32
+      + box union 6.317225, intersect 0.955807, identity exact
+      against loft 6.273032 + box 1.0 (also pinned in
+      `test_nurbs.py`, flipped from the density-limit test);
+      L-bracket volume 3.0 exact, drilled 2.75 exact;
+      cylinder hole through a 2-cube 6.439277, exactly the
+      tessellated 32-gon prism removed; revolve-torus
+      round-trip and boolean (flipped in `test_nurbs.py`);
+      manufacture: unit cube pass (min wall exactly 1.0, 12
+      samples, overhang 0, base area 1.0), 0.01 plate fails
+      min_wall 0.02 naming thickness/location/samples, hollow
+      cube fails on 1 enclosed void of 0.125 and passes with
+      `allow_voids`, sphere seg48 overhang 0.150596 vs
+      analytic cap 0.146447, joined overlapping cubes fail
+      with separate-bodies + self-intersection defects, open
+      plane fails not-watertight; end-to-end bracket: sketch →
+      extrude → drill → manufacture pass (min wall 0.25) →
+      tessellate → solid round-trip same volume/verdict → STL
+      export (64 triangles).
+- [x] **Op surface:** 1 new op (`solid_manufacture_check`)
+      with a same-name DSL verb — 528 → 529, opset
+      `1:529:fnv1a:ac525189e4e0bf22`, V1 no-verb count stays
+      at the cap of 42.
+- [x] **Verification:** clean build from scratch, 0 warnings;
+      op sync, vision gates and doc sync exit 0 (op count
+      529). Full pytest **1414 passed, 7 skipped, twice**
+      (17 new tests; baseline at base 1397/7).
+- **Honestly not carried:** fillets convex-only (named
+  refusal); a star intersection configuration (three or more
+  chains meeting at one interior point) refused by name;
+  wall thickness is a sampled minimum, not a proof over the
+  whole surface; coincident surfaces triangulated differently
+  can still fail validation, honestly, rather than being
+  silently repaired; sweep closed-seam kink, no sketch
+  revolve, and single-edge fillet scope unchanged. STL import
+  is an unwelded triangle soup, so `solid_from_mesh` on an
+  imported STL refuses with its boundary-edge count named
+  (the manufacture check on such a mesh names the same
+  defects); welding on import is not built here.

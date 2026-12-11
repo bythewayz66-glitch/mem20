@@ -237,6 +237,8 @@ Each op is an object with field "op". Supported ops:
   - {\"op\":\"collab_join\",\"actor\":\"alice\"}  / {\"op\":\"collab_presence\"}  (who is here, last actions, journal head)  / {\"op\":\"collab_submit\",\"actor\":\"alice\",\"base\":12,\"ops\":[{\"op\":\"create\",\"primitive\":\"cube\",\"name\":\"Crate\"}]}  (merge or named conflicts)  / {\"op\":\"collab_undo\",\"actor\":\"alice\"}  (revert own last submission)  / {\"op\":\"collab_log\"}  (the shared journal)  / {\"op\":\"collab_replay\"}  (journal reconstructs the scene)
 - Public asset marketplace (beyond v3.0), provenance as product: market_list snapshots a node's subtree as GLB bytes, SHA-256 hashes them, and records a listing with seller, title, tags, licence, price, the Family C provenance manifest (per-mesh geometry hashes + recipe hash) and the Family F gate verdict measured at listing time. market_search/market_listing discover listings and inspect provenance; market_acquire verifies payload and manifest hashes against the listing before granting a licence and appending to the ledger (optionally writing the delivered GLB to a path); market_verify checks delivered bytes against a listing so tampering fails by name; market_delist withdraws a listing (seller only); market_ledger reports transactions and per-actor totals. Price is recorded data only: no payment rail is connected, no money moves, and every result says settlement is not settled. Skinned assets and snapshots over 64 MiB are refused by name; animation is not carried in the snapshot.
   - {\"op\":\"market_list\",\"seller\":\"alice\",\"title\":\"Red crate\",\"target\":\"Crate\",\"price\":25,\"licence\":\"royalty-free\",\"tags\":[\"prop\"]}  / {\"op\":\"market_search\",\"query\":\"crate\"}  / {\"op\":\"market_listing\",\"listing\":1}  (provenance manifest + gate record)  / {\"op\":\"market_acquire\",\"listing\":1,\"buyer\":\"bob\",\"path\":\"/tmp/crate.glb\"}  (hash-verified delivery)  / {\"op\":\"market_verify\",\"listing\":1,\"path\":\"/tmp/crate.glb\"}  / {\"op\":\"market_ledger\"}
+- Manufacture-grade solid kernel (beyond v3.0): booleans are exact on any valid closed solid, convex or not — torus, L-bracket and NURBS-derived solids (loft/sweep/revolve at full density) union/intersect/difference with volumes exact on the tessellated operands; classification tests offset samples against the other solid's actual surface (BVH ray parity, exact winding-number fallback), and an invalid operand or invalid result is refused with the defect named. solid_create accepts torus; solid_from_mesh accepts any closed mesh. solid_manufacture_check answers "can this part be made" with measured evidence: watertight/manifold defects named, enclosed voids, separate bodies, self-intersections located, sampled minimum wall thickness (inward ray from every surface centroid, sample count reported), overhang area against a build direction (base area separate), and held tolerances (smallest edge/face, worst planarity), with a pass/fail verdict against caller thresholds. Fillets remain convex-only and refuse non-convex input by name.
+  - {\"op\":\"solid_create\",\"primitive\":\"torus\",\"name\":\"Ring\",\"size\":[2,2,0.5],\"segments\":48}  / {\"op\":\"solid_boolean\",\"mode\":\"difference\",\"a\":\"Bracket\",\"b\":\"Drill\",\"name\":\"Part\"}  / {\"op\":\"solid_manufacture_check\",\"solid\":\"Part\",\"min_wall\":0.002,\"max_overhang_fraction\":0.1}  (verdict + defects + measured wall/overhang/tolerances)
 - mem20 substrate integration, Family J (v3.0 P13 slice 10). Kilnz as a citizen of mem20: toolchest registration any agent can discover, a memory-backed asset catalogue, content-addressed lineage in the braid (kiln-local FNV-1a hashes, not submitted anywhere), skills learned from journal ops that actually ran, crew fan-out and task splitting for subagents, chains with mem20yetiz and other organs (external steps are recorded, never executed), honest external-output labelling, roadmap reporting from the live registry, confidence handoffs, failure propagation with the Family D error taxonomy, shared recipes, estate-wide dedup by content hash, a request queue with a schema and quotas enforced at fulfil time, asset lifecycle, reproducible release bundles, and a recorded final say on native-vs-delegated. No live mem20 server and no network in this engine: named actors share one engine, and a record that was never acted on says so.
   - {\"op\":\"mem_toolchest\",\"action\":\"register\"}  (register Kilnz: live op count, families, hardware)  / {\"op\":\"mem_catalog\",\"action\":\"add\",\"target\":\"Cube\"}  (catalogue a live mesh, measured hash and triangles)  / {\"op\":\"mem_braid\",\"action\":\"commit\",\"asset\":\"Cube\"}  (braid commit, FNV-1a hash chain)  / {\"op\":\"mem_skill_capture\",\"action\":\"capture\",\"name\":\"box-and-paint\"}  (learn a skill from the journal's successful ops)
   - {\"op\":\"mem_crew_fanout\",\"name\":\"crew-1\",\"members\":[\"a\",\"b\"],\"briefs\":[\"a red cube\",\"a blue sphere\"]}  (fan out briefs across a crew; each builds for real)  / {\"op\":\"mem_task_split\",\"brief\":\"a red cube next to a blue sphere\",\"agents\":[\"a\",\"b\"]}  (split an intent plan into tasks with dependencies)  / {\"op\":\"mem_cross_tool\",\"steps\":[{\"tool\":\"kilnz\",\"op\":{\"op\":\"create\",\"primitive\":\"cube\"}},{\"tool\":\"mem20yetiz\",\"op\":\"render\"}]}  (chain Kilnz with other organs; external steps are not executed)  / {\"op\":\"mem_fallback_label\",\"action\":\"add\",\"output\":\"hero.png\",\"tool\":\"blender\"}  (label external output honestly)
@@ -494,6 +496,36 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
             } else if (k == "result" && i + 1 < t.size()) {
                 op["result"] = t[i + 1];
                 i += 2;
+            } else {
+                ++i;
+            }
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // Manufacture check verb (v4.0 slice 12). Forms:
+    // `solid_manufacture_check Part`, `solid_manufacture_check Part
+    // min_wall 0.002 max_overhang 0.1 overhang_angle 45 allow_voids`.
+    if (c == "solid_manufacture_check") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "solid_manufacture_check"}, {"solid", t[1]}};
+        size_t i = 2;
+        while (i < t.size()) {
+            const std::string k = lower_copy(t[i]);
+            if (k == "min_wall" && i + 1 < t.size() && is_number(t[i + 1])) {
+                op["min_wall"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "max_overhang" && i + 1 < t.size() &&
+                       is_number(t[i + 1])) {
+                op["max_overhang_fraction"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "overhang_angle" && i + 1 < t.size() &&
+                       is_number(t[i + 1])) {
+                op["overhang_angle"] = to_f(t[i + 1]);
+                i += 2;
+            } else if (k == "allow_voids") {
+                op["allow_voids"] = true;
+                ++i;
             } else {
                 ++i;
             }

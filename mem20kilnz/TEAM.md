@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **528 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **529 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -289,6 +289,24 @@ price is recorded data, no payment rail is connected, no money
 moves, settlement is reported not settled; a real-money shop is
 Jesse's master decision. See the v4.0 slice 11 section in
 `TODO.md`.
+v4.0 slice 12 (beyond v3.0: manufacture-grade solid kernel —
+the final piece of v4.0) is done on branch
+`kilnz/v4.0/solid-kernel-manufacture`: booleans exact on any
+valid closed solid, convex or not (piece classification
+against the other solid's actual surface via BVH ray parity
+with exact winding-number fallback; closed-loop intersection
+splitting; worklist T-junction splitting), NURBS-derived
+solids boolean at full density, `solid_create` accepts torus,
+`solid_from_mesh` accepts any closed mesh, and
+`solid_manufacture_check` reports watertight/manifold defects
+named, enclosed voids, separate bodies, self-intersections
+located, sampled minimum wall thickness with sample count and
+method, overhang against a build direction, held tolerances,
+and a verdict against caller thresholds. 1 new op, 528 → 529,
+measured in `tests/test_manufacture_kernel.py`. Fillets remain
+convex-only, refused by name. With this slice **v4.0 is
+complete**: P0–P17 done plus all three beyond-v3.0 items. See
+the v4.0 slice 12 section in `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

@@ -742,7 +742,25 @@ the deliverable, plus the three fixes above. Evidence in
   settled — a real-money shop remains Jesse's master decision.
   Evidence in `TODO.md`.
 - A solid kernel good enough that a Kilnz model can be
-  manufactured, not just rendered.
+  manufactured, not just rendered. **Done — v4.0 slice 12**
+  (branch `kilnz/v4.0/solid-kernel-manufacture`): booleans
+  exact on any valid closed solid, convex or not (torus/box,
+  torus/torus, L-bracket drill and cylinder-hole identities
+  exact on the tessellated operands; loft at default
+  nu=64/nv=32 unions with a box, union 6.317225 + intersect
+  0.955807 = loft 6.273032 + box 1.0); `solid_create` accepts
+  torus, `solid_from_mesh` accepts any closed mesh;
+  `solid_manufacture_check` gives a pass/fail verdict with
+  measured evidence (defects named, enclosed voids, separate
+  bodies, self-intersections located, sampled min wall,
+  overhang, held tolerances). 1 op (`solid_manufacture_check`),
+  528 → 529. Fillets remain convex-only, refused by name.
+  Evidence in `TODO.md`.
+
+**v4.0 is complete** (Dec 11, 2026): all P0–P17 phases done
+plus all three beyond-v3.0 items (collaborative agent
+modelling, public asset marketplace, manufacture-grade solid
+kernel), 529 ops.
 
 ---
 

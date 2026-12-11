@@ -24,12 +24,15 @@ def _mcp_dir() -> str:
     # this file, or the legacy mem20_runtime/mcp bundle.
     here = Path(__file__).resolve().parent
     for candidate in (here / "mcp", here / "mem20_runtime" / "mcp"):
-        if candidate.is_dir():
+        # Require the server entry point, not just the directory: in an
+        # installed wheel this file sits in site-packages, where `mcp/`
+        # is the MCP SDK, not the bundled server.
+        if (candidate / "mcp_server.py").is_file():
             return str(candidate)
     # Installed-package fallback: MCP files shipped as package data.
     try:
         p = files("mem20_runtime").joinpath("mcp")
-        if p.is_dir():
+        if p.joinpath("mcp_server.py").is_file():
             return str(p)
     except Exception:
         pass

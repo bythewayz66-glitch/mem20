@@ -475,11 +475,14 @@ remains unbuilt — v3.0 is fully complete.
 Everything left in P0–P17, plus the beyond-v3.0 items. A phase
 below is "planned" in `roadmaps/kilnz.json` unless noted otherwise.
 
-### P2 Package — planned in the roadmap; code already exists
+### P2 Package — done (v4.0 slice 1, Dec 10, 2026)
 pyproject, console script, hardened RPC client, engine build
-harness, keys from `/opt/mem20/secrets/.env` only. The package
-already exists in the repo, so this phase needs a status
-correction at phase close, not new work from scratch.
+harness, keys from `/opt/mem20/secrets/.env` only. Verified live
+on branch `kilnz/v4.0/p2-package` from `ea32c20`: console scripts
+`mem20kilnz`/`kiln` run, engine builds clean (0 warnings, 0 errors),
+op count 452 live, full pytest 1144 passed / 7 skipped, ruff clean
+on the P2 files. Status corrected in `roadmaps/kilnz.json`; no new
+code was needed — the package already existed.
 
 ### P3 Interop, finished — planned
 STL, PLY, USD, Alembic on top of the v1.5 FBX/OBJ/GLB work,

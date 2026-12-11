@@ -4,6 +4,10 @@ The mem20 estate keeps every key in one file: /opt/mem20/secrets/.env. This
 module reads that file and nothing else. It never invents a key, never prompts
 for one, and reports clearly when the file is absent rather than pretending a
 credential exists.
+
+The file's location may be relocated with the KILNZ_SECRETS environment
+variable (tests and ops only); the default is /opt/mem20/secrets/.env, and
+only that one file is ever read — there is no second source.
 """
 from __future__ import annotations
 

@@ -347,6 +347,11 @@ lossless, all 126 ops documented, all four gates green with output above.
       fallback, xAI disallowed). `openai/gpt-oss-120b` verified live.
 - [x] `validate` / `gate` separation with a derived verdict and a tested
       exit-code matrix. 43 tests pass, ruff clean.
+- [x] Verified live 2026-12-10 (v4.0 slice 1, branch kilnz/v4.0/p2-package,
+      base ea32c20): console scripts run, `mem20kilnz build-engine` clean
+      (0 warnings, 0 errors), op count 452, full pytest 1144 passed /
+      7 skipped, ruff clean on P2 files. P2 flipped to done in
+      roadmaps/kilnz.json.
 
 ## Phase 3 — Pipeline, gate, catalogue
 

@@ -16,8 +16,8 @@
     },
     {
       "name": "P2 mem20kilnz package: pyproject, console script, hardened RPC client, engine build harness, keys from /opt/mem20/secrets/.env only",
-      "status": "planned",
-      "notes": "",
+      "status": "done",
+      "notes": "P2 DONE 2026-12-10, branch kilnz/v4.0/p2-package, base ea32c20 (v4.0 slice 1, verify-and-correct-status - no new code needed, the package already existed): pyproject.toml + console scripts mem20kilnz/kiln (pip install -e, both --help run); hardened RPC client rpc.py (binary discovery through mem20kilnz.engine, KILNZ_BINARY honoured, absolute path resolution, timeouts named per method); engine build harness engine.py (mem20kilnz build-engine, g++ 13.3.0, 0 warnings 0 errors, kiln 8,113,120 bytes, TMPDIR=/home/hatch/workspace/.tmp-build); keys only from /opt/mem20/secrets/.env via secrets.engine_env() (live: default path /opt/mem20/secrets/.env, file absent on this host so keyless pollinations resolves; KILNZ_SECRETS is a tests/ops-only relocation of the single file, now documented in the secrets.py docstring - no second source); validate/gate separation with tested exit-code matrix; op count 452 live (mem20kilnz ops); full pytest 1144 passed, 7 skipped; ruff clean on all P2 files (rpc/engine/secrets/cli/validate/__init__/__main__).",
       "jobid": "2e57c2f7-a4cf-4137-b2bb-05042317ae74"
     },
     {

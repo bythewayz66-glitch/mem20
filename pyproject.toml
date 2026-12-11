@@ -59,15 +59,39 @@ mem20-path = "mem20path:main"
 mem20-thestack = "mem20thestack:main"
 
 [tool.setuptools]
-packages = ["memory_engine"]
-# Repo-root top-level modules. `memory.py` is the real memory engine (global
-# memory / ledger / vectors) and it imports the standalone `procedural.py`
-# at module scope, so both must be installed together. `launcher.py` backs the
-# `mem20-mcp` console script. `metrics_collector.py` is the standalone
-# install-metrics collector server. `mem20path.py` backs `mem20-path`, which
-# keeps every mem20 CLI resolvable from a non-interactive context.
-# `mem20thestack.py` boots, port-deconflicts, and tests the full web stack.
-py-modules = ["memory", "metrics_collector", "procedural", "launcher", "mem20path", "mem20thestack"]
+# `mem20_runtime` is the installed bundle for the MCP server: setuptools maps
+# the repo-root `mcp/` script directory to `mem20_runtime/mcp/` in the wheel
+# (package-dir below), so the server ships as package data under a namespaced
+# package instead of as an importable top-level `mcp` package, which would
+# shadow the `mcp` SDK. `launcher.py` locates `mem20_runtime/mcp` via
+# importlib.resources and runs `mcp_server.py` as a script. `mcp/tests` is
+# deliberately not shipped.
+packages = [
+    "memory_engine",
+    "mem20_runtime",
+    "mem20_runtime.mcp",
+    "mem20_runtime.mcp.prompts",
+    "mem20_runtime.mcp.resources",
+    "mem20_runtime.mcp.tools",
+]
+# Repo-root top-level modules. `memory.py` is the shim that re-exports the
+# `memory_engine.memory` engine. `launcher.py` backs the `mem20-mcp` console
+# script. `metrics_collector.py` is the standalone install-metrics collector
+# server. `mem20path.py` backs `mem20-path`, which keeps every mem20 CLI
+# resolvable from a non-interactive context. `mem20thestack.py` boots,
+# port-deconflicts, and tests the full web stack. `mem20_absorbed.py` is the
+# shared absorbed-subsystem import helper `mcp/server.py` loads at startup.
+py-modules = ["memory", "metrics_collector", "launcher", "mem20path", "mem20thestack", "mem20_absorbed"]
+
+[tool.setuptools.package-dir]
+"mem20_runtime.mcp" = "mcp"
+"mem20_runtime.mcp.prompts" = "mcp/prompts"
+"mem20_runtime.mcp.resources" = "mcp/resources"
+"mem20_runtime.mcp.tools" = "mcp/tools"
+
+[tool.setuptools.package-data]
+"mem20_runtime.mcp" = ["*.md"]
+"mem20_runtime.mcp.resources" = ["*.json"]
 
 [project.entry-points."mem20.vector_backends"]
 faiss = "memory_engine.backends.faiss_backend:FaissBackend"

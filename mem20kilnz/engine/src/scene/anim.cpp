@@ -328,6 +328,9 @@ void sample_clip_full(const Clip& c, int frame,
     std::map<std::string, size_t> seen;
     for (const Track& t : c.tracks) {
         if (t.keys.empty()) continue;
+        // Morph weights are not a transform channel; they reach a
+        // file through the glTF weights path, not apply_frame.
+        if (t.channel == Channel::Weights) continue;
         auto it = seen.find(t.node);
         if (it == seen.end()) {
             seen[t.node] = out.size();

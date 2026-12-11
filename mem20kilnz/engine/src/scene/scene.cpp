@@ -453,6 +453,7 @@ nlohmann::json scene_to_json(const Scene& s) {
                 jk["in_tan"] = nlohmann::json::array({k.in_tan.x, k.in_tan.y, k.in_tan.z});
                 jk["out_tan"] =
                     nlohmann::json::array({k.out_tan.x, k.out_tan.y, k.out_tan.z});
+                if (!k.weights.empty()) jk["weights"] = k.weights;
                 jt["keys"].push_back(std::move(jk));
             }
             jc["tracks"].push_back(std::move(jt));
@@ -1212,6 +1213,10 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
                                          : Ease::None;
                             if (jk.contains("in_tan")) k.in_tan = vec3_from(jk["in_tan"]);
                             if (jk.contains("out_tan")) k.out_tan = vec3_from(jk["out_tan"]);
+                            if (jk.contains("weights") && jk["weights"].is_array())
+                                for (const auto& w : jk["weights"])
+                                    if (w.is_number())
+                                        k.weights.push_back(w.get<float>());
                             t.keys.push_back(k);
                         }
                     }

@@ -14,9 +14,9 @@ proposal reads a PNG silhouette's proportions, never a pose.
 Ground truth recorded here so a regression has to argue with a number:
 
 - Registry: Family G is 20/20 built; novel built is 255
-  (16 A + 20 B + 20 C + 30 D + 20 E + 20 F + 20 G + 18 H + 18 I + 20 J + 10 K + 43 L). Op surface is 489
+  (16 A + 20 B + 20 C + 30 D + 20 E + 20 F + 20 G + 18 H + 18 I + 20 J + 10 K + 43 L). Op surface is 494
   (438 + 10 factory ops). The opset version is
-  ``1:489:fnv1a:92cb31f9e660988d``.
+  ``1:494:fnv1a:e57ee4326d2bcc8b``.
 - A default unit cube explains as box-like, 12 triangles, volume
   1.0, oddities ["no UVs", "no LOD levels"]. A 32-segment sphere
   explains as sphere-like with bbox fill 0.515. A plane explains as
@@ -161,8 +161,8 @@ def test_g_registry_counts(kiln):
     assert {f["family"] for f in built["features"]} == {"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"}
 
 
-def test_g_op_surface_489(kiln):
-    assert kiln.ping()["ops"] == 489
+def test_g_op_surface_494(kiln):
+    assert kiln.ping()["ops"] == 494
     names = kiln.op_names()
     for name in FAMILY_G_OPS:
         assert name in names, name
@@ -170,8 +170,8 @@ def test_g_op_surface_489(kiln):
 
 def test_g_opset_version(kiln):
     data = kiln.op({"op": "proto_opset_version"})["data"]
-    assert data["version"] == "1:489:fnv1a:92cb31f9e660988d"
-    assert data["ops"] == 489
+    assert data["version"] == "1:494:fnv1a:e57ee4326d2bcc8b"
+    assert data["ops"] == 494
 
 
 # ---------------------------------------------------------------------------

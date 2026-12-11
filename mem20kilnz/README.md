@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **489 ops** on the C++ kernel, with an automated drift guard
+- **494 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -102,6 +102,30 @@ not a roadmap.
   and bounds; `curve_mesh` builds a capped bevel tube along a
   curve with parallel-transport frames. Ten ops, each with a DSL
   verb, measured in `tests/test_p8_curves_text.py`.
+- **Physics (v4.0 P12).** Collision-proxy gate checks, motion plans
+  and clip machinery already existed; this slice built the dynamics.
+  Five ops, each with a DSL verb, fixed-step deterministic CPU
+  simulation in double precision: `physics_rigid` (spheres and
+  oriented boxes with inertia, restitution and Coulomb friction;
+  sphere-sphere, sphere-box, box-box SAT and plane contacts;
+  distance-rod and spring constraints), `physics_cloth` (PBD grid,
+  structural/shear/bend constraints, plane/sphere colliders),
+  `physics_soft` (PBD mesh-edge constraints plus a volume/pressure
+  constraint), `physics_particles` (seeded emitter, cone spread,
+  lifetime, drag, plane bounce; same seed replays bit-identically)
+  and `physics_field` (analytic gravity/wind/wind-drag/drag/vortex/
+  attractor accelerations, shared by every solver). Simulations are
+  pure functions of their spec and bake into the scene on request:
+  rigid bodies and particles to location/rotation/scale clip
+  tracks, cloth and soft bodies to shape keys plus a morph-weights
+  clip — both ship in a GLB (morph targets and a weights channel,
+  new in this slice). Measured against analytic results in
+  `tests/test_p12_physics.py`: free fall exact under velocity
+  Verlet, bounce rebound at e^2 of the drop, pendulum period
+  2*pi*sqrt(L/g), elastic collision velocity exchange, cloth
+  constraint error and collider clearance, soft volume recovery,
+  particle alive-count arithmetic. One contact point per pair: not
+  a stacking engine, and no mesh-mesh collision.
 - **Mesh operations** including decimation, normals, booleans, remesh, smoothing,
   subdivision (loop, Catmull-Clark), wireframe, shrinkwrap, symmetrize, extrude,
   bevel, and per-vertex transform ops.

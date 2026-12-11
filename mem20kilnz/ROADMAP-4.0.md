@@ -558,8 +558,33 @@ tube). Verified live on branch `kilnz/v4.0/p8-curves-text` from
 pytest 1289 passed / 7 skipped, gates green, V1 no-verb count
 stays 42. Evidence in `TODO.md`.
 
-### P12 Physics — planned
-Cloth, soft body, particles, rigid body, collision, force fields.
+### P12 Physics — done (v4.0 slice 6, Dec 11, 2026)
+Collision-proxy gate checks (Family F), motion plans (Family I),
+voxel/sculpt (P10) and the clip machinery (P6) already existed;
+this slice built the dynamics: rigid bodies (spheres/oriented
+boxes, inertia tensors, angular velocity, sequential-impulse
+contacts — sphere-sphere, sphere-box, box-box SAT, shapes vs
+planes — restitution and Coulomb friction, distance-rod and
+spring constraints), PBD cloth (structural/shear/bend, plane and
+sphere colliders) and soft bodies (mesh-edge constraints plus a
+volume/pressure constraint), a seeded particle emitter (rate/
+burst, cone spread, lifetime, drag, plane bounce), and analytic
+force fields (gravity/wind/wind-drag/drag/vortex/attractor)
+shared by every solver. Fixed-step deterministic CPU simulation
+in double precision; every claim measured against an analytic
+result (free fall exact under velocity Verlet, rebound at e^2 of
+the drop, pendulum period 2*pi*sqrt(L/g), elastic velocity
+exchange, cloth constraint error/clearance, soft volume recovery,
+particle count arithmetic and seed determinism). Simulations bake
+into clips that ship in a GLB: location/rotation/scale tracks for
+rigid bodies and particles, shape keys plus a morph-weights clip
+for cloth/soft (glTF morph-target export is new in this slice).
+Verified live on branch `kilnz/v4.0/p12-physics` from `16de399`:
+clean build (0 warnings), op count 489 → 494, full pytest 1315
+passed / 7 skipped, gates green, V1 no-verb count stays 42.
+Evidence in `TODO.md`. Named limits: one contact point per pair
+(not a stacking engine), no mesh-mesh collision, no cloth
+self-collision, morph export only for zero-valued shape keys.
 
 ### P14 Sequencer + motion tracking — planned
 

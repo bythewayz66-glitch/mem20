@@ -176,6 +176,9 @@ inline const std::vector<std::string>& op_names() {
         "metaball_polygonize",
         "cloud_create", "cloud_density", "cloud_report",
         "curve_measure", "curve_mesh",
+        // physics (v4.0 P12): rigid, cloth, soft, particles, fields
+        "physics_field", "physics_rigid", "physics_cloth",
+        "physics_soft", "physics_particles",
         "graph_create", "graph_node", "graph_set", "graph_link", "graph_unlink",
         "graph_delete_node", "graph_info", "graph_types", "graph_evaluate",
         "graph_delete", "graph_param",

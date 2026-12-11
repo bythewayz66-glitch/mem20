@@ -176,12 +176,19 @@ struct Keyframe {
     Vec3 in_tan{0, 0, 0};
     Vec3 out_tan{0, 0, 0};
     /// Time warp for the segment starting at this key (v4.0 P6).
-    /// Last field so existing aggregate initializers keep compiling.
     Ease ease = Ease::None;
+    /// Morph-target weights (v4.0 P12 physics bake): one weight per
+    /// shape key on the target mesh, used only by Weights tracks.
+    /// Empty on every transform key. Last field so existing
+    /// aggregate initializers keep compiling.
+    std::vector<float> weights;
 };
 
 /// Which transform a track drives.
-enum class Channel { Location = 0, Rotation = 1, Scale = 2 };
+/// Weights (v4.0 P12) drives morph-target weights: the key's
+/// `weights` vector holds one weight per shape key, which is how a
+/// baked cloth/soft simulation ships in glTF (path "weights").
+enum class Channel { Location = 0, Rotation = 1, Scale = 2, Weights = 3 };
 
 struct Track {
     std::string node;   ///< node name, so a clip survives a scene rebuild

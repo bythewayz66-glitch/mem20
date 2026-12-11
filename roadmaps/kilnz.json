@@ -76,8 +76,8 @@
     },
     {
       "name": "P12 Physics: cloth, soft body, particles, rigid body, collision, force fields",
-      "status": "planned",
-      "notes": "",
+      "status": "done",
+      "notes": "v4.0 slice 6, Dec 11 2026, branch kilnz/v4.0/p12-physics: rigid body dynamics (sphere/oriented box, inertia, restitution/friction, sphere-sphere/sphere-box/box-box SAT/plane contacts, distance-rod and spring constraints), PBD cloth (structural/shear/bend, plane/sphere colliders), PBD soft body (edge constraints + volume/pressure), seeded particles (emitter, lifetime, drag, bounce), analytic force fields (gravity/wind/wind_drag/drag/vortex/attractor). Bake to clip for every solver; cloth/soft via shape keys + morph-weights clip with new glTF morph-target export. Collision-proxy gates, motion plans and clips already existed (Family F/I, P6). Ops 489 -> 494, pytest 1315/7, gates green.",
       "jobid": "9053fb7b-fdda-41ee-868d-e9ac51e3202b"
     },
     {

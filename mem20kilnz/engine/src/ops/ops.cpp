@@ -23,6 +23,7 @@
 #include "../scene/texture.hpp"
 #include "../scene/unwrap.hpp"
 #include "../scene/p8.hpp"
+#include "../scene/physics.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -121,6 +122,7 @@ bool parse_channel(const std::string& s, Channel& out) {
 const char* channel_name(Channel ch) {
     return ch == Channel::Location ? "location"
            : ch == Channel::Rotation ? "rotation"
+           : ch == Channel::Weights ? "weights"
                                      : "scale";
 }
 bool parse_axis(const nlohmann::json& op, const char* key, int& out) {
@@ -833,6 +835,215 @@ std::string unique_modifier_name(const Mesh& m, ModifierType type) {
     }
 }
 
+
+// --- Physics ops (v4.0 P12) ----------------------------------------------
+// Spec parsing shared by the five physics ops. Every field is
+// type-checked: a wrong-typed value is a named refusal, never a
+// silent default, because a simulation run on guessed parameters
+// produces confident wrong motion.
+
+bool phys_num(const nlohmann::json& j, const char* k, double d, double& out,
+              std::string& err) {
+    out = d;
+    if (!j.contains(k)) return true;
+    if (!j[k].is_number()) {
+        err = std::string("'") + k + "' must be a number";
+        return false;
+    }
+    out = j[k].get<double>();
+    return std::isfinite(out);
+}
+
+bool phys_vec3(const nlohmann::json& j, const char* k, DVec3 d, DVec3& out,
+               std::string& err) {
+    out = d;
+    if (!j.contains(k)) return true;
+    const auto& v = j[k];
+    if (!v.is_array() || v.size() != 3 || !v[0].is_number() ||
+        !v[1].is_number() || !v[2].is_number()) {
+        err = std::string("'") + k + "' must be [x, y, z] numbers";
+        return false;
+    }
+    out = {v[0].get<double>(), v[1].get<double>(), v[2].get<double>()};
+    return true;
+}
+
+bool phys_bool(const nlohmann::json& j, const char* k, bool d, bool& out,
+               std::string& err) {
+    out = d;
+    if (!j.contains(k)) return true;
+    if (!j[k].is_boolean()) {
+        err = std::string("'") + k + "' must be true or false";
+        return false;
+    }
+    out = j[k].get<bool>();
+    return true;
+}
+
+nlohmann::json dvec3_arr(DVec3 v) {
+    return nlohmann::json::array({v.x, v.y, v.z});
+}
+
+bool parse_force_fields(const nlohmann::json& op,
+                        std::vector<ForceField>& out, std::string& err) {
+    if (!op.contains("fields")) return true;
+    if (!op["fields"].is_array()) {
+        err = "'fields' must be an array of force field objects";
+        return false;
+    }
+    for (const auto& jf : op["fields"]) {
+        if (!jf.is_object()) {
+            err = "every force field must be an object";
+            return false;
+        }
+        ForceField f;
+        f.kind = lower_copy(require_str(jf, "kind", "gravity"));
+        if (!phys_vec3(jf, "vector", f.vector, f.vector, err) ||
+            !phys_vec3(jf, "center", f.center, f.center, err) ||
+            !phys_vec3(jf, "axis", f.axis, f.axis, err) ||
+            !phys_num(jf, "strength", f.strength, f.strength, err) ||
+            !phys_num(jf, "radius", f.radius, f.radius, err))
+            return false;
+        if (!force_field_validate(f, err)) return false;
+        out.push_back(f);
+    }
+    return true;
+}
+
+bool parse_phys_planes(const nlohmann::json& op,
+                       std::vector<PhysPlane>& out, std::string& err) {
+    if (!op.contains("planes")) return true;
+    if (!op["planes"].is_array()) {
+        err = "'planes' must be an array of plane objects";
+        return false;
+    }
+    for (const auto& jp : op["planes"]) {
+        if (!jp.is_object()) {
+            err = "every plane must be an object";
+            return false;
+        }
+        PhysPlane p;
+        if (!phys_vec3(jp, "normal", p.normal, p.normal, err) ||
+            !phys_num(jp, "offset", p.offset, p.offset, err) ||
+            !phys_num(jp, "restitution", p.restitution, p.restitution,
+                      err) ||
+            !phys_num(jp, "friction", p.friction, p.friction, err))
+            return false;
+        out.push_back(p);
+    }
+    return true;
+}
+
+bool parse_colliders(const nlohmann::json& op,
+                     std::vector<PhysCollider>& out, std::string& err) {
+    if (!op.contains("colliders")) return true;
+    if (!op["colliders"].is_array()) {
+        err = "'colliders' must be an array of collider objects";
+        return false;
+    }
+    for (const auto& jc : op["colliders"]) {
+        if (!jc.is_object()) {
+            err = "every collider must be an object";
+            return false;
+        }
+        PhysCollider c;
+        c.kind = lower_copy(require_str(jc, "kind", "plane"));
+        if (!phys_vec3(jc, "normal", c.normal, c.normal, err) ||
+            !phys_vec3(jc, "center", c.center, c.center, err) ||
+            !phys_num(jc, "offset", c.offset, c.offset, err) ||
+            !phys_num(jc, "radius", c.radius, c.radius, err) ||
+            !phys_num(jc, "friction", c.friction, c.friction, err))
+            return false;
+        out.push_back(c);
+    }
+    return true;
+}
+
+bool parse_pins(const nlohmann::json& op, std::vector<int>& out,
+                std::string& err) {
+    if (!op.contains("pins")) return true;
+    if (!op["pins"].is_array()) {
+        err = "'pins' must be an array of particle indices";
+        return false;
+    }
+    for (const auto& jp : op["pins"]) {
+        if (!jp.is_number_integer()) {
+            err = "'pins' entries must be integer indices";
+            return false;
+        }
+        out.push_back(jp.get<int>());
+    }
+    return true;
+}
+
+/// Bake sampled vertex positions into a mesh node: base positions
+/// are the first sample, each later sample is a shape key, and a
+/// Weights clip steps the weights so glTF plays the simulation as
+/// morph targets. Returns false with the reason on a name clash.
+bool bake_vertex_samples(Scene& s, const std::string& node_name,
+                         const std::string& clip_name, double fps,
+                         int sample_every, double dt,
+                         const std::vector<std::vector<DVec3>>& samples,
+                         const std::vector<int>& sample_steps,
+                         const std::vector<std::vector<uint32_t>>& faces,
+                         bool smooth, std::string& err) {
+    if (samples.size() < 2) {
+        err = "bake needs at least two samples (lower sample_every)";
+        return false;
+    }
+    if (s.find_node(node_name) >= 0) {
+        err = "a node named '" + node_name + "' exists";
+        return false;
+    }
+    if (!clip_name.empty() && s.clip_named(clip_name)) {
+        err = "a clip named '" + clip_name + "' exists";
+        return false;
+    }
+    Mesh mesh;
+    for (const DVec3& p : samples[0]) mesh.positions.push_back(p.to_vec3());
+    for (const auto& f : faces) {
+        Face face;
+        face.v = f;
+        mesh.faces.push_back(std::move(face));
+    }
+    mesh.smooth = smooth;
+    for (size_t k = 1; k < samples.size(); ++k) {
+        ShapeKey shape;
+        shape.name = "frame_" + std::to_string(sample_steps[k]);
+        shape.value = 0.0f;
+        for (size_t i = 0; i < samples[k].size(); ++i)
+            shape.delta.push_back((samples[k][i] - samples[0][i]).to_vec3());
+        mesh.shapes.push_back(std::move(shape));
+    }
+    mesh_sync_render(mesh);
+    const int ni = add_mesh_node(s, std::move(mesh), node_name);
+    const std::string actual_node = s.nodes[static_cast<size_t>(ni)].name;
+    if (!clip_name.empty()) {
+        Clip clip;
+        clip.name = clip_name;
+        clip.fps = static_cast<float>(fps);
+        Track track;
+        track.node = actual_node;
+        track.channel = Channel::Weights;
+        const int shape_count = static_cast<int>(samples.size()) - 1;
+        for (size_t k = 0; k < samples.size(); ++k) {
+            Keyframe key;
+            key.frame = 1 + static_cast<int>(std::llround(
+                                sample_steps[k] * dt * fps));
+            key.interp = Interp::Linear;
+            key.weights.assign(static_cast<size_t>(shape_count), 0.0f);
+            if (k > 0) key.weights[k - 1] = 1.0f;
+            track.keys.push_back(std::move(key));
+        }
+        (void)sample_every;
+        clip.tracks.push_back(std::move(track));
+        clip.sort_keys();
+        s.clips.push_back(std::move(clip));
+    }
+    return true;
+}
+
+
 }  // namespace
 
 OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
@@ -991,6 +1202,17 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     mutates = mutates && kind != "metaball_field" &&
               kind != "cloud_density" && kind != "cloud_report" &&
               kind != "curve_measure";
+    // v4.0 P12 — physics_field reads only; the simulations are pure
+    // functions of their spec and mutate only when they bake a clip
+    // or write a node / apply a final state into the scene.
+    if (kind == "physics_field") {
+        mutates = false;
+    } else if (kind == "physics_rigid" || kind == "physics_cloth" ||
+               kind == "physics_soft" || kind == "physics_particles") {
+        mutates = op.contains("bake_clip") || op.contains("node") ||
+                  (op.contains("apply") && op["apply"].is_boolean() &&
+                   op["apply"].get<bool>());
+    }
     // P13 slice 10 — Family J mem20 substrate integration. A mem op
     // pushes undo only when it stores state in Scene::mem or writes
     // meshes to the live scene. The read-only actions are named per
@@ -6103,6 +6325,695 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                  {"volume", std::fabs(ms.signed_volume)},
                  {"watertight", ms.watertight()}}};
     }
+
+
+    // -- Physics (v4.0 P12) ------------------------------------------
+    if (kind == "physics_field") {
+        ForceField f;
+        f.kind = lower_copy(require_str(op, "kind", "gravity"));
+        std::string err;
+        DVec3 point{0, 0, 0}, velocity{0, 0, 0};
+        if (!phys_vec3(op, "vector", f.vector, f.vector, err) ||
+            !phys_vec3(op, "center", f.center, f.center, err) ||
+            !phys_vec3(op, "axis", f.axis, f.axis, err) ||
+            !phys_num(op, "strength", f.strength, f.strength, err) ||
+            !phys_num(op, "radius", f.radius, f.radius, err) ||
+            !phys_vec3(op, "point", point, point, err) ||
+            !phys_vec3(op, "velocity", velocity, velocity, err))
+            return fail("physics_field: " + err);
+        if (!force_field_validate(f, err))
+            return fail("physics_field: " + err);
+        const DVec3 a = force_field_accel(f, point, velocity);
+        return {true,
+                "physics_field: " + f.kind + " acceleration at " +
+                    fmt_vec3(point.to_vec3()) + " = " +
+                    fmt_vec3(a.to_vec3()),
+                {{"kind", f.kind},
+                 {"point", dvec3_arr(point)},
+                 {"velocity", dvec3_arr(velocity)},
+                 {"acceleration", dvec3_arr(a)},
+                 {"magnitude", dlen(a)}}};
+    }
+
+    if (kind == "physics_rigid") {
+        std::string err;
+        RigidSpec spec;
+        double num = 0;
+        if (!phys_vec3(op, "gravity", spec.gravity, spec.gravity, err) ||
+            !phys_num(op, "dt", spec.dt, spec.dt, err) ||
+            !phys_num(op, "steps", spec.steps, num, err))
+            return fail("physics_rigid: " + err);
+        spec.steps = static_cast<int>(num);
+        if (!phys_num(op, "sample_every", 0, num, err))
+            return fail("physics_rigid: " + err);
+        spec.sample_every = static_cast<int>(num);
+        if (!phys_num(op, "solver_iterations", spec.solver_iterations, num,
+                      err))
+            return fail("physics_rigid: " + err);
+        spec.solver_iterations = static_cast<int>(num);
+        if (!parse_force_fields(op, spec.fields, err) ||
+            !parse_phys_planes(op, spec.planes, err))
+            return fail("physics_rigid: " + err);
+        bool ground = true;
+        if (!phys_bool(op, "ground", true, ground, err))
+            return fail("physics_rigid: " + err);
+        if (ground && spec.planes.empty()) {
+            PhysPlane p;
+            double rest = 0.5, fric = 0.5;
+            if (!phys_num(op, "ground_restitution", rest, rest, err) ||
+                !phys_num(op, "ground_friction", fric, fric, err))
+                return fail("physics_rigid: " + err);
+            p.restitution = rest;
+            p.friction = fric;
+            spec.planes.push_back(p);
+        }
+        if (op.contains("bodies")) {
+            if (!op["bodies"].is_array())
+                return fail("physics_rigid: 'bodies' must be an array");
+            for (const auto& jb : op["bodies"]) {
+                if (!jb.is_object())
+                    return fail("physics_rigid: every body must be an object");
+                RigidBody b;
+                b.name = require_str(jb, "name", "");
+                b.shape = lower_copy(require_str(jb, "shape", "sphere"));
+                DVec3 euler{0, 0, 0};
+                if (!phys_vec3(jb, "position", b.position, b.position, err) ||
+                    !phys_vec3(jb, "velocity", b.velocity, b.velocity, err) ||
+                    !phys_vec3(jb, "angular_velocity", b.angular_velocity,
+                               b.angular_velocity, err) ||
+                    !phys_vec3(jb, "rotation", euler, euler, err) ||
+                    !phys_vec3(jb, "half_extents", b.half_extents,
+                               b.half_extents, err) ||
+                    !phys_num(jb, "mass", b.mass, b.mass, err) ||
+                    !phys_num(jb, "radius", b.radius, b.radius, err) ||
+                    !phys_num(jb, "restitution", b.restitution,
+                              b.restitution, err) ||
+                    !phys_num(jb, "friction", b.friction, b.friction, err) ||
+                    !phys_num(jb, "linear_damping", b.linear_damping,
+                              b.linear_damping, err) ||
+                    !phys_num(jb, "angular_damping", b.angular_damping,
+                              b.angular_damping, err) ||
+                    !phys_bool(jb, "static", false, b.is_static, err))
+                    return fail("physics_rigid: " + err);
+                b.orientation = dquat_from_euler_deg(euler);
+                spec.bodies.push_back(b);
+            }
+        } else {
+            RigidBody b;
+            b.name = "Ball";
+            b.position = {0, 2, 0};
+            spec.bodies.push_back(b);
+        }
+        if (op.contains("constraints")) {
+            if (!op["constraints"].is_array())
+                return fail("physics_rigid: 'constraints' must be an array");
+            auto body_index = [&](const nlohmann::json& jc, const char* k,
+                                  int dflt) {
+                if (!jc.contains(k)) return dflt;
+                if (jc[k].is_number_integer()) return jc[k].get<int>();
+                if (jc[k].is_string()) {
+                    for (size_t i = 0; i < spec.bodies.size(); ++i)
+                        if (spec.bodies[i].name == jc[k].get<std::string>())
+                            return static_cast<int>(i);
+                }
+                return -2;
+            };
+            for (const auto& jc : op["constraints"]) {
+                if (!jc.is_object())
+                    return fail(
+                        "physics_rigid: every constraint must be an object");
+                RigidConstraint c;
+                c.kind = lower_copy(require_str(jc, "kind", "distance"));
+                c.a = body_index(jc, "a", -1);
+                c.b = body_index(jc, "b", -1);
+                if (c.a == -2 || c.b == -2)
+                    return fail("physics_rigid: constraint names an "
+                                "unknown body");
+                if (!phys_vec3(jc, "anchor", c.anchor, c.anchor, err) ||
+                    !phys_num(jc, "rest_length", c.rest_length,
+                              c.rest_length, err) ||
+                    !phys_num(jc, "stiffness", c.stiffness, c.stiffness,
+                              err) ||
+                    !phys_num(jc, "damping", c.damping, c.damping, err))
+                    return fail("physics_rigid: " + err);
+                spec.constraints.push_back(c);
+            }
+        }
+        const std::string bake_clip = require_str(op, "bake_clip", "");
+        double fps = 24.0;
+        if (!phys_num(op, "fps", fps, fps, err) || !(fps > 0.0))
+            return fail("physics_rigid: fps must be positive");
+        bool apply_final = false;
+        if (!phys_bool(op, "apply", false, apply_final, err))
+            return fail("physics_rigid: " + err);
+        if (!bake_clip.empty()) {
+            if (s.clip_named(bake_clip))
+                return fail("physics_rigid: a clip named '" + bake_clip +
+                            "' exists");
+            if (spec.sample_every <= 0)
+                spec.sample_every =
+                    std::max(1, static_cast<int>(std::llround(
+                                    1.0 / (fps * spec.dt))));
+        }
+        RigidResult result;
+        if (!rigid_simulate(spec, result, err))
+            return fail("physics_rigid: " + err);
+        nlohmann::json bodies = nlohmann::json::array();
+        for (const RigidBody& b : result.bodies) {
+            bodies.push_back(
+                {{"name", b.name},
+                 {"shape", b.shape},
+                 {"position", dvec3_arr(b.position)},
+                 {"velocity", dvec3_arr(b.velocity)},
+                 {"rotation", dvec3_arr(dquat_to_euler_deg(b.orientation))},
+                 {"angular_velocity", dvec3_arr(b.angular_velocity)},
+                 {"speed", dlen(b.velocity)}});
+        }
+        nlohmann::json data = {{"bodies", bodies},
+                               {"steps", spec.steps},
+                               {"dt", spec.dt},
+                               {"time", spec.steps * spec.dt},
+                               {"contacts", result.contacts},
+                               {"max_penetration", result.max_penetration},
+                               {"energy_initial", result.energy_initial},
+                               {"energy_final", result.energy_final},
+                               {"momentum_initial", result.momentum_initial},
+                               {"momentum_final", result.momentum_final}};
+        if (spec.sample_every > 0 && bake_clip.empty()) {
+            nlohmann::json samples = nlohmann::json::array();
+            for (const RigidSample& sample : result.samples) {
+                nlohmann::json positions = nlohmann::json::array();
+                for (const DVec3& p : sample.positions)
+                    positions.push_back(dvec3_arr(p));
+                samples.push_back({{"step", sample.step},
+                                   {"time", sample.time},
+                                   {"positions", positions}});
+            }
+            data["samples"] = samples;
+        }
+        if (!bake_clip.empty() || apply_final) {
+            // Create mesh nodes for bodies that have none, so the
+            // baked clip drives real geometry in an export.
+            for (size_t i = 0; i < spec.bodies.size(); ++i) {
+                const RigidBody& b = spec.bodies[i];
+                if (s.find_node(b.name) >= 0) continue;
+                Mesh mesh = b.shape == "box"
+                                ? make_primitive(
+                                      PrimType::Cube,
+                                      (b.half_extents * 2.0).to_vec3(), 1)
+                                : make_primitive(
+                                      PrimType::Sphere,
+                                      Vec3{static_cast<float>(b.radius * 2),
+                                           static_cast<float>(b.radius * 2),
+                                           static_cast<float>(b.radius * 2)},
+                                      24);
+                mesh.smooth = b.shape != "box";
+                const int ni = add_mesh_node(s, std::move(mesh), b.name);
+                s.nodes[static_cast<size_t>(ni)].translation =
+                    b.position.to_vec3();
+            }
+            if (apply_final) {
+                for (const RigidBody& b : result.bodies) {
+                    const int ni = s.find_node(b.name);
+                    if (ni < 0) continue;
+                    s.nodes[static_cast<size_t>(ni)].translation =
+                        b.position.to_vec3();
+                    s.nodes[static_cast<size_t>(ni)].rotation_deg =
+                        dquat_to_euler_deg(b.orientation).to_vec3();
+                }
+            }
+            if (!bake_clip.empty()) {
+                Clip clip;
+                clip.name = bake_clip;
+                clip.fps = static_cast<float>(fps);
+                for (size_t i = 0; i < spec.bodies.size(); ++i) {
+                    Track loc, rot;
+                    loc.node = spec.bodies[i].name;
+                    loc.channel = Channel::Location;
+                    rot.node = spec.bodies[i].name;
+                    rot.channel = Channel::Rotation;
+                    for (const RigidSample& sample : result.samples) {
+                        const int frame = 1 + static_cast<int>(std::llround(
+                                                  sample.time * fps));
+                        Keyframe lk, rk;
+                        lk.frame = frame;
+                        lk.value = sample.positions[i].to_vec3();
+                        rk.frame = frame;
+                        rk.value = sample.euler_deg[i].to_vec3();
+                        loc.keys.push_back(lk);
+                        rot.keys.push_back(rk);
+                    }
+                    clip.tracks.push_back(std::move(loc));
+                    clip.tracks.push_back(std::move(rot));
+                }
+                clip.sort_keys();
+                data["bake_clip"] = bake_clip;
+                data["bake_tracks"] = clip.track_count();
+                data["bake_keys"] = clip.key_count();
+                s.clips.push_back(std::move(clip));
+            }
+        }
+        return {true,
+                "physics_rigid: " + std::to_string(spec.bodies.size()) +
+                    " bodies, " + std::to_string(spec.steps) + " steps, " +
+                    std::to_string(result.contacts) + " contact impulses",
+                data};
+    }
+
+    if (kind == "physics_cloth") {
+        std::string err;
+        ClothSpec spec;
+        double num = 0;
+        if (!phys_num(op, "nx", spec.nx, num, err))
+            return fail("physics_cloth: " + err);
+        spec.nx = static_cast<int>(num);
+        if (!phys_num(op, "ny", spec.ny, num, err))
+            return fail("physics_cloth: " + err);
+        spec.ny = static_cast<int>(num);
+        if (!phys_num(op, "spacing", spec.spacing, spec.spacing, err) ||
+            !phys_vec3(op, "origin", spec.origin, spec.origin, err) ||
+            !phys_vec3(op, "axis_u", spec.axis_u, spec.axis_u, err) ||
+            !phys_vec3(op, "axis_v", spec.axis_v, spec.axis_v, err) ||
+            !phys_vec3(op, "gravity", spec.gravity, spec.gravity, err) ||
+            !phys_num(op, "dt", spec.dt, spec.dt, err) ||
+            !phys_num(op, "damping", spec.damping, spec.damping, err) ||
+            !phys_num(op, "thickness", spec.thickness, spec.thickness,
+                      err) ||
+            !parse_force_fields(op, spec.fields, err) ||
+            !parse_colliders(op, spec.colliders, err) ||
+            !parse_pins(op, spec.pins, err))
+            return fail("physics_cloth: " + err);
+        if (!phys_num(op, "steps", spec.steps, num, err))
+            return fail("physics_cloth: " + err);
+        spec.steps = static_cast<int>(num);
+        if (!phys_num(op, "iterations", spec.iterations, num, err))
+            return fail("physics_cloth: " + err);
+        spec.iterations = static_cast<int>(num);
+        if (!phys_num(op, "sample_every", 0, num, err))
+            return fail("physics_cloth: " + err);
+        spec.sample_every = static_cast<int>(num);
+        const std::string pin_edge =
+            lower_copy(require_str(op, "pin_edge", ""));
+        if (!pin_edge.empty()) {
+            if (pin_edge == "top") {
+                for (int i = 0; i < spec.nx; ++i) spec.pins.push_back(i);
+            } else if (pin_edge == "corners") {
+                spec.pins.push_back(0);
+                spec.pins.push_back(spec.nx - 1);
+            } else if (pin_edge != "none") {
+                return fail("physics_cloth: pin_edge must be top, corners "
+                            "or none");
+            }
+        }
+        bool ground = false;
+        if (!phys_bool(op, "ground", false, ground, err))
+            return fail("physics_cloth: " + err);
+        if (ground) {
+            PhysCollider c;
+            c.kind = "plane";
+            spec.colliders.push_back(c);
+        }
+        const std::string node_name = require_str(op, "node", "");
+        const std::string bake_clip = require_str(op, "bake_clip", "");
+        double fps = 24.0;
+        if (!phys_num(op, "fps", fps, fps, err) || !(fps > 0.0))
+            return fail("physics_cloth: fps must be positive");
+        if (!bake_clip.empty() && node_name.empty())
+            return fail("physics_cloth: bake_clip needs 'node' for the "
+                        "cloth mesh");
+        if (!node_name.empty() && s.find_node(node_name) >= 0)
+            return fail("physics_cloth: a node named '" + node_name +
+                        "' exists");
+        if (!bake_clip.empty() && s.clip_named(bake_clip))
+            return fail("physics_cloth: a clip named '" + bake_clip +
+                        "' exists");
+        if (!bake_clip.empty() && spec.sample_every <= 0)
+            spec.sample_every =
+                std::max(1, static_cast<int>(std::llround(1.0 / (fps * spec.dt))));
+        PbdResult result;
+        if (!cloth_simulate(spec, result, err))
+            return fail("physics_cloth: " + err);
+        nlohmann::json data = {
+            {"particles", spec.nx * spec.ny},
+            {"constraints", result.constraints},
+            {"steps", spec.steps},
+            {"dt", spec.dt},
+            {"max_constraint_error", result.max_constraint_error},
+            {"mean_speed", result.mean_speed},
+            {"max_speed", result.max_speed},
+            {"centroid", dvec3_arr(result.centroid)},
+            {"bounds_min", dvec3_arr(result.bounds_min)},
+            {"bounds_max", dvec3_arr(result.bounds_max)},
+            {"min_collider_clearance", result.min_collider_clearance}};
+        nlohmann::json positions = nlohmann::json::array();
+        for (const DVec3& p : result.positions)
+            positions.push_back(dvec3_arr(p));
+        data["positions"] = positions;
+        if (!node_name.empty()) {
+            std::vector<std::vector<uint32_t>> faces;
+            for (int j = 0; j + 1 < spec.ny; ++j)
+                for (int i = 0; i + 1 < spec.nx; ++i) {
+                    const uint32_t a = static_cast<uint32_t>(j * spec.nx + i);
+                    const uint32_t b = a + 1;
+                    const uint32_t c = a + static_cast<uint32_t>(spec.nx);
+                    const uint32_t d = c + 1;
+                    faces.push_back({a, c, b});
+                    faces.push_back({b, c, d});
+                }
+            if (!bake_clip.empty()) {
+                if (!bake_vertex_samples(s, node_name, bake_clip, fps,
+                                         spec.sample_every, spec.dt,
+                                         result.samples, result.sample_steps,
+                                         faces, true, err))
+                    return fail("physics_cloth: " + err);
+                data["bake_clip"] = bake_clip;
+                data["bake_samples"] =
+                    static_cast<int>(result.samples.size());
+            } else {
+                Mesh mesh;
+                for (const DVec3& p : result.positions)
+                    mesh.positions.push_back(p.to_vec3());
+                for (const auto& f : faces) {
+                    Face face;
+                    face.v = f;
+                    mesh.faces.push_back(std::move(face));
+                }
+                mesh.smooth = true;
+                mesh_sync_render(mesh);
+                add_mesh_node(s, std::move(mesh), node_name);
+            }
+            data["node"] = node_name;
+        }
+        return {true,
+                "physics_cloth: " + std::to_string(spec.nx * spec.ny) +
+                    " particles, max constraint error " +
+                    std::to_string(result.max_constraint_error) +
+                    ", mean speed " + std::to_string(result.mean_speed),
+                data};
+    }
+
+    if (kind == "physics_soft") {
+        std::string err;
+        SoftSpec spec;
+        double num = 0;
+        const std::string target = require_str(op, "target", "");
+        std::vector<std::vector<uint32_t>> faces;
+        if (!target.empty()) {
+            const int ni = s.find_node(target);
+            if (ni < 0)
+                return fail("physics_soft: no node '" + target + "'");
+            const Node& node = s.nodes[static_cast<size_t>(ni)];
+            if (node.mesh < 0 ||
+                node.mesh >= static_cast<int>(s.meshes.size()))
+                return fail("physics_soft: '" + target + "' has no mesh");
+            const Mesh& mesh = s.meshes[static_cast<size_t>(node.mesh)];
+            // World-space vertices: node translation/rotation/scale
+            // applied, so the simulation runs where the mesh sits.
+            const Mat4 world = s.world_matrix(ni);
+            for (const Vec3& p : mesh.positions)
+                spec.positions.push_back(DVec3(transform_point(world, p)));
+            for (const Face& f : mesh.faces) faces.push_back(f.v);
+        } else {
+            double radius = 0.5;
+            DVec3 center{0, 1, 0};
+            if (!phys_num(op, "radius", radius, radius, err) ||
+                !phys_vec3(op, "center", center, center, err))
+                return fail("physics_soft: " + err);
+            if (!(radius > 0.0))
+                return fail("physics_soft: radius must be positive");
+            Mesh sphere = make_primitive(
+                PrimType::Sphere,
+                Vec3{static_cast<float>(radius * 2),
+                     static_cast<float>(radius * 2),
+                     static_cast<float>(radius * 2)},
+                16);
+            for (const Vec3& p : sphere.positions)
+                spec.positions.push_back(DVec3(p) + center);
+            for (const Face& f : sphere.faces) faces.push_back(f.v);
+        }
+        spec.faces = faces;
+        if (!phys_num(op, "pressure", spec.pressure, spec.pressure, err) ||
+            !phys_num(op, "volume_stiffness", spec.volume_stiffness,
+                      spec.volume_stiffness, err) ||
+            !phys_num(op, "edge_stiffness", spec.edge_stiffness,
+                      spec.edge_stiffness, err) ||
+            !phys_vec3(op, "gravity", spec.gravity, spec.gravity, err) ||
+            !phys_num(op, "dt", spec.dt, spec.dt, err) ||
+            !phys_num(op, "damping", spec.damping, spec.damping, err) ||
+            !phys_num(op, "thickness", spec.thickness, spec.thickness,
+                      err) ||
+            !parse_force_fields(op, spec.fields, err) ||
+            !parse_colliders(op, spec.colliders, err) ||
+            !parse_pins(op, spec.pins, err))
+            return fail("physics_soft: " + err);
+        if (!phys_num(op, "steps", spec.steps, num, err))
+            return fail("physics_soft: " + err);
+        spec.steps = static_cast<int>(num);
+        if (!phys_num(op, "iterations", spec.iterations, num, err))
+            return fail("physics_soft: " + err);
+        spec.iterations = static_cast<int>(num);
+        if (!phys_num(op, "sample_every", 0, num, err))
+            return fail("physics_soft: " + err);
+        spec.sample_every = static_cast<int>(num);
+        bool ground = true;
+        if (!phys_bool(op, "ground", true, ground, err))
+            return fail("physics_soft: " + err);
+        if (ground) {
+            bool has_plane = false;
+            for (const PhysCollider& c : spec.colliders)
+                has_plane = has_plane || "plane" == c.kind;
+            if (!has_plane) {
+                PhysCollider c;
+                c.kind = "plane";
+                spec.colliders.push_back(c);
+            }
+        }
+        const std::string node_name = require_str(op, "node", "");
+        const std::string bake_clip = require_str(op, "bake_clip", "");
+        double fps = 24.0;
+        if (!phys_num(op, "fps", fps, fps, err) || !(fps > 0.0))
+            return fail("physics_soft: fps must be positive");
+        if (!bake_clip.empty() && node_name.empty())
+            return fail("physics_soft: bake_clip needs 'node' for the "
+                        "soft mesh");
+        if (!node_name.empty() && s.find_node(node_name) >= 0)
+            return fail("physics_soft: a node named '" + node_name +
+                        "' exists");
+        if (!bake_clip.empty() && s.clip_named(bake_clip))
+            return fail("physics_soft: a clip named '" + bake_clip +
+                        "' exists");
+        if (!bake_clip.empty() && spec.sample_every <= 0)
+            spec.sample_every =
+                std::max(1, static_cast<int>(std::llround(1.0 / (fps * spec.dt))));
+        PbdResult result;
+        if (!soft_simulate(spec, result, err))
+            return fail("physics_soft: " + err);
+        const double volume_ratio =
+            result.volume_initial != 0.0
+                ? result.volume_final / result.volume_initial
+                : 0.0;
+        nlohmann::json data = {
+            {"vertices", static_cast<int>(spec.positions.size())},
+            {"constraints", result.constraints},
+            {"steps", spec.steps},
+            {"dt", spec.dt},
+            {"volume_initial", result.volume_initial},
+            {"volume_final", result.volume_final},
+            {"volume_ratio", volume_ratio},
+            {"max_constraint_error", result.max_constraint_error},
+            {"mean_speed", result.mean_speed},
+            {"max_speed", result.max_speed},
+            {"centroid", dvec3_arr(result.centroid)},
+            {"bounds_min", dvec3_arr(result.bounds_min)},
+            {"bounds_max", dvec3_arr(result.bounds_max)},
+            {"min_collider_clearance", result.min_collider_clearance}};
+        if (!node_name.empty()) {
+            if (!bake_clip.empty()) {
+                if (!bake_vertex_samples(s, node_name, bake_clip, fps,
+                                         spec.sample_every, spec.dt,
+                                         result.samples, result.sample_steps,
+                                         faces, true, err))
+                    return fail("physics_soft: " + err);
+                data["bake_clip"] = bake_clip;
+                data["bake_samples"] =
+                    static_cast<int>(result.samples.size());
+            } else {
+                Mesh mesh;
+                for (const DVec3& p : result.positions)
+                    mesh.positions.push_back(p.to_vec3());
+                for (const auto& f : faces) {
+                    Face face;
+                    face.v = f;
+                    mesh.faces.push_back(std::move(face));
+                }
+                mesh.smooth = true;
+                mesh_sync_render(mesh);
+                add_mesh_node(s, std::move(mesh), node_name);
+            }
+            data["node"] = node_name;
+        }
+        return {true,
+                "physics_soft: volume ratio " + std::to_string(volume_ratio) +
+                    ", max edge strain " +
+                    std::to_string(result.max_constraint_error),
+                data};
+    }
+
+    if (kind == "physics_particles") {
+        std::string err;
+        ParticleSpec spec;
+        double num = 0;
+        if (!phys_vec3(op, "origin", spec.origin, spec.origin, err) ||
+            !phys_vec3(op, "direction", spec.direction, spec.direction,
+                       err) ||
+            !phys_num(op, "speed", spec.speed, spec.speed, err) ||
+            !phys_num(op, "speed_spread", spec.speed_spread,
+                      spec.speed_spread, err) ||
+            !phys_num(op, "spread_deg", spec.spread_deg, spec.spread_deg,
+                      err) ||
+            !phys_num(op, "rate", spec.rate, spec.rate, err) ||
+            !phys_num(op, "lifetime", spec.lifetime, spec.lifetime, err) ||
+            !phys_num(op, "lifetime_spread", spec.lifetime_spread,
+                      spec.lifetime_spread, err) ||
+            !phys_vec3(op, "gravity", spec.gravity, spec.gravity, err) ||
+            !phys_num(op, "drag", spec.drag, spec.drag, err) ||
+            !phys_num(op, "restitution", spec.restitution,
+                      spec.restitution, err) ||
+            !phys_num(op, "friction", spec.friction, spec.friction, err) ||
+            !phys_num(op, "dt", spec.dt, spec.dt, err) ||
+            !parse_force_fields(op, spec.fields, err) ||
+            !parse_phys_planes(op, spec.planes, err))
+            return fail("physics_particles: " + err);
+        if (!phys_num(op, "burst", spec.burst, num, err))
+            return fail("physics_particles: " + err);
+        spec.burst = static_cast<int>(num);
+        if (!phys_num(op, "steps", spec.steps, num, err))
+            return fail("physics_particles: " + err);
+        spec.steps = static_cast<int>(num);
+        if (!phys_num(op, "max_particles", spec.max_particles, num, err))
+            return fail("physics_particles: " + err);
+        spec.max_particles = static_cast<int>(num);
+        if (!phys_num(op, "sample_every", 0, num, err))
+            return fail("physics_particles: " + err);
+        spec.sample_every = static_cast<int>(num);
+        if (!phys_num(op, "seed", 1, num, err))
+            return fail("physics_particles: " + err);
+        spec.seed = static_cast<uint64_t>(static_cast<int64_t>(num));
+        bool ground = false;
+        if (!phys_bool(op, "ground", false, ground, err))
+            return fail("physics_particles: " + err);
+        if (ground && spec.planes.empty()) {
+            PhysPlane p;
+            p.restitution = spec.restitution;
+            p.friction = spec.friction;
+            spec.planes.push_back(p);
+        }
+        const std::string bake_clip = require_str(op, "bake_clip", "");
+        const std::string node_prefix =
+            require_str(op, "node_prefix", "Particle");
+        double fps = 24.0;
+        double particle_size = 0.03;
+        if (!phys_num(op, "fps", fps, fps, err) || !(fps > 0.0) ||
+            !phys_num(op, "particle_size", particle_size, particle_size,
+                      err) ||
+            !(particle_size > 0.0))
+            return fail("physics_particles: fps and particle_size must "
+                        "be positive");
+        if (!bake_clip.empty()) {
+            if (s.clip_named(bake_clip))
+                return fail("physics_particles: a clip named '" + bake_clip +
+                            "' exists");
+            spec.record_history = true;
+            if (spec.sample_every <= 0)
+                spec.sample_every = std::max(
+                    1, static_cast<int>(std::llround(1.0 / (fps * spec.dt))));
+            const double expected =
+                spec.burst + spec.rate * spec.dt * spec.steps;
+            if (expected > 256)
+                return fail("physics_particles: bake_clip is capped at "
+                            "256 particle nodes; lower rate/burst/steps");
+        }
+        ParticleResult result;
+        if (!particles_simulate(spec, result, err))
+            return fail("physics_particles: " + err);
+        nlohmann::json data = {{"emitted", result.emitted},
+                               {"alive", result.alive},
+                               {"dead", result.dead},
+                               {"steps", spec.steps},
+                               {"dt", spec.dt},
+                               {"seed", static_cast<int64_t>(spec.seed)},
+                               {"hash", result.hash},
+                               {"mean_position",
+                                dvec3_arr(result.mean_position)},
+                               {"bounds_min", dvec3_arr(result.bounds_min)},
+                               {"bounds_max", dvec3_arr(result.bounds_max)}};
+        if (!result.alive_samples.empty()) {
+            nlohmann::json alive = nlohmann::json::array();
+            for (const auto& kv : result.alive_samples)
+                alive.push_back({{"step", kv.first}, {"alive", kv.second}});
+            data["alive_samples"] = alive;
+        }
+        nlohmann::json positions = nlohmann::json::array();
+        const size_t cap = std::min<size_t>(result.positions.size(), 4096);
+        for (size_t i = 0; i < cap; ++i)
+            positions.push_back(dvec3_arr(result.positions[i]));
+        data["positions"] = positions;
+        data["positions_returned"] = static_cast<int>(cap);
+        if (!bake_clip.empty()) {
+            Clip clip;
+            clip.name = bake_clip;
+            clip.fps = static_cast<float>(fps);
+            for (size_t i = 0; i < result.history.size(); ++i) {
+                const std::string name =
+                    node_prefix + "_" + std::to_string(i);
+                if (s.find_node(name) >= 0)
+                    return fail("physics_particles: a node named '" + name +
+                                "' exists");
+                Mesh mesh = make_primitive(
+                    PrimType::Sphere,
+                    Vec3{static_cast<float>(particle_size * 2),
+                         static_cast<float>(particle_size * 2),
+                         static_cast<float>(particle_size * 2)},
+                    8);
+                mesh.smooth = true;
+                const int ni = add_mesh_node(s, std::move(mesh), name);
+                s.nodes[static_cast<size_t>(ni)].translation =
+                    spec.origin.to_vec3();
+                Track loc, scale;
+                loc.node = name;
+                loc.channel = Channel::Location;
+                scale.node = name;
+                scale.channel = Channel::Scale;
+                for (size_t k = 0; k < result.history_steps.size(); ++k) {
+                    const int frame =
+                        1 + static_cast<int>(std::llround(
+                                result.history_steps[k] * spec.dt * fps));
+                    Keyframe lk, sk;
+                    lk.frame = frame;
+                    lk.value = result.history[i][k].to_vec3();
+                    sk.frame = frame;
+                    const float alive_scale =
+                        result.history_alive[i][k] ? 1.0f : 0.0f;
+                    sk.value = {alive_scale, alive_scale, alive_scale};
+                    loc.keys.push_back(lk);
+                    scale.keys.push_back(sk);
+                }
+                clip.tracks.push_back(std::move(loc));
+                clip.tracks.push_back(std::move(scale));
+            }
+            clip.sort_keys();
+            data["bake_clip"] = bake_clip;
+            data["bake_tracks"] = clip.track_count();
+            data["bake_keys"] = clip.key_count();
+            s.clips.push_back(std::move(clip));
+        }
+        return {true,
+                "physics_particles: emitted " +
+                    std::to_string(result.emitted) + ", alive " +
+                    std::to_string(result.alive) + ", hash " + result.hash,
+                data};
+    }
+
 
     if (kind == "ik" || kind == "ik_two_bone") {
         int i = resolve_node(s, op);

@@ -6159,3 +6159,118 @@ verb, kernel in `engine/src/scene/p8.{hpp,cpp}`:
   wrap on non-planar curves (watertight regardless); the assimp
   FBX import translation bug is untouched, per slice scope,
   still pinned by its test.
+
+## v4.0 slice 6 — P12 Physics (Dec 11, 2026)
+
+Branch `kilnz/v4.0/p12-physics` from `16de399` (slice 5, P8).
+Recon first: collision-proxy naming/enclosure checks already
+existed (Family F `gate_collision_proxy` — a naming convention,
+not dynamics), procedural motion plans/gaits (Family I), voxel
+fields and sculpt (P10), and the P6 clip machinery. None of it
+integrates motion: no gravity, no contact response, no cloth, no
+particles, no force fields. This slice builds exactly those gaps
+in `engine/src/scene/physics.{hpp,cpp}` — fixed-step deterministic
+CPU simulation, double precision, pure functions of their spec
+(the journal records the spec, so replay re-runs the simulation;
+an op mutates only when it bakes a clip or writes a node).
+
+- **Force fields** (`physics_field`): analytic accelerations —
+  gravity/wind constant vector, wind_drag strength*(wind-v),
+  drag -strength*v, vortex strength*tangent/(1+r), attractor
+  strength*unit(center-p)/(1+d^2) (negative repels), optional
+  hard radius cutoff. Measured against the closed forms to 1e-9.
+  The same fields feed every solver via the `fields` array.
+- **Rigid bodies** (`physics_rigid`): spheres and oriented boxes
+  with mass, inertia tensors, angular velocity and damping;
+  velocity-Verlet integration; sequential-impulse contacts with
+  positional correction — sphere-sphere, sphere-box (closest
+  point, centre-inside exit axis), box-box (15-axis SAT), every
+  shape against planes (box-plane per penetrating corner) —
+  restitution (product) and Coulomb friction (geometric mean,
+  capped at mu*jn), resting-contact restitution threshold so
+  bodies settle instead of micro-bouncing. Distance constraints
+  are rigid rods (projection + radial velocity removal), springs
+  are Hooke forces with damping. Measured: free fall exact
+  (y=5.095 after 1 s from 10, energy drift 2e-13); bounce rebound
+  centre height 1.322 vs analytic 0.5+0.64^2*2.0=1.319, max
+  penetration 0.0065 at dt 1/480; pendulum period within 3% of
+  2*pi*sqrt(L/g) with rod length held to 0.01; elastic equal-mass
+  collision exchanges velocities, momentum conserved to 1e-6;
+  box drops and rests flat; sphere rests on a static box top;
+  spring returns after one period 2*pi*sqrt(m/k).
+- **Cloth** (`physics_cloth`): PBD grid, structural/shear/bend
+  distance constraints (alternating Gauss-Seidel sweep direction
+  so the sheet does not walk sideways), plane/sphere colliders
+  with position- and velocity-level friction, pins by index or
+  edge. Measured: hanging 1x1 sheet settles with max constraint
+  error 0.0032 and mean speed ~0; drape over a r=0.5 sphere holds
+  clearance >= 0 (centre y=0.498, corner y=0.238, constraint
+  error 0.029); sheet on the ground plane ends flat above y=0.
+- **Soft bodies** (`physics_soft`): PBD on a closed mesh (an
+  existing node, world-transformed, or a generated sphere) —
+  mesh-edge distance constraints plus a volume constraint whose
+  target is rest*(1+pressure), the pressure model. Measured:
+  r=0.5 sphere dropped 0.5 settles on the plane with volume ratio
+  0.9996 (initial volume 0.491 vs analytic 0.524, tessellation),
+  max edge strain 0.063; pressure 0.5 in zero gravity inflates
+  past 1.2x volume.
+- **Particles** (`physics_particles`): seeded emitter (splitmix64;
+  same seed = identical positions and hash, different seed =
+  different hash), rate + burst with an exact emission
+  accumulator, uniform cone spread, lifetime with spread, linear
+  drag (distance matches v0/drag*(1-exp(-drag*t))), force fields,
+  plane bounce with restitution/friction. Alive count follows
+  rate/lifetime arithmetic (120/s, 0.5 s life: 120 emitted, ~60
+  alive at 1 s).
+- **Bake to clip / GLB:** rigid bodies bake location+rotation
+  tracks (mesh nodes created for bodies that have none; `apply`
+  moves nodes to the final state); particles bake one small
+  sphere node per particle (cap 256) with location+scale tracks
+  (scale 0 before birth/after death); cloth/soft bake a
+  frame-zero mesh node with one shape key per sampled frame plus
+  a morph-weights clip. That needed real glTF morph support, new
+  in this slice: shape keys export as morph targets with weights
+  and targetNames, a `Channel::Weights` track exports as a glTF
+  `weights` animation channel, and keyframe weights serialize in
+  scene JSON. FBX export skips weights tracks rather than writing
+  them as scaling. Measured: baked drop clip exports and
+  re-imports with both tracks; baked cloth GLB carries
+  samples-1 morph targets and a weights channel; undo removes a
+  bake in one step.
+- **Op surface:** 489 → 494, opset `1:494:fnv1a:e57ee4326d2bcc8b`.
+  Five new ops, each with a same-name DSL verb; V1 no-verb count
+  stays at the cap of 42. Stale pins updated across the suite
+  (op counts, opset strings and bare hashes, `ops_generic`
+  441 → 446).
+- **Verification:** clean C++ build from scratch, 0
+  warnings/errors; op sync exit 0 (494
+  dispatched/advertised/initialize/ping/documented, 42 no-verb);
+  vision gates exit 0; doc sync exit 0 (op count 494). Full
+  pytest **1315 passed, 7 skipped, twice** (26 new tests in
+  `tests/test_p12_physics.py`; baseline at base was 1289/7). The
+  Keyframe layout changed (weights vector), so the build was
+  clean from scratch before any result was trusted — the slice 5
+  stale-object lesson applied up front; no segfault this time.
+  Two real bugs found by measurement and fixed at root cause: the
+  plane-contact separation-velocity sign (bodies held position
+  while velocity accumulated gravity unboundedly), and cloth
+  drape drift (fixed sweep order plus position-only friction let
+  a draped sheet walk off its sphere).
+- **Honestly not carried / still open:** one contact point per
+  pair (box-plane excepted) — this is not a stacking engine and
+  tall stacks will jitter; no mesh-mesh collision (shapes are
+  sphere/box/plane only); no cloth self-collision or tearing; no
+  continuous collision detection, so a fast body can tunnel
+  through a thin shape at large dt (dt is capped at 0.1 and the
+  penetration is reported, not hidden); soft bodies have no
+  internal lattice, so volume/edge constraints are the whole
+  model; morph-target export covers zero-valued shape keys only
+  (a non-zero shape value is already folded into the exported
+  base positions, and writing it as a target would double it);
+  glTF morph import is not built (the weights channel exports;
+  re-importing it is named future work, not silently dropped
+  motion — the rigid/particle transform clips round-trip); a
+  large cloth overhanging a sphere is an unstable equilibrium and
+  eventually slides off, as it should. The assimp FBX import
+  translation bug is untouched, per slice scope, still pinned by
+  its test.

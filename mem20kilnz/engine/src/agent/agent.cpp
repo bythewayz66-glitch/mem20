@@ -219,6 +219,10 @@ Each op is an object with field "op". Supported ops:
   - {\"op\":\"text_create\",\"text\":\"Kilnz\",\"name\":\"Sign\",\"size\":1.0,\"depth\":0.2}  (extruded text mesh, watertight, advance measured)  / {\"op\":\"metaball_create\",\"name\":\"Blob\",\"threshold\":0.5,\"balls\":[{\"center\":[0,0.5,0],\"radius\":1.0}]}  / {\"op\":\"metaball_add\",\"set\":\"Blob\",\"center\":[0.8,0.5,0],\"radius\":0.8}  / {\"op\":\"metaball_field\",\"set\":\"Blob\",\"point\":[0,0.5,0]}  (analytic field + gradient)  / {\"op\":\"metaball_polygonize\",\"set\":\"Blob\",\"resolution\":64}  (isosurface mesh, volume measured)
   - {\"op\":\"cloud_create\",\"name\":\"Cumulus\",\"center\":[0,3,0],\"size\":[6,2,4],\"density\":1.5,\"coverage\":0.3}  / {\"op\":\"cloud_density\",\"cloud\":\"Cumulus\",\"point\":[0,3,0]}  (sigma_t at a point)  / {\"op\":\"cloud_report\",\"cloud\":\"Cumulus\"}  (mean density, per-axis optical depth + transmittance)
   - {\"op\":\"curve_measure\",\"curve\":\"Rail\"}  (arc length + bounds)  / {\"op\":\"curve_mesh\",\"curve\":\"Rail\",\"radius\":0.05,\"sides\":12,\"stations\":64}  (capped tube along the curve)
+- Physics (v4.0 P12). Fixed-step deterministic CPU simulation, double precision; a simulation is a pure function of its spec and mutates only when it bakes a clip or writes a node. Rigid bodies are spheres/oriented boxes with inertia, restitution and friction, contacts sphere-sphere/sphere-box/box-box/planes, distance-rod and spring constraints. Cloth and soft bodies are PBD (distance constraints; soft adds a volume/pressure constraint) against plane/sphere colliders. Particles are a seeded emitter with cone spread, lifetime, drag and plane bounce. Force fields are analytic accelerations (gravity/wind/wind_drag/drag/vortex/attractor) shared by every solver. Bake to ship: rigid and particles bake location/rotation/scale clip tracks, cloth/soft bake shape keys plus a morph-weights clip, all exporting to GLB.
+  - {\"op\":\"physics_field\",\"kind\":\"vortex\",\"point\":[1,0,0],\"strength\":2}  (field acceleration at a point)  / {\"op\":\"physics_rigid\",\"bodies\":[{\"name\":\"Ball\",\"position\":[0,2,0],\"radius\":0.5,\"restitution\":0.8}],\"steps\":480,\"bake_clip\":\"drop\"}  (drop and bounce, baked to a clip)
+  - {\"op\":\"physics_cloth\",\"nx\":11,\"ny\":11,\"pin_edge\":\"top\",\"steps\":240,\"node\":\"Curtain\",\"bake_clip\":\"drape\"}  (PBD cloth, morph bake)  / {\"op\":\"physics_soft\",\"radius\":0.5,\"center\":[0,1,0],\"steps\":240,\"node\":\"Jelly\",\"bake_clip\":\"squash\"}  (soft sphere drop)
+  - {\"op\":\"physics_particles\",\"burst\":100,\"rate\":60,\"lifetime\":2,\"seed\":7,\"steps\":240}  (seeded emitter; same seed, same hash)
 
 
 - mem20 substrate integration, Family J (v3.0 P13 slice 10). Kilnz as a citizen of mem20: toolchest registration any agent can discover, a memory-backed asset catalogue, content-addressed lineage in the braid (kiln-local FNV-1a hashes, not submitted anywhere), skills learned from journal ops that actually ran, crew fan-out and task splitting for subagents, chains with mem20yetiz and other organs (external steps are recorded, never executed), honest external-output labelling, roadmap reporting from the live registry, confidence handoffs, failure propagation with the Family D error taxonomy, shared recipes, estate-wide dedup by content hash, a request queue with a schema and quotas enforced at fulfil time, asset lifecycle, reproducible release bundles, and a recorded final say on native-vs-delegated. No live mem20 server and no network in this engine: named actors share one engine, and a record that was never acted on says so.
@@ -1295,6 +1299,67 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
             op["sides"] = static_cast<int>(to_f(t[4]));
         if (t.size() >= 6 && is_number(t[5]))
             op["stations"] = static_cast<int>(to_f(t[5]));
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // Physics (v4.0 P12). One verb per op, so the V1 no-verb
+    // count stays at its pinned 42. The verbs run the documented
+    // default specs; full specs go through JSON.
+    if (c == "physics_field") {
+        // physics_field <kind> <x y z> [strength]
+        if (t.size() < 5 || !is_number(t[2]) || !is_number(t[3]) ||
+            !is_number(t[4]))
+            return false;
+        nlohmann::json op = {{"op", "physics_field"},
+                             {"kind", lower_copy(t[1])},
+                             {"point", nlohmann::json::array(
+                                           {to_f(t[2]), to_f(t[3]),
+                                            to_f(t[4])})}};
+        if (t.size() >= 6 && is_number(t[5])) op["strength"] = to_f(t[5]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "physics_rigid") {
+        // physics_rigid [steps] [bake_clip]
+        nlohmann::json op = {{"op", "physics_rigid"}};
+        if (t.size() >= 2 && is_number(t[1]))
+            op["steps"] = static_cast<int>(to_f(t[1]));
+        if (t.size() >= 3) op["bake_clip"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "physics_cloth") {
+        // physics_cloth [nx] [ny] [steps] [node]
+        nlohmann::json op = {{"op", "physics_cloth"},
+                             {"pin_edge", "top"}};
+        if (t.size() >= 2 && is_number(t[1]))
+            op["nx"] = static_cast<int>(to_f(t[1]));
+        if (t.size() >= 3 && is_number(t[2]))
+            op["ny"] = static_cast<int>(to_f(t[2]));
+        if (t.size() >= 4 && is_number(t[3]))
+            op["steps"] = static_cast<int>(to_f(t[3]));
+        if (t.size() >= 5) op["node"] = t[4];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "physics_soft") {
+        // physics_soft [steps] [node]
+        nlohmann::json op = {{"op", "physics_soft"}};
+        if (t.size() >= 2 && is_number(t[1]))
+            op["steps"] = static_cast<int>(to_f(t[1]));
+        if (t.size() >= 3) op["node"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "physics_particles") {
+        // physics_particles [burst] [steps] [seed]
+        nlohmann::json op = {{"op", "physics_particles"}};
+        if (t.size() >= 2 && is_number(t[1]))
+            op["burst"] = static_cast<int>(to_f(t[1]));
+        if (t.size() >= 3 && is_number(t[2]))
+            op["steps"] = static_cast<int>(to_f(t[2]));
+        if (t.size() >= 4 && is_number(t[3]))
+            op["seed"] = static_cast<int>(to_f(t[3]));
         ops = nlohmann::json::array({op});
         return true;
     }

@@ -448,6 +448,10 @@ bool export_fbx(const Scene& scene, const std::string& path,
             std::map<std::string, aiNodeAnim*> channels;
             for (const Track& t : clip.tracks) {
                 if (t.keys.empty()) continue;
+                // FBX node animation has no morph-weight curve here;
+                // a Weights track must not fall into the scaling
+                // branch and corrupt the node transform.
+                if (t.channel == Channel::Weights) continue;
                 int ni = -1;
                 for (size_t q = 0; q < scene.nodes.size(); ++q) {
                     if (scene.nodes[q].name == t.node) {

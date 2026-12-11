@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **489 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **494 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -218,6 +218,17 @@ quadrature shadow transmittance, Beer-Lambert exact at constant
 density), and curve finishing (`curve_measure`, capped
 `curve_mesh` tube), 10 new ops, 479 → 489, all measured in
 `tests/test_p8_curves_text.py`. See the v4.0 slice 5 section in
+`TODO.md`.
+v4.0 slice 6 (P12 Physics) is done on branch
+`kilnz/v4.0/p12-physics`: collision-proxy gates, motion plans and
+clips already existed; built here are rigid body dynamics
+(sphere/box, inertia, restitution/friction, SAT and plane
+contacts, rod/spring constraints), PBD cloth and soft bodies
+(volume/pressure constraint), a seeded particle emitter, analytic
+force fields, and bake-to-clip for every solver (morph-target
+weights for cloth/soft, new glTF morph export), 5 new ops,
+489 → 494, all measured against analytic results in
+`tests/test_p12_physics.py`. See the v4.0 slice 6 section in
 `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)

@@ -75,10 +75,18 @@ def _isolate_env(pairs: dict) -> None:
     Scrubbing only the environment is not isolation any more, and a test that
     believed it was hermetic while reading the estate's real provider keys would
     be worse than no test at all.
+
+    Proxy variables are scrubbed too: httpx defaults to ``trust_env=True``,
+    so a host proxy (or a malformed ``NO_PROXY`` entry) can break client
+    construction or route the loopback fake server through a proxy.
     """
+    proxy_vars = {
+        "http_proxy", "https_proxy", "all_proxy", "no_proxy",
+        "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
+    }
     remove = [
         k for k in list(llm.os.environ)
-        if "API_KEY" in k or k.startswith("MEM20_LLM")
+        if "API_KEY" in k or k.startswith("MEM20_LLM") or k in proxy_vars
     ]
     for k in remove:
         llm.os.environ.pop(k, None)

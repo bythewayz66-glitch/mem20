@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **514 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **521 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -263,6 +263,19 @@ the 80-snapshot undo cap (undo/journal now unlimited), and
 scene-only save (save/open now carry the whole session). No new
 ops; 514 and the opset are unchanged. See the v4.0 slice 9
 section in `TODO.md`.
+v4.0 slice 10 (beyond v3.0: collaborative agent modelling) is
+done on branch `kilnz/v4.0/collab-journal`: named actors share
+one scene through the journal — presence register, op batches
+submitted against a journal head with name-based touch-set
+conflict detection (refusals name every conflicting entry and
+are journaled as first-class data), deterministic journal-order
+merge, per-actor undo by journal reconstruction that refuses
+over dependent work, and a replay that reconstructs the scene
+from the journal alone, byte-identical. 7 new ops, 514 → 521,
+measured in `tests/test_collab_journal.py`. Transport stated
+plainly: actors share one engine over RPC; there is no network
+server and no multi-process sync. See the v4.0 slice 10 section
+in `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

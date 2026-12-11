@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **514 ops** on the C++ kernel, with an automated drift guard
+- **521 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -200,6 +200,19 @@ not a roadmap.
   and save writing the scene only — save now writes the whole
   session (`_session`: undo, redo, journal, tick) and open restores
   it exactly; a plain scene JSON still loads undoably. No new ops.
+- **Collaborative agent modelling (beyond v3.0).** Several named
+  actors build one scene through the shared journal
+  (`collab_join`/`collab_leave`/`collab_presence` for who is in
+  the scene and what they last did; `collab_submit` for an op
+  batch authored against a journal head — disjoint touch sets
+  merge in journal order, same-object conflicts refuse with every
+  conflicting entry named and the refusal journaled as data;
+  `collab_undo` reverts one actor's submission by journal
+  reconstruction without clobbering another's, refusing over
+  dependent work; `collab_log`/`collab_replay` read the journal
+  and rebuild the scene from it alone, byte-identical). Actors
+  share one engine over RPC — no network server, no
+  multi-process sync claimed. 7 ops, 514 → 521.
 - **Mesh operations** including decimation, normals, booleans, remesh, smoothing,
   subdivision (loop, Catmull-Clark), wireframe, shrinkwrap, symmetrize, extrude,
   bevel, and per-vertex transform ops.

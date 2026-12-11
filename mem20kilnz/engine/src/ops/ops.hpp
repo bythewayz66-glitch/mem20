@@ -54,7 +54,11 @@ struct Document {
     bool undo_once();
     bool redo_once();
     void reset();
-    void record(const nlohmann::json& op, const OpResult& r);
+    /// Append one journal entry. The entry stamps the op's actor
+    /// (when it carries one) and whether it mutated the scene, so
+    /// the collaborative layer can attribute work and tell read-only
+    /// entries from edits without re-deriving either.
+    void record(const nlohmann::json& op, const OpResult& r, bool mutated);
 
     /// The whole session as one JSON document: the scene plus a
     /// `_session` record holding undo, redo, journal and undo_seq.

@@ -233,6 +233,8 @@ Each op is an object with field "op". Supported ops:
   - {\"op\":\"bim_element\",\"name\":\"Wall1\",\"kind\":\"wall\",\"length\":6,\"height\":3,\"thickness\":0.2,\"openings\":[{\"x\":1,\"width\":1,\"height\":2.1,\"sill\":0}]}  / {\"op\":\"bim_report\"}  (quantities by kind)  / {\"op\":\"inspect_deviation\",\"mesh\":\"Part\",\"reference\":\"Ref\",\"tolerance\":0.001}  / {\"op\":\"measure_query\",\"kind\":\"distance\",\"points\":[[0,0,0],[3,4,0]]}
 
 
+- Collaborative agent modelling (beyond v3.0): several named actors building ONE scene through the shared journal. collab_join/collab_leave register presence; collab_presence reports who is present, each actor's last journaled action, and the journal head (length + hash) to base work on. collab_submit takes an actor, the journal length their batch was authored against (base), and an op batch: base == head fast-forwards; a stale base merges when the batch touches disjoint objects from everything that landed since, and refuses naming every conflict (object, intervening entry, actor) when it does not — refused submissions are journaled with their conflict record, readable via collab_log. Touch sets are name-based and conservative: identity fields (target/name/mesh/object/node/parent/child), scene-wide for selection/index/scene ops. collab_undo reverts one actor's submission by replaying the journal without it, refusing when later work touched the same objects, so one actor's undo never clobbers another's. collab_replay proves the journal alone reconstructs the live scene byte-for-byte. Transport is this engine's RPC channel: actors share one engine, submissions serialize in journal order; there is no network server and no multi-process sync is claimed.
+  - {\"op\":\"collab_join\",\"actor\":\"alice\"}  / {\"op\":\"collab_presence\"}  (who is here, last actions, journal head)  / {\"op\":\"collab_submit\",\"actor\":\"alice\",\"base\":12,\"ops\":[{\"op\":\"create\",\"primitive\":\"cube\",\"name\":\"Crate\"}]}  (merge or named conflicts)  / {\"op\":\"collab_undo\",\"actor\":\"alice\"}  (revert own last submission)  / {\"op\":\"collab_log\"}  (the shared journal)  / {\"op\":\"collab_replay\"}  (journal reconstructs the scene)
 - mem20 substrate integration, Family J (v3.0 P13 slice 10). Kilnz as a citizen of mem20: toolchest registration any agent can discover, a memory-backed asset catalogue, content-addressed lineage in the braid (kiln-local FNV-1a hashes, not submitted anywhere), skills learned from journal ops that actually ran, crew fan-out and task splitting for subagents, chains with mem20yetiz and other organs (external steps are recorded, never executed), honest external-output labelling, roadmap reporting from the live registry, confidence handoffs, failure propagation with the Family D error taxonomy, shared recipes, estate-wide dedup by content hash, a request queue with a schema and quotas enforced at fulfil time, asset lifecycle, reproducible release bundles, and a recorded final say on native-vs-delegated. No live mem20 server and no network in this engine: named actors share one engine, and a record that was never acted on says so.
   - {\"op\":\"mem_toolchest\",\"action\":\"register\"}  (register Kilnz: live op count, families, hardware)  / {\"op\":\"mem_catalog\",\"action\":\"add\",\"target\":\"Cube\"}  (catalogue a live mesh, measured hash and triangles)  / {\"op\":\"mem_braid\",\"action\":\"commit\",\"asset\":\"Cube\"}  (braid commit, FNV-1a hash chain)  / {\"op\":\"mem_skill_capture\",\"action\":\"capture\",\"name\":\"box-and-paint\"}  (learn a skill from the journal's successful ops)
   - {\"op\":\"mem_crew_fanout\",\"name\":\"crew-1\",\"members\":[\"a\",\"b\"],\"briefs\":[\"a red cube\",\"a blue sphere\"]}  (fan out briefs across a crew; each builds for real)  / {\"op\":\"mem_task_split\",\"brief\":\"a red cube next to a blue sphere\",\"agents\":[\"a\",\"b\"]}  (split an intent plan into tasks with dependencies)  / {\"op\":\"mem_cross_tool\",\"steps\":[{\"tool\":\"kilnz\",\"op\":{\"op\":\"create\",\"primitive\":\"cube\"}},{\"tool\":\"mem20yetiz\",\"op\":\"render\"}]}  (chain Kilnz with other organs; external steps are not executed)  / {\"op\":\"mem_fallback_label\",\"action\":\"add\",\"output\":\"hero.png\",\"tool\":\"blender\"}  (label external output honestly)
@@ -1638,6 +1640,50 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         } else {
             return false;
         }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // Collaborative agent modelling (beyond v3.0). One verb per
+    // op, so the V1 no-verb count stays at its pinned 42.
+    // collab_submit needs a structured op batch: the verb carries
+    // actor + base and fails at the op level naming the missing
+    // batch, like proto_transaction's bare verb — full batches go
+    // through JSON.
+    if (c == "collab_join" || c == "collab_leave") {
+        // collab_join <actor> / collab_leave <actor>
+        if (t.size() < 2) return false;
+        ops = nlohmann::json::array({{{"op", c}, {"actor", t[1]}}});
+        return true;
+    }
+    if (c == "collab_presence" || c == "collab_replay") {
+        ops = nlohmann::json::array({{{"op", c}}});
+        return true;
+    }
+    if (c == "collab_submit") {
+        // collab_submit <actor> <base> (batch via JSON)
+        nlohmann::json op = {{"op", "collab_submit"}};
+        if (t.size() >= 2) op["actor"] = t[1];
+        if (t.size() >= 3 && is_number(t[2]))
+            op["base"] = static_cast<int>(to_f(t[2]));
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "collab_undo") {
+        // collab_undo <actor> [submission]
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "collab_undo"}, {"actor", t[1]}};
+        if (t.size() >= 3 && is_number(t[2]))
+            op["submission"] = static_cast<int>(to_f(t[2]));
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "collab_log") {
+        // collab_log [since] [limit]
+        nlohmann::json op = {{"op", "collab_log"}};
+        if (t.size() >= 2 && is_number(t[1]))
+            op["since"] = static_cast<int>(to_f(t[1]));
+        if (t.size() >= 3 && is_number(t[2]))
+            op["limit"] = static_cast<int>(to_f(t[2]));
         ops = nlohmann::json::array({op});
         return true;
     }

@@ -9,6 +9,7 @@
 #include "factory.hpp"
 #include "seq.hpp"
 #include "p15.hpp"
+#include "collab.hpp"
 #include "modifier.hpp"
 #include "proto.hpp"
 #include "prov.hpp"
@@ -666,6 +667,12 @@ struct Scene {
     /// quantity records. Serialized in scene JSON like the other
     /// family states.
     P15State p15;
+
+    /// Collaborative-modelling state (beyond v3.0, v4.0 slice 10):
+    /// presence register and submission registry for modelling
+    /// together through the shared journal. Serialized in scene
+    /// JSON like the other family states.
+    CollabState collab;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

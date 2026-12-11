@@ -6669,3 +6669,85 @@ human at a canvas. Kilnz remains AI-only (Jesse, Dec 7, 2026; V2).
   for the rest. Whole-session saves are larger than scene-only
   saves (every undo snapshot is a full scene); that is the price
   of total undo across a handoff, stated rather than hidden.
+
+## v4.0 slice 10 — beyond v3.0: collaborative agent modelling (branch `kilnz/v4.0/collab-journal`)
+
+Jesse ordered v4.0 driven to the end including the beyond-3.0
+items (Dec 11, 2026 ~02:06 MST). ROADMAP-4.0.md beyond-v3.0:
+"Collaborative agent modelling: two agents building one scene
+through the same journal, with conflicts as first-class data."
+
+Already built and reused, not rebuilt: Family D agent protocol
+(named actors, locks/leases, transactions, receipts), Family C
+provenance (journal, replay-diff lineage), Family J crew fanout
+and request queue, P16 whole-session save/open. The genuine gap
+was several actors modelling in ONE scene through the shared
+journal; that is what this slice built (`engine/src/scene/
+collab.{hpp,cpp}`, `CollabState` on Scene, serialized).
+
+- [x] **Presence** (`collab_join`/`collab_leave`/
+      `collab_presence`): register of who is in the scene
+      (present/left, join tick, join count), last action per
+      actor read from the journal, unjoined journal actors named
+      as `not_joined`, head = journal length + FNV-1a hash + tick.
+      Re-join while present is a no-op success; leaving while
+      absent refuses. The three collab read ops are not journaled
+      — they read the journal itself, and journaling them would
+      move the head under every actor who checks it.
+- [x] **Shared-journal submission** (`collab_submit`): an actor
+      submits an op batch against the journal head it authored
+      against (`base`, optional `base_hash` verified). Touch sets
+      are name-based and conservative (identity fields
+      target/name/mesh/object/node/parent/child; no identity,
+      index targets, and scene-wide ops touch `*`). Every
+      mutating entry since the base is scanned: disjoint merges
+      in journal order (deterministic), intersecting refuses with
+      each conflict named (journal index, actor, op, objects,
+      submission) and nothing applied. The refusal is journaled
+      with its conflict record — conflicts as first-class data,
+      readable back through `collab_log`. Batches apply atomically
+      (clone-validate, journal-silent live apply, rollback).
+      Journal entries now stamp `actor` and `mutated`.
+- [x] **Per-actor undo** (`collab_undo`): undoes the actor's own
+      latest submission (or by id; another actor's refused) by
+      replaying the journal with that submission skipped — other
+      actors' work stands. Refuses, naming the blocking entry,
+      when later work touched the same objects; already-undone
+      submissions and their undo entries don't block (net effect
+      zero). Registry is history and is restored from live; the
+      logical tick never goes backwards.
+- [x] **Journal log + replay** (`collab_log`, `collab_replay`):
+      the shared journal readable with actor/op/ok/mutated/
+      touches and submission/conflict records; replay rebuilds
+      the scene from the journal alone and compares full scene
+      JSON byte-for-byte against live.
+- [x] **Measured** (`tests/test_collab_journal.py`, 14 tests):
+      two actors' disjoint concurrent batches merge to a GLB
+      byte-identical (SHA-256) to sequential application;
+      same-object conflict refused and named, nothing applied,
+      conflict readable in the log, rebased batch then lands;
+      scene-wide batch conflicts with anything; batch atomicity
+      (inner failure applies nothing); per-actor undo isolation
+      by node positions; undo refused over dependent work then
+      freed once that work is undone; journal replay
+      byte-identical; session save/open handoff keeps presence,
+      submissions and undo working after restore.
+- [x] **Op surface:** 7 new ops (`collab_join`, `collab_leave`,
+      `collab_presence`, `collab_submit`, `collab_undo`,
+      `collab_log`, `collab_replay`), each with a same-name DSL
+      verb — 514 → 521, opset `1:521:fnv1a:8c2094428e23770c`,
+      V1 no-verb count stays at the cap of 42.
+- [x] **Verification:** clean build from scratch (Scene layout
+      changed), 0 warnings; op sync, vision gates and doc sync
+      exit 0 (op count 521). Full pytest **1387 passed,
+      7 skipped** (14 new tests; baseline at base 1373/7).
+- **Honestly not carried / transport limits:** there is no
+  network server and no multi-process sync — actors share one
+  engine through the RPC surface; "concurrent" means batches
+  authored against the same head, serialized by the engine in
+  journal order. Touch sets are name-based: two different
+  objects sharing a name conflict conservatively, and a batch
+  with no nameable identity is scene-wide. Nested undo replay
+  is O(n²) in journal length in the worst case. A submission
+  whose journal entry is absent (scene-only save from before
+  P16) cannot be undone and says so.

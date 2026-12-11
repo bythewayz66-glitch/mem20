@@ -26,6 +26,7 @@
 #include "../scene/physics.hpp"
 #include "../scene/seq.hpp"
 #include "../scene/p15.hpp"
+#include "../scene/collab.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -311,6 +312,14 @@ OpResult from_p15(const P15Result& r) {
     return out;
 }
 
+OpResult from_collab(const CollabResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
 bool read_file_bytes(const std::string& path, std::vector<uint8_t>& out, std::string& err) {
     std::ifstream f(path, std::ios::binary);
     if (!f) {
@@ -451,11 +460,15 @@ void Document::reset() {
     journal.clear();
 }
 
-void Document::record(const nlohmann::json& op, const OpResult& r) {
+void Document::record(const nlohmann::json& op, const OpResult& r, bool mutated) {
     nlohmann::json entry = nlohmann::json::object();
     entry["op"] = op;
     entry["ok"] = r.ok;
     entry["message"] = r.message;
+    entry["mutated"] = mutated;
+    if (op.is_object() && op.contains("actor") && op["actor"].is_string() &&
+        !op["actor"].get<std::string>().empty())
+        entry["actor"] = op["actor"];
     if (!r.data.is_null() && !(r.data.is_object() && r.data.empty())) entry["data"] = r.data;
     journal.push_back(std::move(entry));
     if (max_journal > 0 && static_cast<int>(journal.size()) > max_journal) {
@@ -575,6 +588,11 @@ bool load_document(Document& doc, const std::string& path, std::string& err,
 }
 
 /// Single funnel for every applied op, so early returns are journaled too.
+/// One exception, beyond v3.0: the three collab read ops
+/// (collab_presence, collab_log, collab_replay) read the journal
+/// itself, so journaling them would move the journal head under
+/// every actor who checks it and grow the log by being read. They
+/// are not journaled; every other op is, read-only or not.
 /// The logical tick (Family D) advances here: a mutating op pushes
 /// exactly once (undo_seq), a read-only op never pushes, and a failed
 /// op's entry is popped by the dispatch block — so a failed op never
@@ -591,7 +609,14 @@ OpResult apply_op(Document& doc, const nlohmann::json& op) {
         r.ok && doc.undo_seq > seq_before && r.data.value("mutated", true);
     if (mutated) doc.scene.protocol.tick += 1;
     protocol_note_applied(doc, op, mutated);
-    if (doc.journal_suppress == 0) doc.record(op, r);
+    const std::string kind =
+        op.is_object() && op.contains("op") && op["op"].is_string()
+            ? op["op"].get<std::string>()
+            : std::string("");
+    const bool journal_read = kind == "collab_presence" ||
+                              kind == "collab_log" || kind == "collab_replay";
+    if (doc.journal_suppress == 0 && !journal_read)
+        doc.record(op, r, mutated);
     return r;
 }
 
@@ -1557,6 +1582,17 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                kind == "cam_toolpath" || kind == "robot_fk" ||
                kind == "robot_ik" || kind == "bim_report" ||
                kind == "inspect_deviation" || kind == "measure_query") {
+        mutates = false;
+    }
+    // Beyond v3.0 collaborative modelling: join/leave store
+    // presence, submit/undo change the scene (a refused submit or
+    // undo writes nothing, so the dispatch block pops its undo
+    // entry); presence/log/replay read only.
+    if (kind == "collab_join" || kind == "collab_leave" ||
+        kind == "collab_submit" || kind == "collab_undo") {
+        mutates = true;
+    } else if (kind == "collab_presence" || kind == "collab_log" ||
+               kind == "collab_replay") {
         mutates = false;
     }
     if (kind == "factory_submit" || kind == "factory_run" || kind == "factory_video" ||
@@ -9567,6 +9603,24 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else r = measure_query_op(s, op);
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_p15(r);
+    }
+
+    // Beyond v3.0 — collaborative agent modelling via shared
+    // journal. One CollabResult per op.
+    if (kind == "collab_join" || kind == "collab_leave" ||
+        kind == "collab_presence" || kind == "collab_submit" ||
+        kind == "collab_undo" || kind == "collab_log" ||
+        kind == "collab_replay") {
+        CollabResult r;
+        if (kind == "collab_join") r = collab_join_op(doc, op);
+        else if (kind == "collab_leave") r = collab_leave_op(doc, op);
+        else if (kind == "collab_presence") r = collab_presence_op(doc, op);
+        else if (kind == "collab_submit") r = collab_submit_op(doc, op);
+        else if (kind == "collab_undo") r = collab_undo_op(doc, op);
+        else if (kind == "collab_log") r = collab_log_op(doc, op);
+        else r = collab_replay_op(doc, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_collab(r);
     }
 
     if (mutates) {

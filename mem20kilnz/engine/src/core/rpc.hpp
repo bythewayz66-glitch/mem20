@@ -308,6 +308,9 @@ inline const std::vector<std::string>& op_names() {
         "cam_toolpath", "robot_create", "robot_fk", "robot_ik",
         "bim_element", "bim_report", "inspect_deviation",
         "measure_query",
+        // Beyond v3.0 collaborative agent modelling (v4.0 slice 10).
+        "collab_join", "collab_leave", "collab_presence",
+        "collab_submit", "collab_undo", "collab_log", "collab_replay",
     };
     return kOps;
 }

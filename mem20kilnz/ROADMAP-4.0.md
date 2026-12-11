@@ -721,6 +721,14 @@ the deliverable, plus the three fixes above. Evidence in
 ### Beyond v3.0 (VISION.md §4, unscheduled there)
 - Collaborative agent modelling: two agents building one scene
   through the same journal, with conflicts as first-class data.
+  **Done — v4.0 slice 10** (branch `kilnz/v4.0/collab-journal`):
+  presence register, batches submitted against a journal head,
+  touch-set conflict detection with named refusals journaled as
+  data, deterministic journal-order merge, per-actor undo by
+  reconstruction, journal replay byte-identical. 7 ops
+  (`collab_*`), 514 → 521. Transport: actors share one engine
+  over RPC; no network server, no multi-process sync claimed.
+  Evidence in `TODO.md`.
 - A public asset marketplace where provenance is the product.
 - A solid kernel good enough that a Kilnz model can be
   manufactured, not just rendered.

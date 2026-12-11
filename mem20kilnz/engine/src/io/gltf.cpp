@@ -223,8 +223,10 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
     for (const auto& mat : scene.materials) {
         nlohmann::json pbr = nlohmann::json::object();
         // baseColorFactor is linear; convert only an sRGB-stored albedo.
+        // Its alpha is the material opacity (1.0 for the old default, so
+        // materials that never set it export byte-identically to before).
         const Vec3 lin = albedo_linear(mat);
-        pbr["baseColorFactor"] = nlohmann::json::array({lin.x, lin.y, lin.z, 1.0});
+        pbr["baseColorFactor"] = nlohmann::json::array({lin.x, lin.y, lin.z, mat.opacity});
         pbr["metallicFactor"] = mat.metallic;
         pbr["roughnessFactor"] = mat.roughness;
         if (slot_valid(mat.tex_base_color))
@@ -235,12 +237,30 @@ bool export_gltf(const Scene& scene, const std::string& path, const GlbPreview& 
         nlohmann::json jm = nlohmann::json::object();
         jm["name"] = mat.name;
         jm["pbrMetallicRoughness"] = pbr;
+        // glTF 2.0 core PBR (v4.0 P5): alphaMode only when it is not
+        // OPAQUE, alphaCutoff only for MASK, doubleSided only when true,
+        // normal scale and occlusion strength only when they differ from
+        // 1 — so a material that never set them exports exactly as before.
+        if (mat.alpha_mode == Material::AlphaMode::Mask) {
+            jm["alphaMode"] = "MASK";
+            jm["alphaCutoff"] = mat.alpha_cutoff;
+        } else if (mat.alpha_mode == Material::AlphaMode::Blend) {
+            jm["alphaMode"] = "BLEND";
+        }
+        if (mat.double_sided) jm["doubleSided"] = true;
         // emissiveFactor is linear too, and it is derived from the albedo.
         jm["emissiveFactor"] = nlohmann::json::array(
             {lin.x * mat.emission, lin.y * mat.emission, lin.z * mat.emission});
-        if (slot_valid(mat.tex_normal)) jm["normalTexture"] = texture_ref(mat.tex_normal, mat);
-        if (slot_valid(mat.tex_occlusion))
-            jm["occlusionTexture"] = texture_ref(mat.tex_occlusion, mat);
+        if (slot_valid(mat.tex_normal)) {
+            nlohmann::json nt = texture_ref(mat.tex_normal, mat);
+            if (mat.normal_scale != 1.0f) nt["scale"] = mat.normal_scale;
+            jm["normalTexture"] = std::move(nt);
+        }
+        if (slot_valid(mat.tex_occlusion)) {
+            nlohmann::json ot = texture_ref(mat.tex_occlusion, mat);
+            if (mat.occlusion_strength != 1.0f) ot["strength"] = mat.occlusion_strength;
+            jm["occlusionTexture"] = std::move(ot);
+        }
         if (slot_valid(mat.tex_emissive))
             jm["emissiveTexture"] = texture_ref(mat.tex_emissive, mat);
         g["materials"].push_back(std::move(jm));

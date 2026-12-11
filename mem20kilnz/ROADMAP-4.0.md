@@ -500,9 +500,28 @@ formats from the same table. Verified live on branch
 op count 453 → 455, full pytest 1177 passed / 7 skipped twice,
 gates green. Evidence in `TODO.md`.
 
-### P4 Rigging, finished and P5 Materials/PBR, finished — planned
+### P4 Rigging, finished and P5 Materials/PBR, finished — done (v4.0 slice 3, Dec 10, 2026)
 Node-graph shading, procedural textures, baking, IBL, full glTF
-PBR compliance, on top of v1.5 Pillars 1 and 3.
+PBR compliance, on top of v1.5 Pillars 1 and 3. Procedural
+textures, baking and IBL were already built (P10/P11); this slice
+built what was left: a material shader graph (value/color/
+texture/mix/math/normal_map into one output node, demand-driven,
+named cycle/type/range errors, exactly the material the
+equivalent `set_material` sequence produces) and the full glTF
+2.0 core PBR material model (opacity/alpha mode/double-sided/
+normal scale/occlusion strength, exported only when non-default
+so untouched materials export as before, read back on import,
+validated by `pbr_check`). The two Pillar 3 leftovers closed:
+`rig_check` runs inside `gate_validate` when a skinned mesh
+exists, and the Blender 5.2.0 re-pose check (two-bone sphere and
+full 19-bone biped) is in the suite — it found and fixed a real
+bug (`skin` measured mesh-local vertices against world bone
+positions). Verified live on branch
+`kilnz/v4.0/p4p5-rigging-materials` from `26b6f2c`: clean build
+(0 warnings), op count 455 → 466, full pytest 1213 passed /
+7 skipped twice, gates green. FBX/OBJ do not carry the new PBR
+fields; KHR_materials_* extensions are reported as not held.
+Evidence in `TODO.md`.
 
 ### P6 Animation, all of it — planned
 Curves, interpolation, easing, drivers, NLA, procedural gaits,

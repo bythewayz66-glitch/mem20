@@ -68,8 +68,8 @@ def _read(kiln, path, **kw):
 # ---------------------------------------------------------------------------
 
 
-def test_h17_op_surface_455(kiln):
-    assert kiln.ping()["ops"] == 455
+def test_h17_op_surface_466(kiln):
+    assert kiln.ping()["ops"] == 466
 
 
 def test_h17_registry_built(kiln):

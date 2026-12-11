@@ -697,6 +697,8 @@ GltfImportStats import_gltf(Scene& scene, const std::string& path, std::string& 
                     // are recorded as linear: the exporter must write them
                     // back as-is, not convert them a second time.
                     m.albedo_space = ColorSpace::Linear;
+                    // The fourth component is the opacity (1.0 when absent).
+                    if (bc.size() >= 4) m.opacity = bc[3].get<float>();
                 }
                 m.metallic = p.value("metallicFactor", 1.0f);
                 m.roughness = p.value("roughnessFactor", 1.0f);
@@ -718,10 +720,28 @@ GltfImportStats import_gltf(Scene& scene, const std::string& path, std::string& 
                     m.emission = amax > 1e-6f ? emax / amax : 1.0f;
                 }
             }
+            // glTF 2.0 core PBR (v4.0 P5): alpha mode, double-sided, and
+            // the normal/occlusion strengths. Absent means the spec
+            // defaults (OPAQUE, single-sided, 1.0), which are also the
+            // Material defaults, so old files import exactly as before.
+            const std::string am = jstr(jm, "alphaMode", "OPAQUE");
+            if (am == "MASK") {
+                m.alpha_mode = Material::AlphaMode::Mask;
+                m.alpha_cutoff = jm.value("alphaCutoff", 0.5f);
+            } else if (am == "BLEND") {
+                m.alpha_mode = Material::AlphaMode::Blend;
+            }
+            m.double_sided = jm.value("doubleSided", false);
             int tc_n = 0, tc_o = 0, tc_e = 0;
             m.tex_normal = texture_slot(jm, "normalTexture", tc_n);
             m.tex_occlusion = texture_slot(jm, "occlusionTexture", tc_o);
             m.tex_emissive = texture_slot(jm, "emissiveTexture", tc_e);
+            if (m.tex_normal >= 0 && jm.contains("normalTexture") &&
+                jm["normalTexture"].is_object())
+                m.normal_scale = jm["normalTexture"].value("scale", 1.0f);
+            if (m.tex_occlusion >= 0 && jm.contains("occlusionTexture") &&
+                jm["occlusionTexture"].is_object())
+                m.occlusion_strength = jm["occlusionTexture"].value("strength", 1.0f);
             if (m.tex_base_color < 0 && m.tex_metallic_roughness < 0) {
                 if (m.tex_normal >= 0) m.texcoord = tc_n;
                 else if (m.tex_occlusion >= 0) m.texcoord = tc_o;

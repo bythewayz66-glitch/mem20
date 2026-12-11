@@ -54,6 +54,38 @@ float require_f(const nlohmann::json& j, const char* k, float d = 0) {
     return d;
 }
 
+/// One material as JSON, in the same shape scene_to_json writes, so an op
+/// result and a saved scene describe the same material the same way.
+nlohmann::json material_to_json(const Scene& s, const Material& m) {
+    auto tex_name = [&](int idx) -> nlohmann::json {
+        if (idx < 0 || idx >= static_cast<int>(s.textures.size())) return nullptr;
+        return s.textures[static_cast<size_t>(idx)].name;
+    };
+    return {{"name", m.name},
+            {"albedo", nlohmann::json::array({m.albedo.x, m.albedo.y, m.albedo.z})},
+            {"albedo_space", m.albedo_space == ColorSpace::Linear ? "linear" : "srgb"},
+            {"roughness", m.roughness},
+            {"metallic", m.metallic},
+            {"emission", m.emission},
+            {"sss", m.sss},
+            {"sss_scale", m.sss_scale},
+            {"opacity", m.opacity},
+            {"alpha_mode",
+             m.alpha_mode == Material::AlphaMode::Mask
+                 ? "mask"
+                 : (m.alpha_mode == Material::AlphaMode::Blend ? "blend" : "opaque")},
+            {"alpha_cutoff", m.alpha_cutoff},
+            {"double_sided", m.double_sided},
+            {"normal_scale", m.normal_scale},
+            {"occlusion_strength", m.occlusion_strength},
+            {"tex_base_color", tex_name(m.tex_base_color)},
+            {"tex_metallic_roughness", tex_name(m.tex_metallic_roughness)},
+            {"tex_normal", tex_name(m.tex_normal)},
+            {"tex_occlusion", tex_name(m.tex_occlusion)},
+            {"tex_emissive", tex_name(m.tex_emissive)},
+            {"texcoord", m.texcoord}};
+}
+
 int resolve_node(Scene& s, const nlohmann::json& op) {
     if (op.contains("id") && op["id"].is_number_integer()) return s.find_node_id(op["id"].get<uint32_t>());
     if (op.contains("target") && op["target"].is_string()) return s.find_node(op["target"].get<std::string>());
@@ -393,6 +425,35 @@ int resolve_graph_node(const NodeGraph& g, const nlohmann::json& op) {
     }
     if (jn.is_string()) return g.find_node(jn.get<std::string>());
     return -1;
+}
+
+int resolve_shader_node(const ShaderGraph& g, const nlohmann::json& op) {
+    if (!op.contains("node")) return -1;
+    const auto& jn = op["node"];
+    if (jn.is_number_integer()) {
+        const int i = jn.get<int>();
+        if (i < 0 || i >= static_cast<int>(g.nodes.size())) return -1;
+        return i;
+    }
+    if (jn.is_string()) return g.find_node(jn.get<std::string>());
+    return -1;
+}
+
+std::string shader_node_error(const ShaderGraph& g, const nlohmann::json& op) {
+    if (!op.contains("node")) {
+        return "no 'node' given. Pass an index or a node name.";
+    }
+    const auto& jn = op["node"];
+    std::string names;
+    for (const ShaderNode& n : g.nodes) {
+        if (!names.empty()) names += ", ";
+        names += n.name;
+    }
+    if (jn.is_number_integer()) {
+        return "node index " + std::to_string(jn.get<int>()) + " is out of range. Nodes: " +
+               names;
+    }
+    return "no node named '" + jn.get<std::string>() + "'. Nodes: " + names;
 }
 
 std::string graph_node_error(const NodeGraph& g, const nlohmann::json& op) {
@@ -840,6 +901,11 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
               kind != "rig_solve_report";
     if (kind == "rig_foot_slide" || kind == "rig_pole_vector")
         mutates = op.contains("apply") && op["apply"].is_boolean() && op["apply"].get<bool>();
+    // v4.0 P5 — shader graph and PBR compliance. shader_eval,
+    // shader_report and pbr_check read only; shader_apply writes the
+    // evaluated material onto the target node, so it mutates.
+    mutates = mutates && kind != "shader_eval" && kind != "shader_report" &&
+              kind != "pbr_check";
     // P13 slice 10 — Family J mem20 substrate integration. A mem op
     // pushes undo only when it stores state in Scene::mem or writes
     // meshes to the live scene. The read-only actions are named per
@@ -2105,11 +2171,29 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     }
 
     if (kind == "weight_cleanup") {
-        Mesh* mesh = s.selected_mesh();
+        // `target` names the mesh node to clean (v4.0 P4: the gate's rig
+        // findings fix through this op, so the fix must be addressable).
+        // Without it, the selected mesh, else the first mesh node — the
+        // old behaviour, unchanged.
+        Mesh* mesh = nullptr;
+        int mesh_node = -1;
+        if (op.contains("target") && op["target"].is_string()) {
+            const int ti = s.find_node(op["target"].get<std::string>());
+            if (ti < 0 || s.nodes[ti].type != NodeType::Mesh || s.nodes[ti].mesh < 0)
+                return fail("weight_cleanup: no mesh node named '" +
+                            op["target"].get<std::string>() + "'");
+            mesh_node = ti;
+            mesh = &s.meshes[s.nodes[ti].mesh];
+        }
         if (!mesh) {
-            for (auto& n : s.nodes)
-                if (n.type == NodeType::Mesh && n.mesh >= 0) {
-                    mesh = &s.meshes[n.mesh];
+            mesh = s.selected_mesh();
+            if (mesh) mesh_node = s.selection;
+        }
+        if (!mesh) {
+            for (size_t i = 0; i < s.nodes.size(); ++i)
+                if (s.nodes[i].type == NodeType::Mesh && s.nodes[i].mesh >= 0) {
+                    mesh_node = static_cast<int>(i);
+                    mesh = &s.meshes[s.nodes[i].mesh];
                     break;
                 }
         }
@@ -2118,7 +2202,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         const float threshold = require_f(op, "threshold", 0.01f);
         const int iterations = std::max(1, static_cast<int>(require_f(op, "iterations", 1.0f)));
         WeightReport rep;
-        if (!weight_cleanup(*mesh, mode, threshold, iterations, &rep)) {
+        if (!weight_cleanup(s.world_matrix(mesh_node), *mesh, mode, threshold,
+                            iterations, &rep)) {
             if (mutates) doc.undo_once();
             return fail("weight_cleanup: the mesh is not skinned, the mode '" + mode +
                         "' is not smooth/normalise/prune/all, or " +
@@ -3361,6 +3446,60 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         if (op.contains("roughness")) m.roughness = require_f(op, "roughness", m.roughness);
         if (op.contains("metallic")) m.metallic = require_f(op, "metallic", m.metallic);
         if (op.contains("emission")) m.emission = require_f(op, "emission", m.emission);
+        // PBR core fields (v4.0 P5): opacity, alpha mode, double-sided,
+        // normal scale, occlusion strength. Out-of-range values are
+        // refused, not clamped: a material that silently means something
+        // else is a lying material.
+        if (op.contains("opacity")) {
+            const float v = require_f(op, "opacity", m.opacity);
+            if (v < 0.0f || v > 1.0f) {
+                if (mutates) doc.undo_once();
+                return fail("set_material: opacity must be 0..1, got " + std::to_string(v));
+            }
+            m.opacity = v;
+        }
+        if (op.contains("alpha_mode")) {
+            const std::string v = require_str(op, "alpha_mode", "");
+            if (v == "opaque") {
+                m.alpha_mode = Material::AlphaMode::Opaque;
+            } else if (v == "mask") {
+                m.alpha_mode = Material::AlphaMode::Mask;
+            } else if (v == "blend") {
+                m.alpha_mode = Material::AlphaMode::Blend;
+            } else {
+                if (mutates) doc.undo_once();
+                return fail("set_material: alpha_mode must be opaque, mask or blend, got '" +
+                            v + "'");
+            }
+        }
+        if (op.contains("alpha_cutoff")) {
+            const float v = require_f(op, "alpha_cutoff", m.alpha_cutoff);
+            if (v <= 0.0f || v >= 1.0f) {
+                if (mutates) doc.undo_once();
+                return fail("set_material: alpha_cutoff must be in (0, 1), got " +
+                            std::to_string(v));
+            }
+            m.alpha_cutoff = v;
+        }
+        if (op.contains("double_sided") && op["double_sided"].is_boolean())
+            m.double_sided = op["double_sided"].get<bool>();
+        if (op.contains("normal_scale")) {
+            const float v = require_f(op, "normal_scale", m.normal_scale);
+            if (!(v > 0.0f)) {
+                if (mutates) doc.undo_once();
+                return fail("set_material: normal_scale must be > 0, got " + std::to_string(v));
+            }
+            m.normal_scale = v;
+        }
+        if (op.contains("occlusion_strength")) {
+            const float v = require_f(op, "occlusion_strength", m.occlusion_strength);
+            if (v < 0.0f || v > 1.0f) {
+                if (mutates) doc.undo_once();
+                return fail("set_material: occlusion_strength must be 0..1, got " +
+                            std::to_string(v));
+            }
+            m.occlusion_strength = v;
+        }
         // SSS (v2.0 P11 slice 2): slab transmission, 0 = opaque.
         // Out-of-range values are refused, not clamped: a material
         // that silently means something else is a lying material.
@@ -4200,6 +4339,427 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         return {true, "deleted graph '" + gname + "', " + std::to_string(s.graphs.size()) +
                          " remain",
                 {{"deleted", gname}, {"remaining", s.graphs.size()}}};
+    }
+
+    // Material shader graphs (v4.0 P5). A shader graph is one material
+    // expressed as nodes, evaluated to the same Material struct
+    // `set_material` writes — see scene.hpp for the node registry.
+    // Mutating ops push undo like any other; shader_eval and pbr_check
+    // are read-only.
+    if (kind == "shader_create") {
+        const std::string name = require_str(op, "name", "Shader");
+        if (s.shader_named(name)) return fail("shader_create: a shader named '" + name + "' exists");
+        ShaderGraph g;
+        g.name = name;
+        s.shaders.push_back(std::move(g));
+        return {true, "created shader '" + name + "'",
+                {{"name", name}, {"index", static_cast<int>(s.shaders.size()) - 1}}};
+    }
+
+    if (kind == "shader_node") {
+        const std::string gname = require_str(op, "graph", "");
+        ShaderGraph* g = s.shader_named(gname);
+        if (!g) return fail("shader_node: no shader named '" + gname + "'");
+        const std::string type = require_str(op, "type", "");
+        const std::vector<std::pair<std::string, SockValue>> spec = shader_node_inputs(type);
+        if (spec.empty()) {
+            std::string known;
+            for (const std::string& t : shader_node_types()) {
+                if (!known.empty()) known += ", ";
+                known += t;
+            }
+            return fail("shader_node: unknown node type '" + type + "'. Known types: " + known);
+        }
+        ShaderNode n;
+        n.type = type;
+        n.name = require_str(op, "name", type + "_" + std::to_string(g->nodes.size()));
+        if (g->find_node(n.name) >= 0) {
+            return fail("shader_node: '" + gname + "' already has a node named '" + n.name + "'");
+        }
+        n.x = int(require_f(op, "x", 0.0f));
+        n.y = int(require_f(op, "y", 0.0f));
+        // Seed every socket with the type's default, so a caller can set one
+        // value and leave the rest alone, and so describe lists the full
+        // signature. The output node's sockets are the exception in
+        // meaning, not in form: an untouched output socket keeps the base
+        // material's value at evaluation (see shader_evaluate).
+        for (const auto& sp : spec) {
+            SockIn sock;
+            sock.name = sp.first;
+            sock.literal = sp.second;
+            n.inputs.push_back(std::move(sock));
+        }
+        const int idx = static_cast<int>(g->nodes.size());
+        g->nodes.push_back(std::move(n));
+        return {true,
+                "added '" + g->nodes[static_cast<size_t>(idx)].name + "' (" + type + ") to '" +
+                    gname + "' as node " + std::to_string(idx),
+                {{"graph", gname},
+                 {"node", g->nodes[static_cast<size_t>(idx)].name},
+                 {"index", idx},
+                 {"type", type},
+                 {"output_kind", shader_node_output_kind(type)},
+                 {"inputs", spec.size()}}};
+    }
+
+    if (kind == "shader_set") {
+        const std::string gname = require_str(op, "graph", "");
+        ShaderGraph* g = s.shader_named(gname);
+        if (!g) return fail("shader_set: no shader named '" + gname + "'");
+        const int ni = resolve_shader_node(*g, op);
+        if (ni < 0) return fail("shader_set: " + shader_node_error(*g, op));
+        ShaderNode* n = g->node_at(ni);
+        // Named "socket" rather than "input": the Python client rewrites any
+        // field called "input" into an absolute path (see graph_set).
+        const std::string input = require_str(op, "socket", "");
+        SockIn* sock = nullptr;
+        for (SockIn& candidate : n->inputs) {
+            if (candidate.name == input) {
+                sock = &candidate;
+                break;
+            }
+        }
+        if (!sock) {
+            std::string known;
+            for (const SockIn& candidate : n->inputs) {
+                if (!known.empty()) known += ", ";
+                known += candidate.name;
+            }
+            return fail("shader_set: node '" + n->name + "' has no input '" + input +
+                        "'. It has: " + known);
+        }
+        // The literal is chosen by the JSON type, so a caller does not have to
+        // spell out which variant of a numeric socket it means.
+        SockValue v;
+        if (op.contains("value")) {
+            const auto& jv = op["value"];
+            if (jv.is_number()) v = SockValue::of_float(jv.get<float>());
+            else if (jv.is_string()) v = SockValue::of_string(jv.get<std::string>());
+            else if (jv.is_array() && jv.size() >= 3) {
+                v = SockValue::of_vec3({jv[0].get<float>(), jv[1].get<float>(),
+                                        jv[2].get<float>()});
+            } else {
+                return fail("shader_set: 'value' must be a number, a string, or 3 numbers");
+            }
+        } else if (op.contains("vec3")) {
+            v = SockValue::of_vec3(require_vec3(op, "vec3", {0, 0, 0}));
+        } else if (op.contains("string")) {
+            v = SockValue::of_string(require_str(op, "string", ""));
+        } else if (op.contains("number")) {
+            v = SockValue::of_float(require_f(op, "number", 0.0f));
+        } else {
+            return fail("shader_set: supply 'value', or one of vec3, string, number");
+        }
+        if (sock->linked()) sock->link_node = -1;  // an explicit value unlinks
+        sock->literal = v;
+        sock->literal_set = true;
+        return {true,
+                "set '" + n->name + "'." + input + " to " +
+                    (v.type == SockValue::Type::Vec3
+                         ? ("(" + std::to_string(v.v.x) + ", " + std::to_string(v.v.y) + ", " +
+                            std::to_string(v.v.z) + ")")
+                         : (v.type == SockValue::Type::String ? v.s
+                                                              : std::to_string(v.f))),
+                {{"graph", gname}, {"node", n->name}, {"input", input},
+                 {"linked", sock->linked()}}};
+    }
+
+    if (kind == "shader_link") {
+        const std::string gname = require_str(op, "graph", "");
+        ShaderGraph* g = s.shader_named(gname);
+        if (!g) return fail("shader_link: no shader named '" + gname + "'");
+        const int to_i = resolve_shader_node(*g, op);
+        if (to_i < 0) return fail("shader_link: " + shader_node_error(*g, op));
+        const std::string from_name = require_str(op, "from", "");
+        const int from_i = g->find_node(from_name);
+        if (from_i < 0) {
+            return fail("shader_link: no node named '" + from_name + "' in '" + gname + "'");
+        }
+        if (from_i == to_i) {
+            return fail("shader_link: a node cannot be linked to itself ('" + from_name + "')");
+        }
+        ShaderNode* to = g->node_at(to_i);
+        ShaderNode* from = g->node_at(from_i);
+        const std::string input = require_str(op, "socket", "");
+        SockIn* sock = nullptr;
+        for (SockIn& candidate : to->inputs) {
+            if (candidate.name == input) {
+                sock = &candidate;
+                break;
+            }
+        }
+        if (!sock) return fail("shader_link: node '" + to->name + "' has no input '" + input + "'");
+        // A link into the output node is type-checked at evaluation, like
+        // every other link; checking here would need the source's output
+        // kind, which the registry already records, but a linked value's
+        // kind is what matters (a mix node outputs vec3 or float depending
+        // on its inputs), so the check belongs to the evaluator.
+        sock->link_node = from_i;
+        sock->link_sock = int(require_f(op, "from_socket", 0.0f));
+        return {true,
+                "linked " + from->name + " -> " + to->name + "." + input,
+                {{"graph", gname}, {"from", from->name}, {"to", to->name},
+                 {"input", input}, {"socket", sock->link_sock}}};
+    }
+
+    if (kind == "shader_unlink") {
+        const std::string gname = require_str(op, "graph", "");
+        ShaderGraph* g = s.shader_named(gname);
+        if (!g) return fail("shader_unlink: no shader named '" + gname + "'");
+        const int ni = resolve_shader_node(*g, op);
+        if (ni < 0) return fail("shader_unlink: " + shader_node_error(*g, op));
+        ShaderNode* n = g->node_at(ni);
+        const std::string input = require_str(op, "socket", "");
+        for (SockIn& candidate : n->inputs) {
+            if (candidate.name == input) {
+                if (!candidate.linked()) {
+                    return fail("shader_unlink: '" + n->name + "." + input +
+                                "' is not linked");
+                }
+                candidate.link_node = -1;
+                candidate.literal_set = false;
+                return {true, "unlinked " + n->name + "." + input + ", literal restored",
+                        {{"graph", gname}, {"node", n->name}, {"input", input}}};
+            }
+        }
+        return fail("shader_unlink: node '" + n->name + "' has no input '" + input + "'");
+    }
+
+    if (kind == "shader_delete_node") {
+        const std::string gname = require_str(op, "graph", "");
+        ShaderGraph* g = s.shader_named(gname);
+        if (!g) return fail("shader_delete_node: no shader named '" + gname + "'");
+        const int ni = resolve_shader_node(*g, op);
+        if (ni < 0) return fail("shader_delete_node: " + shader_node_error(*g, op));
+        const std::string name = g->nodes[static_cast<size_t>(ni)].name;
+        g->nodes.erase(g->nodes.begin() + ni);
+        // Deleting shifts every later index, so links must be repaired or they
+        // silently start feeding the wrong node.
+        for (ShaderNode& n : g->nodes) {
+            for (SockIn& sk : n.inputs) {
+                if (sk.link_node < 0) continue;
+                if (sk.link_node == ni) {
+                    sk.link_node = -1;
+                } else if (sk.link_node > ni) {
+                    sk.link_node -= 1;
+                }
+            }
+        }
+        return {true, "deleted '" + name + "' from '" + gname + "', links repaired",
+                {{"graph", gname}, {"deleted", name}, {"nodes", g->nodes.size()}}};
+    }
+
+    if (kind == "shader_delete") {
+        const std::string gname = require_str(op, "graph", "");
+        const int gi = s.find_shader(gname);
+        if (gi < 0) return fail("shader_delete: no shader named '" + gname + "'");
+        s.shaders.erase(s.shaders.begin() + gi);
+        return {true, "deleted shader '" + gname + "', " + std::to_string(s.shaders.size()) +
+                         " remain",
+                {{"deleted", gname}, {"remaining", s.shaders.size()}}};
+    }
+
+    if (kind == "shader_report") {
+        if (!op.contains("graph")) {
+            nlohmann::json list = nlohmann::json::array();
+            for (const ShaderGraph& g : s.shaders) {
+                list.push_back({{"name", g.name},
+                                {"nodes", static_cast<int>(g.nodes.size())}});
+            }
+            return {true,
+                    std::to_string(s.shaders.size()) + " shader graph(s)",
+                    {{"shaders", list}}};
+        }
+        const std::string gname = require_str(op, "graph", "");
+        const ShaderGraph* g = s.shader_named(gname);
+        if (!g) return fail("shader_report: no shader named '" + gname + "'");
+        nlohmann::json nodes = nlohmann::json::array();
+        for (const ShaderNode& n : g->nodes) {
+            nlohmann::json jn = nlohmann::json::object();
+            jn["name"] = n.name;
+            jn["type"] = n.type;
+            jn["output_kind"] = shader_node_output_kind(n.type);
+            nlohmann::json sockets = nlohmann::json::array();
+            for (const SockIn& sk : n.inputs) {
+                nlohmann::json js = nlohmann::json::object();
+                js["name"] = sk.name;
+                if (sk.linked() && sk.link_node >= 0 &&
+                    sk.link_node < static_cast<int>(g->nodes.size())) {
+                    js["from"] = g->nodes[static_cast<size_t>(sk.link_node)].name;
+                } else if (sk.literal.type == SockValue::Type::Vec3) {
+                    js["value"] = nlohmann::json::array(
+                        {sk.literal.v.x, sk.literal.v.y, sk.literal.v.z});
+                } else if (sk.literal.type == SockValue::Type::String) {
+                    js["value"] = sk.literal.s;
+                } else if (sk.literal.type == SockValue::Type::Int) {
+                    js["value"] = sk.literal.i;
+                } else {
+                    js["value"] = sk.literal.f;
+                }
+                js["set"] = sk.literal_set;
+                sockets.push_back(std::move(js));
+            }
+            jn["sockets"] = std::move(sockets);
+            nodes.push_back(std::move(jn));
+        }
+        return {true, "shader '" + gname + "': " + std::to_string(g->nodes.size()) + " node(s)",
+                {{"graph", gname}, {"nodes", nodes}}};
+    }
+
+    // Evaluate a shader graph without writing anything: the base material
+    // is the target node's current material when `target` names a node
+    // with one, else a default material. Read-only — pushes no undo state.
+    auto shader_eval_impl = [&](bool apply) -> OpResult {
+        const std::string gname = require_str(op, "graph", "");
+        const ShaderGraph* g = s.shader_named(gname);
+        if (!g) {
+            return fail(std::string(apply ? "shader_apply: " : "shader_eval: ") +
+                        "no shader named '" + gname + "'");
+        }
+        const std::string verb = apply ? "shader_apply" : "shader_eval";
+        Material base;
+        Node* target_node = nullptr;
+        if (op.contains("target") && op["target"].is_string()) {
+            const int ti = s.find_node(op["target"].get<std::string>());
+            if (ti < 0)
+                return fail(verb + ": no node named '" + op["target"].get<std::string>() + "'");
+            target_node = &s.nodes[ti];
+            if (target_node->material >= 0 &&
+                target_node->material < static_cast<int>(s.materials.size()))
+                base = s.materials[target_node->material];
+        }
+        ShaderEvalResult r = shader_evaluate(s, *g, base);
+        nlohmann::json outcomes = nlohmann::json::array();
+        for (const ShaderNodeOutcome& oc : r.node_outcomes) {
+            nlohmann::json jo = nlohmann::json::object();
+            jo["name"] = oc.name;
+            jo["type"] = oc.type;
+            jo["evaluated"] = oc.evaluated;
+            if (oc.evaluated && !oc.value_kind.empty()) {
+                jo["kind"] = oc.value_kind;
+                // Not named `kind`: the op-sync checker reads `kind == "..."`
+                // in this file as op dispatch, and these are value types.
+                const std::string& vk = oc.value_kind;
+                if (vk == "float") jo["value"] = oc.f;
+                if (vk == "vec3")
+                    jo["value"] = nlohmann::json::array({oc.v.x, oc.v.y, oc.v.z});
+                if (vk == "texture" || vk == "normal") {
+                    jo["texture"] = oc.tex;
+                    if (vk == "normal") jo["scale"] = oc.scale;
+                }
+            }
+            outcomes.push_back(std::move(jo));
+        }
+        if (!r.ok) {
+            if (apply && mutates) doc.undo_once();
+            return {false,
+                    verb + ": " + r.error,
+                    {{"graph", gname},
+                     {"failed_node", r.failed_node},
+                     {"nodes", outcomes}}};
+        }
+        if (apply) {
+            if (!target_node)
+                return fail("shader_apply: a target node is required to write the material");
+            if (target_node->material < 0) {
+                target_node->material = add_material(s, {0.72f, 0.73f, 0.76f});
+            }
+            Material& m = s.materials[target_node->material];
+            m = r.material;
+            m.name = target_node->name;
+            return {true,
+                    "shader '" + gname + "' applied to '" + target_node->name + "'",
+                    {{"graph", gname},
+                     {"target", target_node->name},
+                     {"material", material_to_json(s, m)},
+                     {"nodes_evaluated", r.nodes_evaluated},
+                     {"nodes", outcomes}}};
+        }
+        return {true,
+                "shader '" + gname + "' evaluated " + std::to_string(r.nodes_evaluated) +
+                    " node(s)",
+                {{"graph", gname},
+                 {"material", material_to_json(s, r.material)},
+                 {"nodes_evaluated", r.nodes_evaluated},
+                 {"nodes", outcomes}}};
+    };
+
+    if (kind == "shader_eval") {
+        return shader_eval_impl(false);
+    }
+
+    if (kind == "shader_apply") {
+        return shader_eval_impl(true);
+    }
+
+    // glTF 2.0 core PBR compliance (v4.0 P5): every material in the scene
+    // (or the target node's material) checked against the core spec's
+    // rules for the properties kiln holds — factors in range, textures
+    // present, alpha mode consistent, normal scale and occlusion strength
+    // in range — plus what the exporter will write for each material.
+    // Read-only. Extensions (KHR_materials_*) are not core properties and
+    // are reported as not held, never claimed.
+    if (kind == "pbr_check") {
+        std::vector<int> mats;
+        if (op.contains("target") && op["target"].is_string()) {
+            const int ti = s.find_node(op["target"].get<std::string>());
+            if (ti < 0)
+                return fail("pbr_check: no node named '" + op["target"].get<std::string>() + "'");
+            if (s.nodes[ti].material >= 0) mats.push_back(s.nodes[ti].material);
+        } else {
+            for (size_t i = 0; i < s.materials.size(); ++i) mats.push_back(static_cast<int>(i));
+        }
+        nlohmann::json rows = nlohmann::json::array();
+        int failures = 0;
+        for (int mi : mats) {
+            const Material& m = s.materials[mi];
+            std::vector<std::string> issues;
+            auto in01 = [](float v) { return std::isfinite(v) && v >= 0.0f && v <= 1.0f; };
+            if (!in01(m.roughness)) issues.push_back("roughness out of 0..1");
+            if (!in01(m.metallic)) issues.push_back("metallic out of 0..1");
+            if (!in01(m.emission)) issues.push_back("emission out of 0..1");
+            if (!in01(m.opacity)) issues.push_back("opacity out of 0..1");
+            if (m.alpha_mode == Material::AlphaMode::Mask &&
+                !(m.alpha_cutoff > 0.0f && m.alpha_cutoff < 1.0f))
+                issues.push_back("alpha_cutoff must be in (0, 1) for MASK");
+            if (!(m.normal_scale > 0.0f) || !std::isfinite(m.normal_scale))
+                issues.push_back("normal_scale must be > 0");
+            if (!in01(m.occlusion_strength)) issues.push_back("occlusion_strength out of 0..1");
+            if (!std::isfinite(m.albedo.x) || !std::isfinite(m.albedo.y) ||
+                !std::isfinite(m.albedo.z) || m.albedo.x < 0.0f || m.albedo.x > 1.0f ||
+                m.albedo.y < 0.0f || m.albedo.y > 1.0f || m.albedo.z < 0.0f || m.albedo.z > 1.0f)
+                issues.push_back("albedo components out of 0..1");
+            auto slot_ok = [&](int idx, const char* slot) {
+                if (idx != -1 && (idx < 0 || idx >= static_cast<int>(s.textures.size())))
+                    issues.push_back(std::string("texture slot '") + slot +
+                                     "' names a texture that is not in the scene");
+            };
+            slot_ok(m.tex_base_color, "base_color");
+            slot_ok(m.tex_metallic_roughness, "metallic_roughness");
+            slot_ok(m.tex_normal, "normal");
+            slot_ok(m.tex_occlusion, "occlusion");
+            slot_ok(m.tex_emissive, "emissive");
+            if (!issues.empty()) ++failures;
+            nlohmann::json row = material_to_json(s, m);
+            row["compliant"] = issues.empty();
+            row["issues"] = issues;
+            row["exports"] = {{"alphaMode",
+                               m.alpha_mode == Material::AlphaMode::Mask
+                                   ? "MASK"
+                                   : (m.alpha_mode == Material::AlphaMode::Blend ? "BLEND"
+                                                                                 : "OPAQUE")},
+                              {"doubleSided", m.double_sided},
+                              {"normalTexture_scale", m.normal_scale},
+                              {"occlusionTexture_strength", m.occlusion_strength}};
+            rows.push_back(std::move(row));
+        }
+        return {true,
+                std::to_string(mats.size() - failures) + " of " + std::to_string(mats.size()) +
+                    " material(s) glTF 2.0 core compliant",
+                {{"materials", rows},
+                 {"checked", static_cast<int>(mats.size())},
+                 {"compliant", static_cast<int>(mats.size()) - failures},
+                 {"failed", failures}}};
     }
 
     if (kind == "clip_create") {
@@ -5739,7 +6299,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             mesh->joint_positions.push_back(
                 transform_point(s.world_matrix(b), Vec3{0, 0, 0}));
         }
-        if (!skin_mesh(s, *mesh, bones, falloff)) {
+        if (!skin_mesh(s, s.selection, *mesh, bones, falloff)) {
             return fail("skin: the mesh has no geometry to bind");
         }
         int unbound = 0;

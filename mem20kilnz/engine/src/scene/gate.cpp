@@ -1225,6 +1225,18 @@ FixEntry fix_for(const GateFinding& f, const Scene& s) {
         double ratio = verts > 0.0 ? clamp01(limit / verts) : 0.5;
         return {true, "decimate", {{"target", mesh}, {"ratio", ratio}}, ""};
     }
+    if (code == "rig_bad_weight_sum" || code == "rig_zero_weight")
+        return {true, "weight_cleanup",
+                {{"target", mesh}, {"mode", "normalise"}},
+                ""};
+    if (code == "rig_bad_joint")
+        return {false, "", {},
+                "no op drops weight slots naming a joint that does not exist; "
+                "the skin must be re-authored"};
+    if (code == "rig_unbound_bones")
+        return {false, "", {},
+                "informational: unbound bones are a rigging smell, not a broken "
+                "mesh; bind them to a skinned mesh or remove them"};
     if (code == "normal_strength")
         return {false, "", {},
                 "no normal-map strength op exists in the kernel; the map must be "
@@ -1245,6 +1257,73 @@ FixEntry fix_for(const GateFinding& f, const Scene& s) {
 // The full gate suite (F01/F03/F20 share it).
 // ---------------------------------------------------------------------------
 
+// Rig check (v4.0 P4): the `rig_check` op's verdict, as gate findings,
+// one finding per skinned mesh so the fix op can name its target. Only
+// runs when the scene has a skinned mesh — a rig with no skin yet is a
+// work in progress, not a failed asset, and a scene with no rig at all
+// has nothing to check. Broken weights fail the gate; bones bound to no
+// skinned mesh warn, because an unbound bone is a rigging smell, not a
+// broken mesh. The thresholds are rig_check's own (weights sum to 1
+// within 1e-3, a weight counts when > 1e-6); the per-mesh counts here
+// must stay in sync with it.
+std::vector<GateFinding> check_rig(const Scene& s, nlohmann::json& detail) {
+    std::vector<GateFinding> out;
+    RigCheck rep;
+    (void)rig_check(s, &rep);
+    detail = {{"meshes", rep.meshes},
+              {"verts", rep.verts},
+              {"bad_sum", rep.bad_sum},
+              {"zero_weight", rep.zero_weight},
+              {"bad_joint", rep.bad_joint},
+              {"unbound_bones", rep.unbound_bones}};
+    if (rep.meshes == 0) return out;
+    for (int ni : mesh_nodes(s)) {
+        const Mesh& m = s.meshes[s.nodes[ni].mesh];
+        if (m.skin.empty() || m.joints.empty()) continue;
+        const std::string name = mesh_label(s, ni);
+        int bad_sum = 0, zero_weight = 0, bad_joint = 0;
+        for (size_t i = 0; i < m.skin.size() && i < m.positions.size(); ++i) {
+            const SkinVert& sv = m.skin[i];
+            float sum = 0.0f;
+            bool any = false;
+            for (int k = 0; k < 4; ++k) {
+                sum += sv.w[k];
+                if (sv.w[k] > 1e-6f) {
+                    any = true;
+                    if (sv.j[k] >= m.joints.size()) ++bad_joint;
+                }
+            }
+            if (!any) ++zero_weight;
+            if (std::fabs(sum - 1.0f) > 1e-3f) ++bad_sum;
+        }
+        if (bad_sum > 0) {
+            out.push_back({"rig_bad_weight_sum", "fail", name,
+                           std::to_string(bad_sum) +
+                               " skinned vertices whose weights do not sum to 1",
+                           {{"bad_sum", bad_sum}}});
+        }
+        if (zero_weight > 0) {
+            out.push_back({"rig_zero_weight", "fail", name,
+                           std::to_string(zero_weight) +
+                               " skinned vertices with no weight at all",
+                           {{"zero_weight", zero_weight}}});
+        }
+        if (bad_joint > 0) {
+            out.push_back({"rig_bad_joint", "fail", name,
+                           std::to_string(bad_joint) +
+                               " weight slots naming a joint that does not exist",
+                           {{"bad_joint", bad_joint}}});
+        }
+    }
+    if (rep.unbound_bones > 0) {
+        out.push_back({"rig_unbound_bones", "warn", "",
+                       std::to_string(rep.unbound_bones) +
+                           " bones bound to no skinned mesh",
+                       {{"unbound_bones", rep.unbound_bones}}});
+    }
+    return out;
+}
+
 std::vector<GateFinding> gate_run_all(const Scene& s, const std::vector<int>& nodes,
                                       const GateBudgets& b, bool require_collision,
                                       nlohmann::json& detail) {
@@ -1256,7 +1335,7 @@ std::vector<GateFinding> gate_run_all(const Scene& s, const std::vector<int>& no
     add(check_budgets(s, nodes, b));
     add(check_material_slots(s, b));
     nlohmann::json uv_detail, texel_detail, normal_detail, lod_detail, col_detail,
-        scale_detail, inter_detail;
+        scale_detail, inter_detail, rig_detail;
     add(check_uv(s, nodes, uv_detail));
     add(check_texel(s, nodes, b, texel_detail));
     add(check_normal(s, nodes, b, normal_detail));
@@ -1265,13 +1344,15 @@ std::vector<GateFinding> gate_run_all(const Scene& s, const std::vector<int>& no
     add(check_scale(s, nodes, b, scale_detail));
     add(check_naming(s));
     add(check_interpenetration(s, nodes, inter_detail));
+    add(check_rig(s, rig_detail));
     detail = {{"uv", uv_detail},
               {"texel_density", texel_detail},
               {"normal_strength", normal_detail},
               {"lod", lod_detail},
               {"collision", col_detail},
               {"scale", scale_detail},
-              {"interpenetration", inter_detail}};
+              {"interpenetration", inter_detail},
+              {"rig", rig_detail}};
     return out;
 }
 

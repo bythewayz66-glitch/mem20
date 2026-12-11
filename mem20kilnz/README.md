@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **455 ops** on the C++ kernel, with an automated drift guard
+- **466 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -42,11 +42,43 @@ not a roadmap.
   `texture_create` (checker / gradient PNG generated in memory),
   `set_texture`, `uv_box`, `uv_planar`. The GLB exporter links all five
   slots and the GLB importer preserves them, byte-identically.
+- **Node-graph shading (v4.0 P5).** A material shader graph, distinct from
+  the P9 op graph: `value` / `color` / `texture` / `mix` / `math` /
+  `normal_map` nodes feeding one `output` node, evaluated demand-driven
+  with cycle detection that names the node and the path. Eleven ops
+  (`shader_create` … `shader_apply`, `pbr_check`), each with a DSL verb.
+  An output socket the graph never touched keeps the base material's
+  value; out-of-range factors are refused, never clamped. A graph
+  produces exactly the material the equivalent `set_material` sequence
+  produces — asserted field-for-field in `tests/test_shader_graph.py`.
+- **Full glTF 2.0 core PBR (v4.0 P5).** Materials hold opacity and alpha
+  mode (opaque / mask / blend with cutoff), double-sided, normal scale
+  and occlusion strength alongside the five texture slots. The GLB
+  exporter writes `alphaMode` / `alphaCutoff` / `doubleSided` /
+  `normalTexture.scale` / `occlusionTexture.strength` only when they
+  differ from the spec defaults, so a material that never set them
+  exports exactly as before; the importer reads them back.
+  `pbr_check` validates every material against the core rules and
+  reports what the exporter will write; KHR_materials_* extensions are
+  reported as not held, never claimed. FBX and OBJ do not carry the new
+  fields. Blender 5.2.0 reads the exported material back as BLEND /
+  backface-culling off / metallic 0.7 / roughness 0.35 / normal-map
+  strength 2.0 (measured Dec 10, 2026).
 - **Mesh operations** including decimation, normals, booleans, remesh, smoothing,
   subdivision (loop, Catmull-Clark), wireframe, shrinkwrap, symmetrize, extrude,
   bevel, and per-vertex transform ops.
 - **Rig operations** including two-bone inverse kinematics, parenting, skinning,
-  and pose application.
+  and pose application. `rig_check` runs inside `gate_validate` whenever
+  the scene has a skinned mesh (v4.0 P4): broken weight sums, zero-weight
+  vertices and bad joint slots fail the gate, unbound bones warn, and
+  `gate_fixable` names the `weight_cleanup` repair. A Blender 5.2.0
+  re-pose check is in the suite (`tests/test_blender_repose.py`):
+  posing bone B2 by 45° moved 527 of 1106 vertices (max 0.478 m), a
+  full 19-bone biped posed at UpperArm.L moved 8 of 54 vertices (max
+  0.222 m), and releasing either pose returned the mesh exactly
+  (error 0.0). The biped case found a real bug — `skin` measured
+  mesh-local vertices against world bone positions — fixed to world
+  space in the same slice.
 - **Lighting (new in v1.5 Pillar 4).** Sun / Point / Spot lights are real
   scene data — sRGB colour, intensity, range, and (for Spot) the cone
   angle — carried in scene JSON and exported to GLB via

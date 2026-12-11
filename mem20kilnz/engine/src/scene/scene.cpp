@@ -488,6 +488,15 @@ nlohmann::json scene_to_json(const Scene& s) {
             {"emission", m.emission},
             {"sss", m.sss},
             {"sss_scale", m.sss_scale},
+            {"opacity", m.opacity},
+            {"alpha_mode",
+             m.alpha_mode == Material::AlphaMode::Mask
+                 ? "mask"
+                 : (m.alpha_mode == Material::AlphaMode::Blend ? "blend" : "opaque")},
+            {"alpha_cutoff", m.alpha_cutoff},
+            {"double_sided", m.double_sided},
+            {"normal_scale", m.normal_scale},
+            {"occlusion_strength", m.occlusion_strength},
             {"tex_base_color", m.tex_base_color},
             {"tex_metallic_roughness", m.tex_metallic_roughness},
             {"tex_normal", m.tex_normal},
@@ -699,6 +708,8 @@ nlohmann::json scene_to_json(const Scene& s) {
     j["genpipe"] = genpipe_state_to_json(s.genpipe);
     // Factory state (v3.0 P17 slice 1). Same rule.
     j["factory"] = factory_state_to_json(s.factory);
+    // Material shader graphs (v4.0 P5). Same rule.
+    j["shaders"] = shaders_to_json(s.shaders);
     return j;
 }
 
@@ -762,6 +773,18 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
             m.emission = jm.value("emission", 0.0f);
             m.sss = jm.value("sss", 0.0f);
             m.sss_scale = jm.value("sss_scale", 0.2f);
+            // Files saved before the v4.0 P5 PBR fields have no keys; the
+            // defaults are the old behaviour (opaque, single-sided,
+            // unit strengths), not a guess.
+            m.opacity = jm.value("opacity", 1.0f);
+            const std::string am = jm.value("alpha_mode", "opaque");
+            m.alpha_mode = am == "mask"    ? Material::AlphaMode::Mask
+                           : am == "blend" ? Material::AlphaMode::Blend
+                                           : Material::AlphaMode::Opaque;
+            m.alpha_cutoff = jm.value("alpha_cutoff", 0.5f);
+            m.double_sided = jm.value("double_sided", false);
+            m.normal_scale = jm.value("normal_scale", 1.0f);
+            m.occlusion_strength = jm.value("occlusion_strength", 1.0f);
             m.tex_base_color = jm.value("tex_base_color", -1);
             m.tex_metallic_roughness = jm.value("tex_metallic_roughness", -1);
             m.tex_normal = jm.value("tex_normal", -1);
@@ -1129,6 +1152,9 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
     // Factory state (v3.0 P17 slice 1). Same rule.
     if (j.contains("factory") && j["factory"].is_object())
         factory_state_from_json(j["factory"], s.factory);
+    // Material shader graphs (v4.0 P5). Same rule.
+    if (j.contains("shaders") && j["shaders"].is_array())
+        shaders_from_json(j["shaders"], s.shaders);
     if (j.contains("nodes")) {
         for (const auto& jn : j["nodes"]) {
             Node n;

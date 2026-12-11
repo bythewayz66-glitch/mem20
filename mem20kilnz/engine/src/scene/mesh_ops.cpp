@@ -889,7 +889,8 @@ bool displace_mesh(Mesh& m, float amplitude, float frequency, int seed, int octa
     return true;
 }
 
-bool skin_mesh(Scene& s, Mesh& m, const std::vector<int>& bone_nodes, float falloff) {
+bool skin_mesh(Scene& s, int mesh_node, Mesh& m, const std::vector<int>& bone_nodes,
+               float falloff) {
     if (m.positions.empty() || bone_nodes.empty()) return false;
     if (m.faces.empty()) return false;
     if (falloff <= 0.0f) falloff = 0.001f;
@@ -908,9 +909,14 @@ bool skin_mesh(Scene& s, Mesh& m, const std::vector<int>& bone_nodes, float fall
         m.inv_bind[i] = invert_affine(s.rest_matrix(bone_nodes[i]));
     m.skin.assign(m.positions.size(), SkinVert{});
 
+    // World space, like bind_mesh: joint_positions are bone world
+    // positions, so the vertex must be measured where it actually is.
+    // A mesh node translated away from the origin would otherwise bind
+    // to the bones nearest the origin instead of the bones nearest it.
+    const Mat4 mw = s.world_matrix(mesh_node);
     const size_t nb = bone_nodes.size();
     for (size_t i = 0; i < m.positions.size(); ++i) {
-        const Vec3 p = m.positions[i];
+        const Vec3 p = transform_point(mw, m.positions[i]);
         std::vector<std::pair<float, size_t>> w;
         w.reserve(nb);
         for (size_t b = 0; b < nb; ++b) {

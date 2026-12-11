@@ -49,8 +49,10 @@ Status key: `[x]` done with evidence · `[ ]` open · `[~]` in progress
 - [x] **Pillar 3 full rigging** — done Dec 8, 2026, see
       "Full rigging — v1.5 Pillar 3" below (branch
       `kilnz/v1.5/rigging`, op surface 132→140, pytest 323/7).
-      Still open from it: the Blender 5.2 re-pose check, and
-      `rig_check` wired into `BuildGate.judge()`.
+      Its two leftovers — the Blender 5.2 re-pose check and
+      `rig_check` wired into the gate — closed Dec 10, 2026 in
+      v4.0 slice 3 (there is no `BuildGate` class in the engine;
+      the wiring is into `gate_validate`'s suite).
 - [x] **Pillar 4 lighting** — done Dec 8, 2026, see
       "Lighting — v1.5 Pillar 4" below (branch
       `kilnz/v1.5/lighting`, op surface 140→143, pytest 335/7).
@@ -935,8 +937,12 @@ new ops have DSL verbs, so the V1 cap holds); vision gates V1–V3 green;
       opens correctly in both with tris/texture/bones/lights/LODs
       exact — and found the skin inverse-bind bug, fixed above, plus
       Blender 5.2.0's FBX importer crashing on any FBX containing a
-      light, which is Blender's bug, not Kilnz's. A full biped
-      re-pose in Blender is still untested.)
+      light, which is Blender's bug, not Kilnz's. Update Dec 10,
+      2026, v4.0 slice 3: the full biped re-pose in Blender is now
+      tested (`tests/test_blender_repose.py`) — and it found a real
+      bug: `skin` measured mesh-local vertices against world bone
+      positions, so a translated mesh bound to the bones nearest the
+      origin. Fixed to world space, like `bind_mesh`.)
 - [ ] **Kiln's FBX import mangles kiln-written FBX files (found
       Dec 9, 2026 while verifying the skin fix; pre-existing, not
       caused by it).** Importing kiln's own FBX output with
@@ -951,8 +957,13 @@ new ops have DSL verbs, so the V1 cap holds); vision gates V1–V3 green;
       exported FBX file itself is proven correct by Blender (true
       sphere, +/-0.5). The `test_rigged_fbx_round_trip` test only
       checks bone count, which is why this shipped unnoticed.
-- [ ] **`rig_check` wired into `BuildGate.judge()`.** The op exists
-      and is the gate hook; the ecosystem wiring is a follow-on.
+- [x] **`rig_check` wired into the gate** (Dec 10, 2026, v4.0
+      slice 3). There is no `BuildGate` class in the engine; the
+      suite behind `gate_validate`/`gate_fixable` is the gate.
+      `check_rig` runs whenever a skinned mesh exists: bad weight
+      sums, zero-weight verts and bad joint slots fail, unbound
+      bones warn, and the fix names `weight_cleanup` with a
+      `target` (the op gained one so the fix is addressable).
 - [ ] **Assimp's FBX importer loses animation keys; kiln's FBX
       import reads no animation clips.** Open from Pillar 2,
       unchanged by this pillar.
@@ -5870,3 +5881,104 @@ builds must run with `TMPDIR=/home/hatch/workspace/.tmp-build`
   writer (ASCII only) and no big-endian read; STL/PLY carry no
   skinning, animation, lights or hierarchy; the rest as listed in
   the H17 section above.
+
+## v4.0 P4 Rigging finished + P5 Materials/PBR finished (branch `kilnz/v4.0/p4p5-rigging-materials`)
+
+- **What was already there (verified, not rebuilt):** Pillar 1
+  texturing (five material slots, GLB/OBJ carry), Pillar 3 rigging
+  (families, control rigs, constraints, foot planting, mocap), P10
+  texture baking + procedural noise textures, P11 IBL (`env_set`)
+  + light baking, the P9 node-graph op algebra, Family I rigging
+  intelligence, Family H cleanroom FBX. The genuine gaps were
+  node-graph *shading* (no material/shader graph existed) and the
+  glTF 2.0 core PBR fields the material model did not hold.
+- **Built in this slice — shader graph:** `engine/src/scene/shader.cpp`
+  (registry + demand-driven evaluator + name-based JSON, the P9
+  op-graph shape). Node types `value`, `color`, `texture`, `mix`,
+  `math` (add/sub/mul/div/min/max/pow/invert), `normal_map`,
+  `output`. Eleven new ops: `shader_create`, `shader_node`,
+  `shader_set`, `shader_link`, `shader_unlink`,
+  `shader_delete_node`, `shader_delete`, `shader_report`,
+  `shader_eval`, `shader_apply`, `pbr_check` — each with a
+  same-name DSL verb. Semantics: exactly one output node (zero or
+  two refused by name); cycle detection names the node and the
+  path; link wins over literal, an explicit `shader_set` unlinks;
+  an output socket neither linked nor set keeps the base
+  material's value; texture names must resolve at evaluation;
+  metallic/roughness/emissive/opacity and albedo components must
+  be finite and in 0..1 or evaluation refuses — no clamping. The
+  emissive socket is a strength over base colour, matching the
+  existing material model: the graph is a node front-end for the
+  same model, not a richer one. Measured: a brass graph
+  (colour + metallic 0.9 + roughness 0.25) produces exactly the
+  material the equivalent `set_material` sequence produces,
+  asserted field-for-field; mix/math compute (purple mix
+  [0.5, 0, 0.5], 1.8/2 = 0.9, float mix 0.35); errors name the
+  node (unknown texture, type mismatch, cycle, division by zero,
+  out-of-range factor). `tests/test_shader_graph.py`.
+- **Built in this slice — glTF core PBR:** `Material` gained
+  `opacity`, `alpha_mode` (opaque/mask/blend), `alpha_cutoff`,
+  `double_sided`, `normal_scale`, `occlusion_strength`.
+  `set_material`/`color` set them with range checks and named
+  refusals; scene JSON round-trips them (absent keys = old
+  defaults); `describe` reports them per node. GLB export writes
+  `alphaMode` only when not OPAQUE, `alphaCutoff` only for MASK,
+  `doubleSided` only when true, `normalTexture.scale` /
+  `occlusionTexture.strength` only when not 1, and
+  `baseColorFactor` alpha = opacity — a material that never set
+  them exports with no new keys (pinned by test). GLB import reads
+  all of them back, absent = spec defaults. `pbr_check` validates
+  every material (or a target node's) against the core rules and
+  reports what the exporter will write; KHR_materials_*
+  extensions are reported as not held, never claimed.
+  `tests/test_pbr.py`. Blender 5.2.0 reading the exported PBR GLB
+  (opacity 0.5, BLEND, double-sided, normal scale 2, occlusion
+  strength 0.5, metallic 0.7, roughness 0.35): blend_method
+  BLEND, surface_render_method BLENDED, backface culling off,
+  metallic 0.7, roughness 0.35, normal-map strength 2.0, alpha
+  wired through the node graph. Occlusion strength has no
+  Principled input in Blender and is not surfaced there; kiln
+  round-trips it itself.
+- **Pillar 3 leftovers closed:** `rig_check` runs inside
+  `gate_validate`'s suite (`check_rig` in `gate.cpp`) whenever a
+  skinned mesh exists — bad weight sums, zero-weight verts and
+  bad joint slots fail, unbound bones warn, thresholds mirror
+  `rig_check`; `gate_fixable` names the repair (`weight_cleanup`
+  normalise, now addressable via a `target` parameter; bad joint
+  honestly unfixable). There is no `BuildGate` class in the
+  engine — the gate suite is the wiring point. The Blender 5.2.0
+  re-pose check is in the suite (`tests/test_blender_repose.py`):
+  two-bone sphere posed 45° at B2 moved 527/1106 verts (max
+  0.478 m), full 19-bone biped posed at UpperArm.L moved 8/54
+  verts (max 0.222 m), releasing either pose returned the mesh
+  exactly (error 0.0).
+- **Bug found by the biped re-pose check, fixed at root cause:**
+  `skin` measured mesh-local vertices against world bone
+  positions, so a mesh translated away from the origin bound to
+  the bones nearest the origin — a body box at y=0.9 skinned to a
+  biped got foot weights on its chest and zero weight on every
+  upper-body bone, and posing UpperArm.L in Blender moved
+  nothing (max displacement 0.0). `skin_mesh` now measures in
+  world space through the mesh node's matrix, like `bind_mesh`;
+  `weight_cleanup`'s zero-weight rebind had the same mismatch and
+  is fixed the same way. Pinned by
+  `test_skin_measures_weights_in_world_space`.
+- **Op surface:** 455 → 466 (the eleven shader/PBR ops), opset
+  `1:466:fnv1a:3b6c9b0f3cdf02a7`. Stale pins updated across the
+  suite (op counts, opset strings and bare hashes, `ops_generic`
+  407 → 418). V1 no-verb count stays at the cap of 42 — every
+  new op got a same-name DSL verb.
+- **Verification:** clean C++ build, 0 warnings/errors; op sync
+  exit 0 (466 dispatched/advertised/initialize/ping/documented,
+  42 no-verb); vision gates exit 0; doc sync exit 0. Full pytest
+  **1213 passed, 7 skipped, twice** (35 new tests:
+  `test_shader_graph.py`, `test_pbr.py`, `test_blender_repose.py`;
+  baseline at base `26b6f2c` was 1178 passed / 7 skipped).
+- **Honestly not carried / still open:** FBX and OBJ do not carry
+  the new PBR fields (opacity/alpha mode/double-sided/normal
+  scale/occlusion strength) — GLB only; KHR_materials_*
+  extensions not held; per-slot independent texcoord sets still
+  open from Pillar 1; the assimp FBX import translation bug is
+  untouched, per slice scope, still pinned by its test; the QEM
+  decimator still inverts faces on spheres; `translate`
+  asymmetry; the rest as listed in the P3 section above.

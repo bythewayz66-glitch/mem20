@@ -954,6 +954,111 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         ops = nlohmann::json::array({op});
         return true;
     }
+    // Material shader graphs + PBR compliance (v4.0 P5). One verb per op,
+    // so the V1 no-verb count stays at its pinned 42.
+    if (c == "shader_create") {
+        if (t.size() < 2) return false;
+        ops = nlohmann::json::array(
+            {nlohmann::json::object({{"op", "shader_create"}, {"name", t[1]}})});
+        return true;
+    }
+    if (c == "shader_node") {
+        // shader_node <graph> <type> [name] [x y]
+        if (t.size() < 3) return false;
+        nlohmann::json op = {{"op", "shader_node"}, {"graph", t[1]}, {"type", t[2]}};
+        if (t.size() >= 4) op["name"] = t[3];
+        if (t.size() >= 6 && is_number(t[4]) && is_number(t[5])) {
+            op["x"] = to_f(t[4]);
+            op["y"] = to_f(t[5]);
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "shader_set") {
+        // shader_set <graph> <node> <socket> <value...>: one number, three
+        // numbers for a vec3, or the remaining tokens joined as a string.
+        if (t.size() < 5) return false;
+        nlohmann::json op = {{"op", "shader_set"},
+                             {"graph", t[1]},
+                             {"node", t[2]},
+                             {"socket", t[3]}};
+        bool all_num = true;
+        for (size_t i = 4; i < t.size(); ++i)
+            if (!is_number(t[i])) all_num = false;
+        if (all_num && t.size() == 5) {
+            op["value"] = to_f(t[4]);
+        } else if (all_num && t.size() == 7) {
+            op["value"] = nlohmann::json::array({to_f(t[4]), to_f(t[5]), to_f(t[6])});
+        } else if (all_num) {
+            return false;
+        } else {
+            std::string joined;
+            for (size_t i = 4; i < t.size(); ++i) {
+                if (!joined.empty()) joined += " ";
+                joined += t[i];
+            }
+            op["value"] = joined;
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "shader_link") {
+        // shader_link <graph> <to-node> <socket> <from-node>
+        if (t.size() < 5) return false;
+        ops = nlohmann::json::array({nlohmann::json::object(
+            {{"op", "shader_link"},
+             {"graph", t[1]},
+             {"node", t[2]},
+             {"socket", t[3]},
+             {"from", t[4]}})});
+        return true;
+    }
+    if (c == "shader_unlink") {
+        if (t.size() < 4) return false;
+        ops = nlohmann::json::array({nlohmann::json::object(
+            {{"op", "shader_unlink"},
+             {"graph", t[1]},
+             {"node", t[2]},
+             {"socket", t[3]}})});
+        return true;
+    }
+    if (c == "shader_delete_node") {
+        if (t.size() < 3) return false;
+        ops = nlohmann::json::array({nlohmann::json::object(
+            {{"op", "shader_delete_node"}, {"graph", t[1]}, {"node", t[2]}})});
+        return true;
+    }
+    if (c == "shader_delete") {
+        if (t.size() < 2) return false;
+        ops = nlohmann::json::array(
+            {nlohmann::json::object({{"op", "shader_delete"}, {"graph", t[1]}})});
+        return true;
+    }
+    if (c == "shader_report") {
+        nlohmann::json op = {{"op", "shader_report"}};
+        if (t.size() >= 2) op["graph"] = t[1];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "shader_eval") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "shader_eval"}, {"graph", t[1]}};
+        if (t.size() >= 3) op["target"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "shader_apply") {
+        if (t.size() < 3) return false;
+        ops = nlohmann::json::array({nlohmann::json::object(
+            {{"op", "shader_apply"}, {"graph", t[1]}, {"target", t[2]}})});
+        return true;
+    }
+    if (c == "pbr_check") {
+        nlohmann::json op = {{"op", "pbr_check"}};
+        if (t.size() >= 2) op["target"] = t[1];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
     if (c == "texture_import") {
         if (t.size() < 2) return false;
         nlohmann::json op = {{"op", "texture_import"}, {"path", t[1]}};

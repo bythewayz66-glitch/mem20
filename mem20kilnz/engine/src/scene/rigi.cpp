@@ -1617,17 +1617,24 @@ RigiResult rig_weight_norm_op(Scene& scene, const nlohmann::json& op) {
     const float threshold = static_cast<float>(jnum(op, "threshold", 0.01));
     const int iterations = static_cast<int>(jnum(op, "iterations", 1));
     Mesh* mesh = nullptr;
+    int mesh_node = -1;
     if (!mesh_name.empty()) {
         const int ni = scene.find_node(mesh_name);
         if (ni < 0 || scene.nodes[static_cast<size_t>(ni)].mesh < 0)
             return fail_result("rig_weight_norm: no mesh node '" + mesh_name + "'");
+        mesh_node = ni;
         mesh = &scene.meshes[static_cast<size_t>(scene.nodes[static_cast<size_t>(ni)].mesh)];
     } else {
-        for (auto& m : scene.meshes)
-            if (!m.skin.empty() && !m.joints.empty()) {
-                mesh = &m;
+        for (size_t i = 0; i < scene.nodes.size(); ++i) {
+            const Node& n = scene.nodes[i];
+            if (n.type == NodeType::Mesh && n.mesh >= 0 &&
+                !scene.meshes[static_cast<size_t>(n.mesh)].skin.empty() &&
+                !scene.meshes[static_cast<size_t>(n.mesh)].joints.empty()) {
+                mesh_node = static_cast<int>(i);
+                mesh = &scene.meshes[static_cast<size_t>(n.mesh)];
                 break;
             }
+        }
         if (!mesh) return fail_result("rig_weight_norm: no skinned mesh in the scene");
     }
     // Diagnose per defect class, the same way rig_check counts them.
@@ -1657,7 +1664,8 @@ RigiResult rig_weight_norm_op(Scene& scene, const nlohmann::json& op) {
                          d);
     }
     WeightReport rep;
-    if (!weight_cleanup(*mesh, mode, threshold, iterations, &rep))
+    if (!weight_cleanup(scene.world_matrix(mesh_node), *mesh, mode, threshold,
+                        iterations, &rep))
         return fail_result("rig_weight_norm: cleanup failed on '" + mesh->name +
                            "' (weights still do not sum to 1 afterwards)");
     int zero_after = 0, bad_sum_after = 0, bad_joint_after = 0;

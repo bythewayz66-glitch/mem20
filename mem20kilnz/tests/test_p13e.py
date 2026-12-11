@@ -25,8 +25,8 @@ geometry.
 Ground truth recorded here so a regression has to argue with a number:
 
 - Registry: Family E is 20/20 built; novel built is 255
-  (16 A + 20 B + 20 C + 30 D + 20 E + 20 F + 20 G + 18 H + 18 I + 20 J + 10 K + 43 L). Op surface is 455 (453 + 2 P3 STL/PLY ops). The opset version is
-  ``1:455:fnv1a:89f4a788ee7afb4a``.
+  (16 A + 20 B + 20 C + 30 D + 20 E + 20 F + 20 G + 18 H + 18 I + 20 J + 10 K + 43 L). Op surface is 466 (455 + 11 P4/P5 shader/PBR ops). The opset version is
+  ``1:466:fnv1a:3b6c9b0f3cdf02a7``.
 - A default unit cube is 12 triangles, 8 vertices, volume 1.0.
 - ``gen_cluster_prompts`` merges at token Jaccard >= 0.6: "a red
   cube" and "a red cube on a table" share 3 of 5 tokens (0.6) and
@@ -102,8 +102,8 @@ def test_e_registry_counts(kiln):
     assert {f["family"] for f in built["features"]} == {"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"}
 
 
-def test_e_op_surface_455(kiln):
-    assert kiln.ping()["ops"] == 455
+def test_e_op_surface_466(kiln):
+    assert kiln.ping()["ops"] == 466
     names = kiln.op_names()
     for name in FAMILY_E_OPS:
         assert name in names, name
@@ -111,8 +111,8 @@ def test_e_op_surface_455(kiln):
 
 def test_e_opset_version(kiln):
     data = kiln.op({"op": "proto_opset_version"})["data"]
-    assert data["version"] == "1:455:fnv1a:89f4a788ee7afb4a"
-    assert data["ops"] == 455
+    assert data["version"] == "1:466:fnv1a:3b6c9b0f3cdf02a7"
+    assert data["ops"] == 466
 
 
 # ---------------------------------------------------------------------------

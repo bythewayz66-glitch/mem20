@@ -223,6 +223,20 @@ struct Material {
     /// is named where it is used, so nobody mistakes it for a full BSSRDF.
     float sss = 0.0f;
     float sss_scale = 0.2f;
+    /// glTF 2.0 core PBR (v4.0 P5): opacity and its blend mode, whether the
+    /// material renders both faces, and the strengths of the normal and
+    /// occlusion maps. The exporter writes alphaMode only when it is not
+    /// OPAQUE, baseColorFactor carries opacity as its alpha, and
+    /// normalTexture.scale / occlusionTexture.strength carry the two
+    /// strengths — all four are core glTF properties, not extensions.
+    /// AlphaMode::Mask needs alpha_cutoff in (0, 1); Blend ignores it.
+    enum class AlphaMode { Opaque, Mask, Blend };
+    float opacity = 1.0f;
+    AlphaMode alpha_mode = AlphaMode::Opaque;
+    float alpha_cutoff = 0.5f;
+    bool double_sided = false;
+    float normal_scale = 1.0f;
+    float occlusion_strength = 1.0f;
     /// Texture slots, as indices into Scene::textures, or -1 for none.
     int tex_base_color = -1;
     int tex_metallic_roughness = -1;
@@ -393,6 +407,36 @@ struct NodeGraph {
     const GraphNode* node_at(int i) const;
 };
 
+/// A node in a material shader graph (v4.0 P5). Unlike the P9 op graph,
+/// whose nodes wrap mesh operations, a shader node produces one value
+/// for the material model: a float, a colour, a texture reference, or a
+/// normal-map binding (texture + scale). Inputs reuse SockIn, so a link
+/// always wins over the literal and disconnecting restores it — the same
+/// semantics as the op graph, on a different value domain. A node's
+/// output type is fixed by its registry entry; linking a float output
+/// into a colour socket (or any other mismatch) is refused at
+/// evaluation time with both nodes named, never silently converted.
+struct ShaderNode {
+    std::string type;  ///< registry key
+    std::string name;  ///< unique within the graph, for readable ops
+    std::vector<SockIn> inputs;
+    int x = 0, y = 0;  ///< layout, so a non-visual agent can place it
+};
+
+/// A shader graph: one material, expressed as nodes. Evaluation is
+/// demand-driven from the single `output` node and resolves to a
+/// Material, starting from a base material (the target's current one,
+/// or a default) so a socket the graph leaves alone keeps the base
+/// value instead of zeroing it. Serialized in scene JSON like the op
+/// graphs, so save/load, undo and the journal round-trip it.
+struct ShaderGraph {
+    std::string name;
+    std::vector<ShaderNode> nodes;
+    int find_node(const std::string& n) const;
+    ShaderNode* node_at(int i);
+    const ShaderNode* node_at(int i) const;
+};
+
 struct Scene {
     std::string name = "untitled";
     std::vector<Node> nodes;
@@ -429,6 +473,14 @@ struct Scene {
     NodeGraph* graph_named(const std::string& n);
     const NodeGraph* graph_named(const std::string& n) const;
     int find_graph(const std::string& n) const;
+
+    /// Material shader graphs (v4.0 P5). Serialized in scene JSON like
+    /// the op graphs, so save/load, undo and the journal round-trip them.
+    std::vector<ShaderGraph> shaders;
+
+    ShaderGraph* shader_named(const std::string& n);
+    const ShaderGraph* shader_named(const std::string& n) const;
+    int find_shader(const std::string& n) const;
 
     /// Animation clips. Serialized so the journal can replay a build that
     /// animated something, which it previously could not.
@@ -560,7 +612,12 @@ bool displace_mesh(Mesh& m, float amplitude, float frequency, int seed, int octa
 /// `bind_mesh` computes), so at rest the skinning palette is identity and a
 /// skinned mesh keeps its shape: identity matrices here would apply each
 /// bone's rest translation to the vertices and stretch the mesh.
-bool skin_mesh(Scene& s, Mesh& m, const std::vector<int>& bone_nodes, float falloff);
+/// Distances are measured in world space: vertices go through the mesh
+/// node's world matrix, the same transform `bind_mesh` applies. Measuring
+/// mesh-local vertices against world bone positions binds a translated
+/// mesh to whichever bones happen to sit near the origin.
+bool skin_mesh(Scene& s, int mesh_node, Mesh& m, const std::vector<int>& bone_nodes,
+               float falloff);
 
 /// Expand position-indexed skin weights to render-vertex-indexed weights.
 ///
@@ -618,6 +675,78 @@ struct GraphResult {
 nlohmann::json graph_to_json(const NodeGraph& g);
 nlohmann::json graphs_to_json(const std::vector<NodeGraph>& graphs);
 void graphs_from_json(const nlohmann::json& arr, std::vector<NodeGraph>& out);
+
+/// Material shader graph (v4.0 P5): a material expressed as nodes, evaluated
+/// to the same Material struct `set_material` writes, so a graph and the op
+/// sequence it stands for produce the same material. Node types and their
+/// sockets (output kind in brackets):
+///
+///   value(value:float) -> float
+///   color(color:vec3) -> vec3
+///   texture(texture:string) -> texture
+///   mix(a:vec3, b:vec3, factor:float) -> vec3 (or float when a and b are floats)
+///   math(a:float, b:float, op:string) -> float
+///   normal_map(texture:string, scale:float) -> normal
+///   output(base_color:vec3, metallic:float, roughness:float, emissive:float,
+///          opacity:float, normal:normal, base_color_tex:texture,
+///          mr_tex:texture, occlusion_tex:texture, emissive_tex:texture)
+///
+/// A texture socket's literal is the texture's name ("" is unset); a normal
+/// socket's literal is likewise "" when unset. `math` op is one of
+/// add/sub/mul/div/min/max/pow/invert; invert ignores b, division by zero
+/// and non-finite results are refused, never produced.
+std::vector<std::string> shader_node_types();
+/// Input sockets (name + default literal) for the named shader node type,
+/// empty when the type is unknown.
+std::vector<std::pair<std::string, SockValue>> shader_node_inputs(
+    const std::string& type);
+/// Default literal of one socket of one shader node type.
+SockValue shader_socket_default(const std::string& type, const std::string& socket);
+/// Output kind of a shader node type: "float", "vec3", "texture", "normal",
+/// or "" for the output node (which has no output) and unknown types.
+std::string shader_node_output_kind(const std::string& type);
+
+/// One row of a shader evaluation, so an agent can check what each node
+/// produced without rendering anything.
+struct ShaderNodeOutcome {
+    std::string name;
+    std::string type;
+    bool evaluated = false;
+    std::string value_kind;  ///< "float", "vec3", "texture", "normal"
+    float f = 0.0f;          ///< when value_kind == "float"
+    Vec3 v{0, 0, 0};         ///< when value_kind == "vec3"
+    std::string tex;         ///< texture name, when texture or normal
+    float scale = 1.0f;      ///< normal scale, when value_kind == "normal"
+};
+
+/// What a shader evaluation produced. `material` starts from `base` and
+/// only the sockets the output node resolves change it, so a socket the
+/// graph leaves alone keeps the base value.
+struct ShaderEvalResult {
+    bool ok = false;
+    std::string error;        ///< empty when ok
+    std::string failed_node;  ///< node that failed, for a readable error
+    Material material;
+    int nodes_evaluated = 0;
+    std::vector<ShaderNodeOutcome> node_outcomes;  ///< one row per graph node
+};
+
+/// Evaluate a shader graph to a Material. Demand-driven from the single
+/// `output` node with explicit cycle detection; a failure names the node
+/// that failed and why. Texture names must resolve to scene textures, and
+/// metallic/roughness/opacity/emissive/base_color must be finite and in
+/// range — a graph that computes an impossible factor is refused, not
+/// clamped, because a material that silently means something else is a
+/// lying material.
+ShaderEvalResult shader_evaluate(const Scene& scene, const ShaderGraph& g,
+                                 const Material& base);
+
+/// Shader graph serialization, in the same name-based format as the op
+/// graphs: one format, one implementation, shared by the undo snapshot
+/// and the json sidecar.
+nlohmann::json shader_to_json(const ShaderGraph& g);
+nlohmann::json shaders_to_json(const std::vector<ShaderGraph>& shaders);
+void shaders_from_json(const nlohmann::json& arr, std::vector<ShaderGraph>& out);
 
 /// Sockets a `group` node instantiating `target` would expose: one per
 /// parameter of that graph. Empty if the graph does not exist.
@@ -863,10 +992,13 @@ struct WeightReport {
 /// (one pass per `iterations`); normalise rescales every vertex so its
 /// weights sum to 1 and binds an all-zero vertex fully to its nearest
 /// joint; prune drops weights below `threshold` and renormalises.
+/// `mesh_world` is the mesh node's world matrix: joint positions are
+/// world-space, so the nearest-joint rebind must measure the vertex in
+/// world space too.
 /// Fills `report` and returns false when the mesh is not skinned, or
 /// when any vertex still does not sum to 1 (within 1e-3) afterwards.
-bool weight_cleanup(Mesh& m, const std::string& mode, float threshold, int iterations,
-                    WeightReport* report);
+bool weight_cleanup(const Mat4& mesh_world, Mesh& m, const std::string& mode,
+                    float threshold, int iterations, WeightReport* report);
 
 /// Rig-gate report: the checks a skinned asset must pass to be shippable.
 struct RigCheck {

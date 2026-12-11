@@ -167,6 +167,10 @@ inline const std::vector<std::string>& op_names() {
         "graph_create", "graph_node", "graph_set", "graph_link", "graph_unlink",
         "graph_delete_node", "graph_info", "graph_types", "graph_evaluate",
         "graph_delete", "graph_param",
+        // material shader graphs + glTF PBR compliance (v4.0 P5)
+        "shader_create", "shader_node", "shader_set", "shader_link", "shader_unlink",
+        "shader_delete_node", "shader_delete", "shader_report", "shader_eval",
+        "shader_apply", "pbr_check",
         "symmetrize", "mirror_symmetry", "boundary", "extrude_individual",
         "rotate_verts", "scale_verts", "shear_verts",
         // animation and ik

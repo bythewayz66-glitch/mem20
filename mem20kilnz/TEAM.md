@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **455 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **466 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -182,6 +182,20 @@ brief and its own history with rule-based measurements only — no vision model,
 no learned proportions, no ML calibration. `verify_render_critique` is the only
 mutating verify op; the rest are read-only and push no undo step. See the P13
 slice 2 section in `TODO.md`.
+v4.0 slice 3 (P4 Rigging finished + P5 Materials/PBR finished) is done on
+branch `kilnz/v4.0/p4p5-rigging-materials`: node-graph shading
+(`engine/src/scene/shader.cpp` — value/color/texture/mix/math/normal_map
+into one output node, demand-driven with named cycle errors) and the full
+glTF 2.0 core PBR material model (opacity/alpha mode/double-sided/normal
+scale/occlusion strength, exported only when non-default so untouched
+materials export byte-identically), 11 new ops, 455 → 466, all measured in
+`tests/test_shader_graph.py`, `tests/test_pbr.py` and
+`tests/test_blender_repose.py`. `rig_check` now runs inside
+`gate_validate` when a skinned mesh exists, and the Blender 5.2.0 re-pose
+check closes the last Pillar 3 leftover (45° pose: 527/1106 verts moved,
+max 0.478 m, return error 0.0). FBX/OBJ do not carry the new PBR fields;
+KHR_materials_* extensions are reported as not held. See the v4.0 slice 3
+section in `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

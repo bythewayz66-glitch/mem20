@@ -408,8 +408,8 @@ bool renormalise_vert(SkinVert& sv) {
 
 }  // namespace
 
-bool weight_cleanup(Mesh& m, const std::string& mode, float threshold, int iterations,
-                    WeightReport* report) {
+bool weight_cleanup(const Mat4& mesh_world, Mesh& m, const std::string& mode,
+                    float threshold, int iterations, WeightReport* report) {
     WeightReport r;
     if (m.skin.empty() || m.skin.size() != m.positions.size() || m.joints.empty())
         return false;
@@ -437,15 +437,17 @@ bool weight_cleanup(Mesh& m, const std::string& mode, float threshold, int itera
     // Bind every all-zero vertex fully to its nearest joint first: a vertex
     // with no weight exports as a zero-weighted vertex, and no amount of
     // smoothing or pruning can invent a binding for it. Joint positions
-    // are the world-space bone positions the skin op recorded; when they
-    // are absent, joint 0 is the only honest fallback.
+    // are the world-space bone positions the skin op recorded, so the
+    // vertex is measured in world space through the mesh node's matrix;
+    // when joint positions are absent, joint 0 is the only honest fallback.
     for (size_t i = 0; i < m.skin.size(); ++i) {
         if (!skin_is_zero(m.skin[i])) continue;
         size_t best = 0;
         if (m.joint_positions.size() == m.joints.size() && !m.joint_positions.empty()) {
+            const Vec3 p = transform_point(mesh_world, m.positions[i]);
             float best_d = 1e30f;
             for (size_t b = 0; b < m.joint_positions.size(); ++b) {
-                float d = length(m.positions[i] - m.joint_positions[b]);
+                float d = length(p - m.joint_positions[b]);
                 if (d < best_d) { best_d = d; best = b; }
             }
         }
@@ -685,8 +687,21 @@ nlohmann::json describe_scene(const Scene& s) {
                 jn["albedo_space"] = mat.albedo_space == ColorSpace::Linear ? "linear" : "srgb";
                 jn["roughness"] = mat.roughness;
                 jn["metallic"] = mat.metallic;
+                jn["emission"] = mat.emission;
                 jn["sss"] = mat.sss;
                 jn["sss_scale"] = mat.sss_scale;
+                // glTF 2.0 core PBR fields (v4.0 P5), so an agent can see
+                // the full material it is about to export.
+                jn["opacity"] = mat.opacity;
+                jn["alpha_mode"] = mat.alpha_mode == Material::AlphaMode::Mask
+                                       ? "mask"
+                                       : (mat.alpha_mode == Material::AlphaMode::Blend
+                                              ? "blend"
+                                              : "opaque");
+                jn["alpha_cutoff"] = mat.alpha_cutoff;
+                jn["double_sided"] = mat.double_sided;
+                jn["normal_scale"] = mat.normal_scale;
+                jn["occlusion_strength"] = mat.occlusion_strength;
                 auto tex_name = [&](int ti) {
                     return ti >= 0 && ti < int(s.textures.size())
                                ? s.textures[static_cast<size_t>(ti)].name

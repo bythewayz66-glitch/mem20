@@ -8,8 +8,8 @@
 //      The face normal after replacing b with the candidate p is
 //      cross(p-a, c-a). With the operands transposed every interior minimiser
 //      looked like a flip, so every candidate was rejected and the op reported
-//      success while changing nothing. `_would_flip` below uses the correct
-//      product, and the guard is tested by collapsing a real mesh.
+//      success while changing nothing. The flip guard in the collapse loop
+//      uses the correct product, and is tested by collapsing a real mesh.
 //
 //   2. The old version deleted degenerate faces and swapped in a compacted
 //      vector mid-loop, which renumbered faces while the vertex-to-face index
@@ -111,19 +111,6 @@ struct Candidate {
     uint32_t b = 0;
     bool valid = false;
 };
-
-/// Would replacing `b` with `p` invert the face (a, b, c)?
-///
-/// The face's new normal is cross(p - a, c - a). If that has flipped against
-/// the face's own plane, the collapse would turn the surface inside out. The
-/// old code compared cross(b - a, p - a) with cross(b - a, c - a), which is a
-/// different quantity entirely and rejected everything.
-bool would_flip(const Vec3& a, const Vec3& p, const Vec3& c, const Vec3& face_n) {
-    const Vec3 n1 = cross(p - a, c - a);
-    const float len = length(n1);
-    if (len < 1e-12f) return true;  // degenerate sliver
-    return dot(n1 / len, face_n) <= 0.0f;
-}
 
 /// Merge two vertices' skin weights into one, for a collapse.
 /// Weights are summed per joint (a vertex that had a joint from both
@@ -299,7 +286,6 @@ bool decimate_qem(Mesh& m, float ratio, int max_collapses) {
 
     // ---- face planes and per-vertex quadrics ----
     std::vector<Quadric> vq(nv);
-    std::vector<Vec3> face_n(m.faces.size());
     std::vector<bool> face_alive(m.faces.size(), true);
 
     auto rebuild_quadrics = [&]() {
@@ -308,7 +294,6 @@ bool decimate_qem(Mesh& m, float ratio, int max_collapses) {
             const Face& f = m.faces[fi];
             if (!face_alive[fi] || f.v.size() < 3) continue;
             const Vec3 n = face_normal(m, static_cast<int>(fi));
-            face_n[fi] = n;
             const double len = length(n);
             if (len < 1e-12f) continue;
             const double a = n.x / len, b = n.y / len, c = n.z / len;
@@ -420,6 +405,22 @@ bool decimate_qem(Mesh& m, float ratio, int max_collapses) {
             cost = q.at(target);
         }
         if (!std::isfinite(cost)) return false;
+        // Seam-aware cost (v4.5): a collapse whose endpoints' representative
+        // UVs sit in different charts would average two unrelated texture
+        // locations into empty UV space — the measured LOD seam smear (max
+        // UV deviation 0.50 at LOD1 on the acceptance asset). Such collapses
+        // are priced as a last resort rather than forbidden, so a level can
+        // still reach its ceiling on a heavily seamed mesh, but every
+        // same-chart collapse is taken first. The threshold is in UV units:
+        // within a chart neighbouring vertices differ by a texel-scale step,
+        // across a box-projection seam they jump by a chart width.
+        if (a < vert_has_uv.size() && b < vert_has_uv.size() && vert_has_uv[a] &&
+            vert_has_uv[b]) {
+            const float du = vert_uv[a].x - vert_uv[b].x;
+            const float dv = vert_uv[a].y - vert_uv[b].y;
+            const float duv2 = du * du + dv * dv;
+            if (duv2 > 0.04f) cost += 10000.0 * double(duv2);
+        }
         const float span = length(m.positions[a] - m.positions[b]);
         if (span > 1e-9f && length(target - m.positions[a]) > span * 2.0f) return false;
         out = Entry{cost, a, b, target};
@@ -502,27 +503,63 @@ bool decimate_qem(Mesh& m, float ratio, int max_collapses) {
             if (sh.count(opp[0]) == 0 || sh.count(opp[1]) == 0) continue;
         }
 
-        // Reject if it would flip a face incident to the collapsed pair.
+        // Reject if it would flip any face that survives the collapse.
+        //
+        // The guard this replaces only examined faces containing BOTH
+        // endpoints — the two faces sharing the collapsed edge, which die
+        // in the collapse and so cannot end up inverted. The faces that
+        // actually inverted (51 on a 32-segment sphere at LOD1, measured
+        // v4.5) are the surviving faces incident to exactly one endpoint:
+        // their geometry moves when `a` jumps to the QEM target and when
+        // `b` folds into `a`, and nothing checked them. Every surviving
+        // incident face is now tested with its post-collapse positions
+        // against its own current normal, computed fresh rather than read
+        // from face_n, which can lag a vertex move.
         {
             bool flips = false;
-            for (uint32_t fi : v2f[a]) {
-                if (fi >= m.faces.size() || !face_alive[fi]) continue;
+            auto check_face = [&](uint32_t fi) {
+                if (flips || fi >= m.faces.size() || !face_alive[fi]) return;
                 const Face& f = m.faces[fi];
-                if (f.v.size() != 3) continue;
+                if (f.v.size() != 3) return;
                 const bool has_a = f.v[0] == a || f.v[1] == a || f.v[2] == a;
                 const bool has_b = f.v[0] == b || f.v[1] == b || f.v[2] == b;
-                if (!has_a || !has_b) continue;
-                uint32_t va = 0, vc = 0;
-                for (uint32_t v : f.v) {
-                    if (v == a) va = a;
-                    else if (v != b) vc = v;
+                if (has_a == has_b) return;  // both: dies; neither: unmoved
+                Vec3 old_p[3], new_p[3];
+                for (int k = 0; k < 3; ++k) {
+                    old_p[k] = m.positions[f.v[k]];
+                    new_p[k] = (f.v[k] == a || f.v[k] == b) ? e.target : old_p[k];
                 }
-                if (va == 0 || vc == 0) continue;
-                if (would_flip(m.positions[va], e.target, m.positions[vc], face_n[fi])) {
+                const Vec3 old_n = cross(old_p[1] - old_p[0], old_p[2] - old_p[0]);
+                const float old_len = length(old_n);
+                if (old_len < 1e-12f) return;  // already degenerate; not ours to flip
+                const Vec3 new_n = cross(new_p[1] - new_p[0], new_p[2] - new_p[0]);
+                const float new_len = length(new_n);
+                if (new_len < 1e-12f ||
+                    dot(new_n / new_len, old_n / old_len) <= 0.2f) {
                     flips = true;
-                    break;
+                    return;
                 }
-            }
+                // Anchor against the carried vertex normals as well: a
+                // face can rotate a few degrees per collapse, never
+                // tripping the per-step test, and still end up wound
+                // backwards against the original surface at coarse ratios
+                // (5 faces at ratio 0.15 on the sphere, measured v4.5).
+                // The vertex normals remember which way out was.
+                Vec3 anchor{0, 0, 0};
+                bool have_anchor = false;
+                for (int k = 0; k < 3; ++k) {
+                    const uint32_t v = f.v[k];
+                    if (v < vert_has_n.size() && vert_has_n[v]) {
+                        anchor = anchor + vert_n[v];
+                        have_anchor = true;
+                    }
+                }
+                if (have_anchor && length(anchor) > 1e-9f &&
+                    dot(new_n / new_len, anchor / length(anchor)) <= 0.15f)
+                    flips = true;
+            };
+            for (uint32_t fi : v2f[a]) check_face(fi);
+            for (uint32_t fi : v2f[b]) check_face(fi);
             if (flips) continue;
         }
 
@@ -537,8 +574,17 @@ bool decimate_qem(Mesh& m, float ratio, int max_collapses) {
         // absorbed had one.
         if (vert_has_uv[a] || vert_has_uv[b]) {
             if (vert_has_uv[a] && vert_has_uv[b]) {
-                vert_uv[a] = Vec2{(vert_uv[a].x + vert_uv[b].x) * 0.5f,
-                                 (vert_uv[a].y + vert_uv[b].y) * 0.5f};
+                const float du = vert_uv[a].x - vert_uv[b].x;
+                const float dv = vert_uv[a].y - vert_uv[b].y;
+                // Across a seam (same threshold as the cost penalty) the
+                // survivor keeps its own chart's UV. Averaging two charts
+                // lands in empty UV space between them — the smear. The
+                // absorbed chart's faces stretch to the seam instead of
+                // the seam dissolving into the texture.
+                if (du * du + dv * dv <= 0.04f) {
+                    vert_uv[a] = Vec2{(vert_uv[a].x + vert_uv[b].x) * 0.5f,
+                                     (vert_uv[a].y + vert_uv[b].y) * 0.5f};
+                }
             } else if (vert_has_uv[b]) {
                 vert_uv[a] = vert_uv[b];
             }
@@ -553,114 +599,15 @@ bool decimate_qem(Mesh& m, float ratio, int max_collapses) {
         for (ShapeKey& sh : vert_shapes)
             sh.delta[a] = (sh.delta[a] + sh.delta[b]) * 0.5f;
 
-        // ---- hole boundary, in order ----
-        //
-        // Collapsing (a, b) deletes the two triangles that shared the edge, and
-        // deleting both punches a hole. The hole has to be retriangulated, and
-        // the boundary has to be the hole's boundary *in cyclic order* -- the
-        // previous version collected every neighbour of `a` instead, which added
-        // more faces than the collapse removed and turned a 528-triangle sphere
-        // into 1,470.
-        //
-        // The boundary is built the textbook way. With the link condition
-        // satisfied, the two endpoints share exactly the opposite vertices c and
-        // d, so the hole is bounded by: c, then b's remaining neighbours in the
-        // order they wrap around b, then d, then a's remaining neighbours coming
-        // back the other way. Fanning that loop from `a` closes the surface.
-        std::vector<uint32_t> hole;
-        {
-            // Neighbours of `v` in cyclic order, starting from `from`.
-            // Walks the face fan around the vertex, which is the only way to
-            // recover adjacency: a set has no order and a wrong order produces
-            // overlapping triangles.
-            auto ordered_ring = [&](uint32_t v, uint32_t from) {
-                std::vector<uint32_t> ring;
-                std::set<uint32_t> seen;
-                if (from >= nv || vdead[v]) return ring;
-                // Start from the face that contains (v, from).
-                uint32_t seed = UINT32_MAX;
-                for (uint32_t fi : v2f[v]) {
-                    if (fi >= m.faces.size() || !face_alive[fi]) continue;
-                    for (size_t i = 0; i < m.faces[fi].v.size(); ++i) {
-                        const uint32_t u = m.faces[fi].v[i];
-                        const uint32_t w = m.faces[fi].v[(i + 1) % m.faces[fi].v.size()];
-                        if ((u == v && w == from) || (w == v && u == from)) {
-                            seed = fi;
-                            break;
-                        }
-                    }
-                    if (seed != UINT32_MAX) break;
-                }
-                if (seed == UINT32_MAX) return ring;
-                // Walk forward from `from` through the fan, then wrap back.
-                uint32_t cur = from;
-                uint32_t prev = v;
-                for (size_t step = 0; step < m.faces.size() + 2; ++step) {
-                    uint32_t next = UINT32_MAX;
-                    for (uint32_t fi : v2f[v]) {
-                        if (fi >= m.faces.size() || !face_alive[fi]) continue;
-                        const Face& f = m.faces[fi];
-                        for (size_t i = 0; i < f.v.size(); ++i) {
-                            if (f.v[i] != v) continue;
-                            const uint32_t u = f.v[(i + 1) % f.v.size()];
-                            const uint32_t w = f.v[(i + f.v.size() - 1) % f.v.size()];
-                            if (u == prev && w != v) { next = w; break; }
-                            if (w == prev && u != v) { next = u; break; }
-                        }
-                        if (next != UINT32_MAX) break;
-                    }
-                    if (next == UINT32_MAX || next == from) break;
-                    if (seen.insert(next).second) ring.push_back(next);
-                    prev = cur;
-                    cur = next;
-                    if (cur == from) break;
-                }
-                return ring;
-            };
-
-            // The two vertices opposite the (a, b) edge.
-            uint32_t c = UINT32_MAX, d = UINT32_MAX;
-            for (uint32_t fi : v2f[a]) {
-                if (fi >= m.faces.size() || !face_alive[fi]) continue;
-                const Face& f = m.faces[fi];
-                if (f.v.size() != 3) continue;
-                if (!(f.v[0] == b || f.v[1] == b || f.v[2] == b)) continue;
-                for (uint32_t x : f.v) {
-                    if (x != a && x != b) {
-                        if (c == UINT32_MAX) c = x;
-                        else if (x != c) d = x;
-                    }
-                }
-            }
-            if (c == UINT32_MAX || d == UINT32_MAX) {
-                continue;  // not an interior edge; the earlier checks caught this
-            }
-
-            // b's side: c -> (b's other neighbours) -> d
-            const std::vector<uint32_t> ring_b = ordered_ring(b, c);
-            // a's side: c -> (a's other neighbours) -> d, traversed the other way
-            std::vector<uint32_t> ring_a = ordered_ring(a, c);
-            std::reverse(ring_a.begin(), ring_a.end());
-
-            hole.push_back(c);
-            for (uint32_t x : ring_b) {
-                if (x != a && x != d) hole.push_back(x);
-            }
-            hole.push_back(d);
-            for (uint32_t x : ring_a) {
-                if (x != b && x != c) hole.push_back(x);
-            }
-            // Drop any repeat: a repeated vertex would make a zero-area fan
-            // triangle, and a zero-area triangle is a degenerate.
-            std::set<uint32_t> uniq;
-            std::vector<uint32_t> clean;
-            for (uint32_t x : hole) {
-                if (x == UINT32_MAX || x == a || x == b) continue;
-                if (uniq.insert(x).second) clean.push_back(x);
-            }
-            hole = clean;
-        }
-
+        // No hole retriangulation: an interior edge collapse under the
+        // link condition leaves no hole. Folding b's faces into a (below)
+        // closes the surface by construction — the two faces that shared
+        // the edge degenerate and die, every other incident face survives
+        // with a in b's place. The fan retriangulation that used to sit
+        // here duplicated that already-closed surface whenever its ring
+        // walk produced a loop (measured v4.5: net face change was
+        // exactly -2 per collapse on the sphere cases, so the fan was
+        // dead weight at best and duplicate geometry at worst).
         // Fold b's faces into a. Faces that become slivers die, and a dying face
         // must be removed from every vertex's list or the adjacency rots.
         std::vector<uint32_t> touched;
@@ -708,45 +655,11 @@ bool decimate_qem(Mesh& m, float ratio, int max_collapses) {
         vdead[b] = true;
         ++collapses;
 
-        // Close the hole the collapse left. Without this the surface is torn
-        // open, which measured as 100-140 boundary edges and up to 93% volume
-        // loss -- worse than the vertex clustering it was meant to replace.
-        if (hole.size() >= 3) {
-            // Add a live face slot for each new triangle.
-            for (size_t i = 1; i + 1 < hole.size(); ++i) {
-                Face nf;
-                nf.v = {a, hole[i], hole[i + 1]};
-                bool dup = false;
-                for (size_t k = 0; k < nf.v.size(); ++k) {
-                    if (nf.v[k] == nf.v[(k + 1) % nf.v.size()]) dup = true;
-                }
-                if (dup) continue;
-                const uint32_t nfi = static_cast<uint32_t>(m.faces.size());
-                m.faces.push_back(nf);
-                face_alive.push_back(true);
-                face_n.resize(m.faces.size(), Vec3{0, 1, 0});
-                v2f[a].push_back(nfi);
-                for (size_t k = 1; k + 1 < hole.size(); ++k) {
-                    v2f[hole[k]].push_back(nfi);
-                    v2f[hole[k + 1]].push_back(nfi);
-                }
-                for (size_t k = 1; k + 1 < hole.size(); ++k) {
-                    bump_edge(hole[k], hole[k + 1], +1);
-                }
-                if (hole.size() >= 2) {
-                    bump_edge(a, hole[1], +1);
-                    bump_edge(a, hole[hole.size() - 1], +1);
-                }
-                ++live_faces;
-            }
-        }
-
         // Re-cost only the faces that now touch a. This is the whole reason the
         // loop is linear-ish rather than quadratic.
         for (uint32_t fi : v2f[a]) touched.push_back(fi);
         for (uint32_t fi : touched) {
             if (fi >= m.faces.size() || !face_alive[fi]) continue;
-            face_n[fi] = face_normal(m, static_cast<int>(fi));
             push_edges_of_face(fi);
         }
     }

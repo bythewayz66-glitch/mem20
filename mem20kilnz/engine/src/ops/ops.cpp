@@ -4467,7 +4467,9 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         const std::string gname = require_str(op, "graph", "");
         NodeGraph* g = s.graph_named(gname);
         if (!g) return fail("graph_node: no graph named '" + gname + "'");
-        const std::string type = require_str(op, "type", "");
+        // Canonicalise legacy transform-node aliases (translate/rotate/
+        // scale -> mesh_*) so the stored type is never the ambiguous name.
+        const std::string type = graph_canonical_node_type(require_str(op, "type", ""));
         // A `group` node instantiates another graph, so its sockets are that
         // graph's exposed parameters rather than a static signature. It is
         // not in the registry, and a target graph with no parameters cannot

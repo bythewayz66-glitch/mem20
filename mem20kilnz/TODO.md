@@ -7102,3 +7102,66 @@ Branch `kilnz/v4.5/import-export-fixes`, base `63ac445` (main,
   files import 100x smaller per their centimetre declaration.
   Evidence in `tests/test_v45_import_export.py` (9 tests) plus
   the updated Blender pin in `tests/test_p3_interop.py`.
+
+## v4.5 slice 4 — geometry fixes (Dec 11, 2026)
+
+Branch `kilnz/v4.5/geometry-fixes`, base `3f3c30c` (main,
+532 ops). Three items from Jesse's v4.5 list; no new ops.
+
+- [x] **QEM decimator face inversion fixed at root.** Measured
+  before: 32-segment sphere LOD1/2/3 carried 51/50/39 flipped
+  faces (decimate ratio 0.5: 69), repaired after the fact by
+  `geo_lod_autorepair`. Root cause: the flip guard only examined
+  faces containing both collapse endpoints — the two faces that
+  die in the collapse — and never the surviving incident faces
+  whose geometry moves. Fix in `decimate_qem.cpp`: every surviving
+  incident face is tested with post-collapse positions against its
+  own current normal (reject at dot <= 0.2), anchored against the
+  carried vertex normals (reject at dot <= 0.15) so gradual
+  rotation over many collapses cannot accumulate into a flip; the
+  duplicate hole-fan retriangulation is removed (an interior edge
+  collapse under the link condition leaves no hole; net face change
+  measured exactly -2 per collapse, so the fan was dead weight at
+  best and duplicate geometry at worst). Measured after: 0 flipped
+  faces at LOD1/2/3 and decimate ratios 0.6/0.5/0.3/0.15/0.08,
+  ceilings exact (576/288/144 of 960; acceptance asset
+  1324/662/330), watertight, boundary/nonmanifold/degenerate 0,
+  autorepair a no-op (`meshes_repaired` 0). Silhouette decimate
+  IoU on the same sphere improved 0.9217 -> 0.9978. The G09 test
+  pin was updated with the reason; autorepair stays as the repair
+  path for LODs built by anything else. Honest note: the
+  defect-survey flipped metric is centroid-based and invalid for
+  non-convex meshes (a torus measures 192 flipped before any
+  decimation) — that metric, not the decimator, is what a torus
+  number would need fixed.
+- [x] **LOD UV seam smear.** Collapse cost is seam-aware: an edge
+  whose endpoints' representative UVs differ by more than 0.2 UV
+  units (different charts) is priced as a last resort
+  (+10000 * duv^2), so same-chart collapses are taken first but a
+  level can still reach its ceiling; cross-chart merges keep the
+  survivor's chart UV instead of averaging into empty UV space.
+  Measured on the acceptance asset (subdivided sphere, box UVs):
+  UV deviation vs LOD0 mean 0.010/0.022/0.035 -> 0.0059/0.0225/
+  0.0316 and max 0.50/0.45/0.40 -> 0.0811 at LOD1/2/3, ceilings
+  exact, skin/shape-key carrying unchanged. This is seam-aware,
+  not seam-exact: per-vertex UVs still cannot represent two charts
+  at one vertex, so a seam vertex keeps its dominant chart.
+- [x] **Translate asymmetry settled.** The `translate`/`rotate`/
+  `scale` ops move a scene node's transform; the graph nodes baked
+  into vertices under the same names. Graph transform nodes are
+  renamed `mesh_translate` / `mesh_rotate` / `mesh_scale`
+  (registry, evaluation, `graph_types`); the old names are
+  accepted only as aliases canonicalised on creation and load
+  (`graph_canonical_node_type`), never advertised, so no
+  advertised name means two operations. Behaviour change named:
+  `graph_node` with type `translate` now stores and reports
+  `mesh_translate`; saved graphs with old type names load
+  canonicalised; error messages name the `mesh_*` type. RPC.md
+  graph_node and translate rows state both semantics. No op
+  renamed, DSL unchanged, V1 no-verb count unchanged at 42.
+- **Honestly not carried:** seam-exact decimation (vertex
+  splitting at UV seams) not built — seam-aware cost is the
+  measured fix; centroid-based flipped metric invalid for
+  non-convex meshes (pre-existing, named above). Evidence in
+  `tests/test_v45_geometry.py` plus updated pins in
+  `tests/test_p13g.py` and `tests/test_lods.py`.

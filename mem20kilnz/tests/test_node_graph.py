@@ -57,7 +57,7 @@ def test_every_node_type_advertises_its_sockets(kiln):
     types = kiln.op({"op": "graph_types"})["data"]["types"]
     by_name = {t["type"]: t for t in types}
     for expected in ("primitive", "union", "difference", "intersect", "remesh",
-                     "displace", "translate", "output"):
+                     "displace", "mesh_translate", "mesh_rotate", "mesh_scale", "output"):
         assert expected in by_name, expected
     prim = {i["name"]: i["type"] for i in by_name["primitive"]["inputs"]}
     assert prim == {"primitive": "string", "size": "vec3", "segments": "int"}
@@ -81,7 +81,7 @@ def test_graph_produces_a_measured_watertight_mesh(kiln):
     new_graph(kiln)
     sphere_node(kiln, "g", "A")
     sphere_node(kiln, "g", "B")
-    node(kiln, "g", "translate", "tB")
+    node(kiln, "g", "mesh_translate", "tB")
     put(kiln, "g", "tB", "offset", [1, 0, 0])
     link(kiln, "g", "tB", "mesh", "B")
     node(kiln, "g", "union", "u")
@@ -116,7 +116,7 @@ def test_graph_matches_the_op_sequence_it_represents(kiln):
     new_graph(kiln)
     sphere_node(kiln, "g", "A")
     sphere_node(kiln, "g", "B")
-    node(kiln, "g", "translate", "tB")
+    node(kiln, "g", "mesh_translate", "tB")
     put(kiln, "g", "tB", "offset", [1, 0, 0])
     link(kiln, "g", "tB", "mesh", "B")
     node(kiln, "g", "union", "u")
@@ -207,7 +207,7 @@ def test_deleting_a_node_repairs_the_links_after_it(kiln):
     silently start feeding the wrong node."""
     new_graph(kiln)
     sphere_node(kiln, "g", "A")
-    node(kiln, "g", "translate", "mid")
+    node(kiln, "g", "mesh_translate", "mid")
     link(kiln, "g", "mid", "mesh", "A")
     node(kiln, "g", "output", "o")
     link(kiln, "g", "o", "mesh", "mid")
@@ -246,8 +246,8 @@ def test_two_graphs_are_independent(kiln):
 def test_a_cycle_names_the_node_and_the_path(kiln):
     new_graph(kiln)
     node(kiln, "g", "primitive", "src")
-    node(kiln, "g", "translate", "T1")
-    node(kiln, "g", "translate", "T2")
+    node(kiln, "g", "mesh_translate", "T1")
+    node(kiln, "g", "mesh_translate", "T2")
     link(kiln, "g", "T1", "mesh", "src")
     link(kiln, "g", "T2", "mesh", "T1")
     link(kiln, "g", "T1", "mesh", "T2")
@@ -283,13 +283,13 @@ def test_output_with_nothing_linked_says_what_it_needs(kiln):
 
 def test_an_unwired_mesh_input_reports_empty_rather_than_working_on_nothing(kiln):
     new_graph(kiln)
-    node(kiln, "g", "translate", "t")
+    node(kiln, "g", "mesh_translate", "t")
     node(kiln, "g", "output", "o")
     link(kiln, "g", "o", "mesh", "t")
     with pytest.raises(OpFailed) as exc:
         kiln.op({"op": "graph_evaluate", "graph": "g"})
     message = str(exc.value)
-    assert "translate" in message
+    assert "mesh_translate" in message
     assert "empty" in message
     assert "'t'" in message
 
@@ -347,7 +347,7 @@ def test_a_boolean_that_cannot_resolve_says_so(kiln):
     new_graph(kiln)
     node(kiln, "g", "primitive", "A")
     put(kiln, "g", "A", "primitive", "cube")
-    node(kiln, "g", "translate", "far")
+    node(kiln, "g", "mesh_translate", "far")
     put(kiln, "g", "far", "offset", [50, 0, 0])
     link(kiln, "g", "far", "mesh", "A")
     node(kiln, "g", "intersect", "i")

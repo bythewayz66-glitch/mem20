@@ -14,9 +14,9 @@
 // Node types and their sockets:
 //
 //   primitive(primitive:string, size:vec3, segments:int) -> mesh
-//   translate(mesh, offset:vec3)                        -> mesh
-//   rotate(mesh, degrees:vec3)                          -> mesh
-//   scale(mesh, factor:vec3)                             -> mesh
+//   mesh_translate(mesh, offset:vec3)                   -> mesh
+//   mesh_rotate(mesh, degrees:vec3)                     -> mesh
+//   mesh_scale(mesh, factor:vec3)                       -> mesh
 //   join(a:mesh, b:mesh)                                -> mesh
 //   union(a:mesh, b:mesh, resolution:int)                -> mesh
 //   difference(a:mesh, b:mesh, resolution:int)           -> mesh
@@ -29,6 +29,14 @@
 //   scene_mesh(name:string, stack:int)                   -> mesh
 //   group(<the target graph's parameters>)               -> mesh
 //   output(mesh)                                         -> mesh
+//
+// The transform nodes bake into the mesh vertices — a graph value has no
+// scene node to move — while the `translate` / `rotate` / `scale` ops move
+// a scene node's transform and leave vertices alone. Same name, different
+// operation was a recorded asymmetry; since v4.5 the nodes are
+// `mesh_translate` / `mesh_rotate` / `mesh_scale`, and the old node names
+// survive only as aliases canonicalised by graph_canonical_node_type on
+// creation and load, never advertised by graph_types.
 //
 // `op` is the op algebra (v2.0 P9 slice 2): one node type whose `op` socket
 // names a Kilnz op, and whose remaining sockets are that op's parameters
@@ -113,13 +121,13 @@ const std::vector<NodeDef>& registry() {
          {{"primitive", SockValue::Type::String, SockValue::of_string("cube")},
           {"size", SockValue::Type::Vec3, SockValue::of_vec3({1, 1, 1})},
           {"segments", SockValue::Type::Int, SockValue::of_int(24)}}},
-        {"translate",
+        {"mesh_translate",
          {{"mesh", SockValue::Type::Mesh, SockValue{}},
           {"offset", SockValue::Type::Vec3, SockValue::of_vec3({0, 0, 0})}}},
-        {"rotate",
+        {"mesh_rotate",
          {{"mesh", SockValue::Type::Mesh, SockValue{}},
           {"degrees", SockValue::Type::Vec3, SockValue::of_vec3({0, 0, 0})}}},
-        {"scale",
+        {"mesh_scale",
          {{"mesh", SockValue::Type::Mesh, SockValue{}},
           {"factor", SockValue::Type::Vec3, SockValue::of_vec3({1, 1, 1})}}},
         {"join",
@@ -219,9 +227,23 @@ const OpSpec* find_op_spec(const std::string& op) {
     return nullptr;
 }
 
+}  // namespace
+
+std::string graph_canonical_node_type(const std::string& type) {
+    // Legacy aliases from before the v4.5 rename. Accepted on creation and
+    // load, canonicalised immediately, never advertised.
+    if (type == "translate") return "mesh_translate";
+    if (type == "rotate") return "mesh_rotate";
+    if (type == "scale") return "mesh_scale";
+    return type;
+}
+
+namespace {
+
 const NodeDef* find_def(const std::string& type) {
+    const std::string canon = graph_canonical_node_type(type);
     for (const NodeDef& d : registry()) {
-        if (type == d.type) return &d;
+        if (canon == d.type) return &d;
     }
     return nullptr;
 }
@@ -308,19 +330,19 @@ bool run_node(const std::string& type, const std::vector<SockValue>& in, SockVal
         return true;
     }
 
-    if (type == "translate" || type == "rotate" || type == "scale") {
+    if (type == "mesh_translate" || type == "mesh_rotate" || type == "mesh_scale") {
         const Mesh* src = mesh_at(0);
         if (!src) {
             err = type + ": the mesh input is empty or not a mesh";
             return false;
         }
         Vec3 t{0, 0, 0}, r{0, 0, 0}, s{1, 1, 1};
-        if (type == "translate") t = in[1].v;
-        else if (type == "rotate") r = in[1].v;
+        if (type == "mesh_translate") t = in[1].v;
+        else if (type == "mesh_rotate") r = in[1].v;
         else s = in[1].v;
-        if (type == "scale") {
+        if (type == "mesh_scale") {
             if (std::fabs(s.x) < 1e-6f || std::fabs(s.y) < 1e-6f || std::fabs(s.z) < 1e-6f) {
-                err = "scale: factor must be non-zero on every axis";
+                err = "mesh_scale: factor must be non-zero on every axis";
                 return false;
             }
         }
@@ -1070,7 +1092,7 @@ void graphs_from_json(const nlohmann::json& arr, std::vector<NodeGraph>& out) {
             for (const auto& jn : jg["nodes"]) {
                 GraphNode n;
                 n.name = jn.value("name", "node");
-                n.type = jn.value("type", "");
+                n.type = graph_canonical_node_type(jn.value("type", ""));
                 n.target_graph = jn.value("target_graph", "");
                 n.x = jn.value("x", 0);
                 n.y = jn.value("y", 0);

@@ -925,6 +925,12 @@ GraphResult evaluate_graph_in(const std::vector<NodeGraph>& all, const NodeGraph
 
 /// Names of every registered node type, for discovery.
 std::vector<std::string> graph_node_types();
+/// Canonical graph node type name. The transform nodes bake into mesh
+/// vertices, unlike the same-named scene ops that move a node, so since
+/// v4.5 they are `mesh_translate` / `mesh_rotate` / `mesh_scale`; the old
+/// names are accepted here as documented aliases and canonicalised on
+/// creation and load, so no advertised name means two operations.
+std::string graph_canonical_node_type(const std::string& type);
 /// Input socket names and types for a node type, empty if the type is unknown.
 /// `op` returns its two base sockets (`op`, `mesh`); the op-specific
 /// sockets come from graph_op_inputs once the op is chosen. `group` returns

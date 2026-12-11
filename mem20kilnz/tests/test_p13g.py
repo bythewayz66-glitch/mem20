@@ -30,12 +30,13 @@ Ground truth recorded here so a regression has to argue with a number:
 - A cube's cost per pixel is 12 total, 0 invisible, 22326 covered
   pixels over six views.
 - Silhouette decimate on a 32-segment sphere at ratio 0.5 lands at
-  480 triangles with IoU 0.9217 against the original; undo restores
+  480 triangles with IoU 0.9978 against the original (0.9217
+  before the v4.5 decimator flip fix); undo restores
   960. A plane is refused because it is not a closed surface.
-- LOD autorepair on a 32-segment sphere's LODs finds and fixes
-  51/51, 50/50 and 39/39 flipped faces on levels 1-3 — the QEM
-  decimator genuinely inverts faces (a re-imported LOD1 GLB measures
-  51 flipped faces before repair, 0 after). Holes are 0 throughout.
+- LOD autorepair on a 32-segment sphere's LODs finds 0 flipped
+  faces on levels 1-3 since the v4.5 decimator fix (it used to find
+  and fix 51/51, 50/50 and 39/39 — the QEM flip guard only tested
+  the faces that die in a collapse). Holes are 0 throughout.
 - A cube is symmetric on plane x = 0 with score 0.0. A grab sculpt
   of 0.3 breaks it (score 0.039); a grab of 0.05 is repaired back to
   score 0.0 with max move 0.025 and 8/8 vertices paired. The 0.3
@@ -405,7 +406,9 @@ def test_g08_silhouette_decimate_sphere(kiln):
     assert data["triangles_before"] == 960
     assert data["triangles_after"] == 480
     assert data["ratio_used"] == pytest.approx(0.5)
-    assert data["silhouette_iou"] == pytest.approx(0.9217, abs=0.001)
+    # v4.5 decimator flip fix: was 0.9217 with 69 inverted faces
+    # eating the silhouette; now 0.9978 with none.
+    assert data["silhouette_iou"] == pytest.approx(0.9978, abs=0.001)
     assert data["threshold_met"] is True
     assert data["attempts"] == 1
 
@@ -429,21 +432,23 @@ def test_g08_silhouette_decimate_refuses_open_mesh(kiln):
 # ---------------------------------------------------------------------------
 
 
-def test_g09_lod_autorepair_fixes_decimator_flips(kiln, tmp_path):
+def test_g09_lod_autorepair_noop_after_decimator_fix(kiln, tmp_path):
     _sphere(kiln)
     kiln.op({"op": "lod", "levels": 3})
     data = kiln.op({"op": "geo_lod_autorepair"})["data"]
-    assert data["meshes_repaired"] == 3
+    # v4.5: the decimator no longer inverts faces (was 51/50/39 flips
+    # on levels 1-3), so autorepair is a no-op on its own output. The
+    # op stays as the repair path for LODs built by anything else.
+    assert data["meshes_repaired"] == 0
     assert len(data["levels"]) == 3
-    # The QEM decimator inverts faces; the repair finds and fixes them.
     assert [(lv["flips_found"], lv["flips_fixed"]) for lv in data["levels"]] == [
-        (51, 51),
-        (50, 50),
-        (39, 39),
+        (0, 0),
+        (0, 0),
+        (0, 0),
     ]
     assert all(lv["holes_found"] == 0 and lv["holes_fixed"] == 0 for lv in data["levels"])
     assert [lv["triangles_after"] for lv in data["levels"]] == [576, 288, 144]
-    # The repaired LOD1 really is clean when re-exported and re-imported.
+    # LOD1 really is clean when exported and re-imported.
     kiln.op({"op": "export_lods", "path": str(tmp_path / "ball"), "format": "glb"})
     kiln.op({"op": "new"})
     kiln.op({"op": "import", "path": str(tmp_path / "ball_LOD1.glb")})

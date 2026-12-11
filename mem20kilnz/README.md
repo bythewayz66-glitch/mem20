@@ -292,6 +292,21 @@ not a roadmap.
   collapse mapping, so LOD GLB files carry morph targets, and
   GLB import reads morph targets back as shape keys. No new ops
   (532). Evidence in `tests/test_v45_import_export.py`.
+- **Geometry fixes (v4.5 slice 4).** QEM decimation no longer
+  inverts faces: the flip guard now tests every surviving incident
+  face (it used to test only the two faces that die in the collapse),
+  anchored against the carried vertex normals so gradual rotation
+  cannot accumulate into a flip, and the duplicate hole-fan
+  retriangulation is gone. A 32-segment sphere's LOD1/2/3 went from
+  51/50/39 flipped faces to 0/0/0 with ceilings exact, so
+  `geo_lod_autorepair` is a no-op on those cases. Collapse cost is
+  seam-aware and cross-chart UVs are never averaged: acceptance-asset
+  LOD UV deviation max fell from 0.50/0.45/0.40 to 0.0811 at every
+  level. Graph transform nodes are renamed `mesh_translate` /
+  `mesh_rotate` / `mesh_scale` (they bake into vertices; the
+  `translate`/`rotate`/`scale` ops move a scene node) with the old
+  names as canonicalised aliases. No new ops (532). Evidence in
+  `tests/test_v45_geometry.py`.
 - **Mesh operations** including decimation, normals, booleans, remesh, smoothing,
   subdivision (loop, Catmull-Clark), wireframe, shrinkwrap, symmetrize, extrude,
   bevel, and per-vertex transform ops.

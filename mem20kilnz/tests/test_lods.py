@@ -30,10 +30,12 @@ checker texture, two-bone skin, one Sun + one Point):
   pins the measured drift so a worse decimator cannot slip in.
 - UVs survive as per-vertex UVs (averaged on collapse from the
   largest-area incident face's corner UV). Measured against the
-  nearest same-position original UV: mean deviation 0.010 / 0.022 /
-  0.035 at LOD1/2/3, max 0.50 / 0.45 / 0.40 at the box-projection
-  seams, where two charts' UVs are averaged. The texture still maps
-  at every level; the seams smear, and the numbers say by how much.
+  nearest same-position original UV: mean deviation 0.0059 / 0.0225 /
+  0.0316 at LOD1/2/3, max 0.0811 at every level since the v4.5
+  seam-aware collapse cost (was max 0.50 / 0.45 / 0.40 at the
+  box-projection seams, where two charts' UVs were averaged into
+  empty UV space). The texture maps at every level and the seams
+  no longer dissolve into it.
 - Skin weights sum to 1 at every level (max deviation 0.0 measured).
 - A cube (12 triangles) cannot be reduced to a 1-triangle LOD3, so
   the `lod` op refuses it with the ceiling in the message and stores
@@ -266,7 +268,8 @@ def test_lod_uv_deviation_is_bounded(kiln, tmp_path):
     for level in (1, 2, 3):
         mean, worst = _uv_deviation(base, tmp_path / f"hero_LOD{level}.glb")
         assert mean < 0.1, f"LOD{level} mean UV deviation {mean:.4f}"
-        assert worst < 0.6, f"LOD{level} worst UV deviation {worst:.4f}"
+        # v4.5 seam-aware cost: worst was 0.50/0.45/0.40, now 0.0811.
+        assert worst < 0.15, f"LOD{level} worst UV deviation {worst:.4f}"
         g, bin_ = _glb(tmp_path / f"hero_LOD{level}.glb")
         prim = g["meshes"][0]["primitives"][0]
         for u in _accessor(g, bin_, prim["attributes"]["TEXCOORD_0"]):

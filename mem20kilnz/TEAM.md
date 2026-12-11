@@ -330,6 +330,16 @@ into LOD morph targets (GLB import reads morphs back). No new
 ops; 532 stands. Measured in
 `tests/test_v45_import_export.py`. See the v4.5 slice 3 section
 in `TODO.md`.
+v4.5 slice 4 (geometry fixes) is done on branch
+`kilnz/v4.5/geometry-fixes`: QEM decimation inverts no faces on
+the sphere cases (51/50/39 flipped at LOD1/2/3 before, 0/0/0
+after, ceilings exact, autorepair a no-op), collapse cost is
+seam-aware with no cross-chart UV averaging (LOD UV deviation max
+0.50/0.45/0.40 → 0.0811), and graph transform nodes are
+`mesh_translate`/`mesh_rotate`/`mesh_scale` with the old names as
+canonicalised aliases. No new ops; 532 stands. Measured in
+`tests/test_v45_geometry.py`. See the v4.5 slice 4 section in
+`TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

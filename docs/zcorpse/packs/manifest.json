@@ -1,0 +1,18 @@
+{
+  "packs": {
+    "tower": {
+      "name": "tower",
+      "version": 1,
+      "url": "https://github.com/bythewayz66-glitch/mem20zcorps/releases/download/v1.25.1/tower.pck",
+      "sha256": "4f4f264e914100ed7dcc8a144e2398a3c006dbd21f18c62705c9b79b18cfcc12",
+      "bytes": 19290496
+    },
+    "track": {
+      "name": "track",
+      "version": 1,
+      "url": "https://github.com/bythewayz66-glitch/mem20zcorps/releases/download/v1.25.1/track.pck",
+      "sha256": "569ce76f4ffee041dcf8480606d231ee73182901ea645e9f4e60e070e99a28b2",
+      "bytes": 2803248
+    }
+  }
+}

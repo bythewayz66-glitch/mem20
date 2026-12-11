@@ -1,0 +1,181 @@
+diff --git a/mem20kilnz/engine/src/agent/agent.cpp b/mem20kilnz/engine/src/agent/agent.cpp
+index 9a3a3fd4..27bc5991 100644
+--- a/mem20kilnz/engine/src/agent/agent.cpp
++++ b/mem20kilnz/engine/src/agent/agent.cpp
+@@ -1,9 +1,11 @@
+ #include "agent.hpp"
++#include "../core/rpc.hpp"
+ 
+ #include <algorithm>
+ #include <cctype>
+ #include <cstdlib>
+ #include <fstream>
++#include <set>
+ #include <sstream>
+ #include <unistd.h>
+ #include <unordered_map>
+@@ -311,6 +313,148 @@ AgentReply apply_and_reply(Document& doc, const nlohmann::json& ops) {
+     return r;
+ }
+ 
++// Generic DSL passthrough for dispatched ops that have no hand-written verb.
++//
++// The DSL is a convenience surface over the same dispatcher, so an op with no
++// verb is still reachable over JSON-RPC — but not from the DSL, which is the
++// surface an agent actually types. Rather than hand-write 40-odd near-identical
++// branches, any verb that is a dispatched op name is accepted here and its
++// tokens are turned into the op JSON:
++//
++//     <op> [subject] [k=v ...]        e.g.  set_translation Box y=2
++//     <op> {json}                     e.g.  set_material {"target":"Box","roughness":0.4}
++//
++// The subject is the first bare token. Which key it lands under depends on the
++// op family, because the op signatures disagree: `name` for clip_* and
++// graph_create, `graph` for the other graph_*, `target` for everything else
++// (resolve_node reads `target`). A single rule made every graph_* call fail
++// with "no graph named ''", which is why the family split is explicit.
++//
++// Values are typed by shape: `[a,b,c]` -> array, `true`/`false` -> bool,
++// a number -> number, anything else -> string. That is enough for every op in
++// the gap list; an op needing a nested object takes the `{json}` form.
++bool dsl_passthrough(const std::string& c, const std::vector<std::string>& t,
++                     nlohmann::json& ops) {
++    static const std::set<std::string> kOps = [] {
++        std::set<std::string> s;
++        for (const auto& n : rpc::op_names()) s.insert(n);
++        return s;
++    }();
++    if (!kOps.count(c)) return false;
++
++    nlohmann::json op = {{"op", c}};
++    size_t i = 1;
++    if (i < t.size() && t[i].size() > 1 && t[i][0] == '{') {
++        std::string blob = t[i];
++        for (size_t j = i + 1; j < t.size(); ++j) blob += " " + t[j];
++        try {
++            nlohmann::json body = nlohmann::json::parse(blob);
++            if (body.is_object())
++                for (auto it = body.begin(); it != body.end(); ++it) op[it.key()] = it.value();
++        } catch (const std::exception&) {
++            return false;  // not JSON after all; let the intent layer try
++        }
++        ops = nlohmann::json::array({op});
++        return true;
++    }
++    if (i < t.size() && t[i].find('=') == std::string::npos) {
++        const std::string& subj = t[i];
++        if (c.rfind("clip_", 0) == 0 || c == "graph_create")
++            op["name"] = subj;
++        else if (c.rfind("graph_", 0) == 0)
++            op["graph"] = subj;
++        else
++            op["target"] = subj;
++        ++i;
++    }
++    for (; i < t.size(); ++i) {
++        const std::string& tok = t[i];
++        const size_t eq = tok.find('=');
++        if (eq == std::string::npos || eq == 0) continue;
++        const std::string key = tok.substr(0, eq);
++        const std::string val = tok.substr(eq + 1);
++        if (val.size() >= 2 && val.front() == '[' && val.back() == ']') {
++            nlohmann::json arr = nlohmann::json::array();
++            std::stringstream ss(val.substr(1, val.size() - 2));
++            std::string item;
++            while (std::getline(ss, item, ',')) {
++                try {
++                    arr.push_back(std::stod(item));
++                } catch (const std::exception&) {
++                    arr.push_back(item);
++                }
++            }
++            op[key] = arr;
++        } else if (val == "true" || val == "false") {
++            op[key] = (val == "true");
++        } else {
++            try {
++                size_t used = 0;
++                const double d = std::stod(val, &used);
++                if (used == val.size())
++                    op[key] = d;
++                else
++                    op[key] = val;
++            } catch (const std::exception&) {
++                op[key] = val;
++            }
++        }
++    }
++    ops = nlohmann::json::array({op});
++    return true;
++}
++
++// The dispatched ops that have no hand-written verb, listed explicitly so the
++// op-sync gate can see each one is supported. The parsing lives in
++// dsl_passthrough; this is only the registry, and it is consulted AFTER the
++// intent layer so it cannot shadow a phrase the intent layer owns.
++bool dsl_passthrough_verb(const std::string& c, const std::vector<std::string>& t,
++                          nlohmann::json& ops) {
++    if (c == "boolean") return dsl_passthrough(c, t, ops);
++    if (c == "clip_create") return dsl_passthrough(c, t, ops);
++    if (c == "clip_delete") return dsl_passthrough(c, t, ops);
++    if (c == "clip_list") return dsl_passthrough(c, t, ops);
++    if (c == "clip_set") return dsl_passthrough(c, t, ops);
++    if (c == "delete_faces") return dsl_passthrough(c, t, ops);
++    if (c == "displace") return dsl_passthrough(c, t, ops);
++    if (c == "duplicate_faces") return dsl_passthrough(c, t, ops);
++    if (c == "flip_normals") return dsl_passthrough(c, t, ops);
++    if (c == "graph_create") return dsl_passthrough(c, t, ops);
++    if (c == "graph_delete") return dsl_passthrough(c, t, ops);
++    if (c == "graph_delete_node") return dsl_passthrough(c, t, ops);
++    if (c == "graph_evaluate") return dsl_passthrough(c, t, ops);
++    if (c == "graph_info") return dsl_passthrough(c, t, ops);
++    if (c == "graph_link") return dsl_passthrough(c, t, ops);
++    if (c == "graph_node") return dsl_passthrough(c, t, ops);
++    if (c == "graph_set") return dsl_passthrough(c, t, ops);
++    if (c == "graph_types") return dsl_passthrough(c, t, ops);
++    if (c == "graph_unlink") return dsl_passthrough(c, t, ops);
++    if (c == "import_fbx") return dsl_passthrough(c, t, ops);
++    if (c == "key") return dsl_passthrough(c, t, ops);
++    if (c == "loop_cut") return dsl_passthrough(c, t, ops);
++    if (c == "remesh") return dsl_passthrough(c, t, ops);
++    if (c == "retarget") return dsl_passthrough(c, t, ops);
++    if (c == "select_edge_loop") return dsl_passthrough(c, t, ops);
++    if (c == "select_edge_ring") return dsl_passthrough(c, t, ops);
++    if (c == "select_edges") return dsl_passthrough(c, t, ops);
++    if (c == "select_faces") return dsl_passthrough(c, t, ops);
++    if (c == "select_more") return dsl_passthrough(c, t, ops);
++    if (c == "select_vertices") return dsl_passthrough(c, t, ops);
++    if (c == "select_verts") return dsl_passthrough(c, t, ops);
++    if (c == "set_camera") return dsl_passthrough(c, t, ops);
++    if (c == "set_material") return dsl_passthrough(c, t, ops);
++    if (c == "set_rotation") return dsl_passthrough(c, t, ops);
++    if (c == "set_scale") return dsl_passthrough(c, t, ops);
++    if (c == "set_translation") return dsl_passthrough(c, t, ops);
++    if (c == "shade_flat") return dsl_passthrough(c, t, ops);
++    if (c == "shade_smooth") return dsl_passthrough(c, t, ops);
++    if (c == "skin") return dsl_passthrough(c, t, ops);
++    if (c == "to_ground") return dsl_passthrough(c, t, ops);
++    if (c == "to_sphere") return dsl_passthrough(c, t, ops);
++    if (c == "weld_distance") return dsl_passthrough(c, t, ops);
++    return false;
++}
++
+ bool dsl_command(const std::string& line, nlohmann::json& ops) {
+     auto t = split_ws(line);
+     if (t.empty()) return false;
+@@ -3567,6 +3711,15 @@ AgentReply interpret(const std::string& input, Document& doc, const AgentConfig&
+     nlohmann::json ops;
+     if (dsl_command(line, ops)) return apply_and_reply(doc, ops);
+     if (nl_intent(line, doc, ops)) return apply_and_reply(doc, ops);
++    // Last resort: a bare dispatched op name with no hand-written verb and no
++    // intent match. It runs after nl_intent on purpose — the intent layer owns
++    // phrases like "select_faces region top", and a first-match passthrough
++    // would shadow it (measured: it broke test_mesh_edit_changes_face_count).
++    {
++        auto pt = split_ws(line);
++        if (!pt.empty() && dsl_passthrough_verb(lower_copy(pt[0]), pt, ops))
++            return apply_and_reply(doc, ops);
++    }
+     return call_llm(line, doc, cfg);
+ }
+ 

@@ -5616,22 +5616,161 @@ version is `1:452:fnv1a:6a5a521f8759806d`.
   is worked around in the factory (sanitized before the gate);
   changing the uniquifier itself remains a kernel decision, not
   a factory one — recorded here, not silently fixed.
-- Carried gaps, unchanged by this slice: H17 Alembic `not_built`
-  (no HDF5/Alembic SDK on host, no reader to verify against);
-  the QEM decimator still inverts faces on spheres (Family G's
-  `geo_lod_autorepair` fixes the levels it finds; the decimator
-  itself is not fixed); `translate` asymmetry (op moves the node,
-  graph node bakes the transform — P9 slice 2); lone-edge bevel
-  leaves open corners (P9 slice 1); exporters export the base
-  mesh, not the evaluated stack (P9 slice 1); skin/corner
-  attributes and LOD levels do not survive modifier evaluation or
-  baking (P9 slice 1); `solid_from_mesh` convex-only (P7);
-  single-edge fillet scoped to extruded ends (P7 slice 3); sweep
-  tangent kink at closed-path seam (P7 slice 2); no sketch revolve
-  (P7 slice 4); Blender 5.2 / Godot checks (Pillars 2–5); FBX
-  animation re-import loss (Pillar 2); `rig_check` not wired into
-  `BuildGate.judge()` (Pillar 3); shape keys not carried to LOD
-  levels (Pillar 5); kiln's FBX import mangles kiln-written FBX
-  files (all verts at y=z=1.0; node translations read [1,1,1]) —
-  pre-existing, needs its own investigation (exported FBX itself
-  is proven correct by Blender).
+- Carried gaps, unchanged by this slice: the QEM decimator still
+  inverts faces on spheres (Family G's `geo_lod_autorepair` fixes
+  the levels it finds; the decimator itself is not fixed);
+  `translate` asymmetry (op moves the node, graph node bakes the
+  transform — P9 slice 2); lone-edge bevel leaves open corners
+  (P9 slice 1); exporters export the base mesh, not the evaluated
+  stack (P9 slice 1); skin/corner attributes and LOD levels do
+  not survive modifier evaluation or baking (P9 slice 1);
+  `solid_from_mesh` convex-only (P7); single-edge fillet scoped
+  to extruded ends (P7 slice 3); sweep tangent kink at closed-path
+  seam (P7 slice 2); no sketch revolve (P7 slice 4); Blender 5.2 /
+  Godot checks (Pillars 2–5); FBX animation re-import loss
+  (Pillar 2); `rig_check` not wired into `BuildGate.judge()`
+  (Pillar 3); shape keys not carried to LOD levels (Pillar 5);
+  kiln's FBX import mangles kiln-written FBX files (all verts at
+  y=z=1.0; node translations read [1,1,1]) — pre-existing, needs
+  its own investigation (exported FBX itself is proven correct by
+  Blender). H17 Alembic was `not_built` at this point; it is built
+  in the H17 slice below, which closes v3.0.
+
+## v3.0 H17 Alembic — the last P13 feature (branch `kilnz/v3.0/h17-alembic`)
+
+v3.0 is now fully complete: P13 is 255/255 built and P17 is
+complete. H17 was the only unbuilt P13 feature (slice 8 left it
+`not_built`: no HDF5/Alembic SDK on the host, no Alembic reader
+to verify against). Jesse asked where else the SDK could come
+from (2026-12-10); vcpkg carries Alembic 1.8.12 as a proper port
+with HDF5 support, and it was installed via
+`./vcpkg install 'alembic[hdf5]'` (Alembic 1.8.12 + HDF5 2.3.0 +
+Imath 3.2.3; static libs at `~/workspace/tools/vcpkg/installed/
+x64-linux/lib/`, CMake config at `share/alembic/`). Big native
+builds must run with `TMPDIR=/home/hatch/workspace/.tmp-build`
+— the first HDF5 build died filling the 512 MB /tmp tmpfs.
+
+- **SDK vendored for hermetic builds** (24 MB):
+  `mem20kilnz/engine/third_party/alembic/` — full vcpkg include
+  tree (Alembic, Imath, HDF5 public headers) + the five static
+  libs (`libAlembic.a`, `libImath-3_2.a`, `libhdf5.a`,
+  `libaec.a`, `libsz.a`) + `README.md` (provenance, versions,
+  licenses, refresh instructions). The Makefile links them
+  statically, so the deployed kiln binary needs no Alembic SDK
+  at runtime and the build works on any host, including jnet1
+  and fresh checkouts.
+- **Op:** `interop_alembic` (1 new op, 452 → 453; opset
+  `1:453:fnv1a:ce010474fb40db50`; `ops_generic` 404 → 405).
+  Writer: Ogawa `.abc` via the real SDK — one OPolyMesh per
+  mesh node under an OXform carrying the node's world matrix
+  (skipped when identity), per-vertex normals, facevarying
+  (per-corner) UVs, static single sample. Reader: IFactory
+  auto-detects Ogawa and HDF5-backed archives, walks the tree
+  applying ancestor Xform matrices (row-vector order
+  `M_child * acc`), fans polygons to triangles, resolves
+  indexed geom params, applies the inverse-transpose normal
+  matrix, builds `corner_attr` 3-per-triangle in fan order.
+  Not carried, stated in the result: skinning, animation,
+  materials, lights; node hierarchy flattened. `interop_alembic`
+  is wired into `write_format` / `read_format` (so
+  `interop_roundtrip_gate` accepts `abc`) and into the
+  `FormatCaps` table (geometry + UVs + normals; no skinning,
+  animation, materials, lights, textures or hierarchy; static
+  single sample), so `interop_lossy_predict` /
+  `interop_intent_preserving` / `interop_material_intent` agree
+  about it with every other format.
+- **Matrix convention:** kiln Mat4 is column-vector math
+  (`p' = M*p`); Alembic/Imath is row-vector (`p' = p*M`), so
+  the Imath form is the transpose (`kiln_to_abc` /
+  `abc_to_kiln` in `interop.cpp`). Measured against Blender,
+  not assumed — see the verification below.
+- **Bugs found in the slice (all fixed at root cause):**
+  - *Ogawa mmap segfault on a non-archive file.* The
+    factory's Ogawa reader memory-maps by default and
+    segfaults (exit 139) on a tiny non-archive file instead
+    of refusing it — the `try/catch (std::exception)` in
+    `abc_read` never fires because no exception is thrown.
+    Fixed with a magic pre-flight in `abc_read` (refuse
+    anything without the Ogawa `"Ogawa"` or HDF5
+    `\x89HDF\r\n\x1a\n` signature before touching the SDK)
+    plus `factory.setOgawaReadStrategy(kFileStreams)` so
+    even a truncated magic-matching file throws instead of
+    faulting. A garbage file now returns a clean `ok: false`
+    refusal and the engine stays alive (verified live).
+  - *Vertex-scope UVs arrive in Blender as all zeros.*
+    Blender 5.2.0's Alembic importer reads only facevarying
+    UVs. First fix attempt wrote UVs facevarying from a
+    vector local to `abc_write_mesh` — which exposed the
+    real defect: the Ogawa writer keeps the sample arrays'
+    pointers until the archive flushes, so the freed local's
+    first two entries came back as garbage that changed run
+    to run (verified: `(4.2e27, 0)`, `(-3.4e14, -0.2)` one
+    run, different garbage the next), while the render
+    mesh's own UVs were proven correct via the GLB export
+    (`TEXCOORD_0[1] = (1, 0)`). Fixed at root cause: the
+    per-mesh facevarying UV arrays (and the face-count
+    arrays, same hazard) are built in `abc_write` before
+    the archive and kept alive until it is destroyed.
+    UVs are now facevarying, stable across runs, and seam
+    UVs survive (the render mesh is already split at seams).
+  - *API corrections against the real headers* (not guesses):
+    `OXformSchema::Sample` does not exist — the sample class
+    is `AbcG::XformSample`; `ITypedGeomParam` has no
+    `getValue` — the accessors are `getIndexedValue()` /
+    `getExpandedValue()`; `AbcG::IObject child(top, 0)`
+    throws — use `top.getChild(0)`; static link also needs
+    `libsz.a` (HDF5's szip).
+- **Blender 5.2.0 verification** (headless, the external pin
+  for the matrix convention — kiln's own round-trip is
+  self-consistent and would pass with a wrong convention):
+  - kiln → Blender: textured cube + cube translated
+    `[2, 0.5, -1]` exported as `kiln.abc` (2 meshes, 24
+    tris). Blender imports `Cube.001`: 24 verts, 12 polys,
+    bounds exactly ±0.5, UV layer present, **0 of 12 tris
+    with non-distinct/out-of-range UVs** (every triangle
+    carries three distinct unit-square corners). `Moved`:
+    location `(2.0, 1.0, 0.5)` with bounds
+    `(1.5, 0.5, 0.0)`–`(2.5, 1.5, 1.0)` — exactly kiln's
+    `(2, 0.5, -1)` / `(1.5, 0.0, -1.5)`–`(2.5, 1.0, -0.5)`
+    under Blender's Y-up→Z-up import rotation `(x, -z, y)`.
+    Loop normals are outward on every face. `abcecho`
+    independently confirms the structure (OPolyMesh,
+    OXform `.vals`, P 24, faceIndices 36, faceCounts 12,
+    `uv` + `N`).
+  - Blender → kiln: two 1 m cubes exported from Blender
+    (one at `(1, 2, 3)`, one rotated 45° about Z at
+    `(-1, 0, 0.5)`) import as 2 meshes, 12 tris each, with
+    bounds exact to 3 decimals under Blender's Z-up →
+    Alembic Y-up mapping `(x, z, -y)`: Cube
+    `(0.5, 2.5, -2.5)`–`(1.5, 3.5, -1.5)`, Cube_001
+    `(-1.707, 0.0, -0.707)`–`(-0.293, 1.0, 0.707)`.
+  - Blender re-importing its own `.abc` returns the exact
+    original bounds, so the loop-order reversal seen on
+    kiln's file is Blender's importer convention, not a
+    kiln defect: kiln's file has outward winding with
+    outward normals in kiln space (file faceIndices
+    `0 1 2 0 2 3…`, winding normal +Z, stored normals
+    `(0, 0, 1)`), exactly as Blender's own exporter writes.
+- **Determinism:** same scene exported 3× in-suite, 1 unique
+  SHA-256 (`test_h17_determinism`); externally, two exports
+  of the Blender-verification scene share SHA-256
+  `94548d374a7ad65874bf7abac70bf2c980d9b958d7561618bad46e6cf27c8fdf`.
+- **Tests:** `tests/test_p13h17.py`, 9 tests, all passing.
+  Stale pins updated to live values across the suite
+  (452 → 453, opset `1:453:fnv1a:ce010474fb40db50`,
+  `ops_generic` 404 → 405, novel built 254 → 255, Family H
+  built 17 → 18, `test_registry_h17_not_built_and_h_done`
+  renamed to `test_registry_h17_built_and_h_done`); no test
+  was weakened.
+- **Gates:** clean C++ build, 0 warnings/errors; op sync
+  exit 0; vision gates exit 0 (V1: 42 no-verb ops, cap 42);
+  doc sync exit 0. Full pytest **1153 passed, 7 skipped,
+  twice**.
+- **Registry:** regenerated (`tools/gen_p13_registry.py`):
+  255 novel, built 255 (+ 62 parity, built 0 = 317 tracked).
+  `mcp/tools/kilnz_tools.py` needs no change — it contains
+  no per-family op enumeration.
+- **Carried gaps, unchanged by this slice:** the QEM
+  decimator still inverts faces on spheres; `translate`
+  asymmetry; kiln's FBX import mangles kiln-written FBX
+  files; the rest as listed in the P17 section above.

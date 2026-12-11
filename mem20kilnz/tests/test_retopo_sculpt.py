@@ -400,5 +400,5 @@ def test_smooth_flag_survives_save_load(kiln, tmp_path):
     assert len(pos) == 266, f"sphere reloaded unwelded: {len(pos)} verts"
 
 
-def test_op_surface_is_452(kiln):
-    assert kiln.ping()["ops"] == 452
+def test_op_surface_is_453(kiln):
+    assert kiln.ping()["ops"] == 453

@@ -188,7 +188,7 @@ inline const std::vector<P13Feature>& p13_features() {
         {"H14", "H", true, "interop.fbx_read", "cleanroom FBX reader, both ASCII and binary.", "built", "interop_fbx_read"},
         {"H15", "H", true, "interop.step", "STEP and IGES read/write for CAD interop.", "built", "interop_step"},
         {"H16", "H", true, "interop.usd", "USD and USDZ read/write.", "built", "interop_usd"},
-        {"H17", "H", true, "interop.alembic", "Alembic geometry-cache read/write.", "not_built", ""},
+        {"H17", "H", true, "interop.alembic", "Alembic geometry-cache read/write.", "built", "interop_alembic"},
         {"H18", "H", true, "interop.compat_report", "full compatibility report for a target engine.", "built", "interop_compat_report"},
         {"I01", "I", true, "rig.from_proportions", "generate a rig from measured proportions.", "built", "rig_from_proportions"},
         {"I02", "I", true, "rig.rig_family", "biped, quadruped, avian, insect, serpent, fish rigs.", "built", "rig_family"},

@@ -114,15 +114,15 @@ def test_registry_matches_proposal():
 
 def test_p13_status(kiln):
     status = kiln.op({"op": "p13_status"})["data"]
-    assert status["novel"] == {"total": 255, "built": 254}
+    assert status["novel"] == {"total": 255, "built": 255}
     assert status["parity"] == {"total": 62, "built": 0}
     assert status["tracked"] == 317
-    assert status["built"] == 254
+    assert status["built"] == 255
     for family, count in FAMILY_COUNTS.items():
         fam = status["families"][family]
         assert fam["total"] == count, family
         assert fam["built"] == (16 if family == "A" else 20 if family in ("B", "C", "E", "F", "G", "J")
-                                else 30 if family == "D" else 17 if family == "H"
+                                else 30 if family == "D" else 18 if family == "H"
                                 else 18 if family == "I" else 10 if family == "K"
                                 else 43 if family == "L"
                                 else 0), family
@@ -132,7 +132,7 @@ def test_p13_status(kiln):
 def test_p13_list_filters(kiln):
     all_features = kiln.op({"op": "p13_list"})["data"]
     assert all_features["count"] == 317
-    assert all_features["built"] == 254
+    assert all_features["built"] == 255
     fam_a = kiln.op({"op": "p13_list", "family": "A"})["data"]
     assert fam_a["count"] == 16
     assert fam_a["built"] == 16
@@ -152,7 +152,7 @@ def test_p13_list_filters(kiln):
     assert fam_e["built"] == 20
     assert all(f["status"] == "built" for f in fam_e["features"])
     built = kiln.op({"op": "p13_list", "status": "built"})["data"]
-    assert built["count"] == 254
+    assert built["count"] == 255
     assert {f["family"] for f in built["features"]} == {"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"}
     novel = kiln.op({"op": "p13_list", "novel": True})["data"]
     assert novel["count"] == 255
@@ -160,8 +160,8 @@ def test_p13_list_filters(kiln):
     assert parity["count"] == 62
 
 
-def test_op_surface_452(kiln):
-    assert kiln.ping()["ops"] == 452
+def test_op_surface_453(kiln):
+    assert kiln.ping()["ops"] == 453
     names = kiln.op_names()
     for name in FAMILY_A_OPS + ("p13_list", "p13_status"):
         assert name in names, name

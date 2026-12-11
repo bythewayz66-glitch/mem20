@@ -167,6 +167,7 @@ H13 interop_fbx_write
 H14 interop_fbx_read
 H15 interop_step
 H16 interop_usd
+H17 interop_alembic
 H18 interop_compat_report
 I01 rig_from_proportions
 I02 rig_family

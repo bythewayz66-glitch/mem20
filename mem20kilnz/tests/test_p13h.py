@@ -864,26 +864,26 @@ def test_h16_usd_binary_crate_refused(kiln, tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# Registry: H17 stays not_built, H is otherwise done
+# Registry: H17 is built, H is fully done (18/18)
 # ---------------------------------------------------------------------------
 
 
-def test_registry_h17_not_built_and_h_done(kiln):
+def test_registry_h17_built_and_h_done(kiln):
     rows = kiln.op({"op": "p13_list", "family": "H"})["data"]["features"]
     assert len(rows) == 18
     built = {r["id"] for r in rows if r["status"] == "built"}
-    assert built == {f"H{str(i).zfill(2)}" for i in
-                     list(range(1, 17)) + [18]}, built
+    assert built == {f"H{str(i).zfill(2)}" for i in range(1, 19)}, built
     h17 = [r for r in rows if r["id"] == "H17"][0]
-    assert h17["status"] == "not_built"
+    assert h17["status"] == "built"
+    assert h17["ops"] == "interop_alembic"
     status = kiln.op({"op": "p13_status"})["data"]
-    assert status["built"] == 254
-    assert status["novel"]["built"] == 254
+    assert status["built"] == 255
+    assert status["novel"]["built"] == 255
     assert status["novel"]["total"] == 255
     assert status["parity"]["built"] == 0
     assert status["parity"]["total"] == 62
     assert status["tracked"] == 317
-    assert status["families"]["H"] == {"built": 17, "novel": True,
+    assert status["families"]["H"] == {"built": 18, "novel": True,
                                         "total": 18}
     assert status["families"]["I"] == {"built": 18, "novel": True,
                                         "total": 18}

@@ -1,11 +1,11 @@
 {
-  "min_apk_version": 31,
+  "min_apk_version": 30,
   "core": {
     "name": "core",
     "version": 32,
-    "url": "https://github.com/bythewayz66-glitch/mem20zcorps/releases/download/update-v1.27.0/core-1.27.0.pck",
-    "sha256": "1dc0b4ce9b34155f3bfe19747d2e1296c1ac32f6e4ab9cb30f75a97eaa36994f",
-    "bytes": 213184
+    "url": "https://github.com/bythewayz66-glitch/mem20zcorps/releases/download/update-fix-1.27.0/core-1.27.0-fix.pck",
+    "sha256": "a56f1d9e2f2ee7cbce94f58cea32c7d58f01817be180cd8e5faa323211072e73",
+    "bytes": 15736
   },
   "packs": {
     "tower": {

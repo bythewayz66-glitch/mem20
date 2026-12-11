@@ -121,3 +121,42 @@ neighbour was added and measured. It did not close the surface at res 64
 or 128, because the holes come from a missing fourth cell around an edge,
 not from an isolated cell. The filter was removed rather than shipped as
 dead code.
+
+## 17. DSL passthrough as a first-match branch (2026-12-11)
+
+Rejected in favour of a last-resort call after the intent layer. The generic
+passthrough that gives every dispatched op a DSL verb was first wired into
+`dsl_command` as a branch that matched before `nl_intent`. That shadowed the
+intent layer, which owns phrases like `select_faces region top`: the passthrough
+turned it into `{"op":"select_faces","target":"region"}` and dropped `top`, so
+the selection was empty and `extrude` then failed with `extrude: no faces
+selected`. Measured: `test_mesh_edit_changes_face_count` went from passing to
+failing, and the pytest FAILED set grew by exactly that one test. The passthrough
+is now consulted only after `nl_intent` returns false, through an explicit verb
+registry so the op-sync gate can still see each verb is supported. After the
+move the FAILED set is byte-identical to the pre-change baseline.
+
+## 18. Linking the vendored HDF5 on glibc < 2.38 (2026-12-11)
+
+Not a code defect — a portability constraint, recorded so it is not rediscovered
+as a mystery link error. `third_party/alembic/lib/libhdf5.a` references the
+glibc >= 2.38 `__isoc23_strtol` / `__isoc23_strtoul` / `__isoc23_strtoll` /
+`__isoc23_strtoull` / `__isoc23_sscanf` symbols. On Debian 12 (glibc 2.36) the
+link fails with undefined references to all five; the engine cannot be built as
+shipped on that host. Measured on this host: `make` reaches the link step and
+fails with `undefined reference to __isoc23_strtol` and four siblings. The CI
+job pins `ubuntu-24.04` (glibc 2.39), where it links clean. A local build on an
+older glibc needs either the vendored HDF5 rebuilt against the target glibc, or
+the Alembic slice dropped from the default link. A shim providing the five
+symbols as thin wrappers over the C99 functions was used to run the gates here;
+it is a workaround for the gate run, not a fix, and is not committed.
+
+## 19. A CI job limited by a path filter (2026-12-11)
+
+Rejected. Restricting `kilnz-build.yml` to `paths: mem20kilnz/**` would save
+runner minutes on unrelated changes. Kept unfiltered instead. The engine links
+against vendored artefacts under `third_party/` and reads `roadmaps/kilnz.json`;
+a change to any of them can break the build, and the failure this gate exists to
+prevent — a red `main` that merged because nothing built on the PR — came from a
+file that no path filter would have singled out. A gate with a hole in it is the
+bug, not the saving.

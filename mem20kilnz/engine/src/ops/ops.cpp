@@ -27,6 +27,7 @@
 #include "../scene/seq.hpp"
 #include "../scene/p15.hpp"
 #include "../scene/collab.hpp"
+#include "../scene/market.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -313,6 +314,14 @@ OpResult from_p15(const P15Result& r) {
 }
 
 OpResult from_collab(const CollabResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_market(const MarketResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -1593,6 +1602,17 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         mutates = true;
     } else if (kind == "collab_presence" || kind == "collab_log" ||
                kind == "collab_replay") {
+        mutates = false;
+    }
+    // Beyond v3.0 asset marketplace: list/acquire/delist change
+    // marketplace state (a refused acquire or delist writes
+    // nothing, so the dispatch block pops its undo entry);
+    // search/listing/verify/ledger read only.
+    if (kind == "market_list" || kind == "market_acquire" ||
+        kind == "market_delist") {
+        mutates = true;
+    } else if (kind == "market_search" || kind == "market_listing" ||
+               kind == "market_verify" || kind == "market_ledger") {
         mutates = false;
     }
     if (kind == "factory_submit" || kind == "factory_run" || kind == "factory_video" ||
@@ -9621,6 +9641,24 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else r = collab_replay_op(doc, op);
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_collab(r);
+    }
+
+    // Beyond v3.0 — public asset marketplace, provenance as
+    // product. One MarketResult per op.
+    if (kind == "market_list" || kind == "market_search" ||
+        kind == "market_listing" || kind == "market_acquire" ||
+        kind == "market_delist" || kind == "market_verify" ||
+        kind == "market_ledger") {
+        MarketResult r;
+        if (kind == "market_list") r = market_list_op(doc, op);
+        else if (kind == "market_search") r = market_search_op(doc, op);
+        else if (kind == "market_listing") r = market_listing_op(doc, op);
+        else if (kind == "market_acquire") r = market_acquire_op(doc, op);
+        else if (kind == "market_delist") r = market_delist_op(doc, op);
+        else if (kind == "market_verify") r = market_verify_op(doc, op);
+        else r = market_ledger_op(doc, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_market(r);
     }
 
     if (mutates) {

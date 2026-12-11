@@ -311,6 +311,10 @@ inline const std::vector<std::string>& op_names() {
         // Beyond v3.0 collaborative agent modelling (v4.0 slice 10).
         "collab_join", "collab_leave", "collab_presence",
         "collab_submit", "collab_undo", "collab_log", "collab_replay",
+        // Beyond v3.0 public asset marketplace (v4.0 slice 11).
+        "market_list", "market_search", "market_listing",
+        "market_acquire", "market_delist", "market_verify",
+        "market_ledger",
     };
     return kOps;
 }

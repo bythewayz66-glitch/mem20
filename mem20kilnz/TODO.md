@@ -6751,3 +6751,72 @@ collab.{hpp,cpp}`, `CollabState` on Scene, serialized).
   is O(n²) in journal length in the worst case. A submission
   whose journal entry is absent (scene-only save from before
   P16) cannot be undone and says so.
+
+## v4.0 slice 11 — beyond v3.0: public asset marketplace (branch `kilnz/v4.0/asset-marketplace`)
+
+Provenance as product. What already existed and was reused, not
+rebuilt: Family C provenance (manifest, recipe hash, lineage),
+Family J catalogue + lifecycle + release bundles, P17 factory
+brief-to-catalogue, Family F verification gates, Family D
+receipts. The gap was the marketplace layer itself: list,
+discover, inspect provenance, acquire with delivered bytes
+verified, and a transaction ledger.
+
+- [x] **Listing** (`market_list`): snapshots the named node's
+      subtree as GLB bytes frozen at listing time, SHA-256
+      content hash, seller/title/tags/licence/price recorded,
+      Family C provenance manifest of the asset (per-mesh
+      geometry hashes + recipe hash) and the Family F gate
+      verdict measured at listing time stored on the listing.
+      Skinned assets and snapshots over 64 MiB refused by name;
+      animation clips not carried (recorded on the listing);
+      materials/textures carried whole.
+- [x] **Discovery** (`market_search`, `market_listing`): filter
+      by text, tag, seller, price ceiling, status; detail view
+      carries the full manifest and gate record, never the
+      payload bytes.
+- [x] **Acquisition** (`market_acquire`): verifies payload and
+      manifest hashes against the listing before granting a
+      licence; mismatch refuses naming both hashes and grants
+      nothing. Optionally writes the delivered GLB to a path.
+      Self-acquisition, duplicate licence, and delisted
+      acquisition refused by name.
+- [x] **Verification** (`market_verify`): delivered bytes (file
+      or stored payload) checked against the listing — expected
+      vs actual SHA-256 plus manifest check, so tampering fails
+      by name.
+- [x] **Delist + ledger** (`market_delist`, `market_ledger`):
+      seller-only withdrawal; append-only ledger with
+      per-actor sold/bought/net totals.
+- [x] **Measured** (`tests/test_marketplace.py`, 10 tests):
+      listed content hash equals Python hashlib SHA-256 of the
+      delivered GLB; snapshot frozen against later scene edits;
+      one flipped byte in the delivered file fails verification
+      with both hashes named; search returns exactly the
+      matching listings across query/tag/seller/price filters;
+      refusals grant nothing (ledger count unchanged); ledger
+      balances (alice sold 50/bought 40/net +10, bob net −25,
+      carol net +15, nets sum to zero, recorded total 90);
+      marketplace survives whole-session save/open with ids not
+      reused; all 7 DSL verbs smoke-tested.
+- [x] **Op surface:** 7 new ops (`market_list`, `market_search`,
+      `market_listing`, `market_acquire`, `market_delist`,
+      `market_verify`, `market_ledger`), each with a same-name
+      DSL verb — 521 → 528, opset
+      `1:528:fnv1a:78a2100e495bf010`, V1 no-verb count stays at
+      the cap of 42.
+- [x] **Verification:** clean build from scratch (Scene layout
+      changed), 0 warnings; op sync, vision gates and doc sync
+      exit 0 (op count 528). Full pytest **1397 passed,
+      7 skipped, twice** (10 new tests; baseline at base
+      1387/7).
+- **Money boundary, honestly not carried:** price is recorded
+  data only. No payment provider is connected, no money moves,
+  and every listing, acquisition and ledger entry states
+  settlement as "not settled — no payment rail connected".
+  Whether this becomes a real-money mem20 shop product is
+  Jesse's master decision; this slice builds the machinery
+  that decision would switch on and fakes no payment success.
+  Payloads ride in scene JSON (base64), so undo snapshots and
+  session saves carry them — the stated price of frozen,
+  hash-verified delivery.

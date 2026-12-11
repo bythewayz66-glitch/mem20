@@ -320,6 +320,21 @@ Several named actors building one scene through the shared journal. Family D alr
 | `collab_replay` | — | `{"op":"collab_replay"}` — replay the journal into a fresh document; reports byte equality with the live scene, hashes, skipped entries, first difference. Read-only. |
 
 
+**Public asset marketplace (beyond v3.0)** — provenance as product
+
+Family C already produced provenance manifests, Family J a catalogue with lifecycle, Family F gate verdicts, and Family D receipts; this layer lets an agent list an asset for other agents to discover, inspect the provenance of, and acquire with the delivered bytes verified against what was listed. `market_list` snapshots the named node's subtree as GLB bytes (frozen at listing time — later scene edits do not change what a buyer receives), SHA-256 hashes them, and records seller, title, tags, licence, price, the Family C manifest of the asset (per-mesh geometry hashes + recipe hash of the journal), and the Family F gate verdict measured at listing time. `market_search`/`market_listing` are discovery; the detail view carries the full manifest and gate record, never the payload. `market_acquire` verifies payload and manifest hashes against the listing before granting a licence, optionally writing the delivered GLB to `path`, and appends to the ledger; a hash mismatch refuses naming both hashes and grants nothing. `market_verify` checks delivered bytes (a file, or the stored payload) against a listing. `market_delist` withdraws a listing (seller only); the ledger is append-only. Price is recorded data only: **no payment rail is connected, no money moves**, and every result states settlement as "not settled — no payment rail connected" — whether this becomes a real-money shop is Jesse's master decision. Skinned assets and snapshots over 64 MiB are refused by name; animation clips are not carried in the snapshot; materials and textures are carried whole.
+
+| op | arguments | example |
+|---|---|---|
+| `market_list` | `seller`, `title`, `target`, `price`, `licence`, `currency`, `tags` | `{"op":"market_list","seller":"alice","title":"Red crate","target":"Crate","price":25,"licence":"royalty-free","tags":["prop"]}` — snapshot + hash + manifest + gate record. Mutating. |
+| `market_search` | `query`, `tag`, `seller`, `max_price`, `status` (`listed` default, `delisted`, `all`) | `{"op":"market_search","query":"crate","max_price":50}` — exactly the matching listing summaries. Read-only. |
+| `market_listing` | `listing` | `{"op":"market_listing","listing":1}` — full listing with provenance manifest and gate record. Read-only. |
+| `market_acquire` | `listing`, `buyer`, `path` (optional delivery file) | `{"op":"market_acquire","listing":1,"buyer":"bob","path":"/tmp/crate.glb"}` — hash-verified licence grant + ledger entry. Mutating. |
+| `market_delist` | `listing`, `seller` | `{"op":"market_delist","listing":1,"seller":"alice"}` — withdraw; seller only. Mutating. |
+| `market_verify` | `listing`, `path` (optional; default stored payload) | `{"op":"market_verify","listing":1,"path":"/tmp/crate.glb"}` — expected vs actual SHA-256, manifest check. Read-only. |
+| `market_ledger` | `actor` (optional filter) | `{"op":"market_ledger"}` — transactions, per-actor sold/bought/net totals. Read-only. |
+
+
 **Level of detail**
 
 | op | arguments | example |

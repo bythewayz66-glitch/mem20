@@ -235,6 +235,8 @@ Each op is an object with field "op". Supported ops:
 
 - Collaborative agent modelling (beyond v3.0): several named actors building ONE scene through the shared journal. collab_join/collab_leave register presence; collab_presence reports who is present, each actor's last journaled action, and the journal head (length + hash) to base work on. collab_submit takes an actor, the journal length their batch was authored against (base), and an op batch: base == head fast-forwards; a stale base merges when the batch touches disjoint objects from everything that landed since, and refuses naming every conflict (object, intervening entry, actor) when it does not — refused submissions are journaled with their conflict record, readable via collab_log. Touch sets are name-based and conservative: identity fields (target/name/mesh/object/node/parent/child), scene-wide for selection/index/scene ops. collab_undo reverts one actor's submission by replaying the journal without it, refusing when later work touched the same objects, so one actor's undo never clobbers another's. collab_replay proves the journal alone reconstructs the live scene byte-for-byte. Transport is this engine's RPC channel: actors share one engine, submissions serialize in journal order; there is no network server and no multi-process sync is claimed.
   - {\"op\":\"collab_join\",\"actor\":\"alice\"}  / {\"op\":\"collab_presence\"}  (who is here, last actions, journal head)  / {\"op\":\"collab_submit\",\"actor\":\"alice\",\"base\":12,\"ops\":[{\"op\":\"create\",\"primitive\":\"cube\",\"name\":\"Crate\"}]}  (merge or named conflicts)  / {\"op\":\"collab_undo\",\"actor\":\"alice\"}  (revert own last submission)  / {\"op\":\"collab_log\"}  (the shared journal)  / {\"op\":\"collab_replay\"}  (journal reconstructs the scene)
+- Public asset marketplace (beyond v3.0), provenance as product: market_list snapshots a node's subtree as GLB bytes, SHA-256 hashes them, and records a listing with seller, title, tags, licence, price, the Family C provenance manifest (per-mesh geometry hashes + recipe hash) and the Family F gate verdict measured at listing time. market_search/market_listing discover listings and inspect provenance; market_acquire verifies payload and manifest hashes against the listing before granting a licence and appending to the ledger (optionally writing the delivered GLB to a path); market_verify checks delivered bytes against a listing so tampering fails by name; market_delist withdraws a listing (seller only); market_ledger reports transactions and per-actor totals. Price is recorded data only: no payment rail is connected, no money moves, and every result says settlement is not settled. Skinned assets and snapshots over 64 MiB are refused by name; animation is not carried in the snapshot.
+  - {\"op\":\"market_list\",\"seller\":\"alice\",\"title\":\"Red crate\",\"target\":\"Crate\",\"price\":25,\"licence\":\"royalty-free\",\"tags\":[\"prop\"]}  / {\"op\":\"market_search\",\"query\":\"crate\"}  / {\"op\":\"market_listing\",\"listing\":1}  (provenance manifest + gate record)  / {\"op\":\"market_acquire\",\"listing\":1,\"buyer\":\"bob\",\"path\":\"/tmp/crate.glb\"}  (hash-verified delivery)  / {\"op\":\"market_verify\",\"listing\":1,\"path\":\"/tmp/crate.glb\"}  / {\"op\":\"market_ledger\"}
 - mem20 substrate integration, Family J (v3.0 P13 slice 10). Kilnz as a citizen of mem20: toolchest registration any agent can discover, a memory-backed asset catalogue, content-addressed lineage in the braid (kiln-local FNV-1a hashes, not submitted anywhere), skills learned from journal ops that actually ran, crew fan-out and task splitting for subagents, chains with mem20yetiz and other organs (external steps are recorded, never executed), honest external-output labelling, roadmap reporting from the live registry, confidence handoffs, failure propagation with the Family D error taxonomy, shared recipes, estate-wide dedup by content hash, a request queue with a schema and quotas enforced at fulfil time, asset lifecycle, reproducible release bundles, and a recorded final say on native-vs-delegated. No live mem20 server and no network in this engine: named actors share one engine, and a record that was never acted on says so.
   - {\"op\":\"mem_toolchest\",\"action\":\"register\"}  (register Kilnz: live op count, families, hardware)  / {\"op\":\"mem_catalog\",\"action\":\"add\",\"target\":\"Cube\"}  (catalogue a live mesh, measured hash and triangles)  / {\"op\":\"mem_braid\",\"action\":\"commit\",\"asset\":\"Cube\"}  (braid commit, FNV-1a hash chain)  / {\"op\":\"mem_skill_capture\",\"action\":\"capture\",\"name\":\"box-and-paint\"}  (learn a skill from the journal's successful ops)
   - {\"op\":\"mem_crew_fanout\",\"name\":\"crew-1\",\"members\":[\"a\",\"b\"],\"briefs\":[\"a red cube\",\"a blue sphere\"]}  (fan out briefs across a crew; each builds for real)  / {\"op\":\"mem_task_split\",\"brief\":\"a red cube next to a blue sphere\",\"agents\":[\"a\",\"b\"]}  (split an intent plan into tasks with dependencies)  / {\"op\":\"mem_cross_tool\",\"steps\":[{\"tool\":\"kilnz\",\"op\":{\"op\":\"create\",\"primitive\":\"cube\"}},{\"tool\":\"mem20yetiz\",\"op\":\"render\"}]}  (chain Kilnz with other organs; external steps are not executed)  / {\"op\":\"mem_fallback_label\",\"action\":\"add\",\"output\":\"hero.png\",\"tool\":\"blender\"}  (label external output honestly)
@@ -1684,6 +1686,70 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
             op["since"] = static_cast<int>(to_f(t[1]));
         if (t.size() >= 3 && is_number(t[2]))
             op["limit"] = static_cast<int>(to_f(t[2]));
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // Public asset marketplace (beyond v3.0). One verb per op, so
+    // the V1 no-verb count stays at its pinned 42.
+    if (c == "market_list") {
+        // market_list <seller> <target> <price> [title words...]
+        if (t.size() < 4 || !is_number(t[3])) return false;
+        std::string title = t[2];
+        if (t.size() >= 5) {
+            title = t[4];
+            for (size_t i = 5; i < t.size(); ++i) title += " " + t[i];
+        }
+        ops = nlohmann::json::array(
+            {{{"op", "market_list"},
+              {"seller", t[1]},
+              {"target", t[2]},
+              {"price", to_f(t[3])},
+              {"title", title}}});
+        return true;
+    }
+    if (c == "market_search") {
+        // market_search [query words...]
+        nlohmann::json op = {{"op", "market_search"}};
+        if (t.size() >= 2) {
+            std::string q = t[1];
+            for (size_t i = 2; i < t.size(); ++i) q += " " + t[i];
+            op["query"] = q;
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "market_listing" || c == "market_verify") {
+        // market_listing <id> / market_verify <id> [path]
+        if (t.size() < 2 || !is_number(t[1])) return false;
+        nlohmann::json op = {{"op", c},
+                             {"listing", static_cast<int>(to_f(t[1]))}};
+        if (c == "market_verify" && t.size() >= 3) op["path"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "market_acquire") {
+        // market_acquire <id> <buyer> [path]
+        if (t.size() < 3 || !is_number(t[1])) return false;
+        nlohmann::json op = {{"op", "market_acquire"},
+                             {"listing", static_cast<int>(to_f(t[1]))},
+                             {"buyer", t[2]}};
+        if (t.size() >= 4) op["path"] = t[3];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "market_delist") {
+        // market_delist <id> <seller>
+        if (t.size() < 3 || !is_number(t[1])) return false;
+        ops = nlohmann::json::array(
+            {{{"op", "market_delist"},
+              {"listing", static_cast<int>(to_f(t[1]))},
+              {"seller", t[2]}}});
+        return true;
+    }
+    if (c == "market_ledger") {
+        // market_ledger [actor]
+        nlohmann::json op = {{"op", "market_ledger"}};
+        if (t.size() >= 2) op["actor"] = t[1];
         ops = nlohmann::json::array({op});
         return true;
     }

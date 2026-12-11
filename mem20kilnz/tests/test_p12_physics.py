@@ -34,7 +34,7 @@ G = 9.81
 
 
 def test_p12_op_surface_is_502(kiln):
-    assert kiln.ping()["ops"] == 521
+    assert kiln.ping()["ops"] == 528
     names = kiln.op_names()
     for name in ("physics_field", "physics_rigid", "physics_cloth",
                  "physics_soft", "physics_particles"):

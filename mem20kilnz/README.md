@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **521 ops** on the C++ kernel, with an automated drift guard
+- **528 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -213,6 +213,26 @@ not a roadmap.
   and rebuild the scene from it alone, byte-identical). Actors
   share one engine over RPC — no network server, no
   multi-process sync claimed. 7 ops, 514 → 521.
+- **Public asset marketplace (beyond v3.0), provenance as
+  product.** `market_list` snapshots a node's subtree as GLB
+  bytes frozen at listing time, SHA-256 hashes them, and records
+  seller, title, tags, licence, price, the Family C provenance
+  manifest (per-mesh geometry hashes + recipe hash) and the
+  Family F gate verdict measured at listing time.
+  `market_search`/`market_listing` discover listings and inspect
+  provenance; `market_acquire` verifies payload and manifest
+  hashes against the listing before granting a licence and
+  appending to the ledger (optionally writing the delivered
+  GLB); `market_verify` checks delivered bytes against a listing
+  so tampering fails by name; `market_delist` withdraws a
+  listing (seller only); `market_ledger` reports transactions
+  and per-actor totals. Price is recorded data only — no payment
+  rail is connected, no money moves, and every result states
+  settlement as "not settled — no payment rail connected";
+  whether it becomes a real-money shop is Jesse's master
+  decision. Skinned assets and snapshots over 64 MiB are refused
+  by name; animation is not carried in the snapshot. 7 ops,
+  521 → 528.
 - **Mesh operations** including decimation, normals, booleans, remesh, smoothing,
   subdivision (loop, Catmull-Clark), wireframe, shrinkwrap, symmetrize, extrude,
   bevel, and per-vertex transform ops.

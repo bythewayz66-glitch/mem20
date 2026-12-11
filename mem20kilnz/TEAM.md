@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **521 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **528 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -276,6 +276,19 @@ measured in `tests/test_collab_journal.py`. Transport stated
 plainly: actors share one engine over RPC; there is no network
 server and no multi-process sync. See the v4.0 slice 10 section
 in `TODO.md`.
+v4.0 slice 11 (beyond v3.0: public asset marketplace, provenance
+as product) is done on branch `kilnz/v4.0/asset-marketplace`:
+listings snapshot a node's subtree as GLB bytes frozen at listing
+time with a SHA-256 content hash, the Family C provenance
+manifest and the Family F gate verdict recorded on the listing;
+search/listing discovery, hash-verified acquisition that refuses
+tampering by name, seller-only delisting, and an append-only
+ledger with per-actor totals. 7 new ops, 521 → 528, measured in
+`tests/test_marketplace.py`. Money boundary stated plainly:
+price is recorded data, no payment rail is connected, no money
+moves, settlement is reported not settled; a real-money shop is
+Jesse's master decision. See the v4.0 slice 11 section in
+`TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

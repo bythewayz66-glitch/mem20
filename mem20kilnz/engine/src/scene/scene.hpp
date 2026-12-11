@@ -10,6 +10,7 @@
 #include "seq.hpp"
 #include "p15.hpp"
 #include "collab.hpp"
+#include "market.hpp"
 #include "modifier.hpp"
 #include "proto.hpp"
 #include "prov.hpp"
@@ -673,6 +674,12 @@ struct Scene {
     /// together through the shared journal. Serialized in scene
     /// JSON like the other family states.
     CollabState collab;
+
+    /// Marketplace state (beyond v3.0, v4.0 slice 11): listings
+    /// with provenance manifests and frozen GLB payloads, plus the
+    /// append-only transaction ledger. Serialized in scene JSON
+    /// like the other family states.
+    MarketState market;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

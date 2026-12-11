@@ -730,6 +730,17 @@ the deliverable, plus the three fixes above. Evidence in
   over RPC; no network server, no multi-process sync claimed.
   Evidence in `TODO.md`.
 - A public asset marketplace where provenance is the product.
+  **Done — v4.0 slice 11** (branch
+  `kilnz/v4.0/asset-marketplace`): listings snapshot a node's
+  subtree as GLB bytes frozen at listing time, SHA-256 content
+  hash, Family C provenance manifest and Family F gate verdict
+  on the listing; search/listing discovery, hash-verified
+  acquisition (tampering refused by name), seller-only delist,
+  append-only ledger with per-actor totals. 7 ops (`market_*`),
+  521 → 528. Money boundary: price is recorded data, no payment
+  rail connected, no money moves, settlement reported not
+  settled — a real-money shop remains Jesse's master decision.
+  Evidence in `TODO.md`.
 - A solid kernel good enough that a Kilnz model can be
   manufactured, not just rendered.
 

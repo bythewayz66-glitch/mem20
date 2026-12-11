@@ -295,7 +295,9 @@ jobs:
             aiohttp \
             PyYAML \
             "pydantic>=2" \
-            numpy
+            numpy \
+            rank-bm25 \
+            faiss-cpu
 
       - name: Unit-marked MCP tests (issue #5)
         run: |

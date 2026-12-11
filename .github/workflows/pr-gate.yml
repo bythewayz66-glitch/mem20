@@ -115,7 +115,7 @@ jobs:
       - name: Install test dependencies
         run: |
           python3 -m pip install --upgrade pip
-          python3 -m pip install pytest "mcp>=1.0" cryptography httpx aiohttp PyYAML "pydantic>=2" numpy
+          python3 -m pip install pytest "mcp>=1.0" cryptography httpx aiohttp PyYAML "pydantic>=2" numpy rank-bm25 faiss-cpu
 
       - name: Assert the suite collects (WS-2 item 1)
         run: |

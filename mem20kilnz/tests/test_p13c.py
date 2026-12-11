@@ -111,8 +111,8 @@ def test_c_registry_counts(kiln):
     assert {f["family"] for f in built["features"]} == {"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"}
 
 
-def test_c_op_surface_453(kiln):
-    assert kiln.ping()["ops"] == 453
+def test_c_op_surface_455(kiln):
+    assert kiln.ping()["ops"] == 455
     names = kiln.op_names()
     for name in FAMILY_C_OPS:
         assert name in names, name
@@ -204,7 +204,7 @@ def test_c04_stamp_fields_and_store(kiln):
     data = kiln.op({"op": "prov_stamp"})["data"]
     assert data["spec_hash"].startswith("fnv1a:")
     assert data["engine_version"] == 1
-    assert data["op_count"] == 453
+    assert data["op_count"] == 455
     assert data["op_set_hash"].startswith("fnv1a:")
     assert data["stored"] is False
     data = kiln.op({"op": "prov_stamp", "store": True})["data"]
@@ -222,7 +222,7 @@ def test_c05_environment(kiln):
     assert data["compiler"]
     assert data["assimp"].startswith("5.")
     assert data["zlib"]
-    assert data["op_count"] == 453
+    assert data["op_count"] == 455
     assert data["protocol_version"] == 1
     assert data["cores"] >= 1
 
@@ -241,7 +241,7 @@ def test_c_seed_stamp_recipe_embed_in_glb(kiln, tmp_path):
     kiln.export(str(out))
     extras = _glb_json(out)["asset"]["extras"]["kiln"]
     assert extras["seed"] == 42
-    assert extras["stamp"]["op_count"] == 453
+    assert extras["stamp"]["op_count"] == 455
     assert extras["recipe_hash"].startswith("fnv1a:")
     assert [step["op"] for step in extras["recipe"]] == ["new", "create", "prov_seed",
                                                          "prov_recipe", "prov_stamp"]

@@ -484,9 +484,21 @@ op count 452 live, full pytest 1144 passed / 7 skipped, ruff clean
 on the P2 files. Status corrected in `roadmaps/kilnz.json`; no new
 code was needed — the package already existed.
 
-### P3 Interop, finished — planned
+### P3 Interop, finished — done
 STL, PLY, USD, Alembic on top of the v1.5 FBX/OBJ/GLB work,
-round-trip gate, loss prediction.
+round-trip gate, loss prediction. USD/USDZ and Alembic were already
+built (Family H cleanroom USD, H17 Ogawa .abc via the real SDK,
+Blender-verified both directions); this slice built what was left:
+cleanroom STL (binary + ASCII) and PLY 1.0 (ASCII write, ASCII +
+binary little-endian read), wired into `write_format` /
+`read_format`, the `FormatCaps` table, the dispatcher, the RPC op
+list and DSL verbs (`interop_stl`, `interop_ply`). The round-trip
+gate now covers all ten formats by default (glb, fbx, obj, step,
+iges, usd, usdz, abc, stl, ply) and loss prediction covers the new
+formats from the same table. Verified live on branch
+`kilnz/v4.0/p3-interop` from `99b5371`: clean build (0 warnings),
+op count 453 → 455, full pytest 1177 passed / 7 skipped twice,
+gates green. Evidence in `TODO.md`.
 
 ### P4 Rigging, finished and P5 Materials/PBR, finished — planned
 Node-graph shading, procedural textures, baking, IBL, full glTF

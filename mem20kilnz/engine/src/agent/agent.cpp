@@ -354,6 +354,21 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         ops = nlohmann::json::array({{{"op", "export_fbx"}, {"path", t[1]}}});
         return true;
     }
+    // P3 (v4.0) — STL / PLY verbs. Forms: `interop_stl out.stl`,
+    // `interop_stl out.stl ascii`, `interop_stl in.stl read`,
+    // `interop_ply out.ply`, `interop_ply in.ply read`.
+    if (c == "interop_stl" || c == "interop_ply") {
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", c}, {"path", t[1]}};
+        for (size_t i = 2; i < t.size(); ++i) {
+            const std::string a = lower_copy(t[i]);
+            if (a == "read") op["action"] = "read";
+            else if (a == "write") op["action"] = "write";
+            else if (a == "ascii") op["format"] = "stl_ascii";
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
     if (c == "export_lods") {
         if (t.size() < 2) return false;
         nlohmann::json op = {{"op", "export_lods"}, {"path", t[1]}};

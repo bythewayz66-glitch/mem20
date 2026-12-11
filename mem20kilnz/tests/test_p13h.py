@@ -209,7 +209,8 @@ def test_h03_auto_format_targets(kiln):
     assert godot["recommended"] == "glb"
     scores = {r["format"]: r["score"] for r in godot["ranking"]}
     assert scores == {"glb": 100, "fbx": 60, "obj": 40, "usd": 20,
-                      "step": 10, "iges": 10, "usdz": 10}
+                      "step": 10, "iges": 10, "usdz": 10, "abc": 10,
+                      "stl": 10, "ply": 10}
     unity = kiln.op({"op": "interop_auto_format", "target": "unity"})["data"]
     assert unity["recommended"] == "fbx"
     assert {r["format"]: r["score"] for r in unity["ranking"]}["glb"] == 70
@@ -305,7 +306,8 @@ def test_h05_roundtrip_gate_passes(kiln, tmp_path):
                     "dir": str(tmp_path / "rt")})["data"]
     assert data["pass"] is True, data
     names = [f["format"] for f in data["formats"]]
-    assert names == ["glb", "fbx", "obj", "step", "usd"]
+    assert names == ["glb", "fbx", "obj", "step", "iges",
+                     "usd", "usdz", "abc", "stl", "ply"]
     for f in data["formats"]:
         assert f["pass"] is True, f
         assert f["triangles_before"] == f["triangles_after"]
@@ -313,7 +315,12 @@ def test_h05_roundtrip_gate_passes(kiln, tmp_path):
         # volume noise; the gate's own bound is 0.01
         assert f["volume_error"] < 1e-6
         assert f["bounds_error"] < 1e-6
-        assert f["meshes_after"] == 2
+        # Formats that merge every mesh into one (STL, PLY, IGES)
+        # report one mesh back; the rest preserve the count.
+        if f["format"] in ("iges", "stl", "ply"):
+            assert f["meshes_after"] == 1
+        else:
+            assert f["meshes_after"] == 2
 
 
 def test_h05_roundtrip_gate_single_format(kiln, tmp_path):

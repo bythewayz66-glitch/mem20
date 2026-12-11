@@ -5779,3 +5779,94 @@ builds must run with `TMPDIR=/home/hatch/workspace/.tmp-build`
   decimator still inverts faces on spheres; `translate`
   asymmetry; kiln's FBX import mangles kiln-written FBX
   files; the rest as listed in the P17 section above.
+
+## v4.0 P3 Interop, finished — STL + PLY (branch `kilnz/v4.0/p3-interop`)
+
+- **What was already there (verified, not rebuilt):** USD/USDZ
+  cleanroom read/write (Family H) and Alembic Ogawa `.abc`
+  read/write via the real Alembic 1.8.12 SDK (H17, Blender-verified
+  both directions). Loss prediction (`predict_loss` +
+  `interop_lossy_predict`) and the round-trip gate
+  (`interop_roundtrip_gate`) also already existed; the gate's
+  default list was `glb, fbx, obj, step, usd`.
+- **Built in this slice:** cleanroom STL binary + ASCII read/write
+  (`stl_write` / `stl_read`) and cleanroom PLY 1.0 (ASCII write,
+  ASCII + binary little-endian read; `ply_write` / `ply_read`), all
+  in `engine/src/scene/interop.cpp` with declarations in
+  `interop.hpp`. Wired into `write_format` / `read_format`, the
+  `FormatCaps` table (new `merges_meshes` field), the dispatcher
+  (`ops.cpp`), the RPC op list (`rpc.hpp`), DSL verbs in
+  `agent.cpp` (`interop_stl <path> [read|ascii]`,
+  `interop_ply <path> [read]`), and `engine/docs/RPC.md`.
+  Two new ops: `interop_stl`, `interop_ply`.
+- **STL, measured:** binary form is the 80-byte header + u32 count
+  + 50-byte records (12-tri cube = 84 + 600 bytes); ASCII form is
+  `solid kilnz` / `facet normal` / `outer loop` / `vertex` /
+  `endloop` / `endfacet` / `endsolid kilnz`. One merged solid,
+  world transforms baked, facet normals computed from the
+  geometry. The reader sniffs ASCII vs binary by parsing, not by
+  the first five bytes: a binary file whose header starts with
+  `solid` still reads as binary (pinned by test). Garbage,
+  truncated and empty files are refused cleanly (`ok: false`, no
+  crash). Determinism: same export twice = one SHA-256, both forms.
+- **PLY, measured:** ASCII write, one merged vertex/face list,
+  world transforms baked. A flat-shaded cube writes 24 vertices
+  (8 positions x 3 face normals) and 6 four-index faces — quads
+  are preserved, rebuilt from the render mesh's `tri_face` fan
+  groups. Per-vertex normals, UVs (where the scene has them) and
+  vertex colours (uchar rgb from the mesh material albedo) are
+  carried; a red textured cube reads back with its UVs intact
+  (GLB loss prediction afterwards lists no UV loss) and its mean
+  colour `(255, 0, 0)` on the material albedo, named in the note.
+  The reader is property-driven and skips unknown properties by
+  type size (pinned: binary PLY with a `confidence` float column
+  and with `texture_u`/`texture_v` names). Binary little-endian
+  read verified with hand-built files; big-endian and non-1.0
+  versions are refused with the reason named. Determinism: same
+  export twice = one SHA-256.
+- **Round-trip gate, measured:** defaults are now all ten formats
+  (`glb, fbx, obj, step, iges, usd, usdz, abc, stl, ply`). On a
+  cube + sphere (972 tris) every format passes: triangle counts
+  exact, volume error at most 3.7e-07 (OBJ), bounds error 0.0.
+  IGES was measured merging meshes (2 in, 1 back, geometry
+  identical) — that is why it was never in the old default list;
+  the gate now flags merge formats (`merges_meshes` in
+  `FormatCaps`: STL, PLY, IGES) and compares them on
+  triangles/volume/bounds only, saying so in the per-format note.
+- **Loss prediction, measured:** a textured cube loses UVs,
+  per-vertex normals, quads/ngons, embedded textures and skinning
+  to STL, and only embedded textures (plus skinning/animation/
+  lights/hierarchy where present) to PLY — UVs, normals and quads
+  are kept. A skinned cube lists `skinning (joints + weights)` as
+  lost for both, with the approximation pointing at `export_fbx`.
+  `interop_material_intent` for PLY approximates albedo as a
+  per-vertex colour instead of dropping it. `interop_auto_format`
+  now ranks all ten formats (new entries score the 10-point base).
+- **Op surface:** 453 → 455 (`interop_stl`, `interop_ply`),
+  opset `1:455:fnv1a:89f4a788ee7afb4a`. Stale pins updated across
+  the suite (op counts, opset strings, `ops_generic` 405 → 407);
+  the H03/H05 tests now pin the ten-format auto-format ranking
+  and gate defaults. V1 no-verb count stays at the cap of 42 —
+  the two new ops got same-name DSL verbs.
+- **Known open bug, pinned not fixed (per slice scope):** kiln's
+  assimp-based FBX import (`import_fbx`) reads every node
+  translation as `[1, 1, 1]` on a kiln-written FBX, while the
+  positions come back correct (±0.5). Measured live in this
+  slice (`test_p3_known_bug_assimp_fbx_import_reads_unit_translations`).
+  The cleanroom FBX reader the gate uses does NOT have this bug:
+  the gate passes FBX for a cube + sphere and for a translated
+  cube (bounds error 0.0). The importer fix is its own
+  investigation; do not "fix" the pinning test by changing the
+  expectation.
+- **Verification:** clean C++ build, 0 warnings/errors;
+  op sync exit 0; vision gates exit 0; doc sync exit 0. Full
+  pytest **1177 passed, 7 skipped, twice** (25 new tests in
+  `tests/test_p3_interop.py`). ruff was not runnable on this host
+  (not installed; host replaced twice during the slice, libassimp
+  reinstalled via apt each time).
+- **Carried gaps, unchanged by this slice:** the QEM decimator
+  still inverts faces on spheres; `translate` asymmetry; the
+  assimp FBX import translation bug above; PLY has no binary
+  writer (ASCII only) and no big-endian read; STL/PLY carry no
+  skinning, animation, lights or hierarchy; the rest as listed in
+  the H17 section above.

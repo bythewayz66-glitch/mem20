@@ -824,8 +824,10 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
               kind != "interop_material_intent" && kind != "interop_rig_map_infer" &&
               kind != "interop_fbx_write" && kind != "interop_compat_report";
     // Family H conditional mutation: step/usd/alembic read appends to
-    // the scene, step/usd/alembic write does not.
-    if (kind == "interop_step" || kind == "interop_usd" || kind == "interop_alembic")
+    // the scene, step/usd/alembic write does not. P3 stl/ply are the
+    // same: read appends, write touches no scene state.
+    if (kind == "interop_step" || kind == "interop_usd" || kind == "interop_alembic" ||
+        kind == "interop_stl" || kind == "interop_ply")
         mutates = op.value("action", std::string("write")) == "read";
     // P13 slice 9 — Family I read-only rigi ops. The mutating rigi
     // ops (from_proportions, family, digitigrade, facial, control_rig,
@@ -6541,8 +6543,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     // P13 slice 8 — Family H cross-engine interop. One InteropResult
     // per op; the five scene-changing ops (unit_normalize,
     // retarget_foot, axis_convert, bake_transforms, fbx_read) and the
-    // read actions of step/usd mutate and push undo, the rest are
-    // read-only (file writes touch no scene state).
+    // read actions of step/usd/alembic/stl/ply mutate and push undo,
+    // the rest are read-only (file writes touch no scene state).
     if (kind == "interop_intent_preserving" || kind == "interop_lossy_predict" ||
         kind == "interop_auto_format" || kind == "interop_multi_target" ||
         kind == "interop_roundtrip_gate" || kind == "interop_extension_aware" ||
@@ -6551,6 +6553,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "interop_axis_convert" || kind == "interop_bake_transforms" ||
         kind == "interop_fbx_write" || kind == "interop_fbx_read" ||
         kind == "interop_step" || kind == "interop_usd" || kind == "interop_alembic" ||
+        kind == "interop_stl" || kind == "interop_ply" ||
         kind == "interop_compat_report") {
         InteropResult r;
         if (kind == "interop_intent_preserving") r = interop_intent_preserving_op(s, op);
@@ -6570,6 +6573,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "interop_step") r = interop_step_op(s, op);
         else if (kind == "interop_usd") r = interop_usd_op(s, op);
         else if (kind == "interop_alembic") r = interop_alembic_op(s, op);
+        else if (kind == "interop_stl") r = interop_stl_op(s, op);
+        else if (kind == "interop_ply") r = interop_ply_op(s, op);
         else r = interop_compat_report_op(s, op);
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_interop(r);

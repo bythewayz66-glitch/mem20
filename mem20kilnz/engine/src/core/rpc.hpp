@@ -239,7 +239,7 @@ inline const std::vector<std::string>& op_names() {
         "interop_unit_normalize", "interop_material_intent", "interop_rig_map_infer",
         "interop_retarget_foot", "interop_axis_convert", "interop_bake_transforms",
         "interop_fbx_write", "interop_fbx_read", "interop_step", "interop_usd",
-        "interop_alembic",
+        "interop_alembic", "interop_stl", "interop_ply",
         "interop_compat_report",
         // Family I (P13 slice 9): rigging and animation intelligence.
         "rig_from_proportions", "rig_family", "rig_digitigrade", "rig_facial",

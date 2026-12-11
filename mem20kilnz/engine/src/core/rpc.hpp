@@ -300,6 +300,9 @@ inline const std::vector<std::string>& op_names() {
         // P17 slice 2: placement, retry, game-test feedback, batch runs,
         // video-engine shots.
         "factory_retry", "factory_gametest", "factory_batch", "factory_shot",
+        // P14 sequencer + motion tracking (v4.0 slice 7).
+        "seq_config", "seq_add", "seq_remove", "seq_report", "seq_render",
+        "track_points", "track_camera", "track_validate",
     };
     return kOps;
 }

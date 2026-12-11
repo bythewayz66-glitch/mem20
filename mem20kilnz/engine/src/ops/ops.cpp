@@ -24,6 +24,7 @@
 #include "../scene/unwrap.hpp"
 #include "../scene/p8.hpp"
 #include "../scene/physics.hpp"
+#include "../scene/seq.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -286,6 +287,14 @@ OpResult from_genpipe(const GenPipeResult& r) {
 }
 
 OpResult from_factory(const FactoryResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_seq(const SeqResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -1402,6 +1411,22 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     // factory_gametest stores a game-test result and updates
     // kilnz_ground, factory_shot writes the shot-plan file and
     // stores the shot record: all four mutate.
+    // P14 sequencer + motion tracking: seq_config/add/remove store
+    // timeline state; seq_report/seq_render/track_validate read
+    // (seq_render writes files only); track_points mutates only
+    // with 'store', track_camera only with 'bake_clip'.
+    if (kind == "seq_config" || kind == "seq_add" || kind == "seq_remove") {
+        mutates = true;
+    } else if (kind == "seq_report" || kind == "seq_render" ||
+               kind == "track_validate") {
+        mutates = false;
+    } else if (kind == "track_points") {
+        mutates = op.contains("store") && op["store"].is_string() &&
+                  !op["store"].get<std::string>().empty();
+    } else if (kind == "track_camera") {
+        mutates = op.contains("bake_clip") && op["bake_clip"].is_string() &&
+                  !op["bake_clip"].get<std::string>().empty();
+    }
     if (kind == "factory_submit" || kind == "factory_run" || kind == "factory_video" ||
         kind == "factory_neural" || kind == "factory_cancel" || kind == "factory_retry" ||
         kind == "factory_gametest" || kind == "factory_batch" || kind == "factory_shot") {
@@ -9367,6 +9392,24 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else r = factory_report_op(s, op);
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_factory(r);
+    }
+
+    // P14 — sequencer + motion tracking. One SeqResult per op.
+    if (kind == "seq_config" || kind == "seq_add" || kind == "seq_remove" ||
+        kind == "seq_report" || kind == "seq_render" ||
+        kind == "track_points" || kind == "track_camera" ||
+        kind == "track_validate") {
+        SeqResult r;
+        if (kind == "seq_config") r = seq_config_op(s, op);
+        else if (kind == "seq_add") r = seq_add_op(s, op);
+        else if (kind == "seq_remove") r = seq_remove_op(s, op);
+        else if (kind == "seq_report") r = seq_report_op(s, op);
+        else if (kind == "seq_render") r = seq_render_op(s, op);
+        else if (kind == "track_points") r = track_points_op(s, op);
+        else if (kind == "track_camera") r = track_camera_op(s, op);
+        else r = track_validate_op(s, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_seq(r);
     }
 
     if (mutates) {

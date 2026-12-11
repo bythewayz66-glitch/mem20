@@ -223,6 +223,9 @@ Each op is an object with field "op". Supported ops:
   - {\"op\":\"physics_field\",\"kind\":\"vortex\",\"point\":[1,0,0],\"strength\":2}  (field acceleration at a point)  / {\"op\":\"physics_rigid\",\"bodies\":[{\"name\":\"Ball\",\"position\":[0,2,0],\"radius\":0.5,\"restitution\":0.8}],\"steps\":480,\"bake_clip\":\"drop\"}  (drop and bounce, baked to a clip)
   - {\"op\":\"physics_cloth\",\"nx\":11,\"ny\":11,\"pin_edge\":\"top\",\"steps\":240,\"node\":\"Curtain\",\"bake_clip\":\"drape\"}  (PBD cloth, morph bake)  / {\"op\":\"physics_soft\",\"radius\":0.5,\"center\":[0,1,0],\"steps\":240,\"node\":\"Jelly\",\"bake_clip\":\"squash\"}  (soft sphere drop)
   - {\"op\":\"physics_particles\",\"burst\":100,\"rate\":60,\"lifetime\":2,\"seed\":7,\"steps\":240}  (seeded emitter; same seed, same hash)
+- Sequencer + motion tracking (v4.0 P14). The sequencer is a strip timeline stored on the scene: scene strips (live scene posed by apply_frame at a mapped scene frame, through a named camera), colour strips and image strips on numbered channels, composited bottom-up with opacity and fade ramps (a crossfade is the incoming strip fading in over what is beneath). seq_report is the exact cut list; seq_render writes a real MJPEG AVI and/or PNG frames with exact frame counts. No audio: Kilnz has no audio surface and the cut list says so. Motion tracking is classical NCC template matching (fixed first-frame template, parabolic subpixel peak, lost flag under a named score) over rendered scene frames or supplied PNGs; track_camera solves the camera by Levenberg-Marquardt PnP over the renderer's exact projection from tracked points plus known 3D points (roll unobservable: the renderer uses pitch/yaw only) and can bake a camera node + clip. track_validate measures tracker drift and solve error on synthetic footage with a known camera path.
+  - {\"op\":\"seq_add\",\"name\":\"ShotA\",\"kind\":\"scene\",\"start\":1,\"duration\":48,\"source_in\":1,\"camera\":\"CamA\"}  / {\"op\":\"seq_add\",\"name\":\"ShotB\",\"kind\":\"scene\",\"start\":41,\"duration\":48,\"source_in\":1,\"camera\":\"CamB\",\"channel\":1,\"fade_in\":8}  (8-frame crossfade)  / {\"op\":\"seq_report\"}  (cut list)  / {\"op\":\"seq_render\",\"path\":\"cut.avi\"}  (exact frames, MJPEG AVI)
+  - {\"op\":\"track_points\",\"seeds\":[{\"name\":\"corner\",\"x\":120.5,\"y\":80.5}],\"frame_start\":1,\"frame_end\":48,\"store\":\"shot1\"}  / {\"op\":\"track_camera\",\"track\":\"shot1\",\"points3d\":{\"corner\":[0.5,1,0]},\"init_eye\":[4,2,6],\"bake_clip\":\"solved\"}  (PnP solve, baked camera clip)  / {\"op\":\"track_validate\",\"points3d\":[{\"name\":\"corner\",\"point\":[0.5,1,0]}]}  (drift + pose error vs known path)
 
 
 - mem20 substrate integration, Family J (v3.0 P13 slice 10). Kilnz as a citizen of mem20: toolchest registration any agent can discover, a memory-backed asset catalogue, content-addressed lineage in the braid (kiln-local FNV-1a hashes, not submitted anywhere), skills learned from journal ops that actually ran, crew fan-out and task splitting for subagents, chains with mem20yetiz and other organs (external steps are recorded, never executed), honest external-output labelling, roadmap reporting from the live registry, confidence handoffs, failure propagation with the Family D error taxonomy, shared recipes, estate-wide dedup by content hash, a request queue with a schema and quotas enforced at fulfil time, asset lifecycle, reproducible release bundles, and a recorded final say on native-vs-delegated. No live mem20 server and no network in this engine: named actors share one engine, and a record that was never acted on says so.
@@ -1360,6 +1363,95 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
             op["steps"] = static_cast<int>(to_f(t[2]));
         if (t.size() >= 4 && is_number(t[3]))
             op["seed"] = static_cast<int>(to_f(t[3]));
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // Sequencer + motion tracking (v4.0 P14). One verb per op, so
+    // the V1 no-verb count stays at its pinned 42. The verbs run
+    // the documented default specs; full specs go through JSON.
+    if (c == "seq_config") {
+        // seq_config [fps] [width] [height]
+        nlohmann::json op = {{"op", "seq_config"}};
+        if (t.size() >= 2 && is_number(t[1]))
+            op["fps"] = static_cast<int>(to_f(t[1]));
+        if (t.size() >= 3 && is_number(t[2]))
+            op["width"] = static_cast<int>(to_f(t[2]));
+        if (t.size() >= 4 && is_number(t[3]))
+            op["height"] = static_cast<int>(to_f(t[3]));
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "seq_add") {
+        // seq_add <name> [kind] [start] [duration] [channel]
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "seq_add"}, {"name", t[1]}};
+        if (t.size() >= 3) op["kind"] = lower_copy(t[2]);
+        if (t.size() >= 4 && is_number(t[3]))
+            op["start"] = static_cast<int>(to_f(t[3]));
+        if (t.size() >= 5 && is_number(t[4]))
+            op["duration"] = static_cast<int>(to_f(t[4]));
+        if (t.size() >= 6 && is_number(t[5]))
+            op["channel"] = static_cast<int>(to_f(t[5]));
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "seq_remove") {
+        // seq_remove <name>
+        if (t.size() < 2) return false;
+        ops = nlohmann::json::array(
+            {{{"op", "seq_remove"}, {"name", t[1]}}});
+        return true;
+    }
+    if (c == "seq_report") {
+        ops = nlohmann::json::array({{{"op", "seq_report"}}});
+        return true;
+    }
+    if (c == "seq_render") {
+        // seq_render <path.avi> [start_frame] [end_frame]
+        if (t.size() < 2) return false;
+        nlohmann::json op = {{"op", "seq_render"}, {"path", t[1]}};
+        if (t.size() >= 3 && is_number(t[2]))
+            op["start_frame"] = static_cast<int>(to_f(t[2]));
+        if (t.size() >= 4 && is_number(t[3]))
+            op["end_frame"] = static_cast<int>(to_f(t[3]));
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "track_points") {
+        // track_points <name> <x> <y> [frame_end] [store]
+        if (t.size() < 4 || !is_number(t[2]) || !is_number(t[3]))
+            return false;
+        nlohmann::json op = {
+            {"op", "track_points"},
+            {"seeds", nlohmann::json::array({{{"name", t[1]},
+                                              {"x", to_f(t[2])},
+                                              {"y", to_f(t[3])}}})}};
+        if (t.size() >= 5 && is_number(t[4]))
+            op["frame_end"] = static_cast<int>(to_f(t[4]));
+        if (t.size() >= 6) op["store"] = t[5];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "track_camera") {
+        // track_camera <stored_track> <eye_x> <eye_y> <eye_z>
+        // (points3d and bake go through JSON; the verb names the
+        // stored record and the initial eye)
+        if (t.size() < 5 || !is_number(t[2]) || !is_number(t[3]) ||
+            !is_number(t[4]))
+            return false;
+        nlohmann::json op = {
+            {"op", "track_camera"},
+            {"track", t[1]},
+            {"init_eye", nlohmann::json::array(
+                             {to_f(t[2]), to_f(t[3]), to_f(t[4])})}};
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "track_validate") {
+        // track_validate [frames] (points3d goes through JSON)
+        nlohmann::json op = {{"op", "track_validate"}};
+        if (t.size() >= 2 && is_number(t[1]))
+            op["frames"] = static_cast<int>(to_f(t[1]));
         ops = nlohmann::json::array({op});
         return true;
     }

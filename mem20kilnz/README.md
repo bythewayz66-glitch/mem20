@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **494 ops** on the C++ kernel, with an automated drift guard
+- **502 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -126,6 +126,38 @@ not a roadmap.
   constraint error and collider clearance, soft volume recovery,
   particle alive-count arithmetic. One contact point per pair: not
   a stacking engine, and no mesh-mesh collision.
+- **Sequencer + motion tracking (v4.0 P14).** NLA strips, drivers,
+  easing, `anim_bake`, Family L keyframe sheets/GP buffers/MJPEG
+  video and `factory_shot` already existed; this slice built the
+  shot timeline and the tracker. Eight ops, each with a DSL verb:
+  `seq_config`/`seq_add`/`seq_remove` place scene/color/image
+  strips on channels with in/out points, speed and fade ramps
+  (a crossfade is a higher-channel strip fading in over the one
+  beneath); `seq_report` is the exact cut list (placed ranges,
+  mapped scene in/out, top-strip runs, gaps, same-channel
+  overlaps, and an honest "audio: none"); `seq_render` renders
+  the timeline to MJPEG AVI and/or PNG frames with exact frame
+  counts and a deterministic hash. `track_points` tracks feature
+  points across rendered scene frames or supplied PNG files by
+  colour Lucas-Kanade verified with colour NCC (global NCC search
+  as recovery); `track_camera` solves the camera by
+  Levenberg-Marquardt PnP over the renderer's exact projection
+  and can bake the solve to a camera node + clip;
+  `track_validate` measures drift and solve error against a known
+  camera path. Measured on synthetic footage (24 frames,
+  320x180, six interior points on textured faces, camera swing
+  eye (4,2,6.5) to (-4,2,6.5)): mean drift 0.27 px, max 0.97 px,
+  0 lost; camera from tracked points mean eye error 0.08 m,
+  forward error 0.54 degrees, reprojection RMS 0.19 px; solver
+  fed exact projections recovers the eye to 0.007 m mean. The
+  software preview now samples base-colour PNG textures
+  (perspective-correct UVs), so sequencer scene strips and
+  tracking footage show the texture the path tracer already saw.
+  Named limits: no audio; image strips are nearest-neighbour
+  stretched PNG only; camera roll is unobservable in Kilnz
+  footage and not solved; geometric corners and occluded points
+  drift badly under template tracking (measured, in TODO.md) —
+  track textured surface points.
 - **Mesh operations** including decimation, normals, booleans, remesh, smoothing,
   subdivision (loop, Catmull-Clark), wireframe, shrinkwrap, symmetrize, extrude,
   bevel, and per-vertex transform ops.

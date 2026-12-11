@@ -586,7 +586,46 @@ Evidence in `TODO.md`. Named limits: one contact point per pair
 (not a stacking engine), no mesh-mesh collision, no cloth
 self-collision, morph export only for zero-valued shape keys.
 
-### P14 Sequencer + motion tracking — planned
+### P14 Sequencer + motion tracking — done (v4.0 slice 7, Dec 11, 2026)
+NLA strips/drivers/easing/`anim_bake` (P6), Family L keyframe
+sheets, GP buffers, MJPEG novel-view video, AV sync and temporal
+scores, `factory_shot` (P17) and the P11 compositing machinery
+already existed and were not rebuilt. Built here: a sequencer
+proper — scene/color/image strips on channels stored on the
+scene (JSON round-trip, undo), in/out points, per-strip speed,
+opacity and fade ramps (crossfade = higher channel fading in),
+an exact cut list (`seq_report`: placed ranges, mapped scene
+in/out, top-strip runs, gap frames, same-channel overlaps,
+"audio: none" stated), and `seq_render` to MJPEG AVI (Family L
+writer) and/or PNG frames with exact frame counts, per-strip
+top-frame counts and a deterministic FNV-1a hash. Motion
+tracking: colour Lucas-Kanade from a constant-velocity
+prediction, verified by colour NCC (zero-mean per channel over
+the concatenated RGB patch), global NCC search as recovery,
+lost flags and widening recovery; footage is rendered scene
+frames or supplied PNG files. `track_camera` is LM PnP over the
+renderer's exact projection (eye + pitch/yaw; roll unobservable
+in Kilnz footage and named as such), sequential init, optional
+bake to a camera node + location/rotation clip.
+`track_validate` renders synthetic footage along a known camera
+path and reports drift and solve error against ground truth.
+The software preview renderer now samples base-colour PNG
+textures (bilinear, repeat wrap, perspective-correct UVs,
+TEXCOORD_0) — before this slice it flat-shaded albedo, so
+sequencer scene strips and tracking footage showed no texture.
+Measured (24 frames, 320x180, six interior points on textured
+faces spread in depth, eye (4,2,6.5) to (-4,2,6.5) looking at
+(0,0.5,0)): mean drift 0.27 px, max 0.97 px, 0 lost; camera
+from tracked points mean eye error 0.08 m, forward error
+0.54 degrees, RMS 0.19 px; solver from exact projections mean
+eye error 0.007 m (init perturbed 0.3 m / 3 degrees). Op count
+494 → 502, opset `1:502:fnv1a:c08750c252a6c024`, V1 no-verb
+count stays 42. Evidence in `TODO.md`. Named limits: no audio;
+image strips nearest-neighbour PNG only (JPEG refused by name);
+roll not solved; PnP needs >= 4 known points per frame and a
+caller-supplied init; geometric corners and occluded points are
+measured template-tracking failure modes (drift 5-17 px on the
+corner scene) — track textured surface points.
 
 ### P15 FreeCAD tail — planned
 Draft, Path/CAM, Robot, BIM, Inspection, Measure, STEP/IGES.

@@ -88,8 +88,8 @@
     },
     {
       "name": "P14 Sequencer + motion tracking",
-      "status": "planned",
-      "notes": "",
+      "status": "done",
+      "notes": "v4.0 slice 7 done Dec 11, 2026 on kilnz/v4.0/p14-sequencer: strip timeline (scene/color/image, channels, in/out, speed, fades, exact cut list, MJPEG/PNG render), colour KLT + colour NCC tracking over rendered/PNG footage, LM PnP camera solve + bake, track_validate ground-truth measurement (mean drift 0.27 px, max 0.97 px, 0 lost; tracked solve eye error 0.08 m), preview renderer base-colour texture sampling. 8 new ops, 494 -> 502, opset 1:502:fnv1a:c08750c252a6c024. No audio; roll unobservable; corners/occluded points are measured failure modes.",
       "jobid": "a9c28a22-0f65-4125-97ba-343d5e58e8b7"
     },
     {

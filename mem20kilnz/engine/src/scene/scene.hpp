@@ -7,6 +7,7 @@
 #include "ux.hpp"
 #include "genpipe.hpp"
 #include "factory.hpp"
+#include "seq.hpp"
 #include "modifier.hpp"
 #include "proto.hpp"
 #include "prov.hpp"
@@ -654,6 +655,11 @@ struct Scene {
     /// inbox and kilnz_ground. Serialized in scene JSON like the
     /// other family states.
     FactoryState factory;
+
+    /// Sequencer + motion-tracking state (v4.0 P14): timeline
+    /// config, strips and stored track records. Serialized in
+    /// scene JSON like the other family states.
+    SeqState seq;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

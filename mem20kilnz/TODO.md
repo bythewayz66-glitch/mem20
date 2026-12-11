@@ -6330,3 +6330,137 @@ never had the bug.
   unit conversion is applied on import; assimp's FBX importer
   still loses animation keys and kiln's FBX import reads no
   animation clips (unchanged, separate item above).
+
+## v4.0 slice 7 — P14 Sequencer + motion tracking (Dec 11, 2026)
+
+Branch `kilnz/v4.0/p14-sequencer` from `d9eee36` (slice 6, P12).
+Recon first: no sequencer and no motion tracking existed. Already
+built and not rebuilt: NLA strips/drivers/easing/`anim_bake` (P6),
+Family L keyframe sheets, GP buffers, MJPEG novel-view video, AV
+sync and temporal scores, `factory_shot` (P17), the software
+renderer and P11 compositing. This slice builds exactly the gaps
+in `engine/src/scene/seq.{hpp,cpp}` — classical CPU methods,
+deterministic, every claim measured — plus base-colour texture
+sampling in the software preview renderer, which the sequencer
+and tracker render through.
+
+- **Sequencer** (`seq_config`, `seq_add`, `seq_remove`,
+  `seq_report`, `seq_render`): a strip timeline stored on the
+  scene (`SeqState` in scene JSON; invalid strips dropped on
+  load, never repaired; save/load and undo round-trip it).
+  Strip kinds: `scene` (live scene posed by `apply_frame` at
+  mapped scene frame `source_in + round((f-start)*speed)`,
+  through a named or the active camera), `color` (solid sRGB),
+  `image` (scene PNG texture, nearest-neighbour stretched; JPEG
+  refused by name — no JPEG decoder). Channels composite
+  bottom-up alpha-over on black; per-strip opacity plus
+  `fade_in`/`fade_out` ramps (fade-in alpha at frame f is
+  (f-start+1)/fade_in) express transitions — a crossfade is the
+  incoming strip on a higher channel fading in over the one
+  beneath. `seq_report` is the exact cut list: total frames,
+  duration, per-strip placed range and mapped scene in/out,
+  top-strip runs, gap frames, same-channel overlaps, and an
+  honest "audio: none" (Kilnz has no audio surface).
+  `seq_render` writes MJPEG AVI via the Family L writer and/or a
+  PNG frames directory, exact frame counts, per-strip top-frame
+  counts, FNV-1a hash; caps 3600 frames/call and 1920x1080;
+  scene renders cached per (strip, scene frame). Measured in
+  `tests/test_p14_sequencer.py`: cut-list arithmetic, overlap
+  naming, speed mapping, crossfade pixel math against the
+  documented ramp, AVI frame count exact and byte-deterministic
+  across runs, save/open round-trip and undo, refusals named.
+- **Preview texture sampling** (`engine/src/render/software.cpp`):
+  the software preview flat-shaded material albedo and never
+  sampled textures, so a textured asset previewed — and
+  sequencer-rendered, and tracked — as flat colour. It now
+  samples the base-colour PNG texture (bilinear, repeat wrap,
+  perspective-correct UV interpolation, TEXCOORD_0 only; JPEG or
+  a non-zero texcoord set falls back to flat albedo, the same
+  fallback the path tracer makes). Decoded once per render call.
+- **Motion tracking** (`track_points`): colour Lucas-Kanade
+  (damped Gauss-Newton SSD alignment of the previous frame's
+  patch, step-clamped) from a constant-velocity prediction,
+  verified by colour NCC (zero-mean template per channel, one
+  correlation over the concatenated RGB patch; integral images
+  per channel, candidates keep the seed's fractional offset);
+  global NCC search with parabolic subpixel peak is the recovery
+  path when the local step fails or scores under `min_score`,
+  with lost flags and a widening (x2, cap x4) recovery search.
+  Footage is rendered scene frames or supplied PNG files; a
+  featureless seed is refused by name; `store` saves the record
+  for `track_camera`. Colour is load-bearing: distinct albedos
+  can be luminance-matched (measured: the first test scene's
+  red/blue/green all sat at ~0.45 luminance and a grayscale
+  tracker saw flat patches).
+- **Camera solve** (`track_camera`): Levenberg-Marquardt PnP
+  over the renderer's exact projection (look_at + perspective,
+  pixel = (ndc*0.5+0.5)*size), 5 parameters (eye xyz, pitch,
+  yaw), numeric central-difference Jacobian, sequential init,
+  lost observations excluded and counted, frames with fewer
+  than 4 known points reported unsolved with the reason.
+  Optional bake to a camera node plus location/rotation clip.
+  Roll is not solved: the renderer derives its view from
+  pitch/yaw only, so roll is unobservable in Kilnz footage —
+  named in the result, not hidden.
+- **Ground-truth measurement** (`track_validate`): synthetic
+  footage along a known camera path, truth from the renderer's
+  own projection, reports per-point drift, lost frames, and
+  camera eye/forward error solved from tracked points and from
+  exact projections (the solver-only floor), init perturbed by
+  `init_offset` (default 0.3 m) and 3 degrees. Measured on the
+  test scene (24 frames, 320x180, six interior points on
+  textured front faces of three blocks spread in depth, eye
+  (4,2,6.5) to (-4,2,6.5) looking at (0,0.5,0)): **mean drift
+  0.27 px, max 0.97 px, 0 lost**; camera from tracked points
+  mean eye error 0.08 m, forward error 0.54 degrees,
+  reprojection RMS 0.19 px; solver from exact projections mean
+  eye error 0.007 m. The store -> solve -> bake workflow
+  recovers the swing endpoints within 0.15 m in the suite.
+  Controlled PNG footage (random-noise patch translating
+  3 px/frame) tracks exactly (score 1.0, position exact).
+- **Bugs found by measurement, fixed at root cause:** (1) NCC
+  variance floor: a flat patch's float-noise numerator divided
+  by near-zero variance scored 1.166 (> 1, mathematically
+  impossible) and flat sky won the search; variance under
+  n*0.25 now returns no-signal. (2) Global NCC search over
+  flat-shaded colour partitions has false peaks scoring 0.95+
+  tens of pixels away; the local KLT step is now primary and
+  cannot jump to them. (3) The preview renderer's missing
+  texture sampling (above) made scene footage featureless
+  inside faces.
+- **Op surface:** 494 → 502, opset
+  `1:502:fnv1a:c08750c252a6c024`. Eight new ops, each with a
+  same-name DSL verb; V1 no-verb count stays at the cap of 42.
+  Stale pins updated across the suite (op counts, opset strings
+  and bare hashes, `ops_generic` 446 → 454).
+- **Verification:** clean build from scratch (`make clean` then
+  full rebuild), 0 warnings/errors; op sync exit 0 (502
+  dispatched/advertised/initialize/ping/documented, 42 no-verb);
+  vision gates exit 0; doc sync exit 0 (op count 502). Full
+  pytest **1328 passed, 7 skipped, twice** (13 new tests in
+  `tests/test_p14_sequencer.py`; baseline at base was 1315/7).
+  Scene layout changed (`SeqState` on Scene), so results were
+  only trusted after the clean rebuild — the slice 5
+  stale-object lesson. One environmental incident recorded for
+  honesty: two overlapping background builds in this worktree
+  raced each other and deleted the kiln binary mid-pytest twice
+  (92 passed, then fixture errors); killing both, rebuilding
+  once, and re-running gave the green counts above. That was
+  build-process contention, not a code failure.
+- **Honestly not carried / still open:** no audio in the
+  sequencer (no audio surface exists to carry); image strips
+  are nearest-neighbour stretched PNG only; camera roll
+  unobservable and unsolved; PnP needs >= 4 known 3D points per
+  frame and a caller-supplied init (no structure-from-motion —
+  3D points are inputs, not solved); geometric corners and
+  points that become occluded are measured template-tracking
+  failure modes — on the original corner scene mean drift was
+  5-17 px per point with scores above 0.9, because the patch
+  content itself changes as the camera swings; track interior
+  textured surface points. Preview texture sampling covers
+  base colour only (normal/occlusion/emissive/metallic-roughness
+  maps are not sampled by the preview; the path tracer samples
+  base colour and metallic-roughness). The assimp FBX import
+  translation bug was untouched in this slice per scope and
+  fixed in the commit below this one (see the FBX section
+  above).

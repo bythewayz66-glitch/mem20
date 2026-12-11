@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **494 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **502 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -230,6 +230,18 @@ weights for cloth/soft, new glTF morph export), 5 new ops,
 489 → 494, all measured against analytic results in
 `tests/test_p12_physics.py`. See the v4.0 slice 6 section in
 `TODO.md`.
+v4.0 slice 7 (P14 Sequencer + motion tracking) is done on branch
+`kilnz/v4.0/p14-sequencer`: NLA/drivers/easing/`anim_bake`,
+Family L sheets/GP/MJPEG/AV-sync and `factory_shot` already
+existed; built here are the strip timeline (scene/color/image
+strips on channels, in/out, speed, fades, exact cut list,
+MJPEG/PNG render), colour KLT + colour NCC feature tracking over
+rendered or PNG footage, LM PnP camera solve with bake-to-clip,
+`track_validate` ground-truth measurement, and base-colour
+texture sampling in the software preview renderer (the sequencer
+and tracker render through it), 8 new ops, 494 → 502, measured
+in `tests/test_p14_sequencer.py` (mean drift 0.27 px on synthetic
+footage). See the v4.0 slice 7 section in `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

@@ -252,6 +252,17 @@ wall/slab/column/beam with quantities), Inspection
 (closest-surface deviation) and Measure queries, 12 new ops,
 502 → 514, measured in `tests/test_p15_freecad_tail.py`. See the
 v4.0 slice 8 section in `TODO.md`.
+v4.0 slice 9 (P16 MSPaint floor, agent-only) is done on branch
+`kilnz/v4.0/p16-agent-floor`: Jesse redefined P16 on Dec 11, 2026
+as an agent-only acceptance floor; `tools/p16_acceptance.py` judges
+the eight PROPOSAL.md §5 criteria through the protocol, each
+reported separately with its agent translation written beside it,
+measured in `tests/test_p16_agent_floor.py`. Three gaps found by
+the harness and fixed: plain-error alternatives/unmatched jargon,
+the 80-snapshot undo cap (undo/journal now unlimited), and
+scene-only save (save/open now carry the whole session). No new
+ops; 514 and the opset are unchanged. See the v4.0 slice 9
+section in `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

@@ -100,8 +100,8 @@
     },
     {
       "name": "P16 MSPaint floor: the 8 measured acceptance criteria",
-      "status": "planned",
-      "notes": "",
+      "status": "done",
+      "notes": "P16 DONE 2026-12-11, branch kilnz/v4.0/p16-agent-floor: Jesse redefined P16 as an agent-only acceptance floor (Dec 11, 2026); tools/p16_acceptance.py judges the 8 PROPOSAL.md section 5 criteria through the protocol, each reported separately with its agent translation documented. Measured: 2 interactions to a finished GLB, zero banned vocabulary on the default path, prompt render with both colours present, plain errors one sentence plus one action (catalog + live + unmatched), depth one interaction away, 85 mutations undone with narration to a blank scene, prompt vs explicit GLB byte-identical, mid-task session handoff to a fresh engine with scene/markers/journal/undo intact and finished asset matching uninterrupted. Gaps found and fixed: plain-error alternatives and unmatched raw-jargon fallback, 80-snapshot undo cap (undo/journal unlimited), scene-only save (whole-session save/open via _session record). No new ops, 514, opset unchanged.",
       "jobid": "3b2e639b-4d21-4530-abb1-8fd7b23058d1"
     },
     {

@@ -6585,3 +6585,87 @@ and the journal round-trip drafts, robots and BIM records.
   or trajectory planning; BIM is box elements only (no
   pitched roofs, stairs, MEP, IFC); inspection samples
   vertices only. STEP/IGES remain the Family H faceted subset.
+
+## v4.0 slice 9 — P16 MSPaint floor, agent-only (branch `kilnz/v4.0/p16-agent-floor`)
+
+Jesse redefined P16 on Dec 11, 2026 (~02:04 MST): "Redefine P16
+as an agent-only acceptance floor" — the eight PROPOSAL.md §5
+criteria judged by an agent working through the protocol, not a
+human at a canvas. Kilnz remains AI-only (Jesse, Dec 7, 2026; V2).
+
+- [x] **Acceptance harness** (`tools/p16_acceptance.py`): drives
+      the real binary over JSON-RPC, counts every interaction, and
+      reports each criterion separately with its original wording,
+      its agent translation written beside it, and measured
+      evidence. Exit 0 only when all eight pass; a raised
+      criterion is reported as a failed criterion, never hidden.
+      `tests/test_p16_agent_floor.py` (10 tests) runs the harness
+      once and asserts every criterion on its own evidence.
+- [x] **Criterion 1 — under 5 interactions:** blank session →
+      `ux_prompt_to_asset` → `export` = **2 interactions**, GLB
+      1,760 bytes, `glTF` magic, red cube 12 triangles.
+- [x] **Criterion 2 — zero vocabulary:** brief plus every
+      default-path message (prompt result, summary, assumption
+      questions, plain error) scanned for modifier/vertex/UV —
+      **no hits**. Depth vocabulary appears only in the explicitly
+      requested detail view (criterion 5).
+- [x] **Criterion 3 — prompt to visible result:** one brief
+      ("a red cube next to a blue sphere") returns one named result
+      (blue Sphere, 528 triangles); the next interaction renders
+      160×120 with 291 distinct colours, 598 red-dominant and 166
+      blue-dominant pixels.
+- [x] **Criterion 4 — plain failure, one fix:** all 10 catalogued
+      patterns, live dispatcher failures (not found, mistyped op,
+      detail target missing, duplicate name) and an unmatched
+      failure each produce exactly one plain sentence and exactly
+      one next action, no modelling jargon in either. **Failed
+      first, fixed:** two fixes offered alternatives ("or …") and
+      the unmatched fallback repeated the raw error verbatim,
+      jargon included. Fixes now name one action; the raw error
+      stays in the structured result only.
+- [x] **Criterion 5 — depth one step away:** summary finishes the
+      asset; one further `ux_progressive` detail interaction
+      reaches vertices/UVs/material/bounds. Depth is never
+      required to export.
+- [x] **Criterion 6 — undo total and narrated:** 85 mutating
+      interactions, 85 `ux_explain_undo` narrations, back to 0
+      objects, undo exhausted at blank. **Failed first, fixed:**
+      undo was capped at 80 snapshots (journal at 4,096); both
+      caps are removed, so total is literal.
+- [x] **Criterion 7 — entry paths byte-identical:** English prompt
+      path and explicit protocol path from the same red-cube spec
+      export GLBs with identical SHA-256
+      (`c895078a…a9a2c8`, 1,760 bytes each). There is no human
+      path; these are the two agent entry paths that replace it.
+- [x] **Criterion 8 — session handoff, no state loss:** agent one
+      builds, marks, selects, moves, saves; agent two opens in a
+      fresh engine process — marker present, undo reaches the
+      first agent's move ("Moved Cube 0.25 m to the right."),
+      journal restored (9 entries at measurement), finished GLB
+      and scene identical to an uninterrupted session.
+      **Failed first, fixed:** save wrote the scene only, losing
+      undo and journal. Save now writes the whole session (scene
+      plus `_session`: undo, redo, journal, tick) through both
+      RPC and DSL save/open; restore validates everything before
+      touching the live session; a plain scene JSON with no
+      `_session` record still loads undoably. Factory-ground
+      serialization is normalized so save/load is byte-stable.
+- [x] **Op surface:** no new ops — 514 before and after, opset
+      `1:514:fnv1a:a82a0005409be5d3` unchanged, V1 no-verb count
+      stays at the cap of 42.
+- [x] **Verification:** clean build from scratch (`make clean`
+      then full rebuild), 0 warnings; op sync exit 0 (514
+      dispatched/advertised/initialize/ping/documented, 42
+      no-verb); vision gates exit 0; doc sync exit 0 (op count
+      514). Full pytest **1373 passed, 7 skipped, twice** (10 new
+      tests; baseline at base was 1363/7). The host was replaced
+      mid-build (libassimp vanished, link killed); assimp was
+      reinstalled and the clean rebuild completed before any
+      result was trusted.
+- **Honestly not carried / still open:** criterion 4 is measured
+  over the full plain-error catalog plus representative live and
+  unmatched failures — no harness can enumerate every possible
+  future error string, so the unmatched fallback is the guarantee
+  for the rest. Whole-session saves are larger than scene-only
+  saves (every undo snapshot is a full scene); that is the price
+  of total undo across a handoff, stated rather than hidden.

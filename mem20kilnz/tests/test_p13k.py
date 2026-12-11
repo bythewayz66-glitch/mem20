@@ -149,12 +149,16 @@ def test_k02_explain_unknown_op_suggests_nearest(kiln):
     assert d["pattern"] == "unknown op (nearest)"
 
 
-def test_k02_explain_unmatched_is_verbatim(kiln):
+def test_k02_explain_unmatched_keeps_raw_out_of_plain_sentence(kiln):
+    # P16 criterion 4: the raw error stays in the structured result,
+    # but the plain sentence repeats no unknown words or jargon.
     d = kiln.op({"op": "ux_plain_errors", "action": "explain",
                  "error": "frobnicate exploded"})["data"]["result"]
     assert d["pattern"] == "unmatched"
-    assert "frobnicate exploded" in d["plain"]
-    assert d["fix"]
+    assert d["raw"] == "frobnicate exploded"
+    assert "frobnicate" not in d["plain"]
+    assert d["plain"] == "Something went wrong, and I don't know why yet."
+    assert d["fix"] == "Try the same command on a copy to get a clearer reason."
 
 
 def test_k02_catalog(kiln):

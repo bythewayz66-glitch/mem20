@@ -664,15 +664,59 @@ post-processor dialect beyond plain G-code, no machine
 control, robot orientation not solved, no IFC export,
 inspection samples vertices (not face interiors).
 
-### P16 MSPaint floor — planned in the roadmap; CONFLICTS with a Jesse decision
+### P16 MSPaint floor, agent-only — done (v4.0 slice 9, Dec 11, 2026)
 P16 was defined as 8 human acceptance criteria for a human
-floor. Jesse decided Dec 7, 2026: no human frontend, AI use only.
-This phase needs redefining for 4.0 — most likely as an
-agent-only acceptance floor (the same criteria, judged by an
-agent through the protocol, not by a person at a canvas) — or
-dropping it. It is **not** silently kept as a human test for an
-AI-only tool. Decision for Jesse; not rewritten here on Playto's
-own authority.
+floor. Jesse decided Dec 7, 2026: no human frontend, AI use only,
+and on Dec 11, 2026 he redefined P16 himself: an agent-only
+acceptance floor, the same eight criteria judged by an agent
+working through the protocol, not by a person at a canvas. The
+judge is `tools/p16_acceptance.py`: it drives the real binary over
+JSON-RPC, counts every interaction, and reports each criterion
+separately with measured evidence — no aggregate score. The
+translations are written beside the criteria in the harness and
+here, visible rather than silent:
+1. Blank canvas → exported asset in under 5 interactions becomes
+   a blank agent session reaching a finished GLB in fewer than
+   five counted protocol interactions (measured: 2).
+2. Zero vocabulary in the default path is judged on the brief and
+   every default-path message shown to the agent (prompt result,
+   summary, assumption questions, plain error): no "modifier",
+   "vertex" or "UV" (measured: none).
+3. One prompt box returning a visible result becomes one English
+   brief through `ux_prompt_to_asset` returning one named result,
+   with the next interaction rendering a non-blank preview in
+   which both described colours are measurably present.
+4. A plain sentence plus a fix as a single click becomes exactly
+   one plain sentence plus exactly one next action, checked over
+   every catalogued plain-error pattern, representative live
+   dispatcher failures, and an unmatched failure; no modelling
+   jargon in either sentence. This criterion failed first: two
+   fixes offered alternatives and the unmatched fallback repeated
+   the raw error, jargon included. Both are fixed — the raw text
+   stays in the structured result, never in the plain sentence.
+5. Full depth one menu away becomes the default summary finishing
+   the asset without depth, with one further `ux_progressive`
+   detail interaction reaching the full measured breakdown.
+6. Undo total and free becomes 85 mutating interactions all undone
+   through `ux_explain_undo`, each narrated, back to a blank scene.
+   This failed first: undo was capped at 80 snapshots. The cap is
+   gone (undo and journal are unlimited), so "total" is literal.
+7. Agent path and human path byte-identical becomes the two agent
+   entry paths that replace the human one — English prompt versus
+   explicit protocol ops — producing byte-identical GLBs from the
+   same spec (measured: identical SHA-256).
+8. Human/agent session handoff becomes one agent handing a
+   mid-task session to a second agent in a fresh engine process
+   through save/open, with scene, markers, selection, journal and
+   undo surviving and the finished asset matching an uninterrupted
+   session. This failed first: save wrote the scene only, so undo
+   and journal were lost. Save now writes the whole session
+   (scene plus a `_session` record: undo, redo, journal, tick);
+   open restores it exactly, and a plain scene JSON with no
+   session record still loads undoably as before.
+No new ops (514, opset unchanged); the harness and its tests are
+the deliverable, plus the three fixes above. Evidence in
+`TODO.md`.
 
 ### Beyond v3.0 (VISION.md §4, unscheduled there)
 - Collaborative agent modelling: two agents building one scene
@@ -719,8 +763,8 @@ own authority.
 4. Per-material colour-space tracking: **landed in Pillar 2,
    Dec 8, 2026** (fixes the imported-albedo double conversion).
 5. Version bump: 0.1.0 → 1.5.0 only in the v1.5 release change.
-6. P16 redefinition (see above): agent-only acceptance floor, or
-   drop it.
+6. P16 redefinition: **decided by Jesse Dec 11, 2026 — agent-only
+   acceptance floor, built and measured (see P16 above).**
 7. v3.0 asset store: a mem20 shop product with real money, or not —
    a master decision, Jesse's.
 8. Neural generation hardware: dedicated GPU hardware, or not —

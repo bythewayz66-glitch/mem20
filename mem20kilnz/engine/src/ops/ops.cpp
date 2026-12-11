@@ -422,7 +422,8 @@ std::vector<uint32_t> current_verts(const Scene& s, const Mesh& mesh) {
 
 void Document::push_undo() {
     undo.push_back(scene_to_json(scene));
-    if (static_cast<int>(undo.size()) > max_undo) undo.erase(undo.begin());
+    if (max_undo > 0 && static_cast<int>(undo.size()) > max_undo)
+        undo.erase(undo.begin());
     redo.clear();
     ++undo_seq;
 }
@@ -457,10 +458,120 @@ void Document::record(const nlohmann::json& op, const OpResult& r) {
     entry["message"] = r.message;
     if (!r.data.is_null() && !(r.data.is_object() && r.data.empty())) entry["data"] = r.data;
     journal.push_back(std::move(entry));
-    if (static_cast<int>(journal.size()) > max_journal) {
+    if (max_journal > 0 && static_cast<int>(journal.size()) > max_journal) {
         journal.erase(journal.begin(),
                      journal.begin() + (static_cast<int>(journal.size()) - max_journal));
     }
+}
+
+nlohmann::json Document::session_to_json() const {
+    nlohmann::json j = scene_to_json(scene);
+    j["_session"] = {{"version", 1},
+                     {"undo", undo},
+                     {"redo", redo},
+                     {"journal", journal},
+                     {"undo_seq", undo_seq}};
+    return j;
+}
+
+bool Document::restore_session_json(const nlohmann::json& j, std::string& err) {
+    if (!j.is_object() || !j.contains("_session") || !j["_session"].is_object()) {
+        err = "session document has no _session record";
+        return false;
+    }
+    const nlohmann::json& s = j["_session"];
+    if (s.value("version", 0) != 1) {
+        err = "unsupported _session version";
+        return false;
+    }
+    for (const char* key : {"undo", "redo", "journal"}) {
+        if (!s.contains(key) || !s[key].is_array()) {
+            err = std::string("_session.") + key + " must be an array";
+            return false;
+        }
+    }
+    if (!s.contains("undo_seq") || !s["undo_seq"].is_number_unsigned()) {
+        err = "_session.undo_seq must be an unsigned integer";
+        return false;
+    }
+    Document next;
+    next.max_undo = max_undo;
+    next.max_journal = max_journal;
+    if (!scene_from_json(j, next.scene)) {
+        err = "session document scene did not parse";
+        return false;
+    }
+    for (const char* key : {"undo", "redo"}) {
+        std::vector<nlohmann::json>& stack = key[0] == 'u' ? next.undo : next.redo;
+        for (const auto& snapshot : s[key]) {
+            Scene trial;
+            if (!snapshot.is_object() || !scene_from_json(snapshot, trial)) {
+                err = std::string("_session.") + key +
+                      " holds a snapshot that did not parse";
+                return false;
+            }
+            stack.push_back(snapshot);
+        }
+    }
+    for (const auto& entry : s["journal"]) {
+        if (!entry.is_object()) {
+            err = "_session.journal holds a non-object entry";
+            return false;
+        }
+        next.journal.push_back(entry);
+    }
+    next.undo_seq = s["undo_seq"].get<uint64_t>();
+    *this = std::move(next);
+    return true;
+}
+
+bool save_document(const Document& doc, const std::string& path, std::string& err) {
+    std::ofstream f(path);
+    if (!f) {
+        err = "cannot write " + path;
+        return false;
+    }
+    f << doc.session_to_json().dump(2);
+    if (!f) {
+        err = "cannot write " + path;
+        return false;
+    }
+    return true;
+}
+
+bool load_document(Document& doc, const std::string& path, std::string& err,
+                   bool* session_restored) {
+    if (session_restored) *session_restored = false;
+    std::ifstream f(path);
+    if (!f) {
+        err = "cannot read " + path;
+        return false;
+    }
+    std::ostringstream ss;
+    ss << f.rdbuf();
+    nlohmann::json j;
+    try {
+        j = nlohmann::json::parse(ss.str());
+    } catch (const std::exception& e) {
+        err = e.what();
+        return false;
+    }
+    if (j.is_object() && j.contains("_session")) {
+        if (!doc.restore_session_json(j, err)) return false;
+        if (session_restored) *session_restored = true;
+        return true;
+    }
+    // A plain scene JSON (no session record) loads undoably into the
+    // live session, as `open` always has — but validate first, so a
+    // wrong file leaves the live scene and stacks exactly as they were.
+    Scene trial;
+    if (!scene_from_json(j, trial)) {
+        err = "scene document did not parse";
+        return false;
+    }
+    doc.push_undo();
+    doc.scene = std::move(trial);
+    return true;
 }
 
 /// Single funnel for every applied op, so early returns are journaled too.
@@ -468,7 +579,7 @@ void Document::record(const nlohmann::json& op, const OpResult& r) {
 /// exactly once (undo_seq), a read-only op never pushes, and a failed
 /// op's entry is popped by the dispatch block — so a failed op never
 /// advances the tick. The sequence (not the stack size) is the signal
-/// so the tick still advances when the undo stack is at its cap; an
+/// because wrappers trim inner undo entries back to one; an
 /// op that reports mutated=false in its data (a duplicate
 /// idempotency key, an empty transaction) had its entry popped too,
 /// so that flag is honoured as well. Branch bookkeeping records the

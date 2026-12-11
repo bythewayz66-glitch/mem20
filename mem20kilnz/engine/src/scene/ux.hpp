@@ -21,10 +21,9 @@
 //   surface an agent actually uses: the JSON-RPC / DSL / intent
 //   surface that all funnels into apply_op. "Single canvas" means
 //   that surface; "zero modes" means no build op branches on the
-//   editor mode. The P16 human acceptance floor is a separate open
-//   decision (it conflicts with the AI-only decision); Family K
-//   does not settle it, and this module does not build a human UI
-//   under the cover of a UX family.
+//   editor mode. Jesse redefined P16 on Dec 11, 2026 as an
+//   agent-only acceptance floor judged through this surface; this
+//   module does not build a human UI under the cover of a UX family.
 // - A "canvas marker" is a data record anchored to a node in the
 //   scene (node name + 3D anchor + severity + plain message),
 //   stored in Scene::ux and serialized in scene JSON. Nothing in
@@ -34,10 +33,10 @@
 //   real, anchored to live nodes, and removable.
 // - Plain-language errors are rewrites of real dispatcher errors
 //   through a documented pattern table built from the error strings
-//   the engine actually produces. An error with no known pattern is
-//   reported verbatim with the one fix that always applies
-//   (name the op you ran and what you were trying to do), never
-//   paraphrased into a prettier lie.
+//   the engine actually produces. An error with no known pattern
+//   keeps its raw text in the structured result, while the plain
+//   sentence says only that something went wrong and the fix names
+//   one next action; no cause is invented.
 // - "One prompt box, one visible result" builds through the Family
 //   A intent compiler and applies the plan atomically: the plan is
 //   validated on a scratch copy of the scene first, and a failure

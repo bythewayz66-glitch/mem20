@@ -184,6 +184,22 @@ not a roadmap.
   no draft constraint solver (that is the P7 sketch), no CAM
   post-processor dialect beyond plain linear G-code, no robot
   orientation targets, no IFC export.
+- **Agent-only acceptance floor (v4.0 P16).** Jesse redefined the
+  MSPaint floor on Dec 11, 2026: the eight criteria in
+  `PROPOSAL.md` §5 judged by an agent through the protocol, not a
+  human at a canvas. `tools/p16_acceptance.py` is the judge — it
+  drives the real binary over JSON-RPC, counts interactions, and
+  reports each criterion separately with measured evidence (2
+  interactions to a finished GLB; no banned vocabulary on the
+  default path; prompt and explicit paths byte-identical; 85
+  mutations undone with narration; a mid-task session handed to a
+  fresh engine with scene, markers, journal and undo intact).
+  Building it fixed three real gaps: plain-error fixes that offered
+  alternatives and an unmatched fallback that repeated raw jargon,
+  an 80-snapshot undo cap (undo and journal are now unlimited),
+  and save writing the scene only — save now writes the whole
+  session (`_session`: undo, redo, journal, tick) and open restores
+  it exactly; a plain scene JSON still loads undoably. No new ops.
 - **Mesh operations** including decimation, normals, booleans, remesh, smoothing,
   subdivision (loop, Catmull-Clark), wireframe, shrinkwrap, symmetrize, extrude,
   bevel, and per-vertex transform ops.

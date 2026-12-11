@@ -231,13 +231,15 @@ inline const std::vector<std::string>& op_names() {
         "geo_budget_allocate", "geo_detail_allocate", "geo_engine_breakage",
         "geo_pack_feedback", "geo_rig_from_image", "geo_retopo_agent",
         "geo_complexity_map",
-        // Family H (P13 slice 8): cross-engine interop. H17 Alembic is
-        // not built (no HDF5/Alembic SDK on this host), so it has no op.
+        // Family H (P13 slice 8): cross-engine interop. H17 Alembic
+        // (P13 H17 slice): Ogawa .abc read/write via the real Alembic
+        // 1.8.12 SDK, vendored under engine/third_party/alembic.
         "interop_intent_preserving", "interop_lossy_predict", "interop_auto_format",
         "interop_multi_target", "interop_roundtrip_gate", "interop_extension_aware",
         "interop_unit_normalize", "interop_material_intent", "interop_rig_map_infer",
         "interop_retarget_foot", "interop_axis_convert", "interop_bake_transforms",
         "interop_fbx_write", "interop_fbx_read", "interop_step", "interop_usd",
+        "interop_alembic",
         "interop_compat_report",
         // Family I (P13 slice 9): rigging and animation intelligence.
         "rig_from_proportions", "rig_family", "rig_digitigrade", "rig_facial",

@@ -353,9 +353,10 @@ type-safe read), a visual-hull parity bug that voxelized overlapping
 cubes to zero, and a latent that measured the whole scene instead of
 its target. No neural model, no VAE, no GPU on this host — neural
 generation stays gated, never faked.
-Family L is done; P13 is now complete except H17 Alembic
-(`not_built`: no HDF5/Alembic SDK on the host, no Alembic reader to
-verify against), which must be surfaced, not silently marked done.
+Family L is done; H17 Alembic is built (branch
+`kilnz/v3.0/h17-alembic`, Ogawa `.abc` read/write via the real
+Alembic 1.8.12 SDK, verified against Blender 5.2.0 both ways),
+so P13 is now 255/255 built and v3.0 is fully complete.
 P17 slice 1 is done (2026-12-09, branch `kilnz/v3.0/p17-1`): the
 brief-to-catalogue factory loop is live — inbox, full pipeline
 (intent → seeded generation → self-verification → gate → catalogue
@@ -451,10 +452,9 @@ Slice 2 stages (all live, all tested in `tests/test_p17_2.py`):
     mem20videoz has no callable render interface from kiln, so
     the engine has not run it — never claimed otherwise.
 
-P17 is complete. Nothing in P17 remains; the only unbuilt item in
-the v3.0 scope is H17 Alembic (`not_built`: no HDF5/Alembic SDK on
-the host, no Alembic reader to verify against), which must be
-surfaced, not silently marked done.
+P17 is complete. Nothing in P17 remains; H17 Alembic is built
+(branch `kilnz/v3.0/h17-alembic`), so nothing in the v3.0 scope
+remains unbuilt — v3.0 is fully complete.
 
 ### Factory behaviour (VISION.md §4)
 - **Brief-to-catalogue.** A Dreamz-style inbox of asset needs

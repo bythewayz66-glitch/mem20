@@ -1,13 +1,24 @@
 // Family H — Cross-engine interop (P13 slice 8, v3.0).
 //
 // See interop.hpp for the limits of what this is and is not. The
-// cleanroom FBX writer/reader, the STEP/IGES faceted subset and the
-// USDA/USDZ writer/reader are real format implementations: the files
-// they write are parsed back by their own readers and by assimp where
-// assimp reads the format, and the tests measure the round trip
-// instead of asserting that a file merely exists.
+// cleanroom FBX writer/reader, the STEP/IGES faceted subset, the
+// USDA/USDZ writer/reader and the Alembic writer/reader (real SDK,
+// vendored under third_party/alembic) are real format implementations:
+// the files they write are parsed back by their own readers and by
+// assimp/Blender where those read the format, and the tests measure
+// the round trip instead of asserting that a file merely exists.
 
 #include "interop.hpp"
+
+// The vendored Alembic headers raise -Wunused-parameter on their own
+// inline functions; silence that for the SDK headers only, so the
+// build stays at zero warnings without editing vendored files.
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-parameter"
+#include <Alembic/AbcGeom/All.h>
+#include <Alembic/AbcCoreFactory/All.h>
+#include <Alembic/AbcCoreOgawa/All.h>
+#pragma GCC diagnostic pop
 
 #include <algorithm>
 #include <cctype>
@@ -132,6 +143,9 @@ struct RenderMesh {
     Vec3 rotation_deg{0, 0, 0};
     Vec3 scale{1, 1, 1};
     int parent = -1;
+    // Index into scene.nodes (H17: the Alembic writer needs the node's
+    // world matrix for its OXform).
+    int node = -1;
 };
 
 std::vector<RenderMesh> render_meshes(const Scene& scene) {
@@ -158,6 +172,7 @@ std::vector<RenderMesh> render_meshes(const Scene& scene) {
         rm.rotation_deg = node.rotation_deg;
         rm.scale = node.scale;
         rm.parent = node.parent;
+        rm.node = static_cast<int>(ni);
         for (const Vertex& v : mesh.vertices) {
             rm.pos.push_back(v.p);
             rm.nrm.push_back(v.n);
@@ -283,6 +298,8 @@ const FormatCaps kCaps[] = {
      "no skinning or animation in v1; materials are UsdPreviewSurface only"},
     {"usdz", true, false, true, true, false, false, true, false, false, false, true, false, "y",
      "no skinning or animation in v1; materials are UsdPreviewSurface only"},
+    {"abc", true, false, true, true, false, false, false, false, false, false, false, false, "y",
+     "geometry cache only: no skinning, animation, materials, lights, textures or hierarchy; static single sample"},
 };
 
 const FormatCaps* find_caps(const std::string& format) {
@@ -380,6 +397,7 @@ bool write_format(const Scene& scene, const std::string& format, const std::stri
     if (f == "iges" || f == "igs") return iges_write(scene, path, err);
     if (f == "usd" || f == "usda") return usd_write(scene, path, false, err);
     if (f == "usdz") return usd_write(scene, path, true, err);
+    if (f == "abc") return abc_write(scene, path, err);
     err = "no writer for format '" + format + "'";
     return false;
 }
@@ -409,6 +427,7 @@ int read_format(Scene& scene, const std::string& format, const std::string& path
     if (f == "step" || f == "stp") return step_read(scene, path, err, notes);
     if (f == "iges" || f == "igs") return iges_read(scene, path, err, notes);
     if (f == "usd" || f == "usda" || f == "usdz") return usd_read(scene, path, err, notes);
+    if (f == "abc") return abc_read(scene, path, err, notes);
     err = "no reader for format '" + format + "'";
     return -1;
 }
@@ -3573,7 +3592,417 @@ int usd_read(Scene& scene, const std::string& path, std::string& err,
 }
 
 // ---------------------------------------------------------------------------
-// Op implementations (H01-H18, except H17 — see interop.hpp)
+// Alembic geometry-cache I/O (H17, real SDK)
+// ---------------------------------------------------------------------------
+//
+// Writer: Ogawa .abc via Alembic 1.8.12 (vendored static libs, see
+// third_party/alembic/README.md). One OPolyMesh per mesh node; the
+// node's world matrix rides on an OXform, skipped when identity so a
+// plain mesh at the origin is a bare PolyMesh at the top. Positions
+// are the deformed render positions, indices triangulated, normals
+// and UVs per-vertex. Static single sample: no animation is written,
+// and the op says so.
+//
+// Reader: IFactory auto-detects Ogawa and HDF5-backed archives.
+// Ancestor Xform matrices accumulate down the tree and are baked into
+// the imported mesh (kiln nodes are identity after import; the
+// transform is in the positions, like usd_read).
+//
+// Matrix convention, measured against Blender, not assumed: kiln
+// Mat4 is column-vector math (p' = M * p) and Alembic/Imath matrices
+// are row-vector (p' = p * M), so the Imath form is the transpose of
+// the kiln form. The Blender import test pins the translation of a
+// transformed cube, so a wrong convention fails loudly.
+
+// Alembic object names are path segments: '/' is the separator, so it
+// cannot appear in a name. Everything else passes through unchanged.
+std::string abc_name(const std::string& name) {
+    std::string out = name;
+    for (char& c : out)
+        if (c == '/' || static_cast<unsigned char>(c) < 0x20) c = '_';
+    if (out.empty()) out = "Mesh";
+    return out;
+}
+
+bool mat4_is_identity(const Mat4& m) {
+    for (int i = 0; i < 16; ++i) {
+        const float want = (i % 5 == 0) ? 1.0f : 0.0f;
+        if (std::abs(m.m[i] - want) > 1e-6f) return false;
+    }
+    return true;
+}
+
+// Kiln Mat4 is column-vector math (p' = M * p); Alembic/Imath
+// matrices are row-vector (p' = p * M). Each form is the transpose
+// of the other.
+Imath::M44d kiln_to_abc(const Mat4& m) {
+    Imath::M44d out;
+    for (int r = 0; r < 4; ++r)
+        for (int c = 0; c < 4; ++c) out[r][c] = static_cast<double>(m.at(c, r));
+    return out;
+}
+
+Mat4 abc_to_kiln(const Imath::M44d& m) {
+    Mat4 out = Mat4::identity();
+    for (int r = 0; r < 4; ++r)
+        for (int c = 0; c < 4; ++c) out.at(r, c) = static_cast<float>(m[c][r]);
+    return out;
+}
+
+Mat4 transpose_mat(const Mat4& m) {
+    Mat4 out;
+    for (int r = 0; r < 4; ++r)
+        for (int c = 0; c < 4; ++c) out.at(r, c) = m.at(c, r);
+    return out;
+}
+
+// Write one mesh under `parent` (the top object, or an OXform when
+// the node has a non-identity world transform). `counts` and `fuv`
+// are built by the caller and must outlive the archive (see
+// abc_write): the Ogawa writer keeps the sample arrays' pointers
+// until the archive flushes.
+void abc_write_mesh(Alembic::AbcGeom::OObject parent, const std::string& name,
+                    const RenderMesh& rm,
+                    const std::vector<int32_t>& counts,
+                    const std::vector<Imath::V2f>& fuv) {
+    namespace Abc = Alembic::Abc;
+    namespace AbcG = Alembic::AbcGeom;
+    AbcG::OPolyMesh meshObj(parent, name);
+    AbcG::OPolyMeshSchema::Sample samp;
+    samp.setPositions(Abc::P3fArraySample(
+        reinterpret_cast<const Imath::V3f*>(rm.pos.data()), rm.pos.size()));
+    samp.setFaceCounts(Abc::Int32ArraySample(counts.data(), counts.size()));
+    samp.setFaceIndices(Abc::Int32ArraySample(
+        reinterpret_cast<const int32_t*>(rm.idx.data()), rm.idx.size()));
+    if (rm.nrm.size() == rm.pos.size())
+        samp.setNormals(AbcG::ON3fGeomParam::Sample(
+            Abc::N3fArraySample(reinterpret_cast<const Imath::V3f*>(rm.nrm.data()),
+                                rm.nrm.size()),
+            AbcG::kVertexScope));
+    if (!fuv.empty()) {
+        // UVs are facevarying (one per triangle corner), expanded
+        // through the index array: that is the Alembic convention
+        // for UVs, and Blender's importer reads only facevarying
+        // UVs — a vertex-scope `uv` arrives there as all zeros
+        // (verified against Blender 5.2.0). The render mesh is
+        // already split at UV seams, so expanding the per-vertex
+        // UVs through the indices gives the correct per-corner
+        // values, seams included.
+        samp.setUVs(AbcG::OV2fGeomParam::Sample(
+            Abc::V2fArraySample(fuv.data(), fuv.size()),
+            AbcG::kFacevaryingScope));
+    }
+    meshObj.getSchema().set(samp);
+}
+
+bool abc_write(const Scene& scene, const std::string& path, std::string& err) {
+    const std::vector<RenderMesh> meshes = render_meshes(scene);
+    if (meshes.empty()) {
+        err = "nothing to write: the scene has no mesh nodes";
+        return false;
+    }
+    // Per-mesh sample arrays, built before the archive and kept alive
+    // until it is destroyed: the Ogawa writer keeps the sample
+    // arrays' pointers until the archive flushes, so an array built
+    // inside abc_write_mesh would be freed on return and its first
+    // entries come back overwritten (seen live: the first two UVs of
+    // a cube read back as garbage that changed run to run, while the
+    // render mesh's own UVs — verified via the GLB export — were
+    // correct). The RenderMesh arrays already outlive the archive;
+    // these two are built here for the same reason.
+    std::vector<std::vector<int32_t>> all_counts;
+    std::vector<std::vector<Imath::V2f>> all_fuv;
+    all_counts.reserve(meshes.size());
+    all_fuv.reserve(meshes.size());
+    for (const RenderMesh& rm : meshes) {
+        all_counts.emplace_back(rm.idx.size() / 3, 3);
+        std::vector<Imath::V2f> fuv;
+        if (rm.has_uv && rm.uv.size() == rm.pos.size()) {
+            fuv.reserve(rm.idx.size());
+            for (uint32_t vi : rm.idx)
+                fuv.emplace_back(rm.uv[vi].x, rm.uv[vi].y);
+        }
+        all_fuv.push_back(std::move(fuv));
+    }
+    try {
+        namespace Abc = Alembic::Abc;
+        namespace AbcG = Alembic::AbcGeom;
+        Abc::MetaData md;
+        md.set("Application", "Kilnz 3.0");
+        AbcG::OArchive archive(Alembic::AbcCoreOgawa::WriteArchive(), path, md);
+        AbcG::OObject top(archive, Abc::kTop);
+        int written = 0;
+        for (size_t mi = 0; mi < meshes.size(); ++mi) {
+            const RenderMesh& rm = meshes[mi];
+            if (rm.pos.empty() || rm.idx.empty() || rm.idx.size() % 3 != 0) continue;
+            const std::string name = abc_name(rm.name);
+            const Mat4 world = scene.world_matrix(rm.node);
+            if (mat4_is_identity(world)) {
+                abc_write_mesh(top, name, rm, all_counts[mi], all_fuv[mi]);
+            } else {
+                AbcG::OXform xform(top, name);
+                AbcG::XformSample xs;
+                xs.setMatrix(kiln_to_abc(world));
+                xform.getSchema().set(xs);
+                abc_write_mesh(xform, name, rm, all_counts[mi], all_fuv[mi]);
+            }
+            ++written;
+        }
+        if (written == 0) {
+            err = "nothing to write: no mesh node had usable geometry";
+            return false;
+        }
+        return true;
+    } catch (const std::exception& e) {
+        err = std::string("Alembic write failed: ") + e.what();
+        return false;
+    }
+}
+
+// One corner of one fanned triangle, with the face-vertex index its
+// facevarying attributes live at in the file's arrays.
+struct AbcCorner {
+    uint32_t v;
+    size_t fv;
+};
+
+// Read one PolyMesh object (already matched) into the scene, baking
+// the accumulated ancestor Xform `acc`. Returns true when a mesh was
+// appended.
+bool abc_read_mesh(Scene& scene, const Alembic::AbcGeom::IObject& obj,
+                   const Imath::M44d& acc, int& meshes_read,
+                   std::vector<std::string>& notes) {
+    namespace Abc = Alembic::Abc;
+    namespace AbcG = Alembic::AbcGeom;
+    const std::string name = obj.getName();
+    AbcG::IPolyMesh mesh(obj);
+    AbcG::IPolyMeshSchema& schema = mesh.getSchema();
+    AbcG::IPolyMeshSchema::Sample samp = schema.getValue();
+    if (!samp.valid() || !samp.getPositions() || samp.getPositions()->size() == 0 ||
+        !samp.getFaceIndices() || !samp.getFaceCounts()) {
+        notes.push_back("Alembic PolyMesh '" + name + "' has no geometry sample; skipped");
+        return false;
+    }
+    const auto pos = samp.getPositions();
+    const auto idx = samp.getFaceIndices();
+    const auto cnt = samp.getFaceCounts();
+    const Mat4 K = abc_to_kiln(acc);
+    // Normals transform by the inverse-transpose (column-vector math);
+    // invert_affine returns identity for a singular matrix, which is
+    // the honest fallback rather than a crash.
+    const Mat4 Kn = transpose_mat(invert_affine(K));
+
+    // Normals and UVs: vertex scope (one per vertex) or facevarying
+    // scope (one per face-vertex, resolved through the index array
+    // when the param carries one). Any other scope is ignored and the
+    // normals are recomputed from the faces below.
+    std::vector<Vec3> nrm_v;
+    std::vector<Vec3> nrm_fv;
+    bool nrm_fv_scope = false;
+    AbcG::IN3fGeomParam nparam = schema.getNormalsParam();
+    if (nparam.valid()) {
+        // getExpandedValue resolves an indexed param through its index
+        // array, so the values are already per-vertex / per-face-vertex.
+        const auto ns = nparam.getExpandedValue();
+        const auto vals = ns.getVals();
+        if (vals) {
+            auto at_n = [&](size_t i) {
+                if (i >= vals->size()) return Vec3{0, 0, 0};
+                return normalize(transform_dir(
+                    Kn, {(*vals)[i].x, (*vals)[i].y, (*vals)[i].z}));
+            };
+            if (ns.getScope() == AbcG::kVertexScope) {
+                for (size_t i = 0; i < vals->size(); ++i) nrm_v.push_back(at_n(i));
+            } else if (ns.getScope() == AbcG::kFacevaryingScope) {
+                nrm_fv.resize(idx->size());
+                for (size_t i = 0; i < idx->size(); ++i) nrm_fv[i] = at_n(i);
+                nrm_fv_scope = true;
+            }
+        }
+    }
+    std::vector<Vec2> uv_v;
+    std::vector<Vec2> uv_fv;
+    bool uv_fv_scope = false;
+    AbcG::IV2fGeomParam uparam = schema.getUVsParam();
+    if (uparam.valid()) {
+        // getExpandedValue resolves an indexed param through its index
+        // array, so the values are already per-vertex / per-face-vertex.
+        const auto us = uparam.getExpandedValue();
+        const auto vals = us.getVals();
+        if (vals) {
+            auto at_uv = [&](size_t i) {
+                if (i >= vals->size()) return Vec2{0, 0};
+                return Vec2{(*vals)[i].x, (*vals)[i].y};
+            };
+            if (us.getScope() == AbcG::kVertexScope) {
+                for (size_t i = 0; i < vals->size(); ++i) uv_v.push_back(at_uv(i));
+            } else if (us.getScope() == AbcG::kFacevaryingScope) {
+                uv_fv.resize(idx->size());
+                for (size_t i = 0; i < idx->size(); ++i) uv_fv[i] = at_uv(i);
+                uv_fv_scope = true;
+            }
+        }
+    }
+
+    Mesh m;
+    m.name = name;
+    for (size_t i = 0; i < pos->size(); ++i)
+        m.positions.push_back(
+            transform_point(K, {(*pos)[i].x, (*pos)[i].y, (*pos)[i].z}));
+    // Fan polygons to triangles, tracking each corner's face-vertex
+    // index so facevarying attributes map onto the fanned corners.
+    std::vector<std::array<AbcCorner, 3>> tris;
+    size_t off = 0;
+    for (size_t f = 0; f < cnt->size(); ++f) {
+        const int n = (*cnt)[f];
+        if (n < 3 || off + static_cast<size_t>(n) > idx->size()) {
+            notes.push_back("Alembic PolyMesh '" + name + "': face " +
+                            std::to_string(f) + " has an invalid count; stopped here");
+            break;
+        }
+        bool bad = false;
+        for (int k = 0; k < n; ++k)
+            if ((*idx)[off + k] < 0 ||
+                static_cast<size_t>((*idx)[off + k]) >= pos->size())
+                bad = true;
+        if (bad) {
+            notes.push_back("Alembic PolyMesh '" + name + "': face " +
+                            std::to_string(f) + " references a missing vertex; skipped");
+            off += static_cast<size_t>(n);
+            continue;
+        }
+        for (int k = 1; k + 1 < n; ++k) {
+            Face face;
+            face.v = {static_cast<uint32_t>((*idx)[off]),
+                      static_cast<uint32_t>((*idx)[off + k]),
+                      static_cast<uint32_t>((*idx)[off + k + 1])};
+            m.faces.push_back(face);
+            tris.push_back({AbcCorner{face.v[0], off},
+                            AbcCorner{face.v[1], off + static_cast<size_t>(k)},
+                            AbcCorner{face.v[2], off + static_cast<size_t>(k) + 1}});
+        }
+        off += static_cast<size_t>(n);
+    }
+    if (m.faces.empty()) {
+        notes.push_back("Alembic PolyMesh '" + name + "' has no usable faces; skipped");
+        return false;
+    }
+    if (!nrm_v.empty() || nrm_fv_scope || !uv_v.empty() || uv_fv_scope) {
+        // Corner attributes must be exactly three per triangle, in fan
+        // order, or mesh_sync_render clears them (see edit.cpp).
+        m.corner_attr.resize(m.faces.size() * 3);
+        for (size_t f = 0; f < m.faces.size(); ++f) {
+            const Vec3 a = m.positions[m.faces[f].v[0]];
+            const Vec3 b = m.positions[m.faces[f].v[1]];
+            const Vec3 c = m.positions[m.faces[f].v[2]];
+            const Vec3 fn = normalize(cross(b - a, c - a));
+            for (int k = 0; k < 3; ++k) {
+                const AbcCorner& cr = tris[f][static_cast<size_t>(k)];
+                CornerAttr ca;
+                if (nrm_fv_scope && cr.fv < nrm_fv.size()) ca.n = nrm_fv[cr.fv];
+                else if (!nrm_v.empty() && cr.v < nrm_v.size()) ca.n = nrm_v[cr.v];
+                else ca.n = fn;
+                if (uv_fv_scope && cr.fv < uv_fv.size()) {
+                    ca.uv = uv_fv[cr.fv];
+                    ca.has_uv = true;
+                } else if (!uv_v.empty() && cr.v < uv_v.size()) {
+                    ca.uv = uv_v[cr.v];
+                    ca.has_uv = true;
+                }
+                m.corner_attr[f * 3 + static_cast<size_t>(k)] = ca;
+            }
+        }
+        for (const CornerAttr& ca : m.corner_attr)
+            if (ca.has_uv) {
+                m.has_uv = true;
+                break;
+            }
+    }
+    mesh_sync_render(m);
+    scene.meshes.push_back(std::move(m));
+    const int mi = static_cast<int>(scene.meshes.size()) - 1;
+    Material mat;
+    mat.name = "Material";
+    scene.materials.push_back(mat);
+    Node n;
+    n.type = NodeType::Mesh;
+    n.name = name;
+    n.mesh = mi;
+    n.material = static_cast<int>(scene.materials.size()) - 1;
+    scene.add_node(n);
+    ++meshes_read;
+    return true;
+}
+
+// Recursive walk for abc_read: `acc` is the accumulated ancestor
+// Xform product in Alembic (row-vector) order, so a child's world
+// matrix is M_child * acc.
+void abc_walk(Scene& scene, const Alembic::AbcGeom::IObject& obj,
+              const Imath::M44d& acc, int& meshes_read,
+              std::vector<std::string>& notes) {
+    namespace AbcG = Alembic::AbcGeom;
+    Imath::M44d child_acc = acc;
+    if (AbcG::IXform::matches(obj.getHeader())) {
+        AbcG::IXform xform(obj);
+        child_acc = xform.getSchema().getValue().getMatrix() * acc;
+    }
+    if (AbcG::IPolyMesh::matches(obj.getHeader()))
+        abc_read_mesh(scene, obj, child_acc, meshes_read, notes);
+    for (size_t i = 0; i < obj.getNumChildren(); ++i)
+        abc_walk(scene, obj.getChild(i), child_acc, meshes_read, notes);
+}
+
+int abc_read(Scene& scene, const std::string& path, std::string& err,
+             std::vector<std::string>& notes) {
+    // Pre-flight the file's magic before handing it to the SDK: the
+    // Ogawa reader memory-maps by default and segfaults on a tiny
+    // non-archive file instead of refusing it, so kiln refuses
+    // anything that is not an Ogawa ("Ogawa") or HDF5 (89 48 44 46
+    // 0d 0a 1a 0a) archive first, and reads Ogawa through file
+    // streams (kFileStreams) so even a truncated magic-matching file
+    // throws instead of faulting.
+    {
+        std::ifstream in(path, std::ios::binary);
+        if (!in) {
+            err = "cannot open Alembic file '" + path + "'";
+            return -1;
+        }
+        char magic[8] = {};
+        in.read(magic, 8);
+        const std::streamsize got = in.gcount();
+        const bool ogawa = got >= 5 && std::memcmp(magic, "Ogawa", 5) == 0;
+        const bool hdf5 = got >= 8 && magic[0] == '\x89' && magic[1] == 'H' &&
+                          magic[2] == 'D' && magic[3] == 'F' && magic[4] == '\r' &&
+                          magic[5] == '\n' && magic[6] == '\x1a' && magic[7] == '\n';
+        if (!ogawa && !hdf5) {
+            err = "not an Alembic archive: '" + path +
+                  "' has neither the Ogawa nor the HDF5 signature";
+            return -1;
+        }
+    }
+    try {
+        namespace Abc = Alembic::Abc;
+        namespace AbcG = Alembic::AbcGeom;
+        Alembic::AbcCoreFactory::IFactory factory;
+        factory.setOgawaReadStrategy(
+            Alembic::AbcCoreFactory::IFactory::kFileStreams);
+        Abc::IArchive archive = factory.getArchive(path);
+        AbcG::IObject top(archive, Abc::kTop);
+        int meshes_read = 0;
+        abc_walk(scene, top, Imath::M44d(), meshes_read, notes);
+        if (meshes_read == 0) {
+            err = "Alembic file contains no PolyMesh objects kiln can read";
+            return -1;
+        }
+        return meshes_read;
+    } catch (const std::exception& e) {
+        err = std::string("Alembic read failed: ") + e.what();
+        return -1;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Op implementations (H01-H18)
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -5080,6 +5509,42 @@ InteropResult interop_usd_op(Scene& scene, const nlohmann::json& op) {
     d["meshes"] = read;
     if (!notes.empty()) d["notes"] = notes;
     return ok_result("read " + std::to_string(read) + " mesh(es) from " + format + " " + path, d);
+}
+
+InteropResult interop_alembic_op(Scene& scene, const nlohmann::json& op) {
+    const std::string action = lower_str(json_str(op, "action", "write"));
+    const std::string path = json_str(op, "path", "");
+    if (path.empty()) return fail_result("interop_alembic needs 'path'");
+    if (action != "write" && action != "read")
+        return fail_result("interop_alembic: unknown action '" + action + "' (write, read)");
+    if (action == "write") {
+        std::string err;
+        if (!abc_write(scene, path, err))
+            return fail_result("interop_alembic: " + err);
+        nlohmann::json d;
+        d["path"] = path;
+        d["format"] = "abc";
+        d["meshes"] = static_cast<int>(render_meshes(scene).size());
+        d["triangles"] = count_tris(scene);
+        d["note"] = "Ogawa .abc via the real Alembic 1.8.12 SDK (vendored). One OPolyMesh "
+                    "per mesh node under an OXform carrying the node's world matrix "
+                    "(skipped when identity); per-vertex normals and facevarying "
+                    "(per-corner) UVs, so seam UVs survive; static single "
+                    "sample. Skinning, animation, materials and lights are not carried; "
+                    "node hierarchy is flattened (each mesh carries its own world "
+                    "transform)";
+        return ok_result("wrote abc to " + path, d);
+    }
+    std::string err;
+    std::vector<std::string> notes;
+    const int read = abc_read(scene, path, err, notes);
+    if (read < 0) return fail_result("interop_alembic: " + err);
+    nlohmann::json d;
+    d["path"] = path;
+    d["format"] = "abc";
+    d["meshes"] = read;
+    if (!notes.empty()) d["notes"] = notes;
+    return ok_result("read " + std::to_string(read) + " mesh(es) from abc " + path, d);
 }
 
 InteropResult interop_compat_report_op(const Scene& scene, const nlohmann::json& op) {

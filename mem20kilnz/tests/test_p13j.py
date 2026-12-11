@@ -53,16 +53,16 @@ def test_j01_register_carries_live_op_count(kiln):
     assert d["registered"] is True
     assert d["name"] == "kilnz"
     assert d["ops"] == len(kiln.op_names())
-    assert d["ops"] == 452
-    assert d["version"].startswith("1:452:")
+    assert d["ops"] == 453
+    assert d["version"].startswith("1:453:")
     assert d["hardware"] == "cpu-only, no GPU on this host"
     assert d["families"]["novel_total"] == 255
-    assert d["families"]["novel_built"] == 254
+    assert d["families"]["novel_built"] == 255
     assert d["families"]["J"]["built"] == 20
     assert d["families"]["J"]["total"] == 20
     status = kiln.op({"op": "mem_toolchest", "action": "status"})["data"]
     assert status["registered"] is True
-    assert status["ops"] == 452
+    assert status["ops"] == 453
 
 
 def test_j01_bad_action_refused(kiln):
@@ -335,11 +335,11 @@ def test_j08_tool_required(kiln):
 
 def test_j09_roadmap_from_live_registry(kiln):
     d = kiln.op({"op": "mem_roadmap_report"})["data"]
-    assert d["novel_built"] == 254
+    assert d["novel_built"] == 255
     assert d["novel_total"] == 255
     assert d["parity_total"] == 62
-    assert d["ops"] == 452
-    assert d["opset"].startswith("1:452:")
+    assert d["ops"] == 453
+    assert d["opset"].startswith("1:453:")
     assert d["families"]["J"]["built"] == 20
     assert d["families"]["K"]["built"] == 10
     assert d["families"]["L"]["built"] == 43
@@ -382,9 +382,9 @@ def test_j10_out_of_range_refused(kiln):
 def test_j11_advertise_matches_live_surface(kiln):
     d = kiln.op({"op": "mem_capability_advertise"})["data"]
     assert d["name"] == "kilnz"
-    assert d["ops"] == 452
-    assert d["version"].startswith("1:452:")
-    assert d["families"]["novel_built"] == 254
+    assert d["ops"] == 453
+    assert d["version"].startswith("1:453:")
+    assert d["families"]["novel_built"] == 255
     assert d["hardware"] == "cpu-only, no GPU on this host"
     assert "glb" in d["formats"]
 
@@ -756,12 +756,12 @@ def test_j_registry_family_j_built(kiln):
     assert len(d["features"]) == 20
     assert all(f["status"] == "built" for f in d["features"])
     status = kiln.op({"op": "p13_status"})["data"]
-    assert status["novel"] == {"total": 255, "built": 254}
-    assert status["built"] == 254
+    assert status["novel"] == {"total": 255, "built": 255}
+    assert status["built"] == 255
 
 
-def test_j_op_surface_452(kiln):
-    assert len(kiln.op_names()) == 452
+def test_j_op_surface_453(kiln):
+    assert len(kiln.op_names()) == 453
 
 
 def test_j_mem_state_survives_save_and_reload(kiln, tmp_path):

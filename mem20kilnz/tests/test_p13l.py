@@ -74,9 +74,9 @@ def _node_names(kiln):
 
 def test_l_registry_family_l_built(kiln):
     status = kiln.op({"op": "p13_status"})["data"]
-    assert status["novel"] == {"total": 255, "built": 254}
-    assert status["built"] == 254
-    assert status["families"]["H"] == {"total": 18, "built": 17, "novel": True}
+    assert status["novel"] == {"total": 255, "built": 255}
+    assert status["built"] == 255
+    assert status["families"]["H"] == {"total": 18, "built": 18, "novel": True}
     assert status["families"]["K"] == {"total": 10, "built": 10, "novel": True}
     assert status["families"]["L"] == {"total": 43, "built": 43, "novel": True}
     fam_l = kiln.op({"op": "p13_list", "family": "L"})["data"]
@@ -87,9 +87,9 @@ def test_l_registry_family_l_built(kiln):
     ]
 
 
-def test_l_op_surface_452(kiln):
-    assert kiln.ping()["ops"] == 452
-    assert len(kiln.op_names()) == 452
+def test_l_op_surface_453(kiln):
+    assert kiln.ping()["ops"] == 453
+    assert len(kiln.op_names()) == 453
     names = kiln.op_names()
     for i in range(1, 44):
         assert ("gen_" + _L_OPS[i - 1]) in names
@@ -1216,7 +1216,7 @@ def test_l_hostile_inputs_fail_cleanly_and_the_engine_survives(kiln):
             kiln.op(op)
         except OpFailed:
             pass  # a clean refusal is the correct outcome
-    assert kiln.ping()["ops"] == 452
+    assert kiln.ping()["ops"] == 453
 
 
 def test_l_no_neural_stage_is_ever_reported_done(kiln):

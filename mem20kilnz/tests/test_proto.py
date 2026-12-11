@@ -20,12 +20,12 @@ budgets are written in and the unit Family C's semantic diff counts.
 
 Ground truth recorded here so a regression has to argue with a number:
 
-- Registry: Family D is 30/30 built; novel built is 254 (16 A + 20 B
-  + 20 C + 30 D + 20 E + 20 F + 20 G + 17 H + 18 I + 20 J + 10 K + 43 L). Op surface is 452 (448 + 4 slice-2 factory ops).
+- Registry: Family D is 30/30 built; novel built is 255 (16 A + 20 B
+  + 20 C + 30 D + 20 E + 20 F + 20 G + 18 H + 18 I + 20 J + 10 K + 43 L). Op surface is 453 (452 + 1 H17 Alembic op).
 - A default unit sphere (segments 24) is 528 triangles, 288 stored
   faces, 266 vertices. A default unit cube is 12 triangles, 8
   vertices, volume 1.0.
-- The opset version is ``1:452:fnv1a:6a5a521f8759806d``.
+- The opset version is ``1:453:fnv1a:ce010474fb40db50``.
 - The error taxonomy has 10 classes: E_NOT_FOUND, E_VALIDATION,
   E_PRECONDITION, E_LOCK, E_LEASE, E_READONLY, E_BUDGET, E_IO,
   E_TIMEOUT, E_INTERNAL.
@@ -112,10 +112,10 @@ def _check(data: dict, name: str) -> dict:
 
 def test_d_registry_counts(kiln):
     status = kiln.op({"op": "p13_status"})["data"]
-    assert status["novel"] == {"total": 255, "built": 254}
+    assert status["novel"] == {"total": 255, "built": 255}
     assert status["parity"] == {"total": 62, "built": 0}
     assert status["tracked"] == 317
-    assert status["built"] == 254
+    assert status["built"] == 255
     assert status["families"]["D"] == {"total": 30, "built": 30, "novel": True}
     fam_d = kiln.op({"op": "p13_list", "family": "D"})["data"]
     assert fam_d["count"] == 30
@@ -124,12 +124,12 @@ def test_d_registry_counts(kiln):
     assert all(f["status"] == "built" for f in fam_d["features"])
     assert all(f["ops"] for f in fam_d["features"]), "a built feature names its op"
     built = kiln.op({"op": "p13_list", "status": "built"})["data"]
-    assert built["count"] == 254
+    assert built["count"] == 255
     assert {f["family"] for f in built["features"]} == {"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"}
 
 
-def test_d_op_surface_452(kiln):
-    assert kiln.ping()["ops"] == 452
+def test_d_op_surface_453(kiln):
+    assert kiln.ping()["ops"] == 453
     names = kiln.op_names()
     for name in FAMILY_D_OPS:
         assert name in names, name
@@ -147,13 +147,13 @@ def test_d01_schema_for_create_is_full(kiln):
     assert data["schema"]["properties"]["primitive"]["type"] == "string"
     assert "name" in data["schema"]["properties"]
     cov = data["coverage"]
-    assert cov == {"ops_generic": 404, "ops_with_tables": 48, "total_ops": 452}
+    assert cov == {"ops_generic": 405, "ops_with_tables": 48, "total_ops": 453}
 
 
 def test_d01_schema_for_unknown_op_is_generic(kiln):
     data = kiln.op({"op": "proto_schema", "name": "boolean"})["data"]
     assert data["schema"]["parameter_coverage"] == "generic"
-    assert data["coverage"]["total_ops"] == 452
+    assert data["coverage"]["total_ops"] == 453
 
 
 def test_d02_capabilities_split_supported_and_missing(kiln):
@@ -161,8 +161,8 @@ def test_d02_capabilities_split_supported_and_missing(kiln):
                     "requested": ["create", "fly", "decimat"]})["data"]
     assert "create" in data["supported"]
     assert data["missing"] == ["fly", "decimat"]
-    assert data["opset_ops"] == 452
-    assert data["opset_hash"] == "fnv1a:6a5a521f8759806d"
+    assert data["opset_ops"] == 453
+    assert data["opset_hash"] == "fnv1a:ce010474fb40db50"
     sug = {s["name"]: s["suggestion"] for s in data["suggestions"]}
     assert sug["decimat"] == "decimate"
     assert sug["fly"] == "fill"
@@ -862,14 +862,14 @@ def test_d29_cost_benefit_unknown_route_is_a_lower_bound(kiln):
 
 def test_d30_opset_version_reports_the_live_set(kiln):
     data = kiln.op({"op": "proto_opset_version"})["data"]
-    assert data["version"] == "1:452:fnv1a:6a5a521f8759806d"
-    assert data["ops"] == 452
-    assert data["hash"] == "fnv1a:6a5a521f8759806d"
+    assert data["version"] == "1:453:fnv1a:ce010474fb40db50"
+    assert data["ops"] == 453
+    assert data["hash"] == "fnv1a:ce010474fb40db50"
 
 
 def test_d30_opset_version_seen_comparison(kiln):
     same = kiln.op({"op": "proto_opset_version",
-                    "seen": "1:452:fnv1a:6a5a521f8759806d"})["data"]
+                    "seen": "1:453:fnv1a:ce010474fb40db50"})["data"]
     assert same["changed"] is False
     old = kiln.op({"op": "proto_opset_version",
                    "seen": "1:240:fnv1a:0000000000000000"})["data"]

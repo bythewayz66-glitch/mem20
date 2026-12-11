@@ -31,11 +31,20 @@
 //   file only when it starts with the PXR-USDC magic, and reads USDA
 //   text at a `.usd` path (that is what the writer emits). Skinning
 //   and animation are not carried in v1.
-// - H17 Alembic is NOT built in this slice. There is no HDF5 or
-//   Alembic SDK on this host, no Alembic reader to verify against,
-//   and a cleanroom Ogawa container written blind would violate
-//   verify-don't-guess. `p13_list` still says `not_built` for H17,
-//   and the reason is recorded in TODO.md. Nothing here claims it.
+// - H17 Alembic is built against the real SDK (Alembic 1.8.12 + HDF5
+//   2.3.0 + Imath 3.2.3, vcpkg, vendored under
+//   engine/third_party/alembic). The writer emits Ogawa `.abc` —
+//   OPolyMesh per mesh node under an OXform carrying the node's world
+//   matrix, with per-vertex normals and facevarying (per-corner) UVs.
+//   The reader accepts Ogawa and HDF5-backed archives via IFactory
+//   and applies ancestor Xform matrices on import. Skinning,
+//   animation, materials and lights are NOT carried: a static
+//   geometry cache is what Alembic is here, and the op says so in
+//   its result instead of pretending otherwise. UVs are facevarying
+//   because that is the Alembic convention and Blender's importer
+//   reads only facevarying UVs (a vertex-scope `uv` arrives there
+//   as all zeros); the render mesh is already split at UV seams,
+//   so per-corner seam UVs survive.
 // - H06 extension handling is detection plus an honest support
 //   verdict: Draco, meshopt and KTX2/BasisU are detected in a
 //   glTF/GLB file and reported, but kiln has no Draco decoder
@@ -106,6 +115,8 @@ InteropResult interop_fbx_read_op(Scene& scene, const nlohmann::json& op);
 InteropResult interop_step_op(Scene& scene, const nlohmann::json& op);
 // H16 — USD and USDZ read/write.
 InteropResult interop_usd_op(Scene& scene, const nlohmann::json& op);
+// H17 — Alembic geometry-cache read/write via the real SDK.
+InteropResult interop_alembic_op(Scene& scene, const nlohmann::json& op);
 // H18 — full compatibility report for a target engine.
 InteropResult interop_compat_report_op(const Scene& scene, const nlohmann::json& op);
 
@@ -134,6 +145,16 @@ int iges_read(Scene& scene, const std::string& path, std::string& err,
 // --- USD I/O (USDA text; USDZ = stored-entry zip of USDA) ----------------
 bool usd_write(const Scene& scene, const std::string& path, bool usdz, std::string& err);
 int usd_read(Scene& scene, const std::string& path, std::string& err,
+             std::vector<std::string>& notes);
+
+// --- Alembic I/O (Ogawa .abc write; Ogawa + HDF5 read via IFactory) ------
+// Writer: one OPolyMesh per mesh node under an OXform carrying the node's
+// world matrix; per-vertex normals, facevarying (per-corner) UVs; static single sample.
+bool abc_write(const Scene& scene, const std::string& path, std::string& err);
+// Reader: walks the archive, applies ancestor Xform matrices, appends
+// meshes. Returns the number of meshes read, or -1 with `err` set.
+// `notes` names anything the file carried that kiln could not represent.
+int abc_read(Scene& scene, const std::string& path, std::string& err,
              std::vector<std::string>& notes);
 
 }  // namespace kiln

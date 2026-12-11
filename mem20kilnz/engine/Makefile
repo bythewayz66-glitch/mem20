@@ -1,6 +1,12 @@
 CXX ?= g++
 CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra -Wno-missing-field-initializers -I src -I third_party -MMD -MP
 LDFLAGS ?= -lassimp -lz
+# H17 Alembic (v3.0 P13): real SDK vendored under third_party/alembic
+# (Alembic 1.8.12 + HDF5 2.3.0 + Imath 3.2.3, built by vcpkg; see
+# third_party/alembic/README.md). Static libs, so the deployed kiln
+# needs no Alembic SDK installed on jnet1.
+CXXFLAGS += -I third_party/alembic/include
+LDFLAGS += third_party/alembic/lib/libAlembic.a third_party/alembic/lib/libImath-3_2.a third_party/alembic/lib/libhdf5.a third_party/alembic/lib/libaec.a third_party/alembic/lib/libsz.a -ldl
 LDFLAGS ?=
 PREFIX ?= /usr/local
 

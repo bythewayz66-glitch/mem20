@@ -3,9 +3,9 @@
   "core": {
     "name": "core",
     "version": 32,
-    "url": "https://github.com/bythewayz66-glitch/mem20zcorps/releases/download/update-fix-1.27.0/core-1.27.0-fix.pck",
-    "sha256": "a56f1d9e2f2ee7cbce94f58cea32c7d58f01817be180cd8e5faa323211072e73",
-    "bytes": 15736
+    "url": "https://github.com/bythewayz66-glitch/mem20zcorps/releases/download/update-fix2-1.27.0/core-1.27.0-fix2.pck",
+    "sha256": "55ac65c5186546a8d0a1c98111d90fe08474037d248b11b22340b22287618274",
+    "bytes": 16120
   },
   "packs": {
     "tower": {

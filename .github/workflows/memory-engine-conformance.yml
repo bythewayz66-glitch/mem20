@@ -1,5 +1,14 @@
 name: Memory Engine Conformance
 
+# Phase 0 exit gate (#440): the VectorBackend conformance suite (#439)
+# must pass for both implemented backends, faiss and memory. A backend
+# named on the command line that is not registered fails the suite
+# instead of skipping, so a green job means that backend was tested.
+#
+# To block merge on this, add "Conformance (faiss)" and
+# "Conformance (memory)" as required status checks in branch
+# protection for main \u2014 that setting lives in repo settings, not here.
+
 on:
   push:
     branches: [main]
@@ -7,28 +16,35 @@ on:
       - 'memory_engine/**'
       - 'tests/backends/**'
       - 'pyproject.toml'
+      - 'pytest.ini'
+      - '.github/workflows/memory-engine-conformance.yml'
   pull_request:
     branches: [main]
     paths:
       - 'memory_engine/**'
       - 'tests/backends/**'
       - 'pyproject.toml'
+      - 'pytest.ini'
+      - '.github/workflows/memory-engine-conformance.yml'
+  schedule:
+    # Nightly extended run (UTC). Without this trigger the nightly
+    # job below could never run on a schedule.
+    - cron: '17 6 * * *'
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   conformance:
     name: Conformance (${{ matrix.backend }})
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
         backend: [faiss, memory]
-        include:
-          - backend: faiss
-            extra-deps: faiss-cpu
-          - backend: memory
-            extra-deps: ""
 
     steps:
       - name: Checkout repository
@@ -43,63 +59,50 @@ jobs:
       - name: Install dependencies
         run: |
           pip install -U pip
-          pip install -e .[dev]
-          if [ "${{ matrix.extra-deps }}" != "" ]; then
-            pip install ${{ matrix.extra-deps }}
+          pip install -e ".[dev]" pytest-cov
+          # Memory backend is built in; FAISS needs its native wheel.
+          if [ "${{ matrix.backend }}" = "faiss" ]; then
+            pip install faiss-cpu
           fi
-          # Install hnswlib for memory backend HNSW mode
-          pip install hnswlib
 
       - name: Run conformance tests
         run: |
-          pytest tests/backends/conformance.py -v --backend=${{ matrix.backend }} -x
-        env:
-          MEM20_STORE_PATH: /tmp/mem20-test-${{ matrix.backend }}
+          pytest tests/backends/conformance.py -v \
+            --backend=${{ matrix.backend }} \
+            --junitxml=conformance-${{ matrix.backend }}-junit.xml \
+            --cov=memory_engine.backends \
+            --cov-report=xml:conformance-${{ matrix.backend }}-coverage.xml \
+            --cov-report=term
 
-      - name: Upload test results
+      - name: Upload test results and coverage
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: conformance-${{ matrix.backend }}-results
           path: |
-            .pytest_cache/
+            conformance-${{ matrix.backend }}-junit.xml
+            conformance-${{ matrix.backend }}-coverage.xml
+          if-no-files-found: warn
           retention-days: 7
 
-  # Nightly extended test with all backends (when available)
+  # Nightly: same two implemented backends at raised scale (the suite
+  # reads these env vars; see tests/backends/conformance.py).
+  # pgvector/qdrant are deliberately NOT in this matrix: they are not
+  # implemented in-tree, and since #439 requesting an unregistered
+  # backend fails rather than skips \u2014 the old nightly matrix reported
+  # vacuous green for them (and its per-backend `services:` blocks
+  # nested under matrix.include were ignored by Actions; services are
+  # job-level). Add a backend here, with job-level services, only
+  # when its implementation lands.
   conformance-nightly:
-    name: Conformance Nightly (all backends)
+    name: Conformance Nightly (${{ matrix.backend }})
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
-        backend: [faiss, memory, pgvector, qdrant]
-        include:
-          - backend: faiss
-            extra-deps: faiss-cpu
-          - backend: memory
-            extra-deps: hnswlib
-          - backend: pgvector
-            extra-deps: "psycopg[pool] pgvector"
-            services:
-              postgres:
-                image: pgvector/pgvector:pg16
-                env:
-                  POSTGRES_PASSWORD: postgres
-                  POSTGRES_DB: mem20_test
-                ports: ["5432:5432"]
-                options: >-
-                  --health-cmd "pg_isready -U postgres"
-                  --health-interval 10s
-                  --health-timeout 5s
-                  --health-retries 5
-          - backend: qdrant
-            extra-deps: qdrant-client
-            services:
-              qdrant:
-                image: qdrant/qdrant:latest
-                ports: ["6333:6333", "6334:6334"]
+        backend: [faiss, memory]
 
     steps:
       - name: Checkout repository
@@ -114,23 +117,31 @@ jobs:
       - name: Install dependencies
         run: |
           pip install -U pip
-          pip install -e .[dev]
-          if [ "${{ matrix.extra-deps }}" != "" ]; then
-            pip install ${{ matrix.extra-deps }}
+          pip install -e ".[dev]" pytest-cov
+          if [ "${{ matrix.backend }}" = "faiss" ]; then
+            pip install faiss-cpu
           fi
 
-      - name: Run conformance tests
+      - name: Run conformance tests at nightly scale
         run: |
-          pytest tests/backends/conformance.py -v --backend=${{ matrix.backend }} -x
+          pytest tests/backends/conformance.py -v \
+            --backend=${{ matrix.backend }} \
+            --junitxml=conformance-nightly-${{ matrix.backend }}-junit.xml \
+            --cov=memory_engine.backends \
+            --cov-report=xml:conformance-nightly-${{ matrix.backend }}-coverage.xml \
+            --cov-report=term
         env:
-          MEM20_STORE_PATH: /tmp/mem20-test-${{ matrix.backend }}
-          PGVECTOR_DSN: postgresql://postgres:postgres@localhost:5432/mem20_test
-          QDRANT_URL: http://localhost:6333
+          MEM20_CONFORMANCE_LATENCY_VECTORS: "50000"
+          MEM20_CONFORMANCE_LATENCY_QUERIES: "1000"
+          MEM20_CONFORMANCE_PER_WRITER: "10000"
 
-      - name: Upload test results
+      - name: Upload test results and coverage
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: conformance-nightly-${{ matrix.backend }}-results
-          path: .pytest_cache/
+          path: |
+            conformance-nightly-${{ matrix.backend }}-junit.xml
+            conformance-nightly-${{ matrix.backend }}-coverage.xml
+          if-no-files-found: warn
           retention-days: 7

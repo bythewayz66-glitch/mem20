@@ -24,7 +24,15 @@ WHAT IS NOT A STATEMENT
 Deltas, variance, residuals, scenario/sensitivity outputs, tier prices, CAC,
 costs and gross profit are not restatements of a standing figure. They are
 excluded by cue so the audit reports only figures that claim to BE the
-TAM / SAM / SOM / ACV.
+TAM / SAM / SOM / ACV. The cues are semantic, not file exemptions (issue
+#451): a figure already bound to one layer ("SOM $1.68M, blended ACV $14,000")
+is not rebound to the next token; a signed figure ("not +$10,000") or one a
+delta verb governs ("costs $14,400 of SOM") is a delta; a figure separated
+from the token by a clause break ("the ceiling is $4,500, and the ACV is
+3.11x above it") belongs to its own clause; derivation/sensitivity rows
+("SOM across the band: ...", "-> blend ..., SOM ...", price-point rows
+labelled "( -20%)") are scenario outputs; and a quoted figure in a negated
+assertion ('"$1.24B" not in md') is a forbidden figure, not a claim.
 
 Exit codes:
     0  no inconsistencies found
@@ -88,6 +96,7 @@ SKIP_DIR_PARTS = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist"
 # report the audit's own quotations as violations.
 SELF_EXCLUDE = {
     "scripts/audit_market_claims.py",
+    "scripts/test_audit_market_claims.py",
     "docs/market/market-claims-consistency-2026-10-31.md",
 }
 
@@ -119,11 +128,25 @@ _ARITH_IN_GAP = re.compile(r"[\u00d7\u00f7*/=\u2248~\u00b1]|\bx\b|\bX\b|\d")
 # A hard break ends the binding: sentence/clause punctuation, a table cell
 # separator, or an explicit "exactly" qualifier means the dollar figure and
 # the layer token belong to different clauses.
-_HARD_BREAK = re.compile(r"[\u2014\u2013;|]|\bexactly\b|\s-\s")
+_HARD_BREAK = re.compile(
+    r"[\u2014\u2013;|]|\bexactly\b|\s-\s|(?:,\s*)?\band\s+(?:the|a|an)\b"
+)
 
 # A figure whose immediate prefix marks it as a delta / variance / comparison
 # is not a restatement of the standing figure.
 _DELTA_PREFIX = re.compile(r"(?:[+\u2212\-\u00b1~]\s*|\bfrom\s*|\bto\s+(?:about\s+)?|\bof\s+about\s*)$")
+# Scenario/derivation outputs: band endpoints, integer-book derivations and
+# price-point sensitivity rows recompute a layer at non-house inputs; they do
+# not claim to BE the standing figure.
+_SCENARIO_CUE = re.compile(
+    r"(across the band|->\s*blend\b|\(\s*[+-]\d+(?:\.\d+)?%\))",
+    re.I,
+)
+# A delta verb governing the figure ("costs $14,400 of SOM").
+_DELTA_VERB = re.compile(r"\b(costs?|loses?|shaves?|removes?|adds?)\b.{0,50}$", re.I)
+# A quoted figure in a negated assertion is forbidden, not claimed.
+_NEGATED_ASSERTION = re.compile(r"""["']\$[\d.,]+\s?[BMK]?["']\s+not\s+in\b""")
+
 _DELTA_WORDS = re.compile(
     r"(gap|short|residual|variance|delta|shrink|undershoot|overshoot|"
     r"difference|above the|below the|off by|would be|would restate|instead of|"
@@ -211,11 +234,19 @@ def gap_ok(gap: str) -> bool:
 
 
 def is_delta(line: str, pos: int) -> bool:
-    """True when the figure at `pos` reads as a delta/variance, not a level."""
-    before = line[max(0, pos - 40):pos]
+    """True when the figure at `pos` reads as a delta/variance, not a level.
+
+    `pos` is the position of the figure's "$", so a sign directly attached
+    to the figure ("+$10,000") is visible in the prefix window.
+    """
+    before = line[max(0, pos - 70):pos]
     if _DELTA_PREFIX.search(before):
         return True
+    if _DELTA_VERB.search(before):
+        return True
     if _DELTA_WORDS.search(line):
+        return True
+    if _SCENARIO_CUE.search(line):
         return True
     return False
 
@@ -238,11 +269,14 @@ def classify(layer: str, value: float) -> tuple[str, str]:
 def claims_in_line(line: str) -> dict[tuple[int, str], tuple[str, float]]:
     out: dict[tuple[int, str], tuple[str, float]] = {}
 
+    bound_figures: set[int] = set()
     for m in _TOKEN_FIG.finditer(line):
         if not gap_ok(m.group("gap")):
             continue
-        if is_delta(line, m.start()):
+        fig_pos = line.rfind("$", m.start(), m.start("num") + 1)
+        if is_delta(line, fig_pos):
             continue
+        bound_figures.add(fig_pos)
         value = parse_money(m.group("num"), m.group("suf"))
         if value < 1000:
             continue
@@ -255,6 +289,11 @@ def claims_in_line(line: str) -> dict[tuple[int, str], tuple[str, float]]:
         # In an inline map (JSON/YAML) "$1.28B", SAM crosses a key boundary:
         # a quote in the gap means the token starts the NEXT pair.
         if '"' in m.group("gap") or "'" in m.group("gap"):
+            continue
+        # A figure already bound to a layer token-first ("SOM $1.68M,
+        # blended ACV $14,000") belongs to that layer; do not rebind it
+        # to the following token.
+        if m.start() in bound_figures:
             continue
         if is_delta(line, m.start()):
             continue
@@ -290,6 +329,8 @@ def audit(root: str) -> tuple[list[Finding], list[ForecastFlag], int]:
             if _ACCOUNTS.search(line):
                 _check_120(rel, i, line, forecasts)
 
+            if _NEGATED_ASSERTION.search(line):
+                continue
             claims = claims_in_line(line)
             if not claims:
                 continue

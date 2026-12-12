@@ -1,33 +1,35 @@
 # App / product narrative — `docs/app/`
 
-Entry point for the `docs/app/` documentation set. **50 tracked file(s).**
+Entry point for the `docs/app/` documentation set. **156 tracked file(s).**
 
 ## Contents
 
 - [`.nojekyll`](.nojekyll)
-- [`assets/index-BMgU54DU.css`](assets/index-BMgU54DU.css)
-- [`assets/index-DCqPYDUE.js`](assets/index-DCqPYDUE.js)
-- [`continuum/index.html`](continuum/index.html)
-- [`deck/PERMANENT_URL.md`](deck/PERMANENT_URL.md)
-- [`energy-foundation/index.html`](energy-foundation/index.html)
-- [`engine-runtime/index.html`](engine-runtime/index.html)
-- [`episodic-memory-graph/index.html`](episodic-memory-graph/index.html)
-- [`design-stress-lab/index.html`](design-stress-lab/index.html)
-- [`concept-scope-pipeline/index.html`](concept-scope-pipeline/index.html)
-- [`execution-digital-twin/index.html`](execution-digital-twin/index.html)
-- [`fabricz/index.html`](fabricz/index.html)
-- [`facez/index.html`](facez/index.html)
-- [`federated-research-grid/index.html`](federated-research-grid/index.html)
 - [`ambient-computing-fabric/index.html`](ambient-computing-fabric/index.html)
-- [`game-balance-simulator/index.html`](game-balance-simulator/index.html)
-- [`gameplay-systems-data-balance-pipeline/index.html`](gameplay-systems-data-balance-pipeline/index.html)
-- [`game-production-control-center/index.html`](game-production-control-center/index.html)
-- [`global-capability-marketplace/index.html`](global-capability-marketplace/index.html)
-- [`goal-economy-scheduler/index.html`](goal-economy-scheduler/index.html)
-- [`goap-agent-designer/index.html`](goap-agent-designer/index.html)
-- [`ethical-incentive-simulator/index.html`](ethical-incentive-simulator/index.html)
-- [`energy-migration/index.html`](energy-migration/index.html)
-- [`transport/index.html`](transport/index.html)
+- [`assets/index-BMgU54DU.css`](assets/index-BMgU54DU.css)
+- [`assets/index-DkPKAMIS.js`](assets/index-DkPKAMIS.js)
+- [`audiovoiceandmusicpipelinez/index.html`](audiovoiceandmusicpipelinez/index.html)
+- [`autonomousdealdeskz/index.html`](autonomousdealdeskz/index.html)
+- [`autonomousmicrosaasfoundryz/index.html`](autonomousmicrosaasfoundryz/index.html)
+- [`autonomousrecoverydirectorz/index.html`](autonomousrecoverydirectorz/index.html)
+- [`autonomoussaleslaboratoryz/index.html`](autonomoussaleslaboratoryz/index.html)
+- [`autonomoussoftwarefoundryz/index.html`](autonomoussoftwarefoundryz/index.html)
+- [`autonomousworkcellsz/index.html`](autonomousworkcellsz/index.html)
+- [`businessmodelsimulatorz/index.html`](businessmodelsimulatorz/index.html)
+- [`causalroutingbrainz/index.html`](causalroutingbrainz/index.html)
+- [`collectivemodelintelligencez/index.html`](collectivemodelintelligencez/index.html)
+- [`communitychallengeenginez/index.html`](communitychallengeenginez/index.html)
+- [`compoundingproductecosystemz/index.html`](compoundingproductecosystemz/index.html)
+- [`concept-scope-pipeline/index.html`](concept-scope-pipeline/index.html)
+- [`contextcompressionforgez/index.html`](contextcompressionforgez/index.html)
+- [`continuum/index.html`](continuum/index.html)
+- [`counterfactualmemorysimulatorz/index.html`](counterfactualmemorysimulatorz/index.html)
+- [`crossplatformmicrokernelz/index.html`](crossplatformmicrokernelz/index.html)
+- [`crossproductloyaltygraphz/index.html`](crossproductloyaltygraphz/index.html)
+- [`customerdigitaltwinlabz/index.html`](customerdigitaltwinlabz/index.html)
+- [`customerlifecycleenginez/index.html`](customerlifecycleenginez/index.html)
+- [`datalocalityoptimizerz/index.html`](datalocalityoptimizerz/index.html)
+- [`deck/PERMANENT_URL.md`](deck/PERMANENT_URL.md)
 - [`deck/index.html`](deck/index.html)
 - [`deck/slides/README.md`](deck/slides/README.md)
 - [`deck/slides/slide_01.html`](deck/slides/slide_01.html)
@@ -43,10 +45,120 @@ Entry point for the `docs/app/` documentation set. **50 tracked file(s).**
 - [`deck/slides/slide_11.html`](deck/slides/slide_11.html)
 - [`deck/slides/slide_12.html`](deck/slides/slide_12.html)
 - [`deck/slides/slide_13.html`](deck/slides/slide_13.html)
+- [`design-stress-lab/index.html`](design-stress-lab/index.html)
 - [`desktop-packaging.md`](desktop-packaging.md)
+- [`deterministicconfigurationgraphz/index.html`](deterministicconfigurationgraphz/index.html)
+- [`devicecapabilitycompilerz/index.html`](devicecapabilitycompilerz/index.html)
+- [`dynamicnarrativeenginez/index.html`](dynamicnarrativeenginez/index.html)
+- [`dynamicquestrewardcomposerz/index.html`](dynamicquestrewardcomposerz/index.html)
+- [`dynamicskillgraphz/index.html`](dynamicskillgraphz/index.html)
+- [`energy-foundation/index.html`](energy-foundation/index.html)
+- [`energy-migration/index.html`](energy-migration/index.html)
+- [`engine-runtime/index.html`](engine-runtime/index.html)
+- [`episodic-memory-graph/index.html`](episodic-memory-graph/index.html)
+- [`ethical-incentive-simulator/index.html`](ethical-incentive-simulator/index.html)
+- [`execution-digital-twin/index.html`](execution-digital-twin/index.html)
+- [`fabricz/index.html`](fabricz/index.html)
+- [`facez/index.html`](facez/index.html)
+- [`federated-research-grid/index.html`](federated-research-grid/index.html)
 - [`fleet/index.html`](fleet/index.html)
+- [`game-balance-simulator/index.html`](game-balance-simulator/index.html)
+- [`game-production-control-center/index.html`](game-production-control-center/index.html)
+- [`gameplay-systems-data-balance-pipeline/index.html`](gameplay-systems-data-balance-pipeline/index.html)
+- [`global-capability-marketplace/index.html`](global-capability-marketplace/index.html)
+- [`goal-economy-scheduler/index.html`](goal-economy-scheduler/index.html)
+- [`goap-agent-designer/index.html`](goap-agent-designer/index.html)
+- [`graphz/index.html`](graphz/index.html)
+- [`hardware-aware-inference-compiler/index.html`](hardware-aware-inference-compiler/index.html)
+- [`hardware-marketplace/index.html`](hardware-marketplace/index.html)
+- [`hotswappable-service-foundation/index.html`](hotswappable-service-foundation/index.html)
+- [`human-agent-cowork-canvas/index.html`](human-agent-cowork-canvas/index.html)
+- [`human-capability-superplatform/index.html`](human-capability-superplatform/index.html)
 - [`index.html`](index.html)
+- [`instant-app-synthesis/index.html`](instant-app-synthesis/index.html)
+- [`integration-digital-twin/index.html`](integration-digital-twin/index.html)
+- [`intent-compiler/index.html`](intent-compiler/index.html)
+- [`intenttomissioncompilerz/index.html`](intenttomissioncompilerz/index.html)
+- [`labz/index.html`](labz/index.html)
+- [`leveldesignworldbuildingandnavigationpipelinez/index.html`](leveldesignworldbuildingandnavigationpipelinez/index.html)
+- [`meshz/index.html`](meshz/index.html)
+- [`modalitybridgez/index.html`](modalitybridgez/index.html)
+- [`modelgenomelabz/index.html`](modelgenomelabz/index.html)
+- [`modelsleepandwakesystemz/index.html`](modelsleepandwakesystemz/index.html)
+- [`multibrandswarmz/index.html`](multibrandswarmz/index.html)
+- [`multimodaltaskcapturez/index.html`](multimodaltaskcapturez/index.html)
+- [`narration/README.md`](narration/README.md)
+- [`narrative/.parts30/.probe`](narrative/.parts30/.probe)
+- [`narrative/.parts30/part00.md`](narrative/.parts30/part00.md)
+- [`narrative/.parts30/part1.md`](narrative/.parts30/part1.md)
+- [`narrative/.parts30/part2.md`](narrative/.parts30/part2.md)
+- [`narrative/.parts30/part3.md`](narrative/.parts30/part3.md)
+- [`narrative/.parts30/part5.md`](narrative/.parts30/part5.md)
+- [`narrative/.write-probe`](narrative/.write-probe)
 - [`narrative/serial-2026-10-27.md`](narrative/serial-2026-10-27.md)
+- [`narrative/serial-2026-11-01-publication-note.md`](narrative/serial-2026-11-01-publication-note.md)
+- [`narrative/serial-2026-11-01.md`](narrative/serial-2026-11-01.md)
+- [`narrative/serial-2026-11-01b.md`](narrative/serial-2026-11-01b.md)
+- [`narrative/serial-2026-11-21.md`](narrative/serial-2026-11-21.md)
+- [`narrative/serial-2026-11-21b.md`](narrative/serial-2026-11-21b.md)
+- [`narrative/serial-2026-11-28.md`](narrative/serial-2026-11-28.md)
+- [`narrative/serial-2026-11-29.md`](narrative/serial-2026-11-29.md)
+- [`narrative/serial-2026-12-02.md`](narrative/serial-2026-12-02.md)
+- [`narrative/serial-2026-12-04.md`](narrative/serial-2026-12-04.md)
+- [`narrative/serial-2026-12-05.md`](narrative/serial-2026-12-05.md)
+- [`narrative/serial-2026-12-06.md`](narrative/serial-2026-12-06.md)
+- [`narrative/serial-2026-12-10.md`](narrative/serial-2026-12-10.md)
+- [`narrativedialogueandlocalizationpipelinez/index.html`](narrativedialogueandlocalizationpipelinez/index.html)
+- [`offerassemblyfabricz/index.html`](offerassemblyfabricz/index.html)
+- [`offergenomeenginez/index.html`](offergenomeenginez/index.html)
+- [`opportunityradarz/index.html`](opportunityradarz/index.html)
+- [`outcomesimulationlabz/index.html`](outcomesimulationlabz/index.html)
+- [`personalautomationcanvasz/index.html`](personalautomationcanvasz/index.html)
+- [`personalmodelevolutionz/index.html`](personalmodelevolutionz/index.html)
+- [`personalworkflowtwinz/index.html`](personalworkflowtwinz/index.html)
+- [`pipelinez/index.html`](pipelinez/index.html)
+- [`planetarybatchfabricz/index.html`](planetarybatchfabricz/index.html)
+- [`playermotivationtwinz/index.html`](playermotivationtwinz/index.html)
+- [`productionplanningandtaskorchestrationpipelinez/index.html`](productionplanningandtaskorchestrationpipelinez/index.html)
+- [`productledgrowthsimulatorz/index.html`](productledgrowthsimulatorz/index.html)
+- [`protocolautodiscoveryenginez/index.html`](protocolautodiscoveryenginez/index.html)
+- [`realitytosoftwarecompilerz/index.html`](realitytosoftwarecompilerz/index.html)
+- [`realtimebusinesstwinz/index.html`](realtimebusinesstwinz/index.html)
+- [`realtimeeventautopilotz/index.html`](realtimeeventautopilotz/index.html)
+- [`realtimeteampresencez/index.html`](realtimeteampresencez/index.html)
+- [`realworldimpactrewardsz/index.html`](realworldimpactrewardsz/index.html)
+- [`remoteexperimentlabz/index.html`](remoteexperimentlabz/index.html)
+- [`resourceexchangemarketz/index.html`](resourceexchangemarketz/index.html)
+- [`revenueleakhunterz/index.html`](revenueleakhunterz/index.html)
+- [`rewardforgez/index.html`](rewardforgez/index.html)
+- [`rigginganimationandmotionpipelinez/index.html`](rigginganimationandmotionpipelinez/index.html)
+- [`roamingworkloadschedulerz/index.html`](roamingworkloadschedulerz/index.html)
+- [`runtimecompatibilityenginez/index.html`](runtimecompatibilityenginez/index.html)
+- [`runtimepromptoptimizerz/index.html`](runtimepromptoptimizerz/index.html)
+- [`secretslessworkloadidentityz/index.html`](secretslessworkloadidentityz/index.html)
+- [`securecomputecapsulesz/index.html`](securecomputecapsulesz/index.html)
+- [`selfhealingplansz/index.html`](selfhealingplansz/index.html)
+- [`selfoptimizingkernelz/index.html`](selfoptimizingkernelz/index.html)
+- [`selftuningresourcegovernorz/index.html`](selftuningresourcegovernorz/index.html)
+- [`selfz/index.html`](selfz/index.html)
+- [`servicebundlingenginez/index.html`](servicebundlingenginez/index.html)
+- [`simz/index.html`](simz/index.html)
+- [`skillbasedprogressionbrainz/index.html`](skillbasedprogressionbrainz/index.html)
+- [`spatialcommanduniversez/index.html`](spatialcommanduniversez/index.html)
+- [`specialistmodelforgez/index.html`](specialistmodelforgez/index.html)
+- [`speculativeworkflowenginez/index.html`](speculativeworkflowenginez/index.html)
+- [`studioz/index.html`](studioz/index.html)
+- [`styleguideagentz/index.html`](styleguideagentz/index.html)
+- [`syntheticevaluatorarenaz/index.html`](syntheticevaluatorarenaz/index.html)
+- [`transport/index.html`](transport/index.html)
+- [`twinz/index.html`](twinz/index.html)
+- [`uniteconomicsautopilotz/index.html`](uniteconomicsautopilotz/index.html)
+- [`universalhealthnervoussystemz/index.html`](universalhealthnervoussystemz/index.html)
+- [`universalintegrationcompilerz/index.html`](universalintegrationcompilerz/index.html)
+- [`version.js`](version.js)
+- [`visualagentblackboardz/index.html`](visualagentblackboardz/index.html)
+- [`visualdataflowcomposerz/index.html`](visualdataflowcomposerz/index.html)
+- [`zerotouchnodeswarmz/index.html`](zerotouchnodeswarmz/index.html)
 
 ## Continuum monitor (`continuum/`)
 
@@ -316,7 +428,9 @@ served by the fleet process itself at its root URL.
 
 ## Conventions
 
-- Every file in this directory is linked from this index; add a row when you add a file.
+- Every file in this directory is linked from the Contents index above. That index is
+  generated — run `python3 scripts/gen_docs_app_readme.py` after adding a file (the
+  web-shell publish workflow runs it on every rebuild); do not hand-edit the list.
 - Dated records (audits, ops logs, verification runs) are append-only — do not rewrite
   historical numbers in them; correct the live docs instead.
 - Tool/domain counts in this tree must match the live surface. Derive, never hand-count:
@@ -346,7 +460,7 @@ served by the fleet process itself at its root URL.
 - [Dynamic Quest Reward Composer monitor](dynamicquestrewardcomposerz/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20dynamicquestrewardcomposerz serve --port 8803`
 - [Dynamic Skill Graph monitor](dynamicskillgraphz/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20dynamicskillgraphz serve --port 8804`
 - [Player Motivation Twin monitor](playermotivationtwinz/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20twinz serve --port 8805`
-- [Predictive Recall Engine monitor](predictiverecallenginez/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20predictiverecallenginez serve --port 8806`
+- Predictive Recall Engine monitor (no page in this tree yet) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20predictiverecallenginez serve --port 8806`
 - [Production Planning and Task Orchestration Pipeline monitor](productionplanningandtaskorchestrationpipelinez/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20pipez serve --port 8807`
 - [Product-Led Growth Simulator monitor](productledgrowthsimulatorz/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20simz serve --port 8808`
 - [Protocol Auto-Discovery Engine monitor](protocolautodiscoveryenginez/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20protocolautodiscoveryenginez serve --port 8809`
@@ -369,11 +483,11 @@ served by the fleet process itself at its root URL.
 - [Self-Optimizing Kernel monitor](selfoptimizingkernelz/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20selfoptimizingkernelz serve --port 8826`
 - [Self-Tuning Resource Governor monitor](selftuningresourcegovernorz/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20selftuningresourcegovernorz serve --port 8827`
 - [Selfz monitor](selfz/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20selfz serve --port 8828`
-- [Sensory Memory Ingest monitor](sensorymemoryingestz/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20sensorymemoryingestz serve --port 8829`
+- Sensory Memory Ingest monitor (no page in this tree yet) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20sensorymemoryingestz serve --port 8829`
 - [Service Bundling Engine monitor](servicebundlingenginez/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20servicebundlingenginez serve --port 8830`
 - [Simz monitor](simz/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20simz serve --port 8831`
 - [Skill-Based Progression Brain monitor](skillbasedprogressionbrainz/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20causalroutingbrainz serve --port 8832`
-- [Skill Memory Transfer monitor](skillmemorytransferz/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20skillmemorytransferz serve --port 8833`
+- Skill Memory Transfer monitor (no page in this tree yet) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20skillmemorytransferz serve --port 8833`
 - [Spatial Command Universe monitor](spatialcommanduniversez/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20spatialcommanduniversez serve --port 8834`
 - [Specialist Model Forge monitor](specialistmodelforgez/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20rewardforgez serve --port 8835`
 - [Speculative Workflow Engine monitor](speculativeworkflowenginez/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20speculativeworkflowenginez serve --port 8836`
@@ -391,7 +505,7 @@ served by the fleet process itself at its root URL.
 - [Opportunity Radar monitor](opportunityradarz/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20opportunityradarz serve --port 8849`
 - [Outcome Simulation Lab monitor](outcomesimulationlabz/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20simz serve --port 8850`
 - [Personal Automation Canvas monitor](personalautomationcanvasz/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20personalautomationcanvasz serve --port 8851`
-- [Personal Cognitive Search monitor](personalcognitivesearchz/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20personalcognitivesearchz serve --port 8852`
+- Personal Cognitive Search monitor (no page in this tree yet) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20personalcognitivesearchz serve --port 8852`
 - [Personal Model Evolution monitor](personalmodelevolutionz/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20personalmodelevolutionz serve --port 8853`
 - [Personal Workflow Twin monitor](personalworkflowtwinz/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20twinz serve --port 8854`
 - [Planetary Batch Fabric monitor](planetarybatchfabricz/index.html) — `PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20planetarybatchfabricz serve --port 8856`

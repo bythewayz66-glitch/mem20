@@ -7455,5 +7455,13 @@ work from an installed wheel — that was the real packaging gap.
   floor stands. Shim verified standalone with the force
   define (weak symbols, correct forwarding incl. endptr and
   ULLONG_MAX); local clean build 0 warnings, gates + P16 8/8
-  green. CI verdict on the fix push is the acceptance
-  evidence.
+  green, full pytest 1479 passed / 8 skipped, wheel rebuilt +
+  clean-venv doctor green. CI run 48944771458 on the shim push
+  (`2a06897`): wheel job SUCCESS on glibc 2.35 — link fixed,
+  floor proven. Two further clean-machine gaps surfaced and
+  fixed in the workflow: gates job lacked pyyaml + numpy (13
+  ecosystem/factory failures, all ModuleNotFoundError; local
+  host had them in ~/.local), and the installer container's
+  Python 3.10 was correctly refused by install.sh (requires
+  >= 3.11) — container now installs deadsnakes Python 3.11,
+  keeping glibc 2.35. Next CI run is the acceptance evidence.

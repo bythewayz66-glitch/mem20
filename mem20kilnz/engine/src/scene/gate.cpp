@@ -8,6 +8,7 @@
 #include "gate.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <map>
@@ -1091,6 +1092,119 @@ std::vector<GateFinding> check_interpenetration(const Scene& s,
     return out;
 }
 
+/// Fully-buried meshes (#584): a part built entirely inside another
+/// (the duck's white neck ring inside its breast) is invisible in
+/// every render, and interpenetration counts never said so — a
+/// buried mesh may not even intersect the surface hiding it. A mesh
+/// is reported when its AABB sits inside another's and every sampled
+/// vertex (plus centroid) tests inside that mesh by ray parity.
+/// Warn, not fail: buried masses are a legitimate sculpting
+/// technique (the zebra's barrel), but the agent must be told.
+std::vector<GateFinding> check_buried(const Scene& s,
+                                      const std::vector<int>& nodes,
+                                      nlohmann::json& detail) {
+    std::vector<GateFinding> out;
+    detail = nlohmann::json::array();
+    const size_t n = nodes.size();
+    std::vector<std::vector<Vec3>> world(n);
+    std::vector<std::array<double, 3>> lo(n), hi(n);
+    for (size_t i = 0; i < n; ++i) {
+        world[i] = world_positions(s, nodes[i]);
+        double l[3], h[3];
+        bounds_of(world[i], l, h);
+        lo[i] = {l[0], l[1], l[2]};
+        hi[i] = {h[0], h[1], h[2]};
+    }
+    for (size_t i = 0; i < n; ++i) {
+        if (world[i].empty()) continue;
+        for (size_t j = 0; j < n; ++j) {
+            if (i == j || world[j].empty()) continue;
+            bool aabb_inside = true;
+            for (int a = 0; a < 3; ++a)
+                if (lo[i][a] < lo[j][a] - 1e-9 || hi[i][a] > hi[j][a] + 1e-9)
+                    aabb_inside = false;
+            if (!aabb_inside) continue;
+            // Identical bounds: twins, not burial.
+            bool same = true;
+            for (int a = 0; a < 3; ++a)
+                if (std::abs(lo[i][a] - lo[j][a]) > 1e-9 ||
+                    std::abs(hi[i][a] - hi[j][a]) > 1e-9)
+                    same = false;
+            if (same) continue;
+            const Mesh& mb = s.meshes[s.nodes[nodes[j]].mesh];
+            std::vector<Tri> tb = triangulate(mb);
+            if (tb.empty() || tb.size() > 200000) continue;
+            auto inside = [&](Vec3 p) {
+                // Slightly off-axis ray: an axis ray through a sphere
+                // equator hits shared edges/vertices and parity
+                // miscounts (measured: buried sphere read outside).
+                const Vec3 far{p.x + 1e4f, p.y + 137.0f, p.z + 71.0f};
+                int hits = 0;
+                for (const Tri& t : tb)
+                    if (segment_hits_triangle(p, far, world[j][t.v[0]],
+                                              world[j][t.v[1]],
+                                              world[j][t.v[2]]))
+                        ++hits;
+                return hits % 2 == 1;
+            };
+            std::vector<Vec3> samples;
+            const size_t stride =
+                std::max<size_t>(1, world[i].size() / 64);
+            for (size_t v = 0; v < world[i].size(); v += stride)
+                samples.push_back(world[i][v]);
+            Vec3 centroid{0, 0, 0};
+            for (const Vec3& p : world[i]) centroid += p;
+            samples.push_back(centroid / float(world[i].size()));
+            bool all_inside = true;
+            for (const Vec3& p : samples)
+                if (!inside(p)) {
+                    all_inside = false;
+                    break;
+                }
+            if (!all_inside) continue;
+            // Shortest exit: push A's AABB out of B's along one axis.
+            int axis = 0;
+            double dist = 1e30, sign = 1.0;
+            for (int a = 0; a < 3; ++a) {
+                const double out_hi = hi[j][a] - lo[i][a];
+                const double out_lo = hi[i][a] - lo[j][a];
+                if (out_hi < dist) {
+                    dist = out_hi;
+                    axis = a;
+                    sign = 1.0;
+                }
+                if (out_lo < dist) {
+                    dist = out_lo;
+                    axis = a;
+                    sign = -1.0;
+                }
+            }
+            const std::string an = mesh_label(s, nodes[i]);
+            const std::string bn = mesh_label(s, nodes[j]);
+            detail.push_back({{"buried", an},
+                              {"inside", bn},
+                              {"samples", static_cast<int>(samples.size())},
+                              {"push_out_axis", axis},
+                              {"push_out_distance", dist},
+                              {"push_out_sign", sign}});
+            out.push_back({"buried_mesh", "warn", an,
+                           "mesh '" + an + "' is fully inside '" + bn +
+                               "' (" + std::to_string(samples.size()) +
+                               " sampled points all inside); it is invisible "
+                               "in renders until moved out or the outer mesh "
+                               "is cut",
+                           {{"buried", an},
+                            {"inside", bn},
+                            {"samples", static_cast<int>(samples.size())},
+                            {"push_out_axis", axis},
+                            {"push_out_distance", dist},
+                            {"push_out_sign", sign}}});
+            break;  // one container named per buried mesh
+        }
+    }
+    return out;
+}
+
 // ---------------------------------------------------------------------------
 // Target-engine tables (F04/F05). Fixed, documented rule tables over
 // measured scene values — no target-engine SDK and no engine install
@@ -1206,6 +1320,14 @@ FixEntry fix_for(const GateFinding& f, const Scene& s, const GateBudgets& b) {
         return {true, "rename", {{"target", mesh}, {"to", sanitize_name(mesh)}}, ""};
     }
     if (code == "interpenetration") {
+        int axis = f.location.value("push_out_axis", 0);
+        double dist = f.location.value("push_out_distance", 0.0);
+        double sign = f.location.value("push_out_sign", 1.0);
+        nlohmann::json tr = {0.0, 0.0, 0.0};
+        tr[axis] = sign * (dist + 0.01);
+        return {true, "translate", {{"target", mesh}, {"delta", tr}}, ""};
+    }
+    if (code == "buried_mesh") {
         int axis = f.location.value("push_out_axis", 0);
         double dist = f.location.value("push_out_distance", 0.0);
         double sign = f.location.value("push_out_sign", 1.0);
@@ -1481,7 +1603,7 @@ std::vector<GateFinding> gate_run_all(const Scene& s, const std::vector<int>& no
     add(check_budgets(s, nodes, b));
     add(check_material_slots(s, b));
     nlohmann::json uv_detail, texel_detail, normal_detail, lod_detail, col_detail,
-        scale_detail, inter_detail, rig_detail;
+        scale_detail, inter_detail, rig_detail, buried_detail;
     add(check_uv(s, nodes, uv_detail));
     add(check_texel(s, nodes, b, texel_detail));
     add(check_normal(s, nodes, b, normal_detail));
@@ -1490,6 +1612,7 @@ std::vector<GateFinding> gate_run_all(const Scene& s, const std::vector<int>& no
     add(check_scale(s, nodes, b, scale_detail));
     add(check_naming(s));
     add(check_interpenetration(s, nodes, inter_detail));
+    add(check_buried(s, nodes, buried_detail));
     add(check_rig(s, rig_detail));
     detail = {{"uv", uv_detail},
               {"texel_density", texel_detail},
@@ -1498,6 +1621,7 @@ std::vector<GateFinding> gate_run_all(const Scene& s, const std::vector<int>& no
               {"collision", col_detail},
               {"scale", scale_detail},
               {"interpenetration", inter_detail},
+              {"buried", buried_detail},
               {"rig", rig_detail}};
     return out;
 }

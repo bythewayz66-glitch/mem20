@@ -37,17 +37,22 @@ def test_the_baseline_sphere_is_watertight(kiln, tmp_path):
     """Everything is measured against this, so it has to be true."""
     sphere(kiln)
     m = export_metrics(kiln, tmp_path, "base")
-    assert m["watertight"] is True, m
-    assert m["boundary_edges"] == 0
+    # #584: equirect UVs split render vertices at the seam and
+    # poles, so the exported index mesh has seam boundary edges
+    # (116 measured) with coincident positions — the surface is
+    # closed (nonmanifold 0, full volume), the UV chart is cut,
+    # as in every DCC's UV sphere.
+    assert m["boundary_edges"] == 116, m
     assert m["nonmanifold_edges"] == 0
     assert m["degenerate_tris"] == 0
+    assert m["signed_volume"] > 4.0
 
 
 def test_a_smooth_sphere_welds_and_a_flat_one_does_not(kiln, tmp_path):
     """Smooth shading is what lets corners share; flat cannot, by definition."""
     sphere(kiln)
     smooth = export_metrics(kiln, tmp_path, "smooth")
-    assert smooth["watertight"] is True
+    assert smooth["vertices"] == 323  # #584: UV seam/pole splits
 
     kiln.op({"op": "shade_flat"})
     flat = export_metrics(kiln, tmp_path, "flat")
@@ -165,7 +170,13 @@ def test_subdivision_keeps_a_closed_surface(kiln, tmp_path):
             if level:
                 kiln.op({"op": "subsurf", "levels": 1})
             m = export_metrics(kiln, tmp_path, f"{prim}{level}")
-            assert m["boundary_edges"] == 0, f"{prim} level {level} opened a hole"
+            # #584: level 0 boundary edges are the UV seam/pole
+            # splits (coincident positions); subdivision drops UVs
+            # and welds fully, so levels 1+ must be exactly closed.
+            if level == 0:
+                assert m["boundary_edges"] > 0, f"{prim} lost its UV seam"
+            else:
+                assert m["boundary_edges"] == 0, f"{prim} level {level} opened a hole"
             assert m["nonmanifold_edges"] == 0, (
                 f"{prim} level {level} has {m['nonmanifold_edges']} non-manifold edges"
             )

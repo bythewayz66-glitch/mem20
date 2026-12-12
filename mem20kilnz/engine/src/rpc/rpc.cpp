@@ -413,6 +413,8 @@ bool m_render(Session& s, const json& params, json& result, int& code, std::stri
     result["width"] = img.w;
     result["height"] = img.h;
     result["samples"] = ss;
+    // #584: a preview that cannot show a texture must say so.
+    result["texture_warnings"] = texture_sampling_warnings(s.doc.scene);
     return true;
 }
 

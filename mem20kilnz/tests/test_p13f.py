@@ -123,9 +123,12 @@ def test_f01_validate_cube_passes(kiln):
     data = kiln.op({"op": "gate_validate"})["data"]
     assert data["verdict"] == "pass"
     assert data["passed"] is True
-    assert data["counts"] == {"fail": 0, "warn": 1, "info": 4}
+    # #584: primitives carry UVs now, so no_uvs is gone; the cube's
+    # atlas charts trip the gate's bbox uv_overlap measure instead
+    # (same measure that reads uv_box as fraction 1.0, see f12).
+    assert data["counts"] == {"fail": 0, "warn": 2, "info": 3}
     assert _codes(data) == [
-        "no_uvs", "no_texel_density", "no_normal_map", "no_lods", "collision_missing",
+        "uv_overlap", "no_texel_density", "no_normal_map", "no_lods", "collision_missing",
     ]
 
 
@@ -238,8 +241,8 @@ def test_f03_report_schema(kiln):
     data = kiln.op({"op": "gate_report"})["data"]
     assert data["schema"] == "kiln-gate-report/1"
     assert data["verdict"] == "pass"
-    assert data["summary"] == {"findings": 5, "fails": 0, "warns": 1, "infos": 4}
-    assert data["findings"][0]["code"] == "no_uvs"
+    assert data["summary"] == {"findings": 5, "fails": 0, "warns": 2, "infos": 3}
+    assert data["findings"][0]["code"] == "uv_overlap"  # #584: cube has UVs
     assert "detail" in data
     assert "uv" in data["detail"]
     assert data["budgets"]["max_tris_per_mesh"] == 65535
@@ -279,8 +282,10 @@ def test_f04_preflight_unreal_needs_collision_and_uvs(kiln):
     assert data["verdict"] == "fail"
     checks = {c["check"]: c["status"] for c in data["checks"]}
     assert checks["collision"] == "fail"
-    assert checks["lightmap_uv"] == "fail"
-    # Add UVs and an enclosing proxy: both checks pass.
+    # #584: the cube primitive carries UVs, so lightmap_uv passes
+    # out of the box; only the missing proxy fails.
+    assert checks["lightmap_uv"] == "pass"
+    # Add an enclosing proxy: both checks pass.
     kiln.op({"op": "uv_box", "target": "Cube"})
     kiln.op({"op": "create", "primitive": "cube", "name": "COL_Cube",
              "size": [1.2, 1.2, 1.2]})
@@ -479,13 +484,14 @@ def test_f11_material_count_budget_enforced(kiln):
 
 
 def test_f12_uv_overlap_no_uvs_is_info(kiln):
+    # #584: a fresh cube carries atlas UVs (12 faces with UV), so
+    # the no_uvs info no longer fires for primitives.
     kiln.op({"op": "new"})
     _cube(kiln)
     data = kiln.op({"op": "gate_uv_overlap"})["data"]
     assert data["verdict"] == "pass"
-    assert data["meshes"][0]["faces_with_uv"] == 0
-    assert data["meshes"][0]["overlap_fraction"] == 0.0
-    assert _codes(data) == ["no_uvs"]
+    assert data["meshes"][0]["faces_with_uv"] == 12
+    assert "no_uvs" not in _codes(data)
 
 
 def test_f12_uv_overlap_box_uv_is_full(kiln):
@@ -701,8 +707,9 @@ def test_f20_fixable_plane(kiln):
     assert create_fix["fix_params"]["primitive"] == "box"
     assert create_fix["fix_params"]["name"] == "COL_Plane"
     # Info findings with no fixing op are unfixable, with the reason.
+    # #584: plane carries UVs, so no_uvs is no longer unfixable.
     assert {f["code"] for f in data["unfixable"]} == {
-        "no_uvs", "no_texel_density", "no_normal_map", "no_lods",
+        "no_texel_density", "no_normal_map", "no_lods",
     }
     assert all(f["fix_op"] is None and f["reason"] for f in data["unfixable"])
     assert data["counts"]["total"] == len(data["fixable"]) + len(data["unfixable"])

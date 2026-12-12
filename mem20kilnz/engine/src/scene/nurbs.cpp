@@ -785,12 +785,25 @@ void tessellate_grid(const NurbsSurface& s, int nu, int nv, Mesh& out,
     }
     out.positions = verts;
     out.faces.clear();
-    auto add_tri = [&](uint32_t a, uint32_t b, uint32_t c) {
+    out.corner_attr.clear();
+    // Grid UVs (#584): loft/sweep/revolve meshes carried no UVs, so a
+    // base-colour texture sampled texel (0,0) everywhere. The surface
+    // parameters are the natural chart: u across, v along, seam
+    // corners at u=1 where the wrap closes.
+    auto add_tri = [&](uint32_t a, uint32_t b, uint32_t c, Vec2 ua, Vec2 ub,
+                       Vec2 uc) {
         if (a == b || b == c || a == c) return;
         if (tri_area_d(d3(verts[a]), d3(verts[b]), d3(verts[c])) <= 1e-12) return;
         Face f;
         f.v = {a, b, c};
         out.faces.push_back(f);
+        for (Vec2 uv : {ua, ub, uc}) {
+            CornerAttr ca;
+            ca.uv = uv;
+            ca.has_uv = true;
+            ca.has_normal = false;
+            out.corner_attr.push_back(ca);
+        }
     };
     for (int i = 0; i < nu; ++i)
         for (int j = 0; j < nv; ++j) {
@@ -798,8 +811,10 @@ void tessellate_grid(const NurbsSurface& s, int nu, int nv, Mesh& out,
             const uint32_t b = idx[static_cast<size_t>(i) + 1][static_cast<size_t>(j)];
             const uint32_t c = idx[static_cast<size_t>(i) + 1][static_cast<size_t>(j) + 1];
             const uint32_t d = idx[static_cast<size_t>(i)][static_cast<size_t>(j) + 1];
-            add_tri(a, b, c);
-            add_tri(a, c, d);
+            const float u0 = float(i) / float(nu), u1 = float(i + 1) / float(nu);
+            const float v0 = float(j) / float(nv), v1 = float(j + 1) / float(nv);
+            add_tri(a, b, c, {u0, v0}, {u1, v0}, {u1, v1});
+            add_tri(a, c, d, {u0, v0}, {u1, v1}, {u0, v1});
         }
     out.smooth = false;
     // Boundary loops, deduplicated in order (a pole collapses to one entry).
@@ -834,11 +849,46 @@ void add_cap(Mesh& m, const std::vector<uint32_t>& loop, Vec3 center, bool rever
     if (loop.size() < 3) return;
     const uint32_t ci = static_cast<uint32_t>(m.positions.size());
     m.positions.push_back(center);
+    // Planar cap UVs (#584): project loop+centre on the cap plane's
+    // dominant axes, normalised to 0..1, so caps sample the texture
+    // instead of one texel. Only written when the side tessellation
+    // already carries corner UVs — corner_attr must stay aligned at
+    // three entries per triangle or mesh_sync_render drops it all.
+    const bool uv_aligned =
+        m.corner_attr.size() == m.faces.size() * 3 && !m.faces.empty();
+    Vec3 lo = center, hi = center;
+    for (uint32_t v : loop) {
+        const Vec3& p = m.positions[v];
+        lo = {std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z)};
+        hi = {std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z)};
+    }
+    const Vec3 span{hi.x - lo.x, hi.y - lo.y, hi.z - lo.z};
+    // Drop the thinnest axis (the cap normal's dominant component).
+    int drop = 0;
+    if (span.y < span.x && span.y <= span.z) drop = 1;
+    else if (span.z < span.x && span.z < span.y) drop = 2;
+    auto cap_uv = [&](Vec3 p) {
+        float c[3] = {p.x, p.y, p.z};
+        float l[3] = {lo.x, lo.y, lo.z};
+        float sp[3] = {span.x, span.y, span.z};
+        int a = (drop + 1) % 3, b = (drop + 2) % 3;
+        return Vec2{sp[a] > 1e-9f ? (c[a] - l[a]) / sp[a] : 0.5f,
+                    sp[b] > 1e-9f ? (c[b] - l[b]) / sp[b] : 0.5f};
+    };
     for (size_t k = 0; k < loop.size(); ++k) {
         Face f;
         if (reverse) f.v = {ci, loop[(k + 1) % loop.size()], loop[k]};
         else f.v = {ci, loop[k], loop[(k + 1) % loop.size()]};
         m.faces.push_back(f);
+        if (uv_aligned) {
+            for (uint32_t v : f.v) {
+                CornerAttr ca;
+                ca.uv = cap_uv(m.positions[v]);
+                ca.has_uv = true;
+                ca.has_normal = false;
+                m.corner_attr.push_back(ca);
+            }
+        }
     }
 }
 
@@ -866,8 +916,14 @@ bool nurbs_surface_to_solid(const NurbsSurface& s, int nu, int nv, bool cap_v0,
     // Outward orientation is decided by the signed volume, the same
     // rule mesh_to_solid uses: a negative volume means the winding
     // is inward, so every face is reversed. Caps included.
-    if (mesh_signed_volume(m) < 0)
+    if (mesh_signed_volume(m) < 0) {
         for (Face& f : m.faces) std::reverse(f.v.begin(), f.v.end());
+        // Corner UVs travel with their corners (#584): reversing a
+        // triangle (a,b,c)->(c,b,a) swaps corner entries 0 and 2.
+        if (m.corner_attr.size() == m.faces.size() * 3)
+            for (size_t t = 0; t + 2 < m.corner_attr.size(); t += 3)
+                std::swap(m.corner_attr[t], m.corner_attr[t + 2]);
+    }
     m.name = s.name;
     mesh_sync_render(m);
     capped = m;

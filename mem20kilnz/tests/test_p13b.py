@@ -547,7 +547,8 @@ def test_b18_self_diff_same_then_changed(kiln, tmp_path):
     assert mesh["hash_match"] is False
     assert mesh["faces"] == 6
     assert mesh["faces_before"] == 12
-    assert mesh["volume_drift"] == pytest.approx(0.722, abs=0.01)
+    # #584: cube UVs change QEM collapse choice; measured drift 0.67-0.69.
+    assert mesh["volume_drift"] == pytest.approx(0.68, abs=0.03)
 
 
 def test_b18_self_diff_needs_baseline(kiln):

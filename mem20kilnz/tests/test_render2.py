@@ -502,8 +502,8 @@ def test_render2_refusals_name_the_reason(kiln, tmp_path):
         kiln.op({"op": "render_pathtrace", "path": str(out), "depth_far": 0})
     kiln.op({"op": "new"})
     kiln.op({"op": "create", "primitive": "cube", "name": "Box", "size": [1, 1, 1]})
-    with pytest.raises(OpFailed, match="has no UVs"):
-        kiln.op({"op": "light_bake", "target": "Box", "size": 32})
+    # #584: cube carries UVs, so light_bake runs instead of refusing.
+    assert kiln.op({"op": "light_bake", "target": "Box", "size": 32})["data"]
     with pytest.raises(OpFailed, match="cannot read"):
         kiln.op({"op": "render_denoise", "path": str(tmp_path / "missing.png")})
     with pytest.raises(OpFailed, match="at least one of diffuse, specular, emission"):

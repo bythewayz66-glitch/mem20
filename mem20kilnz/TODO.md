@@ -7475,6 +7475,53 @@ work from an installed wheel — that was the real packaging gap.
   ubuntu:22.04 container. Slice 7 acceptance evidence complete;
   publish day remains Jesse's go-aheads.
 
+## Issue #584 — sculpt-build findings (Dec 12, 2026)
+
+Side run ordered by Jesse Dec 12, 2026 12:32 MST, base `0f66d2c`
+(534 ops, 1479 tests). Branch `kilnz/fix-584`. Evidence:
+`tests/test_fix584.py` (15 tests).
+
+1. **Renderer texture sampling (blocker).** Root cause was not the
+   renderer: no primitive and no NURBS tessellation generated UVs,
+   so every textured part sampled texel (0,0) — zebra white,
+   axolotl black, duck wing teal / flank grey, each texture's
+   corner texel. Fix: all six primitives generate real UVs
+   (sphere equirect, cylinder/cone wrap + disc caps, torus, cube
+   per-face, plane), NURBS tessellation writes grid UVs + planar
+   cap UVs, winding reversal permutes corner UVs instead of
+   dropping them. `CornerAttr.has_normal` distinguishes UV-only
+   corners so smooth shading survives. Render results (preview
+   RPC + `render_pathtrace`) carry `texture_warnings` naming any
+   mesh whose texture cannot sample as authored (no UVs, JPEG,
+   texcoord != 0). `set_texture`/`texture_import`/`texture_create`
+   warn at assignment: no-UV meshes, near-black albedo multiplying
+   base_color to black.
+2. **Smooth/weld holes.** `smooth_verts` moves coincident
+   unwelded vertices as one group (averaged target), so
+   smooth-before-weld no longer tears holes. `weld_distance` is a
+   true-distance spatial-hash weld (was 1/dist grid quantisation:
+   near-coincident vertices straddling a cell boundary never
+   merged, "nothing in range"); corner UVs travel with kept faces
+   instead of being silently dropped. Both ops report
+   `holes_before/after` + `watertight`, warn on increase/remainder,
+   refusal names the hole count. Both honour explicit `target`
+   (after import nothing was selected: "smooth: no mesh").
+   `smooth` accepts `iterations` as alias for `iters`.
+3. **Colour vs texture.** `color`/`set_material` result carries
+   `warnings` + `shared_with`: albedo multiplies the base-colour
+   texture (tint, glTF semantics), shared material recolours
+   siblings by name.
+4. **Buried parts.** Gate `buried_mesh` warn: AABB containment +
+   sampled-vertex ray-parity inside test (off-axis ray; axis ray
+   miscounted on shared edges, measured), names buried mesh and
+   container, measured push-out; `gate_fixable` maps it to
+   `translate`. Warn not fail — buried masses are legitimate
+   sculpting, but the agent is told.
+5. **Smaller frictions.** LOD refusals name target triangle count
+   + decimate ratio / fewer-levels guidance. Import `auto_weld`
+   (bool or distance) welds imported meshes and reports holes
+   before/after. Engine memory growth is #581, separate issue,
+   not addressed here.
 ## v4.5 slice 8 — beauty (Dec 12, 2026)
 
 Branch `kilnz/v4.5/beauty`, base `0f66d2c` (origin/main, 534 ops,

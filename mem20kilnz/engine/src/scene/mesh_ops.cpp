@@ -863,11 +863,12 @@ bool displace_mesh(Mesh& m, float amplitude, float frequency, int seed, int octa
     if (octaves < 1) octaves = 1;
     if (octaves > 8) octaves = 8;
     if (!(frequency > 0.0f)) return false;
-    // Normals must be current: the displacement rides on them. The render mesh
-    // owns them, so sync first rather than reading a stale copy.
-    mesh_sync_render(m);
+    // Normals must be current: the displacement rides on them. Compute
+    // per-position normals directly — the render mesh splits vertices
+    // at UV seams (#584), so its count no longer equals positions.
+    const std::vector<Vec3> vn = vertex_normals(m);
     const size_t nv = m.positions.size();
-    if (m.vertices.size() != nv) return false;
+    if (vn.size() != nv) return false;
     for (size_t i = 0; i < nv; ++i) {
         const Vec3 p = m.positions[i];
         float acc = 0.0f;
@@ -882,7 +883,7 @@ bool displace_mesh(Mesh& m, float amplitude, float frequency, int seed, int octa
         }
         if (norm > 0.0f) acc /= norm;
         const float d = acc * amplitude;
-        const Vec3 n = along_normal ? m.vertices[i].n : p;
+        const Vec3 n = along_normal ? vn[i] : p;
         m.positions[i] = p + n * d;
     }
     mesh_sync_render(m);

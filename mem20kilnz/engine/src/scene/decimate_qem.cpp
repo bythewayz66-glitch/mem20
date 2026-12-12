@@ -219,7 +219,11 @@ bool decimate_qem(Mesh& m, float ratio, int max_collapses) {
                             vert_uv[v] = ca.uv;
                             vert_has_uv[v] = 1;
                         }
-                        if (length(ca.n) > 1e-9f) {
+                        // UV-only corners (#584) carry a placeholder
+                        // normal; anchoring the flip guard on it
+                        // rejected every collapse in the lower
+                        // hemisphere of a UV'd sphere.
+                        if (ca.has_normal && length(ca.n) > 1e-9f) {
                             vert_n[v] = vert_n[v] + ca.n;
                             vert_has_n[v] = 1;
                         }
@@ -228,9 +232,13 @@ bool decimate_qem(Mesh& m, float ratio, int max_collapses) {
                 ++tri_index;
             }
         }
-        if (!corners_usable && m.smooth) {
-            // No authored normals: the smooth normals mesh_sync_render
-            // would compute are the ones to carry.
+        bool any_authored_n = false;
+        for (char h : vert_has_n)
+            if (h) any_authored_n = true;
+        if ((!corners_usable || !any_authored_n) && m.smooth) {
+            // No authored normals (or UV-only corners, #584): the
+            // smooth normals mesh_sync_render would compute are the
+            // ones to carry.
             const std::vector<Vec3> vn = vertex_normals(m);
             for (size_t i = 0; i < nv0 && i < vn.size(); ++i) {
                 vert_n[i] = vn[i];

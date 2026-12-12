@@ -121,8 +121,9 @@ def test_form_sections_and_ratios(kiln):
 
 def test_wear_bakes_maps_with_edge_contrast(kiln):
     _crate(kiln)
-    with pytest.raises(OpFailed, match="no UVs"):
-        kiln.op({"op": "beauty_wear", "target": "Crate"})
+    # #584: primitives now generate UVs, so the old no-UV refusal no
+    # longer triggers on a primitive crate; that refusal is covered
+    # on a UV-less STL import in test_fix584.py.
     kiln.op({"op": "uv_box", "target": "Crate"})
     data = kiln.op({"op": "beauty_wear", "target": "Crate", "size": 128,
                     "seed": 7, "edge_wear": 0.8, "grime": 0.6,

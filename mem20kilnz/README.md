@@ -371,6 +371,16 @@ not a roadmap.
   metal texture for that prompt. 2 new ops, 532 → 534. Evidence
   in `tests/test_v45_neural.py` (generation bounded to 128x128,
   2 steps; skips with reason named when weights/backend absent).
+- **Sculpt-build fixes (#584, Dec 12, 2026):** primitives and NURBS
+  tessellation generate real UVs, so base-colour textures sample
+  consistently in preview/path-trace renders (before: one texel
+  everywhere — zebra white, axolotl black); renders and texture
+  assignment warn by name when a texture cannot sample as authored;
+  colour ops report tint/shared-material effects; smooth-before-weld
+  no longer tears holes and weld is true-distance; the gate names
+  fully buried meshes (`buried_mesh`); import gains `auto_weld`;
+  LOD refusals name the target count. No new ops (534). Evidence in
+  `tests/test_fix584.py`.
 - **Beauty (v4.5 slice 8).** Jesse swapped beauty ahead of Stripe
   Dec 11 2026 ("no marketplace for models that aren't beautiful
   yet"). The axolotl loop encoded as six ops: `beauty_critique`

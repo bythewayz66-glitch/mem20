@@ -189,7 +189,7 @@ def test_g01_explain_cube(kiln):
     assert data["vertices"] == 8
     assert data["volume"] == pytest.approx(1.0)
     assert data["bbox_fill"] == pytest.approx(1.0)
-    assert data["oddities"] == ["no UVs", "no LOD levels"]
+    assert data["oddities"] == ["no LOD levels"]  # #584: cube has UVs
     assert "box-like" in data["summary"]
     assert "12 triangles" in data["summary"]
 
@@ -559,19 +559,20 @@ def test_g12_anomaly_flipped_face(kiln):
 def test_g13_health_cube(kiln):
     _cube(kiln)
     data = kiln.op({"op": "geo_health_score"})["data"]
-    assert data["health"] == pytest.approx(0.9)
-    assert data["grade"] == "good"
-    assert [d["code"] for d in data["deductions"]] == ["no_uvs", "no_lods"]
+    # #584: UVs present, only the LOD deduction remains.
+    assert data["health"] == pytest.approx(0.95)
+    assert data["grade"] == "excellent"
+    assert [d["code"] for d in data["deductions"]] == ["no_lods"]
 
 
 def test_g13_health_plane(kiln):
     kiln.op({"op": "create", "primitive": "plane", "name": "Sheet"})
     data = kiln.op({"op": "geo_health_score", "mesh": "Sheet"})["data"]
-    assert data["health"] == pytest.approx(0.7)
+    assert data["health"] == pytest.approx(0.75)  # #584: plane has UVs
     assert data["grade"] == "fair"
     codes = {d["code"]: d["deduction"] for d in data["deductions"]}
     assert codes["holes"] == pytest.approx(0.2)
-    assert codes["no_uvs"] == pytest.approx(0.05)
+    assert "no_uvs" not in codes
     assert codes["no_lods"] == pytest.approx(0.05)
 
 
@@ -621,16 +622,14 @@ def test_g15_detail_allocate_cube(kiln):
 
 
 def test_g16_engine_breakage_no_uvs(kiln):
+    # #584: the cube primitive carries UVs, so Unity breakage no
+    # longer predicts a no-UV failure for a fresh cube.
     _cube(kiln)
     data = kiln.op({"op": "geo_engine_breakage"})["data"]
     assert data["engine"] == "unity"
-    assert data["fails"] == 1
+    assert data["fails"] == 0
     assert data["warnings"] == 0
-    pred = data["predictions"][0]
-    assert "no UVs" in pred["complaint"]
-    assert pred["fix_op"] == "uv_unwrap"
-    assert pred["fixable"] is True
-    assert pred["severity"] == "fail"
+    assert data["predictions"] == []
     assert "No Unity install" in data["rule_table"]
 
 
@@ -680,9 +679,11 @@ def test_g17_pack_feedback_clean_unwrap_untouched(kiln):
 
 
 def test_g17_pack_feedback_no_uvs(kiln):
+    # #584: cube has UVs now, so pack feedback runs instead of
+    # refusing for missing UVs.
     _cube(kiln)
-    with pytest.raises(OpFailed, match="no UVs"):
-        kiln.op({"op": "geo_pack_feedback"})
+    data = kiln.op({"op": "geo_pack_feedback"})["data"]
+    assert data
 
 
 # ---------------------------------------------------------------------------

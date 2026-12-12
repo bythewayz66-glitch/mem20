@@ -114,7 +114,12 @@ void mesh_sync_render(Mesh& m) {
                 const size_t corner = tri_index * 3 + k;
                 if (corners_usable && corner < m.corner_attr.size()) {
                     const CornerAttr& ca = m.corner_attr[corner];
-                    n = ca.n;
+                    // UV-only corners (primitive/NURBS generators,
+                    // #584) carry no authored normal: compute it from
+                    // the shading mode, exactly as if no corner array
+                    // existed, so smooth primitives stay smooth.
+                    if (ca.has_normal) n = ca.n;
+                    else if (m.smooth && i < vn.size()) n = vn[i];
                     uv = ca.uv;
                     if (ca.has_uv) any_uv = true;
                 } else if (m.smooth && i < vn.size()) {
@@ -1478,38 +1483,91 @@ bool split_region(Mesh& m, const std::vector<int>& faces) {
 bool weld_distance(Mesh& m, float dist) {
     mesh_ensure_faces(m);
     if (m.positions.size() < 2) return false;
-    float e = dist <= 0 ? 0.0001f : dist;
-    int qn = int(std::max(1.0f, 1.0f / e));
-    auto q = [&](float x) { return int(std::round(x * float(qn))); };
-    std::map<std::tuple<int, int, int>, uint32_t> weld;
+    const float e = dist <= 0 ? 0.0001f : dist;
+    // True-distance weld (#584). The old implementation quantised
+    // positions to a 1/dist grid and merged only exact cell matches:
+    // two vertices closer than dist but straddling a cell boundary
+    // never merged ("weld: nothing in range" on a mesh full of
+    // near-coincident vertices, exactly the state smooth-before-weld
+    // leaves), while vertices up to ~1.7*dist apart inside one cell
+    // merged without being in range. Spatial hash with cell = dist,
+    // 27 neighbouring cells, merge on measured distance <= dist.
+    std::map<std::tuple<int, int, int>, std::vector<uint32_t>> cells;
+    auto cell_of = [&](Vec3 p) {
+        return std::make_tuple(int(std::floor(p.x / e)),
+                               int(std::floor(p.y / e)),
+                               int(std::floor(p.z / e)));
+    };
     std::vector<uint32_t> to(m.positions.size());
     std::vector<Vec3> np;
     for (size_t i = 0; i < m.positions.size(); ++i) {
-        Vec3 p = m.positions[i];
-        auto k = std::make_tuple(q(p.x), q(p.y), q(p.z));
-        auto it = weld.find(k);
-        if (it == weld.end()) {
+        const Vec3 p = m.positions[i];
+        const auto c = cell_of(p);
+        int found = -1;
+        for (int dx = -1; dx <= 1 && found < 0; ++dx)
+            for (int dy = -1; dy <= 1 && found < 0; ++dy)
+                for (int dz = -1; dz <= 1 && found < 0; ++dz) {
+                    auto it = cells.find(std::make_tuple(
+                        std::get<0>(c) + dx, std::get<1>(c) + dy,
+                        std::get<2>(c) + dz));
+                    if (it == cells.end()) continue;
+                    for (uint32_t cand : it->second) {
+                        if (length(np[cand] - p) <= e) {
+                            found = static_cast<int>(cand);
+                            break;
+                        }
+                    }
+                }
+        if (found < 0) {
             to[i] = uint32_t(np.size());
-            weld[k] = to[i];
+            cells[c].push_back(to[i]);
             np.push_back(p);
-        } else
-            to[i] = it->second;
+        } else {
+            to[i] = uint32_t(found);
+        }
     }
     if (np.size() == m.positions.size()) return false;
+    // Corner attributes travel with kept faces (#584): dropping them
+    // here silently stripped UVs on every weld. A face that
+    // degenerates from quad to triangle keeps its first triangle's
+    // corners; a face that dies drops its entries.
+    size_t tri_total = 0;
+    for (const Face& f : m.faces)
+        if (f.v.size() >= 3) tri_total += f.v.size() - 2;
+    const bool corners = m.corner_attr.size() == tri_total * 3;
+    std::vector<Face> kept;
+    std::vector<CornerAttr> kept_corners;
+    size_t tri_index = 0;
     for (auto& f : m.faces) {
+        const size_t face_tris = f.v.size() >= 3 ? f.v.size() - 2 : 0;
         Face nf;
         for (uint32_t v : f.v) {
             uint32_t w = to[v];
             if (nf.v.empty() || nf.v.back() != w) nf.v.push_back(w);
         }
         if (nf.v.size() >= 2 && nf.v.front() == nf.v.back()) nf.v.pop_back();
-        f = std::move(nf);
+        if (nf.v.size() >= 3) {
+            if (corners) {
+                const size_t keep_tris = nf.v.size() - 2;
+                const size_t want = kept_corners.size() + keep_tris * 3;
+                for (size_t t = 0; t < keep_tris && t < face_tris; ++t)
+                    for (int k = 0; k < 3; ++k)
+                        kept_corners.push_back(
+                            m.corner_attr[(tri_index + t) * 3 + k]);
+                // A face that grew triangles cannot happen under
+                // weld; pad defensively so alignment never breaks.
+                while (kept_corners.size() < want)
+                    kept_corners.push_back(kept_corners.empty()
+                                               ? CornerAttr{}
+                                               : kept_corners.back());
+            }
+            kept.push_back(std::move(nf));
+        }
+        tri_index += face_tris;
     }
-    std::vector<Face> kept;
-    for (auto& f : m.faces)
-        if (f.v.size() >= 3) kept.push_back(std::move(f));
     m.positions = std::move(np);
     m.faces = std::move(kept);
+    if (corners) m.corner_attr = std::move(kept_corners);
     mesh_compact(m);
     mesh_sync_render(m);
     return true;
@@ -1523,6 +1581,17 @@ bool smooth_verts(Mesh& m, const std::vector<uint32_t>& verts, float factor, int
     if (iters > 20) iters = 20;
     Topo topo = build_topo(m);
     std::set<uint32_t> S(verts.begin(), verts.end());
+    // Coincident vertices move as one (#584). An unwelded mesh
+    // (import split normals, loft caps) has several vertices at the
+    // same point with different neighbour sets; smoothing each on
+    // its own tore them apart and opened holes that weld_distance
+    // then could not close. Group exact-coincident vertices and
+    // average their targets so the group stays coincident.
+    std::map<std::tuple<float, float, float>, std::vector<uint32_t>> coincident;
+    for (uint32_t v = 0; v < m.positions.size(); ++v) {
+        const Vec3& p = m.positions[v];
+        coincident[std::make_tuple(p.x, p.y, p.z)].push_back(v);
+    }
     for (int it = 0; it < iters; ++it) {
         std::vector<Vec3> np = m.positions;
         for (uint32_t v : S) {
@@ -1537,6 +1606,13 @@ bool smooth_verts(Mesh& m, const std::vector<uint32_t>& verts, float factor, int
             if (!cnt) continue;
             a = a / float(cnt);
             np[v] = m.positions[v] * (1 - t) + a * t;
+        }
+        for (const auto& [key, group] : coincident) {
+            if (group.size() < 2) continue;
+            Vec3 avg{0, 0, 0};
+            for (uint32_t v : group) avg += np[v];
+            avg = avg / float(group.size());
+            for (uint32_t v : group) np[v] = avg;
         }
         m.positions = std::move(np);
     }

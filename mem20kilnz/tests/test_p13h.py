@@ -240,17 +240,16 @@ def test_h03_auto_format_unknown_target(kiln):
 
 
 def test_h04_multi_target_no_uvs_fails(kiln):
+    # #584: cube carries UVs, so no target reports a no-UV error.
     _cube(kiln)
     data = kiln.op({"op": "interop_multi_target"})["data"]
-    assert data["pass"] is False
-    assert data["errors"] == 3
+    assert data["pass"] is True
+    assert data["errors"] == 0
     assert data["targets"] == ["unity", "godot", "unreal"]
     per = data["per_target"]
-    assert per["unity"]["errors"] == 1
-    assert any(i["code"] == "unity_no_uvs" and i["fix_op"] == "uv_box"
-               for i in per["unity"]["issues"])
-    assert any(i["code"] == "godot_no_uvs" for i in per["godot"]["issues"])
-    assert any(i["code"] == "unreal_no_uvs" for i in per["unreal"]["issues"])
+    assert per["unity"]["errors"] == 0
+    for t in per.values():
+        assert not any(i["code"].endswith("_no_uvs") for i in t["issues"])
     # every fix_op named must be a real op: "export" is the GLB export
     # method, not the nonexistent "export_glb"
     for t in per.values():
@@ -269,12 +268,12 @@ def test_h18_compat_report_unity_no_uvs(kiln):
     _cube(kiln)
     data = kiln.op({"op": "interop_compat_report", "target": "unity"})["data"]
     assert data["schema"] == "kiln-compat-report/1"
-    assert data["verdict"] == "fail"
+    # #584: cube has UVs; Unity compat passes with no errors.
+    assert data["verdict"] == "pass"
     assert data["recommended_format"] == "fbx"
     assert data["meshes"] == 1 and data["triangles"] == 12
-    assert data["errors"] == 1
-    assert any(i["code"] == "unity_no_uvs" and i["fix_op"] == "uv_box"
-               for i in data["issues"])
+    assert data["errors"] == 0
+    assert not any(i["code"] == "unity_no_uvs" for i in data["issues"])
 
 
 def test_h18_compat_report_clean_glb(kiln):

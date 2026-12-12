@@ -397,7 +397,10 @@ def test_smooth_flag_survives_save_load(kiln, tmp_path):
     kiln.export(str(out))
     gltf, raw = _glb(out)
     pos, _ = _mesh_arrays(gltf, raw, "Ball")
-    assert len(pos) == 266, f"sphere reloaded unwelded: {len(pos)} verts"
+    # #584: equirect UV seam/pole corners split render verts:
+    # 323 exported, not the 266 positions. Still far from the
+    # 1,104-vertex soup a lost smooth flag produced.
+    assert len(pos) == 323, f"sphere reloaded unwelded: {len(pos)} verts"
 
 
 def test_op_surface_is_502(kiln):

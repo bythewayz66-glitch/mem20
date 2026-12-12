@@ -9,7 +9,16 @@
 set -uo pipefail
 
 REF="${1:-HEAD}"
-PATTERN='sidney|gabe'
+# Identifier forms of the retired infrastructure only (issue #449). The bare
+# case-insensitive words also match proper nouns that are not infrastructure:
+# "Gabe" the comic/live-action character (comics/, docs/series/, mem20dreamz
+# canon strings) and "Sidney" the chat room. The retired host/gate were
+# lowercase identifiers, so match those, their path/command compounds
+# (sidney-mem20-deploy, deploy_to_sidney.sh, gabe-bundle/, ~/.ssh/sidney*),
+# the retired host IP, the retired DNS zone, and capitalised "Sidney" only in
+# an infrastructure context ("Sidney host", "Sidney/gabe", "via Sidney").
+# Case-sensitive on purpose: do not re-add -i.
+PATTERN='\b(sidney|gabe)\b|sidney[-_/]|[-_/]sidney([^a-zA-Z]|$)|gabe[-_/]|[-_/]gabe([^a-zA-Z]|$)|216\.198\.115\.91|jaysonai\.online|Sidney (host|server|box|gate|infrastructure|infra)|Sidney/gabe|(via|to|on) Sidney\b'
 
 # The allowlist. Path prefixes end in "/"; everything else is an exact path.
 # Each entry is justified in the allowlist document; keep the two in sync.
@@ -33,6 +42,22 @@ ALLOW=(
   "docs/recon/stale-file-inventory-2026-11-07.json"              # A15 inventory data
   "scripts/stale-file-inventory.py"                              # A15 inventory generator
   "reference/v3/cities15000.txt"                                 # A16 false positive (GeoNames)
+  "docs/app/narrative/serial-2026-11-21.md"                      # A17 dated chronicle
+  "docs/app/narrative/serial-2026-11-21b.md"                     # A17 dated chronicle
+  "docs/series/chronicles/"                                      # A18 generated chronicle pages
+  "docs/series/data/chronicles.json"                             # A18 generated chronicle index
+  "docs/recon/stale-file-inventory-2026-11-21.json"              # A19 inventory data
+  "CHANGELOG.md"                                                 # A20 dated retirement record
+  "DIARY.md"                                                     # A20 dated retirement record
+  "docs/controlfiles/DIARY.md"                                   # A20 dated diary entries
+  "docs/releases/v3.1.0.md"                                      # A20 dated release record
+  "docs/ops/corrections-2026-10-26.md"                           # A20 dated retirement record
+  "docs/ops/agent-contribution-plan-2026-11-07.md"               # A20 dated plan, retirement constraint
+  "ops/workload-roster-2026-11-01.md"                            # A20 dated retirement record
+  "docs/renovation/4.0/RENOVATION_PLAN.md"                       # A20 retirement constraint
+  "roadmaps/mem20-fleet-build.json"                              # A20 retirement note
+  "docs/analytics/dashboard.html"                                # A21 generated snapshot
+  "docs/analytics/data/repo-analytics.json"                      # A21 generated snapshot
 )
 
 is_allowed() {
@@ -47,7 +72,7 @@ is_allowed() {
 }
 
 echo "== ref: $REF"
-echo "== pattern: $PATTERN (case-insensitive)"
+echo "== pattern: $PATTERN (case-sensitive identifier forms)"
 echo
 
 total_files=0
@@ -72,7 +97,7 @@ while IFS= read -r line; do
     violations=$((violations + count))
     violation_files=$((violation_files + 1))
   fi
-done < <(git grep -ciE "$PATTERN" "$REF" -- . 2>/dev/null)
+done < <(git grep -cE "$PATTERN" "$REF" -- . 2>/dev/null)
 
 echo
 echo "== files with a hit: $total_files   hits: $total_hits"

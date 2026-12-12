@@ -47,6 +47,20 @@ Live docs — served or read as current guidance:
 is accounted for below: **78 files** are the `published/` archive (A1) and **16 files** are the
 named entries A2–A16. There are **0** hits outside this allowlist.
 
+> **Amended 2026-12-11 (issue #449).** The gate's bare case-insensitive `sidney|gabe`
+> pattern had gone permanently red (841 hits / 88 files on `main` @ `0a214d2`): "Gabe" is
+> now a comic/live-action character and "Sidney" is the agents' chat room, neither of
+> which is retired infrastructure. The pattern now matches identifier forms only —
+> lowercase `sidney`/`gabe` word tokens, their path/command compounds
+> (`sidney-mem20-deploy`, `deploy_to_sidney.sh`, `gabe-bundle/`, `~/.ssh/sidney*`), the
+> retired host IP `216.198.115.91`, the retired zone `jaysonai.online`, and capitalised
+> "Sidney" in an infrastructure context ("Sidney host", "Sidney/gabe", "via Sidney").
+> Adding the IP/zone surfaced dated retirement records that name them; those are A17–A21
+> below. Measured after the change: **115 files / 789 hits, 0 non-allowlisted**, gate
+> passed including the `mem20controlz` suite (33 passed). Proper-noun character/room
+> mentions (`Gabe's Water Shack`, `Sidney room`, `gabes-watershack-*.pdf`) no longer
+> match; `ssh sidney`, `deploy via gabe`, the IP, and the zone still do.
+>
 > **Amended 2026-11-07.** A14–A16 were added when the G8 gate was found failing on five
 > non-allowlisted files. Two of them (`serial-2026-11-01.md`, `serial-2026-11-01b.md`) are the
 > chronicle's own account of the retirement and cannot be rewritten without falsifying the
@@ -75,6 +89,11 @@ path*, not a convenience exemption.
 | A14 | `docs/app/narrative/serial-2026-11-01.md`, `docs/app/narrative/serial-2026-11-01b.md` | **dated chronicle** | these two instalments are the serial's own account of the retirement. `serial-2026-11-01b.md` §7 is titled *"Sidney and gabe: retired, and still on `main`"* and its evidence block is a set of `git grep` commands whose **output** is the retired tokens. The tokens are the subject of the record, not a live reference; rewriting them would falsify the measurement the post exists to publish. |
 | A15 | `docs/recon/README.md`, `docs/recon/stale-file-inventory-2026-11-07.json`, `scripts/stale-file-inventory.py` | **the inventory and its generator** | the reconnaissance inventory records *which files carry the retired tokens*; its `stale_pattern` column and the generator's `RETIRED` regexes must be able to name the pattern they detect. Removing the tokens would make the inventory claim zero findings while the gate still fails. |
 | A16 | `reference/v3/cities15000.txt` | **false positive — data file** | a GeoNames gazetteer (34,195 rows). Its `Sidney` hits are an alias of **Sydney, AU** (`2147714`) and its `Gabe`/`Gabela` hits are **Gabela, AO** (`3348613`) and `Gabrovo`/`Mangabeira` place names. These are unrelated proper nouns, not the retired host or publish gate. The file is reference data and must not be edited. |
+| A17 | `docs/app/narrative/serial-2026-11-21.md`, `docs/app/narrative/serial-2026-11-21b.md` | **dated chronicle** | same rationale as A14: later instalments recounting the retirement and quoting the gate's own output/paths. |
+| A18 | `docs/series/chronicles/**`, `docs/series/data/chronicles.json` | **generated chronicle rendering** | the published HTML/feed/index generated from the A14/A17 serial instalments; hand-editing generated pages would desynchronise them from their source instalments. |
+| A19 | `docs/recon/stale-file-inventory-2026-11-21.json` | **inventory data** | same rationale as A15: the 2026-11-21 recon inventory records which files carry the retired tokens. |
+| A20 | `CHANGELOG.md`, `DIARY.md`, `docs/controlfiles/DIARY.md`, `docs/releases/v3.1.0.md`, `docs/ops/corrections-2026-10-26.md`, `docs/ops/agent-contribution-plan-2026-11-07.md`, `ops/workload-roster-2026-11-01.md`, `docs/renovation/4.0/RENOVATION_PLAN.md`, `roadmaps/mem20-fleet-build.json` | **dated retirement records / constraints** | each names the retired zone or host IP only to record that it is retired/dark/NXDOMAIN or to forbid wiring it back in. Removing the name would destroy the retirement evidence the gate exists to protect. |
+| A21 | `docs/analytics/dashboard.html`, `docs/analytics/data/repo-analytics.json` | **generated snapshot** | generated 2026-11-16 analytics data; the zone appears only inside a historical commit-author email in the generated commit data. |
 
 **Not allowlisted, and therefore purged:** every other tracked file. In particular the previously
 offending `docs/dashboard.html` (3 hits), `CANONICAL.md` (4), `CHANGELOG.md` (2),

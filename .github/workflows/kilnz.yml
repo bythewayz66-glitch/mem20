@@ -62,10 +62,10 @@ jobs:
           python3 mem20kilnz/tools/p16_acceptance.py
       - name: Full Kilnz pytest suite
         run: |
-          # pyyaml + numpy: ecosystem/factory tests import mem20
-          # subsystems that need them (CI run 48944771458: 13
-          # failures, all ModuleNotFoundError yaml/numpy).
-          python3 -m pip install --quiet pytest pyyaml numpy
+          # pyyaml + numpy + pillow: ecosystem/factory tests import
+          # mem20 subsystems that need them (CI runs 48944771458 /
+          # 48945370965: failures all ModuleNotFoundError).
+          python3 -m pip install --quiet pytest pyyaml numpy pillow
           PYTHONPATH="$PWD/mem20kilnz" python3 -m pytest mem20kilnz/tests/ -q
 
   wheel:

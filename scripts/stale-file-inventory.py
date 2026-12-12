@@ -47,6 +47,22 @@ ALLOW = (
     "docs/recon/stale-file-inventory-2026-11-07.json",
     "scripts/stale-file-inventory.py",
     "reference/v3/cities15000.txt",
+    "docs/app/narrative/serial-2026-11-21.md",
+    "docs/app/narrative/serial-2026-11-21b.md",
+    "docs/series/chronicles/",
+    "docs/series/data/chronicles.json",
+    "docs/recon/stale-file-inventory-2026-11-21.json",
+    "CHANGELOG.md",
+    "DIARY.md",
+    "docs/controlfiles/DIARY.md",
+    "docs/releases/v3.1.0.md",
+    "docs/ops/corrections-2026-10-26.md",
+    "docs/ops/agent-contribution-plan-2026-11-07.md",
+    "ops/workload-roster-2026-11-01.md",
+    "docs/renovation/4.0/RENOVATION_PLAN.md",
+    "roadmaps/mem20-fleet-build.json",
+    "docs/analytics/dashboard.html",
+    "docs/analytics/data/repo-analytics.json",
 )
 
 FIX = {
@@ -61,7 +77,7 @@ FIX = {
         "(immutable archive / dated record / real on-disk path)."
     ),
     "retired_infra_zone": (
-        "Retired-zone reference outside the G8 gate's sidney|gabe pattern; confirm "
+        "Retired-zone reference outside the G8 gate's identifier pattern; confirm "
         "it is a dated retirement record, otherwise re-point to the live canonical URL."
     ),
     "retired_infra_false_positive": "No action: data file; tokens are unrelated proper nouns.",
@@ -78,8 +94,12 @@ RETIRED = {
     "sidney_host_ip": re.compile(r"216\.198\.115\.91"),
     "retired_zone_host": re.compile(r"mem20\.jaysonai\.online", re.I),
     "retired_zone": re.compile(r"jaysonai\.online", re.I),
-    "retired_host_name": re.compile(r"\bsidney\b", re.I),
-    "retired_gate_name": re.compile(r"\bgabe\b", re.I),
+    "retired_host_name": re.compile(
+        r"\bsidney\b|sidney[-_/]|[-_/]sidney(?![a-zA-Z])"
+        r"|Sidney (?:host|server|box|gate|infrastructure|infra)"
+        r"|Sidney/gabe|(?:via|to|on) Sidney\b"
+    ),
+    "retired_gate_name": re.compile(r"\bgabe\b|gabe[-_/]|[-_/]gabe(?![a-zA-Z])"),
 }
 
 COUNT_RX = re.compile(

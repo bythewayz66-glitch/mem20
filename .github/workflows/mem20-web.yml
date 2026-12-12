@@ -40,8 +40,8 @@ jobs:
           set -euo pipefail
           # The previous form of this step ran web/scripts/extract-tools.py and
           # wrote its output over web/src/data/tools.json. That extractor scans
-          # every mcp/**/*.py module and reports a broader set (428 tools / 93
-          # domains) than the live server answers (311 / 39, per
+          # every mcp/**/*.py module and can report a broader set than the
+          # live server answers (581 tools / 147 domains, per
           # docs/surface.json). Overwriting the catalog with it published a
           # count the server does not serve. Validate instead of rewriting.
           python3 scripts/surface_manifest.py --check-docs

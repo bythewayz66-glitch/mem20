@@ -7676,3 +7676,35 @@ controls. Branch `kilnz/v5/lenses`, base `c1a309d` (beauty + #584).
 - [x] **Counts.** 22 new own-design ops, 540 → 562; AI-only
   (no Blender equivalent) 270 → 292 of 1,000; V1 no-verb count
   stays 42 (every new op has a same-name DSL verb).
+  with the beauty ops named; opset `1:540:fnv1a:89fdbbd607db41cc`.
+
+## #581 — engine memory OOM fix (Dec 12, 2026)
+
+- [x] **Root cause, measured.** Every mutating op pushed a full
+  nlohmann::json DOM of the whole scene onto an unlimited undo
+  stack. Soak (3x nurbs_circle + loft nu=18 + select +
+  shade_smooth + color + uv_box per solid): start 8 MB, 10 solids
+  744 MB, 20 solids 3,058 MB, 25 solids 4,819 MB, OOM before 30 —
+  exactly the issue's curve. Compressed full snapshots alone
+  still summed quadratically (60 solids 2.4 GB); the fix is
+  structural deltas.
+- [x] **Fix.** `SnapshotStack` (ops.hpp/ops.cpp): full checkpoint
+  every 64 entries, structural JSON delta between (hash-cached
+  top-level values/array elements, changed elements stored
+  whole), zlib-compressed CBOR storage, disk spill past
+  `KILNZ_SNAPSHOT_RAM_MB` (default 256 MB) with read-back on
+  undo — undo stays total (P16), nothing dropped. Journal result
+  payloads over 64 KB replaced by a named truncation record
+  (semantic change, named here and in RPC.md: op + verdict kept
+  whole, replay unaffected). Session save streams piece by
+  piece (building one DOM OOM-killed save on long sessions);
+  file format unchanged. Session *load* still parses the whole
+  file into one DOM — bounded after load by delta rebuild, but
+  loading a multi-GB session file remains heavy; named, not
+  hidden.
+- [x] **Measured after.** Same soak: 10 solids 39 MB, 20 solids
+  71 MB, 30 solids 106 MB, 60 solids 219 MB, linear in live
+  scene size; undo across the session works; spill verified
+  with `KILNZ_SNAPSHOT_RAM_MB=1` (20 solids 70 MB, undo reads
+  back off disk, temp file cleaned up). Soak test with RSS
+  ceiling in `tests/test_fix581_memory.py`, runs in CI.

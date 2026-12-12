@@ -480,6 +480,13 @@ marked `skipped`, never counted as a pass.
 
 ---
 
+**#581 memory fix (Dec 12, 2026):** undo snapshots are structural
+deltas (checkpoint every 64) in compressed CBOR with disk spill
+past `KILNZ_SNAPSHOT_RAM_MB`; RSS linear in live scene size
+(60-solid soak 219 MB vs OOM before 30). Journal payloads capped
+at 64 KB with named truncation. Evidence in TODO.md #581 section
+and `tests/test_fix581_memory.py`.
+
 ## 6. Definition of done for the product
 
 An asset is shippable only if it is **within budget**, **structurally sound**, **faithful to its

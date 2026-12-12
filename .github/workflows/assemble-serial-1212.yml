@@ -1,49 +1,19 @@
-name: Assemble serial 2026-12-12
+name: Assemble serial 2026-12-12 (DISARMED)
 
-# One-shot assembler for docs/app/narrative/serial-2026-12-12.md.
-# The instalment is 111,047 bytes, above the single-write limit of the
-# contents API, so it is committed as an xz payload and verified by
-# SHA-256 after decompression. Disarm after the run.
+# One-shot assembler, disarmed after its single successful run.
+# It assembled docs/app/narrative/serial-2026-12-12.md from the xz payload,
+# verified SHA-256 b330051c9c285c3f7f1feba62786bb0c5fff3f279cada1e25b8e832a8aba211f,
+# committed it as a150ac4d, and removed the payload and trigger.
+# Kept as a record; it no longer triggers on push.
 
 on:
-  push:
-    paths:
-      - 'docs/app/narrative/.assemble-trigger-1212'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  assemble:
+  noop:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Decompress and verify the instalment
-        run: |
-          set -euo pipefail
-          TARGET=docs/app/narrative/serial-2026-12-12.md
-          EXPECT=b330051c9c285c3f7f1feba62786bb0c5fff3f279cada1e25b8e832a8aba211f
-          xz -dc docs/app/narrative/.serial-1212.b64 > /tmp/serial.md
-          GOT=$(sha256sum /tmp/serial.md | cut -d' ' -f1)
-          echo "expected $EXPECT"
-          echo "got      $GOT"
-          if [ "$GOT" != "$EXPECT" ]; then
-            echo "SHA-256 mismatch: refusing to commit." >&2
-            exit 1
-          fi
-          cp /tmp/serial.md "$TARGET"
-          rm -f docs/app/narrative/.assemble-trigger-1212 docs/app/narrative/.serial-1212.b64
-          wc -c -w "$TARGET"
-          sha256sum "$TARGET"
-      - name: Commit and push
-        run: |
-          set -euo pipefail
-          git config user.name "mem20-naration-bot"
-          git config user.email "noreply@github.com"
-          git add -A docs/app/narrative
-          if git diff --cached --quiet; then echo "Nothing staged."; exit 0; fi
-          git commit -m "docs(narrative): serial 2026-12-12 — The Commit That Wrote Five Placeholders"
-          git push
+      - run: echo "Disarmed. serial-2026-12-12.md is committed at a150ac4d."

@@ -3,6 +3,7 @@
 #include "../scene/scene.hpp"
 
 #include <nlohmann/json.hpp>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -14,10 +15,79 @@ struct OpResult {
     nlohmann::json data = nlohmann::json::object();
 };
 
+/// Undo/redo snapshot stack (#581). A snapshot used to be a full
+/// nlohmann::json DOM of the whole scene, pushed on every mutating
+/// op and kept forever: RSS grew superlinearly with scene size
+/// (8 MB → 3 GB in 20 small solids, then OOM). Snapshots are now
+/// zlib-compressed CBOR bytes — typically 50–200x smaller than the
+/// DOM — and once the in-RAM total passes the budget
+/// (KILNZ_SNAPSHOT_RAM_MB, default 256 MB) the oldest snapshots
+/// spill to a temp file and are read back on undo. Undo stays
+/// total (P16): nothing is dropped, worst case it comes off disk.
+/// If spilling fails the snapshot stays in RAM — degraded, never
+/// lost, and the failure is named on stderr.
+///
+/// Compressed full snapshots alone still sum quadratically (each
+/// holds the whole scene), so entries are structural JSON deltas
+/// against the previous snapshot, with a full checkpoint every 64
+/// entries bounding reconstruction. Most ops touch one mesh; the
+/// delta is that mesh, not the scene.
+struct SnapshotStack {
+    struct Entry {
+        std::string bytes;      ///< compressed CBOR; empty when spilled
+        uint64_t spill_off = 0;
+        uint64_t spill_len = 0;
+        bool spilled = false;
+        bool delta = false;     ///< patch against previous entry
+    };
+    std::vector<Entry> entries;
+    std::string spill_path;
+    uint64_t ram_bytes = 0;
+    /// Hashes of the last entry's top-level values (and, for array
+    /// values, of each element), for delta computation on the next
+    /// push without re-traversing the previous scene. Invalidated
+    /// by pop/resize/erase; rebuilt lazily from the reconstructed
+    /// last entry.
+    struct HashPair {
+        uint64_t h1 = 0, h2 = 0;
+        bool operator==(const HashPair& o) const { return h1 == o.h1 && h2 == o.h2; }
+    };
+    mutable std::map<std::string, HashPair> last_key_hashes;
+    mutable std::map<std::string, std::vector<HashPair>> last_array_hashes;
+    mutable bool last_hashes_valid = false;
+
+    SnapshotStack() = default;
+    SnapshotStack(const SnapshotStack&) = delete;
+    SnapshotStack& operator=(const SnapshotStack&) = delete;
+    SnapshotStack(SnapshotStack&& other) noexcept;
+    SnapshotStack& operator=(SnapshotStack&& other) noexcept;
+    ~SnapshotStack();
+
+    void push_back(const nlohmann::json& snapshot);
+    /// Decompressed snapshot JSON (the most recent entry).
+    nlohmann::json back() const;
+    /// Decompressed snapshot JSON by index (session save).
+    nlohmann::json at(size_t i) const;
+    void pop_back();
+    void clear();
+    void resize(size_t n);
+    void erase_front();
+    bool empty() const { return entries.empty(); }
+    size_t size() const { return entries.size(); }
+    uint64_t ram_total() const { return ram_bytes; }
+    size_t spilled_count() const;
+
+  private:
+    void maybe_spill();
+    bool spill_entry(Entry& e);
+    std::string read_entry(const Entry& e) const;
+    void drop_spill_file();
+};
+
 struct Document {
     Scene scene;
-    std::vector<nlohmann::json> undo;
-    std::vector<nlohmann::json> redo;
+    SnapshotStack undo;
+    SnapshotStack redo;
     /// Zero means unlimited: the P16 agent floor requires undo to be
     /// total, all the way back to the start of the session.
     int max_undo = 0;

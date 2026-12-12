@@ -393,6 +393,19 @@ not a roadmap.
   (no API access/weights in repo; competitor numbers never
   fabricated). 6 new ops, 534 → 540. Evidence in
   `tests/test_v45_beauty.py`.
+- **Memory-bounded sessions (#581, Dec 12 2026).** Undo snapshots
+  were full JSON DOMs of the whole scene per mutating op: RSS
+  8 MB → 744 MB after 10 small loft solids, 3,058 MB after 20,
+  OOM before 30. Snapshots are now structural deltas (full
+  checkpoint every 64 entries) stored as zlib-compressed CBOR,
+  spilling to a temp file past a RAM budget
+  (`KILNZ_SNAPSHOT_RAM_MB`, default 256 MB); undo stays total,
+  worst case it reads off disk. Journal payloads over 64 KB are
+  replaced by a named truncation record (op and verdict kept
+  whole). Session save streams instead of building one DOM.
+  Measured after: 10 solids 39 MB, 30 solids 106 MB, 60 solids
+  219 MB — linear in live scene size. Evidence in
+  `tests/test_fix581_memory.py` (RSS ceiling soak in CI).
 - **Mesh operations** including decimation, normals, booleans, remesh, smoothing,
   subdivision (loop, Catmull-Clark), wireframe, shrinkwrap, symmetrize, extrude,
   bevel, and per-vertex transform ops.

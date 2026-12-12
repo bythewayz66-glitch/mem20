@@ -39,6 +39,16 @@
 #include <set>
 #include <sstream>
 
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <iostream>
+#include <unistd.h>
+#include <zlib.h>
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
+
 namespace kiln {
 namespace {
 
@@ -531,10 +541,424 @@ std::vector<uint32_t> current_verts(const Scene& s, const Mesh& mesh) {
 
 }  // namespace
 
+// ---------------------------------------------------------------------------
+// SnapshotStack (#581): compressed snapshots, disk spill over budget.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+uint64_t snapshot_ram_budget() {
+    static const uint64_t budget = [] {
+        const char* env = std::getenv("KILNZ_SNAPSHOT_RAM_MB");
+        long mb = env ? std::atol(env) : 256;
+        if (mb < 1) mb = 1;
+        return static_cast<uint64_t>(mb) * 1024 * 1024;
+    }();
+    return budget;
+}
+
+std::string zlib_compress(const std::vector<uint8_t>& in) {
+    uLongf bound = compressBound(static_cast<uLong>(in.size()));
+    std::string out(bound, '\0');
+    if (compress2(reinterpret_cast<Bytef*>(out.data()), &bound, in.data(),
+                  static_cast<uLong>(in.size()), Z_BEST_SPEED) != Z_OK)
+        return {};
+    out.resize(bound);
+    return out;
+}
+
+std::vector<uint8_t> zlib_decompress(const std::string& in, size_t hint) {
+    std::vector<uint8_t> out(hint ? hint : in.size() * 8 + 1024);
+    for (;;) {
+        uLongf len = static_cast<uLongf>(out.size());
+        int rc = uncompress(out.data(), &len,
+                            reinterpret_cast<const Bytef*>(in.data()),
+                            static_cast<uLong>(in.size()));
+        if (rc == Z_OK) {
+            out.resize(len);
+            return out;
+        }
+        if (rc != Z_BUF_ERROR) return {};
+        out.resize(out.size() * 2);
+    }
+}
+
+std::string pack_json(const nlohmann::json& j) {
+    return zlib_compress(nlohmann::json::to_cbor(j));
+}
+
+nlohmann::json unpack_json(const std::string& packed) {
+    std::vector<uint8_t> cbor = zlib_decompress(packed, 0);
+    if (cbor.empty()) return nlohmann::json::object();
+    return nlohmann::json::from_cbor(cbor);
+}
+
+/// Structural JSON diff (#581). Patch forms:
+///   {"=": v}          replace whole value
+///   {"o": {k: sub}, "d": [keys]}   object edits + deletions
+///   {"a": {"i": sub}} array same-length element edits
+///   {"p": [v...]}     array append (old is an exact prefix)
+///   {"t": n}          array truncate to n (new is exact prefix)
+///   {}                unchanged
+/// Fast structural hash: nlohmann operator== over geometry arrays
+/// is the diff bottleneck (#581 soak went quadratic in time).
+/// Two independent 64-bit mixes; equality by hash pair.
+struct JsonHash {
+    uint64_t h1 = 1469598103934665603ull;
+    uint64_t h2 = 1099511628211ull;
+    void mix(uint64_t v) {
+        h1 = (h1 ^ v) * 1099511628211ull;
+        h2 = (h2 + v) * 14029467366897019727ull;
+        h2 ^= h2 >> 29;
+    }
+    void bytes(const char* p, size_t n) {
+        for (size_t i = 0; i < n; ++i) mix(static_cast<unsigned char>(p[i]));
+    }
+};
+
+void json_hash_into(const nlohmann::json& j, JsonHash& h) {
+    h.mix(static_cast<uint64_t>(j.type()) + 0x9e3779b97f4a7c15ull);
+    switch (j.type()) {
+        case nlohmann::json::value_t::null:
+        case nlohmann::json::value_t::discarded:
+            break;
+        case nlohmann::json::value_t::boolean:
+            h.mix(j.get<bool>() ? 1 : 0);
+            break;
+        case nlohmann::json::value_t::number_integer:
+            h.mix(static_cast<uint64_t>(j.get<int64_t>()));
+            break;
+        case nlohmann::json::value_t::number_unsigned:
+            h.mix(j.get<uint64_t>());
+            break;
+        case nlohmann::json::value_t::number_float: {
+            double d = j.get<double>();
+            uint64_t bits;
+            std::memcpy(&bits, &d, 8);
+            h.mix(bits);
+            break;
+        }
+        case nlohmann::json::value_t::string: {
+            const std::string& s = j.get_ref<const std::string&>();
+            h.mix(s.size());
+            h.bytes(s.data(), s.size());
+            break;
+        }
+        case nlohmann::json::value_t::array:
+            h.mix(j.size());
+            for (const auto& e : j) json_hash_into(e, h);
+            break;
+        case nlohmann::json::value_t::object:
+            h.mix(j.size());
+            for (auto it = j.begin(); it != j.end(); ++it) {
+                h.bytes(it.key().data(), it.key().size());
+                json_hash_into(it.value(), h);
+            }
+            break;
+        case nlohmann::json::value_t::binary: {
+            const auto& b = j.get_binary();
+            h.mix(b.size());
+            h.bytes(reinterpret_cast<const char*>(b.data()), b.size());
+            break;
+        }
+    }
+}
+
+SnapshotStack::HashPair json_hash_of(const nlohmann::json& j) {
+    JsonHash h;
+    json_hash_into(j, h);
+    return {h.h1, h.h2};
+}
+
+/// Hashes of a snapshot's top-level values and array elements.
+void snapshot_hashes(const nlohmann::json& snap,
+                     std::map<std::string, SnapshotStack::HashPair>& keys,
+                     std::map<std::string, std::vector<SnapshotStack::HashPair>>& arrays) {
+    keys.clear();
+    arrays.clear();
+    for (auto it = snap.begin(); it != snap.end(); ++it) {
+        keys[it.key()] = json_hash_of(it.value());
+        if (it.value().is_array()) {
+            auto& elems = arrays[it.key()];
+            elems.reserve(it.value().size());
+            for (const auto& e : it.value()) elems.push_back(json_hash_of(e));
+        }
+    }
+}
+
+/// Delta patch from the previous snapshot (known only by hashes)
+/// to `snap`. Changed top-level values are stored whole, except
+/// arrays, where only changed/appended elements are stored. One
+/// hash traversal of the new snapshot per push; the previous
+/// scene is never re-traversed (#581 time bound).
+nlohmann::json snapshot_delta(
+    const std::map<std::string, SnapshotStack::HashPair>& prev_keys,
+    const std::map<std::string, std::vector<SnapshotStack::HashPair>>& prev_arrays,
+    const nlohmann::json& snap,
+    std::map<std::string, SnapshotStack::HashPair>& new_keys,
+    std::map<std::string, std::vector<SnapshotStack::HashPair>>& new_arrays) {
+    snapshot_hashes(snap, new_keys, new_arrays);
+    nlohmann::json patch = nlohmann::json::object();
+    nlohmann::json edits = nlohmann::json::object();
+    for (auto it = snap.begin(); it != snap.end(); ++it) {
+        const std::string& key = it.key();
+        auto pit = prev_keys.find(key);
+        if (pit != prev_keys.end() && pit->second == new_keys[key]) continue;
+        const nlohmann::json& v = it.value();
+        auto pait = prev_arrays.find(key);
+        if (v.is_array() && pait != prev_arrays.end()) {
+            const auto& prev_elems = pait->second;
+            const auto& new_elems = new_arrays[key];
+            size_t common = std::min(prev_elems.size(), new_elems.size());
+            bool prefix = true;
+            for (size_t i = 0; i < common && prefix; ++i)
+                prefix = (prev_elems[i] == new_elems[i]);
+            if (prefix && v.size() > prev_elems.size()) {
+                nlohmann::json appended = nlohmann::json::array();
+                for (size_t i = prev_elems.size(); i < v.size(); ++i)
+                    appended.push_back(v[i]);
+                edits[key] = {{"p", std::move(appended)}};
+                continue;
+            }
+            if (prefix && v.size() < prev_elems.size()) {
+                edits[key] = {{"t", v.size()}};
+                continue;
+            }
+            if (v.size() == prev_elems.size()) {
+                nlohmann::json elem_edits = nlohmann::json::object();
+                for (size_t i = 0; i < v.size(); ++i)
+                    if (!(prev_elems[i] == new_elems[i]))
+                        elem_edits[std::to_string(i)] = {{"=", v[i]}};
+                if (!elem_edits.empty()) {
+                    edits[key] = {{"a", std::move(elem_edits)}};
+                    continue;
+                }
+            }
+        }
+        edits[key] = {{"=", v}};
+    }
+    nlohmann::json deleted = nlohmann::json::array();
+    for (const auto& kv : prev_keys)
+        if (!snap.contains(kv.first)) deleted.push_back(kv.first);
+    if (!edits.empty()) patch["o"] = std::move(edits);
+    if (!deleted.empty()) patch["d"] = std::move(deleted);
+    return patch;
+}
+
+void json_patch(nlohmann::json& a, const nlohmann::json& patch) {
+    if (patch.empty()) return;
+    if (patch.contains("=")) {
+        a = patch["="];
+        return;
+    }
+    if (patch.contains("o")) {
+        for (auto it = patch["o"].begin(); it != patch["o"].end(); ++it) {
+            if (!a.contains(it.key())) a[it.key()] = nlohmann::json();
+            json_patch(a[it.key()], it.value());
+        }
+    }
+    if (patch.contains("d"))
+        for (const auto& k : patch["d"]) a.erase(k.get<std::string>());
+    if (patch.contains("a"))
+        for (auto it = patch["a"].begin(); it != patch["a"].end(); ++it)
+            json_patch(a[static_cast<size_t>(std::stoul(it.key()))], it.value());
+    if (patch.contains("p"))
+        for (const auto& v : patch["p"]) a.push_back(v);
+    if (patch.contains("t")) {
+        size_t n = patch["t"].get<size_t>();
+        while (a.size() > n) a.erase(a.end() - 1);
+    }
+}
+
+}  // namespace
+
+SnapshotStack::SnapshotStack(SnapshotStack&& other) noexcept
+    : entries(std::move(other.entries)),
+      spill_path(std::move(other.spill_path)),
+      ram_bytes(other.ram_bytes),
+      last_key_hashes(std::move(other.last_key_hashes)),
+      last_array_hashes(std::move(other.last_array_hashes)),
+      last_hashes_valid(other.last_hashes_valid) {
+    other.ram_bytes = 0;
+    other.last_hashes_valid = false;
+}
+
+SnapshotStack& SnapshotStack::operator=(SnapshotStack&& other) noexcept {
+    if (this != &other) {
+        drop_spill_file();
+        entries = std::move(other.entries);
+        spill_path = std::move(other.spill_path);
+        ram_bytes = other.ram_bytes;
+        last_key_hashes = std::move(other.last_key_hashes);
+        last_array_hashes = std::move(other.last_array_hashes);
+        last_hashes_valid = other.last_hashes_valid;
+        other.ram_bytes = 0;
+        other.last_hashes_valid = false;
+    }
+    return *this;
+}
+
+SnapshotStack::~SnapshotStack() { drop_spill_file(); }
+
+void SnapshotStack::drop_spill_file() {
+    if (!spill_path.empty()) {
+        std::remove(spill_path.c_str());
+        spill_path.clear();
+    }
+}
+
+void SnapshotStack::push_back(const nlohmann::json& snapshot) {
+    // Full checkpoint every 64 entries; structural delta otherwise.
+    size_t since_full = 0;
+    for (size_t i = entries.size(); i-- > 0;) {
+        if (!entries[i].delta) break;
+        ++since_full;
+    }
+    Entry e;
+    if (entries.empty() || since_full >= 63) {
+        e.bytes = pack_json(snapshot);
+        e.delta = false;
+        snapshot_hashes(snapshot, last_key_hashes, last_array_hashes);
+    } else {
+        if (!last_hashes_valid) {
+            snapshot_hashes(at(entries.size() - 1), last_key_hashes,
+                            last_array_hashes);
+        }
+        std::map<std::string, HashPair> new_keys;
+        std::map<std::string, std::vector<HashPair>> new_arrays;
+        nlohmann::json patch = snapshot_delta(last_key_hashes, last_array_hashes,
+                                              snapshot, new_keys, new_arrays);
+        e.bytes = pack_json(patch);
+        e.delta = true;
+        last_key_hashes = std::move(new_keys);
+        last_array_hashes = std::move(new_arrays);
+    }
+    last_hashes_valid = true;
+    ram_bytes += e.bytes.size();
+    entries.push_back(std::move(e));
+    maybe_spill();
+#ifdef __GLIBC__
+    // Building the snapshot DOM transiently allocates scene-sized
+    // memory; glibc arenas retain that high-water mark as RSS even
+    // though it is freed. Return it, or RSS still reads as OOM
+    // growth over a long session (#581).
+    malloc_trim(0);
+#endif
+}
+
+std::string SnapshotStack::read_entry(const Entry& e) const {
+    if (!e.spilled) return e.bytes;
+    std::string out(static_cast<size_t>(e.spill_len), '\0');
+    std::FILE* f = std::fopen(spill_path.c_str(), "rb");
+    if (!f) return {};
+    std::fseek(f, static_cast<long>(e.spill_off), SEEK_SET);
+    size_t got = std::fread(out.data(), 1, out.size(), f);
+    std::fclose(f);
+    out.resize(got);
+    return out;
+}
+
+nlohmann::json SnapshotStack::at(size_t i) const {
+    size_t base = i;
+    while (entries[base].delta) --base;
+    nlohmann::json state = unpack_json(read_entry(entries[base]));
+    for (size_t k = base + 1; k <= i; ++k)
+        json_patch(state, unpack_json(read_entry(entries[k])));
+    return state;
+}
+
+nlohmann::json SnapshotStack::back() const { return at(entries.size() - 1); }
+
+void SnapshotStack::pop_back() {
+    if (entries.empty()) return;
+    if (!entries.back().spilled) ram_bytes -= entries.back().bytes.size();
+    entries.pop_back();
+    last_hashes_valid = false;
+}
+
+void SnapshotStack::clear() {
+    entries.clear();
+    ram_bytes = 0;
+    last_key_hashes.clear();
+    last_array_hashes.clear();
+    last_hashes_valid = false;
+    drop_spill_file();
+}
+
+void SnapshotStack::resize(size_t n) {
+    while (entries.size() > n) pop_back();
+}
+
+void SnapshotStack::erase_front() {
+    if (entries.empty()) return;
+    // The next entry may be a delta against the one being erased:
+    // materialise it as a full checkpoint first, or the chain breaks.
+    if (entries.size() > 1 && entries[1].delta) {
+        nlohmann::json state = at(1);
+        Entry& next = entries[1];
+        if (!next.spilled) ram_bytes -= next.bytes.size();
+        next.bytes = pack_json(state);
+        next.spilled = false;
+        next.delta = false;
+        ram_bytes += next.bytes.size();
+    }
+    if (!entries.front().spilled) ram_bytes -= entries.front().bytes.size();
+    entries.erase(entries.begin());
+    maybe_spill();
+}
+
+size_t SnapshotStack::spilled_count() const {
+    size_t n = 0;
+    for (const Entry& e : entries)
+        if (e.spilled) ++n;
+    return n;
+}
+
+bool SnapshotStack::spill_entry(Entry& e) {
+    if (spill_path.empty()) {
+        const char* tmp = std::getenv("TMPDIR");
+        std::string pattern = std::string(tmp && *tmp ? tmp : "/tmp") +
+                              "/kilnz-snapshots-" + std::string(6, 'X');
+        std::vector<char> buf(pattern.begin(), pattern.end());
+        buf.push_back('\0');
+        int fd = mkstemp(buf.data());
+        if (fd < 0) return false;
+        close(fd);
+        spill_path = buf.data();
+    }
+    std::FILE* f = std::fopen(spill_path.c_str(), "ab");
+    if (!f) return false;
+    std::fseek(f, 0, SEEK_END);
+    long off = std::ftell(f);
+    size_t wrote = std::fwrite(e.bytes.data(), 1, e.bytes.size(), f);
+    std::fclose(f);
+    if (off < 0 || wrote != e.bytes.size()) return false;
+    e.spill_off = static_cast<uint64_t>(off);
+    e.spill_len = e.bytes.size();
+    e.spilled = true;
+    ram_bytes -= e.bytes.size();
+    std::string().swap(e.bytes);
+    return true;
+}
+
+void SnapshotStack::maybe_spill() {
+    const uint64_t budget = snapshot_ram_budget();
+    for (Entry& e : entries) {
+        if (ram_bytes <= budget) return;
+        if (e.spilled) continue;
+        if (!spill_entry(e)) {
+            std::cerr << "kiln: snapshot spill to disk failed; keeping "
+                         "undo snapshots in RAM ("
+                      << ram_bytes / (1024 * 1024) << " MB)\n";
+            return;
+        }
+    }
+}
+
 void Document::push_undo() {
     undo.push_back(scene_to_json(scene));
     if (max_undo > 0 && static_cast<int>(undo.size()) > max_undo)
-        undo.erase(undo.begin());
+        undo.erase_front();
     redo.clear();
     ++undo_seq;
 }
@@ -571,7 +995,23 @@ void Document::record(const nlohmann::json& op, const OpResult& r, bool mutated)
     if (op.is_object() && op.contains("actor") && op["actor"].is_string() &&
         !op["actor"].get<std::string>().empty())
         entry["actor"] = op["actor"];
-    if (!r.data.is_null() && !(r.data.is_object() && r.data.empty())) entry["data"] = r.data;
+    if (!r.data.is_null() && !(r.data.is_object() && r.data.empty())) {
+        // The journal is the provenance record and is kept whole
+        // (P16), but an op's result payload can be megabytes
+        // (critique records, mesh dumps). Replay needs the op, not
+        // the payload: oversized data is replaced by a named
+        // truncation record with its size, never silently dropped
+        // and never retained whole (#581).
+        std::string dumped = r.data.dump();
+        if (dumped.size() > 65536) {
+            entry["data"] = {{"truncated", true},
+                             {"bytes", dumped.size()},
+                             {"reason", "journal payload cap 64KB (#581); "
+                                        "op and verdict retained whole"}};
+        } else {
+            entry["data"] = r.data;
+        }
+    }
     journal.push_back(std::move(entry));
     if (max_journal > 0 && static_cast<int>(journal.size()) > max_journal) {
         journal.erase(journal.begin(),
@@ -581,9 +1021,16 @@ void Document::record(const nlohmann::json& op, const OpResult& r, bool mutated)
 
 nlohmann::json Document::session_to_json() const {
     nlohmann::json j = scene_to_json(scene);
+    // Snapshots are stored compressed (#581); the session file keeps
+    // the plain-JSON form it always had, so old and new engines read
+    // each other's handoffs.
+    nlohmann::json undo_json = nlohmann::json::array();
+    for (size_t i = 0; i < undo.size(); ++i) undo_json.push_back(undo.at(i));
+    nlohmann::json redo_json = nlohmann::json::array();
+    for (size_t i = 0; i < redo.size(); ++i) redo_json.push_back(redo.at(i));
     j["_session"] = {{"version", 1},
-                     {"undo", undo},
-                     {"redo", redo},
+                     {"undo", std::move(undo_json)},
+                     {"redo", std::move(redo_json)},
                      {"journal", journal},
                      {"undo_seq", undo_seq}};
     return j;
@@ -617,7 +1064,7 @@ bool Document::restore_session_json(const nlohmann::json& j, std::string& err) {
         return false;
     }
     for (const char* key : {"undo", "redo"}) {
-        std::vector<nlohmann::json>& stack = key[0] == 'u' ? next.undo : next.redo;
+        SnapshotStack& stack = key[0] == 'u' ? next.undo : next.redo;
         for (const auto& snapshot : s[key]) {
             Scene trial;
             if (!snapshot.is_object() || !scene_from_json(snapshot, trial)) {
@@ -646,7 +1093,28 @@ bool save_document(const Document& doc, const std::string& path, std::string& er
         err = "cannot write " + path;
         return false;
     }
-    f << doc.session_to_json().dump(2);
+    // Streamed (#581): building the whole session as one DOM and
+    // dumping it OOM-killed the engine on long sessions. The file
+    // format is unchanged — scene JSON with a _session record —
+    // written piece by piece, one snapshot at a time.
+    std::string scene_dump = scene_to_json(doc.scene).dump();
+    if (!scene_dump.empty() && scene_dump.back() == '}') scene_dump.pop_back();
+    f << scene_dump << ",\"_session\":{\"version\":1,\"undo\":[";
+    for (size_t i = 0; i < doc.undo.size(); ++i) {
+        if (i) f << ',';
+        f << doc.undo.at(i).dump();
+    }
+    f << "],\"redo\":[";
+    for (size_t i = 0; i < doc.redo.size(); ++i) {
+        if (i) f << ',';
+        f << doc.redo.at(i).dump();
+    }
+    f << "],\"journal\":[";
+    for (size_t i = 0; i < doc.journal.size(); ++i) {
+        if (i) f << ',';
+        f << doc.journal[i].dump();
+    }
+    f << "],\"undo_seq\":" << doc.undo_seq << "}}";
     if (!f) {
         err = "cannot write " + path;
         return false;

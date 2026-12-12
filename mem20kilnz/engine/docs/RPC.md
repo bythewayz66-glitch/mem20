@@ -81,7 +81,7 @@ read an honest success/failure per call. Nothing is ever a silent success.
 | `samples` | — to read, or `{"value": N}` | `{samples, min, max, default}` |
 | `render` | `{path, width?, height?, samples?}` | `{path, width, height, samples}` |
 | `export` | `{path}` | `{path, nodes, meshes}` — glTF/GLB |
-| `save` | `{path}` | `{path, session: true}` — whole-session JSON: the scene plus a `_session` record (undo, redo, journal, tick) |
+| `save` | `{path}` | `{path, session: true}` — whole-session JSON: the scene plus a `_session` record (undo, redo, journal, tick). Written streamed (#581); undo snapshots are stored in-engine as compressed deltas with disk spill past `KILNZ_SNAPSHOT_RAM_MB` (default 256 MB) and written out as plain JSON, so session files stay readable across versions. Journal entries keep op + verdict whole; result payloads over 64 KB are replaced by a named truncation record |
 | `open` | `{path}` | `{path, nodes, session_restored}` — a session document restores scene, undo, redo, journal and tick exactly (the P16 agent handoff); a plain scene JSON with no `_session` record loads undoably, like the REPL's `open` |
 | `reset` | — | `{nodes: 0}` |
 | `ping` | — | `{protocol, version, ops, methods[], ready}` |

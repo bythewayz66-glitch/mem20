@@ -139,12 +139,19 @@ jobs:
           tar xzf /tmp/python.tar.gz -C /opt/python3.12 --strip-components=1
           ln -s /opt/python3.12/bin/python3.12 /usr/local/bin/python3.12
           python3.12 --version
+          # Standalone CPython's venv ensurepip fails in this
+          # container (CI run 48948117112), so provide uv — a
+          # supported install.sh front door (pipx > uv > venv).
+          curl -fsSL -o /tmp/uv.tar.gz \
+            "https://github.com/astral-sh/uv/releases/download/0.5.11/uv-x86_64-unknown-linux-gnu.tar.gz"
+          tar xzf /tmp/uv.tar.gz -C /usr/local/bin --strip-components=1 uv-x86_64-unknown-linux-gnu/uv
+          uv --version
       - name: Run the installer against the wheel artifact
         run: |
           ls -lh /tmp/kilnz-dist/
           WHEEL="$(ls /tmp/kilnz-dist/mem20kilnz-*.whl)"
-          HOME=/tmp/kilnz-home KILNZ_WHEEL_URL="file://$WHEEL" \
-            sh mem20kilnz/install.sh
+          HOME=/tmp/kilnz-home PATH="/tmp/kilnz-home/.local/bin:$PATH" \
+            KILNZ_WHEEL_URL="file://$WHEEL" sh mem20kilnz/install.sh
       - name: Build from the installed kiln
         run: |
           export HOME=/tmp/kilnz-home

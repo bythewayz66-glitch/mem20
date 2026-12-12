@@ -2,8 +2,8 @@ name: Assemble serial 2026-12-12
 
 # One-shot assembler for docs/app/narrative/serial-2026-12-12.md.
 # The instalment is 111,047 bytes, above the single-write limit of the
-# contents API, so it is fetched from the delivered artifact and verified
-# by SHA-256 before it is committed. Disarm after the run.
+# contents API, so it is committed as an xz+base64 payload and verified
+# by SHA-256 after decompression. Disarm after the run.
 
 on:
   push:
@@ -21,13 +21,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Fetch and verify the instalment
+      - name: Decompress and verify the instalment
         run: |
           set -euo pipefail
           TARGET=docs/app/narrative/serial-2026-12-12.md
           EXPECT=b330051c9c285c3f7f1feba62786bb0c5fff3f279cada1e25b8e832a8aba211f
-          curl -fsSL -o /tmp/serial.md \
-            "https://static.teamily.ai/files/4e25d83f-af24-434f-93a3-d069f82ad69c/serial-2026-12-12.md"
+          base64 -d docs/app/narrative/.serial-1212.b64 > /tmp/serial.xz
+          xz -dc /tmp/serial.xz > /tmp/serial.md
           GOT=$(sha256sum /tmp/serial.md | cut -d' ' -f1)
           echo "expected $EXPECT"
           echo "got      $GOT"
@@ -36,7 +36,7 @@ jobs:
             exit 1
           fi
           cp /tmp/serial.md "$TARGET"
-          rm -f docs/app/narrative/.assemble-trigger-1212
+          rm -f docs/app/narrative/.assemble-trigger-1212 docs/app/narrative/.serial-1212.b64
           wc -c -w "$TARGET"
           sha256sum "$TARGET"
       - name: Commit and push

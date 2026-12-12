@@ -126,15 +126,19 @@ jobs:
       - name: Minimal clean-machine prerequisites
         run: |
           apt-get update
-          apt-get install -y software-properties-common curl ca-certificates
+          apt-get install -y curl ca-certificates
           # ubuntu:22.04 ships Python 3.10; Kilnz requires >= 3.11
           # (install.sh refuses 3.10 by name, CI run 48944771458).
-          # deadsnakes provides 3.11 while keeping glibc 2.35, so
-          # this job still proves the manylinux_2_35 floor.
-          add-apt-repository -y ppa:deadsnakes/ppa
-          apt-get update
-          apt-get install -y python3.11 python3.11-venv
-          python3.11 --version
+          # deadsnakes PPA hung in CI run 48946213575, so fetch a
+          # standalone CPython 3.12 build instead; the container
+          # stays ubuntu:22.04 / glibc 2.35, so this job still
+          # proves the manylinux_2_35 floor.
+          curl -fsSL -o /tmp/python.tar.gz \
+            "https://github.com/astral-sh/python-build-standalone/releases/download/20241219/cpython-3.12.8+20241219-x86_64-unknown-linux-gnu-install_only.tar.gz"
+          mkdir -p /opt/python3.12
+          tar xzf /tmp/python.tar.gz -C /opt/python3.12 --strip-components=1
+          ln -s /opt/python3.12/bin/python3.12 /usr/local/bin/python3.12
+          python3.12 --version
       - name: Run the installer against the wheel artifact
         run: |
           ls -lh /tmp/kilnz-dist/

@@ -52,6 +52,7 @@ SRCS = \
   src/scene/ux.cpp \
   src/scene/genpipe.cpp \
   src/scene/neural.cpp \
+  src/scene/beauty.cpp \
   src/scene/factory.cpp \
   src/scene/p8.cpp \
   src/scene/physics.cpp \

@@ -6,7 +6,7 @@ Package version corrected from the stale 1.5.0 (v1.5 release, Dec 8,
 2026) to a dev version of the in-progress v4.5. The 4.5.0 release bump
 happens on publish day, after the remaining v4.5 slices — see docs/INSTALL.md.
 
-v4.5 so far (534 ops):
+v4.5 so far (540 ops):
 
 - Slice 1: Kilnz v4.0 merged to main; voxel-shell retopo regression
   (#545) fixed at root.
@@ -30,6 +30,12 @@ v4.5 so far (534 ops):
   curl one-liner installer, discovery-first agent skill shipped in
   package and repo, install docs. Not yet published: PyPI upload and
   the install domain wait on Jesse's explicit go-ahead.
+- Slice 8: beauty (swapped ahead of Stripe) — visual critique loop
+  (`beauty_critique`, `beauty_form`, `beauty_compare`),
+  geometry-driven wear (`beauty_wear`), neural-as-clay finishing
+  (`beauty_finish_texture`), fixed-rig presentation
+  (`beauty_present`); fixed 5-brief benchmark mean beauty score
+  0.706 → 0.821 after one named-fix iteration.
 
 ## 1.5.0 — Dec 8, 2026
 

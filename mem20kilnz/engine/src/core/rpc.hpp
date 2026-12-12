@@ -321,6 +321,10 @@ inline const std::vector<std::string>& op_names() {
         "market_ledger",
         // Beyond v3.0 manufacture-grade solid kernel (v4.0 slice 12).
         "solid_manufacture_check",
+        // v4.5 slice 8: beauty — critique loop, wear, form language,
+        // neural-as-clay finishing, presentation, verdict.
+        "beauty_critique", "beauty_form", "beauty_wear",
+        "beauty_finish_texture", "beauty_present", "beauty_compare",
     };
     return kOps;
 }

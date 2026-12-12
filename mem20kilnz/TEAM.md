@@ -15,11 +15,11 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **534 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **540 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
-| Python package | `mem20kilnz` — pipeline, refine, replay, validate, catalogue, budgets, describe, ingest, ecosystem, rpc, secrets, cli | `mem20kilnz/mem20kilnz/` |
+| Python package | `mem20kilnz` — pipeline, refine, replay, validate, catalogue, budgets, describe, ingest, ecosystem, rpc, secrets, cli, beauty | `mem20kilnz/mem20kilnz/` |
 | MCP surface | `kilnz_status`, `kilnz_ground`, `kilnz_gate`, `kilnz_budget` | `mcp/tools/kilnz_tools.py` |
 | Build gate | wires 6 subsystems: memory_engine, mem20crewz, mem20verify, mem20dreamz, mem20corez, mem20cliz | `mem20kilnz/ecosystem.py` |
 | Roadmap | 18 phases, P0–P17 | `roadmaps/kilnz.json` |
@@ -363,6 +363,17 @@ absent, no procedural fallback, no safety checker (stated).
 `gen_neural_status` reports backend/model/cache state. 2 new
 ops; 532 → 534. Measured in `tests/test_v45_neural.py`. See the
 v4.5 slice 6 section in `TODO.md`.
+v4.5 slice 8 (beauty, swapped ahead of Stripe by Jesse Dec 11
+2026) is done on branch `kilnz/v4.5/beauty`: the critique loop
+(`beauty_critique`/`beauty_form`/`beauty_compare`), geometry-driven
+wear (`beauty_wear`), neural-as-clay finishing
+(`beauty_finish_texture`), and fixed-rig presentation
+(`beauty_present`), with structured records in provenance.
+Fixed 5-brief benchmark mean 0.706 → 0.821 after one named-fix
+iteration; Meshy comparison honestly not run (no access in repo).
+6 new ops; 534 → 540, V1 no-verb count stays 42. Measured in
+`tests/test_v45_beauty.py` + `tools/beauty_benchmark.py`. See the
+v4.5 slice 8 section in `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

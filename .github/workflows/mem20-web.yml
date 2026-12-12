@@ -73,6 +73,10 @@ jobs:
           cp -r web/dist/assets/. docs/app/assets/
           cp web/dist/index.html docs/app/index.html
           touch docs/app/.nojekyll
+          # Regenerate the README Contents index in the same commit, so a
+          # rebuild that changes the content-hashed bundle names cannot
+          # leave the index linking the previous hash (issue #452).
+          python3 scripts/gen_docs_app_readme.py
           echo "--- docs/app ---"
           find docs/app -type f | sort
           grep -o '<title>[^<]*</title>' docs/app/index.html

@@ -9,7 +9,7 @@ Two independent checks, because they fail in different ways:
      It also catches the reverse - a model change that leaves a doc stale.
 
   B. SURFACE AUDIT - neither doc may state a retired tool surface (257/26,
-     268/26) in the present tense. The docs are allowed to *name* retired
+     268/26, 272/27) in the present tense. The docs are allowed to *name* retired
      numbers while explaining that they are retired; they are not allowed to
      assert them as current.
 
@@ -64,14 +64,14 @@ REQUIRED = [
     ("drift_scale",      "0.56 accounts"),
     ("drift_enterprise", "0.23 accounts"),
     ("leverage",         "18×"),
-    ("surface_tools",    "272"),
-    ("surface_domains",  "27"),
-    ("surface_sites",    "274"),
-    ("surface_groups",   "28"),
-    ("stale_total",      "258"),
-    ("stale_marked",     "82"),
-    ("stale_live",       "176"),
-    ("stale_docs",       "23"),
+    ("surface_tools",    "581"),
+    ("surface_domains",  "147"),
+    ("surface_sites",    "582"),
+    ("surface_groups",   "143"),
+    ("stale_total",      "366"),
+    ("stale_marked",     "123"),
+    ("stale_live",       "243"),
+    ("stale_docs",       "77"),
     ("band_20",          "$11,200"),
     ("band_10",          "$12,600"),
     ("band_p10",         "$15,400"),
@@ -97,8 +97,8 @@ REQUIRED = [
 
 # Retired surfaces. A doc may mention these only with a retirement marker on
 # the same line or within one line above.
-RETIRED = re.compile(r"\b(?:257|268)\s*(?:-|\s)?tools?\b|\b26\s*(?:-|\s)?domains?\b"
-                     r"|\b(?:257|268)\s*/\s*26\b", re.I)
+RETIRED = re.compile(r"\b(?:257|268|272)\s*(?:-|\s)?tools?\b|\b(?:26|27)\s*(?:-|\s)?domains?\b"
+                     r"|\b(?:257|268)\s*/\s*26\b|\b272\s*/\s*27\b", re.I)
 MARKER = re.compile(r"retir|supersed|legacy|histor|no\s+longer|previously|stale|drift"
                     r"|banned|was\s+(?:25|26)\b|not\s+current|old\b", re.I)
 
@@ -247,11 +247,11 @@ def main() -> int:
     # ---------------------------------------------------------- C. identity
     print("\n== C. IDENTITY - the docs must not contradict the model's core claim ==")
     for rel, text in texts.items():
-        if "272 tools / 27 domains" not in text and "272/27" not in text:
-            failures.append(f"{rel} does not state the live surface 272/27")
+        if "581 tools / 147 domains" not in text and "581/147" not in text:
+            failures.append(f"{rel} does not state the live surface 581/147")
         if "$14,000" not in text:
             failures.append(f"{rel} does not state the $14,000 house ACV")
-    print("  both docs state 272/27 and $14,000")
+    print("  both docs state 581/147 and $14,000")
 
     if failures:
         print("\nAUDIT FAIL")
@@ -260,7 +260,7 @@ def main() -> int:
         return 1
 
     print("\nAUDIT PASS - every quoted figure is emitted by the model, no doc states a")
-    print("retired surface in the present tense, and both docs carry 272/27 and $14,000.")
+    print("retired surface in the present tense, and both docs carry 581/147 and $14,000.")
     return 0
 
 

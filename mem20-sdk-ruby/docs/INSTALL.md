@@ -38,8 +38,8 @@ sudo ./install.sh --user "$USER" --dir /opt/mem20
 curl http://localhost:8080/health
 ```
 
-See [`docs/03-installation.md`](../../docs/03-installation.md) in the monorepo for the
-systemd / Docker channels in full.
+See [`docs/03-installation.md`](https://github.com/bythewayz66-glitch/mem20/blob/main/docs/03-installation.md)
+in the monorepo for the systemd / Docker channels in full.
 
 ## 3. Install the gem
 

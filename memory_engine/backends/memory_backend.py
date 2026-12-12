@@ -33,8 +33,10 @@ logger = logging.getLogger(__name__)
 class MemoryBackend(VectorBackend):
     """In-memory vector backend for testing.
 
-    Not suitable for production use — no persistence, no concurrent write safety
-    beyond basic locking, no disk spillover.
+    Not suitable for production use — no automatic persistence across
+    restarts (``backup()``/``restore()`` export and reload the records
+    explicitly), no concurrent write safety beyond basic locking, no
+    disk spillover.
     """
 
     def __init__(self, config: BackendConfig) -> None:
@@ -74,7 +76,12 @@ class MemoryBackend(VectorBackend):
 
     @property
     def supports_persist(self) -> bool:
-        return False
+        # backup()/restore() persist every record (vector, metadata,
+        # payload) to disk and reload it into a fresh instance, which
+        # is what this flag promises (#439: it reported False, so the
+        # conformance persist test never ran against this backend).
+        # It does not auto-load on initialize() — see class docstring.
+        return True
 
     @property
     def supports_replica(self) -> bool:

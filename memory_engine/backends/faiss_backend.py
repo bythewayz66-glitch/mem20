@@ -445,12 +445,26 @@ class FaissBackend(VectorBackend):
             if not src.exists():
                 raise FileNotFoundError(f"Backup path not found: {path}")
 
-            # Load config
+            # Load config. BackendConfig is frozen, so replace it rather
+            # than mutating fields in place (#541: restore raised
+            # FrozenInstanceError once the conformance gate could run).
             config_file = src / "config.json"
             if config_file.exists():
                 with open(config_file) as f:
                     config_data = json.load(f)
-                self._config.faiss_index_type = config_data.get("faiss_index_type", self._config.faiss_index_type)
+                import dataclasses
+
+                self._config = dataclasses.replace(
+                    self._config,
+                    dimension=config_data.get("dimension", self._config.dimension),
+                    faiss_index_type=config_data.get(
+                        "faiss_index_type", self._config.faiss_index_type
+                    ),
+                    faiss_metric=config_data.get(
+                        "faiss_metric", self._config.faiss_metric
+                    ),
+                )
+                self._dimension = self._config.dimension
 
             # Load index and meta
             index_file = src / "vector_index.faiss"

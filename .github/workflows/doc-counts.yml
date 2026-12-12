@@ -42,3 +42,12 @@ jobs:
 
       - name: Fail on any retired tool/domain band in a live doc
         run: python3 scripts/ops/check-doc-counts.py
+
+      # Issue #452: a published bundle that drifts from its source tree, or
+      # a docs/app index linking a deleted bundle hash, must go red here
+      # instead of sitting stale until a recon sweep finds it.
+      - name: Fail on published-bundle drift from source
+        run: python3 scripts/check_published_drift.py
+
+      - name: Fail on a stale docs/app Contents index
+        run: python3 scripts/gen_docs_app_readme.py --check

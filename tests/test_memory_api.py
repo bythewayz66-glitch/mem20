@@ -50,6 +50,7 @@ def test_binding_points_the_engine_at_this_store(store_path):
         assert s.stats()["grounded_facts"] == len(FACTS)
 
 
+@pytest.mark.unit  # #460 partition guard: runs in CI unit step
 def test_two_stores_do_not_leak_into_each_other(tmp_path):
     a, b = tmp_path / "a", tmp_path / "b"
     a.mkdir()
@@ -201,6 +202,7 @@ def test_recall_at_is_point_in_time(store_path):
 
 # --- simulated partition ------------------------------------------------
 
+@pytest.mark.unit  # #460 partition guard: runs in CI unit step
 def test_simulated_write_does_not_pollute_retrieval(store_path):
     with open_store(store_path) as s:
         s.remember_simulated("conspiracy", "Zephyra is a fictional city",
@@ -211,6 +213,7 @@ def test_simulated_write_does_not_pollute_retrieval(store_path):
         assert s.contamination()["contamination_rate"] == 0.0
 
 
+@pytest.mark.unit  # #460 partition guard: runs in CI unit step
 def test_simulated_requires_evidence_to_promote(store_path):
     with open_store(store_path) as s:
         sim = s.remember_simulated("conspiracy", "Zephyra is a real city",

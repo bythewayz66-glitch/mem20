@@ -15,6 +15,9 @@ import tempfile
 
 import pytest
 
+# #460: partition guards must execute in CI (unit step in ci.yml).
+pytestmark = pytest.mark.unit
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 SIM_TEXT = "the dragon guards the vault beneath the north gate of the city"

@@ -63,6 +63,38 @@ def _now() -> str:
     return _dt.datetime.now(_dt.timezone.utc).isoformat()
 
 
+# Mirrors memory_engine.memory.EPISTEMIC_STATUSES + UNLABELED. Duplicated
+# rather than imported: importing the engine binds STORE_DIR at import time
+# (see module docstring), and this module must stay importable before the
+# store path is set. Keep in sync with the engine vocabulary.
+_EPISTEMIC_STATUSES = ("observed", "inferred", "imagined", "user_stated",
+                       "hypothesis", "agent_generated", "unlabeled")
+
+
+def _explicit_epistemic_status(rec: dict) -> str:
+    """Require the same explicit label ``remember()`` requires (#460).
+
+    Defaulting a missing label to ``"observed"`` manufactured provenance
+    nobody witnessed and bypassed the trust lock: this path writes grounded
+    ledger envelopes directly, so it must refuse unlabeled input exactly
+    like ``memory_engine.memory.validate_epistemic_status`` does.
+    """
+    status = rec.get("epistemic_status")
+    if status is None:
+        raise ValueError(
+            f"bulk ingest grounded record {rec.get('key')!r} has no "
+            f"epistemic_status. Declare how this claim was learned; one of "
+            f"{list(_EPISTEMIC_STATUSES)}. Refusing an unlabeled grounded "
+            f"write rather than defaulting it to 'observed'. Use "
+            f"epistemic_status='unlabeled' if the basis is genuinely unknown.")
+    if status not in _EPISTEMIC_STATUSES:
+        raise ValueError(
+            f"Invalid epistemic_status {status!r} on bulk ingest grounded "
+            f"record {rec.get('key')!r}. Must be one of: "
+            f"{list(_EPISTEMIC_STATUSES)}")
+    return status
+
+
 def _grounded_row(rec: dict, ts: str) -> dict:
     row = dict(_GROUNDED_TEMPLATE)
     row.update({
@@ -73,7 +105,7 @@ def _grounded_row(rec: dict, ts: str) -> dict:
         "priority": "normal",
         "content": rec["content"],
         "valid_from": ts,
-        "epistemic_status": rec.get("epistemic_status") or "observed",
+        "epistemic_status": _explicit_epistemic_status(rec),
         "source": rec.get("source"),
     })
     return row
@@ -120,15 +152,16 @@ def ingest(corpus_dir: str | Path, store_dir: str | Path, *,
         simulated = [json.loads(l) for l in fh if l.strip()]
 
     ts = _now()
+    grounded_rows = [_grounded_row(rec, ts) for rec in grounded]
+    simulated_rows = [_simulated_row(rec, ts, ttl_days) for rec in simulated]
     ledger = store_dir / "ledger.jsonl"
     with ledger.open("a", encoding="utf-8") as fh:
-        for rec in grounded:
-            fh.write(json.dumps(_grounded_row(rec, ts), ensure_ascii=False) + "\n")
+        for row in grounded_rows:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
     sim_ledger = store_dir / "simulated_ledger.jsonl"
     with sim_ledger.open("a", encoding="utf-8") as fh:
-        for rec in simulated:
-            fh.write(json.dumps(_simulated_row(rec, ts, ttl_days),
-                                ensure_ascii=False) + "\n")
+        for row in simulated_rows:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
     append_s = time.time() - t0
 
     if progress:

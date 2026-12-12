@@ -21,11 +21,20 @@ except ImportError:
     print("Error: mcp package not installed. Please install with: pip install mcp")
     sys.exit(1)
 
-sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
 try:
-    from memory import remember, recall, status as mem_status, rebuild_index, ledger_view
+    from engine_loader import load_memory_engine
+except ImportError:  # installed as mem20_runtime.mcp.* package
+    from .engine_loader import load_memory_engine
+
+try:
+    _memory_engine = load_memory_engine()
+    remember = _memory_engine.remember
+    recall = _memory_engine.recall
+    mem_status = _memory_engine.status
+    rebuild_index = _memory_engine.rebuild_index
+    ledger_view = _memory_engine.ledger_view
     MEMORY_SYSTEM_AVAILABLE = True
-except ImportError:
+except Exception:
     MEMORY_SYSTEM_AVAILABLE = False
 
 

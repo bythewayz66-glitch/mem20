@@ -26,11 +26,20 @@ except ImportError as _mcp_sdk_exc:  # pragma: no cover - only without the SDK
     MCP_SDK_AVAILABLE = False
     MCP_SDK_IMPORT_ERROR = _mcp_sdk_exc
 
-sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
 try:
-    from memory import remember, recall, status as mem_status, rebuild_index, ledger_view
+    from engine_loader import load_memory_engine
+except ImportError:  # installed as mem20_runtime.mcp.* package
+    from ..engine_loader import load_memory_engine
+
+try:
+    _memory_engine = load_memory_engine()
+    remember = _memory_engine.remember
+    recall = _memory_engine.recall
+    mem_status = _memory_engine.status
+    rebuild_index = _memory_engine.rebuild_index
+    ledger_view = _memory_engine.ledger_view
     MEMORY_SYSTEM_AVAILABLE = True
-except ImportError:
+except Exception:
     MEMORY_SYSTEM_AVAILABLE = False
 
 class WorldToolsMixin:
@@ -215,7 +224,6 @@ class WorldToolsMixin:
             return "Error: name, description, and steps are required"
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import procedural_add_skill
             
             result = procedural_add_skill(name, description, steps, preconditions, effects, category)
@@ -229,7 +237,6 @@ class WorldToolsMixin:
             return "Error: name is required"
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import procedural_get_skill
             
             result = procedural_get_skill(name)
@@ -254,7 +261,6 @@ class WorldToolsMixin:
         preconditions = args.get("preconditions", {})
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import procedural_find_skills
             
             skills = procedural_find_skills(category if category else None, preconditions if preconditions else None)
@@ -277,7 +283,6 @@ class WorldToolsMixin:
             return "Error: name is required"
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import procedural_execute_skill
             
             result = procedural_execute_skill(name, context)
@@ -301,7 +306,6 @@ class WorldToolsMixin:
             return "Error: name is required"
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import procedural_learn
             
             result = procedural_learn(name, success, modified_steps if modified_steps else None, 
@@ -314,7 +318,6 @@ class WorldToolsMixin:
         category = args.get("category", "")
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import procedural_list_skills
             
             skills = procedural_list_skills(category if category else None)
@@ -337,7 +340,6 @@ class WorldToolsMixin:
             return "Error: name is required"
 
         try:
-            sys.path.insert(0, self._store_path())
             from memory import world_model_add_variable
 
             result = world_model_add_variable(name, initial_value, dynamics)
@@ -354,7 +356,6 @@ class WorldToolsMixin:
             return "Error: condition and effect are required"
 
         try:
-            sys.path.insert(0, self._store_path())
             from memory import world_model_add_rule
 
             result = world_model_add_rule(condition, effect, probability)
@@ -366,7 +367,6 @@ class WorldToolsMixin:
         steps = args.get("steps", 10)
 
         try:
-            sys.path.insert(0, self._store_path())
             from memory import world_model_simulate
 
             result = world_model_simulate(steps)
@@ -387,7 +387,6 @@ class WorldToolsMixin:
             return "Error: query is required"
 
         try:
-            sys.path.insert(0, self._store_path())
             from memory import world_model_predict
 
             result = world_model_predict(query, horizon)
@@ -407,7 +406,6 @@ class WorldToolsMixin:
 
     async def _world_model_get_state(self, args: Dict) -> str:
         try:
-            sys.path.insert(0, self._store_path())
             from memory import world_model_get_state
 
             state = world_model_get_state()
@@ -422,7 +420,6 @@ class WorldToolsMixin:
 
     async def _world_model_reset(self, args: Dict) -> str:
         try:
-            sys.path.insert(0, self._store_path())
             from memory import world_model_reset
 
             result = world_model_reset()
@@ -439,7 +436,6 @@ class WorldToolsMixin:
             return "Error: query is required"
 
         try:
-            sys.path.insert(0, self._store_path())
             from memory import world_model_record_prediction
 
             result = world_model_record_prediction(query, prediction or None, horizon)
@@ -457,7 +453,6 @@ class WorldToolsMixin:
             return "Error: prediction_id and observed_outcome are required"
 
         try:
-            sys.path.insert(0, self._store_path())
             from memory import world_model_resolve_prediction
 
             result = world_model_resolve_prediction(prediction_id, observed_outcome, resolved_in_favor)
@@ -476,7 +471,6 @@ class WorldToolsMixin:
             return "Error: name is required"
 
         try:
-            sys.path.insert(0, self._store_path())
             from memory import affective_set_value
 
             result = affective_set_value(name, weight, description)
@@ -493,7 +487,6 @@ class WorldToolsMixin:
             return "Error: name is required"
 
         try:
-            sys.path.insert(0, self._store_path())
             from memory import affective_set_emotion
 
             result = affective_set_emotion(name, intensity, cause)
@@ -510,7 +503,6 @@ class WorldToolsMixin:
             return "Error: name is required"
 
         try:
-            sys.path.insert(0, self._store_path())
             from memory import affective_add_goal
 
             result = affective_add_goal(name, priority, target_state)
@@ -527,7 +519,6 @@ class WorldToolsMixin:
             return "Error: context and preference are required"
 
         try:
-            sys.path.insert(0, self._store_path())
             from memory import affective_update_preference
 
             result = affective_update_preference(context, preference, strength)
@@ -542,7 +533,6 @@ class WorldToolsMixin:
             return "Error: situation is required"
 
         try:
-            sys.path.insert(0, self._store_path())
             from memory import affective_evaluate
 
             result = affective_evaluate(situation)
@@ -561,7 +551,6 @@ class WorldToolsMixin:
 
     async def _affective_get_state(self, args: Dict) -> str:
         try:
-            sys.path.insert(0, self._store_path())
             from memory import affective_get_state
 
             state = affective_get_state()

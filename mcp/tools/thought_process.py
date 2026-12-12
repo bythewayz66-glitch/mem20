@@ -13,6 +13,10 @@ These are mem20's own reasoning capabilities, separate from Hermes A2A.
 
 import os
 import sys
+try:
+    from engine_loader import load_cognitive_engine
+except ImportError:  # installed as mem20_runtime.mcp.* package
+    from ..engine_loader import load_cognitive_engine
 import json
 from typing import Any, Dict, List, Optional
 
@@ -261,10 +265,8 @@ class ThoughtProcessMixin:
             return "Error: problem is required"
 
         try:
-            cog_path = self._get_cog_path()
-            if cog_path not in sys.path:
-                sys.path.insert(0, cog_path)
-            from cognitive_engine import atot_reason
+            atot_reason = load_cognitive_engine().atot_reason
+
             return await atot_reason(problem, branches, depth, evaluation_criteria)
         except ImportError:
             criteria_list = [c.strip() for c in evaluation_criteria.split(",")]
@@ -299,10 +301,8 @@ class ThoughtProcessMixin:
         problem += "\n\nExplore distinct modeling approaches considering topology, mesh flow, edge loops, and construction method."
 
         try:
-            cog_path = self._get_cog_path()
-            if cog_path not in sys.path:
-                sys.path.insert(0, cog_path)
-            from cognitive_engine import atot_reason
+            atot_reason = load_cognitive_engine().atot_reason
+
             return await atot_reason(problem, branches, 3, "topology,efficiency,cleanliness")
         except ImportError:
             output = f"**ToT Modeling Decision**\n\n"
@@ -335,10 +335,8 @@ class ThoughtProcessMixin:
         problem += "\n\nExplore multiple root causes and propose solutions for each."
 
         try:
-            cog_path = self._get_cog_path()
-            if cog_path not in sys.path:
-                sys.path.insert(0, cog_path)
-            from cognitive_engine import atot_reason
+            atot_reason = load_cognitive_engine().atot_reason
+
             return await atot_reason(problem, branches, 3, "likelihood,severity,fixability")
         except ImportError:
             output = f"**ToT Problem Diagnosis**\n\n"
@@ -367,10 +365,8 @@ class ThoughtProcessMixin:
             return "Error: task_description and outcome are required"
 
         try:
-            cog_path = self._get_cog_path()
-            if cog_path not in sys.path:
-                sys.path.insert(0, cog_path)
-            from cognitive_engine import areflexion
+            areflexion = load_cognitive_engine().areflexion
+
             return await areflexion(task_description, outcome, lessons, store_to_memory)
         except ImportError:
             output = f"**Reflexion**\n\n"
@@ -392,10 +388,8 @@ class ThoughtProcessMixin:
             return "Error: problem is required"
 
         try:
-            cog_path = self._get_cog_path()
-            if cog_path not in sys.path:
-                sys.path.insert(0, cog_path)
-            from cognitive_engine import aleast_to_most
+            aleast_to_most = load_cognitive_engine().aleast_to_most
+
             return await aleast_to_most(problem, sub_problems)
         except ImportError:
             output = f"**Least-to-Most Decomposition**\n\n"
@@ -418,10 +412,8 @@ class ThoughtProcessMixin:
             return "Error: goal is required"
 
         try:
-            cog_path = self._get_cog_path()
-            if cog_path not in sys.path:
-                sys.path.insert(0, cog_path)
-            from cognitive_engine import areact_reason
+            areact_reason = load_cognitive_engine().areact_reason
+
             return await areact_reason(goal, available_tools, max_iterations)
         except ImportError:
             output = f"**ReAct Reasoning**\n\n"
@@ -447,10 +439,8 @@ class ThoughtProcessMixin:
             return "Error: problem is required"
 
         try:
-            cog_path = self._get_cog_path()
-            if cog_path not in sys.path:
-                sys.path.insert(0, cog_path)
-            from cognitive_engine import abeam_search
+            abeam_search = load_cognitive_engine().abeam_search
+
             return await abeam_search(problem, beam_width, depth)
         except ImportError:
             output = f"**Beam Search Reasoning**\n\n"

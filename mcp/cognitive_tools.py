@@ -21,41 +21,13 @@ except ImportError:
     print("Error: mcp package not installed. Please install with: pip install mcp")
     sys.exit(1)
 
-def _load_memory_engine():
-    """Load the memory engine by explicit file path, never via sys.path.
-
-    Issue #456: the old code put MEM20_STORE_PATH (a user-writable data
-    directory, default ~/.mem20/store) at sys.path[0] at import time, so any
-    .py file in the store shadowed stdlib/site-packages modules and executed
-    as code. The engine is repo code, not store data: load it by file
-    location (the mem20api.api._load_engine_by_path() precedent), falling
-    back to the store's own memory.py copy only on deployments that copied
-    it there. Registered as sys.modules["memory"], so later imports in this
-    file resolve from the cache. Data still lives under MEM20_STORE_PATH.
-    """
-    import importlib.util
-
-    _repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    _engine_file = os.path.join(_repo_root, "memory_engine", "memory.py")
-    for _name in ("memory", "memory_engine.memory"):
-        _existing = sys.modules.get(_name)
-        if _existing is not None and os.path.abspath(getattr(_existing, "__file__", "")) == os.path.abspath(_engine_file):
-            sys.modules.setdefault("memory", _existing)
-            return _existing
-    _store = os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store"))
-    for _path in (_engine_file, os.path.join(_store, "memory.py")):
-        if os.path.isfile(_path):
-            _spec = importlib.util.spec_from_file_location("memory", _path)
-            if _spec is None or _spec.loader is None:
-                continue
-            _mod = importlib.util.module_from_spec(_spec)
-            sys.modules["memory"] = _mod
-            _spec.loader.exec_module(_mod)
-            return _mod
-    raise ImportError("memory engine not found at " + _engine_file)
+try:
+    from engine_loader import load_cognitive_engine, load_memory_engine
+except ImportError:  # installed as mem20_runtime.mcp.* package
+    from .engine_loader import load_cognitive_engine, load_memory_engine
 
 try:
-    _memory_engine = _load_memory_engine()
+    _memory_engine = load_memory_engine()
     remember = _memory_engine.remember
     recall = _memory_engine.recall
     mem_status = _memory_engine.status
@@ -381,8 +353,8 @@ class CognitiveToolsMixin:
         if not agent_model or not scenario:
             return "Error: agent_model and scenario are required"
         try:
-            sys.path.insert(0, os.environ.get("MEM20_COG_PATH", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cog")))
-            from cognitive_engine import atheory_of_mind_simulate
+            atheory_of_mind_simulate = load_cognitive_engine().atheory_of_mind_simulate
+
             return await atheory_of_mind_simulate(agent_model, scenario, depth)
         except Exception as e:
             return f"[theory_of_mind_simulate] Error: {e}"
@@ -394,8 +366,8 @@ class CognitiveToolsMixin:
         if not entity or not topic:
             return "Error: entity and topic are required"
         try:
-            sys.path.insert(0, os.environ.get("MEM20_COG_PATH", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cog")))
-            from cognitive_engine import atheory_of_mind_perspective
+            atheory_of_mind_perspective = load_cognitive_engine().atheory_of_mind_perspective
+
             return await atheory_of_mind_perspective(entity, topic, context)
         except Exception as e:
             return f"[theory_of_mind_perspective] Error: {e}"
@@ -411,7 +383,6 @@ class CognitiveToolsMixin:
             
             os.makedirs(export_path, exist_ok=True)
             
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import _load_ledger, recall
             
             # Export ledger
@@ -464,7 +435,6 @@ class CognitiveToolsMixin:
             return "Error: tier is required"
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_STORE_PATH", os.path.expanduser("~/.mem20/store")))
             from memory import remember
             
             remember(
@@ -491,8 +461,8 @@ class CognitiveToolsMixin:
         context = args.get("context", "")
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_COG_PATH", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cog")))
-            from cognitive_engine import aprocess_thought
+            aprocess_thought = load_cognitive_engine().aprocess_thought
+
             return await aprocess_thought(thought, mode, context)
         except Exception as e:
             return f"Cognitive [{mode}]: {thought}\nContext: {context}\n\nError: {str(e)}"
@@ -501,8 +471,8 @@ class CognitiveToolsMixin:
         initial_context = args.get("initial_context", "")
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_COG_PATH", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cog")))
-            from cognitive_engine import arun_chain
+            arun_chain = load_cognitive_engine().arun_chain
+
             return await arun_chain(steps, initial_context)
         except Exception as e:
             result = f"Cognitive Chain ({len(steps)} steps):\n"
@@ -521,8 +491,8 @@ class CognitiveToolsMixin:
         if not problem:
             return "Error: problem is required"
         try:
-            sys.path.insert(0, os.environ.get("MEM20_COG_PATH", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cog")))
-            from cognitive_engine import areason
+            areason = load_cognitive_engine().areason
+
             return await areason(problem, reasoning_type, depth, track_confidence, working_memory_limit)
         except Exception as e:
             return f"[cog_reason] Error: {e}"
@@ -537,8 +507,8 @@ class CognitiveToolsMixin:
         if not goal:
             return "Error: goal is required"
         try:
-            sys.path.insert(0, os.environ.get("MEM20_COG_PATH", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cog")))
-            from cognitive_engine import aplan
+            aplan = load_cognitive_engine().aplan
+
             return await aplan(goal, horizon, constraints, resources, include_risk)
         except Exception as e:
             return f"[cog_plan] Error: {e}"
@@ -551,8 +521,8 @@ class CognitiveToolsMixin:
         if not thought_process:
             return "Error: thought_process is required"
         try:
-            sys.path.insert(0, os.environ.get("MEM20_COG_PATH", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cog")))
-            from cognitive_engine import areflect
+            areflect = load_cognitive_engine().areflect
+
             return await areflect(thought_process, outcome, focus)
         except Exception as e:
             return f"[cog_reflect] Error: {e}"
@@ -564,8 +534,8 @@ class CognitiveToolsMixin:
         capacity = args.get("capacity", 7)
 
         try:
-            sys.path.insert(0, os.environ.get("MEM20_COG_PATH", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cog")))
-            from cognitive_engine import aworking_memory
+            aworking_memory = load_cognitive_engine().aworking_memory
+
             return await aworking_memory(operation, items, transform_rule, capacity)
         except Exception as e:
             return f"[cog_working_memory] Error: {e}"
@@ -578,8 +548,8 @@ class CognitiveToolsMixin:
         if not seed:
             return "Error: seed is required"
         try:
-            sys.path.insert(0, os.environ.get("MEM20_COG_PATH", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cog")))
-            from cognitive_engine import aimagination_concept
+            aimagination_concept = load_cognitive_engine().aimagination_concept
+
             out = await aimagination_concept(seed, mode, depth, constraints)
             self._persist_simulated(args, out, "concept")
             return out
@@ -771,8 +741,8 @@ class CognitiveToolsMixin:
         if not concept:
             return "Error: concept is required"
         try:
-            sys.path.insert(0, os.environ.get("MEM20_COG_PATH", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cog")))
-            from cognitive_engine import aimagination_critique
+            aimagination_critique = load_cognitive_engine().aimagination_critique
+
             out = await aimagination_critique(concept, perspectives, refine)
             self._persist_simulated(args, out, "critique")
             return out
@@ -794,7 +764,7 @@ class CognitiveToolsMixin:
         if not prompt:
             return "Error: prompt is required"
         try:
-            sys.path.insert(0, "/opt/mem20")
+            sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
             from mem20dreamz import engine as dreamz_engine
             from mem20dreamz import idle as dreamz_idle
             from mem20dreamz import ledger as dreamz_ledger
@@ -856,8 +826,8 @@ class CognitiveToolsMixin:
         if not scenario:
             return "Error: scenario is required"
         try:
-            sys.path.insert(0, os.environ.get("MEM20_COG_PATH", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cog")))
-            from cognitive_engine import aimagination_simulate
+            aimagination_simulate = load_cognitive_engine().aimagination_simulate
+
             out = await aimagination_simulate(scenario, variables, steps, branching_factor, goal_state)
             self._persist_simulated(args, out, "simulate")
             return out
@@ -873,8 +843,8 @@ class CognitiveToolsMixin:
         if not factual_premise or not counterfactual_change:
             return "Error: factual_premise and counterfactual_change are required"
         try:
-            sys.path.insert(0, os.environ.get("MEM20_COG_PATH", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cog")))
-            from cognitive_engine import aimagination_counterfactual
+            aimagination_counterfactual = load_cognitive_engine().aimagination_counterfactual
+
             out = await aimagination_counterfactual(factual_premise, counterfactual_change, depth, domains)
             self._persist_simulated(args, out, "counterfactual")
             return out
@@ -890,8 +860,8 @@ class CognitiveToolsMixin:
         if len(concepts) < 2:
             return "Error: concepts requires at least 2 items"
         try:
-            sys.path.insert(0, os.environ.get("MEM20_COG_PATH", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cog")))
-            from cognitive_engine import aimagination_recombine
+            aimagination_recombine = load_cognitive_engine().aimagination_recombine
+
             out = await aimagination_recombine(concepts, recombination_mode, num_outputs, constraint_domain)
             self._persist_simulated(args, out, "recombine")
             return out
@@ -907,8 +877,8 @@ class CognitiveToolsMixin:
         if not system or not query:
             return "Error: system and query are required"
         try:
-            sys.path.insert(0, os.environ.get("MEM20_COG_PATH", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cog")))
-            from cognitive_engine import aimagination_model
+            aimagination_model = load_cognitive_engine().aimagination_model
+
             out = await aimagination_model(system, model_type, query, variables)
             self._persist_simulated(args, out, "model")
             return out

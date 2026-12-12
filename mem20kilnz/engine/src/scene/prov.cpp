@@ -371,6 +371,8 @@ nlohmann::json provenance_to_json(const ProvenanceState& st) {
     j["commits"] = st.commits;
     j["origin_overrides"] = st.origin_overrides;
     j["beauty_records"] = st.beauty_records;
+    j["viewport"] = st.viewport;
+    j["lens_records"] = st.lens_records;
     return j;
 }
 
@@ -394,6 +396,9 @@ void provenance_from_json(const nlohmann::json& j, ProvenanceState& st) {
         st.origin_overrides = j["origin_overrides"];
     if (j.contains("beauty_records") && j["beauty_records"].is_array())
         st.beauty_records = j["beauty_records"];
+    if (j.contains("viewport") && j["viewport"].is_object()) st.viewport = j["viewport"];
+    if (j.contains("lens_records") && j["lens_records"].is_array())
+        st.lens_records = j["lens_records"];
 }
 
 // --- manifest / export ----------------------------------------------------
@@ -424,7 +429,7 @@ nlohmann::json provenance_export_json(const Scene& scene,
                                       const std::vector<nlohmann::json>* journal) {
     const ProvenanceState& p = scene.provenance;
     const bool anything = p.has_seed || p.embed_recipe || p.has_stamp || !p.commits.empty() ||
-                          !p.beauty_records.empty();
+                          !p.beauty_records.empty() || !p.lens_records.empty();
     if (!anything) return nullptr;
     nlohmann::json kiln = nlohmann::json::object();
     if (p.has_seed) kiln["seed"] = p.seed;
@@ -439,6 +444,7 @@ nlohmann::json provenance_export_json(const Scene& scene,
     }
     if (!p.commits.empty()) kiln["commits"] = p.commits;
     if (!p.beauty_records.empty()) kiln["beauty_records"] = p.beauty_records;
+    if (!p.lens_records.empty()) kiln["lens_records"] = p.lens_records;
     // The manifest of the scene as exported, so a file found later
     // can say what it holds without rebuilding it.
     std::vector<nlohmann::json> empty;

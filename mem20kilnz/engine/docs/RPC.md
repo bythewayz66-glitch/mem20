@@ -736,6 +736,29 @@ USDA text: one `Xform "Scene"` holding one `Mesh` per render mesh (`points`, `fa
 | `beauty_finish_texture` | `texture` (scene name) or `path` (PNG) or `neural_prompt`+`neural_out`, `size`, `snap_pow2`, `seamless` (default true), `palette`+`palette_strength`, `denoise` (0..1), `target`+`slot` (assign), `out` | `{"op":"beauty_finish_texture","texture":"T_Raw","palette":[[0.8,0.2,0.1]]}` — neural-as-clay finishing: resize, wrap-aware edge-aware denoise, per-pixel palette harmonisation, half-offset cross-blend seamless tiling, with seam-error/noise/palette-distance measured before and after. With `neural_prompt` the input is generated first by `gen_neural_generate` and its named refusal (backend/weights absent) propagates — no procedural fallback dressed as neural. Works on any input texture, so it is testable without weights. Mutating. |
 | `beauty_present` | `path` (required .png), `mode` (contact_sheet/turntable), `rig` (studio/three_point/flat), `frames`, `cell`, `samples` | `{"op":"beauty_present","path":"sheet.png","mode":"turntable"}` — presentation: turntable or 4-view contact sheet under a fixed lighting rig (key/fill/rim suns, studio adds procedural sky), camera framed on scene bounds. Rig and camera are temporary scene state, restored exactly; deterministic — same scene reproduces the same PNG. Writes a file + provenance record. |
 | `beauty_compare` | `a_path`+`b_path` (PNGs), `reference` (optional PNG), `a_record`+`b_record` (critique indices), `sheet` (optional PNG) | `{"op":"beauty_compare","a_record":0,"b_record":1}` — side-by-side verdict: silhouette IoU and colour histogram distance between two images, each vs the reference when given (winner = higher reference IoU, tie-break lower colour distance), or two critique records by beauty_score. Without a reference/brief there is no honest winner and the op says so. Optional side-by-side sheet PNG. |
+| `view_orbit` | `d_azimuth`, `d_elevation` (degrees) | `{"op":"view_orbit","d_azimuth":30,"d_elevation":10}` — v5 slice 1 live viewport camera: orbit the agent's persistent camera (target/azimuth/elevation/distance/fov/active lens/saved views in provenance, serialized with the scene, survives sculpt ops and save/load). Mutating. |
+| `view_pan` | `dx`, `dy` | `{"op":"view_pan","dx":10,"dy":0}` — pan the camera target in view space. Mutating. |
+| `view_zoom` | `factor` or `distance`, `fov_deg` | `{"op":"view_zoom","factor":0.5}` — dolly in/out or set distance/fov. Mutating. |
+| `view_spin` | `degrees` | `{"op":"view_spin","degrees":45}` — spin around the target. Mutating. |
+| `view_preset` | `preset` (front/side/back/top/three_quarter) | `{"op":"view_preset","preset":"front"}` — jump to a named view; unknown preset refused by name. Mutating. |
+| `view_save` | `name` (required) | `{"op":"view_save","name":"hero"}` — save current camera+lens state under a name. Mutating. |
+| `view_recall` | `name` (required) | `{"op":"view_recall","name":"hero"}` — restore a saved view exactly; unknown name refused. Mutating. |
+| `view_focus` | `target` (mesh node) | `{"op":"view_focus","target":"Body"}` — frame a part: target = part centre, distance from part diagonal. Mutating. |
+| `view_turntable` | `t` (0..1) or `frames` | `{"op":"view_turntable","t":0.25,"frames":36}` — scrub turntable position; returns frame index. Mutating. |
+| `view_state` | — | `{"op":"view_state"}` — current viewport state + lens record count. Read-only. |
+| `lens_contour` | `path` (optional PNG), `bands`, `flow_break_deg`, camera overrides, `store` | `{"op":"lens_contour","path":"contour.png"}` — silhouette + iso-depth contour bands; flow-break pixels (adjacent normal jump above threshold, red) measured. Image + measurements from render buffers, deterministic, image_hash in result. |
+| `lens_depth` | `path`, camera overrides, `store` | `{"op":"lens_depth"}` — per-pixel depth heightmap with min/max/mean + 8-bin histogram. |
+| `lens_linework` | `path`, `sharp_deg`, `store` | `{"op":"lens_linework"}` — face/node edge pixels, sharp-edge pixels (red), part-boundary pixels (blue) from id buffers. |
+| `lens_normal` | `path`, `discontinuity_deg`, `store` | `{"op":"lens_normal"}` — world-normal image + discontinuity pixel count. |
+| `lens_uv` | `path`, `store` | `{"op":"lens_uv"}` — UV checker + stretch heat (|dUV|/|dWorld|); meshes without UVs named in missing_data (magenta), never silently blank. |
+| `lens_material` | `channel` (albedo/roughness/occlusion/emissive/metallic), `path`, `store` | `{"op":"lens_material","channel":"roughness"}` — flat unshaded channel per pixel from material-id buffer; missing channel texture named per material. |
+| `lens_section` | `axis` (x/y/z), `at`, `observations`, `path`, `store` | `{"op":"lens_section","axis":"y","at":0}` — exact triangle-plane cross-section: segments, perimeter, section extents, optional width/height ratio vs observations. Empty section named in missing_data. |
+| `lens_ghost` | `reference` (PNG, required), `segment_threshold`, `path`, `store` | `{"op":"lens_ghost","reference":"front.png"}` — silhouette diff vs reference (green both, orange model only, blue reference only) + IoU. No reference = named refusal. |
+| `lens_curvature` | `path`, `hot_deg`, `store` | `{"op":"lens_curvature"}` — screen-space curvature heat from normal buffer; mean/max deg-per-pixel + hot pixel count. Resolution-bound, stated. |
+| `lens_thickness` | `path`, `thin_below`, `store` | `{"op":"lens_thickness"}` — view-axis solidity (back-depth minus front-depth); thin pixels red. Oblique walls read thicker, named limit. |
+| `pixel_measure` | `width`, `height`, `x`+`y` (optional sample), camera overrides | `{"op":"pixel_measure"}` — pixel-code measurement: exact covered/depth/visible-face/uv counts and per-node pixel ownership over the buffers. Read-only. |
+| `pixel_pick` | `x`, `y`, `width`, `height`, camera overrides | `{"op":"pixel_pick","x":128,"y":128}` — trace one pixel to the node/mesh/face/material/world/normal/uv that placed it; background pixel reported as no-hit. Read-only. |
+
 
 **P13 registry (v3.0 P13 slice 1)**
 
@@ -746,7 +769,7 @@ The registry lists the 255 AI-native features by family (A–L), each with a sta
 | `p13_list` | `family` (optional, A–M), `status` (optional, `built`/`not_built`), `novel` (optional bool), `parity` (optional bool) | `{"op":"p13_list","family":"A"}` — the registry entries matching the filters, with a count and how many are built. Read-only. |
 | `p13_status` | — | `{"op":"p13_status"}` — per-family totals and built counts, plus novel (255) / parity-equal (62) / tracked (317) totals. Read-only. |
 
-That is **438 op names**. `ping` and `initialize` report the live count, so an
+That is **562 op names**. `ping` and `initialize` report the live count, so an
 agent can assert coverage rather than trusting this table.
 
 ## Render quality: `--samples`

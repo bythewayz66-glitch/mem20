@@ -46,9 +46,9 @@ def _png(path: Path, w: int, h: int, pixel) -> Path:
     return path
 
 
-def test_op_surface_is_540(kiln):
+def test_op_surface_is_562(kiln):
     # 534 + 6 beauty ops (critique/form/wear/finish/present/compare).
-    assert kiln.ping()["ops"] == 540
+    assert kiln.ping()["ops"] == 562
 
 
 def test_critique_names_defects_and_scores(kiln):

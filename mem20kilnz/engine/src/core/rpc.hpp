@@ -325,6 +325,15 @@ inline const std::vector<std::string>& op_names() {
         // neural-as-clay finishing, presentation, verdict.
         "beauty_critique", "beauty_form", "beauty_wear",
         "beauty_finish_texture", "beauty_present", "beauty_compare",
+        // v5 slice 1: live viewport camera + lenses + pixel-code
+        // measurement. Own-design agent instruments.
+        "view_orbit", "view_pan", "view_zoom", "view_spin",
+        "view_preset", "view_save", "view_recall", "view_focus",
+        "view_turntable", "view_state",
+        "lens_contour", "lens_depth", "lens_linework", "lens_normal",
+        "lens_uv", "lens_material", "lens_section", "lens_ghost",
+        "lens_curvature", "lens_thickness",
+        "pixel_measure", "pixel_pick",
     };
     return kOps;
 }

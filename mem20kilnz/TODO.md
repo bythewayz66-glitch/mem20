@@ -7631,4 +7631,48 @@ Evidence in `tests/test_v45_beauty.py` (15 tests) and
   doc-sync green, P16 PASS 8/8, full pytest 1494 passed / 8
   skipped (1479 baseline + 15 beauty; neural generation skips with
   reason, no weights in worktree). Op-count pins updated 534 → 540
-  with the beauty ops named; opset `1:540:fnv1a:89fdbbd607db41cc`.
+  with the beauty ops named; opset `1:562:fnv1a:40af47a2e13e98cc`.
+
+## v5 slice 1 — lens viewport (Dec 12, 2026)
+
+Jesse: not AI-first, AI-only; north star 1,000 ops Blender does not
+have (270 at 540); viewport lenses to expose different dynamics;
+picture as code without the code missing; live rotate/spin/view
+controls. Branch `kilnz/v5/lenses`, base `c1a309d` (beauty + #584).
+
+- [x] **Live camera (10 ops).** `view_orbit/pan/zoom/spin/preset/
+  save/recall/focus/turntable/state`; state (target/azimuth/
+  elevation/distance/fov/active lens/saved views) in
+  `ProvenanceState::viewport`, serialized with the scene, persists
+  across sculpt ops; lens records carry camera parameters so any
+  view is reproducible from the record.
+- [x] **Ten lenses.** `lens_contour` (iso-depth bands + flow-break
+  pixels), `lens_depth`, `lens_linework`, `lens_normal`, `lens_uv`
+  (checker + stretch, no-UV meshes named), `lens_material`
+  (albedo/roughness/occlusion/emissive/metallic, missing texture
+  named), `lens_section` (exact triangle-plane segments vs
+  observations), `lens_ghost` (silhouette IoU vs reference, named
+  refusal without one), `lens_curvature`, `lens_thickness`
+  (view-axis solidity, oblique limit stated). Each: image +
+  measurements + formula + image_hash from one buffer rasterisation
+  (depth/normal/node/face/material/uv/world); byte-identical
+  re-render asserted in tests.
+- [x] **Pixel-code measurement.** `pixel_measure` exact buffer
+  counts + per-node ownership; `pixel_pick` traces a pixel to
+  node/mesh/face/material/world/normal/uv.
+- [x] **Critique integration.** Every `beauty_critique`/`beauty_form`
+  defect names its lens.
+- [x] **Acceptance (measured).** Zebra-class body (1.6×1.0×1.0 body
+  + offset shoulder mass): `lens_contour` flow-break pixels
+  100 → 0 in 3 lens-guided iterations (sinking the shoulder into
+  the body in measured steps, re-lensing after each).
+- [x] **Honestly not carried:** modifier-stack evaluation in the
+  lens rasteriser (base mesh + world transform, same as beauty
+  form stats); material lens shows flat channel values + texture
+  presence, texel sampling stays with render/`lens_uv`; curvature
+  is screen-space (resolution-bound, stated); thickness is
+  view-axis (oblique walls read thicker, stated); reference
+  library + OCR are v5 slice 2 per spec.
+- [x] **Counts.** 22 new own-design ops, 540 → 562; AI-only
+  (no Blender equivalent) 270 → 292 of 1,000; V1 no-verb count
+  stays 42 (every new op has a same-name DSL verb).

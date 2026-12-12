@@ -90,6 +90,14 @@ struct ProvenanceState {
     /// finish / present / compare records appended by the beauty ops,
     /// in iteration order. The critique history ships with the asset.
     nlohmann::json beauty_records = nlohmann::json::array();
+    /// v5 slice 1 lens viewport: live camera state (target, azimuth,
+    /// elevation, distance, fov, active lens, saved views) and the
+    /// lens measurement records. Serialized with the scene so the
+    /// agent's eyes persist across sculpt ops and save/load; every
+    /// lens record carries its camera parameters, so any view is
+    /// reproducible from the record.
+    nlohmann::json viewport = nlohmann::json::object();
+    nlohmann::json lens_records = nlohmann::json::array();
 };
 
 nlohmann::json provenance_to_json(const ProvenanceState& st);

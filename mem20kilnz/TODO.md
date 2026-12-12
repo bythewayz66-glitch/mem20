@@ -7433,3 +7433,27 @@ work from an installed wheel — that was the real packaging gap.
   PyPI upload, kilnz.mem20.com DNS/hosting + HTTPS install.sh,
   clean-machine verification of both front doors from the public
   routes. Checklist in docs/INSTALL.md.
+- [x] **First CI run failed, glibc shim fix (Dec 11, 2026
+  night).** Jesse approved proceeding past the flag; parent
+  committed/pushed `b2de594`, wheel + install.sh smokes green
+  locally. CI run 48942810953 then FAILED both jobs at engine
+  link on ubuntu-22.04: undefined `__isoc23_sscanf` /
+  `__isoc23_strtol` from vendored `libhdf5.a`. Root cause: the
+  vendored Alembic/HDF5 static libs were built against
+  glibc >= 2.38, whose headers redirect sscanf/strto* to C23
+  `__isoc23_*` variants; ubuntu-22.04 glibc is 2.35. `nm` over
+  all five vendored libs shows exactly five such symbols
+  (sscanf, strtol, strtoll, strtoul, strtoull). Fix:
+  `engine/src/core/glibc_compat.cpp` — weak definitions
+  forwarding to the classic libc functions (reached via asm
+  labels so 2.38+ header redirects cannot make the shim call
+  itself), compiled only when building against glibc < 2.38
+  (or `KILNZ_FORCE_GLIBC_COMPAT` for testing on newer hosts).
+  The C23 difference (%b scanf conversion, 0b prefix in
+  strto*) is unused by HDF5/Alembic, which predate C23, so
+  forwarding is behaviour-preserving; the manylinux_2_35
+  floor stands. Shim verified standalone with the force
+  define (weak symbols, correct forwarding incl. endptr and
+  ULLONG_MAX); local clean build 0 warnings, gates + P16 8/8
+  green. CI verdict on the fix push is the acceptance
+  evidence.

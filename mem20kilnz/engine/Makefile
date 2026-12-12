@@ -28,6 +28,7 @@ endif
 PREFIX ?= /usr/local
 
 SRCS = \
+  src/core/glibc_compat.cpp \
   src/scene/scene.cpp \
   src/scene/solid.cpp \
   src/scene/sketch.cpp \

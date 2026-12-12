@@ -309,42 +309,36 @@ doc-to-model check.
 
 ---
 
-## 9. Tool surface — 272 / 27, and what the gate catches
+## 9. Tool surface — 581 / 147, and what the gate catches
 
-The live surface is **272 tools / 27 domains**, derived from the MCP server that registers
-it rather than quoted from a doc:
+The live surface is **581 tools / 147 domains**, derived from the declarations
+the MCP server actually wires rather than quoted from a doc. The derivation
+mirrors the canonical AST catalog (`web/scripts/extract-tools.py`,
+cross-checked against live `tools/list` into `docs/surface.json`) and fails
+if it disagrees with that manifest:
 
 | Measurement | Value |
 |---|---:|
-| `register_*_tools` groups wired in `mcp/server.py` | 28 |
-| Domains (28 − 1 A2A transport) | **27** |
-| Registration sites (`self.tools["…"]`, incl. installer-injected) | 274 |
-| Distinct tool names | **272** |
-| Installer-injected tools (RM-239, RM-052) | 2 |
+| Wired mixin bases of `Mem20MCPServer` | 143 |
+| Domains (owning-module stems, `server`→`job`, `enhanced_memory`→`memory`) | **147** |
+| Declaration sites (`mt.Tool(name=…)` plus `TOOLS = [{…}]` dict lists) | 582 |
+| Distinct tool names | **581** |
 
-The 274 → 272 gap is the duplicate `lie_status` assignment
-(`mcp/tools/lie_tools.py:69` and `:77`). `257/26` and `268/26` are both retired.
+The 582 → 581 gap is the duplicate `lie_status` declaration
+(`mcp/tools/lie_tools.py:74` and `:82`). `257/26`, `268/26` and `272/27` are all retired. The previous derivation (#461) counted `self.tools["…"]`
+assignments per `register_*_tools` group and undercounted (539 / 145):
+installer wrappers shadowed `versioncontrol_tools`, the schoolz
+`t = self.tools` alias was invisible, `TOOLS`-list modules (temporal,
+webhook) and the server-owned `job_*` pair were missed, and A2A is a real
+domain. The result agrees with the `MEM20_EXPECTED_TOOLS: "581"` gate in
+`.github/workflows/mcp-verify.yml`.
 
-Two counting corrections move the number up from the earlier 270: four modules define a
-`register_*_tools` method that `_setup_tools()` never calls (so they add nothing to
-`tools/list`), and RM-239/RM-052 attach by wrapping `register_versioncontrol_tools` from
-`mcp/tools/__init__.py` rather than appearing as a call site in `server.py`. The result
-agrees with the `MEM20_EXPECTED_TOOLS: "272"` gate in `.github/workflows/mcp-verify.yml`.
-
-`audit_acv_consistency.py` enforces the surface invariant over the canonical `docs/` tree
-only, with a retirement-marker escape hatch, so it fires on drift and not on history. It
-catches `268/26` (the intermediate surface nobody remembers is retired) as well as
-`257/26`, and it catches the bare `26 domains` phrasing that survives when someone updates
-the tool count and forgets the domain count.
-
-Measured on this base: **258** retired-surface mentions on disk, of which **82** carry a
-retirement marker and **176** are present tense and unmarked. The canonical `docs/` tree
-accounts for **23** of the unmarked ones; the rest are `published/` archive, where a
-retired number is a record rather than drift. Those 23 belong to their own workstreams and
-are not fixed here — what this branch buys is that the next author cannot add a
-twenty-fourth without CI saying so.
-
----
+Measured on this base: **366** retired-surface mentions on disk, of which **123** carry a
+retirement marker and **243** are present tense and unmarked. The canonical `docs/` tree
+accounts for **77** of the unmarked ones; the rest are largely archive, where a
+retired number is a record rather than drift. Those belong to their own workstreams and
+are not fixed here — what this buys is that the pricing docs themselves cannot
+regress without the audit saying so.
 
 ## 10. What changed in this commit
 
@@ -362,4 +356,4 @@ figures are carried verbatim.
 ---
 
 **Carried verbatim:** blended ACV $14,000 · TAM $1.28B / SAM $282M / SOM $1.68M ·
-tool surface **272/27** (257/26 and 268/26 retired) · COGS $4,280/account.
+tool surface **581/147** (257/26, 268/26 and 272/27 retired) · COGS $4,280/account.

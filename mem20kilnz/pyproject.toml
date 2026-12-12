@@ -4,7 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mem20kilnz"
-version = "1.5.0"
+# v4.5 in progress (further slices remain): dev version, not a release claim.
+# Publish day bumps this and mem20kilnz/__init__.py to 4.5.0 together;
+# tests/test_v45_install.py pins the two equal.
+version = "4.5.0.dev0"
 description = "Native mem20 3D subsystem (KilNZ): AI-first cleanroom mesh and geometry modeler with a 534-op agent surface, procedural generation, glTF/OBJ/FBX import-export, rigging, text-to-3D asset pipeline, and a budget/naming validation gate"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -24,6 +27,24 @@ kiln = "mem20kilnz.cli:main"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["mem20kilnz*"]
+
+# The wheel bundles the prebuilt kiln engine binary and its native
+# libraries under mem20kilnz/bin/ (staged by tools/build_wheel.py, never
+# committed), plus the agent skill. A source checkout has no bin/ and
+# builds the engine from ../engine instead — engine.binary_path() names
+# which layout it found.
+[tool.setuptools.package-data]
+mem20kilnz = [
+    "bin/kiln",
+    "bin/kiln.exe",
+    "bin/*.so*",
+    "bin/*.dylib",
+    "bin/*.dll",
+    "bin/third_party/onnxruntime/lib/*.so*",
+    "bin/third_party/onnxruntime/lib/*.dylib",
+    "bin/third_party/onnxruntime/lib/*.dll",
+    "skills/kilnz/SKILL.md",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

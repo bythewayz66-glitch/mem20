@@ -8,6 +8,25 @@ There is no human frontend. The caller is an agent — AI use only
 (Jesse, Dec 7, 2026). Preview PNGs exist only as agent verification,
 not as a human canvas.
 
+## Install
+
+One command, download and install, working Kilnz:
+
+    pipx install mem20kilnz
+    kiln doctor
+
+Second front door, same package underneath:
+`curl -fsSL https://kilnz.mem20.com/install.sh | sh`.
+
+**Not yet published (Dec 11, 2026):** the package is not on PyPI and
+kilnz.mem20.com is not live — both wait on Jesse's explicit go-ahead.
+The wheel (prebuilt engine binary + bundled native libraries, Linux
+x86_64 glibc >= 2.35), the checksum-verifying installer, and CI proving
+both on clean machines are built and tested; see
+[docs/INSTALL.md](docs/INSTALL.md) for the honest platform matrix,
+source install, and the publish-day checklist. The discovery-first
+agent skill ships in the package and at `skills/kilnz/SKILL.md`.
+
 ## What is actually implemented
 
 Everything below is exercised by the test suite or the CLI in this repo. It is

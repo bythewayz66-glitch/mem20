@@ -122,3 +122,8 @@ sdk/perl/MANIFEST.bak
 
 # Kilnz neural backend runtime (fetched by mem20kilnz/tools/fetch_neural.py)
 mem20kilnz/engine/third_party/onnxruntime/
+
+# Kilnz wheel staging (v4.5 slice 7): prebuilt engine binary + bundled
+# native libraries staged by mem20kilnz/tools/build_wheel.py, never committed
+mem20kilnz/mem20kilnz/bin/
+mem20kilnz/dist/

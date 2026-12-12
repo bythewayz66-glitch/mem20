@@ -1,9 +1,15 @@
 """Build and locate the native C++ kernel.
 
-The engine is not a vendored binary: it is source that lives beside this package
-and is compiled on demand. `build()` runs the project's own Makefile, so the
-compiler flags the engine was written for are the ones used, and the warning
-count is reported rather than swallowed — a clean build is part of the contract.
+Two layouts are supported, and `binary_path()` names which one it found:
+
+- Installed wheel (v4.5 slice 7): a prebuilt `kiln` binary ships inside the
+  package at `mem20kilnz/bin/kiln`, with its native libraries beside it
+  (resolved through the binary's `$ORIGIN` rpath). No compiler, no apt
+  packages, no manual engine build on the user's machine.
+- Source checkout: the engine is source beside this package and is compiled
+  on demand. `build()` runs the project's own Makefile, so the compiler
+  flags the engine was written for are the ones used, and the warning count
+  is reported rather than swallowed — a clean build is part of the contract.
 """
 from __future__ import annotations
 
@@ -44,12 +50,19 @@ def engine_source_dir() -> Path:
     return Path(__file__).resolve().parent.parent / "engine"
 
 
+def bundled_binary_path() -> Path:
+    """Where the prebuilt engine ships inside an installed wheel."""
+    name = BINARY_NAME + (".exe" if os.name == "nt" else "")
+    return Path(__file__).resolve().parent / "bin" / name
+
+
 def binary_path() -> Path:
     """Locate the engine binary.
 
     `KILNZ_BINARY` wins so a caller can point at a build under test. Then the
-    in-tree build, then PATH. A missing binary raises rather than returning
-    something that will fail later.
+    binary bundled in the installed wheel, then the in-tree source build,
+    then PATH. A missing binary raises rather than returning something that
+    will fail later.
     """
     override = os.environ.get("KILNZ_BINARY")
     if override:
@@ -61,6 +74,9 @@ def binary_path() -> Path:
             return Path(found)
         raise EngineMissing(str(p), "KILNZ_BINARY is set but does not point at an executable")
 
+    bundled = bundled_binary_path()
+    if bundled.is_file() and os.access(bundled, os.X_OK):
+        return bundled
     src = engine_source_dir()
     for cand in (src / BINARY_NAME, src / "build" / BINARY_NAME):
         if cand.is_file() and os.access(cand, os.X_OK):
@@ -125,9 +141,12 @@ def build(jobs: int | None = None, clean: bool = False, timeout: int = 900) -> B
 def engine_info() -> dict[str, object]:
     """Describe the local kernel without starting a session."""
     src = engine_source_dir()
+    bundled = bundled_binary_path()
     info: dict[str, object] = {
         "source_dir": str(src),
         "source_exists": src.is_dir(),
+        "bundled_binary": str(bundled),
+        "bundled_binary_exists": bundled.is_file(),
         "binary": "",
         "binary_exists": False,
         "compiler": compiler_version(),
@@ -137,6 +156,7 @@ def engine_info() -> dict[str, object]:
         info["binary"] = str(p)
         info["binary_exists"] = True
         info["binary_bytes"] = p.stat().st_size
+        info["binary_origin"] = "bundled" if p == bundled else "source-or-path"
     except EngineMissing as exc:
         info["binary_missing_reason"] = exc.message
     return info

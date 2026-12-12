@@ -1,0 +1,37 @@
+# Kilnz changelog
+
+## 4.5.0.dev0 — unreleased (v4.5 in progress, Dec 11, 2026)
+
+Package version corrected from the stale 1.5.0 (v1.5 release, Dec 8,
+2026) to a dev version of the in-progress v4.5. The 4.5.0 release bump
+happens on publish day, after the remaining v4.5 slices — see docs/INSTALL.md.
+
+v4.5 so far (534 ops):
+
+- Slice 1: Kilnz v4.0 merged to main; voxel-shell retopo regression
+  (#545) fixed at root.
+- Slice 2: kernel ops `normal_strength`, `material_merge`,
+  `slot_clear`; every formerly-unfixable Family F gate code now
+  repairs and re-validates.
+- Slice 3: FBX centimetre-unit import fixed, FBX animation import,
+  evaluated-modifier export, shape keys carried to LODs.
+- Slice 4: QEM decimator face inversion fixed at root (zero flipped
+  faces, autorepair a no-op), LOD UV seam smear reduced, graph
+  transform nodes renamed `mesh_translate`/`mesh_rotate`/`mesh_scale`.
+- Slice 5: path tracer samples normal/occlusion/emissive textures,
+  physics contact-manifold stacking, sequencer audio muxed into AVI,
+  camera roll solved in tracking.
+- Slice 6: real CPU neural inference behind Family L
+  (`gen_neural_status`, `gen_neural_generate`; LCM_Dreamshaper_v7,
+  MIT, ONNX Runtime; weights fetched separately, hash-verified,
+  refusals by name, no procedural fallback).
+- Slice 7: Kilnz CI (gates + full suite + wheel + installer jobs,
+  closing the #546 gap), prebuilt platform wheel bundling the engine,
+  curl one-liner installer, discovery-first agent skill shipped in
+  package and repo, install docs. Not yet published: PyPI upload and
+  the install domain wait on Jesse's explicit go-ahead.
+
+## 1.5.0 — Dec 8, 2026
+
+Textures (five slots), FBX/OBJ/GLB export parity, full rigging,
+lighting, LODs. 144 ops.

@@ -7,7 +7,13 @@ LDFLAGS ?= -lassimp -lz
 # needs no Alembic SDK installed on jnet1.
 CXXFLAGS += -I third_party/alembic/include
 LDFLAGS += third_party/alembic/lib/libAlembic.a third_party/alembic/lib/libImath-3_2.a third_party/alembic/lib/libhdf5.a third_party/alembic/lib/libaec.a third_party/alembic/lib/libsz.a -ldl
-LDFLAGS ?=
+# v4.5 slice 7 wheel packaging: $ORIGIN rpath so a kiln shipped inside the
+# Python wheel finds its bundled native libraries (assimp and friends)
+# beside itself. --disable-new-dtags makes it DT_RPATH rather than
+# DT_RUNPATH so the search also covers assimp's own dependencies (draco,
+# minizip, pugixml) bundled beside the binary. Harmless in-tree, where no
+# such libraries sit beside it and system loader paths apply as before.
+LDFLAGS += -Wl,--disable-new-dtags -Wl,-rpath,'$$ORIGIN'
 # v4.5 slice 6 neural backend: ONNX Runtime (MIT) is fetched into
 # third_party/onnxruntime by tools/fetch_neural.py (gitignored, like
 # the model weights in the cache dir). When present, the engine

@@ -7345,3 +7345,91 @@ content-addressed rule.
   the pre-existing stale subset and does not list neural.cpp
   (Makefile is the real build); latency on an uncontended host
   and on jnet1 not yet measured (deploy is Playto's step).
+
+## v4.5 slice 7 — CI, install, docs, PyPI packaging, agent skill (Dec 11, 2026)
+
+Branch `kilnz/v4.5/install-ci`, base `81dc1ee` (origin/main,
+534 ops). Jesse redefined slice 7 Dec 11 2026 evening: CI +
+install + docs + PyPI, acceptance bar one-command
+download-and-install, prebuilt wheels (`pipx install
+mem20kilnz`) AND a curl one-liner as second front door, top-class
+agent skill shipped with it. No new ops (534, V1 no-verb count
+stays 42). Evidence in `tests/test_v45_install.py`.
+
+Spec-vs-reality checks first: `kiln doctor` and
+`kiln build "a red cube"` already existed in the Python CLI;
+pyproject/`__version__` were stale at 1.5.0; the engine binary
+lookup assumed a source checkout (`../engine/kiln`), which cannot
+work from an installed wheel — that was the real packaging gap.
+
+- [x] **Kilnz CI closes #546.** `.github/workflows/kilnz.yml`,
+  path-scoped to `mem20kilnz/**`: `test` job (ubuntu-22.04,
+  libassimp-dev, engine build with warnings failing the job,
+  op-sync/vision/doc-sync gates, P16 floor, full pytest; neural
+  generation tests skip with reason named, refusal tests run);
+  `wheel` job (fetch ONNX Runtime hash-verified, build engine +
+  wheel, clean-venv install, doctor/build/gate/neural-status
+  smoke, wheel artifact + SHA256SUMS); `installer` job (clean
+  ubuntu:22.04 container, install.sh against the wheel artifact
+  via file:// + SHA256SUMS, doctor/build/gate). Workflow YAML
+  validated locally; the same gate/test commands run green
+  locally (below). First real CI run is this branch's push.
+- [x] **Wheel packaging.** `tools/build_wheel.py` stages the
+  prebuilt `kiln` + its non-system native libraries (resolved
+  from `ldd`, copied under SONAME: libassimp.so.5, libdraco.so.8,
+  libminizip.so.1, libpugixml.so.1, libz.so.1) + ONNX Runtime at
+  the $ORIGIN-relative path into `mem20kilnz/bin/` (gitignored,
+  removed after), cleans setuptools' stale `build/` cache, and
+  builds `py3-none-manylinux_<glibc>_x86_64` via a setup.py tag
+  shim. Engine Makefile gained `-Wl,--disable-new-dtags
+  -Wl,-rpath,'$ORIGIN'` (DT_RPATH, so assimp's own deps resolve
+  beside the binary; harmless in-tree). `engine.binary_path()`
+  now checks KILNZ_BINARY, then the bundled wheel binary, then
+  the in-tree build, then PATH; `kiln doctor` reports
+  `binary_origin`. Local wheel measured: 17,195,320 bytes,
+  30 files, kiln 17.9 MB + ORT 16.6 MB + assimp chain, skill
+  included. Local tag is manylinux_2_39 (this host's glibc);
+  CI builds on ubuntu-22.04 and tags manylinux_2_35 — the
+  published floor is the CI runner's, stated in docs/INSTALL.md.
+- [x] **Curl installer.** `install.sh`: readable POSIX sh,
+  detects OS/arch/Python >= 3.11, prefers pipx > uv > dedicated
+  venv, KILNZ_VERSION pin, KILNZ_WHEEL_URL override (file://
+  works, same code path), SHA-256 verification (KILNZ_SHA256 or
+  SHA256SUMS beside the wheel), prints every step, never sudo,
+  idempotent, prints uninstall instructions, runs `kiln doctor`
+  and fails loudly if not green. Honest header: kilnz.mem20.com
+  proposed, not live; package not yet on PyPI.
+- [x] **Agent skill.** Finalized from Jesse's draft,
+  discovery-first (teaches `kiln ops` / `op_names()`, names at
+  most a couple of ops directly so additions cannot rot it),
+  shipped at `mem20kilnz/skills/kilnz/SKILL.md` in the wheel and
+  `skills/kilnz/SKILL.md` in the repo, byte-identical with a
+  drift-guard test. Every command verified against the live
+  in-tree build Dec 11 2026: doctor (binary_origin reported),
+  ops (534), build "a red cube" (GLB 159 KB + manifest + preview,
+  2,972 tris), gate PASS, gen_neural_status (backend built,
+  weights missing named with fetch hint, no fallback).
+- [x] **Docs + version.** README leads with the one command and
+  the not-yet-published status; `docs/INSTALL.md` (platform
+  matrix: Linux x86_64 glibc >= 2.35 built/CI-tested, macOS
+  arm64 / Windows x86_64 / Linux aarch64 planned in that order;
+  neural weights separate; publish-day checklist);
+  `CHANGELOG.md` added. Version 1.5.0 → 4.5.0.dev0 in
+  pyproject + `__init__.py`, pinned equal by test — v4.5 is not
+  finished, so no 4.5.0 release claim yet.
+- [x] **Verified locally.** Clean engine build 0 warnings (stub
+  and neural-linked), gates + P16 8/8 green, full pytest
+  1479 passed / 8 skipped (1472 baseline on this main + 7 new;
+  neural generation skips with reason, no weights in worktree).
+- [ ] **Clean-venv + installer end-to-end locally:** the wheel
+  build result tripped an execution-risk check, so installing
+  the locally built wheel (venv smoke + install.sh against a
+  local server) waits on Jesse's explicit go-ahead, same pattern
+  as the jnet1 deploy flags. CI's wheel/installer jobs run the
+  identical steps on clean GitHub machines on this branch's
+  push; their verdict is the acceptance evidence either way.
+- [ ] **Publish day (Jesse's go-aheads, not done here):** version
+  bump to 4.5.0 after remaining v4.5 slices, PyPI name/account,
+  PyPI upload, kilnz.mem20.com DNS/hosting + HTTPS install.sh,
+  clean-machine verification of both front doors from the public
+  routes. Checklist in docs/INSTALL.md.

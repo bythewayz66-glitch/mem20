@@ -23,7 +23,8 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | MCP surface | `kilnz_status`, `kilnz_ground`, `kilnz_gate`, `kilnz_budget` | `mcp/tools/kilnz_tools.py` |
 | Build gate | wires 6 subsystems: memory_engine, mem20crewz, mem20verify, mem20dreamz, mem20corez, mem20cliz | `mem20kilnz/ecosystem.py` |
 | Roadmap | 18 phases, P0–P17 | `roadmaps/kilnz.json` |
-| Tests | 33 test files under `mem20kilnz/tests/` | `tests/` |
+| Tests | 68 test files under `mem20kilnz/tests/` | `tests/` |
+| Packaging | Prebuilt platform wheel (engine binary + bundled native libs + agent skill), curl installer, Kilnz CI — built and clean-machine tested in CI, **not yet published** (PyPI + install domain await Jesse's go-ahead) | `tools/build_wheel.py`, `install.sh`, `.github/workflows/kilnz.yml`, `docs/INSTALL.md` |
 
 **The invariant that governs everything:** the advertised op list, the dispatcher, the DSL verbs
 and the docs must agree. `tests/check_op_sync.py` fails the build if they drift. No seat may

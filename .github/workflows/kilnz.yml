@@ -1,0 +1,138 @@
+# Kilnz CI (v4.5 slice 7) — closes the issue #546 gap: until this workflow,
+# no GitHub job ran the Kilnz gates or test suite, so Kilnz could regress on
+# main with every check green by absence.
+#
+# Three jobs, matching the slice 7 acceptance bar:
+#   test      — build the real engine, run op-sync / vision / doc-sync
+#               gates, the P16 agent floor, and the full pytest suite.
+#               Neural generation tests skip with the reason named (no
+#               weights in CI); the refusal tests still run.
+#   wheel     — build the prebuilt platform wheel (engine binary + bundled
+#               native libraries + ONNX Runtime), install it into a clean
+#               venv, and prove doctor / build / gate / neural-refusal
+#               from the installed location.
+#   installer — run install.sh in a clean ubuntu:22.04 container against
+#               the wheel artifact (file:// + SHA256SUMS, same code path
+#               as the https one-liner), then doctor + build there.
+#
+# ubuntu-22.04 is deliberate: its glibc 2.35 is the wheel's stated floor
+# (manylinux_2_35_x86_64, docs/INSTALL.md). A platform is only advertised
+# once its clean-machine acceptance passes here.
+name: Kilnz
+
+on:
+  push:
+    paths:
+      - "mem20kilnz/**"
+      - ".github/workflows/kilnz.yml"
+  pull_request:
+    paths:
+      - "mem20kilnz/**"
+      - ".github/workflows/kilnz.yml"
+
+concurrency:
+  group: kilnz-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Gates + full test suite (real engine)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install engine build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libassimp-dev
+      - name: Build engine (warnings fail the job)
+        run: |
+          make -C mem20kilnz/engine -j"$(nproc)" 2>&1 | tee /tmp/kilnz-make.log
+          if grep -q "warning:" /tmp/kilnz-make.log; then
+            echo "engine build produced warnings"; exit 1
+          fi
+          ls -lh mem20kilnz/engine/kiln
+      - name: Gates (op sync, vision, doc sync, P16 floor)
+        run: |
+          python3 mem20kilnz/tests/check_op_sync.py mem20kilnz/engine mem20kilnz/engine/kiln
+          python3 mem20kilnz/tests/check_vision_gates.py
+          python3 mem20kilnz/tests/check_doc_sync.py
+          python3 mem20kilnz/tools/p16_acceptance.py
+      - name: Full Kilnz pytest suite
+        run: |
+          python3 -m pip install --quiet pytest
+          PYTHONPATH="$PWD/mem20kilnz" python3 -m pytest mem20kilnz/tests/ -q
+
+  wheel:
+    name: Wheel build + clean-venv install smoke
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install engine build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libassimp-dev
+      - name: Fetch ONNX Runtime (hash-verified, runtime only)
+        run: python3 mem20kilnz/tools/fetch_neural.py --runtime-only
+      - name: Build engine with neural backend
+        run: make -C mem20kilnz/engine -j"$(nproc)"
+      - name: Build wheel (manylinux_2_35_x86_64)
+        run: |
+          python3 -m pip install --quiet "setuptools>=68" wheel
+          python3 mem20kilnz/tools/build_wheel.py --plat manylinux_2_35_x86_64
+          ls -lh mem20kilnz/dist/
+      - name: Install wheel into a clean venv and smoke it
+        run: |
+          python3 -m venv /tmp/kilnz-venv
+          /tmp/kilnz-venv/bin/pip install --quiet mem20kilnz/dist/mem20kilnz-*.whl
+          cd /tmp
+          /tmp/kilnz-venv/bin/kiln doctor
+          /tmp/kilnz-venv/bin/kiln build "a red cube" --out /tmp/kilnz-smoke
+          ls -lh /tmp/kilnz-smoke/
+          /tmp/kilnz-venv/bin/kiln gate /tmp/kilnz-smoke/asset.glb
+          /tmp/kilnz-venv/bin/python3 - <<'PY'
+          from mem20kilnz.rpc import Kiln
+          with Kiln() as k:
+              status = k.op({"op": "gen_neural_status"})
+              print("gen_neural_status:", status)
+              assert status.get("ok", True) is not False or "weights" in str(status)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kilnz-wheel
+          path: |
+            mem20kilnz/dist/*.whl
+            mem20kilnz/dist/SHA256SUMS
+
+  installer:
+    name: install.sh in a clean container
+    needs: wheel
+    runs-on: ubuntu-22.04
+    container: ubuntu:22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: kilnz-wheel
+          path: /tmp/kilnz-dist
+      - name: Minimal clean-machine prerequisites
+        run: |
+          apt-get update
+          apt-get install -y python3 python3-venv curl ca-certificates
+      - name: Run the installer against the wheel artifact
+        run: |
+          ls -lh /tmp/kilnz-dist/
+          WHEEL="$(ls /tmp/kilnz-dist/mem20kilnz-*.whl)"
+          HOME=/tmp/kilnz-home KILNZ_WHEEL_URL="file://$WHEEL" \
+            sh mem20kilnz/install.sh
+      - name: Build from the installed kiln
+        run: |
+          export HOME=/tmp/kilnz-home
+          "$HOME/.local/bin/kiln" doctor
+          "$HOME/.local/bin/kiln" build "a red cube" --out /tmp/kilnz-smoke
+          "$HOME/.local/bin/kiln" gate /tmp/kilnz-smoke/asset.glb

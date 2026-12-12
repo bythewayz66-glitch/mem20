@@ -11,7 +11,7 @@
 > blends to $14,000 by printing a weighted-sum table, and it carried the retired
 > **257 / 26** tool surface in §4. A table is a result, not a derivation: it shows four
 > products add up, not that the four shares are the ones the target forces. This version
-> derives the shares, shows every equation, and states the surface as **272 / 27** —
+> derives the shares, shows every equation, and states the surface as **581 / 147** —
 > measured from executable code in this repo, not quoted from another doc.
 
 ---
@@ -26,7 +26,7 @@ The house number **holds**, and it now holds by derivation rather than by assert
 | Ladder blend, percentage space | **$14,000.00** |
 | Delta from the house figure | **$0.00** — exact, not within tolerance |
 | `120 × $14,000` | **$1,680,000** = SOM, exactly |
-| Live tool surface (derived from `mcp/`) | **272 tools / 27 domains** |
+| Live tool surface (derived from `mcp/`) | **581 tools / 147 domains** |
 | Tiers shipped in code or commerce config | **0 of 4** — see `TIER_SHIPPING_AUDIT.md` |
 
 Two findings in this pass are **corrections to the previous note**, not restatements.
@@ -222,62 +222,54 @@ ceiling.
 
 ---
 
-## 7. Tool surface — 272 / 27, derived from code
+## 7. Tool surface — 581 / 147, derived from code
 
-The previous version of this note carried **257 / 26** as "the legacy house surface" and
-listed 86 stale lines as a P1 owner's problem. That framing is retired. The live surface
-is **272 tools / 27 domains**, and it is derived here from the MCP server that actually
-registers it — not quoted from another document:
+Earlier versions of this note carried retired surfaces (257 / 26, then
+272 / 27 — both retired). The live surface is **581 tools / 147 domains**,
+derived here from the declarations the MCP server actually wires — not quoted
+from another document. The derivation mirrors the canonical AST catalog
+(`web/scripts/extract-tools.py`, cross-checked against live `tools/list` by
+`scripts/surface_manifest.py` into `docs/surface.json`) and fails if it
+disagrees with that manifest:
 
 | Measurement | How it is derived | Value |
 |---|---|---:|
-| `register_*_tools` groups wired | `self.register_*_tools()` call sites in `mcp/server.py` | 28 |
-| Domains | 28 − 1 (A2A transport) | **27** |
-| Registration sites | `self.tools["…"]` in the modules those 28 groups own, plus installer-injected tools | 274 |
-| Distinct tool names | same set, de-duplicated | **272** |
-| Installer-injected tools | `mcp/tools/__init__.py` wraps `register_versioncontrol_tools` | 2 |
+| Wired mixin bases | base classes of `Mem20MCPServer` in `mcp/server.py` | 143 |
+| Domains | owning-module stems minus `_tools` (`server`→`job`, `enhanced_memory`→`memory`) | **147** |
+| Declaration sites | `mt.Tool(name=…)` plus `TOOLS = [{…}]` dict lists in wired/installer/no-mixin modules | 582 |
+| Distinct tool names | same set, de-duplicated | **581** |
 
-Two corrections to the earlier count, both of which move the number **up**:
-
-1. **Count what the server wires, not what exists on disk.** Four modules define a
-   `register_*_tools` method that `_setup_tools()` never calls, so they contribute
-   nothing to `tools/list`. Counting every file on disk over-states the surface.
-2. **Count the installer-injected tools.** RM-239 (`vcs_asset_release_audit`) and
-   RM-052 (`graph_execute_reversible_plan`) attach by wrapping
-   `register_versioncontrol_tools` from `mcp/tools/__init__.py`, so they never appear
-   as a call site in `server.py` but are on the live surface. This is the +2 that
-   reconciles the count to the `MEM20_EXPECTED_TOOLS: "272"` gate in
-   `.github/workflows/mcp-verify.yml`.
-
-The 274 → 272 gap is a real defect, not a rounding: `lie_status` is assigned twice
-(`mcp/tools/lie_tools.py:69` and `:77`), so the second assignment overwrites the first.
-The server exposes 272 tools while the source contains 274 assignments. Recorded in
-`docs/ops/tool-count-270-27.md`; not fixed here, because removing a registration changes
-the exposed schema and belongs with the tests.
+The previous derivation (#461) counted `self.tools["…"]` assignments in the
+first module defining each wired `register_*_tools` group, minus one domain
+for A2A, and undercounted (539 / 145 on this base): installer wrappers
+shadowed the real `versioncontrol_tools` module, the `t = self.tools` alias
+in schoolz was invisible, `TOOLS`-list modules (temporal, webhook) and the
+server-owned `job_*` pair were missed, and A2A is a real domain. The
+582 → 581 gap is the duplicate `lie_status` declaration
+(`mcp/tools/lie_tools.py:74` and `:82`), so the second overwrites the first.
+The result agrees with the `MEM20_EXPECTED_TOOLS: "581"` gate in
+`.github/workflows/mcp-verify.yml`.
 
 ### 7.1 What is still stale, measured rather than quoted
 
 | | Count |
 |---|---:|
-| Retired-surface mentions on disk | 258 |
-| …carrying a retirement marker (`retired`, `superseded`, `was 257`, …) | 82 |
-| …present tense, unmarked | **176** |
-| …of those, in the canonical `docs/` tree | **23** |
+| Retired-surface mentions on disk | 366 |
+| …carrying a retirement marker (`retired`, `superseded`, `was 257`, …) | 123 |
+| …present tense, unmarked | **243** |
+| …of those, in the canonical `docs/` tree | **77** |
 
-The previous note said "86 lines". That figure was a snapshot of a narrower pattern and
-is now wrong in both directions — the corpus grew and the matcher changed. The measured
-number is 176 unmarked present-tense mentions, of which the canonical `docs/` tree
-accounts for 23 (the rest are `published/` archive, where a retired number is a record,
-not drift). The pricing registers are excluded from their own scan, because they quote
-every retired number in order to explain that it is retired.
+The measured number is 243 unmarked present-tense mentions, of which the
+canonical `docs/` tree accounts for 77 (the rest are largely archive, where a
+retired number is a record, not drift). The pricing registers are excluded
+from their own scan, because they quote every retired number in order to
+explain that it is retired.
 
 **This mismatch does not move any pricing figure.** No tier price, ACV, or SOM number in
 the repo is derived from a tool count. The surface is stated here so that pricing
 collateral stops propagating a retired number, not because it prices anything.
 
-**Rule for any collateral touched from here:** if a tool count is cited, use **272 / 27**.
-
----
+**Rule for any collateral touched from here:** if a tool count is cited, use **581 / 147**.
 
 ## 8. One open variance worth naming (not changed)
 
@@ -310,4 +302,4 @@ figures are carried verbatim.
 ---
 
 **Carried verbatim:** blended ACV $14,000 · TAM $1.28B / SAM $282M / SOM $1.68M ·
-tool surface **272/27** (257/26 and 268/26 retired) · COGS $4,280/account.
+tool surface **581/147** (257/26, 268/26 and 272/27 retired) · COGS $4,280/account.

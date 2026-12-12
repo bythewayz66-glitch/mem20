@@ -42,6 +42,7 @@ Exits 1 if any invariant fails.
 from __future__ import annotations
 
 import argparse
+import ast
 import csv
 import json
 import pathlib
@@ -308,81 +309,129 @@ def integer_space(ladder) -> None:
 # D5 - live tool surface, derived from executable code
 # --------------------------------------------------------------------------
 def derive_surface(root: pathlib.Path) -> tuple[int | None, int | None, list[str]]:
-    """Count the tool surface from the MCP server that actually registers it.
+    """Count the tool surface from the declarations the server actually wires.
 
-    Three independent measurements, matching the commands the repo documents:
-      * registration sites  - assignments to self.tools["..."]
-      * distinct tools      - the same set, de-duplicated
-      * domains             - register_*_tools groups minus the A2A transport
+    This mirrors the canonical AST catalog (``web/scripts/extract-tools.py``,
+    cross-checked against live ``tools/list`` by ``scripts/surface_manifest.py``
+    into ``docs/surface.json``): ``mt.Tool(name=...)`` declarations plus
+    module-level ``TOOLS = [{...}]`` dict lists, in modules whose mixin is
+    inherited by ``Mem20MCPServer``, whose ``install()`` is imported by
+    ``mcp/tools/__init__.py``, or which declare no mixin (e.g. ``server.py``
+    itself, owner of the ``job_*`` pair). Domains are owning-module stems
+    minus ``_tools``, with ``server`` folded to ``job`` and
+    ``enhanced_memory`` folded to ``memory``.
+
+    The previous derivation counted ``self.tools["..."]`` assignments in the
+    first module defining each wired ``register_*_tools`` group, minus one
+    domain for A2A. That undercounted (#461): installer wrappers shadowed the
+    real ``versioncontrol_tools`` module, ``t = self.tools`` aliases
+    (schoolz) were invisible, ``TOOLS``-list modules (temporal, webhook) and
+    the server-owned job tools were missed, and A2A is a real domain.
     """
     print("\n== D5. SURFACE - derived from executable code in this repo ==")
     pkg = root / "mcp"
-    if not pkg.is_dir():
-        return None, None, ["mcp/ not found - surface not derivable"]
-
-    # The surface is what the SERVER WIRES, not what exists on disk. A module
-    # that defines register_*_tools but is never called from _setup_tools()
-    # contributes zero tools to tools/list, so counting every file over-states
-    # the surface. Anchor on the call sites in mcp/server.py, then read the
-    # registrations out of exactly those modules.
     server = pkg / "server.py"
     if not server.is_file():
         return None, None, ["mcp/server.py not found - surface not derivable"]
-    wired = re.findall(r"self\.(register_[a-z0-9_]*_tools)\(\)",
-                       server.read_text(encoding="utf-8", errors="replace"))
+
+    def parse(path: pathlib.Path):
+        try:
+            return ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+        except SyntaxError:
+            return None
+
+    tree = parse(server)
+    wired: set[str] = set()
+    if tree is not None:
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ClassDef) and node.name == "Mem20MCPServer":
+                for base in node.bases:
+                    ident = getattr(base, "id", None) or getattr(base, "attr", None)
+                    if ident:
+                        wired.add(ident)
+                break
     if not wired:
-        return None, None, ["no register_*_tools() calls in mcp/server.py"]
+        return None, None, ["no Mem20MCPServer bases in mcp/server.py"]
 
-    # group name -> the module that defines it
-    owner: dict[str, pathlib.Path] = {}
-    for p in pkg.rglob("*.py"):
-        if "__pycache__" in p.parts:
-            continue
-        text = p.read_text(encoding="utf-8", errors="replace")
-        for m in re.finditer(r"def\s+(register_[a-z0-9_]*_tools)\s*\(", text):
-            owner.setdefault(m.group(1), p)
-
-    sites, names, groups = [], set(), set()
-    for g in wired:
-        groups.add(g)
-        p = owner.get(g)
-        if p is None:
-            return None, None, [f"{g}() is wired in server.py but defined nowhere"]
-        text = p.read_text(encoding="utf-8", errors="replace")
-        for m in re.finditer(r'self\.tools\[\s*"([^"]+)"\s*\]', text):
-            sites.append(m.group(1))
-            names.add(m.group(1))
-
-    # Wave-1 subsystems attach their tools by WRAPPING an already-wired
-    # register_*_tools method from mcp/tools/__init__.py, so they never appear
-    # as a call site in server.py. They are still on the live surface, so read
-    # the installers the package actually imports and count what they add.
+    installed: set[str] = set()
     init = pkg / "tools" / "__init__.py"
-    injected: list[str] = []
-    if init.is_file():
-        itext = init.read_text(encoding="utf-8", errors="replace")
-        for m in re.finditer(r"from\s+tools\.([a-z0-9_]+)\s+import\s+install", itext):
-            mod = pkg / "tools" / f"{m.group(1)}.py"
-            if not mod.is_file():
-                continue
-            mtext = mod.read_text(encoding="utf-8", errors="replace")
-            for t in re.finditer(r'self\.tools\[\s*"([^"]+)"\s*\]', mtext):
-                injected.append(t.group(1))
-                sites.append(t.group(1))
-                names.add(t.group(1))
-    if injected:
-        emit("surface_injected",
-             f"  installer-injected tools : {len(set(injected))} "
-             f"({', '.join(sorted(set(injected)))})")
+    if init.is_file() and (itree := parse(init)) is not None:
+        for node in ast.walk(itree):
+            if isinstance(node, ast.ImportFrom) and node.module:
+                if any(a.name == "install" for a in node.names):
+                    installed.add(node.module.split(".")[-1])
 
-    domains = len(groups) - 1          # minus register_a2a_tools (transport)
-    emit("surface_sites",   f"  registration sites      : {len(sites)}")
+    overrides = {"server": "job", "enhanced_memory": "memory"}
+    sites: list[str] = []
+    names: dict[str, str] = {}          # tool name -> domain
+    unwired: set[str] = set()
+    files = sorted(set(pkg.glob("tools/*.py")) | set(pkg.glob("*.py")))
+    for path in files:
+        ftree = parse(path)
+        if ftree is None:
+            continue
+        declared = {n.name for n in ast.walk(ftree)
+                    if isinstance(n, ast.ClassDef) and n.name.endswith("Mixin")}
+        is_wired = not declared or bool(declared & wired) or path.stem in installed
+        domain = overrides.get(path.stem.replace("_tools", ""),
+                               path.stem.replace("_tools", ""))
+        found: list[str] = []
+        for node in ast.walk(ftree):
+            if isinstance(node, ast.Call):
+                fn = getattr(node.func, "attr", None) or getattr(node.func, "id", None)
+                if fn != "Tool":
+                    continue
+                kw = {k.arg: k.value for k in node.keywords if k.arg}
+                name = kw.get("name")
+                if isinstance(name, ast.Constant) and isinstance(name.value, str):
+                    found.append(name.value)
+            elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+                targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                if not any(isinstance(x, ast.Name) and x.id == "TOOLS" for x in targets):
+                    continue
+                if not isinstance(node.value, (ast.List, ast.Tuple)):
+                    continue
+                for elt in node.value.elts:
+                    if not isinstance(elt, ast.Dict):
+                        continue
+                    for k, v in zip(elt.keys, elt.values):
+                        if (isinstance(k, ast.Constant) and k.value == "name"
+                                and isinstance(v, ast.Constant)
+                                and isinstance(v.value, str)):
+                            found.append(v.value)
+        for name in found:
+            if is_wired:
+                sites.append(name)
+                names[name] = domain
+            else:
+                unwired.add(name)
+
+    domains = len(set(names.values()))
+    emit("surface_sites",   f"  declaration sites       : {len(sites)}")
     emit("surface_distinct", f"  distinct tool names     : {len(names)}")
-    emit("surface_groups",  f"  register_*_tools groups : {len(groups)}")
-    emit("surface_domains", f"  domains                 : {len(groups)} - 1 (A2A transport) = {domains}")
+    emit("surface_groups",  f"  wired mixin bases       : {len(wired)}")
+    emit("surface_domains", f"  domains                 : {domains}")
     emit("surface_live",    f"  LIVE SURFACE            : {len(names)} tools / {domains} domains")
-    return len(names), domains, []
+    if unwired:
+        emit("surface_unwired",
+             f"  declared but unwired    : {len(unwired)} "
+             f"({', '.join(sorted(unwired))})")
 
+    # Cross-check against the generated live-surface manifest when present:
+    # a derivation that disagrees with tools/list must fail loudly, not
+    # quietly restate a smaller surface in pricing collateral (#461).
+    manifest = root / "docs" / "surface.json"
+    if manifest.is_file():
+        try:
+            live = json.loads(manifest.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            return len(names), domains, [f"docs/surface.json unreadable: {exc}"]
+        if (live.get("tools"), live.get("domains")) != (len(names), domains):
+            return len(names), domains, [
+                f"derived surface {len(names)}/{domains} disagrees with "
+                f"docs/surface.json {live.get('tools')}/{live.get('domains')} "
+                f"(regenerate via scripts/surface_manifest.py)"]
+    return len(names), domains, []
 
 def stale_surface_count(root: pathlib.Path) -> None:
     """Measure, do not quote, the number of retired-surface mentions on disk."""

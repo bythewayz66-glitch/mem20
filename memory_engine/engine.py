@@ -17,13 +17,34 @@ from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from memory_engine.backends.base import BackendConfig, SearchQuery, VectorBackend, VectorRecord
-from memory_engine.backends.registry import registry
-from memory_engine.config import EngineConfig
-from memory_engine.errors import ConfigurationError, DependencyUnavailableError, MemoryEngineError
+from memory_engine.backends.registry import BackendRegistry
+from memory_engine.errors import DependencyUnavailableError
 
 logger = logging.getLogger(__name__)
 
 __all__ = ["MemoryEngine", "BackendConfig", "VectorRecord", "SearchQuery"]
+
+
+def _as_str(value: Any, default: str = "") -> str:
+    """Metadata value as a string; None/missing becomes ``default``."""
+    if value is None:
+        return default
+    return value if isinstance(value, str) else str(value)
+
+
+def _as_tags(value: Any) -> tuple[str, ...]:
+    """Normalize a tags metadata value.
+
+    A single string is one tag, not an iterable of characters
+    (``tuple("abc")`` used to produce ``("a", "b", "c")``).
+    """
+    if value is None:
+        return ()
+    if isinstance(value, str):
+        return (value,) if value else ()
+    if isinstance(value, (list, tuple)):
+        return tuple(str(tag) for tag in value)
+    return (str(value),)
 
 
 @dataclass(frozen=True)
@@ -48,19 +69,24 @@ class Fact:
     @classmethod
     def from_record(cls, rec: Mapping[str, Any]) -> "Fact":
         return cls(
-            id=str(rec.get("id", "")),
-            topic=str(rec.get("topic", "")),
-            content=str(rec.get("content", "")),
-            ts=str(rec.get("ts", "")),
-            actor=str(rec.get("actor", "")),
-            tags=tuple(rec.get("tags") or ()),
-            priority=str(rec.get("priority", "normal")),
-            epistemic_status=str(rec.get("epistemic_status") or "unlabeled"),
-            origin=str(rec.get("origin", "grounded")),
-            valid_from=rec.get("valid_from"),
-            valid_to=rec.get("valid_to"),
-            confidence=rec.get("confidence"),
-            source=rec.get("source"),
+            id=_as_str(rec.get("id")),
+            topic=_as_str(rec.get("topic")),
+            content=_as_str(rec.get("content")),
+            ts=_as_str(rec.get("ts")),
+            actor=_as_str(rec.get("actor"), "agent"),
+            tags=_as_tags(rec.get("tags")),
+            priority=_as_str(rec.get("priority"), "normal"),
+            epistemic_status=_as_str(rec.get("epistemic_status"), "unlabeled"),
+            origin=_as_str(rec.get("origin"), "grounded"),
+            valid_from=rec.get("valid_from") if isinstance(rec.get("valid_from"), str) else None,
+            valid_to=rec.get("valid_to") if isinstance(rec.get("valid_to"), str) else None,
+            confidence=(
+                float(rec["confidence"])
+                if isinstance(rec.get("confidence"), (int, float))
+                and not isinstance(rec.get("confidence"), bool)
+                else None
+            ),
+            source=rec.get("source") if isinstance(rec.get("source"), str) else None,
             raw=rec,
         )
 
@@ -111,11 +137,17 @@ class MemoryEngine:
 
     def __init__(self, config: BackendConfig | None = None) -> None:
         if config is None:
-            # Default to FAISS for backward compatibility
+            # Default to FAISS for backward compatibility (#438:
+            # zero-breaking default, resolved through the registry).
             config = BackendConfig(backend="faiss", dimension=768)
+        if not isinstance(config, BackendConfig):
+            raise TypeError(
+                f"config must be a BackendConfig or None, got {type(config).__name__}"
+            )
         self._config = config
         self._backend: VectorBackend | None = None
         self._initialized = False
+        self._lifecycle_lock = asyncio.Lock()
 
     @property
     def config(self) -> BackendConfig:
@@ -123,7 +155,7 @@ class MemoryEngine:
 
     @property
     def backend(self) -> VectorBackend:
-        if self._backend is None:
+        if self._backend is None or not self._initialized:
             raise RuntimeError("Backend not initialized. Call initialize() or use async context manager.")
         return self._backend
 
@@ -132,21 +164,44 @@ class MemoryEngine:
         return self._initialized
 
     async def initialize(self) -> None:
-        """Initialize the backend with the configured settings."""
+        """Resolve the configured backend via the registry and start it.
+
+        Idempotent and safe under concurrent calls: exactly one
+        backend instance is created. On failure no half-initialized
+        backend is left behind, so close() stays safe and a retry
+        starts clean.
+        """
         if self._initialized:
             return
-
-        self._backend = registry.create(self._config)
-        await self._backend.initialize(self._config)
-        self._initialized = True
-        logger.info("MemoryEngine initialized with backend: %s", self._config.backend)
+        async with self._lifecycle_lock:
+            if self._initialized:
+                return
+            factory = BackendRegistry().get(self._config.backend)
+            backend = factory(self._config)
+            if not isinstance(backend, VectorBackend):
+                raise TypeError(
+                    f"factory for backend '{self._config.backend}' returned "
+                    f"{type(backend).__name__}, not a VectorBackend"
+                )
+            try:
+                await backend.initialize(self._config)
+            except BaseException:
+                try:
+                    await backend.close()
+                except Exception:
+                    logger.exception("backend close() failed during initialize cleanup")
+                raise
+            self._backend = backend
+            self._initialized = True
+            logger.info("MemoryEngine initialized with backend: %s", self._config.backend)
 
     async def close(self) -> None:
-        """Close the backend and release resources."""
-        if self._backend is not None:
-            await self._backend.close()
-            self._backend = None
+        """Close the backend and release resources. Idempotent."""
+        async with self._lifecycle_lock:
+            backend, self._backend = self._backend, None
             self._initialized = False
+            if backend is not None:
+                await backend.close()
 
     async def __aenter__(self) -> "MemoryEngine":
         await self.initialize()
@@ -165,45 +220,66 @@ class MemoryEngine:
     ) -> list[str]:
         """Store texts with pre-computed embeddings.
 
-        Args:
-            texts: Text content for each vector.
-            embeddings: Pre-computed embeddings (list of vectors).
-            metadatas: Optional metadata for each vector.
-
-        Returns:
-            List of assigned vector IDs.
+        Returns the assigned vector IDs, in input order. A metadata
+        ``id`` is used as-is and must be a non-empty string unique
+        within the batch; otherwise an ID is generated. Length
+        mismatches (including an empty ``metadatas`` for non-empty
+        texts, which used to be silently replaced) raise ValueError
+        before anything is written.
         """
-        if not self._initialized:
-            await self.initialize()
-
+        if isinstance(texts, (str, bytes)) or isinstance(embeddings, (str, bytes)):
+            raise TypeError("texts and embeddings must be sequences, not strings")
+        texts = list(texts)
+        embeddings = list(embeddings)
         if len(texts) != len(embeddings):
             raise ValueError("texts and embeddings must have same length")
-
-        metadatas = metadatas or [{}] * len(texts)
-        if len(metadatas) != len(texts):
-            raise ValueError("metadatas must have same length as texts")
+        if metadatas is None:
+            metadatas = [{} for _ in texts]
+        else:
+            metadatas = list(metadatas)
+            if len(metadatas) != len(texts):
+                raise ValueError("metadatas must have same length as texts")
+        if not texts:
+            return []
 
         import numpy as np
 
         records = []
-        ids = []
+        ids: list[str] = []
+        seen: set[str] = set()
         for i, (text, emb, meta) in enumerate(zip(texts, embeddings, metadatas)):
+            if not isinstance(text, str):
+                raise TypeError(f"text {i} must be a string, got {type(text).__name__}")
+            if not isinstance(meta, Mapping):
+                raise TypeError(f"metadata {i} must be a mapping, got {type(meta).__name__}")
             vector = np.asarray(emb, dtype=np.float32)
             if vector.ndim != 1:
                 raise ValueError(f"Embedding {i} must be 1-D, got shape {vector.shape}")
-
-            vec_id = meta.get("id") or f"vec-{os.urandom(8).hex()}"
+            if vector.shape[0] != self._config.dimension:
+                raise ValueError(
+                    f"Embedding {i} dimension mismatch: expected "
+                    f"{self._config.dimension}, got {vector.shape[0]}"
+                )
+            raw_id = meta.get("id")
+            if raw_id is None:
+                vec_id = f"vec-{os.urandom(8).hex()}"
+            elif isinstance(raw_id, str) and raw_id.strip():
+                vec_id = raw_id
+            else:
+                raise ValueError(f"metadata {i} id must be a non-empty string")
+            if vec_id in seen:
+                raise ValueError(f"duplicate id {vec_id!r} in store batch")
+            seen.add(vec_id)
             ids.append(vec_id)
-
-            record = VectorRecord(
+            records.append(VectorRecord(
                 id=vec_id,
                 vector=vector,
                 metadata=dict(meta),
                 payload={"text": text},
-            )
-            records.append(record)
+            ))
 
-        await self._backend.add(records)
+        await self.initialize()
+        await self.backend.add(records)
         return ids
 
     async def recall(
@@ -214,37 +290,39 @@ class MemoryEngine:
     ) -> list[Fact]:
         """Vector similarity search (semantic recall).
 
-        Args:
-            query_embedding: Query vector.
-            k: Number of results to return.
-            filter: Optional metadata filter.
-
-        Returns:
-            List of Fact objects sorted by relevance.
+        Returns Fact objects sorted by relevance, best first.
         """
-        if not self._initialized:
-            await self.initialize()
-
         import numpy as np
 
         vector = np.asarray(query_embedding, dtype=np.float32)
         if vector.ndim != 1:
             raise ValueError("Query embedding must be 1-D")
+        if vector.shape[0] != self._config.dimension:
+            raise ValueError(
+                f"Query dimension mismatch: expected {self._config.dimension}, "
+                f"got {vector.shape[0]}"
+            )
+        if filter is not None and not isinstance(filter, Mapping):
+            raise TypeError(f"filter must be a mapping or None, got {type(filter).__name__}")
 
-        query = SearchQuery(vector=vector, k=k, filter=dict(filter) if filter else None)
-        results = await self._backend.search(query)
-
+        await self.initialize()
+        query = SearchQuery(
+            vector=vector, k=k, filter=dict(filter) if filter else None
+        )
+        results = await self.backend.search(query)
         return [
             Fact(
                 id=r.record.id,
-                topic=r.record.metadata.get("topic", ""),
-                content=r.record.payload.get("text", ""),
-                ts=r.record.metadata.get("ts", ""),
-                actor=r.record.metadata.get("actor", "agent"),
-                tags=tuple(r.record.metadata.get("tags", [])),
-                priority=r.record.metadata.get("priority", "normal"),
-                epistemic_status=r.record.metadata.get("epistemic_status", "unlabeled"),
-                origin=r.record.metadata.get("origin", "grounded"),
+                topic=_as_str(r.record.metadata.get("topic")),
+                content=_as_str(r.record.payload.get("text")),
+                ts=_as_str(r.record.metadata.get("ts")),
+                actor=_as_str(r.record.metadata.get("actor"), "agent"),
+                tags=_as_tags(r.record.metadata.get("tags")),
+                priority=_as_str(r.record.metadata.get("priority"), "normal"),
+                epistemic_status=_as_str(
+                    r.record.metadata.get("epistemic_status"), "unlabeled"
+                ),
+                origin=_as_str(r.record.metadata.get("origin"), "grounded"),
                 raw=r.record.metadata,
             )
             for r in results
@@ -256,33 +334,38 @@ class MemoryEngine:
         k: int = 10,
         filter: Mapping[str, Any] | None = None,
     ) -> list[Fact]:
-        """Text-based search (requires embedding model).
+        """Text-based search (requires an embedding model).
 
-        Note: This requires an embedding model to be configured.
-        For now, raises DependencyUnavailableError.
+        No embedding model is configured on this engine, so this
+        raises DependencyUnavailableError rather than guessing;
+        use recall() with a pre-computed embedding.
         """
         raise DependencyUnavailableError(
             "Text-based search requires embedding model. Use recall() with pre-computed embeddings."
         )
 
     async def delete(self, ids: Sequence[str]) -> None:
-        """Delete vectors by ID."""
-        if not self._initialized:
-            await self.initialize()
-        await self._backend.delete(list(ids))
+        """Delete vectors by ID. Missing IDs are ignored by the backend."""
+        if isinstance(ids, (str, bytes)):
+            raise TypeError("ids must be a sequence of strings, not a string")
+        ids = list(ids)
+        for id_ in ids:
+            if not isinstance(id_, str) or not id_.strip():
+                raise ValueError("ids must be non-empty strings")
+        if not ids:
+            return
+        await self.initialize()
+        await self.backend.delete(ids)
 
     async def compact(self) -> None:
         """Compact the index (reclaim deleted space, rebuild)."""
-        if not self._initialized:
-            await self.initialize()
-        await self._backend.compact()
+        await self.initialize()
+        await self.backend.compact()
 
     async def stats(self) -> Mapping[str, Any]:
         """Get engine and backend statistics."""
-        if not self._initialized:
-            await self.initialize()
-
-        backend_stats = await self._backend.stats()
+        await self.initialize()
+        backend_stats = await self.backend.stats()
         return {
             "backend": self._config.backend,
             "backend_name": backend_stats.backend_name,
@@ -295,34 +378,33 @@ class MemoryEngine:
         }
 
     def health(self) -> HealthReport:
-        """Readiness probe: is the backend available and healthy?"""
-        if not self._initialized or self._backend is None:
-            return HealthReport(
-                healthy=False,
-                store_path="",
-                ledger_records=0,
-                indexes={},
-                config=self._config.__dict__ if hasattr(self._config, "__dict__") else {},
-                backend=self._config.backend,
-            )
+        """Readiness probe based on actual engine state.
 
-        try:
-            # Try a quick operation to verify backend is responsive
-            # Note: This is synchronous; for async health check use stats()
-            return HealthReport(
-                healthy=True,
-                store_path="",
-                ledger_records=0,
-                indexes={},
-                config={},
-                backend=self._config.backend,
+        Synchronous, so it reports initialization state and the
+        non-secret config summary only; it does not claim a backend
+        round-trip it did not perform (the old version returned
+        healthy=True with empty config/indexes unconditionally once
+        initialized). Use stats() for live backend numbers.
+        """
+        store_path = ""
+        if self._config.backend == "faiss":
+            store_path = str(
+                self._config.extra.get("store_path")
+                or os.environ.get("MEM20_STORE_PATH", "~/.mem20/store")
             )
-        except Exception as e:
-            return HealthReport(
-                healthy=False,
-                store_path="",
-                ledger_records=0,
-                indexes={"error": str(e)},
-                config={},
-                backend=self._config.backend,
-            )
+        return HealthReport(
+            healthy=self._initialized and self._backend is not None,
+            store_path=store_path,
+            # This engine has no ledger; -1 = not applicable, not empty.
+            ledger_records=-1,
+            indexes={
+                "backend": self._config.backend,
+                "initialized": self._initialized,
+            },
+            config={
+                "backend": self._config.backend,
+                "dimension": self._config.dimension,
+                "faiss_index_type": self._config.faiss_index_type,
+            },
+            backend=self._config.backend,
+        )

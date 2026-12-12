@@ -1,31 +1,72 @@
-"""Conformance test suite for VectorBackend implementations.
+"""Conformance test suite for VectorBackend implementations (#439).
 
-All vector backends must pass these tests. Parametrized by backend name.
+All vector backends must pass these tests. ``--backend`` accepts a
+comma-separated list and every named backend is parametrized for real
+(see ``pytest_generate_tests`` in conftest.py):
 
-Run with:
     pytest tests/backends/conformance.py -v --backend=faiss,memory
+
+An explicitly requested backend that is not registered FAILS the suite
+instead of skipping: a green run must mean the named backend was
+actually tested, never that it was absent (the old skip let CI report
+conformance for pgvector/qdrant, which do not exist in-tree).
+
+Scale: the issue's headline numbers (1M vectors / 1000 latency queries,
+10 writers x 10k) are the production-scale targets. CI defaults are
+scaled down so the gate finishes in minutes; the environment variables
+``MEM20_CONFORMANCE_LATENCY_VECTORS``, ``MEM20_CONFORMANCE_LATENCY_QUERIES``,
+``MEM20_CONFORMANCE_LATENCY_P99_MS`` and
+``MEM20_CONFORMANCE_PER_WRITER`` raise them back to spec scale for
+nightly/manual runs. The scale actually used is printed by each test.
 """
 
 from __future__ import annotations
 
 import asyncio
+import os
 import time
-from typing import Any
+from typing import Any, Optional
 
 import numpy as np
 import pytest
 import pytest_asyncio
 
+from memory_engine.backends import UNAVAILABLE_BACKENDS
 from memory_engine.backends.base import BackendConfig, SearchQuery, VectorBackend, VectorRecord
 from memory_engine.backends.registry import registry
 
 
+def _env_positive_int(name: str, default: int) -> int:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        pytest.fail(f"{name}={raw!r} is not an integer")
+    if value <= 0:
+        pytest.fail(f"{name}={value} must be positive")
+    return value
+
+
+def _config_for(
+    backend_name: str, dimension: int, store_path: Optional[str] = None
+) -> BackendConfig:
+    extra: dict[str, Any] = {"store_path": store_path} if store_path else {}
+    if backend_name == "faiss":
+        return BackendConfig(
+            backend=backend_name, dimension=dimension,
+            faiss_index_type="HNSW32", extra=extra,
+        )
+    if backend_name == "memory":
+        return BackendConfig(
+            backend=backend_name, dimension=dimension,
+            memory_backend="flat", extra=extra,
+        )
+    return BackendConfig(backend=backend_name, dimension=dimension, extra=extra)
+
+
 # ─── Fixtures ───
-
-@pytest.fixture(scope="session")
-def backend_names(request: pytest.FixtureRequest) -> list[str]:
-    return [name.strip() for name in request.config.getoption("--backend").split(",")]
-
 
 @pytest.fixture(scope="session")
 def dimension() -> int:
@@ -34,25 +75,28 @@ def dimension() -> int:
 
 @pytest_asyncio.fixture(scope="function")
 async def backend(backend_name: str, dimension: int) -> VectorBackend:
-    """Create and initialize a fresh backend for each test."""
+    """Create and initialize a fresh backend for each test.
+
+    ``backend_name`` is parametrized from ``--backend`` in conftest.py.
+    A requested-but-unregistered backend is a failure, not a skip.
+    """
     if backend_name not in registry:
-        pytest.skip(f"Backend '{backend_name}' not registered")
-    if backend_name == "faiss":
-        config = BackendConfig(backend=backend_name, dimension=dimension, faiss_index_type="HNSW32")
-    elif backend_name == "memory":
-        config = BackendConfig(backend=backend_name, dimension=dimension, memory_backend="flat")
-    else:
-        config = BackendConfig(backend=backend_name, dimension=dimension)
+        reason = (
+            UNAVAILABLE_BACKENDS.get(backend_name)
+            or registry.discovery_errors.get(backend_name)
+            or "not registered"
+        )
+        pytest.fail(
+            f"Requested backend '{backend_name}' is not available: {reason}. "
+            f"Registered backends: {registry.list()}. Refusing to skip an "
+            "explicitly requested backend — a green conformance run must "
+            "mean this backend was actually tested."
+        )
+    config = _config_for(backend_name, dimension)
     b = registry.create(config)
     await b.initialize(config)
     yield b
     await b.close()
-
-
-@pytest.fixture(scope="function")
-def backend_name(backend_names: list[str]) -> str:
-    """Parametrize tests across backends."""
-    return backend_names[0] if backend_names else "memory"
 
 
 # ─── Helpers ───
@@ -116,7 +160,9 @@ class TestBackendConformance:
         query = SearchQuery(vector=rand_vec(768), k=10, filter={"tag": "tagA"})
         results = await backend.search(query)
 
-        assert len(results) <= 10
+        # 50 records match, so a working exact-match filter fills k=10
+        # entirely with matching records (not merely "at most 10").
+        assert len(results) == 10
         assert all(r.record.metadata.get("tag") == "tagA" for r in results)
 
     @pytest.mark.asyncio
@@ -135,9 +181,16 @@ class TestBackendConformance:
         ]
         await backend.add(records)
 
-        # Backend-specific expression (e.g., SQL WHERE, Lucene)
-        # This test is backend-specific; override in backend-specific test file
-        pytest.skip("Filter expression syntax is backend-specific")
+        # Filter-expression syntax is backend-specific (SQL WHERE,
+        # Lucene, ...), so this suite defines no generic expression.
+        # A backend claiming supports_filter_expr must therefore not
+        # pass here vacuously: fail until a conformance expression for
+        # it is defined and asserted.
+        pytest.fail(
+            f"Backend '{backend.name}' claims supports_filter_expr but no "
+            "conformance filter expression is defined for it; refusing a "
+            "vacuous pass"
+        )
 
     @pytest.mark.asyncio
     async def test_payload_storage(self, backend: VectorBackend) -> None:
@@ -190,10 +243,14 @@ class TestBackendConformance:
         results = await backend.search(SearchQuery(vector=rand_vec(768), k=20))
         remaining_ids = {r.record.id for r in results}
         deleted_ids = {r.id for r in records[:10]}
+        survivor_ids = {r.id for r in records[10:]}
 
-        # Deleted IDs should not appear (or appear with low score if soft delete)
-        # At minimum, verify they're not in top results
-        assert not any(r.record.id in deleted_ids for r in results[:5])
+        # Deleted IDs must not appear anywhere in search results, and
+        # every survivor must still be there.
+        assert remaining_ids == survivor_ids
+        assert not (remaining_ids & deleted_ids)
+        assert (await backend.stats()).num_vectors == 10
+        assert await backend.get([r.id for r in records[:10]]) == [None] * 10
 
     @pytest.mark.asyncio
     async def test_update(self, backend: VectorBackend) -> None:
@@ -230,87 +287,134 @@ class TestBackendConformance:
         backup_path = tmp_path / "backup"
         await backend.backup(str(backup_path))
 
-        # Create new backend instance and restore
-        config = BackendConfig(backend=backend.name, dimension=768)
+        # Restore into a brand-new instance on a fresh store. Sharing
+        # the original store would let a persistent backend "restore"
+        # data it had simply loaded from disk, passing even with a
+        # broken backup.
+        config = _config_for(
+            backend.name, 768, store_path=str(tmp_path / "restored-store")
+        )
         new_backend = registry.create(config)
         await new_backend.initialize(config)
-        await new_backend.restore(str(backup_path))
+        try:
+            assert (await new_backend.stats()).num_vectors == 0
+            await new_backend.restore(str(backup_path))
 
-        # Verify data restored
-        results = await new_backend.search(SearchQuery(vector=rand_vec(768), k=10))
-        assert len(results) == 10
+            # Every record came back, exactly.
+            assert (await new_backend.stats()).num_vectors == 100
+            get_results = await new_backend.get([r.id for r in records])
+            for original, restored in zip(records, get_results):
+                assert restored is not None, f"{original.id} missing after restore"
+                assert restored.metadata == original.metadata
+                assert restored.payload == original.payload
+                np.testing.assert_allclose(
+                    restored.vector, original.vector, rtol=1e-6, atol=1e-6
+                )
 
-        # Check specific records exist
-        get_results = await new_backend.get([records[0].id, records[50].id])
-        assert get_results[0] is not None
-        assert get_results[0].id == records[0].id
-        assert get_results[1] is not None
-        assert get_results[1].id == records[50].id
-
-        await new_backend.close()
+            # And the restored index is searchable: a record's own
+            # vector finds itself at rank 0.
+            results = await new_backend.search(
+                SearchQuery(vector=records[50].vector, k=10)
+            )
+            assert len(results) == 10
+            assert results[0].record.id == records[50].id
+        finally:
+            await new_backend.close()
 
     @pytest.mark.asyncio
     async def test_recall_at_k(self, backend: VectorBackend) -> None:
-        """Ground-truth recall@10 >= 0.95 for HNSW backends."""
-        if backend.name not in ("faiss", "memory", "qdrant", "milvus", "lancedb"):
-            pytest.skip("Recall test only for ANN backends")
+        """Ground-truth recall@10 >= 0.95 against brute-force cosine.
 
+        Runs for every backend: exact backends must score 1.0 and ANN
+        backends at least 0.95. (The old version only checked that a
+        queried record appeared in its own top-10, which is not
+        recall@10, and skipped by backend name.)
+        """
+        np.random.seed(439)
         n = 5000
         records = make_records(n, 768)
         await backend.add(records)
 
-        # Use a subset for queries
-        query_records = records[:100]
-        total_recall = 0
-        total_queries = 0
-
-        for qr in query_records:
-            results = await backend.search(SearchQuery(vector=qr.vector, k=10))
+        matrix = np.stack([r.vector for r in records])  # unit-norm rows
+        queries = [rand_vec(768) for _ in range(50)]
+        recalls = []
+        for query in queries:
+            truth = {
+                records[i].id
+                for i in np.argsort(-(matrix @ query))[:10]
+            }
+            results = await backend.search(SearchQuery(vector=query, k=10))
             found_ids = {r.record.id for r in results}
-            total_recall += 1 if qr.id in found_ids else 0
-            total_queries += 1
+            recalls.append(len(found_ids & truth) / 10)
 
-        recall = total_recall / total_queries
+        recall = sum(recalls) / len(recalls)
+        print(f"Backend {backend.name}: recall@10={recall:.3f} over {n} vectors")
         assert recall >= 0.95, f"Recall@10 = {recall:.3f} < 0.95"
 
     @pytest.mark.asyncio
     async def test_latency_p99(self, backend: VectorBackend) -> None:
-        """Latency p99 < 50ms for 100k vectors (HNSW backends)."""
-        # Only run on backends that use ANN (HNSW, IVF, etc.)
-        # Memory backend in flat mode is not ANN
+        """Latency p99 under threshold for ANN (HNSW) backends.
+
+        Issue target: p99 < 50ms over 1M vectors / 1000 queries. The
+        CI default keeps the 50ms threshold but scales the corpus to
+        5k vectors / 200 queries (adding 50k HNSW vectors made this
+        single test dominate the suite); set
+        MEM20_CONFORMANCE_LATENCY_VECTORS=1000000 and
+        MEM20_CONFORMANCE_LATENCY_QUERIES=1000 for the spec-scale run.
+        Query vectors are generated before timing so generation cost
+        is not billed to the backend.
+        """
+        # Memory backend in flat mode is exact search, not ANN; the
+        # latency target is an ANN/HNSW property.
         ann_backends = ("faiss", "qdrant", "milvus", "lancedb")
         if backend.name not in ann_backends:
             pytest.skip("Latency test only for ANN backends")
 
-        n = 50000  # Smaller for CI
+        n = _env_positive_int("MEM20_CONFORMANCE_LATENCY_VECTORS", 5000)
+        n_queries = _env_positive_int("MEM20_CONFORMANCE_LATENCY_QUERIES", 200)
+        p99_budget_ms = _env_positive_int("MEM20_CONFORMANCE_LATENCY_P99_MS", 50)
+        np.random.seed(440)
         records = make_records(n, 768)
         await backend.add(records)
+        queries = [rand_vec(768) for _ in range(n_queries)]
 
-        # Warm up
-        for _ in range(10):
-            await backend.search(SearchQuery(vector=rand_vec(768), k=10))
+        for query in queries[:10]:  # warm up
+            await backend.search(SearchQuery(vector=query, k=10))
 
-        # Measure
+        # Median of 3 runs per query: a single scheduler hiccup on a
+        # shared CI runner otherwise lands in p99 and fails the gate
+        # for reasons unrelated to the backend.
         latencies = []
-        for _ in range(200):
-            start = time.perf_counter()
-            await backend.search(SearchQuery(vector=rand_vec(768), k=10))
-            latencies.append((time.perf_counter() - start) * 1000)  # ms
+        for query in queries:
+            runs = []
+            for _ in range(3):
+                start = time.perf_counter()
+                await backend.search(SearchQuery(vector=query, k=10))
+                runs.append((time.perf_counter() - start) * 1000)  # ms
+            latencies.append(sorted(runs)[1])
 
         latencies.sort()
-        p99 = latencies[int(0.99 * len(latencies))]
+        p99 = latencies[min(len(latencies) - 1, int(0.99 * len(latencies)))]
         p50 = latencies[len(latencies) // 2]
 
-        print(f"Backend {backend.name}: p50={p50:.1f}ms, p99={p99:.1f}ms")
-
-        # Relaxed for CI; production should be < 50ms p99
-        assert p99 < 200, f"p99 latency {p99:.1f}ms exceeds threshold"
+        print(
+            f"Backend {backend.name}: n={n} queries={n_queries} "
+            f"p50={p50:.1f}ms p99={p99:.1f}ms budget={p99_budget_ms}ms"
+        )
+        assert p99 < p99_budget_ms, (
+            f"p99 latency {p99:.1f}ms exceeds {p99_budget_ms}ms "
+            f"at n={n}, queries={n_queries}"
+        )
 
     @pytest.mark.asyncio
     async def test_concurrent_writes(self, backend: VectorBackend) -> None:
-        """10 concurrent writers, 1000 vectors each, no data loss."""
+        """10 concurrent writers, no data loss.
+
+        CI default is 1000 vectors per writer; the issue's 10k per
+        writer is MEM20_CONFORMANCE_PER_WRITER=10000.
+        """
         n_writers = 10
-        n_per_writer = 1000
+        n_per_writer = _env_positive_int("MEM20_CONFORMANCE_PER_WRITER", 1000)
 
         async def writer(writer_id: int) -> list[str]:
             records = [
@@ -325,12 +429,18 @@ class TestBackendConformance:
             await backend.add(records)
             return [r.id for r in records]
 
-        await asyncio.gather(*[writer(i) for i in range(n_writers)])
+        written = await asyncio.gather(*[writer(i) for i in range(n_writers)])
 
-        # Verify all written
+        # Verify all written: exact count, and every writer's first and
+        # last record is retrievable (count alone could hide one
+        # writer's records overwriting another's).
         stats = await backend.stats()
         expected = n_writers * n_per_writer
         assert stats.num_vectors == expected, f"Expected {expected} vectors, got {stats.num_vectors}"
+        probe_ids = [ids[0] for ids in written] + [ids[-1] for ids in written]
+        probes = await backend.get(probe_ids)
+        assert all(p is not None for p in probes)
+        assert [p.id for p in probes] == probe_ids
 
     @pytest.mark.asyncio
     async def test_stats(self, backend: VectorBackend) -> None:
@@ -362,17 +472,36 @@ class TestBackendConformance:
 
     @pytest.mark.asyncio
     async def test_compact(self, backend: VectorBackend) -> None:
+        """Compact preserves exactly the survivors, still searchable.
+
+        The old assertion (``after <= before``) passed even when
+        compact destroyed every vector — the exact #437 faiss bug.
+        """
         records = make_records(100, 768)
         await backend.add(records)
+        deleted, survivors = records[:50], records[50:]
+        await backend.delete([r.id for r in deleted])
+        assert (await backend.stats()).num_vectors == 50
 
-        await backend.delete([r.id for r in records[:50]])
-
-        stats_before = await backend.stats()
         await backend.compact()
-        stats_after = await backend.stats()
 
-        # After compact, deleted vectors should be gone
-        assert stats_after.num_vectors <= stats_before.num_vectors
+        # Equality, not <=: compact must lose nothing and resurrect
+        # nothing.
+        assert (await backend.stats()).num_vectors == 50
+        got = await backend.get([r.id for r in survivors])
+        assert [g.id if g is not None else None for g in got] == [
+            r.id for r in survivors
+        ]
+        assert await backend.get([r.id for r in deleted]) == [None] * 50
+
+        # Survivors remain searchable after the rebuild: each sampled
+        # survivor finds itself at rank 0, and a full-width search
+        # returns exactly the survivor set.
+        for sample in (survivors[0], survivors[len(survivors) // 2], survivors[-1]):
+            results = await backend.search(SearchQuery(vector=sample.vector, k=5))
+            assert results[0].record.id == sample.id
+        results = await backend.search(SearchQuery(vector=rand_vec(768), k=50))
+        assert {r.record.id for r in results} == {r.id for r in survivors}
 
     @pytest.mark.asyncio
     async def test_dimension_mismatch_raises(self, backend: VectorBackend) -> None:

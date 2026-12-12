@@ -197,7 +197,11 @@ class BackendConfig:
     faiss_index_type: str = "HNSW32"
     faiss_metric: str = "cosine"
     faiss_nprobe: int = 16
-    faiss_ef_search: int = 64
+    # 256, not 64: measured recall@10 on 5k isotropic 768-dim vectors
+    # (HNSW32, efConstruction=128) was 0.79 at efSearch=64 — below the
+    # conformance floor of 0.95 — vs 0.994 at 256 (#439). The cost is
+    # search time, still single-digit ms at that scale.
+    faiss_ef_search: int = 256
     faiss_ef_construction: int = 128
 
     # pgvector-specific

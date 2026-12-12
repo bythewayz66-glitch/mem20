@@ -7465,3 +7465,12 @@ work from an installed wheel — that was the real packaging gap.
   Python 3.10 was correctly refused by install.sh (requires
   >= 3.11) — container now installs deadsnakes Python 3.11,
   keeping glibc 2.35. Next CI run is the acceptance evidence.
+  Follow-through: pillow added after run 48945370965 (1 failure
+  left, PIL); deadsnakes hung in run 48946213575, replaced with
+  standalone CPython 3.12; its venv ensurepip failed in run
+  48948117112, so the container also provides uv (supported
+  install.sh front door). **CI run 48948704083 GREEN, all
+  three jobs**: gates + full suite, wheel build + clean-venv
+  smoke (manylinux_2_35 wheel), install.sh in clean
+  ubuntu:22.04 container. Slice 7 acceptance evidence complete;
+  publish day remains Jesse's go-aheads.

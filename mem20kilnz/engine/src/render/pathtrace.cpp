@@ -62,6 +62,16 @@ struct TriMat {
     float sss_scale = 0.2f;
     int tex_base = -1;
     int tex_mr = -1;
+    int tex_normal = -1;
+    int tex_occlusion = -1;
+    int tex_emissive = -1;
+    float normal_scale = 1.0f;
+    float occlusion_strength = 1.0f;
+    /// Effective values at a hit, filled by FlatScene::at:
+    /// `occlusion` is the indirect-light multiplier (1 = unoccluded)
+    /// and `emissive_rgb` the emitted radiance before throughput.
+    float occlusion = 1.0f;
+    Vec3 emissive_rgb{0, 0, 0};
 };
 
 struct Tri {
@@ -141,6 +151,11 @@ struct FlatScene {
                 tm.sss_scale = std::max(1e-4f, m.sss_scale);
                 tm.tex_base = m.tex_base_color;
                 tm.tex_mr = m.tex_metallic_roughness;
+                tm.tex_normal = m.tex_normal;
+                tm.tex_occlusion = m.tex_occlusion;
+                tm.tex_emissive = m.tex_emissive;
+                tm.normal_scale = m.normal_scale;
+                tm.occlusion_strength = std::clamp(m.occlusion_strength, 0.0f, 1.0f);
             }
             const int mi = static_cast<int>(mats.size());
             mats.push_back(tm);
@@ -170,7 +185,8 @@ struct FlatScene {
             return false;
         }
         for (const TriMat& m : mats) {
-            for (int ti : {m.tex_base, m.tex_mr}) {
+            for (int ti : {m.tex_base, m.tex_mr, m.tex_normal, m.tex_occlusion,
+                           m.tex_emissive}) {
                 if (ti < 0 || ti >= static_cast<int>(scene.textures.size())) continue;
                 if (tex_cache.count(ti)) continue;
                 DecodedTex dt;
@@ -190,12 +206,16 @@ struct FlatScene {
         return true;
     }
 
-    // Effective material at a hit: albedo times the base-colour texture
-    // (bilinear, repeat wrap), roughness/metallic from the
-    // metallic-roughness texture when one decoded (glTF: green =
-    // roughness, blue = metallic). Normal, occlusion and emissive
-    // textures are not sampled by this slice — named here so the gap
-    // is visible, not discovered later.
+    // Effective material at a hit (v4.5 slice 5 completes the slot
+    // set): albedo times the base-colour texture (bilinear, repeat
+    // wrap), roughness/metallic from the metallic-roughness texture
+    // (glTF: green = roughness, blue = metallic), occlusion from the
+    // occlusion texture's red channel with glTF strength semantics
+    // (ao = 1 + strength * (r - 1)), and emissive radiance =
+    // emission * emissive texture (sRGB-decoded) when one decoded,
+    // else emission * albedo — the pre-slice behaviour, so scenes
+    // without an emissive map render unchanged. The normal texture
+    // is sampled by perturb_normal below, which needs the triangle.
     TriMat at(const Tri& t, float u, float v, float w) const {
         TriMat m = mats[t.mat];
         const Vec2 uv{t.uva.x * u + t.uvb.x * v + t.uvc.x * w,
@@ -213,7 +233,72 @@ struct FlatScene {
                 m.metallic = std::clamp(s.z, 0.0f, 1.0f);
             }
         }
+        m.occlusion = 1.0f;
+        if (m.tex_occlusion >= 0) {
+            auto it = tex_cache.find(m.tex_occlusion);
+            if (it != tex_cache.end() && it->second.ok) {
+                const float r = std::clamp(sample_tex(it->second, uv, true).x,
+                                           0.0f, 1.0f);
+                m.occlusion = std::clamp(
+                    1.0f + m.occlusion_strength * (r - 1.0f), 0.0f, 1.0f);
+            }
+        }
+        m.emissive_rgb = m.albedo * m.emission;
+        if (m.tex_emissive >= 0 && m.emission > 0.0f) {
+            auto it = tex_cache.find(m.tex_emissive);
+            if (it != tex_cache.end() && it->second.ok)
+                m.emissive_rgb =
+                    srgb_to_linear(sample_tex(it->second, uv, true)) * m.emission;
+        }
         return m;
+    }
+
+    /// Tangent-space normal mapping (v4.5 slice 5): sample the normal
+    /// texture at the hit UV, scale tangent XY by the material's
+    /// normal_scale (glTF normalTexture.scale semantics, the same
+    /// quantity the v4.5 slice 2 gate measures), and rotate into
+    /// world space with the triangle's UV-gradient tangent frame,
+    /// orthogonalised against the shading normal `n`. The frame's
+    /// handedness follows the UV determinant, so mirrored UVs flip
+    /// the bitangent instead of inverting the relief. Returns `n`
+    /// unchanged when there is no decoded normal map, the UVs are
+    /// degenerate, or the perturbed normal would face away from the
+    /// viewer (a shading normal behind the surface only makes black
+    /// pixels and NaNs downstream). Normal texels are linear data:
+    /// no sRGB decode.
+    Vec3 perturb_normal(const Tri& t, float u, float v, float w, Vec3 n,
+                        Vec3 view) const {
+        const TriMat& m = mats[t.mat];
+        if (m.tex_normal < 0) return n;
+        auto it = tex_cache.find(m.tex_normal);
+        if (it == tex_cache.end() || !it->second.ok) return n;
+        const Vec2 uv{t.uva.x * u + t.uvb.x * v + t.uvc.x * w,
+                      t.uva.y * u + t.uvb.y * v + t.uvc.y * w};
+        const Vec3 s = sample_tex(it->second, uv, true);
+        Vec3 tn{s.x * 2.0f - 1.0f, s.y * 2.0f - 1.0f, s.z * 2.0f - 1.0f};
+        tn.x *= m.normal_scale;
+        tn.y *= m.normal_scale;
+        if (length(tn) < 1e-9f) return n;
+        tn = normalize(tn);
+        const Vec3 e1 = t.b - t.a;
+        const Vec3 e2 = t.c - t.a;
+        const float du1 = t.uvb.x - t.uva.x, dv1 = t.uvb.y - t.uva.y;
+        const float du2 = t.uvc.x - t.uva.x, dv2 = t.uvc.y - t.uva.y;
+        const float det = du1 * dv2 - du2 * dv1;
+        if (std::fabs(det) < 1e-12f) return n;
+        const float inv = 1.0f / det;
+        Vec3 tangent = (e1 * dv2 - e2 * dv1) * inv;
+        Vec3 bitangent = (e2 * du1 - e1 * du2) * inv;
+        tangent = tangent - n * dot(n, tangent);
+        if (length(tangent) < 1e-12f) return n;
+        tangent = normalize(tangent);
+        bitangent = bitangent - n * dot(n, bitangent) -
+                    tangent * dot(tangent, bitangent);
+        if (length(bitangent) < 1e-12f) return n;
+        bitangent = normalize(bitangent);
+        const Vec3 pn = normalize(tangent * tn.x + bitangent * tn.y + n * tn.z);
+        if (dot(pn, view) <= 0.0f) return n;
+        return pn;
     }
 };
 
@@ -684,9 +769,12 @@ DirectOut direct_light(Vec3 p, Vec3 n, Vec3 v, const TriMat& m, const PTContext&
     }
     // Environment diffuse irradiance, added to the diffuse lobe. The
     // specular env term lives in env_specular and is added by the
-    // caller, because it needs the view direction.
+    // caller, because it needs the view direction. The occlusion
+    // map scales this indirect term (glTF semantics: occlusion
+    // attenuates indirect light, never direct punctual light).
     if (ctx.env.enabled)
-        out.diffuse = out.diffuse + diff * (1.0f / 3.14159265f) * env_irradiance(ctx.env, n);
+        out.diffuse = out.diffuse + diff * (1.0f / 3.14159265f) *
+                                        env_irradiance(ctx.env, n) * m.occlusion;
     return out;
 }
 
@@ -939,14 +1027,19 @@ PathResult trace_path(const PTContext& ctx, Ray ray, int bounces, Rng& rng, floa
         if (dot(n, ray.d) > 0.0f) n = n * -1.0f;  // triangles are double-sided
         const Vec3 v = ray.d * -1.0f;
         const TriMat m = flat.at(t, w, hit.u, hit.v);
+        // Normal map perturbs the shading normal for everything
+        // below: direct light, environment, SSS entry and the
+        // bounce direction all see the same surface.
+        n = flat.perturb_normal(t, w, hit.u, hit.v, n, v);
         if (b == 0) res.depth = std::clamp(hit.t / depth_far, 0.0f, 1.0f);
-        if (m.emission > 0.0f) res.emission = res.emission + throughput * (m.albedo * m.emission);
+        if (m.emission > 0.0f) res.emission = res.emission + throughput * m.emissive_rgb;
         const DirectOut dl = direct_light(p, n, v, m, ctx, false);
         res.diffuse = res.diffuse + throughput * dl.diffuse;
         res.specular = res.specular + throughput * dl.specular;
         if (ctx.env.enabled) {
             const Vec3 r = reflect(v, n);
-            res.specular = res.specular + throughput * env_specular(ctx.env, r, v, n, m);
+            res.specular = res.specular + throughput * m.occlusion *
+                                              env_specular(ctx.env, r, v, n, m);
         }
         if (b == 0) {
             const DirectOut no_shadow = direct_light(p, n, v, m, ctx, true);
@@ -978,6 +1071,11 @@ PathResult trace_path(const PTContext& ctx, Ray ray, int bounces, Rng& rng, floa
             }
         }
         if (b == bounces) break;
+        // Occlusion attenuates indirect light: everything this path
+        // gathers from further bounces is indirect at this surface,
+        // so the throughput carries the factor from here on. Direct
+        // light and emission at this hit were already added unscaled.
+        throughput = throughput * m.occlusion;
         const Vec3 f0 = lerp(Vec3{0.04f, 0.04f, 0.04f}, m.albedo, m.metallic);
         const Vec3 diff = m.albedo * (1.0f - m.metallic);
         const float wd = luminance(diff);
@@ -1024,12 +1122,14 @@ PTCam make_pt_cam(const Scene& scene, int w, int h) {
     Vec3 eye{4.2f, 2.8f, 5.4f};
     Vec3 center{0, 0.4f, 0};
     float fov = 50.0f;
+    float roll_deg = 0.0f;
     const int ci = scene.active_camera;
     if (ci >= 0 && ci < static_cast<int>(scene.nodes.size()) && scene.nodes[ci].type == NodeType::Camera) {
         const Node& n = scene.nodes[ci];
         eye = n.translation;
         center = eye + camera_forward(n.rotation_deg);
         fov = n.fov_deg;
+        roll_deg = n.rotation_deg.z;
     } else {
         Vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
         bool any = false;
@@ -1051,6 +1151,14 @@ PTCam make_pt_cam(const Scene& scene, int w, int h) {
     const Vec3 up_hint = std::fabs(c.fwd.y) > 0.999f ? Vec3{0, 0, -1} : Vec3{0, 1, 0};
     c.right = normalize(cross(c.fwd, up_hint));
     c.up = cross(c.right, c.fwd);
+    if (roll_deg != 0.0f) {
+        // Same convention as camera_up: positive roll tips the top
+        // of the camera toward screen-right.
+        const float roll = deg2rad(roll_deg);
+        const Vec3 r0 = c.right, u0 = c.up;
+        c.right = r0 * std::cos(roll) - u0 * std::sin(roll);
+        c.up = u0 * std::cos(roll) + r0 * std::sin(roll);
+    }
     c.tan_half = std::tan(deg2rad(fov) * 0.5f);
     return c;
 }

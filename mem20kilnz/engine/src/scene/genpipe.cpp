@@ -2299,7 +2299,16 @@ bool encode_jpeg_rgb(const std::vector<uint8_t>& rgb, int w, int h, std::vector<
 }
 
 bool write_mjpeg_avi(const std::string& path, const std::vector<std::vector<uint8_t>>& frames_rgb,
-                     int w, int h, int fps, std::string& err) {
+                     int w, int h, int fps, std::string& err,
+                     const AviAudio* audio) {
+    const bool has_audio = audio != nullptr && !audio->samples.empty() &&
+                           audio->sample_rate > 0 && audio->channels > 0;
+    const uint32_t audio_block = has_audio
+        ? static_cast<uint32_t>(audio->channels) * 2u : 0;
+    const uint32_t audio_frames = has_audio
+        ? static_cast<uint32_t>(audio->samples.size() /
+                                static_cast<size_t>(audio->channels))
+        : 0;
     if (frames_rgb.empty()) {
         err = "no frames to write";
         return false;
@@ -2331,7 +2340,7 @@ bool write_mjpeg_avi(const std::string& path, const std::vector<std::vector<uint
     avi_u32(out, 0x10);                                                // AVIF_HASINDEX
     avi_u32(out, static_cast<uint32_t>(jpegs.size()));                // total frames
     avi_u32(out, 0);                                                   // initial frames
-    avi_u32(out, 1);                                                   // streams
+    avi_u32(out, has_audio ? 2 : 1);                                   // streams
     uint32_t max_jpeg = 0;
     for (const auto& j : jpegs) max_jpeg = std::max(max_jpeg, static_cast<uint32_t>(j.size()));
     avi_u32(out, max_jpeg);  // suggested buffer size
@@ -2379,6 +2388,44 @@ bool write_mjpeg_avi(const std::string& path, const std::vector<std::vector<uint
     avi_u32(out, 0);
     avi_u32(out, 0);
     avi_patch_u32(out, strl_size_at, static_cast<uint32_t>(out.size() - strl_size_at - 4));
+    if (has_audio) {
+        // Audio strl: PCM stream header + WAVEFORMATEX.
+        avi_tag(out, "LIST");
+        size_t astrl_size_at = out.size();
+        avi_u32(out, 0);
+        avi_tag(out, "strl");
+        avi_tag(out, "strh");
+        avi_u32(out, 56);
+        avi_tag(out, "auds");
+        avi_u32(out, 0);  // handler (PCM: none)
+        avi_u32(out, 0);  // flags
+        avi_u16(out, 0);  // priority
+        avi_u16(out, 0);  // language
+        avi_u32(out, 0);  // initial frames
+        avi_u32(out, audio_block);  // scale = block align
+        avi_u32(out, static_cast<uint32_t>(audio->sample_rate) * audio_block);  // rate = avg bytes/sec
+        avi_u32(out, 0);            // start
+        avi_u32(out, audio_frames); // length in sample frames
+        avi_u32(out, static_cast<uint32_t>(audio->sample_rate) * audio_block /
+                         static_cast<uint32_t>(std::max(1, fps)) + audio_block);  // suggested buffer
+        avi_u32(out, 0);            // quality
+        avi_u32(out, audio_block);  // sample size
+        avi_u16(out, 0);
+        avi_u16(out, 0);
+        avi_u16(out, 0);
+        avi_u16(out, 0);
+        avi_tag(out, "strf");
+        avi_u32(out, 18);  // WAVEFORMATEX size
+        avi_u16(out, 1);   // WAVE_FORMAT_PCM
+        avi_u16(out, static_cast<uint16_t>(audio->channels));
+        avi_u32(out, static_cast<uint32_t>(audio->sample_rate));
+        avi_u32(out, static_cast<uint32_t>(audio->sample_rate) * audio_block);
+        avi_u16(out, static_cast<uint16_t>(audio_block));
+        avi_u16(out, 16);  // bits per sample
+        avi_u16(out, 0);   // cbSize
+        avi_patch_u32(out, astrl_size_at,
+                      static_cast<uint32_t>(out.size() - astrl_size_at - 4));
+    }
     avi_patch_u32(out, hdrl_size_at, static_cast<uint32_t>(out.size() - hdrl_size_at - 4));
     // movi LIST
     avi_tag(out, "LIST");
@@ -2386,24 +2433,57 @@ bool write_mjpeg_avi(const std::string& path, const std::vector<std::vector<uint
     avi_u32(out, 0);
     avi_tag(out, "movi");
     struct IdxEntry {
+        const char* tag;
         uint32_t offset;
         uint32_t size;
     };
     std::vector<IdxEntry> idx;
-    for (const auto& jpg : jpegs) {
+    for (size_t fi = 0; fi < jpegs.size(); ++fi) {
+        const auto& jpg = jpegs[fi];
         uint32_t chunk_start = static_cast<uint32_t>(out.size());
         avi_tag(out, "00dc");
         avi_u32(out, static_cast<uint32_t>(jpg.size()));
-        idx.push_back({chunk_start, static_cast<uint32_t>(jpg.size())});
+        idx.push_back({"00dc", chunk_start, static_cast<uint32_t>(jpg.size())});
         out.insert(out.end(), jpg.begin(), jpg.end());
         if (jpg.size() % 2 == 1) out.push_back(0);
+        if (has_audio) {
+            // One audio chunk per video frame; boundaries on the
+            // exact sample grid round(i * sample_rate / fps), the
+            // last chunk carrying any remainder past the final frame.
+            const double spf = static_cast<double>(audio->sample_rate) /
+                               std::max(1, fps);
+            const uint32_t begin = static_cast<uint32_t>(
+                std::llround(static_cast<double>(fi) * spf));
+            uint32_t end = static_cast<uint32_t>(
+                std::llround(static_cast<double>(fi + 1) * spf));
+            if (fi + 1 == jpegs.size()) end = audio_frames;
+            if (begin < audio_frames && end > begin) {
+                end = std::min(end, audio_frames);
+                const uint32_t bytes = (end - begin) * audio_block;
+                uint32_t achunk_start = static_cast<uint32_t>(out.size());
+                avi_tag(out, "01wb");
+                avi_u32(out, bytes);
+                idx.push_back({"01wb", achunk_start, bytes});
+                const size_t first_sample =
+                    static_cast<size_t>(begin) * audio->channels;
+                const size_t sample_count =
+                    static_cast<size_t>(end - begin) * audio->channels;
+                for (size_t si = 0; si < sample_count; ++si) {
+                    const uint16_t v = static_cast<uint16_t>(
+                        audio->samples[first_sample + si]);
+                    out.push_back(static_cast<uint8_t>(v & 0xff));
+                    out.push_back(static_cast<uint8_t>((v >> 8) & 0xff));
+                }
+                if (bytes % 2 == 1) out.push_back(0);
+            }
+        }
     }
     avi_patch_u32(out, movi_size_at, static_cast<uint32_t>(out.size() - movi_size_at - 4));
     // idx1
     avi_tag(out, "idx1");
     avi_u32(out, static_cast<uint32_t>(idx.size() * 16));
     for (const auto& e : idx) {
-        avi_tag(out, "00dc");
+        avi_tag(out, e.tag);
         avi_u32(out, 0x10);
         avi_u32(out, e.offset - 4);  // relative to 'movi'
         avi_u32(out, e.size);

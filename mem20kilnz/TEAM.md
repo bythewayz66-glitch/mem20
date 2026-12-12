@@ -340,6 +340,17 @@ seam-aware with no cross-chart UV averaging (LOD UV deviation max
 canonicalised aliases. No new ops; 532 stands. Measured in
 `tests/test_v45_geometry.py`. See the v4.5 slice 4 section in
 `TODO.md`.
+v4.5 slice 5 (render/physics/sequencer/tracking) is done on
+branch `kilnz/v4.5/render-physics-seq-track`: path tracer
+samples normal/occlusion/emissive textures (occlusion indirect
+only, glTF semantics), box-box contact manifolds + accumulated
+sequential impulses rest a 5-box stack stably, sequencer audio
+strips mix WAV sample-accurately into the AVI (PCM) and/or a
+WAV sidecar, and camera roll (`rotation_deg.z`) is rendered
+and solved (0.22° from tracked points at 20° truth). No new
+ops; 532 stands. Measured in
+`tests/test_v45_render_physics_seq_track.py`. See the v4.5
+slice 5 section in `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

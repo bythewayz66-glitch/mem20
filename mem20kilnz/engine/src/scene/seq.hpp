@@ -23,8 +23,11 @@
 //   channels; compositing is bottom-up alpha-over with per-strip
 //   opacity and fade-in/fade-out ramps, which is how a crossfade
 //   is expressed (the incoming strip fades in over whatever is
-//   beneath it). There is no audio: Kilnz has no audio surface,
-//   and the cut list says so rather than pretending. Rendering
+//   beneath it). Audio strips (v4.5 slice 5) place a WAV file on
+//   the timeline with gain, source offset and frame fades; the
+//   mix is sample-accurate against the frame grid, muxed into
+//   the AVI as a PCM stream and/or written as a WAV sidecar,
+//   with peak and clipped-sample count reported. Rendering
 //   writes a real MJPEG AVI (Family L writer) and optionally PNG
 //   frames; frame counts are exact arithmetic, reported per strip.
 // - Motion tracking is classical: normalised cross-correlation
@@ -41,13 +44,12 @@
 //   apply_frame, rendered through a camera) or supplied PNGs.
 // - Camera solving is perspective-n-point by Levenberg-Marquardt
 //   over the exact projection the software renderer uses
-//   (look_at + perspective, pixel = (ndc*0.5+0.5)*size), from 2D
-//   observations and known 3D points. The renderer derives the
-//   view from pitch/yaw only — camera roll is not represented
-//   anywhere in Kilnz — so the solve is 5 parameters (eye xyz,
-//   pitch, yaw) and roll is named as unobservable, never invented.
-//   A solved path can bake to a camera node + clip, so it ships
-//   like any other animation.
+//   (camera_view + perspective, pixel = (ndc*0.5+0.5)*size), from
+//   2D observations and known 3D points. The solve is 6 parameters
+//   (eye xyz, pitch, yaw, roll): roll lives in rotation_deg.z and
+//   both renderers honour it (v4.5 slice 5), so it is observable
+//   and solved, never invented. A solved path can bake to a
+//   camera node + clip, so it ships like any other animation.
 // - `track_validate` is the measurement harness as an op: it
 //   renders synthetic footage along a known camera path, projects
 //   known 3D points with the renderer's own math for ground
@@ -71,10 +73,11 @@ struct Scene;
 /// Sequencer + tracking state, stored on the Scene like
 /// FactoryState: serialized in scene JSON so save/load, undo and
 /// the journal round-trip it. Everything is JSON, one codec.
-/// - config: {"fps", "width", "height"}
+/// - config: {"fps", "width", "height", "sample_rate", "channels"}
 /// - strips: [{"name", "kind", "channel", "start", "duration",
 ///   "source_in", "speed", "camera", "color", "texture",
-///   "opacity", "fade_in", "fade_out"}]; start/duration are
+///   "opacity", "fade_in", "fade_out", "path", "gain",
+///   "source_offset_s"}]; start/duration are
 ///   1-based timeline frames, source_in is a scene frame, speed
 ///   is scene frames per timeline frame.
 /// - tracks: {name: track_points result record} for track_camera

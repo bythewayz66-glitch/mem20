@@ -266,8 +266,11 @@ def test_seq_refusals_name_the_reason(kiln, tmp_path):
                  "camera": "Nope"})
     with pytest.raises(OpFailed, match="no strip named"):
         kiln.op({"op": "seq_remove", "name": "Nope"})
+    # v4.5 slice 5: kind "audio" is a real strip now (WAV path
+    # required, covered in test_v45_render_physics_seq_track.py);
+    # the refusal pin uses a kind that is still invalid.
     with pytest.raises(OpFailed, match="kind must be"):
-        kiln.op({"op": "seq_add", "name": "C", "kind": "audio"})
+        kiln.op({"op": "seq_add", "name": "C", "kind": "subtitle"})
     with pytest.raises(OpFailed, match="frame range"):
         kiln.op({"op": "seq_render", "path": str(tmp_path / "x.avi"),
                  "start_frame": 3, "end_frame": 99})

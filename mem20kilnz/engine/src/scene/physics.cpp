@@ -183,6 +183,25 @@ struct Contact {
     double penetration = 0.0;
     double restitution = 0.5;
     double friction = 0.5;
+    /// Share of the positional correction this point applies.
+    /// Manifold points of one pair (or one box-plane patch) share
+    /// one correction: scale = deepest/sum of penetrations, so
+    /// the total push along the normal equals the deepest
+    /// penetration exactly once. Velocity impulses are not
+    /// scaled — sequential impulses at each point are what give
+    /// a stack its torque resistance.
+    double positional_scale = 1.0;
+    /// Sequential-impulse state for one step (v4.5 slice 5):
+    /// accumulated normal/tangential impulse, clamped so the
+    /// total never pulls bodies together or exceeds the Coulomb
+    /// cone. Without accumulation, iterated impulses overshoot
+    /// and a stack pumps energy instead of settling. vn_target
+    /// is the separation velocity restitution asks for, fixed
+    /// from the approach velocity at first solve.
+    double lambda_n = 0.0;
+    DVec3 lambda_t{0, 0, 0};
+    double vn_target = 0.0;
+    bool target_set = false;
 };
 
 std::vector<DVec3> box_corners(const RigidBody& b) {
@@ -245,6 +264,7 @@ void detect_plane_contacts(const std::vector<BodyState>& states,
                     out.push_back(c);
                 }
             } else {
+                const size_t first = out.size();
                 for (const DVec3& corner : box_corners(b)) {
                     const double dist = ddot(n, corner) - pl.offset;
                     if (dist < 0.0) {
@@ -257,6 +277,20 @@ void detect_plane_contacts(const std::vector<BodyState>& states,
                         c.friction = fric;
                         out.push_back(c);
                     }
+                }
+                const size_t count = out.size() - first;
+                if (count > 1) {
+                    // Total push along the normal must equal the
+                    // deepest penetration, not the average: scale
+                    // so sum(pen_i * scale) == max(pen_i).
+                    double sum = 0.0, deepest = 0.0;
+                    for (size_t k = first; k < out.size(); ++k) {
+                        sum += out[k].penetration;
+                        deepest = std::max(deepest, out[k].penetration);
+                    }
+                    const double scale = sum > 0.0 ? deepest / sum : 1.0;
+                    for (size_t k = first; k < out.size(); ++k)
+                        out[k].positional_scale = scale;
                 }
             }
         }
@@ -300,44 +334,152 @@ bool sphere_box_contact(const RigidBody& sphere, const RigidBody& box,
     return true;
 }
 
-bool box_box_contact(const RigidBody& a, const RigidBody& b, DVec3& normal,
-                     DVec3& point, double& penetration) {
-    // Separating axis test over both boxes' face axes and edge
-    // cross products; the minimum-overlap axis is the contact
-    // normal. One contact point: midpoint of the two support
-    // points along that axis.
-    std::vector<DVec3> axes;
-    for (int i = 0; i < 3; ++i) {
-        DVec3 e{0, 0, 0};
-        if (i == 0) e.x = 1; else if (i == 1) e.y = 1; else e.z = 1;
-        axes.push_back(dquat_rotate(a.orientation, e));
-        axes.push_back(dquat_rotate(b.orientation, e));
+DVec3 box_axis(const RigidBody& b, int i) {
+    DVec3 e{0, 0, 0};
+    if (i == 0) e.x = 1; else if (i == 1) e.y = 1; else e.z = 1;
+    return dquat_rotate(b.orientation, e);
+}
+
+double box_half(const RigidBody& b, int i) {
+    return i == 0 ? b.half_extents.x
+                  : (i == 1 ? b.half_extents.y : b.half_extents.z);
+}
+
+/// The four corners of the face whose outward normal is
+/// sign * axis_i, ordered around the face.
+std::vector<DVec3> box_face_corners(const RigidBody& b, int axis, double sign) {
+    const int u = (axis + 1) % 3;
+    const int v = (axis + 2) % 3;
+    std::vector<DVec3> out;
+    for (int i = 0; i < 4; ++i) {
+        DVec3 local{0, 0, 0};
+        double* comp[3] = {&local.x, &local.y, &local.z};
+        *comp[axis] = sign * box_half(b, axis);
+        *comp[u] = (i == 1 || i == 2 ? 1.0 : -1.0) * box_half(b, u);
+        *comp[v] = (i >= 2 ? 1.0 : -1.0) * box_half(b, v);
+        out.push_back(b.position + dquat_rotate(b.orientation, local));
     }
-    const size_t face_axes = axes.size();
-    for (size_t i = 0; i < 3; ++i)
-        for (size_t j = 0; j < 3; ++j) {
-            const DVec3 c = dcross(axes[i * 2], axes[j * 2 + 1]);
-            if (dlen(c) > 1e-9) axes.push_back(dnorm(c));
+    return out;
+}
+
+/// Sutherland–Hodgman clip of a convex polygon against the
+/// half-space dot(p, n) <= offset.
+std::vector<DVec3> clip_half_space(const std::vector<DVec3>& poly, DVec3 n,
+                                   double offset) {
+    std::vector<DVec3> out;
+    if (poly.empty()) return out;
+    for (size_t i = 0; i < poly.size(); ++i) {
+        const DVec3 cur = poly[i];
+        const DVec3 nxt = poly[(i + 1) % poly.size()];
+        const double dc = ddot(cur, n) - offset;
+        const double dn = ddot(nxt, n) - offset;
+        if (dc <= 0.0) out.push_back(cur);
+        if ((dc < 0.0 && dn > 0.0) || (dc > 0.0 && dn < 0.0)) {
+            const double t = dc / (dc - dn);
+            out.push_back(cur + (nxt - cur) * t);
         }
-    (void)face_axes;
+    }
+    return out;
+}
+
+/// Box-box contact manifold (v4.5 slice 5). Separating axis test
+/// over both boxes' face axes and edge cross products; the
+/// minimum-overlap axis is the contact normal (a toward b). When
+/// the winning axis is a face axis, the incident face of the other
+/// box is clipped against the reference face's side planes and
+/// every clipped point at or below the reference face plane is a
+/// contact point with its own penetration — up to 8 points, which
+/// is what lets a stack of boxes resist torque instead of
+/// balancing on one point. Edge-edge wins keep the single
+/// support-midpoint contact: two crossing edges genuinely meet at
+/// one point.
+bool box_box_manifold(const RigidBody& a, const RigidBody& b, DVec3& normal,
+                      std::vector<std::pair<DVec3, double>>& points) {
+    points.clear();
+    DVec3 axes_a[3], axes_b[3];
+    for (int i = 0; i < 3; ++i) {
+        axes_a[i] = box_axis(a, i);
+        axes_b[i] = box_axis(b, i);
+    }
     const DVec3 delta = b.position - a.position;
     double best_overlap = std::numeric_limits<double>::max();
     DVec3 best_axis{0, 1, 0};
-    for (DVec3 axis : axes) {
+    int best_kind = 2;   // 0 = face of a, 1 = face of b, 2 = edge-edge
+    int best_index = 0;  // face axis index for kinds 0/1
+    auto consider = [&](DVec3 axis, int kind, int index) {
         axis = dnorm(axis);
         const double ra = box_radius_along(a, axis);
         const double rb = box_radius_along(b, axis);
         const double dist = std::abs(ddot(delta, axis));
         const double overlap = ra + rb - dist;
         if (overlap < 0.0) return false;
-        if (overlap < best_overlap) {
+        // Prefer face axes on near-ties: a face manifold is strictly
+        // more informative than an edge point at the same overlap,
+        // and exact ties are the common case in an aligned stack.
+        const double bias = kind == 2 ? 0.0 : 1e-9;
+        if (overlap - bias < best_overlap) {
             best_overlap = overlap;
             best_axis = ddot(delta, axis) >= 0 ? axis : -axis;
+            best_kind = kind;
+            best_index = index;
+        }
+        return true;
+    };
+    for (int i = 0; i < 3; ++i)
+        if (!consider(axes_a[i], 0, i)) return false;
+    for (int i = 0; i < 3; ++i)
+        if (!consider(axes_b[i], 1, i)) return false;
+    for (int i = 0; i < 3; ++i)
+        for (int j = 0; j < 3; ++j) {
+            const DVec3 c = dcross(axes_a[i], axes_b[j]);
+            if (dlen(c) > 1e-9 && !consider(c, 2, 0)) return false;
+        }
+    normal = best_axis;
+    if (best_kind == 2) {
+        points.push_back({(box_support(a, normal) + box_support(b, -normal)) * 0.5,
+                          best_overlap});
+        return true;
+    }
+    // Reference face on the box that owns the winning axis, facing
+    // the other box; incident face on the other box, most
+    // anti-parallel to the reference normal.
+    const RigidBody& ref = best_kind == 0 ? a : b;
+    const RigidBody& inc = best_kind == 0 ? b : a;
+    const DVec3 ref_normal = best_kind == 0 ? normal : normal * -1.0;
+    const DVec3 ref_center =
+        ref.position + ref_normal * box_half(ref, best_index);
+    int inc_axis = 0;
+    double inc_dot = -1.0;
+    for (int i = 0; i < 3; ++i) {
+        const double d = std::abs(ddot(box_axis(inc, i), ref_normal));
+        if (d > inc_dot) {
+            inc_dot = d;
+            inc_axis = i;
         }
     }
-    normal = best_axis;
-    penetration = best_overlap;
-    point = (box_support(a, normal) + box_support(b, -normal)) * 0.5;
+    const double inc_sign =
+        ddot(box_axis(inc, inc_axis), ref_normal) >= 0 ? -1.0 : 1.0;
+    std::vector<DVec3> poly = box_face_corners(inc, inc_axis, inc_sign);
+    for (int i = 0; i < 3; ++i) {
+        if (i == best_index) continue;
+        const DVec3 t = box_axis(ref, i);
+        poly = clip_half_space(poly, t, ddot(ref_center, t) + box_half(ref, i));
+        poly = clip_half_space(poly, t * -1.0,
+                               -ddot(ref_center, t) + box_half(ref, i));
+        if (poly.empty()) break;
+    }
+    for (const DVec3& p : poly) {
+        const double separation = ddot(p - ref_center, ref_normal);
+        if (separation <= 1e-9)
+            points.push_back({p, std::max(0.0, -separation)});
+    }
+    if (points.empty()) {
+        // SAT said overlap but clipping produced nothing (deep or
+        // degenerate configuration): fall back to the single
+        // support point rather than dropping the contact.
+        points.push_back({(box_support(a, normal) + box_support(b, -normal)) * 0.5,
+                          best_overlap});
+    }
     return true;
 }
 
@@ -374,7 +516,23 @@ void detect_pair_contacts(const std::vector<BodyState>& states,
                                          c.penetration);
                 c.normal = -n_from_sphere;
             } else {
-                hit = box_box_contact(a, b, c.normal, c.point, c.penetration);
+                std::vector<std::pair<DVec3, double>> manifold;
+                if (box_box_manifold(a, b, c.normal, manifold)) {
+                    double sum = 0.0, deepest = 0.0;
+                    for (const auto& mp : manifold) {
+                        sum += mp.second;
+                        deepest = std::max(deepest, mp.second);
+                    }
+                    const double scale = sum > 0.0 ? deepest / sum : 1.0;
+                    for (const auto& mp : manifold) {
+                        Contact mc = c;
+                        mc.point = mp.first;
+                        mc.penetration = mp.second;
+                        mc.positional_scale = scale;
+                        out.push_back(mc);
+                    }
+                }
+                continue;
             }
             if (hit) out.push_back(c);
         }
@@ -397,95 +555,103 @@ void apply_impulse(BodyState& s, DVec3 impulse, DVec3 point) {
     s.b.angular_velocity += apply_inv_inertia(s, dcross(r, impulse));
 }
 
-void solve_contact(std::vector<BodyState>& states, const Contact& c,
-                   int& impulse_count) {
+void solve_contact_positional(std::vector<BodyState>& states,
+                              const Contact& c) {
     BodyState& A = states[static_cast<size_t>(c.a)];
     const bool has_b = c.b >= 0;
-    // Positional correction first (split by inverse mass, full
-    // correction for the deepest contact each iteration).
     const double inv_a = A.inv_mass;
     const double inv_b = has_b ? states[static_cast<size_t>(c.b)].inv_mass : 0.0;
     const double inv_sum = inv_a + inv_b;
-    if (inv_sum <= 0.0) return;
-    if (c.penetration > 0.0) {
-        // Normal points from a toward b (or out of the plane for
-        // b < 0, where a is pushed along +normal).
-        const DVec3 push = c.normal * c.penetration;
-        if (has_b) {
-            A.b.position -= push * (inv_a / inv_sum);
-            states[static_cast<size_t>(c.b)].b.position +=
-                push * (inv_b / inv_sum);
-        } else {
-            A.b.position += push;
-        }
-    }
-    // Separation velocity along the normal. For a pair the normal
-    // points from a toward b, so separation is (v_b - v_a) . n.
-    // For a plane the normal points out of the plane toward a, so
-    // separation is v_a . n. Either way approach is negative.
-    DVec3 rel;
+    if (inv_sum <= 0.0 || c.penetration <= 0.0) return;
+    // Normal points from a toward b (or out of the plane for
+    // b < 0, where a is pushed along +normal). Applied once per
+    // step, not per solver iteration: re-applying the full
+    // correction every iteration pumps a stack apart.
+    const DVec3 push = c.normal * (c.penetration * c.positional_scale);
     if (has_b) {
-        rel = point_velocity(states[static_cast<size_t>(c.b)], c.point) -
-              point_velocity(A, c.point);
+        A.b.position -= push * (inv_a / inv_sum);
+        states[static_cast<size_t>(c.b)].b.position +=
+            push * (inv_b / inv_sum);
     } else {
-        rel = point_velocity(A, c.point);
+        A.b.position += push;
     }
-    const double vn = ddot(rel, c.normal);
-    // Restitution only above a resting threshold, or a body on the
-    // ground micro-bounces forever instead of settling.
-    const double rest = vn < -0.5 ? c.restitution : 0.0;
-    double jn = 0.0;
-    if (vn < 0.0) {
-        const double denom =
-            contact_inv_mass(A, c.point, c.normal) +
-            (has_b ? contact_inv_mass(states[static_cast<size_t>(c.b)],
-                                       c.point, c.normal)
-                   : 0.0);
-        if (denom > 0.0) {
-            jn = -(1.0 + rest) * vn / denom;
-            const DVec3 impulse = c.normal * jn;
-            // Impulse on b is +jn*n, on a is -jn*n. For a plane,
-            // a receives +jn*n (out of the plane).
-            if (has_b) {
-                apply_impulse(A, -impulse, c.point);
-                apply_impulse(states[static_cast<size_t>(c.b)], impulse,
-                              c.point);
-            } else {
-                apply_impulse(A, impulse, c.point);
-            }
+}
+
+void solve_contact_velocity(std::vector<BodyState>& states, Contact& c,
+                            int& impulse_count) {
+    BodyState& A = states[static_cast<size_t>(c.a)];
+    const bool has_b = c.b >= 0;
+    const double inv_a = A.inv_mass;
+    const double inv_b = has_b ? states[static_cast<size_t>(c.b)].inv_mass : 0.0;
+    if (inv_a + inv_b <= 0.0) return;
+    auto apply_pair = [&](DVec3 impulse) {
+        // Impulse on b is +impulse, on a is -impulse. For a plane,
+        // a receives +impulse (out of the plane).
+        if (has_b) {
+            apply_impulse(A, -impulse, c.point);
+            apply_impulse(states[static_cast<size_t>(c.b)], impulse,
+                          c.point);
+        } else {
+            apply_impulse(A, impulse, c.point);
+        }
+    };
+    auto rel_velocity = [&]() {
+        // Separation velocity along the normal. For a pair the
+        // normal points from a toward b, so separation is
+        // (v_b - v_a) . n. For a plane the normal points out of
+        // the plane toward a, so separation is v_a . n. Either
+        // way approach is negative.
+        if (has_b)
+            return point_velocity(states[static_cast<size_t>(c.b)],
+                                  c.point) -
+                   point_velocity(A, c.point);
+        return point_velocity(A, c.point);
+    };
+    double vn = ddot(rel_velocity(), c.normal);
+    if (!c.target_set) {
+        // Restitution only above a resting threshold, or a body
+        // on the ground micro-bounces forever instead of settling.
+        c.vn_target = vn < -0.5 ? -c.restitution * vn : 0.0;
+        c.target_set = true;
+    }
+    const double denom =
+        contact_inv_mass(A, c.point, c.normal) +
+        (has_b ? contact_inv_mass(states[static_cast<size_t>(c.b)],
+                                  c.point, c.normal)
+               : 0.0);
+    if (denom > 0.0) {
+        const double delta = (c.vn_target - vn) / denom;
+        const double new_lambda = std::max(0.0, c.lambda_n + delta);
+        const double applied = new_lambda - c.lambda_n;
+        c.lambda_n = new_lambda;
+        if (applied != 0.0) {
+            apply_pair(c.normal * applied);
             ++impulse_count;
         }
     }
-    // Coulomb friction: cancel tangential relative velocity up to
-    // mu * jn. Recompute rel after the normal impulse.
-    if (jn > 0.0 && c.friction > 0.0) {
-        if (has_b) {
-            rel = point_velocity(states[static_cast<size_t>(c.b)], c.point) -
-                  point_velocity(A, c.point);
-        } else {
-            rel = point_velocity(A, c.point);
-        }
+    // Coulomb friction with accumulated clamp: cancel tangential
+    // relative velocity, total tangential impulse bounded by
+    // mu * lambda_n.
+    if (c.friction > 0.0 && c.lambda_n > 0.0) {
+        const DVec3 rel = rel_velocity();
         const DVec3 tangent_vel = rel - c.normal * ddot(rel, c.normal);
         const double t_speed = dlen(tangent_vel);
         if (t_speed > 1e-12) {
             const DVec3 tangent = tangent_vel / t_speed;
-            const double denom =
+            const double tdenom =
                 contact_inv_mass(A, c.point, tangent) +
-                (has_b ? contact_inv_mass(states[static_cast<size_t>(c.b)],
-                                           c.point, tangent)
+                (has_b ? contact_inv_mass(
+                             states[static_cast<size_t>(c.b)], c.point,
+                             tangent)
                        : 0.0);
-            if (denom > 0.0) {
-                double jt = -t_speed / denom;
-                const double max_jt = c.friction * jn;
-                jt = std::max(-max_jt, std::min(max_jt, jt));
-                const DVec3 impulse = tangent * jt;
-                if (has_b) {
-                    apply_impulse(A, -impulse, c.point);
-                    apply_impulse(states[static_cast<size_t>(c.b)], impulse,
-                                  c.point);
-                } else {
-                    apply_impulse(A, impulse, c.point);
-                }
+            if (tdenom > 0.0) {
+                DVec3 want = c.lambda_t - tangent * (t_speed / tdenom);
+                const double max_jt = c.friction * c.lambda_n;
+                const double want_len = dlen(want);
+                if (want_len > max_jt) want = want * (max_jt / want_len);
+                const DVec3 applied = want - c.lambda_t;
+                c.lambda_t = want;
+                if (dlen(applied) > 0.0) apply_pair(applied);
             }
         }
     }
@@ -721,17 +887,20 @@ bool rigid_simulate(const RigidSpec& spec, RigidResult& out, std::string& err) {
                     states[i].b.angular_velocity *
                     std::exp(-states[i].b.angular_damping * dt);
         }
-        // Contacts and distance constraints, iterated.
+        // Contacts detected once per step; positional correction
+        // applied once; velocity impulses iterated with
+        // accumulated clamping (sequential impulses).
+        std::vector<Contact> contacts;
+        detect_plane_contacts(states, spec.planes, contacts);
+        detect_pair_contacts(states, contacts);
+        for (const Contact& c : contacts) {
+            out.max_penetration =
+                std::max(out.max_penetration, c.penetration);
+            solve_contact_positional(states, c);
+        }
         for (int iter = 0; iter < spec.solver_iterations; ++iter) {
-            std::vector<Contact> contacts;
-            detect_plane_contacts(states, spec.planes, contacts);
-            detect_pair_contacts(states, contacts);
-            for (const Contact& c : contacts) {
-                if (iter == 0)
-                    out.max_penetration =
-                        std::max(out.max_penetration, c.penetration);
-                solve_contact(states, c, out.contacts);
-            }
+            for (Contact& c : contacts)
+                solve_contact_velocity(states, c, out.contacts);
             for (const RigidConstraint& c : spec.constraints) {
                 if (c.kind != "distance") continue;
                 BodyState& A = states[static_cast<size_t>(c.a)];
@@ -762,6 +931,29 @@ bool rigid_simulate(const RigidSpec& spec, RigidResult& out, std::string& err) {
                 if (c.b >= 0)
                     states[static_cast<size_t>(c.b)].b.velocity +=
                         dir * (radial * inv_b / inv_sum);
+            }
+        }
+        // Resting-contact damping (v4.5 slice 5): a slow body in
+        // contact sheds residual velocity exponentially instead
+        // of creeping. Without warm starting, static friction
+        // alone lets a stack yaw-creep ~1 degree/second forever;
+        // damping only touches bodies already nearly at rest in
+        // contact, so collisions and free motion are unaffected.
+        {
+            std::vector<bool> in_contact(states.size(), false);
+            for (const Contact& c : contacts) {
+                in_contact[static_cast<size_t>(c.a)] = true;
+                if (c.b >= 0) in_contact[static_cast<size_t>(c.b)] = true;
+            }
+            const double damp = std::exp(-8.0 * dt);
+            for (size_t i = 0; i < states.size(); ++i) {
+                if (!in_contact[i] || states[i].inv_mass == 0.0) continue;
+                if (dlen(states[i].b.velocity) < 0.15 &&
+                    dlen(states[i].b.angular_velocity) < 0.1) {
+                    states[i].b.velocity = states[i].b.velocity * damp;
+                    states[i].b.angular_velocity =
+                        states[i].b.angular_velocity * damp;
+                }
             }
         }
         record(step);

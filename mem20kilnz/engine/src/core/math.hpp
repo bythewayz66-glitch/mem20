@@ -248,6 +248,26 @@ inline Vec3 camera_euler_from_forward(Vec3 fwd) {
     return {pitch, yaw, 0};
 }
 
+/// Camera up vector for euler [pitch, yaw, roll] degrees (v4.5
+/// slice 5: roll is represented, in rotation_deg.z). Positive roll
+/// tips the top of the camera toward screen-right — the horizon
+/// rotates clockwise as seen by the camera. Roll 0 returns world
+/// +Y exactly, so every pre-roll scene renders bit-identically.
+inline Vec3 camera_up(Vec3 euler_deg) {
+    if (euler_deg.z == 0.0f) return {0, 1, 0};
+    const Vec3 f = camera_forward(euler_deg);
+    const Vec3 hint = std::fabs(f.y) > 0.999f ? Vec3{0, 0, -1} : Vec3{0, 1, 0};
+    const Vec3 r0 = normalize(cross(f, hint));
+    const Vec3 u0 = cross(r0, f);
+    const float roll = deg2rad(euler_deg.z);
+    return u0 * std::cos(roll) + r0 * std::sin(roll);
+}
+
+/// View matrix for a camera at `eye` with euler [pitch, yaw, roll].
+inline Mat4 camera_view(Vec3 eye, Vec3 euler_deg) {
+    return look_at(eye, eye + camera_forward(euler_deg), camera_up(euler_deg));
+}
+
 inline Mat4 perspective(float fov_deg, float aspect, float zn, float zf) {
     float f = 1.0f / std::tan(deg2rad(fov_deg) * 0.5f);
     Mat4 m{};

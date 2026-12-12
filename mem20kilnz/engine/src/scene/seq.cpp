@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstring>
 #include <cstdint>
 #include <fstream>
 #include <map>
@@ -142,7 +143,7 @@ bool read_file(const std::string& path, std::vector<uint8_t>& out,
 
 struct Strip {
     std::string name;
-    std::string kind = "scene";  // scene | color | image
+    std::string kind = "scene";  // scene | color | image | audio
     int channel = 0;
     int start = 1;      // first timeline frame (1-based)
     int duration = 24;  // timeline frames
@@ -154,6 +155,13 @@ struct Strip {
     double opacity = 1.0;
     int fade_in = 0;
     int fade_out = 0;
+    // Audio strips (v4.5 slice 5): a WAV file placed on the
+    // timeline. `path` is read at add time (validated) and again
+    // at render; `gain` is linear; `source_offset_s` skips into
+    // the source. Fades are timeline frames, applied per sample.
+    std::string path;
+    double gain = 1.0;
+    double source_offset_s = 0.0;
 
     int end() const { return start + duration - 1; }
     bool covers(int frame) const {
@@ -192,7 +200,10 @@ json strip_to_json(const Strip& s) {
             {"texture", s.texture},
             {"opacity", s.opacity},
             {"fade_in", s.fade_in},
-            {"fade_out", s.fade_out}};
+            {"fade_out", s.fade_out},
+            {"path", s.path},
+            {"gain", s.gain},
+            {"source_offset_s", s.source_offset_s}};
 }
 
 /// Parse and validate one strip. Returns false with a named reason;
@@ -215,15 +226,19 @@ bool strip_from_json(const json& j, Strip& s, std::string& err) {
         !str_field(j, "texture", "", s.texture, err) ||
         !num_field(j, "opacity", 1.0, s.opacity, err) ||
         !int_field(j, "fade_in", 0, s.fade_in, err) ||
-        !int_field(j, "fade_out", 0, s.fade_out, err))
+        !int_field(j, "fade_out", 0, s.fade_out, err) ||
+        !str_field(j, "path", "", s.path, err) ||
+        !num_field(j, "gain", 1.0, s.gain, err) ||
+        !num_field(j, "source_offset_s", 0.0, s.source_offset_s, err))
         return false;
     if (s.name.empty()) {
         err = "strip needs a 'name'";
         return false;
     }
-    if (s.kind != "scene" && s.kind != "color" && s.kind != "image") {
-        err = "strip kind must be scene, color or image, got '" + s.kind +
-              "'";
+    if (s.kind != "scene" && s.kind != "color" && s.kind != "image" &&
+        s.kind != "audio") {
+        err = "strip kind must be scene, color, image or audio, got '" +
+              s.kind + "'";
         return false;
     }
     if (s.start < 1) {
@@ -250,6 +265,18 @@ bool strip_from_json(const json& j, Strip& s, std::string& err) {
         err = "image strip needs a 'texture' name";
         return false;
     }
+    if (s.kind == "audio" && s.path.empty()) {
+        err = "audio strip needs a 'path' to a WAV file";
+        return false;
+    }
+    if (s.gain < 0.0 || s.gain > 16.0) {
+        err = "strip 'gain' must be in [0, 16]";
+        return false;
+    }
+    if (s.source_offset_s < 0.0) {
+        err = "strip 'source_offset_s' must be >= 0";
+        return false;
+    }
     return true;
 }
 
@@ -274,6 +301,8 @@ struct SeqConfig {
     int fps = 24;
     int width = 320;
     int height = 180;
+    int sample_rate = 48000;  // audio mix rate (v4.5 slice 5)
+    int channels = 2;         // audio mix channels, 1 or 2
 };
 
 SeqConfig parse_config(const SeqState& state) {
@@ -283,10 +312,15 @@ SeqConfig parse_config(const SeqState& state) {
         int_field(state.config, "fps", c.fps, c.fps, err);
         int_field(state.config, "width", c.width, c.width, err);
         int_field(state.config, "height", c.height, c.height, err);
+        int_field(state.config, "sample_rate", c.sample_rate,
+                  c.sample_rate, err);
+        int_field(state.config, "channels", c.channels, c.channels, err);
     }
     c.fps = std::max(1, std::min(240, c.fps));
     c.width = std::max(16, std::min(1920, c.width));
     c.height = std::max(16, std::min(1080, c.height));
+    c.sample_rate = std::max(8000, std::min(192000, c.sample_rate));
+    c.channels = c.channels == 1 ? 1 : 2;
     return c;
 }
 
@@ -324,7 +358,8 @@ namespace {
 /// Pose a scratch camera node on a working scene copy at eye/target
 /// and make it active. The copy is discarded by the caller, so the
 /// live scene never moves.
-void set_scratch_camera(Scene& work, Vec3 eye, Vec3 target, float fov_deg) {
+void set_scratch_camera(Scene& work, Vec3 eye, Vec3 target, float fov_deg,
+                        float roll_deg = 0.0f) {
     int cam = -1;
     for (size_t i = 0; i < work.nodes.size(); ++i) {
         if (work.nodes[i].type == NodeType::Camera &&
@@ -342,6 +377,7 @@ void set_scratch_camera(Scene& work, Vec3 eye, Vec3 target, float fov_deg) {
     Node& n = work.nodes[static_cast<size_t>(cam)];
     n.translation = eye;
     n.rotation_deg = camera_euler_from_forward(normalize(target - eye));
+    n.rotation_deg.z = roll_deg;
     n.fov_deg = fov_deg;
     work.active_camera = cam;
 }
@@ -460,7 +496,7 @@ bool composite_frame(Scene& work, const Scene& live,
     rgb.assign(static_cast<size_t>(w) * h * 3, 0);
     std::vector<const Strip*> covering;
     for (const Strip& s : strips)
-        if (s.covers(frame)) covering.push_back(&s);
+        if (s.kind != "audio" && s.covers(frame)) covering.push_back(&s);
     std::stable_sort(covering.begin(), covering.end(),
                      [](const Strip* a, const Strip* b) {
                          return a->channel < b->channel;
@@ -483,6 +519,281 @@ bool composite_frame(Scene& work, const Scene& live,
     return true;
 }
 
+
+// ---------------------------------------------------------------------------
+// Audio (v4.5 slice 5): WAV strips mixed sample-accurately onto
+// the timeline frame grid and muxed into the AVI (or written as a
+// WAV sidecar). The mix is double precision; clipping is counted
+// and reported, never silent.
+// ---------------------------------------------------------------------------
+
+struct WavData {
+    int sample_rate = 0;
+    int channels = 0;
+    /// Interleaved samples normalised to [-1, 1].
+    std::vector<double> samples;
+    size_t frames() const {
+        return channels > 0 ? samples.size() / static_cast<size_t>(channels)
+                            : 0;
+    }
+};
+
+/// Parse a RIFF/WAVE file: PCM integer 8/16/24/32-bit and IEEE
+/// float 32/64-bit, 1-2 channels. Anything else is refused with
+/// the format named — no silent misread of compressed audio.
+bool read_wav(const std::string& path, WavData& out, std::string& err) {
+    std::vector<uint8_t> bytes;
+    if (!read_file(path, bytes, err)) return false;
+    auto tag_at = [&](size_t at, const char* tag) {
+        return at + 4 <= bytes.size() &&
+               std::memcmp(bytes.data() + at, tag, 4) == 0;
+    };
+    auto u16 = [&](size_t at) {
+        return static_cast<uint32_t>(bytes[at] | (bytes[at + 1] << 8));
+    };
+    auto u32 = [&](size_t at) {
+        return static_cast<uint32_t>(bytes[at]) |
+               (static_cast<uint32_t>(bytes[at + 1]) << 8) |
+               (static_cast<uint32_t>(bytes[at + 2]) << 16) |
+               (static_cast<uint32_t>(bytes[at + 3]) << 24);
+    };
+    if (bytes.size() < 44 || !tag_at(0, "RIFF") || !tag_at(8, "WAVE")) {
+        err = path + " is not a RIFF/WAVE file";
+        return false;
+    }
+    int format = 0, channels = 0, sample_rate = 0, bits = 0;
+    size_t data_at = 0, data_len = 0;
+    bool have_fmt = false, have_data = false;
+    size_t at = 12;
+    while (at + 8 <= bytes.size()) {
+        const uint32_t chunk_len = u32(at + 4);
+        const size_t body = at + 8;
+        if (body + chunk_len > bytes.size()) {
+            err = path + ": truncated WAV chunk";
+            return false;
+        }
+        if (tag_at(at, "fmt ") && chunk_len >= 16) {
+            format = static_cast<int>(u16(body));
+            channels = static_cast<int>(u16(body + 2));
+            sample_rate = static_cast<int>(u32(body + 4));
+            bits = static_cast<int>(u16(body + 14));
+            have_fmt = true;
+        } else if (tag_at(at, "data")) {
+            data_at = body;
+            data_len = chunk_len;
+            have_data = true;
+        }
+        at = body + chunk_len + (chunk_len % 2);
+    }
+    if (!have_fmt || !have_data) {
+        err = path + ": WAV needs fmt and data chunks";
+        return false;
+    }
+    if (channels < 1 || channels > 2) {
+        err = path + ": " + std::to_string(channels) +
+              "-channel WAV is not supported (1-2 channels)";
+        return false;
+    }
+    if (sample_rate < 1000 || sample_rate > 384000) {
+        err = path + ": sample rate " + std::to_string(sample_rate) +
+              " out of range";
+        return false;
+    }
+    const bool is_float = format == 3;
+    if (format != 1 && !is_float) {
+        err = path + ": WAV format " + std::to_string(format) +
+              " is not PCM (1) or IEEE float (3); compressed audio "
+              "is refused, not misread";
+        return false;
+    }
+    if (is_float ? (bits != 32 && bits != 64)
+                 : (bits != 8 && bits != 16 && bits != 24 && bits != 32)) {
+        err = path + ": " + std::to_string(bits) + "-bit " +
+              (is_float ? "float" : "PCM") + " WAV is not supported";
+        return false;
+    }
+    const size_t bytes_per = static_cast<size_t>(bits / 8);
+    const size_t count = data_len / bytes_per;
+    out.sample_rate = sample_rate;
+    out.channels = channels;
+    out.samples.resize(count);
+    for (size_t i = 0; i < count; ++i) {
+        const uint8_t* p = bytes.data() + data_at + i * bytes_per;
+        double v = 0.0;
+        if (is_float && bits == 32) {
+            float f;
+            std::memcpy(&f, p, 4);
+            v = f;
+        } else if (is_float) {
+            std::memcpy(&v, p, 8);
+        } else if (bits == 8) {
+            v = (static_cast<int>(p[0]) - 128) / 128.0;
+        } else if (bits == 16) {
+            const int16_t x = static_cast<int16_t>(p[0] | (p[1] << 8));
+            v = x / 32768.0;
+        } else if (bits == 24) {
+            int32_t x = p[0] | (p[1] << 8) | (p[2] << 16);
+            if (x & 0x800000) x |= ~0xffffff;
+            v = x / 8388608.0;
+        } else {
+            const int32_t x = static_cast<int32_t>(
+                static_cast<uint32_t>(p[0]) |
+                (static_cast<uint32_t>(p[1]) << 8) |
+                (static_cast<uint32_t>(p[2]) << 16) |
+                (static_cast<uint32_t>(p[3]) << 24));
+            v = x / 2147483648.0;
+        }
+        if (!std::isfinite(v)) v = 0.0;
+        out.samples[i] = std::max(-1.0, std::min(1.0, v));
+    }
+    return true;
+}
+
+struct AudioMix {
+    int sample_rate = 48000;
+    int channels = 2;
+    std::vector<int16_t> samples;  ///< interleaved
+    double peak = 0.0;             ///< pre-clamp peak, linear
+    int64_t clipped = 0;           ///< samples that hit the clamp
+    std::vector<std::string> strips;
+};
+
+/// Mix every audio strip covering timeline frames [start, end]
+/// onto the sample grid: timeline frame f starts at sample
+/// round((f-1) * sample_rate / fps) of the full timeline, so a
+/// strip placed at frame f lands sample-accurately. Sources are
+/// linearly resampled to the mix rate; mono feeds every channel,
+/// stereo into a mono mix averages. Fade ramps are linear in
+/// samples over the fade's frame span: at k samples into a
+/// fade-in of F frames the factor is min(1, (k+1)/(F*sr/fps)),
+/// mirroring the picture alpha ramp's last-frame-full rule.
+bool mix_audio(const std::vector<Strip>& strips, const SeqConfig& c,
+               int start_frame, int end_frame, AudioMix& mix,
+               std::string& err) {
+    mix.sample_rate = c.sample_rate;
+    mix.channels = c.channels;
+    const double spf = static_cast<double>(c.sample_rate) / c.fps;
+    const int64_t first_sample =
+        std::llround((start_frame - 1) * spf);
+    const int64_t total_samples =
+        std::llround(end_frame * spf) - first_sample;
+    if (total_samples < 0 || total_samples > 48000LL * 3600) {
+        err = "audio mix length out of range";
+        return false;
+    }
+    std::vector<double> acc(
+        static_cast<size_t>(total_samples) * c.channels, 0.0);
+    for (const Strip& s : strips) {
+        if (s.kind != "audio") continue;
+        if (s.end() < start_frame || s.start > end_frame) continue;
+        WavData wav;
+        if (!read_wav(s.path, wav, err)) {
+            err = "audio strip '" + s.name + "': " + err;
+            return false;
+        }
+        mix.strips.push_back(s.name);
+        const int64_t strip_first =
+            std::llround((s.start - 1) * spf) - first_sample;
+        const int64_t strip_len =
+            std::llround(s.duration * spf);
+        const double src_per_out =
+            static_cast<double>(wav.sample_rate) / c.sample_rate;
+        const double src_offset = s.source_offset_s * wav.sample_rate;
+        const double fade_in_samples = s.fade_in * spf;
+        const double fade_out_samples = s.fade_out * spf;
+        for (int64_t i = 0; i < strip_len; ++i) {
+            const int64_t out_i = strip_first + i;
+            if (out_i < 0 || out_i >= total_samples) continue;
+            const double src_pos = src_offset + i * src_per_out;
+            const int64_t src_i = static_cast<int64_t>(std::floor(src_pos));
+            if (src_i < 0 || src_i >= static_cast<int64_t>(wav.frames()))
+                continue;
+            const double frac = src_pos - static_cast<double>(src_i);
+            auto src_sample = [&](int ch) {
+                const int64_t j = std::min<int64_t>(
+                    src_i + 1, static_cast<int64_t>(wav.frames()) - 1);
+                const double a =
+                    wav.samples[static_cast<size_t>(src_i) * wav.channels + ch];
+                const double b =
+                    wav.samples[static_cast<size_t>(j) * wav.channels + ch];
+                return a + (b - a) * frac;
+            };
+            double g = s.gain;
+            if (fade_in_samples > 0)
+                g *= std::min(1.0, (i + 1) / fade_in_samples);
+            if (fade_out_samples > 0)
+                g *= std::min(1.0, (strip_len - i) / fade_out_samples);
+            if (g == 0.0) continue;
+            for (int ch = 0; ch < c.channels; ++ch) {
+                double v;
+                if (wav.channels == 1)
+                    v = src_sample(0);
+                else if (c.channels == 1)
+                    v = 0.5 * (src_sample(0) + src_sample(1));
+                else
+                    v = src_sample(ch);
+                acc[static_cast<size_t>(out_i) * c.channels + ch] += v * g;
+            }
+        }
+    }
+    mix.samples.resize(acc.size());
+    for (size_t i = 0; i < acc.size(); ++i) {
+        const double v = acc[i];
+        mix.peak = std::max(mix.peak, std::fabs(v));
+        if (v > 1.0 || v < -1.0) ++mix.clipped;
+        const double clamped = std::max(-1.0, std::min(1.0, v));
+        mix.samples[i] = static_cast<int16_t>(
+            std::llround(clamped * 32767.0));
+    }
+    return true;
+}
+
+/// Write the mix as a 16-bit PCM WAV sidecar.
+bool write_wav(const std::string& path, const AudioMix& mix,
+               std::string& err) {
+    std::vector<uint8_t> out;
+    auto tag = [&](const char* t) {
+        for (int i = 0; i < 4; ++i) out.push_back(static_cast<uint8_t>(t[i]));
+    };
+    auto u16 = [&](uint16_t v) {
+        out.push_back(static_cast<uint8_t>(v & 0xff));
+        out.push_back(static_cast<uint8_t>((v >> 8) & 0xff));
+    };
+    auto u32 = [&](uint32_t v) {
+        for (int i = 0; i < 4; ++i)
+            out.push_back(static_cast<uint8_t>((v >> (8 * i)) & 0xff));
+    };
+    const uint32_t data_bytes =
+        static_cast<uint32_t>(mix.samples.size() * 2);
+    const uint16_t block = static_cast<uint16_t>(mix.channels * 2);
+    tag("RIFF");
+    u32(36 + data_bytes);
+    tag("WAVE");
+    tag("fmt ");
+    u32(16);
+    u16(1);
+    u16(static_cast<uint16_t>(mix.channels));
+    u32(static_cast<uint32_t>(mix.sample_rate));
+    u32(static_cast<uint32_t>(mix.sample_rate) * block);
+    u16(block);
+    u16(16);
+    tag("data");
+    u32(data_bytes);
+    for (int16_t v : mix.samples) u16(static_cast<uint16_t>(v));
+    std::ofstream f(path, std::ios::binary);
+    if (!f) {
+        err = "cannot write " + path;
+        return false;
+    }
+    f.write(reinterpret_cast<const char*>(out.data()),
+            static_cast<std::streamsize>(out.size()));
+    if (!f) {
+        err = "cannot write " + path;
+        return false;
+    }
+    return true;
+}
+
 }  // namespace
 
 // ---------------------------------------------------------------------------
@@ -494,17 +805,32 @@ SeqResult seq_config_op(Scene& scene, const json& op) {
     std::string err;
     if (!int_field(op, "fps", c.fps, c.fps, err) ||
         !int_field(op, "width", c.width, c.width, err) ||
-        !int_field(op, "height", c.height, c.height, err))
+        !int_field(op, "height", c.height, c.height, err) ||
+        !int_field(op, "sample_rate", c.sample_rate, c.sample_rate, err) ||
+        !int_field(op, "channels", c.channels, c.channels, err))
         return fail("seq_config: " + err);
     if (c.fps < 1 || c.fps > 240)
         return fail("seq_config: 'fps' must be in [1, 240]");
     if (c.width < 16 || c.width > 1920 || c.height < 16 || c.height > 1080)
         return fail("seq_config: frame size must be within 16x16..1920x1080");
-    scene.seq.config = {{"fps", c.fps}, {"width", c.width}, {"height", c.height}};
+    if (c.sample_rate < 8000 || c.sample_rate > 192000)
+        return fail("seq_config: 'sample_rate' must be in [8000, 192000]");
+    if (c.channels < 1 || c.channels > 2)
+        return fail("seq_config: 'channels' must be 1 or 2");
+    scene.seq.config = {{"fps", c.fps},
+                        {"width", c.width},
+                        {"height", c.height},
+                        {"sample_rate", c.sample_rate},
+                        {"channels", c.channels}};
     return ok("sequencer configured: " + std::to_string(c.width) + "x" +
                   std::to_string(c.height) + " at " + std::to_string(c.fps) +
-                  " fps",
-              {{"fps", c.fps}, {"width", c.width}, {"height", c.height}});
+                  " fps, audio " + std::to_string(c.sample_rate) + " Hz " +
+                  std::to_string(c.channels) + "ch",
+              {{"fps", c.fps},
+               {"width", c.width},
+               {"height", c.height},
+               {"sample_rate", c.sample_rate},
+               {"channels", c.channels}});
 }
 
 SeqResult seq_add_op(Scene& scene, const json& op) {
@@ -528,6 +854,11 @@ SeqResult seq_add_op(Scene& scene, const json& op) {
             if (t.name == s.texture) found = true;
         if (!found)
             return fail("seq_add: no texture named '" + s.texture + "'");
+    }
+    if (s.kind == "audio") {
+        WavData wav;
+        if (!read_wav(s.path, wav, err))
+            return fail("seq_add: " + err);
     }
     if (!scene.seq.strips.is_array()) scene.seq.strips = json::array();
     scene.seq.strips.push_back(strip_to_json(s));
@@ -580,7 +911,8 @@ json cut_runs(const std::vector<Strip>& strips, int total) {
             int best_channel = 0;
             bool any = false;
             for (const Strip& s : strips) {
-                if (s.covers(f) && (!any || s.channel >= best_channel)) {
+                if (s.kind != "audio" && s.covers(f) &&
+                    (!any || s.channel >= best_channel)) {
                     any = true;
                     best_channel = s.channel;
                     top = s.name;
@@ -635,6 +967,17 @@ SeqResult seq_report_op(const Scene& scene, const json& /*op*/) {
                                     {"start", lo},
                                     {"end", hi}});
         }
+    json audio_strips = json::array();
+    for (const Strip& s : strips)
+        if (s.kind == "audio") audio_strips.push_back(s.name);
+    const json audio_report =
+        audio_strips.empty()
+            ? json("none: no audio strips on the timeline")
+            : json{{"strips", audio_strips},
+                   {"sample_rate", c.sample_rate},
+                   {"channels", c.channels},
+                   {"mux", "PCM audio stream in the AVI; optional WAV "
+                           "sidecar via seq_render 'audio_path'"}};
     json runs = cut_runs(strips, total);
     int gap_frames = 0;
     for (const json& r : runs)
@@ -652,8 +995,7 @@ SeqResult seq_report_op(const Scene& scene, const json& /*op*/) {
                {"cut_list", runs},
                {"gap_frames", gap_frames},
                {"same_channel_overlaps", overlaps},
-               {"audio", "none: Kilnz has no audio surface; the cut list "
-                          "is picture only"}});
+               {"audio", audio_report}});
 }
 
 SeqResult seq_render_op(const Scene& scene, const json& op) {
@@ -662,16 +1004,18 @@ SeqResult seq_render_op(const Scene& scene, const json& op) {
     const int total = timeline_frames(strips);
     if (total == 0)
         return fail("seq_render: the timeline is empty; add a strip first");
-    std::string path, frames_dir, err;
+    std::string path, frames_dir, audio_path, err;
     int start = 1, end = total;
     if (!str_field(op, "path", "", path, err) ||
         !str_field(op, "frames_dir", "", frames_dir, err) ||
+        !str_field(op, "audio_path", "", audio_path, err) ||
         !int_field(op, "start_frame", 1, start, err) ||
         !int_field(op, "end_frame", total, end, err))
         return fail("seq_render: " + err);
-    if (path.empty() && frames_dir.empty())
-        return fail("seq_render needs 'path' (MJPEG AVI) and/or "
-                    "'frames_dir' (PNG frames)");
+    if (path.empty() && frames_dir.empty() && audio_path.empty())
+        return fail("seq_render needs 'path' (MJPEG AVI), "
+                    "'frames_dir' (PNG frames) and/or 'audio_path' "
+                    "(WAV sidecar)");
     if (start < 1 || end > total || start > end)
         return fail("seq_render: frame range must be within 1.." +
                     std::to_string(total));
@@ -725,16 +1069,63 @@ SeqResult seq_render_op(const Scene& scene, const json& op) {
     for (const auto& kv : strip_frames) per_strip[kv.first] = kv.second;
     data["top_strip_frames"] = per_strip;
 
+    // Audio: mix the strips covering the rendered range. The mix
+    // is muxed into the AVI as a PCM stream and/or written as a
+    // WAV sidecar; with no audio strips both stay picture-only
+    // and the report says so.
+    AudioMix mix;
+    const bool have_audio_strips =
+        std::any_of(strips.begin(), strips.end(), [&](const Strip& s) {
+            return s.kind == "audio" && s.end() >= start && s.start <= end;
+        });
+    if (have_audio_strips) {
+        if (!mix_audio(strips, c, start, end, mix, err))
+            return fail("seq_render: " + err);
+        json names = json::array();
+        for (const std::string& n : mix.strips) names.push_back(n);
+        data["audio"] = {
+            {"strips", names},
+            {"sample_rate", mix.sample_rate},
+            {"channels", mix.channels},
+            {"sample_frames",
+             static_cast<int64_t>(mix.samples.size() /
+                                  static_cast<size_t>(mix.channels))},
+            {"peak", mix.peak},
+            {"clipped_samples", mix.clipped},
+            {"muxed_in_avi", !path.empty()}};
+    } else {
+        data["audio"] = "none: no audio strips cover the rendered range";
+    }
+    if (!audio_path.empty()) {
+        if (!have_audio_strips) {
+            // Still write the silent sidecar the caller asked for,
+            // sized to the rendered range.
+            if (!mix_audio(strips, c, start, end, mix, err))
+                return fail("seq_render: " + err);
+        }
+        if (!write_wav(audio_path, mix, err))
+            return fail("seq_render: " + err);
+        data["audio_path"] = audio_path;
+    }
     if (!path.empty()) {
+        AviAudio avi_audio;
+        const AviAudio* audio_ptr = nullptr;
+        if (have_audio_strips) {
+            avi_audio.sample_rate = mix.sample_rate;
+            avi_audio.channels = mix.channels;
+            avi_audio.samples = mix.samples;
+            audio_ptr = &avi_audio;
+        }
         if (!write_mjpeg_avi(path, frames_rgb, c.width, c.height, c.fps,
-                             err))
+                             err, audio_ptr))
             return fail("seq_render: " + err);
         std::vector<uint8_t> bytes;
         if (!read_file(path, bytes, err)) return fail("seq_render: " + err);
         data["path"] = path;
         data["bytes"] = static_cast<int64_t>(bytes.size());
         data["fnv1a"] = fnv1a_hex(bytes);
-        data["codec"] = "MJPG in AVI";
+        data["codec"] = have_audio_strips ? "MJPG + PCM audio in AVI"
+                                          : "MJPG in AVI";
     }
     if (!frames_dir.empty()) data["frames_dir"] = frames_dir;
     return ok("sequence rendered: " +
@@ -1131,15 +1522,16 @@ bool track_one(const std::vector<ColorFrame>& frames,
 }
 
 /// Project a world point with the software renderer's exact math:
-/// view = look_at(eye, eye + forward(pitch, yaw), +Y), clip =
+/// view = camera_view(eye, [pitch, yaw, roll]), clip =
 /// perspective(fov, aspect, 0.05, 200) * view * p, pixel =
 /// ((ndc.x/2 + 0.5) * w, (1 - (ndc.y/2 + 0.5)) * h). Returns false
 /// when the point is behind the camera.
 bool project_point(Vec3 eye, double pitch_deg, double yaw_deg, double fov_deg,
-                   int w, int h, Vec3 p, double& px, double& py) {
-    const Vec3 fwd = camera_forward(
-        {static_cast<float>(pitch_deg), static_cast<float>(yaw_deg), 0});
-    const Mat4 view = look_at(eye, eye + fwd, {0, 1, 0});
+                   int w, int h, Vec3 p, double& px, double& py,
+                   double roll_deg = 0.0) {
+    const Mat4 view = camera_view(
+        eye, {static_cast<float>(pitch_deg), static_cast<float>(yaw_deg),
+              static_cast<float>(roll_deg)});
     const Mat4 proj = perspective(static_cast<float>(fov_deg),
                                   static_cast<float>(w) / h, 0.05f, 200.0f);
     auto apply = [](const Mat4& m, Vec4 v) {
@@ -1163,12 +1555,13 @@ struct Pose {
     Vec3 eye{0, 0, 5};
     double pitch = 0;  // degrees
     double yaw = 0;    // degrees
+    double roll = 0;   // degrees, rotation_deg.z convention
 };
 
-/// Levenberg-Marquardt PnP over [eye xyz, pitch, yaw]. Roll is not
-/// solved: the renderer derives its view from pitch/yaw only, so
-/// roll is unobservable in Kilnz footage. Numeric central-difference
-/// Jacobian; 5x5 normal equations by Gaussian elimination.
+/// Levenberg-Marquardt PnP over [eye xyz, pitch, yaw, roll]
+/// (v4.5 slice 5: roll is represented in the renderer, so it is
+/// observable and solved). Numeric central-difference Jacobian;
+/// 6x6 normal equations by Gaussian elimination.
 bool solve_pose(const std::vector<Vec3>& points3d,
                 const std::vector<std::pair<double, double>>& observed,
                 double fov_deg, int w, int h, Pose& pose, double& rms_px,
@@ -1179,7 +1572,7 @@ bool solve_pose(const std::vector<Vec3>& points3d,
         for (size_t i = 0; i < n; ++i) {
             double px = 0, py = 0;
             if (project_point(q.eye, q.pitch, q.yaw, fov_deg, w, h,
-                              points3d[i], px, py)) {
+                              points3d[i], px, py, q.roll)) {
                 res[2 * i] = px - observed[i].first;
                 res[2 * i + 1] = py - observed[i].second;
             } else {
@@ -1201,12 +1594,16 @@ bool solve_pose(const std::vector<Vec3>& points3d,
     double cur = cost(res);
     double lambda = 1e-3;
     iterations = 0;
-    const double step[5] = {1e-6, 1e-6, 1e-6, 1e-5, 1e-5};
+    constexpr int P = 6;
+    // Steps must clear float quantization of the eye/projection
+    // (eps ~2.4e-7 at eye 4) or the Jacobian columns are noise
+    // and LM stalls with centimetres of eye error left.
+    const double step[P] = {1e-4, 1e-4, 1e-4, 1e-4, 1e-4, 1e-4};
     for (int iter = 0; iter < 100; ++iter) {
         iterations = iter + 1;
-        // Jacobian (2n x 5), central differences.
-        std::vector<std::array<double, 5>> jac(2 * n);
-        for (int k = 0; k < 5; ++k) {
+        // Jacobian (2n x P), central differences.
+        std::vector<std::array<double, P>> jac(2 * n);
+        for (int k = 0; k < P; ++k) {
             Pose qp = pose, qm = pose;
             auto bump = [](Pose& q, int k, double d) {
                 if (k == 0) q.eye.x = static_cast<float>(q.eye.x + d);
@@ -1214,6 +1611,7 @@ bool solve_pose(const std::vector<Vec3>& points3d,
                 if (k == 2) q.eye.z = static_cast<float>(q.eye.z + d);
                 if (k == 3) q.pitch += d;
                 if (k == 4) q.yaw += d;
+                if (k == 5) q.roll += d;
             };
             bump(qp, k, step[k]);
             bump(qm, k, -step[k]);
@@ -1224,18 +1622,18 @@ bool solve_pose(const std::vector<Vec3>& points3d,
                 jac[i][k] = (rp[i] - rm[i]) / (2 * step[k]);
         }
         // Normal equations (J^T J + lambda diag) d = -J^T r.
-        double a[5][6] = {};
+        double a[P][P + 1] = {};
         for (size_t i = 0; i < 2 * n; ++i)
-            for (int k = 0; k < 5; ++k) {
-                for (int m = 0; m < 5; ++m) a[k][m] += jac[i][k] * jac[i][m];
-                a[k][5] -= jac[i][k] * res[i];
+            for (int k = 0; k < P; ++k) {
+                for (int m = 0; m < P; ++m) a[k][m] += jac[i][k] * jac[i][m];
+                a[k][P] -= jac[i][k] * res[i];
             }
-        for (int k = 0; k < 5; ++k) a[k][k] += lambda * (a[k][k] + 1e-12);
+        for (int k = 0; k < P; ++k) a[k][k] += lambda * (a[k][k] + 1e-12);
         // Gaussian elimination with partial pivoting.
         bool singular = false;
-        for (int col = 0; col < 5 && !singular; ++col) {
+        for (int col = 0; col < P && !singular; ++col) {
             int piv = col;
-            for (int row = col + 1; row < 5; ++row)
+            for (int row = col + 1; row < P; ++row)
                 if (std::fabs(a[row][col]) > std::fabs(a[piv][col]))
                     piv = row;
             if (std::fabs(a[piv][col]) < 1e-18) {
@@ -1243,17 +1641,17 @@ bool solve_pose(const std::vector<Vec3>& points3d,
                 break;
             }
             if (piv != col)
-                for (int m = col; m < 6; ++m) std::swap(a[piv][m], a[col][m]);
-            for (int row = col + 1; row < 5; ++row) {
+                for (int m = col; m < P + 1; ++m) std::swap(a[piv][m], a[col][m]);
+            for (int row = col + 1; row < P; ++row) {
                 const double f = a[row][col] / a[col][col];
-                for (int m = col; m < 6; ++m) a[row][m] -= f * a[col][m];
+                for (int m = col; m < P + 1; ++m) a[row][m] -= f * a[col][m];
             }
         }
         if (singular) break;
-        double d[5] = {};
-        for (int row = 4; row >= 0; --row) {
-            double s = a[row][5];
-            for (int m = row + 1; m < 5; ++m) s -= a[row][m] * d[m];
+        double d[P] = {};
+        for (int row = P - 1; row >= 0; --row) {
+            double s = a[row][P];
+            for (int m = row + 1; m < P; ++m) s -= a[row][m] * d[m];
             d[row] = s / a[row][row];
         }
         Pose next = pose;
@@ -1262,6 +1660,7 @@ bool solve_pose(const std::vector<Vec3>& points3d,
         next.eye.z = static_cast<float>(next.eye.z + d[2]);
         next.pitch += d[3];
         next.yaw += d[4];
+        next.roll += d[5];
         std::vector<double> res_next;
         residuals(next, res_next);
         const double next_cost = cost(res_next);
@@ -1541,10 +1940,12 @@ SeqResult track_camera_op(Scene& scene, const json& op) {
     int width = cfg.width, height = cfg.height;
     double fov = 50.0;
     Vec3 init_eye{0, 0, 5}, init_target{0, 0, 0};
+    double init_roll = 0.0;
     std::string bake_clip, bake_camera;
     if (!int_field(op, "width", width, width, err) ||
         !int_field(op, "height", height, height, err) ||
         !num_field(op, "fov_deg", 50.0, fov, err) ||
+        !num_field(op, "init_roll_deg", 0.0, init_roll, err) ||
         !vec3_field(op, "init_eye", init_eye, init_eye, err) ||
         !vec3_field(op, "init_target", init_target, init_target, err) ||
         !str_field(op, "bake_clip", "", bake_clip, err) ||
@@ -1570,6 +1971,7 @@ SeqResult track_camera_op(Scene& scene, const json& op) {
         camera_euler_from_forward(normalize(init_target - init_eye));
     pose.pitch = rot.x;
     pose.yaw = rot.y;
+    pose.roll = init_roll;
 
     json poses = json::array();
     double rms_sum = 0, rms_max = 0;
@@ -1611,6 +2013,7 @@ SeqResult track_camera_op(Scene& scene, const json& op) {
                          {"eye", vec3_json(pose.eye)},
                          {"pitch_deg", pose.pitch},
                          {"yaw_deg", pose.yaw},
+                         {"roll_deg", pose.roll},
                          {"forward", vec3_json(fwd)},
                          {"points", static_cast<int>(p3.size())},
                          {"rms_px", rms},
@@ -1628,9 +2031,9 @@ SeqResult track_camera_op(Scene& scene, const json& op) {
                  {"lost_observations_excluded", lost_excluded},
                  {"mean_rms_px", rms_sum / solved},
                  {"max_rms_px", rms_max},
-                 {"roll", "not solved: the renderer derives its view from "
-                           "pitch/yaw only, so roll is unobservable in "
-                           "Kilnz footage"},
+                 {"roll", "solved per frame as roll_deg (rotation_deg.z "
+                           "convention: positive tips the camera top "
+                           "toward screen-right)"},
                  {"poses", poses}};
 
     if (!bake_clip.empty()) {
@@ -1660,7 +2063,8 @@ SeqResult track_camera_op(Scene& scene, const json& op) {
             lk.value = fp.second.eye;
             rk.frame = fp.first;
             rk.value = {static_cast<float>(fp.second.pitch),
-                        static_cast<float>(fp.second.yaw), 0};
+                        static_cast<float>(fp.second.yaw),
+                        static_cast<float>(fp.second.roll)};
             loc.keys.push_back(lk);
             rot_track.keys.push_back(rk);
         }
@@ -1688,6 +2092,7 @@ SeqResult track_validate_op(const Scene& scene, const json& op) {
     int frames = 24, width = 320, height = 180;
     int template_radius = 5, search_radius = 24;
     double fov = 50.0, min_score = 0.7;
+    double roll_start = 0.0, roll_end = 0.0;
     bool update_template = true;
     Vec3 init_offset{0.3f, -0.2f, 0.25f};
     if (!vec3_field(op, "eye_start", eye_start, eye_start, err) ||
@@ -1701,6 +2106,8 @@ SeqResult track_validate_op(const Scene& scene, const json& op) {
         !int_field(op, "search_radius", 24, search_radius, err) ||
         !num_field(op, "fov_deg", 50.0, fov, err) ||
         !num_field(op, "min_score", 0.7, min_score, err) ||
+        !num_field(op, "roll_start_deg", 0.0, roll_start, err) ||
+        !num_field(op, "roll_end_deg", roll_start, roll_end, err) ||
         !bool_field(op, "update_template", true, update_template, err))
         return fail("track_validate: " + err);
     if (!op.contains("points3d") || !op["points3d"].is_array() ||
@@ -1736,16 +2143,19 @@ SeqResult track_validate_op(const Scene& scene, const json& op) {
         const double t = frames == 1 ? 0.0 : double(i) / (frames - 1);
         const Vec3 eye = eye_start * static_cast<float>(1 - t) +
                          eye_end * static_cast<float>(t);
-        set_scratch_camera(work, eye, target, static_cast<float>(fov));
+        const double roll = roll_start + (roll_end - roll_start) * t;
+        set_scratch_camera(work, eye, target, static_cast<float>(fov),
+                           static_cast<float>(roll));
         Preview img = render_preview(work, width, height, 1);
         footage.push_back(to_color(img));
         frame_numbers.push_back(i + 1);
         const Vec3 rot = camera_euler_from_forward(normalize(target - eye));
-        truth_poses.push_back({eye, rot.x, rot.y});
+        truth_poses.push_back({eye, rot.x, rot.y, roll});
         for (size_t k = 0; k < points.size(); ++k) {
             double px = 0, py = 0;
             const bool vis = project_point(eye, rot.x, rot.y, fov, width,
-                                           height, points[k].p, px, py) &&
+                                           height, points[k].p, px, py,
+                                           roll) &&
                              px >= template_radius &&
                              px <= width - template_radius &&
                              py >= template_radius &&
@@ -1798,12 +2208,13 @@ SeqResult track_validate_op(const Scene& scene, const json& op) {
     // ground-truth projections (the solver-only error floor).
     auto solve_all = [&](bool from_truth, double& mean_eye_err,
                          double& max_eye_err, double& mean_ang_err,
-                         double& mean_rms) {
+                         double& mean_rms, double& mean_roll_err) {
         Pose pose = truth_poses[0];
         pose.eye = pose.eye + init_offset;
         pose.pitch += 3.0;
         pose.yaw -= 3.0;
-        double eye_sum = 0, ang_sum = 0, rms_sum = 0;
+        pose.roll -= 3.0;
+        double eye_sum = 0, ang_sum = 0, rms_sum = 0, roll_sum = 0;
         max_eye_err = 0;
         int n = 0;
         for (int i = 0; i < frames; ++i) {
@@ -1841,18 +2252,22 @@ SeqResult track_validate_op(const Scene& scene, const json& op) {
             eye_sum += eye_err;
             max_eye_err = std::max(max_eye_err, eye_err);
             ang_sum += ang_err;
+            roll_sum += std::fabs(pose.roll -
+                                  truth_poses[static_cast<size_t>(i)].roll);
             rms_sum += rms;
             ++n;
         }
         mean_eye_err = n ? eye_sum / n : 0;
         mean_ang_err = n ? ang_sum / n : 0;
         mean_rms = n ? rms_sum / n : 0;
+        mean_roll_err = n ? roll_sum / n : 0;
         return n;
     };
-    double m_eye = 0, x_eye = 0, m_ang = 0, m_rms = 0;
-    const int solved = solve_all(false, m_eye, x_eye, m_ang, m_rms);
-    double t_eye = 0, tx_eye = 0, t_ang = 0, t_rms = 0;
-    const int solved_truth = solve_all(true, t_eye, tx_eye, t_ang, t_rms);
+    double m_eye = 0, x_eye = 0, m_ang = 0, m_rms = 0, m_roll = 0;
+    const int solved = solve_all(false, m_eye, x_eye, m_ang, m_rms, m_roll);
+    double t_eye = 0, tx_eye = 0, t_ang = 0, t_rms = 0, t_roll = 0;
+    const int solved_truth =
+        solve_all(true, t_eye, tx_eye, t_ang, t_rms, t_roll);
 
     return ok("track_validate: mean drift " +
                   std::to_string(drift_n ? drift_sum / drift_n : 0.0) +
@@ -1870,12 +2285,14 @@ SeqResult track_validate_op(const Scene& scene, const json& op) {
                  {"mean_eye_error", m_eye},
                  {"max_eye_error", x_eye},
                  {"mean_forward_error_deg", m_ang},
+                 {"mean_roll_error_deg", m_roll},
                  {"mean_rms_px", m_rms}}},
                {"camera_from_truth",
                 {{"frames_solved", solved_truth},
                  {"mean_eye_error", t_eye},
                  {"max_eye_error", tx_eye},
                  {"mean_forward_error_deg", t_ang},
+                 {"mean_roll_error_deg", t_roll},
                  {"mean_rms_px", t_rms}}},
                {"ground_truth", "known camera path + renderer projection; "
                                  "init perturbed by init_offset and 3 "

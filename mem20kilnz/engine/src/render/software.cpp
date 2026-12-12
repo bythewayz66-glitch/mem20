@@ -51,10 +51,14 @@ Cam make_cam(const Scene& scene, int w, int h) {
     int ci = scene.active_camera;
     Vec3 eye{4.2f, 2.8f, 5.4f};
     Vec3 center{0, 0.4f, 0};
+    Vec3 euler{0, 0, 0};
+    bool have_camera = false;
     float fov = 50;
     if (ci >= 0 && ci < static_cast<int>(scene.nodes.size()) && scene.nodes[ci].type == NodeType::Camera) {
         const Node& n = scene.nodes[ci];
         eye = n.translation;
+        euler = n.rotation_deg;
+        have_camera = true;
         center = eye + camera_forward(n.rotation_deg);
         fov = n.fov_deg;
     } else {
@@ -76,7 +80,10 @@ Cam make_cam(const Scene& scene, int w, int h) {
     c.eye = eye;
     c.fov = fov;
     c.aspect = float(w) / float(h);
-    c.view = look_at(eye, center, {0, 1, 0});
+    // Camera nodes carry roll in rotation_deg.z (v4.5 slice 5);
+    // camera_view with roll 0 is exactly the old look_at.
+    c.view = have_camera ? camera_view(eye, euler)
+                         : look_at(eye, center, {0, 1, 0});
     c.proj = perspective(fov, c.aspect, 0.05f, 200.0f);
     c.sun_dir = normalize(Vec3{0.45f, 0.82f, 0.35f});
     for (size_t li = 0; li < scene.nodes.size(); ++li) {

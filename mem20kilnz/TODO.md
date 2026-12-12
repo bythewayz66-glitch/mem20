@@ -7165,3 +7165,91 @@ Branch `kilnz/v4.5/geometry-fixes`, base `3f3c30c` (main,
   non-convex meshes (pre-existing, named above). Evidence in
   `tests/test_v45_geometry.py` plus updated pins in
   `tests/test_p13g.py` and `tests/test_lods.py`.
+
+## v4.5 slice 5 — render/physics/sequencer/tracking gaps (Dec 11, 2026)
+
+Branch `kilnz/v4.5/render-physics-seq-track`, base `fec43cf`
+(origin/main, 532 ops). Four items from Jesse's v4.5 list; no
+new ops. Evidence in `tests/test_v45_render_physics_seq_track.py`
+(10 tests) plus the p12/p14 suites staying green.
+
+- [x] **Path tracer samples normal, occlusion and emissive
+  textures** (was base colour + metallic-roughness only).
+  Emissive: `emission * emissive texel` (sRGB-decoded) replaces
+  `emission * albedo` when a map is bound — measured: white
+  panel emission 1 renders white (control), solid-red map
+  renders red with green/blue <10, black map renders black
+  (mean radiance <0.02) despite emission 1. Occlusion: glTF
+  `ao = 1 + strength*(r-1)` attenuates indirect light only
+  (environment diffuse/specular and bounce throughput), never
+  direct punctual light — measured: black map under sky drops
+  the floor below 0.35x control, strength 0.5 lands between,
+  and under a Sun alone occluded matches control within 3/255.
+  Normal: UV-gradient tangent frame (handedness from the UV
+  determinant), tangent XY scaled by `normal_scale`, linear
+  texels, fallback to the shading normal on degenerate UVs or
+  a perturbed normal facing away — measured: checker normal
+  map raises floor shading stddev >8 over flat, `normal_scale`
+  0.001 returns to flat. Light bake deliberately unchanged
+  (baking AO in would double-apply it).
+- [x] **Physics multi-contact stacking.** Box-box contacts
+  build a manifold by incident-face clipping against the
+  reference face (SAT winning-axis kind tracked; edge-edge
+  keeps the single support-midpoint point), plane patches keep
+  every penetrating corner. The solver is now accumulated
+  sequential impulses (normal lambda clamped >= 0, friction
+  lambda clamped to the Coulomb cone, restitution target fixed
+  from first-solve approach velocity), contacts detected once
+  per step, positional correction applied once with total push
+  equal to the deepest penetration, resting-contact damping
+  for slow in-contact bodies, default `solver_iterations`
+  4 -> 10. Measured (5 boxes, 0.5 m, dropped 1 cm apart,
+  6 s at 240 Hz): centres at stacked heights within 3 mm,
+  speeds <=0.04 m/s, rotation <=0.5°, max penetration
+  0.0039 m, energy 62.8 -> 61.2. Offset stack (5 cm per box)
+  holds: speeds <=0.052 m/s, rotation <=1.35°. Before: one
+  point per pair, stack collapsed by 6 s (top boxes at
+  1.61/1.98 m instead of 1.75/2.25, speeds to 2.5 m/s).
+  Analytic p12 pins unchanged and green.
+- [x] **Sequencer audio.** `kind: "audio"` strips carry a WAV
+  `path`, `gain` [0,16], `source_offset_s`, frame fades;
+  `seq_config` gains `sample_rate` [8000,192000] (default
+  48000) and `channels` 1|2. WAV reader: RIFF/WAVE PCM
+  8/16/24/32-bit and float 32/64, 1-2 channels, compressed or
+  >2-channel files refused by name at `seq_add` time. Mix is
+  sample-accurate against the frame grid (frame f starts at
+  sample round((f-1)*sr/fps)), linear resampling, mono/stereo
+  channel mapping, per-sample fade ramps mirroring the picture
+  alpha rule, peak and clipped-sample count reported, clamped
+  to int16. `seq_render` muxes the mix into the AVI as a PCM
+  `auds` stream (one `01wb` chunk per video frame) and/or
+  writes a WAV sidecar (`audio_path`); no audio strips keeps
+  the honest "none" report and a picture-only AVI. Measured:
+  DC strip at frame 11 (fps 10, 8 kHz) is exactly 0 before
+  sample 8000 and 0.25 after at gain 0.5, in sidecar and AVI
+  (01wb bytes total the mix); two strips sum to peak 2.0 with
+  clipping counted and clamped; fade midpoint measures half.
+- [x] **Camera roll in tracking.** Roll lives in
+  `rotation_deg.z` (positive tips the camera top toward
+  screen-right; roll 0 renders bit-identically to before) and
+  both renderers honour it (`camera_view` in core/math.hpp).
+  `track_camera` solves 6 parameters (eye, pitch, yaw, roll;
+  `init_roll_deg` seeds it, bake writes roll into the rotation
+  track); `track_validate` takes `roll_start_deg`/
+  `roll_end_deg` and reports `mean_roll_error_deg`. Jacobian
+  steps widened past float quantization (the old steps stalled
+  LM with centimetres of eye error). Measured (24 frames,
+  320x180, six points): at 20° constant roll, drift
+  0.30/0.93 px mean/max, roll error 0.00° from exact
+  projections and 0.22° from tracked points, tracked eye
+  error 0.075 m; zero-roll harness unchanged (drift
+  0.27/0.97 px, tracked eye error 0.051 m — better than the
+  0.08 m pre-slice number).
+- **Honestly not carried:** mesh-mesh collision and CCD still
+  out of scope; sequencer image strips still PNG only; PnP
+  still needs >=4 known 3D points and a caller init (no SfM);
+  audio strips carry WAV only (no compressed formats, refused
+  by name); normal mapping uses the UV-gradient frame, not
+  authored tangents. The p14 refusal pin that expected
+  `kind: "audio"` to be refused now uses `kind: "subtitle"`
+  with the reason recorded in the test.

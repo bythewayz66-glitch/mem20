@@ -19,11 +19,14 @@
 /// - Rigid bodies are spheres and oriented boxes with mass,
 ///   inertia tensors, angular velocity, restitution and Coulomb
 ///   friction. Contacts: sphere-sphere, sphere-box, box-box (SAT),
-///   and every shape against planes. One contact point per pair
-///   (box-plane uses one per penetrating corner), sequential
-///   impulses with positional correction. That is a real solver,
-///   not a stacking engine: tall stacks and mesh-mesh collision
-///   are outside its scope and are named as such in the docs.
+///   and every shape against planes. Box-box face contacts build a
+///   manifold by clipping the incident face against the reference
+///   face (up to 8 points; v4.5 slice 5), box-plane uses one point
+///   per penetrating corner, and sphere contacts are single-point
+///   by geometry. Sequential impulses with positional correction
+///   split across manifold points. Stacks of boxes rest stably;
+///   mesh-mesh collision and CCD remain outside its scope and are
+///   named as such in the docs.
 /// - Cloth and soft bodies share a position-based-dynamics (PBD)
 ///   particle core: distance constraints (structural/shear/bend
 ///   for cloth, mesh edges for soft), plane/sphere colliders, and
@@ -181,7 +184,7 @@ struct RigidSpec {
     double dt = 1.0 / 240.0;
     int steps = 240;
     int sample_every = 0;  ///< 0 = no trajectory samples
-    int solver_iterations = 4;
+    int solver_iterations = 10;  // v4.5 slice 5: stacks need the iterations
 };
 
 struct RigidSample {

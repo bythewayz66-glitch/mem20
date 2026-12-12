@@ -124,8 +124,10 @@ not a roadmap.
   Verlet, bounce rebound at e^2 of the drop, pendulum period
   2*pi*sqrt(L/g), elastic collision velocity exchange, cloth
   constraint error and collider clearance, soft volume recovery,
-  particle alive-count arithmetic. One contact point per pair: not
-  a stacking engine, and no mesh-mesh collision.
+  particle alive-count arithmetic. (v4.5 slice 5: box-box
+  contacts build a clipped manifold and the solver is accumulated
+  sequential impulses — stacks rest stably; still no mesh-mesh
+  collision.)
 - **Sequencer + motion tracking (v4.0 P14).** NLA strips, drivers,
   easing, `anim_bake`, Family L keyframe sheets/GP buffers/MJPEG
   video and `factory_shot` already existed; this slice built the
@@ -153,9 +155,8 @@ not a roadmap.
   software preview now samples base-colour PNG textures
   (perspective-correct UVs), so sequencer scene strips and
   tracking footage show the texture the path tracer already saw.
-  Named limits: no audio; image strips are nearest-neighbour
-  stretched PNG only; camera roll is unobservable in Kilnz
-  footage and not solved; geometric corners and occluded points
+  Named limits: image strips are nearest-neighbour
+  stretched PNG only; geometric corners and occluded points
   drift badly under template tracking (measured, in TODO.md) —
   track textured surface points.
 - **FreeCAD tail (v4.0 P15).** STEP/IGES, the sketch solver, the
@@ -307,6 +308,29 @@ not a roadmap.
   `translate`/`rotate`/`scale` ops move a scene node) with the old
   names as canonicalised aliases. No new ops (532). Evidence in
   `tests/test_v45_geometry.py`.
+- **Render/physics/sequencer/tracking gaps (v4.5 slice 5).** The
+  path tracer samples normal, occlusion and emissive textures
+  (was base colour + metallic-roughness): emissive map replaces
+  albedo in the emission term (black map + emission 1 renders
+  black; red map renders red), occlusion attenuates indirect
+  light only — black map under sky darkens the floor, under a Sun
+  alone it matches the control (glTF semantics) — and the normal
+  map perturbs shading through the UV-gradient tangent frame
+  scaled by `normal_scale`. Box-box contacts build a manifold by
+  incident-face clipping and the rigid solver is accumulated
+  sequential impulses with resting-contact damping: a 5-box stack
+  (6 s at 240 Hz) rests at stacked heights within 3 mm, speeds
+  ≤0.04 m/s, rotation ≤0.5°; an offset stack holds too. The
+  sequencer has audio strips: WAV (PCM 8/16/24/32 + float,
+  1–2 channels) placed sample-accurately on the frame grid with
+  gain, source offset and per-sample fades, mixed and muxed into
+  the AVI as a PCM stream and/or written as a WAV sidecar, peak
+  and clipped count reported. Camera roll is represented
+  (`rotation_deg.z`, both renderers) and solved: synthetic
+  footage at 20° roll recovers roll to 0.00° from exact
+  projections and 0.22° from tracked points, drift unchanged.
+  No new ops (532). Evidence in
+  `tests/test_v45_render_physics_seq_track.py`.
 - **Mesh operations** including decimation, normals, booleans, remesh, smoothing,
   subdivision (loop, Catmull-Clark), wireframe, shrinkwrap, symmetrize, extrude,
   bevel, and per-vertex transform ops.

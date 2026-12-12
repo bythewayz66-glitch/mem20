@@ -322,8 +322,22 @@ GenPipeResult gen_repro_bundle_op(Scene& scene, const nlohmann::json& op);
 /// MJPEG AVI writer (Family L novel-view video), exported for the
 /// P14 sequencer so there is one AVI writer in the engine. Frames
 /// are packed RGB, w*h*3 bytes each; JPEG via stb, no ffmpeg.
+///
+/// Optional PCM audio (v4.5 slice 5): interleaved signed 16-bit
+/// samples muxed as a second `auds` stream, one `01wb` chunk per
+/// video frame (chunk boundaries at round(i * sample_rate / fps)
+/// sample frames, so placement is sample-accurate against the
+/// frame grid). Null audio writes the video-only file exactly as
+/// before.
+struct AviAudio {
+    int sample_rate = 48000;
+    int channels = 2;
+    std::vector<int16_t> samples;  ///< interleaved by channel
+};
+
 bool write_mjpeg_avi(const std::string& path,
                      const std::vector<std::vector<uint8_t>>& frames_rgb,
-                     int w, int h, int fps, std::string& err);
+                     int w, int h, int fps, std::string& err,
+                     const AviAudio* audio = nullptr);
 
 }  // namespace kiln

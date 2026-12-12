@@ -25,6 +25,16 @@ namespace kiln {
 ///   Schlick Fresnel and Schlick-GGX geometry, `F0` mixed from
 ///   0.04 and the albedo by `metallic`. Emissive surfaces are area
 ///   lights with radiance `emission * albedo` (linear).
+/// - All five texture slots are sampled (v4.5 slice 5 completed
+///   the set): base colour multiplies albedo, metallic-roughness
+///   drives roughness/metallic (glTF green/blue), the normal map
+///   perturbs the shading normal through the triangle's
+///   UV-gradient tangent frame with tangent XY scaled by
+///   `normal_scale`, the occlusion map's red channel attenuates
+///   indirect light only (environment terms and bounce throughput,
+///   glTF strength semantics), and the emissive map replaces
+///   albedo in the emission term (`emission * emissive texel`,
+///   sRGB-decoded). Undecodable textures fall back to flat values.
 /// - Environment light (slice 2): when the scene has an environment
 ///   enabled, a ray that misses every triangle returns the
 ///   environment radiance in its direction, and every surface hit

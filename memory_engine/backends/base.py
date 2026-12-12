@@ -8,9 +8,51 @@ must implement the VectorBackend ABC.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+import math
 from typing import Any, Optional
 import numpy as np
+
+
+def _validate_vector(vector: Any, *, allow_empty: bool) -> np.ndarray:
+    """Return a defensive float32 copy of a 1-D finite vector.
+
+    ``allow_empty`` exists for VectorRecord only: backends return an empty
+    vector as the "omitted" sentinel when SearchQuery.include_vector is
+    False. A query vector may never be empty.
+    """
+    try:
+        arr = np.asarray(vector, dtype=np.float32)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"vector must be a 1-D array of numbers: {exc}") from exc
+    if arr.ndim != 1:
+        raise ValueError(f"vector must be 1-D, got shape {arr.shape}")
+    if arr.size == 0 and not allow_empty:
+        raise ValueError("vector must not be empty")
+    if not bool(np.all(np.isfinite(arr))):
+        raise ValueError("vector must contain only finite values")
+    return np.array(arr, dtype=np.float32, copy=True)
+
+
+def _require_int(value: Any, name: str, *, minimum: int) -> int:
+    if isinstance(value, bool) or not isinstance(value, (int, np.integer)):
+        raise ValueError(f"{name} must be an integer, got {type(value).__name__}")
+    value = int(value)
+    if value < minimum:
+        raise ValueError(f"{name} must be >= {minimum}, got {value}")
+    return value
+
+
+def _require_nonempty_str(value: Any, name: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{name} must be a non-empty string")
+    return value
+
+
+def _require_dict(value: Any, name: str) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise ValueError(f"{name} must be a dict, got {type(value).__name__}")
+    return dict(value)
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,14 +67,16 @@ class VectorRecord:
     """
     id: str
     vector: np.ndarray
-    metadata: dict[str, Any]
-    payload: dict[str, Any]
+    metadata: dict[str, Any] = field(default_factory=dict)
+    payload: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        if self.vector.dtype != np.float32:
-            object.__setattr__(self, "vector", self.vector.astype(np.float32, copy=False))
-        if self.vector.ndim != 1:
-            raise ValueError(f"vector must be 1-D, got shape {self.vector.shape}")
+        _require_nonempty_str(self.id, "id")
+        # Empty vector = omitted-vector sentinel (include_vector=False);
+        # backends reject it on add() via their dimension check.
+        object.__setattr__(self, "vector", _validate_vector(self.vector, allow_empty=True))
+        object.__setattr__(self, "metadata", _require_dict(self.metadata, "metadata"))
+        object.__setattr__(self, "payload", _require_dict(self.payload, "payload"))
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,12 +99,15 @@ class SearchQuery:
     include_vector: bool = False
 
     def __post_init__(self) -> None:
-        if self.vector.dtype != np.float32:
-            object.__setattr__(self, "vector", self.vector.astype(np.float32, copy=False))
-        if self.vector.ndim != 1:
-            raise ValueError(f"vector must be 1-D, got shape {self.vector.shape}")
-        if self.k <= 0:
-            raise ValueError("k must be positive")
+        object.__setattr__(self, "vector", _validate_vector(self.vector, allow_empty=False))
+        object.__setattr__(self, "k", _require_int(self.k, "k", minimum=1))
+        if self.filter is not None:
+            object.__setattr__(self, "filter", _require_dict(self.filter, "filter"))
+        if self.filter_expr is not None and not isinstance(self.filter_expr, str):
+            raise ValueError("filter_expr must be a string or None")
+        for flag in ("include_payload", "include_vector"):
+            if not isinstance(getattr(self, flag), bool):
+                raise ValueError(f"{flag} must be a bool")
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,12 +116,26 @@ class SearchResult:
 
     Attributes:
         record: The matched VectorRecord (payload/vector per query flags).
-        score: Similarity score in [0, 1] (1 = identical for cosine).
+        score: Backend-defined similarity, higher is better (FAISS
+            normalizes to [0, 1]; Memory returns raw cosine in [-1, 1]).
         rank: Zero-based rank in result set.
     """
     record: VectorRecord
     score: float
     rank: int
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.record, VectorRecord):
+            raise ValueError("record must be a VectorRecord")
+        if isinstance(self.score, bool) or not isinstance(
+            self.score, (int, float, np.integer, np.floating)
+        ):
+            raise ValueError("score must be a number")
+        score = float(self.score)
+        if not math.isfinite(score):
+            raise ValueError("score must be finite")
+        object.__setattr__(self, "score", score)
+        object.__setattr__(self, "rank", _require_int(self.rank, "rank", minimum=0))
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,6 +158,29 @@ class IndexStats:
     backend_version: str
     index_type: str
     build_time_seconds: float
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self, "num_vectors", _require_int(self.num_vectors, "num_vectors", minimum=0)
+        )
+        object.__setattr__(
+            self, "dimension", _require_int(self.dimension, "dimension", minimum=1)
+        )
+        object.__setattr__(
+            self,
+            "index_size_bytes",
+            _require_int(self.index_size_bytes, "index_size_bytes", minimum=0),
+        )
+        for name in ("backend_name", "backend_version", "index_type"):
+            _require_nonempty_str(getattr(self, name), name)
+        if isinstance(self.build_time_seconds, bool) or not isinstance(
+            self.build_time_seconds, (int, float, np.integer, np.floating)
+        ):
+            raise ValueError("build_time_seconds must be a number")
+        build_time = float(self.build_time_seconds)
+        if not math.isfinite(build_time) or build_time < 0:
+            raise ValueError("build_time_seconds must be finite and >= 0")
+        object.__setattr__(self, "build_time_seconds", build_time)
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,8 +243,14 @@ class BackendConfig:
     extra: dict[str, Any] = None
 
     def __post_init__(self) -> None:
-        if self.extra is None:
-            object.__setattr__(self, "extra", {})
+        _require_nonempty_str(self.backend, "backend")
+        object.__setattr__(
+            self, "dimension", _require_int(self.dimension, "dimension", minimum=1)
+        )
+        # extra=None was the historical default; normalize to a fresh dict.
+        object.__setattr__(
+            self, "extra", {} if self.extra is None else _require_dict(self.extra, "extra")
+        )
 
 
 class VectorBackend(ABC):

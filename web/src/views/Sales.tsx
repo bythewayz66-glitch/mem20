@@ -153,7 +153,7 @@ export default function Sales({ onOpenApp }: { onOpenApp: () => void }) {
             <Pill tone="violet" mono>recommended</Pill>
           </div>
           <div className="amt">
-            $— <small>/ seat · quoted</small>
+            $6,000 <small>/ year</small>
           </div>
           <ul>
             <li>everything in Solo</li>
@@ -164,9 +164,9 @@ export default function Sales({ onOpenApp }: { onOpenApp: () => void }) {
           <button className="btn primary" onClick={onOpenApp}>talk to us</button>
         </div>
         <div className="price">
-          <div style={{ color: 'var(--ink-0)', fontWeight: 600 }}>Platform</div>
+          <div style={{ color: 'var(--ink-0)', fontWeight: 600 }}>Business</div>
           <div className="amt">
-            $— <small>/ annual</small>
+            $18,000 <small>/ year</small>
           </div>
           <ul>
             <li>everything in Team</li>
@@ -203,8 +203,8 @@ export default function Sales({ onOpenApp }: { onOpenApp: () => void }) {
       </div>
 
       <div style={{ marginTop: 22, fontSize: 11.5, color: 'var(--ink-3)' }}>
-        figures on this page are read from the repository at build time; the pricing rows marked “quoted” are intentionally not
-        invented.
+        figures on this page are read from the repository at build time; annual tiers are Team $6,000, Business $18,000,
+        Scale $36,000, and Enterprise $80,000.
       </div>
     </div>
   );

@@ -254,6 +254,8 @@ Each op is an object with field "op". Supported ops:
 
 - Neural generation, Family L backend (v4.5 slice 6). Real CPU diffusion inference: LCM_Dreamshaper_v7 (MIT) via ONNX Runtime, text-to-image/texture PNG with full provenance (model revision, weight SHA-256s, seed, steps, guidance, measured latency) recorded in genpipe state. Weights are fetched separately (tools/fetch_neural.py, 4.1 GB cache, hash-verified before every generation); without backend or weights the op refuses by name — there is no procedural fallback and no safety checker. Defaults 256x256, 4 LCM steps, guidance 8.0; same seed reproduces byte-identical output.
   - {\"op\":\"gen_neural_status\"}  (backend built? weights present? model/licence/cache)  / {\"op\":\"gen_neural_generate\",\"prompt\":\"seamless rusty metal texture\",\"out\":\"tex.png\",\"seed\":42}  (real generation; DSL: gen_neural_generate tex.png 42 seamless rusty metal texture)
+- Beauty (v4.5 slice 8): the critique loop. beauty_critique measures the scene against a brief (reference turnaround PNGs per view, measured observation ratios, palette) and returns named defects with suggested ops plus a documented beauty_score; beauty_form reports cross-section profiles, axis ratios, asymmetry, detail density and sharp-edge fraction; beauty_wear bakes geometry-driven wear (edge wear, cavity grime, scratches) into base/roughness/normal/occlusion maps; beauty_finish_texture finishes any texture (or a neural generation) with seamless tiling, palette harmonisation and denoise; beauty_present renders a turntable/contact sheet under a fixed studio rig; beauty_compare gives the side-by-side verdict. Records land in provenance and ship with the asset. No vision model: every metric is a named formula over measured numbers.
+  - {\"op\":\"beauty_critique\",\"brief\":{\"observations\":{\"y/x\":0.5},\"palette\":[[0.8,0.2,0.1]]}}  / {\"op\":\"beauty_form\"}  / {\"op\":\"beauty_wear\",\"target\":\"Crate\",\"seed\":7}  / {\"op\":\"beauty_finish_texture\",\"texture\":\"T_Raw\",\"seamless\":true}  / {\"op\":\"beauty_present\",\"path\":\"sheet.png\",\"mode\":\"turntable\"}  / {\"op\":\"beauty_compare\",\"a_record\":0,\"b_record\":1}
 
 Y is up. A cube of size 1 sitting on the ground has translation [0,0.5,0].
 To extrude a side: select_faces with a region, then extrude. Prefer few ops. Name objects clearly.)";
@@ -3920,6 +3922,39 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
     if (c == "factory_gametest") return gate_noargs("factory_gametest");
     if (c == "factory_batch") return gate_noargs("factory_batch");
     if (c == "factory_shot") return gate_noargs("factory_shot");
+    // v4.5 slice 8 — beauty. critique/form take an optional target
+    // node; wear takes target + optional seed; finish takes a texture
+    // name; present takes a PNG path (+ optional mode); compare takes
+    // two PNG paths. Full briefs go through JSON-RPC.
+    if (c == "beauty_critique") return gate_target("beauty_critique");
+    if (c == "beauty_form") return gate_target("beauty_form");
+    if (c == "beauty_wear") {
+        if (t.size() < 2) return gate_noargs("beauty_wear");
+        nlohmann::json op = {{"op", "beauty_wear"}, {"target", t[1]}};
+        if (t.size() >= 3 && is_number(t[2])) op["seed"] = to_f(t[2]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "beauty_finish_texture") {
+        if (t.size() < 2) return gate_noargs("beauty_finish_texture");
+        ops = nlohmann::json::array(
+            {{{"op", "beauty_finish_texture"}, {"texture", t[1]}}});
+        return true;
+    }
+    if (c == "beauty_present") {
+        if (t.size() < 2) return gate_noargs("beauty_present");
+        nlohmann::json op = {{"op", "beauty_present"}, {"path", t[1]}};
+        if (t.size() >= 3) op["mode"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "beauty_compare") {
+        if (t.size() < 3) return gate_noargs("beauty_compare");
+        ops = nlohmann::json::array({{{"op", "beauty_compare"},
+                                      {"a_path", t[1]},
+                                      {"b_path", t[2]}}});
+        return true;
+    }
     return false;
 }
 

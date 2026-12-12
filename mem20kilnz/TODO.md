@@ -7522,3 +7522,113 @@ Side run ordered by Jesse Dec 12, 2026 12:32 MST, base `0f66d2c`
    (bool or distance) welds imported meshes and reports holes
    before/after. Engine memory growth is #581, separate issue,
    not addressed here.
+## v4.5 slice 8 — beauty (Dec 12, 2026)
+
+Branch `kilnz/v4.5/beauty`, base `0f66d2c` (origin/main, 534 ops,
+1479 tests). Jesse swapped beauty ahead of Stripe Dec 11 2026
+("no marketplace for models that aren't beautiful yet"). Principle:
+the product is repeatable, verifiable, shippable assets; beauty =
+encoding design taste into Kilnz so the fleet produces it without a
+human/LLM hand-crafting in the loop. Method: the axolotl loop
+(reference turnaround → texture reference → measured observations →
+sculpt → small named iterations → side-by-side verdict). Recon
+first: preview renders (base-colour sampling), path tracer with
+normal/occlusion/emissive sampling (slice 5), refine pipeline,
+PBR/baking/node-graph, neural backend (slice 6), gate system and
+Family B verify ops all already existed; what was missing was the
+critique loop against a reference/brief, wear, form analysis,
+finishing, and presentation as measured ops. 6 new ops with
+same-name DSL verbs, 534 → 540, V1 no-verb count stays 42.
+Evidence in `tests/test_v45_beauty.py` (15 tests) and
+`tools/beauty_benchmark.py`.
+
+- [x] **Visual critique loop** (`beauty_critique`). Silhouette IoU
+  per reference view (orthographic coverage mask framed on scene
+  bounds vs segmented reference PNG, alpha or corner-background,
+  method reported), colour histogram distance (4×4×4, unshaded
+  surface vs reference pixels, lighting caveat stated), proportion
+  ratios vs measured observations, palette distance, surface
+  richness, sharp-edge fraction → named defect list with suggested
+  ops. `beauty_score` is a documented weighted mean of measured
+  components only (silhouette 0.35, colour 0.20, proportion 0.20,
+  surface 0.15, form 0.10), renormalised. Structured records in
+  provenance (`beauty_records`, serialized, GLB extras) with score
+  delta vs the previous critique. Measured: crate front IoU > 0.9
+  vs matching rectangle reference, < 0.3 vs tall-thin reference.
+- [x] **Wear/surface system** (`beauty_wear`). Geometry-driven:
+  convex-edge curvature (dihedral bend × convex Laplacian × 3D
+  distance falloff to nearest sharp edge, radius 10% of diagonal)
+  lightens/polishes, cavity (concave Laplacian + low height)
+  darkens/roughens/occludes, seeded anisotropic scratches streak
+  and groove. Baked through real UVs into base-colour,
+  metallic-roughness, normal and occlusion maps; refused by name
+  without UVs. Seeded/deterministic; map statistics before/after
+  and edge-vs-face contrast reported. Two measured fixes during
+  the build: vertex curvature alone painted whole cube faces
+  (edge texels = 100%, luminance washed to 0.60) until the
+  distance falloff landed; roughness variance was too low to read
+  as surface until grain/blotch terms were raised.
+- [x] **Form language** (`beauty_form`). Cross-section profiles
+  (triangle/plane crossings: extents, width/depth over axis length,
+  section aspect — the axolotl tall-oval check), silhouette width
+  profiles with taper, axis ratios + report vs observations,
+  mirror IoU x/z (deliberate vs unintended asymmetry), detail
+  density, sharp-edge census (bevel readiness). Bevels-by-default
+  is carried as the named defect + suggested `bevel` op and the
+  loop driver applies it; auto-bevelling inside critique was not
+  carried (critique measures, it does not silently reshape).
+  Curated part/material library not carried — catalogue exists;
+  beauty curation of it is a content decision, not an op.
+- [x] **Neural-as-clay finishing** (`beauty_finish_texture`).
+  Resize, wrap-aware edge-aware denoise, seamless tiling, palette
+  harmonisation, with seam-error/noise/palette-distance before and
+  after; provenance record. Works on any input texture (testable
+  without weights); with `neural_prompt` it generates via
+  `gen_neural_generate` first and the named refusal propagates —
+  no procedural fallback. Measured fix: half-offset cross-blend
+  barely moved seam error on a centre-step texture (0.255 → 0.252);
+  replaced with wrap cross-fade (boundary columns identical by
+  construction, ghosting inside the band named as the trade).
+  Palette runs after seamless so blended seam pixels are pulled
+  back to the palette.
+- [x] **Presentation** (`beauty_present`). Turntable / 4-view
+  contact sheet under a fixed rig (studio = key/fill/rim suns +
+  procedural sky; three_point; flat), camera framed on bounds,
+  rig/camera temporary and restored exactly, deterministic PNG
+  (byte-identical re-render asserted).
+- [x] **Side-by-side verdict** (`beauty_compare`). Images vs each
+  other and vs a reference (winner = higher reference IoU,
+  tie-break colour distance), critique records by score, optional
+  A/B sheet. No winner claimed without a reference/brief.
+- [x] **Measurement: fixed brief set.** 5 briefs in
+  `mem20kilnz/beauty_briefs.json`, loop driver in
+  `mem20kilnz/beauty.py` (critique → named fixes → re-critique →
+  present → compare), benchmark in `tools/beauty_benchmark.py`.
+  Measured Dec 12 2026: rusty_crate 0.667 → 0.841, fuel_barrel
+  0.718 → 0.856, stone_lantern 0.713 → 0.788, treasure_chest
+  0.706 → 0.840, potion_bottle 0.724 → 0.781; mean 0.706 → 0.821,
+  defects 12 → 1 across the set after one iteration.
+- [x] **ZCorpse A/B.** fuel_barrel brief (single-cylinder red
+  painted-metal prop built in-repo, a ZCorpse-style prop, not a
+  shipped ZCorpse asset): old pipeline plain build 0.718 vs beauty
+  loop 0.856, side-by-side sheet from the benchmark run. In-game
+  swap A/B not carried here (no ZCorpse build touched; that is a
+  game-side step for Jesse/Iceman).
+- [ ] **Meshy comparison: NOT RUN.** No Meshy API access or
+  weights exist in this repo, so no competitor numbers are
+  claimed. When access exists, the same briefs + reference views
+  score competitor output through `beauty_critique` blind.
+- [x] **Honestly not carried:** vision-model scoring (no vision
+  model in the engine; every metric is a named formula); HDRI
+  files (studio rig is procedural sky + suns; lat-long env
+  textures already exist via `env_set`); trim sheets/decals
+  (wear + finishing cover the measured surface gap; decals need a
+  placement design); auto-bevel inside critique (named defect +
+  loop-applied fix instead).
+- [x] **Verified locally Dec 12, 2026.** Clean engine build 0
+  warnings (libassimp-dev reinstalled after host replacement),
+  op-sync 540/540 documented, V1 no-verb count 42, vision gates +
+  doc-sync green, P16 PASS 8/8, full pytest 1494 passed / 8
+  skipped (1479 baseline + 15 beauty; neural generation skips with
+  reason, no weights in worktree). Op-count pins updated 534 → 540
+  with the beauty ops named; opset `1:540:fnv1a:89fdbbd607db41cc`.

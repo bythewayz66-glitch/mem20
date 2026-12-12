@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **534 ops** on the C++ kernel, with an automated drift guard
+- **540 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -381,6 +381,28 @@ not a roadmap.
   fully buried meshes (`buried_mesh`); import gains `auto_weld`;
   LOD refusals name the target count. No new ops (534). Evidence in
   `tests/test_fix584.py`.
+- **Beauty (v4.5 slice 8).** Jesse swapped beauty ahead of Stripe
+  Dec 11 2026 ("no marketplace for models that aren't beautiful
+  yet"). The axolotl loop encoded as six ops: `beauty_critique`
+  (silhouette IoU vs reference turnaround views, colour histogram
+  distance, proportion ratios vs measured observations, named
+  defects with suggested ops, documented `beauty_score`, record in
+  provenance), `beauty_form` (cross-section profiles, axis ratios,
+  mirror IoU, detail density, sharp-edge census), `beauty_wear`
+  (geometry-driven edge wear / cavity grime / scratches baked into
+  base/roughness/normal/occlusion maps, seeded, edge-vs-face
+  contrast measured), `beauty_finish_texture` (neural-as-clay
+  finishing: seamless wrap cross-fade, palette harmonisation,
+  denoise, resize — any input texture, neural refusal propagates by
+  name), `beauty_present` (turntable/contact sheet under a fixed
+  studio rig, deterministic, scene restored), `beauty_compare`
+  (side-by-side verdict; no winner claimed without a reference).
+  Fixed 5-brief benchmark (`tools/beauty_benchmark.py`): mean score
+  0.706 → 0.821 after one named-fix iteration; fuel-barrel
+  ZCorpse-style prop A/B 0.718 → 0.856. Meshy comparison not run
+  (no API access/weights in repo; competitor numbers never
+  fabricated). 6 new ops, 534 → 540. Evidence in
+  `tests/test_v45_beauty.py`.
 - **Mesh operations** including decimation, normals, booleans, remesh, smoothing,
   subdivision (loop, Catmull-Clark), wireframe, shrinkwrap, symmetrize, extrude,
   bevel, and per-vertex transform ops.

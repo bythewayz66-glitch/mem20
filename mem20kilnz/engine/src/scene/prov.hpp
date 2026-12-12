@@ -86,6 +86,10 @@ struct ProvenanceState {
     /// C20 explicit origin overrides: mesh name ->
     /// {"origin", "actor", "reason"}.
     nlohmann::json origin_overrides = nlohmann::json::object();
+    /// v4.5 slice 8 beauty records: structured critique / wear /
+    /// finish / present / compare records appended by the beauty ops,
+    /// in iteration order. The critique history ships with the asset.
+    nlohmann::json beauty_records = nlohmann::json::array();
 };
 
 nlohmann::json provenance_to_json(const ProvenanceState& st);

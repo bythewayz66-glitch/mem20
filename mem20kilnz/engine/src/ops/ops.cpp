@@ -18,6 +18,7 @@
 #include "../scene/ux.hpp"
 #include "../scene/genpipe.hpp"
 #include "../scene/neural.hpp"
+#include "../scene/beauty.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
 #include "../scene/retopo.hpp"
@@ -204,6 +205,14 @@ OpResult from_intent(const IntentResult& r) {
 }
 
 OpResult from_verify(const VerifyResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_beauty(const BeautyResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -1808,6 +1817,20 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     } else if (kind == "proto_checkpoint" || kind == "proto_job" || kind == "proto_plan_apply") {
         const std::string action = op.value("action", std::string("list"));
         mutates = action != "list" && action != "status";
+    }
+    // v4.5 slice 8 — beauty. beauty_form reads only; beauty_wear and
+    // beauty_finish_texture always store textures/records;
+    // beauty_critique / beauty_present / beauty_compare mutate only
+    // when they store their provenance record ("store": false makes
+    // them read-only file/measurement ops).
+    if (kind == "beauty_form") {
+        mutates = false;
+    } else if (kind == "beauty_wear" || kind == "beauty_finish_texture") {
+        mutates = true;
+    } else if (kind == "beauty_critique" || kind == "beauty_present" ||
+               kind == "beauty_compare") {
+        mutates = !(op.contains("store") && op["store"].is_boolean() &&
+                    !op["store"].get<bool>());
     }
     // Family D enforcement: a held write lock or lease, or a
     // read-only session, blocks a mutating op before it runs (and
@@ -9845,6 +9868,23 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else r = verify_spec_oracle_run_op(s, op, doc.journal);
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_verify(r);
+    }
+
+    // v4.5 slice 8 — beauty (critique loop, wear, form, neural-as-clay
+    // finishing, presentation, side-by-side verdict). A beauty op
+    // that fails writes no state, so its undo entry is popped here.
+    if (kind == "beauty_critique" || kind == "beauty_form" || kind == "beauty_wear" ||
+        kind == "beauty_finish_texture" || kind == "beauty_present" ||
+        kind == "beauty_compare") {
+        BeautyResult r;
+        if (kind == "beauty_critique") r = beauty_critique_op(s, op);
+        else if (kind == "beauty_form") r = beauty_form_op(s, op);
+        else if (kind == "beauty_wear") r = beauty_wear_op(s, op);
+        else if (kind == "beauty_finish_texture") r = beauty_finish_texture_op(s, op);
+        else if (kind == "beauty_present") r = beauty_present_op(s, op);
+        else r = beauty_compare_op(s, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_beauty(r);
     }
 
     // P13 slice 3 — Family C provenance and determinism (v3.0). The

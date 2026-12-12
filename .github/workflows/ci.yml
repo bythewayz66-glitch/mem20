@@ -306,9 +306,9 @@ jobs:
           # error. Exit 5 (nothing selected) is the one outcome that is not a
           # failure; everything else must fail the job.
           rc=0
-          python3 -m pytest -q -m unit mcp/tests || rc=$?
+          python3 -m pytest -q -m unit mcp/tests memory_engine/tests/test_grounded_firewall.py tests/test_memory_api.py mem20benchmarkz/tests/test_bulk_ingest_epistemic.py || rc=$?
           if [ "$rc" -eq 5 ]; then
-            echo "::warning::No 'unit'-marked tests in mcp/tests; nothing to run."
+            echo "::warning::No 'unit'-marked tests selected; nothing to run."
             exit 0
           fi
           exit "$rc"

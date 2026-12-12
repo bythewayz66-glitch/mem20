@@ -729,6 +729,49 @@ static Preview render_preview_raw(const Scene& scene, int w, int h, GBuffer* gb)
 // The shading passes run on the finished, already-filtered image, so the
 // antialiasing they sit on is bit-for-bit what it was. With both dials at their
 // defaults the function reduces to the original path with no extra work.
+std::vector<std::string> texture_sampling_warnings(const Scene& scene) {
+    std::vector<std::string> out;
+    for (const Node& n : scene.nodes) {
+        if (n.type != NodeType::Mesh || n.mesh < 0 ||
+            n.mesh >= static_cast<int>(scene.meshes.size()) || n.material < 0 ||
+            n.material >= static_cast<int>(scene.materials.size()))
+            continue;
+        const Material& mat = scene.materials[static_cast<size_t>(n.material)];
+        const int ti = mat.tex_base_color;
+        if (ti < 0 || ti >= static_cast<int>(scene.textures.size())) continue;
+        const Texture& tex = scene.textures[static_cast<size_t>(ti)];
+        if (mat.texcoord != 0) {
+            out.push_back("mesh '" + n.name + "': base_color texture '" +
+                          tex.name + "' uses texcoord " +
+                          std::to_string(mat.texcoord) +
+                          " but vertices carry only TEXCOORD_0; texture not "
+                          "sampled");
+            continue;
+        }
+        if (tex.mime_type != "image/png") {
+            out.push_back("mesh '" + n.name + "': base_color texture '" +
+                          tex.name + "' is " + tex.mime_type +
+                          "; the renderer decodes PNG only, so flat albedo "
+                          "is shown");
+            continue;
+        }
+        const Mesh& mesh = scene.meshes[static_cast<size_t>(n.mesh)];
+        bool any_uv = mesh.has_uv;
+        if (!any_uv)
+            for (const CornerAttr& ca : mesh.corner_attr)
+                if (ca.has_uv && (ca.uv.x != 0.0f || ca.uv.y != 0.0f)) {
+                    any_uv = true;
+                    break;
+                }
+        if (!any_uv)
+            out.push_back("mesh '" + n.name + "': base_color texture '" +
+                          tex.name +
+                          "' assigned but the mesh has no UVs; one texel "
+                          "samples everywhere — run uv_box/uv_unwrap");
+    }
+    return out;
+}
+
 Preview render_preview(const Scene& scene, int w, int h, int ss, const Shading& sh) {
     if (ss < kSamplesMin) ss = kSamplesMin;
     if (ss > kSamplesMax) ss = kSamplesMax;

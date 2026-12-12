@@ -446,7 +446,7 @@ def test_p3_intent_preserving_stl_ply(kiln, tmp_path):
     ply = kiln.op({"op": "interop_intent_preserving", "format": "ply",
                    "path": str(tmp_path / "cube.ply")})["data"]
     assert ply["written"] is True
-    assert "UVs" not in ply["preserved"]  # the cube has no UVs to preserve
+    assert "UVs" in ply["preserved"]  # #584: the cube carries UVs now
     assert "normals" in ply["preserved"]
 
 

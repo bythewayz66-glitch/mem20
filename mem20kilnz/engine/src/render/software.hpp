@@ -35,6 +35,14 @@ struct Shading {
 // compose with --samples and leaves --samples 1 and 8 looking like themselves.
 Preview render_preview(const Scene& scene, int w = 960, int h = 540, int ss = kDefaultSamples,
                        const Shading& shading = Shading{});
+
+// Meshes whose base-colour texture will NOT sample as authored in a
+// render, named with the reason (#584): no UVs (one texel everywhere),
+// a texture the engine cannot decode (JPEG), or a texcoord set the
+// vertex format does not carry. Empty when every textured mesh
+// samples properly. Render results carry this so a flat-looking
+// preview is explained, not mysterious.
+std::vector<std::string> texture_sampling_warnings(const Scene& scene);
 bool write_png(const Preview& img, const std::string& path, std::string& err);
 
 // Encode a preview to PNG bytes in memory instead of to a file. Same pixels as

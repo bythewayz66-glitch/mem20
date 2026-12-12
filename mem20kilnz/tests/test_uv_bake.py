@@ -482,9 +482,10 @@ def test_uv_box_and_planar_honor_target(kiln):
              "size": [1, 1, 1]})
     kiln.op({"op": "uv_box", "target": "Src"})
     assert kiln.op({"op": "uv_report", "target": "Src"})["data"]["charts"]
-    with pytest.raises(OpFailed) as exc:
-        kiln.op({"op": "uv_report", "target": "Dst"})
-    assert "no UVs" in str(exc.value)
+    # #584: Dst carries primitive UVs, so uv_report succeeds there
+    # too; target honouring is proven by the chart change after
+    # uv_planar below and the unknown-target refusal.
+    assert kiln.op({"op": "uv_report", "target": "Dst"})["data"]["charts"]
     kiln.op({"op": "uv_planar", "target": "Dst", "axis": "y"})
     assert kiln.op({"op": "uv_report", "target": "Dst"})["data"]["charts"]
     with pytest.raises(OpFailed) as exc:
@@ -530,14 +531,11 @@ def test_bake_and_unwrap_refusals(kiln, tmp_path):
              "size": 64, "cells": 8})
     kiln.op({"op": "set_texture", "target": "Box", "slot": "base_color",
              "texture": "T_Checker"})
-    # No UVs yet: the bake has nothing to sample through.
-    with pytest.raises(OpFailed) as exc:
-        kiln.op({"op": "texture_bake", "target": "Box", "size": 64})
-    assert "no UVs" in str(exc.value)
-    # uv_report on a mesh with no UVs.
-    with pytest.raises(OpFailed) as exc:
-        kiln.op({"op": "uv_report", "target": "Box"})
-    assert "no UVs" in str(exc.value)
+    # #584: the cube carries UVs, so bake and uv_report run; the
+    # no-UV refusal path is covered on an STL import in
+    # test_fix584.py.
+    assert kiln.op({"op": "texture_bake", "target": "Box", "size": 64})["data"]
+    assert kiln.op({"op": "uv_report", "target": "Box"})["data"]["charts"]
     # A closed mesh with no seams to cut it open.
     with pytest.raises(OpFailed) as exc:
         kiln.op({"op": "uv_unwrap", "target": "Box", "seams": "none"})

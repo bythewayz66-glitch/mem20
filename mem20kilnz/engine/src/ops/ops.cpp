@@ -3,6 +3,7 @@
 #include "../io/assimp_io.hpp"
 #include "../io/gltf.hpp"
 #include "../render/pathtrace.hpp"
+#include "../render/software.hpp"
 #include "../render/post.hpp"
 #include "../scene/intent.hpp"
 #include "../scene/p13_registry.hpp"
@@ -375,6 +376,49 @@ int resolve_material_for_texture(Scene& s, const nlohmann::json& op) {
     Node& n = s.nodes[static_cast<size_t>(i)];
     if (n.material < 0) n.material = add_material(s, {0.72f, 0.73f, 0.76f});
     return n.material;
+}
+
+/// Warnings for a texture assignment that will not show as expected
+/// (#584): meshes using the material with no UVs sample one texel
+/// everywhere, and a near-black albedo multiplies a base-colour
+/// texture to black. Named at assignment time, not discovered at
+/// render time.
+std::vector<std::string> texture_assignment_warnings(Scene& s, int mi,
+                                                     const std::string& slot) {
+    std::vector<std::string> warnings;
+    if (mi < 0 || mi >= static_cast<int>(s.materials.size())) return warnings;
+    const Material& mat = s.materials[static_cast<size_t>(mi)];
+    std::vector<std::string> no_uv;
+    for (const Node& n : s.nodes) {
+        if (n.material != mi || n.type != NodeType::Mesh || n.mesh < 0 ||
+            n.mesh >= static_cast<int>(s.meshes.size()))
+            continue;
+        Mesh& mesh = s.meshes[static_cast<size_t>(n.mesh)];
+        mesh_sync_render(mesh);
+        if (!mesh.has_uv) no_uv.push_back(n.name);
+    }
+    if (!no_uv.empty()) {
+        std::string list;
+        for (size_t k = 0; k < no_uv.size() && k < 8; ++k)
+            list += (k ? ", " : "") + no_uv[k];
+        if (no_uv.size() > 8)
+            list += ", +" + std::to_string(no_uv.size() - 8) + " more";
+        warnings.push_back("mesh(es) " + list +
+                           " have no UVs; the texture will sample a single "
+                           "texel everywhere — run uv_box/uv_unwrap first");
+    }
+    if (slot == "base_color") {
+        const float lum =
+            0.2126f * mat.albedo.x + 0.7152f * mat.albedo.y +
+            0.0722f * mat.albedo.z;
+        if (lum < 0.02f)
+            warnings.push_back(
+                "material '" + mat.name +
+                "' albedo is near-black and multiplies the base_color "
+                "texture, so it will render black — set albedo white to "
+                "see the texture as-is");
+    }
+    return warnings;
 }
 
 /// A material by exact name, or -1. Unlike resolve_material_for_texture
@@ -3899,29 +3943,74 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     }
 
     if (kind == "weld" || kind == "weld_distance") {
+        // Honour an explicit target (#584): these ops read the
+        // selection, and after an import nothing is selected, so
+        // weld target=Ball failed "no mesh" on a scene full of mesh.
+        if (op.contains("target") || op.contains("id")) {
+            int ti = resolve_node(s, op);
+            if (ti >= 0) s.selection = ti;
+        }
         Mesh* mesh = s.selected_mesh();
         if (!mesh) return fail("weld: no mesh");
         float d = require_f(op, "distance", require_f(op, "amount", 0.001f));
+        const MeshStats before = mesh_stats(*mesh);
+        const size_t verts_before = mesh->positions.size();
         if (!weld_distance(*mesh, d)) {
             if (mutates) doc.undo_once();
-            return fail("weld: nothing in range");
+            // Name the state, not just the refusal (#584): holes
+            // present + nothing in range means the gap is wider
+            // than the distance given.
+            return fail("weld: nothing within distance " + std::to_string(d) +
+                        " (" + std::to_string(before.boundary_edges) +
+                        " boundary edges / holes present; increase 'distance' "
+                        "to close them)");
         }
         s.vert_sel.clear();
-        return ok("welded to " + std::to_string(mesh->positions.size()) + " verts");
+        const MeshStats after = mesh_stats(*mesh);
+        std::string msg = "welded to " + std::to_string(mesh->positions.size()) +
+                          " verts";
+        if (after.boundary_edges > 0)
+            msg += "; warning: " + std::to_string(after.boundary_edges) +
+                   " boundary edges (holes) remain";
+        return {true,
+                msg,
+                {{"verts_before", static_cast<int>(verts_before)},
+                 {"verts_after", static_cast<int>(mesh->positions.size())},
+                 {"holes_before", before.boundary_edges},
+                 {"holes_after", after.boundary_edges},
+                 {"watertight", after.watertight()}}};
     }
 
     if (kind == "smooth") {
+        if (op.contains("target") || op.contains("id")) {
+            int ti = resolve_node(s, op);
+            if (ti >= 0) s.selection = ti;
+        }
         Mesh* mesh = s.selected_mesh();
         if (!mesh) return fail("smooth: no mesh");
         auto vs = current_verts(s, *mesh);
         float f = require_f(op, "factor", require_f(op, "amount", 0.5f));
         int it = 1;
         if (op.contains("iters") && op["iters"].is_number()) it = std::max(1, int(op["iters"].get<float>()));
+        else if (op.contains("iterations") && op["iterations"].is_number())
+            it = std::max(1, int(op["iterations"].get<float>()));
+        const MeshStats before = mesh_stats(*mesh);
         if (!smooth_verts(*mesh, vs, f, it)) {
             if (mutates) doc.undo_once();
             return fail("smooth failed");
         }
-        return ok("smoothed " + std::to_string(vs.size()) + " verts");
+        const MeshStats after = mesh_stats(*mesh);
+        std::string msg = "smoothed " + std::to_string(vs.size()) + " verts";
+        if (after.boundary_edges > before.boundary_edges)
+            msg += "; warning: holes " + std::to_string(before.boundary_edges) +
+                   " -> " + std::to_string(after.boundary_edges) +
+                   " boundary edges";
+        return {true,
+                msg,
+                {{"verts", static_cast<int>(vs.size())},
+                 {"holes_before", before.boundary_edges},
+                 {"holes_after", after.boundary_edges},
+                 {"watertight", after.watertight()}}};
     }
 
     if (kind == "push") {
@@ -4233,7 +4322,41 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             }
             m.sss_scale = v;
         }
-        return ok("material " + n.name);
+        // Feedback the sculpt builds burned iterations without
+        // (#584): albedo multiplies the base-colour texture
+        // (glTF baseColorFactor semantics), so a colour change on a
+        // textured part tints rather than replaces — and on a shared
+        // material it recolours every sibling using it. Say both.
+        std::vector<std::string> warnings;
+        if (op.contains("albedo") && m.tex_base_color >= 0 &&
+            m.tex_base_color < static_cast<int>(s.textures.size())) {
+            warnings.push_back(
+                "material '" + m.name + "' has base_color texture '" +
+                s.textures[static_cast<size_t>(m.tex_base_color)].name +
+                "'; albedo multiplies the texture (tint), it does not "
+                "replace it — set albedo white to see the texture as-is");
+        }
+        std::vector<std::string> shared;
+        for (const Node& other : s.nodes)
+            if (other.material == n.material && other.name != n.name)
+                shared.push_back(other.name);
+        if (!shared.empty()) {
+            std::string list;
+            for (size_t k = 0; k < shared.size() && k < 8; ++k)
+                list += (k ? ", " : "") + shared[k];
+            if (shared.size() > 8)
+                list += ", +" + std::to_string(shared.size() - 8) + " more";
+            warnings.push_back("material '" + m.name + "' is shared with " +
+                               list + "; this change recolours them too");
+        }
+        std::string msg = "material " + n.name;
+        for (const std::string& w : warnings) msg += "; warning: " + w;
+        return {true,
+                msg,
+                {{"material", m.name},
+                 {"warnings", warnings},
+                 {"shared_with", shared},
+                 {"has_base_color_texture", m.tex_base_color >= 0}}};
     }
 
     if (kind == "parent") {
@@ -7545,11 +7668,16 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             }
             data["slot"] = texture_slot_canonical(slot);
             data["material"] = s.materials[static_cast<size_t>(mi)].name;
+            data["warnings"] = texture_assignment_warnings(
+                s, mi, texture_slot_canonical(slot));
         }
-        return {true,
-                "imported texture '" + s.textures[static_cast<size_t>(ti)].name + "' " +
-                    std::to_string(w) + "x" + std::to_string(h) + " " + mime,
-                data};
+        std::string msg = "imported texture '" +
+                          s.textures[static_cast<size_t>(ti)].name + "' " +
+                          std::to_string(w) + "x" + std::to_string(h) + " " + mime;
+        if (data.contains("warnings"))
+            for (const auto& wj : data["warnings"])
+                msg += "; warning: " + wj.get<std::string>();
+        return {true, msg, data};
     }
 
     if (kind == "texture_create") {
@@ -7654,12 +7782,16 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             }
             data["slot"] = texture_slot_canonical(slot);
             data["material"] = s.materials[static_cast<size_t>(mi)].name;
+            data["warnings"] = texture_assignment_warnings(
+                s, mi, texture_slot_canonical(slot));
         }
-        return {true,
-                "created " + kind_name + " texture '" +
-                    s.textures[static_cast<size_t>(ti)].name + "' " + std::to_string(w) + "x" +
-                    std::to_string(h),
-                data};
+        std::string msg = "created " + kind_name + " texture '" +
+                          s.textures[static_cast<size_t>(ti)].name + "' " +
+                          std::to_string(w) + "x" + std::to_string(h);
+        if (data.contains("warnings"))
+            for (const auto& wj : data["warnings"])
+                msg += "; warning: " + wj.get<std::string>();
+        return {true, msg, data};
     }
 
     if (kind == "set_texture") {
@@ -7697,14 +7829,21 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             if (mutates) doc.undo_once();
             return fail("set_texture: unknown texture slot '" + slot + "'");
         }
+        const std::vector<std::string> warnings =
+            texture_assignment_warnings(s, mi, texture_slot_canonical(slot));
+        std::string msg = "texture '" +
+                          s.textures[static_cast<size_t>(ti)].name + "' set as " +
+                          texture_slot_canonical(slot) + " on material '" +
+                          mat.name + "'";
+        for (const std::string& w : warnings) msg += "; warning: " + w;
         return {true,
-                "texture '" + s.textures[static_cast<size_t>(ti)].name + "' set as " +
-                    texture_slot_canonical(slot) + " on material '" + mat.name + "'",
+                msg,
                 {{"texture", ti},
                  {"name", s.textures[static_cast<size_t>(ti)].name},
                  {"slot", texture_slot_canonical(slot)},
                  {"material", mat.name},
-                 {"texcoord", mat.texcoord}}};
+                 {"texcoord", mat.texcoord},
+                 {"warnings", warnings}}};
     }
 
     // v4.5 kernel ops: the three repairs Family F used to report as
@@ -8171,6 +8310,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                  {"mean", {stats.mean.x, stats.mean.y, stats.mean.z}},
                  {"seconds", stats.seconds},
                  {"bytes", static_cast<int>(png.size())},
+                 {"texture_warnings", texture_sampling_warnings(s)},
                  {"passes", std::move(pass_list)}}};
     }
 
@@ -8975,8 +9115,14 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         }
         mesh->smooth = want_smooth;
         // Corner attributes carry per-corner normals, which would override the
-        // shading choice, so they are dropped when the mode changes.
-        mesh->corner_attr.clear();
+        // shading choice, so authored normals are dropped when the mode
+        // changes — but UVs stay (#584: shade_flat must not untexture).
+        bool any_uv = false;
+        for (CornerAttr& ca : mesh->corner_attr) {
+            ca.has_normal = false;
+            if (ca.has_uv) any_uv = true;
+        }
+        if (!any_uv) mesh->corner_attr.clear();
         mesh_sync_render(*mesh);
         return ok(std::string(kind) + ": " + (want_smooth ? "smooth" : "flat") + " shading on " +
                   mesh->name);
@@ -9458,10 +9604,37 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         std::string path = require_str(op, "path");
         if (path.empty()) return fail("import needs 'path'");
         bool replace = op.value("replace", false);
+        // auto_weld (#584): import split normals/UV seams leave
+        // coincident unwelded vertices whose boundary edges read as
+        // holes at the gate. Opt-in: true welds at 1e-5, a number is
+        // the weld distance. Holes before/after are reported.
+        float auto_weld_dist = 0.0f;
+        if (op.contains("auto_weld")) {
+            if (op["auto_weld"].is_boolean() && op["auto_weld"].get<bool>())
+                auto_weld_dist = 1e-5f;
+            else if (op["auto_weld"].is_number())
+                auto_weld_dist = op["auto_weld"].get<float>();
+        }
         size_t nodes_before = s.nodes.size();
         size_t meshes_before = s.meshes.size();
         size_t materials_before = s.materials.size();
         size_t textures_before = s.textures.size();
+        auto apply_auto_weld = [&](nlohmann::json& d, std::string& msg) {
+            if (auto_weld_dist <= 0.0f) return;
+            int holes_before = 0, holes_after = 0, welded = 0;
+            for (size_t mi = meshes_before; mi < s.meshes.size(); ++mi) {
+                Mesh& mesh = s.meshes[mi];
+                holes_before += mesh_stats(mesh).boundary_edges;
+                if (weld_distance(mesh, auto_weld_dist)) ++welded;
+                holes_after += mesh_stats(mesh).boundary_edges;
+            }
+            d["auto_weld"] = {{"distance", auto_weld_dist},
+                              {"meshes_welded", welded},
+                              {"holes_before", holes_before},
+                              {"holes_after", holes_after}};
+            msg += "; auto-weld holes " + std::to_string(holes_before) +
+                   " -> " + std::to_string(holes_after);
+        };
         GltfImportStats st;
         std::string err;
         // FBX and the other assimp formats go through assimp; glTF keeps its
@@ -9534,6 +9707,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                 if (fst.metres_per_unit != 1.0)
                     msg += " (units converted to metres x" +
                            std::to_string(fst.metres_per_unit) + ")";
+                apply_auto_weld(d, msg);
                 return {true, msg, d};
             }
         }
@@ -9593,6 +9767,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             for (const auto& e : st.unsupported_extensions) msg += " " + e;
             msg += ")";
         }
+        apply_auto_weld(data, msg);
         return {true, msg, data};
     }
 

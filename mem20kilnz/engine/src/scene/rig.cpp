@@ -351,18 +351,33 @@ bool build_lods(Mesh& m, int levels, std::string& err) {
         work.lod = 0;
         if (!decimate_qem(work, kFrac[i], 20000)) {
             err = "lod: LOD" + std::to_string(i + 1) + " of mesh '" + m.name +
-                  "' could not be decimated (no valid collapse found)";
+                  "' could not be decimated (no valid collapse found); target "
+                  "is " +
+                  std::to_string(static_cast<size_t>(
+                      std::floor(double(l0) * double(kFrac[i])))) +
+                  " triangles (" + std::to_string(int(kFrac[i] * 100)) +
+                  "% of LOD0's " + std::to_string(l0) +
+                  ") — the mesh is too coarse to reduce further; add "
+                  "geometry (subdivide) or request fewer LOD levels";
             return false;
         }
         const size_t tris = lod_triangle_count(work);
         const size_t ceiling = static_cast<size_t>(
             std::floor(double(l0) * double(kFrac[i])));
         if (tris > ceiling) {
+            // Guidance, not just refusal (#584): the target count and
+            // the decimation that reaches it.
+            const double ratio =
+                tris > 0 ? double(ceiling) / double(tris) : 0.0;
             err = "lod: LOD" + std::to_string(i + 1) + " of mesh '" + m.name +
                   "' reached " + std::to_string(tris) + " triangles, over the ceiling of " +
                   std::to_string(ceiling) + " (" +
                   std::to_string(int(kFrac[i] * 100)) + "% of LOD0's " +
-                  std::to_string(l0) + ")";
+                  std::to_string(l0) + "); target is " +
+                  std::to_string(ceiling) + " triangles — decimate the mesh "
+                  "to ratio " +
+                  std::to_string(ratio) +
+                  " of its current count first, or request fewer LOD levels";
             return false;
         }
         LodLevel lv;

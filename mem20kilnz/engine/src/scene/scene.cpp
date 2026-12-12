@@ -72,6 +72,21 @@ void add_face(Mesh& m, std::initializer_list<uint32_t> vs) {
     m.faces.push_back({std::vector<uint32_t>(vs)});
 }
 
+/// Per-face corner UVs, parallel to Mesh::faces (issue #584). No
+/// primitive generated UVs, so a textured sphere/cube/loft sampled
+/// texel (0,0) at every vertex: the zebra previewed plain white, the
+/// axolotl plain black, the duck's wing the corner texel's teal.
+/// Generators now record a real UV per face corner (seam corners get
+/// u=1 where the wrap closes, which per-vertex UVs cannot express);
+/// finish() expands them into corner_attr in fan order.
+using FaceUvs = std::vector<std::vector<Vec2>>;
+
+void add_face_uv(Mesh& m, FaceUvs& uvs, std::initializer_list<uint32_t> vs,
+                 std::vector<Vec2> us) {
+    add_face(m, vs);
+    uvs.push_back(std::move(us));
+}
+
 /// Signed volume of a closed mesh, by the divergence theorem: the sum of the
 /// signed tetrahedron volumes from the origin over every triangle. Positive
 /// means the faces wind counter-clockwise seen from outside.
@@ -105,15 +120,32 @@ double mesh_signed_volume(const Mesh& m) {
 /// passes through: if the mesh encloses a negative volume, reverse every face.
 /// A mesh with zero volume (a plane, an open sheet) is left alone, because
 /// there is no inside to orient toward.
-Mesh finish(Mesh m) {
+Mesh finish(Mesh m, FaceUvs uvs = {}) {
     if (mesh_signed_volume(m) < 0.0) {
         for (Face& f : m.faces) std::reverse(f.v.begin(), f.v.end());
-        // Corner attributes are stored three per face in face order; reversing
-        // a face's winding reverses which corner is which, so the authored
-        // normals and UVs would be attributed to the wrong vertices. Drop them
-        // and let mesh_sync_render recompute, which is what it already does
-        // whenever the corner array does not line up with the faces.
+        // Corner UVs are parallel to the faces; reversing a face's
+        // winding reverses which corner is which, so reverse each
+        // face's UV list with it and the pairing survives (#584 —
+        // this used to drop corner attributes entirely).
+        for (auto& fu : uvs) std::reverse(fu.begin(), fu.end());
         m.corner_attr.clear();
+    }
+    if (uvs.size() == m.faces.size()) {
+        m.corner_attr.clear();
+        for (size_t fi = 0; fi < m.faces.size(); ++fi) {
+            const Face& f = m.faces[fi];
+            if (f.v.size() < 3 || uvs[fi].size() != f.v.size()) continue;
+            for (size_t k = 1; k + 1 < f.v.size(); ++k) {
+                const size_t tri[3] = {0, k, k + 1};
+                for (size_t c : tri) {
+                    CornerAttr ca;
+                    ca.uv = uvs[fi][c];
+                    ca.has_uv = true;
+                    ca.has_normal = false;  // shading mode decides
+                    m.corner_attr.push_back(ca);
+                }
+            }
+        }
     }
     mesh_sync_render(m);
     return m;
@@ -131,13 +163,25 @@ Mesh cube_mesh(Vec3 size) {
     add_pos(m, {h.x, h.y, -h.z});
     add_pos(m, {h.x, h.y, h.z});
     add_pos(m, {-h.x, h.y, h.z});
-    add_face(m, {3, 2, 6, 7});
-    add_face(m, {1, 0, 4, 5});
-    add_face(m, {0, 3, 7, 4});
-    add_face(m, {2, 1, 5, 6});
-    add_face(m, {7, 6, 5, 4});
-    add_face(m, {0, 1, 2, 3});
-    return finish(m);
+    // Cross-atlas UVs (#584): six faces in a 3x2 atlas so charts do
+    // not overlap (per-face full-square UVs made every cube warn
+    // uv_overlap in the gate) and a texture shows a different sixth
+    // on each face, like a dice net.
+    FaceUvs uvs;
+    auto cell = [](int i) {
+        const float cu = float(i % 3) / 3.0f, cv = float(i / 3) / 2.0f;
+        return std::vector<Vec2>{{cu, cv},
+                                 {cu + 1.0f / 3.0f, cv},
+                                 {cu + 1.0f / 3.0f, cv + 0.5f},
+                                 {cu, cv + 0.5f}};
+    };
+    add_face_uv(m, uvs, {3, 2, 6, 7}, cell(0));
+    add_face_uv(m, uvs, {1, 0, 4, 5}, cell(1));
+    add_face_uv(m, uvs, {0, 3, 7, 4}, cell(2));
+    add_face_uv(m, uvs, {2, 1, 5, 6}, cell(3));
+    add_face_uv(m, uvs, {7, 6, 5, 4}, cell(4));
+    add_face_uv(m, uvs, {0, 1, 2, 3}, cell(5));
+    return finish(m, uvs);
 }
 
 Mesh plane_mesh(Vec3 size) {
@@ -148,8 +192,9 @@ Mesh plane_mesh(Vec3 size) {
     add_pos(m, {hx, 0, hz});
     add_pos(m, {hx, 0, -hz});
     add_pos(m, {-hx, 0, -hz});
-    add_face(m, {0, 1, 2, 3});
-    return finish(m);
+    FaceUvs uvs;
+    add_face_uv(m, uvs, {0, 1, 2, 3}, {{0, 1}, {1, 1}, {1, 0}, {0, 0}});
+    return finish(m, uvs);
 }
 
 Mesh sphere_mesh(Vec3 size, int seg) {
@@ -174,16 +219,30 @@ Mesh sphere_mesh(Vec3 size, int seg) {
             add_pos(m, {n.x * r.x, n.y * r.y, n.z * r.z});
         }
     }
+    // Equirectangular UVs (#584): u around the equator (seam corner
+    // u=1 where the wrap closes), v=1 at the top pole, 0 at the
+    // bottom. Pole corners take the slice-centre u so the fan does
+    // not smear one texel across the whole cap.
+    FaceUvs uvs;
+    auto U = [&](int i) { return float(i) / float(slices); };
+    auto V = [&](int j) { return 1.0f - float(j) / float(stacks); };
     for (int i = 0; i < slices; ++i) {
-        add_face(m, {0, idx(i, 1), idx(i + 1, 1)});
-        add_face(m, {idx(i, stacks - 1), 1, idx(i + 1, stacks - 1)});
+        add_face_uv(m, uvs, {0, idx(i, 1), idx(i + 1, 1)},
+                    {{U(i) + 0.5f / slices, 1}, {U(i), V(1)}, {U(i + 1), V(1)}});
+        add_face_uv(m, uvs, {idx(i, stacks - 1), 1, idx(i + 1, stacks - 1)},
+                    {{U(i), V(stacks - 1)},
+                     {U(i) + 0.5f / slices, 0},
+                     {U(i + 1), V(stacks - 1)}});
     }
     for (int j = 1; j < stacks - 1; ++j) {
         for (int i = 0; i < slices; ++i) {
-            add_face(m, {idx(i, j), idx(i, j + 1), idx(i + 1, j + 1), idx(i + 1, j)});
+            add_face_uv(m, uvs,
+                        {idx(i, j), idx(i, j + 1), idx(i + 1, j + 1), idx(i + 1, j)},
+                        {{U(i), V(j)}, {U(i), V(j + 1)}, {U(i + 1), V(j + 1)},
+                         {U(i + 1), V(j)}});
         }
     }
-    return finish(m);
+    return finish(m, uvs);
 }
 
 Mesh cylinder_mesh(Vec3 size, int seg) {
@@ -199,13 +258,22 @@ Mesh cylinder_mesh(Vec3 size, int seg) {
         ring0.push_back(add_pos(m, {std::cos(a) * hx, -hy, std::sin(a) * hz}));
         ring1.push_back(add_pos(m, {std::cos(a) * hx, hy, std::sin(a) * hz}));
     }
+    FaceUvs uvs;
+    auto disc = [&](int i) {
+        float a = (float(i) / n) * 6.2831853f;
+        return Vec2{0.5f + 0.5f * std::cos(a), 0.5f + 0.5f * std::sin(a)};
+    };
     for (int i = 0; i < n; ++i) {
         int j = (i + 1) % n;
-        add_face(m, {ring0[i], ring0[j], ring1[j], ring1[i]});
-        add_face(m, {top, ring1[i], ring1[j]});
-        add_face(m, {bot, ring0[j], ring0[i]});
+        float u0 = float(i) / n, u1 = float(i + 1) / n;
+        add_face_uv(m, uvs, {ring0[i], ring0[j], ring1[j], ring1[i]},
+                    {{u0, 0}, {u1, 0}, {u1, 1}, {u0, 1}});
+        add_face_uv(m, uvs, {top, ring1[i], ring1[j]},
+                    {{0.5f, 0.5f}, disc(i), disc(i + 1)});
+        add_face_uv(m, uvs, {bot, ring0[j], ring0[i]},
+                    {{0.5f, 0.5f}, disc(i + 1), disc(i)});
     }
-    return finish(m);
+    return finish(m, uvs);
 }
 
 Mesh cone_mesh(Vec3 size, int seg) {
@@ -220,12 +288,20 @@ Mesh cone_mesh(Vec3 size, int seg) {
         float a = (float(i) / n) * 6.2831853f;
         ring.push_back(add_pos(m, {std::cos(a) * hx, -hy, std::sin(a) * hz}));
     }
+    FaceUvs uvs;
+    auto disc = [&](int i) {
+        float a = (float(i) / n) * 6.2831853f;
+        return Vec2{0.5f + 0.5f * std::cos(a), 0.5f + 0.5f * std::sin(a)};
+    };
     for (int i = 0; i < n; ++i) {
         int j = (i + 1) % n;
-        add_face(m, {ring[i], ring[j], tip});
-        add_face(m, {bot, ring[j], ring[i]});
+        float u0 = float(i) / n, u1 = float(i + 1) / n;
+        add_face_uv(m, uvs, {ring[i], ring[j], tip},
+                    {{u0, 0}, {u1, 0}, {(u0 + u1) * 0.5f, 1}});
+        add_face_uv(m, uvs, {bot, ring[j], ring[i]},
+                    {{0.5f, 0.5f}, disc(i + 1), disc(i)});
     }
-    return finish(m);
+    return finish(m, uvs);
 }
 
 Mesh torus_mesh(Vec3 size, int seg) {
@@ -245,12 +321,17 @@ Mesh torus_mesh(Vec3 size, int seg) {
             add_pos(m, {(R + r * std::cos(b)) * std::cos(a), r * std::sin(b), (R + r * std::cos(b)) * std::sin(a)});
         }
     }
+    FaceUvs uvs;
     for (int i = 0; i < segs; ++i) {
         for (int j = 0; j < tubes; ++j) {
-            add_face(m, {idx(i, j), idx(i + 1, j), idx(i + 1, j + 1), idx(i, j + 1)});
+            float u0 = float(i) / segs, u1 = float(i + 1) / segs;
+            float v0 = float(j) / tubes, v1 = float(j + 1) / tubes;
+            add_face_uv(m, uvs,
+                        {idx(i, j), idx(i + 1, j), idx(i + 1, j + 1), idx(i, j + 1)},
+                        {{u0, v0}, {u1, v0}, {u1, v1}, {u0, v1}});
         }
     }
-    return finish(m);
+    return finish(m, uvs);
 }
 
 nlohmann::json vec3_json(Vec3 v) { return nlohmann::json::array({v.x, v.y, v.z}); }
@@ -575,7 +656,8 @@ nlohmann::json scene_to_json(const Scene& s) {
                 jm["corner_attr"].push_back({
                     {"n", vec3_json(ca.n)},
                     {"uv", nlohmann::json::array({ca.uv.x, ca.uv.y})},
-                    {"has_uv", ca.has_uv}
+                    {"has_uv", ca.has_uv},
+                    {"has_normal", ca.has_normal}
                 });
             }
         }
@@ -956,6 +1038,7 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
                         if (jc.contains("uv") && jc["uv"].is_array() && jc["uv"].size() >= 2)
                             ca.uv = {jc["uv"][0].get<float>(), jc["uv"][1].get<float>()};
                         ca.has_uv = jc.value("has_uv", false);
+                        ca.has_normal = jc.value("has_normal", true);
                         mesh.corner_attr.push_back(ca);
                     }
                 }

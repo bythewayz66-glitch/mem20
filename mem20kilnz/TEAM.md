@@ -364,6 +364,14 @@ absent, no procedural fallback, no safety checker (stated).
 ops; 532 → 534. Measured in `tests/test_v45_neural.py`. See the
 v4.5 slice 6 section in `TODO.md`.
 
+Issue #584 sculpt-build fixes are done on branch `kilnz/fix-584`
+(base `0f66d2c`): primitive/NURBS UV generation, texture-sampling
+warnings on render + assignment, colour tint/shared warnings,
+coincident-group smooth + true-distance weld with hole counts,
+gate `buried_mesh`, import `auto_weld`, LOD target guidance.
+No new ops (534). Measured in `tests/test_fix584.py`; see the
+#584 section in `TODO.md`.
+
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,
 `PROPOSAL.md`, `DESIGN-1.5.md`, `VISION.md`, `SPEC-STAGES-GATES-OBJECTIVES.md`,

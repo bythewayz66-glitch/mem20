@@ -76,6 +76,12 @@ struct CornerAttr {
     Vec3 n{0, 1, 0};
     Vec2 uv{0, 0};
     bool has_uv = false;
+    /// False when only the UV is authored (primitive/NURBS generators,
+    /// issue #584): mesh_sync_render then computes the normal from the
+    /// shading mode instead of letting a placeholder normal flatten a
+    /// smooth-shaded primitive. Defaults true so every pre-#584 writer
+    /// that sets `n` keeps its meaning.
+    bool has_normal = true;
 };
 
 /// One reduced level of a mesh, built by build_lods() with the QEM

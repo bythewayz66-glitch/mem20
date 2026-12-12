@@ -314,7 +314,7 @@ def test_k05_detail_is_one_step_deeper(kiln):
     assert d["vertices"] > 100
     assert d["material"]["color"] == "red"
     assert d["size"] == [1.0, 1.0, 1.0]
-    assert d["has_uvs"] is False
+    assert d["has_uvs"] is True  # #584: primitives carry UVs
 
 
 def test_k05_detail_needs_a_real_target(kiln):
@@ -434,8 +434,9 @@ def test_k08_from_gate_marks_real_findings(kiln):
     assert len(over) == 1
     assert over[0]["target"] == "Sphere"
     assert over[0]["severity"] == "error"
-    # The warning and the four info findings become markers too.
-    assert sorted(m["severity"] for m in markers) == ["error", "info", "info", "info", "info", "warning"]
+    # #584: sphere has UVs, so uv_overlap warns instead of the
+    # no_uvs info: two warnings, three infos.
+    assert sorted(m["severity"] for m in markers) == ["error", "info", "info", "info", "warning", "warning"]
     # Idempotent: a second run adds nothing; the count is the total
     # marker count, which stays six.
     d2 = kiln.op({"op": "ux_canvas_markers", "action": "from_gate",

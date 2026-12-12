@@ -7253,3 +7253,95 @@ new ops. Evidence in `tests/test_v45_render_physics_seq_track.py`
   authored tangents. The p14 refusal pin that expected
   `kind: "audio"` to be refused now uses `kind: "subtitle"`
   with the reason recorded in the test.
+
+## v4.5 slice 6 — real CPU neural inference behind Family L (Dec 11, 2026)
+
+Branch `kilnz/v4.5/neural-cpu`, base `f680464` (origin/main,
+532 ops). Jesse, Dec 11 2026 18:49 MST: "Build real CPU
+inference behind Family L" — small real inference, honestly
+labelled, no procedural output dressed as neural. 2 new ops
+(`gen_neural_status`, `gen_neural_generate`, both with same-name
+DSL verbs; V1 no-verb count stays 42), 532 → 534. Evidence in
+`tests/test_v45_neural.py`.
+
+Recon: Family L (genpipe) had the full discipline around a
+model — provider registry, licence gate, revision pins, SHA-256
+weight verification, dispatch queues, checkout provenance — and
+explicitly no model: neural stages stayed `waiting_for_worker`.
+The backend plugs into that discipline rather than beside it:
+generation writes job/provenance/lineage records into
+`Scene::genpipe`, and weight verification reuses the family's
+content-addressed rule.
+
+- [x] **Model chosen with evidence.** SimianLuo/LCM_Dreamshaper_v7
+  at revision `a85df6a8bd976cdd08b4fd8f3b73f229c9e54df5`, MIT
+  licence (model-card licence field checked Dec 11 2026).
+  Latent Consistency Model distilled from DreamShaper 7 (SD 1.5
+  architecture), first-party ONNX exports in the repo (CLIP text
+  encoder 493 MB, UNet 3.44 GB external data, VAE decoder
+  198 MB, fp32). Alternatives rejected on evidence: tiny-sd
+  (creativeml-openrail-m, no ONNX export), SD-Turbo (restrictive
+  licence), third-party ONNX conversions (unknown provenance),
+  DDPM-CIFAR (apache-2.0 but 32x32 unconditional — not a texture
+  generator). Weights are NOT in git: `tools/fetch_neural.py`
+  downloads runtime + weights with pinned SHA-256 (LFS object
+  ids for ONNX files, direct hashing for small files) into
+  `engine/third_party/onnxruntime` (gitignored) and the neural
+  cache (`$KILNZ_NEURAL_CACHE` or `~/.cache/kilnz/neural`).
+- [x] **Runtime.** ONNX Runtime 1.20.1 linux-x64 CPU (MIT),
+  tarball SHA-256 `67db4dc1…a105` pinned in the fetch tool.
+  Makefile links it only when present (`KILNZ_NEURAL`, $ORIGIN
+  rpath); absent, the engine builds as before and the ops refuse
+  by name, so the op surface is identical in both builds. A GPU
+  execution provider later changes session options only.
+- [x] **Real inference path.** CLIP byte-level BPE from the
+  model's own vocab/merges; LCM scheduler ported from the repo's
+  `lcm_scheduler.py` (scaled-linear betas, 50 origin steps,
+  boundary-condition scalings, epsilon prediction; final step
+  returns `denoised`, the latent the author's pipeline decodes);
+  guidance as LCM w-embedding (`timestep_cond`, dim 256, from
+  `lcm_pipeline.py` — no CFG, no negative-prompt branch; a
+  supplied negative prompt is reported ignored, not silently
+  dropped); VAE decode at 0.18215 latent scale; seeded
+  splitmix64/Box-Muller noise. Sessions run sequentially and are
+  destroyed between stages. Memory discipline measured the hard
+  way: full graph optimization + weight prepacking OOM-killed
+  the process twice on this host; basic optimization +
+  `session.disable_prepacking` + no mem-pattern/arena completes
+  with peak RSS 3.05 GB.
+- [x] **Measured generation.** Prompt "seamless rusty metal
+  texture, top down", seed 42, 128x128, 2 LCM steps
+  (timesteps 999/499), guidance 8.0: latency 343.7 s total
+  (encode 9.8 s, UNet 320.4 s, decode 13.5 s) under heavy host
+  contention (load average 6–10 on a 1.5-shared-CPU cell, another
+  kiln holding 4.7 GB RSS) — an uncontended 4-core host will be
+  far faster; the number is reported with its context, not as a
+  benchmark. Peak RSS 3.05 GB. Output PNG SHA-256
+  `34a86d14…9568`, pixel stddev 39.3, 232 distinct values,
+  warm rust-brown channel means (R 81.9/G 70.4/B 63.7), visually
+  coherent rusty metal panels for that prompt. Default settings
+  (256x256, 4 steps, timesteps 999/759/519/279, same prompt/seed):
+  latency 219.2 s (encode 10.0 s, UNet 183.8 s, decode 25.4 s),
+  peak RSS 3.72 GB, output SHA-256 `8beb0031…a55d`, visually a
+  coherent rusty metal plate texture. Determinism and
+  seed sensitivity are asserted in the test (same seed
+  byte-identical, different seed differs).
+- [x] **Honest refusals, no fallback.** Backend not built,
+  weights missing, weight hash mismatch, insufficient available
+  memory (3.0 GB floor from measured peak RSS;
+  `KILNZ_NEURAL_MEM_FLOOR_MB` overrides explicitly), timeout
+  between stages/steps, bad parameters — each refuses by name
+  and writes nothing. No safety checker is run and every result
+  says so. Tests pass without weights (named skip for the
+  generation test, refusal asserted against an empty cache) and
+  with weights (real generation, bounded to 128x128/2 steps so
+  the suite cannot hang on fp32 CPU inference).
+- **Honestly not carried:** text-to-3D (output is an
+  image/texture PNG + provenance; applying it to a material is
+  the caller's existing texture ops); resolution capped at
+  512x512; fp32 only (no fp16/int8 quantization — the first-party
+  export is fp32 and requantizing would change the pinned
+  weights); no safety checker; CMakeLists `kiln_core` remains
+  the pre-existing stale subset and does not list neural.cpp
+  (Makefile is the real build); latency on an uncontended host
+  and on jnet1 not yet measured (deploy is Playto's step).

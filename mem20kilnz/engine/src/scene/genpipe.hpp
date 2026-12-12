@@ -10,9 +10,13 @@
 // What this is NOT, stated the same way Families A–K state their
 // limits:
 //
-// - There is no neural model, no VAE, no diffusion checkpoint and no
-//   GPU on this host. Nothing here runs a generation. What the engine
-//   DOES run, for real, is everything around the model: the provider
+// - Update (v4.5 slice 6, Jesse Dec 11 2026): there IS now a real
+//   neural backend — gen_neural_generate runs LCM_Dreamshaper_v7
+//   (MIT) diffusion inference on CPU via ONNX Runtime, behind this
+//   family's registry/provenance/weight-verification discipline.
+//   See neural.hpp for model identity, limits and refusals. The
+//   rest of this family still does what it always did: everything
+//   around the model: the provider
 //   registry, the hardware preflight (measured against /proc and the
 //   real device tree, so a GPU requirement fails with the reason
 //   named), the licence gate (a documented table, not a legal
@@ -23,9 +27,12 @@
 //   budgets, batch sharding across registered workers, quarantine
 //   with a failure class, cross-host replay by re-running recorded
 //   ops and comparing hashes, prompt caches, review reports, stage
-//   contracts and reproducible bundles. A job whose stage needs a
-//   neural backend stays "waiting_for_worker" with the reason named;
-//   it is never reported as generated.
+//   contracts and reproducible bundles. A dispatched job whose
+//   stage needs a neural backend other than the built-in CPU one
+//   stays "waiting_for_worker" with the reason named; it is never
+//   reported as generated. gen_neural_generate is the one op that
+//   actually generates, and it refuses by name when the backend or
+//   weights are absent — never a procedural fallback.
 // - The Kilnz-native stages of a pipeline graph DO run: rendering a
 //   turntable with the real software renderer, emitting a
 //   Gaussian-primitive buffer from live geometry, a latent
@@ -64,7 +71,7 @@
 //
 // Read-only split: a genpipe op is read-only unless it stores state
 // in Scene::genpipe or writes meshes to the live scene. Read-only:
-// gen_hardware_preflight, gen_licence_gate (check), gen_capability_route,
+// gen_neural_status, gen_hardware_preflight, gen_licence_gate (check), gen_capability_route,
 // gen_cost_estimate, gen_cross_modal_verify, gen_degradation_report,
 // gen_plan_dryrun, gen_latent_roundtrip, gen_seed_derive,
 // gen_negative_report, gen_multiview_consistency, gen_gp_buffer,

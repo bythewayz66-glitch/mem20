@@ -252,6 +252,9 @@ Each op is an object with field "op". Supported ops:
   - {\"op\":\"mem_recipe_share\",\"action\":\"share\",\"brief\":\"a red cube\",\"ops\":[{\"op\":\"create\",\"primitive\":\"cube\"}]}  (share a prompt-to-op recipe)  / {\"op\":\"mem_dedup\",\"action\":\"report\"}  (estate-wide dedup by content hash)  / {\"op\":\"mem_request_queue\",\"action\":\"submit\",\"agent\":\"dreamer\",\"brief\":\"a red cube\"}  (request an asset; fulfil builds it, quota-checked)  / {\"op\":\"mem_request_protocol\",\"request\":{\"agent\":\"dreamer\",\"brief\":\"a red cube\"}}  (validate a request against the schema)
   - {\"op\":\"mem_quota\",\"action\":\"set\",\"agent\":\"dreamer\",\"max_assets\":5,\"max_triangles\":10000}  (per-agent quotas)  / {\"op\":\"mem_lifecycle\",\"action\":\"transition\",\"asset\":\"Cube\",\"to\":\"review\"}  (draft, review, publish, archived)  / {\"op\":\"mem_release_bundle\",\"action\":\"create\",\"assets\":[\"Cube\"]}  (reproducible bundle with provenance and manifest hash)  / {\"op\":\"mem_trump\",\"action\":\"decide\",\"task\":\"hero-model\",\"decision\":\"native\",\"reason\":\"needs kiln rigging\"}  (final say on native-vs-delegated, recorded)
 
+- Neural generation, Family L backend (v4.5 slice 6). Real CPU diffusion inference: LCM_Dreamshaper_v7 (MIT) via ONNX Runtime, text-to-image/texture PNG with full provenance (model revision, weight SHA-256s, seed, steps, guidance, measured latency) recorded in genpipe state. Weights are fetched separately (tools/fetch_neural.py, 4.1 GB cache, hash-verified before every generation); without backend or weights the op refuses by name — there is no procedural fallback and no safety checker. Defaults 256x256, 4 LCM steps, guidance 8.0; same seed reproduces byte-identical output.
+  - {\"op\":\"gen_neural_status\"}  (backend built? weights present? model/licence/cache)  / {\"op\":\"gen_neural_generate\",\"prompt\":\"seamless rusty metal texture\",\"out\":\"tex.png\",\"seed\":42}  (real generation; DSL: gen_neural_generate tex.png 42 seamless rusty metal texture)
+
 Y is up. A cube of size 1 sitting on the ground has translation [0,0.5,0].
 To extrude a side: select_faces with a region, then extrude. Prefer few ops. Name objects clearly.)";
 
@@ -3880,6 +3883,21 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
     if (c == "gen_review_report") return gate_noargs("gen_review_report");
     if (c == "gen_stage_contract") return gate_noargs("gen_stage_contract");
     if (c == "gen_repro_bundle") return gate_noargs("gen_repro_bundle");
+    // v4.5 slice 6 — real CPU neural inference. Status is a bare
+    // verb; generate takes `gen_neural_generate <out.png> <seed>
+    // <prompt words...>` (size/steps/guidance defaults: 256x256,
+    // 4 LCM steps, guidance 8.0; full control through JSON-RPC).
+    if (c == "gen_neural_status") return gate_noargs("gen_neural_status");
+    if (c == "gen_neural_generate") {
+        if (t.size() < 4 || !is_number(t[2])) return false;
+        std::string prompt = t[3];
+        for (size_t i = 4; i < t.size(); ++i) prompt += " " + t[i];
+        ops = nlohmann::json::array({{{"op", "gen_neural_generate"},
+                                      {"out", t[1]},
+                                      {"seed", to_f(t[2])},
+                                      {"prompt", prompt}}});
+        return true;
+    }
     // P17 slice 1 — the brief-to-catalogue factory loop. Bare verbs
     // run the op with no arguments (submit/run need their fields
     // through JSON-RPC); the verbs exist so the op surface stays

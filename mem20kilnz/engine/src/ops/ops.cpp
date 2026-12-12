@@ -16,6 +16,7 @@
 #include "../scene/mem.hpp"
 #include "../scene/ux.hpp"
 #include "../scene/genpipe.hpp"
+#include "../scene/neural.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
 #include "../scene/retopo.hpp"
@@ -1638,6 +1639,10 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         mutates = op.value("action", std::string("list")) == "declare";
     } else if (kind == "gen_repro_bundle") {
         mutates = op.value("action", std::string("list")) == "create";
+    } else if (kind == "gen_neural_status") {
+        mutates = false;
+    } else if (kind == "gen_neural_generate") {
+        mutates = true;  // stores job/provenance/lineage records
     }
     // P17 slice 1 — the brief-to-catalogue factory loop. A factory
     // op pushes undo only when it stores state in Scene::factory or
@@ -10038,7 +10043,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "gen_prompt_route" || kind == "gen_auto_escalate" ||
         kind == "gen_confidence_propagate" || kind == "gen_prompt_cache" ||
         kind == "gen_review_report" || kind == "gen_stage_contract" ||
-        kind == "gen_repro_bundle") {
+        kind == "gen_repro_bundle" || kind == "gen_neural_status" ||
+        kind == "gen_neural_generate") {
         GenPipeResult r;
         if (kind == "gen_provider_registry") r = gen_provider_registry_op(s, op);
         else if (kind == "gen_hardware_preflight") r = gen_hardware_preflight_op(s, op);
@@ -10082,6 +10088,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "gen_prompt_cache") r = gen_prompt_cache_op(s, op);
         else if (kind == "gen_review_report") r = gen_review_report_op(s, op);
         else if (kind == "gen_stage_contract") r = gen_stage_contract_op(s, op);
+        else if (kind == "gen_neural_status") r = gen_neural_status_op(s, op);
+        else if (kind == "gen_neural_generate") r = gen_neural_generate_op(s, op);
         else r = gen_repro_bundle_op(s, op);
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_genpipe(r);

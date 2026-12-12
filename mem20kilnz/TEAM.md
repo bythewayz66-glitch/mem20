@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **532 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **534 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -351,6 +351,17 @@ and solved (0.22° from tracked points at 20° truth). No new
 ops; 532 stands. Measured in
 `tests/test_v45_render_physics_seq_track.py`. See the v4.5
 slice 5 section in `TODO.md`.
+v4.5 slice 6 (real CPU neural inference) is done on branch
+`kilnz/v4.5/neural-cpu`: `gen_neural_generate` runs
+LCM_Dreamshaper_v7 (MIT, pinned revision) diffusion on CPU via
+ONNX Runtime behind Family L — CLIP BPE, LCM scheduler with
+guidance w-embedding, VAE decode, provenance with per-file
+weight SHA-256 recorded per generation; weights/runtime fetched
+by `tools/fetch_neural.py`, never in git; refusal by name when
+absent, no procedural fallback, no safety checker (stated).
+`gen_neural_status` reports backend/model/cache state. 2 new
+ops; 532 → 534. Measured in `tests/test_v45_neural.py`. See the
+v4.5 slice 6 section in `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

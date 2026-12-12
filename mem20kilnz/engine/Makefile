@@ -8,6 +8,17 @@ LDFLAGS ?= -lassimp -lz
 CXXFLAGS += -I third_party/alembic/include
 LDFLAGS += third_party/alembic/lib/libAlembic.a third_party/alembic/lib/libImath-3_2.a third_party/alembic/lib/libhdf5.a third_party/alembic/lib/libaec.a third_party/alembic/lib/libsz.a -ldl
 LDFLAGS ?=
+# v4.5 slice 6 neural backend: ONNX Runtime (MIT) is fetched into
+# third_party/onnxruntime by tools/fetch_neural.py (gitignored, like
+# the model weights in the cache dir). When present, the engine
+# builds with KILNZ_NEURAL and real CPU inference; when absent it
+# builds exactly as before and gen_neural_generate refuses by name.
+# The rpath is $ORIGIN-relative so the deployed kiln finds the
+# runtime beside itself without system installation.
+ifneq ($(wildcard third_party/onnxruntime/include/onnxruntime_cxx_api.h),)
+CXXFLAGS += -DKILNZ_NEURAL -I third_party/onnxruntime/include
+LDFLAGS += -L third_party/onnxruntime/lib -lonnxruntime -Wl,-rpath,'$$ORIGIN/third_party/onnxruntime/lib'
+endif
 PREFIX ?= /usr/local
 
 SRCS = \
@@ -33,6 +44,7 @@ SRCS = \
   src/scene/mem.cpp \
   src/scene/ux.cpp \
   src/scene/genpipe.cpp \
+  src/scene/neural.cpp \
   src/scene/factory.cpp \
   src/scene/p8.cpp \
   src/scene/physics.cpp \

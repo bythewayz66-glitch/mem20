@@ -161,7 +161,7 @@ def test_p13_list_filters(kiln):
 
 
 def test_op_surface_502(kiln):
-    assert kiln.ping()["ops"] == 532
+    assert kiln.ping()["ops"] == 534
     names = kiln.op_names()
     for name in FAMILY_A_OPS + ("p13_list", "p13_status"):
         assert name in names, name

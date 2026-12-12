@@ -119,3 +119,6 @@ sdk/perl/MANIFEST.bak
 
 # Governance records (Judy attestations, Patricia registry/audit/certs)
 .governance/
+
+# Kilnz neural backend runtime (fetched by mem20kilnz/tools/fetch_neural.py)
+mem20kilnz/engine/third_party/onnxruntime/

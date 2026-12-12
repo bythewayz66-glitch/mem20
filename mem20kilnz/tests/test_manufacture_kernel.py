@@ -86,8 +86,8 @@ def _l_bracket(kiln) -> None:
     kiln.op({"op": "sketch_extrude", "sketch": "L", "depth": 1.0})
 
 
-def test_op_surface_is_532(kiln):
-    assert kiln.ping()["ops"] == 532
+def test_op_surface_is_534(kiln):
+    assert kiln.ping()["ops"] == 534
     assert "solid_manufacture_check" in kiln.op_names()
 
 

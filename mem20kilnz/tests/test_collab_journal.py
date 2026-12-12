@@ -74,8 +74,8 @@ def _two_actors(kiln):
 
 # -- op surface ------------------------------------------------------
 
-def test_collab_op_surface_is_532(kiln):
-    assert kiln.ping()["ops"] == 532
+def test_collab_op_surface_is_534(kiln):
+    assert kiln.ping()["ops"] == 534
     names = kiln.op_names()
     for name in OPS:
         assert name in names, name

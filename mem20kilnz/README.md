@@ -13,7 +13,7 @@ not as a human canvas.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **532 ops** on the C++ kernel, with an automated drift guard
+- **534 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -331,6 +331,27 @@ not a roadmap.
   projections and 0.22° from tracked points, drift unchanged.
   No new ops (532). Evidence in
   `tests/test_v45_render_physics_seq_track.py`.
+- **Real CPU neural inference (v4.5 slice 6).** Jesse's call,
+  Dec 11 2026: small real inference behind Family L, no fake
+  generation. `gen_neural_generate` runs LCM_Dreamshaper_v7
+  (SimianLuo, MIT licence, pinned revision) diffusion on CPU via
+  ONNX Runtime 1.20.1 — CLIP BPE tokenization, LCM scheduler with
+  guidance w-embedding, VAE decode — writing a PNG texture/image
+  plus provenance (model revision, per-file weight SHA-256, seed,
+  steps, guidance, timesteps, measured latency) in genpipe state.
+  Weights (4.1 GB) and the runtime are fetched by
+  `tools/fetch_neural.py` into a cache/gitignored directory, never
+  committed; every weight hash is re-verified before generation.
+  Without backend or weights the op refuses by name — no
+  procedural fallback, no safety checker (stated in results).
+  Same seed reproduces byte-identical output. Measured on this
+  host under heavy contention (load ~6-10, 1.5 shared CPUs):
+  128x128, 2 LCM steps, guidance 8.0 in 344 s (peak RSS 3.05 GB);
+  defaults 256x256, 4 steps in 219 s (peak RSS 3.72 GB);
+  output stddev 39.3, 232 distinct values, visually a rusty
+  metal texture for that prompt. 2 new ops, 532 → 534. Evidence
+  in `tests/test_v45_neural.py` (generation bounded to 128x128,
+  2 steps; skips with reason named when weights/backend absent).
 - **Mesh operations** including decimation, normals, booleans, remesh, smoothing,
   subdivision (loop, Catmull-Clark), wireframe, shrinkwrap, symmetrize, extrude,
   bevel, and per-vertex transform ops.

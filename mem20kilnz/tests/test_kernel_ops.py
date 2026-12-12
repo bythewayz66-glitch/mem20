@@ -11,7 +11,7 @@ gate names re-validates under the same numbers it was judged by.
 
 Ground truth recorded here so a regression has to argue with a number:
 
-- Op surface is 532 (529 + 3 v4.5 kernel ops).
+- Op surface is 534 (529 + 3 v4.5 kernel ops + 2 v4.5 neural ops).
 - A checker normal map with colours [1,1,0.6]/[0,0,0.6] measures
   mean deviation 81.9505 deg; solving to 23.5 deg lands
   normal_scale 0.0614918 and effective mean 23.5 deg.
@@ -74,7 +74,7 @@ def _fixable(kiln, code, **budgets):
 
 
 def test_op_surface_grew_by_three(kiln):
-    assert kiln.ping()["ops"] == 532
+    assert kiln.ping()["ops"] == 534
     names = kiln.op_names()
     for op in ("normal_strength", "material_merge", "slot_clear"):
         assert op in names

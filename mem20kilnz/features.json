@@ -2,7 +2,7 @@
  "schema": "kilnz.features/1",
  "audience": "agents only",
  "generated_by": "tools/gen_machine_docs.py",
- "op_count": 562,
+ "op_count": 573,
  "ai_only_measured_count": 292,
  "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops); per-op table not in repo",
  "ai_only_north_star": 1000,
@@ -5911,6 +5911,143 @@
     "sheet"
    ],
    "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ref_subject_add",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "ref_subject_add",
+   "parameters": [
+    "name",
+    "kind",
+    "note"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ref_view_add",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "ref_view_add",
+   "parameters": [
+    "subject",
+    "view",
+    "stage",
+    "path",
+    "source",
+    "licence",
+    "measurer",
+    "date"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ref_measure_add",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "ref_measure_add",
+   "parameters": [
+    "subject",
+    "name",
+    "kind",
+    "value",
+    "unit",
+    "stage",
+    "source",
+    "licence",
+    "measurer",
+    "date",
+    "note"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ref_palette_set",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "ref_palette_set",
+   "parameters": [
+    "subject",
+    "colours"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ref_query",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "ref_query",
+   "parameters": [
+    "subject",
+    "what",
+    "view",
+    "stage",
+    "name"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ref_list",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "ref_list",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ref_brief",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "ref_brief",
+   "parameters": [
+    "subject"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ref_verify",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "ref_verify",
+   "parameters": [
+    "subject"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ref_remove",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "ref_remove",
+   "parameters": [
+    "subject",
+    "view",
+    "name"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ref_ocr_status",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "ref_ocr_status",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ref_ocr_ingest",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "ref_ocr_ingest",
+   "parameters": [
+    "subject",
+    "path",
+    "stage",
+    "store",
+    "licence",
+    "date"
+   ],
+   "ai_only_family_classification": false,
    "documented_in_rpc_table": true
   },
   {

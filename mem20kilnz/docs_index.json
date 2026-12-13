@@ -16,12 +16,16 @@
   },
   {
    "path": "CHANGELOG.md",
-   "sha256": "a76c94794f6c3c0587f4d6ede432280220a06039f62b1da2c069d37c1dd5ba3d",
-   "lines": 62,
+   "sha256": "ab550a77cdeb92c3583e7c0540f3f465db8114e2e72afb30b949d7e34576eaf0",
+   "lines": 72,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "v5 in progress (Dec 12, 2026)"
     },
     {
      "level": 2,
@@ -432,8 +436,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "2b141b331f9aa5bad6101fc6adddb567c36e75eb8f865d8b26a02d0d93b33151",
-   "lines": 877,
+   "sha256": "0f5a9cd4b4534fb192ec2d8e5cedb74502fc0a22b209e1eb250098b33f24b569",
+   "lines": 894,
    "sections": [
     {
      "level": 1,
@@ -737,8 +741,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "e7f3b0f61f5f8b013fa62e8e318ce0e2203849e3a7269eea491eba11f38a55b8",
-   "lines": 495,
+   "sha256": "561fcf077b6cfc8d41a072317b8eddb7ddbc6e052f958786876c99569cd0a366",
+   "lines": 502,
    "sections": [
     {
      "level": 1,
@@ -796,8 +800,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "fd07daf81e3ddf222d266de2758b5e870f82af8111f465635197adcf21d26211",
-   "lines": 7723,
+   "sha256": "a6905fe072ddb26b9a3a289276a5358c0ce2046e342f33cce13501d7b7b06647",
+   "lines": 7766,
    "sections": [
     {
      "level": 1,
@@ -1217,6 +1221,10 @@
     },
     {
      "level": 2,
+     "title": "v5 slice 2 \u2014 reference library + OCR ingestion (Dec 12, 2026)"
+    },
+    {
+     "level": 2,
      "title": "Machine-readable docs evidence (Dec 12, 2026)"
     }
    ]
@@ -1403,8 +1411,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "6f62d8ee2638fbb4ba8883e7bb180b287d7e818e070c9e9f3ad01586de80c4e2",
-   "lines": 941,
+   "sha256": "75a4c5ab5ce81bc22e2dcab8c7790157bbc4ebec41f8a2ff7e8903faf0d99c6e",
+   "lines": 952,
    "sections": [
     {
      "level": 1,

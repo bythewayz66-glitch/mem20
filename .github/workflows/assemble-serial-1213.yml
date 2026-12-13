@@ -4,8 +4,8 @@ name: assemble-serial-1213
 # The sandbox that wrote the instalment has no git push credential, so the
 # document is carried to main as a gzip+base64 payload (.s1213.p1) and
 # reassembled here, where the workflow token can commit.
-# It verifies the sha256 of the reassembled file before committing, and it
-# deletes the payload and itself afterwards so it cannot fire twice.
+# It verifies the sha256 of the reassembled file before committing, then
+# removes the payload and disarms itself so it cannot fire twice.
 
 on:
   push:
@@ -41,7 +41,7 @@ jobs:
           echo "expected $EXPECT"
           echo "got      $GOT"
           if [ "$GOT" != "$EXPECT" ]; then
-            echo "::error::sha256 mismatch — refusing to commit"
+            echo "::error::sha256 mismatch - refusing to commit"
             exit 1
           fi
           echo "words: $(wc -w < "$OUT")"
@@ -56,13 +56,17 @@ jobs:
           git config user.email "mem20-naration-bot@users.noreply.github.com"
           git rm -q docs/app/narrative/.s1213.p1
           git add docs/app/narrative/serial-2026-12-13.md
-          git commit -q -m "docs(narrative): serial 2026-12-13 — The Commit That Wrote the Bible Back
+          git commit -q -F - <<'MSG'
+          docs(narrative): serial 2026-12-13 — The Commit That Wrote the Bible Back
 
-Fourteenth instalment. Window 2026-12-12T14:13:12Z to 2026-12-13T17:55:40Z,
-55 commits, 9 merges, 112 files. Restores the Z Corps series bible (1,504
-lines) after the placeholder commit, records the second break (threads.md
-reduced to one line of base64 by 95b20d5f), and reports the four promises
-from the thirteenth instalment: one kept, three unkept."
+          Fourteenth instalment. Window 2026-12-12T14:13:12Z to
+          2026-12-13T17:55:40Z: 55 commits, 9 merges, 112 files.
+          Restores the Z Corps series bible (1,504 lines) after the
+          placeholder commit 3c929c2f, records the second break
+          (threads.md reduced to one line of invalid base64 by
+          95b20d5f), and reports the four promises from the thirteenth
+          instalment: one kept, three unkept.
+          MSG
           git push origin HEAD:main
 
       - name: Disarm this workflow

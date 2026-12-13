@@ -16,6 +16,17 @@ features.json / usage.json / docs_index.json generated and
 drift-guarded; usage workflows executed against the engine in tests.
 Docs are for agents only (Jesse, Dec 12, 2026). Stripe marketplace
 moved to v10. North star 1,000 AI-only ops (292/562).
+## v5 slice 4 — model-quality refinement (Dec 12, 2026, unreleased)
+
+Eight measured, bounded refinement ops (`refine_seam_report`,
+`refine_seam_blend`, `refine_contour_smooth`, `refine_proportions`,
+`refine_symmetry`, `refine_fair`, `refine_silhouette`,
+`refine_pass`): seam blending so multi-piece sculpts read as one
+form, contour-flow smoothing preserving silhouette, proportion
+correction toward observations, symmetry correction with protected
+parts, volume-preserving fairing, silhouette push/pull, and the
+orchestrated pass. 8 new own-design ops, 562 → 570 (AI-only
+292 → 300 of 1,000). Acceptance in `tests/test_v5_refine.py`.
 
 ## v5 slice 1 — lens viewport (Dec 12, 2026, unreleased)
 

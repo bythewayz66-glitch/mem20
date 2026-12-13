@@ -120,6 +120,12 @@
    "name": "v5 slice 2 Reference library + OCR ingestion",
    "status": "done",
    "notes": "DONE 2026-12-12, branch kilnz/v5/reflib (base fccf8f3, 540 ops; v5 slice 1 lenses not in base, ref_brief emits the shared brief shape by name): reference sets indexed by subject/view/stage with provenance (source/licence/measurer/date), path+SHA-256+measured dimensions, bounded query ops, structured measurements, ref_verify missing/changed detection, tesseract OCR dimension extraction with named refusal when no backend. 11 new ops, 540 -> 551, opset 1:551:fnv1a:758df50357392a5a; tests/test_v5_reflib.py 6 tests."
+  },
+  {
+   "id": "v5-slice4-refine",
+   "name": "v5 slice 4 \u2014 model-quality refinement",
+   "status": "built_on_branch_kilnz_v5_refine",
+   "description": "8 measured bounded refinement ops (refine_seam_report/blend, refine_contour_smooth, refine_proportions, refine_symmetry, refine_fair, refine_silhouette, refine_pass). 562->570, AI-only 292->300 of 1000. Acceptance: zebra-class multi-piece body, seam/flow/ratio/mirror/IoU/curvature measured before/after. Jesse Dec 12 2026: make you better at making better models."
   }
  ],
  "created": "1789604765.3759632"

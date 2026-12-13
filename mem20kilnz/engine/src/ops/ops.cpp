@@ -21,6 +21,7 @@
 #include "../scene/beauty.hpp"
 #include "../scene/reflib.hpp"
 #include "../scene/lens.hpp"
+#include "../scene/refine.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
 #include "../scene/retopo.hpp"
@@ -241,6 +242,14 @@ OpResult from_beauty(const BeautyResult& r) {
 }
 
 OpResult from_lens(const LensResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_refine(const RefineResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2338,6 +2347,13 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     } else if (kind.rfind("lens_", 0) == 0) {
         mutates = !(op.contains("store") && op["store"].is_boolean() &&
                     !op["store"].get<bool>());
+    }
+    // v5 slice 4 — refinement. Seam report reads only; the rest
+    // move geometry (bounded, measured).
+    if (kind == "refine_seam_report") {
+        mutates = false;
+    } else if (kind.rfind("refine_", 0) == 0) {
+        mutates = true;
     }
     // Family D enforcement: a held write lock or lease, or a
     // read-only session, blocks a mutating op before it runs (and
@@ -10447,6 +10463,23 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_lens(r);
+    }
+
+    // v5 slice 4 — model-quality refinement. A failing refine op
+    // writes no state, so its undo entry is popped here.
+    if (kind.rfind("refine_", 0) == 0) {
+        RefineResult r;
+        if (kind == "refine_seam_report") r = refine_seam_report_op(s, op);
+        else if (kind == "refine_seam_blend") r = refine_seam_blend_op(s, op);
+        else if (kind == "refine_contour_smooth") r = refine_contour_smooth_op(s, op);
+        else if (kind == "refine_proportions") r = refine_proportions_op(s, op);
+        else if (kind == "refine_symmetry") r = refine_symmetry_op(s, op);
+        else if (kind == "refine_fair") r = refine_fair_op(s, op);
+        else if (kind == "refine_silhouette") r = refine_silhouette_op(s, op);
+        else if (kind == "refine_pass") r = refine_pass_op(s, op);
+        else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_refine(r);
     }
 
     // P13 slice 3 — Family C provenance and determinism (v3.0). The

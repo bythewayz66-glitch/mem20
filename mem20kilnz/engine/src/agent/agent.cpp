@@ -259,6 +259,7 @@ Each op is an object with field "op". Supported ops:
 - Reference library (v5 slice 2): reference sets (seven-view turnaround, texture reference, observations) indexed by subject/view/stage with provenance (source, licence, measurer, date), persisted in scene JSON, queried in small bounded answers so evidence stays out of active context. Views referenced by path + SHA-256 + measured dimensions; ref_verify names missing/changed files. Measurements structured (ratio/angle/length/colour); ref_brief assembles the beauty_critique/lens brief shape. OCR ingestion extracts dimension labels from blueprint/spec images via tesseract (CPU); no backend = named refusal + ref_measure_add manual path, never faked.
   - {\"op\":\"ref_subject_add\",\"name\":\"axolotl\",\"kind\":\"creature\"}  / {\"op\":\"ref_view_add\",\"subject\":\"axolotl\",\"view\":\"front\",\"stage\":1,\"path\":\"refs/front.png\",\"source\":\"turnaround set\",\"licence\":\"CC0\"}  / {\"op\":\"ref_measure_add\",\"subject\":\"axolotl\",\"name\":\"y/x\",\"kind\":\"ratio\",\"value\":0.62}  / {\"op\":\"ref_palette_set\",\"subject\":\"axolotl\",\"colours\":[[0.9,0.7,0.7]]}  / {\"op\":\"ref_query\",\"subject\":\"axolotl\",\"what\":\"view\",\"view\":\"front\"}  / {\"op\":\"ref_list\"}  / {\"op\":\"ref_brief\",\"subject\":\"axolotl\"}  / {\"op\":\"ref_verify\"}  / {\"op\":\"ref_remove\",\"subject\":\"axolotl\"}  / {\"op\":\"ref_ocr_status\"}  / {\"op\":\"ref_ocr_ingest\",\"subject\":\"crate\",\"path\":\"blueprint.png\"}
 - Lens viewport (v5 slice 1): live camera (view_orbit/view_pan/view_zoom/view_spin/view_preset/view_save/view_recall/view_focus/view_turntable/view_state) persists across sculpt ops; ten lenses (lens_contour/lens_depth/lens_linework/lens_normal/lens_uv/lens_material/lens_section/lens_ghost/lens_curvature/lens_thickness) each return image + exact measurements from render buffers (picture as code); pixel_measure/pixel_pick trace any pixel to the node/face/material that placed it. beauty_critique defects name their lens.
+- Refinement (v5 slice 4): refine_seam_report/refine_seam_blend make multi-piece sculpts read as one form (nothing living has seams); refine_contour_smooth evens contour flow preserving silhouette; refine_proportions nudges toward observation ratios; refine_symmetry measures/corrects mirror deviation with protected parts; refine_fair reduces curvature variance preserving volume; refine_silhouette pushes/pulls toward a reference silhouette; refine_pass runs the bounded measured loop. Every op reports before/after measurements.
 
 Y is up. A cube of size 1 sitting on the ground has translation [0,0.5,0].
 To extrude a side: select_faces with a region, then extrude. Prefer few ops. Name objects clearly.)";
@@ -4034,6 +4035,33 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         return true;
     }
     if (c == "lens_ghost") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["reference"] = t[1];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "refine_seam_report" || c == "refine_seam_blend" ||
+        c == "refine_contour_smooth" || c == "refine_fair" ||
+        c == "refine_pass") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2 && is_number(t[1])) op["iterations"] = to_f(t[1]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "refine_proportions") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["target"] = t[1];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "refine_symmetry") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["axis"] = t[1];
+        if (t.size() >= 3) op["mode"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "refine_silhouette") {
         nlohmann::json op = {{"op", c}};
         if (t.size() >= 2) op["reference"] = t[1];
         ops = nlohmann::json::array({op});

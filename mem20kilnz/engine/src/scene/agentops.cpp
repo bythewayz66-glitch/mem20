@@ -199,8 +199,10 @@ AgentResult session_resume_op(Document& doc, const nlohmann::json& op) {
     const nlohmann::json now = digest_of(doc);
     const nlohmann::json& then = (*rec)["digest"];
     nlohmann::json mismatches = nlohmann::json::array();
-    for (const char* k : {"scene_digest", "journal_head", "journal_len",
-                          "tick", "opset"})
+    // Gate on scene + opset. journal_head/journal_len/tick are in the
+    // digest for inspection but advance by the handoff/resume ops
+    // themselves, so gating on them would refuse every honest resume.
+    for (const char* k : {"scene_digest", "opset"})
         if (then.value(k, nlohmann::json()) != now.value(k, nlohmann::json()))
             mismatches.push_back(
                 {{"field", k},

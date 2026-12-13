@@ -84,10 +84,8 @@ def test_open_transaction_rollback_restores_digest(kiln):
              "ops": [{"op": "create", "primitive": "cone", "name": "Hat"}]})
     c = kiln.op({"op": "txn_commit", "id": txn2["id"], "actor": "bob"})["data"]
     assert c["txn"]["status"] == "committed"
-    names = [n["name"] for n in kiln.op({"op": "list"})["data"]["nodes"]] \
-        if "nodes" in kiln.op({"op": "list"})["data"] else []
-    if names:
-        assert "Hat" in names and "Tower" not in names
+    names = kiln.node_names()
+    assert "Hat" in names and "Tower" not in names
 
 
 def test_idempotent_replay_identical_and_conflict_refused(kiln):
@@ -176,11 +174,11 @@ def test_presence_heartbeat_touch_conflicts(kiln):
 def _inject(kiln, tmp_path, mutate):
     """Save the scene, edit its JSON, reopen: one injected defect."""
     path = tmp_path / "scene.json"
-    kiln.op({"op": "save", "path": str(path)})
+    kiln.save(str(path))
     doc = json.loads(path.read_text())
     mutate(doc)
     path.write_text(json.dumps(doc))
-    kiln.op({"op": "open", "path": str(path)})
+    kiln.open(str(path))
 
 
 def test_domain_triads_repair_injected_defects(kiln, tmp_path):

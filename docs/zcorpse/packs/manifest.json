@@ -1,12 +1,5 @@
 {
   "min_apk_version": 30,
-  "core": {
-    "name": "core",
-    "version": 33,
-    "url": "https://github.com/bythewayz66-glitch/mem20zcorps/releases/download/update-v1.27.1/core-1.27.1.pck",
-    "sha256": "5c1023ef5db6fac599585aa5fede14ae00501e489386c52cd1889f08230a24a7",
-    "bytes": 16120
-  },
   "packs": {
     "tower": {
       "name": "tower",

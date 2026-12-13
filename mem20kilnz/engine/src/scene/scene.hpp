@@ -11,6 +11,7 @@
 #include "p15.hpp"
 #include "collab.hpp"
 #include "market.hpp"
+#include "reflib.hpp"
 #include "modifier.hpp"
 #include "proto.hpp"
 #include "prov.hpp"
@@ -690,6 +691,12 @@ struct Scene {
     /// append-only transaction ledger. Serialized in scene JSON
     /// like the other family states.
     MarketState market;
+
+    /// Reference library (v5 slice 2): reference sets indexed by
+    /// subject/view/stage with provenance, measurements as structured
+    /// data, OCR-extracted dimension labels. Serialized in scene JSON
+    /// like the other family states.
+    RefLibState reflib;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

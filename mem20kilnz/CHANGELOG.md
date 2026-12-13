@@ -1,5 +1,16 @@
 # Kilnz changelog
 
+## v5 in progress (Dec 12, 2026)
+
+- Slice 2: reference library + OCR ingestion (11 ops, 540 → 551).
+  Reference sets indexed by subject/view/stage with provenance
+  (source, licence, measurer, date), persisted in scene JSON,
+  queried in small bounded answers; measurements structured and
+  assembled into the critique/lens brief by `ref_brief`; view files
+  hash-verified (`ref_verify` names missing/changed). OCR dimension
+  extraction via tesseract (CPU); no backend = named refusal plus
+  the manual `ref_measure_add` path — OCR output never faked.
+
 ## 4.5.0.dev0 — unreleased (v4.5 in progress, Dec 11, 2026)
 
 Package version corrected from the stale 1.5.0 (v1.5 release, Dec 8,

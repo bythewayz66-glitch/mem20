@@ -325,6 +325,10 @@ inline const std::vector<std::string>& op_names() {
         // neural-as-clay finishing, presentation, verdict.
         "beauty_critique", "beauty_form", "beauty_wear",
         "beauty_finish_texture", "beauty_present", "beauty_compare",
+        // v5 slice 2: reference library + OCR ingestion.
+        "ref_subject_add", "ref_view_add", "ref_measure_add",
+        "ref_palette_set", "ref_query", "ref_list", "ref_brief",
+        "ref_verify", "ref_remove", "ref_ocr_status", "ref_ocr_ingest",
     };
     return kOps;
 }

@@ -256,6 +256,8 @@ Each op is an object with field "op". Supported ops:
   - {\"op\":\"gen_neural_status\"}  (backend built? weights present? model/licence/cache)  / {\"op\":\"gen_neural_generate\",\"prompt\":\"seamless rusty metal texture\",\"out\":\"tex.png\",\"seed\":42}  (real generation; DSL: gen_neural_generate tex.png 42 seamless rusty metal texture)
 - Beauty (v4.5 slice 8): the critique loop. beauty_critique measures the scene against a brief (reference turnaround PNGs per view, measured observation ratios, palette) and returns named defects with suggested ops plus a documented beauty_score; beauty_form reports cross-section profiles, axis ratios, asymmetry, detail density and sharp-edge fraction; beauty_wear bakes geometry-driven wear (edge wear, cavity grime, scratches) into base/roughness/normal/occlusion maps; beauty_finish_texture finishes any texture (or a neural generation) with seamless tiling, palette harmonisation and denoise; beauty_present renders a turntable/contact sheet under a fixed studio rig; beauty_compare gives the side-by-side verdict. Records land in provenance and ship with the asset. No vision model: every metric is a named formula over measured numbers.
   - {\"op\":\"beauty_critique\",\"brief\":{\"observations\":{\"y/x\":0.5},\"palette\":[[0.8,0.2,0.1]]}}  / {\"op\":\"beauty_form\"}  / {\"op\":\"beauty_wear\",\"target\":\"Crate\",\"seed\":7}  / {\"op\":\"beauty_finish_texture\",\"texture\":\"T_Raw\",\"seamless\":true}  / {\"op\":\"beauty_present\",\"path\":\"sheet.png\",\"mode\":\"turntable\"}  / {\"op\":\"beauty_compare\",\"a_record\":0,\"b_record\":1}
+- Reference library (v5 slice 2): reference sets (seven-view turnaround, texture reference, observations) indexed by subject/view/stage with provenance (source, licence, measurer, date), persisted in scene JSON, queried in small bounded answers so evidence stays out of active context. Views referenced by path + SHA-256 + measured dimensions; ref_verify names missing/changed files. Measurements structured (ratio/angle/length/colour); ref_brief assembles the beauty_critique/lens brief shape. OCR ingestion extracts dimension labels from blueprint/spec images via tesseract (CPU); no backend = named refusal + ref_measure_add manual path, never faked.
+  - {\"op\":\"ref_subject_add\",\"name\":\"axolotl\",\"kind\":\"creature\"}  / {\"op\":\"ref_view_add\",\"subject\":\"axolotl\",\"view\":\"front\",\"stage\":1,\"path\":\"refs/front.png\",\"source\":\"turnaround set\",\"licence\":\"CC0\"}  / {\"op\":\"ref_measure_add\",\"subject\":\"axolotl\",\"name\":\"y/x\",\"kind\":\"ratio\",\"value\":0.62}  / {\"op\":\"ref_palette_set\",\"subject\":\"axolotl\",\"colours\":[[0.9,0.7,0.7]]}  / {\"op\":\"ref_query\",\"subject\":\"axolotl\",\"what\":\"view\",\"view\":\"front\"}  / {\"op\":\"ref_list\"}  / {\"op\":\"ref_brief\",\"subject\":\"axolotl\"}  / {\"op\":\"ref_verify\"}  / {\"op\":\"ref_remove\",\"subject\":\"axolotl\"}  / {\"op\":\"ref_ocr_status\"}  / {\"op\":\"ref_ocr_ingest\",\"subject\":\"crate\",\"path\":\"blueprint.png\"}
 
 Y is up. A cube of size 1 sitting on the ground has translation [0,0.5,0].
 To extrude a side: select_faces with a region, then extrude. Prefer few ops. Name objects clearly.)";
@@ -3955,6 +3957,27 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
                                       {"b_path", t[2]}}});
         return true;
     }
+    // v5 slice 2 — reference library + OCR. Subject-taking verbs
+    // accept the subject name; full fields go through JSON-RPC.
+    if (c == "ref_subject_add") {
+        if (t.size() < 2) return gate_noargs("ref_subject_add");
+        ops = nlohmann::json::array(
+            {{{"op", "ref_subject_add"}, {"name", t[1]}}});
+        return true;
+    }
+    if (c == "ref_list") return gate_noargs("ref_list");
+    if (c == "ref_ocr_status") return gate_noargs("ref_ocr_status");
+    if (c == "ref_query" || c == "ref_brief" || c == "ref_verify" ||
+        c == "ref_remove") {
+        if (t.size() < 2) return gate_noargs(c.c_str());
+        nlohmann::json op = {{"op", c}, {"subject", t[1]}};
+        if (c == "ref_query") op["what"] = t.size() >= 3 ? t[2] : "subject";
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "ref_view_add" || c == "ref_measure_add" ||
+        c == "ref_palette_set" || c == "ref_ocr_ingest")
+        return gate_noargs(c.c_str());
     return false;
 }
 

@@ -46,7 +46,9 @@ jobs:
       - name: Install engine build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libassimp-dev
+          # tesseract-ocr: v5 slice 2 OCR ingestion test runs the
+          # real backend in CI instead of the named-refusal branch.
+          sudo apt-get install -y libassimp-dev tesseract-ocr
       - name: Build engine (warnings fail the job)
         run: |
           make -C mem20kilnz/engine -j"$(nproc)" 2>&1 | tee /tmp/kilnz-make.log

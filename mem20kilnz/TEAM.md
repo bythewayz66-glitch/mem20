@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **540 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **551 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -374,6 +374,13 @@ iteration; Meshy comparison honestly not run (no access in repo).
 6 new ops; 534 → 540, V1 no-verb count stays 42. Measured in
 `tests/test_v45_beauty.py` + `tools/beauty_benchmark.py`. See the
 v4.5 slice 8 section in `TODO.md`.
+v5 slice 2 (reference library + OCR, Jesse Dec 12 2026) is done on
+branch `kilnz/v5/reflib`: reference sets indexed by
+subject/view/stage with provenance, bounded query ops, structured
+measurements, `ref_brief` feeding critique/lenses, tesseract OCR
+dimension extraction with named refusal when no backend. 11 new
+ops; 540 → 551, V1 no-verb count stays 42. Measured in
+`tests/test_v5_reflib.py`. See the v5 slice 2 section in `TODO.md`.
 
 Issue #584 sculpt-build fixes are done on branch `kilnz/fix-584`
 (base `0f66d2c`): primitive/NURBS UV generation, texture-sampling

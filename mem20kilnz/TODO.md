@@ -7663,3 +7663,41 @@ Evidence in `tests/test_v45_beauty.py` (15 tests) and
   with `KILNZ_SNAPSHOT_RAM_MB=1` (20 solids 70 MB, undo reads
   back off disk, temp file cleaned up). Soak test with RSS
   ceiling in `tests/test_fix581_memory.py`, runs in CI.
+
+## v5 slice 2 — reference library + OCR ingestion (Dec 12, 2026)
+
+- [x] **Reference library.** Jesse: reference images and
+  measurements stored where the agent accesses them live, out of
+  active context but readily available. `RefLibState` in scene JSON
+  (save/load, undo, journal round-trip): subjects indexed by
+  name/kind, views by view/stage (seven-view turnaround + texture +
+  detail), measurements structured (ratio/angle/length/colour/
+  count/note), palette. Provenance per reference: source, licence,
+  measurer, date. Views stored as path + SHA-256 + measured PNG/
+  JPEG dimensions — image bytes deliberately not embedded, so undo
+  snapshots and saves stay bounded; `ref_verify`/`ref_query`
+  file_status name missing/changed files instead of trusting stale
+  paths.
+- [x] **Bounded queries.** `ref_list` index only (names/counts),
+  `ref_query` one view/measurement/palette/subject-index. Measured
+  in tests: full-set list answer < 2,000 bytes JSON, single view
+  < 1,000 bytes.
+- [x] **Brief assembly.** `ref_brief` emits observations (ratios),
+  lengths, palette, references {view: path} — the shape
+  `beauty_critique` consumes today and the lens cross-section /
+  reference-ghost consume by name (v5 slice 1 lenses were not in
+  this branch's base fccf8f3; integration is by shared shape).
+- [x] **OCR ingestion, honest backend.** `ref_ocr_ingest` runs
+  tesseract (CPU subprocess, --psm 6) and extracts labelled
+  dimensions (`WIDTH = 450 mm`), bare dimensions, angles and
+  ratios into structured measurements with
+  source=`ocr:<tesseract version>`, raw recognised text returned
+  for audit. No backend installed = named refusal pointing at
+  `ref_measure_add`; OCR output never faked. CI installs
+  tesseract-ocr in the suite job so the real recovery path runs
+  there. Measured locally with tesseract 5.3.4: synthetic blueprint
+  WIDTH 450 mm / HEIGHT 320 mm / ANGLE 45 deg all recovered exact.
+- [x] **Ops.** 11 new ops, 540 → 551, each same-name DSL verb, V1
+  no-verb count stays 42, opset `1:551:fnv1a:758df50357392a5a`.
+  All own-design (agent reference memory; no Blender equivalent).
+  Evidence in `tests/test_v5_reflib.py` (6 tests).

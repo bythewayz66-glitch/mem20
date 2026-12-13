@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **540 ops** on the C++ kernel, with an automated drift guard
+- **551 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -403,6 +403,23 @@ not a roadmap.
   (no API access/weights in repo; competitor numbers never
   fabricated). 6 new ops, 534 → 540. Evidence in
   `tests/test_v45_beauty.py`.
+- **Reference library + OCR (v5 slice 2).** Jesse, Dec 12 2026:
+  reference images and measurements stored where the agent accesses
+  them live, out of active context but readily available. Eleven
+  ops: `ref_subject_add`, `ref_view_add` (seven-view turnaround /
+  texture reference indexed by subject/view/stage, path + SHA-256 +
+  measured dimensions + provenance source/licence/measurer/date),
+  `ref_measure_add` (structured ratio/angle/length/colour),
+  `ref_palette_set`, `ref_query` (one view/measurement/palette,
+  bounded answer, live file_status ok/missing/changed), `ref_list`
+  (index only), `ref_brief` (assembles the beauty_critique/lens
+  brief shape from stored evidence), `ref_verify` (re-hash every
+  view file, name missing/changed), `ref_remove`, `ref_ocr_status`,
+  `ref_ocr_ingest` (dimension labels from blueprint/spec images via
+  tesseract, CPU-only; no backend = named refusal + manual
+  `ref_measure_add` path, OCR never faked, raw recognised text
+  returned for audit). Persisted in scene JSON. 11 new ops,
+  540 → 551, all own-design. Evidence in `tests/test_v5_reflib.py`.
 - **Memory-bounded sessions (#581, Dec 12 2026).** Undo snapshots
   were full JSON DOMs of the whole scene per mutating op: RSS
   8 MB → 744 MB after 10 small loft solids, 3,058 MB after 20,

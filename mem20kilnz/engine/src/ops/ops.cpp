@@ -19,6 +19,7 @@
 #include "../scene/genpipe.hpp"
 #include "../scene/neural.hpp"
 #include "../scene/beauty.hpp"
+#include "../scene/reflib.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
 #include "../scene/retopo.hpp"
@@ -215,6 +216,14 @@ OpResult from_intent(const IntentResult& r) {
 }
 
 OpResult from_verify(const VerifyResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_reflib(const RefLibResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2299,6 +2308,16 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                kind == "beauty_compare") {
         mutates = !(op.contains("store") && op["store"].is_boolean() &&
                     !op["store"].get<bool>());
+    }
+    // v5 slice 2 — reference library. Query/list/brief/verify and
+    // OCR status read only; the add/set/remove/ingest ops store.
+    if (kind == "ref_query" || kind == "ref_list" || kind == "ref_brief" ||
+        kind == "ref_verify" || kind == "ref_ocr_status") {
+        mutates = false;
+    } else if (kind == "ref_subject_add" || kind == "ref_view_add" ||
+               kind == "ref_measure_add" || kind == "ref_palette_set" ||
+               kind == "ref_remove" || kind == "ref_ocr_ingest") {
+        mutates = true;
     }
     // Family D enforcement: a held write lock or lease, or a
     // read-only session, blocks a mutating op before it runs (and
@@ -10353,6 +10372,29 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else r = beauty_compare_op(s, op);
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_beauty(r);
+    }
+
+    // v5 slice 2 — reference library + OCR ingestion. A storing op
+    // that fails writes no state, so its undo entry is popped here.
+    if (kind == "ref_subject_add" || kind == "ref_view_add" ||
+        kind == "ref_measure_add" || kind == "ref_palette_set" ||
+        kind == "ref_query" || kind == "ref_list" || kind == "ref_brief" ||
+        kind == "ref_verify" || kind == "ref_remove" ||
+        kind == "ref_ocr_status" || kind == "ref_ocr_ingest") {
+        RefLibResult r;
+        if (kind == "ref_subject_add") r = ref_subject_add_op(s, op);
+        else if (kind == "ref_view_add") r = ref_view_add_op(s, op);
+        else if (kind == "ref_measure_add") r = ref_measure_add_op(s, op);
+        else if (kind == "ref_palette_set") r = ref_palette_set_op(s, op);
+        else if (kind == "ref_query") r = ref_query_op(s, op);
+        else if (kind == "ref_list") r = ref_list_op(s, op);
+        else if (kind == "ref_brief") r = ref_brief_op(s, op);
+        else if (kind == "ref_verify") r = ref_verify_op(s, op);
+        else if (kind == "ref_remove") r = ref_remove_op(s, op);
+        else if (kind == "ref_ocr_status") r = ref_ocr_status_op(s, op);
+        else r = ref_ocr_ingest_op(s, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_reflib(r);
     }
 
     // P13 slice 3 — Family C provenance and determinism (v3.0). The

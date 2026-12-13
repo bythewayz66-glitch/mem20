@@ -859,6 +859,8 @@ nlohmann::json scene_to_json(const Scene& s) {
     j["collab"] = collab_to_json(s.collab);
     // Asset marketplace (beyond v3.0). Same rule.
     j["market"] = market_to_json(s.market);
+    // Reference library (v5 slice 2). Same rule.
+    j["reflib"] = reflib_to_json(s.reflib);
     // Material shader graphs (v4.0 P5). Same rule.
     j["shaders"] = shaders_to_json(s.shaders);
     return j;
@@ -1427,6 +1429,9 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
     // Asset marketplace (beyond v3.0). Same rule.
     if (j.contains("market") && j["market"].is_object())
         market_from_json(j["market"], s.market);
+    // Reference library (v5 slice 2). Same rule.
+    if (j.contains("reflib") && j["reflib"].is_object())
+        reflib_from_json(j["reflib"], s.reflib);
     // Material shader graphs (v4.0 P5). Same rule.
     if (j.contains("shaders") && j["shaders"].is_array())
         shaders_from_json(j["shaders"], s.shaders);

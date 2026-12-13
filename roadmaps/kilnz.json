@@ -109,6 +109,11 @@
       "status": "done",
       "notes": "P17 DONE 2026-12-09, branches kilnz/v3.0/p17-1 and kilnz/v3.0/p17-2: the brief-to-catalogue factory loop (inbox, full pipeline, kilnz_ground self-improvement, 3D-to-video, neural gated never faked, pricing) plus the finishing work - per-request placement, factory retry (cap 3), game-test feedback into kilnz_ground, multi-request batch runs, video-engine shots (ready_for_video_engine - the engine has not run it). 14 factory ops, 438 to 452; tests/test_p17_1.py 17 tests, tests/test_p17_2.py 11 tests; opset 1:452:fnv1a:6a5a521f8759806d; full pytest 1144 passed, 7 skipped, twice. P13 now 255/255 - H17 Alembic built 2026-12-10 (branch kilnz/v3.0/h17-alembic, 1 new op, 452 -> 453; opset 1:453:fnv1a:ce010474fb40db50). v3.0 is fully complete.",
       "jobid": "1fc8c47b-dc12-4f09-bc78-4d97625c808f"
+    },
+    {
+      "name": "v5 slice 2 Reference library + OCR ingestion",
+      "status": "done",
+      "notes": "DONE 2026-12-12, branch kilnz/v5/reflib (base fccf8f3, 540 ops; v5 slice 1 lenses not in base, ref_brief emits the shared brief shape by name): reference sets indexed by subject/view/stage with provenance (source/licence/measurer/date), path+SHA-256+measured dimensions, bounded query ops, structured measurements, ref_verify missing/changed detection, tesseract OCR dimension extraction with named refusal when no backend. 11 new ops, 540 -> 551, opset 1:551:fnv1a:758df50357392a5a; tests/test_v5_reflib.py 6 tests."
     }
   ],
   "created": "1789604765.3759632"

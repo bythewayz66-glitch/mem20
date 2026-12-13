@@ -3,7 +3,7 @@ measurement (Jesse, Dec 12, 2026: not AI-first, AI-only; lenses to
 expose different dynamics; picture as code, without the code
 missing).
 
-22 new own-design ops: 540 -> 562. Every assertion is on a measured
+22 new own-design ops: 540 -> 593. Every assertion is on a measured
 number from the render buffers, including the acceptance loop: a
 zebra-class body form with a flow-breaking shoulder mass, measured
 through lens_contour, fixed in named iterations, re-measured.
@@ -45,9 +45,9 @@ def _png(path: Path, w: int, h: int, pixel) -> Path:
     return path
 
 
-def test_op_surface_is_581(kiln):
+def test_op_surface_is_612(kiln):
     # 540 + 22 v5 lens-viewport ops (10 camera + 10 lenses + 2 pixel).
-    assert kiln.ping()["ops"] == 581
+    assert kiln.ping()["ops"] == 612
 
 
 def test_live_camera_persists_across_sculpt_ops(kiln):

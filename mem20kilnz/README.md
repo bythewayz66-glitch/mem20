@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **581 ops** on the C++ kernel, with an automated drift guard
+- **612 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -458,6 +458,21 @@ not a roadmap.
   (push/pull toward reference, IoU measured), `refine_pass` (the
   orchestrated loop). 8 new own-design ops, 562 → 570 (AI-only
   292 → 300 of 1,000). Evidence in `tests/test_v5_refine.py`.
+- **Agent protocol depth + domain verification (v5 slice 3):**
+  session handoff/resume with verifiable state digest
+  (`session_handoff`/`session_resume`/`session_digest`), open
+  transaction groups built across calls (`txn_begin`/`txn_apply`/
+  `txn_commit`/`txn_rollback`/`txn_status`), conflict-detecting
+  idempotency with a receipt chain (`idem_apply`/`idem_receipt`),
+  capability negotiation verdicts (`cap_negotiate`), work queue
+  with per-step verdicts (`work_submit`/`work_run`/`work_status`),
+  presence heartbeat + touch-intent conflicts
+  (`presence_heartbeat`/`touch_conflicts`), and measured
+  check/gate/repair triads for rigging, animation, material,
+  physics (spec-based) and sequencer (`verify_<domain>_check/gate/
+  repair`), findings naming their lens. 31 new own-design ops,
+  562 → 593 (AI-only 292 → 323 of 1,000). Evidence in
+  `tests/test_v5_protocol.py`.
 - **Memory-bounded sessions (#581, Dec 12 2026).** Undo snapshots
   were full JSON DOMs of the whole scene per mutating op: RSS
   8 MB → 744 MB after 10 small loft solids, 3,058 MB after 20,

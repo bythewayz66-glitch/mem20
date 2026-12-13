@@ -56,6 +56,7 @@ SRCS = \
   src/scene/reflib.cpp \
   src/scene/lens.cpp \
   src/scene/refine.cpp \
+  src/scene/agentops.cpp \
   src/scene/factory.cpp \
   src/scene/p8.cpp \
   src/scene/physics.cpp \

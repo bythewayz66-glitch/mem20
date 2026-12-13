@@ -7811,3 +7811,74 @@ AI-only 292 → 300 of 1,000. Branch `kilnz/v5/refine`, base
   measure coarsely. Overlaps named: smooth/sculpt move without
   measuring, beauty/lenses measure without moving — these ops
   close the loop.
+## v5 slice 3 — agent protocol depth + domain verification (Dec 12, 2026)
+
+Jesse: not AI-first, AI-only; north star 1,000 ops Blender does not
+have (292 at 562). Branch `kilnz/v5/protocol`, base `03d1672`
+(v5 slice 1 lenses merged; slice 2 reflib merging separately).
+Family D already had one-shot transactions, idempotency, capability
+lists, plans/jobs and collab presence — named in `agentops.hpp`,
+not rebuilt. This slice deepens them.
+
+- [x] **Sessions (3 ops).** `session_handoff` stores a handoff
+  package with state digest (scene/journal FNV hashes, tick, opset,
+  counts, open txns/queued work); `session_resume` verifies the
+  live digest field by field and refuses on mismatch (named
+  fields) unless `force`; wrong recipient refused by name.
+  `session_digest` reads the digest.
+- [x] **Open transaction groups (5 ops).** `txn_begin` (one open
+  per actor, snapshot taken), `txn_apply` (ops inside the group,
+  stops at first failure, group stays open), `txn_commit`,
+  `txn_rollback` (restores begin snapshot, result proves digest
+  restored), `txn_status`.
+- [x] **Idempotency depth (2 ops).** `idem_apply`: duplicate key
+  returns stored receipt/result byte-identical; same key with a
+  different op refuses as a named conflict (Family D silently
+  returned the old receipt). Receipts hash-chain;
+  `idem_receipt` verifies the chain.
+- [x] **Capability negotiation (1 op).** `cap_negotiate`: declared
+  ops + domains → proceed/degraded/blocked verdict, missing named,
+  nearest-op suggestions, per-domain op counts.
+- [x] **Work queue (3 ops).** `work_submit` (unknown ops refused
+  at submit), `work_run` (per-step verdicts, stops on failure,
+  resume runs only pending), `work_status`.
+- [x] **Presence intent (2 ops).** `presence_heartbeat` with
+  declared touch intent; `touch_conflicts` pre-flight vs other
+  actors' intents and open transactions.
+- [x] **Domain verification triads (15 ops).**
+  `verify_<rig|anim|material|physics|seq>_check/gate/repair`:
+  measured findings (code/severity/subject/fix_op/lens), gate
+  verdict vs named thresholds, bounded named repairs with
+  before/after counts. Physics is spec-based (scene stores no
+  bodies; stated in code/docs) and repair stores the corrected
+  spec. Findings name their slice-1 lens where one applies.
+- [x] **Acceptance (scripted two-agent session,
+  `tests/test_v5_protocol.py`).** Handoff alice→bob verified,
+  wrong recipient and moved-scene resume refused; transaction
+  rollback digest-identical to begin, commit keeps work;
+  idempotent replay receipt/result identical, key conflict
+  refused, chain verifies; negotiation verdicts; work queue
+  done/failed/pending then resume; presence conflict named;
+  one injected defect per domain (bone_length, ghost-node
+  track, material roughness, missing strip camera via
+  saved-scene edit; physics
+  spec mass/dt/duplicate) — gate fails, repair fixes, re-check
+  zero errors.
+- [x] **Counts.** 31 new own-design ops, 562 → 593; AI-only
+  (no Blender equivalent) 292 → 323 of 1,000; V1 no-verb count
+  stays 42 (same-name DSL verbs); opset
+  `1:593:fnv1a:67b1a101452b0341`.
+- [x] **Honestly not carried:** multi-process transport (actors
+  share one engine, same stated limit as Family D/collab);
+  transaction undo-collapse (inner ops keep their undo entries;
+  rollback is snapshot-based); physics simulation in verification
+  (spec sanity + initial overlap only, no solver run claimed);
+  domain repairs are bounded clamps/removals/renormalisation,
+  never invented geometry.
+- [x] **Verified Dec 12, 2026.** Clean build 0 warnings (local
+  clean rebuild + CI); op sync, vision gates (V1 no-verb 42),
+  doc sync green; P16 PASS 8/8; full pytest 1529 passed,
+  8 skipped locally; Kilnz CI green all 3 jobs. Three fix
+  rounds were needed (resume digest gating, acceptance-test
+  client calls, loader-preserved defect injection) — recorded
+  in branch history, not hidden.

@@ -43,8 +43,8 @@ def _scene(kiln):
              "translation": [3, 0, 0]})
 
 
-def test_market_op_surface_is_581(kiln):
-    assert kiln.ping()["ops"] == 581
+def test_market_op_surface_is_612(kiln):
+    assert kiln.ping()["ops"] == 612
 
 
 def test_list_captures_provenance_gate_and_hash(kiln):

@@ -126,6 +126,12 @@
    "name": "v5 slice 4 \u2014 model-quality refinement",
    "status": "built_on_branch_kilnz_v5_refine",
    "description": "8 measured bounded refinement ops (refine_seam_report/blend, refine_contour_smooth, refine_proportions, refine_symmetry, refine_fair, refine_silhouette, refine_pass). 562->570, AI-only 292->300 of 1000. Acceptance: zebra-class multi-piece body, seam/flow/ratio/mirror/IoU/curvature measured before/after. Jesse Dec 12 2026: make you better at making better models."
+  },
+  {
+   "id": "v5-slice3-protocol",
+   "name": "v5 slice 3 \u2014 agent protocol depth + per-domain verification",
+   "status": "built_on_branch_kilnz_v5_protocol",
+   "description": "Session handoff/resume/digest, open transaction groups, conflict-detecting idempotency + receipt chain, capability negotiation, work queue per-step verdicts, presence heartbeat/touch conflicts, check/gate/repair triads for rigging/animation/material/physics/sequencer. 31 own-design ops, 562->593, AI-only 292->323 of 1000. Acceptance: two-agent scripted session, rollback digest-identical, idempotent replay identical, one injected defect per domain repaired (tests/test_v5_protocol.py)."
   }
  ],
  "created": "1789604765.3759632"

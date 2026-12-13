@@ -4,20 +4,9 @@
  "generated_by": "tools/gen_machine_docs.py",
  "docs": [
   {
-   "path": ".pytest_cache/README.md",
-   "sha256": "73fd6fccdd802c419a6b2d983d6c3173b7da97558ac4b589edec2dfe443db9ad",
-   "lines": 9,
-   "sections": [
-    {
-     "level": 1,
-     "title": "pytest cache directory #"
-    }
-   ]
-  },
-  {
    "path": "CHANGELOG.md",
-   "sha256": "ab550a77cdeb92c3583e7c0540f3f465db8114e2e72afb30b949d7e34576eaf0",
-   "lines": 72,
+   "sha256": "6ce7ed98bc6f16c70e1f00af5df68b37bd5c1378a968be4b4a647d011a0b5b35",
+   "lines": 95,
    "sections": [
     {
      "level": 1,
@@ -30,6 +19,14 @@
     {
      "level": 2,
      "title": "Machine-readable docs (Dec 12, 2026, unreleased)"
+    },
+    {
+     "level": 2,
+     "title": "v5 slice 4 \u2014 model-quality refinement (Dec 12, 2026, unreleased)"
+    },
+    {
+     "level": 2,
+     "title": "v5 slice 3 \u2014 agent protocol depth + domain verification (Dec 12, 2026, unreleased)"
     },
     {
      "level": 2,
@@ -436,8 +433,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "0f5a9cd4b4534fb192ec2d8e5cedb74502fc0a22b209e1eb250098b33f24b569",
-   "lines": 894,
+   "sha256": "7363176f15209e4c8acb37c445747b6024c365aec8766da5750a08c6bd8ef44a",
+   "lines": 921,
    "sections": [
     {
      "level": 1,
@@ -741,8 +738,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "561fcf077b6cfc8d41a072317b8eddb7ddbc6e052f958786876c99569cd0a366",
-   "lines": 502,
+   "sha256": "7f739f81873e0c6630632e2a7588984b2a9d7d76629f3e919cde09b3a177295b",
+   "lines": 520,
    "sections": [
     {
      "level": 1,
@@ -800,8 +797,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "a6905fe072ddb26b9a3a289276a5358c0ce2046e342f33cce13501d7b7b06647",
-   "lines": 7766,
+   "sha256": "64b8db52cf76915de39ac0dd8e6d3b09b9abebbc2f126b5540e3bf717028099e",
+   "lines": 7885,
    "sections": [
     {
      "level": 1,
@@ -1226,6 +1223,14 @@
     {
      "level": 2,
      "title": "Machine-readable docs evidence (Dec 12, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v5 slice 4 \u2014 model-quality refinement (Dec 12, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v5 slice 3 \u2014 agent protocol depth + domain verification (Dec 12, 2026)"
     }
    ]
   },
@@ -1411,8 +1416,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "75a4c5ab5ce81bc22e2dcab8c7790157bbc4ebec41f8a2ff7e8903faf0d99c6e",
-   "lines": 952,
+   "sha256": "b750dee181914c1296989fcd45b5898d39169a65d447fd412d704431fac165ce",
+   "lines": 1006,
    "sections": [
     {
      "level": 1,

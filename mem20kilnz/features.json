@@ -2,9 +2,9 @@
  "schema": "kilnz.features/1",
  "audience": "agents only",
  "generated_by": "tools/gen_machine_docs.py",
- "op_count": 573,
- "ai_only_measured_count": 292,
- "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops); per-op table not in repo",
+ "op_count": 612,
+ "ai_only_measured_count": 342,
+ "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612; per-op table not in repo",
  "ai_only_north_star": 1000,
  "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
  "ops": [
@@ -13,7 +13,7 @@
    "family": "Session & history",
    "dsl_verb": "new",
    "parameters": [],
-   "ai_only_family_classification": false,
+   "ai_only_family_classification": true,
    "documented_in_rpc_table": true
   },
   {
@@ -21,7 +21,7 @@
    "family": "Session & history",
    "dsl_verb": "undo",
    "parameters": [],
-   "ai_only_family_classification": false,
+   "ai_only_family_classification": true,
    "documented_in_rpc_table": true
   },
   {
@@ -29,7 +29,7 @@
    "family": "Session & history",
    "dsl_verb": "redo",
    "parameters": [],
-   "ai_only_family_classification": false,
+   "ai_only_family_classification": true,
    "documented_in_rpc_table": true
   },
   {
@@ -3195,7 +3195,7 @@
     "inner",
     "key"
    ],
-   "ai_only_family_classification": false,
+   "ai_only_family_classification": true,
    "documented_in_rpc_table": true
   },
   {
@@ -3773,7 +3773,7 @@
     "check",
     "mesh"
    ],
-   "ai_only_family_classification": false,
+   "ai_only_family_classification": true,
    "documented_in_rpc_table": true
   },
   {
@@ -5017,7 +5017,7 @@
    "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
    "dsl_verb": "gen_cross_modal_verify",
    "parameters": [],
-   "ai_only_family_classification": false,
+   "ai_only_family_classification": true,
    "documented_in_rpc_table": true
   },
   {
@@ -5081,7 +5081,7 @@
    "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
    "dsl_verb": "gen_weight_verify",
    "parameters": [],
-   "ai_only_family_classification": false,
+   "ai_only_family_classification": true,
    "documented_in_rpc_table": true
   },
   {
@@ -5185,7 +5185,7 @@
    "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
    "dsl_verb": "gen_av_sync_verify",
    "parameters": [],
-   "ai_only_family_classification": false,
+   "ai_only_family_classification": true,
    "documented_in_rpc_table": true
   },
   {
@@ -6012,7 +6012,7 @@
    "parameters": [
     "subject"
    ],
-   "ai_only_family_classification": false,
+   "ai_only_family_classification": true,
    "documented_in_rpc_table": true
   },
   {
@@ -6298,6 +6298,430 @@
     "width",
     "height"
    ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "refine_seam_report",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "refine_seam_report",
+   "parameters": [
+    "radius",
+    "flow_break_deg"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "refine_seam_blend",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "refine_seam_blend",
+   "parameters": [
+    "iterations",
+    "strength",
+    "radius",
+    "protect"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "refine_contour_smooth",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "refine_contour_smooth",
+   "parameters": [
+    "target",
+    "iterations",
+    "strength",
+    "flow_break_deg"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "refine_proportions",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "refine_proportions",
+   "parameters": [
+    "target",
+    "observations",
+    "step"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "refine_symmetry",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "refine_symmetry",
+   "parameters": [
+    "axis",
+    "plane",
+    "mode",
+    "strength",
+    "protect",
+    "tolerance"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "refine_fair",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "refine_fair",
+   "parameters": [
+    "target",
+    "iterations",
+    "lambda",
+    "mu",
+    "preserve_volume"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "refine_silhouette",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "refine_silhouette",
+   "parameters": [
+    "reference",
+    "view_axis",
+    "resolution",
+    "step"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "refine_pass",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "refine_pass",
+   "parameters": [
+    "rounds",
+    "symmetry_axis",
+    "target",
+    "observations",
+    "reference",
+    "protect"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "session_handoff",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "session_handoff",
+   "parameters": [
+    "actor",
+    "to",
+    "note"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "session_resume",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "session_resume",
+   "parameters": [
+    "id",
+    "actor",
+    "force"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "session_digest",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "session_digest",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "txn_begin",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "txn_begin",
+   "parameters": [
+    "actor",
+    "label"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "txn_apply",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "txn_apply",
+   "parameters": [
+    "id",
+    "actor",
+    "ops"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "txn_commit",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "txn_commit",
+   "parameters": [
+    "id",
+    "actor"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "txn_rollback",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "txn_rollback",
+   "parameters": [
+    "id",
+    "actor"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "txn_status",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "txn_status",
+   "parameters": [
+    "id"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "idem_apply",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "idem_apply",
+   "parameters": [
+    "key",
+    "actor",
+    "inner"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "idem_receipt",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "idem_receipt",
+   "parameters": [
+    "key"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cap_negotiate",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "cap_negotiate",
+   "parameters": [
+    "ops",
+    "domains",
+    "required"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "work_submit",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "work_submit",
+   "parameters": [
+    "actor",
+    "label",
+    "steps"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "work_run",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "work_run",
+   "parameters": [
+    "id",
+    "limit"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "work_status",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "work_status",
+   "parameters": [
+    "id"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "presence_heartbeat",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "presence_heartbeat",
+   "parameters": [
+    "actor",
+    "intent",
+    "note"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "touch_conflicts",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "touch_conflicts",
+   "parameters": [
+    "actor",
+    "objects",
+    "ops"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_rig_check",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "verify_rig_check",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_rig_gate",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "verify_rig_gate",
+   "parameters": [
+    "max_errors",
+    "max_warnings"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_rig_repair",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "verify_rig_repair",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_anim_check",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "verify_anim_check",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_anim_gate",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "verify_anim_gate",
+   "parameters": [
+    "max_errors",
+    "max_warnings"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_anim_repair",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "verify_anim_repair",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_material_check",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "verify_material_check",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_material_gate",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "verify_material_gate",
+   "parameters": [
+    "max_errors",
+    "max_warnings"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_material_repair",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "verify_material_repair",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_physics_check",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "verify_physics_check",
+   "parameters": [
+    "spec"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_physics_gate",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "verify_physics_gate",
+   "parameters": [
+    "spec",
+    "max_errors",
+    "max_warnings"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_physics_repair",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "verify_physics_repair",
+   "parameters": [
+    "spec"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_seq_check",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "verify_seq_check",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_seq_gate",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "verify_seq_gate",
+   "parameters": [
+    "max_errors",
+    "max_warnings"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_seq_repair",
+   "family": "Agent protocol depth + domain verification (v5 slice 3)",
+   "dsl_verb": "verify_seq_repair",
+   "parameters": [],
    "ai_only_family_classification": true,
    "documented_in_rpc_table": true
   }

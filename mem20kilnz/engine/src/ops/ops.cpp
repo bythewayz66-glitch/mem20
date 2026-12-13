@@ -22,6 +22,7 @@
 #include "../scene/reflib.hpp"
 #include "../scene/lens.hpp"
 #include "../scene/refine.hpp"
+#include "../scene/agentops.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
 #include "../scene/retopo.hpp"
@@ -250,6 +251,14 @@ OpResult from_lens(const LensResult& r) {
 }
 
 OpResult from_refine(const RefineResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_agent(const AgentResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2353,6 +2362,30 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     if (kind == "refine_seam_report") {
         mutates = false;
     } else if (kind.rfind("refine_", 0) == 0) {
+        mutates = true;
+    }
+    // v5 slice 3 — agent protocol depth + domain verification.
+    // Digest/status/receipt/negotiate/conflicts and the check/gate
+    // triad members read only; the rest store state or repair.
+    if (kind == "session_digest" || kind == "txn_status" ||
+        kind == "idem_receipt" || kind == "cap_negotiate" ||
+        kind == "work_status" || kind == "touch_conflicts" ||
+        kind == "verify_rig_check" || kind == "verify_rig_gate" ||
+        kind == "verify_anim_check" || kind == "verify_anim_gate" ||
+        kind == "verify_material_check" ||
+        kind == "verify_material_gate" ||
+        kind == "verify_physics_check" || kind == "verify_physics_gate" ||
+        kind == "verify_seq_check" || kind == "verify_seq_gate") {
+        mutates = false;
+    } else if (kind.rfind("session_", 0) == 0 ||
+               kind.rfind("txn_", 0) == 0 || kind.rfind("idem_", 0) == 0 ||
+               kind.rfind("work_", 0) == 0 ||
+               kind == "presence_heartbeat" ||
+               kind == "verify_rig_repair" ||
+               kind == "verify_anim_repair" ||
+               kind == "verify_material_repair" ||
+               kind == "verify_physics_repair" ||
+               kind == "verify_seq_repair") {
         mutates = true;
     }
     // Family D enforcement: a held write lock or lease, or a
@@ -10480,6 +10513,56 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_refine(r);
+    }
+    // v5 slice 3 — agent protocol depth + per-domain verification
+    // triads. A failing op that applied nothing pops its undo
+    // entry; txn_apply/work_run failures after partial application
+    // keep it, because state really changed (data.mutated says so).
+    if (kind.rfind("session_", 0) == 0 || kind.rfind("txn_", 0) == 0 ||
+        kind.rfind("idem_", 0) == 0 || kind == "cap_negotiate" ||
+        kind.rfind("work_", 0) == 0 || kind == "presence_heartbeat" ||
+        kind == "touch_conflicts" ||
+        kind.rfind("verify_rig_", 0) == 0 ||
+        kind.rfind("verify_anim_", 0) == 0 ||
+        kind.rfind("verify_material_", 0) == 0 ||
+        kind.rfind("verify_physics_", 0) == 0 ||
+        kind.rfind("verify_seq_", 0) == 0) {
+        AgentResult r;
+        if (kind == "session_handoff") r = session_handoff_op(doc, op);
+        else if (kind == "session_resume") r = session_resume_op(doc, op);
+        else if (kind == "session_digest") r = session_digest_op(doc, op);
+        else if (kind == "txn_begin") r = txn_begin_op(doc, op);
+        else if (kind == "txn_apply") r = txn_apply_op(doc, op);
+        else if (kind == "txn_commit") r = txn_commit_op(doc, op);
+        else if (kind == "txn_rollback") r = txn_rollback_op(doc, op);
+        else if (kind == "txn_status") r = txn_status_op(doc, op);
+        else if (kind == "idem_apply") r = idem_apply_op(doc, op);
+        else if (kind == "idem_receipt") r = idem_receipt_op(doc, op);
+        else if (kind == "cap_negotiate") r = cap_negotiate_op(doc, op);
+        else if (kind == "work_submit") r = work_submit_op(doc, op);
+        else if (kind == "work_run") r = work_run_op(doc, op);
+        else if (kind == "work_status") r = work_status_op(doc, op);
+        else if (kind == "presence_heartbeat") r = presence_heartbeat_op(doc, op);
+        else if (kind == "touch_conflicts") r = touch_conflicts_op(doc, op);
+        else if (kind == "verify_rig_check") r = verify_rig_check_op(doc, op);
+        else if (kind == "verify_rig_gate") r = verify_rig_gate_op(doc, op);
+        else if (kind == "verify_rig_repair") r = verify_rig_repair_op(doc, op);
+        else if (kind == "verify_anim_check") r = verify_anim_check_op(doc, op);
+        else if (kind == "verify_anim_gate") r = verify_anim_gate_op(doc, op);
+        else if (kind == "verify_anim_repair") r = verify_anim_repair_op(doc, op);
+        else if (kind == "verify_material_check") r = verify_material_check_op(doc, op);
+        else if (kind == "verify_material_gate") r = verify_material_gate_op(doc, op);
+        else if (kind == "verify_material_repair") r = verify_material_repair_op(doc, op);
+        else if (kind == "verify_physics_check") r = verify_physics_check_op(doc, op);
+        else if (kind == "verify_physics_gate") r = verify_physics_gate_op(doc, op);
+        else if (kind == "verify_physics_repair") r = verify_physics_repair_op(doc, op);
+        else if (kind == "verify_seq_check") r = verify_seq_check_op(doc, op);
+        else if (kind == "verify_seq_gate") r = verify_seq_gate_op(doc, op);
+        else if (kind == "verify_seq_repair") r = verify_seq_repair_op(doc, op);
+        else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
+        if (!r.ok && mutates && !r.data.value("mutated", false))
+            doc.undo.pop_back();
+        return from_agent(r);
     }
 
     // P13 slice 3 — Family C provenance and determinism (v3.0). The

@@ -70,10 +70,10 @@ def _subject(kiln, tmp_path, name="axolotl"):
     return paths
 
 
-def test_op_surface_is_581(kiln):
+def test_op_surface_is_612(kiln):
     # 540 + 11 reflib ops (subject/view/measure/palette/query/list/
     # brief/verify/remove/ocr_status/ocr_ingest).
-    assert kiln.ping()["ops"] == 581
+    assert kiln.ping()["ops"] == 612
 
 
 def test_reference_set_queries_are_bounded(kiln, tmp_path):

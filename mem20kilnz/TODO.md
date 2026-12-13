@@ -7773,3 +7773,10 @@ not rebuilt. This slice deepens them.
   (spec sanity + initial overlap only, no solver run claimed);
   domain repairs are bounded clamps/removals/renormalisation,
   never invented geometry.
+- [x] **Verified Dec 12, 2026.** Clean build 0 warnings (local
+  clean rebuild + CI); op sync, vision gates (V1 no-verb 42),
+  doc sync green; P16 PASS 8/8; full pytest 1529 passed,
+  8 skipped locally; Kilnz CI green all 3 jobs. Three fix
+  rounds were needed (resume digest gating, acceptance-test
+  client calls, loader-preserved defect injection) — recorded
+  in branch history, not hidden.

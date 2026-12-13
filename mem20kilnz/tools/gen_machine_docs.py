@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Generate Kilnz machine-readable docs from live sources.
+
+Jesse, Dec 12, 2026: docs are for agents only; instructions and the
+feature list are machine-readable only. This generator derives:
+  features.json  - every op from engine/docs/RPC.md tables, cross-checked
+                   against the advertised op list in engine/src/core/rpc.hpp
+  docs_index.json - structured section index of every Kilnz .md doc,
+                   with source SHA-256 so drift is detectable
+Run: python3 tools/gen_machine_docs.py [--check]
+--check exits 1 if generated files differ from what is on disk (drift guard).
+"""
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+KILNZ = Path(__file__).resolve().parent.parent
+
+# Families whose ops have no Blender equivalent by design (agent-native
+# surface). Classification method stated in features.json; the measured
+# Dec 12, 2026 reverse-gap count is 292/562 (per-op analysis, not in repo).
+AI_ONLY_FAMILY_HINTS = (
+    "agent", "protocol", "provenance", "verification", "gate", "intent",
+    "neural", "marketplace", "collab", "beauty", "lens", "view", "pixel",
+    "memory", "factory", "budget", "receipt", "journal", "capability",
+)
+
+
+def advertised_ops():
+    text = (KILNZ / "engine/src/core/rpc.hpp").read_text(encoding="utf-8")
+    start = text.find("inline const std::vector<std::string>& op_names()")
+    end = text.find("return kOps;", start)
+    return re.findall(r'"([a-z_0-9]+)"', text[start:end])
+
+
+def rpc_table_ops():
+    """Parse family headings + op tables from engine/docs/RPC.md."""
+    lines = (KILNZ / "engine/docs/RPC.md").read_text(encoding="utf-8").splitlines()
+    family = None
+    ops = {}
+    in_ref = False
+    for line in lines:
+        if line.startswith("## Op reference"):
+            in_ref = True
+            continue
+        if in_ref and line.startswith("## "):
+            break
+        if not in_ref:
+            continue
+        m = re.match(r"^\*\*(.+)\*\*\s*$", line)
+        if m:
+            family = m.group(1).strip()
+            continue
+        if line.startswith("| `"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) < 2:
+                continue
+            names = re.findall(r"`([a-z_0-9]+)`", cells[0])
+            args = re.findall(r"`([a-z_0-9]+)`", cells[1])
+            for name in names:
+                ops[name] = {"family": family, "parameters": args}
+    # Ops documented in prose outside the tables: nearest preceding
+    # bold family heading in the full document.
+    family = None
+    for line in lines:
+        m = re.match(r"^\*\*(.+)\*\*\s*$", line)
+        if m:
+            family = m.group(1).strip()
+        for name in re.findall(r"`([a-z_0-9]+)`", line):
+            if name not in ops:
+                ops[name] = {"family": family, "parameters": [],
+                             "prose_only": True}
+    return ops
+
+
+def build_features():
+    advertised = advertised_ops()
+    table = rpc_table_ops()
+    features = []
+    for name in advertised:
+        info = table.get(name, {"family": None, "parameters": []})
+        fam = (info["family"] or "").lower()
+        ai_only = any(h in fam or h in name for h in AI_ONLY_FAMILY_HINTS)
+        features.append({
+            "op": name,
+            "family": info["family"],
+            "dsl_verb": name,
+            "parameters": info["parameters"],
+            "ai_only_family_classification": ai_only,
+            "documented_in_rpc_table": name in table,
+        })
+    return {
+        "schema": "kilnz.features/1",
+        "audience": "agents only",
+        "generated_by": "tools/gen_machine_docs.py",
+        "op_count": len(features),
+        "ai_only_measured_count": 292,
+        "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops); per-op table not in repo",
+        "ai_only_north_star": 1000,
+        "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
+        "ops": features,
+    }
+
+
+def build_docs_index():
+    docs = []
+    for path in sorted(KILNZ.rglob("*.md")):
+        if "third_party" in path.parts:
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        headings = re.findall(r"^(#{1,3})\s+(.+)$", text, flags=re.M)
+        docs.append({
+            "path": str(path.relative_to(KILNZ)),
+            "sha256": hashlib.sha256(text.encode()).hexdigest(),
+            "lines": text.count("\n") + 1,
+            "sections": [{"level": len(h), "title": t.strip()} for h, t in headings],
+        })
+    return {"schema": "kilnz.docs_index/1", "audience": "agents only",
+            "generated_by": "tools/gen_machine_docs.py", "docs": docs}
+
+
+def main():
+    check = "--check" in sys.argv
+    outputs = {"features.json": build_features(),
+               "docs_index.json": build_docs_index()}
+    drift = []
+    for name, data in outputs.items():
+        rendered = json.dumps(data, indent=1, sort_keys=False) + "\n"
+        target = KILNZ / name
+        if check:
+            if not target.exists() or target.read_text(encoding="utf-8") != rendered:
+                drift.append(name)
+        else:
+            target.write_text(rendered, encoding="utf-8")
+            print("wrote", name)
+    if check and drift:
+        print("DRIFT:", ", ".join(drift), "- run tools/gen_machine_docs.py")
+        return 1
+    if check:
+        print("machine docs in sync")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -97,6 +97,20 @@ def main() -> int:
         failures.append("missing tests/check_vision_gates.py")
     print("tests/check_vision_gates.py present")
 
+    # Machine-readable docs (Jesse, Dec 12, 2026: docs are for agents
+    # only). features.json/docs_index.json are generated; drift fails.
+    import subprocess
+    gen = subprocess.run(
+        [sys.executable, str(KILNZ / "tools/gen_machine_docs.py"), "--check"],
+        capture_output=True, text=True)
+    if gen.returncode != 0:
+        failures.append("machine docs drift: %s" % gen.stdout.strip())
+    else:
+        print("machine docs (features.json, docs_index.json) in sync")
+    for name in ["features.json", "usage.json", "docs_index.json"]:
+        if not (KILNZ / name).exists():
+            failures.append("missing machine-readable doc: %s" % name)
+
     if failures:
         print("\nFAIL: docs out of sync (%d):" % len(failures))
         for f in failures:

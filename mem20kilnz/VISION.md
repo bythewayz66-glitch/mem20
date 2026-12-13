@@ -1,5 +1,11 @@
 # mem20kilnz — Long-Term Vision
 
+**Status update (Dec 12, 2026):** not AI-first, AI-only (Jesse).
+North star: 1,000 ops Blender does not have (292 at 562 total ops).
+Docs are for agents only — machine-readable layer in features.json /
+usage.json / docs_index.json. Stripe marketplace moved to v10.
+Historical text below stands as written.
+
 **Whose view this is:** Playto's, as Chief of Staff to Jesse — not a
 roadmap Jesse dictated, and not a fleet proposal. Jesse asked for my
 perspective, so this is my honest read: what Kilnz is for, where it

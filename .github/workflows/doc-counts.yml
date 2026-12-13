@@ -51,3 +51,7 @@ jobs:
 
       - name: Fail on a stale docs/app Contents index
         run: python3 scripts/gen_docs_app_readme.py --check
+
+      # Issue #465: homepage counts/version/pricing must match live truth.
+      - name: Fail on stale homepage claims
+        run: python3 -m pytest scripts/test_homepage_claims.py -q

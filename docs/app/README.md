@@ -1,6 +1,6 @@
 # App / product narrative — `docs/app/`
 
-Entry point for the `docs/app/` documentation set. **159 tracked file(s).**
+Entry point for the `docs/app/` documentation set. **161 tracked file(s).**
 
 ## Contents
 
@@ -94,6 +94,7 @@ Entry point for the `docs/app/` documentation set. **159 tracked file(s).**
 - [`narrative/.parts30/part2.md`](narrative/.parts30/part2.md)
 - [`narrative/.parts30/part3.md`](narrative/.parts30/part3.md)
 - [`narrative/.parts30/part5.md`](narrative/.parts30/part5.md)
+- [`narrative/.regen-trigger-1213`](narrative/.regen-trigger-1213)
 - [`narrative/.s1212.1`](narrative/.s1212.1)
 - [`narrative/.serial-1212.p1`](narrative/.serial-1212.p1)
 - [`narrative/.write-probe`](narrative/.write-probe)
@@ -111,6 +112,7 @@ Entry point for the `docs/app/` documentation set. **159 tracked file(s).**
 - [`narrative/serial-2026-12-06.md`](narrative/serial-2026-12-06.md)
 - [`narrative/serial-2026-12-10.md`](narrative/serial-2026-12-10.md)
 - [`narrative/serial-2026-12-12.md`](narrative/serial-2026-12-12.md)
+- [`narrative/serial-2026-12-13.md`](narrative/serial-2026-12-13.md)
 - [`narrativedialogueandlocalizationpipelinez/index.html`](narrativedialogueandlocalizationpipelinez/index.html)
 - [`offerassemblyfabricz/index.html`](offerassemblyfabricz/index.html)
 - [`offergenomeenginez/index.html`](offergenomeenginez/index.html)

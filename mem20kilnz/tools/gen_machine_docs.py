@@ -109,7 +109,8 @@ def build_features():
 def build_docs_index():
     docs = []
     for path in sorted(KILNZ.rglob("*.md")):
-        if "third_party" in path.parts:
+        if "third_party" in path.parts or ".pytest_cache" in path.parts \
+                or "__pycache__" in path.parts:
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         headings = re.findall(r"^(#{1,3})\s+(.+)$", text, flags=re.M)

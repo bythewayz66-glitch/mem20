@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **551 ops** on the C++ kernel, with an automated drift guard
+- **573 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -420,6 +420,22 @@ not a roadmap.
   `ref_measure_add` path, OCR never faked, raw recognised text
   returned for audit). Persisted in scene JSON. 11 new ops,
   540 → 551, all own-design. Evidence in `tests/test_v5_reflib.py`.
+- **Lens viewport (v5 slice 1, Jesse Dec 12, 2026 — not AI-first,
+  AI-only):** live camera ops (`view_orbit`/`view_pan`/`view_zoom`/
+  `view_spin`/`view_preset`/`view_save`/`view_recall`/`view_focus`/
+  `view_turntable`/`view_state`) with state persisted in provenance
+  across sculpt ops; ten lenses (`lens_contour`, `lens_depth`,
+  `lens_linework`, `lens_normal`, `lens_uv`, `lens_material`,
+  `lens_section`, `lens_ghost`, `lens_curvature`, `lens_thickness`)
+  each returning image + exact measurements from render buffers
+  (depth/normal/id/uv/world — picture as code); `pixel_measure`/
+  `pixel_pick` trace any pixel to the geometry that placed it.
+  `beauty_critique` defects name their lens. Deterministic
+  (byte-identical re-render, hash in result), missing data named.
+  Acceptance: zebra-class body form flow-break pixels 100 → 0 in
+  3 lens-guided iterations. 22 new own-design ops, 540 → 562
+  (AI-only count 270 → 292 of Jesse's 1,000). Evidence in
+  `tests/test_v5_lenses.py`.
 - **Memory-bounded sessions (#581, Dec 12 2026).** Undo snapshots
   were full JSON DOMs of the whole scene per mutating op: RSS
   8 MB → 744 MB after 10 small loft solids, 3,058 MB after 20,

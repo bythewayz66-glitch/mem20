@@ -10,6 +10,16 @@
   hash-verified (`ref_verify` names missing/changed). OCR dimension
   extraction via tesseract (CPU); no backend = named refusal plus
   the manual `ref_measure_add` path — OCR output never faked.
+## v5 slice 1 — lens viewport (Dec 12, 2026, unreleased)
+
+Live viewport camera (10 `view_*` ops, state persisted in
+provenance), ten measurement lenses (`lens_contour/depth/linework/
+normal/uv/material/section/ghost/curvature/thickness`, image +
+buffer-exact measurements, deterministic), pixel-code measurement
+(`pixel_measure`/`pixel_pick`), critique defects name their lens.
+22 new own-design ops, 540 → 562 (AI-only 270 → 292 of 1,000).
+Acceptance: zebra-body flow-break pixels 100 → 0 in 3 lens-guided
+iterations (`tests/test_v5_lenses.py`).
 
 ## 4.5.0.dev0 — unreleased (v4.5 in progress, Dec 11, 2026)
 
@@ -17,7 +27,7 @@ Package version corrected from the stale 1.5.0 (v1.5 release, Dec 8,
 2026) to a dev version of the in-progress v4.5. The 4.5.0 release bump
 happens on publish day, after the remaining v4.5 slices — see docs/INSTALL.md.
 
-v4.5 so far (540 ops):
+v4.5 so far (540 ops at slice 8; 562 after v5 slice 1; 573 after v5 slice 2):
 
 - Slice 1: Kilnz v4.0 merged to main; voxel-shell retopo regression
   (#545) fixed at root.

@@ -676,11 +676,29 @@ json ratio_report(const FormStats& fs, const json& observations, double toleranc
 
 json defect(const std::string& name, const std::string& severity, double measured,
             const std::string& detail, const std::string& suggested_op) {
+    // v5 slice 1 critique integration: every defect names the lens
+    // that shows it, so critique -> lens -> fix -> re-lens is one
+    // loop with no guessing which view exposes the problem.
+    std::string lens = "lens_contour";
+    if (name.rfind("silhouette_iou_low", 0) == 0 || name.rfind("asymmetry", 0) == 0)
+        lens = "lens_ghost";
+    else if (name.rfind("colour_histogram", 0) == 0 ||
+             name.rfind("palette_distance", 0) == 0 ||
+             name.rfind("flat_surface", 0) == 0 ||
+             name.rfind("surface_richness", 0) == 0)
+        lens = "lens_material";
+    else if (name.rfind("proportion_ratio_off", 0) == 0)
+        lens = "lens_section";
+    else if (name.rfind("sharp_edge", 0) == 0)
+        lens = "lens_linework";
+    else if (name.rfind("detail_density", 0) == 0)
+        lens = "lens_curvature";
     return {{"name", name},
             {"severity", severity},
             {"measured", measured},
             {"detail", detail},
-            {"suggested_op", suggested_op}};
+            {"suggested_op", suggested_op},
+            {"lens", lens}};
 }
 
 }  // namespace

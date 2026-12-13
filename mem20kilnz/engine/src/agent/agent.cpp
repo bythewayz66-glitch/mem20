@@ -258,6 +258,7 @@ Each op is an object with field "op". Supported ops:
   - {\"op\":\"beauty_critique\",\"brief\":{\"observations\":{\"y/x\":0.5},\"palette\":[[0.8,0.2,0.1]]}}  / {\"op\":\"beauty_form\"}  / {\"op\":\"beauty_wear\",\"target\":\"Crate\",\"seed\":7}  / {\"op\":\"beauty_finish_texture\",\"texture\":\"T_Raw\",\"seamless\":true}  / {\"op\":\"beauty_present\",\"path\":\"sheet.png\",\"mode\":\"turntable\"}  / {\"op\":\"beauty_compare\",\"a_record\":0,\"b_record\":1}
 - Reference library (v5 slice 2): reference sets (seven-view turnaround, texture reference, observations) indexed by subject/view/stage with provenance (source, licence, measurer, date), persisted in scene JSON, queried in small bounded answers so evidence stays out of active context. Views referenced by path + SHA-256 + measured dimensions; ref_verify names missing/changed files. Measurements structured (ratio/angle/length/colour); ref_brief assembles the beauty_critique/lens brief shape. OCR ingestion extracts dimension labels from blueprint/spec images via tesseract (CPU); no backend = named refusal + ref_measure_add manual path, never faked.
   - {\"op\":\"ref_subject_add\",\"name\":\"axolotl\",\"kind\":\"creature\"}  / {\"op\":\"ref_view_add\",\"subject\":\"axolotl\",\"view\":\"front\",\"stage\":1,\"path\":\"refs/front.png\",\"source\":\"turnaround set\",\"licence\":\"CC0\"}  / {\"op\":\"ref_measure_add\",\"subject\":\"axolotl\",\"name\":\"y/x\",\"kind\":\"ratio\",\"value\":0.62}  / {\"op\":\"ref_palette_set\",\"subject\":\"axolotl\",\"colours\":[[0.9,0.7,0.7]]}  / {\"op\":\"ref_query\",\"subject\":\"axolotl\",\"what\":\"view\",\"view\":\"front\"}  / {\"op\":\"ref_list\"}  / {\"op\":\"ref_brief\",\"subject\":\"axolotl\"}  / {\"op\":\"ref_verify\"}  / {\"op\":\"ref_remove\",\"subject\":\"axolotl\"}  / {\"op\":\"ref_ocr_status\"}  / {\"op\":\"ref_ocr_ingest\",\"subject\":\"crate\",\"path\":\"blueprint.png\"}
+- Lens viewport (v5 slice 1): live camera (view_orbit/view_pan/view_zoom/view_spin/view_preset/view_save/view_recall/view_focus/view_turntable/view_state) persists across sculpt ops; ten lenses (lens_contour/lens_depth/lens_linework/lens_normal/lens_uv/lens_material/lens_section/lens_ghost/lens_curvature/lens_thickness) each return image + exact measurements from render buffers (picture as code); pixel_measure/pixel_pick trace any pixel to the node/face/material that placed it. beauty_critique defects name their lens.
 
 Y is up. A cube of size 1 sitting on the ground has translation [0,0.5,0].
 To extrude a side: select_faces with a region, then extrude. Prefer few ops. Name objects clearly.)";
@@ -3978,6 +3979,75 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
     if (c == "ref_view_add" || c == "ref_measure_add" ||
         c == "ref_palette_set" || c == "ref_ocr_ingest")
         return gate_noargs(c.c_str());
+    // v5 slice 1 — lens viewport. Bare verbs run with stored
+    // viewport state; numeric/name arguments pass through where the
+    // op takes one. Full parameters go through JSON-RPC.
+    if (c == "view_orbit" || c == "view_spin" || c == "view_zoom" ||
+        c == "view_pan" || c == "view_turntable") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2 && is_number(t[1])) {
+            if (c == "view_orbit") op["d_azimuth"] = to_f(t[1]);
+            else if (c == "view_spin") op["degrees"] = to_f(t[1]);
+            else if (c == "view_zoom") op["factor"] = to_f(t[1]);
+            else if (c == "view_pan") op["dx"] = to_f(t[1]);
+            else op["t"] = to_f(t[1]);
+        }
+        if (t.size() >= 3 && is_number(t[2])) {
+            if (c == "view_orbit") op["d_elevation"] = to_f(t[2]);
+            else if (c == "view_pan") op["dy"] = to_f(t[2]);
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "view_preset" || c == "view_save" || c == "view_recall" ||
+        c == "view_focus") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) {
+            if (c == "view_preset") op["preset"] = t[1];
+            else if (c == "view_focus") op["target"] = t[1];
+            else op["name"] = t[1];
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "view_state") return gate_noargs("view_state");
+    if (c == "lens_contour" || c == "lens_depth" || c == "lens_linework" ||
+        c == "lens_normal" || c == "lens_uv" || c == "lens_curvature" ||
+        c == "lens_thickness" || c == "pixel_measure") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["path"] = t[1];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "lens_material") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["channel"] = t[1];
+        if (t.size() >= 3) op["path"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "lens_section") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["axis"] = t[1];
+        if (t.size() >= 3 && is_number(t[2])) op["at"] = to_f(t[2]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "lens_ghost") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["reference"] = t[1];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "pixel_pick") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 3 && is_number(t[1]) && is_number(t[2])) {
+            op["x"] = to_f(t[1]);
+            op["y"] = to_f(t[2]);
+        }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
     return false;
 }
 

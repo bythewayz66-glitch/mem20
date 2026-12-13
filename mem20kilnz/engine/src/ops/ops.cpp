@@ -20,6 +20,7 @@
 #include "../scene/neural.hpp"
 #include "../scene/beauty.hpp"
 #include "../scene/reflib.hpp"
+#include "../scene/lens.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
 #include "../scene/retopo.hpp"
@@ -232,6 +233,14 @@ OpResult from_reflib(const RefLibResult& r) {
 }
 
 OpResult from_beauty(const BeautyResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_lens(const LensResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2318,6 +2327,17 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                kind == "ref_measure_add" || kind == "ref_palette_set" ||
                kind == "ref_remove" || kind == "ref_ocr_ingest") {
         mutates = true;
+    }
+    // v5 slice 1 — lens viewport. Camera ops mutate viewport state
+    // (view_state reads only); lenses mutate only when storing
+    // their provenance record; pixel ops read only.
+    if (kind == "view_state" || kind == "pixel_measure" || kind == "pixel_pick") {
+        mutates = false;
+    } else if (kind.rfind("view_", 0) == 0) {
+        mutates = true;
+    } else if (kind.rfind("lens_", 0) == 0) {
+        mutates = !(op.contains("store") && op["store"].is_boolean() &&
+                    !op["store"].get<bool>());
     }
     // Family D enforcement: a held write lock or lease, or a
     // read-only session, blocks a mutating op before it runs (and
@@ -10395,6 +10415,38 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else r = ref_ocr_ingest_op(s, op);
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_reflib(r);
+    }
+    // v5 slice 1 — live viewport camera + lenses + pixel-code
+    // measurement. A failing lens/camera op writes no state, so its
+    // undo entry is popped here.
+    if (kind.rfind("view_", 0) == 0 || kind.rfind("lens_", 0) == 0 ||
+        kind == "pixel_measure" || kind == "pixel_pick") {
+        LensResult r;
+        if (kind == "view_orbit") r = view_orbit_op(s, op);
+        else if (kind == "view_pan") r = view_pan_op(s, op);
+        else if (kind == "view_zoom") r = view_zoom_op(s, op);
+        else if (kind == "view_spin") r = view_spin_op(s, op);
+        else if (kind == "view_preset") r = view_preset_op(s, op);
+        else if (kind == "view_save") r = view_save_op(s, op);
+        else if (kind == "view_recall") r = view_recall_op(s, op);
+        else if (kind == "view_focus") r = view_focus_op(s, op);
+        else if (kind == "view_turntable") r = view_turntable_op(s, op);
+        else if (kind == "view_state") r = view_state_op(s, op);
+        else if (kind == "lens_contour") r = lens_contour_op(s, op);
+        else if (kind == "lens_depth") r = lens_depth_op(s, op);
+        else if (kind == "lens_linework") r = lens_linework_op(s, op);
+        else if (kind == "lens_normal") r = lens_normal_op(s, op);
+        else if (kind == "lens_uv") r = lens_uv_op(s, op);
+        else if (kind == "lens_material") r = lens_material_op(s, op);
+        else if (kind == "lens_section") r = lens_section_op(s, op);
+        else if (kind == "lens_ghost") r = lens_ghost_op(s, op);
+        else if (kind == "lens_curvature") r = lens_curvature_op(s, op);
+        else if (kind == "lens_thickness") r = lens_thickness_op(s, op);
+        else if (kind == "pixel_measure") r = pixel_measure_op(s, op);
+        else if (kind == "pixel_pick") r = pixel_pick_op(s, op);
+        else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_lens(r);
     }
 
     // P13 slice 3 — Family C provenance and determinism (v3.0). The

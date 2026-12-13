@@ -54,6 +54,7 @@ SRCS = \
   src/scene/neural.cpp \
   src/scene/beauty.cpp \
   src/scene/reflib.cpp \
+  src/scene/lens.cpp \
   src/scene/factory.cpp \
   src/scene/p8.cpp \
   src/scene/physics.cpp \

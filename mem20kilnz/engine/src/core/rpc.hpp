@@ -329,6 +329,15 @@ inline const std::vector<std::string>& op_names() {
         "ref_subject_add", "ref_view_add", "ref_measure_add",
         "ref_palette_set", "ref_query", "ref_list", "ref_brief",
         "ref_verify", "ref_remove", "ref_ocr_status", "ref_ocr_ingest",
+        // v5 slice 1: live viewport camera + lenses + pixel-code
+        // measurement. Own-design agent instruments.
+        "view_orbit", "view_pan", "view_zoom", "view_spin",
+        "view_preset", "view_save", "view_recall", "view_focus",
+        "view_turntable", "view_state",
+        "lens_contour", "lens_depth", "lens_linework", "lens_normal",
+        "lens_uv", "lens_material", "lens_section", "lens_ghost",
+        "lens_curvature", "lens_thickness",
+        "pixel_measure", "pixel_pick",
     };
     return kOps;
 }

@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **551 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **573 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -389,6 +389,18 @@ coincident-group smooth + true-distance weld with hole counts,
 gate `buried_mesh`, import `auto_weld`, LOD target guidance.
 No new ops (534). Measured in `tests/test_fix584.py`; see the
 #584 section in `TODO.md`.
+
+v5 slice 1 (lens viewport, Jesse Dec 12, 2026: not AI-first,
+AI-only; north star 1,000 ops Blender does not have) is done on
+branch `kilnz/v5/lenses` (base `c1a309d`): live camera
+(`view_*` ×10, state in provenance, persists across sculpt ops),
+ten lenses (`lens_*` ×10, image + buffer-exact measurements,
+deterministic, missing data named), pixel-code measurement
+(`pixel_measure`/`pixel_pick`), critique defects name their lens.
+Acceptance: zebra-body flow-break pixels 100 → 0 in 3 lens-guided
+iterations. 22 new own-design ops; 540 → 562, AI-only 270 → 292,
+V1 no-verb count stays 42. Measured in `tests/test_v5_lenses.py`.
+See the v5 slice 1 section in `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

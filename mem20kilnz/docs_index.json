@@ -4,6 +4,17 @@
  "generated_by": "tools/gen_machine_docs.py",
  "docs": [
   {
+   "path": ".pytest_cache/README.md",
+   "sha256": "73fd6fccdd802c419a6b2d983d6c3173b7da97558ac4b589edec2dfe443db9ad",
+   "lines": 9,
+   "sections": [
+    {
+     "level": 1,
+     "title": "pytest cache directory #"
+    }
+   ]
+  },
+  {
    "path": "CHANGELOG.md",
    "sha256": "a76c94794f6c3c0587f4d6ede432280220a06039f62b1da2c069d37c1dd5ba3d",
    "lines": 62,

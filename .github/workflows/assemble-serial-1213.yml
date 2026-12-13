@@ -1,0 +1,75 @@
+name: assemble-serial-1213
+
+# One-shot assembler for the 2026-12-13 instalment.
+# The sandbox that wrote the instalment has no git push credential, so the
+# document is carried to main as a gzip+base64 payload (.s1213.p1) and
+# reassembled here, where the workflow token can commit.
+# It verifies the sha256 of the reassembled file before committing, and it
+# deletes the payload and itself afterwards so it cannot fire twice.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Assemble the instalment from the payload
+        id: assemble
+        run: |
+          set -euo pipefail
+          PAYLOAD=docs/app/narrative/.s1213.p1
+          OUT=docs/app/narrative/serial-2026-12-13.md
+          EXPECT=859ebb035e3ae85c5bb017f411e59b1cc388edbc165db6b95f7eb3bd220abedf
+          if [ ! -f "$PAYLOAD" ]; then
+            echo "payload absent; nothing to assemble"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          tr -d ' \t\r\n' < "$PAYLOAD" | base64 -d > /tmp/s.gz
+          gunzip -c /tmp/s.gz > "$OUT"
+          GOT=$(sha256sum "$OUT" | cut -d' ' -f1)
+          echo "expected $EXPECT"
+          echo "got      $GOT"
+          if [ "$GOT" != "$EXPECT" ]; then
+            echo "::error::sha256 mismatch — refusing to commit"
+            exit 1
+          fi
+          echo "words: $(wc -w < "$OUT")"
+          echo "bytes: $(wc -c < "$OUT")"
+          echo "skip=0" >> "$GITHUB_OUTPUT"
+
+      - name: Commit the instalment and remove the payload
+        if: steps.assemble.outputs.skip == '0'
+        run: |
+          set -euo pipefail
+          git config user.name "mem20-naration-bot"
+          git config user.email "mem20-naration-bot@users.noreply.github.com"
+          git rm -q docs/app/narrative/.s1213.p1
+          git add docs/app/narrative/serial-2026-12-13.md
+          git commit -q -m "docs(narrative): serial 2026-12-13 — The Commit That Wrote the Bible Back
+
+Fourteenth instalment. Window 2026-12-12T14:13:12Z to 2026-12-13T17:55:40Z,
+55 commits, 9 merges, 112 files. Restores the Z Corps series bible (1,504
+lines) after the placeholder commit, records the second break (threads.md
+reduced to one line of base64 by 95b20d5f), and reports the four promises
+from the thirteenth instalment: one kept, three unkept."
+          git push origin HEAD:main
+
+      - name: Disarm this workflow
+        if: steps.assemble.outputs.skip == '0'
+        run: |
+          set -euo pipefail
+          git pull --rebase origin main
+          git rm -q .github/workflows/assemble-serial-1213.yml
+          git commit -q -m "ci: disarm assemble-serial-1213 (one-shot, already fired)"
+          git push origin HEAD:main

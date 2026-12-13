@@ -1,6 +1,6 @@
 # App / product narrative — `docs/app/`
 
-Entry point for the `docs/app/` documentation set. **161 tracked file(s).**
+Entry point for the `docs/app/` documentation set. **160 tracked file(s).**
 
 ## Contents
 
@@ -94,7 +94,6 @@ Entry point for the `docs/app/` documentation set. **161 tracked file(s).**
 - [`narrative/.parts30/part2.md`](narrative/.parts30/part2.md)
 - [`narrative/.parts30/part3.md`](narrative/.parts30/part3.md)
 - [`narrative/.parts30/part5.md`](narrative/.parts30/part5.md)
-- [`narrative/.regen-trigger-1213`](narrative/.regen-trigger-1213)
 - [`narrative/.s1212.1`](narrative/.s1212.1)
 - [`narrative/.serial-1212.p1`](narrative/.serial-1212.p1)
 - [`narrative/.write-probe`](narrative/.write-probe)

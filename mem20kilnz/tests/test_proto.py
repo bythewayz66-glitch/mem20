@@ -147,7 +147,7 @@ def test_d01_schema_for_create_is_full(kiln):
     assert data["schema"]["properties"]["primitive"]["type"] == "string"
     assert "name" in data["schema"]["properties"]
     cov = data["coverage"]
-    assert cov == {"ops_generic": 525, "ops_with_tables": 48, "total_ops": 612}
+    assert cov == {"ops_generic": 564, "ops_with_tables": 48, "total_ops": 612}
 
 
 def test_d01_schema_for_unknown_op_is_generic(kiln):
@@ -162,7 +162,7 @@ def test_d02_capabilities_split_supported_and_missing(kiln):
     assert "create" in data["supported"]
     assert data["missing"] == ["fly", "decimat"]
     assert data["opset_ops"] == 612
-    assert data["opset_hash"] == "fnv1a:5fb62432dc2cbeb2"
+    assert data["opset_hash"] == "fnv1a:c853d92b8147f609"
     sug = {s["name"]: s["suggestion"] for s in data["suggestions"]}
     assert sug["decimat"] == "decimate"
     assert sug["fly"] == "fill"
@@ -864,7 +864,7 @@ def test_d30_opset_version_reports_the_live_set(kiln):
     data = kiln.op({"op": "proto_opset_version"})["data"]
     assert data["version"] == "1:612:fnv1a:c853d92b8147f609"
     assert data["ops"] == 612
-    assert data["hash"] == "fnv1a:5fb62432dc2cbeb2"
+    assert data["hash"] == "fnv1a:c853d92b8147f609"
 
 
 def test_d30_opset_version_seen_comparison(kiln):

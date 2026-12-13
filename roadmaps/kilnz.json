@@ -115,6 +115,12 @@
    "name": "v5 slice 1 \u2014 lens viewport",
    "status": "built_on_branch_kilnz_v5_lenses",
    "description": "Live camera (view_* x10) + ten lenses (lens_* x10) + pixel-code measurement (pixel_measure/pixel_pick). 22 own-design ops, 540->562, AI-only 270->292 of 1000. Acceptance: zebra-body flow-break pixels 100->0 in 3 lens-guided iterations. Jesse Dec 12 2026: not AI-first, AI-only."
+  },
+  {
+   "id": "v5-slice3-protocol",
+   "name": "v5 slice 3 \u2014 agent protocol depth + per-domain verification",
+   "status": "built_on_branch_kilnz_v5_protocol",
+   "description": "Session handoff/resume/digest, open transaction groups, conflict-detecting idempotency + receipt chain, capability negotiation, work queue per-step verdicts, presence heartbeat/touch conflicts, check/gate/repair triads for rigging/animation/material/physics/sequencer. 31 own-design ops, 562->593, AI-only 292->323 of 1000. Acceptance: two-agent scripted session, rollback digest-identical, idempotent replay identical, one injected defect per domain repaired (tests/test_v5_protocol.py)."
   }
  ],
  "created": "1789604765.3759632"

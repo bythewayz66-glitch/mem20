@@ -334,6 +334,20 @@ inline const std::vector<std::string>& op_names() {
         "lens_uv", "lens_material", "lens_section", "lens_ghost",
         "lens_curvature", "lens_thickness",
         "pixel_measure", "pixel_pick",
+        // v5 slice 3: agent protocol depth + per-domain verification
+        // triads. Own-design agent surface.
+        "session_handoff", "session_resume", "session_digest",
+        "txn_begin", "txn_apply", "txn_commit", "txn_rollback",
+        "txn_status", "idem_apply", "idem_receipt", "cap_negotiate",
+        "work_submit", "work_run", "work_status",
+        "presence_heartbeat", "touch_conflicts",
+        "verify_rig_check", "verify_rig_gate", "verify_rig_repair",
+        "verify_anim_check", "verify_anim_gate", "verify_anim_repair",
+        "verify_material_check", "verify_material_gate",
+        "verify_material_repair",
+        "verify_physics_check", "verify_physics_gate",
+        "verify_physics_repair",
+        "verify_seq_check", "verify_seq_gate", "verify_seq_repair",
     };
     return kOps;
 }

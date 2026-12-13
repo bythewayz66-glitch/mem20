@@ -769,7 +769,54 @@ The registry lists the 255 AI-native features by family (A–L), each with a sta
 | `p13_list` | `family` (optional, A–M), `status` (optional, `built`/`not_built`), `novel` (optional bool), `parity` (optional bool) | `{"op":"p13_list","family":"A"}` — the registry entries matching the filters, with a count and how many are built. Read-only. |
 | `p13_status` | — | `{"op":"p13_status"}` — per-family totals and built counts, plus novel (255) / parity-equal (62) / tracked (317) totals. Read-only. |
 
-That is **562 op names**. `ping` and `initialize` report the live count, so an
+
+**Agent protocol depth + domain verification (v5 slice 3)**
+
+31 own-design ops (562 → 593). Family D already had one-shot
+transactions, idempotency, capability lists, plans and presence
+join/leave; this slice deepens them: handoff with verifiable
+digest, open transaction groups, conflict-detecting idempotency
+with a receipt chain, negotiated verdicts, a work queue with
+per-step verdicts, heartbeat touch intent, and measured
+check/gate/repair triads per domain. Physics verification is
+spec-based (the scene stores no bodies); repair stores the
+corrected spec.
+
+| op | arguments | example |
+|---|---|---|
+| `session_handoff` | `actor`, `to` (optional), `note` | `{"op":"session_handoff","actor":"alice","to":"bob"}` — store a handoff package with state digest (scene/journal hashes, tick, opset, counts). |
+| `session_resume` | `id`, `actor`, `force` | `{"op":"session_resume","id":"handoff-1","actor":"bob"}` — verify live digest against the handoff; mismatch refuses by field unless `force`. |
+| `session_digest` | — | `{"op":"session_digest"}` — current state digest. Read-only. |
+| `txn_begin` | `actor`, `label` | `{"op":"txn_begin","actor":"alice"}` — open a transaction group (one open per actor), snapshot taken. |
+| `txn_apply` | `id`, `actor`, `ops` | `{"op":"txn_apply","id":"txn-1","ops":[...]}` — apply ops inside the open group; stops at first failure, group stays open. |
+| `txn_commit` | `id`, `actor` | `{"op":"txn_commit","id":"txn-1"}` — close the group, work kept. |
+| `txn_rollback` | `id`, `actor` | `{"op":"txn_rollback","id":"txn-1"}` — restore the begin snapshot; result proves digest restored. |
+| `txn_status` | `id` (optional) | `{"op":"txn_status"}` — list transaction groups. Read-only. |
+| `idem_apply` | `key`, `actor`, `inner` | `{"op":"idem_apply","key":"k1","inner":{...}}` — apply once per key; duplicate returns stored receipt/result; same key with a different op refuses as conflict. |
+| `idem_receipt` | `key` (optional) | `{"op":"idem_receipt"}` — receipt chain with verification. Read-only. |
+| `cap_negotiate` | `ops`, `domains`, `required` | `{"op":"cap_negotiate","ops":["txn_begin"],"domains":["rigging"]}` — proceed/degraded/blocked verdict with missing ops/domains named. Read-only. |
+| `work_submit` | `actor`, `label`, `steps` | `{"op":"work_submit","actor":"alice","steps":[{"op":{...}}]}` — queue plan steps, unknown ops refused at submit. |
+| `work_run` | `id`, `limit` | `{"op":"work_run","id":"work-1"}` — run pending steps, per-step verdicts, stops on failure, resume runs the rest. |
+| `work_status` | `id` (optional) | `{"op":"work_status"}` — queue inspection. Read-only. |
+| `presence_heartbeat` | `actor`, `intent`, `note` | `{"op":"presence_heartbeat","actor":"alice","intent":["Crate"]}` — heartbeat with declared touch intent; conflicts with other actors named. |
+| `touch_conflicts` | `actor`, `objects` or `ops` | `{"op":"touch_conflicts","actor":"bob","objects":["Crate"]}` — pre-flight conflict check vs intents and open transactions. Read-only. |
+| `verify_rig_check` | — | `{"op":"verify_rig_check"}` — measured rigging findings (parents, cycles, skin weights, constraints), lens named. Read-only. |
+| `verify_rig_gate` | `max_errors`, `max_warnings` | `{"op":"verify_rig_gate"}` — pass/fail verdict vs thresholds. Read-only. |
+| `verify_rig_repair` | — | `{"op":"verify_rig_repair"}` — bounded named repairs (detach invalid parents, renormalise skin, clamp/remove constraints), before/after counts. |
+| `verify_anim_check` | — | `{"op":"verify_anim_check"}` — measured animation findings (fps, tracks, keys, NLA, drivers). Read-only. |
+| `verify_anim_gate` | `max_errors`, `max_warnings` | `{"op":"verify_anim_gate"}` — verdict. Read-only. |
+| `verify_anim_repair` | — | `{"op":"verify_anim_repair"}` — sort/dedupe keys, drop empty/dangling tracks, clamp NLA. |
+| `verify_material_check` | — | `{"op":"verify_material_check"}` — measured material findings (ranges, slots, indices). Read-only. |
+| `verify_material_gate` | `max_errors`, `max_warnings` | `{"op":"verify_material_gate"}` — verdict. Read-only. |
+| `verify_material_repair` | — | `{"op":"verify_material_repair"}` — clamp ranges, clear dangling slots/indices. |
+| `verify_physics_check` | `spec` (optional) | `{"op":"verify_physics_check","spec":{...}}` — measured spec findings (dt, mass, duplicates, initial overlap). Read-only. |
+| `verify_physics_gate` | `spec`, `max_errors`, `max_warnings` | `{"op":"verify_physics_gate"}` — verdict. Read-only. |
+| `verify_physics_repair` | `spec` (optional) | `{"op":"verify_physics_repair","spec":{...}}` — corrected spec returned and stored. |
+| `verify_seq_check` | — | `{"op":"verify_seq_check"}` — measured sequencer findings (config, strips, overlaps). Read-only. |
+| `verify_seq_gate` | `max_errors`, `max_warnings` | `{"op":"verify_seq_gate"}` — verdict. Read-only. |
+| `verify_seq_repair` | — | `{"op":"verify_seq_repair"}` — clamp strip/config fields, clear missing camera refs. |
+
+That is **593 op names**. `ping` and `initialize` report the live count, so an
 agent can assert coverage rather than trusting this table.
 
 ## Render quality: `--samples`

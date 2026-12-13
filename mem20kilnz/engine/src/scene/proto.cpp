@@ -1066,7 +1066,8 @@ nlohmann::json protocol_to_json(const ProtocolState& st) {
             {"checkpoints", st.checkpoints},
             {"next_plan", st.next_plan},
             {"next_job", st.next_job},
-            {"next_cp", st.next_cp}};
+            {"next_cp", st.next_cp},
+            {"v5", st.v5}};
 }
 
 void protocol_from_json(const nlohmann::json& j, ProtocolState& st) {
@@ -1086,6 +1087,7 @@ void protocol_from_json(const nlohmann::json& j, ProtocolState& st) {
     st.next_plan = j.value("next_plan", 1);
     st.next_job = j.value("next_job", 1);
     st.next_cp = j.value("next_cp", 1);
+    if (j.contains("v5") && j["v5"].is_object()) st.v5 = j["v5"];
 }
 
 // ---------------------------------------------------------------------------

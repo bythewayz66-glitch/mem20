@@ -122,6 +122,11 @@ struct ProtocolState {
     int next_plan = 1;
     int next_job = 1;
     int next_cp = 1;
+    /// v5 slice 3 agent-protocol depth (agentops.cpp): handoffs,
+    /// open transaction groups, idempotency receipt chain, work
+    /// queue, presence heartbeats/intents, stored physics spec.
+    /// One JSON object, same codec as the rest of this state.
+    nlohmann::json v5 = nlohmann::json::object();
 };
 
 nlohmann::json protocol_to_json(const ProtocolState& st);

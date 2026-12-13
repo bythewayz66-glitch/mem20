@@ -1,5 +1,18 @@
 # Kilnz changelog
 
+## v5 slice 3 — agent protocol depth + domain verification (Dec 12, 2026, unreleased)
+
+Session handoff/resume/digest, open transaction groups
+(begin/apply/commit/rollback/status), conflict-detecting
+idempotency with receipt chain, capability negotiation verdicts,
+work queue with per-step verdicts, presence heartbeat + touch
+conflicts, and check/gate/repair verification triads for rigging,
+animation, material, physics (spec-based) and sequencer.
+31 new own-design ops, 562 → 593 (AI-only 292 → 323 of 1,000).
+Acceptance: two-agent scripted session in
+`tests/test_v5_protocol.py` (rollback digest-identical, idempotent
+replay identical, one injected defect per domain repaired).
+
 ## v5 slice 1 — lens viewport (Dec 12, 2026, unreleased)
 
 Live viewport camera (10 `view_*` ops, state persisted in

@@ -758,6 +758,14 @@ USDA text: one `Xform "Scene"` holding one `Mesh` per render mesh (`points`, `fa
 | `lens_thickness` | `path`, `thin_below`, `store` | `{"op":"lens_thickness"}` — view-axis solidity (back-depth minus front-depth); thin pixels red. Oblique walls read thicker, named limit. |
 | `pixel_measure` | `width`, `height`, `x`+`y` (optional sample), camera overrides | `{"op":"pixel_measure"}` — pixel-code measurement: exact covered/depth/visible-face/uv counts and per-node pixel ownership over the buffers. Read-only. |
 | `pixel_pick` | `x`, `y`, `width`, `height`, camera overrides | `{"op":"pixel_pick","x":128,"y":128}` — trace one pixel to the node/mesh/face/material/world/normal/uv that placed it; background pixel reported as no-hit. Read-only. |
+| `refine_seam_report` | `radius`, `flow_break_deg` | `{"op":"refine_seam_report"}` — part-boundary seam census: nearest cross-part vertex pairs, seam visibility = mean normal angle across pairs (0 = invisible). Read-only. |
+| `refine_seam_blend` | `iterations`, `strength`, `radius`, `protect` | `{"op":"refine_seam_blend","iterations":15}` — fair across part boundaries so multi-piece sculpts read as one form; seam visibility before/after. Refuses when parts do not touch. |
+| `refine_contour_smooth` | `target`, `iterations`, `strength`, `flow_break_deg` | `{"op":"refine_contour_smooth"}` — tangent-plane Laplacian smoothing: contour flow-break edges measured before/after, silhouette extents and volume near-preserved. |
+| `refine_proportions` | `target`, `observations` (axis ratios), `step` | `{"op":"refine_proportions","target":"Body","observations":{"y/x":0.8}}` — bounded scale correction toward observation ratios; mean ratio error before/after. |
+| `refine_symmetry` | `axis`, `plane`, `mode` (measure/correct), `strength`, `protect`, `tolerance` | `{"op":"refine_symmetry","axis":"z"}` — mirror-deviation measurement + bounded correction; protected parts excluded. |
+| `refine_fair` | `target`, `iterations`, `lambda`, `mu`, `preserve_volume` | `{"op":"refine_fair","iterations":8}` — Taubin fairing; curvature mean/variance and volume before/after, volume preserved by rescale unless disabled. |
+| `refine_silhouette` | `reference` (PNG), `view_axis`, `resolution`, `step` | `{"op":"refine_silhouette","reference":"ref.png"}` — push/pull vertices toward reference silhouette; IoU before/after under a fixed mapping. Named refusal without reference. |
+| `refine_pass` | `rounds`, `symmetry_axis`, `target`, `observations`, `reference`, `protect` | `{"op":"refine_pass","rounds":2,"symmetry_axis":"z"}` — orchestrated bounded loop: seam blend, contour smooth, fair, symmetry, proportions, silhouette; composite metrics before/after, step refusals recorded. |
 
 
 **P13 registry (v3.0 P13 slice 1)**
@@ -769,7 +777,7 @@ The registry lists the 255 AI-native features by family (A–L), each with a sta
 | `p13_list` | `family` (optional, A–M), `status` (optional, `built`/`not_built`), `novel` (optional bool), `parity` (optional bool) | `{"op":"p13_list","family":"A"}` — the registry entries matching the filters, with a count and how many are built. Read-only. |
 | `p13_status` | — | `{"op":"p13_status"}` — per-family totals and built counts, plus novel (255) / parity-equal (62) / tracked (317) totals. Read-only. |
 
-That is **562 op names**. `ping` and `initialize` report the live count, so an
+That is **570 op names**. `ping` and `initialize` report the live count, so an
 agent can assert coverage rather than trusting this table.
 
 ## Render quality: `--samples`

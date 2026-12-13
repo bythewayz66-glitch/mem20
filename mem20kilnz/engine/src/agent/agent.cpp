@@ -257,6 +257,7 @@ Each op is an object with field "op". Supported ops:
 - Beauty (v4.5 slice 8): the critique loop. beauty_critique measures the scene against a brief (reference turnaround PNGs per view, measured observation ratios, palette) and returns named defects with suggested ops plus a documented beauty_score; beauty_form reports cross-section profiles, axis ratios, asymmetry, detail density and sharp-edge fraction; beauty_wear bakes geometry-driven wear (edge wear, cavity grime, scratches) into base/roughness/normal/occlusion maps; beauty_finish_texture finishes any texture (or a neural generation) with seamless tiling, palette harmonisation and denoise; beauty_present renders a turntable/contact sheet under a fixed studio rig; beauty_compare gives the side-by-side verdict. Records land in provenance and ship with the asset. No vision model: every metric is a named formula over measured numbers.
   - {\"op\":\"beauty_critique\",\"brief\":{\"observations\":{\"y/x\":0.5},\"palette\":[[0.8,0.2,0.1]]}}  / {\"op\":\"beauty_form\"}  / {\"op\":\"beauty_wear\",\"target\":\"Crate\",\"seed\":7}  / {\"op\":\"beauty_finish_texture\",\"texture\":\"T_Raw\",\"seamless\":true}  / {\"op\":\"beauty_present\",\"path\":\"sheet.png\",\"mode\":\"turntable\"}  / {\"op\":\"beauty_compare\",\"a_record\":0,\"b_record\":1}
 - Lens viewport (v5 slice 1): live camera (view_orbit/view_pan/view_zoom/view_spin/view_preset/view_save/view_recall/view_focus/view_turntable/view_state) persists across sculpt ops; ten lenses (lens_contour/lens_depth/lens_linework/lens_normal/lens_uv/lens_material/lens_section/lens_ghost/lens_curvature/lens_thickness) each return image + exact measurements from render buffers (picture as code); pixel_measure/pixel_pick trace any pixel to the node/face/material that placed it. beauty_critique defects name their lens.
+- Refinement (v5 slice 4): refine_seam_report/refine_seam_blend make multi-piece sculpts read as one form (nothing living has seams); refine_contour_smooth evens contour flow preserving silhouette; refine_proportions nudges toward observation ratios; refine_symmetry measures/corrects mirror deviation with protected parts; refine_fair reduces curvature variance preserving volume; refine_silhouette pushes/pulls toward a reference silhouette; refine_pass runs the bounded measured loop. Every op reports before/after measurements.
 
 Y is up. A cube of size 1 sitting on the ground has translation [0,0.5,0].
 To extrude a side: select_faces with a region, then extrude. Prefer few ops. Name objects clearly.)";
@@ -4011,6 +4012,33 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         return true;
     }
     if (c == "lens_ghost") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["reference"] = t[1];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "refine_seam_report" || c == "refine_seam_blend" ||
+        c == "refine_contour_smooth" || c == "refine_fair" ||
+        c == "refine_pass") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2 && is_number(t[1])) op["iterations"] = to_f(t[1]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "refine_proportions") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["target"] = t[1];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "refine_symmetry") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["axis"] = t[1];
+        if (t.size() >= 3) op["mode"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "refine_silhouette") {
         nlohmann::json op = {{"op", c}};
         if (t.size() >= 2) op["reference"] = t[1];
         ops = nlohmann::json::array({op});

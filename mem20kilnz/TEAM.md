@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **562 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **570 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -394,6 +394,15 @@ Acceptance: zebra-body flow-break pixels 100 → 0 in 3 lens-guided
 iterations. 22 new own-design ops; 540 → 562, AI-only 270 → 292,
 V1 no-verb count stays 42. Measured in `tests/test_v5_lenses.py`.
 See the v5 slice 1 section in `TODO.md`.
+
+v5 slice 4 (model-quality refinement, Jesse Dec 12, 2026: "make
+you better at making better models") is done on branch
+`kilnz/v5/refine` (base `03d1672`): eight measured, bounded ops —
+`refine_seam_report`/`refine_seam_blend`, `refine_contour_smooth`,
+`refine_proportions`, `refine_symmetry`, `refine_fair`,
+`refine_silhouette`, `refine_pass`. 562 → 570, AI-only 292 → 300,
+V1 no-verb count stays 42. Measured in `tests/test_v5_refine.py`.
+See the v5 slice 4 section in `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

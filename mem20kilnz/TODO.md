@@ -7708,3 +7708,52 @@ controls. Branch `kilnz/v5/lenses`, base `c1a309d` (beauty + #584).
   with `KILNZ_SNAPSHOT_RAM_MB=1` (20 solids 70 MB, undo reads
   back off disk, temp file cleaned up). Soak test with RSS
   ceiling in `tests/test_fix581_memory.py`, runs in CI.
+
+## v5 slice 4 — model-quality refinement (Dec 12, 2026)
+
+Jesse: "something that helps you directly improve the final 3d
+model, meaningful additions or changes that will make you better at
+making better models, via kilnz." Eight own-design ops, 562 → 570,
+AI-only 292 → 300 of 1,000. Branch `kilnz/v5/refine`, base
+`03d1672` (v5 slice 1 lenses merged).
+
+- [x] **Seam blending.** `refine_seam_report` (read-only census:
+  nearest cross-part vertex pairs, seam visibility = mean normal
+  angle across pairs) + `refine_seam_blend` (fair across part
+  boundaries, falloff by seam distance; refuses by name when parts
+  do not touch or only one part exists). Nothing living has seams.
+- [x] **Contour-guided smoothing.** `refine_contour_smooth`:
+  tangent-plane Laplacian — flow-break edges (endpoint normals
+  differing by > flow_break_deg, geometry-space twin of
+  lens_contour) measured before/after, silhouette extents and
+  volume near-preserved.
+- [x] **Proportion correction.** `refine_proportions`: bounded
+  node-scale correction toward observation axis ratios
+  (ref_brief/beauty shape), mean ratio error before/after.
+- [x] **Symmetry.** `refine_symmetry`: mirror-deviation
+  measurement (distance from mirrored position to nearest actual
+  vertex) + bounded correction, protected parts excluded.
+- [x] **Surface fairing.** `refine_fair`: Taubin lambda/mu,
+  curvature (|laplacian|) mean/variance and divergence-theorem
+  volume measured; volume preserved by centroid rescale.
+- [x] **Silhouette refinement.** `refine_silhouette`: orthographic
+  model mask vs reference PNG segmented against corner colour;
+  only-model vertices pull in, near-only-reference push out,
+  bounded step, IoU before/after under fixed mapping.
+- [x] **Orchestrated pass.** `refine_pass`: seam → contour → fair
+  → symmetry → proportions → silhouette per round, composite
+  metrics before/after, step refusals recorded not hidden.
+- [x] **Acceptance.** Zebra-class multi-piece body (barrel +
+  offset shoulder + neck) with deliberate seams, proportion error
+  (y/x 0.625 vs brief 0.8) and asymmetry: seam visibility, flow
+  breaks, ratio error, mirror deviation, silhouette IoU and
+  curvature variance all measured before/after in
+  `tests/test_v5_refine.py`.
+- Honest limits: refinement works on base mesh positions in world
+  space (modifier stack not evaluated, same as lenses/beauty form
+  stats); seam pairing is nearest-vertex within radius, not
+  surface projection; silhouette is one orthographic view;
+  symmetry counterpart is nearest vertex, so very sparse meshes
+  measure coarsely. Overlaps named: smooth/sculpt move without
+  measuring, beauty/lenses measure without moving — these ops
+  close the loop.

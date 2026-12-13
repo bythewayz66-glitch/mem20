@@ -115,6 +115,12 @@
    "name": "v5 slice 1 \u2014 lens viewport",
    "status": "built_on_branch_kilnz_v5_lenses",
    "description": "Live camera (view_* x10) + ten lenses (lens_* x10) + pixel-code measurement (pixel_measure/pixel_pick). 22 own-design ops, 540->562, AI-only 270->292 of 1000. Acceptance: zebra-body flow-break pixels 100->0 in 3 lens-guided iterations. Jesse Dec 12 2026: not AI-first, AI-only."
+  },
+  {
+   "id": "v5-slice4-refine",
+   "name": "v5 slice 4 \u2014 model-quality refinement",
+   "status": "built_on_branch_kilnz_v5_refine",
+   "description": "8 measured bounded refinement ops (refine_seam_report/blend, refine_contour_smooth, refine_proportions, refine_symmetry, refine_fair, refine_silhouette, refine_pass). 562->570, AI-only 292->300 of 1000. Acceptance: zebra-class multi-piece body, seam/flow/ratio/mirror/IoU/curvature measured before/after. Jesse Dec 12 2026: make you better at making better models."
   }
  ],
  "created": "1789604765.3759632"

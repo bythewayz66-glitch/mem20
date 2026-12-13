@@ -334,6 +334,11 @@ inline const std::vector<std::string>& op_names() {
         "lens_uv", "lens_material", "lens_section", "lens_ghost",
         "lens_curvature", "lens_thickness",
         "pixel_measure", "pixel_pick",
+        // v5 slice 4: model-quality refinement. Own-design.
+        "refine_seam_report", "refine_seam_blend",
+        "refine_contour_smooth", "refine_proportions",
+        "refine_symmetry", "refine_fair", "refine_silhouette",
+        "refine_pass",
     };
     return kOps;
 }

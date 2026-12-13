@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **562 ops** on the C++ kernel, with an automated drift guard
+- **570 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
@@ -419,6 +419,18 @@ not a roadmap.
   3 lens-guided iterations. 22 new own-design ops, 540 → 562
   (AI-only count 270 → 292 of Jesse's 1,000). Evidence in
   `tests/test_v5_lenses.py`.
+- **Refinement (v5 slice 4, Jesse Dec 12, 2026 — "make you better
+  at making better models"):** eight measured, bounded ops that
+  close the critique loop: `refine_seam_report`/`refine_seam_blend`
+  (multi-piece sculpts read as one form — nothing living has
+  seams), `refine_contour_smooth` (tangent-plane smoothing,
+  silhouette preserved), `refine_proportions` (bounded correction
+  toward observation ratios), `refine_symmetry` (mirror-deviation
+  measure/correct, protected parts), `refine_fair` (Taubin,
+  curvature variance down, volume preserved), `refine_silhouette`
+  (push/pull toward reference, IoU measured), `refine_pass` (the
+  orchestrated loop). 8 new own-design ops, 562 → 570 (AI-only
+  292 → 300 of 1,000). Evidence in `tests/test_v5_refine.py`.
 - **Memory-bounded sessions (#581, Dec 12 2026).** Undo snapshots
   were full JSON DOMs of the whole scene per mutating op: RSS
   8 MB → 744 MB after 10 small loft solids, 3,058 MB after 20,

@@ -1,5 +1,12 @@
 # Kilnz changelog
 
+## Machine-readable docs (Dec 12, 2026, unreleased)
+
+features.json / usage.json / docs_index.json generated and
+drift-guarded; usage workflows executed against the engine in tests.
+Docs are for agents only (Jesse, Dec 12, 2026). Stripe marketplace
+moved to v10. North star 1,000 AI-only ops (292/562).
+
 ## v5 slice 1 — lens viewport (Dec 12, 2026, unreleased)
 
 Live viewport camera (10 `view_*` ops, state persisted in

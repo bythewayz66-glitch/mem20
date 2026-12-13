@@ -1,0 +1,1622 @@
+{
+ "schema": "kilnz.docs_index/1",
+ "audience": "agents only",
+ "generated_by": "tools/gen_machine_docs.py",
+ "docs": [
+  {
+   "path": "CHANGELOG.md",
+   "sha256": "a76c94794f6c3c0587f4d6ede432280220a06039f62b1da2c069d37c1dd5ba3d",
+   "lines": 62,
+   "sections": [
+    {
+     "level": 1,
+     "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Machine-readable docs (Dec 12, 2026, unreleased)"
+    },
+    {
+     "level": 2,
+     "title": "v5 slice 1 \u2014 lens viewport (Dec 12, 2026, unreleased)"
+    },
+    {
+     "level": 2,
+     "title": "4.5.0.dev0 \u2014 unreleased (v4.5 in progress, Dec 11, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "1.5.0 \u2014 Dec 8, 2026"
+    }
+   ]
+  },
+  {
+   "path": "CONFWORK.md",
+   "sha256": "532cf4ec004a5fb86fb125c9b25bcbca5b075582b4cbfad4220a5d861a1c512b",
+   "lines": 1005,
+   "sections": [
+    {
+     "level": 1,
+     "title": "CONFWORK \u2014 verified facts only"
+    },
+    {
+     "level": 2,
+     "title": "glTF/GLB importer (Phase 1a) \u2014 WORKED"
+    },
+    {
+     "level": 2,
+     "title": "OBJ, decimation, normals, loose parts (Phase 1b/1c) \u2014 WORKED"
+    },
+    {
+     "level": 2,
+     "title": "Op surface integrity"
+    },
+    {
+     "level": 2,
+     "title": "The remaining eleven dead declarations \u2014 WORKED"
+    },
+    {
+     "level": 2,
+     "title": "Bugs found while wiring the DSL (all real, all fixed)"
+    },
+    {
+     "level": 2,
+     "title": "Op surface"
+    },
+    {
+     "level": 2,
+     "title": "Phase 2 \u2014 the `mem20kilnz` package (2026-09-26)"
+    },
+    {
+     "level": 3,
+     "title": "The agent path is real, not a stub"
+    },
+    {
+     "level": 3,
+     "title": "Provider resolution"
+    },
+    {
+     "level": 2,
+     "title": "Phase 3 \u2014 pipeline, provenance, catalogue, ingest (2026-09-26)"
+    },
+    {
+     "level": 3,
+     "title": "The engine gained a journal"
+    },
+    {
+     "level": 3,
+     "title": "brief -> asset -> receipts"
+    },
+    {
+     "level": 3,
+     "title": "Catalogue"
+    },
+    {
+     "level": 3,
+     "title": "External ingest"
+    },
+    {
+     "level": 3,
+     "title": "Honest limits found while building this"
+    },
+    {
+     "level": 2,
+     "title": "toolchest \u2014 phantom `find` module (2026-09-26)"
+    },
+    {
+     "level": 2,
+     "title": "Phase 4 \u2014 detail tiers, honest refinement, salvage (2026-09-26)"
+    },
+    {
+     "level": 3,
+     "title": "The measured problem"
+    },
+    {
+     "level": 3,
+     "title": "Why subdivision was rejected, with evidence"
+    },
+    {
+     "level": 3,
+     "title": "Detail tiers"
+    },
+    {
+     "level": 3,
+     "title": "Refinement"
+    },
+    {
+     "level": 3,
+     "title": "Partial work is no longer discarded"
+    },
+    {
+     "level": 3,
+     "title": "Salvaging truncated model output"
+    },
+    {
+     "level": 2,
+     "title": "Phase 5 \u2014 plain-English description, for an agent that cannot see (2026-09-26)"
+    },
+    {
+     "level": 3,
+     "title": "Measured, not estimated"
+    },
+    {
+     "level": 3,
+     "title": "Four defects found by writing it, two of which would have made it lie"
+    },
+    {
+     "level": 3,
+     "title": "The engine side"
+    },
+    {
+     "level": 2,
+     "title": "2026-09-27 \u2014 Shading, welding, and the decimator decision"
+    },
+    {
+     "level": 3,
+     "title": "Curved primitives are now smooth-shaded (WORKED)"
+    },
+    {
+     "level": 3,
+     "title": "QEM: implemented, measured, and refused"
+    },
+    {
+     "level": 2,
+     "title": "2026-09-27 \u2014 Determinism: a manifest now reproduces its asset"
+    },
+    {
+     "level": 3,
+     "title": "A real bug this exposed"
+    },
+    {
+     "level": 3,
+     "title": "subsurf fully closed (2026-09-27)"
+    },
+    {
+     "level": 2,
+     "title": "Op surface, verified (2026-09-27)"
+    },
+    {
+     "level": 2,
+     "title": "The four missing ops, 2026-09-27"
+    },
+    {
+     "level": 3,
+     "title": "Measured, against analytic answers"
+    },
+    {
+     "level": 3,
+     "title": "Bugs found while building these, and what they cost"
+    },
+    {
+     "level": 3,
+     "title": "Known limitations, pinned as failing tests"
+    },
+    {
+     "level": 2,
+     "title": "Animation, 2026-09-27"
+    },
+    {
+     "level": 3,
+     "title": "Verified"
+    },
+    {
+     "level": 3,
+     "title": "Bugs found and fixed"
+    },
+    {
+     "level": 2,
+     "title": "Procedural node graph, 2026-09-27"
+    },
+    {
+     "level": 3,
+     "title": "The claim that matters, and how it is checked"
+    },
+    {
+     "level": 3,
+     "title": "Errors name the node and the reason"
+    },
+    {
+     "level": 3,
+     "title": "Bugs found and fixed"
+    },
+    {
+     "level": 3,
+     "title": "A pre-existing false success, found while checking equivalence"
+    },
+    {
+     "level": 2,
+     "title": "Dec 7\u20138, 2026 \u2014 v1.5 decisions, exporter fix, texturing (WORKED)"
+    }
+   ]
+  },
+  {
+   "path": "DESIGN-1.5.md",
+   "sha256": "e4daa346e2418b7e49c07ac40184bb260c90306b317f009178a3f7b177b37965",
+   "lines": 379,
+   "sections": [
+    {
+     "level": 1,
+     "title": "mem20kilnz \u2014 Design Spec v1.5"
+    },
+    {
+     "level": 2,
+     "title": "1. Vision"
+    },
+    {
+     "level": 2,
+     "title": "2. Diamond quality"
+    },
+    {
+     "level": 2,
+     "title": "3. Baseline \u2014 verified Dec 7, 2026"
+    },
+    {
+     "level": 3,
+     "title": "Foundation fix \u2014 already landed"
+    },
+    {
+     "level": 2,
+     "title": "4. The five pillars"
+    },
+    {
+     "level": 3,
+     "title": "Pillar 1 \u2014 Textures (in progress)"
+    },
+    {
+     "level": 3,
+     "title": "Pillar 2 \u2014 Exports: FBX / OBJ / GLB"
+    },
+    {
+     "level": 3,
+     "title": "Pillar 3 \u2014 Full rigging"
+    },
+    {
+     "level": 3,
+     "title": "Pillar 4 \u2014 Lighting"
+    },
+    {
+     "level": 3,
+     "title": "Pillar 5 \u2014 LODs"
+    },
+    {
+     "level": 2,
+     "title": "5. Agent-only interface"
+    },
+    {
+     "level": 2,
+     "title": "6. Gates"
+    },
+    {
+     "level": 2,
+     "title": "7. Non-goals for v1.5"
+    },
+    {
+     "level": 2,
+     "title": "8. Vision gates (Jesse, Dec 7, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "9. Known limitations to carry, not hide"
+    }
+   ]
+  },
+  {
+   "path": "PROPOSAL.md",
+   "sha256": "b7789460d0f50d08a31e61b7b672e50efdc1eb4f273f8523d31dbdd14f8ccdc1",
+   "lines": 970,
+   "sections": [
+    {
+     "level": 1,
+     "title": "KilNZ \u2014 Proposal"
+    },
+    {
+     "level": 2,
+     "title": "Addendum \u2014 decisions Dec 7\u20138, 2026 (Jesse)"
+    },
+    {
+     "level": 2,
+     "title": "1. The thesis"
+    },
+    {
+     "level": 2,
+     "title": "2. Measured ground truth"
+    },
+    {
+     "level": 2,
+     "title": "3. The architectural consequence"
+    },
+    {
+     "level": 3,
+     "title": "3.1 Proposed kernel architecture"
+    },
+    {
+     "level": 3,
+     "title": "3.2 Why the GUI stays small"
+    },
+    {
+     "level": 3,
+     "title": "3.3 Blender as honest external fallback"
+    },
+    {
+     "level": 3,
+     "title": "3.4 The sixteen dead declarations \u2014 fix first"
+    },
+    {
+     "level": 2,
+     "title": "4. Parity inventory"
+    },
+    {
+     "level": 3,
+     "title": "4.1 Blender parity"
+    },
+    {
+     "level": 3,
+     "title": "4.2 FreeCAD parity"
+    },
+    {
+     "level": 3,
+     "title": "4.3 The four you called out"
+    },
+    {
+     "level": 2,
+     "title": "5. MSPaint mandate \u2014 acceptance criteria"
+    },
+    {
+     "level": 2,
+     "title": "6. The 250 \u2014 genuinely AI-native, absent from Blender and FreeCAD"
+    },
+    {
+     "level": 3,
+     "title": "6.1 The novelty test, stated so it can be audited"
+    },
+    {
+     "level": 3,
+     "title": "6.2 The 250"
+    },
+    {
+     "level": 2,
+     "title": "7. Phasing"
+    },
+    {
+     "level": 2,
+     "title": "8. Generative pipelines"
+    },
+    {
+     "level": 3,
+     "title": "8.1 The hard constraint, stated first"
+    },
+    {
+     "level": 3,
+     "title": "8.2 Architecture"
+    },
+    {
+     "level": 3,
+     "title": "8.3 3D generation backends"
+    },
+    {
+     "level": 3,
+     "title": "8.4 Video generation backends"
+    },
+    {
+     "level": 3,
+     "title": "8.5 3D\u2192video: where KilNZ is genuinely novel"
+    },
+    {
+     "level": 3,
+     "title": "8.6 What \"in place\" honestly means"
+    },
+    {
+     "level": 2,
+     "title": "9. Honest scale"
+    },
+    {
+     "level": 2,
+     "title": "10. Verification standard"
+    },
+    {
+     "level": 2,
+     "title": "11. What happens when you get back"
+    }
+   ]
+  },
+  {
+   "path": "README.md",
+   "sha256": "2b141b331f9aa5bad6101fc6adddb567c36e75eb8f865d8b26a02d0d93b33151",
+   "lines": 877,
+   "sections": [
+    {
+     "level": 1,
+     "title": "mem20kilnz"
+    },
+    {
+     "level": 2,
+     "title": "Install"
+    },
+    {
+     "level": 2,
+     "title": "What is actually implemented"
+    },
+    {
+     "level": 2,
+     "title": "v1.5 \u2014 released Dec 8, 2026 (package 1.5.0)"
+    },
+    {
+     "level": 2,
+     "title": "v2.0 P7 slice 1 \u2014 solid kernel foundation (branch `kilnz/v2.0/solid-kernel-1`)"
+    },
+    {
+     "level": 2,
+     "title": "v2.0 P7 slice 2 \u2014 NURBS + loft / sweep / revolve (branch `kilnz/v2.0/solid-nurbs`)"
+    },
+    {
+     "level": 2,
+     "title": "v2.0 P7 slice 3 \u2014 Fillets + solid_check hardening (branch `kilnz/v2.0/solid-fillets`)"
+    },
+    {
+     "level": 2,
+     "title": "v2.0 P7 slice 4 \u2014 Sketch constraint solver (branch `kilnz/v2.0/solid-sketch`)"
+    },
+    {
+     "level": 2,
+     "title": "v2.0 P9 slice 1 \u2014 Modifier stack + mirror / array / bevel (branch `kilnz/v2.0/modifier-stack`)"
+    },
+    {
+     "level": 3,
+     "title": "Runnable example"
+    },
+    {
+     "level": 3,
+     "title": "MCP surface"
+    },
+    {
+     "level": 3,
+     "title": "Tests"
+    },
+    {
+     "level": 1,
+     "title": "13 passed"
+    },
+    {
+     "level": 3,
+     "title": "Conformance"
+    }
+   ]
+  },
+  {
+   "path": "ROADMAP-4.0.md",
+   "sha256": "1c328007cb2ea763e10dc2bfacdbb407034ecc4127194127cedc571de25ab49e",
+   "lines": 809,
+   "sections": [
+    {
+     "level": 1,
+     "title": "mem20kilnz \u2014 Roadmap to 4.0 (complete)"
+    },
+    {
+     "level": 2,
+     "title": "What \"complete\" means"
+    },
+    {
+     "level": 2,
+     "title": "Start \u2014 done"
+    },
+    {
+     "level": 3,
+     "title": "P0 Verify \u2014 done"
+    },
+    {
+     "level": 3,
+     "title": "P1 Close dead declarations \u2014 done Dec 3, 2026"
+    },
+    {
+     "level": 2,
+     "title": "v1.5 \u2014 Diamond exports (now)"
+    },
+    {
+     "level": 3,
+     "title": "Pillar 1 Textures \u2014 done Dec 8, 2026"
+    },
+    {
+     "level": 3,
+     "title": "Pillar 2 Export parity \u2014 done Dec 8, 2026 (except Blender check)"
+    },
+    {
+     "level": 3,
+     "title": "Pillar 3 Full rigging \u2014 done Dec 8, 2026"
+    },
+    {
+     "level": 3,
+     "title": "Pillar 4 Lighting \u2014 done Dec 8, 2026"
+    },
+    {
+     "level": 3,
+     "title": "Pillar 5 LODs \u2014 done Dec 8, 2026"
+    },
+    {
+     "level": 2,
+     "title": "v2.0 \u2014 The kernel grows up"
+    },
+    {
+     "level": 3,
+     "title": "P7 Solid/CAD \u2014 done"
+    },
+    {
+     "level": 3,
+     "title": "P9 Modifiers + node system \u2014 done (slice 2 landed Dec 8, 2026)"
+    },
+    {
+     "level": 3,
+     "title": "P10 Retopology, UV unwrap, sculpt, texturing \u2014 done (Dec 8, 2026)"
+    },
+    {
+     "level": 3,
+     "title": "P11 Render \u2014 done"
+    },
+    {
+     "level": 2,
+     "title": "v3.0 \u2014 The autonomous asset factory"
+    },
+    {
+     "level": 3,
+     "title": "P13 The 255 AI-native features, families A\u2013L \u2014 slice 12 done"
+    },
+    {
+     "level": 3,
+     "title": "P17 Generative pipeline \u2014 done"
+    },
+    {
+     "level": 3,
+     "title": "Factory behaviour (VISION.md \u00a74)"
+    },
+    {
+     "level": 2,
+     "title": "v4.0 \u2014 Complete"
+    },
+    {
+     "level": 3,
+     "title": "P2 Package \u2014 done (v4.0 slice 1, Dec 10, 2026)"
+    },
+    {
+     "level": 3,
+     "title": "P3 Interop, finished \u2014 done"
+    },
+    {
+     "level": 3,
+     "title": "P4 Rigging, finished and P5 Materials/PBR, finished \u2014 done (v4.0 slice 3, Dec 10, 2026)"
+    },
+    {
+     "level": 3,
+     "title": "P6 Animation, all of it \u2014 done (v4.0 slice 4, Dec 11, 2026)"
+    },
+    {
+     "level": 3,
+     "title": "P8 Curves, text, metaballs, volumes, clouds \u2014 done (v4.0 slice 5, Dec 11, 2026)"
+    },
+    {
+     "level": 3,
+     "title": "P12 Physics \u2014 done (v4.0 slice 6, Dec 11, 2026)"
+    },
+    {
+     "level": 3,
+     "title": "P14 Sequencer + motion tracking \u2014 done (v4.0 slice 7, Dec 11, 2026)"
+    },
+    {
+     "level": 3,
+     "title": "P15 FreeCAD tail \u2014 done (v4.0 slice 8, Dec 11, 2026)"
+    },
+    {
+     "level": 3,
+     "title": "P16 MSPaint floor, agent-only \u2014 done (v4.0 slice 9, Dec 11, 2026)"
+    },
+    {
+     "level": 3,
+     "title": "Beyond v3.0 (VISION.md \u00a74, unscheduled there)"
+    },
+    {
+     "level": 2,
+     "title": "Everything needed along the way"
+    },
+    {
+     "level": 2,
+     "title": "Open decisions (carried from SPEC-STAGES-GATES-OBJECTIVES.md)"
+    }
+   ]
+  },
+  {
+   "path": "SPEC-STAGES-GATES-OBJECTIVES.md",
+   "sha256": "465d8c0820fc8943307a1c5cd8d3584be1888f9fcd6ca09e1da94c84014a26e6",
+   "lines": 298,
+   "sections": [
+    {
+     "level": 1,
+     "title": "mem20kilnz \u2014 Spec: Stages, Gates, Objectives"
+    },
+    {
+     "level": 2,
+     "title": "Part A \u2014 Stages"
+    },
+    {
+     "level": 3,
+     "title": "Stage 0 \u2014 Foundation (DONE)"
+    },
+    {
+     "level": 3,
+     "title": "Stage 1 \u2014 v1.5 Pillar 2: Export parity (FBX / OBJ / GLB)"
+    },
+    {
+     "level": 3,
+     "title": "Stage 2 \u2014 v1.5 Pillar 3: Full rigging"
+    },
+    {
+     "level": 3,
+     "title": "Stage 3 \u2014 v1.5 Pillar 4: Lighting"
+    },
+    {
+     "level": 3,
+     "title": "Stage 4 \u2014 v1.5 Pillar 5: LODs"
+    },
+    {
+     "level": 3,
+     "title": "Stage 5 \u2014 v1.5 release"
+    },
+    {
+     "level": 3,
+     "title": "Stage 6 \u2014 v2.0: The kernel grows up"
+    },
+    {
+     "level": 3,
+     "title": "Stage 7 \u2014 v3.0: The autonomous asset factory"
+    },
+    {
+     "level": 2,
+     "title": "Part B \u2014 Gates"
+    },
+    {
+     "level": 3,
+     "title": "G1 \u2014 Op-surface sync"
+    },
+    {
+     "level": 3,
+     "title": "G2 \u2014 Test suite"
+    },
+    {
+     "level": 3,
+     "title": "G3 \u2014 Determinism"
+    },
+    {
+     "level": 3,
+     "title": "G4 \u2014 Mesh quality"
+    },
+    {
+     "level": 3,
+     "title": "G5 \u2014 Export parity / round-trip"
+    },
+    {
+     "level": 3,
+     "title": "G6 \u2014 Budget gate"
+    },
+    {
+     "level": 3,
+     "title": "V1 \u2014 Vision gate: no rebranding Blender"
+    },
+    {
+     "level": 3,
+     "title": "V2 \u2014 Vision gate: no human frontend creeping back"
+    },
+    {
+     "level": 3,
+     "title": "V3 \u2014 Vision gate: no fake quality"
+    },
+    {
+     "level": 2,
+     "title": "Part C \u2014 Objectives"
+    },
+    {
+     "level": 3,
+     "title": "Traceability"
+    },
+    {
+     "level": 2,
+     "title": "Part D \u2014 Open decisions (not yet decided \u2014 do not guess)"
+    },
+    {
+     "level": 2,
+     "title": "Part E \u2014 Non-goals (all stages in this file)"
+    }
+   ]
+  },
+  {
+   "path": "TEAM.md",
+   "sha256": "e7f3b0f61f5f8b013fa62e8e318ce0e2203849e3a7269eea491eba11f38a55b8",
+   "lines": 495,
+   "sections": [
+    {
+     "level": 1,
+     "title": "KILNZ \u2014 AI-Governed Team Charter"
+    },
+    {
+     "level": 2,
+     "title": "1. What the product actually is (measured, not assumed)"
+    },
+    {
+     "level": 2,
+     "title": "2. Seats"
+    },
+    {
+     "level": 3,
+     "title": "S1 \u2014 Kernel & Geometry (R&D + implementation)"
+    },
+    {
+     "level": 3,
+     "title": "S2 \u2014 Interop & Pipeline (integration)"
+    },
+    {
+     "level": 3,
+     "title": "S3 \u2014 Agent Surface & Protocol (product/API)"
+    },
+    {
+     "level": 3,
+     "title": "S4 \u2014 Render verification (no editor, no UI)"
+    },
+    {
+     "level": 3,
+     "title": "S5 \u2014 QA, Release & Program (project + QA)"
+    },
+    {
+     "level": 3,
+     "title": "S0 \u2014 Governor (program lead)"
+    },
+    {
+     "level": 2,
+     "title": "3. Operating rules (no human gate)"
+    },
+    {
+     "level": 2,
+     "title": "4. Interfaces this team may rely on (and must not edit)"
+    },
+    {
+     "level": 2,
+     "title": "5. Cadence"
+    },
+    {
+     "level": 2,
+     "title": "6. Definition of done for the product"
+    }
+   ]
+  },
+  {
+   "path": "TODO.md",
+   "sha256": "fd07daf81e3ddf222d266de2758b5e870f82af8111f465635197adcf21d26211",
+   "lines": 7723,
+   "sections": [
+    {
+     "level": 1,
+     "title": "TODO \u2014 KilNZ"
+    },
+    {
+     "level": 2,
+     "title": "v1.5 \u2014 decisions Dec 7\u20138, 2026 (Jesse)"
+    },
+    {
+     "level": 2,
+     "title": "Phase 0 \u2014 Verify the engine as received"
+    },
+    {
+     "level": 2,
+     "title": "Phase 1 \u2014 Close the dead declarations and document the op surface"
+    },
+    {
+     "level": 3,
+     "title": "P1 closure \u2014 2026-12-03, branch `kilnz/worker/rpc-docs-parity`"
+    },
+    {
+     "level": 2,
+     "title": "Phase 2 \u2014 `mem20kilnz` package"
+    },
+    {
+     "level": 2,
+     "title": "Phase 3 \u2014 Pipeline, gate, catalogue"
+    },
+    {
+     "level": 2,
+     "title": "Phase 4 \u2014 Skills and registration"
+    },
+    {
+     "level": 2,
+     "title": "Phase 5 \u2014 Honest close"
+    },
+    {
+     "level": 2,
+     "title": "Queued defects found during Phase 0"
+    },
+    {
+     "level": 2,
+     "title": "Animation (done 2026-09-27)"
+    },
+    {
+     "level": 2,
+     "title": "Procedural node graph (done 2026-09-27)"
+    },
+    {
+     "level": 2,
+     "title": "P7 \u2014 primitive orientation (closed 2026-12-04)"
+    },
+    {
+     "level": 3,
+     "title": "Gate results, verbatim"
+    },
+    {
+     "level": 3,
+     "title": "Still open in P7"
+    },
+    {
+     "level": 2,
+     "title": "Texture ops \u2014 v1.5 Pillar 1 (closed 2026-12-08, branch `kilnz/texturing/texture-ops-v1`)"
+    },
+    {
+     "level": 3,
+     "title": "Still open after this slice (not this pillar)"
+    },
+    {
+     "level": 2,
+     "title": "Export parity \u2014 v1.5 Pillar 2"
+    },
+    {
+     "level": 3,
+     "title": "Still open after this slice (not this pillar)"
+    },
+    {
+     "level": 2,
+     "title": "Full rigging \u2014 v1.5 Pillar 3"
+    },
+    {
+     "level": 3,
+     "title": "Still open after this slice (not this pillar)"
+    },
+    {
+     "level": 2,
+     "title": "Lighting \u2014 v1.5 Pillar 4"
+    },
+    {
+     "level": 2,
+     "title": "LODs \u2014 v1.5 Pillar 5 (closed 2026-12-08, branch `kilnz/v1.5/lods`)"
+    },
+    {
+     "level": 3,
+     "title": "Honestly still not done in Pillar 5"
+    },
+    {
+     "level": 2,
+     "title": "v2.0 P7 slice 1 \u2014 Solid kernel foundation (closed 2026-12-08, branch `kilnz/v2.0/solid-kernel-1`)"
+    },
+    {
+     "level": 3,
+     "title": "Honestly still not done in P7 slice 1"
+    },
+    {
+     "level": 2,
+     "title": "v2.0 P7 slice 2 \u2014 NURBS + loft / sweep / revolve (branch `kilnz/v2.0/solid-nurbs`)"
+    },
+    {
+     "level": 3,
+     "title": "Honestly still not done in P7 slice 2"
+    },
+    {
+     "level": 2,
+     "title": "v2.0 P7 slice 3 \u2014 Fillets + solid_check hardening (branch `kilnz/v2.0/solid-fillets`)"
+    },
+    {
+     "level": 3,
+     "title": "Honestly still not done in P7 slice 3"
+    },
+    {
+     "level": 2,
+     "title": "v2.0 P7 slice 4 \u2014 Sketch constraint solver (branch `kilnz/v2.0/solid-sketch`)"
+    },
+    {
+     "level": 3,
+     "title": "P7 \u2014 done (2026-12-08)"
+    },
+    {
+     "level": 3,
+     "title": "Honestly still not done in P7 slice 4"
+    },
+    {
+     "level": 2,
+     "title": "v2.0 P9 slice 1 \u2014 Modifier stack + mirror / array / bevel (branch `kilnz/v2.0/modifier-stack`)"
+    },
+    {
+     "level": 3,
+     "title": "Honestly still not done in P9 slice 1"
+    },
+    {
+     "level": 2,
+     "title": "v2.0 P9 slice 2 \u2014 Geometry-node-equivalent op algebra (branch `kilnz/v2.0/geometry-nodes`)"
+    },
+    {
+     "level": 3,
+     "title": "P9 \u2014 done (2026-12-08)"
+    },
+    {
+     "level": 3,
+     "title": "Honestly still not done in P9"
+    },
+    {
+     "level": 2,
+     "title": "v2.0 P10 slice 1 \u2014 Seam-based UV unwrap + texture baking (branch `kilnz/v2.0/uv-bake`)"
+    },
+    {
+     "level": 3,
+     "title": "P10 slice 1 \u2014 done (2026-12-08)"
+    },
+    {
+     "level": 3,
+     "title": "Honestly still not done in P10 slice 1"
+    },
+    {
+     "level": 2,
+     "title": "v2.0 P10 slice 2 \u2014 Retopology + sculpt + procedural noise textures (branch `kilnz/v2.0/retopo-sculpt`)"
+    },
+    {
+     "level": 3,
+     "title": "P10 slice 2 \u2014 done (2026-12-08)"
+    },
+    {
+     "level": 3,
+     "title": "Honestly still not done in P10 slice 2"
+    },
+    {
+     "level": 2,
+     "title": "v2.0 P11 slice 1 \u2014 Path tracer core (branch `kilnz/v2.0/path-tracer`)"
+    },
+    {
+     "level": 3,
+     "title": "Honestly still not done in P11 slice 1"
+    },
+    {
+     "level": 2,
+     "title": "v2.0 P11 slice 2 \u2014 Volumes, SSS, compositing, denoise, light baking, IBL (branch `kilnz/v2.0/render-complete`)"
+    },
+    {
+     "level": 3,
+     "title": "Honestly still not done in P11 slice 2 (and in v2.0)"
+    },
+    {
+     "level": 2,
+     "title": "v3.0 P13 slice 1 \u2014 P13 registry + Family A intent compiler (branch `kilnz/v3.0/ai-features-1`)"
+    },
+    {
+     "level": 3,
+     "title": "Honestly still not done in P13 slice 1"
+    },
+    {
+     "level": 2,
+     "title": "v3.0 P13 slice 2 \u2014 Family B self-verification (branch `kilnz/v3.0/ai-features-2`)"
+    },
+    {
+     "level": 3,
+     "title": "Honestly still not done in P13 slice 2"
+    },
+    {
+     "level": 2,
+     "title": "v3.0 P13 slice 3 \u2014 Family C provenance and determinism (branch `kilnz/v3.0/ai-features-3`)"
+    },
+    {
+     "level": 3,
+     "title": "Honestly still not done in P13 slice 3"
+    },
+    {
+     "level": 2,
+     "title": "v3.0 P13 slice 4 \u2014 Family D agent protocol (branch `kilnz/v3.0/ai-features-4`)"
+    },
+    {
+     "level": 3,
+     "title": "Honestly still not done in P13 slice 4"
+    },
+    {
+     "level": 2,
+     "title": "v3.0 P13 slice 6 \u2014 Family F verification as a service (branch `kilnz/v3.0/ai-features-6`)"
+    },
+    {
+     "level": 3,
+     "title": "Honestly still not done in P13 slice 6"
+    },
+    {
+     "level": 2,
+     "title": "v3.0 P13 slice 7 \u2014 Family G novel geometry intelligence (branch `kilnz/v3.0/ai-features-7`)"
+    },
+    {
+     "level": 3,
+     "title": "Honestly still not done in P13 slice 7"
+    },
+    {
+     "level": 2,
+     "title": "v3.0 P13 slice 5 \u2014 Family E generation strategy (branch `kilnz/v3.0/ai-features-5`)"
+    },
+    {
+     "level": 3,
+     "title": "Honestly still not done in P13 slice 5"
+    },
+    {
+     "level": 2,
+     "title": "v3.0 P13 slice 9 \u2014 Family I rigging and animation intelligence (branch `kilnz/v3.0/ai-features-9`)"
+    },
+    {
+     "level": 2,
+     "title": "P13 slice 9 \u2014 bugs found in the slice (all fixed at root cause)"
+    },
+    {
+     "level": 2,
+     "title": "P13 slice 9 \u2014 verification"
+    },
+    {
+     "level": 3,
+     "title": "Honestly still not done in P13 slice 9"
+    },
+    {
+     "level": 2,
+     "title": "v3.0 P13 slice 8 \u2014 Family H cross-engine interop (branch `kilnz/v3.0/ai-features-8`)"
+    },
+    {
+     "level": 2,
+     "title": "P13 slice 8 \u2014 bugs found in the slice (all fixed at root cause)"
+    },
+    {
+     "level": 2,
+     "title": "P13 slice 8 \u2014 verification"
+    },
+    {
+     "level": 3,
+     "title": "Honestly still not done in P13 slice 8"
+    },
+    {
+     "level": 2,
+     "title": "v3.0 P13 slice 10 \u2014 Family J mem20 substrate integration (branch `kilnz/v3.0/ai-features-10`)"
+    },
+    {
+     "level": 2,
+     "title": "v3.0 P13 slice 11 \u2014 Family K the MSPaint floor (branch `kilnz/v3.0/ai-features-11`)"
+    },
+    {
+     "level": 2,
+     "title": "v3.0 P13 slice 12 \u2014 Family L the generative pipeline layer (branch `kilnz/v3.0/ai-features-12`)"
+    },
+    {
+     "level": 2,
+     "title": "v3.0 P17 slice 1 \u2014 the brief-to-catalogue factory loop (branch `kilnz/v3.0/p17-1`)"
+    },
+    {
+     "level": 2,
+     "title": "P17 slice 1 \u2014 bugs found in the slice (all fixed at root cause)"
+    },
+    {
+     "level": 2,
+     "title": "P17 slice 1 \u2014 verification"
+    },
+    {
+     "level": 2,
+     "title": "v3.0 P17 slice 2 \u2014 placement, retry, game-test feedback, batch runs, video-engine shots (branch `kilnz/v3.0/p17-2`)"
+    },
+    {
+     "level": 2,
+     "title": "P17 slice 2 \u2014 bugs found in the slice (all fixed at root cause)"
+    },
+    {
+     "level": 2,
+     "title": "P17 slice 2 \u2014 verification"
+    },
+    {
+     "level": 2,
+     "title": "P17 \u2014 complete (slices 1\u20132)"
+    },
+    {
+     "level": 2,
+     "title": "v3.0 H17 Alembic \u2014 the last P13 feature (branch `kilnz/v3.0/h17-alembic`)"
+    },
+    {
+     "level": 2,
+     "title": "v4.0 P3 Interop, finished \u2014 STL + PLY (branch `kilnz/v4.0/p3-interop`)"
+    },
+    {
+     "level": 2,
+     "title": "v4.0 P4 Rigging finished + P5 Materials/PBR finished (branch `kilnz/v4.0/p4p5-rigging-materials`)"
+    },
+    {
+     "level": 2,
+     "title": "v4.0 slice 4 \u2014 P6 Animation, all of it (Dec 11, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v4.0 slice 5 \u2014 P8 Curves, text, metaballs, volumes, clouds (Dec 11, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v4.0 slice 6 \u2014 P12 Physics (Dec 11, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "FBX import translation fix (branch `kilnz/fix/fbx-import-translations`, Dec 11, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v4.0 slice 7 \u2014 P14 Sequencer + motion tracking (Dec 11, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v4.0 slice 8 \u2014 P15 FreeCAD tail (Dec 11, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v4.0 slice 9 \u2014 P16 MSPaint floor, agent-only (branch `kilnz/v4.0/p16-agent-floor`)"
+    },
+    {
+     "level": 2,
+     "title": "v4.0 slice 10 \u2014 beyond v3.0: collaborative agent modelling (branch `kilnz/v4.0/collab-journal`)"
+    },
+    {
+     "level": 2,
+     "title": "v4.0 slice 11 \u2014 beyond v3.0: public asset marketplace (branch `kilnz/v4.0/asset-marketplace`)"
+    },
+    {
+     "level": 2,
+     "title": "v4.0 slice 12 \u2014 beyond v3.0: manufacture-grade solid kernel (done, Dec 11, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v4.5 step 1 \u2014 merge Kilnz v4.0 into main + issue #545 (Dec 11, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v4.5 slice 2 \u2014 kernel ops: normal-strength, material-merge, slot-clear (Dec 11, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v4.5 slice 3 \u2014 import/export fixes (Dec 11, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v4.5 slice 4 \u2014 geometry fixes (Dec 11, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v4.5 slice 5 \u2014 render/physics/sequencer/tracking gaps (Dec 11, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v4.5 slice 6 \u2014 real CPU neural inference behind Family L (Dec 11, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v4.5 slice 7 \u2014 CI, install, docs, PyPI packaging, agent skill (Dec 11, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "Issue #584 \u2014 sculpt-build findings (Dec 12, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v4.5 slice 8 \u2014 beauty (Dec 12, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v5 slice 1 \u2014 lens viewport (Dec 12, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "#581 \u2014 engine memory OOM fix (Dec 12, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "Machine-readable docs evidence (Dec 12, 2026)"
+    }
+   ]
+  },
+  {
+   "path": "VISION.md",
+   "sha256": "0a0ff03edee6427f3d8c28b72b560edcfc9452d346f57eb8492f75910be1723a",
+   "lines": 237,
+   "sections": [
+    {
+     "level": 1,
+     "title": "mem20kilnz \u2014 Long-Term Vision"
+    },
+    {
+     "level": 2,
+     "title": "1. What Kilnz is actually for"
+    },
+    {
+     "level": 2,
+     "title": "2. Where it can win"
+    },
+    {
+     "level": 2,
+     "title": "3. What will kill it"
+    },
+    {
+     "level": 2,
+     "title": "4. The path I'd take"
+    },
+    {
+     "level": 3,
+     "title": "v1.5 \u2014 Diamond exports (now)"
+    },
+    {
+     "level": 3,
+     "title": "v2.0 \u2014 The kernel grows up"
+    },
+    {
+     "level": 3,
+     "title": "v3.0 \u2014 The autonomous asset factory"
+    },
+    {
+     "level": 3,
+     "title": "Beyond v3.0 \u2014 the part I will not pretend to schedule"
+    },
+    {
+     "level": 2,
+     "title": "5. What I'd ask Jesse to decide, and what I'd decide myself"
+    },
+    {
+     "level": 2,
+     "title": "6. The one-sentence version"
+    }
+   ]
+  },
+  {
+   "path": "docs/INSTALL.md",
+   "sha256": "780682fcbb00d4cb607c7123d0fb4a382ed80b2238533545c3e6fd4972ac1bae",
+   "lines": 116,
+   "sections": [
+    {
+     "level": 1,
+     "title": "Installing Kilnz"
+    },
+    {
+     "level": 2,
+     "title": "What you get"
+    },
+    {
+     "level": 2,
+     "title": "Platform support (honest matrix)"
+    },
+    {
+     "level": 2,
+     "title": "The curl installer"
+    },
+    {
+     "level": 2,
+     "title": "Neural generation weights"
+    },
+    {
+     "level": 2,
+     "title": "Source install (any platform with a C++ compiler)"
+    },
+    {
+     "level": 2,
+     "title": "Agent skill"
+    },
+    {
+     "level": 2,
+     "title": "Publish-day checklist (Jesse's go-aheads)"
+    }
+   ]
+  },
+  {
+   "path": "docs/ops/boolean-shell-accuracy-2026-12-09.md",
+   "sha256": "c5a9b0fb4a075a8e605d8035d4a6af50bda441eb535fa10c02f59355ef6b1162",
+   "lines": 39,
+   "sections": [
+    {
+     "level": 1,
+     "title": "Boolean shell accuracy (2026-12-09)"
+    },
+    {
+     "level": 2,
+     "title": "Finding"
+    },
+    {
+     "level": 2,
+     "title": "Fix"
+    },
+    {
+     "level": 2,
+     "title": "Measured"
+    },
+    {
+     "level": 2,
+     "title": "Open"
+    },
+    {
+     "level": 2,
+     "title": "Convergence note"
+    }
+   ]
+  },
+  {
+   "path": "engine/README.md",
+   "sha256": "6fe315581a8a728c358fd207d84a50b823792919b66a635ff47b380aa8dcbf60",
+   "lines": 293,
+   "sections": [
+    {
+     "level": 1,
+     "title": "kiln"
+    },
+    {
+     "level": 2,
+     "title": "Why this shape"
+    },
+    {
+     "level": 2,
+     "title": "Quick start (headless, any Linux)"
+    },
+    {
+     "level": 2,
+     "title": "Anti-aliasing: `--samples N`"
+    },
+    {
+     "level": 2,
+     "title": "Contact shadows and ambient occlusion"
+    },
+    {
+     "level": 3,
+     "title": "Cost"
+    },
+    {
+     "level": 2,
+     "title": "Baked previews in an export: `--glb-preview`"
+    },
+    {
+     "level": 2,
+     "title": "Machine interface: `kiln --rpc`"
+    },
+    {
+     "level": 2,
+     "title": "GUI (Vulkan + Dear ImGui)"
+    },
+    {
+     "level": 2,
+     "title": "Language model"
+    },
+    {
+     "level": 2,
+     "title": "Ops DSL"
+    },
+    {
+     "level": 2,
+     "title": "Layout"
+    },
+    {
+     "level": 2,
+     "title": "License"
+    }
+   ]
+  },
+  {
+   "path": "engine/docs/RPC.md",
+   "sha256": "6f62d8ee2638fbb4ba8883e7bb180b287d7e818e070c9e9f3ad01586de80c4e2",
+   "lines": 941,
+   "sections": [
+    {
+     "level": 1,
+     "title": "kiln machine interface \u2014 JSON-RPC 2.0 over stdio"
+    },
+    {
+     "level": 2,
+     "title": "Why this shape"
+    },
+    {
+     "level": 2,
+     "title": "Framing"
+    },
+    {
+     "level": 2,
+     "title": "Message shapes"
+    },
+    {
+     "level": 3,
+     "title": "Request"
+    },
+    {
+     "level": 3,
+     "title": "Success response"
+    },
+    {
+     "level": 3,
+     "title": "Failure response"
+    },
+    {
+     "level": 2,
+     "title": "Methods"
+    },
+    {
+     "level": 2,
+     "title": "Op reference"
+    },
+    {
+     "level": 2,
+     "title": "Render quality: `--samples`"
+    },
+    {
+     "level": 2,
+     "title": "Error codes"
+    },
+    {
+     "level": 2,
+     "title": "Worked example"
+    },
+    {
+     "level": 3,
+     "title": "The same thing as raw protocol lines"
+    },
+    {
+     "level": 2,
+     "title": "Client, not a second implementation"
+    },
+    {
+     "level": 2,
+     "title": "Verification"
+    }
+   ]
+  },
+  {
+   "path": "failures.md",
+   "sha256": "c1fad86657fa40cffbdd866346616a29fdaa29bf1684fc6864134c36696775ec",
+   "lines": 124,
+   "sections": [
+    {
+     "level": 1,
+     "title": "KilNZ failures and rejected approaches"
+    },
+    {
+     "level": 2,
+     "title": "1. Quadric edge collapse decimation (2026-09-27)"
+    },
+    {
+     "level": 2,
+     "title": "2. Point-in-triangle rasterization (2026-09-27)"
+    },
+    {
+     "level": 2,
+     "title": "3. Marching cubes for surface extraction (2026-09-27)"
+    },
+    {
+     "level": 2,
+     "title": "4. Hand-reasoned quad winding per edge axis (2026-09-27)"
+    },
+    {
+     "level": 2,
+     "title": "5. One-cell shell treated as not solid (2026-09-27)"
+    },
+    {
+     "level": 2,
+     "title": "6. Decimation by face count alone (2026-09-27)"
+    },
+    {
+     "level": 2,
+     "title": "7. Remesh to a target face count by guessing the resolution (2026-09-27)"
+    },
+    {
+     "level": 2,
+     "title": "8. Skin weights in memory only (2026-09-27)"
+    },
+    {
+     "level": 2,
+     "title": "9. Bones only from import (2026-09-27)"
+    },
+    {
+     "level": 2,
+     "title": "10. Boolean in local space (2026-09-27)"
+    },
+    {
+     "level": 2,
+     "title": "11. Sphere intersection by binary field (2026-09-27)"
+    },
+    {
+     "level": 2,
+     "title": "12. Sphere difference by binary field (2026-09-27)"
+    },
+    {
+     "level": 2,
+     "title": "13. Fixing the four inverted primitives one by one (2026-12-04)"
+    },
+    {
+     "level": 2,
+     "title": "14. Overwriting the shell state with interior/exterior (2026-12-09)"
+    },
+    {
+     "level": 2,
+     "title": "15. Majority vote alone to close the surface (2026-12-09)"
+    },
+    {
+     "level": 2,
+     "title": "16. Speck removal to close the surface (2026-12-09)"
+    }
+   ]
+  },
+  {
+   "path": "mem20kilnz/skills/kilnz/SKILL.md",
+   "sha256": "32c3059ef86efc691545bb5a013614c7e1c0fa2665139cf639c5b38384e72c74",
+   "lines": 146,
+   "sections": [
+    {
+     "level": 1,
+     "title": "Kilnz \u2014 3D modelling for agents"
+    },
+    {
+     "level": 2,
+     "title": "Install (one command)"
+    },
+    {
+     "level": 2,
+     "title": "Discover the live surface"
+    },
+    {
+     "level": 2,
+     "title": "The five rules"
+    },
+    {
+     "level": 2,
+     "title": "Standard workflow"
+    },
+    {
+     "level": 2,
+     "title": "Neural generation (honest boundaries)"
+    },
+    {
+     "level": 2,
+     "title": "Recipes"
+    },
+    {
+     "level": 2,
+     "title": "Anti-patterns"
+    },
+    {
+     "level": 2,
+     "title": "When Kilnz refuses"
+    }
+   ]
+  },
+  {
+   "path": "skills/kilnz/SKILL.md",
+   "sha256": "32c3059ef86efc691545bb5a013614c7e1c0fa2665139cf639c5b38384e72c74",
+   "lines": 146,
+   "sections": [
+    {
+     "level": 1,
+     "title": "Kilnz \u2014 3D modelling for agents"
+    },
+    {
+     "level": 2,
+     "title": "Install (one command)"
+    },
+    {
+     "level": 2,
+     "title": "Discover the live surface"
+    },
+    {
+     "level": 2,
+     "title": "The five rules"
+    },
+    {
+     "level": 2,
+     "title": "Standard workflow"
+    },
+    {
+     "level": 2,
+     "title": "Neural generation (honest boundaries)"
+    },
+    {
+     "level": 2,
+     "title": "Recipes"
+    },
+    {
+     "level": 2,
+     "title": "Anti-patterns"
+    },
+    {
+     "level": 2,
+     "title": "When Kilnz refuses"
+    }
+   ]
+  }
+ ]
+}

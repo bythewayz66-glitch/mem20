@@ -1,0 +1,151 @@
+{
+ "audience": "agents only",
+ "entry_points": {
+  "docs_index": {
+   "file": "docs_index.json",
+   "note": "structured index of all Kilnz docs with source hashes"
+  },
+  "dsl": {
+   "command": "engine/kiln <script.kiln>",
+   "note": "same-name verbs for ops"
+  },
+  "features": {
+   "file": "features.json",
+   "note": "full op surface, generated, drift-guarded"
+  },
+  "rpc": {
+   "command": "engine/kiln --rpc",
+   "protocol": "JSON-RPC 2.0, one JSON object per line on stdin/stdout",
+   "methods_note": "render/export/save/open/ping/initialize/shutdown are RPC methods, not ops; ops go through apply_op"
+  }
+ },
+ "note": "Machine-readable workflows. Every step verified by tools/verify_usage.py against the built engine; expected fields are assertions, not prose.",
+ "schema": "kilnz.usage/1",
+ "workflows": [
+  {
+   "goal": "primitive to critiqued, lens-checked, exported model",
+   "id": "first_model",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "name": "Crate",
+      "op": "create",
+      "primitive": "cube",
+      "size": [
+       1,
+       1,
+       1
+      ],
+      "translation": [
+       0,
+       0.5,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "beauty_critique",
+      "target": "Crate"
+     },
+     "expect_data_keys": [
+      "beauty_score"
+     ],
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "lens_contour",
+      "target": "Crate"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "view_preset",
+      "preset": "three_quarter"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "pixel_measure"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "export_obj",
+      "path": "/tmp/kilnz-usage-crate.obj"
+     },
+     "expect_ok": true
+    }
+   ]
+  },
+  {
+   "goal": "named refusals, never silent failure",
+   "id": "refusal_handling",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "beauty_critique",
+      "target": "NoSuchPart"
+     },
+     "expect_error_contains": "no mesh",
+     "expect_ok": false
+    },
+    {
+     "call": {
+      "op": "lens_ghost"
+     },
+     "expect_ok": false
+    }
+   ]
+  },
+  {
+   "goal": "undo across the session",
+   "id": "undo_total",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "name": "Ball",
+      "op": "create",
+      "primitive": "sphere"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "undo"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "redo"
+     },
+     "expect_ok": true
+    }
+   ]
+  }
+ ]
+}

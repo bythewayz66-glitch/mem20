@@ -1,0 +1,6168 @@
+{
+ "schema": "kilnz.features/1",
+ "audience": "agents only",
+ "generated_by": "tools/gen_machine_docs.py",
+ "op_count": 562,
+ "ai_only_measured_count": 292,
+ "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops); per-op table not in repo",
+ "ai_only_north_star": 1000,
+ "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
+ "ops": [
+  {
+   "op": "new",
+   "family": "Session & history",
+   "dsl_verb": "new",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "undo",
+   "family": "Session & history",
+   "dsl_verb": "undo",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "redo",
+   "family": "Session & history",
+   "dsl_verb": "redo",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "create",
+   "family": "Objects",
+   "dsl_verb": "create",
+   "parameters": [
+    "primitive"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "delete",
+   "family": "Objects",
+   "dsl_verb": "delete",
+   "parameters": [
+    "target"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "duplicate",
+   "family": "Objects",
+   "dsl_verb": "duplicate",
+   "parameters": [
+    "target"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rename",
+   "family": "Objects",
+   "dsl_verb": "rename",
+   "parameters": [
+    "target",
+    "to"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "select",
+   "family": "Objects",
+   "dsl_verb": "select",
+   "parameters": [
+    "target",
+    "id"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mode",
+   "family": "Objects",
+   "dsl_verb": "mode",
+   "parameters": [
+    "mode"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "parent",
+   "family": "Objects",
+   "dsl_verb": "parent",
+   "parameters": [
+    "target",
+    "parent"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "move",
+   "family": "Transforms & materials",
+   "dsl_verb": "move",
+   "parameters": [
+    "target",
+    "translation"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "set_translation",
+   "family": "Transforms & materials",
+   "dsl_verb": "set_translation",
+   "parameters": [
+    "target",
+    "translation"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "translate",
+   "family": "Transforms & materials",
+   "dsl_verb": "translate",
+   "parameters": [
+    "target",
+    "delta",
+    "delta"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rotate",
+   "family": "Transforms & materials",
+   "dsl_verb": "rotate",
+   "parameters": [
+    "target",
+    "rotation",
+    "delta"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "set_rotation",
+   "family": "Transforms & materials",
+   "dsl_verb": "set_rotation",
+   "parameters": [
+    "target",
+    "rotation",
+    "delta"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "scale",
+   "family": "Transforms & materials",
+   "dsl_verb": "scale",
+   "parameters": [
+    "target",
+    "scale",
+    "delta"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "set_scale",
+   "family": "Transforms & materials",
+   "dsl_verb": "set_scale",
+   "parameters": [
+    "target",
+    "scale",
+    "delta"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "color",
+   "family": "Transforms & materials",
+   "dsl_verb": "color",
+   "parameters": [
+    "target",
+    "albedo",
+    "roughness",
+    "metallic",
+    "emission",
+    "sss",
+    "sss_scale",
+    "opacity",
+    "alpha_mode"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "set_material",
+   "family": "Transforms & materials",
+   "dsl_verb": "set_material",
+   "parameters": [
+    "target",
+    "albedo",
+    "roughness",
+    "metallic",
+    "emission",
+    "sss",
+    "sss_scale",
+    "opacity",
+    "alpha_mode"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "apply",
+   "family": "Transforms & materials",
+   "dsl_verb": "apply",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "select_faces",
+   "family": "Selection",
+   "dsl_verb": "select_faces",
+   "parameters": [
+    "target",
+    "region"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "select_edges",
+   "family": "Selection",
+   "dsl_verb": "select_edges",
+   "parameters": [
+    "region",
+    "axis"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "select_verts",
+   "family": "Selection",
+   "dsl_verb": "select_verts",
+   "parameters": [
+    "region"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "select_vertices",
+   "family": "Selection",
+   "dsl_verb": "select_vertices",
+   "parameters": [
+    "region"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "select_edge_loop",
+   "family": "Selection",
+   "dsl_verb": "select_edge_loop",
+   "parameters": [
+    "region",
+    "axis"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "select_edge_ring",
+   "family": "Selection",
+   "dsl_verb": "select_edge_ring",
+   "parameters": [
+    "region",
+    "axis"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "grow",
+   "family": "Selection",
+   "dsl_verb": "grow",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "select_more",
+   "family": "Selection",
+   "dsl_verb": "select_more",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "invert",
+   "family": "Selection",
+   "dsl_verb": "invert",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "linked",
+   "family": "Selection",
+   "dsl_verb": "linked",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "extrude",
+   "family": "Mesh editing",
+   "dsl_verb": "extrude",
+   "parameters": [
+    "amount"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "inset",
+   "family": "Mesh editing",
+   "dsl_verb": "inset",
+   "parameters": [
+    "amount"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "bevel",
+   "family": "Mesh editing",
+   "dsl_verb": "bevel",
+   "parameters": [
+    "amount"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "loop_cut",
+   "family": "Mesh editing",
+   "dsl_verb": "loop_cut",
+   "parameters": [
+    "cuts",
+    "axis"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "loopcut",
+   "family": "Mesh editing",
+   "dsl_verb": "loopcut",
+   "parameters": [
+    "cuts",
+    "axis"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "delete_faces",
+   "family": "Mesh editing",
+   "dsl_verb": "delete_faces",
+   "parameters": [
+    "region"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "subdivide",
+   "family": "Mesh editing",
+   "dsl_verb": "subdivide",
+   "parameters": [
+    "cuts",
+    "region"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "subdiv",
+   "family": "Mesh editing",
+   "dsl_verb": "subdiv",
+   "parameters": [
+    "cuts",
+    "region"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "merge",
+   "family": "Mesh editing",
+   "dsl_verb": "merge",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "weld",
+   "family": "Mesh editing",
+   "dsl_verb": "weld",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "weld_distance",
+   "family": "Mesh editing",
+   "dsl_verb": "weld_distance",
+   "parameters": [
+    "distance"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "fill",
+   "family": "Mesh editing",
+   "dsl_verb": "fill",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mirror",
+   "family": "Mesh editing",
+   "dsl_verb": "mirror",
+   "parameters": [
+    "axis"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "solidify",
+   "family": "Mesh editing",
+   "dsl_verb": "solidify",
+   "parameters": [
+    "thickness"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "array",
+   "family": "Mesh editing",
+   "dsl_verb": "array",
+   "parameters": [
+    "count",
+    "axis",
+    "spacing",
+    "offset"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "spin",
+   "family": "Mesh editing",
+   "dsl_verb": "spin",
+   "parameters": [
+    "steps",
+    "angle",
+    "axis"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "bridge",
+   "family": "Mesh editing",
+   "dsl_verb": "bridge",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "join",
+   "family": "Mesh editing",
+   "dsl_verb": "join",
+   "parameters": [
+    "other"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ground",
+   "family": "Mesh editing",
+   "dsl_verb": "ground",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "to_ground",
+   "family": "Mesh editing",
+   "dsl_verb": "to_ground",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "origin",
+   "family": "Mesh editing",
+   "dsl_verb": "origin",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "triangulate",
+   "family": "Mesh editing",
+   "dsl_verb": "triangulate",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "poke",
+   "family": "Mesh editing",
+   "dsl_verb": "poke",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "flip",
+   "family": "Mesh editing",
+   "dsl_verb": "flip",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "flip_normals",
+   "family": "Mesh editing",
+   "dsl_verb": "flip_normals",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "dissolve",
+   "family": "Mesh editing",
+   "dsl_verb": "dissolve",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "duplicate_faces",
+   "family": "Mesh editing",
+   "dsl_verb": "duplicate_faces",
+   "parameters": [
+    "amount"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "separate",
+   "family": "Mesh editing",
+   "dsl_verb": "separate",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "smooth",
+   "family": "Mesh editing",
+   "dsl_verb": "smooth",
+   "parameters": [
+    "factor",
+    "iters",
+    "iterations"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "push",
+   "family": "Mesh editing",
+   "dsl_verb": "push",
+   "parameters": [
+    "amount"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "sphere",
+   "family": "Mesh editing",
+   "dsl_verb": "sphere",
+   "parameters": [
+    "factor"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "to_sphere",
+   "family": "Mesh editing",
+   "dsl_verb": "to_sphere",
+   "parameters": [
+    "factor"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "flatten",
+   "family": "Mesh editing",
+   "dsl_verb": "flatten",
+   "parameters": [
+    "axis"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "randomize",
+   "family": "Mesh editing",
+   "dsl_verb": "randomize",
+   "parameters": [
+    "amount"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "bisect",
+   "family": "Mesh editing",
+   "dsl_verb": "bisect",
+   "parameters": [
+    "axis",
+    "distance"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "snap",
+   "family": "Mesh editing",
+   "dsl_verb": "snap",
+   "parameters": [
+    "grid"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "split",
+   "family": "Mesh editing",
+   "dsl_verb": "split",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "connect",
+   "family": "Mesh editing",
+   "dsl_verb": "connect",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rig",
+   "family": "Rigging & animation",
+   "dsl_verb": "rig",
+   "parameters": [
+    "kind"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "bind",
+   "family": "Rigging & animation",
+   "dsl_verb": "bind",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "pose",
+   "family": "Rigging & animation",
+   "dsl_verb": "pose",
+   "parameters": [
+    "target",
+    "rotation"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rest",
+   "family": "Rigging & animation",
+   "dsl_verb": "rest",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "shape",
+   "family": "Rigging & animation",
+   "dsl_verb": "shape",
+   "parameters": [
+    "name",
+    "value"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "control_rig",
+   "family": "Rigging & animation",
+   "dsl_verb": "control_rig",
+   "parameters": [
+    "mode"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "control_drive",
+   "family": "Rigging & animation",
+   "dsl_verb": "control_drive",
+   "parameters": [
+    "control",
+    "translation",
+    "rotation"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "constraint_add",
+   "family": "Rigging & animation",
+   "dsl_verb": "constraint_add",
+   "parameters": [
+    "type"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "constraint_apply",
+   "family": "Rigging & animation",
+   "dsl_verb": "constraint_apply",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "foot_plant",
+   "family": "Rigging & animation",
+   "dsl_verb": "foot_plant",
+   "parameters": [
+    "target",
+    "feet",
+    "ground"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "weight_cleanup",
+   "family": "Rigging & animation",
+   "dsl_verb": "weight_cleanup",
+   "parameters": [
+    "target",
+    "mode"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rig_check",
+   "family": "Rigging & animation",
+   "dsl_verb": "rig_check",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mocap_import",
+   "family": "Rigging & animation",
+   "dsl_verb": "mocap_import",
+   "parameters": [
+    "path"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lod",
+   "family": "Level of detail",
+   "dsl_verb": "lod",
+   "parameters": [
+    "level",
+    "level"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "export_lods",
+   "family": "Level of detail",
+   "dsl_verb": "export_lods",
+   "parameters": [
+    "path",
+    "format",
+    "glb",
+    "fbx",
+    "obj",
+    "glb",
+    "levels"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "solid_create",
+   "family": "B-Rep solids (v2.0 P7 slice 1)",
+   "dsl_verb": "solid_create",
+   "parameters": [
+    "primitive"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "solid_boolean",
+   "family": "B-Rep solids (v2.0 P7 slice 1)",
+   "dsl_verb": "solid_boolean",
+   "parameters": [
+    "a",
+    "b",
+    "mode"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "solid_volume",
+   "family": "B-Rep solids (v2.0 P7 slice 1)",
+   "dsl_verb": "solid_volume",
+   "parameters": [
+    "solid",
+    "name"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "solid_check",
+   "family": "B-Rep solids (v2.0 P7 slice 1)",
+   "dsl_verb": "solid_check",
+   "parameters": [
+    "solid",
+    "name"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "solid_tessellate",
+   "family": "B-Rep solids (v2.0 P7 slice 1)",
+   "dsl_verb": "solid_tessellate",
+   "parameters": [
+    "solid",
+    "name",
+    "target"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "solid_from_mesh",
+   "family": "B-Rep solids (v2.0 P7 slice 1)",
+   "dsl_verb": "solid_from_mesh",
+   "parameters": [
+    "target",
+    "name"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "solid_fillet",
+   "family": "B-Rep solids (v2.0 P7 slice 1)",
+   "dsl_verb": "solid_fillet",
+   "parameters": [
+    "solid",
+    "name",
+    "radius",
+    "edges",
+    "all",
+    "edge",
+    "edge",
+    "edge",
+    "segments",
+    "result"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "nurbs_curve",
+   "family": "NURBS curves and surfaces (v2.0 P7 slice 2)",
+   "dsl_verb": "nurbs_curve",
+   "parameters": [
+    "name",
+    "degree",
+    "points",
+    "knots",
+    "weights"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "nurbs_circle",
+   "family": "NURBS curves and surfaces (v2.0 P7 slice 2)",
+   "dsl_verb": "nurbs_circle",
+   "parameters": [
+    "name",
+    "center",
+    "radius",
+    "axis"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "nurbs_surface",
+   "family": "NURBS curves and surfaces (v2.0 P7 slice 2)",
+   "dsl_verb": "nurbs_surface",
+   "parameters": [
+    "name",
+    "degree_u",
+    "degree_v",
+    "points",
+    "knots_u",
+    "knots_v",
+    "weights"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "nurbs_eval",
+   "family": "NURBS curves and surfaces (v2.0 P7 slice 2)",
+   "dsl_verb": "nurbs_eval",
+   "parameters": [
+    "target",
+    "u",
+    "v"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "loft",
+   "family": "NURBS curves and surfaces (v2.0 P7 slice 2)",
+   "dsl_verb": "loft",
+   "parameters": [
+    "profiles",
+    "name",
+    "target",
+    "nu",
+    "nv"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "sweep",
+   "family": "NURBS curves and surfaces (v2.0 P7 slice 2)",
+   "dsl_verb": "sweep",
+   "parameters": [
+    "profile",
+    "path_curve",
+    "name",
+    "stations",
+    "target",
+    "nu",
+    "nv"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "revolve",
+   "family": "NURBS curves and surfaces (v2.0 P7 slice 2)",
+   "dsl_verb": "revolve",
+   "parameters": [
+    "profile",
+    "name",
+    "target",
+    "nu",
+    "nv"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "sketch_create",
+   "family": "Sketch constraint solver (v2.0 P7 slice 4, the final P7 slice)",
+   "dsl_verb": "sketch_create",
+   "parameters": [
+    "name"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "sketch_add",
+   "family": "Sketch constraint solver (v2.0 P7 slice 4, the final P7 slice)",
+   "dsl_verb": "sketch_add",
+   "parameters": [
+    "sketch",
+    "kind"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "sketch_constrain",
+   "family": "Sketch constraint solver (v2.0 P7 slice 4, the final P7 slice)",
+   "dsl_verb": "sketch_constrain",
+   "parameters": [
+    "sketch",
+    "type"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "sketch_solve",
+   "family": "Sketch constraint solver (v2.0 P7 slice 4, the final P7 slice)",
+   "dsl_verb": "sketch_solve",
+   "parameters": [
+    "sketch"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "sketch_report",
+   "family": "Sketch constraint solver (v2.0 P7 slice 4, the final P7 slice)",
+   "dsl_verb": "sketch_report",
+   "parameters": [
+    "sketch"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "sketch_extrude",
+   "family": "Sketch constraint solver (v2.0 P7 slice 4, the final P7 slice)",
+   "dsl_verb": "sketch_extrude",
+   "parameters": [
+    "sketch",
+    "depth",
+    "chord_tol",
+    "result"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "modifier_add",
+   "family": "Modifiers (v2.0 P9 slice 1)",
+   "dsl_verb": "modifier_add",
+   "parameters": [
+    "target",
+    "mesh",
+    "type"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "modifier_remove",
+   "family": "Modifiers (v2.0 P9 slice 1)",
+   "dsl_verb": "modifier_remove",
+   "parameters": [
+    "target",
+    "mesh",
+    "name",
+    "index"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "modifier_set",
+   "family": "Modifiers (v2.0 P9 slice 1)",
+   "dsl_verb": "modifier_set",
+   "parameters": [
+    "target",
+    "mesh",
+    "name",
+    "index",
+    "axis",
+    "enabled",
+    "count",
+    "offset",
+    "enabled",
+    "amount",
+    "edges",
+    "enabled"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "modifier_move",
+   "family": "Modifiers (v2.0 P9 slice 1)",
+   "dsl_verb": "modifier_move",
+   "parameters": [
+    "target",
+    "mesh",
+    "name",
+    "index",
+    "to"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "modifier_eval",
+   "family": "Modifiers (v2.0 P9 slice 1)",
+   "dsl_verb": "modifier_eval",
+   "parameters": [
+    "target",
+    "mesh"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "modifier_apply",
+   "family": "Modifiers (v2.0 P9 slice 1)",
+   "dsl_verb": "modifier_apply",
+   "parameters": [
+    "target",
+    "mesh",
+    "name",
+    "index"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "light_add",
+   "family": "Camera",
+   "dsl_verb": "light_add",
+   "parameters": [
+    "type"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "light_set",
+   "family": "Camera",
+   "dsl_verb": "light_set",
+   "parameters": [
+    "target",
+    "id",
+    "type",
+    "color",
+    "intensity",
+    "range",
+    "angle",
+    "translation",
+    "rotation"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "light_report",
+   "family": "Camera",
+   "dsl_verb": "light_report",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "import",
+   "family": "Camera",
+   "dsl_verb": "import",
+   "parameters": [
+    "path",
+    "replace",
+    "auto_weld"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "import_gltf",
+   "family": "Camera",
+   "dsl_verb": "import_gltf",
+   "parameters": [
+    "path",
+    "replace",
+    "auto_weld"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "import_obj",
+   "family": "Camera",
+   "dsl_verb": "import_obj",
+   "parameters": [
+    "path",
+    "replace"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "import_fbx",
+   "family": "Camera",
+   "dsl_verb": "import_fbx",
+   "parameters": [
+    "path",
+    "replace",
+    "auto_weld"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "export_obj",
+   "family": "Camera",
+   "dsl_verb": "export_obj",
+   "parameters": [
+    "path"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "export_fbx",
+   "family": "Camera",
+   "dsl_verb": "export_fbx",
+   "parameters": [
+    "path"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "texture_import",
+   "family": "Textures",
+   "dsl_verb": "texture_import",
+   "parameters": [
+    "path",
+    "slot"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "set_texture",
+   "family": "Textures",
+   "dsl_verb": "set_texture",
+   "parameters": [
+    "texture",
+    "slot",
+    "material",
+    "target",
+    "texcoord"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "texture_create",
+   "family": "Textures",
+   "dsl_verb": "texture_create",
+   "parameters": [
+    "name",
+    "kind"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_box",
+   "family": "Textures",
+   "dsl_verb": "uv_box",
+   "parameters": [
+    "target",
+    "scale"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_planar",
+   "family": "Textures",
+   "dsl_verb": "uv_planar",
+   "parameters": [
+    "target",
+    "axis"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "normal_strength",
+   "family": "Textures",
+   "dsl_verb": "normal_strength",
+   "parameters": [
+    "material",
+    "target",
+    "scale",
+    "target_mean_deg"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "material_merge",
+   "family": "Textures",
+   "dsl_verb": "material_merge",
+   "parameters": [
+    "into",
+    "from"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "slot_clear",
+   "family": "Textures",
+   "dsl_verb": "slot_clear",
+   "parameters": [
+    "material",
+    "target",
+    "slot"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_unwrap",
+   "family": "Textures",
+   "dsl_verb": "uv_unwrap",
+   "parameters": [
+    "target",
+    "seams",
+    "padding"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_report",
+   "family": "Textures",
+   "dsl_verb": "uv_report",
+   "parameters": [
+    "target"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "texture_bake",
+   "family": "Textures",
+   "dsl_verb": "texture_bake",
+   "parameters": [
+    "target",
+    "source",
+    "size",
+    "slot",
+    "base_color",
+    "filter"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "decimate",
+   "family": "Mesh editing",
+   "dsl_verb": "decimate",
+   "parameters": [
+    "ratio",
+    "method"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "shade_smooth",
+   "family": "Mesh editing",
+   "dsl_verb": "shade_smooth",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "shade_flat",
+   "family": "Mesh editing",
+   "dsl_verb": "shade_flat",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "recalc_normals",
+   "family": "Mesh editing",
+   "dsl_verb": "recalc_normals",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "separate_parts",
+   "family": "Mesh editing",
+   "dsl_verb": "separate_parts",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "separate_loose",
+   "family": "Mesh editing",
+   "dsl_verb": "separate_loose",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "subsurf",
+   "family": "Mesh editing",
+   "dsl_verb": "subsurf",
+   "parameters": [
+    "levels",
+    "amount"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "subdivide_surface",
+   "family": "Mesh editing",
+   "dsl_verb": "subdivide_surface",
+   "parameters": [
+    "levels",
+    "amount"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "catmull_clark",
+   "family": "Mesh editing",
+   "dsl_verb": "catmull_clark",
+   "parameters": [
+    "levels",
+    "amount"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "wireframe",
+   "family": "Mesh editing",
+   "dsl_verb": "wireframe",
+   "parameters": [
+    "thickness",
+    "amount"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "shrinkwrap",
+   "family": "Mesh editing",
+   "dsl_verb": "shrinkwrap",
+   "parameters": [
+    "target",
+    "weight"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "boolean",
+   "family": "Mesh editing",
+   "dsl_verb": "boolean",
+   "parameters": [
+    "mode"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "remesh",
+   "family": "Mesh editing",
+   "dsl_verb": "remesh",
+   "parameters": [
+    "target",
+    "resolution"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "displace",
+   "family": "Mesh editing",
+   "dsl_verb": "displace",
+   "parameters": [
+    "amplitude",
+    "frequency",
+    "seed",
+    "octaves",
+    "direction",
+    "normal"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "skin",
+   "family": "Rigging & animation",
+   "dsl_verb": "skin",
+   "parameters": [
+    "bones"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "retopo",
+   "family": "Mesh editing",
+   "dsl_verb": "retopo",
+   "parameters": [
+    "target",
+    "count",
+    "target",
+    "max_planarity"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "sculpt",
+   "family": "Mesh editing",
+   "dsl_verb": "sculpt",
+   "parameters": [
+    "target",
+    "brush"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "render_pathtrace",
+   "family": "Camera",
+   "dsl_verb": "render_pathtrace",
+   "parameters": [
+    "path",
+    "width",
+    "height",
+    "samples",
+    "bounces",
+    "seed",
+    "exposure",
+    "passes",
+    "depth_far"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "env_set",
+   "family": "Camera",
+   "dsl_verb": "env_set",
+   "parameters": [
+    "mode"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "fog_set",
+   "family": "Camera",
+   "dsl_verb": "fog_set",
+   "parameters": [
+    "density",
+    "albedo",
+    "g"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "render_compose",
+   "family": "Camera",
+   "dsl_verb": "render_compose",
+   "parameters": [
+    "path",
+    "diffuse",
+    "specular",
+    "emission"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "render_denoise",
+   "family": "Camera",
+   "dsl_verb": "render_denoise",
+   "parameters": [
+    "path",
+    "out",
+    "radius",
+    "sigma_space",
+    "sigma_color"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "light_bake",
+   "family": "Camera",
+   "dsl_verb": "light_bake",
+   "parameters": [
+    "target",
+    "size",
+    "name",
+    "path"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "clip_create",
+   "family": "Rigging & animation",
+   "dsl_verb": "clip_create",
+   "parameters": [
+    "name",
+    "fps"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "clip_list",
+   "family": "Rigging & animation",
+   "dsl_verb": "clip_list",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "clip_set",
+   "family": "Rigging & animation",
+   "dsl_verb": "clip_set",
+   "parameters": [
+    "name"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "clip_delete",
+   "family": "Rigging & animation",
+   "dsl_verb": "clip_delete",
+   "parameters": [
+    "name"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "key",
+   "family": "Rigging & animation",
+   "dsl_verb": "key",
+   "parameters": [
+    "target",
+    "frame",
+    "channel"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "retarget",
+   "family": "Rigging & animation",
+   "dsl_verb": "retarget",
+   "parameters": [
+    "clip",
+    "map"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ease_eval",
+   "family": "Rigging & animation",
+   "dsl_verb": "ease_eval",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "curve_report",
+   "family": "Rigging & animation",
+   "dsl_verb": "curve_report",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "curve_edit",
+   "family": "Rigging & animation",
+   "dsl_verb": "curve_edit",
+   "parameters": [
+    "action"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "driver_add",
+   "family": "Rigging & animation",
+   "dsl_verb": "driver_add",
+   "parameters": [
+    "name",
+    "source",
+    "target",
+    "source_channel",
+    "target_channel"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "driver_remove",
+   "family": "Rigging & animation",
+   "dsl_verb": "driver_remove",
+   "parameters": [
+    "name"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "driver_report",
+   "family": "Rigging & animation",
+   "dsl_verb": "driver_report",
+   "parameters": [
+    "name"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "driver_eval",
+   "family": "Rigging & animation",
+   "dsl_verb": "driver_eval",
+   "parameters": [
+    "name"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "nla_add",
+   "family": "Rigging & animation",
+   "dsl_verb": "nla_add",
+   "parameters": [
+    "name",
+    "clip",
+    "start",
+    "repeat",
+    "weight",
+    "fade_in",
+    "fade_out",
+    "blend"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "nla_remove",
+   "family": "Rigging & animation",
+   "dsl_verb": "nla_remove",
+   "parameters": [
+    "name",
+    "name",
+    "start",
+    "repeat",
+    "weight",
+    "blend",
+    "enabled",
+    "move"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "nla_set",
+   "family": "Rigging & animation",
+   "dsl_verb": "nla_set",
+   "parameters": [
+    "name",
+    "name",
+    "start",
+    "repeat",
+    "weight",
+    "blend",
+    "enabled",
+    "move"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "nla_report",
+   "family": "Rigging & animation",
+   "dsl_verb": "nla_report",
+   "parameters": [
+    "name",
+    "name",
+    "start",
+    "repeat",
+    "weight",
+    "blend",
+    "enabled",
+    "move"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "anim_bake",
+   "family": "Rigging & animation",
+   "dsl_verb": "anim_bake",
+   "parameters": [
+    "name",
+    "source"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_path",
+   "family": "Rigging & animation",
+   "dsl_verb": "motion_path",
+   "parameters": [
+    "target",
+    "name",
+    "waypoints",
+    "frames",
+    "start",
+    "closed",
+    "ease",
+    "face_direction",
+    "fps"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "text_create",
+   "family": "Curves, text, metaballs, volumes, clouds (v4.0 P8)",
+   "dsl_verb": "text_create",
+   "parameters": [
+    "text",
+    "name",
+    "size",
+    "depth"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "metaball_create",
+   "family": "Curves, text, metaballs, volumes, clouds (v4.0 P8)",
+   "dsl_verb": "metaball_create",
+   "parameters": [
+    "name",
+    "threshold",
+    "balls"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "metaball_add",
+   "family": "Curves, text, metaballs, volumes, clouds (v4.0 P8)",
+   "dsl_verb": "metaball_add",
+   "parameters": [
+    "set",
+    "center",
+    "radius",
+    "strength"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "metaball_field",
+   "family": "Curves, text, metaballs, volumes, clouds (v4.0 P8)",
+   "dsl_verb": "metaball_field",
+   "parameters": [
+    "set",
+    "point"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "metaball_polygonize",
+   "family": "Curves, text, metaballs, volumes, clouds (v4.0 P8)",
+   "dsl_verb": "metaball_polygonize",
+   "parameters": [
+    "set",
+    "resolution"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cloud_create",
+   "family": "Curves, text, metaballs, volumes, clouds (v4.0 P8)",
+   "dsl_verb": "cloud_create",
+   "parameters": [
+    "name",
+    "center",
+    "size",
+    "density",
+    "albedo",
+    "g",
+    "noise",
+    "coverage",
+    "frequency",
+    "octaves",
+    "seed",
+    "falloff"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cloud_density",
+   "family": "Curves, text, metaballs, volumes, clouds (v4.0 P8)",
+   "dsl_verb": "cloud_density",
+   "parameters": [
+    "cloud",
+    "point"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cloud_report",
+   "family": "Curves, text, metaballs, volumes, clouds (v4.0 P8)",
+   "dsl_verb": "cloud_report",
+   "parameters": [
+    "cloud"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "curve_measure",
+   "family": "Curves, text, metaballs, volumes, clouds (v4.0 P8)",
+   "dsl_verb": "curve_measure",
+   "parameters": [
+    "curve"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "curve_mesh",
+   "family": "Curves, text, metaballs, volumes, clouds (v4.0 P8)",
+   "dsl_verb": "curve_mesh",
+   "parameters": [
+    "curve",
+    "radius",
+    "sides",
+    "stations"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "physics_field",
+   "family": "Physics (v4.0 P12)",
+   "dsl_verb": "physics_field",
+   "parameters": [
+    "kind",
+    "point",
+    "velocity",
+    "vector",
+    "center",
+    "axis",
+    "strength",
+    "radius"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "physics_rigid",
+   "family": "Physics (v4.0 P12)",
+   "dsl_verb": "physics_rigid",
+   "parameters": [
+    "bodies"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "physics_cloth",
+   "family": "Physics (v4.0 P12)",
+   "dsl_verb": "physics_cloth",
+   "parameters": [
+    "nx",
+    "ny",
+    "spacing",
+    "origin",
+    "axis_u",
+    "axis_v",
+    "pin_edge"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "physics_soft",
+   "family": "Physics (v4.0 P12)",
+   "dsl_verb": "physics_soft",
+   "parameters": [
+    "target",
+    "radius",
+    "center",
+    "pressure",
+    "volume_stiffness",
+    "edge_stiffness",
+    "pins",
+    "colliders",
+    "ground",
+    "fields",
+    "gravity",
+    "dt",
+    "steps",
+    "iterations",
+    "damping",
+    "node",
+    "bake_clip",
+    "fps"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "physics_particles",
+   "family": "Physics (v4.0 P12)",
+   "dsl_verb": "physics_particles",
+   "parameters": [
+    "origin",
+    "direction",
+    "speed",
+    "speed_spread",
+    "spread_deg",
+    "rate",
+    "burst",
+    "lifetime",
+    "lifetime_spread",
+    "drag",
+    "fields",
+    "gravity",
+    "planes",
+    "ground",
+    "restitution",
+    "friction",
+    "dt",
+    "steps",
+    "seed",
+    "sample_every",
+    "bake_clip",
+    "node_prefix",
+    "particle_size",
+    "fps"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "graph_create",
+   "family": "Inspection",
+   "dsl_verb": "graph_create",
+   "parameters": [
+    "name"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "graph_node",
+   "family": "Inspection",
+   "dsl_verb": "graph_node",
+   "parameters": [
+    "graph",
+    "type",
+    "name",
+    "x",
+    "y"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "graph_set",
+   "family": "Inspection",
+   "dsl_verb": "graph_set",
+   "parameters": [
+    "graph",
+    "node",
+    "socket",
+    "value"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "graph_link",
+   "family": "Inspection",
+   "dsl_verb": "graph_link",
+   "parameters": [
+    "graph",
+    "node",
+    "from",
+    "socket"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "graph_unlink",
+   "family": "Inspection",
+   "dsl_verb": "graph_unlink",
+   "parameters": [
+    "graph",
+    "node",
+    "socket"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "graph_delete_node",
+   "family": "Inspection",
+   "dsl_verb": "graph_delete_node",
+   "parameters": [
+    "graph",
+    "node"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "graph_info",
+   "family": "Inspection",
+   "dsl_verb": "graph_info",
+   "parameters": [
+    "graph"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "graph_types",
+   "family": "Inspection",
+   "dsl_verb": "graph_types",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "graph_evaluate",
+   "family": "Inspection",
+   "dsl_verb": "graph_evaluate",
+   "parameters": [
+    "graph"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "graph_delete",
+   "family": "Inspection",
+   "dsl_verb": "graph_delete",
+   "parameters": [
+    "graph"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "graph_param",
+   "family": "Inspection",
+   "dsl_verb": "graph_param",
+   "parameters": [
+    "graph",
+    "name",
+    "node",
+    "socket"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "shader_create",
+   "family": "Inspection",
+   "dsl_verb": "shader_create",
+   "parameters": [
+    "name"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "shader_node",
+   "family": "Inspection",
+   "dsl_verb": "shader_node",
+   "parameters": [
+    "graph",
+    "type",
+    "name",
+    "x",
+    "y"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "shader_set",
+   "family": "Inspection",
+   "dsl_verb": "shader_set",
+   "parameters": [
+    "graph",
+    "node",
+    "socket",
+    "value"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "shader_link",
+   "family": "Inspection",
+   "dsl_verb": "shader_link",
+   "parameters": [
+    "graph",
+    "node",
+    "from",
+    "socket"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "shader_unlink",
+   "family": "Inspection",
+   "dsl_verb": "shader_unlink",
+   "parameters": [
+    "graph",
+    "node",
+    "socket"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "shader_delete_node",
+   "family": "Inspection",
+   "dsl_verb": "shader_delete_node",
+   "parameters": [
+    "graph",
+    "node"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "shader_delete",
+   "family": "Inspection",
+   "dsl_verb": "shader_delete",
+   "parameters": [
+    "graph"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "shader_report",
+   "family": "Inspection",
+   "dsl_verb": "shader_report",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "shader_eval",
+   "family": "Inspection",
+   "dsl_verb": "shader_eval",
+   "parameters": [
+    "graph"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "shader_apply",
+   "family": "Inspection",
+   "dsl_verb": "shader_apply",
+   "parameters": [
+    "graph",
+    "target"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "pbr_check",
+   "family": "Inspection",
+   "dsl_verb": "pbr_check",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "symmetrize",
+   "family": "Mesh editing",
+   "dsl_verb": "symmetrize",
+   "parameters": [
+    "axis"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mirror_symmetry",
+   "family": "Mesh editing",
+   "dsl_verb": "mirror_symmetry",
+   "parameters": [
+    "axis"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "boundary",
+   "family": "Mesh editing",
+   "dsl_verb": "boundary",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "extrude_individual",
+   "family": "Mesh editing",
+   "dsl_verb": "extrude_individual",
+   "parameters": [
+    "amount"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rotate_verts",
+   "family": "Mesh editing",
+   "dsl_verb": "rotate_verts",
+   "parameters": [
+    "rotation",
+    "delta"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "scale_verts",
+   "family": "Mesh editing",
+   "dsl_verb": "scale_verts",
+   "parameters": [
+    "scale",
+    "factor"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "shear_verts",
+   "family": "Mesh editing",
+   "dsl_verb": "shear_verts",
+   "parameters": [
+    "axis",
+    "factor",
+    "amount"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "frame_at",
+   "family": "Rigging & animation",
+   "dsl_verb": "frame_at",
+   "parameters": [
+    "frame"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "set_frame",
+   "family": "Rigging & animation",
+   "dsl_verb": "set_frame",
+   "parameters": [
+    "frame"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ik",
+   "family": "Rigging & animation",
+   "dsl_verb": "ik",
+   "parameters": [
+    "target",
+    "at"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ik_two_bone",
+   "family": "Rigging & animation",
+   "dsl_verb": "ik_two_bone",
+   "parameters": [
+    "target",
+    "at"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "describe",
+   "family": "Inspection",
+   "dsl_verb": "describe",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lookat",
+   "family": "Camera",
+   "dsl_verb": "lookat",
+   "parameters": [
+    "eye",
+    "center"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "frame",
+   "family": "Camera",
+   "dsl_verb": "frame",
+   "parameters": [
+    "target",
+    "axis"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "focus",
+   "family": "Camera",
+   "dsl_verb": "focus",
+   "parameters": [
+    "target",
+    "axis"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "set_camera",
+   "family": "Camera",
+   "dsl_verb": "set_camera",
+   "parameters": [
+    "target",
+    "fov"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_compile",
+   "family": "Intent compilation, Family A (v3.0 P13 slice 1)",
+   "dsl_verb": "intent_compile",
+   "parameters": [
+    "brief"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_clarify",
+   "family": "Intent compilation, Family A (v3.0 P13 slice 1)",
+   "dsl_verb": "intent_clarify",
+   "parameters": [
+    "brief"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_conformance",
+   "family": "Intent compilation, Family A (v3.0 P13 slice 1)",
+   "dsl_verb": "intent_conformance",
+   "parameters": [
+    "brief"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_deviate",
+   "family": "Intent compilation, Family A (v3.0 P13 slice 1)",
+   "dsl_verb": "intent_deviate",
+   "parameters": [
+    "brief",
+    "intent_conformance"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_infer_params",
+   "family": "Intent compilation, Family A (v3.0 P13 slice 1)",
+   "dsl_verb": "intent_infer_params",
+   "parameters": [
+    "brief"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_negatives",
+   "family": "Intent compilation, Family A (v3.0 P13 slice 1)",
+   "dsl_verb": "intent_negatives",
+   "parameters": [
+    "brief"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_multimodal",
+   "family": "Intent compilation, Family A (v3.0 P13 slice 1)",
+   "dsl_verb": "intent_multimodal",
+   "parameters": [
+    "text",
+    "image",
+    "mesh",
+    "sketch"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_spec_diff",
+   "family": "Intent compilation, Family A (v3.0 P13 slice 1)",
+   "dsl_verb": "intent_spec_diff",
+   "parameters": [
+    "brief_a",
+    "brief_b"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_to_tests",
+   "family": "Intent compilation, Family A (v3.0 P13 slice 1)",
+   "dsl_verb": "intent_to_tests",
+   "parameters": [
+    "brief"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_from_doc",
+   "family": "Intent compilation, Family A (v3.0 P13 slice 1)",
+   "dsl_verb": "intent_from_doc",
+   "parameters": [
+    "doc"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_completeness",
+   "family": "Intent compilation, Family A (v3.0 P13 slice 1)",
+   "dsl_verb": "intent_completeness",
+   "parameters": [
+    "brief"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_assumptions",
+   "family": "Intent compilation, Family A (v3.0 P13 slice 1)",
+   "dsl_verb": "intent_assumptions",
+   "parameters": [
+    "brief"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_decompose",
+   "family": "Intent compilation, Family A (v3.0 P13 slice 1)",
+   "dsl_verb": "intent_decompose",
+   "parameters": [
+    "brief"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_expand_set",
+   "family": "Intent compilation, Family A (v3.0 P13 slice 1)",
+   "dsl_verb": "intent_expand_set",
+   "parameters": [
+    "theme",
+    "forest",
+    "village"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_ambiguity_report",
+   "family": "Intent compilation, Family A (v3.0 P13 slice 1)",
+   "dsl_verb": "intent_ambiguity_report",
+   "parameters": [
+    "brief"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_style_lock",
+   "family": "Intent compilation, Family A (v3.0 P13 slice 1)",
+   "dsl_verb": "intent_style_lock",
+   "parameters": [
+    "style",
+    "medieval",
+    "modern",
+    "rustic",
+    "industrial",
+    "futuristic",
+    "minimal",
+    "palette",
+    "roughness",
+    "metallic",
+    "banned",
+    "name"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "p13_list",
+   "family": "P13 registry (v3.0 P13 slice 1)",
+   "dsl_verb": "p13_list",
+   "parameters": [
+    "family",
+    "status",
+    "built",
+    "not_built",
+    "novel",
+    "parity"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "p13_status",
+   "family": "P13 registry (v3.0 P13 slice 1)",
+   "dsl_verb": "p13_status",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_render_critique",
+   "family": "Self-verification, Family B (v3.0 P13 slice 2)",
+   "dsl_verb": "verify_render_critique",
+   "parameters": [
+    "max_rounds"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_silhouette",
+   "family": "Self-verification, Family B (v3.0 P13 slice 2)",
+   "dsl_verb": "verify_silhouette",
+   "parameters": [
+    "width",
+    "height"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_proportion",
+   "family": "Self-verification, Family B (v3.0 P13 slice 2)",
+   "dsl_verb": "verify_proportion",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_conform",
+   "family": "Self-verification, Family B (v3.0 P13 slice 2)",
+   "dsl_verb": "verify_conform",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_multi_view",
+   "family": "Self-verification, Family B (v3.0 P13 slice 2)",
+   "dsl_verb": "verify_multi_view",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_topology_health",
+   "family": "Self-verification, Family B (v3.0 P13 slice 2)",
+   "dsl_verb": "verify_topology_health",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_repair_plan",
+   "family": "Self-verification, Family B (v3.0 P13 slice 2)",
+   "dsl_verb": "verify_repair_plan",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_adversarial",
+   "family": "Self-verification, Family B (v3.0 P13 slice 2)",
+   "dsl_verb": "verify_adversarial",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_confidence",
+   "family": "Self-verification, Family B (v3.0 P13 slice 2)",
+   "dsl_verb": "verify_confidence",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_uncertainty",
+   "family": "Self-verification, Family B (v3.0 P13 slice 2)",
+   "dsl_verb": "verify_uncertainty",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_hallucination_guard",
+   "family": "Self-verification, Family B (v3.0 P13 slice 2)",
+   "dsl_verb": "verify_hallucination_guard",
+   "parameters": [
+    "claimed"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_convergence",
+   "family": "Self-verification, Family B (v3.0 P13 slice 2)",
+   "dsl_verb": "verify_convergence",
+   "parameters": [
+    "scores",
+    "epsilon"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_contact_sheet",
+   "family": "Self-verification, Family B (v3.0 P13 slice 2)",
+   "dsl_verb": "verify_contact_sheet",
+   "parameters": [
+    "path"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_material_critique",
+   "family": "Self-verification, Family B (v3.0 P13 slice 2)",
+   "dsl_verb": "verify_material_critique",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_render_classify",
+   "family": "Self-verification, Family B (v3.0 P13 slice 2)",
+   "dsl_verb": "verify_render_classify",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_oracle_synth",
+   "family": "Self-verification, Family B (v3.0 P13 slice 2)",
+   "dsl_verb": "verify_oracle_synth",
+   "parameters": [
+    "type",
+    "chair",
+    "table",
+    "character",
+    "vehicle",
+    "prop",
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_evidence",
+   "family": "Self-verification, Family B (v3.0 P13 slice 2)",
+   "dsl_verb": "verify_evidence",
+   "parameters": [
+    "dir"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_self_diff",
+   "family": "Self-verification, Family B (v3.0 P13 slice 2)",
+   "dsl_verb": "verify_self_diff",
+   "parameters": [
+    "baseline",
+    "verify_evidence"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_regression_gate",
+   "family": "Self-verification, Family B (v3.0 P13 slice 2)",
+   "dsl_verb": "verify_regression_gate",
+   "parameters": [
+    "baseline",
+    "volume_tolerance",
+    "faces_tolerance"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "verify_spec_oracle_run",
+   "family": "Self-verification, Family B (v3.0 P13 slice 2)",
+   "dsl_verb": "verify_spec_oracle_run",
+   "parameters": [
+    "suite",
+    "oracle"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "prov_seed",
+   "family": "Provenance and determinism, Family C (v3.0 P13 slice 3)",
+   "dsl_verb": "prov_seed",
+   "parameters": [
+    "seed"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "prov_recipe",
+   "family": "Provenance and determinism, Family C (v3.0 P13 slice 3)",
+   "dsl_verb": "prov_recipe",
+   "parameters": [
+    "embed"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "prov_replay",
+   "family": "Provenance and determinism, Family C (v3.0 P13 slice 3)",
+   "dsl_verb": "prov_replay",
+   "parameters": [
+    "path"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "prov_stamp",
+   "family": "Provenance and determinism, Family C (v3.0 P13 slice 3)",
+   "dsl_verb": "prov_stamp",
+   "parameters": [
+    "store"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "prov_environment",
+   "family": "Provenance and determinism, Family C (v3.0 P13 slice 3)",
+   "dsl_verb": "prov_environment",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "prov_rng_isolation",
+   "family": "Provenance and determinism, Family C (v3.0 P13 slice 3)",
+   "dsl_verb": "prov_rng_isolation",
+   "parameters": [
+    "stream",
+    "count",
+    "offset"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "prov_determinism_check",
+   "family": "Provenance and determinism, Family C (v3.0 P13 slice 3)",
+   "dsl_verb": "prov_determinism_check",
+   "parameters": [
+    "a",
+    "b",
+    "build"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "prov_cross_machine",
+   "family": "Provenance and determinism, Family C (v3.0 P13 slice 3)",
+   "dsl_verb": "prov_cross_machine",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "prov_vertex_lineage",
+   "family": "Provenance and determinism, Family C (v3.0 P13 slice 3)",
+   "dsl_verb": "prov_vertex_lineage",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "prov_scene_graph_lineage",
+   "family": "Provenance and determinism, Family C (v3.0 P13 slice 3)",
+   "dsl_verb": "prov_scene_graph_lineage",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "prov_change_journal",
+   "family": "Provenance and determinism, Family C (v3.0 P13 slice 3)",
+   "dsl_verb": "prov_change_journal",
+   "parameters": [
+    "annotate",
+    "journal_index",
+    "actor",
+    "reason",
+    "target"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "prov_rebuild_verify",
+   "family": "Provenance and determinism, Family C (v3.0 P13 slice 3)",
+   "dsl_verb": "prov_rebuild_verify",
+   "parameters": [
+    "path"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "prov_tamper_detect",
+   "family": "Provenance and determinism, Family C (v3.0 P13 slice 3)",
+   "dsl_verb": "prov_tamper_detect",
+   "parameters": [
+    "store",
+    "baseline"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "prov_lineage_through_edit",
+   "family": "Provenance and determinism, Family C (v3.0 P13 slice 3)",
+   "dsl_verb": "prov_lineage_through_edit",
+   "parameters": [
+    "mesh"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "prov_semantic_diff",
+   "family": "Provenance and determinism, Family C (v3.0 P13 slice 3)",
+   "dsl_verb": "prov_semantic_diff",
+   "parameters": [
+    "from",
+    "to"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "prov_intent_diff",
+   "family": "Provenance and determinism, Family C (v3.0 P13 slice 3)",
+   "dsl_verb": "prov_intent_diff",
+   "parameters": [
+    "from",
+    "to"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "prov_braid_commit",
+   "family": "Provenance and determinism, Family C (v3.0 P13 slice 3)",
+   "dsl_verb": "prov_braid_commit",
+   "parameters": [
+    "message",
+    "verify"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "prov_recipe_portable",
+   "family": "Provenance and determinism, Family C (v3.0 P13 slice 3)",
+   "dsl_verb": "prov_recipe_portable",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "prov_recipe_minimize",
+   "family": "Provenance and determinism, Family C (v3.0 P13 slice 3)",
+   "dsl_verb": "prov_recipe_minimize",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "prov_honest_origin",
+   "family": "Provenance and determinism, Family C (v3.0 P13 slice 3)",
+   "dsl_verb": "prov_honest_origin",
+   "parameters": [
+    "override",
+    "mesh",
+    "origin",
+    "generated",
+    "authored",
+    "imported",
+    "actor",
+    "reason"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_schema",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_schema",
+   "parameters": [
+    "name"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_capabilities",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_capabilities",
+   "parameters": [
+    "requested"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_gap",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_gap",
+   "parameters": [
+    "ops",
+    "message"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_transaction",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_transaction",
+   "parameters": [
+    "ops"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_dry_run",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_dry_run",
+   "parameters": [
+    "ops"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_idempotency",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_idempotency",
+   "parameters": [
+    "inner",
+    "key"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_preconditions",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_preconditions",
+   "parameters": [
+    "inner"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_postconditions",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_postconditions",
+   "parameters": [
+    "inner"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_invariants",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_invariants",
+   "parameters": [
+    "action",
+    "lint",
+    "list",
+    "check",
+    "invariants"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_readonly",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_readonly",
+   "parameters": [
+    "action",
+    "start",
+    "end",
+    "list",
+    "session"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_fork",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_fork",
+   "parameters": [
+    "action",
+    "fork",
+    "checkout",
+    "merge",
+    "delete",
+    "list",
+    "branch"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_lock",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_lock",
+   "parameters": [
+    "action",
+    "acquire",
+    "release",
+    "list",
+    "scope",
+    "scene",
+    "owner"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_lease",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_lease",
+   "parameters": [
+    "action",
+    "acquire",
+    "release",
+    "renew",
+    "list",
+    "scope",
+    "ttl",
+    "owner"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_cost_estimate",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_cost_estimate",
+   "parameters": [
+    "inner",
+    "ops"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_budget_plan",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_budget_plan",
+   "parameters": [
+    "mesh",
+    "max_tris",
+    "max_texture_bytes"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_constraint_solve",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_constraint_solve",
+   "parameters": [
+    "meshes",
+    "total_tris"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_parallel_partition",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_parallel_partition",
+   "parameters": [
+    "ops"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_partial_failure",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_partial_failure",
+   "parameters": [
+    "ops"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_checkpoint",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_checkpoint",
+   "parameters": [
+    "action",
+    "create",
+    "apply",
+    "resume",
+    "restart",
+    "status",
+    "delete",
+    "list",
+    "id",
+    "count"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_job",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_job",
+   "parameters": [
+    "action",
+    "create",
+    "step",
+    "cancel",
+    "status",
+    "list",
+    "id",
+    "count"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_stream",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_stream",
+   "parameters": [
+    "what",
+    "journal",
+    "meshes",
+    "since",
+    "count"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_dep_resolve",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_dep_resolve",
+   "parameters": [
+    "ops",
+    "depends_on",
+    "id"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_error_taxonomy",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_error_taxonomy",
+   "parameters": [
+    "message"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_self_describing_error",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_self_describing_error",
+   "parameters": [
+    "message"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_status",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_status",
+   "parameters": [
+    "checks",
+    "replay",
+    "invariants",
+    "claim"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_namespace",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_namespace",
+   "parameters": [
+    "action",
+    "create",
+    "assign",
+    "delete",
+    "list",
+    "namespace",
+    "mesh"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_receipt",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_receipt",
+   "parameters": [
+    "journal_index"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_plan_apply",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_plan_apply",
+   "parameters": [
+    "action",
+    "plan",
+    "review",
+    "apply",
+    "status",
+    "delete",
+    "list",
+    "id",
+    "approved",
+    "note"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_cost_benefit",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_cost_benefit",
+   "parameters": [
+    "routes"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proto_opset_version",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "proto_opset_version",
+   "parameters": [
+    "seen"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_seed_search",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gen_seed_search",
+   "parameters": [
+    "brief",
+    "count",
+    "seeds",
+    "max_tris",
+    "weights",
+    "novelty",
+    "reference",
+    "negatives",
+    "quarantine_below",
+    "apply"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_population",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gen_population",
+   "parameters": [
+    "brief",
+    "count",
+    "seeds",
+    "keep",
+    "name",
+    "pop1",
+    "max_tris",
+    "weights",
+    "novelty",
+    "reference",
+    "negatives",
+    "quarantine_below",
+    "apply"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_novelty",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gen_novelty",
+   "parameters": [
+    "population",
+    "count"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_quarantine",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gen_quarantine",
+   "parameters": [
+    "action",
+    "list",
+    "add",
+    "restore",
+    "clear",
+    "mesh",
+    "reason",
+    "id"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_budget_first",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gen_budget_first",
+   "parameters": [
+    "brief",
+    "max_tris",
+    "count",
+    "seeds",
+    "weights",
+    "apply"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_family",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gen_family",
+   "parameters": [
+    "mesh",
+    "count"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_style_transfer",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gen_style_transfer",
+   "parameters": [
+    "source",
+    "target"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_set_coherence",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gen_set_coherence",
+   "parameters": [
+    "meshes",
+    "reference",
+    "palette"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_diversity",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gen_diversity",
+   "parameters": [
+    "population",
+    "threshold",
+    "cull"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_coverage",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gen_coverage",
+   "parameters": [
+    "types",
+    "have",
+    "name"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_gap_drive",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gen_gap_drive",
+   "parameters": [
+    "plan",
+    "max_tris"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_cluster_prompts",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gen_cluster_prompts",
+   "parameters": [
+    "prompts",
+    "threshold"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_retry_strategy",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gen_retry_strategy",
+   "parameters": [
+    "brief",
+    "failure",
+    "tried"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_learn_prompt",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gen_learn_prompt",
+   "parameters": [
+    "brief",
+    "failure"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_category_templates",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gen_category_templates",
+   "parameters": [
+    "action",
+    "list",
+    "get",
+    "add",
+    "instantiate",
+    "category",
+    "brief",
+    "params"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_negative_prompt",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gen_negative_prompt",
+   "parameters": [
+    "action",
+    "add",
+    "list",
+    "clear",
+    "brief",
+    "negatives"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_weight_schedule",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gen_weight_schedule",
+   "parameters": [
+    "action",
+    "list",
+    "create",
+    "get",
+    "apply",
+    "name",
+    "preset",
+    "steps",
+    "generation"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_curriculum",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gen_curriculum",
+   "parameters": [
+    "action",
+    "order",
+    "next",
+    "briefs",
+    "name",
+    "done"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_reference_lock",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gen_reference_lock",
+   "parameters": [
+    "action",
+    "lock",
+    "unlock",
+    "status",
+    "check",
+    "mesh"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_batch_scoring",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gen_batch_scoring",
+   "parameters": [
+    "population"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gate_validate",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gate_validate",
+   "parameters": [
+    "mesh",
+    "budgets",
+    "require_collision"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gate_budget",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gate_budget",
+   "parameters": [
+    "mesh",
+    "budgets"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gate_report",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gate_report",
+   "parameters": [
+    "mesh",
+    "budgets",
+    "require_collision"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gate_preflight",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gate_preflight",
+   "parameters": [
+    "target",
+    "unity",
+    "godot",
+    "unreal",
+    "unity"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gate_import_sim",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gate_import_sim",
+   "parameters": [
+    "target",
+    "unity",
+    "godot",
+    "unreal",
+    "unity"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gate_perf_predict",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gate_perf_predict",
+   "parameters": [
+    "budgets"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gate_texture_budget",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gate_texture_budget",
+   "parameters": [
+    "budgets"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gate_shader_variants",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gate_shader_variants",
+   "parameters": [
+    "shader_warn_variants",
+    "shader_fail_variants"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gate_lod_chain",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gate_lod_chain",
+   "parameters": [
+    "mesh"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gate_collision_proxy",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gate_collision_proxy",
+   "parameters": [
+    "mesh",
+    "require_collision"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gate_material_count",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gate_material_count",
+   "parameters": [
+    "budgets"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gate_uv_overlap",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gate_uv_overlap",
+   "parameters": [
+    "mesh"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gate_texel_density",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gate_texel_density",
+   "parameters": [
+    "mesh",
+    "texel_cv_warn",
+    "texel_cv_fail"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gate_normal_strength",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gate_normal_strength",
+   "parameters": [
+    "mesh",
+    "normal_weak_deg",
+    "normal_strong_deg"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gate_nonmanifold",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gate_nonmanifold",
+   "parameters": [
+    "mesh"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gate_degenerate",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gate_degenerate",
+   "parameters": [
+    "mesh"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gate_scale_consistency",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gate_scale_consistency",
+   "parameters": [
+    "mesh",
+    "scale_outlier_factor"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gate_naming",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gate_naming",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gate_interpenetration",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gate_interpenetration",
+   "parameters": [
+    "mesh"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gate_fixable",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "gate_fixable",
+   "parameters": [
+    "mesh",
+    "budgets",
+    "require_collision"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "geo_explain",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "geo_explain",
+   "parameters": [
+    "mesh"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "geo_defect_survey",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "geo_defect_survey",
+   "parameters": [
+    "mesh"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "geo_mesh_diff",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "geo_mesh_diff",
+   "parameters": [
+    "a",
+    "b"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "geo_canonicalize",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "geo_canonicalize",
+   "parameters": [
+    "a",
+    "b",
+    "mesh",
+    "align_axes"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "geo_curvature_budget",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "geo_curvature_budget",
+   "parameters": [
+    "mesh"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "geo_poly_attribution",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "geo_poly_attribution",
+   "parameters": [
+    "mesh",
+    "crease_deg"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "geo_cost_per_pixel",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "geo_cost_per_pixel",
+   "parameters": [
+    "mesh",
+    "resolution"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "geo_silhouette_decimate",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "geo_silhouette_decimate",
+   "parameters": [
+    "mesh",
+    "ratio",
+    "min_iou",
+    "min_ratio",
+    "resolution"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "geo_lod_autorepair",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "geo_lod_autorepair",
+   "parameters": [
+    "mesh"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "geo_symmetry_detect",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "geo_symmetry_detect",
+   "parameters": [
+    "mesh",
+    "tolerance"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "geo_symmetry_repair",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "geo_symmetry_repair",
+   "parameters": [
+    "mesh",
+    "tolerance"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "geo_anomaly",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "geo_anomaly",
+   "parameters": [
+    "mesh",
+    "spike_factor"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "geo_health_score",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "geo_health_score",
+   "parameters": [
+    "mesh"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "geo_budget_allocate",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "geo_budget_allocate",
+   "parameters": [
+    "total_tris",
+    "apply",
+    "floor_tris",
+    "resolution"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "geo_detail_allocate",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "geo_detail_allocate",
+   "parameters": [
+    "mesh",
+    "texels",
+    "resolution"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "geo_engine_breakage",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "geo_engine_breakage",
+   "parameters": [
+    "target",
+    "unity",
+    "unity"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "geo_pack_feedback",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "geo_pack_feedback",
+   "parameters": [
+    "mesh",
+    "max_overlap",
+    "max_iterations",
+    "padding"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "geo_rig_from_image",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "geo_rig_from_image",
+   "parameters": [
+    "path",
+    "threshold"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "geo_retopo_agent",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "geo_retopo_agent",
+   "parameters": [
+    "mesh",
+    "count",
+    "max_volume_error_pct",
+    "max_aspect",
+    "max_attempts"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "geo_complexity_map",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "geo_complexity_map",
+   "parameters": [
+    "mesh",
+    "grid"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_intent_preserving",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "interop_intent_preserving",
+   "parameters": [
+    "format",
+    "path",
+    "target"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_lossy_predict",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "interop_lossy_predict",
+   "parameters": [
+    "format"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_auto_format",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "interop_auto_format",
+   "parameters": [
+    "target"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_multi_target",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "interop_multi_target",
+   "parameters": [
+    "targets"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_roundtrip_gate",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "interop_roundtrip_gate",
+   "parameters": [
+    "formats",
+    "dir"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_extension_aware",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "interop_extension_aware",
+   "parameters": [
+    "path"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_unit_normalize",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "interop_unit_normalize",
+   "parameters": [
+    "target",
+    "units",
+    "up",
+    "target_size"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_material_intent",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "interop_material_intent",
+   "parameters": [
+    "format"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_rig_map_infer",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "interop_rig_map_infer",
+   "parameters": [
+    "source_root",
+    "target_root"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_retarget_foot",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "interop_retarget_foot",
+   "parameters": [
+    "clip",
+    "source_root",
+    "target_root",
+    "map",
+    "ground"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_axis_convert",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "interop_axis_convert",
+   "parameters": [
+    "from_up",
+    "to_up",
+    "handedness"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_bake_transforms",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "interop_bake_transforms",
+   "parameters": [
+    "target"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_fbx_write",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "interop_fbx_write",
+   "parameters": [
+    "path",
+    "format"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_fbx_read",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "interop_fbx_read",
+   "parameters": [
+    "path"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_step",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "interop_step",
+   "parameters": [
+    "path",
+    "format",
+    "action"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_usd",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "interop_usd",
+   "parameters": [
+    "path",
+    "format",
+    "action"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_alembic",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "interop_alembic",
+   "parameters": [
+    "path",
+    "action"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_stl",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "interop_stl",
+   "parameters": [
+    "path",
+    "format",
+    "action"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_ply",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "interop_ply",
+   "parameters": [
+    "path",
+    "action"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_compat_report",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "interop_compat_report",
+   "parameters": [
+    "target"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rig_from_proportions",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "rig_from_proportions",
+   "parameters": [
+    "height",
+    "leg_length",
+    "arm_length",
+    "shoulder_width",
+    "hip_width",
+    "head_height",
+    "stance"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rig_family",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "rig_family",
+   "parameters": [
+    "family",
+    "segments",
+    "apose"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rig_digitigrade",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "rig_digitigrade",
+   "parameters": [
+    "root",
+    "stance"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rig_facial",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "rig_facial",
+   "parameters": [
+    "root",
+    "head_mesh"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rig_control_rig",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "rig_control_rig",
+   "parameters": [
+    "mode"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rig_map_infer",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "rig_map_infer",
+   "parameters": [
+    "source_root",
+    "target_root"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rig_retarget",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "rig_retarget",
+   "parameters": [
+    "clip",
+    "source_root",
+    "target_root",
+    "out"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rig_foot_slide",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "rig_foot_slide",
+   "parameters": [
+    "clip",
+    "root",
+    "threshold",
+    "slide_threshold",
+    "apply"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rig_ground_align",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "rig_ground_align",
+   "parameters": [
+    "root",
+    "ground_mesh",
+    "ground_y"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rig_pole_vector",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "rig_pole_vector",
+   "parameters": [
+    "tip",
+    "start",
+    "mid",
+    "apply",
+    "pole",
+    "apply"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rig_fk_ik_blend",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "rig_fk_ik_blend",
+   "parameters": [
+    "tip",
+    "target",
+    "blend",
+    "pole"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rig_weight_norm",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "rig_weight_norm",
+   "parameters": [
+    "mesh",
+    "threshold",
+    "iterations"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rig_mocap_import",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "rig_mocap_import",
+   "parameters": [
+    "path",
+    "clip",
+    "static_threshold",
+    "slide"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rig_motion_blend",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "rig_motion_blend",
+   "parameters": [
+    "a",
+    "b",
+    "weight",
+    "preserve_contacts",
+    "out"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rig_procedural_gait",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "rig_procedural_gait",
+   "parameters": [
+    "root",
+    "gait",
+    "frames",
+    "stride",
+    "name"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rig_motion_plan",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "rig_motion_plan",
+   "parameters": [
+    "goal",
+    "type",
+    "bone",
+    "target",
+    "height",
+    "frames",
+    "name"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rig_validate",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "rig_validate",
+   "parameters": [
+    "root"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "rig_solve_report",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "rig_solve_report",
+   "parameters": [
+    "target"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mem_toolchest",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "mem_toolchest",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mem_catalog",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "mem_catalog",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mem_braid",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "mem_braid",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mem_skill_capture",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "mem_skill_capture",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mem_crew_fanout",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "mem_crew_fanout",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mem_task_split",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "mem_task_split",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mem_cross_tool",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "mem_cross_tool",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mem_fallback_label",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "mem_fallback_label",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mem_roadmap_report",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "mem_roadmap_report",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mem_confidence_handoff",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "mem_confidence_handoff",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mem_capability_advertise",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "mem_capability_advertise",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mem_failure_log",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "mem_failure_log",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mem_recipe_share",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "mem_recipe_share",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mem_dedup",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "mem_dedup",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mem_request_queue",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "mem_request_queue",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mem_request_protocol",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "mem_request_protocol",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mem_quota",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "mem_quota",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mem_lifecycle",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "mem_lifecycle",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mem_release_bundle",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "mem_release_bundle",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mem_trump",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "mem_trump",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ux_single_canvas",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "ux_single_canvas",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ux_plain_errors",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "ux_plain_errors",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ux_prompt_to_asset",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "ux_prompt_to_asset",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ux_nl_select",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "ux_nl_select",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ux_progressive",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "ux_progressive",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ux_assumption_prompt",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "ux_assumption_prompt",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ux_explain_undo",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "ux_explain_undo",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ux_canvas_markers",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "ux_canvas_markers",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ux_plain_diff",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "ux_plain_diff",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ux_plain_confidence",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "ux_plain_confidence",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_provider_registry",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_provider_registry",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_hardware_preflight",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_hardware_preflight",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_licence_gate",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_licence_gate",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_checkout_provenance",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_checkout_provenance",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_revision_pin",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_revision_pin",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_worker_dispatch",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_worker_dispatch",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_capability_route",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_capability_route",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_cost_estimate",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_cost_estimate",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_weight_prefetch",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_weight_prefetch",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_pipeline_graph",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_pipeline_graph",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_stage_lineage",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_stage_lineage",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_cross_modal_verify",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_cross_modal_verify",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_degradation_report",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_degradation_report",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_fallback_chain",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_fallback_chain",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_plan_dryrun",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_plan_dryrun",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_gpu_budget",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_gpu_budget",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_batch_shard",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_batch_shard",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_quarantine_class",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_quarantine_class",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_cross_host_replay",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_cross_host_replay",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_weight_verify",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_weight_verify",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_latent_roundtrip",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_latent_roundtrip",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_seed_derive",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_seed_derive",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_negative_report",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_negative_report",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_multiview_consistency",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_multiview_consistency",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_camera_path",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_camera_path",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_gp_buffer",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_gp_buffer",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_novelview_video",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_novelview_video",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_interp_validate",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_interp_validate",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_video_to_4d",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_video_to_4d",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_unified_raster",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_unified_raster",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_keyframe_sheet",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_keyframe_sheet",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_video_gate",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_video_gate",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_av_sync_verify",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_av_sync_verify",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_temporal_score",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_temporal_score",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_flicker_detect",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_flicker_detect",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_geometry_video_roundtrip",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_geometry_video_roundtrip",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_prompt_route",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_prompt_route",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_auto_escalate",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_auto_escalate",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_confidence_propagate",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_confidence_propagate",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_prompt_cache",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_prompt_cache",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_review_report",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_review_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_stage_contract",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_stage_contract",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_repro_bundle",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_repro_bundle",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_neural_status",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_neural_status",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "gen_neural_generate",
+   "family": "mem20 substrate integration, Family J (v3.0 P13 slice 10)",
+   "dsl_verb": "gen_neural_generate",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "factory_submit",
+   "family": "P17 \u2014 the brief-to-catalogue factory loop",
+   "dsl_verb": "factory_submit",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "factory_queue",
+   "family": "P17 \u2014 the brief-to-catalogue factory loop",
+   "dsl_verb": "factory_queue",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "factory_run",
+   "family": "P17 \u2014 the brief-to-catalogue factory loop",
+   "dsl_verb": "factory_run",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "factory_status",
+   "family": "P17 \u2014 the brief-to-catalogue factory loop",
+   "dsl_verb": "factory_status",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "factory_ground",
+   "family": "P17 \u2014 the brief-to-catalogue factory loop",
+   "dsl_verb": "factory_ground",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "factory_video",
+   "family": "P17 \u2014 the brief-to-catalogue factory loop",
+   "dsl_verb": "factory_video",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "factory_neural",
+   "family": "P17 \u2014 the brief-to-catalogue factory loop",
+   "dsl_verb": "factory_neural",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "factory_cost",
+   "family": "P17 \u2014 the brief-to-catalogue factory loop",
+   "dsl_verb": "factory_cost",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "factory_cancel",
+   "family": "P17 \u2014 the brief-to-catalogue factory loop",
+   "dsl_verb": "factory_cancel",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "factory_report",
+   "family": "P17 \u2014 the brief-to-catalogue factory loop",
+   "dsl_verb": "factory_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "factory_retry",
+   "family": "P17 \u2014 the brief-to-catalogue factory loop",
+   "dsl_verb": "factory_retry",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "factory_gametest",
+   "family": "P17 \u2014 the brief-to-catalogue factory loop",
+   "dsl_verb": "factory_gametest",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "factory_batch",
+   "family": "P17 \u2014 the brief-to-catalogue factory loop",
+   "dsl_verb": "factory_batch",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "factory_shot",
+   "family": "P17 \u2014 the brief-to-catalogue factory loop",
+   "dsl_verb": "factory_shot",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "seq_config",
+   "family": "Sequencer + motion tracking (v4.0 P14)",
+   "dsl_verb": "seq_config",
+   "parameters": [
+    "fps",
+    "width",
+    "height",
+    "sample_rate",
+    "channels"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "seq_add",
+   "family": "Sequencer + motion tracking (v4.0 P14)",
+   "dsl_verb": "seq_add",
+   "parameters": [
+    "name",
+    "kind"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "seq_remove",
+   "family": "Sequencer + motion tracking (v4.0 P14)",
+   "dsl_verb": "seq_remove",
+   "parameters": [
+    "name"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "seq_report",
+   "family": "Sequencer + motion tracking (v4.0 P14)",
+   "dsl_verb": "seq_report",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "seq_render",
+   "family": "Sequencer + motion tracking (v4.0 P14)",
+   "dsl_verb": "seq_render",
+   "parameters": [
+    "path",
+    "frames_dir",
+    "audio_path",
+    "start_frame",
+    "end_frame"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "track_points",
+   "family": "Sequencer + motion tracking (v4.0 P14)",
+   "dsl_verb": "track_points",
+   "parameters": [
+    "seeds",
+    "source"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "track_camera",
+   "family": "Sequencer + motion tracking (v4.0 P14)",
+   "dsl_verb": "track_camera",
+   "parameters": [
+    "track",
+    "tracks",
+    "points3d",
+    "init_eye",
+    "init_target",
+    "init_roll_deg",
+    "fov_deg",
+    "width",
+    "height",
+    "bake_clip",
+    "bake_camera"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "track_validate",
+   "family": "Sequencer + motion tracking (v4.0 P14)",
+   "dsl_verb": "track_validate",
+   "parameters": [
+    "points3d",
+    "eye_start",
+    "eye_end",
+    "target",
+    "frames",
+    "width",
+    "height",
+    "fov_deg",
+    "template_radius",
+    "search_radius",
+    "min_score",
+    "init_offset"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "draft_create",
+   "family": "FreeCAD tail (v4.0 P15)",
+   "dsl_verb": "draft_create",
+   "parameters": [
+    "name",
+    "plane"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "draft_add",
+   "family": "FreeCAD tail (v4.0 P15)",
+   "dsl_verb": "draft_add",
+   "parameters": [
+    "draft",
+    "kind"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "draft_report",
+   "family": "FreeCAD tail (v4.0 P15)",
+   "dsl_verb": "draft_report",
+   "parameters": [
+    "draft"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "draft_export",
+   "family": "FreeCAD tail (v4.0 P15)",
+   "dsl_verb": "draft_export",
+   "parameters": [
+    "draft",
+    "path",
+    "format"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cam_toolpath",
+   "family": "FreeCAD tail (v4.0 P15)",
+   "dsl_verb": "cam_toolpath",
+   "parameters": [
+    "mode"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "robot_create",
+   "family": "FreeCAD tail (v4.0 P15)",
+   "dsl_verb": "robot_create",
+   "parameters": [
+    "name",
+    "base",
+    "joints"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "robot_fk",
+   "family": "FreeCAD tail (v4.0 P15)",
+   "dsl_verb": "robot_fk",
+   "parameters": [
+    "robot",
+    "angles_deg"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "robot_ik",
+   "family": "FreeCAD tail (v4.0 P15)",
+   "dsl_verb": "robot_ik",
+   "parameters": [
+    "robot",
+    "target",
+    "seed_deg",
+    "tolerance",
+    "max_iterations"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "bim_element",
+   "family": "FreeCAD tail (v4.0 P15)",
+   "dsl_verb": "bim_element",
+   "parameters": [
+    "name",
+    "kind"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "bim_report",
+   "family": "FreeCAD tail (v4.0 P15)",
+   "dsl_verb": "bim_report",
+   "parameters": [],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "inspect_deviation",
+   "family": "FreeCAD tail (v4.0 P15)",
+   "dsl_verb": "inspect_deviation",
+   "parameters": [
+    "mesh",
+    "reference",
+    "tolerance"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "measure_query",
+   "family": "FreeCAD tail (v4.0 P15)",
+   "dsl_verb": "measure_query",
+   "parameters": [
+    "kind"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "collab_join",
+   "family": "Collaborative agent modelling (beyond v3.0)",
+   "dsl_verb": "collab_join",
+   "parameters": [
+    "actor"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "collab_leave",
+   "family": "Collaborative agent modelling (beyond v3.0)",
+   "dsl_verb": "collab_leave",
+   "parameters": [
+    "actor"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "collab_presence",
+   "family": "Collaborative agent modelling (beyond v3.0)",
+   "dsl_verb": "collab_presence",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "collab_submit",
+   "family": "Collaborative agent modelling (beyond v3.0)",
+   "dsl_verb": "collab_submit",
+   "parameters": [
+    "actor",
+    "base",
+    "base_hash",
+    "ops"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "collab_undo",
+   "family": "Collaborative agent modelling (beyond v3.0)",
+   "dsl_verb": "collab_undo",
+   "parameters": [
+    "actor",
+    "submission"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "collab_log",
+   "family": "Collaborative agent modelling (beyond v3.0)",
+   "dsl_verb": "collab_log",
+   "parameters": [
+    "since",
+    "limit"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "collab_replay",
+   "family": "Collaborative agent modelling (beyond v3.0)",
+   "dsl_verb": "collab_replay",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "market_list",
+   "family": "Collaborative agent modelling (beyond v3.0)",
+   "dsl_verb": "market_list",
+   "parameters": [
+    "seller",
+    "title",
+    "target",
+    "price",
+    "licence",
+    "currency",
+    "tags"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "market_search",
+   "family": "Collaborative agent modelling (beyond v3.0)",
+   "dsl_verb": "market_search",
+   "parameters": [
+    "query",
+    "tag",
+    "seller",
+    "max_price",
+    "status",
+    "listed",
+    "delisted",
+    "all"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "market_listing",
+   "family": "Collaborative agent modelling (beyond v3.0)",
+   "dsl_verb": "market_listing",
+   "parameters": [
+    "listing"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "market_acquire",
+   "family": "Collaborative agent modelling (beyond v3.0)",
+   "dsl_verb": "market_acquire",
+   "parameters": [
+    "listing",
+    "buyer",
+    "path"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "market_delist",
+   "family": "Collaborative agent modelling (beyond v3.0)",
+   "dsl_verb": "market_delist",
+   "parameters": [
+    "listing",
+    "seller"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "market_verify",
+   "family": "Collaborative agent modelling (beyond v3.0)",
+   "dsl_verb": "market_verify",
+   "parameters": [
+    "listing",
+    "path"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "market_ledger",
+   "family": "Collaborative agent modelling (beyond v3.0)",
+   "dsl_verb": "market_ledger",
+   "parameters": [
+    "actor"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "solid_manufacture_check",
+   "family": "B-Rep solids (v2.0 P7 slice 1)",
+   "dsl_verb": "solid_manufacture_check",
+   "parameters": [
+    "solid",
+    "target",
+    "min_wall",
+    "max_overhang_fraction",
+    "overhang_angle",
+    "build_dir",
+    "allow_voids"
+   ],
+   "ai_only_family_classification": false,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "beauty_critique",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "beauty_critique",
+   "parameters": [
+    "brief",
+    "reference",
+    "observations",
+    "palette",
+    "symmetry",
+    "iteration",
+    "grid",
+    "sheet",
+    "store"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "beauty_form",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "beauty_form",
+   "parameters": [
+    "observations",
+    "axis",
+    "stations"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "beauty_wear",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "beauty_wear",
+   "parameters": [
+    "target",
+    "size",
+    "seed",
+    "edge_wear",
+    "grime",
+    "scratches",
+    "wear_colour",
+    "grime_colour",
+    "wear_metallic",
+    "normal_strength",
+    "assign"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "beauty_finish_texture",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "beauty_finish_texture",
+   "parameters": [
+    "texture",
+    "path",
+    "neural_prompt",
+    "neural_out",
+    "size",
+    "snap_pow2",
+    "seamless",
+    "palette",
+    "palette_strength",
+    "denoise",
+    "target",
+    "slot",
+    "out"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "beauty_present",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "beauty_present",
+   "parameters": [
+    "path",
+    "mode",
+    "rig",
+    "frames",
+    "cell",
+    "samples"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "beauty_compare",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "beauty_compare",
+   "parameters": [
+    "a_path",
+    "b_path",
+    "reference",
+    "a_record",
+    "b_record",
+    "sheet"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "view_orbit",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "view_orbit",
+   "parameters": [
+    "d_azimuth",
+    "d_elevation"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "view_pan",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "view_pan",
+   "parameters": [
+    "dx",
+    "dy"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "view_zoom",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "view_zoom",
+   "parameters": [
+    "factor",
+    "distance",
+    "fov_deg"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "view_spin",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "view_spin",
+   "parameters": [
+    "degrees"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "view_preset",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "view_preset",
+   "parameters": [
+    "preset"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "view_save",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "view_save",
+   "parameters": [
+    "name"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "view_recall",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "view_recall",
+   "parameters": [
+    "name"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "view_focus",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "view_focus",
+   "parameters": [
+    "target"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "view_turntable",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "view_turntable",
+   "parameters": [
+    "t",
+    "frames"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "view_state",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "view_state",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lens_contour",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "lens_contour",
+   "parameters": [
+    "path",
+    "bands",
+    "flow_break_deg",
+    "store"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lens_depth",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "lens_depth",
+   "parameters": [
+    "path",
+    "store"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lens_linework",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "lens_linework",
+   "parameters": [
+    "path",
+    "sharp_deg",
+    "store"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lens_normal",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "lens_normal",
+   "parameters": [
+    "path",
+    "discontinuity_deg",
+    "store"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lens_uv",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "lens_uv",
+   "parameters": [
+    "path",
+    "store"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lens_material",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "lens_material",
+   "parameters": [
+    "channel",
+    "path",
+    "store"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lens_section",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "lens_section",
+   "parameters": [
+    "axis",
+    "at",
+    "observations",
+    "path",
+    "store"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lens_ghost",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "lens_ghost",
+   "parameters": [
+    "reference",
+    "segment_threshold",
+    "path",
+    "store"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lens_curvature",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "lens_curvature",
+   "parameters": [
+    "path",
+    "hot_deg",
+    "store"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lens_thickness",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "lens_thickness",
+   "parameters": [
+    "path",
+    "thin_below",
+    "store"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "pixel_measure",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "pixel_measure",
+   "parameters": [
+    "width",
+    "height",
+    "x",
+    "y"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "pixel_pick",
+   "family": "USD / USDZ (H16)",
+   "dsl_verb": "pixel_pick",
+   "parameters": [
+    "x",
+    "y",
+    "width",
+    "height"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  }
+ ]
+}

@@ -7708,3 +7708,15 @@ controls. Branch `kilnz/v5/lenses`, base `c1a309d` (beauty + #584).
   with `KILNZ_SNAPSHOT_RAM_MB=1` (20 solids 70 MB, undo reads
   back off disk, temp file cleaned up). Soak test with RSS
   ceiling in `tests/test_fix581_memory.py`, runs in CI.
+
+## Machine-readable docs evidence (Dec 12, 2026)
+
+features.json generated from RPC.md tables cross-checked against
+rpc.hpp advertised list: 562 ops, all documented. usage.json
+workflows executed by tools/verify_usage.py in tests. docs_index.json
+indexes every .md with SHA-256. Drift guard in check_doc_sync.py.
+Kept as prose with reasons: README/TEAM/TODO/CHANGELOG/RPC.md and
+spec records (doc-sync consumers, builder rule 9, GitHub/PyPI
+surfaces); LICENSE/pyproject/install.sh (external systems). Safe
+beats complete: machine-readable layer is canonical for agents,
+prose originals remain until every consumer is verified migrated.

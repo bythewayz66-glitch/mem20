@@ -185,9 +185,9 @@ def test_domain_triads_repair_injected_defects(kiln, tmp_path):
     _scene(kiln)
     # Rigging: a bone with non-positive length.
     kiln.op({"op": "create", "primitive": "bone", "name": "Root"})
-    # Animation: a clip whose fps will be broken in the file.
+    # Animation: a clip that will gain a ghost-node track in the file.
     kiln.op({"op": "clip_create", "name": "bob", "fps": 24})
-    # Sequencer: a strip whose opacity will be broken in the file.
+    # Sequencer: a strip that will point at a missing camera.
     kiln.op({"op": "seq_add", "name": "A", "kind": "color",
              "start": 1, "duration": 10})
 
@@ -196,12 +196,17 @@ def test_domain_triads_repair_injected_defects(kiln, tmp_path):
             if node.get("name") == "Root":
                 node["bone_length"] = -1
         for clip in doc.get("clips", []):
-            clip["fps"] = 0
+            # Loader clamps fps<=0; a track for a missing node is kept.
+            clip.setdefault("tracks", []).append(
+                {"node": "Ghost", "channel": 0,
+                 "keys": [{"frame": 1, "value": [0, 0, 0]}]})
         for mat in doc.get("materials", []):
             mat["roughness"] = 2.5
         seq = doc.get("seq") or doc.get("sequencer") or {}
         for strip in seq.get("strips", []):
-            strip["opacity"] = 1.7
+            # Invalid strips are dropped on load; a missing camera
+            # node is kept and is a verify_seq error.
+            strip["camera"] = "GhostCam"
 
     _inject(kiln, tmp_path, break_it)
 

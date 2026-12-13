@@ -7757,8 +7757,9 @@ not rebuilt. This slice deepens them.
   idempotent replay receipt/result identical, key conflict
   refused, chain verifies; negotiation verdicts; work queue
   done/failed/pending then resume; presence conflict named;
-  one injected defect per domain (bone_length, clip fps,
-  material roughness, seq opacity via saved-scene edit; physics
+  one injected defect per domain (bone_length, ghost-node
+  track, material roughness, missing strip camera via
+  saved-scene edit; physics
   spec mass/dt/duplicate) — gate fails, repair fixes, re-check
   zero errors.
 - [x] **Counts.** 31 new own-design ops, 562 → 593; AI-only

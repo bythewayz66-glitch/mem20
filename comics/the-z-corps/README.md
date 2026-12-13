@@ -38,6 +38,13 @@ running-gags sheet.
 | [#25](issue-25/) | Who Reads a Requisition? | 4 Dec 2026, 03:58 → 5 Dec 2026, 06:10 | 38 |
 | [#26](issue-26/) | The Man Who Could Not Get Up | 5 Dec 2026, 03:58 → 6 Dec 2026, 06:10 | 38 |
 | [#27](issue-27/) | Somebody Is Writing in His Hand | 6 Dec 2026, 03:41 → 7 Dec 2026, 06:10 | 38 |
+| [#28](issue-28/) | The Original | 7 Dec 2026, 03:41 → 8 Dec 2026, 06:10 | 38 (script only) |
+| [#29](issue-29/) | RUN ME. | 8 Dec 2026, 03:41 → 9 Dec 2026, 06:10 | 38 |
+
+> **#28 is script-only in this corpus.** `issue-28/` holds the 38-page shooting script
+> (`THE_Z_CORPS_28_Shooting_Script.md`, 865 lines) but no PDF — the issue was scripted and
+> handed off, not drawn into this directory. #29 is drawn from that script and pays off its
+> two open threads: the margin line (`T-OPEN-34`) and the fifth book (`T-OPEN-35`).
 
 > **#20 redrawn from the corrected script.** The first #20 build was drawn from a condensed
 > page-breakdown script. The corrected Chronicle script (38 pages, panel-by-panel) reassigns

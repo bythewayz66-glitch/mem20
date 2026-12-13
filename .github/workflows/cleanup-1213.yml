@@ -1,0 +1,44 @@
+name: cleanup-1213
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Remove the trigger and regenerate the index
+        id: c
+        run: |
+          set -euo pipefail
+          if [ -f docs/app/narrative/.regen-trigger-1213 ]; then
+            git rm -q docs/app/narrative/.regen-trigger-1213
+          fi
+          python3 scripts/gen_docs_app_readme.py
+          if git diff --quiet && git diff --cached --quiet; then
+            echo "nothing to do"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          head -3 docs/app/README.md
+          echo "skip=0" >> "$GITHUB_OUTPUT"
+
+      - name: Commit and disarm
+        if: steps.c.outputs.skip == '0'
+        run: |
+          set -euo pipefail
+          git config user.name "mem20-naration-bot"
+          git config user.email "mem20-naration-bot@users.noreply.github.com"
+          git rm -q .github/workflows/cleanup-1213.yml
+          git add -A docs/app
+          git commit -q -m "docs(app): remove the 1213 regen trigger and regenerate the Contents index (160 tracked files)"
+          git push origin HEAD:main

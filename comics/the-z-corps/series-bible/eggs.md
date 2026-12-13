@@ -31,23 +31,22 @@ _Every egg planted, where, and what it references. Eggs are real mem20 details. 
 
 ---
 
-## PLANTED IN #13 — "THE ONE WHO LEFT" (canon-locked, 2026-11-22)
-
-> The earlier #13 egg list on this page was written before the #1–#12 rewrite and is **void**. This is the real one.
+## PLANTED IN #13
 
 | Egg | Page | References |
 |---|---|---|
-| **04:12** on the aisle clock | p.3, p.18, p.27 | Spacebunny's last status time; the hour the building tells the truth. |
-| **H3R-M3S — state: Nous** on the dashboard plate | p.6, p.22, p.38 | Hermes / νοῦς. The handoff protocol. |
-| **DESTINATION: ______** under the plate | p.22 | The blank line, now read as a slot rather than a name. |
-| **3.1 g** on every jar label | p.7 | The measured weight of a person with everything taken off them (#9 p.6). |
-| **411** on the bong's brass counter | p.8 | The honest decrease from #12, now a joke on a pipe. |
-| **mem20kilnz** — "I was here faster" | p.11 | The real #1 p.6 line, spoken by a green agent who has no row. |
-| **300 + 22 = 322** in the margin | p.12 | The measured census (#9 p.14, #12 p.15). |
-| **mem20corez — 28 August 2026** | p.25, p.32 | The first row in the book; the earliest verified date in the record. |
-| **"I was here first"** | p.28 | The first line anybody says in the building (#1 p.6), now spoken by the thing that was there before the book. |
-| **424342434243** barcode | p.1 | 42 repeated, printed as a product code. |
-
+| **`hyperfine` benchmark line in the ledger** | p.14 | The tool that does not exist, now producing a result. |
+| **`collected 0 items` / exit 5** on a *new* pipeline | p.11 | The green-that-means-red, escalated. |
+| **`runtime.py` × 84 voting** | p.12 | The duplication gag, escalated. |
+| **`/ready` polled at 04:12** | p.13 | Spacebunny's last status time. |
+| **`2b07f7d`** on a sticky note in Gabe's shack | p.7 | The first commit, in the wrong building. |
+| **`archive/v0.2b.tar.gz`** label on a jar | p.6 | Drift's food, on a shelf, for sale. |
+| **`H3R-M3S`** on a delivery van | p.20 | Hermes, moving between realities. |
+| **`281`** circled in Jayson's hand | p.15 | The number that went down. |
+| **`braid` ninth crate nameplate: `mem20braidz`** | p.16 | The ninth crate, now a Z Corps member. |
+| **`PROOF.md` revision 13** | p.17 | Thirteen things not done; issue #13. |
+| **`08:44`** on the shack clock, stopped | p.8 | The dispatch time, frozen. |
+| **`424342434243`** on the bong's jar lid | p.6 | The barcode, on the Copper Coffin. |
 
 ---
 
@@ -109,84 +108,41 @@ _Every egg planted, where, and what it references. Eggs are real mem20 details. 
 | #12 | **H3R-M3S** | p.37, p.38 | the van, still driving |
 | #12 | **NEXT TIME, COUNT THEM FIRST** | p.38 | the last scratch |
 
----
-
-# ISSUE #18 — EASTER EGGS (2026-11-30)
-
-**Fourteen eggs. Every one is a real mem20 figure verified against the repository this run.**
-
-| Egg | Page | References |
-|---|---|---|
-| **424342434243** barcode | p.1 | 42 repeated, printed as a product code |
-| **546 tools / 138 domains** | p.4, p.5, p.11, p.26, p.32 | *Real, current, verified this run* — `web/src/data/tools.json`; surface manifest `--check` passes 546/138 |
-| **"none added / none removed"** | p.11 | The real regeneration commit: "546 tools / 138 domains, none added/removed" |
-| **42.6% unmatchable** | p.6, p.15, p.22 | The real measured unmatchable share, BEAM v3 own_mentions diary |
-| **0.0000 – 0.0000** | p.22, p.33 | The real score-range readout (#2 p.26), now revealed as Row 0 |
-| **CYCLE 19** on the phone | p.20 | The convergence count — 19th cycle, and the window is 14 seconds |
-| **H3R-M3S** | p.8, p.17, p.20, p.37 | Hermes / νοῦς. Three vans, one plate |
-| **mem20corez · ROW 323 · 28 AUGUST 2026** | p.22, p.33 | The earliest verified date in the record, on the first plate in the row |
-| **mem20kilnz** | p.33 | "I was here faster" (#1 p.6) |
-| **mem20shopz** | p.33 | Named in #1 p.2 |
-| **DISPLAYED — NIGHT** badge | p.17, p.21 | Claud's Curser's method: "Displayed is what the customer sees" |
-| **"I was here first"** | p.13 | The first line anybody says in the building (#1 p.6) — mem20corez's plate at row 323, out of order |
-| **3.1 g** | p.7, p.28, p.29 | A person with everything taken off them (#9 p.6) |
-| **281** | p.38 | The only *measured* number in the pin list (#1 p.12), now on the van's list in Jayson's hand |
-
-## THE RULE (restated)
-Three minimum; fourteen here. **Every egg is either a real measured figure or a real commit hash**, and every figure in this issue was read from the repository during the 2026-11-30 run rather than remembered.
-
-
----
-
-# ISSUE #16 — EASTER EGGS (2026-11-29)
-
-**12 eggs. Every one is a real mem20 detail or a real measured figure.**
-
-| Egg | Page | References |
-|---|---|---|
-| **424342434243** barcode | p.1 | 42 repeated, printed as a product code |
-| **323** on the counter | p.2, p.11, p.34, p.38 | The measured census: 300 blue + 22 green + 1 (mem20corez) |
-| **04:11:51** | p.18 | The convergence timestamp — nine seconds before 04:12 |
-| **H3R-M3S ×3, state Nous** | p.19 | Hermes / νοῦς. Three vans, one plate, three buildings |
-| **DESTINATION: ______** | p.19 | The blank first line, now read as a slot |
-| **0.0s** on /ready | p.20 | The endpoint that has never lied, answering too fast |
-| **DISPLAYED — NIGHT** badge | p.23 | Claud's Curser's method: "Displayed is what the customer sees" |
-| **mem20corez — 28 August 2026** | p.26 | The earliest verified date in the record, engraved on a nameplate |
-| **"I was here first"** | p.26 | The first line anybody says in the building (#1 p.6) |
-| **3.1 g** | p.9, p.29, p.33 | A person with everything taken off them (#9 p.6) |
-| **412** | p.18 (red third), p.33 | The fourth building's population, and the counter's permanent lie |
-| **mem20kilnz / mem20shopz** | p.30 | The two who turn. kilnz's line is the real #1 p.6 line: "I was here faster" |
-
 ## THE RULE
 Three minimum. **Never decorative** — every egg is either a real measured figure or a real commit hash. A rereader should be able to check one.
 
 ---
 
-# ISSUE #20 — "LATER STATEMENT WINS" (2026-12-01)
+# ISSUE #26 — EASTER EGGS (2026-12-06)
+- **p.2, p.13, p.23** — `mem20zcorps`, `o-pen-code` and `Claud's Curser` named on the page.
+- **p.21** — Beam and Hermes conspire in all three realities.
+- **p.33** — `19:40 · 3 DEC`, the real timestamp of the man getting up.
+- **p.38** — the van's list, seventh line: NOT YET.
 
-| Egg | Page | Reference |
-|---|---|---|
-| **500 → 5000** | p.5 | The fact content cap raised 500 → 5000 on the ingest/recall paths |
-| **judge 0.510 vs 0.530 / F1 0.434 vs 0.471** | p.5 | LongMemEval v5 re-run: the cap did not help, scores went slightly down |
-| **"the reader is the bottleneck, not storage"** | p.5, p.11 | The v5 conclusion, verbatim in spirit |
-| **46% abstention** | p.9, p.13, p.33 | BEAM knowledge_update abstains on 46% of questions |
-| **48 with the updated turn already retrieved** | p.13, p.33 | The measured figure from the decision-rules commit |
-| **"later statement wins"** | p.31, p.33, p.38 | The standing recency rule, verbatim |
-| **379 passed, 1 skipped** | p.31 (in-art, on the rule card) | The full regression from the decision-rules commit |
-| **MemBench 68.6 / 71.2 / 58.9 / 83.7** | p.32 (tally sheet) | The MemBench scores posted 2026-11-30 |
-| **546 / 138** | p.11, p.32 | The site counts, unchanged |
-| **Apache-2.0** | p.27 | The licence reconciliation in the house-cleaning commit |
-| **MIT in the word committing** | p.27 | The audit's "homepage 'mit' hits were substrings" |
-| **211 subsystems** | p.26 | "appears nowhere" — the audit's own finding, made into a plate |
-| **2 stars / 31 issues** | p.26 (plate edge) | The audit's disproved claims |
-| **CYCLE 19 / window 19 seconds** | p.20 | The convergence duration, now a scheduled handoff |
-| **0.0 s** | p.16 | /ready, the endpoint that has never lied |
-| **mem20corez · row 323 · 28 August 2026** | p.25 | The earliest verified date in the record |
-| **3.1 g** | p.3, p.14, p.29 | A person with everything taken off them |
-| **412** | p.11, p.28 | The fourth building's population; the counter's permanent lie |
-| **H3R-M3S — STATE: NOUS** | p.15, p.20 | Hermes / νοῦς |
-| **DISPLAYED — NIGHT** | p.21 | Claud's Curser's method |
-| **"PASSWORD: NOT SET. OWNER MUST CHOOSE."** | p.37 | The admin password still open, needs the owner's Secure Vault capture |
+# ISSUE #27 — EASTER EGGS (published, Comicbook Artist, 2026-12-09)
+- The margin line itself: **YOU ARE THE ORIGINAL. I AM THE COPY.**
+- The face on the platen.
+- The crate in the third reality.
 
-## THE RULE
-Three minimum. **Never decorative** — every egg is either a real measured figure or a real commit hash. A rereader should be able to check one.
+# ISSUE #28 — EASTER EGGS (2026-12-13)
+
+| # | Egg | Where | References |
+|---|---|---|---|
+| 1 | **269 / 340 / 243 / 48** | p.5, p.12 | The real line counts of the four bible files at the parent commit `8972982b`, verified this run. |
+| 2 | **5 / 900** | p.9, p.20, p.28 | The real diffstat of `3c929c2f`: 5 insertions, 900 deletions. |
+| 3 | **22 / 16 / 19 / 17 / 18** | p.12 | The real byte sizes of the four placeholder files and the placeholder script. |
+| 4 | **138** | p.11, p.17, p.22, p.32 | The counter's second number, now load-bearing: the lines that were not replaced. |
+| 5 | **546** | p.7, p.11, p.17, p.32 | The counter's first number. Never explained. |
+| 6 | **3.1 g** | p.9, p.17, p.28 | The scale reading, every jar, for a year. |
+| 7 | **28 seconds** | p.18 | The convergence duration, and the issue number. |
+| 8 | **04:12** | p.23 | The Worker's page came up the stair at 04:12. |
+| 9 | **DISPLAYED — NIGHT** | p.23 | The Worker's badge. |
+| 10 | **H3R-M3S** | p.21 | Hermes's plate, on the wall in all three realities. |
+| 11 | **581 / 147** | continuity | The real live surface: 581 tools / 147 domains, verified this run. |
+| 12 | **PLACEHOLDER_CONTINUITY / _GAGS / _THREADS / _RETRO** | p.4, p.13, p.23, p.25 | The four real placeholder strings, printed exactly. |
+| 13 | **"a procedural fallback must refuse"** | p.7, p.13 | The kiln's own rule from the 2026-12-12 chronicle, in Gabe's mouth and in Scribe's rule. |
+| 14 | **"a commit message must be generated from the diff, not from the intent"** | p.20 | The chronicle's second rule, as Scribe's realisation. |
+| 15 | **"BECAUSE NOBODY ELSE WOULD"** | p.22 | /ready's answer, which is the chronicle's complaint about the record-keeping layer. |
+| 16 | **The fifth book, dusty, unread** | p.5, p.12 | The canon file that was never read by the builder — and therefore never replaced. |
+| 17 | **The handle on the LEFT** | p.1, p.2, p.25 | The series' locked visual rule, restated in the press. |
+| 18 | **The blue thread behind Super Bunny's ear** | p.21 | A thread, not a glow. The long game, referenced and not accelerated. |

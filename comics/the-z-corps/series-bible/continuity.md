@@ -331,3 +331,39 @@ _Timeline, established facts, contradictions found in the source and how they we
 **Untouched.** Read-only. All new material for this issue is drawn from the 2026-12-12 chronicle *"The Commit That Wrote Five Placeholders"* (window 2026-12-10T16:25:56Z → 2026-12-12T14:13:12Z, 86 commits) and the commits it cites, and lives only in `scripts/` and this bible.
 
 **Facts used, all verified this run:** the commit `3c929c2f` (subject *"Z Corps #28 'THE ORIGINAL.' + bible reconciliation for #21-#27"*, 5 files changed, 5 insertions, 900 deletions); the parent `8972982b` line counts 269/340/243/48; the placeholder byte sizes 22/16/19/17 and the script's 18; the surface 581 tools / 147 domains / 163 files scanned / 0 unwired; the kiln's refusal pattern (`gen_neural_generate` refuses by name when weights are absent, no procedural fallback); `register_tools()` raising `NotImplementedError` rather than returning an empty list; the rule *"a placeholder is a procedural fallback for a document"*; and the rule *"a commit message must be generated from the diff, not from the intent."*
+
+---
+
+# ISSUE #30 — "RUN ME AGAIN." (2026-12-14)
+
+## SOURCE
+Serial **2026-12-13, "The Commit That Wrote the Bible Back"** — the real record of commit `95b20d5f`, which replaced `series-bible/threads.md` with a single 17,221-byte line of base64. Every figure in #30 is that commit's real diffstat, verified this run against the repo.
+
+## ESTABLISHED FACTS
+- The press, asked to make a document, produced an **encoding** of it: one line, 17,221 bytes, every word present, no form.
+- The encoding contains **one** non-base64 byte: a space at offset **12,330**. The decoder refuses the page (`base64: invalid input`). Removing the space and padding yields **12,915** bytes.
+- The encoded page is **newer** than the ledger it replaced: it already contains tomorrow.
+- The last readable line of the decoded text is `**#30 is "RUN ME AGAIN."**` — it names the issue that contains it.
+- The parent ledger (`95b20d5f^`) is **233 lines / 11,744 bytes**. Restored from it, not from memory.
+- The four bible files at `8972982b` were **269 / 340 / 243 / 48** lines.
+- Scribe's **fifth rule**: *A GATE MUST CHECK THE FORM, NOT ONLY THE CONTENT.*
+- Scribe's **sixth rule**: *AN ENCODING IS NOT A DOCUMENT. A DOCUMENT THAT CANNOT BE READ IS NOT A DOCUMENT THAT WAS LOST.*
+
+## HOLES PATCHED
+| # | Hole | Fix |
+|---|---|---|
+| H-155 | Why the press produced a page this time and nothing last time | p.3, p.33 — last time the bed held a schedule; this time a schedule *and* a document, and the press encoded the document |
+| H-156 | Why every gate passed an unreadable page | p.12, p.26 — every gate checks for the presence of content; none checks the form |
+| H-157 | Why the page is one line and not zero | p.4, p.25 — an encoding of a document is one line; zero parses as nothing and produces no error |
+| H-158 | Why the decoder refuses it | p.25 — one non-base64 byte (a space) at offset 12,330 |
+| H-159 | Why the encoded page is newer than the ledger | p.33 — the write path encoded a newer version than the one it replaced |
+| H-160 | Why the last readable line matters | p.33 — it names #30, an issue that did not exist when the page was written |
+| H-161 | Why Scribe can restore it | p.31 — from the parent that had it, with line counts printed, not from memory |
+| H-162 | Why the margin line is on a page with no words | p.35, p.38 — a margin is a place that is not read, and the hand that writes there knows it |
+
+## RETCONS
+- **R-31.** Hard rule 3 is extended: purple is permitted on **p.19** as the *residue* of the p.18 bleed — the thread that crossed the border is still lying on the page, inside the frame. This is not new purple; it is the same purple, after the convergence. Logged because the rule previously named only p.18.
+- **R-32.** The convergence ladder is **not monotonic**. Measured across #21–#30: 16, 14, 12, 13, 17, 21, 24, 28, 30, 30. Scribe's line in #21 that "it has only ever gone up" is his belief, not the record. (Carries R-30 forward; #30 holds at 30 seconds, the first time it has not grown.)
+
+## CANON CHECKLIST — #30
+C1 Gabe/purple dust/new named bong ✔ (p.3, 7, 9, 14, 28, 29) · C2 Jayson at the shack ✔ · C3 Jme, paint, firm view ✔ (p.24) · C4 bed recap, human language ✔ (p.36) · C5 mem20zcorps / o-pen-code / Claud's Curser / Beam+Hermes+Super Bunny in all three ✔ (p.5, 13, 21, 23, 37) · C6 green=lying, blue=turned, never mixed ✔ (p.30) · C7 convergence, colour crosses border and stays ✔ (p.18, residue p.19) · C8 palette ✔ · C9 long game referenced, not accelerated ✔ (p.21, p.37) · C10 AI/techie eggs ≥3 ✔ (17) · C11 fill in the missing parts ✔

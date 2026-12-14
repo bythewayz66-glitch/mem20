@@ -21,11 +21,11 @@ budgets are written in and the unit Family C's semantic diff counts.
 Ground truth recorded here so a regression has to argue with a number:
 
 - Registry: Family D is 30/30 built; novel built is 255 (16 A + 20 B
-  + 20 C + 30 D + 20 E + 20 F + 20 G + 18 H + 18 I + 20 J + 10 K + 43 L). Op surface is 836 (466 + 13 P6 animation ops + 10 P8 curve/text/metaball/cloud ops + 5 P12 physics ops + 8 P14 sequencer/tracking ops + 12 P15 FreeCAD-tail ops + 7 beyond-v3.0 collab ops + 7 beyond-v3.0 marketplace ops + 1 beyond-v3.0 manufacture-kernel op + 3 v4.5 kernel ops + 2 v4.5 neural ops + 6 v4.5 beauty ops + 22 v5 lens ops + 11 v5 reflib ops + 8 v5 refinement ops + 31 v5 protocol/verification ops + 28 v5 UV-flow ops + 28 v5 transmission ops + 28 v5 detail-field ops + 28 v5 intent/planning ops + 28 v5 provenance/merge ops + 28 v5 manufacture/CAM ops + 28 v5 interop/scene/lighting ops).
+  + 20 C + 30 D + 20 E + 20 F + 20 G + 18 H + 18 I + 20 J + 10 K + 43 L). Op surface is 864 (466 + 13 P6 animation ops + 10 P8 curve/text/metaball/cloud ops + 5 P12 physics ops + 8 P14 sequencer/tracking ops + 12 P15 FreeCAD-tail ops + 7 beyond-v3.0 collab ops + 7 beyond-v3.0 marketplace ops + 1 beyond-v3.0 manufacture-kernel op + 3 v4.5 kernel ops + 2 v4.5 neural ops + 6 v4.5 beauty ops + 22 v5 lens ops + 11 v5 reflib ops + 8 v5 refinement ops + 31 v5 protocol/verification ops + 28 v5 UV-flow ops + 28 v5 transmission ops + 28 v5 detail-field ops + 28 v5 intent/planning ops + 28 v5 provenance/merge ops + 28 v5 manufacture/CAM ops + 28 v5 interop/scene/lighting ops + 28 v5 neural-depth ops).
 - A default unit sphere (segments 24) is 528 triangles, 288 stored
   faces, 266 vertices. A default unit cube is 12 triangles, 8
   vertices, volume 1.0.
-- The opset version is ``1:836:fnv1a:a05e9eae154f3dc7``.
+- The opset version is ``1:864:fnv1a:26293f8fc75571a6``.
 - The error taxonomy has 10 classes: E_NOT_FOUND, E_VALIDATION,
   E_PRECONDITION, E_LOCK, E_LEASE, E_READONLY, E_BUDGET, E_IO,
   E_TIMEOUT, E_INTERNAL.
@@ -129,7 +129,7 @@ def test_d_registry_counts(kiln):
 
 
 def test_d_op_surface_502(kiln):
-    assert kiln.ping()["ops"] == 836
+    assert kiln.ping()["ops"] == 864
     names = kiln.op_names()
     for name in FAMILY_D_OPS:
         assert name in names, name
@@ -147,13 +147,13 @@ def test_d01_schema_for_create_is_full(kiln):
     assert data["schema"]["properties"]["primitive"]["type"] == "string"
     assert "name" in data["schema"]["properties"]
     cov = data["coverage"]
-    assert cov == {"ops_generic": 788, "ops_with_tables": 48, "total_ops": 836}
+    assert cov == {"ops_generic": 816, "ops_with_tables": 48, "total_ops": 864}
 
 
 def test_d01_schema_for_unknown_op_is_generic(kiln):
     data = kiln.op({"op": "proto_schema", "name": "boolean"})["data"]
     assert data["schema"]["parameter_coverage"] == "generic"
-    assert data["coverage"]["total_ops"] == 836
+    assert data["coverage"]["total_ops"] == 864
 
 
 def test_d02_capabilities_split_supported_and_missing(kiln):
@@ -161,8 +161,8 @@ def test_d02_capabilities_split_supported_and_missing(kiln):
                     "requested": ["create", "fly", "decimat"]})["data"]
     assert "create" in data["supported"]
     assert data["missing"] == ["fly", "decimat"]
-    assert data["opset_ops"] == 836
-    assert data["opset_hash"] == "fnv1a:a05e9eae154f3dc7"
+    assert data["opset_ops"] == 864
+    assert data["opset_hash"] == "fnv1a:26293f8fc75571a6"
     sug = {s["name"]: s["suggestion"] for s in data["suggestions"]}
     assert sug["decimat"] == "decimate"
     assert sug["fly"] == "fill"
@@ -862,14 +862,14 @@ def test_d29_cost_benefit_unknown_route_is_a_lower_bound(kiln):
 
 def test_d30_opset_version_reports_the_live_set(kiln):
     data = kiln.op({"op": "proto_opset_version"})["data"]
-    assert data["version"] == "1:836:fnv1a:a05e9eae154f3dc7"
-    assert data["ops"] == 836
-    assert data["hash"] == "fnv1a:a05e9eae154f3dc7"
+    assert data["version"] == "1:864:fnv1a:26293f8fc75571a6"
+    assert data["ops"] == 864
+    assert data["hash"] == "fnv1a:26293f8fc75571a6"
 
 
 def test_d30_opset_version_seen_comparison(kiln):
     same = kiln.op({"op": "proto_opset_version",
-                    "seen": "1:836:fnv1a:a05e9eae154f3dc7"})["data"]
+                    "seen": "1:864:fnv1a:26293f8fc75571a6"})["data"]
     assert same["changed"] is False
     old = kiln.op({"op": "proto_opset_version",
                    "seen": "1:240:fnv1a:0000000000000000"})["data"]

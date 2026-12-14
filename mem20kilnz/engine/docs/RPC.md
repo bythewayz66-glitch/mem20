@@ -1140,6 +1140,56 @@ the composite repair pass report before/after numbers.
 | `interop_bake_detail` | `size` | `{"op":"interop_bake_detail"}` — bake every detail field to base_color textures so formats without a field carrier keep the pattern. Mutating. |
 | `scene_repair_pass` | `profile, bake_detail` | `{"op":"scene_repair_pass"}` — prepare + bake detail + lighting design + camera framing; audit after, refusals named. Mutating. |
 
+**Neural depth (v5 slice 13, agent-native)**
+
+28 own-design ops (836 → 864). Generation under agent control:
+structured briefs (palette, pattern, detail scale, contrast,
+saturation, tileability) compile deterministically to prompts and
+are measured against produced images — conformance is a weighted
+score with named component failures. neural_texture_direct and
+neural_variation_set generate through the real v4.5 CPU backend
+(LCM_Dreamshaper_v7, hash-verified weights) and propagate its named
+refusals unchanged; no fake generation, ever. The backend is
+text-to-image only: style transfer is statistical colour transfer
+labelled as such (or neural regeneration, named), inpainting is
+classical harmonic diffusion labelled as such, and neural-mode
+inpaint refuses by name. Provenance records carry model/revision/
+seed/prompt/brief/conformance/output SHA-256; neural_gate refuses
+failing assets by name and quarantines them. Measurement, ranking
+and gate logic run on any PNG, so the judgement layer is testable
+without weights.
+
+| op | arguments | example |
+|---|---|---|
+| `neural_brief_inspect` | `brief | brief_def` | `{"op":"neural_brief_inspect"}` — inspect a stored/inline brief + compiled prompt. Read-only. |
+| `neural_brief_list` | `` | `{"op":"neural_brief_list"}` — list stored brief names. Read-only. |
+| `neural_prompt_compile` | `brief | brief_def` | `{"op":"neural_prompt_compile"}` — deterministic brief -> prompt/negative/seed/size. Read-only. |
+| `neural_seed_plan` | `seed, count` | `{"op":"neural_seed_plan"}` — derive N reproducible seeds (splitmix64). Read-only. |
+| `neural_conformance_report` | `brief, image` | `{"op":"neural_conformance_report"}` — score PNG vs brief: palette/pattern/detail/tile/contrast/saturation, failures named. Read-only. |
+| `neural_palette_report` | `image, k` | `{"op":"neural_palette_report"}` — deterministic k-means palette with coverage. Read-only. |
+| `neural_pattern_report` | `image` | `{"op":"neural_pattern_report"}` — dominant period by autocorrelation + seam error/tileable. Read-only. |
+| `neural_detail_scale_report` | `image` | `{"op":"neural_detail_scale_report"}` — gradient-octave detail scale px + contrast/saturation. Read-only. |
+| `neural_defect_report` | `image` | `{"op":"neural_defect_report"}` — seam/blur/clip/noise/anisotropy defects named + score. Read-only. |
+| `neural_style_score` | `image, style, reference` | `{"op":"neural_style_score"}` — style distance score; content preservation vs reference. Read-only. |
+| `neural_variation_rank` | `brief, candidates` | `{"op":"neural_variation_rank"}` — score+rank candidate images vs brief. Read-only. |
+| `neural_variation_compare` | `candidates` | `{"op":"neural_variation_compare"}` — pairwise diversity distances, near-duplicate flag. Read-only. |
+| `generation_provenance` | `artifact` | `{"op":"generation_provenance"}` — provenance record lookup + live file SHA-256 match. Read-only. |
+| `neural_repro_check` | `artifact` | `{"op":"neural_repro_check"}` — record completeness + hash match reproducibility verdict. Read-only. |
+| `neural_gate` | `image, brief, min_conformance, max_defect, require_provenance` | `{"op":"neural_gate"}` — gate verdict with named checks; failing asset refused by name. Read-only. |
+| `neural_audit` | `` | `{"op":"neural_audit"}` — provenance/briefs/sets/gates/quarantine audit summary. Read-only. |
+| `neural_brief_create` | `name, subject, style, pattern, palette, detail_scale_px, contrast, saturation, tileable, seed, size` | `{"op":"neural_brief_create"}` — store structured generation brief. Mutating. |
+| `neural_brief_remove` | `brief` | `{"op":"neural_brief_remove"}` — remove stored brief. Mutating. |
+| `neural_texture_direct` | `brief, out, seed, min_conformance, require_pass, quarantine_on_fail` | `{"op":"neural_texture_direct"}` — generate via real CPU backend from brief, measure conformance, annotate provenance; backend refusals propagate. Mutating. |
+| `neural_style_transfer_measured` | `image, style, out, mode, strength, brief` | `{"op":"neural_style_transfer_measured"}` — statistical colour transfer labelled, or neural regeneration; content preservation scored. Mutating. |
+| `neural_variation_set` | `brief, out_dir, count, name` | `{"op":"neural_variation_set"}` — generate N seeds via backend, score, rank, store set. Mutating. |
+| `neural_variation_select` | `set | brief+candidates, path` | `{"op":"neural_variation_select"}` — select winner, record selection in provenance. Mutating. |
+| `neural_inpaint_repair` | `image, mask|rect, out, mode, iterations` | `{"op":"neural_inpaint_repair"}` — classical harmonic inpaint labelled; neural mode refuses (no inpaint model). Mutating. |
+| `neural_texture_grade` | `brief, image, out, strength` | `{"op":"neural_texture_grade"}` — grade image toward brief palette/contrast; conformance before/after. Mutating. |
+| `neural_seam_repair` | `image, out, blend_px` | `{"op":"neural_seam_repair"}` — wrap crossfade seam repair; seam error before/after. Mutating. |
+| `neural_provenance_record` | `artifact, checkpoint, revision, prompt, seed, ...` | `{"op":"neural_provenance_record"}` — record provenance with hash computed from file. Mutating. |
+| `neural_gate_record` | `image, brief, thresholds, quarantine_on_fail` | `{"op":"neural_gate_record"}` — run gate, store verdict, quarantine on fail. Mutating. |
+| `neural_repair_pass` | `brief, image, out` | `{"op":"neural_repair_pass"}` — seam repair + grade + gate; conformance/defect before/after. Mutating. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot

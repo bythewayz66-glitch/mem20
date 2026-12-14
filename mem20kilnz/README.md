@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **836 ops** on the C++ kernel, with an automated drift guard
+- **864 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,13 +42,14 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (566 of 836 total after v5 slice 12, Dec 14, 2026). Stripe
-  marketplace moved to v10 (Jesse, Dec 12, 2026); v5 slices 2-12
+  (594 of 864 total after v5 slice 13, Dec 14, 2026). Stripe
+  marketplace moved to v10 (Jesse, Dec 12, 2026); v5 slices 2-13
   (reference library/OCR, protocol/verification, refinement, UV
   flow, material transmission, surface detail fields, intent &
   planning, provenance depth + collaboration merge, verification
   round 2 + deformation quality, manufacture/CAM, interop
-  verification + scene/lighting intelligence) landed at this
+  verification + scene/lighting intelligence, neural depth)
+  landed at this
   writing.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
   without loss. 17 fixtures are covered; malformed files are rejected with a
@@ -618,6 +619,22 @@ not a roadmap.
   `scene_repair_pass` compose the whole check. 28 new own-design
   ops, 808 → 836 (AI-only 538 → 566 of 1,000). Evidence in
   `tests/test_v5_stage.py`.
+- **Neural depth (v5 slice 13):** structured briefs
+  (`neural_brief_create`) compile deterministically to prompts
+  (`neural_prompt_compile`/`neural_seed_plan`); `neural_texture_direct`
+  generates through the real CPU backend from a brief and measures
+  conformance (palette/pattern/detail-scale/tileability scored,
+  failures named), `neural_variation_set` generates N seeds ranked
+  by score, `neural_variation_rank`/`neural_variation_compare`/
+  `neural_variation_select` judge any candidates; measurement
+  reports (conformance/palette/pattern/detail-scale/defect/style)
+  run on any PNG; style transfer and inpainting are classical and
+  labelled (backend is text-to-image only, neural inpaint refuses
+  by name); provenance lookup/repro-check/audit prove
+  model/seed/prompt/hash; `neural_gate` refuses failing assets by
+  name and quarantines them. No fake generation. 28 new own-design
+  ops, 836 → 864 (AI-only 566 → 594 of 1,000). Evidence in
+  `tests/test_v5_neuraldepth.py`.
 - **Agent protocol depth + domain verification (v5 slice 3):**
   session handoff/resume with verifiable state digest
   (`session_handoff`/`session_resume`/`session_digest`), open

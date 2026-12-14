@@ -30,6 +30,7 @@
 #include "../scene/deform.hpp"
 #include "../scene/cam.hpp"
 #include "../scene/stage.hpp"
+#include "../scene/neuraldepth.hpp"
 #include "../scene/agentops.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
@@ -325,6 +326,14 @@ OpResult from_cam(const CamResult& r) {
     return out;
 }
 OpResult from_stage(const StageResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_neuraldepth(const NeuralDepthResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2675,6 +2684,100 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "void_drain_hole" ||
         kind == "cam_repair_pass") {
         mutates = true;
+    }
+    // v5 slice 13 — neural depth.
+    if (        kind == "neural_brief_inspect" ||
+        kind == "neural_brief_list" ||
+        kind == "neural_prompt_compile" ||
+        kind == "neural_seed_plan" ||
+        kind == "neural_conformance_report" ||
+        kind == "neural_palette_report" ||
+        kind == "neural_pattern_report" ||
+        kind == "neural_detail_scale_report" ||
+        kind == "neural_defect_report" ||
+        kind == "neural_style_score" ||
+        kind == "neural_variation_rank" ||
+        kind == "neural_variation_compare" ||
+        kind == "generation_provenance" ||
+        kind == "neural_repro_check" ||
+        kind == "neural_gate" ||
+        kind == "neural_audit") {
+        mutates = false;
+    } else if (        kind == "neural_brief_create" ||
+        kind == "neural_brief_remove" ||
+        kind == "neural_texture_direct" ||
+        kind == "neural_style_transfer_measured" ||
+        kind == "neural_variation_set" ||
+        kind == "neural_variation_select" ||
+        kind == "neural_inpaint_repair" ||
+        kind == "neural_texture_grade" ||
+        kind == "neural_seam_repair" ||
+        kind == "neural_provenance_record" ||
+        kind == "neural_gate_record" ||
+        kind == "neural_repair_pass") {
+        mutates = true;
+    }
+    // v5 slice 13 — neural depth.
+    if (        kind == "neural_brief_inspect" ||
+        kind == "neural_brief_list" ||
+        kind == "neural_prompt_compile" ||
+        kind == "neural_seed_plan" ||
+        kind == "neural_conformance_report" ||
+        kind == "neural_palette_report" ||
+        kind == "neural_pattern_report" ||
+        kind == "neural_detail_scale_report" ||
+        kind == "neural_defect_report" ||
+        kind == "neural_style_score" ||
+        kind == "neural_variation_rank" ||
+        kind == "neural_variation_compare" ||
+        kind == "generation_provenance" ||
+        kind == "neural_repro_check" ||
+        kind == "neural_gate" ||
+        kind == "neural_audit" ||
+        kind == "neural_brief_create" ||
+        kind == "neural_brief_remove" ||
+        kind == "neural_texture_direct" ||
+        kind == "neural_style_transfer_measured" ||
+        kind == "neural_variation_set" ||
+        kind == "neural_variation_select" ||
+        kind == "neural_inpaint_repair" ||
+        kind == "neural_texture_grade" ||
+        kind == "neural_seam_repair" ||
+        kind == "neural_provenance_record" ||
+        kind == "neural_gate_record" ||
+        kind == "neural_repair_pass") {
+        NeuralDepthResult r;
+        if (kind == "neural_brief_inspect") r = neural_brief_inspect_op(s, op);
+        else if (kind == "neural_brief_list") r = neural_brief_list_op(s, op);
+        else if (kind == "neural_prompt_compile") r = neural_prompt_compile_op(s, op);
+        else if (kind == "neural_seed_plan") r = neural_seed_plan_op(s, op);
+        else if (kind == "neural_conformance_report") r = neural_conformance_report_op(s, op);
+        else if (kind == "neural_palette_report") r = neural_palette_report_op(s, op);
+        else if (kind == "neural_pattern_report") r = neural_pattern_report_op(s, op);
+        else if (kind == "neural_detail_scale_report") r = neural_detail_scale_report_op(s, op);
+        else if (kind == "neural_defect_report") r = neural_defect_report_op(s, op);
+        else if (kind == "neural_style_score") r = neural_style_score_op(s, op);
+        else if (kind == "neural_variation_rank") r = neural_variation_rank_op(s, op);
+        else if (kind == "neural_variation_compare") r = neural_variation_compare_op(s, op);
+        else if (kind == "generation_provenance") r = generation_provenance_op(s, op);
+        else if (kind == "neural_repro_check") r = neural_repro_check_op(s, op);
+        else if (kind == "neural_gate") r = neural_gate_op(s, op);
+        else if (kind == "neural_audit") r = neural_audit_op(s, op);
+        else if (kind == "neural_brief_create") r = neural_brief_create_op(s, op);
+        else if (kind == "neural_brief_remove") r = neural_brief_remove_op(s, op);
+        else if (kind == "neural_texture_direct") r = neural_texture_direct_op(s, op);
+        else if (kind == "neural_style_transfer_measured") r = neural_style_transfer_measured_op(s, op);
+        else if (kind == "neural_variation_set") r = neural_variation_set_op(s, op);
+        else if (kind == "neural_variation_select") r = neural_variation_select_op(s, op);
+        else if (kind == "neural_inpaint_repair") r = neural_inpaint_repair_op(s, op);
+        else if (kind == "neural_texture_grade") r = neural_texture_grade_op(s, op);
+        else if (kind == "neural_seam_repair") r = neural_seam_repair_op(s, op);
+        else if (kind == "neural_provenance_record") r = neural_provenance_record_op(s, op);
+        else if (kind == "neural_gate_record") r = neural_gate_record_op(s, op);
+        else if (kind == "neural_repair_pass") r = neural_repair_pass_op(s, op);
+        else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_neuraldepth(r);
     }
     // v5 slice 12 — interop verification + scene/lighting intelligence.
     if (        kind == "interop_roundtrip" ||

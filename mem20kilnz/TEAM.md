@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **836 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **864 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -453,6 +453,18 @@ camera framing + shot-list checks, scene audit/gate/repair pass.
 28 new own-design ops; 808 → 836, AI-only 538 → 566, V1 no-verb
 count stays 42. Measured in `tests/test_v5_stage.py`. See the v5
 slice 12 section in `TODO.md`.
+
+v5 slice 13 (neural depth) is built on branch
+`kilnz-v5-slice13-neural` (base `3440d93`): structured briefs
+compiled deterministically and measured against produced images,
+directed generation + variation sets through the real CPU backend
+with named refusals propagated, classical style/inpaint repairs
+labelled honestly, provenance/repro/audit, neural gate with
+quarantine. 28 new own-design ops; 836 → 864, AI-only 566 → 594,
+V1 no-verb count stays 42. GenPipeState gained neural_briefs/
+neural_sets/neural_gates JSON fields — clean rebuild on deploy.
+Measured in `tests/test_v5_neuraldepth.py`. See the v5 slice 13
+section in `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

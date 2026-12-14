@@ -2,6 +2,17 @@
 
 ## v5 in progress (Dec 12, 2026)
 
+- Slice 13: neural depth (28 ops, 836 → 864, AI-only 566 → 594
+  of 1,000). Structured briefs compiled deterministically and
+  measured against produced images (palette/pattern/detail/
+  tileability conformance with named failures), directed
+  generation and ranked variation sets through the real CPU
+  backend with named refusals propagated (no fake generation),
+  classical style-transfer/inpaint repairs labelled honestly
+  (backend is text-to-image only), provenance lookup/repro-check/
+  audit, neural gate refusing failing assets by name with
+  quarantine. Acceptance in `tests/test_v5_neuraldepth.py`.
+
 - Slice 12: interop verification + scene/lighting intelligence
   (28 ops, 808 → 836, AI-only 538 → 566 of 1,000). Measured
   round-trip loss per field (glb/fbx/obj, unnamed loss is the

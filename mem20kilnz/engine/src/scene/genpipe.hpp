@@ -165,6 +165,14 @@ struct GenPipeState {
     /// Checkout provenance: artifact -> {"checkpoint", "revision",
     /// "licence", "runtime", "tick"}.
     nlohmann::json provenance = nlohmann::json::object();
+    /// v5 slice 13 neural depth: structured generation briefs by
+    /// name (palette/pattern/detail/contrast/saturation/tileable).
+    nlohmann::json neural_briefs = nlohmann::json::object();
+    /// v5 slice 13: variation sets by name — ranked candidates with
+    /// scores, seeds and the recorded winner/selection.
+    nlohmann::json neural_sets = nlohmann::json::object();
+    /// v5 slice 13: neural gate verdicts by artifact path.
+    nlohmann::json neural_gates = nlohmann::json::object();
     /// Monotonic sequence for ids and logical ticks inside this
     /// state. Bumped by every storing op, never reset.
     int seq = 0;

@@ -20,6 +20,7 @@ Tools:
 - ``kilnz_deform`` — run a v5 slice 10 verification/deformation op in the engine
 - ``kilnz_cam`` — run a v5 slice 11 manufacture/CAM op in the engine
 - ``kilnz_stage`` — run a v5 slice 12 interop/scene/lighting op in the engine
+- ``kilnz_neural`` — run a v5 slice 13 neural-depth op in the engine
 
 The import is lazy and guarded: a host that has not installed the kiln still
 gets ``kilnz_status`` reporting the absence, rather than a server that fails to
@@ -376,6 +377,35 @@ class KilnzToolsMixin:
                 "properties": {
                     "op": {"type": "string",
                            "description": "Interop/scene/lighting op name"},
+                    "params": {"type": "object", "default": {},
+                               "description": "Op arguments"},
+                    "setup_ops": {"type": "array", "default": [],
+                                  "items": {"type": "object"},
+                                  "description": "Ops that build the scene first"},
+                },
+                "required": ["op"],
+            },
+        )
+
+        self.tools["kilnz_neural"] = mt.Tool(
+            name="kilnz_neural",
+            title="Neural Depth Op",
+            description=(
+                "Run one v5 slice 13 neural-depth op (neural_brief_create, "
+                "neural_texture_direct, neural_variation_set, "
+                "neural_conformance_report, neural_gate, neural_audit, "
+                "and the rest of the 28-op family) in the kiln engine. "
+                "Structured briefs direct real CPU generation; "
+                "conformance, defects and provenance are measured, and "
+                "failing assets are refused by name. No fake generation: "
+                "backend refusals propagate. setup_ops build the scene "
+                "first; params are the op's arguments."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "op": {"type": "string",
+                           "description": "Neural-depth op name"},
                     "params": {"type": "object", "default": {},
                                "description": "Op arguments"},
                     "setup_ops": {"type": "array", "default": [],
@@ -866,6 +896,68 @@ class KilnzToolsMixin:
                 "ok": False,
                 "error": f"unknown interop/scene/lighting op {op_name!r}",
                 "known": list(self.STAGE_OPS),
+            }, indent=2)
+        project = os.path.join(_REPO_ROOT, "mem20kilnz")
+        if project not in sys.path:
+            sys.path.insert(0, project)
+        from mem20kilnz import engine as _engine  # type: ignore[import-not-found]
+        from mem20kilnz.errors import OpFailed  # type: ignore[import-not-found]
+        from mem20kilnz.rpc import Kiln  # type: ignore[import-not-found]
+
+        kiln = Kiln(str(_engine.binary_path()))
+        try:
+            for setup in args.get("setup_ops") or []:
+                kiln.op(setup)
+            params = dict(args.get("params") or {})
+            params["op"] = op_name
+            result = kiln.op(params)
+        except OpFailed as exc:
+            return json.dumps({"ok": False, "op": op_name,
+                               "error": str(exc)}, indent=2)
+        finally:
+            kiln.close()
+        return json.dumps({"ok": True, "op": op_name,
+                           "result": result}, indent=2)
+
+    #: v5 slice 13 neural-depth ops via MCP.
+    NEURAL_OPS = (
+        "neural_brief_inspect",
+        "neural_brief_list",
+        "neural_prompt_compile",
+        "neural_seed_plan",
+        "neural_conformance_report",
+        "neural_palette_report",
+        "neural_pattern_report",
+        "neural_detail_scale_report",
+        "neural_defect_report",
+        "neural_style_score",
+        "neural_variation_rank",
+        "neural_variation_compare",
+        "generation_provenance",
+        "neural_repro_check",
+        "neural_gate",
+        "neural_audit",
+        "neural_brief_create",
+        "neural_brief_remove",
+        "neural_texture_direct",
+        "neural_style_transfer_measured",
+        "neural_variation_set",
+        "neural_variation_select",
+        "neural_inpaint_repair",
+        "neural_texture_grade",
+        "neural_seam_repair",
+        "neural_provenance_record",
+        "neural_gate_record",
+        "neural_repair_pass",
+    )
+
+    async def _kilnz_neural(self, args: Dict[str, Any]) -> str:
+        op_name = args.get("op", "")
+        if op_name not in self.NEURAL_OPS:
+            return json.dumps({
+                "ok": False,
+                "error": f"unknown neural-depth op {op_name!r}",
+                "known": list(self.NEURAL_OPS),
             }, indent=2)
         project = os.path.join(_REPO_ROOT, "mem20kilnz")
         if project not in sys.path:

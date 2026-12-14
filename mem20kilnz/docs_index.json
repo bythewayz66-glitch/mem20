@@ -5,8 +5,8 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "fa25de1a69ecadcc7c3b30c0a81543f4070a48ce8289c906befb4fe5c59b991b",
-   "lines": 164,
+   "sha256": "439f6f0ed07afa5c9b112b08292125b8d8ef1286853bc9672c0ff81421216489",
+   "lines": 175,
    "sections": [
     {
      "level": 1,
@@ -433,8 +433,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "9682e10cb4220253b9927ba892c557d35b4433bae1b35789b6dddb3f88052ab0",
-   "lines": 1081,
+   "sha256": "865b802f3ebcfbf547e74e287d456cd49dce14245e33c3fe1be95354239036a3",
+   "lines": 1098,
    "sections": [
     {
      "level": 1,
@@ -738,8 +738,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "6c051c89fc2a46e243e257f7ed9a7766dccf714a4e62f37a2722e42a032bf27c",
-   "lines": 554,
+   "sha256": "f0ea8f852dc8b6a0e26d930235f856d4402f50e257bd11504a6cd7855a021096",
+   "lines": 566,
    "sections": [
     {
      "level": 1,
@@ -797,8 +797,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "66ed94c09ba240e46c5ac9beb49e8fe3ed396aaf6a47e9ac88c9a3093b8b6949",
-   "lines": 8547,
+   "sha256": "719bed8b78cd00039d57545cf9f64035a6e86e0b4db9b6712dd209e273a736b9",
+   "lines": 8632,
    "sections": [
     {
      "level": 1,
@@ -1263,6 +1263,10 @@
     {
      "level": 2,
      "title": "v5 slice 12 \u2014 interop verification + scene/lighting intelligence (Dec 14, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v5 slice 13 \u2014 neural depth (Dec 14, 2026)"
     }
    ]
   },
@@ -1448,8 +1452,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "70ec6553d3190bf99e411156896921422fed59038a7be41a5364d679be25cefd",
-   "lines": 1367,
+   "sha256": "9587ef5ee16ee0e76da93c178acbef1db9b158c52951c7ec9f9219dd1c7af04d",
+   "lines": 1417,
    "sections": [
     {
      "level": 1,

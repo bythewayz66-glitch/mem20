@@ -267,6 +267,7 @@ Each op is an object with field "op". Supported ops:
 - Verification round 2 + deformation (v5 slice 10): verify_rig_deep/verify_anim_deep/verify_material_deep/verify_physics_deep measure per-bone influence, curve continuity/overshoot, material energy conservation, mesh mass/inertia; skin_weight_audit/weight_gradient_report name bad sums, orphans and sharp weight edges, skin_weight_repair/smooth/prune/transfer and weight_mirror fix them with before/after numbers; deform_quality_report/deform_volume_report/deform_stretch_map measure posed-vs-rest volume, area and edge stretch; deform_twist_report exposes candy-wrapper collapse per cross-section, pose_stress_test finds the worst joint under extreme rotations, deform_correct builds a corrective shape key with gain searched against measured volume; deform_gate/deform_audit/deform_repair_pass gate and repair the whole deformation state.
 - Manufacture / CAM (v5 slice 11): printer profiles (fdm_0.4/fdm_0.6/fdm_0.25/resin, unit_mm converts scene units) drive printability_report/printability_gate (manifold, wall distribution, overhang, voids, min feature, bed fit per part, defects named), overhang_report/wall_thickness_report/void_report/min_feature_report/bed_fit_report measure each failure mode; print_orient_search scores the 24 axis rotations by a stated formula, print_orient_apply/print_lay_flat place the part on the bed; support_plan/support_generate/support_remove plan and build real support columns with removal risk; slice_layer_report/slice_preview measure layer cross-sections as data, bridge_report names unsupported spans; tolerance_fit measures mating-part clearance with interpenetration depth, tolerance_repair scales the adjustable part and re-measures; material_estimate/print_time_estimate/print_compare state their model; wall_thicken/print_split/print_scale_to_fit/part_nest/void_drain_hole/cam_repair_pass repair with before/after numbers. A model that cannot be printed is not finished.
 - Interop verification + scene/lighting (v5 slice 12): interop_roundtrip exports the live scene (glb/fbx/obj), re-imports through the real importer and diffs semantically — every loss named per field, unnamed loss is the failure bar; interop_loss_report compares all three formats and recommends one; engine_profile_list/engine_profile_check grade against godot/blender/unreal constraints before export, interop_prepare fixes duplicate names and out-of-range material values, interop_bake_detail bakes detail fields to textures so they survive; scene_composition_report/focal_hierarchy_report/sight_line_report/scale_consistency_report measure balance, focal weight, occlusion and scale outliers from camera projection; lighting_coverage_report/lighting_contrast_report/lighting_shadow_report/lighting_score sample surface irradiance with the model stated, lighting_three_point/lighting_design_pass/lighting_balance build and tune rigs with before/after score; camera_framing_check/shot_list_check grade thirds/headroom/subject size per shot with violations named, framing_suggest/camera_frame_subject/shot_list_apply place cameras by solved distance; composition_arrange/focal_emphasize repair balance and hierarchy; scene_audit/scene_gate/scene_repair_pass compose the whole check. Prove it survives the other engine before you ship it.
+- Neural depth (v5 slice 13): neural_brief_create stores a structured brief (palette/pattern/detail_scale_px/contrast/saturation/tileable/subject/style); neural_prompt_compile/neural_seed_plan derive prompt and seeds deterministically; neural_texture_direct generates through the real CPU backend from the brief and measures conformance (palette/pattern/detail/tileability scored, failures named), neural_variation_set generates N seeds ranked by score, neural_variation_rank/compare/select judge any candidates; neural_conformance_report/neural_palette_report/neural_pattern_report/neural_detail_scale_report/neural_defect_report/neural_style_score measure any PNG; neural_style_transfer_measured (statistical labelled, or neural regeneration), neural_inpaint_repair (classical labelled; neural mode refuses — backend is text-to-image only), neural_texture_grade/neural_seam_repair/neural_repair_pass repair with before/after numbers; generation_provenance/neural_repro_check/neural_provenance_record/neural_audit prove model/seed/prompt/hash; neural_gate/neural_gate_record refuse failing assets by name and quarantine them. No fake generation: backend refusals propagate unchanged.
 - Surface detail fields (v5 slice 7): detail_field_create/detail_preset_apply (elephant_wrinkle/giraffe_spots/fish_scales/feather_coat/fur_coat/zebra_stripes) bind procedural wrinkle/scale/feather/spot/fur/stripe patterns to parts with a declared world feature size; pattern_scale_check/detail_density_report measure pattern world-scale variance across parts (spots must not shrink on the neck); detail_flow_report scores detail direction against surface contour (wrinkle must follow the bend); detail_scale_equalize/detail_flow_align/detail_wear_blend/detail_repair_pass repair with before/after numbers; detail_coverage_report/detail_probe/detail_seam_report/detail_kind_report/surface_relief_measure/detail_wear_report/detail_field_list/detail_field_inspect/detail_compare/detail_audit/detail_gate complete measurement; detail_field_remove/detail_field_set/detail_target_set/detail_scale_set/detail_copy/detail_blend author fields; surface_relief_bake/detail_texture_bake bake relief normal maps and pattern textures. Detail is a field bound to contour, not a flat texture.
 - Agent protocol depth (v5 slice 3): session_handoff/session_resume/session_digest hand a session between agents with a verifiable state digest; txn_begin/txn_apply/txn_commit/txn_rollback open transaction groups built across calls; idem_apply/idem_receipt give conflict-detecting idempotency with a receipt chain; cap_negotiate turns declared needs into a proceed/degraded/blocked verdict; work_submit/work_run/work_status queue plan steps with per-step verdicts; presence_heartbeat/touch_conflicts warn before two agents touch the same object. Per-domain verification triads verify_rig_*/verify_anim_*/verify_material_*/verify_physics_*/verify_seq_* (check/gate/repair) measure defects, gate on thresholds, and apply named bounded repairs.
 
@@ -4437,6 +4438,40 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         nlohmann::json op = {{"op", c}};
         if (t.size() >= 2) op["target"] = t[1];
         if (t.size() >= 3) op["other"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // v5 slice 13 — neural depth. Verbs take target/path first.
+    if (        c == "neural_brief_inspect" ||
+        c == "neural_brief_list" ||
+        c == "neural_prompt_compile" ||
+        c == "neural_seed_plan" ||
+        c == "neural_conformance_report" ||
+        c == "neural_palette_report" ||
+        c == "neural_pattern_report" ||
+        c == "neural_detail_scale_report" ||
+        c == "neural_defect_report" ||
+        c == "neural_style_score" ||
+        c == "neural_variation_rank" ||
+        c == "neural_variation_compare" ||
+        c == "generation_provenance" ||
+        c == "neural_repro_check" ||
+        c == "neural_gate" ||
+        c == "neural_audit" ||
+        c == "neural_brief_create" ||
+        c == "neural_brief_remove" ||
+        c == "neural_texture_direct" ||
+        c == "neural_style_transfer_measured" ||
+        c == "neural_variation_set" ||
+        c == "neural_variation_select" ||
+        c == "neural_inpaint_repair" ||
+        c == "neural_texture_grade" ||
+        c == "neural_seam_repair" ||
+        c == "neural_provenance_record" ||
+        c == "neural_gate_record" ||
+        c == "neural_repair_pass") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) { op["target"] = t[1]; op["image"] = t[1]; op["brief"] = t[1]; }
         ops = nlohmann::json::array({op});
         return true;
     }

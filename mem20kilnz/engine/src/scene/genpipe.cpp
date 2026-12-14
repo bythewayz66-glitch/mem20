@@ -614,6 +614,9 @@ nlohmann::json genpipe_state_to_json_impl(const GenPipeState& g) {
     j["reports"] = g.reports;
     j["contracts"] = g.contracts;
     j["provenance"] = g.provenance;
+    j["neural_briefs"] = g.neural_briefs;
+    j["neural_sets"] = g.neural_sets;
+    j["neural_gates"] = g.neural_gates;
     j["seq"] = g.seq;
     return j;
 }
@@ -642,6 +645,9 @@ void genpipe_state_from_json_impl(const nlohmann::json& j, GenPipeState& g) {
     obj("reports", g.reports);
     obj("contracts", g.contracts);
     obj("provenance", g.provenance);
+    obj("neural_briefs", g.neural_briefs);
+    obj("neural_sets", g.neural_sets);
+    obj("neural_gates", g.neural_gates);
     if (j.contains("seq") && j["seq"].is_number_integer()) g.seq = j["seq"].get<int>();
 }
 

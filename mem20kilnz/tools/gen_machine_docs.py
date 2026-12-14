@@ -29,7 +29,8 @@ KILNZ = Path(__file__).resolve().parent.parent
 # +28 v5 slice 9 provenance-depth/merge own-design ops = 482/752;
 # +28 v5 slice 10 verification-round-2/deformation own-design ops = 510/780;
 # +28 v5 slice 11 manufacture/CAM own-design ops = 538/808;
-# +28 v5 slice 12 interop-verification/scene/lighting own-design ops = 566/836.
+# +28 v5 slice 12 interop-verification/scene/lighting own-design ops = 566/836;
+# +28 v5 slice 13 neural-depth own-design ops = 594/864.
 AI_ONLY_FAMILY_HINTS = (
     "agent", "protocol", "provenance", "verification", "gate", "intent",
     "neural", "marketplace", "collab", "beauty", "lens", "view", "pixel",
@@ -162,8 +163,8 @@ def build_features():
         "audience": "agents only",
         "generated_by": "tools/gen_machine_docs.py",
         "op_count": len(features),
-        "ai_only_measured_count": 566,
-        "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836; per-op table not in repo",
+        "ai_only_measured_count": 594,
+        "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864; per-op table not in repo",
         "ai_only_north_star": 1000,
         "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
         "ops": features,

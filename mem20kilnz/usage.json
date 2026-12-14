@@ -1463,6 +1463,120 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "neural_brief_direction",
+   "goal": "declare a structured brief, compile it deterministically, plan seeds, audit neural state; generation itself refuses by name without backend/weights",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "neural_brief_create",
+      "name": "ember_scales",
+      "subject": "dragon scale texture",
+      "style": "painterly",
+      "pattern": "stripes",
+      "palette": [
+       [
+        0.85,
+        0.3,
+        0.1
+       ],
+       [
+        0.95,
+        0.65,
+        0.2
+       ],
+       [
+        0.25,
+        0.08,
+        0.05
+       ]
+      ],
+      "detail_scale_px": 16,
+      "tileable": true,
+      "seed": 7,
+      "size": 128
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "brief",
+      "compiled"
+     ]
+    },
+    {
+     "call": {
+      "op": "neural_brief_list"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "briefs",
+      "count"
+     ]
+    },
+    {
+     "call": {
+      "op": "neural_brief_inspect",
+      "brief": "ember_scales"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "neural_prompt_compile",
+      "brief": "ember_scales"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "prompt",
+      "negative_prompt",
+      "seed"
+     ]
+    },
+    {
+     "call": {
+      "op": "neural_seed_plan",
+      "seed": 7,
+      "count": 4
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "seeds"
+     ]
+    },
+    {
+     "call": {
+      "op": "neural_audit"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "provenance_records",
+      "briefs",
+      "gate_verdicts"
+     ]
+    },
+    {
+     "call": {
+      "op": "neural_gate",
+      "image": "/nonexistent.png",
+      "brief": "ember_scales"
+     },
+     "expect_ok": false,
+     "expect_error_contains": "neural_gate"
+    },
+    {
+     "call": {
+      "op": "neural_brief_remove",
+      "brief": "ember_scales"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

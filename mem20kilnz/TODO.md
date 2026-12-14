@@ -8544,3 +8544,88 @@ knows its target writes directly. Jesse's principle stands: the
   vision gates green (V1 no-verb 42), doc sync green (566/836),
   P16 PASS 8/8, usage 130 steps 0 failures, full pytest
   1629 passed, 8 skipped.
+
+## v5 slice 13 — neural depth (Dec 14, 2026)
+
+- [x] **Structured briefs**: `neural_brief_create` stores a brief
+  (subject/style/pattern/palette/detail_scale_px/contrast/
+  saturation/tileable/seed/size) in GenPipeState JSON;
+  `neural_prompt_compile` compiles it deterministically to
+  prompt/negative/seed/size (same brief, same prompt, asserted);
+  `neural_seed_plan` derives reproducible variation seeds
+  (splitmix64). Unknown pattern, out-of-range size/palette/contrast
+  refuse by name; duplicate brief refuses without overwrite.
+- [x] **Conformance measurement**: `neural_conformance_report`
+  scores any PNG against a brief — palette mean distance/coverage
+  (deterministic k-means), pattern periodicity (luminance-profile
+  autocorrelation), detail scale (gradient-octave energy),
+  tileability seam error, contrast/saturation deviation — weighted
+  score with named component failures. Supporting reports:
+  palette, pattern, detail-scale, defect (seam/blur/clip/noise/
+  anisotropy named), style score with content-preservation edge
+  correlation.
+- [x] **Directed generation, no fake**: `neural_texture_direct`
+  and `neural_variation_set` call the real v4.5 CPU backend
+  (`gen_neural_generate`, LCM_Dreamshaper_v7, hash-verified
+  weights) and propagate named refusals unchanged; conformance is
+  measured on the output, provenance annotated with brief +
+  conformance, optional gate with quarantine / require_pass
+  refusal. On this host the worktree has no ONNX Runtime, so
+  backend_built=false (weights present) and the refusal path is
+  what the tests exercise — nothing is written to disk on refusal,
+  asserted. Real generation remains covered by the v4.5 neural
+  tests where the backend is built.
+- [x] **Variation judgement**: `neural_variation_rank` scores
+  candidates 0.8*conformance + 0.2*(1-defect) and ranks with
+  numbers; `neural_variation_compare` reports pairwise diversity
+  and near-duplicates; `neural_variation_select` records the
+  selection in provenance. Planted order recovered exactly:
+  best 0.869 > mid 0.811 > worst 0.328.
+- [x] **Honest classical repairs**: backend is text-to-image only.
+  `neural_style_transfer_measured` statistical mode is Reinhard
+  mean/std colour transfer labelled NOT neural (content
+  preservation > 0.8 measured); neural mode regenerates through
+  the backend and says so. `neural_inpaint_repair` classical mode
+  is harmonic diffusion fill labelled as such; neural mode
+  refuses by name (no inpainting model). `neural_texture_grade`,
+  `neural_seam_repair`, `neural_repair_pass` report before/after
+  conformance/defect/seam numbers.
+- [x] **Provenance + gate**: `generation_provenance` lookup with
+  live SHA-256 match, `neural_repro_check` record completeness +
+  hash verdict, `neural_provenance_record` (hash computed from
+  file, missing file refused), `neural_audit` summary,
+  `neural_gate`/`neural_gate_record` refusing failing assets by
+  name with quarantine. Provenance round-trip asserted end to end.
+- [x] **Acceptance** (`tests/test_v5_neuraldepth.py`, 10 tests):
+  on-brief striped texture conformance **0.865** (no failures) vs
+  off-brief flat **0.222** (palette/pattern/detail failures named);
+  variation ranking matches planted order (above); provenance
+  record → lookup hash match → repro check → audit counts exact;
+  gate passes on-brief, fails off-brief and quarantines; inpaint
+  removes planted green block, seam repair cuts seam error >50%,
+  style transfer reduces mean-colour distance with content
+  preservation > 0.8; generation refuses honestly without backend.
+- Honest limits: conformance is image-statistics level (palette/
+  periodicity/detail/seam), not semantic prompt adherence — no
+  CLIP scorer is claimed; detail scale is a gradient-octave proxy;
+  palette k-means is deterministic but coarse (strided sample);
+  style transfer statistical mode shifts colour statistics only;
+  inpaint diffusion cannot invent texture detail; variation_set
+  count capped at 16 (CPU inference cost); generation quality
+  itself is the v4.5 backend's, unchanged by this slice.
+- [x] **Counts.** 28 new own-design ops, 836 → 864; AI-only
+  566 → 594 of 1,000 (basis in `tools/gen_machine_docs.py`,
+  features.json classifies exactly the 28 new ops AI-only);
+  V1 no-verb count stays 42 (same-name DSL verbs for all 28);
+  opset `1:864:fnv1a:26293f8fc75571a6`; schema coverage 816
+  generic + 48 with tables. MCP entry `kilnz_neural`; usage
+  workflow `neural_brief_direction` added (139 steps total
+  executed, 0 failures). GenPipeState gained neural_briefs/
+  neural_sets/neural_gates JSON fields — layout changed, clean
+  rebuild required on deploy. Host replacement mid-build removed
+  libassimp-dev/tesseract and the azure mirror stalled in OS
+  replay; archive.ubuntu.com via private apt lists restored both.
+  Verified Dec 14, 2026: clean rebuild 0 warnings, op sync green
+  at 864, vision gates green (V1 no-verb 42), doc sync green
+  (594/864), P16 PASS 8/8, usage 139 steps 0 failures, full
+  pytest 1639 passed, 8 skipped.

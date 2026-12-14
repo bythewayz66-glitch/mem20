@@ -3,9 +3,9 @@
  "audience": "agents only",
  "generated_by": "tools/gen_machine_docs.py",
  "version": "6.0.0",
- "op_count": 920,
- "ai_only_measured_count": 650,
- "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920; per-op table not in repo",
+ "op_count": 954,
+ "ai_only_measured_count": 684,
+ "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954; per-op table not in repo",
  "ai_only_north_star": 1000,
  "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
  "ops": [
@@ -9675,6 +9675,298 @@
    "op": "cloth_repair_pass",
    "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
    "dsl_verb": "cloth_repair_pass",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_quality_report",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_quality_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_arc_report",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_arc_report",
+   "parameters": [
+    "clip"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_spacing_report",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_spacing_report",
+   "parameters": [
+    "clip"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_velocity_report",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_velocity_report",
+   "parameters": [
+    "clip"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_acceleration_report",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_acceleration_report",
+   "parameters": [
+    "clip"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_anticipation_report",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_anticipation_report",
+   "parameters": [
+    "clip"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_followthrough_report",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_followthrough_report",
+   "parameters": [
+    "clip"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "foot_slide_report",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "foot_slide_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "foot_contact_report",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "foot_contact_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "loop_quality_report",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "loop_quality_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "loop_seam_report",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "loop_seam_report",
+   "parameters": [
+    "clip"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "retarget_fidelity_report",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "retarget_fidelity_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "timing_chart_report",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "timing_chart_report",
+   "parameters": [
+    "clip"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_hold_report",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_hold_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_symmetry_report",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_symmetry_report",
+   "parameters": [
+    "clip"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_energy_report",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_energy_report",
+   "parameters": [
+    "clip"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_compare",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_compare",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_audit",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_audit",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_gate",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_gate",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_smooth_repair",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_smooth_repair",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_arc_repair",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_arc_repair",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_spacing_repair",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_spacing_repair",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_anticipation_add",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_anticipation_add",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_followthrough_add",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_followthrough_add",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "foot_slide_repair",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "foot_slide_repair",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "loop_repair",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "loop_repair",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_retarget_apply",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_retarget_apply",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "timing_retime",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "timing_retime",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_hold_add",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_hold_add",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_ease_apply",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_ease_apply",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_key_reduce",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_key_reduce",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_bake_sampled",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_bake_sampled",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_mirror_clip",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_mirror_clip",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "motion_repair_pass",
+   "family": "Animation depth (v6 slice 1, agent-native)",
+   "dsl_verb": "motion_repair_pass",
    "parameters": [],
    "ai_only_family_classification": true,
    "documented_in_rpc_table": true

@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **920 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **954 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -502,6 +502,21 @@ architecture/hard-surface, water/fluids surface, agent
 collaboration round 2, quality capstone, last mile to 1,000
 (honest shortfall reported short). Publish day and marketplace
 timing remain Jesse's calls. See the v6 section in `TODO.md`.
+
+v6 slice 1 (animation depth) is built on branch
+`kilnz-v6-slice1-anim` (base `553cf23`): motion quality measured
+from sampled world positions — spacing evenness (metronome timing
+named), arcs, velocity/acceleration/jerk, anticipation and
+follow-through ratios measured and authored, foot contact intervals
+and world-space slide with pinning repair, loop seams in position
+and velocity with blend repair, timing charts/holds/retime, L/R
+phase lag, retarget fidelity scored against source, smooth/arc/
+spacing repairs, key reduction, sampled bake, mirror clip,
+audit/gate/repair pass with before/after numbers. 34 new
+own-design ops; 920 → 954, AI-only 650 → 684, V1 no-verb count
+stays 42. No scene layout change (ops read/edit clips directly) —
+incremental rebuild on deploy. Measured in
+`tests/test_v6_motion.py`. See the v6 slice 1 section in `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

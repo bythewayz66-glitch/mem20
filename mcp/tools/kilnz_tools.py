@@ -23,6 +23,7 @@ Tools:
 - ``kilnz_neural`` — run a v5 slice 13 neural-depth op in the engine
 - ``kilnz_groom`` — run a v5 slice 14 grooming op in the engine
 - ``kilnz_cloth`` — run a v5 slice 15 cloth/soft-body op in the engine
+- ``kilnz_motion`` — run a v6 slice 1 animation-depth op in the engine
 
 The import is lazy and guarded: a host that has not installed the kiln still
 gets ``kilnz_status`` reporting the absence, rather than a server that fails to
@@ -469,6 +470,37 @@ class KilnzToolsMixin:
                 "properties": {
                     "op": {"type": "string",
                            "description": "Cloth/soft-body op name"},
+                    "params": {"type": "object", "default": {},
+                               "description": "Op arguments"},
+                    "setup_ops": {"type": "array", "default": [],
+                                  "items": {"type": "object"},
+                                  "description": "Ops that build the scene first"},
+                },
+                "required": ["op"],
+            },
+        )
+
+        self.tools["kilnz_motion"] = mt.Tool(
+            name="kilnz_motion",
+            title="Animation Depth Op",
+            description=(
+                "Run one v6 slice 1 animation-depth op "
+                "(motion_quality_report, foot_slide_report, "
+                "loop_quality_report, timing_chart_report, "
+                "retarget_fidelity_report, motion_gate, "
+                "motion_repair_pass, and the rest of the 34-op "
+                "family) in the kiln engine. Motion quality "
+                "measured from sampled world positions: spacing "
+                "evenness, arcs, anticipation/follow-through, "
+                "foot slide, loop seams, retarget fidelity; "
+                "repairs report before/after. setup_ops build "
+                "the scene first; params are the op's arguments."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "op": {"type": "string",
+                           "description": "Animation-depth op name"},
                     "params": {"type": "object", "default": {},
                                "description": "Op arguments"},
                     "setup_ops": {"type": "array", "default": [],
@@ -1145,6 +1177,74 @@ class KilnzToolsMixin:
                 "ok": False,
                 "error": f"unknown cloth op {op_name!r}",
                 "known": list(self.CLOTH_OPS),
+            }, indent=2)
+        project = os.path.join(_REPO_ROOT, "mem20kilnz")
+        if project not in sys.path:
+            sys.path.insert(0, project)
+        from mem20kilnz import engine as _engine  # type: ignore[import-not-found]
+        from mem20kilnz.errors import OpFailed  # type: ignore[import-not-found]
+        from mem20kilnz.rpc import Kiln  # type: ignore[import-not-found]
+
+        kiln = Kiln(str(_engine.binary_path()))
+        try:
+            for setup in args.get("setup_ops") or []:
+                kiln.op(setup)
+            params = dict(args.get("params") or {})
+            params["op"] = op_name
+            result = kiln.op(params)
+        except OpFailed as exc:
+            return json.dumps({"ok": False, "op": op_name,
+                               "error": str(exc)}, indent=2)
+        finally:
+            kiln.close()
+        return json.dumps({"ok": True, "op": op_name,
+                           "result": result}, indent=2)
+
+    #: v6 slice 1 animation-depth ops via MCP.
+    MOTION_OPS = (
+        "motion_quality_report",
+        "motion_arc_report",
+        "motion_spacing_report",
+        "motion_velocity_report",
+        "motion_acceleration_report",
+        "motion_anticipation_report",
+        "motion_followthrough_report",
+        "foot_slide_report",
+        "foot_contact_report",
+        "loop_quality_report",
+        "loop_seam_report",
+        "retarget_fidelity_report",
+        "timing_chart_report",
+        "motion_hold_report",
+        "motion_symmetry_report",
+        "motion_energy_report",
+        "motion_compare",
+        "motion_audit",
+        "motion_gate",
+        "motion_smooth_repair",
+        "motion_arc_repair",
+        "motion_spacing_repair",
+        "motion_anticipation_add",
+        "motion_followthrough_add",
+        "foot_slide_repair",
+        "loop_repair",
+        "motion_retarget_apply",
+        "timing_retime",
+        "motion_hold_add",
+        "motion_ease_apply",
+        "motion_key_reduce",
+        "motion_bake_sampled",
+        "motion_mirror_clip",
+        "motion_repair_pass",
+    )
+
+    async def _kilnz_motion(self, args: Dict[str, Any]) -> str:
+        op_name = args.get("op", "")
+        if op_name not in self.MOTION_OPS:
+            return json.dumps({
+                "ok": False,
+                "error": f"unknown motion op {op_name!r}",
+                "known": list(self.MOTION_OPS),
             }, indent=2)
         project = os.path.join(_REPO_ROOT, "mem20kilnz")
         if project not in sys.path:

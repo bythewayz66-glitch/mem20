@@ -206,8 +206,8 @@
   },
   {
    "name": "v6 slice 1 \u2014 animation depth",
-   "status": "planned",
-   "notes": "Motion quality measured: arcs, spacing, anticipation detection, foot-slide, loop quality, retarget fidelity scored."
+   "status": "built_on_branch_kilnz_v6_slice1_anim",
+   "notes": "Motion quality measured from sampled world positions: spacing evenness (metronome timing named), arcs, velocity/acceleration/jerk, anticipation/follow-through ratios measured and authored, foot contact intervals + world slide with pinning repair, loop seams in position and velocity with blend repair, timing charts/holds/retime, L/R phase lag, retarget fidelity scored, smooth/arc/spacing repairs, key reduce, sampled bake, mirror clip, audit/gate/repair pass. 34 own-design ops, 920->954, AI-only 650->684 of 1000. Acceptance: planted foot slide + loop seam + robotic spacing caught by name and repaired, retarget deviation scored (tests/test_v6_motion.py)."
   },
   {
    "name": "v6 slice 2 \u2014 environment & world building",

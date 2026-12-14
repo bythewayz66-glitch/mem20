@@ -1291,6 +1291,62 @@ span, tension and stiffness. Repairs report before/after numbers.
 | `cloth_copy` | `body, new_name, target` | `{"op":"cloth_copy"}` — copy body (re-snapshots rest if target changes). Mutating. |
 | `cloth_repair_pass` | `body, thresholds` | `{"op":"cloth_repair_pass"}` — collision repair + relax + soft inflate; defects before/after. Mutating. |
 
+**Animation depth (v6 slice 1, agent-native)**
+
+34 own-design ops (920 → 954). Existing animation (clips, easing,
+drivers, NLA, retarget, rig_foot_slide, verify_anim_deep) authored
+and checked curves; this slice judges the motion itself. Every op
+samples the clip through the same evaluation apply_frame uses and
+composes world positions through the hierarchy, so numbers describe
+what plays. Spacing evenness is per-frame step-length CV
+(even_spacing_robotic = metronome timing); arc deviation is distance
+from the start-end chord; anticipation/follow-through are counter-
+move/overshoot ratios against net displacement; foot contact is
+world y within contact_threshold of ground_y and slide is horizontal
+path length in contact (generic node tracks — rig_foot_slide remains
+the rig root-shift repair); loop seam is position plus velocity
+delta; retarget fidelity is sampled world deviation normalized by
+source path length, missing nodes named. Repairs report before/after
+measurements and refuse by name (key collapse, no L/R pair, no foot
+node, existing clip without overwrite). No new scene state.
+
+| op | arguments | example |
+|---|---|---|
+| `motion_quality_report` | `clip, loop_tolerance, jerk_tolerance` | `{"op":"motion_quality_report"}` — quality_score from sampled world motion; even-spacing/loop/jerk/no-arc findings named. Read-only. |
+| `motion_arc_report` | `clip` | `{"op":"motion_arc_report"}` — path/chord/arc deviation/turn angles per node. Read-only. |
+| `motion_spacing_report` | `clip` | `{"op":"motion_spacing_report"}` — per-frame step spacing, CV, even_spacing flag, head/mid/tail speed, ease ratio. Read-only. |
+| `motion_velocity_report` | `clip` | `{"op":"motion_velocity_report"}` — speed mean/max/min/CV + peak frame, units/second. Read-only. |
+| `motion_acceleration_report` | `clip` | `{"op":"motion_acceleration_report"}` — acceleration + jerk maxima. Read-only. |
+| `motion_anticipation_report` | `clip` | `{"op":"motion_anticipation_report"}` — counter-move ratio in first quarter vs net displacement. Read-only. |
+| `motion_followthrough_report` | `clip` | `{"op":"motion_followthrough_report"}` — overshoot ratio + settle frames. Read-only. |
+| `foot_slide_report` | `clip, target, ground_y, contact_threshold` | `{"op":"foot_slide_report"}` — contact intervals + world slide distance/speed per foot node. Read-only. |
+| `foot_contact_report` | `clip, target, ground_y, contact_threshold` | `{"op":"foot_contact_report"}` — contact fraction/duty factor, lift max, intervals. Read-only. |
+| `loop_quality_report` | `clip, tolerance` | `{"op":"loop_quality_report"}` — loop position + velocity seam per node, seamless verdict. Read-only. |
+| `loop_seam_report` | `clip` | `{"op":"loop_seam_report"}` — per-track first/last value delta. Read-only. |
+| `retarget_fidelity_report` | `clip, target_clip` | `{"op":"retarget_fidelity_report"}` — sampled world deviation over common nodes normalized by source path; fidelity_score; missing named. Read-only. |
+| `timing_chart_report` | `clip` | `{"op":"timing_chart_report"}` — key intervals/spacings CV, holds, even_spacing_robotic flag. Read-only. |
+| `motion_hold_report` | `clip, speed_tolerance` | `{"op":"motion_hold_report"}` — still intervals per node. Read-only. |
+| `motion_symmetry_report` | `clip` | `{"op":"motion_symmetry_report"}` — L/R pairs: phase lag (cross-correlation), amplitude ratio. Read-only; refuses no pair. |
+| `motion_energy_report` | `clip` | `{"op":"motion_energy_report"}` — unit-mass kinetic proxy mean/peak/CV per node. Read-only. |
+| `motion_compare` | `clip, other` | `{"op":"motion_compare"}` — sampled deviation + similarity_score between clips. Read-only. |
+| `motion_audit` | `clip, thresholds` | `{"op":"motion_audit"}` — quality + foot slide + findings + clip census. Read-only. |
+| `motion_gate` | `clip, min_score` | `{"op":"motion_gate"}` — pass/fail vs min_score with findings. Read-only. |
+| `motion_smooth_repair` | `clip, target, window` | `{"op":"motion_smooth_repair"}` — moving-average bake, endpoints exact; quality before/after. Mutating. |
+| `motion_arc_repair` | `clip, target, amount` | `{"op":"motion_arc_repair"}` — sinusoidal +Y lift baked into location tracks; arc before/after. Mutating. |
+| `motion_spacing_repair` | `clip, ease` | `{"op":"motion_spacing_repair"}` — ease segments (default sine_inout) to break metronome spacing; before/after. Mutating. |
+| `motion_anticipation_add` | `clip, target, amount, frames` | `{"op":"motion_anticipation_add"}` — shift keys later, insert counter-move key at start. Mutating. |
+| `motion_followthrough_add` | `clip, target, amount, frames` | `{"op":"motion_followthrough_add"}` — append overshoot + settle keys. Mutating. |
+| `foot_slide_repair` | `clip, target, ground_y, contact_threshold` | `{"op":"foot_slide_repair"}` — pin location x/z across contact intervals; slide re-measured. Mutating. |
+| `loop_repair` | `clip, blend_frames` | `{"op":"loop_repair"}` — smoothstep delta subtraction over last frames; final equals first exactly. Mutating. |
+| `motion_retarget_apply` | `clip, new_name, map, scale, overwrite` | `{"op":"motion_retarget_apply"}` — rename tracks through map (unmapped dropped+named), scale location, fidelity measured. Mutating. |
+| `timing_retime` | `clip, factor` | `{"op":"timing_retime"}` — scale key frames; refuses key collapse. Mutating. |
+| `motion_hold_add` | `clip, target, frame, hold_frames` | `{"op":"motion_hold_add"}` — insert held pose, later keys shift. Mutating. |
+| `motion_ease_apply` | `clip, target, ease` | `{"op":"motion_ease_apply"}` — set easing on segments (none allowed). Mutating. |
+| `motion_key_reduce` | `clip, tolerance` | `{"op":"motion_key_reduce"}` — greedy key removal within sampled deviation tolerance. Mutating. |
+| `motion_bake_sampled` | `clip, new_name, step, overwrite` | `{"op":"motion_bake_sampled"}` — bake sampled keys into a new clip. Mutating. |
+| `motion_mirror_clip` | `clip, new_name, overwrite` | `{"op":"motion_mirror_clip"}` — L/R swap, location x and rotation y/z negated. Mutating. |
+| `motion_repair_pass` | `clip, fix_loop, fix_spacing` | `{"op":"motion_repair_pass"}` — foot-slide + loop + spacing repairs as findings require; before/after. Mutating. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot

@@ -1,5 +1,21 @@
 # Kilnz changelog
 
+## Unreleased — v6 slice 1 animation depth (Dec 14, 2026)
+
+34 own-design ops, 920 → 954, AI-only 650 → 684 of 1,000. Motion
+quality measured from sampled world positions: spacing evenness
+(metronome timing named), arcs, velocity/acceleration/jerk,
+anticipation and follow-through ratios (measured and authored),
+foot contact intervals and world-space slide with pinning repair,
+loop seams in position and velocity with blend repair, timing
+charts/holds/retime, L/R phase lag, retarget fidelity scored
+against source, smooth/arc/spacing repairs, key reduction, sampled
+bake, mirror clip, audit/gate/repair pass — all before/after
+numbers, named refusals. Acceptance: planted foot slide (2.0) +
+loop seam (2.0) + robotic even spacing caught by name and repaired
+(slide 0.0, seamless); retarget deviation scored
+(`tests/test_v6_motion.py`).
+
 ## 6.0.0 (Dec 14, 2026)
 
 Jesse: "Bump version to 6 and lets plan 1-10." No new ops in the

@@ -33,6 +33,7 @@
 #include "../scene/neuraldepth.hpp"
 #include "../scene/groom.hpp"
 #include "../scene/cloth.hpp"
+#include "../scene/motion.hpp"
 #include "../scene/agentops.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
@@ -344,6 +345,14 @@ OpResult from_groom(const GroomResult& r) {
 }
 
 OpResult from_cloth(const ClothResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_motion(const MotionResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2705,6 +2714,44 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "cam_repair_pass") {
         mutates = true;
     }
+    // v6 slice 1 — animation depth.
+    if (        kind == "motion_quality_report" ||
+        kind == "motion_arc_report" ||
+        kind == "motion_spacing_report" ||
+        kind == "motion_velocity_report" ||
+        kind == "motion_acceleration_report" ||
+        kind == "motion_anticipation_report" ||
+        kind == "motion_followthrough_report" ||
+        kind == "foot_slide_report" ||
+        kind == "foot_contact_report" ||
+        kind == "loop_quality_report" ||
+        kind == "loop_seam_report" ||
+        kind == "retarget_fidelity_report" ||
+        kind == "timing_chart_report" ||
+        kind == "motion_hold_report" ||
+        kind == "motion_symmetry_report" ||
+        kind == "motion_energy_report" ||
+        kind == "motion_compare" ||
+        kind == "motion_audit" ||
+        kind == "motion_gate") {
+        mutates = false;
+    } else if (        kind == "motion_smooth_repair" ||
+        kind == "motion_arc_repair" ||
+        kind == "motion_spacing_repair" ||
+        kind == "motion_anticipation_add" ||
+        kind == "motion_followthrough_add" ||
+        kind == "foot_slide_repair" ||
+        kind == "loop_repair" ||
+        kind == "motion_retarget_apply" ||
+        kind == "timing_retime" ||
+        kind == "motion_hold_add" ||
+        kind == "motion_ease_apply" ||
+        kind == "motion_key_reduce" ||
+        kind == "motion_bake_sampled" ||
+        kind == "motion_mirror_clip" ||
+        kind == "motion_repair_pass") {
+        mutates = true;
+    }
     // v5 slice 15 — cloth & soft-body quality.
     if (        kind == "cloth_body_list" ||
         kind == "cloth_body_inspect" ||
@@ -2736,6 +2783,78 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "cloth_copy" ||
         kind == "cloth_repair_pass") {
         mutates = true;
+    }
+    // v6 slice 1 — animation depth.
+    if (        kind == "motion_quality_report" ||
+        kind == "motion_arc_report" ||
+        kind == "motion_spacing_report" ||
+        kind == "motion_velocity_report" ||
+        kind == "motion_acceleration_report" ||
+        kind == "motion_anticipation_report" ||
+        kind == "motion_followthrough_report" ||
+        kind == "foot_slide_report" ||
+        kind == "foot_contact_report" ||
+        kind == "loop_quality_report" ||
+        kind == "loop_seam_report" ||
+        kind == "retarget_fidelity_report" ||
+        kind == "timing_chart_report" ||
+        kind == "motion_hold_report" ||
+        kind == "motion_symmetry_report" ||
+        kind == "motion_energy_report" ||
+        kind == "motion_compare" ||
+        kind == "motion_audit" ||
+        kind == "motion_gate" ||
+        kind == "motion_smooth_repair" ||
+        kind == "motion_arc_repair" ||
+        kind == "motion_spacing_repair" ||
+        kind == "motion_anticipation_add" ||
+        kind == "motion_followthrough_add" ||
+        kind == "foot_slide_repair" ||
+        kind == "loop_repair" ||
+        kind == "motion_retarget_apply" ||
+        kind == "timing_retime" ||
+        kind == "motion_hold_add" ||
+        kind == "motion_ease_apply" ||
+        kind == "motion_key_reduce" ||
+        kind == "motion_bake_sampled" ||
+        kind == "motion_mirror_clip" ||
+        kind == "motion_repair_pass") {
+        MotionResult r;
+        if (kind == "motion_quality_report") r = motion_quality_report_op(s, op);
+        else if (kind == "motion_arc_report") r = motion_arc_report_op(s, op);
+        else if (kind == "motion_spacing_report") r = motion_spacing_report_op(s, op);
+        else if (kind == "motion_velocity_report") r = motion_velocity_report_op(s, op);
+        else if (kind == "motion_acceleration_report") r = motion_acceleration_report_op(s, op);
+        else if (kind == "motion_anticipation_report") r = motion_anticipation_report_op(s, op);
+        else if (kind == "motion_followthrough_report") r = motion_followthrough_report_op(s, op);
+        else if (kind == "foot_slide_report") r = foot_slide_report_op(s, op);
+        else if (kind == "foot_contact_report") r = foot_contact_report_op(s, op);
+        else if (kind == "loop_quality_report") r = loop_quality_report_op(s, op);
+        else if (kind == "loop_seam_report") r = loop_seam_report_op(s, op);
+        else if (kind == "retarget_fidelity_report") r = retarget_fidelity_report_op(s, op);
+        else if (kind == "timing_chart_report") r = timing_chart_report_op(s, op);
+        else if (kind == "motion_hold_report") r = motion_hold_report_op(s, op);
+        else if (kind == "motion_symmetry_report") r = motion_symmetry_report_op(s, op);
+        else if (kind == "motion_energy_report") r = motion_energy_report_op(s, op);
+        else if (kind == "motion_compare") r = motion_compare_op(s, op);
+        else if (kind == "motion_audit") r = motion_audit_op(s, op);
+        else if (kind == "motion_gate") r = motion_gate_op(s, op);
+        else if (kind == "motion_smooth_repair") r = motion_smooth_repair_op(s, op);
+        else if (kind == "motion_arc_repair") r = motion_arc_repair_op(s, op);
+        else if (kind == "motion_spacing_repair") r = motion_spacing_repair_op(s, op);
+        else if (kind == "motion_anticipation_add") r = motion_anticipation_add_op(s, op);
+        else if (kind == "motion_followthrough_add") r = motion_followthrough_add_op(s, op);
+        else if (kind == "foot_slide_repair") r = foot_slide_repair_op(s, op);
+        else if (kind == "loop_repair") r = loop_repair_op(s, op);
+        else if (kind == "motion_retarget_apply") r = motion_retarget_apply_op(s, op);
+        else if (kind == "timing_retime") r = timing_retime_op(s, op);
+        else if (kind == "motion_hold_add") r = motion_hold_add_op(s, op);
+        else if (kind == "motion_ease_apply") r = motion_ease_apply_op(s, op);
+        else if (kind == "motion_key_reduce") r = motion_key_reduce_op(s, op);
+        else if (kind == "motion_bake_sampled") r = motion_bake_sampled_op(s, op);
+        else if (kind == "motion_mirror_clip") r = motion_mirror_clip_op(s, op);
+        else if (kind == "motion_repair_pass") r = motion_repair_pass_op(s, op);
+        return from_motion(r);
     }
     // v5 slice 15 — cloth & soft-body quality.
     if (        kind == "cloth_body_list" ||

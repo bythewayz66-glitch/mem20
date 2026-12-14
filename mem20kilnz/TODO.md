@@ -8811,9 +8811,10 @@ Retrospective in `CHANGELOG.md` (6.0.0 entry).
   CHANGELOG/INSTALL publish checklist, roadmap phases.
   Publish day (PyPI, kilnz.mem20.com) still Jesse's go-ahead;
   marketplace/Stripe timing to be re-decided under v6 numbering.
-- [ ] **v6 slice 1 — animation depth:** motion quality measured
+- [x] **v6 slice 1 — animation depth:** motion quality measured
   (arcs, spacing, anticipation, foot-slide, loop quality,
-  retarget fidelity scored).
+  retarget fidelity scored). Built on branch
+  `kilnz-v6-slice1-anim`; evidence in the v6 slice 1 section below.
 - [ ] **v6 slice 2 — environment & world building:** terrain,
   rule-based scatter, biome consistency, path/road networks,
   composition measured at world scale.
@@ -8846,3 +8847,75 @@ Retrospective in `CHANGELOG.md` (6.0.0 entry).
   run failed environmentally: /tmp tmpfs 100% full (stale apt
   lists/cache + pytest temp from earlier builders) truncated
   writes; cleaned and reran from scratch with TMPDIR on overlay.
+
+## v6 slice 1 — animation depth (Dec 14, 2026)
+
+- [x] **Motion quality measured**: 34 own-design ops, 920 → 954,
+  AI-only 650 → 684 of 1,000. Existing animation authored and
+  checked curves (clips/easing/drivers/NLA/retarget/rig_foot_slide/
+  verify_anim_deep); this slice judges the motion itself. Every op
+  samples the clip through the same evaluation `apply_frame` uses
+  and composes world positions through the hierarchy.
+  `motion_quality_report`/`motion_audit`/`motion_gate` score with
+  stated penalties and named findings (even_spacing_robotic,
+  loop_seam, jerk_spike, no_arc, foot_slide).
+- [x] **Measurement families**: arc deviation/turn angles
+  (`motion_arc_report`), step spacing CV + head/mid/tail speed +
+  ease ratio (`motion_spacing_report`), velocity/acceleration/jerk
+  (`motion_velocity_report`/`motion_acceleration_report`),
+  anticipation counter-move and follow-through overshoot ratios
+  (`motion_anticipation_report`/`motion_followthrough_report`),
+  foot contact intervals/duty factor/world slide
+  (`foot_contact_report`/`foot_slide_report`, generic node tracks —
+  `rig_foot_slide` remains the rig root-shift repair), loop seam
+  position + velocity (`loop_quality_report`/`loop_seam_report`),
+  timing chart with holds and metronome flag
+  (`timing_chart_report`/`motion_hold_report`), L/R phase lag by
+  speed cross-correlation (`motion_symmetry_report`), unit-mass
+  kinetic proxy (`motion_energy_report`), clip deviation
+  (`motion_compare`), retarget fidelity normalized by source path
+  with missing nodes named (`retarget_fidelity_report`).
+- [x] **Repairs/authoring with before/after**:
+  `motion_smooth_repair` (moving-average bake, endpoints exact),
+  `motion_arc_repair` (sinusoidal lift), `motion_spacing_repair`/
+  `motion_ease_apply`, `motion_anticipation_add` (counter-move dip),
+  `motion_followthrough_add` (overshoot + settle),
+  `foot_slide_repair` (contact x/z pinned, re-measured in world),
+  `loop_repair` (smoothstep delta blend, final equals first
+  exactly, refuses already-looping), `motion_retarget_apply`
+  (map rename, unmapped dropped+named, location scale, fidelity
+  measured), `timing_retime` (refuses key collapse),
+  `motion_hold_add`, `motion_key_reduce` (greedy within sampled
+  tolerance), `motion_bake_sampled`, `motion_mirror_clip`,
+  `motion_repair_pass`. No scene layout change — incremental
+  rebuild on deploy. MCP entry `kilnz_motion`; usage workflow
+  `motion_quality_repair`.
+- [x] **Acceptance** (`tests/test_v6_motion.py`, 10 tests): planted
+  foot slide **2.0** over a 21-frame contact interval + loop seam
+  **2.0** + robotic even spacing all caught by name, gate fails;
+  `motion_repair_pass` → slide **0.0**, seamless, quality score up.
+  Loop repair blends 0.5 delta to <1e-6; spacing repair breaks
+  metronome (CV 0 → >0.3); anticipation authored ratio **0.1**,
+  follow-through overshoot measured; arc repair lifts deviation
+  0 → **0.3**; half-scale retarget fidelity scored in (0,1),
+  identical bake fidelity **1.0**; L/R phase lag ≥3 frames at
+  amplitude ratio 1.0; velocity 2.4 u/s and energy proxy exact;
+  refusals named (unknown clip/ease, no L/R pair, key collapse,
+  even window, already-looping). First runs exposed stale-object
+  ABI mix from mid-build edits (clean rebuild) and a clip-pointer
+  invalidation on `push_back` in retarget/bake/mirror (source
+  snapshotted before insert).
+- Honest limits: sampled at integer frames (sub-frame motion
+  unseen); foot repair pins location-track x/z (exact parentless,
+  re-measured in world either way); anticipation/follow-through
+  are net-direction ratios, not per-joint acting judgement;
+  symmetry lag search ±12 frames; energy is a unit-mass proxy;
+  mirror convention stated (x / rot y,z negated), not rig-aware.
+  Verified Dec 14, 2026: clean rebuild 0 warnings (make -j2,
+  TMPDIR overlay), op sync green at 954, vision gates green (V1
+  no-verb 42), doc sync green (684/954, features.json classifies
+  exactly the 34 new ops AI-only, none flipped), P16 PASS 8/8,
+  usage 182 steps 0 failures, full pytest **1664 passed, 8
+  skipped**. Host replacement mid-suite removed
+  libassimp-dev/tesseract; restored via private apt lists and the
+  suite rerun from scratch. Opset `1:954:fnv1a:286fa6774e7c12b6`.

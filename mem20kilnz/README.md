@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **920 ops** on the C++ kernel, with an automated drift guard
+- **954 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,7 +42,7 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (650 of 920 total after v5 slice 15, Dec 14, 2026). Version
+  (684 of 954 total after v6 slice 1, Dec 14, 2026). Version
   **6.0.0** (Jesse, Dec 14, 2026): v5 complete, v6 is the run to
   1,000 across 10 planned slices (animation depth,
   environment/world, audio-reactive, destruction, vegetation,
@@ -678,6 +678,31 @@ not a roadmap.
   `cloth_repair_pass`/`cloth_gate`/`cloth_audit` complete the
   family. 28 new own-design ops, 892 → 920 (AI-only 622 → 650 of
   1,000). Evidence in `tests/test_v5_cloth.py`.
+- **Animation depth (v6 slice 1):** motion quality measured from
+  sampled world positions, not vibes. `motion_quality_report` scores
+  a clip (even-spacing/loop-seam/jerk/no-arc findings named),
+  `motion_arc_report`/`motion_spacing_report`/
+  `motion_velocity_report`/`motion_acceleration_report`/
+  `motion_energy_report` measure path shape, step spacing
+  (metronome timing flagged), speed and jerk;
+  `motion_anticipation_report`/`motion_followthrough_report`
+  measure counter-move and overshoot ratios and
+  `motion_anticipation_add`/`motion_followthrough_add` author them;
+  `foot_slide_report`/`foot_contact_report` name contact intervals
+  and world-space slide, `foot_slide_repair` pins contact x/z and
+  re-measures; `loop_quality_report`/`loop_seam_report` grade loop
+  closure in position and velocity, `loop_repair` blends the delta
+  out; `timing_chart_report`/`timing_retime`/`motion_hold_report`/
+  `motion_hold_add` judge and edit timing;
+  `retarget_fidelity_report` scores a retarget against its source,
+  `motion_retarget_apply` renames/scales tracks with fidelity
+  measured; `motion_symmetry_report` finds L/R phase lag;
+  `motion_smooth_repair`/`motion_arc_repair`/
+  `motion_spacing_repair`/`motion_ease_apply`/`motion_key_reduce`/
+  `motion_bake_sampled`/`motion_mirror_clip`/`motion_compare`/
+  `motion_audit`/`motion_gate`/`motion_repair_pass` complete the
+  family. 34 new own-design ops, 920 → 954 (AI-only 650 → 684 of
+  1,000). Evidence in `tests/test_v6_motion.py`.
 - **Agent protocol depth + domain verification (v5 slice 3):**
   session handoff/resume with verifiable state digest
   (`session_handoff`/`session_resume`/`session_digest`), open

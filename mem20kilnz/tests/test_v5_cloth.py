@@ -45,8 +45,8 @@ def _sheet_over_form(kiln):
     kiln.op({"op": "subdivide", "cuts": 12})
 
 
-def test_op_surface_is_920(kiln):
-    assert kiln.ping()["ops"] == 920
+def test_op_surface_is_954(kiln):
+    assert kiln.ping()["ops"] == 954
     names = kiln.op_names()
     for name in CLOTH_OPS:
         assert name in names

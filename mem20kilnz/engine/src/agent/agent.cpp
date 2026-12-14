@@ -267,6 +267,7 @@ Each op is an object with field "op". Supported ops:
 - Verification round 2 + deformation (v5 slice 10): verify_rig_deep/verify_anim_deep/verify_material_deep/verify_physics_deep measure per-bone influence, curve continuity/overshoot, material energy conservation, mesh mass/inertia; skin_weight_audit/weight_gradient_report name bad sums, orphans and sharp weight edges, skin_weight_repair/smooth/prune/transfer and weight_mirror fix them with before/after numbers; deform_quality_report/deform_volume_report/deform_stretch_map measure posed-vs-rest volume, area and edge stretch; deform_twist_report exposes candy-wrapper collapse per cross-section, pose_stress_test finds the worst joint under extreme rotations, deform_correct builds a corrective shape key with gain searched against measured volume; deform_gate/deform_audit/deform_repair_pass gate and repair the whole deformation state.
 - Manufacture / CAM (v5 slice 11): printer profiles (fdm_0.4/fdm_0.6/fdm_0.25/resin, unit_mm converts scene units) drive printability_report/printability_gate (manifold, wall distribution, overhang, voids, min feature, bed fit per part, defects named), overhang_report/wall_thickness_report/void_report/min_feature_report/bed_fit_report measure each failure mode; print_orient_search scores the 24 axis rotations by a stated formula, print_orient_apply/print_lay_flat place the part on the bed; support_plan/support_generate/support_remove plan and build real support columns with removal risk; slice_layer_report/slice_preview measure layer cross-sections as data, bridge_report names unsupported spans; tolerance_fit measures mating-part clearance with interpenetration depth, tolerance_repair scales the adjustable part and re-measures; material_estimate/print_time_estimate/print_compare state their model; wall_thicken/print_split/print_scale_to_fit/part_nest/void_drain_hole/cam_repair_pass repair with before/after numbers. A model that cannot be printed is not finished.
 - Interop verification + scene/lighting (v5 slice 12): interop_roundtrip exports the live scene (glb/fbx/obj), re-imports through the real importer and diffs semantically — every loss named per field, unnamed loss is the failure bar; interop_loss_report compares all three formats and recommends one; engine_profile_list/engine_profile_check grade against godot/blender/unreal constraints before export, interop_prepare fixes duplicate names and out-of-range material values, interop_bake_detail bakes detail fields to textures so they survive; scene_composition_report/focal_hierarchy_report/sight_line_report/scale_consistency_report measure balance, focal weight, occlusion and scale outliers from camera projection; lighting_coverage_report/lighting_contrast_report/lighting_shadow_report/lighting_score sample surface irradiance with the model stated, lighting_three_point/lighting_design_pass/lighting_balance build and tune rigs with before/after score; camera_framing_check/shot_list_check grade thirds/headroom/subject size per shot with violations named, framing_suggest/camera_frame_subject/shot_list_apply place cameras by solved distance; composition_arrange/focal_emphasize repair balance and hierarchy; scene_audit/scene_gate/scene_repair_pass compose the whole check. Prove it survives the other engine before you ship it.
+- Animation depth (v6 slice 1): motion_quality_report scores a clip from sampled world motion (spacing evenness, loop seam, jerk, arc — findings named); motion_arc_report/motion_spacing_report/motion_velocity_report/motion_acceleration_report/motion_energy_report measure path shape, step spacing (even_spacing_robotic = metronome timing), speed and jerk; motion_anticipation_report/motion_followthrough_report measure counter-move and overshoot ratios, motion_anticipation_add/motion_followthrough_add author them; foot_slide_report/foot_contact_report name contact intervals and world-space slide, foot_slide_repair pins contact x/z and re-measures; loop_quality_report/loop_seam_report grade loop closure in position and velocity, loop_repair blends the delta out over the last frames; timing_chart_report/timing_retime/motion_hold_report/motion_hold_add judge and edit timing; retarget_fidelity_report scores a retarget against its source, motion_retarget_apply renames/scales tracks into a new clip with fidelity measured; motion_symmetry_report finds L/R phase lag; motion_smooth_repair/motion_arc_repair/motion_spacing_repair/motion_ease_apply/motion_key_reduce/motion_bake_sampled/motion_mirror_clip/motion_compare/motion_audit/motion_gate/motion_repair_pass complete the family. Motion quality measured, not vibes.
 - Cloth & soft-body quality (v5 slice 15): cloth_preset_apply (cotton_garment/silk_drape/denim/soft_tissue/inflated_balloon/wing_membrane/ear_membrane) and cloth_body_create bind a declared cloth/soft/membrane body to a mesh with its rest shape snapshotted; cloth_quality_report/cloth_stretch_report/cloth_shear_report/cloth_wrinkle_report measure stretch/shear/wrinkle wavelength against rest; cloth_drape_run runs PBD on the real mesh over a named collider and reports iterations/residual, refusing by name on non-convergence (mesh unchanged, no fake settle), cloth_drape_report reads the record; soft_body_volume/soft_body_report score volume preservation (open meshes refuse, no fake volume), soft_squash/soft_inflate deform with before/after ratios; collision_clearance names interpenetrating vertices and max penetration, collision_repair pushes them clear; membrane_tension/membrane_flutter_report score wing/ear membranes and flutter risk vs wind; cloth_pin_set/cloth_relax/cloth_body_set/cloth_copy/cloth_repair_pass/cloth_body_list/cloth_body_inspect/cloth_compare/cloth_audit/cloth_gate complete the family. Deformation with physics honesty.
 - Hair, fur & grooming (v5 slice 14): groom_preset_apply (short_coat/long_coat/mane/crest/feather_fringe/undercoat) and groom_field_create bind hair direction/length/density fields to parts; groom_coverage_report/groom_flow_report/groom_density_report/groom_bald_report/groom_direction_break_report measure coverage, contour alignment, density variance, bald spots and direction breaks by name; groom_state_apply sets matted/wet/wind as measured parameters (groom_state_report); fur_shell_bake/fur_fin_bake bake shell/fin geometry with alpha falloff, groom_silhouette_report/groom_shell_report measure softness gain vs the smooth control and shell bbox expansion; groom_flow_align/groom_density_equalize/groom_bald_repair/groom_length_set/groom_blend/groom_copy/groom_repair_pass repair with before/after numbers; groom_field_list/groom_field_inspect/groom_compare/groom_audit/groom_gate complete measurement. A coat is a measured field, not a texture guess.
 - Neural depth (v5 slice 13): neural_brief_create stores a structured brief (palette/pattern/detail_scale_px/contrast/saturation/tileable/subject/style); neural_prompt_compile/neural_seed_plan derive prompt and seeds deterministically; neural_texture_direct generates through the real CPU backend from the brief and measures conformance (palette/pattern/detail/tileability scored, failures named), neural_variation_set generates N seeds ranked by score, neural_variation_rank/compare/select judge any candidates; neural_conformance_report/neural_palette_report/neural_pattern_report/neural_detail_scale_report/neural_defect_report/neural_style_score measure any PNG; neural_style_transfer_measured (statistical labelled, or neural regeneration), neural_inpaint_repair (classical labelled; neural mode refuses — backend is text-to-image only), neural_texture_grade/neural_seam_repair/neural_repair_pass repair with before/after numbers; generation_provenance/neural_repro_check/neural_provenance_record/neural_audit prove model/seed/prompt/hash; neural_gate/neural_gate_record refuse failing assets by name and quarantine them. No fake generation: backend refusals propagate unchanged.
@@ -4475,6 +4476,47 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         nlohmann::json op = {{"op", c}};
         if (t.size() >= 2) { op["body"] = t[1]; op["name"] = t[1]; op["target"] = t[1]; }
         if (t.size() >= 3) { op["target"] = t[2]; }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // v6 slice 1 — animation depth. Verbs take clip first, target second.
+    if (        c == "motion_quality_report" ||
+        c == "motion_arc_report" ||
+        c == "motion_spacing_report" ||
+        c == "motion_velocity_report" ||
+        c == "motion_acceleration_report" ||
+        c == "motion_anticipation_report" ||
+        c == "motion_followthrough_report" ||
+        c == "foot_slide_report" ||
+        c == "foot_contact_report" ||
+        c == "loop_quality_report" ||
+        c == "loop_seam_report" ||
+        c == "retarget_fidelity_report" ||
+        c == "timing_chart_report" ||
+        c == "motion_hold_report" ||
+        c == "motion_symmetry_report" ||
+        c == "motion_energy_report" ||
+        c == "motion_compare" ||
+        c == "motion_audit" ||
+        c == "motion_gate" ||
+        c == "motion_smooth_repair" ||
+        c == "motion_arc_repair" ||
+        c == "motion_spacing_repair" ||
+        c == "motion_anticipation_add" ||
+        c == "motion_followthrough_add" ||
+        c == "foot_slide_repair" ||
+        c == "loop_repair" ||
+        c == "motion_retarget_apply" ||
+        c == "timing_retime" ||
+        c == "motion_hold_add" ||
+        c == "motion_ease_apply" ||
+        c == "motion_key_reduce" ||
+        c == "motion_bake_sampled" ||
+        c == "motion_mirror_clip" ||
+        c == "motion_repair_pass") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) { op["clip"] = t[1]; op["name"] = t[1]; }
+        if (t.size() >= 3) { op["target"] = t[2]; op["other"] = t[2]; op["target_clip"] = t[2]; }
         ops = nlohmann::json::array({op});
         return true;
     }

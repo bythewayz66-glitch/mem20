@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "6b6a20b020f652f7da2dc9916df028f9839fd1066a295ed94790671ef1f8e143",
-   "lines": 254,
+   "sha256": "686279fa10708e3790f134c08c290b96fe28d5f4ceebf3bd4d7713ff6fd283ca",
+   "lines": 270,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v6 slice 1 animation depth (Dec 14, 2026)"
     },
     {
      "level": 2,
@@ -441,8 +445,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "87c2fdda9e9702a4cf1d0eaa11891839d2571df96ebdd72afe1d76b0c6fa8f16",
-   "lines": 1141,
+   "sha256": "b4e9ce5f1ffa457fcfcec6b4fb68511078267aa16e600a047a376323cb7a9736",
+   "lines": 1166,
    "sections": [
     {
      "level": 1,
@@ -746,8 +750,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "b0d9a496fd432d011b16e91f5c4e83f4360650365006f059054cc5fdf08f4ce5",
-   "lines": 603,
+   "sha256": "8289ce4e36b8b42399ba8e8583470a8a72f842d08a67627b85001286bdcace1c",
+   "lines": 618,
    "sections": [
     {
      "level": 1,
@@ -805,8 +809,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "b31bf09e538331797afe3c378612fe5eae32802fd5ca517716fbd1aed1d74554",
-   "lines": 8849,
+   "sha256": "fc413eb612b086316118935f873fe021594a6ce68cfcdc1cd7277053c7795258",
+   "lines": 8922,
    "sections": [
     {
      "level": 1,
@@ -1287,6 +1291,10 @@
     {
      "level": 2,
      "title": "v6.0.0 version bump + slices 1-10 plan (Dec 14, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v6 slice 1 \u2014 animation depth (Dec 14, 2026)"
     }
    ]
   },
@@ -1472,8 +1480,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "a596e49e87675d372111ccb75cfe228959325c2dfbcee510cc4960f245c09f23",
-   "lines": 1518,
+   "sha256": "6ae678ba351a8819ffb6a4089bd459f1fbc42a1c364117ccdb32cad3254e8ba8",
+   "lines": 1574,
    "sections": [
     {
      "level": 1,

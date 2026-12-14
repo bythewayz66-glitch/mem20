@@ -1975,6 +1975,180 @@
      ]
     }
    ]
+  },
+  {
+   "id": "motion_quality_repair",
+   "goal": "planted foot slide + loop seam + robotic spacing caught by name and repaired; slide 0 and seamless after",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Foot",
+      "size": [
+       0.2,
+       0.2,
+       0.2
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "clip_create",
+      "name": "Slide"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "key",
+      "target": "Foot",
+      "frame": 1,
+      "translation": [
+       0,
+       0,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "key",
+      "target": "Foot",
+      "frame": 6,
+      "translation": [
+       0.5,
+       0,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "key",
+      "target": "Foot",
+      "frame": 11,
+      "translation": [
+       1.0,
+       0,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "key",
+      "target": "Foot",
+      "frame": 16,
+      "translation": [
+       1.5,
+       0,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "key",
+      "target": "Foot",
+      "frame": 21,
+      "translation": [
+       2.0,
+       0,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "foot_slide_report",
+      "clip": "Slide"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "slide_worst",
+      "nodes"
+     ]
+    },
+    {
+     "call": {
+      "op": "timing_chart_report",
+      "clip": "Slide"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "even_spacing_robotic",
+      "tracks"
+     ]
+    },
+    {
+     "call": {
+      "op": "motion_quality_report",
+      "clip": "Slide"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "quality_score",
+      "findings"
+     ]
+    },
+    {
+     "call": {
+      "op": "motion_repair_pass",
+      "clip": "Slide"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "actions",
+      "before",
+      "after"
+     ]
+    },
+    {
+     "call": {
+      "op": "foot_slide_report",
+      "clip": "Slide"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "slide_worst"
+     ]
+    },
+    {
+     "call": {
+      "op": "loop_quality_report",
+      "clip": "Slide"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "seamless",
+      "loop_delta_worst"
+     ]
+    },
+    {
+     "call": {
+      "op": "motion_gate",
+      "clip": "Slide"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "pass",
+      "quality_score"
+     ]
+    }
+   ]
   }
  ]
 }

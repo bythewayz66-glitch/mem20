@@ -57,7 +57,7 @@ version independently.
 in the C<initialize> handshake.
 
 =item C<$Mem20::Version::SURFACE_TOOL_COUNT> - tools the SDK is compiled
-against (581), used by C<< Mem20::Client->verify_surface >>. Re-exported from
+against (586), used by C<< Mem20::Client->verify_surface >>. Re-exported from
 C<$Mem20::Surface::TOOL_COUNT>.
 
 =item C<$Mem20::Version::SURFACE_DOMAIN_COUNT> - domain modules the server

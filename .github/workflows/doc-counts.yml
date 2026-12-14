@@ -53,5 +53,11 @@ jobs:
         run: python3 scripts/gen_docs_app_readme.py --check
 
       # Issue #465: homepage counts/version/pricing must match live truth.
+      # pytest is not in the stdlib and setup-python does not install it;
+      # without this step the gate dies with "No module named pytest"
+      # before checking a single claim.
+      - name: Install pytest for the homepage claims gate
+        run: python3 -m pip install pytest
+
       - name: Fail on stale homepage claims
         run: python3 -m pytest scripts/test_homepage_claims.py -q

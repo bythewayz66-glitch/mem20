@@ -521,9 +521,31 @@ static Preview render_preview_raw(const Scene& scene, int w, int h, GBuffer* gb)
         }
     }
 
+    // Transmission pass (v5 slice 6): transmissive triangles are
+    // deferred until the opaque scene is finished, then blended
+    // back-to-front over a snapshot of it, sampling the background
+    // with a refraction offset. Named limits: screen-space (the
+    // background must already be on screen), single snapshot (two
+    // glass parts do not refract each other), blend in gamma space.
+    // The path tracer is the physical reference.
+    struct TransTri {
+        Vec3 p0, p1, p2, n0, n1, n2, albedo;
+        float metallic = 0;
+        Vec2 uv0, uv1, uv2;
+        const DecodedTex* tex = nullptr;
+        float transmission = 0, ior = 1.5f, thickness = 0;
+        Vec3 attenuation_color{1, 1, 1};
+        float attenuation_distance = 0;
+        bool double_sided = false;
+        float depth = 0;  // centroid NDC z, larger = farther
+    };
+    std::vector<TransTri> trans_tris;
+    const std::vector<uint8_t>* trans_bg = nullptr;
+
     auto raster = [&](Vec3 p0, Vec3 p1, Vec3 p2, Vec3 n0, Vec3 n1, Vec3 n2,
                       Vec3 albedo, float metallic, Vec2 uv0, Vec2 uv1,
-                      Vec2 uv2, const DecodedTex* tex) {
+                      Vec2 uv2, const DecodedTex* tex,
+                      const TransTri* trans = nullptr) {
         Vec3 q0, q1, q2;
         float w0, w1, w2;
         if (!project(p0, q0, w0) || !project(p1, q1, w1) || !project(p2, q2, w2)) return;
@@ -558,7 +580,7 @@ static Preview render_preview_raw(const Scene& scene, int w, int h, GBuffer* gb)
                 float z = a * s0.z + b * s1.z + c * s2.z;
                 size_t id = size_t(y) * w + x;
                 if (z >= zbuf[id]) continue;
-                zbuf[id] = z;
+                if (!trans) zbuf[id] = z;
                 Vec3 n = normalize(n0 * a + n1 * b + n2 * c);
                 if (gb) {
                     gb->depth[id] = z;
@@ -582,7 +604,41 @@ static Preview render_preview_raw(const Scene& scene, int w, int h, GBuffer* gb)
                                       iw};
                     alb = albedo * sample_base_tex(*tex, uv);
                 }
-                put(img, x, y, shade(n, alb, wp, cam.lights, metallic));
+                Vec3 surf = shade(n, alb, wp, cam.lights, metallic);
+                if (trans && trans_bg) {
+                    // Fresnel-weighted transmitted background,
+                    // attenuated by volume, offset by refraction.
+                    const Vec3 view = normalize(cam.eye - wp);
+                    const float ndv = std::clamp(std::abs(dot(n, view)), 0.0f, 1.0f);
+                    const float f0 = std::pow((trans->ior - 1.0f) /
+                                              (trans->ior + 1.0f), 2.0f);
+                    const float fres = f0 + (1.0f - f0) *
+                                                std::pow(1.0f - ndv, 5.0f);
+                    const float eff = trans->transmission *
+                                      (1.0f - metallic) * (1.0f - fres);
+                    const float off = std::clamp(
+                        (trans->ior - 1.0f) *
+                            std::max(trans->thickness, 0.02f) * float(w) * 0.5f,
+                        0.0f, 32.0f);
+                    const int bx = std::clamp(x + int(n.x * off), 0, w - 1);
+                    const int by = std::clamp(y - int(n.y * off), 0, h - 1);
+                    const size_t bi = (size_t(by) * w + bx) * 4;
+                    auto dec = [](uint8_t c) {
+                        return std::pow(c / 255.0f, 2.2f);
+                    };
+                    Vec3 bg{dec((*trans_bg)[bi]), dec((*trans_bg)[bi + 1]),
+                            dec((*trans_bg)[bi + 2])};
+                    if (trans->attenuation_distance > 0.0f &&
+                        trans->thickness > 0.0f) {
+                        const float e = trans->thickness /
+                                        trans->attenuation_distance;
+                        bg = bg * Vec3{std::pow(trans->attenuation_color.x, e),
+                                       std::pow(trans->attenuation_color.y, e),
+                                       std::pow(trans->attenuation_color.z, e)};
+                    }
+                    surf = surf * (1.0f - eff) + bg * eff;
+                }
+                put(img, x, y, surf);
             }
         }
     };
@@ -604,10 +660,12 @@ static Preview render_preview_raw(const Scene& scene, int w, int h, GBuffer* gb)
         Vec3 albedo{0.7f, 0.7f, 0.72f};
         float metallic = 0;
         const DecodedTex* tex = nullptr;
+        const Material* node_mat = nullptr;
         if (n.material >= 0 && n.material < static_cast<int>(scene.materials.size())) {
-            albedo = scene.materials[n.material].albedo;
-            metallic = scene.materials[n.material].metallic;
-            auto it = tex_cache.find(scene.materials[n.material].tex_base_color);
+            node_mat = &scene.materials[n.material];
+            albedo = node_mat->albedo;
+            metallic = node_mat->metallic;
+            auto it = tex_cache.find(node_mat->tex_base_color);
             if (it != tex_cache.end() && it->second.ok) tex = &it->second;
         }
         for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
@@ -630,6 +688,33 @@ static Preview render_preview_raw(const Scene& scene, int w, int h, GBuffer* gb)
                         break;
                     }
                 }
+            }
+            if (node_mat && node_mat->transmission > 0.0f) {
+                // Front faces only unless double-sided: the back of
+                // a glass solid blending too would double-count.
+                const Vec3 fn = normalize(cross(p1 - p0, p2 - p0));
+                const Vec3 centroid = (p0 + p1 + p2) * (1.0f / 3.0f);
+                if (node_mat->double_sided ||
+                    dot(fn, cam.eye - centroid) > 0.0f) {
+                    TransTri tt;
+                    tt.p0 = p0; tt.p1 = p1; tt.p2 = p2;
+                    tt.n0 = n0; tt.n1 = n1; tt.n2 = n2;
+                    tt.albedo = alb;
+                    tt.metallic = metallic;
+                    tt.uv0 = a.uv; tt.uv1 = b.uv; tt.uv2 = c.uv;
+                    tt.tex = tex;
+                    tt.transmission = node_mat->transmission;
+                    tt.ior = node_mat->ior;
+                    tt.thickness = node_mat->thickness;
+                    tt.attenuation_color = node_mat->attenuation_color;
+                    tt.attenuation_distance = node_mat->attenuation_distance;
+                    tt.double_sided = node_mat->double_sided;
+                    Vec3 ndc;
+                    float wz;
+                    tt.depth = project(centroid, ndc, wz) ? ndc.z : 0.0f;
+                    trans_tris.push_back(tt);
+                }
+                continue;
             }
             raster(p0, p1, p2, n0, n1, n2, alb, metallic, a.uv, b.uv, c.uv,
                    tex);
@@ -680,6 +765,18 @@ static Preview render_preview_raw(const Scene& scene, int w, int h, GBuffer* gb)
                 }
             }
         }
+    }
+    if (!trans_tris.empty()) {
+        const std::vector<uint8_t> bg_snapshot = img.rgba;
+        trans_bg = &bg_snapshot;
+        std::sort(trans_tris.begin(), trans_tris.end(),
+                  [](const TransTri& a, const TransTri& b) {
+                      return a.depth > b.depth;  // far to near
+                  });
+        for (const TransTri& tt : trans_tris)
+            raster(tt.p0, tt.p1, tt.p2, tt.n0, tt.n1, tt.n2, tt.albedo,
+                   tt.metallic, tt.uv0, tt.uv1, tt.uv2, tt.tex, &tt);
+        trans_bg = nullptr;
     }
     auto draw_seg = [&](Vec3 a, Vec3 b, Vec3 col) {
         Vec3 na, nb;

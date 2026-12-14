@@ -1062,6 +1062,11 @@ std::vector<Finding> material_findings(const Scene& s,
         range("material_sss_range", m.sss, 0, 1, "sss");
         range("material_occlusion_range", m.occlusion_strength, 0, 1,
               "occlusion_strength");
+        range("material_transmission_range", m.transmission, 0, 1,
+              "transmission");
+        range("material_ior_range", m.ior, 1, 3, "ior");
+        range("material_specular_range", m.specular_factor, 0, 1,
+              "specular_factor");
         if (m.emission < 0 || !std::isfinite(m.emission))
             fs.push_back({"material_emission_range", "error", m.name,
                           "emission is negative or non-finite",
@@ -1495,6 +1500,8 @@ AgentResult verify_material_repair_op(Document& doc, const nlohmann::json&) {
         cl(mat.roughness, 0, 1); cl(mat.metallic, 0, 1);
         cl(mat.opacity, 0, 1); cl(mat.sss, 0, 1);
         cl(mat.occlusion_strength, 0, 1);
+        cl(mat.transmission, 0, 1); cl(mat.ior, 1, 3);
+        cl(mat.specular_factor, 0, 1);
         if (mat.emission < 0 || !std::isfinite(mat.emission)) {
             mat.emission = 0;
             changed = true;

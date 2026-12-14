@@ -13,6 +13,7 @@ Tools:
 - ``kilnz_gate``     — judge a build result before the asset ships
 - ``kilnz_budget``   — check a triangle count against the authored budget table
 - ``kilnz_uvflow``   — run a v5 slice 5 UV-flow / texture-space op in the engine
+- ``kilnz_transmission`` — run a v5 slice 6 material-transmission op in the engine
 
 The import is lazy and guarded: a host that has not installed the kiln still
 gets ``kilnz_status`` reporting the absence, rather than a server that fails to
@@ -160,6 +161,37 @@ class KilnzToolsMixin:
             },
         )
 
+        self.tools["kilnz_transmission"] = mt.Tool(
+            name="kilnz_transmission",
+            title="Material Transmission Op",
+            description=(
+                "Run one v5 slice 6 material-transmission op "
+                "(membrane_make, glass_make, transmission_preset, "
+                "transmission_probe, translucency_score, "
+                "see_through_check, transmission_audit, "
+                "transmission_tune, transmission_pass, and the rest "
+                "of the 28-op family) in the kiln engine. Real "
+                "transmission (KHR transmission/volume/ior), never "
+                "opacity faking glass. setup_ops build the scene "
+                "first; params are the op's arguments. Returns the "
+                "op's measured result JSON, including before/after "
+                "scores for repairs."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "op": {"type": "string",
+                           "description": "Transmission op name"},
+                    "params": {"type": "object", "default": {},
+                               "description": "Op arguments"},
+                    "setup_ops": {"type": "array", "default": [],
+                                  "items": {"type": "object"},
+                                  "description": "Ops that build the scene first"},
+                },
+                "required": ["op"],
+            },
+        )
+
     # ------------------------------------------------------------- handlers
     async def _kilnz_status(self, args: Dict[str, Any]) -> str:
         try:
@@ -222,6 +254,52 @@ class KilnzToolsMixin:
                 "ok": False,
                 "error": f"unknown UV-flow op {op_name!r}",
                 "known": list(self.UVFLOW_OPS),
+            }, indent=2)
+        project = os.path.join(_REPO_ROOT, "mem20kilnz")
+        if project not in sys.path:
+            sys.path.insert(0, project)
+        from mem20kilnz import engine as _engine  # type: ignore[import-not-found]
+        from mem20kilnz.errors import OpFailed  # type: ignore[import-not-found]
+        from mem20kilnz.rpc import Kiln  # type: ignore[import-not-found]
+
+        kiln = Kiln(str(_engine.binary_path()))
+        try:
+            for setup in args.get("setup_ops") or []:
+                kiln.op(setup)
+            params = dict(args.get("params") or {})
+            params["op"] = op_name
+            result = kiln.op(params)
+        except OpFailed as exc:
+            return json.dumps({"ok": False, "op": op_name,
+                               "error": str(exc)}, indent=2)
+        finally:
+            kiln.close()
+        return json.dumps({"ok": True, "op": op_name,
+                           "result": result}, indent=2)
+
+    #: v5 slice 6 material-transmission ops reachable via MCP.
+    TRANSMISSION_OPS = (
+        "transmission_report", "transmission_probe",
+        "translucency_score", "see_through_check",
+        "attenuation_report", "attenuation_curve",
+        "thickness_measure", "fresnel_report", "refraction_report",
+        "ior_sweep", "membrane_report", "light_through_report",
+        "transmission_render_check", "transmission_compare",
+        "transmission_audit", "transmission_gate",
+        "transmission_set", "transmission_preset",
+        "transmission_clear", "transmission_copy",
+        "transmission_blend", "transmission_tune", "thickness_bake",
+        "attenuation_fit", "transmission_repair", "membrane_make",
+        "glass_make", "transmission_pass",
+    )
+
+    async def _kilnz_transmission(self, args: Dict[str, Any]) -> str:
+        op_name = args.get("op", "")
+        if op_name not in self.TRANSMISSION_OPS:
+            return json.dumps({
+                "ok": False,
+                "error": f"unknown transmission op {op_name!r}",
+                "known": list(self.TRANSMISSION_OPS),
             }, indent=2)
         project = os.path.join(_REPO_ROOT, "mem20kilnz")
         if project not in sys.path:

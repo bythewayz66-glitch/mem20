@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **640 ops** on the C++ kernel, with an automated drift guard
+- **668 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,10 +42,10 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (370 of 640 total after v5 slice 5, Dec 13, 2026). Stripe
-  marketplace moved to v10 (Jesse, Dec 12, 2026); v5 slices 2-5
+  (398 of 668 total after v5 slice 6, Dec 14, 2026). Stripe
+  marketplace moved to v10 (Jesse, Dec 12, 2026); v5 slices 2-6
   (reference library/OCR, protocol/verification, refinement, UV
-  flow) landed or in flight at this writing.
+  flow, material transmission) landed at this writing.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
   without loss. 17 fixtures are covered; malformed files are rejected with a
   reason rather than crashing.
@@ -477,6 +477,29 @@ not a roadmap.
   `uv_atlas_pack`, `pattern_texture_create`, and the orchestrated
   `uv_repair_pass`. 28 new own-design ops, 612 → 640 (AI-only
   342 → 370 of 1,000). Evidence in `tests/test_v5_uvflow.py`.
+- **Material transmission (v5 slice 6, Jesse Dec 13, 2026):** real
+  transmission instead of opacity faking glass — the glasswing
+  dragon's opaque aqua wings were the measured failure. Material
+  fields follow glTF `KHR_materials_transmission`/`_volume`/`_ior`/
+  `_specular` and round-trip through GLB export/import; the path
+  tracer refracts (Snell + exact Fresnel + Beer-Lambert volume
+  attenuation + TIR, single-medium, no caustics — named limits) and
+  the preview blends a screen-space transmission pass. Measurement:
+  `transmission_probe`, `translucency_score`, `see_through_check`
+  (background visibility as a number), `thickness_measure`,
+  `attenuation_report`/`attenuation_curve`, `fresnel_report`,
+  `refraction_report`, `ior_sweep`, `membrane_report`,
+  `light_through_report`, `transmission_render_check`,
+  `transmission_compare`, `transmission_report`,
+  `transmission_audit`, `transmission_gate`. Authoring/repair:
+  `transmission_set`, `transmission_preset` (glass/water/ice/
+  diamond/resin/amber/wing_membrane/frosted_glass),
+  `membrane_make`, `glass_make`, `transmission_copy`,
+  `transmission_blend`, `transmission_clear`, `thickness_bake`,
+  `attenuation_fit`, `transmission_tune` (solve factor for a
+  measured goal score), `transmission_repair`, `transmission_pass`.
+  28 new own-design ops, 640 → 668 (AI-only 370 → 398 of 1,000).
+  Evidence in `tests/test_v5_transmission.py`.
 - **Agent protocol depth + domain verification (v5 slice 3):**
   session handoff/resume with verifiable state digest
   (`session_handoff`/`session_resume`/`session_digest`), open

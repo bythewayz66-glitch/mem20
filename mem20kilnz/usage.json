@@ -309,6 +309,225 @@
      ]
     }
    ]
+  },
+  {
+   "goal": "glass wing membrane over striped background: measure invisibility, make membrane, verify background visible through it",
+   "id": "glass_wing_transmission",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Stripe0",
+      "size": [
+       0.5,
+       2.4,
+       0.1
+      ],
+      "translation": [
+       -1.0,
+       1.2,
+       -1.2
+      ],
+      "albedo": [
+       0.9,
+       0.15,
+       0.15
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Stripe1",
+      "size": [
+       0.5,
+       2.4,
+       0.1
+      ],
+      "translation": [
+       -0.5,
+       1.2,
+       -1.2
+      ],
+      "albedo": [
+       0.95,
+       0.95,
+       0.95
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Stripe2",
+      "size": [
+       0.5,
+       2.4,
+       0.1
+      ],
+      "translation": [
+       0.0,
+       1.2,
+       -1.2
+      ],
+      "albedo": [
+       0.9,
+       0.15,
+       0.15
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Stripe3",
+      "size": [
+       0.5,
+       2.4,
+       0.1
+      ],
+      "translation": [
+       0.5,
+       1.2,
+       -1.2
+      ],
+      "albedo": [
+       0.95,
+       0.95,
+       0.95
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Stripe4",
+      "size": [
+       0.5,
+       2.4,
+       0.1
+      ],
+      "translation": [
+       1.0,
+       1.2,
+       -1.2
+      ],
+      "albedo": [
+       0.9,
+       0.15,
+       0.15
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "plane",
+      "name": "Wing",
+      "size": [
+       1.8,
+       1.0,
+       1.0
+      ],
+      "rotation": [
+       90,
+       0,
+       0
+      ],
+      "translation": [
+       0,
+       1.2,
+       0
+      ],
+      "albedo": [
+       0.3,
+       0.85,
+       0.85
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "see_through_check",
+      "target": "Wing",
+      "direction": [
+       0,
+       0,
+       -1
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "membrane_make",
+      "target": "Wing"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "see_through_check",
+      "target": "Wing",
+      "direction": [
+       0,
+       0,
+       -1
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "transmission_probe",
+      "target": "Wing",
+      "direction": [
+       0,
+       0,
+       -1
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "translucency_score",
+      "target": "Wing"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "transmission_audit"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "transmission_gate",
+      "target": "Wing",
+      "min_score": 0.3
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

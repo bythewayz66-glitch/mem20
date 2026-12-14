@@ -2,9 +2,9 @@
  "schema": "kilnz.features/1",
  "audience": "agents only",
  "generated_by": "tools/gen_machine_docs.py",
- "op_count": 640,
- "ai_only_measured_count": 370,
- "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640; per-op table not in repo",
+ "op_count": 668,
+ "ai_only_measured_count": 398,
+ "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668; per-op table not in repo",
  "ai_only_north_star": 1000,
  "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
  "ops": [
@@ -7092,6 +7092,330 @@
     "iterations",
     "strength",
     "protect"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "transmission_report",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "transmission_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "transmission_probe",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "transmission_probe",
+   "parameters": [
+    "target",
+    "direction",
+    "origin"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "translucency_score",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "translucency_score",
+   "parameters": [
+    "target",
+    "samples"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "see_through_check",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "see_through_check",
+   "parameters": [
+    "target",
+    "direction",
+    "grid"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "attenuation_report",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "attenuation_report",
+   "parameters": [
+    "target",
+    "material",
+    "path"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "attenuation_curve",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "attenuation_curve",
+   "parameters": [
+    "target",
+    "material",
+    "max_distance",
+    "steps"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "thickness_measure",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "thickness_measure",
+   "parameters": [
+    "target",
+    "samples"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "fresnel_report",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "fresnel_report",
+   "parameters": [
+    "target",
+    "material"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "refraction_report",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "refraction_report",
+   "parameters": [
+    "target",
+    "material",
+    "thickness"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ior_sweep",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "ior_sweep",
+   "parameters": [
+    "ior_min",
+    "ior_max",
+    "steps"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "membrane_report",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "membrane_report",
+   "parameters": [
+    "target",
+    "thin_threshold"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "light_through_report",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "light_through_report",
+   "parameters": [
+    "target",
+    "sun_direction",
+    "ground_y"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "transmission_render_check",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "transmission_render_check",
+   "parameters": [
+    "width",
+    "height"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "transmission_compare",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "transmission_compare",
+   "parameters": [
+    "a",
+    "b"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "transmission_audit",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "transmission_audit",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "transmission_gate",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "transmission_gate",
+   "parameters": [
+    "target",
+    "min_score",
+    "require_clean_audit"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "transmission_set",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "transmission_set",
+   "parameters": [
+    "target",
+    "material",
+    "transmission",
+    "thickness",
+    "attenuation_color",
+    "attenuation_distance",
+    "ior",
+    "specular_factor",
+    "specular_color"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "transmission_preset",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "transmission_preset",
+   "parameters": [
+    "target",
+    "material",
+    "kind",
+    "tint"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "transmission_clear",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "transmission_clear",
+   "parameters": [
+    "target",
+    "material"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "transmission_copy",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "transmission_copy",
+   "parameters": [
+    "from",
+    "target",
+    "material"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "transmission_blend",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "transmission_blend",
+   "parameters": [
+    "a",
+    "b",
+    "t",
+    "target",
+    "material"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "transmission_tune",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "transmission_tune",
+   "parameters": [
+    "target",
+    "goal_score"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "thickness_bake",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "thickness_bake",
+   "parameters": [
+    "target",
+    "samples"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "attenuation_fit",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "attenuation_fit",
+   "parameters": [
+    "target",
+    "material",
+    "desired_color",
+    "at_depth"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "transmission_repair",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "transmission_repair",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "membrane_make",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "membrane_make",
+   "parameters": [
+    "target",
+    "tint"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "glass_make",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "glass_make",
+   "parameters": [
+    "target",
+    "tint",
+    "attenuation_distance"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "transmission_pass",
+   "family": "Material transmission (v5 slice 6, agent-native)",
+   "dsl_verb": "transmission_pass",
+   "parameters": [
+    "target",
+    "goal_score"
    ],
    "ai_only_family_classification": true,
    "documented_in_rpc_table": true

@@ -2,6 +2,15 @@
 
 ## v5 in progress (Dec 12, 2026)
 
+- Slice 6: material transmission (28 ops, 640 → 668, AI-only
+  370 → 398 of 1,000). Jesse's order Dec 13, 2026 after the
+  glasswing dragon's opaque aqua wings. KHR transmission/volume/
+  ior/specular material fields with GLB round-trip, path-tracer
+  refraction lobe (Snell/Fresnel/Beer-Lambert/TIR), preview
+  transmission pass, and measurement/repair ops (probe, score,
+  see-through check, audit/gate/tune/pass). Acceptance in
+  `tests/test_v5_transmission.py`.
+
 - Slice 5: UV flow + texture-space intelligence (28 ops,
   612 → 640, AI-only 342 → 370 of 1,000). Seam census/phase/density/
   direction/visibility measurement and bounded repairs (stitch,

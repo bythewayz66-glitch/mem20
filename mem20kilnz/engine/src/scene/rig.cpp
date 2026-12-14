@@ -718,6 +718,18 @@ nlohmann::json describe_scene(const Scene& s) {
                 jn["double_sided"] = mat.double_sided;
                 jn["normal_scale"] = mat.normal_scale;
                 jn["occlusion_strength"] = mat.occlusion_strength;
+                // Transmission (v5 slice 6), same reason.
+                jn["transmission"] = mat.transmission;
+                jn["thickness"] = mat.thickness;
+                jn["attenuation_color"] = nlohmann::json::array(
+                    {mat.attenuation_color.x, mat.attenuation_color.y,
+                     mat.attenuation_color.z});
+                jn["attenuation_distance"] = mat.attenuation_distance;
+                jn["ior"] = mat.ior;
+                jn["specular_factor"] = mat.specular_factor;
+                jn["specular_color"] = nlohmann::json::array(
+                    {mat.specular_color.x, mat.specular_color.y,
+                     mat.specular_color.z});
                 auto tex_name = [&](int ti) {
                     return ti >= 0 && ti < int(s.textures.size())
                                ? s.textures[static_cast<size_t>(ti)].name

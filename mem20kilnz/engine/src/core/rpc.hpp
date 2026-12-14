@@ -369,6 +369,20 @@ inline const std::vector<std::string>& op_names() {
         "uv_density_equalize", "uv_density_set", "uv_relax_field",
         "uv_seam_hide", "uv_atlas_pack", "pattern_texture_create",
         "uv_repair_pass",
+        // v5 slice 6: material transmission. Own-design agent
+        // instruments/repairs over KHR transmission/volume/ior.
+        "transmission_report", "transmission_probe",
+        "translucency_score", "see_through_check",
+        "attenuation_report", "attenuation_curve",
+        "thickness_measure", "fresnel_report", "refraction_report",
+        "ior_sweep", "membrane_report", "light_through_report",
+        "transmission_render_check", "transmission_compare",
+        "transmission_audit", "transmission_gate",
+        "transmission_set", "transmission_preset",
+        "transmission_clear", "transmission_copy",
+        "transmission_blend", "transmission_tune", "thickness_bake",
+        "attenuation_fit", "transmission_repair", "membrane_make",
+        "glass_make", "transmission_pass",
     };
     return kOps;
 }

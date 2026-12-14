@@ -60,6 +60,16 @@ struct TriMat {
     float emission = 0.0f;
     float sss = 0.0f;
     float sss_scale = 0.2f;
+    // Transmission (v5 slice 6): fraction of diffuse replaced by
+    // refracted light, volume attenuation, IOR, dielectric specular
+    // scale/tint. Defaults are the opaque material.
+    float transmission = 0.0f;
+    float thickness = 0.0f;
+    Vec3 attenuation_color{1, 1, 1};
+    float attenuation_distance = 0.0f;  // <= 0: infinite
+    float ior = 1.5f;
+    float specular_factor = 1.0f;
+    Vec3 specular_color{1, 1, 1};
     int tex_base = -1;
     int tex_mr = -1;
     int tex_normal = -1;
@@ -149,6 +159,13 @@ struct FlatScene {
                 tm.emission = std::max(0.0f, m.emission);
                 tm.sss = std::clamp(m.sss, 0.0f, 1.0f);
                 tm.sss_scale = std::max(1e-4f, m.sss_scale);
+                tm.transmission = std::clamp(m.transmission, 0.0f, 1.0f);
+                tm.thickness = std::max(0.0f, m.thickness);
+                tm.attenuation_color = m.attenuation_color;
+                tm.attenuation_distance = m.attenuation_distance;
+                tm.ior = std::clamp(m.ior, 1.0f, 3.0f);
+                tm.specular_factor = std::clamp(m.specular_factor, 0.0f, 1.0f);
+                tm.specular_color = m.specular_color;
                 tm.tex_base = m.tex_base_color;
                 tm.tex_mr = m.tex_metallic_roughness;
                 tm.tex_normal = m.tex_normal;
@@ -596,7 +613,9 @@ Vec3 env_irradiance(const EnvMap& e, Vec3 n) {
 // is the plain mirror reflection.
 Vec3 env_specular(const EnvMap& e, Vec3 r, Vec3 v, Vec3 n, const TriMat& m) {
     if (!e.enabled) return {0, 0, 0};
-    const Vec3 f0 = lerp(Vec3{0.04f, 0.04f, 0.04f}, m.albedo, m.metallic);
+    const float f0_diel =
+        std::pow((m.ior - 1.0f) / (m.ior + 1.0f), 2.0f) * m.specular_factor;
+    const Vec3 f0 = lerp(m.specular_color * f0_diel, m.albedo, m.metallic);
     const float ndv = std::max(dot(n, v), 0.0f);
     const Vec3 f = fresnel_schlick(ndv, f0);
     Vec3 t, b;
@@ -711,8 +730,16 @@ struct DirectOut {
 
 DirectOut direct_light(Vec3 p, Vec3 n, Vec3 v, const TriMat& m, const PTContext& ctx,
                        bool skip_shadow) {
-    const Vec3 f0 = lerp(Vec3{0.04f, 0.04f, 0.04f}, m.albedo, m.metallic);
-    const Vec3 diff = m.albedo * (1.0f - m.metallic);
+    // Dielectric F0 from IOR (KHR_materials_ior/specular): at the
+    // default ior 1.5, specular_factor 1, white specular colour this
+    // is exactly the old 0.04, so opaque materials render unchanged.
+    const float f0_diel =
+        std::pow((m.ior - 1.0f) / (m.ior + 1.0f), 2.0f) * m.specular_factor;
+    const Vec3 f0 = lerp(m.specular_color * f0_diel, m.albedo, m.metallic);
+    // Transmission replaces the diffuse fraction it carries
+    // (KHR_materials_transmission semantics).
+    const Vec3 diff = m.albedo * (1.0f - m.metallic) *
+                      (1.0f - m.transmission * (1.0f - m.metallic));
     const float alpha = std::max(0.02f, m.roughness) * std::max(0.02f, m.roughness);
     const float ndv_raw = dot(n, v);
     const float ndv = std::max(ndv_raw, 1e-4f);
@@ -942,6 +969,14 @@ PathResult trace_path(const PTContext& ctx, Ray ray, int bounces, Rng& rng, floa
     const Bvh& bvh = *ctx.bvh;
     PathResult res;
     Vec3 throughput{1, 1, 1};
+    // Transmission medium state (v5 slice 6): the volume the path is
+    // currently inside, if any. Single-medium model (named limit):
+    // nested transmissive volumes share the innermost state, and a
+    // transmissive occluder still casts a full shadow (no caustics).
+    float medium_ior = 1.0f;
+    Vec3 medium_atten{1, 1, 1};
+    float medium_atten_dist = 0.0f;
+    float medium_thickness = 0.0f;
     // Russian roulette after the second bounce: keep the path with
     // probability q and scale the throughput by 1/q, so the
     // estimator stays unbiased while long paths die cheaply.
@@ -1014,6 +1049,16 @@ PathResult trace_path(const PTContext& ctx, Ray ray, int bounces, Rng& rng, floa
             if (b >= 2 && !roulette()) break;
             continue;
         }
+        if (medium_ior > 1.0f && medium_atten_dist > 0.0f) {
+            // Beer-Lambert over the path inside the volume. A miss
+            // means the ray left through open geometry (a sheet):
+            // the declared thickness is the honest path estimate.
+            const float path = has_hit ? hit.t : medium_thickness;
+            const float e = path / medium_atten_dist;
+            throughput = throughput * Vec3{std::pow(medium_atten.x, e),
+                                           std::pow(medium_atten.y, e),
+                                           std::pow(medium_atten.z, e)};
+        }
         if (!has_hit) {
             // A miss returns the environment radiance in the ray's
             // direction (black when no environment is enabled).
@@ -1076,13 +1121,55 @@ PathResult trace_path(const PTContext& ctx, Ray ray, int bounces, Rng& rng, floa
         // so the throughput carries the factor from here on. Direct
         // light and emission at this hit were already added unscaled.
         throughput = throughput * m.occlusion;
-        const Vec3 f0 = lerp(Vec3{0.04f, 0.04f, 0.04f}, m.albedo, m.metallic);
-        const Vec3 diff = m.albedo * (1.0f - m.metallic);
+        const float f0_diel =
+            std::pow((m.ior - 1.0f) / (m.ior + 1.0f), 2.0f) * m.specular_factor;
+        const Vec3 f0 = lerp(m.specular_color * f0_diel, m.albedo, m.metallic);
+        const float trans_frac = m.transmission * (1.0f - m.metallic);
+        const Vec3 diff = m.albedo * (1.0f - m.metallic) * (1.0f - trans_frac);
         const float wd = luminance(diff);
         const float ws = luminance(f0);
-        if (wd + ws < 1e-6f) break;
+        const float wt = trans_frac;
+        if (wd + ws + wt < 1e-6f) break;
         const Vec3 origin = p + n * 1e-4f;
-        if (rng.next_f() < wd / (wd + ws)) {
+        const float pick = rng.next_f() * (wd + ws + wt);
+        if (wt > 0.0f && pick >= wd + ws) {
+            // Transmission lobe: refract by Snell through a GGX
+            // microfacet normal (roughness frosts the glass), exact
+            // Fresnel decides the carried fraction, TIR reflects and
+            // stays in the medium. Entering sets the medium state;
+            // hitting a transmissive surface from inside exits to air.
+            const bool entering = medium_ior <= 1.0f;
+            const float eta = entering ? 1.0f / m.ior : medium_ior;
+            const float alpha = std::max(0.02f, m.roughness);
+            Vec3 h = ggx_sample(n, alpha * alpha, rng);
+            if (dot(h, v) < 0.0f) h = h * -1.0f;
+            const float cos_i = std::clamp(dot(v, h), 0.0f, 1.0f);
+            const float sin2_t = eta * eta * (1.0f - cos_i * cos_i);
+            if (sin2_t >= 1.0f) {
+                // Total internal reflection.
+                const Vec3 l = reflect(v, h);
+                ray = Ray{p + l * 1e-4f, l};
+            } else {
+                const float cos_t = std::sqrt(1.0f - sin2_t);
+                const float n1 = entering ? 1.0f : medium_ior;
+                const float n2 = entering ? m.ior : 1.0f;
+                const float rs = (n1 * cos_i - n2 * cos_t) / (n1 * cos_i + n2 * cos_t);
+                const float rp = (n1 * cos_t - n2 * cos_i) / (n1 * cos_t + n2 * cos_i);
+                const float fres = 0.5f * (rs * rs + rp * rp);
+                throughput = throughput * (1.0f - fres);
+                const Vec3 l = normalize(ray.d * eta + h * (eta * cos_i - cos_t));
+                ray = Ray{p + l * 1e-4f, l};
+                if (entering) {
+                    medium_ior = m.ior;
+                    medium_atten = m.attenuation_color;
+                    medium_atten_dist = m.attenuation_distance;
+                    medium_thickness = m.thickness;
+                } else {
+                    medium_ior = 1.0f;
+                    medium_atten_dist = 0.0f;
+                }
+            }
+        } else if (pick < wd) {
             throughput = throughput * diff;
             ray = Ray{origin, cosine_sample(n, rng)};
         } else {

@@ -5502,9 +5502,15 @@ InteropResult interop_extension_aware_op(const Scene& scene, const nlohmann::jso
         } else if (e == "KHR_lights_punctual") {
             support = "supported";
             handling = "kiln's glTF reader imports punctual lights";
+        } else if (e == "KHR_materials_transmission" ||
+                   e == "KHR_materials_volume" || e == "KHR_materials_ior" ||
+                   e == "KHR_materials_specular") {
+            support = "supported";
+            handling = "kiln carries transmission/volume/ior/specular factors "
+                       "field-for-field (v5 slice 6); texture forms are named "
+                       "in dropped_attributes, factors still imported";
         } else if (e == "KHR_materials_pbrSpecularGlossiness" ||
-                   e == "KHR_materials_unlit" || e == "KHR_materials_clearcoat" ||
-                   e == "KHR_materials_transmission") {
+                   e == "KHR_materials_unlit" || e == "KHR_materials_clearcoat") {
             support = "partial";
             handling = "kiln's glTF reader records the extension as unsupported and keeps the "
                        "base PBR material; the extension's extra channels are not carried";

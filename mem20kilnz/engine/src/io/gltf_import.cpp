@@ -785,6 +785,54 @@ GltfImportStats import_gltf(Scene& scene, const std::string& path, std::string& 
             if (m.tex_occlusion >= 0 && jm.contains("occlusionTexture") &&
                 jm["occlusionTexture"].is_object())
                 m.occlusion_strength = jm["occlusionTexture"].value("strength", 1.0f);
+            // Transmission extensions (v5 slice 6): carried into the
+            // material fields field-for-field; absent means opaque
+            // defaults, so old files import exactly as before.
+            // Texture forms (transmissionTexture etc.) are not held:
+            // the factor is read, the texture named in stats.
+            if (jm.contains("extensions") && jm["extensions"].is_object()) {
+                const auto& ext = jm["extensions"];
+                if (ext.contains("KHR_materials_transmission") &&
+                    ext["KHR_materials_transmission"].is_object()) {
+                    const auto& tr = ext["KHR_materials_transmission"];
+                    m.transmission = tr.value("transmissionFactor", 0.0f);
+                    if (tr.contains("transmissionTexture"))
+                        stats.dropped_attributes.push_back(
+                            "material '" + m.name +
+                            "': transmissionTexture not held (factor "
+                            "imported)");
+                }
+                if (ext.contains("KHR_materials_volume") &&
+                    ext["KHR_materials_volume"].is_object()) {
+                    const auto& vol = ext["KHR_materials_volume"];
+                    m.thickness = vol.value("thicknessFactor", 0.0f);
+                    m.attenuation_distance =
+                        vol.value("attenuationDistance", 0.0f);
+                    const auto& ac = jget(vol, "attenuationColor");
+                    if (ac.is_array() && ac.size() >= 3)
+                        m.attenuation_color = {ac[0].get<float>(),
+                                               ac[1].get<float>(),
+                                               ac[2].get<float>()};
+                    if (vol.contains("thicknessTexture"))
+                        stats.dropped_attributes.push_back(
+                            "material '" + m.name +
+                            "': thicknessTexture not held (factor "
+                            "imported)");
+                }
+                if (ext.contains("KHR_materials_ior") &&
+                    ext["KHR_materials_ior"].is_object())
+                    m.ior = ext["KHR_materials_ior"].value("ior", 1.5f);
+                if (ext.contains("KHR_materials_specular") &&
+                    ext["KHR_materials_specular"].is_object()) {
+                    const auto& sp = ext["KHR_materials_specular"];
+                    m.specular_factor = sp.value("specularFactor", 1.0f);
+                    const auto& sc = jget(sp, "specularColorFactor");
+                    if (sc.is_array() && sc.size() >= 3)
+                        m.specular_color = {sc[0].get<float>(),
+                                            sc[1].get<float>(),
+                                            sc[2].get<float>()};
+                }
+            }
             if (m.tex_base_color < 0 && m.tex_metallic_roughness < 0) {
                 if (m.tex_normal >= 0) m.texcoord = tc_n;
                 else if (m.tex_occlusion >= 0) m.texcoord = tc_o;

@@ -343,6 +343,29 @@ struct Material {
     bool double_sided = false;
     float normal_scale = 1.0f;
     float occlusion_strength = 1.0f;
+    /// Material transmission (v5 slice 6, Jesse Dec 13, 2026): real
+    /// light through the material — glass, wing membranes, resin, ice —
+    /// instead of opacity faking it. Field semantics follow the glTF
+    /// KHR_materials_transmission / _volume / _ior / _specular
+    /// extensions so export/import round-trips exactly:
+    /// `transmission` is the fraction of diffuse replaced by transmitted
+    /// light (0 = opaque, the old behaviour, exports nothing);
+    /// `thickness` is the volume depth in world units the attenuation
+    /// is measured over (0 = thin-walled, no volume attenuation);
+    /// `attenuation_color` is the colour white light becomes after
+    /// travelling `attenuation_distance` world units through the volume
+    /// (Beer-Lambert per channel; distance <= 0 means infinite, no
+    /// attenuation); `ior` is the index of refraction (1.5 glass);
+    /// `specular_factor`/`specular_color` scale and tint the dielectric
+    /// F0 (KHR_materials_specular). Attenuation/specular colours are
+    /// linear, as in glTF.
+    float transmission = 0.0f;
+    float thickness = 0.0f;
+    Vec3 attenuation_color{1, 1, 1};
+    float attenuation_distance = 0.0f;  // <= 0: infinite
+    float ior = 1.5f;
+    float specular_factor = 1.0f;
+    Vec3 specular_color{1, 1, 1};
     /// Texture slots, as indices into Scene::textures, or -1 for none.
     int tex_base_color = -1;
     int tex_metallic_roughness = -1;

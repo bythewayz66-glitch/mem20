@@ -610,6 +610,13 @@ nlohmann::json scene_to_json(const Scene& s) {
             {"double_sided", m.double_sided},
             {"normal_scale", m.normal_scale},
             {"occlusion_strength", m.occlusion_strength},
+            {"transmission", m.transmission},
+            {"thickness", m.thickness},
+            {"attenuation_color", vec3_json(m.attenuation_color)},
+            {"attenuation_distance", m.attenuation_distance},
+            {"ior", m.ior},
+            {"specular_factor", m.specular_factor},
+            {"specular_color", vec3_json(m.specular_color)},
             {"tex_base_color", m.tex_base_color},
             {"tex_metallic_roughness", m.tex_metallic_roughness},
             {"tex_normal", m.tex_normal},
@@ -938,6 +945,17 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
             m.double_sided = jm.value("double_sided", false);
             m.normal_scale = jm.value("normal_scale", 1.0f);
             m.occlusion_strength = jm.value("occlusion_strength", 1.0f);
+            // Files saved before v5 slice 6 transmission have no keys;
+            // the defaults are the old behaviour (opaque, ior 1.5).
+            m.transmission = jm.value("transmission", 0.0f);
+            m.thickness = jm.value("thickness", 0.0f);
+            if (jm.contains("attenuation_color"))
+                m.attenuation_color = vec3_from(jm["attenuation_color"], m.attenuation_color);
+            m.attenuation_distance = jm.value("attenuation_distance", 0.0f);
+            m.ior = jm.value("ior", 1.5f);
+            m.specular_factor = jm.value("specular_factor", 1.0f);
+            if (jm.contains("specular_color"))
+                m.specular_color = vec3_from(jm["specular_color"], m.specular_color);
             m.tex_base_color = jm.value("tex_base_color", -1);
             m.tex_metallic_roughness = jm.value("tex_metallic_roughness", -1);
             m.tex_normal = jm.value("tex_normal", -1);

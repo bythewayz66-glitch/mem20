@@ -138,6 +138,12 @@
    "name": "v5 slice 5 \u2014 UV flow + texture-space intelligence",
    "status": "built_on_branch_kilnz_v5_slice5_uvflow",
    "description": "Model-quality round 2 from the Dec 12, 2026 zebra stripe defects: cross-part seam census, stripe phase continuity, texel density/direction/footprint, seam visibility under the real texture, texture probing without rendering, atlas/worst-triangle/mirror/island reports, seam gate; repairs: unify/sphere/wrap fields, stitch/continuity-solve/phase-align, direction align, density equalize/set, relax, seam hide, atlas pack, pattern texture create, repair pass. 28 own-design ops, 612->640, AI-only 342->370 of 1000. Acceptance: multi-part striped animal phase breaks measured and reduced by uv_repair_pass (tests/test_v5_uvflow.py)."
+  },
+  {
+   "id": "v5-slice6-transmission",
+   "name": "v5 slice 6 \u2014 material transmission",
+   "status": "built_on_branch_kilnz_v5_slice6_transmission",
+   "description": "Jesse Dec 13, 2026: glasswing dragon wings rendered opaque aqua. KHR transmission/volume/ior/specular material fields with GLB round-trip, path-tracer refraction lobe (Snell/exact Fresnel/Beer-Lambert/TIR), preview screen-space transmission pass; measurement: probe/score/see-through/thickness/attenuation/fresnel/refraction/ior-sweep/membrane/light-through/render-check/compare/report/audit/gate; authoring/repair: set/preset/membrane_make/glass_make/copy/blend/clear/thickness_bake/attenuation_fit/tune/repair/pass. 28 own-design ops, 640->668, AI-only 370->398 of 1000. Acceptance: glass wing over striped background, visibility measured before/after, opaque control zero (tests/test_v5_transmission.py)."
   }
  ],
  "created": "1789604765.3759632"

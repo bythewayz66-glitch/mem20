@@ -273,6 +273,51 @@ bool export_gltf(const Scene& scene_in, const std::string& path, const GlbPrevie
         }
         if (slot_valid(mat.tex_emissive))
             jm["emissiveTexture"] = texture_ref(mat.tex_emissive, mat);
+        // Transmission (v5 slice 6): KHR_materials_transmission /
+        // _volume / _ior / _specular, written only when non-default
+        // so an opaque material exports byte-identically to before.
+        // attenuationDistance 0 in kiln means infinite; glTF omits
+        // the field for infinity, so it is written only when > 0.
+        nlohmann::json ext = nlohmann::json::object();
+        if (mat.transmission > 0.0f) {
+            ext["KHR_materials_transmission"] = nlohmann::json::object(
+                {{"transmissionFactor", mat.transmission}});
+            nlohmann::json vol = nlohmann::json::object();
+            if (mat.thickness > 0.0f) vol["thicknessFactor"] = mat.thickness;
+            if (mat.attenuation_distance > 0.0f) {
+                vol["attenuationDistance"] = mat.attenuation_distance;
+                vol["attenuationColor"] = nlohmann::json::array(
+                    {mat.attenuation_color.x, mat.attenuation_color.y,
+                     mat.attenuation_color.z});
+            }
+            if (!vol.empty()) ext["KHR_materials_volume"] = std::move(vol);
+        }
+        if (mat.ior != 1.5f)
+            ext["KHR_materials_ior"] =
+                nlohmann::json::object({{"ior", mat.ior}});
+        if (mat.specular_factor != 1.0f ||
+            mat.specular_color.x != 1.0f || mat.specular_color.y != 1.0f ||
+            mat.specular_color.z != 1.0f) {
+            nlohmann::json spec = nlohmann::json::object();
+            if (mat.specular_factor != 1.0f)
+                spec["specularFactor"] = mat.specular_factor;
+            spec["specularColorFactor"] = nlohmann::json::array(
+                {mat.specular_color.x, mat.specular_color.y,
+                 mat.specular_color.z});
+            ext["KHR_materials_specular"] = std::move(spec);
+        }
+        if (!ext.empty()) {
+            jm["extensions"] = ext;
+            if (!g.contains("extensionsUsed"))
+                g["extensionsUsed"] = nlohmann::json::array();
+            for (auto it = ext.begin(); it != ext.end(); ++it) {
+                bool seen = false;
+                for (const auto& e : g["extensionsUsed"])
+                    if (e.is_string() && e.get<std::string>() == it.key())
+                        seen = true;
+                if (!seen) g["extensionsUsed"].push_back(it.key());
+            }
+        }
         g["materials"].push_back(std::move(jm));
     }
 

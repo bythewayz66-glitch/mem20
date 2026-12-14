@@ -823,6 +823,53 @@ mutation. `protect` names parts an op must not write.
 | `pattern_texture_create` | `name`, `kind` (stripes/dots/grid), `size`, `repeats`, `duty`, `softness`, `axis`, `colors`, `target` or `material`, `slot` | `{"op":"pattern_texture_create","name":"T_Stripes","kind":"stripes","repeats":8,"target":"Body"}` — procedural pattern PNG in the scene store, optionally assigned; measured dark fraction; no-UV warnings named. Mutating. |
 | `uv_repair_pass` | `repeats`, `axis`, `radius`, `texture_size`, `equalize_density`, `iterations`, `strength`, `protect` | `{"op":"uv_repair_pass","repeats":8}` — stitch, phase align, density equalize, relax; composite before/after on the same seam sample, step refusals recorded. Mutating. |
 
+**Material transmission (v5 slice 6, agent-native)**
+
+28 own-design ops (640 → 668). Jesse's order Dec 13, 2026, after the
+glasswing river dragon rendered with opaque aqua wings: real
+transmission instead of opacity faking it. Material fields follow
+glTF `KHR_materials_transmission` / `_volume` / `_ior` / `_specular`
+field-for-field and export/import round-trip (texture forms named
+in dropped_attributes, factors carried). The path tracer refracts
+(Snell + exact Fresnel + Beer-Lambert volume attenuation + TIR;
+single-medium model, transmissive occluders still cast full
+shadows — no caustics, named limits). The software preview blends a
+screen-space transmission pass over the opaque snapshot (single
+layer; the path tracer is the physical reference). Measurement ops
+use exact Fresnel/Snell/Beer-Lambert over raycast geometry;
+`target` names a node, `material` names a material.
+
+| op | arguments | example |
+|---|---|---|
+| `transmission_report` | — | `{"op":"transmission_report"}` — per-material census: fields, users, normal-incidence transmitted fraction. Read-only. |
+| `transmission_probe` | `target`, `direction`, `origin` | `{"op":"transmission_probe","target":"Wing","direction":[0,0,-1]}` — one ray through the part: entry/exit, geometric thickness, Fresnel losses, transmitted fraction/colour, background part reached. Read-only. |
+| `translucency_score` | `target`, `samples` | `{"op":"translucency_score","target":"Wing"}` — mean transmitted fraction over Fibonacci-sphere directions (opaque = 0), mean path/colour, verdict. Read-only. |
+| `see_through_check` | `target`, `direction`, `grid` | `{"op":"see_through_check","target":"Wing"}` — ray grid through the part: background visibility measured, background parts named. Read-only. |
+| `attenuation_report` | `target` or `material`, `path` | `{"op":"attenuation_report","target":"Wing"}` — per-channel transmittance at measured/declared thickness, half-distances. Read-only. |
+| `attenuation_curve` | `target` or `material`, `max_distance`, `steps` | `{"op":"attenuation_curve","target":"Wing"}` — transmittance vs distance table. Read-only. |
+| `thickness_measure` | `target`, `samples` | `{"op":"thickness_measure","target":"Wing"}` — raycast thickness mean/min/max/p95; sheets reported as sheets. Read-only. |
+| `fresnel_report` | `target` or `material` | `{"op":"fresnel_report","target":"Wing"}` — reflectance vs angle, F0, critical angle. Read-only. |
+| `refraction_report` | `target` or `material`, `thickness` | `{"op":"refraction_report","target":"Wing"}` — bend angle + slab lateral shift vs incidence. Read-only. |
+| `ior_sweep` | `ior_min`, `ior_max`, `steps` | `{"op":"ior_sweep"}` — F0/critical angle/bend across an IOR range. Read-only. |
+| `membrane_report` | `target`, `thin_threshold` | `{"op":"membrane_report"}` — thin parts: sheet status, translucency, double-sided, issues named. Read-only. |
+| `light_through_report` | `target`, `sun_direction`, `ground_y` | `{"op":"light_through_report","target":"Wing"}` — sun through the part onto the ground: transmitted fraction, focus ratio. Read-only. |
+| `transmission_render_check` | `width`, `height` | `{"op":"transmission_render_check"}` — preview pixels with transmission vs forced opaque: changed fraction, mean/max delta. Read-only. |
+| `transmission_compare` | `a`, `b` | `{"op":"transmission_compare","a":"Glass","b":"Wing"}` — field diff + normal-incidence fraction delta. Read-only. |
+| `transmission_audit` | — | `{"op":"transmission_audit"}` — setup mistakes (metallic+transmission, opacity double-count, attenuation without thickness, sheet not double-sided) with repair op each. Read-only. |
+| `transmission_gate` | `target`, `min_score`, `require_clean_audit` | `{"op":"transmission_gate","target":"Wing","min_score":0.4}` — pass/fail vs thresholds. Read-only. |
+| `transmission_set` | `target` or `material`, `transmission`, `thickness`, `attenuation_color`, `attenuation_distance`, `ior`, `specular_factor`, `specular_color` | `{"op":"transmission_set","target":"Wing","transmission":0.9,"ior":1.38}` — validated fields, before/after. Mutating. |
+| `transmission_preset` | `target` or `material`, `kind`, `tint` | `{"op":"transmission_preset","target":"Wing","kind":"wing_membrane"}` — glass/water/ice/diamond/resin/amber/wing_membrane/frosted_glass real values. Mutating. |
+| `transmission_clear` | `target` or `material` | `{"op":"transmission_clear","target":"Wing"}` — back to opaque defaults, before shown. Mutating. |
+| `transmission_copy` | `from`, `target` or `material` | `{"op":"transmission_copy","from":"Glass","target":"Wing"}` — copy setup material to material. Mutating. |
+| `transmission_blend` | `a`, `b`, `t`, `target` or `material` | `{"op":"transmission_blend","a":"Glass","b":"Amber","t":0.5,"target":"Wing"}` — interpolate two setups. Mutating. |
+| `transmission_tune` | `target`, `goal_score` | `{"op":"transmission_tune","target":"Wing","goal_score":0.5}` — solve factor for a measured goal score; unreachable goals named with max score. Mutating. |
+| `thickness_bake` | `target`, `samples` | `{"op":"thickness_bake","target":"Wing"}` — material thickness := measured mean (sheets keep declared membrane depth). Mutating. |
+| `attenuation_fit` | `target` or `material`, `desired_color`, `at_depth` | `{"op":"attenuation_fit","target":"Wing","desired_color":[0.8,0.95,0.9],"at_depth":0.1}` — solve attenuation for a desired colour at depth, residual reported. Mutating. |
+| `transmission_repair` | — | `{"op":"transmission_repair"}` — fix audit findings, each fix named, remaining findings listed. Mutating. |
+| `membrane_make` | `target`, `tint` | `{"op":"membrane_make","target":"Wing"}` — wing-membrane setup + double-sided + measured thickness; score before/after. Mutating. |
+| `glass_make` | `target`, `tint`, `attenuation_distance` | `{"op":"glass_make","target":"Pane","tint":[0.8,0.95,0.9]}` — glass setup + tint + measured thickness; score before/after. Mutating. |
+| `transmission_pass` | `target`, `goal_score` | `{"op":"transmission_pass","target":"Wing","goal_score":0.5}` — audit + repair + seed preset by geometry if opaque + tune; score before/after. Mutating. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot
@@ -878,7 +925,7 @@ The registry lists the 255 AI-native features by family (A–L), each with a sta
 | `p13_list` | `family` (optional, A–M), `status` (optional, `built`/`not_built`), `novel` (optional bool), `parity` (optional bool) | `{"op":"p13_list","family":"A"}` — the registry entries matching the filters, with a count and how many are built. Read-only. |
 | `p13_status` | — | `{"op":"p13_status"}` — per-family totals and built counts, plus novel (255) / parity-equal (62) / tracked (317) totals. Read-only. |
 
-That is **640 op names**. `ping` and `initialize` report the live count, so an
+That is **668 op names**. `ping` and `initialize` report the live count, so an
 agent can assert coverage rather than trusting this table.
 
 ## Render quality: `--samples`

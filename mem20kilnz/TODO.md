@@ -7961,3 +7961,104 @@ single part, disconnected seams).
   measurement. One host replacement mid-suite removed
   libassimp/tesseract (reinstalled from archive.ubuntu.com);
   the interrupted suite run was rerun in full, not resumed.
+
+## v5 slice 6 — material transmission (Dec 14, 2026)
+
+Jesse's order Dec 13, 2026: "add material transmission to slice
+6" — Playto's glasswing river dragon rendered with opaque aqua
+wings because materials could not do true transmission; glass,
+membranes, resin and ice faked it with opacity. 28 own-design
+ops, 640 → 668, AI-only 370 → 398 of 1,000. Branch
+`kilnz-v5-slice6-transmission`, base `8e76817` (main at 640).
+
+- [x] **Material model.** `transmission`, `thickness`,
+  `attenuation_color`, `attenuation_distance` (0 = infinite),
+  `ior`, `specular_factor`, `specular_color` on `Material`,
+  field-for-field with glTF `KHR_materials_transmission` /
+  `_volume` / `_ior` / `_specular`. Scene JSON round-trips;
+  `create`/`set_material` accept and validate the fields
+  (out-of-range refused, nothing written); describe and
+  `pbr_check` report them; verify-material ranges + repair clamps
+  cover them. Defaults are the opaque material, so untouched
+  scenes render/export byte-identically (opaque GLB materials
+  carry no extensions — asserted in tests).
+- [x] **Renderer.** Path tracer: real refraction lobe — Snell
+  through a GGX microfacet normal (roughness frosts), exact
+  Fresnel carried fraction, Beer-Lambert volume attenuation over
+  the travelled path, TIR reflects and stays in the medium,
+  diffuse reduced by the transmitted fraction, dielectric F0 from
+  IOR/specular (default ior 1.5 = old 0.04 exactly). Software
+  preview: deferred transmission pass over the opaque snapshot,
+  back-to-front, Fresnel-weighted background sample with
+  refraction offset and volume attenuation. Named limits:
+  single-medium path state (nested volumes share innermost),
+  transmissive occluders cast full shadows (no caustics), preview
+  pass is screen-space single-layer (two glass parts do not
+  refract each other; blend in gamma space) — path tracer is the
+  physical reference.
+- [x] **glTF round-trip.** Export writes the four KHR extensions
+  only when non-default, `extensionsUsed` maintained; import reads
+  factors back field-for-field, texture forms
+  (`transmissionTexture`/`thicknessTexture`) named in
+  `dropped_attributes` with factors still imported. Interop
+  extension verdicts updated (transmission/volume/ior/specular:
+  supported). Round-trip numbers asserted: transmission 0.92,
+  ior 1.38, thickness 0.002, attenuation green 0.95, double-sided.
+- [x] **Measurement (16 read-only ops).** `transmission_report`,
+  `transmission_probe` (entry/exit, geometric thickness, Fresnel
+  losses, transmitted fraction/colour, background part),
+  `translucency_score` (Fibonacci-sphere directions, opaque = 0),
+  `see_through_check` (ray grid, background visibility number),
+  `attenuation_report`/`attenuation_curve`, `thickness_measure`
+  (raycast stats, sheets named as sheets), `fresnel_report`,
+  `refraction_report`, `ior_sweep`, `membrane_report`,
+  `light_through_report`, `transmission_render_check` (preview
+  pixels vs forced opaque), `transmission_compare`,
+  `transmission_audit`, `transmission_gate`. Exact Fresnel /
+  Snell / Beer-Lambert throughout; glass F0 measured 0.04,
+  critical angle 41.81°, 45° bend to 28.13° — analytic values.
+- [x] **Authoring/repair (12 mutating ops).** `transmission_set`,
+  `transmission_preset` (glass/water/ice/diamond/resin/amber/
+  wing_membrane/frosted_glass, textbook IORs), `membrane_make`,
+  `glass_make`, `transmission_copy`, `transmission_blend`,
+  `transmission_clear`, `thickness_bake` (measured mean; sheets
+  keep declared membrane depth), `attenuation_fit` (residual
+  < 1e-5 measured), `transmission_tune` (solve factor for a
+  measured goal score; unreachable named with max score),
+  `transmission_repair`, `transmission_pass` (audit + repair +
+  seed preset by measured geometry + tune). Name-addressing
+  refuses ambiguous material names (create() names them all
+  "Material"); `transmission_set` with target + material clones
+  and assigns a unique named material.
+- [x] **Acceptance (`tests/test_v5_transmission.py`, 9 tests).**
+  Glass wing membrane over five-stripe background, opaque control
+  beside it. Before: background visibility 0.0, translucency
+  score 0.0 ("opaque"). After `membrane_make`: score 0.769
+  ("clearly transmissive"), background visibility 0.871
+  (144/144 grid rays reach named stripes), probe transmitted
+  fraction 0.871 with aqua tint (green > red), preview
+  render-check 3,050 changed pixels (max channel delta 77).
+  Opaque control: score exactly 0.0, probe fraction 0.0.
+  Path-traced glass sphere differs measurably from opaque.
+- Honest limits: probe/score analytic model excludes roughness
+  scatter (spreads transmitted light, does not remove it — stated
+  in code); raycast is brute-force over world triangles (bounded
+  sample counts, named); thickness is inward-normal raycast, so
+  concave parts can measure across a cavity; preview pass limits
+  above; no transmission/thickness textures held (factors only);
+  FBX/OBJ do not carry the fields.
+- [x] **Counts.** 28 new own-design ops, 640 → 668; AI-only
+  370 → 398 of 1,000 (basis in `tools/gen_machine_docs.py`);
+  V1 no-verb count stays 42 (same-name DSL verbs for all 28);
+  opset `1:668:fnv1a:2cbed2390b8b21b7`; schema coverage
+  620 generic + 48 with tables. MCP entry `kilnz_transmission`;
+  usage workflow `glass_wing_transmission` added (40 steps
+  executed, 0 failures).
+- [x] **Verified Dec 14, 2026.** Clean rebuild 0 warnings (a
+  mid-edit parallel make left stale objects across the Material
+  layout change and crashed gate ops; clean rebuild fixed it —
+  layout changes need clean builds, same rule as Scene/Keyframe).
+  Op sync 668/668/668, vision gates green (V1 no-verb 42), doc
+  sync green (machine docs regenerated, 398/668), P16 PASS 8/8,
+  usage workflows 40 steps 0 failures, full pytest 1570 passed,
+  8 skipped.

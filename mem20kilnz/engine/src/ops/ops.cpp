@@ -23,6 +23,7 @@
 #include "../scene/lens.hpp"
 #include "../scene/refine.hpp"
 #include "../scene/uvflow.hpp"
+#include "../scene/transmission.hpp"
 #include "../scene/agentops.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
@@ -102,6 +103,18 @@ nlohmann::json material_to_json(const Scene& s, const Material& m) {
             {"double_sided", m.double_sided},
             {"normal_scale", m.normal_scale},
             {"occlusion_strength", m.occlusion_strength},
+            {"transmission", m.transmission},
+            {"thickness", m.thickness},
+            {"attenuation_color", nlohmann::json::array(
+                                      {m.attenuation_color.x,
+                                       m.attenuation_color.y,
+                                       m.attenuation_color.z})},
+            {"attenuation_distance", m.attenuation_distance},
+            {"ior", m.ior},
+            {"specular_factor", m.specular_factor},
+            {"specular_color", nlohmann::json::array({m.specular_color.x,
+                                                     m.specular_color.y,
+                                                     m.specular_color.z})},
             {"tex_base_color", tex_name(m.tex_base_color)},
             {"tex_metallic_roughness", tex_name(m.tex_metallic_roughness)},
             {"tex_normal", tex_name(m.tex_normal)},
@@ -260,6 +273,14 @@ OpResult from_refine(const RefineResult& r) {
 }
 
 OpResult from_uvflow(const UvFlowResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_transmission(const TransmissionResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2406,6 +2427,39 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "uv_repair_pass") {
         mutates = true;
     }
+    // v5 slice 6 — material transmission. Measurement ops read
+    // only; authoring/repair ops write material fields.
+    if (        kind == "transmission_report" ||
+        kind == "transmission_probe" ||
+        kind == "translucency_score" ||
+        kind == "see_through_check" ||
+        kind == "attenuation_report" ||
+        kind == "attenuation_curve" ||
+        kind == "thickness_measure" ||
+        kind == "fresnel_report" ||
+        kind == "refraction_report" ||
+        kind == "ior_sweep" ||
+        kind == "membrane_report" ||
+        kind == "light_through_report" ||
+        kind == "transmission_render_check" ||
+        kind == "transmission_compare" ||
+        kind == "transmission_audit" ||
+        kind == "transmission_gate") {
+        mutates = false;
+    } else if (        kind == "transmission_set" ||
+        kind == "transmission_preset" ||
+        kind == "transmission_clear" ||
+        kind == "transmission_copy" ||
+        kind == "transmission_blend" ||
+        kind == "transmission_tune" ||
+        kind == "thickness_bake" ||
+        kind == "attenuation_fit" ||
+        kind == "transmission_repair" ||
+        kind == "membrane_make" ||
+        kind == "glass_make" ||
+        kind == "transmission_pass") {
+        mutates = true;
+    }
     // v5 slice 3 — agent protocol depth + domain verification.
     // Digest/status/receipt/negotiate/conflicts and the check/gate
     // triad members read only; the rest store state or repair.
@@ -2578,6 +2632,14 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                 return fail("create: sss_scale must be > 0, got " + std::to_string(v));
             }
             s.materials[mati].sss_scale = v;
+        }
+        {
+            std::string terr;
+            if (!apply_transmission_fields(s.materials[mati], op, terr,
+                                           "create")) {
+                if (mutates) doc.undo_once();
+                return fail(terr);
+            }
         }
         Node n;
         n.type = NodeType::Mesh;
@@ -4943,6 +5005,13 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             }
             m.sss_scale = v;
         }
+        {
+            std::string terr;
+            if (!apply_transmission_fields(m, op, terr, "set_material")) {
+                if (mutates) doc.undo_once();
+                return fail(terr);
+            }
+        }
         // Feedback the sculpt builds burned iterations without
         // (#584): albedo multiplies the base-colour texture
         // (glTF baseColorFactor semantics), so a colour change on a
@@ -6157,8 +6226,9 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     // rules for the properties kiln holds — factors in range, textures
     // present, alpha mode consistent, normal scale and occlusion strength
     // in range — plus what the exporter will write for each material.
-    // Read-only. Extensions (KHR_materials_*) are not core properties and
-    // are reported as not held, never claimed.
+    // Read-only. Transmission extensions (KHR_materials_transmission /
+    // _volume / _ior / _specular) are held since v5 slice 6 and checked
+    // here too; other KHR_materials_* are reported as not held.
     if (kind == "pbr_check") {
         std::vector<int> mats;
         if (op.contains("target") && op["target"].is_string()) {
@@ -6185,6 +6255,11 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             if (!(m.normal_scale > 0.0f) || !std::isfinite(m.normal_scale))
                 issues.push_back("normal_scale must be > 0");
             if (!in01(m.occlusion_strength)) issues.push_back("occlusion_strength out of 0..1");
+            if (!in01(m.transmission)) issues.push_back("transmission out of 0..1");
+            if (!(m.thickness >= 0.0f) || !std::isfinite(m.thickness))
+                issues.push_back("thickness must be >= 0");
+            if (!(m.ior >= 1.0f && m.ior <= 3.0f)) issues.push_back("ior out of 1..3");
+            if (!in01(m.specular_factor)) issues.push_back("specular_factor out of 0..1");
             if (!std::isfinite(m.albedo.x) || !std::isfinite(m.albedo.y) ||
                 !std::isfinite(m.albedo.z) || m.albedo.x < 0.0f || m.albedo.x > 1.0f ||
                 m.albedo.y < 0.0f || m.albedo.y > 1.0f || m.albedo.z < 0.0f || m.albedo.z > 1.0f)
@@ -6210,7 +6285,10 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                                                                                  : "OPAQUE")},
                               {"doubleSided", m.double_sided},
                               {"normalTexture_scale", m.normal_scale},
-                              {"occlusionTexture_strength", m.occlusion_strength}};
+                              {"occlusionTexture_strength", m.occlusion_strength},
+                              {"KHR_materials_transmission", m.transmission},
+                              {"KHR_materials_volume_thickness", m.thickness},
+                              {"KHR_materials_ior", m.ior}};
             rows.push_back(std::move(row));
         }
         return {true,
@@ -10619,6 +10697,70 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_uvflow(r);
+    }
+
+    // v5 slice 6 — material transmission. A failing op writes no
+    // state, so its undo entry is popped here.
+    if (        kind == "transmission_set" ||
+        kind == "transmission_preset" ||
+        kind == "transmission_clear" ||
+        kind == "transmission_copy" ||
+        kind == "transmission_blend" ||
+        kind == "transmission_tune" ||
+        kind == "thickness_bake" ||
+        kind == "attenuation_fit" ||
+        kind == "transmission_repair" ||
+        kind == "membrane_make" ||
+        kind == "glass_make" ||
+        kind == "transmission_pass" ||
+        kind == "transmission_report" ||
+        kind == "transmission_probe" ||
+        kind == "translucency_score" ||
+        kind == "see_through_check" ||
+        kind == "attenuation_report" ||
+        kind == "attenuation_curve" ||
+        kind == "thickness_measure" ||
+        kind == "fresnel_report" ||
+        kind == "refraction_report" ||
+        kind == "ior_sweep" ||
+        kind == "membrane_report" ||
+        kind == "light_through_report" ||
+        kind == "transmission_render_check" ||
+        kind == "transmission_compare" ||
+        kind == "transmission_audit" ||
+        kind == "transmission_gate") {
+        TransmissionResult r;
+        if (kind == "transmission_set") r = transmission_set_op(s, op);
+        else if (kind == "transmission_preset") r = transmission_preset_op(s, op);
+        else if (kind == "transmission_clear") r = transmission_clear_op(s, op);
+        else if (kind == "transmission_copy") r = transmission_copy_op(s, op);
+        else if (kind == "transmission_blend") r = transmission_blend_op(s, op);
+        else if (kind == "transmission_tune") r = transmission_tune_op(s, op);
+        else if (kind == "thickness_bake") r = thickness_bake_op(s, op);
+        else if (kind == "attenuation_fit") r = attenuation_fit_op(s, op);
+        else if (kind == "transmission_repair") r = transmission_repair_op(s, op);
+        else if (kind == "membrane_make") r = membrane_make_op(s, op);
+        else if (kind == "glass_make") r = glass_make_op(s, op);
+        else if (kind == "transmission_pass") r = transmission_pass_op(s, op);
+        else if (kind == "transmission_report") r = transmission_report_op(s, op);
+        else if (kind == "transmission_probe") r = transmission_probe_op(s, op);
+        else if (kind == "translucency_score") r = translucency_score_op(s, op);
+        else if (kind == "see_through_check") r = see_through_check_op(s, op);
+        else if (kind == "attenuation_report") r = attenuation_report_op(s, op);
+        else if (kind == "attenuation_curve") r = attenuation_curve_op(s, op);
+        else if (kind == "thickness_measure") r = thickness_measure_op(s, op);
+        else if (kind == "fresnel_report") r = fresnel_report_op(s, op);
+        else if (kind == "refraction_report") r = refraction_report_op(s, op);
+        else if (kind == "ior_sweep") r = ior_sweep_op(s, op);
+        else if (kind == "membrane_report") r = membrane_report_op(s, op);
+        else if (kind == "light_through_report") r = light_through_report_op(s, op);
+        else if (kind == "transmission_render_check") r = transmission_render_check_op(s, op);
+        else if (kind == "transmission_compare") r = transmission_compare_op(s, op);
+        else if (kind == "transmission_audit") r = transmission_audit_op(s, op);
+        else if (kind == "transmission_gate") r = transmission_gate_op(s, op);
+        else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_transmission(r);
     }
     // v5 slice 3 — agent protocol depth + per-domain verification
     // triads. A failing op that applied nothing pops its undo

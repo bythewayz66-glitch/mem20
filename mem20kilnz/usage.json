@@ -657,6 +657,103 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "declared_intent_creature",
+   "goal": "declare a creature intent, plan the build, repair to the declaration, gate and audit",
+   "steps": [
+    {
+     "call": {
+      "op": "intent_preset_apply",
+      "preset": "creature",
+      "name": "Beast"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "intent_validate",
+      "intent": "Beast"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "plan_build",
+      "intent": "Beast"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "plan_coverage",
+      "intent": "Beast"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "intent_check",
+      "intent": "Beast"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "intent_repair_pass",
+      "intent": "Beast"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "intent_check",
+      "intent": "Beast"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "proportion_report",
+      "intent": "Beast"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "style_fingerprint"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "style_capture",
+      "intent": "Beast"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "style_compare",
+      "intent": "Beast"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "intent_gate",
+      "intent": "Beast"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "intent_audit",
+      "intent": "Beast"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

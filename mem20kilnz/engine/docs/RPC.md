@@ -916,6 +916,48 @@ bakes write real PNG textures into material slots.
 | `detail_blend` | `a`, `b`, `t`, `to` | `{"op":"detail_blend"}` — interpolate two same-kind fields. Mutating. |
 | `detail_repair_pass` | `field`, `target_scale_world`, `contour_binding`, `wear` | `{"op":"detail_repair_pass"}` — flow align + scale equalize + measured wear + visibility fixes; actions named, before/after stats, findings after. Mutating. |
 
+**Intent & planning (v5 slice 8, agent-native)**
+
+28 own-design ops (696 → 724). The agent declares what the model
+should be — parts, proportions, materials, style, quality — as
+versioned data in scene JSON; Kilnz plans the build with an expected
+measurement per step and named gaps, then grades the result against
+the declaration constraint by constraint. Distinct from Family A
+intent_compile (brief text → plan): this is the structured
+declaration an agent that already knows its target writes directly.
+Style fingerprint is a named measured vector for cast consistency.
+
+| op | arguments | example |
+|---|---|---|
+| `intent_declare` | `name, subject, parts, proportions, materials, style, quality, replace` | `{"op":"intent_declare"}` — declare structured intent (parts with shape/size/material, proportion ratios, material targets, style palette/finish, quality targets), versioned, stored in scene JSON; unknown keys and invalid values refused by name; gaps returned. Mutating. |
+| `intent_inspect` | `intent` | `{"op":"intent_inspect"}` — full declaration with section detail. Read-only. |
+| `intent_list` | `—` | `{"op":"intent_list"}` — census of declared intents with versions. Read-only. |
+| `intent_remove` | `intent` | `{"op":"intent_remove"}` — remove a declaration. Mutating. |
+| `intent_history` | `intent` | `{"op":"intent_history"}` — version history: what changed per version. Read-only. |
+| `intent_validate` | `intent` | `{"op":"intent_validate"}` — buildable verdict, completeness score, named gaps (part without shape/size/material, undeclared references, empty targets, missing style/quality). Read-only. |
+| `intent_amend` | `intent, parts, proportions, materials, style, quality, subject` | `{"op":"intent_amend"}` — replace named sections, version bumps, plan invalidated. Mutating. |
+| `plan_build` | `intent` | `{"op":"plan_build"}` — ordered op plan from the declaration: create/verify parts, set materials, correct proportions, match style, gate; each step carries executable op dict, expected measurement, dependencies, covered constraints; gaps named. Mutating (stores plan). |
+| `plan_inspect` | `intent` | `{"op":"plan_inspect"}` — stored plan. Read-only. |
+| `plan_next` | `intent, completed` | `{"op":"plan_next"}` — steps whose dependencies are completed, blocked count, done verdict. Read-only. |
+| `plan_coverage` | `intent` | `{"op":"plan_coverage"}` — fraction of declared constraints covered by plan steps, uncovered named. Read-only. |
+| `intent_check` | `intent` | `{"op":"intent_check"}` — grade model vs declaration per constraint (part presence/size, proportion ratio, material name/albedo/finish, style palette/finish, quality) with measured/target/deviation and score. Read-only. |
+| `intent_diff` | `intent` | `{"op":"intent_diff"}` — failing constraints only, worst deviation first. Read-only. |
+| `intent_gate` | `intent, min_score` | `{"op":"intent_gate"}` — pass when check score >= min_score (default 1). Read-only. |
+| `intent_score` | `intent` | `{"op":"intent_score"}` — score with per-kind breakdown and mean deviation. Read-only. |
+| `proportion_target_set` | `intent, name, part, axis, reference, reference_axis, ratio, tolerance` | `{"op":"proportion_target_set"}` — upsert a declared proportion ratio, version bumps. Mutating. |
+| `proportion_report` | `intent, proportion` | `{"op":"proportion_report"}` — measured ratios vs targets with deviations. Read-only. |
+| `proportion_correct` | `intent, proportion` | `{"op":"proportion_correct"}` — scale part axis to hit declared ratio; before/after measured ratios (rotated parts: AABB response approximate, after_ratio is measured truth). Mutating. |
+| `style_fingerprint` | `parts` | `{"op":"style_fingerprint"}` — named style vector from live scene: palette centroid/spread, roughness/metallic/transmission/opacity means, aspect ratios, part count, tri density, detail fields. Read-only. |
+| `style_compare` | `a, b, intent, max_distance` | `{"op":"style_compare"}` — Euclidean distance + similarity + per-component diffs between fingerprints (scene vs b, or scene vs captured intent fingerprint); match verdict. Read-only. |
+| `style_match` | `intent, strength` | `{"op":"style_match"}` — move every part material toward declared palette/finish, shared materials cloned first; fingerprint before/after, distance to captured fingerprint when present. Mutating. |
+| `style_capture` | `intent, parts` | `{"op":"style_capture"}` — measure scene fingerprint into the intent style (palette/finish mirrored into constraints), version bumps. Mutating. |
+| `intent_material_report` | `intent` | `{"op":"intent_material_report"}` — per material target: measured material fields and albedo distance. Read-only. |
+| `intent_part_report` | `intent` | `{"op":"intent_part_report"}` — per declared part: presence, dims, center, triangles, area; undeclared parts named. Read-only. |
+| `intent_quality_report` | `intent` | `{"op":"intent_quality_report"}` — measured triangles/parts/materials/detail fields/area vs quality targets with checks. Read-only. |
+| `intent_repair_pass` | `intent` | `{"op":"intent_repair_pass"}` — create missing shaped parts, apply material targets (own-material clone), correct proportions; score before/after, actions and refusals named. Mutating. |
+| `intent_preset_apply` | `preset, name, replace` | `{"op":"intent_preset_apply"}` — creature/vehicle/prop declaration templates with parts, proportions, materials, style, quality. Mutating. |
+| `intent_audit` | `intent` | `{"op":"intent_audit"}` — validation + check + plan coverage + style distance in one report. Read-only. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot

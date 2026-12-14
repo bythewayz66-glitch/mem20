@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **696 ops** on the C++ kernel, with an automated drift guard
+- **724 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,11 +42,11 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (426 of 696 total after v5 slice 7, Dec 14, 2026). Stripe
-  marketplace moved to v10 (Jesse, Dec 12, 2026); v5 slices 2-7
+  (454 of 724 total after v5 slice 8, Dec 14, 2026). Stripe
+  marketplace moved to v10 (Jesse, Dec 12, 2026); v5 slices 2-8
   (reference library/OCR, protocol/verification, refinement, UV
-  flow, material transmission, surface detail fields) landed at
-  this writing.
+  flow, material transmission, surface detail fields, intent &
+  planning) landed at this writing.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
   without loss. 17 fixtures are covered; malformed files are rejected with a
   reason rather than crashing.
@@ -520,6 +520,22 @@ not a roadmap.
   `surface_relief_bake`, `detail_texture_bake`. 28 new own-design
   ops, 668 → 696 (AI-only 398 → 426 of 1,000). Evidence in
   `tests/test_v5_detail.py`.
+- **Intent & planning (v5 slice 8):** the agent declares what the
+  model should be — parts, proportions, materials, style, quality —
+  as versioned data in scene JSON (`intent_declare`/`intent_amend`/
+  `intent_preset_apply` creature/vehicle/prop); `plan_build` turns
+  the declaration into an ordered op plan with an expected
+  measurement per step and named gaps (`plan_next`/`plan_coverage`);
+  `intent_check`/`intent_diff`/`intent_gate`/`intent_score` grade
+  the built model per constraint with measured/target/deviation;
+  `proportion_target_set`/`proportion_report`/`proportion_correct`
+  declare and fix ratios; `style_fingerprint`/`style_compare`/
+  `style_capture`/`style_match` measure and match a named style
+  vector for cast consistency; `intent_repair_pass` creates missing
+  parts, applies materials, corrects proportions with score
+  before/after; reports + `intent_audit` complete the family.
+  28 new own-design ops, 696 → 724 (AI-only 426 → 454 of 1,000).
+  Evidence in `tests/test_v5_intent.py`.
 - **Agent protocol depth + domain verification (v5 slice 3):**
   session handoff/resume with verifiable state digest
   (`session_handoff`/`session_resume`/`session_digest`), open

@@ -59,6 +59,7 @@ SRCS = \
   src/scene/uvflow.cpp \
   src/scene/transmission.cpp \
   src/scene/detail.cpp \
+  src/scene/declared.cpp \
   src/scene/agentops.cpp \
   src/scene/factory.cpp \
   src/scene/p8.cpp \

@@ -8142,3 +8142,87 @@ op earns its place by making the next model measurably better.
   green (V1 no-verb 42), doc sync green (machine docs regenerated,
   426/696), P16 PASS 8/8, usage 51 steps 0 failures. Full pytest
   result recorded in the slice report to Playto.
+
+## v5 slice 8 — intent & planning (Dec 14, 2026)
+
+Branch `kilnz-v5-slice8-intent` from `f44606a` (slice 7). Plan:
+declare, plan, verify — the agent states what the model should be;
+Kilnz plans the build and grades the result against the declaration
+with numbers. Distinct from Family A `intent_compile` (brief text →
+plan): this is the structured declaration an agent that already
+knows its target writes directly. Jesse's principle stands: the
+1,000 count is a constraint to improve quality.
+
+- [x] **Declared intent as scene state.** `DeclaredIntent` (name,
+  subject, version, parts/proportions/materials/style/quality
+  sections as validated JSON, stored plan, change history)
+  serialized in scene JSON (save/open/undo/journal round-trip,
+  invalid entries dropped, never repaired). Validation refuses
+  unknown keys, duplicate part/proportion names, bad shapes, sizes,
+  axes, ratios, and out-of-range finish values by name — a typo'd
+  constraint that silently does nothing is what this slice exists
+  to prevent.
+- [x] **Measurement/grading (18 ops).** `intent_inspect/list/
+  history/validate` (buildable verdict, completeness, named gaps:
+  part without shape/size/material, undeclared references, empty
+  targets, missing style/quality), `plan_inspect/plan_next`
+  (dependency-ready steps)/`plan_coverage` (declared constraints
+  covered by steps), `intent_check/diff/gate/score` (per-constraint
+  measured/target/deviation: part presence + size, proportion
+  ratio, material name/albedo/finish, style palette/finish, quality
+  targets; diff worst-first, score with per-kind breakdown),
+  `proportion_report`, `style_fingerprint` (named vector: palette
+  centroid/spread, roughness/metallic/transmission/opacity means,
+  aspect ratios, part count, tri density, detail fields),
+  `style_compare` (Euclidean distance/similarity/per-component
+  diffs, match verdict), `intent_material/part/quality_report`,
+  `intent_audit` (validation + check + coverage + style distance).
+- [x] **Authoring/repair (10 ops).** `intent_declare/remove/amend`
+  (version bumps, plan invalidated on change), `plan_build`
+  (ordered steps: create/verify parts → set materials → correct
+  proportions → match style → gate; each step carries an executable
+  op dict, expected measurement, dependencies, covered constraints;
+  underspecified parts named in gaps, never invented),
+  `proportion_target_set`, `proportion_correct` (axis scale to the
+  declared ratio, before/after measured), `style_capture`
+  (fingerprint into the intent, finish mirrored into constraints),
+  `style_match` (materials toward palette/finish, shared materials
+  cloned first, fingerprint + distance before/after),
+  `intent_repair_pass` (create missing shaped parts, part-size
+  correction, material targets, proportions, style; score
+  before/after, actions/refusals named), `intent_preset_apply`
+  (creature/vehicle/prop).
+- [x] **Acceptance (`tests/test_v5_intent.py`, 9 tests).** Declared
+  giraffe intent (4 parts, 2 proportions, 2 material targets,
+  style, quality): plan 10 steps, coverage 1.0. Built with planted
+  violations (Neck/Tail missing, head 1.1 vs body 1.6 → proportion
+  measured 0.6875 vs target 0.344, albedo distance 1.0805,
+  roughness 0.2 vs 0.8): check score 0.25 (4/16), every violation
+  named with numbers. `intent_repair_pass` → score 1.0 (18/18;
+  total grows as created parts add their size constraints), gate
+  passes, proportions 2/2. Style fingerprint: same-styled pair
+  distance 0.0316 (match), warm vs cold 1.2186 (no match);
+  capture → restyle → `style_match` cuts distance by >3×. Gaps/
+  amend/versioning, plan dependencies, proportion target+correct
+  (0.5 → 0.25), presets, reports, save/open round-trip with plan.
+- Honest limits: part dims are world AABB extents (rotated parts
+  measure their bounding box, and axis-scale correction of a
+  rotated part responds approximately — `after_ratio` is the
+  measured truth, stated in the op result); style fingerprint is
+  material/finish/aspect/density only, no texture or silhouette
+  term; plan steps for parts without a declared shape are gaps,
+  not guesses; repair creates primitives only — a missing sculpted
+  part is created as its declared primitive, not sculpted;
+  proportion reference without a part means whole-model extent.
+- [x] **Counts.** 28 new own-design ops, 696 → 724; AI-only
+  426 → 454 of 1,000 (basis in `tools/gen_machine_docs.py`);
+  V1 no-verb count stays 42 (same-name DSL verbs for all 28);
+  opset `1:724:fnv1a:fc80da347d081f9a`; schema coverage
+  676 generic + 48 with tables. MCP entry `kilnz_intent`;
+  usage workflow `declared_intent_creature` added (64 steps total
+  executed, 0 failures).
+- [x] **Verified Dec 14, 2026.** Clean rebuild (Scene layout
+  change) 0 warnings; op sync 724/724/724/724/724, vision gates
+  green (V1 no-verb 42), doc sync green (machine docs regenerated,
+  454/724), P16 PASS 8/8, usage 64 steps 0 failures. Full pytest
+  result recorded in the slice report to Playto.

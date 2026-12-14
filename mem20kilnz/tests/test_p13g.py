@@ -14,9 +14,9 @@ proposal reads a PNG silhouette's proportions, never a pose.
 Ground truth recorded here so a regression has to argue with a number:
 
 - Registry: Family G is 20/20 built; novel built is 255
-  (16 A + 20 B + 20 C + 30 D + 20 E + 20 F + 20 G + 18 H + 18 I + 20 J + 10 K + 43 L). Op surface is 696
-  (438 + 10 P17 factory ops + 4 P17 finishing ops + 1 Alembic op + 2 P3 interop ops + 11 P4/P5 ops + 13 P6 ops + 10 P8 ops + 5 P12 ops + 8 P14 ops + 12 P15 ops + 7 beyond-v3.0 collab ops + 7 beyond-v3.0 marketplace ops + 1 beyond-v3.0 manufacture-kernel op + 3 v4.5 kernel ops + 2 v4.5 neural ops + 6 v4.5 beauty ops + 22 v5 lens ops + 11 v5 reflib ops + 8 v5 refinement ops + 31 v5 protocol/verification ops + 28 v5 UV-flow ops + 28 v5 transmission ops + 28 v5 detail-field ops). The opset version is
-  ``1:696:fnv1a:25e7dcece32b0416``.
+  (16 A + 20 B + 20 C + 30 D + 20 E + 20 F + 20 G + 18 H + 18 I + 20 J + 10 K + 43 L). Op surface is 724
+  (438 + 10 P17 factory ops + 4 P17 finishing ops + 1 Alembic op + 2 P3 interop ops + 11 P4/P5 ops + 13 P6 ops + 10 P8 ops + 5 P12 ops + 8 P14 ops + 12 P15 ops + 7 beyond-v3.0 collab ops + 7 beyond-v3.0 marketplace ops + 1 beyond-v3.0 manufacture-kernel op + 3 v4.5 kernel ops + 2 v4.5 neural ops + 6 v4.5 beauty ops + 22 v5 lens ops + 11 v5 reflib ops + 8 v5 refinement ops + 31 v5 protocol/verification ops + 28 v5 UV-flow ops + 28 v5 transmission ops + 28 v5 detail-field ops + 28 v5 intent/planning ops). The opset version is
+  ``1:724:fnv1a:fc80da347d081f9a``.
 - A default unit cube explains as box-like, 12 triangles, volume
   1.0, oddities ["no UVs", "no LOD levels"]. A 32-segment sphere
   explains as sphere-like with bbox fill 0.515. A plane explains as
@@ -163,7 +163,7 @@ def test_g_registry_counts(kiln):
 
 
 def test_g_op_surface_502(kiln):
-    assert kiln.ping()["ops"] == 696
+    assert kiln.ping()["ops"] == 724
     names = kiln.op_names()
     for name in FAMILY_G_OPS:
         assert name in names, name
@@ -171,8 +171,8 @@ def test_g_op_surface_502(kiln):
 
 def test_g_opset_version(kiln):
     data = kiln.op({"op": "proto_opset_version"})["data"]
-    assert data["version"] == "1:696:fnv1a:25e7dcece32b0416"
-    assert data["ops"] == 696
+    assert data["version"] == "1:724:fnv1a:fc80da347d081f9a"
+    assert data["ops"] == 724
 
 
 # ---------------------------------------------------------------------------

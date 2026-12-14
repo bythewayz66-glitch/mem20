@@ -2,9 +2,9 @@
  "schema": "kilnz.features/1",
  "audience": "agents only",
  "generated_by": "tools/gen_machine_docs.py",
- "op_count": 696,
- "ai_only_measured_count": 426,
- "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696; per-op table not in repo",
+ "op_count": 724,
+ "ai_only_measured_count": 454,
+ "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724; per-op table not in repo",
  "ai_only_north_star": 1000,
  "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
  "ops": [
@@ -7739,6 +7739,262 @@
     "contour_binding",
     "wear"
    ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_inspect",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "intent_inspect",
+   "parameters": [
+    "intent"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_list",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "intent_list",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_history",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "intent_history",
+   "parameters": [
+    "intent"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_validate",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "intent_validate",
+   "parameters": [
+    "intent"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "plan_inspect",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "plan_inspect",
+   "parameters": [
+    "intent"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "plan_next",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "plan_next",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "plan_coverage",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "plan_coverage",
+   "parameters": [
+    "intent"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_check",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "intent_check",
+   "parameters": [
+    "intent"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_diff",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "intent_diff",
+   "parameters": [
+    "intent"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_gate",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "intent_gate",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_score",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "intent_score",
+   "parameters": [
+    "intent"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proportion_report",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "proportion_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "style_fingerprint",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "style_fingerprint",
+   "parameters": [
+    "parts"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "style_compare",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "style_compare",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_material_report",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "intent_material_report",
+   "parameters": [
+    "intent"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_part_report",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "intent_part_report",
+   "parameters": [
+    "intent"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_quality_report",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "intent_quality_report",
+   "parameters": [
+    "intent"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_audit",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "intent_audit",
+   "parameters": [
+    "intent"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_declare",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "intent_declare",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_remove",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "intent_remove",
+   "parameters": [
+    "intent"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_amend",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "intent_amend",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "plan_build",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "plan_build",
+   "parameters": [
+    "intent"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proportion_target_set",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "proportion_target_set",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proportion_correct",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "proportion_correct",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "style_match",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "style_match",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "style_capture",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "style_capture",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_repair_pass",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "intent_repair_pass",
+   "parameters": [
+    "intent"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "intent_preset_apply",
+   "family": "Intent & planning (v5 slice 8, agent-native)",
+   "dsl_verb": "intent_preset_apply",
+   "parameters": [],
    "ai_only_family_classification": true,
    "documented_in_rpc_table": true
   }

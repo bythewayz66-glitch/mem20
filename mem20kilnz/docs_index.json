@@ -5,8 +5,8 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "949167bacfe0fa7293884e1eb2618fa92cbf4872cc044372561caa68cc59acb7",
-   "lines": 119,
+   "sha256": "338e7d3a101f3b48de082127e36bb28124b5cb2b29e9436d9716ce2904657121",
+   "lines": 128,
    "sections": [
     {
      "level": 1,
@@ -433,8 +433,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "74ed78b398964946893d437ab705f089c84a2d05a0de600f461b68f377ac8c95",
-   "lines": 983,
+   "sha256": "554093fd00172b4a392012001b66c316ecbd746a340d9291820e7c4a9ea047f0",
+   "lines": 999,
    "sections": [
     {
      "level": 1,
@@ -738,7 +738,7 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "df8da116a7f431e1b052629dc692bcac41b6f458fd9652ba4d8b26d304a58143",
+   "sha256": "5ef44b9adebd6c25195c92b03fc9bb0e091b595c63984e06614f21caca734447",
    "lines": 520,
    "sections": [
     {
@@ -797,8 +797,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "830f6297add31cd557315d77a2ddd65ccb8e6ea2486e5da4814625e69e35ed7a",
-   "lines": 8145,
+   "sha256": "f18510d5b56818b8034094bf95f8ce92659ca176030a2ff1bb20763c5a8106ee",
+   "lines": 8229,
    "sections": [
     {
      "level": 1,
@@ -1243,6 +1243,10 @@
     {
      "level": 2,
      "title": "v5 slice 7 \u2014 surface detail fields (Dec 14, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v5 slice 8 \u2014 intent & planning (Dec 14, 2026)"
     }
    ]
   },
@@ -1428,8 +1432,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "76e0e23dab0f068a73d14b010f9ed8b0e506e9e4c56d469353ce8cba0150a379",
-   "lines": 1143,
+   "sha256": "9bcc94f3f1d85e49f0efe9e8153f0bce65e14423773b145e0bdc3249d6d16587",
+   "lines": 1185,
    "sections": [
     {
      "level": 1,

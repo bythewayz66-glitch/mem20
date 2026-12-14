@@ -262,6 +262,7 @@ Each op is an object with field "op". Supported ops:
 - Refinement (v5 slice 4): refine_seam_report/refine_seam_blend make multi-piece sculpts read as one form (nothing living has seams); refine_contour_smooth evens contour flow preserving silhouette; refine_proportions nudges toward observation ratios; refine_symmetry measures/corrects mirror deviation with protected parts; refine_fair reduces curvature variance preserving volume; refine_silhouette pushes/pulls toward a reference silhouette; refine_pass runs the bounded measured loop. Every op reports before/after measurements.
 - UV flow (v5 slice 5): uv_flow_report/uv_flow_seams measure UV offset and direction breaks across part seams; pattern_flow_check measures stripe phase continuity; uv_density_report/uv_direction_report/uv_texel_footprint measure texel density and texture direction per part; uv_seam_visibility scores seam contrast under the real texture; texture_probe/texture_surface_report sample what the render will show without rendering; uv_atlas_report/uv_worst_triangles/uv_mirror_check/uv_island_report/uv_seam_gate complete the measurement set. Repairs: uv_unify_field/uv_sphere_field/uv_wrap_axis write continuous fields (stripes wrap a leg, not run vertical); uv_stitch_field/uv_continuity_solve/uv_phase_align close seam breaks preserving layout; uv_direction_align rotates UVs to an axis; uv_density_equalize/uv_density_set fix texel density; uv_relax_field relaxes across seams; uv_seam_hide searches offsets minimising seam contrast; uv_atlas_pack packs parts; pattern_texture_create makes stripe/dot/grid textures; uv_repair_pass runs the bounded measured loop. Every op reports before/after numbers.
 - Material transmission (v5 slice 6): transmission_set/transmission_preset (glass/water/ice/diamond/resin/amber/wing_membrane/frosted_glass)/membrane_make/glass_make author real transmission (KHR transmission/volume/ior/specular, exported to glTF); transmission_probe/translucency_score/see_through_check measure what light actually passes through a part and whether the background is visible through it; thickness_measure/thickness_bake measure geometric thickness; attenuation_report/attenuation_curve/attenuation_fit handle volume colour; fresnel_report/refraction_report/ior_sweep give the interface physics; membrane_report/light_through_report/transmission_render_check/transmission_compare/transmission_report complete measurement; transmission_audit/transmission_gate/transmission_repair/transmission_tune/transmission_pass fix setups and tune to a measured goal score. Opacity is not transmission: never fake glass with alpha.
+- Intent & planning (v5 slice 8): intent_declare/intent_preset_apply (creature/vehicle/prop) store versioned declared intent (parts, proportions, materials, style, quality) in scene JSON; plan_build derives an ordered op plan with expected measurement per step and named gaps, plan_next/plan_coverage track it; intent_check/intent_diff/intent_gate/intent_score grade the model per constraint with measured/target/deviation; proportion_target_set/proportion_report/proportion_correct declare and fix ratios; style_fingerprint/style_compare/style_capture/style_match measure and match a named style vector for cast consistency; intent_repair_pass fixes missing parts/materials/proportions with score before/after. Declare what it should be, then prove it.
 - Surface detail fields (v5 slice 7): detail_field_create/detail_preset_apply (elephant_wrinkle/giraffe_spots/fish_scales/feather_coat/fur_coat/zebra_stripes) bind procedural wrinkle/scale/feather/spot/fur/stripe patterns to parts with a declared world feature size; pattern_scale_check/detail_density_report measure pattern world-scale variance across parts (spots must not shrink on the neck); detail_flow_report scores detail direction against surface contour (wrinkle must follow the bend); detail_scale_equalize/detail_flow_align/detail_wear_blend/detail_repair_pass repair with before/after numbers; detail_coverage_report/detail_probe/detail_seam_report/detail_kind_report/surface_relief_measure/detail_wear_report/detail_field_list/detail_field_inspect/detail_compare/detail_audit/detail_gate complete measurement; detail_field_remove/detail_field_set/detail_target_set/detail_scale_set/detail_copy/detail_blend author fields; surface_relief_bake/detail_texture_bake bake relief normal maps and pattern textures. Detail is a field bound to contour, not a flat texture.
 - Agent protocol depth (v5 slice 3): session_handoff/session_resume/session_digest hand a session between agents with a verifiable state digest; txn_begin/txn_apply/txn_commit/txn_rollback open transaction groups built across calls; idem_apply/idem_receipt give conflict-detecting idempotency with a receipt chain; cap_negotiate turns declared needs into a proceed/degraded/blocked verdict; work_submit/work_run/work_status queue plan steps with per-step verdicts; presence_heartbeat/touch_conflicts warn before two agents touch the same object. Per-domain verification triads verify_rig_*/verify_anim_*/verify_material_*/verify_physics_*/verify_seq_* (check/gate/repair) measure defects, gate on thresholds, and apply named bounded repairs.
 
@@ -4273,6 +4274,43 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         if (t.size() >= 3) op["b"] = t[2];
         if (t.size() >= 4 && is_number(t[3])) op["t"] = to_f(t[3]);
         if (t.size() >= 5) op["to"] = t[4];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // v5 slice 8 — intent & planning. Verbs take the intent name (or
+    // preset/proportion) as first argument; full declarations go
+    // through JSON-RPC.
+    if (c == "intent_list" || c == "style_fingerprint") {
+        nlohmann::json op = {{"op", c}};
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "intent_inspect" || c == "intent_history" ||
+        c == "intent_validate" || c == "intent_remove" ||
+        c == "plan_build" || c == "plan_inspect" || c == "plan_next" ||
+        c == "plan_coverage" || c == "intent_check" ||
+        c == "intent_diff" || c == "intent_gate" ||
+        c == "intent_score" || c == "proportion_report" ||
+        c == "proportion_correct" || c == "style_compare" ||
+        c == "style_match" || c == "style_capture" ||
+        c == "intent_material_report" || c == "intent_part_report" ||
+        c == "intent_quality_report" || c == "intent_repair_pass" ||
+        c == "intent_audit" || c == "intent_declare" ||
+        c == "intent_amend" || c == "proportion_target_set") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["intent"] = t[1];
+        if ((c == "proportion_report" || c == "proportion_correct") &&
+            t.size() >= 3)
+            op["proportion"] = t[2];
+        if (c == "intent_gate" && t.size() >= 3 && is_number(t[2]))
+            op["min_score"] = to_f(t[2]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "intent_preset_apply") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["preset"] = t[1];
+        if (t.size() >= 3) op["name"] = t[2];
         ops = nlohmann::json::array({op});
         return true;
     }

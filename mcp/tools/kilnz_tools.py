@@ -15,6 +15,7 @@ Tools:
 - ``kilnz_uvflow``   — run a v5 slice 5 UV-flow / texture-space op in the engine
 - ``kilnz_transmission`` — run a v5 slice 6 material-transmission op in the engine
 - ``kilnz_detail`` — run a v5 slice 7 surface-detail-field op in the engine
+- ``kilnz_intent`` — run a v5 slice 8 intent & planning op in the engine
 
 The import is lazy and guarded: a host that has not installed the kiln still
 gets ``kilnz_status`` reporting the absence, rather than a server that fails to
@@ -225,6 +226,38 @@ class KilnzToolsMixin:
             },
         )
 
+
+        self.tools["kilnz_intent"] = mt.Tool(
+            name="kilnz_intent",
+            title="Intent & Planning Op",
+            description=(
+                "Run one v5 slice 8 intent & planning op "
+                "(intent_declare, plan_build, intent_check, "
+                "intent_diff, intent_gate, proportion_correct, "
+                "style_fingerprint, style_compare, style_match, "
+                "intent_repair_pass, and the rest of the 28-op "
+                "family) in the kiln engine. The agent declares "
+                "what the model should be (parts, proportions, "
+                "materials, style, quality); Kilnz plans the build "
+                "with expected measurements and grades the result "
+                "per constraint. setup_ops build the scene first; "
+                "params are the op's arguments."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "op": {"type": "string",
+                           "description": "Intent/planning op name"},
+                    "params": {"type": "object", "default": {},
+                               "description": "Op arguments"},
+                    "setup_ops": {"type": "array", "default": [],
+                                  "items": {"type": "object"},
+                                  "description": "Ops that build the scene first"},
+                },
+                "required": ["op"],
+            },
+        )
+
     # ------------------------------------------------------------- handlers
     async def _kilnz_status(self, args: Dict[str, Any]) -> str:
         try:
@@ -395,6 +428,68 @@ class KilnzToolsMixin:
                 "ok": False,
                 "error": f"unknown detail-field op {op_name!r}",
                 "known": list(self.DETAIL_OPS),
+            }, indent=2)
+        project = os.path.join(_REPO_ROOT, "mem20kilnz")
+        if project not in sys.path:
+            sys.path.insert(0, project)
+        from mem20kilnz import engine as _engine  # type: ignore[import-not-found]
+        from mem20kilnz.errors import OpFailed  # type: ignore[import-not-found]
+        from mem20kilnz.rpc import Kiln  # type: ignore[import-not-found]
+
+        kiln = Kiln(str(_engine.binary_path()))
+        try:
+            for setup in args.get("setup_ops") or []:
+                kiln.op(setup)
+            params = dict(args.get("params") or {})
+            params["op"] = op_name
+            result = kiln.op(params)
+        except OpFailed as exc:
+            return json.dumps({"ok": False, "op": op_name,
+                               "error": str(exc)}, indent=2)
+        finally:
+            kiln.close()
+        return json.dumps({"ok": True, "op": op_name,
+                           "result": result}, indent=2)
+
+    #: v5 slice 8 intent & planning ops reachable via MCP.
+    INTENT_OPS = (
+        "intent_inspect",
+        "intent_list",
+        "intent_history",
+        "intent_validate",
+        "plan_inspect",
+        "plan_next",
+        "plan_coverage",
+        "intent_check",
+        "intent_diff",
+        "intent_gate",
+        "intent_score",
+        "proportion_report",
+        "style_fingerprint",
+        "style_compare",
+        "intent_material_report",
+        "intent_part_report",
+        "intent_quality_report",
+        "intent_audit",
+        "intent_declare",
+        "intent_remove",
+        "intent_amend",
+        "plan_build",
+        "proportion_target_set",
+        "proportion_correct",
+        "style_match",
+        "style_capture",
+        "intent_repair_pass",
+        "intent_preset_apply",
+    )
+
+    async def _kilnz_intent(self, args: Dict[str, Any]) -> str:
+        op_name = args.get("op", "")
+        if op_name not in self.INTENT_OPS:
+            return json.dumps({
+                "ok": False,
+                "error": f"unknown intent/planning op {op_name!r}",
+                "known": list(self.INTENT_OPS),
             }, indent=2)
         project = os.path.join(_REPO_ROOT, "mem20kilnz")
         if project not in sys.path:

@@ -2,6 +2,15 @@
 
 ## v5 in progress (Dec 12, 2026)
 
+- Slice 8: intent & planning (28 ops, 696 → 724, AI-only
+  426 → 454 of 1,000). Declared intent (parts/proportions/
+  materials/style/quality) versioned in scene JSON, plan_build
+  with expected measurement per step and named gaps, per-constraint
+  grading (check/diff/gate/score), proportion targets + correction,
+  style fingerprint/compare/capture/match for cast consistency,
+  repair pass with score before/after. Acceptance in
+  `tests/test_v5_intent.py`.
+
 - Slice 7: surface detail fields (28 ops, 668 → 696, AI-only
   398 → 426 of 1,000). Elephant/giraffe lessons: procedural
   wrinkle/scale/feather/spot/fur/stripe fields bound to parts with

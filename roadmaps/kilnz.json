@@ -150,6 +150,12 @@
    "name": "v5 slice 7 \u2014 surface detail fields",
    "status": "built_on_branch_kilnz_v5_slice7_detail",
    "description": "Elephant/giraffe lessons: procedural wrinkle/scale/feather/spot/fur/stripe detail fields bound to parts with declared world feature size; uv binding makes pattern world-scale vary with per-part UV density (measured), contour binding projects world coordinates along the axis frame; alignment of detail direction vs contour measured area-weighted. Measurement: list/inspect/density/flow/pattern-scale/coverage/probe/relief-measure/wear/seam/kind/compare/audit/gate; authoring/repair: create/remove/set/target-set/scale-set/equalize/flow-align/wear-blend/relief-bake/texture-bake/preset/copy/blend/repair-pass. 28 own-design ops, 668->696, AI-only 398->426 of 1000. Acceptance: giraffe long-neck spot world-scale variance reduced by equalize; wrinkle on bent limb alignment raised by flow-align (tests/test_v5_detail.py)."
+  },
+  {
+   "id": "v5-slice8-intent",
+   "name": "v5 slice 8 \u2014 intent & planning",
+   "status": "built_on_branch_kilnz_v5_slice8_intent",
+   "description": "Declare, plan, verify: structured declared intent (parts/proportions/materials/style/quality) versioned in scene JSON; plan_build ordered op plan with expected measurement per step, dependencies, coverage and named gaps; intent_check/diff/gate/score grade model vs declaration per constraint with numbers; proportion targets/report/correct; style fingerprint/compare/capture/match cast-consistency vector; repair pass creates missing parts, applies materials, corrects proportions, score before/after. 28 own-design ops, 696->724, AI-only 426->454 of 1000. Acceptance: planted proportion/material/missing-part violations caught with numbers and repaired; fingerprint distinguishes/matches styles (tests/test_v5_intent.py)."
   }
  ],
  "created": "1789604765.3759632"

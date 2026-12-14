@@ -25,6 +25,7 @@
 #include "../scene/uvflow.hpp"
 #include "../scene/transmission.hpp"
 #include "../scene/detail.hpp"
+#include "../scene/declared.hpp"
 #include "../scene/agentops.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
@@ -290,6 +291,14 @@ OpResult from_transmission(const TransmissionResult& r) {
 }
 
 OpResult from_detail(const DetailResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_declared(const DeclaredResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2500,6 +2509,39 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "detail_copy" ||
         kind == "detail_blend" ||
         kind == "detail_repair_pass") {
+        mutates = true;
+    }
+    // v5 slice 8 — intent & planning. Grading/reports/fingerprint
+    // read only; declare/amend/plan/repair write intent or model state.
+    if (        kind == "intent_inspect" ||
+        kind == "intent_list" ||
+        kind == "intent_history" ||
+        kind == "intent_validate" ||
+        kind == "plan_inspect" ||
+        kind == "plan_next" ||
+        kind == "plan_coverage" ||
+        kind == "intent_check" ||
+        kind == "intent_diff" ||
+        kind == "intent_gate" ||
+        kind == "intent_score" ||
+        kind == "proportion_report" ||
+        kind == "style_fingerprint" ||
+        kind == "style_compare" ||
+        kind == "intent_material_report" ||
+        kind == "intent_part_report" ||
+        kind == "intent_quality_report" ||
+        kind == "intent_audit") {
+        mutates = false;
+    } else if (        kind == "intent_declare" ||
+        kind == "intent_remove" ||
+        kind == "intent_amend" ||
+        kind == "plan_build" ||
+        kind == "proportion_target_set" ||
+        kind == "proportion_correct" ||
+        kind == "style_match" ||
+        kind == "style_capture" ||
+        kind == "intent_repair_pass" ||
+        kind == "intent_preset_apply") {
         mutates = true;
     }
     // v5 slice 3 — agent protocol depth + domain verification.
@@ -10866,6 +10908,69 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_detail(r);
+    }
+    // v5 slice 8 — intent & planning. A failing op writes no state,
+    // so its undo entry is popped here.
+    if (        kind == "intent_inspect" ||
+        kind == "intent_list" ||
+        kind == "intent_history" ||
+        kind == "intent_validate" ||
+        kind == "plan_inspect" ||
+        kind == "plan_next" ||
+        kind == "plan_coverage" ||
+        kind == "intent_check" ||
+        kind == "intent_diff" ||
+        kind == "intent_gate" ||
+        kind == "intent_score" ||
+        kind == "proportion_report" ||
+        kind == "style_fingerprint" ||
+        kind == "style_compare" ||
+        kind == "intent_material_report" ||
+        kind == "intent_part_report" ||
+        kind == "intent_quality_report" ||
+        kind == "intent_audit" ||
+        kind == "intent_declare" ||
+        kind == "intent_remove" ||
+        kind == "intent_amend" ||
+        kind == "plan_build" ||
+        kind == "proportion_target_set" ||
+        kind == "proportion_correct" ||
+        kind == "style_match" ||
+        kind == "style_capture" ||
+        kind == "intent_repair_pass" ||
+        kind == "intent_preset_apply") {
+        DeclaredResult r;
+        if (kind == "intent_inspect") r = intent_inspect_op(s, op);
+        else if (kind == "intent_list") r = intent_list_op(s, op);
+        else if (kind == "intent_history") r = intent_history_op(s, op);
+        else if (kind == "intent_validate") r = intent_validate_op(s, op);
+        else if (kind == "plan_inspect") r = plan_inspect_op(s, op);
+        else if (kind == "plan_next") r = plan_next_op(s, op);
+        else if (kind == "plan_coverage") r = plan_coverage_op(s, op);
+        else if (kind == "intent_check") r = intent_check_op(s, op);
+        else if (kind == "intent_diff") r = intent_diff_op(s, op);
+        else if (kind == "intent_gate") r = intent_gate_op(s, op);
+        else if (kind == "intent_score") r = intent_score_op(s, op);
+        else if (kind == "proportion_report") r = proportion_report_op(s, op);
+        else if (kind == "style_fingerprint") r = style_fingerprint_op(s, op);
+        else if (kind == "style_compare") r = style_compare_op(s, op);
+        else if (kind == "intent_material_report") r = intent_material_report_op(s, op);
+        else if (kind == "intent_part_report") r = intent_part_report_op(s, op);
+        else if (kind == "intent_quality_report") r = intent_quality_report_op(s, op);
+        else if (kind == "intent_audit") r = intent_audit_op(s, op);
+        else if (kind == "intent_declare") r = intent_declare_op(s, op);
+        else if (kind == "intent_remove") r = intent_remove_op(s, op);
+        else if (kind == "intent_amend") r = intent_amend_op(s, op);
+        else if (kind == "plan_build") r = plan_build_op(s, op);
+        else if (kind == "proportion_target_set") r = proportion_target_set_op(s, op);
+        else if (kind == "proportion_correct") r = proportion_correct_op(s, op);
+        else if (kind == "style_match") r = style_match_op(s, op);
+        else if (kind == "style_capture") r = style_capture_op(s, op);
+        else if (kind == "intent_repair_pass") r = intent_repair_pass_op(s, op);
+        else if (kind == "intent_preset_apply") r = intent_preset_apply_op(s, op);
+        else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_declared(r);
     }
     // v5 slice 3 — agent protocol depth + per-domain verification
     // triads. A failing op that applied nothing pops its undo

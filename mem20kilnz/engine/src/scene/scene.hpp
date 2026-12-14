@@ -20,6 +20,7 @@
 #include "sketch.hpp"
 #include "solid.hpp"
 #include "detail.hpp"
+#include "declared.hpp"
 
 #include <nlohmann/json.hpp>
 #include <string>
@@ -727,6 +728,12 @@ struct Scene {
     /// world feature size. Serialized in scene JSON like the other
     /// family states.
     std::vector<DetailField> detail_fields;
+
+    /// Declared intents (v5 slice 8): the agent's structured statement
+    /// of what the model should be — parts, proportions, materials,
+    /// style, quality — versioned, with the built plan. Serialized in
+    /// scene JSON like the other family states.
+    std::vector<DeclaredIntent> declared_intents;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

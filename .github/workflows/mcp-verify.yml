@@ -48,10 +48,10 @@ jobs:
 
       - name: Verify the MCP handshake and tool count
         env:
-          # 594 is the live surface measured by `python3 scripts/surface_manifest.py
+          # 595 is the live surface measured by `python3 scripts/surface_manifest.py
           # --check`: JSON-RPC tools/list, cross-checked against the AST catalog.
           # Bump this whenever a merged subsystem registers a new MCP tool.
-          MEM20_EXPECTED_TOOLS: "594"
+          MEM20_EXPECTED_TOOLS: "595"
           PYTHONUNBUFFERED: "1"
         run: python ./verify_mcp.py
 

@@ -317,7 +317,7 @@ sweep(document)})();</script>
       <span class="chip">Launch-day record · Q4 2026</span>
       <span class="chip">Attribution: per-utm_content</span>
       <span class="chip amber">Adversarial 0.000 disclosed</span>
-      <span class="chip hot">Surface 594 tools / 147 domains</span>
+      <span class="chip hot">Surface 595 tools / 147 domains</span>
       <span class="chip">No vanity metrics</span>
       <span class="chip" id="repoChip">repo: bythewayz66-glitch/mem20</span>
     </div>
@@ -675,10 +675,10 @@ sweep(document)})();</script>
 
   <!-- ============ TOOL SURFACE ============ -->
   <section id="surface">
-    <div class="sec-head"><span class="sec-num">07</span><h2>Tool surface &mdash; 594 tools / 147 domains</h2></div>
+    <div class="sec-head"><span class="sec-num">07</span><h2>Tool surface &mdash; 595 tools / 147 domains</h2></div>
     <p class="sec-sub">
       The live surface the server actually serves, verified Dec 4, 2026: the running server's JSON-RPC
-      <code>tools/list</code> returns <b>594 tools</b>, and the AST catalog on the host counts the same 594 across
+      <code>tools/list</code> returns <b>595 tools</b>, and the AST catalog on the host counts the same 595 across
       <b>147 domains</b>, with zero tools on one side only. The retired 546 / 138 and 270 / 27 figures remain stated
       prior values so the change is auditable rather than silent.
     </p>
@@ -693,12 +693,12 @@ sweep(document)})();</script>
         <table>
           <thead><tr><th>Source of truth</th><th>Carries</th><th>Role</th></tr></thead>
           <tbody>
-            <tr><td><code>scripts/surface_manifest.py</code></td><td>594 tools / 147 domains — live, verified 2026-12-14</td><td>reads live <code>tools/list</code>, regenerates the manifest; <code>--check</code> fails CI on drift</td></tr>
-            <tr><td><code>docs/surface.json</code></td><td>594 tools / 147 domains — live, regenerated 2026-12-14</td><td>machine-readable surface manifest — regenerated Dec 14, 2026</td></tr>
-            <tr><td><code>verify_mcp.py</code></td><td>594 (pinned default)</td><td>live <code>tools/list</code> handshake &mdash; CI fails on any drift</td></tr>
-            <tr><td><code>README.md</code></td><td>594 tools / 147 domains — live</td><td>public documentation surface</td></tr>
-            <tr><td><code>docs/index.html</code></td><td>594 tools / 147 domains — live</td><td>launch page this dashboard accompanies</td></tr>
-            <tr><td><code>docs/finance/inputs.json</code></td><td>594 / 147, prior 311 / 39</td><td>finance model input, records the retirement</td></tr>
+            <tr><td><code>scripts/surface_manifest.py</code></td><td>595 tools / 147 domains — live, verified 2026-12-14</td><td>reads live <code>tools/list</code>, regenerates the manifest; <code>--check</code> fails CI on drift</td></tr>
+            <tr><td><code>docs/surface.json</code></td><td>595 tools / 147 domains — live, regenerated 2026-12-14</td><td>machine-readable surface manifest — regenerated Dec 14, 2026</td></tr>
+            <tr><td><code>verify_mcp.py</code></td><td>595 (pinned default)</td><td>live <code>tools/list</code> handshake &mdash; CI fails on any drift</td></tr>
+            <tr><td><code>README.md</code></td><td>595 tools / 147 domains — live</td><td>public documentation surface</td></tr>
+            <tr><td><code>docs/index.html</code></td><td>595 tools / 147 domains — live</td><td>launch page this dashboard accompanies</td></tr>
+            <tr><td><code>docs/finance/inputs.json</code></td><td>595 / 147, prior 311 / 39</td><td>finance model input, records the retirement</td></tr>
             <tr><td><code>CHANGELOG.md</code></td><td>historical entries</td><td>dated record of each count correction</td></tr>
           </tbody>
         </table>

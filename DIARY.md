@@ -2451,3 +2451,22 @@ Verified locally before push: surface_manifest.py --check OK
 set 97 passed, verify_mcp.py PASS (TOOL_COUNT 594), pricing audit
 PASS, finance compute_model --check OK, check-doc-counts OK,
 test_homepage_claims 3 passed, Perl prove 134 tests PASS.
+
+## 2026-12-14 — Surface 594 -> 595 after Kilnz v6 slice 3
+
+Kilnz v6 slice 3 (9533f4a8) merged to main (b8a427e8) while PR #587
+was in flight, registering kilnz_audio (kilnz domain 17 -> 18)
+without regenerating the surface manifest: derived 595/147 vs
+docs/surface.json 594/147, CI red on main again.
+
+Cleanup commit 117ef4a023f4df7aed371a4cdc910105d2e90bf8 on branch fix/surface-595:
+surface_manifest.py --write (595 tools / 147 domains), every current
+pin 594 -> 595, declaration sites 595 -> 596, retired-mention counts
+365/125 -> 366/126, finance ledger appended, Perl SDK surface
+regenerated (595 names). Historical 594 kept only as prior state.
+
+Verified locally before push: surface_manifest.py --check OK
+(595/147), derivation test 2 passed, CI unit MCP set 97 passed,
+verify_mcp.py PASS (TOOL_COUNT 595), pricing audit PASS, finance
+compute_model --check OK, check-doc-counts OK (93 live docs),
+test_homepage_claims 3 passed, Perl prove 134 tests PASS.

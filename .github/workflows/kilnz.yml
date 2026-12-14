@@ -24,10 +24,16 @@ on:
   push:
     paths:
       - "mem20kilnz/**"
+      - "mcp/tools/kilnz_tools.py"
+      - "docs/surface.json"
+      - "scripts/surface_manifest.py"
       - ".github/workflows/kilnz.yml"
   pull_request:
     paths:
       - "mem20kilnz/**"
+      - "mcp/tools/kilnz_tools.py"
+      - "docs/surface.json"
+      - "scripts/surface_manifest.py"
       - ".github/workflows/kilnz.yml"
 
 concurrency:
@@ -35,6 +41,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+
+  surface-sync:
+    # A Kilnz slice that registers a new MCP tool in
+    # mcp/tools/kilnz_tools.py changes the live tool surface. Slices
+    # 13-15 and v6 slices 1-2 each did that without regenerating the
+    # surface manifest, so this workflow stayed green while CI, MCP
+    # verify and the pricing derivation went red on main (586 pinned
+    # vs 594 derived, Dec 14 2026). This job derives the surface from
+    # the code in the tree and fails the Kilnz gate itself on drift.
+    name: Surface manifest in sync (MCP tool count)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pytest
+        run: python3 -m pip install --quiet pytest
+      - name: Derived surface must match the committed manifest
+        run: |
+          if ! python3 -m pytest -q -o addopts='' \
+              mcp/tests/test_pricing_surface_derivation.py::test_derivation_reproduces_live_surface_manifest \
+              || ! python3 scripts/surface_manifest.py --check-docs; then
+            echo "::error::MCP surface drift: a Kilnz slice changed the tool count without regenerating the surface. Run: python3 scripts/surface_manifest.py --write  then update every current-surface pin to the new count (grep -rn the old count in .github/workflows/, README.md, docs/, sdk/perl/, verify_mcp.py, mcp/tests/test_pricing_surface_derivation.py) and commit the regenerated files with the slice."
+            exit 1
+          fi
+
   test:
     name: Gates + full test suite (real engine)
     runs-on: ubuntu-22.04

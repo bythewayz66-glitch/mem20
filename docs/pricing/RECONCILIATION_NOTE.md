@@ -11,7 +11,7 @@
 > blends to $14,000 by printing a weighted-sum table, and it carried the retired
 > **257 / 26** tool surface in §4. A table is a result, not a derivation: it shows four
 > products add up, not that the four shares are the ones the target forces. This version
-> derives the shares, shows every equation, and states the surface as **586 / 147** —
+> derives the shares, shows every equation, and states the surface as **594 / 147** —
 > measured from executable code in this repo, not quoted from another doc.
 
 ---
@@ -26,7 +26,7 @@ The house number **holds**, and it now holds by derivation rather than by assert
 | Ladder blend, percentage space | **$14,000.00** |
 | Delta from the house figure | **$0.00** — exact, not within tolerance |
 | `120 × $14,000` | **$1,680,000** = SOM, exactly |
-| Live tool surface (derived from `mcp/`) | **586 tools / 147 domains** |
+| Live tool surface (derived from `mcp/`) | **594 tools / 147 domains** |
 | Tiers shipped in code or commerce config | **0 of 4** — see `TIER_SHIPPING_AUDIT.md` |
 
 Two findings in this pass are **corrections to the previous note**, not restatements.
@@ -222,10 +222,10 @@ ceiling.
 
 ---
 
-## 7. Tool surface — 586 / 147, derived from code
+## 7. Tool surface — 594 / 147, derived from code
 
 Earlier versions of this note carried retired surfaces (257 / 26, then
-272 / 27 — both retired). The live surface is **586 tools / 147 domains**,
+272 / 27 — both retired). The live surface is **594 tools / 147 domains**,
 derived here from the declarations the MCP server actually wires — not quoted
 from another document. The derivation mirrors the canonical AST catalog
 (`web/scripts/extract-tools.py`, cross-checked against live `tools/list` by
@@ -236,8 +236,8 @@ disagrees with that manifest:
 |---|---|---:|
 | Wired mixin bases | base classes of `Mem20MCPServer` in `mcp/server.py` | 143 |
 | Domains | owning-module stems minus `_tools` (`server`→`job`, `enhanced_memory`→`memory`) | **147** |
-| Declaration sites | `mt.Tool(name=…)` plus `TOOLS = [{…}]` dict lists in wired/installer/no-mixin modules | 587 |
-| Distinct tool names | same set, de-duplicated | **586** |
+| Declaration sites | `mt.Tool(name=…)` plus `TOOLS = [{…}]` dict lists in wired/installer/no-mixin modules | 595 |
+| Distinct tool names | same set, de-duplicated | **594** |
 
 The previous derivation (#461) counted `self.tools["…"]` assignments in the
 first module defining each wired `register_*_tools` group, minus one domain
@@ -245,17 +245,17 @@ for A2A, and undercounted (539 / 145 on this base): installer wrappers
 shadowed the real `versioncontrol_tools` module, the `t = self.tools` alias
 in schoolz was invisible, `TOOLS`-list modules (temporal, webhook) and the
 server-owned `job_*` pair were missed, and A2A is a real domain. The
-587 → 586 gap is the duplicate `lie_status` declaration
+595 → 594 gap is the duplicate `lie_status` declaration
 (`mcp/tools/lie_tools.py:74` and `:82`), so the second overwrites the first.
-The result agrees with the `MEM20_EXPECTED_TOOLS: "586"` gate in
+The result agrees with the `MEM20_EXPECTED_TOOLS: "594"` gate in
 `.github/workflows/mcp-verify.yml`.
 
 ### 7.1 What is still stale, measured rather than quoted
 
 | | Count |
 |---|---:|
-| Retired-surface mentions on disk | 364 |
-| …carrying a retirement marker (`retired`, `superseded`, `was 257`, …) | 124 |
+| Retired-surface mentions on disk | 365 |
+| …carrying a retirement marker (`retired`, `superseded`, `was 257`, …) | 125 |
 | …present tense, unmarked | **240** |
 | …of those, in the canonical `docs/` tree | **77** |
 
@@ -269,7 +269,7 @@ explain that it is retired.
 the repo is derived from a tool count. The surface is stated here so that pricing
 collateral stops propagating a retired number, not because it prices anything.
 
-**Rule for any collateral touched from here:** if a tool count is cited, use **586 / 147**.
+**Rule for any collateral touched from here:** if a tool count is cited, use **594 / 147**.
 
 ## 8. One open variance worth naming (not changed)
 
@@ -302,4 +302,4 @@ figures are carried verbatim.
 ---
 
 **Carried verbatim:** blended ACV $14,000 · TAM $1.28B / SAM $282M / SOM $1.68M ·
-tool surface **586/147** (257/26, 268/26 and 272/27 retired) · COGS $4,280/account.
+tool surface **594/147** (257/26, 268/26 and 272/27 retired) · COGS $4,280/account.

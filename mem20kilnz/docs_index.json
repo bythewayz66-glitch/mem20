@@ -817,12 +817,16 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "062bd6967d2c65f66c6bea4e162d2014eddd914b56e89642db6d051354edeb23",
-   "lines": 9078,
+   "sha256": "9c4405a2bbdbf46df7cb0680e8aa6464849865a65eefdce80e9bb02b0e5097b8",
+   "lines": 9091,
    "sections": [
     {
      "level": 1,
      "title": "TODO \u2014 KilNZ"
+    },
+    {
+     "level": 2,
+     "title": "Slice gate \u2014 MCP surface regen (Jesse, Dec 14, 2026)"
     },
     {
      "level": 2,

@@ -50,13 +50,13 @@ emitted,mix_nearest_declared,nearest exact mix to the declared 72/12/12/4: 89 / 
 emitted,drift_1,"Team<->Business   step  $12,000 -> $100.00/logo | 1% of SOM = 1.40 accounts"
 emitted,drift_2,"Team<->Scale      step  $30,000 -> $250.00/logo | 1% of SOM = 0.56 accounts"
 emitted,drift_3,"Team<->Enterprise step  $74,000 -> $616.67/logo | 1% of SOM = 0.23 accounts"
-emitted,surface_sites,declaration sites       : 587
-emitted,surface_distinct,distinct tool names     : 586
+emitted,surface_sites,declaration sites       : 595
+emitted,surface_distinct,distinct tool names     : 594
 emitted,surface_groups,wired mixin bases       : 143
 emitted,surface_domains,domains                 : 147
-emitted,surface_live,LIVE SURFACE            : 586 tools / 147 domains
-emitted,stale_total,retired-surface mentions on disk      : 364
-emitted,stale_marked,carrying a retirement marker        : 124
+emitted,surface_live,LIVE SURFACE            : 594 tools / 147 domains
+emitted,stale_total,retired-surface mentions on disk      : 365
+emitted,stale_marked,carrying a retirement marker        : 125
 emitted,stale_live,present tense (unmarked)            : 240
 emitted,stale_docs,"of those, in the canonical docs/ tree: 77"
 emitted,book_rev_Team,"Team        86 logos x   $6,000 =   $516,000 revenue"

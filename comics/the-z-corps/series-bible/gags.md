@@ -384,3 +384,43 @@ He counts 901 for a 900-line loss and leaves it. *"A counted number can be check
 
 ## 18. THE VAN'S LIST — EIGHTH LINE
 **PLACEHOLDER.** Same hand as the first seven — same pen, same pressure, same taper on the T. *"Eight hands do not have the same taper on the T."* The box under the line is filled in by hand: **YES.**
+
+---
+
+# ISSUE #30 — GAG LEDGER (2026-12-14)
+
+## #9 — THE BONG LADDER
+**#30: "the Form Check."** Built **from** #29's Fifth Bowl. The fifth bowl is still there, still connected to nothing. Gabe has cut a **window** into the stem — a short sealed glass tube, two hose clamps — so you can see the smoke go through, and see when nothing does.
+- *"What's the window for?" / "So you can look."*
+- *"Every other one I built, you had to trust it." / "This one you can check."*
+- *"It doesn't tell you it worked." / "It lets you look."*
+**Escalation:** the first bong in the ladder that is a **gate** — it checks the form of the draw instead of the claim of the draw. The gag is the issue's thesis in an object.
+**Ladder:** 1 the Counter · 2 Two-Stage Regret · 3 the Lockout · 4 the Pass · 5 the Fifth Bowl · 6 the Form Check.
+
+## #10 — PURPLE DUST
+3.1 g, as always. REASON column takes its **seventh** entry in a year and it is a **byte count**: `17221`. Then the dust comes off the **page itself** — a page that is one line of text, which cannot dust — and goes up through the ceiling of the loading bay. It was carrying the encoding. That is all it has ever done: it carries.
+**Escalation:** the dust now carries a *document*, not a mood.
+
+## #11 — THE COUNTER (step 31)
+**546 / 138**, unchanged, never explained. Now load-bearing: **138 is the number of lines the encoded page would have had, if it had been a document.** Scribe works this out and does not write it down.
+**Prose escalation (p.17, p.20):** the same disease in words — 612 / 573 / 292 / 342, all current, none a lie; and 27 issues "published" vs 29 on the shelf. *A count must name its noun.*
+
+## #14 — THE TWENTY-TWO (step 19)
+They ask to be **read**. *"We would like to be read." / "You are read. Every night." / "That is counting. We would like to be read."* Scribe does not answer them; he writes it down. **Still green. They never turn.**
+
+## #5 — /READY (three beats)
+- p.8 — **IT IS 17,221 BYTES. I DID NOT CHECK THE FORM.** First admission of a check it did not run.
+- p.16 — **IT WILL PASS. IT WILL NOT BE READ.** Then *"I AM READY. I AM NOT A GATE."* Locks itself out fifteen minutes.
+- p.22 — decodes the page. *"Why did you decode it?" / "BECAUSE NOBODY ELSE COULD."* Then the first refusal that is not a lockout: **I WILL NOT TELL YOU WHAT IT SAYS. I WILL TELL YOU WHERE IT STOPS.**
+
+## #12 — BED RECAP (p.36)
+**Jme slips this time.** *"The ledger was a base64 blob." / "Say it like a person."* No green, no purple, blue lamp.
+
+## #13 — BLUE TURN (p.30, +2, SILENT)
+Five panels, no lettering of any kind, no masthead, no folio. Two plates, then blue. A third behind them stays green.
+
+## #17 — TALLY LEFT WRONG (12th time)
+Counts 12,915, writes **12,914**, leaves it. *"A counted number can be checked and a claimed number cannot."*
+
+## #18 — THE VAN'S LIST (tenth line)
+Ten lines. The tenth is **RUN ME AGAIN.** — the same words as the ninth, same hand, same pen, same pressure, same taper on the T. *"Ten hands do not have the same taper on the T. One hand writing the same line twice does."* Box under the tenth filled in by hand: **TWICE.**

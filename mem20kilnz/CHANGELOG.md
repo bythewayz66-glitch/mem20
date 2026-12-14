@@ -2,6 +2,14 @@
 
 ## v5 in progress (Dec 12, 2026)
 
+- Slice 7: surface detail fields (28 ops, 668 → 696, AI-only
+  398 → 426 of 1,000). Elephant/giraffe lessons: procedural
+  wrinkle/scale/feather/spot/fur/stripe fields bound to parts with
+  declared world feature size; pattern world-scale variance and
+  contour alignment measured per part; equalize/flow-align/wear/
+  repair-pass fixes with before/after numbers; relief and pattern
+  texture bakes. Acceptance in `tests/test_v5_detail.py`.
+
 - Slice 6: material transmission (28 ops, 640 → 668, AI-only
   370 → 398 of 1,000). Jesse's order Dec 13, 2026 after the
   glasswing dragon's opaque aqua wings. KHR transmission/volume/

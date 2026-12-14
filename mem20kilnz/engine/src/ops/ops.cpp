@@ -24,6 +24,7 @@
 #include "../scene/refine.hpp"
 #include "../scene/uvflow.hpp"
 #include "../scene/transmission.hpp"
+#include "../scene/detail.hpp"
 #include "../scene/agentops.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
@@ -281,6 +282,14 @@ OpResult from_uvflow(const UvFlowResult& r) {
 }
 
 OpResult from_transmission(const TransmissionResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_detail(const DetailResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2458,6 +2467,39 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "membrane_make" ||
         kind == "glass_make" ||
         kind == "transmission_pass") {
+        mutates = true;
+    }
+    // v5 slice 7 — surface detail fields. Measurement reads only;
+    // authoring/repair/bake write field or material state.
+    if (        kind == "detail_field_list" ||
+        kind == "detail_field_inspect" ||
+        kind == "detail_density_report" ||
+        kind == "detail_flow_report" ||
+        kind == "pattern_scale_check" ||
+        kind == "detail_coverage_report" ||
+        kind == "detail_probe" ||
+        kind == "surface_relief_measure" ||
+        kind == "detail_wear_report" ||
+        kind == "detail_seam_report" ||
+        kind == "detail_kind_report" ||
+        kind == "detail_compare" ||
+        kind == "detail_audit" ||
+        kind == "detail_gate") {
+        mutates = false;
+    } else if (        kind == "detail_field_create" ||
+        kind == "detail_field_remove" ||
+        kind == "detail_field_set" ||
+        kind == "detail_target_set" ||
+        kind == "detail_scale_set" ||
+        kind == "detail_scale_equalize" ||
+        kind == "detail_flow_align" ||
+        kind == "detail_wear_blend" ||
+        kind == "surface_relief_bake" ||
+        kind == "detail_texture_bake" ||
+        kind == "detail_preset_apply" ||
+        kind == "detail_copy" ||
+        kind == "detail_blend" ||
+        kind == "detail_repair_pass") {
         mutates = true;
     }
     // v5 slice 3 — agent protocol depth + domain verification.
@@ -10761,6 +10803,69 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_transmission(r);
+    }
+    // v5 slice 7 — surface detail fields. A failing op writes no
+    // state, so its undo entry is popped here.
+    if (        kind == "detail_field_list" ||
+        kind == "detail_field_inspect" ||
+        kind == "detail_density_report" ||
+        kind == "detail_flow_report" ||
+        kind == "pattern_scale_check" ||
+        kind == "detail_coverage_report" ||
+        kind == "detail_probe" ||
+        kind == "surface_relief_measure" ||
+        kind == "detail_wear_report" ||
+        kind == "detail_seam_report" ||
+        kind == "detail_kind_report" ||
+        kind == "detail_compare" ||
+        kind == "detail_audit" ||
+        kind == "detail_gate" ||
+        kind == "detail_field_create" ||
+        kind == "detail_field_remove" ||
+        kind == "detail_field_set" ||
+        kind == "detail_target_set" ||
+        kind == "detail_scale_set" ||
+        kind == "detail_scale_equalize" ||
+        kind == "detail_flow_align" ||
+        kind == "detail_wear_blend" ||
+        kind == "surface_relief_bake" ||
+        kind == "detail_texture_bake" ||
+        kind == "detail_preset_apply" ||
+        kind == "detail_copy" ||
+        kind == "detail_blend" ||
+        kind == "detail_repair_pass") {
+        DetailResult r;
+        if (kind == "detail_field_list") r = detail_field_list_op(s, op);
+        else if (kind == "detail_field_inspect") r = detail_field_inspect_op(s, op);
+        else if (kind == "detail_density_report") r = detail_density_report_op(s, op);
+        else if (kind == "detail_flow_report") r = detail_flow_report_op(s, op);
+        else if (kind == "pattern_scale_check") r = pattern_scale_check_op(s, op);
+        else if (kind == "detail_coverage_report") r = detail_coverage_report_op(s, op);
+        else if (kind == "detail_probe") r = detail_probe_op(s, op);
+        else if (kind == "surface_relief_measure") r = surface_relief_measure_op(s, op);
+        else if (kind == "detail_wear_report") r = detail_wear_report_op(s, op);
+        else if (kind == "detail_seam_report") r = detail_seam_report_op(s, op);
+        else if (kind == "detail_kind_report") r = detail_kind_report_op(s, op);
+        else if (kind == "detail_compare") r = detail_compare_op(s, op);
+        else if (kind == "detail_audit") r = detail_audit_op(s, op);
+        else if (kind == "detail_gate") r = detail_gate_op(s, op);
+        else if (kind == "detail_field_create") r = detail_field_create_op(s, op);
+        else if (kind == "detail_field_remove") r = detail_field_remove_op(s, op);
+        else if (kind == "detail_field_set") r = detail_field_set_op(s, op);
+        else if (kind == "detail_target_set") r = detail_target_set_op(s, op);
+        else if (kind == "detail_scale_set") r = detail_scale_set_op(s, op);
+        else if (kind == "detail_scale_equalize") r = detail_scale_equalize_op(s, op);
+        else if (kind == "detail_flow_align") r = detail_flow_align_op(s, op);
+        else if (kind == "detail_wear_blend") r = detail_wear_blend_op(s, op);
+        else if (kind == "surface_relief_bake") r = surface_relief_bake_op(s, op);
+        else if (kind == "detail_texture_bake") r = detail_texture_bake_op(s, op);
+        else if (kind == "detail_preset_apply") r = detail_preset_apply_op(s, op);
+        else if (kind == "detail_copy") r = detail_copy_op(s, op);
+        else if (kind == "detail_blend") r = detail_blend_op(s, op);
+        else if (kind == "detail_repair_pass") r = detail_repair_pass_op(s, op);
+        else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_detail(r);
     }
     // v5 slice 3 — agent protocol depth + per-domain verification
     // triads. A failing op that applied nothing pops its undo

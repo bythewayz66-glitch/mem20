@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **668 ops** on the C++ kernel, with an automated drift guard
+- **696 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,10 +42,11 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (398 of 668 total after v5 slice 6, Dec 14, 2026). Stripe
-  marketplace moved to v10 (Jesse, Dec 12, 2026); v5 slices 2-6
+  (426 of 696 total after v5 slice 7, Dec 14, 2026). Stripe
+  marketplace moved to v10 (Jesse, Dec 12, 2026); v5 slices 2-7
   (reference library/OCR, protocol/verification, refinement, UV
-  flow, material transmission) landed at this writing.
+  flow, material transmission, surface detail fields) landed at
+  this writing.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
   without loss. 17 fixtures are covered; malformed files are rejected with a
   reason rather than crashing.
@@ -500,6 +501,25 @@ not a roadmap.
   measured goal score), `transmission_repair`, `transmission_pass`.
   28 new own-design ops, 640 → 668 (AI-only 370 → 398 of 1,000).
   Evidence in `tests/test_v5_transmission.py`.
+- **Surface detail fields (v5 slice 7):** procedural
+  wrinkle/scale/feather/spot/fur/stripe fields bound to parts with a
+  declared world feature size (`detail_field_create`,
+  `detail_preset_apply` elephant_wrinkle/giraffe_spots/fish_scales/
+  feather_coat/fur_coat/zebra_stripes). Measurement:
+  `pattern_scale_check`/`detail_density_report` (pattern world-scale
+  variance across parts — spots must not shrink on the neck),
+  `detail_flow_report` (detail direction vs contour — wrinkle must
+  follow the bend), `detail_coverage_report`, `detail_probe`,
+  `surface_relief_measure`, `detail_wear_report`,
+  `detail_seam_report`, `detail_kind_report`, `detail_field_list`,
+  `detail_field_inspect`, `detail_compare`, `detail_audit`,
+  `detail_gate`. Authoring/repair: `detail_scale_equalize`,
+  `detail_flow_align`, `detail_wear_blend`, `detail_repair_pass`,
+  `detail_field_set`, `detail_target_set`, `detail_scale_set`,
+  `detail_field_remove`, `detail_copy`, `detail_blend`,
+  `surface_relief_bake`, `detail_texture_bake`. 28 new own-design
+  ops, 668 → 696 (AI-only 398 → 426 of 1,000). Evidence in
+  `tests/test_v5_detail.py`.
 - **Agent protocol depth + domain verification (v5 slice 3):**
   session handoff/resume with verifiable state digest
   (`session_handoff`/`session_resume`/`session_digest`), open

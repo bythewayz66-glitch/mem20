@@ -262,6 +262,7 @@ Each op is an object with field "op". Supported ops:
 - Refinement (v5 slice 4): refine_seam_report/refine_seam_blend make multi-piece sculpts read as one form (nothing living has seams); refine_contour_smooth evens contour flow preserving silhouette; refine_proportions nudges toward observation ratios; refine_symmetry measures/corrects mirror deviation with protected parts; refine_fair reduces curvature variance preserving volume; refine_silhouette pushes/pulls toward a reference silhouette; refine_pass runs the bounded measured loop. Every op reports before/after measurements.
 - UV flow (v5 slice 5): uv_flow_report/uv_flow_seams measure UV offset and direction breaks across part seams; pattern_flow_check measures stripe phase continuity; uv_density_report/uv_direction_report/uv_texel_footprint measure texel density and texture direction per part; uv_seam_visibility scores seam contrast under the real texture; texture_probe/texture_surface_report sample what the render will show without rendering; uv_atlas_report/uv_worst_triangles/uv_mirror_check/uv_island_report/uv_seam_gate complete the measurement set. Repairs: uv_unify_field/uv_sphere_field/uv_wrap_axis write continuous fields (stripes wrap a leg, not run vertical); uv_stitch_field/uv_continuity_solve/uv_phase_align close seam breaks preserving layout; uv_direction_align rotates UVs to an axis; uv_density_equalize/uv_density_set fix texel density; uv_relax_field relaxes across seams; uv_seam_hide searches offsets minimising seam contrast; uv_atlas_pack packs parts; pattern_texture_create makes stripe/dot/grid textures; uv_repair_pass runs the bounded measured loop. Every op reports before/after numbers.
 - Material transmission (v5 slice 6): transmission_set/transmission_preset (glass/water/ice/diamond/resin/amber/wing_membrane/frosted_glass)/membrane_make/glass_make author real transmission (KHR transmission/volume/ior/specular, exported to glTF); transmission_probe/translucency_score/see_through_check measure what light actually passes through a part and whether the background is visible through it; thickness_measure/thickness_bake measure geometric thickness; attenuation_report/attenuation_curve/attenuation_fit handle volume colour; fresnel_report/refraction_report/ior_sweep give the interface physics; membrane_report/light_through_report/transmission_render_check/transmission_compare/transmission_report complete measurement; transmission_audit/transmission_gate/transmission_repair/transmission_tune/transmission_pass fix setups and tune to a measured goal score. Opacity is not transmission: never fake glass with alpha.
+- Surface detail fields (v5 slice 7): detail_field_create/detail_preset_apply (elephant_wrinkle/giraffe_spots/fish_scales/feather_coat/fur_coat/zebra_stripes) bind procedural wrinkle/scale/feather/spot/fur/stripe patterns to parts with a declared world feature size; pattern_scale_check/detail_density_report measure pattern world-scale variance across parts (spots must not shrink on the neck); detail_flow_report scores detail direction against surface contour (wrinkle must follow the bend); detail_scale_equalize/detail_flow_align/detail_wear_blend/detail_repair_pass repair with before/after numbers; detail_coverage_report/detail_probe/detail_seam_report/detail_kind_report/surface_relief_measure/detail_wear_report/detail_field_list/detail_field_inspect/detail_compare/detail_audit/detail_gate complete measurement; detail_field_remove/detail_field_set/detail_target_set/detail_scale_set/detail_copy/detail_blend author fields; surface_relief_bake/detail_texture_bake bake relief normal maps and pattern textures. Detail is a field bound to contour, not a flat texture.
 - Agent protocol depth (v5 slice 3): session_handoff/session_resume/session_digest hand a session between agents with a verifiable state digest; txn_begin/txn_apply/txn_commit/txn_rollback open transaction groups built across calls; idem_apply/idem_receipt give conflict-detecting idempotency with a receipt chain; cap_negotiate turns declared needs into a proceed/degraded/blocked verdict; work_submit/work_run/work_status queue plan steps with per-step verdicts; presence_heartbeat/touch_conflicts warn before two agents touch the same object. Per-domain verification triads verify_rig_*/verify_anim_*/verify_material_*/verify_physics_*/verify_seq_* (check/gate/repair) measure defects, gate on thresholds, and apply named bounded repairs.
 
 Y is up. A cube of size 1 sitting on the ground has translation [0,0.5,0].
@@ -4207,6 +4208,71 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         c == "transmission_repair" || c == "transmission_render_check" ||
         c == "ior_sweep") {
         nlohmann::json op = {{"op", c}};
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // v5 slice 7 — surface detail fields. Verbs take the obvious
+    // first argument (field name, preset, target); full parameters
+    // go through JSON-RPC.
+    if (c == "detail_field_list" || c == "detail_kind_report" ||
+        c == "detail_audit") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op[c == "detail_kind_report" ? "kind" : "field"] = t[1];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "detail_field_inspect" || c == "detail_density_report" ||
+        c == "detail_flow_report" || c == "pattern_scale_check" ||
+        c == "detail_coverage_report" || c == "surface_relief_measure" ||
+        c == "detail_wear_report" || c == "detail_seam_report" ||
+        c == "detail_gate" || c == "detail_field_remove" ||
+        c == "detail_field_set" || c == "detail_scale_equalize" ||
+        c == "detail_flow_align" || c == "detail_wear_blend" ||
+        c == "surface_relief_bake" || c == "detail_texture_bake" ||
+        c == "detail_repair_pass") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["field"] = t[1];
+        if (t.size() >= 3 && is_number(t[2]))
+            op[c == "detail_gate" ? "max_cv" : "target_scale_world"] = to_f(t[2]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "detail_field_create" || c == "detail_preset_apply") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["name"] = t[1];
+        if (t.size() >= 3)
+            op[c == "detail_preset_apply" ? "preset" : "kind"] = t[2];
+        if (t.size() >= 4) op["targets"] = nlohmann::json::array({t[3]});
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "detail_target_set" || c == "detail_probe") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["field"] = t[1];
+        if (t.size() >= 3) op["target"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "detail_scale_set") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["field"] = t[1];
+        if (t.size() >= 3 && is_number(t[2])) op["scale_world"] = to_f(t[2]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "detail_copy") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["from"] = t[1];
+        if (t.size() >= 3) op["to"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "detail_blend" || c == "detail_compare") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["a"] = t[1];
+        if (t.size() >= 3) op["b"] = t[2];
+        if (t.size() >= 4 && is_number(t[3])) op["t"] = to_f(t[3]);
+        if (t.size() >= 5) op["to"] = t[4];
         ops = nlohmann::json::array({op});
         return true;
     }

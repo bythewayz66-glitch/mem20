@@ -14,6 +14,7 @@ Tools:
 - ``kilnz_budget``   — check a triangle count against the authored budget table
 - ``kilnz_uvflow``   — run a v5 slice 5 UV-flow / texture-space op in the engine
 - ``kilnz_transmission`` — run a v5 slice 6 material-transmission op in the engine
+- ``kilnz_detail`` — run a v5 slice 7 surface-detail-field op in the engine
 
 The import is lazy and guarded: a host that has not installed the kiln still
 gets ``kilnz_status`` reporting the absence, rather than a server that fails to
@@ -192,6 +193,38 @@ class KilnzToolsMixin:
             },
         )
 
+        self.tools["kilnz_detail"] = mt.Tool(
+            name="kilnz_detail",
+            title="Surface Detail Field Op",
+            description=(
+                "Run one v5 slice 7 surface-detail-field op "
+                "(detail_preset_apply, detail_field_create, "
+                "pattern_scale_check, detail_flow_report, "
+                "detail_scale_equalize, detail_flow_align, "
+                "detail_repair_pass, surface_relief_bake, and the "
+                "rest of the 28-op family) in the kiln engine. "
+                "Procedural wrinkle/scale/feather/spot/fur/stripe "
+                "fields bound to parts with declared world feature "
+                "size; pattern scale and contour alignment are "
+                "measured, repairs report before/after. setup_ops "
+                "build the scene first; params are the op's "
+                "arguments."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "op": {"type": "string",
+                           "description": "Detail-field op name"},
+                    "params": {"type": "object", "default": {},
+                               "description": "Op arguments"},
+                    "setup_ops": {"type": "array", "default": [],
+                                  "items": {"type": "object"},
+                                  "description": "Ops that build the scene first"},
+                },
+                "required": ["op"],
+            },
+        )
+
     # ------------------------------------------------------------- handlers
     async def _kilnz_status(self, args: Dict[str, Any]) -> str:
         try:
@@ -300,6 +333,68 @@ class KilnzToolsMixin:
                 "ok": False,
                 "error": f"unknown transmission op {op_name!r}",
                 "known": list(self.TRANSMISSION_OPS),
+            }, indent=2)
+        project = os.path.join(_REPO_ROOT, "mem20kilnz")
+        if project not in sys.path:
+            sys.path.insert(0, project)
+        from mem20kilnz import engine as _engine  # type: ignore[import-not-found]
+        from mem20kilnz.errors import OpFailed  # type: ignore[import-not-found]
+        from mem20kilnz.rpc import Kiln  # type: ignore[import-not-found]
+
+        kiln = Kiln(str(_engine.binary_path()))
+        try:
+            for setup in args.get("setup_ops") or []:
+                kiln.op(setup)
+            params = dict(args.get("params") or {})
+            params["op"] = op_name
+            result = kiln.op(params)
+        except OpFailed as exc:
+            return json.dumps({"ok": False, "op": op_name,
+                               "error": str(exc)}, indent=2)
+        finally:
+            kiln.close()
+        return json.dumps({"ok": True, "op": op_name,
+                           "result": result}, indent=2)
+
+    #: v5 slice 7 surface-detail-field ops reachable via MCP.
+    DETAIL_OPS = (
+        "detail_field_list",
+        "detail_field_inspect",
+        "detail_density_report",
+        "detail_flow_report",
+        "pattern_scale_check",
+        "detail_coverage_report",
+        "detail_probe",
+        "surface_relief_measure",
+        "detail_wear_report",
+        "detail_seam_report",
+        "detail_kind_report",
+        "detail_compare",
+        "detail_audit",
+        "detail_gate",
+        "detail_field_create",
+        "detail_field_remove",
+        "detail_field_set",
+        "detail_target_set",
+        "detail_scale_set",
+        "detail_scale_equalize",
+        "detail_flow_align",
+        "detail_wear_blend",
+        "surface_relief_bake",
+        "detail_texture_bake",
+        "detail_preset_apply",
+        "detail_copy",
+        "detail_blend",
+        "detail_repair_pass",
+    )
+
+    async def _kilnz_detail(self, args: Dict[str, Any]) -> str:
+        op_name = args.get("op", "")
+        if op_name not in self.DETAIL_OPS:
+            return json.dumps({
+                "ok": False,
+                "error": f"unknown detail-field op {op_name!r}",
+                "known": list(self.DETAIL_OPS),
             }, indent=2)
         project = os.path.join(_REPO_ROOT, "mem20kilnz")
         if project not in sys.path:

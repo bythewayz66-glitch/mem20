@@ -2,9 +2,9 @@
  "schema": "kilnz.features/1",
  "audience": "agents only",
  "generated_by": "tools/gen_machine_docs.py",
- "op_count": 668,
- "ai_only_measured_count": 398,
- "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668; per-op table not in repo",
+ "op_count": 696,
+ "ai_only_measured_count": 426,
+ "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696; per-op table not in repo",
  "ai_only_north_star": 1000,
  "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
  "ops": [
@@ -7416,6 +7416,328 @@
    "parameters": [
     "target",
     "goal_score"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_field_list",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_field_list",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_field_inspect",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_field_inspect",
+   "parameters": [
+    "field"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_density_report",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_density_report",
+   "parameters": [
+    "field"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_flow_report",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_flow_report",
+   "parameters": [
+    "field"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "pattern_scale_check",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "pattern_scale_check",
+   "parameters": [
+    "field",
+    "max_cv"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_coverage_report",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_coverage_report",
+   "parameters": [
+    "field"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_probe",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_probe",
+   "parameters": [
+    "field",
+    "target",
+    "u",
+    "v",
+    "uv_space"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "surface_relief_measure",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "surface_relief_measure",
+   "parameters": [
+    "field"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_wear_report",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_wear_report",
+   "parameters": [
+    "field"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_seam_report",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_seam_report",
+   "parameters": [
+    "field"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_kind_report",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_kind_report",
+   "parameters": [
+    "kind"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_compare",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_compare",
+   "parameters": [
+    "a",
+    "b"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_audit",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_audit",
+   "parameters": [
+    "field"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_gate",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_gate",
+   "parameters": [
+    "field",
+    "max_cv",
+    "min_alignment",
+    "min_coverage"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_field_create",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_field_create",
+   "parameters": [
+    "name",
+    "kind",
+    "binding",
+    "direction",
+    "scale_world",
+    "amplitude",
+    "contrast",
+    "relief_depth",
+    "wear_blend",
+    "phase",
+    "seed",
+    "axis",
+    "targets"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_field_remove",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_field_remove",
+   "parameters": [
+    "field"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_field_set",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_field_set",
+   "parameters": [
+    "field"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_target_set",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_target_set",
+   "parameters": [
+    "field",
+    "targets",
+    "replace"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_scale_set",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_scale_set",
+   "parameters": [
+    "field",
+    "scale_world",
+    "target_scale_world"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_scale_equalize",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_scale_equalize",
+   "parameters": [
+    "field",
+    "target_scale_world"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_flow_align",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_flow_align",
+   "parameters": [
+    "field",
+    "contour_binding",
+    "axis"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_wear_blend",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_wear_blend",
+   "parameters": [
+    "field",
+    "wear_blend",
+    "strength"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "surface_relief_bake",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "surface_relief_bake",
+   "parameters": [
+    "field",
+    "target",
+    "size",
+    "relief_depth"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_texture_bake",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_texture_bake",
+   "parameters": [
+    "field",
+    "target",
+    "size"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_preset_apply",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_preset_apply",
+   "parameters": [
+    "name",
+    "preset",
+    "targets"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_copy",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_copy",
+   "parameters": [
+    "from",
+    "to"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_blend",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_blend",
+   "parameters": [
+    "a",
+    "b",
+    "t",
+    "to"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "detail_repair_pass",
+   "family": "Surface detail fields (v5 slice 7, agent-native)",
+   "dsl_verb": "detail_repair_pass",
+   "parameters": [
+    "field",
+    "target_scale_world",
+    "contour_binding",
+    "wear"
    ],
    "ai_only_family_classification": true,
    "documented_in_rpc_table": true

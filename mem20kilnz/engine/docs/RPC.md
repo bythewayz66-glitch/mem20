@@ -870,6 +870,52 @@ use exact Fresnel/Snell/Beer-Lambert over raycast geometry;
 | `glass_make` | `target`, `tint`, `attenuation_distance` | `{"op":"glass_make","target":"Pane","tint":[0.8,0.95,0.9]}` — glass setup + tint + measured thickness; score before/after. Mutating. |
 | `transmission_pass` | `target`, `goal_score` | `{"op":"transmission_pass","target":"Wing","goal_score":0.5}` — audit + repair + seed preset by geometry if opaque + tune; score before/after. Mutating. |
 
+**Surface detail fields (v5 slice 7, agent-native)**
+
+28 own-design ops (668 → 696). Lessons: the elephant (wrinkle lives
+in texture but must follow contour) and the giraffe (spot world-scale
+must hold across a long neck). A detail field is a procedural pattern
+(wrinkle/scales/feather/spots/fur/stripes) bound to named parts with a
+declared feature size in world units. `binding: "uv"` makes pattern
+frequency per UV unit, so effective world size is
+`scale_world / uv_density` and varies per part until equalized — the
+giraffe failure as a number. `binding: "contour"` projects world
+coordinates along the field axis frame, so features are world-sized
+and direction follows the surface. Alignment is the area-weighted
+mean |dot(field_dir, contour_dir)|. Fields serialize in scene JSON;
+bakes write real PNG textures into material slots.
+
+| op | arguments | example |
+|---|---|---|
+| `detail_field_list` | — | `{"op":"detail_field_list"}` — per-field census with parameters and targets. Read-only. |
+| `detail_field_inspect` | `field` | `{"op":"detail_field_inspect"}` — field + per-target measurements + scale/alignment/coverage stats. Read-only. |
+| `detail_density_report` | `field` | `{"op":"detail_density_report"}` — per-part uv_density, effective world feature size, features per world unit, estimated feature count. Read-only. |
+| `detail_flow_report` | `field` | `{"op":"detail_flow_report"}` — area-weighted alignment of detail direction vs contour direction per part, misalignment degrees. Read-only. |
+| `pattern_scale_check` | `field`, `max_cv` | `{"op":"pattern_scale_check"}` — pattern world-scale mean/min/max/coefficient of variation across parts with pass verdict (giraffe test). Read-only. |
+| `detail_coverage_report` | `field` | `{"op":"detail_coverage_report"}` — sampled vs analytic pattern coverage per part, wear-adjusted effective coverage. Read-only. |
+| `detail_probe` | `field`, `target`, `u`, `v`, `uv_space` | `{"op":"detail_probe"}` — pattern value/height/relief at one sample, effective scale and wear. Read-only. |
+| `surface_relief_measure` | `field` | `{"op":"surface_relief_measure"}` — height range, relief range in world units, mean slope and normal tilt. Read-only. |
+| `detail_wear_report` | `field` | `{"op":"detail_wear_report"}` — per-part wear, sharp-edge fraction, effective amplitude. Read-only. |
+| `detail_seam_report` | `field` | `{"op":"detail_seam_report"}` — cross-part closest-sample pattern jump at joins. Read-only. |
+| `detail_kind_report` | `kind` | `{"op":"detail_kind_report"}` — pattern kinds with analytic vs measured coverage. Read-only. |
+| `detail_compare` | `a`, `b` | `{"op":"detail_compare"}` — two fields diffed with measured stats. Read-only. |
+| `detail_audit` | `field` | `{"op":"detail_audit"}` — setup mistakes (no targets, invisible amplitude, uv binding without UVs, scale variance, contour misalignment, wear invisibility) with repair op each. Read-only. |
+| `detail_gate` | `field`, `max_cv`, `min_alignment`, `min_coverage` | `{"op":"detail_gate"}` — pass/fail vs named thresholds. Read-only. |
+| `detail_field_create` | `name`, `kind`, `binding`, `direction`, `scale_world`, `amplitude`, `contrast`, `relief_depth`, `wear_blend`, `phase`, `seed`, `axis`, `targets` | `{"op":"detail_field_create"}` — create a detail field bound to parts; measured stats returned. Mutating. |
+| `detail_field_remove` | `field` | `{"op":"detail_field_remove"}` — remove a field. Mutating. |
+| `detail_field_set` | `field`, field parameters | `{"op":"detail_field_set"}` — validated parameter update, before/after. Mutating. |
+| `detail_target_set` | `field`, `targets`, `replace` | `{"op":"detail_target_set"}` — bind parts to a field (validated before writing). Mutating. |
+| `detail_scale_set` | `field`, `scale_world` or `target_scale_world` | `{"op":"detail_scale_set"}` — set declared feature size, or solve it for a measured mean. Mutating. |
+| `detail_scale_equalize` | `field`, `target_scale_world` | `{"op":"detail_scale_equalize"}` — solve per-part scale factors so world feature size is uniform across parts (giraffe fix); before/after stats. Mutating. |
+| `detail_flow_align` | `field`, `contour_binding`, `axis` | `{"op":"detail_flow_align"}` — direction follows contour, optionally contour binding (elephant fix); alignment before/after. Mutating. |
+| `detail_wear_blend` | `field`, `wear_blend`, `strength` | `{"op":"detail_wear_blend"}` — measure per-part wear from sharp-edge fraction and set fade blend. Mutating. |
+| `surface_relief_bake` | `field`, `target`, `size`, `relief_depth` | `{"op":"surface_relief_bake"}` — bake relief normal map PNG into target material normal slot. Mutating. |
+| `detail_texture_bake` | `field`, `target`, `size` | `{"op":"detail_texture_bake"}` — bake pattern PNG into target material base-colour slot, wear-faded. Mutating. |
+| `detail_preset_apply` | `name`, `preset`, `targets` | `{"op":"detail_preset_apply"}` — elephant_wrinkle/giraffe_spots/fish_scales/feather_coat/fur_coat/zebra_stripes real parameters. Mutating. |
+| `detail_copy` | `from`, `to` | `{"op":"detail_copy"}` — copy a field. Mutating. |
+| `detail_blend` | `a`, `b`, `t`, `to` | `{"op":"detail_blend"}` — interpolate two same-kind fields. Mutating. |
+| `detail_repair_pass` | `field`, `target_scale_world`, `contour_binding`, `wear` | `{"op":"detail_repair_pass"}` — flow align + scale equalize + measured wear + visibility fixes; actions named, before/after stats, findings after. Mutating. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot

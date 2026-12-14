@@ -528,6 +528,135 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "goal": "giraffe spots across body/neck/head: measure world-scale variance, equalize, gate",
+   "id": "giraffe_detail_fields",
+   "steps": [
+    {
+     "call": {
+      "op": "create",
+      "primitive": "sphere",
+      "name": "Body",
+      "size": [
+       2.2,
+       1.6,
+       1.4
+      ],
+      "translation": [
+       0,
+       1.6,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cylinder",
+      "name": "Neck",
+      "size": [
+       0.45,
+       2.4,
+       0.45
+      ],
+      "translation": [
+       1.1,
+       3.0,
+       0
+      ],
+      "rotation": [
+       0,
+       0,
+       -25
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "sphere",
+      "name": "Head",
+      "size": [
+       0.7,
+       0.55,
+       0.5
+      ],
+      "translation": [
+       1.7,
+       4.2,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "detail_preset_apply",
+      "name": "Coat",
+      "preset": "giraffe_spots",
+      "targets": [
+       "Body",
+       "Neck",
+       "Head"
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "pattern_scale_check",
+      "field": "Coat"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "detail_scale_equalize",
+      "field": "Coat"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "pattern_scale_check",
+      "field": "Coat"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "detail_gate",
+      "field": "Coat",
+      "max_cv": 0.1,
+      "min_alignment": 0.0
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "detail_density_report",
+      "field": "Coat"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "detail_coverage_report",
+      "field": "Coat"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "detail_audit",
+      "field": "Coat"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

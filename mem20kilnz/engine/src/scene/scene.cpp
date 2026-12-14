@@ -868,6 +868,7 @@ nlohmann::json scene_to_json(const Scene& s) {
     j["market"] = market_to_json(s.market);
     // Reference library (v5 slice 2). Same rule.
     j["reflib"] = reflib_to_json(s.reflib);
+    j["detail_fields"] = detail_fields_to_json(s.detail_fields);
     // Material shader graphs (v4.0 P5). Same rule.
     j["shaders"] = shaders_to_json(s.shaders);
     return j;
@@ -1450,6 +1451,9 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
     // Reference library (v5 slice 2). Same rule.
     if (j.contains("reflib") && j["reflib"].is_object())
         reflib_from_json(j["reflib"], s.reflib);
+    // Surface detail fields (v5 slice 7). Same rule.
+    if (j.contains("detail_fields") && j["detail_fields"].is_array())
+        detail_fields_from_json(j["detail_fields"], s.detail_fields);
     // Material shader graphs (v4.0 P5). Same rule.
     if (j.contains("shaders") && j["shaders"].is_array())
         shaders_from_json(j["shaders"], s.shaders);

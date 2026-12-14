@@ -8062,3 +8062,83 @@ ops, 640 → 668, AI-only 370 → 398 of 1,000. Branch
   sync green (machine docs regenerated, 398/668), P16 PASS 8/8,
   usage workflows 40 steps 0 failures, full pytest 1570 passed,
   8 skipped.
+
+## v5 slice 7 — surface detail fields (Dec 14, 2026)
+
+Branch `kilnz-v5-slice7-detail` from `3f08212` (slice 6). Lessons:
+the elephant (wrinkle lives in texture but must follow contour) and
+the giraffe (spot world-scale must hold across a long neck). Jesse's
+principle: the 1,000 count is a constraint to improve quality — every
+op earns its place by making the next model measurably better.
+
+- [x] **Detail fields as scene state.** `DetailField` (kind
+  wrinkle/scales/feather/spots/fur/stripes, binding uv|contour,
+  direction axis|contour|uv_u|uv_v, declared `scale_world` feature
+  size, amplitude/contrast/relief_depth/wear_blend/phase/seed/axis,
+  per-target scale_factor + wear) serialized in scene JSON
+  (save/open/undo/journal round-trip, invalid entries dropped).
+  One pattern definition (`pattern_value`/`pattern_height` in
+  `engine/src/scene/detail.cpp`) sampled by every measurement and
+  bake, so numbers and pixels agree.
+- [x] **Measurement (14 ops).** `detail_field_list/inspect`,
+  `detail_density_report` (per-part uv_density = sqrt(uv_area/
+  world_area), effective world feature size, features per world
+  unit, estimated count), `detail_flow_report` (area-weighted
+  alignment |dot(field_dir, contour_dir)|, contour = axis projected
+  onto face), `pattern_scale_check` (world-scale mean/min/max/CV
+  across parts + verdict), `detail_coverage_report` (sampled vs
+  analytic coverage), `detail_probe`, `surface_relief_measure`
+  (height range, relief range/slope/normal tilt in world units),
+  `detail_wear_report`, `detail_seam_report` (cross-part closest-
+  sample pattern jump), `detail_kind_report` (analytic vs measured
+  coverage per kind), `detail_compare`, `detail_audit` (findings
+  name their repair op), `detail_gate`.
+- [x] **Authoring/repair (14 ops).** `detail_field_create/remove/
+  set`, `detail_target_set`, `detail_scale_set` (declared or solved
+  for a measured mean), `detail_scale_equalize` (solves per-part
+  factors so world feature size is uniform — giraffe fix),
+  `detail_flow_align` (direction + optional binding to contour —
+  elephant fix), `detail_wear_blend` (per-part wear measured from
+  sharp-dihedral fraction, beauty_wear edge model),
+  `surface_relief_bake` (normal-map PNG into material normal slot),
+  `detail_texture_bake` (pattern PNG into base-colour slot,
+  wear-faded), `detail_preset_apply` (elephant_wrinkle,
+  giraffe_spots, fish_scales, feather_coat, fur_coat,
+  zebra_stripes), `detail_copy`, `detail_blend` (same-kind only,
+  unlike kinds refused by name), `detail_repair_pass` (flow +
+  equalize + wear + visibility, actions named, before/after).
+  Named refusals throughout (unknown kind/preset, missing target,
+  uv binding without UVs, duplicate field, out-of-range parameters,
+  bake target without material).
+- [x] **Acceptance (`tests/test_v5_detail.py`, 10 tests).** Giraffe
+  body/neck/head with `giraffe_spots` (uv binding): spot effective
+  world size Body 1.1098 / Neck 0.4212 / Head 0.3743 (declared
+  0.35), scale CV 0.529, check fails; after
+  `detail_scale_equalize` CV ~0 (2.2e-16), mean 0.3500, check
+  passes. Bent limb (upper vertical, forearm 55°) with axis-direction
+  wrinkle: alignment Upper 1.000 / Fore 0.804, mean 0.914; after
+  `detail_flow_align` mean 1.000. Repair pass + gate, full
+  measurement/authoring families, all six presets, bakes into
+  material slots, save/open round-trip exact, undo restores.
+- Honest limits: coverage sampled at face centroids (coarse meshes
+  alias); seam report uses closest centroid samples, not surface
+  projection; contour binding is a world-axis projection (pattern
+  stretches on faces parallel to the axis — alignment measure names
+  the effect, triplanar blending not carried); wear is per-part
+  scalar from sharp-edge fraction, not a per-texel wear map (bake
+  fades uniformly per part); relief bake is tangent-space normal
+  map in UV space, so contour-bound fields bake through the part's
+  UVs; fields do not yet drive the renderer directly — bake to
+  texture is the render path.
+- [x] **Counts.** 28 new own-design ops, 668 → 696; AI-only
+  398 → 426 of 1,000 (basis in `tools/gen_machine_docs.py`);
+  V1 no-verb count stays 42 (same-name DSL verbs for all 28);
+  opset `1:696:fnv1a:25e7dcece32b0416`; schema coverage
+  648 generic + 48 with tables. MCP entry `kilnz_detail`;
+  usage workflow `giraffe_detail_fields` added (51 steps total
+  executed, 0 failures).
+- [x] **Verified Dec 14, 2026.** Clean rebuild (Scene layout
+  change) 0 warnings; op sync 696/696/696/696/696, vision gates
+  green (V1 no-verb 42), doc sync green (machine docs regenerated,
+  426/696), P16 PASS 8/8, usage 51 steps 0 failures. Full pytest
+  result recorded in the slice report to Playto.

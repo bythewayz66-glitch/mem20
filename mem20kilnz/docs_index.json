@@ -5,8 +5,8 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "cb421979c9bca5a627877bbf5a635a4db6ee176abc0bb81aba23a15f8b11f8a3",
-   "lines": 111,
+   "sha256": "949167bacfe0fa7293884e1eb2618fa92cbf4872cc044372561caa68cc59acb7",
+   "lines": 119,
    "sections": [
     {
      "level": 1,
@@ -433,8 +433,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "a157932a8e909821bdb8fa8167d9e6e51d4e6b82064a3dc0ccb84a89b2ddf148",
-   "lines": 963,
+   "sha256": "74ed78b398964946893d437ab705f089c84a2d05a0de600f461b68f377ac8c95",
+   "lines": 983,
    "sections": [
     {
      "level": 1,
@@ -738,7 +738,7 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "1452eeb9ffcb4088e87be790b21cd556744d17b8a263232fb2ec3df2852c76b2",
+   "sha256": "df8da116a7f431e1b052629dc692bcac41b6f458fd9652ba4d8b26d304a58143",
    "lines": 520,
    "sections": [
     {
@@ -797,8 +797,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "0c3be33f2532f630744ea109eb65bf1211359aa39d78d4073261c78d9a44b2ef",
-   "lines": 8065,
+   "sha256": "830f6297add31cd557315d77a2ddd65ccb8e6ea2486e5da4814625e69e35ed7a",
+   "lines": 8145,
    "sections": [
     {
      "level": 1,
@@ -1239,6 +1239,10 @@
     {
      "level": 2,
      "title": "v5 slice 6 \u2014 material transmission (Dec 14, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v5 slice 7 \u2014 surface detail fields (Dec 14, 2026)"
     }
    ]
   },
@@ -1424,8 +1428,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "30814ddb6327ec0cfbee8b4be9ab0cf11e58881ba30beab5417ffa8367ddfc4a",
-   "lines": 1097,
+   "sha256": "76e0e23dab0f068a73d14b010f9ed8b0e506e9e4c56d469353ce8cba0150a379",
+   "lines": 1143,
    "sections": [
     {
      "level": 1,

@@ -23,7 +23,8 @@ KILNZ = Path(__file__).resolve().parent.parent
 # Dec 12, 2026 reverse-gap count was 292/562 (per-op analysis, not in repo);
 # +11 reflib +8 refine +31 protocol/verification own-design ops = 342/612;
 # +28 v5 slice 5 UV-flow own-design ops = 370/640;
-# +28 v5 slice 6 transmission own-design ops = 398/668.
+# +28 v5 slice 6 transmission own-design ops = 398/668;
+# +28 v5 slice 7 surface-detail-field own-design ops = 426/696.
 AI_ONLY_FAMILY_HINTS = (
     "agent", "protocol", "provenance", "verification", "gate", "intent",
     "neural", "marketplace", "collab", "beauty", "lens", "view", "pixel",
@@ -37,6 +38,11 @@ AI_ONLY_FAMILY_HINTS = (
     "transmission", "translucency", "see_through", "attenuation",
     "thickness_measure", "thickness_bake", "fresnel", "refraction",
     "ior_sweep", "membrane", "light_through", "glass_make",
+    "detail_field", "detail_density", "detail_flow", "detail_coverage",
+    "detail_probe", "detail_wear", "detail_seam", "detail_kind",
+    "detail_compare", "detail_audit", "detail_gate", "detail_scale",
+    "detail_texture", "detail_preset", "detail_copy", "detail_blend",
+    "detail_repair", "detail_target", "pattern_scale", "surface_relief",
 )
 
 
@@ -108,8 +114,8 @@ def build_features():
         "audience": "agents only",
         "generated_by": "tools/gen_machine_docs.py",
         "op_count": len(features),
-        "ai_only_measured_count": 398,
-        "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668; per-op table not in repo",
+        "ai_only_measured_count": 426,
+        "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696; per-op table not in repo",
         "ai_only_north_star": 1000,
         "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
         "ops": features,

@@ -144,6 +144,12 @@
    "name": "v5 slice 6 \u2014 material transmission",
    "status": "built_on_branch_kilnz_v5_slice6_transmission",
    "description": "Jesse Dec 13, 2026: glasswing dragon wings rendered opaque aqua. KHR transmission/volume/ior/specular material fields with GLB round-trip, path-tracer refraction lobe (Snell/exact Fresnel/Beer-Lambert/TIR), preview screen-space transmission pass; measurement: probe/score/see-through/thickness/attenuation/fresnel/refraction/ior-sweep/membrane/light-through/render-check/compare/report/audit/gate; authoring/repair: set/preset/membrane_make/glass_make/copy/blend/clear/thickness_bake/attenuation_fit/tune/repair/pass. 28 own-design ops, 640->668, AI-only 370->398 of 1000. Acceptance: glass wing over striped background, visibility measured before/after, opaque control zero (tests/test_v5_transmission.py)."
+  },
+  {
+   "id": "v5-slice7-detail",
+   "name": "v5 slice 7 \u2014 surface detail fields",
+   "status": "built_on_branch_kilnz_v5_slice7_detail",
+   "description": "Elephant/giraffe lessons: procedural wrinkle/scale/feather/spot/fur/stripe detail fields bound to parts with declared world feature size; uv binding makes pattern world-scale vary with per-part UV density (measured), contour binding projects world coordinates along the axis frame; alignment of detail direction vs contour measured area-weighted. Measurement: list/inspect/density/flow/pattern-scale/coverage/probe/relief-measure/wear/seam/kind/compare/audit/gate; authoring/repair: create/remove/set/target-set/scale-set/equalize/flow-align/wear-blend/relief-bake/texture-bake/preset/copy/blend/repair-pass. 28 own-design ops, 668->696, AI-only 398->426 of 1000. Acceptance: giraffe long-neck spot world-scale variance reduced by equalize; wrinkle on bent limb alignment raised by flow-align (tests/test_v5_detail.py)."
   }
  ],
  "created": "1789604765.3759632"

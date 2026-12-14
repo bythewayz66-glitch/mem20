@@ -19,6 +19,7 @@
 #include "p8.hpp"
 #include "sketch.hpp"
 #include "solid.hpp"
+#include "detail.hpp"
 
 #include <nlohmann/json.hpp>
 #include <string>
@@ -720,6 +721,12 @@ struct Scene {
     /// data, OCR-extracted dimension labels. Serialized in scene JSON
     /// like the other family states.
     RefLibState reflib;
+
+    /// Surface detail fields (v5 slice 7): procedural wrinkle/scale/
+    /// feather/spot/fur/stripe patterns bound to parts with declared
+    /// world feature size. Serialized in scene JSON like the other
+    /// family states.
+    std::vector<DetailField> detail_fields;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

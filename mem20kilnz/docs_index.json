@@ -5,8 +5,8 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "6ce7ed98bc6f16c70e1f00af5df68b37bd5c1378a968be4b4a647d011a0b5b35",
-   "lines": 95,
+   "sha256": "c3263917dc77ef5959cba8c81c592a0a6af24b6e23e60567365265e8a1939182",
+   "lines": 102,
    "sections": [
     {
      "level": 1,
@@ -433,8 +433,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "7363176f15209e4c8acb37c445747b6024c365aec8766da5750a08c6bd8ef44a",
-   "lines": 921,
+   "sha256": "225d3aad7c8c8cd9bcab7b10e4d24efa64214c52ab092299bb62956847ea8dd2",
+   "lines": 940,
    "sections": [
     {
      "level": 1,
@@ -738,7 +738,7 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "7f739f81873e0c6630632e2a7588984b2a9d7d76629f3e919cde09b3a177295b",
+   "sha256": "3b1e1d65c1c112614a5790d14098d5ce54b6791c82c9d3d46d0c6b27c0fff9d7",
    "lines": 520,
    "sections": [
     {
@@ -797,8 +797,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "64b8db52cf76915de39ac0dd8e6d3b09b9abebbc2f126b5540e3bf717028099e",
-   "lines": 7885,
+   "sha256": "606b00b8a65ea99756f819f79f98a4de8250b921b6b6d8939e6a73a22d54d070",
+   "lines": 7964,
    "sections": [
     {
      "level": 1,
@@ -1231,6 +1231,10 @@
     {
      "level": 2,
      "title": "v5 slice 3 \u2014 agent protocol depth + domain verification (Dec 12, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v5 slice 5 \u2014 UV flow + texture-space intelligence (Dec 13, 2026)"
     }
    ]
   },
@@ -1416,8 +1420,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "b750dee181914c1296989fcd45b5898d39169a65d447fd412d704431fac165ce",
-   "lines": 1006,
+   "sha256": "7f06eb45ab0a66bd84d5383516c946f725726407ece75584827cd977b597bdfe",
+   "lines": 1050,
    "sections": [
     {
      "level": 1,

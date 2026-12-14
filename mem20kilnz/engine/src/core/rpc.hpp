@@ -357,6 +357,18 @@ inline const std::vector<std::string>& op_names() {
         "verify_physics_check", "verify_physics_gate",
         "verify_physics_repair",
         "verify_seq_check", "verify_seq_gate", "verify_seq_repair",
+        // v5 slice 5: UV flow + texture-space intelligence.
+        // Own-design agent instruments/repairs.
+        "uv_flow_report", "uv_flow_seams", "uv_density_report",
+        "uv_direction_report", "uv_seam_visibility", "pattern_flow_check",
+        "texture_probe", "texture_surface_report", "uv_atlas_report",
+        "uv_worst_triangles", "uv_mirror_check", "uv_island_report",
+        "uv_texel_footprint", "uv_seam_gate", "uv_unify_field",
+        "uv_stitch_field", "uv_continuity_solve", "uv_phase_align",
+        "uv_direction_align", "uv_wrap_axis", "uv_sphere_field",
+        "uv_density_equalize", "uv_density_set", "uv_relax_field",
+        "uv_seam_hide", "uv_atlas_pack", "pattern_texture_create",
+        "uv_repair_pass",
     };
     return kOps;
 }

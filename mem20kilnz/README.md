@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **612 ops** on the C++ kernel, with an automated drift guard
+- **640 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,9 +42,10 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (292 at 562 total, Dec 12, 2026). Stripe marketplace moved to v10
-  (Jesse, Dec 12, 2026); v5 slices 2-4 (reference library/OCR,
-  protocol/verification, refinement) in flight at this writing.
+  (370 of 640 total after v5 slice 5, Dec 13, 2026). Stripe
+  marketplace moved to v10 (Jesse, Dec 12, 2026); v5 slices 2-5
+  (reference library/OCR, protocol/verification, refinement, UV
+  flow) landed or in flight at this writing.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
   without loss. 17 fixtures are covered; malformed files are rejected with a
   reason rather than crashing.
@@ -458,6 +459,24 @@ not a roadmap.
   (push/pull toward reference, IoU measured), `refine_pass` (the
   orchestrated loop). 8 new own-design ops, 562 → 570 (AI-only
   292 → 300 of 1,000). Evidence in `tests/test_v5_refine.py`.
+- **UV flow + texture-space intelligence (v5 slice 5, model-quality
+  round 2):** 28 measured ops from the Dec 12 zebra defects (stripes
+  breaking at part boundaries, leg stripes vertical instead of
+  wrapping): seam census and worst-pair ranking
+  (`uv_flow_report`/`uv_flow_seams`), stripe phase continuity
+  (`pattern_flow_check`), texel density/direction/footprint per part
+  (`uv_density_report`/`uv_direction_report`/`uv_texel_footprint`),
+  seam contrast under the real texture (`uv_seam_visibility`),
+  sampling without rendering (`texture_probe`/
+  `texture_surface_report`), atlas/worst-triangle/mirror/island
+  reports and a seam gate; repairs `uv_unify_field`/`uv_sphere_field`/
+  `uv_wrap_axis` (continuous fields), `uv_stitch_field`/
+  `uv_continuity_solve`/`uv_phase_align` (layout-preserving seam
+  closure), `uv_direction_align`, `uv_density_equalize`/
+  `uv_density_set`, `uv_relax_field`, `uv_seam_hide`,
+  `uv_atlas_pack`, `pattern_texture_create`, and the orchestrated
+  `uv_repair_pass`. 28 new own-design ops, 612 → 640 (AI-only
+  342 → 370 of 1,000). Evidence in `tests/test_v5_uvflow.py`.
 - **Agent protocol depth + domain verification (v5 slice 3):**
   session handoff/resume with verifiable state digest
   (`session_handoff`/`session_resume`/`session_digest`), open

@@ -22,6 +22,7 @@
 #include "../scene/reflib.hpp"
 #include "../scene/lens.hpp"
 #include "../scene/refine.hpp"
+#include "../scene/uvflow.hpp"
 #include "../scene/agentops.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
@@ -251,6 +252,14 @@ OpResult from_lens(const LensResult& r) {
 }
 
 OpResult from_refine(const RefineResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_uvflow(const UvFlowResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2362,6 +2371,39 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     if (kind == "refine_seam_report") {
         mutates = false;
     } else if (kind.rfind("refine_", 0) == 0) {
+        mutates = true;
+    }
+    // v5 slice 5 — UV flow + texture-space intelligence.
+    // Measurement ops read only; field/repair ops write UVs.
+    if (kind == "uv_flow_report" ||
+        kind == "uv_flow_seams" ||
+        kind == "uv_density_report" ||
+        kind == "uv_direction_report" ||
+        kind == "uv_seam_visibility" ||
+        kind == "pattern_flow_check" ||
+        kind == "texture_probe" ||
+        kind == "texture_surface_report" ||
+        kind == "uv_atlas_report" ||
+        kind == "uv_worst_triangles" ||
+        kind == "uv_mirror_check" ||
+        kind == "uv_island_report" ||
+        kind == "uv_texel_footprint" ||
+        kind == "uv_seam_gate") {
+        mutates = false;
+    } else if (kind == "uv_unify_field" ||
+        kind == "uv_stitch_field" ||
+        kind == "uv_continuity_solve" ||
+        kind == "uv_phase_align" ||
+        kind == "uv_direction_align" ||
+        kind == "uv_wrap_axis" ||
+        kind == "uv_sphere_field" ||
+        kind == "uv_density_equalize" ||
+        kind == "uv_density_set" ||
+        kind == "uv_relax_field" ||
+        kind == "uv_seam_hide" ||
+        kind == "uv_atlas_pack" ||
+        kind == "pattern_texture_create" ||
+        kind == "uv_repair_pass") {
         mutates = true;
     }
     // v5 slice 3 — agent protocol depth + domain verification.
@@ -10513,6 +10555,70 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_refine(r);
+    }
+
+    // v5 slice 5 — UV flow + texture-space intelligence. A failing
+    // op writes no state, so its undo entry is popped here.
+    if (kind == "uv_unify_field" ||
+        kind == "uv_stitch_field" ||
+        kind == "uv_continuity_solve" ||
+        kind == "uv_phase_align" ||
+        kind == "uv_direction_align" ||
+        kind == "uv_wrap_axis" ||
+        kind == "uv_sphere_field" ||
+        kind == "uv_density_equalize" ||
+        kind == "uv_density_set" ||
+        kind == "uv_relax_field" ||
+        kind == "uv_seam_hide" ||
+        kind == "uv_atlas_pack" ||
+        kind == "pattern_texture_create" ||
+        kind == "uv_repair_pass" ||
+        kind == "uv_flow_report" ||
+        kind == "uv_flow_seams" ||
+        kind == "uv_density_report" ||
+        kind == "uv_direction_report" ||
+        kind == "uv_seam_visibility" ||
+        kind == "pattern_flow_check" ||
+        kind == "texture_probe" ||
+        kind == "texture_surface_report" ||
+        kind == "uv_atlas_report" ||
+        kind == "uv_worst_triangles" ||
+        kind == "uv_mirror_check" ||
+        kind == "uv_island_report" ||
+        kind == "uv_texel_footprint" ||
+        kind == "uv_seam_gate") {
+        UvFlowResult r;
+        if (kind == "uv_flow_report") r = uv_flow_report_op(s, op);
+        else if (kind == "uv_flow_seams") r = uv_flow_seams_op(s, op);
+        else if (kind == "uv_density_report") r = uv_density_report_op(s, op);
+        else if (kind == "uv_direction_report") r = uv_direction_report_op(s, op);
+        else if (kind == "uv_seam_visibility") r = uv_seam_visibility_op(s, op);
+        else if (kind == "pattern_flow_check") r = pattern_flow_check_op(s, op);
+        else if (kind == "texture_probe") r = texture_probe_op(s, op);
+        else if (kind == "texture_surface_report") r = texture_surface_report_op(s, op);
+        else if (kind == "uv_atlas_report") r = uv_atlas_report_op(s, op);
+        else if (kind == "uv_worst_triangles") r = uv_worst_triangles_op(s, op);
+        else if (kind == "uv_mirror_check") r = uv_mirror_check_op(s, op);
+        else if (kind == "uv_island_report") r = uv_island_report_op(s, op);
+        else if (kind == "uv_texel_footprint") r = uv_texel_footprint_op(s, op);
+        else if (kind == "uv_seam_gate") r = uv_seam_gate_op(s, op);
+        else if (kind == "uv_unify_field") r = uv_unify_field_op(s, op);
+        else if (kind == "uv_stitch_field") r = uv_stitch_field_op(s, op);
+        else if (kind == "uv_continuity_solve") r = uv_continuity_solve_op(s, op);
+        else if (kind == "uv_phase_align") r = uv_phase_align_op(s, op);
+        else if (kind == "uv_direction_align") r = uv_direction_align_op(s, op);
+        else if (kind == "uv_wrap_axis") r = uv_wrap_axis_op(s, op);
+        else if (kind == "uv_sphere_field") r = uv_sphere_field_op(s, op);
+        else if (kind == "uv_density_equalize") r = uv_density_equalize_op(s, op);
+        else if (kind == "uv_density_set") r = uv_density_set_op(s, op);
+        else if (kind == "uv_relax_field") r = uv_relax_field_op(s, op);
+        else if (kind == "uv_seam_hide") r = uv_seam_hide_op(s, op);
+        else if (kind == "uv_atlas_pack") r = uv_atlas_pack_op(s, op);
+        else if (kind == "pattern_texture_create") r = pattern_texture_create_op(s, op);
+        else if (kind == "uv_repair_pass") r = uv_repair_pass_op(s, op);
+        else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_uvflow(r);
     }
     // v5 slice 3 — agent protocol depth + per-domain verification
     // triads. A failing op that applied nothing pops its undo

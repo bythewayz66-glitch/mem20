@@ -132,6 +132,12 @@
    "name": "v5 slice 3 \u2014 agent protocol depth + per-domain verification",
    "status": "built_on_branch_kilnz_v5_protocol",
    "description": "Session handoff/resume/digest, open transaction groups, conflict-detecting idempotency + receipt chain, capability negotiation, work queue per-step verdicts, presence heartbeat/touch conflicts, check/gate/repair triads for rigging/animation/material/physics/sequencer. 31 own-design ops, 562->593, AI-only 292->323 of 1000. Acceptance: two-agent scripted session, rollback digest-identical, idempotent replay identical, one injected defect per domain repaired (tests/test_v5_protocol.py)."
+  },
+  {
+   "id": "v5-slice5-uvflow",
+   "name": "v5 slice 5 \u2014 UV flow + texture-space intelligence",
+   "status": "built_on_branch_kilnz_v5_slice5_uvflow",
+   "description": "Model-quality round 2 from the Dec 12, 2026 zebra stripe defects: cross-part seam census, stripe phase continuity, texel density/direction/footprint, seam visibility under the real texture, texture probing without rendering, atlas/worst-triangle/mirror/island reports, seam gate; repairs: unify/sphere/wrap fields, stitch/continuity-solve/phase-align, direction align, density equalize/set, relax, seam hide, atlas pack, pattern texture create, repair pass. 28 own-design ops, 612->640, AI-only 342->370 of 1000. Acceptance: multi-part striped animal phase breaks measured and reduced by uv_repair_pass (tests/test_v5_uvflow.py)."
   }
  ],
  "created": "1789604765.3759632"

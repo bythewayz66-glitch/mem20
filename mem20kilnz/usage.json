@@ -146,6 +146,169 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "goal": "striped multi-part animal: measure stripe phase breaks across part seams, repair, re-check",
+   "id": "striped_animal_uvflow",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "sphere",
+      "name": "Body",
+      "size": [
+       1.8,
+       1.0,
+       0.9
+      ],
+      "segments": 32,
+      "translation": [
+       0,
+       1.05,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cylinder",
+      "name": "Leg0",
+      "size": [
+       0.22,
+       0.9,
+       0.22
+      ],
+      "segments": 24,
+      "translation": [
+       0.6,
+       0.45,
+       0.28
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "sphere",
+      "name": "Head",
+      "size": [
+       0.55,
+       0.6,
+       0.5
+      ],
+      "segments": 24,
+      "translation": [
+       1.05,
+       1.45,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "pattern_texture_create",
+      "name": "T_Stripes",
+      "kind": "stripes",
+      "size": 256,
+      "repeats": 8,
+      "target": "Body"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "name",
+      "dark_fraction"
+     ]
+    },
+    {
+     "call": {
+      "op": "pattern_flow_check",
+      "repeats": 8
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "phase_breaks",
+      "mean_phase_delta_cycles",
+      "verdict"
+     ]
+    },
+    {
+     "call": {
+      "op": "uv_flow_report",
+      "repeats": 8
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "mean_uv_offset",
+      "by_part_pair"
+     ]
+    },
+    {
+     "call": {
+      "op": "uv_seam_visibility"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "mean_contrast",
+      "visible_pairs"
+     ]
+    },
+    {
+     "call": {
+      "op": "uv_wrap_axis",
+      "target": "Leg0",
+      "axis": "y",
+      "repeats_v": 4
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "parts"
+     ]
+    },
+    {
+     "call": {
+      "op": "uv_repair_pass",
+      "repeats": 8
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "steps",
+      "before",
+      "after"
+     ]
+    },
+    {
+     "call": {
+      "op": "pattern_flow_check",
+      "repeats": 8
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "phase_breaks",
+      "verdict"
+     ]
+    },
+    {
+     "call": {
+      "op": "uv_seam_gate",
+      "repeats": 8
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "pass",
+      "findings"
+     ]
+    }
+   ]
   }
  ]
 }

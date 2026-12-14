@@ -2,6 +2,13 @@
 
 ## v5 in progress (Dec 12, 2026)
 
+- Slice 5: UV flow + texture-space intelligence (28 ops,
+  612 → 640, AI-only 342 → 370 of 1,000). Seam census/phase/density/
+  direction/visibility measurement and bounded repairs (stitch,
+  continuity solve, phase align, wrap axis, density equalize,
+  relax, seam hide, atlas pack, repair pass) from the Dec 12 zebra
+  stripe defects. Acceptance in `tests/test_v5_uvflow.py`.
+
 - Slice 2: reference library + OCR ingestion (11 ops, 540 → 551).
   Reference sets indexed by subject/view/stage with provenance
   (source, licence, measurer, date), persisted in scene JSON,

@@ -50,9 +50,9 @@ def _png(path: Path, w: int, h: int, pixel) -> Path:
     return path
 
 
-def test_op_surface_is_612(kiln):
+def test_op_surface_is_640(kiln):
     # 562 + 8 v5 refinement ops.
-    assert kiln.ping()["ops"] == 612
+    assert kiln.ping()["ops"] == 640
 
 
 def test_seam_report_and_blend(kiln):

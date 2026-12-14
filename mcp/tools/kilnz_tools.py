@@ -12,6 +12,7 @@ Tools:
 - ``kilnz_ground``   — grounded context about an asset family before a build
 - ``kilnz_gate``     — judge a build result before the asset ships
 - ``kilnz_budget``   — check a triangle count against the authored budget table
+- ``kilnz_uvflow``   — run a v5 slice 5 UV-flow / texture-space op in the engine
 
 The import is lazy and guarded: a host that has not installed the kiln still
 gets ``kilnz_status`` reporting the absence, rather than a server that fails to
@@ -130,6 +131,34 @@ class KilnzToolsMixin:
                 "required": ["family", "triangles"],
             },
         )
+        self.tools["kilnz_uvflow"] = mt.Tool(
+            name="kilnz_uvflow",
+            title="UV Flow / Texture-Space Op",
+            description=(
+                "Run one v5 slice 5 UV-flow or texture-space op "
+                "(uv_flow_report, pattern_flow_check, uv_density_report, "
+                "uv_seam_visibility, texture_probe, uv_stitch_field, "
+                "uv_phase_align, uv_wrap_axis, uv_repair_pass, and the "
+                "rest of the 28-op family) in the kiln engine. "
+                "setup_ops build the scene first (create/uv_box/"
+                "pattern_texture_create/...); params are the op's "
+                "arguments. Returns the op's measured result JSON, "
+                "including before/after numbers for repairs."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "op": {"type": "string",
+                           "description": "UV-flow op name"},
+                    "params": {"type": "object", "default": {},
+                               "description": "Op arguments"},
+                    "setup_ops": {"type": "array", "default": [],
+                                  "items": {"type": "object"},
+                                  "description": "Ops that build the scene first"},
+                },
+                "required": ["op"],
+            },
+        )
 
     # ------------------------------------------------------------- handlers
     async def _kilnz_status(self, args: Dict[str, Any]) -> str:
@@ -170,3 +199,48 @@ class KilnzToolsMixin:
             args.get("family", ""), int(args.get("triangles", 0)),
             lod=int(args.get("lod", 0)), tier=args.get("tier", "standard"))
         return json.dumps(verdict.as_dict(), indent=2)
+
+    #: v5 slice 5 UV-flow / texture-space ops reachable via MCP.
+    UVFLOW_OPS = (
+        "uv_flow_report", "uv_flow_seams", "uv_density_report",
+        "uv_direction_report", "uv_seam_visibility",
+        "pattern_flow_check", "texture_probe",
+        "texture_surface_report", "uv_atlas_report",
+        "uv_worst_triangles", "uv_mirror_check", "uv_island_report",
+        "uv_texel_footprint", "uv_seam_gate", "uv_unify_field",
+        "uv_stitch_field", "uv_continuity_solve", "uv_phase_align",
+        "uv_direction_align", "uv_wrap_axis", "uv_sphere_field",
+        "uv_density_equalize", "uv_density_set", "uv_relax_field",
+        "uv_seam_hide", "uv_atlas_pack", "pattern_texture_create",
+        "uv_repair_pass",
+    )
+
+    async def _kilnz_uvflow(self, args: Dict[str, Any]) -> str:
+        op_name = args.get("op", "")
+        if op_name not in self.UVFLOW_OPS:
+            return json.dumps({
+                "ok": False,
+                "error": f"unknown UV-flow op {op_name!r}",
+                "known": list(self.UVFLOW_OPS),
+            }, indent=2)
+        project = os.path.join(_REPO_ROOT, "mem20kilnz")
+        if project not in sys.path:
+            sys.path.insert(0, project)
+        from mem20kilnz import engine as _engine  # type: ignore[import-not-found]
+        from mem20kilnz.errors import OpFailed  # type: ignore[import-not-found]
+        from mem20kilnz.rpc import Kiln  # type: ignore[import-not-found]
+
+        kiln = Kiln(str(_engine.binary_path()))
+        try:
+            for setup in args.get("setup_ops") or []:
+                kiln.op(setup)
+            params = dict(args.get("params") or {})
+            params["op"] = op_name
+            result = kiln.op(params)
+        except OpFailed as exc:
+            return json.dumps({"ok": False, "op": op_name,
+                               "error": str(exc)}, indent=2)
+        finally:
+            kiln.close()
+        return json.dumps({"ok": True, "op": op_name,
+                           "result": result}, indent=2)

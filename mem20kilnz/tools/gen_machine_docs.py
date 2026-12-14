@@ -21,12 +21,18 @@ KILNZ = Path(__file__).resolve().parent.parent
 # Families whose ops have no Blender equivalent by design (agent-native
 # surface). Classification method stated in features.json; the measured
 # Dec 12, 2026 reverse-gap count was 292/562 (per-op analysis, not in repo);
-# +11 reflib +8 refine +31 protocol/verification own-design ops = 342/612.
+# +11 reflib +8 refine +31 protocol/verification own-design ops = 342/612;
+# +28 v5 slice 5 UV-flow own-design ops = 370/640.
 AI_ONLY_FAMILY_HINTS = (
     "agent", "protocol", "provenance", "verification", "gate", "intent",
     "neural", "marketplace", "collab", "beauty", "lens", "view", "pixel",
     "memory", "factory", "budget", "receipt", "journal", "capability",
     "refine", "reference", "session", "txn", "idem", "presence", "verify",
+    "uv_flow", "uv_density", "uv_direction", "uv_seam", "uv_unify",
+    "uv_stitch", "uv_continuity", "uv_phase", "uv_wrap", "uv_sphere",
+    "uv_relax", "uv_atlas", "uv_mirror", "uv_island", "uv_texel",
+    "uv_worst", "uv_repair", "pattern_flow", "pattern_texture",
+    "texture_probe", "texture_surface",
 )
 
 
@@ -98,8 +104,8 @@ def build_features():
         "audience": "agents only",
         "generated_by": "tools/gen_machine_docs.py",
         "op_count": len(features),
-        "ai_only_measured_count": 342,
-        "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612; per-op table not in repo",
+        "ai_only_measured_count": 370,
+        "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640; per-op table not in repo",
         "ai_only_north_star": 1000,
         "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
         "ops": features,

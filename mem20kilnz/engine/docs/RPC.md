@@ -779,6 +779,50 @@ USDA text: one `Xform "Scene"` holding one `Mesh` per render mesh (`points`, `fa
 | `refine_pass` | `rounds`, `symmetry_axis`, `target`, `observations`, `reference`, `protect` | `{"op":"refine_pass","rounds":2,"symmetry_axis":"z"}` — orchestrated bounded loop: seam blend, contour smooth, fair, symmetry, proportions, silhouette; composite metrics before/after, step refusals recorded. |
 
 
+**UV flow + texture-space intelligence (v5 slice 5, agent-native)**
+
+28 own-design ops (612 → 640). Motivation is the Dec 12, 2026 zebra
+rerun: box-UV stripes broke at part boundaries and leg stripes ran
+vertical instead of wrapping. An agent cannot see a stripe break,
+so these ops return it as numbers — per seam, worst-first, with
+bounded repairs that report before/after. Seam pairing is
+nearest-vertex within `radius` (default 5% of scene diagonal,
+buried vertices excluded, same convention as `refine_seam_report`);
+UVs are base-mesh corner attributes; texture sampling decodes PNG
+only and refuses JPEG by name; a mesh shared by two nodes refuses
+mutation. `protect` names parts an op must not write.
+
+| op | arguments | example |
+|---|---|---|
+| `uv_flow_report` | `radius`, `repeats`, `axis`, `phase_tolerance`, `include_buried` | `{"op":"uv_flow_report","repeats":8}` — cross-part seam census: repeat-wrapped UV offset, grad(u) direction break and stripe phase delta per part pair, worst first, fix ops named. Read-only. |
+| `uv_flow_seams` | `radius`, `repeats`, `limit` | `{"op":"uv_flow_seams","limit":5}` — worst seam pairs ranked by UV offset, with world positions and both UVs. Read-only. |
+| `uv_density_report` | `target`, `texture_size`, `outlier_ratio` | `{"op":"uv_density_report","texture_size":1024}` — texel density px/world-unit per part (area-weighted), median, spread ratio, outliers named. Read-only. |
+| `uv_direction_report` | `target` | `{"op":"uv_direction_report"}` — grad(u)/grad(v) axis alignment and coherence per part; stripe phase varies along grad of the phase axis. Read-only. |
+| `uv_seam_visibility` | `texture` or `pattern` {repeats,axis,colors}, `slot`, `threshold`, `radius` | `{"op":"uv_seam_visibility"}` — seam contrast sampled from the actual base-colour texture (renderer bilinear repeat-wrap), worst part pairs first. No texture and no pattern = named refusal. Read-only. |
+| `pattern_flow_check` | `repeats`, `axis` (u/v), `tolerance`, `radius` | `{"op":"pattern_flow_check","repeats":8}` — stripe phase continuity across seams: circular phase delta in cycles, breaks counted, verdict continuous/broken. Read-only. |
+| `texture_probe` | `texture` or `pattern`, `uvs` [[u,v]...] or `points` [[x,y,z]...] + `target` | `{"op":"texture_probe","uvs":[[0.01,0.5]]}` — sample the texture at UVs or at surface points (closest triangle, barycentric UV): the colour the render will show, without rendering. Read-only. |
+| `texture_surface_report` | `texture` or `pattern`, `target`, `dark_below` | `{"op":"texture_surface_report"}` — per-part sampled mean colour, luminance mean/std and dark area fraction, area-weighted over triangle centroids. Read-only. |
+| `uv_atlas_report` | `grid` | `{"op":"uv_atlas_report"}` — cross-part UV bounds, atlas coverage and overlap fractions (UV triangles rasterised over [0,1]^2). Read-only. |
+| `uv_worst_triangles` | `target`, `limit` | `{"op":"uv_worst_triangles","limit":5}` — worst UV-distortion triangles named by part/face/centroid: anisotropy, log area stretch, flipped, degenerate. Read-only. |
+| `uv_mirror_check` | `axis`, `plane`, `tolerance` | `{"op":"uv_mirror_check","axis":"z"}` — UV-field symmetry: mirrored-vertex UV delta and the u'=1-u convention delta. Read-only. |
+| `uv_island_report` | `target` | `{"op":"uv_island_report"}` — UV island census per part (triangles joined where shared-edge UVs agree), seam edges counted. Read-only. |
+| `uv_texel_footprint` | `target`, `texture_size` | `{"op":"uv_texel_footprint"}` — directional texel world size along grad(u)/grad(v) per part; u/v mismatch is directional blur as a number. Read-only. |
+| `uv_seam_gate` | `repeats`, `axis`, `max_mean_offset`, `max_mean_phase`, `max_density_spread`, `texture_size`, `radius` | `{"op":"uv_seam_gate","repeats":8}` — pass/fail vs named thresholds; each finding names its repair op. Read-only. |
+| `uv_unify_field` | `axis` (plane normal), `scale` or `repeats`, `target`, `protect` | `{"op":"uv_unify_field","axis":"z","repeats":1}` (repeats = UV span across the field extent) — one world-space planar UV field over all parts (authors UVs where none exist): seam continuity by construction, layout replaced. Mutating. |
+| `uv_stitch_field` | `anchor`, `radius`, `repeats` | `{"op":"uv_stitch_field"}` — per-part UV offsets least-squares over seam pairs, anchor fixed, disconnected parts named; layout inside parts untouched. Mutating. |
+| `uv_continuity_solve` | `anchor`, `radius`, `rounds`, `regularization` | `{"op":"uv_continuity_solve"}` — per-part affine UV correction regularised toward identity, determinant-guarded, iterated over seams. Mutating. |
+| `uv_phase_align` | `repeats`, `axis`, `anchor`, `radius` | `{"op":"uv_phase_align","repeats":8}` — per-part phase shifts aligning stripe phase across seams; only the phase axis moves. Mutating. |
+| `uv_direction_align` | `target`, `axis`, `phase_axis`, `strength`, `protect` | `{"op":"uv_direction_align","target":"Leg0","axis":"y"}` — rotate part UVs so mean grad(phase_axis) aligns with the world axis (stripes wrap instead of running along); alignment before/after. Mutating. |
+| `uv_wrap_axis` | `target`, `axis` or `direction`, `origin`, `repeats_u`, `repeats_v` or `scale_v`, `seam_angle_deg`, `protect` | `{"op":"uv_wrap_axis","target":"Leg0","axis":"y","repeats_v":4}` — cylindrical wrap: u azimuth, v along axis; constant-v bands wrap the part; wrap-seam triangles counted. Mutating. |
+| `uv_sphere_field` | `axis`, `centre`, `repeats_u`, `target`, `protect` | `{"op":"uv_sphere_field","axis":"y"}` — spherical UV field over all parts; pole and azimuth-seam triangles counted, not hidden. Mutating. |
+| `uv_density_equalize` | `texture_size`, `target_density`, `max_factor`, `protect` | `{"op":"uv_density_equalize"}` — scale part UVs about their centroids to a common texel density (median by default), clamped parts named; spread before/after. Mutating. |
+| `uv_density_set` | `target`, `target_density` (required), `texture_size`, `max_factor` | `{"op":"uv_density_set","target":"Body","target_density":512}` — scale UVs to an absolute px/unit density. Mutating. |
+| `uv_relax_field` | `iterations`, `strength`, `seam_weight`, `radius`, `protect` | `{"op":"uv_relax_field","iterations":30}` — Laplacian UV relaxation within parts and across seam pairs, wrap-aware; internal seam vertices merged and counted; protected parts are anchors. Mutating. |
+| `uv_seam_hide` | `target` (required), `texture` or `pattern`, `steps`, `radius` | `{"op":"uv_seam_hide","target":"Head","steps":16}` — grid-search target UV offsets minimising mean seam contrast under the actual texture. Mutating. |
+| `uv_atlas_pack` | `padding` | `{"op":"uv_atlas_pack","padding":0.01}` — shelf-pack per-part UV bounds into [0,1]^2 at one uniform scale (relative density preserved); bounds overlap before/after. Mutating. |
+| `pattern_texture_create` | `name`, `kind` (stripes/dots/grid), `size`, `repeats`, `duty`, `softness`, `axis`, `colors`, `target` or `material`, `slot` | `{"op":"pattern_texture_create","name":"T_Stripes","kind":"stripes","repeats":8,"target":"Body"}` — procedural pattern PNG in the scene store, optionally assigned; measured dark fraction; no-UV warnings named. Mutating. |
+| `uv_repair_pass` | `repeats`, `axis`, `radius`, `texture_size`, `equalize_density`, `iterations`, `strength`, `protect` | `{"op":"uv_repair_pass","repeats":8}` — stitch, phase align, density equalize, relax; composite before/after on the same seam sample, step refusals recorded. Mutating. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot
@@ -834,7 +878,7 @@ The registry lists the 255 AI-native features by family (A–L), each with a sta
 | `p13_list` | `family` (optional, A–M), `status` (optional, `built`/`not_built`), `novel` (optional bool), `parity` (optional bool) | `{"op":"p13_list","family":"A"}` — the registry entries matching the filters, with a count and how many are built. Read-only. |
 | `p13_status` | — | `{"op":"p13_status"}` — per-family totals and built counts, plus novel (255) / parity-equal (62) / tracked (317) totals. Read-only. |
 
-That is **612 op names**. `ping` and `initialize` report the live count, so an
+That is **640 op names**. `ping` and `initialize` report the live count, so an
 agent can assert coverage rather than trusting this table.
 
 ## Render quality: `--samples`

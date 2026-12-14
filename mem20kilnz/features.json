@@ -2,9 +2,9 @@
  "schema": "kilnz.features/1",
  "audience": "agents only",
  "generated_by": "tools/gen_machine_docs.py",
- "op_count": 612,
- "ai_only_measured_count": 342,
- "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612; per-op table not in repo",
+ "op_count": 640,
+ "ai_only_measured_count": 370,
+ "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640; per-op table not in repo",
  "ai_only_north_star": 1000,
  "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
  "ops": [
@@ -6722,6 +6722,377 @@
    "family": "Agent protocol depth + domain verification (v5 slice 3)",
    "dsl_verb": "verify_seq_repair",
    "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_flow_report",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_flow_report",
+   "parameters": [
+    "radius",
+    "repeats",
+    "axis",
+    "phase_tolerance",
+    "include_buried"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_flow_seams",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_flow_seams",
+   "parameters": [
+    "radius",
+    "repeats",
+    "limit"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_density_report",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_density_report",
+   "parameters": [
+    "target",
+    "texture_size",
+    "outlier_ratio"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_direction_report",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_direction_report",
+   "parameters": [
+    "target"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_seam_visibility",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_seam_visibility",
+   "parameters": [
+    "texture",
+    "pattern",
+    "slot",
+    "threshold",
+    "radius"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "pattern_flow_check",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "pattern_flow_check",
+   "parameters": [
+    "repeats",
+    "axis",
+    "tolerance",
+    "radius"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "texture_probe",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "texture_probe",
+   "parameters": [
+    "texture",
+    "pattern",
+    "uvs",
+    "points",
+    "target"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "texture_surface_report",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "texture_surface_report",
+   "parameters": [
+    "texture",
+    "pattern",
+    "target",
+    "dark_below"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_atlas_report",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_atlas_report",
+   "parameters": [
+    "grid"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_worst_triangles",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_worst_triangles",
+   "parameters": [
+    "target",
+    "limit"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_mirror_check",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_mirror_check",
+   "parameters": [
+    "axis",
+    "plane",
+    "tolerance"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_island_report",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_island_report",
+   "parameters": [
+    "target"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_texel_footprint",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_texel_footprint",
+   "parameters": [
+    "target",
+    "texture_size"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_seam_gate",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_seam_gate",
+   "parameters": [
+    "repeats",
+    "axis",
+    "max_mean_offset",
+    "max_mean_phase",
+    "max_density_spread",
+    "texture_size",
+    "radius"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_unify_field",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_unify_field",
+   "parameters": [
+    "axis",
+    "scale",
+    "repeats",
+    "target",
+    "protect"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_stitch_field",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_stitch_field",
+   "parameters": [
+    "anchor",
+    "radius",
+    "repeats"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_continuity_solve",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_continuity_solve",
+   "parameters": [
+    "anchor",
+    "radius",
+    "rounds",
+    "regularization"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_phase_align",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_phase_align",
+   "parameters": [
+    "repeats",
+    "axis",
+    "anchor",
+    "radius"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_direction_align",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_direction_align",
+   "parameters": [
+    "target",
+    "axis",
+    "phase_axis",
+    "strength",
+    "protect"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_wrap_axis",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_wrap_axis",
+   "parameters": [
+    "target",
+    "axis",
+    "direction",
+    "origin",
+    "repeats_u",
+    "repeats_v",
+    "scale_v",
+    "seam_angle_deg",
+    "protect"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_sphere_field",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_sphere_field",
+   "parameters": [
+    "axis",
+    "centre",
+    "repeats_u",
+    "target",
+    "protect"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_density_equalize",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_density_equalize",
+   "parameters": [
+    "texture_size",
+    "target_density",
+    "max_factor",
+    "protect"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_density_set",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_density_set",
+   "parameters": [
+    "target",
+    "target_density",
+    "texture_size",
+    "max_factor"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_relax_field",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_relax_field",
+   "parameters": [
+    "iterations",
+    "strength",
+    "seam_weight",
+    "radius",
+    "protect"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_seam_hide",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_seam_hide",
+   "parameters": [
+    "target",
+    "texture",
+    "pattern",
+    "steps",
+    "radius"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_atlas_pack",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_atlas_pack",
+   "parameters": [
+    "padding"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "pattern_texture_create",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "pattern_texture_create",
+   "parameters": [
+    "name",
+    "kind",
+    "size",
+    "repeats",
+    "duty",
+    "softness",
+    "axis",
+    "colors",
+    "target",
+    "material",
+    "slot"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "uv_repair_pass",
+   "family": "UV flow + texture-space intelligence (v5 slice 5, agent-native)",
+   "dsl_verb": "uv_repair_pass",
+   "parameters": [
+    "repeats",
+    "axis",
+    "radius",
+    "texture_size",
+    "equalize_density",
+    "iterations",
+    "strength",
+    "protect"
+   ],
    "ai_only_family_classification": true,
    "documented_in_rpc_table": true
   }

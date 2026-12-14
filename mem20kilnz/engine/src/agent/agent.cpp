@@ -260,6 +260,7 @@ Each op is an object with field "op". Supported ops:
   - {\"op\":\"ref_subject_add\",\"name\":\"axolotl\",\"kind\":\"creature\"}  / {\"op\":\"ref_view_add\",\"subject\":\"axolotl\",\"view\":\"front\",\"stage\":1,\"path\":\"refs/front.png\",\"source\":\"turnaround set\",\"licence\":\"CC0\"}  / {\"op\":\"ref_measure_add\",\"subject\":\"axolotl\",\"name\":\"y/x\",\"kind\":\"ratio\",\"value\":0.62}  / {\"op\":\"ref_palette_set\",\"subject\":\"axolotl\",\"colours\":[[0.9,0.7,0.7]]}  / {\"op\":\"ref_query\",\"subject\":\"axolotl\",\"what\":\"view\",\"view\":\"front\"}  / {\"op\":\"ref_list\"}  / {\"op\":\"ref_brief\",\"subject\":\"axolotl\"}  / {\"op\":\"ref_verify\"}  / {\"op\":\"ref_remove\",\"subject\":\"axolotl\"}  / {\"op\":\"ref_ocr_status\"}  / {\"op\":\"ref_ocr_ingest\",\"subject\":\"crate\",\"path\":\"blueprint.png\"}
 - Lens viewport (v5 slice 1): live camera (view_orbit/view_pan/view_zoom/view_spin/view_preset/view_save/view_recall/view_focus/view_turntable/view_state) persists across sculpt ops; ten lenses (lens_contour/lens_depth/lens_linework/lens_normal/lens_uv/lens_material/lens_section/lens_ghost/lens_curvature/lens_thickness) each return image + exact measurements from render buffers (picture as code); pixel_measure/pixel_pick trace any pixel to the node/face/material that placed it. beauty_critique defects name their lens.
 - Refinement (v5 slice 4): refine_seam_report/refine_seam_blend make multi-piece sculpts read as one form (nothing living has seams); refine_contour_smooth evens contour flow preserving silhouette; refine_proportions nudges toward observation ratios; refine_symmetry measures/corrects mirror deviation with protected parts; refine_fair reduces curvature variance preserving volume; refine_silhouette pushes/pulls toward a reference silhouette; refine_pass runs the bounded measured loop. Every op reports before/after measurements.
+- UV flow (v5 slice 5): uv_flow_report/uv_flow_seams measure UV offset and direction breaks across part seams; pattern_flow_check measures stripe phase continuity; uv_density_report/uv_direction_report/uv_texel_footprint measure texel density and texture direction per part; uv_seam_visibility scores seam contrast under the real texture; texture_probe/texture_surface_report sample what the render will show without rendering; uv_atlas_report/uv_worst_triangles/uv_mirror_check/uv_island_report/uv_seam_gate complete the measurement set. Repairs: uv_unify_field/uv_sphere_field/uv_wrap_axis write continuous fields (stripes wrap a leg, not run vertical); uv_stitch_field/uv_continuity_solve/uv_phase_align close seam breaks preserving layout; uv_direction_align rotates UVs to an axis; uv_density_equalize/uv_density_set fix texel density; uv_relax_field relaxes across seams; uv_seam_hide searches offsets minimising seam contrast; uv_atlas_pack packs parts; pattern_texture_create makes stripe/dot/grid textures; uv_repair_pass runs the bounded measured loop. Every op reports before/after numbers.
 - Agent protocol depth (v5 slice 3): session_handoff/session_resume/session_digest hand a session between agents with a verifiable state digest; txn_begin/txn_apply/txn_commit/txn_rollback open transaction groups built across calls; idem_apply/idem_receipt give conflict-detecting idempotency with a receipt chain; cap_negotiate turns declared needs into a proceed/degraded/blocked verdict; work_submit/work_run/work_status queue plan steps with per-step verdicts; presence_heartbeat/touch_conflicts warn before two agents touch the same object. Per-domain verification triads verify_rig_*/verify_anim_*/verify_material_*/verify_physics_*/verify_seq_* (check/gate/repair) measure defects, gate on thresholds, and apply named bounded repairs.
 
 Y is up. A cube of size 1 sitting on the ground has translation [0,0.5,0].
@@ -4065,6 +4066,76 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
     if (c == "refine_silhouette") {
         nlohmann::json op = {{"op", c}};
         if (t.size() >= 2) op["reference"] = t[1];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // v5 slice 5 — UV flow + texture-space intelligence. Verbs
+    // take the obvious first argument (target, repeats, axis or
+    // texture); full parameters go through JSON-RPC.
+    if (c == "uv_density_report" || c == "uv_direction_report" ||
+        c == "uv_worst_triangles" || c == "uv_island_report" ||
+        c == "uv_texel_footprint" || c == "texture_surface_report" ||
+        c == "uv_direction_align" || c == "uv_wrap_axis" ||
+        c == "uv_sphere_field" || c == "uv_seam_hide") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["target"] = t[1];
+        if (t.size() >= 3) op["axis"] = t[2];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "uv_flow_report" || c == "uv_flow_seams" ||
+        c == "uv_seam_visibility" || c == "pattern_flow_check" ||
+        c == "uv_seam_gate" || c == "uv_stitch_field" ||
+        c == "uv_continuity_solve" || c == "uv_phase_align" ||
+        c == "uv_repair_pass") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2 && is_number(t[1])) op["repeats"] = to_f(t[1]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "uv_atlas_report" || c == "uv_atlas_pack" ||
+        c == "uv_density_equalize") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2 && is_number(t[1])) op["texture_size"] = to_f(t[1]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "uv_unify_field" || c == "uv_mirror_check") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["axis"] = t[1];
+        if (t.size() >= 3 && is_number(t[2])) op["repeats"] = to_f(t[2]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "uv_relax_field") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2 && is_number(t[1])) op["iterations"] = to_f(t[1]);
+        if (t.size() >= 3 && is_number(t[2])) op["strength"] = to_f(t[2]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "uv_density_set") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["target"] = t[1];
+        if (t.size() >= 3 && is_number(t[2]))
+            op["target_density"] = to_f(t[2]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "texture_probe") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["texture"] = t[1];
+        if (t.size() >= 4 && is_number(t[2]) && is_number(t[3]))
+            op["uvs"] = nlohmann::json::array(
+                {nlohmann::json::array({to_f(t[2]), to_f(t[3])})});
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    if (c == "pattern_texture_create") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["name"] = t[1];
+        if (t.size() >= 3) op["kind"] = t[2];
+        if (t.size() >= 4 && is_number(t[3])) op["repeats"] = to_f(t[3]);
         ops = nlohmann::json::array({op});
         return true;
     }

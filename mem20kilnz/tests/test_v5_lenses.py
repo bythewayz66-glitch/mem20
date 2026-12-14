@@ -45,9 +45,9 @@ def _png(path: Path, w: int, h: int, pixel) -> Path:
     return path
 
 
-def test_op_surface_is_612(kiln):
+def test_op_surface_is_640(kiln):
     # 540 + 22 v5 lens-viewport ops (10 camera + 10 lenses + 2 pixel).
-    assert kiln.ping()["ops"] == 612
+    assert kiln.ping()["ops"] == 640
 
 
 def test_live_camera_persists_across_sculpt_ops(kiln):

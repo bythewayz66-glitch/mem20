@@ -7882,3 +7882,82 @@ not rebuilt. This slice deepens them.
   rounds were needed (resume digest gating, acceptance-test
   client calls, loader-preserved defect injection) — recorded
   in branch history, not hidden.
+
+## v5 slice 5 — UV flow + texture-space intelligence (Dec 13, 2026)
+
+Model-quality round 2, from the Dec 12 zebra rerun defects:
+box-UV stripes broke at part boundaries, leg stripes ran vertical
+instead of wrapping. 28 own-design ops, 612 → 640, AI-only
+342 → 370 of 1,000. Branch `kilnz-v5-slice5-uvflow`, base
+`811ba21` (main at 612). Every op measures with a named formula;
+mutating ops are bounded and report before/after; unsupported
+inputs refuse by name (no texture, JPEG sampling, shared mesh,
+single part, disconnected seams).
+
+- [x] **Measurement (14 read-only ops).** `uv_flow_report` /
+  `uv_flow_seams` (cross-part seam census: repeat-wrapped UV
+  offset, grad(u) direction break, stripe phase delta, per
+  part-pair worst-first), `pattern_flow_check` (circular phase
+  delta in cycles, breaks counted, verdict),
+  `uv_density_report` (texel density px/unit per part, spread,
+  outliers), `uv_direction_report` (grad(u)/grad(v) axis
+  alignment + coherence), `uv_texel_footprint` (directional texel
+  world size), `uv_seam_visibility` (seam contrast sampled from
+  the actual texture, renderer bilinear repeat-wrap convention),
+  `texture_probe` (UV or surface-point sampling without
+  rendering), `texture_surface_report` (per-part sampled colour
+  statistics), `uv_atlas_report` (coverage/overlap rasterised),
+  `uv_worst_triangles`, `uv_mirror_check`, `uv_island_report`,
+  `uv_seam_gate` (threshold verdict, findings name fix ops).
+- [x] **Repairs (14 mutating ops).** Continuous fields
+  `uv_unify_field` / `uv_sphere_field` / `uv_wrap_axis` (stripes
+  wrap a leg: grad(v) alignment to the leg axis > 0.9 measured);
+  layout-preserving seam closure `uv_stitch_field` (offset least
+  squares), `uv_continuity_solve` (regularised affine,
+  determinant-guarded), `uv_phase_align` (circular phase shifts);
+  `uv_direction_align` (leg grad(u) alignment to y 0.00 → 0.89,
+  caps included in the metric); `uv_density_equalize` /
+  `uv_density_set`; `uv_relax_field` (Laplacian across seams,
+  internal seam vertices merged and counted); `uv_seam_hide`
+  (offset grid search under the real texture); `uv_atlas_pack`
+  (shelf pack, uniform scale); `pattern_texture_create`
+  (stripes/dots/grid PNG); `uv_repair_pass` (stitch → phase →
+  density → relax, composite before/after, refusals recorded).
+- [x] **Acceptance (`tests/test_v5_uvflow.py`, 14 tests).**
+  Multi-part striped animal (body + 4 legs + neck + head,
+  primitive UVs, 339 seam pairs): mean UV offset 0.384, mean
+  phase delta 0.252 cycles, 258/339 phase breaks, seam contrast
+  0.423 under an 8-repeat stripe texture, density spread 3.67.
+  After `uv_repair_pass`: mean offset 0.384 → 0.096, phase delta
+  0.252 → 0.178, breaks 258 → 191, seam contrast 0.423 → 0.299,
+  density spread 3.67 → 2.72. `uv_unify_field` alone: offset
+  0.384 → 0.039 and phase-continuous at repeats=1 (0 breaks);
+  higher repeats amplify seam-sample pair distance, which is
+  geometry, not a field break — stated in the test.
+- Honest limits: seam pairing is nearest-vertex within radius
+  (buried excluded), not surface projection, so phase numbers at
+  high repeats include pair-distance geometry; direction break
+  worsened under the repair pass (47.9° → 60.7°) while offset/
+  phase/contrast improved — relax trades direction for continuity
+  and the composite reports it; density spread after the pass
+  (2.72) is worse than equalize alone because relax runs last;
+  UVs are base-mesh corner attributes (modifier stack not
+  evaluated, same as lenses/refine); texture sampling is PNG-only
+  (JPEG refused by name); atlas pack packs per-part bounds, not
+  per-island; a mesh shared by two nodes refuses mutation.
+- [x] **Counts.** 28 new own-design ops, 612 → 640; AI-only
+  342 → 370 of 1,000 (basis in `tools/gen_machine_docs.py`);
+  V1 no-verb count stays 42 (same-name DSL verbs for all 28);
+  opset `1:640:fnv1a:a758a2c1d974f4fc`; schema coverage
+  592 generic + 48 with tables. MCP entry `kilnz_uvflow` in
+  `mcp/tools/kilnz_tools.py`; usage workflow
+  `striped_animal_uvflow` added (26 steps executed, 0 failures).
+- [x] **Verified Dec 13, 2026.** Build 0 warnings; op sync
+  640/640/640, vision gates green (V1 no-verb 42), doc sync
+  green (machine docs regenerated, 370/640), P16 PASS 8/8,
+  usage workflows 26 steps 0 failures, full pytest 1561 passed,
+  8 skipped. Undo of the whole repair pass restores the exact
+  prior field; save/open round-trips it byte-identical in
+  measurement. One host replacement mid-suite removed
+  libassimp/tesseract (reinstalled from archive.ubuntu.com);
+  the interrupted suite run was rerun in full, not resumed.

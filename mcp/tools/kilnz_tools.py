@@ -24,6 +24,7 @@ Tools:
 - ``kilnz_groom`` — run a v5 slice 14 grooming op in the engine
 - ``kilnz_cloth`` — run a v5 slice 15 cloth/soft-body op in the engine
 - ``kilnz_motion`` — run a v6 slice 1 animation-depth op in the engine
+- ``kilnz_world`` — run a v6 slice 2 environment/world-building op in the engine
 
 The import is lazy and guarded: a host that has not installed the kiln still
 gets ``kilnz_status`` reporting the absence, rather than a server that fails to
@@ -501,6 +502,42 @@ class KilnzToolsMixin:
                 "properties": {
                     "op": {"type": "string",
                            "description": "Animation-depth op name"},
+                    "params": {"type": "object", "default": {},
+                               "description": "Op arguments"},
+                    "setup_ops": {"type": "array", "default": [],
+                                  "items": {"type": "object"},
+                                  "description": "Ops that build the scene first"},
+                },
+                "required": ["op"],
+            },
+        )
+
+
+        self.tools["kilnz_world"] = mt.Tool(
+            name="kilnz_world",
+            title="Environment & World Building Op",
+            description=(
+                "Run one v6 slice 2 environment/world op "
+                "(terrain_generate, scatter_apply, "
+                "scatter_conformance_report, "
+                "biome_consistency_report, path_lay, "
+                "path_grade_report, world_preset_apply, "
+                "world_gate, world_repair_pass, and the rest "
+                "of the 34-op family) in the kiln engine. "
+                "Terrain is a real heightfield mesh; scatter "
+                "instances are placed under declared slope/"
+                "height/moisture/spacing rules and graded "
+                "against them; biomes name species/palette/"
+                "density violations; paths are A*-laid under "
+                "a grade limit measured on the built ribbon. "
+                "setup_ops build the scene first; params are "
+                "the op's arguments."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "op": {"type": "string",
+                           "description": "World-building op name"},
                     "params": {"type": "object", "default": {},
                                "description": "Op arguments"},
                     "setup_ops": {"type": "array", "default": [],
@@ -1245,6 +1282,74 @@ class KilnzToolsMixin:
                 "ok": False,
                 "error": f"unknown motion op {op_name!r}",
                 "known": list(self.MOTION_OPS),
+            }, indent=2)
+        project = os.path.join(_REPO_ROOT, "mem20kilnz")
+        if project not in sys.path:
+            sys.path.insert(0, project)
+        from mem20kilnz import engine as _engine  # type: ignore[import-not-found]
+        from mem20kilnz.errors import OpFailed  # type: ignore[import-not-found]
+        from mem20kilnz.rpc import Kiln  # type: ignore[import-not-found]
+
+        kiln = Kiln(str(_engine.binary_path()))
+        try:
+            for setup in args.get("setup_ops") or []:
+                kiln.op(setup)
+            params = dict(args.get("params") or {})
+            params["op"] = op_name
+            result = kiln.op(params)
+        except OpFailed as exc:
+            return json.dumps({"ok": False, "op": op_name,
+                               "error": str(exc)}, indent=2)
+        finally:
+            kiln.close()
+        return json.dumps({"ok": True, "op": op_name,
+                           "result": result}, indent=2)
+
+    #: v6 slice 2 environment/world ops via MCP.
+    WORLD_OPS = (
+        "terrain_measure",
+        "terrain_slope_report",
+        "terrain_elevation_report",
+        "terrain_erosion_report",
+        "terrain_water_report",
+        "scatter_conformance_report",
+        "scatter_density_report",
+        "scatter_spacing_report",
+        "biome_consistency_report",
+        "biome_palette_report",
+        "path_grade_report",
+        "path_connectivity_report",
+        "world_composition_report",
+        "world_sightline_report",
+        "world_scale_report",
+        "world_compare",
+        "world_audit",
+        "world_gate",
+        "terrain_generate",
+        "terrain_erode",
+        "terrain_smooth",
+        "terrain_flatten_area",
+        "terrain_raise_area",
+        "scatter_apply",
+        "scatter_remove",
+        "scatter_repair",
+        "scatter_thin",
+        "biome_repair",
+        "path_lay",
+        "path_grade_repair",
+        "landmark_place",
+        "landmark_remove",
+        "world_preset_apply",
+        "world_repair_pass",
+    )
+
+    async def _kilnz_world(self, args: Dict[str, Any]) -> str:
+        op_name = args.get("op", "")
+        if op_name not in self.WORLD_OPS:
+            return json.dumps({
+                "ok": False,
+                "error": f"unknown world op {op_name!r}",
+                "known": list(self.WORLD_OPS),
             }, indent=2)
         project = os.path.join(_REPO_ROOT, "mem20kilnz")
         if project not in sys.path:

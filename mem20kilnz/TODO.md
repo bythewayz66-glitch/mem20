@@ -8919,3 +8919,86 @@ Retrospective in `CHANGELOG.md` (6.0.0 entry).
   skipped**. Host replacement mid-suite removed
   libassimp-dev/tesseract; restored via private apt lists and the
   suite rerun from scratch. Opset `1:954:fnv1a:286fa6774e7c12b6`.
+
+## v6 slice 2 — environment & world building (Dec 14, 2026)
+
+- [x] **A world judged by rules**: 34 own-design ops, 954 → 988,
+  AI-only 684 → 718 of 1,000. Nothing built or judged a world
+  before (no terrain/scatter/biome/path code existed — grepped).
+  Terrain is a real heightfield mesh; scatter is real species
+  instances; paths are real ribbons. No new scene state —
+  incremental rebuild on deploy. MCP entry `kilnz_world`; usage
+  workflow `world_biome_path_gate`.
+- [x] **Terrain**: `terrain_generate` (deterministic value-noise
+  fbm; hills/ridge/valley/crater/plateau/dunes; edge falloff; UVs
+  authored), `terrain_measure`/`terrain_slope_report`/
+  `terrain_elevation_report` (relief, walkable fraction, slope
+  histogram, below-water fraction), `terrain_erosion_report`
+  (thermal susceptibility past talus), `terrain_water_report`
+  (D8 flow accumulation, sinks named), `terrain_erode` (actual
+  thermal iterations, material moved), `terrain_smooth`,
+  `terrain_flatten_area`, `terrain_raise_area` — all before/after.
+  Height/slope sampled barycentrically over terrain triangles, so
+  hand-edited terrain measures too.
+- [x] **Scatter with rules**: `scatter_apply` places
+  pine/oak/palm/bush/grass/rock/cactus/dead_tree instances under
+  declared max-slope/height-band/moisture-proxy-band/min-spacing/
+  clustering rules and never forces a violation to reach count —
+  shortfall named with reason. `scatter_conformance_report` grades
+  live geometry (violators + reasons named: slope, height band,
+  too_dry/too_wet, spacing, floating_or_buried, off_terrain),
+  `scatter_density_report`, `scatter_spacing_report` (nearest-
+  neighbour CV, clustering read), `scatter_repair` (move to
+  conforming spot or remove unplaceable), `scatter_thin` (most
+  crowded first), `scatter_remove`.
+- [x] **Biome consistency**: alpine/desert/forest/coast/tundra/
+  swamp presets declare allowed species, palette, density bounds,
+  max slope. `biome_consistency_report` grades species violations,
+  palette distance, density with findings named;
+  `biome_palette_report` shows the declaration;
+  `biome_repair` removes wrong species and recolours off-palette
+  species materials, before/after.
+- [x] **Paths & landmarks**: `path_lay` A* over sampled grid,
+  grade past limit penalized 40x, real ribbon built;
+  `path_grade_report` measures length/detour/max grade on the
+  built geometry; `path_grade_repair` grade-limits the centreline
+  (to 99.9% of limit so float storage stays within) and reports
+  cut/fill deviation; `path_connectivity_report` unions endpoints
+  + landmarks. `landmark_place` (tower/arch/obelisk/shrine)/
+  `landmark_remove`, `world_composition_report` (focal hierarchy,
+  centroid balance), `world_sightline_report` (terrain occlusion
+  clearance), `world_scale_report`, `world_compare`,
+  `world_preset_apply`, `world_audit`/`world_gate`/
+  `world_repair_pass`.
+- [x] **Acceptance** (`tests/test_v6_world.py`, 8 tests): hills
+  terrain relief **5.119**, mean slope **19.13°**; 80 pine + 30
+  rock placed under slope≤30°/spacing≥1.5 rules, conformance
+  **110/110 = 1.0**; planted cactus ×5 in alpine biome caught by
+  name (species_violations **5**, score **0.978**),
+  `biome_repair` → **0** violations, score **1.0**; A* path length
+  **61.4** (detour **1.137**), max grade **0.364** over 8 segments
+  named, `path_grade_repair` → **0.2498** within 0.25 limit, max
+  cut/fill deviation **0.196**; world audit **1.0**, gate passes.
+  Impossible spacing (25) shortfalls honestly with conformance
+  still 1.0; tightened slope rule (5°) violators repaired to
+  conformance 1.0; desert preset audit > 0.7 with zero species
+  violations; refusals named (duplicate terrain, unknown
+  feature/species/biome/landmark kind, off-terrain path endpoint).
+  First A* run exposed an f-score/g-score mixup in the open-list
+  skip (no path found); settled-set fix. Grade repair initially
+  landed 0.25000007 from float ribbon storage; 99.9% target fix.
+- Honest limits: moisture is a stated proxy (noise + low-elevation
+  preference), not hydrology; erosion is thermal only, water is
+  D8 on a sampled grid; species geometry is low-poly procedural
+  (shared mesh per species, no per-instance variation beyond
+  scale/rotation); scatter conformance spacing is O(n²) pairwise;
+  sight lines model terrain occlusion only, not scatter; path
+  ribbon pairs are the centreline record (hand-edited ribbons
+  measure as-is); biome density bounds are declared parameters,
+  not ecological truth.
+  Verified Dec 14, 2026: build 0 warnings (make -j2, TMPDIR
+  overlay), op sync green at 988, vision gates green (V1 no-verb
+  42), doc sync green (718/988, features.json classifies exactly
+  the 34 new ops AI-only, none flipped), P16 PASS 8/8, usage 194
+  steps 0 failures, full pytest **1672 passed, 8 skipped**.
+  Opset `1:988:fnv1a:13bdef8add9d42b3`.

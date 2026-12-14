@@ -3,9 +3,9 @@
  "audience": "agents only",
  "generated_by": "tools/gen_machine_docs.py",
  "version": "6.0.0",
- "op_count": 954,
- "ai_only_measured_count": 684,
- "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954; per-op table not in repo",
+ "op_count": 988,
+ "ai_only_measured_count": 718,
+ "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954, plus v6 slice 2 environment & world building (+34) = 718/988; per-op table not in repo",
  "ai_only_north_star": 1000,
  "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
  "ops": [
@@ -9967,6 +9967,296 @@
    "op": "motion_repair_pass",
    "family": "Animation depth (v6 slice 1, agent-native)",
    "dsl_verb": "motion_repair_pass",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "terrain_measure",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "terrain_measure",
+   "parameters": [
+    "terrain"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "terrain_slope_report",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "terrain_slope_report",
+   "parameters": [
+    "terrain"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "terrain_elevation_report",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "terrain_elevation_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "terrain_erosion_report",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "terrain_erosion_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "terrain_water_report",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "terrain_water_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "scatter_conformance_report",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "scatter_conformance_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "scatter_density_report",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "scatter_density_report",
+   "parameters": [
+    "set"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "scatter_spacing_report",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "scatter_spacing_report",
+   "parameters": [
+    "set"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "biome_consistency_report",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "biome_consistency_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "biome_palette_report",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "biome_palette_report",
+   "parameters": [
+    "biome"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "path_grade_report",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "path_grade_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "path_connectivity_report",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "path_connectivity_report",
+   "parameters": [
+    "tolerance"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "world_composition_report",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "world_composition_report",
+   "parameters": [
+    "set"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "world_sightline_report",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "world_sightline_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "world_scale_report",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "world_scale_report",
+   "parameters": [
+    "set"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "world_compare",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "world_compare",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "world_audit",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "world_audit",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "world_gate",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "world_gate",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "terrain_generate",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "terrain_generate",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "terrain_erode",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "terrain_erode",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "terrain_smooth",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "terrain_smooth",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "terrain_flatten_area",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "terrain_flatten_area",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "terrain_raise_area",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "terrain_raise_area",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "scatter_apply",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "scatter_apply",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "scatter_remove",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "scatter_remove",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "scatter_repair",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "scatter_repair",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "scatter_thin",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "scatter_thin",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "biome_repair",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "biome_repair",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "path_lay",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "path_lay",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "path_grade_repair",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "path_grade_repair",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "landmark_place",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "landmark_place",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "landmark_remove",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "landmark_remove",
+   "parameters": [
+    "name"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "world_preset_apply",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "world_preset_apply",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "world_repair_pass",
+   "family": "Environment & world building (v6 slice 2, agent-native)",
+   "dsl_verb": "world_repair_pass",
    "parameters": [],
    "ai_only_family_classification": true,
    "documented_in_rpc_table": true

@@ -34,6 +34,7 @@
 #include "../scene/groom.hpp"
 #include "../scene/cloth.hpp"
 #include "../scene/motion.hpp"
+#include "../scene/world.hpp"
 #include "../scene/agentops.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
@@ -353,6 +354,14 @@ OpResult from_cloth(const ClothResult& r) {
 }
 
 OpResult from_motion(const MotionResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_world(const WorldResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2714,6 +2723,44 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "cam_repair_pass") {
         mutates = true;
     }
+    // v6 slice 2 — environment & world building.
+    if (        kind == "terrain_measure" ||
+        kind == "terrain_slope_report" ||
+        kind == "terrain_elevation_report" ||
+        kind == "terrain_erosion_report" ||
+        kind == "terrain_water_report" ||
+        kind == "scatter_conformance_report" ||
+        kind == "scatter_density_report" ||
+        kind == "scatter_spacing_report" ||
+        kind == "biome_consistency_report" ||
+        kind == "biome_palette_report" ||
+        kind == "path_grade_report" ||
+        kind == "path_connectivity_report" ||
+        kind == "world_composition_report" ||
+        kind == "world_sightline_report" ||
+        kind == "world_scale_report" ||
+        kind == "world_compare" ||
+        kind == "world_audit" ||
+        kind == "world_gate") {
+        mutates = false;
+    } else if (        kind == "terrain_generate" ||
+        kind == "terrain_erode" ||
+        kind == "terrain_smooth" ||
+        kind == "terrain_flatten_area" ||
+        kind == "terrain_raise_area" ||
+        kind == "scatter_apply" ||
+        kind == "scatter_remove" ||
+        kind == "scatter_repair" ||
+        kind == "scatter_thin" ||
+        kind == "biome_repair" ||
+        kind == "path_lay" ||
+        kind == "path_grade_repair" ||
+        kind == "landmark_place" ||
+        kind == "landmark_remove" ||
+        kind == "world_preset_apply" ||
+        kind == "world_repair_pass") {
+        mutates = true;
+    }
     // v6 slice 1 — animation depth.
     if (        kind == "motion_quality_report" ||
         kind == "motion_arc_report" ||
@@ -2783,6 +2830,78 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "cloth_copy" ||
         kind == "cloth_repair_pass") {
         mutates = true;
+    }
+    // v6 slice 2 — environment & world building.
+    if (        kind == "terrain_measure" ||
+        kind == "terrain_slope_report" ||
+        kind == "terrain_elevation_report" ||
+        kind == "terrain_erosion_report" ||
+        kind == "terrain_water_report" ||
+        kind == "scatter_conformance_report" ||
+        kind == "scatter_density_report" ||
+        kind == "scatter_spacing_report" ||
+        kind == "biome_consistency_report" ||
+        kind == "biome_palette_report" ||
+        kind == "path_grade_report" ||
+        kind == "path_connectivity_report" ||
+        kind == "world_composition_report" ||
+        kind == "world_sightline_report" ||
+        kind == "world_scale_report" ||
+        kind == "world_compare" ||
+        kind == "world_audit" ||
+        kind == "world_gate" ||
+        kind == "terrain_generate" ||
+        kind == "terrain_erode" ||
+        kind == "terrain_smooth" ||
+        kind == "terrain_flatten_area" ||
+        kind == "terrain_raise_area" ||
+        kind == "scatter_apply" ||
+        kind == "scatter_remove" ||
+        kind == "scatter_repair" ||
+        kind == "scatter_thin" ||
+        kind == "biome_repair" ||
+        kind == "path_lay" ||
+        kind == "path_grade_repair" ||
+        kind == "landmark_place" ||
+        kind == "landmark_remove" ||
+        kind == "world_preset_apply" ||
+        kind == "world_repair_pass") {
+        WorldResult r;
+        if (kind == "terrain_measure") r = terrain_measure_op(s, op);
+        else if (kind == "terrain_slope_report") r = terrain_slope_report_op(s, op);
+        else if (kind == "terrain_elevation_report") r = terrain_elevation_report_op(s, op);
+        else if (kind == "terrain_erosion_report") r = terrain_erosion_report_op(s, op);
+        else if (kind == "terrain_water_report") r = terrain_water_report_op(s, op);
+        else if (kind == "scatter_conformance_report") r = scatter_conformance_report_op(s, op);
+        else if (kind == "scatter_density_report") r = scatter_density_report_op(s, op);
+        else if (kind == "scatter_spacing_report") r = scatter_spacing_report_op(s, op);
+        else if (kind == "biome_consistency_report") r = biome_consistency_report_op(s, op);
+        else if (kind == "biome_palette_report") r = biome_palette_report_op(s, op);
+        else if (kind == "path_grade_report") r = path_grade_report_op(s, op);
+        else if (kind == "path_connectivity_report") r = path_connectivity_report_op(s, op);
+        else if (kind == "world_composition_report") r = world_composition_report_op(s, op);
+        else if (kind == "world_sightline_report") r = world_sightline_report_op(s, op);
+        else if (kind == "world_scale_report") r = world_scale_report_op(s, op);
+        else if (kind == "world_compare") r = world_compare_op(s, op);
+        else if (kind == "world_audit") r = world_audit_op(s, op);
+        else if (kind == "world_gate") r = world_gate_op(s, op);
+        else if (kind == "terrain_generate") r = terrain_generate_op(s, op);
+        else if (kind == "terrain_erode") r = terrain_erode_op(s, op);
+        else if (kind == "terrain_smooth") r = terrain_smooth_op(s, op);
+        else if (kind == "terrain_flatten_area") r = terrain_flatten_area_op(s, op);
+        else if (kind == "terrain_raise_area") r = terrain_raise_area_op(s, op);
+        else if (kind == "scatter_apply") r = scatter_apply_op(s, op);
+        else if (kind == "scatter_remove") r = scatter_remove_op(s, op);
+        else if (kind == "scatter_repair") r = scatter_repair_op(s, op);
+        else if (kind == "scatter_thin") r = scatter_thin_op(s, op);
+        else if (kind == "biome_repair") r = biome_repair_op(s, op);
+        else if (kind == "path_lay") r = path_lay_op(s, op);
+        else if (kind == "path_grade_repair") r = path_grade_repair_op(s, op);
+        else if (kind == "landmark_place") r = landmark_place_op(s, op);
+        else if (kind == "landmark_remove") r = landmark_remove_op(s, op);
+        else if (kind == "world_preset_apply") r = world_preset_apply_op(s, op);
+        else if (kind == "world_repair_pass") r = world_repair_pass_op(s, op);
+        return from_world(r);
     }
     // v6 slice 1 — animation depth.
     if (        kind == "motion_quality_report" ||

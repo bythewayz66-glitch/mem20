@@ -1,6 +1,6 @@
 """v6 slice 1 — animation depth: motion quality measured.
 
-34 new own-design ops: 920 -> 954, AI-only 650 -> 684 of 1,000.
+34 new own-design ops: 920 -> 988, AI-only 650 -> 684 of 1,000.
 Clips are sampled through the real evaluation path and composed to
 world positions; spacing evenness (metronome timing), arcs,
 anticipation/follow-through ratios, foot contact/slide intervals,
@@ -49,7 +49,7 @@ def _keys(kiln, clip, target, keys):
 
 
 def test_op_surface_is_954(kiln):
-    assert kiln.ping()["ops"] == 954
+    assert kiln.ping()["ops"] == 988
     names = kiln.op_names()
     for name in MOTION_OPS:
         assert name in names

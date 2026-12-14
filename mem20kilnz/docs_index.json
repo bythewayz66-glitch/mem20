@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "686279fa10708e3790f134c08c290b96fe28d5f4ceebf3bd4d7713ff6fd283ca",
-   "lines": 270,
+   "sha256": "4e1304b79509184c52669f89747814c445dd60ebed31e214ccd48efe01b91b94",
+   "lines": 287,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v6 slice 2 environment & world building (Dec 14, 2026)"
     },
     {
      "level": 2,
@@ -445,8 +449,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "b4e9ce5f1ffa457fcfcec6b4fb68511078267aa16e600a047a376323cb7a9736",
-   "lines": 1166,
+   "sha256": "deb2342f8985f6c24119e0d3ed6674caa4535474a42b69509894bd7427373726",
+   "lines": 1191,
    "sections": [
     {
      "level": 1,
@@ -750,8 +754,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "8289ce4e36b8b42399ba8e8583470a8a72f842d08a67627b85001286bdcace1c",
-   "lines": 618,
+   "sha256": "b3af1b88988db6272611bfbed8927244d449d3a403a7c3aba0fae9861133690f",
+   "lines": 635,
    "sections": [
     {
      "level": 1,
@@ -809,8 +813,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "fc413eb612b086316118935f873fe021594a6ce68cfcdc1cd7277053c7795258",
-   "lines": 8922,
+   "sha256": "7554b42fc228b202f8fc72335085aaee0cb9f9e165c07148069327b8d1f2fb8f",
+   "lines": 9005,
    "sections": [
     {
      "level": 1,
@@ -1295,6 +1299,10 @@
     {
      "level": 2,
      "title": "v6 slice 1 \u2014 animation depth (Dec 14, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v6 slice 2 \u2014 environment & world building (Dec 14, 2026)"
     }
    ]
   },
@@ -1480,8 +1488,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "6ae678ba351a8819ffb6a4089bd459f1fbc42a1c364117ccdb32cad3254e8ba8",
-   "lines": 1574,
+   "sha256": "292001d9787d3106f35a4f69e1b946a85ee5b79f8a1542f3082d941f90e15775",
+   "lines": 1635,
    "sections": [
     {
      "level": 1,

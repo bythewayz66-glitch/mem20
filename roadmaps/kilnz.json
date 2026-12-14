@@ -211,8 +211,8 @@
   },
   {
    "name": "v6 slice 2 \u2014 environment & world building",
-   "status": "planned",
-   "notes": "Terrain, scatter with rules, biome consistency, path/road networks, measured composition at world scale."
+   "status": "built_on_branch_kilnz_v6_slice2_world",
+   "notes": "Environment & world building judged by rules: real heightfield terrain (seed/feature/amplitude/roughness) with slope/elevation/erosion-susceptibility/D8 drainage measured and erode/smooth/flatten/raise reshaping; rule-bound scatter (slope/height/moisture-proxy/spacing/clustering) never forcing a violation to reach count, conformance graded on live geometry with violators named; biome consistency (species/palette/density) with repair; A* paths under a grade limit measured on the built ribbon; landmarks/composition/sightlines/scale; preset worlds, audit/gate/repair pass. 34 own-design ops, 954->988, AI-only 684->718 of 1000. Acceptance: 110 conforming instances, planted cactus in alpine biome caught and repaired, path grade within limit or repaired (tests/test_v6_world.py)."
   },
   {
    "name": "v6 slice 3 \u2014 audio-reactive & performance",

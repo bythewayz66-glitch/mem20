@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **954 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **988 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -517,6 +517,23 @@ own-design ops; 920 → 954, AI-only 650 → 684, V1 no-verb count
 stays 42. No scene layout change (ops read/edit clips directly) —
 incremental rebuild on deploy. Measured in
 `tests/test_v6_motion.py`. See the v6 slice 1 section in `TODO.md`.
+
+v6 slice 2 (environment & world building) is built on branch
+`kilnz-v6-slice2-world` (base `d517fd5`): real heightfield terrain
+from declared seed/feature/amplitude/roughness with slope,
+elevation, thermal-erosion susceptibility and D8 drainage measured,
+and erode/smooth/flatten/raise reshaping; rule-bound scatter
+(slope/height/moisture-proxy/spacing/clustering) that never forces
+a violation to reach count, graded on live geometry with violators
+named; biome consistency (species/palette/density) with repair;
+A* paths under a grade limit measured on the built ribbon;
+landmarks, composition, sight lines, scale variance; preset
+worlds, audit/gate/repair pass with before/after numbers. 34 new
+own-design ops; 954 → 988, AI-only 684 → 718, V1 no-verb count
+stays 42. No scene layout change (terrain/scatter/path/landmark
+are ordinary mesh nodes) — incremental rebuild on deploy. Measured
+in `tests/test_v6_world.py`. See the v6 slice 2 section in
+`TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

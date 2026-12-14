@@ -2149,6 +2149,136 @@
      ]
     }
    ]
+  },
+  {
+   "id": "world_biome_path_gate",
+   "goal": "terrain + rule-bound scatter; planted cactus in alpine biome named and repaired; A* path grade measured; world gate passes",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "terrain_generate",
+      "name": "Terrain",
+      "seed": 5,
+      "size": 60,
+      "resolution": 64,
+      "amplitude": 7,
+      "feature": "hills"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "terrain_measure"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "scatter_apply",
+      "set": "World",
+      "species": "pine",
+      "count": 80,
+      "seed": 3,
+      "cluster": 0.5,
+      "max_slope_deg": 30,
+      "min_spacing": 1.5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "scatter_apply",
+      "set": "World",
+      "species": "cactus",
+      "count": 5,
+      "seed": 9,
+      "max_slope_deg": 30,
+      "min_spacing": 1.5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "biome_consistency_report",
+      "set": "World",
+      "biome": "alpine"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "biome_repair",
+      "set": "World",
+      "biome": "alpine"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "path_lay",
+      "name": "Path_Main",
+      "from": [
+       -27,
+       0
+      ],
+      "to": [
+       27,
+       0
+      ],
+      "max_grade": 0.25,
+      "width": 2
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "path_grade_report",
+      "path": "Path_Main",
+      "max_grade": 0.25
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "landmark_place",
+      "name": "Watch",
+      "kind": "tower",
+      "at": [
+       8,
+       -6
+      ],
+      "height": 10
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "world_audit",
+      "set": "World",
+      "biome": "alpine",
+      "max_slope_deg": 30,
+      "min_spacing": 1.5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "world_gate",
+      "set": "World",
+      "biome": "alpine",
+      "min_score": 0.5,
+      "max_slope_deg": 30,
+      "min_spacing": 1.5
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

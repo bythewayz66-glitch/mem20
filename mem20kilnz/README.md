@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **954 ops** on the C++ kernel, with an automated drift guard
+- **988 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,7 +42,7 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (684 of 954 total after v6 slice 1, Dec 14, 2026). Version
+  (718 of 988 total after v6 slice 2, Dec 14, 2026). Version
   **6.0.0** (Jesse, Dec 14, 2026): v5 complete, v6 is the run to
   1,000 across 10 planned slices (animation depth,
   environment/world, audio-reactive, destruction, vegetation,
@@ -678,6 +678,31 @@ not a roadmap.
   `cloth_repair_pass`/`cloth_gate`/`cloth_audit` complete the
   family. 28 new own-design ops, 892 → 920 (AI-only 622 → 650 of
   1,000). Evidence in `tests/test_v5_cloth.py`.
+- **Environment & world building (v6 slice 2):** `terrain_generate`
+  builds a real heightfield mesh from declared seed/feature/
+  amplitude/roughness; `terrain_measure`/`terrain_slope_report`/
+  `terrain_elevation_report`/`terrain_erosion_report`/
+  `terrain_water_report` measure relief, walkable fraction, thermal
+  susceptibility and D8 drainage; `terrain_erode`/`terrain_smooth`/
+  `terrain_flatten_area`/`terrain_raise_area` reshape with
+  before/after numbers. `scatter_apply` places species instances
+  under declared slope/height/moisture/spacing/cluster rules and
+  never forces a violation to reach count (shortfall named);
+  `scatter_conformance_report`/`scatter_density_report`/
+  `scatter_spacing_report` grade live geometry with violators named,
+  `scatter_repair`/`scatter_thin`/`scatter_remove` fix it.
+  `biome_consistency_report` grades species/palette/density against
+  a declared biome, `biome_repair` removes the cactus from the
+  alpine. `path_lay` A*-routes under a grade limit and builds a real
+  ribbon, `path_grade_report`/`path_grade_repair`/
+  `path_connectivity_report` prove and repair it.
+  `landmark_place`/`world_composition_report`/
+  `world_sightline_report`/`world_scale_report` measure focal
+  hierarchy, balance, occlusion and scale variance;
+  `world_preset_apply`/`world_audit`/`world_gate`/
+  `world_repair_pass` compose the judgement. 34 new own-design ops,
+  954 → 988 (AI-only 684 → 718 of 1,000). Evidence in
+  `tests/test_v6_world.py`.
 - **Animation depth (v6 slice 1):** motion quality measured from
   sampled world positions, not vibes. `motion_quality_report` scores
   a clip (even-spacing/loop-seam/jerk/no-arc findings named),

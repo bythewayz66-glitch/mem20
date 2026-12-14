@@ -1291,6 +1291,67 @@ span, tension and stiffness. Repairs report before/after numbers.
 | `cloth_copy` | `body, new_name, target` | `{"op":"cloth_copy"}` — copy body (re-snapshots rest if target changes). Mutating. |
 | `cloth_repair_pass` | `body, thresholds` | `{"op":"cloth_repair_pass"}` — collision repair + relax + soft inflate; defects before/after. Mutating. |
 
+**Environment & world building (v6 slice 2, agent-native)**
+
+34 own-design ops (954 → 988). Nothing built or judged a world
+before: no terrain, no scatter with declared rules, no biome
+consistency, no path under a grade limit. Terrain is a real
+heightfield mesh (deterministic value-noise fbm, feature shaping,
+edge falloff); height/slope are sampled by barycentric interpolation
+over the terrain triangles, so hand-edited terrain is measured too.
+Scatter instances are real nodes (`Scatter_<set>_<species>_<n>`,
+shared species mesh/material) placed by rejection sampling under
+declared rules — max slope, height band, moisture band, min spacing,
+clustering — and placement never forces a violation to reach count:
+shortfall is named. Moisture is a stated proxy (value noise blended
+with low-elevation preference), not hydrology. Conformance grades the
+live geometry, so a hand-moved tree is caught. Biomes declare allowed
+species, palette and density bounds; violations are named per node.
+Paths are A* over a sampled grid with grade past the limit penalized
+40x, built as real ribbons; grade is measured on the built geometry
+and grade repair reports its cut/fill deviation. Erosion report is
+thermal susceptibility; `terrain_erode` runs actual thermal
+iterations. Water report is D8 flow accumulation. No new scene
+state — everything round-trips through mesh/node/material
+serialization; incremental rebuild on deploy.
+
+| op | arguments | example |
+|---|---|---|
+| `terrain_measure` | `terrain` | `{"op":"terrain_measure"}` — relief/area/slope/roughness census. Read-only. |
+| `terrain_slope_report` | `terrain` | `{"op":"terrain_slope_report"}` — slope percentiles, walkable fraction, histogram. Read-only. |
+| `terrain_elevation_report` | `terrain, water_level` | `{"op":"terrain_elevation_report"}` — height percentiles, below-water fraction. Read-only. |
+| `terrain_erosion_report` | `terrain, talus_deg` | `{"op":"terrain_erosion_report"}` — thermal-erosion susceptibility: edges past talus named by fraction/excess. Read-only. |
+| `terrain_water_report` | `terrain, grid` | `{"op":"terrain_water_report"}` — D8 flow accumulation, sinks, channel cells. Read-only. |
+| `scatter_conformance_report` | `set, rules` | `{"op":"scatter_conformance_report"}` — instances graded against slope/height/moisture/spacing rules; violators named. Read-only. |
+| `scatter_density_report` | `set` | `{"op":"scatter_density_report"}` — density per 100m2 by species + quadrant balance. Read-only. |
+| `scatter_spacing_report` | `set` | `{"op":"scatter_spacing_report"}` — nearest-neighbour mean/CV, closest pair, clustering read. Read-only. |
+| `biome_consistency_report` | `set, biome` | `{"op":"biome_consistency_report"}` — species/palette/density graded vs declared biome; violations named. Read-only. |
+| `biome_palette_report` | `biome` | `{"op":"biome_palette_report"}` — declared species/palette/density + species-material palette distances. Read-only. |
+| `path_grade_report` | `path, max_grade` | `{"op":"path_grade_report"}` — length/detour/max grade/segments over limit on built ribbon. Read-only. |
+| `path_connectivity_report` | `tolerance` | `{"op":"path_connectivity_report"}` — path endpoints + landmarks unioned into components. Read-only. |
+| `world_composition_report` | `set` | `{"op":"world_composition_report"}` — focal hierarchy, scatter centroid balance, findings. Read-only. |
+| `world_sightline_report` | `from, eye_height` | `{"op":"world_sightline_report"}` — terrain occlusion clearance to each landmark top. Read-only. |
+| `world_scale_report` | `set` | `{"op":"world_scale_report"}` — per-species scale CV, landmark vs relief. Read-only. |
+| `world_compare` | `terrain, other` | `{"op":"world_compare"}` — relief/slope/roughness deltas between terrains. Read-only. |
+| `world_audit` | `set, biome, rules` | `{"op":"world_audit"}` — terrain + scatter conformance + biome + path composed score. Read-only. |
+| `world_gate` | `set, biome, min_score` | `{"op":"world_gate"}` — pass/fail vs min_score with full audit. Read-only. |
+| `terrain_generate` | `name, seed, size, resolution, amplitude, feature, roughness` | `{"op":"terrain_generate"}` — real heightfield mesh (hills/ridge/valley/crater/plateau/dunes). Mutating. |
+| `terrain_erode` | `terrain, iterations, talus_deg, rate` | `{"op":"terrain_erode"}` — thermal erosion iterations; material moved, before/after. Mutating. |
+| `terrain_smooth` | `terrain, iterations, strength` | `{"op":"terrain_smooth"}` — Laplacian height smoothing; before/after. Mutating. |
+| `terrain_flatten_area` | `terrain, center, radius, height` | `{"op":"terrain_flatten_area"}` — cosine-falloff flatten; vertices touched. Mutating. |
+| `terrain_raise_area` | `terrain, center, radius, amount` | `{"op":"terrain_raise_area"}` — cosine-falloff raise/lower. Mutating. |
+| `scatter_apply` | `set, species, count, seed, rules, cluster` | `{"op":"scatter_apply"}` — place species instances under rules; never forces a violation to reach count, shortfall named. Mutating. |
+| `scatter_remove` | `set, species` | `{"op":"scatter_remove"}` — remove set instances. Mutating. |
+| `scatter_repair` | `set, rules, seed` | `{"op":"scatter_repair"}` — move violators to conforming spots or remove unplaceable; before/after. Mutating. |
+| `scatter_thin` | `set, fraction` | `{"op":"scatter_thin"}` — remove most crowded first. Mutating. |
+| `biome_repair` | `set, biome` | `{"op":"biome_repair"}` — remove wrong species, recolour off-palette materials; before/after. Mutating. |
+| `path_lay` | `name, from, to, width, max_grade, grid` | `{"op":"path_lay"}` — A* over terrain, grade past limit penalized; real ribbon built, grade measured. Mutating. |
+| `path_grade_repair` | `path, max_grade` | `{"op":"path_grade_repair"}` — grade-limit centreline; cut/fill deviation reported. Mutating. |
+| `landmark_place` | `name, kind, at, height` | `{"op":"landmark_place"}` — tower/arch/obelisk/shrine on terrain. Mutating. |
+| `landmark_remove` | `name` | `{"op":"landmark_remove"}` — remove landmark. Mutating. |
+| `world_preset_apply` | `preset, seed, per_species` | `{"op":"world_preset_apply"}` — terrain+scatter+landmark+path from biome preset, audited. Mutating. |
+| `world_repair_pass` | `set, biome, rules` | `{"op":"world_repair_pass"}` — scatter + biome + path repairs; audit before/after. Mutating. |
+
 **Animation depth (v6 slice 1, agent-native)**
 
 34 own-design ops (920 → 954). Existing animation (clips, easing,

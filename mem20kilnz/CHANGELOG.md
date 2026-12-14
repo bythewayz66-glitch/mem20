@@ -1,5 +1,22 @@
 # Kilnz changelog
 
+## Unreleased — v6 slice 2 environment & world building (Dec 14, 2026)
+
+34 own-design ops, 954 → 988, AI-only 684 → 718 of 1,000. A world
+judged by rules: real heightfield terrain from declared parameters
+with slope/elevation/erosion-susceptibility/D8-drainage measurement
+and thermal-erosion/smooth/flatten/raise reshaping; rule-bound
+scatter (slope/height/moisture-proxy/spacing/clustering) that never
+forces a violation to reach count, graded on live geometry with
+violators named and repaired; biome consistency (species/palette/
+density) with planted violations caught by name; A* paths under a
+grade limit measured on the built ribbon; landmarks, composition,
+sight lines, scale variance; preset worlds, audit/gate/repair pass.
+Acceptance: terrain + 110 rule-conforming instances + planted
+cactus in an alpine biome caught (5 violations) and repaired to
+zero; path grade within limit or repaired to it
+(`tests/test_v6_world.py`).
+
 ## Unreleased — v6 slice 1 animation depth (Dec 14, 2026)
 
 34 own-design ops, 920 → 954, AI-only 650 → 684 of 1,000. Motion

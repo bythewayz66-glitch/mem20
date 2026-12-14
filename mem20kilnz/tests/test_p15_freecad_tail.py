@@ -72,7 +72,7 @@ def _approx3(point, expected, abs=1e-9):
 # -- op surface ------------------------------------------------------
 
 def test_p15_op_surface_is_808(kiln):
-    assert kiln.ping()["ops"] == 954
+    assert kiln.ping()["ops"] == 988
     names = kiln.op_names()
     for name in OPS:
         assert name in names, name

@@ -192,6 +192,12 @@
    "name": "v5 slice 14 \u2014 hair, fur & grooming intelligence",
    "status": "built_on_branch_kilnz_v5_slice14_groom",
    "description": "Groom fields bind hair direction/length/density to parts (presets short/long coat, mane, crest, feather fringe, undercoat; declared, inspectable, blendable), coverage/flow-alignment/density-variance/bald-spot/direction-break measurement with named defects and thresholds, matted/wet/wind states as measured parameters, shell/fin fur geometry bake with alpha falloff and silhouette softness measured vs smooth control, repairs with before/after numbers. 28 own-design ops, 864->892, AI-only 594->622 of 1000. Acceptance: creature coat+mane, planted bald spot caught by name, repair restores coverage/alignment, shell expansion measured (tests/test_v5_groom.py)."
+  },
+  {
+   "id": "v5-slice15-cloth",
+   "name": "v5 slice 15 \u2014 cloth & soft-body quality",
+   "status": "built_on_branch_kilnz_v5_slice15_cloth",
+   "description": "Declared cloth/soft/membrane bodies bound to real meshes with rest-shape snapshots (presets cotton_garment/silk_drape/denim/soft_tissue/inflated_balloon/wing_membrane/ear_membrane), stretch/shear/wrinkle-wavelength measurement against rest, PBD drape on the actual mesh over a named collider with iterations/residual reported and named refusal on non-convergence (mesh unchanged, no fake settle), soft-body volume preservation scored (open meshes refuse), collision clearance with interpenetrating vertices named and repaired, membrane tension/flutter-risk scoring, gate/audit/repair pass with before/after numbers. 28 own-design ops, 892->920, AI-only 622->650 of 1000. Acceptance: sheet draped over sphere converges with residual, planted interpenetration caught and cleared, soft squash volume preservation measured (tests/test_v5_cloth.py)."
   }
  ],
  "created": "1789604765.3759632"

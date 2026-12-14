@@ -5,8 +5,8 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "d9ef034afec613b6f41738aca8c2cac8971ca2249a949e33d7924d7f309ea298",
-   "lines": 185,
+   "sha256": "b028784b56ce2b2e088ece37deaa3a7774f639af56cc8b8c554a95aa8d09e088",
+   "lines": 199,
    "sections": [
     {
      "level": 1,
@@ -433,8 +433,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "fae07f03214639596a55598ecce7603829c8b94f5ceb94ada3d590661cd1e3d9",
-   "lines": 1116,
+   "sha256": "b662ec8400080cc87b1c8a2e226a63909ef83ab993e97fe1817564f08044b027",
+   "lines": 1136,
    "sections": [
     {
      "level": 1,
@@ -738,8 +738,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "a46aaa72e537cf3e46074610189c25751cff6bbbcdd88b6d28b2dc6b6f8f41ff",
-   "lines": 578,
+   "sha256": "cca6c525c9235daa20f2e0312748ea0e5302d9defc497aab0e508eb318e81829",
+   "lines": 591,
    "sections": [
     {
      "level": 1,
@@ -797,8 +797,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "e170bbe925ef45884eedcc16a6a75c25b9baec23334d34a2a01eeb70617b62af",
-   "lines": 8708,
+   "sha256": "60e98b02dbd9c4349eb0c31ea6993148b47fbff84c7979f3bcf638d4efbfc57e",
+   "lines": 8797,
    "sections": [
     {
      "level": 1,
@@ -1271,6 +1271,10 @@
     {
      "level": 2,
      "title": "v5 slice 14 \u2014 hair, fur & grooming intelligence (Dec 14, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v5 slice 15 \u2014 cloth & soft-body quality (Dec 14, 2026)"
     }
    ]
   },
@@ -1456,8 +1460,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "92bdcaaa8a053db6bd2e814fcdd08f72d1aa86dd67f910d55af5bb4a1c452567",
-   "lines": 1467,
+   "sha256": "c2d2143e156954e9ec780b1cf646a21622389737105d0d1712c83121f40d909b",
+   "lines": 1518,
    "sections": [
     {
      "level": 1,

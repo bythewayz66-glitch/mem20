@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **892 ops** on the C++ kernel, with an automated drift guard
+- **920 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,14 +42,15 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (622 of 892 total after v5 slice 14, Dec 14, 2026). Stripe
-  marketplace moved to v10 (Jesse, Dec 12, 2026); v5 slices 2-14
+  (650 of 920 total after v5 slice 15, Dec 14, 2026). Stripe
+  marketplace moved to v10 (Jesse, Dec 12, 2026); v5 slices 2-15
   (reference library/OCR, protocol/verification, refinement, UV
   flow, material transmission, surface detail fields, intent &
   planning, provenance depth + collaboration merge, verification
   round 2 + deformation quality, manufacture/CAM, interop
   verification + scene/lighting intelligence, neural depth,
-  hair/fur/grooming intelligence) landed at this writing.
+  hair/fur/grooming intelligence, cloth & soft-body quality)
+  landed at this writing.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
   without loss. 17 fixtures are covered; malformed files are rejected with a
   reason rather than crashing.
@@ -653,6 +654,25 @@ not a roadmap.
   `groom_audit`/`groom_gate` complete measurement. 28 new
   own-design ops, 864 → 892 (AI-only 594 → 622 of 1,000).
   Evidence in `tests/test_v5_groom.py`.
+- **Cloth & soft-body quality (v5 slice 15):** declared
+  cloth/soft/membrane bodies (`cloth_preset_apply`
+  cotton_garment/silk_drape/denim/soft_tissue/inflated_balloon/
+  wing_membrane/ear_membrane, `cloth_body_create`) bind to real
+  meshes with rest-shape snapshots; stretch/shear/wrinkle
+  wavelength measured against rest (`cloth_quality_report`/
+  `cloth_stretch_report`/`cloth_shear_report`/
+  `cloth_wrinkle_report`); `cloth_drape_run` runs PBD on the
+  actual mesh over a named collider, reports iterations/residual
+  and refuses by name on non-convergence (mesh unchanged, no fake
+  settle); `soft_body_volume`/`soft_body_report` score volume
+  preservation (open meshes refuse), `soft_squash`/`soft_inflate`
+  deform with before/after ratios; `collision_clearance` names
+  interpenetrating vertices, `collision_repair` pushes them
+  clear; `membrane_tension`/`membrane_flutter_report` score
+  wing/ear membranes; `cloth_pin_set`/`cloth_relax`/
+  `cloth_repair_pass`/`cloth_gate`/`cloth_audit` complete the
+  family. 28 new own-design ops, 892 → 920 (AI-only 622 → 650 of
+  1,000). Evidence in `tests/test_v5_cloth.py`.
 - **Agent protocol depth + domain verification (v5 slice 3):**
   session handoff/resume with verifiable state digest
   (`session_handoff`/`session_resume`/`session_digest`), open

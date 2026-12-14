@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **892 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **920 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -477,6 +477,19 @@ before/after numbers. 28 new own-design ops; 864 → 892, AI-only
 594 → 622, V1 no-verb count stays 42. Scene gained groom_fields —
 clean rebuild on deploy. Measured in `tests/test_v5_groom.py`.
 See the v5 slice 14 section in `TODO.md`.
+
+v5 slice 15 (cloth & soft-body quality) is built on branch
+`kilnz-v5-slice15-cloth` (base `6af0f77`): declared
+cloth/soft/membrane bodies with rest-shape snapshots and presets,
+stretch/shear/wrinkle measurement against rest, PBD drape on the
+real mesh with convergence residual and named non-convergence
+refusal, soft-body volume preservation, collision
+clearance/repair with interpenetrating vertices named, membrane
+tension/flutter scoring, gate/audit/repair with before/after
+numbers. 28 new own-design ops; 892 → 920, AI-only 622 → 650,
+V1 no-verb count stays 42. Scene gained cloth_bodies — clean
+rebuild on deploy. Measured in `tests/test_v5_cloth.py`. See the
+v5 slice 15 section in `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

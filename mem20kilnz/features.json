@@ -2,9 +2,9 @@
  "schema": "kilnz.features/1",
  "audience": "agents only",
  "generated_by": "tools/gen_machine_docs.py",
- "op_count": 892,
- "ai_only_measured_count": 622,
- "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892; per-op table not in repo",
+ "op_count": 920,
+ "ai_only_measured_count": 650,
+ "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920; per-op table not in repo",
  "ai_only_north_star": 1000,
  "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
  "ops": [
@@ -9430,6 +9430,250 @@
    "op": "groom_repair_pass",
    "family": "Hair, fur & grooming intelligence (v5 slice 14, agent-native)",
    "dsl_verb": "groom_repair_pass",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cloth_body_list",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "cloth_body_list",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cloth_body_inspect",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "cloth_body_inspect",
+   "parameters": [
+    "body"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cloth_quality_report",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "cloth_quality_report",
+   "parameters": [
+    "body"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cloth_stretch_report",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "cloth_stretch_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cloth_shear_report",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "cloth_shear_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cloth_wrinkle_report",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "cloth_wrinkle_report",
+   "parameters": [
+    "body"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cloth_drape_report",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "cloth_drape_report",
+   "parameters": [
+    "body"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "soft_body_volume",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "soft_body_volume",
+   "parameters": [
+    "body"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "soft_body_report",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "soft_body_report",
+   "parameters": [
+    "body"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "collision_clearance",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "collision_clearance",
+   "parameters": [
+    "body"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "membrane_tension",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "membrane_tension",
+   "parameters": [
+    "body"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "membrane_flutter_report",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "membrane_flutter_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cloth_compare",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "cloth_compare",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cloth_audit",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "cloth_audit",
+   "parameters": [
+    "thresholds"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cloth_gate",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "cloth_gate",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cloth_body_create",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "cloth_body_create",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cloth_body_remove",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "cloth_body_remove",
+   "parameters": [
+    "body"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cloth_body_set",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "cloth_body_set",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cloth_preset_apply",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "cloth_preset_apply",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cloth_pin_set",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "cloth_pin_set",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cloth_drape_run",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "cloth_drape_run",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cloth_relax",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "cloth_relax",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "soft_squash",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "soft_squash",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "soft_inflate",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "soft_inflate",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "collision_repair",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "collision_repair",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "membrane_tension_set",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "membrane_tension_set",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cloth_copy",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "cloth_copy",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cloth_repair_pass",
+   "family": "Cloth & soft-body quality (v5 slice 15, agent-native)",
+   "dsl_verb": "cloth_repair_pass",
    "parameters": [],
    "ai_only_family_classification": true,
    "documented_in_rpc_table": true

@@ -871,6 +871,7 @@ nlohmann::json scene_to_json(const Scene& s) {
     j["detail_fields"] = detail_fields_to_json(s.detail_fields);
     j["declared_intents"] = declared_intents_to_json(s.declared_intents);
     j["groom_fields"] = groom_fields_to_json(s.groom_fields);
+    j["cloth_bodies"] = cloth_bodies_to_json(s.cloth_bodies);
     // Material shader graphs (v4.0 P5). Same rule.
     j["shaders"] = shaders_to_json(s.shaders);
     return j;
@@ -1463,6 +1464,9 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
     // Groom fields (v5 slice 14). Same rule.
     if (j.contains("groom_fields") && j["groom_fields"].is_array())
         groom_fields_from_json(j["groom_fields"], s.groom_fields);
+    // Cloth bodies (v5 slice 15). Same rule.
+    if (j.contains("cloth_bodies") && j["cloth_bodies"].is_array())
+        cloth_bodies_from_json(j["cloth_bodies"], s.cloth_bodies);
     // Material shader graphs (v4.0 P5). Same rule.
     if (j.contains("shaders") && j["shaders"].is_array())
         shaders_from_json(j["shaders"], s.shaders);

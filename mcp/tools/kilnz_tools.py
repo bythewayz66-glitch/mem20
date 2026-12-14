@@ -22,6 +22,7 @@ Tools:
 - ``kilnz_stage`` — run a v5 slice 12 interop/scene/lighting op in the engine
 - ``kilnz_neural`` — run a v5 slice 13 neural-depth op in the engine
 - ``kilnz_groom`` — run a v5 slice 14 grooming op in the engine
+- ``kilnz_cloth`` — run a v5 slice 15 cloth/soft-body op in the engine
 
 The import is lazy and guarded: a host that has not installed the kiln still
 gets ``kilnz_status`` reporting the absence, rather than a server that fails to
@@ -436,6 +437,38 @@ class KilnzToolsMixin:
                 "properties": {
                     "op": {"type": "string",
                            "description": "Grooming op name"},
+                    "params": {"type": "object", "default": {},
+                               "description": "Op arguments"},
+                    "setup_ops": {"type": "array", "default": [],
+                                  "items": {"type": "object"},
+                                  "description": "Ops that build the scene first"},
+                },
+                "required": ["op"],
+            },
+        )
+
+        self.tools["kilnz_cloth"] = mt.Tool(
+            name="kilnz_cloth",
+            title="Cloth & Soft-Body Op",
+            description=(
+                "Run one v5 slice 15 cloth/soft-body op "
+                "(cloth_preset_apply, cloth_drape_run, "
+                "cloth_quality_report, collision_clearance, "
+                "soft_body_volume, membrane_flutter_report, "
+                "cloth_gate, cloth_repair_pass, and the rest of "
+                "the 28-op family) in the kiln engine. Declared "
+                "cloth/soft/membrane bodies with rest-shape "
+                "snapshots; stretch/shear/wrinkle measured, drape "
+                "convergence reported with named refusal on "
+                "non-convergence, interpenetration named and "
+                "repaired, volume preservation scored. setup_ops "
+                "build the scene first; params are the op's arguments."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "op": {"type": "string",
+                           "description": "Cloth/soft-body op name"},
                     "params": {"type": "object", "default": {},
                                "description": "Op arguments"},
                     "setup_ops": {"type": "array", "default": [],
@@ -1050,6 +1083,68 @@ class KilnzToolsMixin:
                 "ok": False,
                 "error": f"unknown grooming op {op_name!r}",
                 "known": list(self.GROOM_OPS),
+            }, indent=2)
+        project = os.path.join(_REPO_ROOT, "mem20kilnz")
+        if project not in sys.path:
+            sys.path.insert(0, project)
+        from mem20kilnz import engine as _engine  # type: ignore[import-not-found]
+        from mem20kilnz.errors import OpFailed  # type: ignore[import-not-found]
+        from mem20kilnz.rpc import Kiln  # type: ignore[import-not-found]
+
+        kiln = Kiln(str(_engine.binary_path()))
+        try:
+            for setup in args.get("setup_ops") or []:
+                kiln.op(setup)
+            params = dict(args.get("params") or {})
+            params["op"] = op_name
+            result = kiln.op(params)
+        except OpFailed as exc:
+            return json.dumps({"ok": False, "op": op_name,
+                               "error": str(exc)}, indent=2)
+        finally:
+            kiln.close()
+        return json.dumps({"ok": True, "op": op_name,
+                           "result": result}, indent=2)
+
+    #: v5 slice 15 cloth & soft-body ops via MCP.
+    CLOTH_OPS = (
+        "cloth_body_list",
+        "cloth_body_inspect",
+        "cloth_quality_report",
+        "cloth_stretch_report",
+        "cloth_shear_report",
+        "cloth_wrinkle_report",
+        "cloth_drape_report",
+        "soft_body_volume",
+        "soft_body_report",
+        "collision_clearance",
+        "membrane_tension",
+        "membrane_flutter_report",
+        "cloth_compare",
+        "cloth_audit",
+        "cloth_gate",
+        "cloth_body_create",
+        "cloth_body_remove",
+        "cloth_body_set",
+        "cloth_preset_apply",
+        "cloth_pin_set",
+        "cloth_drape_run",
+        "cloth_relax",
+        "soft_squash",
+        "soft_inflate",
+        "collision_repair",
+        "membrane_tension_set",
+        "cloth_copy",
+        "cloth_repair_pass",
+    )
+
+    async def _kilnz_cloth(self, args: Dict[str, Any]) -> str:
+        op_name = args.get("op", "")
+        if op_name not in self.CLOTH_OPS:
+            return json.dumps({
+                "ok": False,
+                "error": f"unknown cloth op {op_name!r}",
+                "known": list(self.CLOTH_OPS),
             }, indent=2)
         project = os.path.join(_REPO_ROOT, "mem20kilnz")
         if project not in sys.path:

@@ -8705,3 +8705,92 @@ knows its target writes directly. Jesse's principle stands: the
   gates green (V1 no-verb 42), doc sync green (622/892), P16
   PASS 8/8, usage 152 steps 0 failures, full pytest
   1644 passed, 8 skipped (first run 1643 passed with machine-docs drift from the TODO edit landing after regen; regenerated and rerun green).
+
+## v5 slice 15 — cloth & soft-body quality (Dec 14, 2026)
+
+- [x] **Declared bodies**: `cloth_preset_apply`
+  (cotton_garment/silk_drape/denim/soft_tissue/inflated_balloon/
+  wing_membrane/ear_membrane) and `cloth_body_create` bind a
+  cloth/soft/membrane body to a real mesh and snapshot its rest
+  shape; parameters (stiffness, shear/bend stiffness, damping,
+  thickness, pressure, gravity, pin_mode, tension, wind_speed,
+  ground_y, collider) inspectable via
+  `cloth_body_list`/`cloth_body_inspect`, settable via
+  `cloth_body_set` (validated, refuse-don't-clamp), copyable via
+  `cloth_copy`. Vertex-count changes after snapshot refuse by
+  name (rest mismatch). Scene gained `cloth_bodies` (serialized
+  with rest positions; invalid entries dropped on load).
+- [x] **Measurement**: stretch is per-edge |len-rest|/rest over
+  unique mesh edges; shear is per-triangle corner-angle change in
+  degrees; wrinkle wavelength is twice the mean spacing of
+  discrete-curvature sign-change edges, amplitude mean umbrella
+  displacement. `cloth_quality_report`/`cloth_stretch_report`/
+  `cloth_shear_report`/`cloth_wrinkle_report`/`cloth_compare`/
+  `cloth_audit`/`cloth_gate` (stretch, shear, interpenetration,
+  soft volume preservation, unconverged drape named as defects).
+- [x] **Drape with convergence honesty**: `cloth_drape_run` is
+  position-based dynamics over the actual mesh edges plus quad
+  diagonal shear constraints (without them the acceptance sheet
+  sheared freely: shear mean 25.3°, area collapsed 9.0 → 6.41;
+  with them shear mean **0.522°**, area **9.061**), gravity, pins
+  (none/top/bottom/corners), collider-sphere + ground projection,
+  soft volume projection. Reports steps/iterations/residual
+  (mean speed); on non-convergence it **refuses by name and
+  leaves the mesh unchanged** — no fake settle.
+  `cloth_drape_report` reads the recorded run.
+- [x] **Soft body + collision + membrane**: volume is
+  divergence-theorem signed volume, valid only for closed
+  manifolds — open cloth refuses (`soft_body_volume`, no fake
+  number). `soft_squash` (optional volume compensation) and
+  `soft_inflate` report ratios before/after.
+  `collision_clearance` is signed distance to the collider
+  part's world-bbox sphere minus thickness, interpenetrating
+  vertices counted with max depth and worst vertices named;
+  `collision_repair` pushes them clear. `membrane_tension` /
+  `membrane_flutter_report` score effective tension and flutter
+  risk (stated formula of wind, span, tension, stiffness).
+  `cloth_relax`/`cloth_pin_set`/`membrane_tension_set`/
+  `cloth_repair_pass` repair with before/after numbers.
+- [x] **Acceptance** (`tests/test_v5_cloth.py`, 10 tests):
+  subdivided sheet (81 verts) over sphere form, cotton preset:
+  drape 240 steps x 20 iterations **converged, residual 0.0311**
+  (tolerance 0.05), stretch_max **0.0446**, shear mean/max
+  **0.522°/5.144°**, area 9.061/9.0, clearance_min ~0,
+  interpenetrating **0**, gate passes. Non-convergence probe
+  (2 steps, tolerance 1e-9) refuses by name, mesh byte-identical
+  measures before/after, no drape record. Planted
+  interpenetration: **37 vertices, max depth 0.81**, gate names
+  it; repair moves 37, after **0**. Soft sphere squash y x0.55
+  compensated: volume ratio **1.000**, preservation **1.000**;
+  uncompensated ratio 0.55, preservation 0.55; inflate restores
+  1.0. Open-cloth volume refuses. Membrane flutter risk rises
+  with wind and falls with tension. Save/open round-trip exact.
+- Honest limits: collider is a bbox sphere, not the collider
+  mesh surface (concave forms over-clear); drape write-back
+  supports translation-only node transforms and refuses
+  rotated/scaled targets by name; bend stiffness is declared and
+  reported but the drape solver projects edge+diagonal+volume
+  constraints only (no bend constraint); wrinkle wavelength is
+  the stated sign-change-spacing model, 0 on smooth drapes;
+  flutter risk is an analytic score, not aeroelastic simulation;
+  soft volume projection in drape is uniform-scale about the
+  centroid, not per-element pressure.
+- [x] **Counts.** 28 new own-design ops, 892 → 920; AI-only
+  622 → 650 of 1,000 (basis in `tools/gen_machine_docs.py`,
+  features.json classifies exactly the 28 new ops AI-only);
+  V1 no-verb count stays 42 (same-name DSL verbs for all 28);
+  opset `1:920:fnv1a:ed693f4b2ce67746`. MCP entry `kilnz_cloth`;
+  usage workflow `cloth_drape_soft_body` added. Scene gained
+  `cloth_bodies` — layout changed, clean rebuild required on
+  deploy.
+  Verified Dec 14, 2026: build 0 warnings (make -j2, TMPDIR
+  overlay), op sync green at 920, vision gates green (V1 no-verb
+  42), doc sync green (650/920), P16 PASS 8/8, usage 167 steps
+  0 failures, full pytest **1654 passed, 8 skipped**. First full
+  runs exposed stale op-count/opset/schema pins (fixed) and a
+  pre-existing UB in `normal_strength`: fail paths built messages
+  from `mat`/`tex` references after `doc.undo_once()` restored
+  the scene, invalidating them — latent on main, crashed
+  (length_error) under the slice 15 Scene layout; names are now
+  copied before undo, and `resolve_existing_material` returns -1
+  for out-of-range material indices per its contract.

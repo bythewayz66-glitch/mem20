@@ -22,6 +22,7 @@
 #include "detail.hpp"
 #include "declared.hpp"
 #include "groom.hpp"
+#include "cloth.hpp"
 
 #include <nlohmann/json.hpp>
 #include <string>
@@ -740,6 +741,11 @@ struct Scene {
     /// density fields bound to parts, with presets and physical
     /// states. Serialized in scene JSON like the other family states.
     std::vector<GroomField> groom_fields;
+
+    /// Cloth/soft/membrane bodies (v5 slice 15): declared bodies
+    /// with rest-shape snapshots, drape records and quality gates.
+    /// Serialized in scene JSON like the other family states.
+    std::vector<ClothBody> cloth_bodies;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

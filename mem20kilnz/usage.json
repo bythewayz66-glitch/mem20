@@ -1775,6 +1775,206 @@
      ]
     }
    ]
+  },
+  {
+   "id": "cloth_drape_soft_body",
+   "goal": "sheet draped over a sphere form converges with residual reported and zero interpenetration; soft sphere squash preserves volume; audit passes",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "sphere",
+      "name": "Form",
+      "size": [
+       1.6,
+       1.6,
+       1.6
+      ],
+      "translation": [
+       0,
+       0.8,
+       0
+      ],
+      "segments": 24
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "plane",
+      "name": "Sheet",
+      "size": [
+       3.0,
+       1,
+       3.0
+      ],
+      "translation": [
+       0,
+       2.3,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "subdivide",
+      "cuts": 12
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "cloth_preset_apply",
+      "name": "Drape",
+      "preset": "cotton_garment",
+      "target": "Sheet",
+      "collider": "Form"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "preset",
+      "name",
+      "kind",
+      "target"
+     ]
+    },
+    {
+     "call": {
+      "op": "cloth_quality_report",
+      "body": "Drape"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "stretch_max",
+      "shear_max_deg",
+      "quality_score"
+     ]
+    },
+    {
+     "call": {
+      "op": "cloth_drape_run",
+      "body": "Drape",
+      "steps": 240,
+      "iterations": 20
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "converged",
+      "residual",
+      "before",
+      "after"
+     ]
+    },
+    {
+     "call": {
+      "op": "cloth_drape_report",
+      "body": "Drape"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "converged",
+      "residual"
+     ]
+    },
+    {
+     "call": {
+      "op": "collision_clearance",
+      "body": "Drape"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "clear",
+      "interpenetrating_vertices"
+     ]
+    },
+    {
+     "call": {
+      "op": "cloth_gate",
+      "body": "Drape"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "pass",
+      "findings"
+     ]
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "sphere",
+      "name": "Blob",
+      "size": [
+       1.4,
+       1.4,
+       1.4
+      ],
+      "translation": [
+       3,
+       1.2,
+       0
+      ],
+      "segments": 24
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "cloth_preset_apply",
+      "name": "Tissue",
+      "preset": "soft_tissue",
+      "target": "Blob"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "preset",
+      "kind"
+     ]
+    },
+    {
+     "call": {
+      "op": "soft_squash",
+      "body": "Tissue",
+      "axis": "y",
+      "factor": 0.55,
+      "volume_compensate": true
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "volume_ratio_after",
+      "volume_preservation_after"
+     ]
+    },
+    {
+     "call": {
+      "op": "soft_body_volume",
+      "body": "Tissue"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "volume_ratio",
+      "volume_preservation"
+     ]
+    },
+    {
+     "call": {
+      "op": "cloth_audit"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "passed",
+      "total",
+      "score"
+     ]
+    }
+   ]
   }
  ]
 }

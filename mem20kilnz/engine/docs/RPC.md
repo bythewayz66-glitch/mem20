@@ -1240,6 +1240,57 @@ with thresholds; repairs report before/after numbers.
 | `fur_fin_bake` | `field, max_fins` | `{"op":"fur_fin_bake"}` — bake fin quads along edges; expansion measured. Mutating. |
 | `groom_repair_pass` | `field, dry, thresholds` | `{"op":"groom_repair_pass"}` — flow align + bald repair + density/length equalize; findings before/after. Mutating. |
 
+**Cloth & soft-body quality (v5 slice 15, agent-native)**
+
+28 own-design ops (892 → 920). A declared cloth/soft/membrane body
+binds to a real mesh with its rest shape snapshotted at creation;
+vertex-count changes after that refuse by name (rest mismatch).
+Stretch is per-edge |len-rest|/rest, shear is per-triangle
+corner-angle change in degrees, wrinkle wavelength is twice the
+mean spacing of discrete-curvature sign-change edges. Volume is
+divergence-theorem signed volume, valid only for closed manifolds
+— open cloth refuses instead of reporting a fake number. The
+collider is the named part's world-bbox sphere (centre, mean
+half-extent radius); clearance is signed distance minus declared
+thickness, negative = interpenetration with depth and worst
+vertices named. cloth_drape_run is position-based dynamics over
+the actual mesh edges (gravity, pins, collider + ground projection,
+soft volume projection) reporting steps/iterations/residual; on
+non-convergence it refuses by name and leaves the mesh unchanged —
+no fake settle. Membrane flutter risk is a stated formula of wind,
+span, tension and stiffness. Repairs report before/after numbers.
+
+| op | arguments | example |
+|---|---|---|
+| `cloth_body_list` | `` | `{"op":"cloth_body_list"}` — list cloth bodies with full parameters. Read-only. |
+| `cloth_body_inspect` | `body` | `{"op":"cloth_body_inspect"}` — inspect body + full measure. Read-only. |
+| `cloth_quality_report` | `body` | `{"op":"cloth_quality_report"}` — stretch/shear/wrinkle/area/volume/clearance + quality_score. Read-only. |
+| `cloth_stretch_report` | `body, max_stretch` | `{"op":"cloth_stretch_report"}` — per-edge strain mean/max/p95 vs limit. Read-only. |
+| `cloth_shear_report` | `body, max_shear_deg` | `{"op":"cloth_shear_report"}` — corner-angle change mean/max deg vs limit. Read-only. |
+| `cloth_wrinkle_report` | `body` | `{"op":"cloth_wrinkle_report"}` — wrinkle wavelength/amplitude from curvature sign changes. Read-only. |
+| `cloth_drape_report` | `body` | `{"op":"cloth_drape_report"}` — last drape record: converged/steps/iterations/residual. Read-only; refuses if none. |
+| `soft_body_volume` | `body` | `{"op":"soft_body_volume"}` — volume/rest/ratio/preservation; refuses open meshes. Read-only. |
+| `soft_body_report` | `body` | `{"op":"soft_body_report"}` — soft measure + pressure target + ratio error. Read-only. |
+| `collision_clearance` | `body` | `{"op":"collision_clearance"}` — signed clearance, interpenetrating count, max penetration, worst vertices. Read-only. |
+| `membrane_tension` | `body` | `{"op":"membrane_tension"}` — declared/effective tension, slack/over-taut. Read-only. |
+| `membrane_flutter_report` | `body, wind_speed` | `{"op":"membrane_flutter_report"}` — flutter risk + verdict from stated model. Read-only. |
+| `cloth_compare` | `body_a, body_b` | `{"op":"cloth_compare"}` — measure deltas between two bodies. Read-only. |
+| `cloth_audit` | `thresholds` | `{"op":"cloth_audit"}` — all bodies scored, defects named. Read-only. |
+| `cloth_gate` | `body, max_stretch, max_shear_deg, min_volume_preservation` | `{"op":"cloth_gate"}` — pass/fail with named findings. Read-only. |
+| `cloth_body_create` | `name, target, kind, collider, stiffness, damping, thickness, pin_mode` | `{"op":"cloth_body_create"}` — bind body to mesh, snapshot rest shape. Mutating. |
+| `cloth_body_remove` | `body` | `{"op":"cloth_body_remove"}` — remove body. Mutating. |
+| `cloth_body_set` | `body, params` | `{"op":"cloth_body_set"}` — set parameters (validated, refuse-don't-clamp). Mutating. |
+| `cloth_preset_apply` | `preset, name, target, collider` | `{"op":"cloth_preset_apply"}` — cotton_garment|silk_drape|denim|soft_tissue|inflated_balloon|wing_membrane|ear_membrane. Mutating. |
+| `cloth_pin_set` | `body, pin_mode` | `{"op":"cloth_pin_set"}` — none|top|bottom|corners; reports pinned count. Mutating. |
+| `cloth_drape_run` | `body, steps, iterations, dt, tolerance` | `{"op":"cloth_drape_run"}` — PBD drape on real mesh; residual reported; refuses by name on non-convergence, mesh unchanged. Mutating. |
+| `cloth_relax` | `body, factor, passes` | `{"op":"cloth_relax"}` — Laplacian relax; stretch/shear before/after. Mutating. |
+| `soft_squash` | `body, axis, factor, volume_compensate` | `{"op":"soft_squash"}` — squash with optional volume compensation; ratios before/after. Mutating. |
+| `soft_inflate` | `body, target_ratio` | `{"op":"soft_inflate"}` — uniform scale to target volume ratio. Mutating. |
+| `collision_repair` | `body, margin` | `{"op":"collision_repair"}` — push interpenetrating vertices clear; counts before/after. Mutating. |
+| `membrane_tension_set` | `body, tension, wind_speed` | `{"op":"membrane_tension_set"}` — set tension; effective tension + flutter risk. Mutating. |
+| `cloth_copy` | `body, new_name, target` | `{"op":"cloth_copy"}` — copy body (re-snapshots rest if target changes). Mutating. |
+| `cloth_repair_pass` | `body, thresholds` | `{"op":"cloth_repair_pass"}` — collision repair + relax + soft inflate; defects before/after. Mutating. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot

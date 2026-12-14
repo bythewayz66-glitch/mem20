@@ -2,6 +2,20 @@
 
 ## v5 in progress (Dec 12, 2026)
 
+- Slice 15: cloth & soft-body quality (28 ops, 892 → 920,
+  AI-only 622 → 650 of 1,000). Declared cloth/soft/membrane bodies
+  bound to real meshes with rest-shape snapshots and presets
+  (cotton_garment, silk_drape, denim, soft_tissue,
+  inflated_balloon, wing_membrane, ear_membrane);
+  stretch/shear/wrinkle wavelength measured against rest; PBD
+  drape on the actual mesh over a named collider reporting
+  iterations/residual and refusing by name on non-convergence
+  (mesh unchanged, no fake settle); soft-body volume preservation
+  scored (open meshes refuse); collision clearance with
+  interpenetrating vertices named and repaired; membrane
+  tension/flutter-risk scoring; repairs with before/after numbers.
+  Acceptance in `tests/test_v5_cloth.py`.
+
 - Slice 14: hair, fur & grooming intelligence (28 ops, 864 → 892,
   AI-only 594 → 622 of 1,000). Groom fields bind hair direction/
   length/density to parts with presets (short/long coat, mane,

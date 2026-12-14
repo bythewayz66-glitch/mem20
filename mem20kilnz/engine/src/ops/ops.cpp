@@ -32,6 +32,7 @@
 #include "../scene/stage.hpp"
 #include "../scene/neuraldepth.hpp"
 #include "../scene/groom.hpp"
+#include "../scene/cloth.hpp"
 #include "../scene/agentops.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
@@ -342,6 +343,14 @@ OpResult from_groom(const GroomResult& r) {
     return out;
 }
 
+OpResult from_cloth(const ClothResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
 OpResult from_neuraldepth(const NeuralDepthResult& r) {
     OpResult out;
     out.ok = r.ok;
@@ -603,8 +612,10 @@ int resolve_existing_material(Scene& s, const nlohmann::json& op, std::string& e
         return -1;
     }
     const int mi = s.nodes[static_cast<size_t>(i)].material;
-    if (mi < 0 || mi >= static_cast<int>(s.materials.size()))
+    if (mi < 0 || mi >= static_cast<int>(s.materials.size())) {
         err = "node '" + s.nodes[static_cast<size_t>(i)].name + "' has no material";
+        return -1;
+    }
     return mi;
 }
 
@@ -2693,6 +2704,100 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "void_drain_hole" ||
         kind == "cam_repair_pass") {
         mutates = true;
+    }
+    // v5 slice 15 — cloth & soft-body quality.
+    if (        kind == "cloth_body_list" ||
+        kind == "cloth_body_inspect" ||
+        kind == "cloth_quality_report" ||
+        kind == "cloth_stretch_report" ||
+        kind == "cloth_shear_report" ||
+        kind == "cloth_wrinkle_report" ||
+        kind == "cloth_drape_report" ||
+        kind == "soft_body_volume" ||
+        kind == "soft_body_report" ||
+        kind == "collision_clearance" ||
+        kind == "membrane_tension" ||
+        kind == "membrane_flutter_report" ||
+        kind == "cloth_compare" ||
+        kind == "cloth_audit" ||
+        kind == "cloth_gate") {
+        mutates = false;
+    } else if (        kind == "cloth_body_create" ||
+        kind == "cloth_body_remove" ||
+        kind == "cloth_body_set" ||
+        kind == "cloth_preset_apply" ||
+        kind == "cloth_pin_set" ||
+        kind == "cloth_drape_run" ||
+        kind == "cloth_relax" ||
+        kind == "soft_squash" ||
+        kind == "soft_inflate" ||
+        kind == "collision_repair" ||
+        kind == "membrane_tension_set" ||
+        kind == "cloth_copy" ||
+        kind == "cloth_repair_pass") {
+        mutates = true;
+    }
+    // v5 slice 15 — cloth & soft-body quality.
+    if (        kind == "cloth_body_list" ||
+        kind == "cloth_body_inspect" ||
+        kind == "cloth_quality_report" ||
+        kind == "cloth_stretch_report" ||
+        kind == "cloth_shear_report" ||
+        kind == "cloth_wrinkle_report" ||
+        kind == "cloth_drape_report" ||
+        kind == "soft_body_volume" ||
+        kind == "soft_body_report" ||
+        kind == "collision_clearance" ||
+        kind == "membrane_tension" ||
+        kind == "membrane_flutter_report" ||
+        kind == "cloth_compare" ||
+        kind == "cloth_audit" ||
+        kind == "cloth_gate" ||
+        kind == "cloth_body_create" ||
+        kind == "cloth_body_remove" ||
+        kind == "cloth_body_set" ||
+        kind == "cloth_preset_apply" ||
+        kind == "cloth_pin_set" ||
+        kind == "cloth_drape_run" ||
+        kind == "cloth_relax" ||
+        kind == "soft_squash" ||
+        kind == "soft_inflate" ||
+        kind == "collision_repair" ||
+        kind == "membrane_tension_set" ||
+        kind == "cloth_copy" ||
+        kind == "cloth_repair_pass") {
+        ClothResult r;
+        if (kind == "cloth_body_list") r = cloth_body_list_op(s, op);
+        else if (kind == "cloth_body_inspect") r = cloth_body_inspect_op(s, op);
+        else if (kind == "cloth_quality_report") r = cloth_quality_report_op(s, op);
+        else if (kind == "cloth_stretch_report") r = cloth_stretch_report_op(s, op);
+        else if (kind == "cloth_shear_report") r = cloth_shear_report_op(s, op);
+        else if (kind == "cloth_wrinkle_report") r = cloth_wrinkle_report_op(s, op);
+        else if (kind == "cloth_drape_report") r = cloth_drape_report_op(s, op);
+        else if (kind == "soft_body_volume") r = soft_body_volume_op(s, op);
+        else if (kind == "soft_body_report") r = soft_body_report_op(s, op);
+        else if (kind == "collision_clearance") r = collision_clearance_op(s, op);
+        else if (kind == "membrane_tension") r = membrane_tension_op(s, op);
+        else if (kind == "membrane_flutter_report") r = membrane_flutter_report_op(s, op);
+        else if (kind == "cloth_compare") r = cloth_compare_op(s, op);
+        else if (kind == "cloth_audit") r = cloth_audit_op(s, op);
+        else if (kind == "cloth_gate") r = cloth_gate_op(s, op);
+        else if (kind == "cloth_body_create") r = cloth_body_create_op(s, op);
+        else if (kind == "cloth_body_remove") r = cloth_body_remove_op(s, op);
+        else if (kind == "cloth_body_set") r = cloth_body_set_op(s, op);
+        else if (kind == "cloth_preset_apply") r = cloth_preset_apply_op(s, op);
+        else if (kind == "cloth_pin_set") r = cloth_pin_set_op(s, op);
+        else if (kind == "cloth_drape_run") r = cloth_drape_run_op(s, op);
+        else if (kind == "cloth_relax") r = cloth_relax_op(s, op);
+        else if (kind == "soft_squash") r = soft_squash_op(s, op);
+        else if (kind == "soft_inflate") r = soft_inflate_op(s, op);
+        else if (kind == "collision_repair") r = collision_repair_op(s, op);
+        else if (kind == "membrane_tension_set") r = membrane_tension_set_op(s, op);
+        else if (kind == "cloth_copy") r = cloth_copy_op(s, op);
+        else if (kind == "cloth_repair_pass") r = cloth_repair_pass_op(s, op);
+        else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_cloth(r);
     }
     // v5 slice 14 — hair, fur & grooming intelligence.
     if (        kind == "groom_field_list" ||
@@ -9011,6 +9116,11 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             return fail("normal_strength: " + err);
         }
         Material& mat = s.materials[static_cast<size_t>(mi)];
+        // Copy the name: fail paths call doc.undo_once(), which
+        // restores the scene and invalidates `mat`/`tex` references;
+        // building the message from them afterwards is UB (exposed
+        // by the slice 15 Scene layout change).
+        const std::string mat_name = mat.name;
         const bool has_scale = op.contains("scale");
         const bool has_target = op.contains("target_mean_deg");
         if (has_scale == has_target) {
@@ -9054,14 +9164,15 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             if (mat.tex_normal < 0 ||
                 mat.tex_normal >= static_cast<int>(s.textures.size())) {
                 if (mutates) doc.undo_once();
-                return fail("normal_strength: material '" + mat.name +
+                return fail("normal_strength: material '" + mat_name +
                             "' has no normal map to solve a scale from; use "
                             "'scale' to set normal_scale directly");
             }
             const Texture& tex = s.textures[static_cast<size_t>(mat.tex_normal)];
+            const std::string tex_name = tex.name;
             if (tex.mime_type == "image/jpeg") {
                 if (mutates) doc.undo_once();
-                return fail("normal_strength: normal map '" + tex.name +
+                return fail("normal_strength: normal map '" + tex_name +
                             "' is JPEG, which kiln cannot decode; use 'scale' "
                             "to set normal_scale directly");
             }
@@ -9070,11 +9181,11 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             if (!measure_normal_strength(tex.bytes, 1.0, map_ns, merr)) {
                 if (mutates) doc.undo_once();
                 return fail("normal_strength: cannot measure normal map '" +
-                            tex.name + "': " + merr);
+                            tex_name + "': " + merr);
             }
             if (map_ns.mean_deg <= 0.0) {
                 if (mutates) doc.undo_once();
-                return fail("normal_strength: normal map '" + tex.name +
+                return fail("normal_strength: normal map '" + tex_name +
                             "' is flat (mean deviation 0 deg); scaling cannot "
                             "create detail that is not in the map");
             }
@@ -9093,7 +9204,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                 if (mutates) doc.undo_once();
                 return fail("normal_strength: even at scale ~0 the effective "
                             "mean deviation of '" +
-                            tex.name + "' is " + std::to_string(mean_at(1e-6)) +
+                            tex_name + "' is " + std::to_string(mean_at(1e-6)) +
                             " deg (texels pointing into the surface cannot be "
                             "scaled flat); target " + std::to_string(target) +
                             " deg is unreachable by scaling");

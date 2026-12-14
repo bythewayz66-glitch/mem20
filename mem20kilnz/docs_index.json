@@ -5,8 +5,8 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "938510a3ee85b4d548af98a5f950bf4a4b50f19ae41d82589813e73c97039277",
-   "lines": 145,
+   "sha256": "4fdfbfbcc8cfc462b8a072d39e8c72465ef2cdea45ce5febfbe09daaa57e4761",
+   "lines": 154,
    "sections": [
     {
      "level": 1,
@@ -433,8 +433,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "caa2790400c843050eaa06a5e27871583e7c89a3e5f09aaaf20d7e48f3ae2a74",
-   "lines": 1035,
+   "sha256": "db0de3c361ffe14642fd3f9a15c9f733b41c3b7fe041c24aad50087e006b1f26",
+   "lines": 1056,
    "sections": [
     {
      "level": 1,
@@ -738,8 +738,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "3a348f2d8add5d844ac54464ada792dbf26578ea25ea8cb49cf7c531a24a740d",
-   "lines": 532,
+   "sha256": "46a3a36268f55c9c35498f8cbd138e47a8c95eeec302eac20da17df2992ff463",
+   "lines": 543,
    "sections": [
     {
      "level": 1,
@@ -797,8 +797,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "13e90af0ab76661d7e077673bb71b191de991e24acc8c772761ce579460e2c33",
-   "lines": 8369,
+   "sha256": "0b8b9c29a431e0a0f5fb0476647e3af6e47b98f5c2871780e5815b55ee7313f6",
+   "lines": 8451,
    "sections": [
     {
      "level": 1,
@@ -1255,6 +1255,10 @@
     {
      "level": 2,
      "title": "v5 slice 10 \u2014 verification round 2 + deformation quality (Dec 14, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v5 slice 11 \u2014 manufacture / CAM (Dec 14, 2026)"
     }
    ]
   },
@@ -1440,8 +1444,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "473683161d2236d2e3b23baf84b5619f2f4d731e5658cc1457eb2fe075b27002",
-   "lines": 1276,
+   "sha256": "72816b144fbe4d33f4b1eb38dd660bdaa2b18611a348c3de344935cba599f656",
+   "lines": 1321,
    "sections": [
     {
      "level": 1,

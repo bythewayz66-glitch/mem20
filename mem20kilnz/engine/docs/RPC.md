@@ -1049,6 +1049,51 @@ radial/axial shape delta, reporting the trade in numbers.
 | `pose_stress_repair` | `target, angles` | `{"op":"pose_stress_repair"}` — stress test, sharpen worst joint's weight curve (exponent searched against the stress test), re-test; loss before/after. Mutating. |
 | `deform_repair_pass` | `target, iterations, strength` | `{"op":"deform_repair_pass"}` — weight repair + smooth + prune + corrective for the worst stress joint (stored at rest, corrective_apply reactivates); audit score before/after. Mutating. |
 
+**Manufacture / CAM (v5 slice 11, agent-native)**
+
+28 own-design ops (780 → 808). The printer-facing layer over the
+v4.0 manufacture check: named printer profiles (fdm_0.4, fdm_0.6,
+fdm_0.25, resin; `unit_mm` converts scene units, default 100)
+drive per-part printability evidence, orientation search over the
+24 axis rotations with a stated score, support planning and real
+generated support geometry, layer slicing measured as data,
+tolerance fit between mating parts with interpenetration depth,
+material/time estimates with the model stated in the result, and
+repairs (wall thicken, tolerance repair, split, scale-to-fit,
+nest, drain hole through the exact boolean, composite pass) that
+report before/after numbers and name every refusal.
+
+| op | arguments | example |
+|---|---|---|
+| `printability_report` | `target, targets, profile, unit_mm, min_wall_mm, max_overhang_fraction, allow_voids` | `{"op":"printability_report"}` — per-part printability evidence: manifold, wall min/median, overhang, voids, self-intersections, bed fit, named defects. Read-only. |
+| `printability_gate` | `target, targets, profile, max_overhang_fraction, allow_voids` | `{"op":"printability_gate"}` — pass/fail gate over printability with profile thresholds (default max overhang 0.3). Read-only. |
+| `overhang_report` | `target, profile, overhang_angle_deg` | `{"op":"overhang_report"}` — overhang area/fraction, base area, worst overhang faces with angle and height. Read-only. |
+| `wall_thickness_report` | `target, profile, min_wall_mm` | `{"op":"wall_thickness_report"}` — wall distribution percentiles, thin fraction, thinnest locations; sampled inward rays. Read-only. |
+| `void_report` | `target, profile` | `{"op":"void_report"}` — enclosed void shells/volume and drain-hole recommendation. Read-only. |
+| `min_feature_report` | `target, profile, nozzle_mm` | `{"op":"min_feature_report"}` — min edge/face/wall/dimension vs nozzle, edges below nozzle, findings named. Read-only. |
+| `bed_fit_report` | `target, profile, bed_mm` | `{"op":"bed_fit_report"}` — size vs bed with margins, scale-to-fit factor, footprint, height. Read-only. |
+| `print_orient_search` | `target, profile, top` | `{"op":"print_orient_search"}` — 24 axis rotations scored by stated formula (support volume, overhang, height, base); ranked options. Read-only. |
+| `support_plan` | `target, profile, spacing_mm, bed_y` | `{"op":"support_plan"}` — support grid columns under overhang cells: volume, contact area, max height, removal risk. Read-only. |
+| `slice_layer_report` | `target, profile, layer_mm` | `{"op":"slice_layer_report"}` — layer count, first/max/mean cross-section area, total perimeter, max islands, empty layers. Read-only. |
+| `slice_preview` | `target, profile, max_layers` | `{"op":"slice_preview"}` — bounded per-layer area/perimeter/islands as data. Read-only. |
+| `bridge_report` | `target, profile, max_bridge_mm` | `{"op":"bridge_report"}` — down-facing horizontal levels above base with span vs max bridge. Read-only. |
+| `tolerance_fit` | `a, b, target_clearance_mm, profile` | `{"op":"tolerance_fit"}` — mating-part sampled clearance with interpenetration depth; interference/too_tight/good/loose. Read-only. |
+| `material_estimate` | `target, profile, infill, include_supports` | `{"op":"material_estimate"}` — shell+infill+support volumes, grams, cost, filament length; model stated. Read-only. |
+| `print_time_estimate` | `target, profile, infill` | `{"op":"print_time_estimate"}` — extrusion path / resin exposure time estimate with stated model. Read-only. |
+| `print_compare` | `profiles, target` | `{"op":"print_compare"}` — compare printer profiles on grams/cost/time/wall/bed with stated score and recommendation. Read-only. |
+| `cam_audit` | `target, profile` | `{"op":"cam_audit"}` — scored checks: watertight, wall, overhang, voids, self-intersection, bed fit, base adhesion. Read-only. |
+| `print_orient_apply` | `target, rank, bed_y, profile` | `{"op":"print_orient_apply"}` — apply ranked orientation from print_orient_search, sit on bed; overhang/height/base before/after. Mutating. |
+| `print_lay_flat` | `target, bed_y, profile` | `{"op":"print_lay_flat"}` — rotate largest planar face down onto the bed; before/after numbers. Mutating. |
+| `support_generate` | `target, spacing_mm, gap_mm, name` | `{"op":"support_generate"}` — build real box-column support geometry in a named Support_<part> node. Mutating. |
+| `support_remove` | `target` | `{"op":"support_remove"}` — remove generated support nodes (all, or one part's). Mutating. |
+| `wall_thicken` | `target, to_mm, profile` | `{"op":"wall_thicken"}` — normal-offset thickening iterated against measured min wall; before/after. Mutating. |
+| `tolerance_repair` | `a, b, adjust, target_clearance_mm` | `{"op":"tolerance_repair"}` — scale adjustable part and re-measure clearance until it lands on target. Mutating. |
+| `print_split` | `target, axis, fraction, at, name_a, name_b` | `{"op":"print_split"}` — clip part into two capped halves along a plane; volume preservation reported. Mutating. |
+| `print_scale_to_fit` | `target, margin_mm, force, profile` | `{"op":"print_scale_to_fit"}` — uniform scale to fit bed with margin, sit on bed. Mutating. |
+| `part_nest` | `targets, gap_mm, bed_y, profile` | `{"op":"part_nest"}` — shelf-pack parts on the bed, all-or-nothing; bed utilization reported. Mutating. |
+| `void_drain_hole` | `target, radius_mm, axis, point` | `{"op":"void_drain_hole"}` — drill a drain hole through the exact solid boolean; void shells before/after. Mutating. |
+| `cam_repair_pass` | `target, a, b, drill_drains, profile` | `{"op":"cam_repair_pass"}` — scale-to-fit, thicken, orient, supports, optional drains and tolerance repair; defects before/after, refusals named. Mutating. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot

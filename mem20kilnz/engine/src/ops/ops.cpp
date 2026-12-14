@@ -28,6 +28,7 @@
 #include "../scene/declared.hpp"
 #include "../scene/lineage.hpp"
 #include "../scene/deform.hpp"
+#include "../scene/cam.hpp"
 #include "../scene/agentops.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
@@ -309,6 +310,13 @@ OpResult from_declared(const DeclaredResult& r) {
 }
 
 OpResult from_deform(const DeformResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+OpResult from_cam(const CamResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2626,6 +2634,38 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "corrective_remove" ||
         kind == "pose_stress_repair" ||
         kind == "deform_repair_pass") {
+        mutates = true;
+    }
+    // v5 slice 11 — manufacture / CAM.
+    if (        kind == "printability_report" ||
+        kind == "printability_gate" ||
+        kind == "overhang_report" ||
+        kind == "wall_thickness_report" ||
+        kind == "void_report" ||
+        kind == "min_feature_report" ||
+        kind == "bed_fit_report" ||
+        kind == "print_orient_search" ||
+        kind == "support_plan" ||
+        kind == "slice_layer_report" ||
+        kind == "slice_preview" ||
+        kind == "bridge_report" ||
+        kind == "tolerance_fit" ||
+        kind == "material_estimate" ||
+        kind == "print_time_estimate" ||
+        kind == "print_compare" ||
+        kind == "cam_audit") {
+        mutates = false;
+    } else if (        kind == "print_orient_apply" ||
+        kind == "print_lay_flat" ||
+        kind == "support_generate" ||
+        kind == "support_remove" ||
+        kind == "wall_thicken" ||
+        kind == "tolerance_repair" ||
+        kind == "print_split" ||
+        kind == "print_scale_to_fit" ||
+        kind == "part_nest" ||
+        kind == "void_drain_hole" ||
+        kind == "cam_repair_pass") {
         mutates = true;
     }
     // v5 slice 3 — agent protocol depth + domain verification.
@@ -11180,6 +11220,68 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_deform(r);
+    }
+    // v5 slice 11 — manufacture / CAM.
+    if (        kind == "printability_report" ||
+        kind == "printability_gate" ||
+        kind == "overhang_report" ||
+        kind == "wall_thickness_report" ||
+        kind == "void_report" ||
+        kind == "min_feature_report" ||
+        kind == "bed_fit_report" ||
+        kind == "print_orient_search" ||
+        kind == "support_plan" ||
+        kind == "slice_layer_report" ||
+        kind == "slice_preview" ||
+        kind == "bridge_report" ||
+        kind == "tolerance_fit" ||
+        kind == "material_estimate" ||
+        kind == "print_time_estimate" ||
+        kind == "print_compare" ||
+        kind == "cam_audit" ||
+        kind == "print_orient_apply" ||
+        kind == "print_lay_flat" ||
+        kind == "support_generate" ||
+        kind == "support_remove" ||
+        kind == "wall_thicken" ||
+        kind == "tolerance_repair" ||
+        kind == "print_split" ||
+        kind == "print_scale_to_fit" ||
+        kind == "part_nest" ||
+        kind == "void_drain_hole" ||
+        kind == "cam_repair_pass") {
+        CamResult r;
+        if (kind == "printability_report") r = printability_report_op(s, op);
+        else if (kind == "printability_gate") r = printability_gate_op(s, op);
+        else if (kind == "overhang_report") r = overhang_report_op(s, op);
+        else if (kind == "wall_thickness_report") r = wall_thickness_report_op(s, op);
+        else if (kind == "void_report") r = void_report_op(s, op);
+        else if (kind == "min_feature_report") r = min_feature_report_op(s, op);
+        else if (kind == "bed_fit_report") r = bed_fit_report_op(s, op);
+        else if (kind == "print_orient_search") r = print_orient_search_op(s, op);
+        else if (kind == "support_plan") r = support_plan_op(s, op);
+        else if (kind == "slice_layer_report") r = slice_layer_report_op(s, op);
+        else if (kind == "slice_preview") r = slice_preview_op(s, op);
+        else if (kind == "bridge_report") r = bridge_report_op(s, op);
+        else if (kind == "tolerance_fit") r = tolerance_fit_op(s, op);
+        else if (kind == "material_estimate") r = material_estimate_op(s, op);
+        else if (kind == "print_time_estimate") r = print_time_estimate_op(s, op);
+        else if (kind == "print_compare") r = print_compare_op(s, op);
+        else if (kind == "cam_audit") r = cam_audit_op(s, op);
+        else if (kind == "print_orient_apply") r = print_orient_apply_op(s, op);
+        else if (kind == "print_lay_flat") r = print_lay_flat_op(s, op);
+        else if (kind == "support_generate") r = support_generate_op(s, op);
+        else if (kind == "support_remove") r = support_remove_op(s, op);
+        else if (kind == "wall_thicken") r = wall_thicken_op(s, op);
+        else if (kind == "tolerance_repair") r = tolerance_repair_op(s, op);
+        else if (kind == "print_split") r = print_split_op(s, op);
+        else if (kind == "print_scale_to_fit") r = print_scale_to_fit_op(s, op);
+        else if (kind == "part_nest") r = part_nest_op(s, op);
+        else if (kind == "void_drain_hole") r = void_drain_hole_op(s, op);
+        else if (kind == "cam_repair_pass") r = cam_repair_pass_op(s, op);
+        else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_cam(r);
     }
     // v5 slice 3 — agent protocol depth + per-domain verification
     // triads. A failing op that applied nothing pops its undo

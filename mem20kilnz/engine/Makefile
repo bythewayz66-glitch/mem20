@@ -62,6 +62,7 @@ SRCS = \
   src/scene/declared.cpp \
   src/scene/lineage.cpp \
   src/scene/deform.cpp \
+  src/scene/cam.cpp \
   src/scene/agentops.cpp \
   src/scene/factory.cpp \
   src/scene/p8.cpp \

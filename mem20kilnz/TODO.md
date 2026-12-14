@@ -8366,3 +8366,85 @@ knows its target writes directly. Jesse's principle stands: the
   usage workflow `deform_twist_corrective` added (93 steps
   total executed, 0 failures). No scene layout change
   (correctives are shape keys), so no clean rebuild required.
+
+## v5 slice 11 — manufacture / CAM (Dec 14, 2026)
+
+- [x] **Printer profiles + printability evidence**: named profiles
+  (fdm_0.4/fdm_0.6/fdm_0.25/resin) with nozzle/layer/min-wall/bed/
+  density/cost, `unit_mm` conversion (default 100 mm per scene
+  unit), every threshold overridable, unknown profiles and
+  out-of-range values refused by name. `printability_report`/
+  `printability_gate` per part over the v4.0 manufacture check
+  (manifold, voids, self-intersections, sampled wall, overhang)
+  plus bed fit, defects named with measured vs required.
+  `overhang_report` (worst faces), `wall_thickness_report`
+  (percentiles/thin fraction/thinnest locations), `void_report`,
+  `min_feature_report` (vs nozzle), `bed_fit_report` (margins,
+  scale-to-fit factor).
+- [x] **Orientation + supports**: `print_orient_search` scores the
+  24 axis-aligned rotations by a stated formula (support volume
+  estimate, overhang fraction, height, base contact, bed penalty);
+  `print_orient_apply`/`print_lay_flat` place the part on the bed
+  with before/after numbers. `support_plan` grid columns under
+  overhang cells (volume/contact/max height/removal risk with the
+  risk model stated); `support_generate` builds real box-column
+  geometry in a `Support_<part>` node (excluded from part
+  resolution by default), `support_remove` deletes it.
+- [x] **Slicing as data**: `slice_layer_report`/`slice_preview`
+  measure layer cross-section area/perimeter/islands from
+  triangle/plane intersections at layer centres (100 mm cube:
+  500 layers, 10,000 mm2, 1 island, 0 empty). `bridge_report`
+  names down-facing horizontal levels and span vs max bridge
+  (joined table: 200 mm span flagged).
+- [x] **Tolerance fit**: `tolerance_fit` sampled surface clearance
+  with ray-parity interpenetration depth, classified
+  interference/too_tight/good/loose against a declared target;
+  `tolerance_repair` scales the adjustable part (socket detection
+  flips the sign) and re-measures until clearance lands.
+- [x] **Estimates**: `material_estimate`/`print_time_estimate`
+  with the shell+infill / extrusion-path / resin-exposure model
+  stated in the result; `print_compare` ranks profiles by a
+  stated score; `cam_audit` scored checks.
+- [x] **Repairs**: `wall_thicken` (normal offset iterated against
+  measured thickness), `print_split` (clipped capped halves,
+  volume preservation reported), `print_scale_to_fit`,
+  `part_nest` (shelf packing, all-or-nothing), `void_drain_hole`
+  (exact solid boolean drill; void shells 1 → 0, watertight),
+  `cam_repair_pass` (actions + named refusals, defects
+  before/after).
+- [x] **Acceptance** (`tests/test_v5_cam.py`, 13 tests): two-part
+  shell with pegs — gate catches the 0.5 mm shell wall vs 0.8 mm
+  minimum by name; `tolerance_fit` catches the 0.0998 mm peg
+  clearance vs 0.2 mm target as too_tight; `wall_thicken` lands
+  0.8000 mm and the gate passes; `tolerance_repair` lands
+  0.2002 mm, class good. Material estimate on a 100 mm cube:
+  volume 1,000,000 mm3 exact vs analytic, solid-print grams
+  1,240.0 = volume x PLA density. Named refusals: unknown
+  profile, unknown target, infill out of range, missing supports.
+- Honest limits: wall thickness is sampled at triangle centroids
+  (a wall thinner than centroid spacing can hide; sample count
+  reported); support columns are grid boxes, not tree/organic
+  supports, and contact is at centroid height minus gap;
+  orientation search is axis-aligned rotations only; tolerance
+  clearance is sampled (vertices + centroids, capped) with
+  ray-parity penetration, not exact distance fields; split caps
+  are centroid fans, exact for star-shaped sections with volume
+  preservation reported; estimates are stated models, not a
+  slicer's toolpath; CAM placement ops need unparented nodes and
+  mesh repairs refuse shared/skinned meshes by name.
+- [x] **Counts.** 28 new own-design ops, 780 → 808; AI-only
+  510 → 538 of 1,000 (basis in `tools/gen_machine_docs.py`,
+  features.json classifies exactly the 28 new ops AI-only, no
+  pre-existing classification flipped); V1 no-verb count stays 42
+  (same-name DSL verbs for all 28); opset
+  `1:808:fnv1a:58a855a14b72032b`; schema coverage 760 generic +
+  48 with tables. MCP entry `kilnz_cam`; usage workflow
+  `print_shell_with_pegs` added (111 steps total executed,
+  0 failures). No scene layout change (supports are ordinary
+  mesh nodes, settings are op parameters), so no clean rebuild
+  required. Verified Dec 14, 2026: build 0 warnings, op sync
+  green at 808, vision gates green (V1 no-verb 42), doc sync
+  green (538/808), P16 PASS 8/8, usage 111 steps 0 failures,
+  full pytest 1617 passed, 8 skipped (first run 1615 passed with
+  2 stale opset-hash pins in test_proto.py; fixed and rerun
+  green).

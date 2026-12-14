@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **780 ops** on the C++ kernel, with an automated drift guard
+- **808 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,12 +42,13 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (510 of 780 total after v5 slice 10, Dec 14, 2026). Stripe
-  marketplace moved to v10 (Jesse, Dec 12, 2026); v5 slices 2-10
+  (538 of 808 total after v5 slice 11, Dec 14, 2026). Stripe
+  marketplace moved to v10 (Jesse, Dec 12, 2026); v5 slices 2-11
   (reference library/OCR, protocol/verification, refinement, UV
   flow, material transmission, surface detail fields, intent &
   planning, provenance depth + collaboration merge, verification
-  round 2 + deformation quality) landed at this writing.
+  round 2 + deformation quality, manufacture/CAM) landed at this
+  writing.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
   without loss. 17 fixtures are covered; malformed files are rejected with a
   reason rather than crashing.
@@ -572,6 +573,26 @@ not a roadmap.
   shape gain are searched against measured posed volume. 28 new
   own-design ops, 752 → 780 (AI-only 482 → 510 of 1,000).
   Evidence in `tests/test_v5_deform.py`.
+- **Manufacture / CAM (v5 slice 11):** the model leaves the screen.
+  Named printer profiles (`fdm_0.4`/`fdm_0.6`/`fdm_0.25`/`resin`,
+  `unit_mm` converts scene units) drive per-part printability
+  evidence (`printability_report`/`printability_gate`: manifold,
+  wall-thickness distribution, overhang, enclosed voids, minimum
+  feature vs nozzle, bed fit — defects named), orientation search
+  over the 24 axis rotations with a stated score
+  (`print_orient_search`/`print_orient_apply`/`print_lay_flat`),
+  support planning and real generated support columns with removal
+  risk (`support_plan`/`support_generate`/`support_remove`), layer
+  slicing measured as data (`slice_layer_report`/`slice_preview`/
+  `bridge_report`), tolerance fit between mating parts with
+  interpenetration depth (`tolerance_fit`/`tolerance_repair`),
+  material/time estimates with the model stated in the result
+  (`material_estimate`/`print_time_estimate`/`print_compare`), and
+  repairs with before/after numbers (`wall_thicken`, `print_split`,
+  `print_scale_to_fit`, `part_nest`, `void_drain_hole` through the
+  exact solid boolean, `cam_repair_pass`, `cam_audit`). 28 new
+  own-design ops, 780 → 808 (AI-only 510 → 538 of 1,000).
+  Evidence in `tests/test_v5_cam.py`.
 - **Agent protocol depth + domain verification (v5 slice 3):**
   session handoff/resume with verifiable state digest
   (`session_handoff`/`session_resume`/`session_digest`), open

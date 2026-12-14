@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **780 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **808 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -431,6 +431,17 @@ against measured volume. 28 new own-design ops; 752 → 780,
 AI-only 482 → 510, V1 no-verb count stays 42. Measured in
 `tests/test_v5_deform.py`. See the v5 slice 10 section in
 `TODO.md`.
+
+v5 slice 11 (manufacture / CAM) is built on branch
+`kilnz-v5-slice11-cam` (base `d76bba3`): printer profiles
+(fdm_0.4/fdm_0.6/fdm_0.25/resin, unit_mm conversion) driving
+printability evidence per part, orientation search over 24 axis
+rotations, support plan/generate/remove, layer slicing as data,
+tolerance fit/repair, material/time estimates with stated models,
+wall thicken/split/scale-to-fit/nest/drain-hole/repair pass with
+before/after numbers. 28 new own-design ops; 780 → 808, AI-only
+510 → 538, V1 no-verb count stays 42. Measured in
+`tests/test_v5_cam.py`. See the v5 slice 11 section in `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

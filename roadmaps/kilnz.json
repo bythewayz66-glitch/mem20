@@ -168,6 +168,12 @@
    "name": "v5 slice 10 \u2014 verification round 2 + deformation quality",
    "status": "built_on_branch_kilnz_v5_slice10_deform",
    "description": "Deep verification past slice-3 triads (verify_rig_deep per-bone influence census, verify_anim_deep curve continuity/overshoot/loop seam, verify_material_deep energy conservation, verify_physics_deep tetrahedral mass/inertia/COM), deformation measurement (deform_quality/volume/stretch posed-vs-rest, deform_twist_report candy-wrapper cross-sections, pose_stress_test worst joint), skin weight instruments (audit/repair/smooth/prune/transfer/mirror with before/after), correctives (deform_correct weight-curve sharpening incl. snap limit + radial/axial shape delta, gain searched against measured posed volume; volume_restore, relax, corrective apply/remove, stress repair, repair pass, gate/audit). 28 own-design ops, 752->780, AI-only 482->510 of 1000. Acceptance: 180-degree limb twist volume loss measured and cut by more than half; planted bad weights caught by name and repaired (tests/test_v5_deform.py)."
+  },
+  {
+   "id": "v5-slice11-cam",
+   "name": "v5 slice 11 \u2014 manufacture / CAM",
+   "status": "built_on_branch_kilnz_v5_slice11_cam",
+   "description": "Printer profiles (fdm_0.4/fdm_0.6/fdm_0.25/resin, unit_mm conversion) driving printability evidence per part (printability_report/gate, overhang/wall/void/min-feature/bed-fit reports), orientation search over 24 axis rotations with stated score plus apply/lay-flat, support plan/generate/remove with removal risk, layer slicing as data (slice_layer_report/slice_preview/bridge_report), tolerance fit with interpenetration depth and repair, material/time estimates with stated models and profile compare, repairs with before/after (wall_thicken, print_split, print_scale_to_fit, part_nest, void_drain_hole via exact boolean, cam_repair_pass, cam_audit). 28 own-design ops, 780->808, AI-only 510->538 of 1000. Acceptance: two-part shell with pegs - gate catches 0.5mm wall vs 0.8mm minimum and 0.1mm peg clearance vs 0.2mm target by name, repairs fix both, estimate volume matches analytic (tests/test_v5_cam.py)."
   }
  ],
  "created": "1789604765.3759632"

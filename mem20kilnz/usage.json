@@ -1048,6 +1048,190 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "print_shell_with_pegs",
+   "goal": "two-part shell with pegs: gate catches thin wall and tight peg, repairs fix both, estimate and slice the result",
+   "steps": [
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "ShellBottom",
+      "size": [
+       2.0,
+       0.005,
+       2.0
+      ],
+      "translation": [
+       0,
+       0.0025,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cylinder",
+      "name": "Peg",
+      "size": [
+       0.2,
+       0.3,
+       0.2
+      ],
+      "segments": 48,
+      "translation": [
+       0,
+       0.15,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "solid_create",
+      "primitive": "cylinder",
+      "name": "SockOut",
+      "size": [
+       0.4,
+       0.3,
+       0.4
+      ],
+      "segments": 48
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "solid_create",
+      "primitive": "cylinder",
+      "name": "SockIn",
+      "size": [
+       0.202,
+       0.4,
+       0.202
+      ],
+      "segments": 48
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "solid_boolean",
+      "mode": "difference",
+      "a": "SockOut",
+      "b": "SockIn",
+      "name": "SocketSolid"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "solid_tessellate",
+      "solid": "SocketSolid",
+      "target": "Socket"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "move",
+      "target": "Socket",
+      "translation": [
+       0,
+       0.15,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "printability_gate",
+      "target": "ShellBottom"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "wall_thickness_report",
+      "target": "ShellBottom"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "tolerance_fit",
+      "a": "Peg",
+      "b": "Socket",
+      "target_clearance_mm": 0.2
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "wall_thicken",
+      "target": "ShellBottom"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "tolerance_repair",
+      "a": "Peg",
+      "b": "Socket",
+      "target_clearance_mm": 0.2
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "printability_gate",
+      "target": "ShellBottom"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "tolerance_fit",
+      "a": "Peg",
+      "b": "Socket",
+      "target_clearance_mm": 0.2
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "slice_layer_report",
+      "target": "ShellBottom"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "material_estimate",
+      "target": "ShellBottom"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "print_time_estimate",
+      "target": "ShellBottom"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "cam_audit",
+      "target": "ShellBottom"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

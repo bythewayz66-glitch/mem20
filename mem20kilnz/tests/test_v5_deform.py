@@ -49,8 +49,8 @@ def _limb(kiln, primitive="sphere"):
     kiln.op({"op": "skin", "bones": ["Lower", "Upper"], "falloff": 1.0})
 
 
-def test_op_surface_is_780(kiln):
-    assert kiln.ping()["ops"] == 780
+def test_op_surface_is_808(kiln):
+    assert kiln.ping()["ops"] == 808
     names = kiln.op_names()
     for name in DEFORM_OPS:
         assert name in names

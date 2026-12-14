@@ -2,6 +2,15 @@
 
 ## v5 in progress (Dec 12, 2026)
 
+- Slice 11: manufacture / CAM (28 ops, 780 → 808, AI-only
+  510 → 538 of 1,000). Printer profiles (fdm_0.4/fdm_0.6/
+  fdm_0.25/resin) driving printability evidence per part,
+  orientation search over 24 axis rotations, support
+  plan/generate/remove, layer slicing as data, tolerance
+  fit/repair, material/time estimates with stated models, wall
+  thicken/split/scale-to-fit/nest/drain-hole/repair pass.
+  Acceptance in `tests/test_v5_cam.py`.
+
 - Slice 10: verification round 2 + deformation quality (28 ops,
   752 → 780, AI-only 482 → 510 of 1,000). Deep verification
   (per-bone influence, curve continuity/overshoot, material energy

@@ -18,6 +18,7 @@ Tools:
 - ``kilnz_intent`` — run a v5 slice 8 intent & planning op in the engine
 - ``kilnz_lineage`` — run a v5 slice 9 provenance/merge op in the engine
 - ``kilnz_deform`` — run a v5 slice 10 verification/deformation op in the engine
+- ``kilnz_cam`` — run a v5 slice 11 manufacture/CAM op in the engine
 
 The import is lazy and guarded: a host that has not installed the kiln still
 gets ``kilnz_status`` reporting the absence, rather than a server that fails to
@@ -313,6 +314,37 @@ class KilnzToolsMixin:
                 "properties": {
                     "op": {"type": "string",
                            "description": "Verification/deformation op name"},
+                    "params": {"type": "object", "default": {},
+                               "description": "Op arguments"},
+                    "setup_ops": {"type": "array", "default": [],
+                                  "items": {"type": "object"},
+                                  "description": "Ops that build the scene first"},
+                },
+                "required": ["op"],
+            },
+        )
+
+        self.tools["kilnz_cam"] = mt.Tool(
+            name="kilnz_cam",
+            title="Manufacture / CAM Op",
+            description=(
+                "Run one v5 slice 11 manufacture/CAM op "
+                "(printability_gate, print_orient_search, support_plan, "
+                "slice_layer_report, tolerance_fit, material_estimate, "
+                "wall_thicken, tolerance_repair, cam_repair_pass, and "
+                "the rest of the 28-op family) in the kiln engine. "
+                "Printer profiles (fdm_0.4/fdm_0.6/fdm_0.25/resin) "
+                "drive measured printability evidence, orientation "
+                "search, support generation, layer slicing as data, "
+                "tolerance fit and repairs with before/after numbers. "
+                "setup_ops build the scene first; params are the "
+                "op's arguments."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "op": {"type": "string",
+                           "description": "Manufacture/CAM op name"},
                     "params": {"type": "object", "default": {},
                                "description": "Op arguments"},
                     "setup_ops": {"type": "array", "default": [],
@@ -679,6 +711,68 @@ class KilnzToolsMixin:
                 "ok": False,
                 "error": f"unknown verification/deformation op {op_name!r}",
                 "known": list(self.DEFORM_OPS),
+            }, indent=2)
+        project = os.path.join(_REPO_ROOT, "mem20kilnz")
+        if project not in sys.path:
+            sys.path.insert(0, project)
+        from mem20kilnz import engine as _engine  # type: ignore[import-not-found]
+        from mem20kilnz.errors import OpFailed  # type: ignore[import-not-found]
+        from mem20kilnz.rpc import Kiln  # type: ignore[import-not-found]
+
+        kiln = Kiln(str(_engine.binary_path()))
+        try:
+            for setup in args.get("setup_ops") or []:
+                kiln.op(setup)
+            params = dict(args.get("params") or {})
+            params["op"] = op_name
+            result = kiln.op(params)
+        except OpFailed as exc:
+            return json.dumps({"ok": False, "op": op_name,
+                               "error": str(exc)}, indent=2)
+        finally:
+            kiln.close()
+        return json.dumps({"ok": True, "op": op_name,
+                           "result": result}, indent=2)
+
+    #: v5 slice 11 manufacture / CAM ops via MCP.
+    CAM_OPS = (
+        "printability_report",
+        "printability_gate",
+        "overhang_report",
+        "wall_thickness_report",
+        "void_report",
+        "min_feature_report",
+        "bed_fit_report",
+        "print_orient_search",
+        "support_plan",
+        "slice_layer_report",
+        "slice_preview",
+        "bridge_report",
+        "tolerance_fit",
+        "material_estimate",
+        "print_time_estimate",
+        "print_compare",
+        "cam_audit",
+        "print_orient_apply",
+        "print_lay_flat",
+        "support_generate",
+        "support_remove",
+        "wall_thicken",
+        "tolerance_repair",
+        "print_split",
+        "print_scale_to_fit",
+        "part_nest",
+        "void_drain_hole",
+        "cam_repair_pass",
+    )
+
+    async def _kilnz_cam(self, args: Dict[str, Any]) -> str:
+        op_name = args.get("op", "")
+        if op_name not in self.CAM_OPS:
+            return json.dumps({
+                "ok": False,
+                "error": f"unknown manufacture/CAM op {op_name!r}",
+                "known": list(self.CAM_OPS),
             }, indent=2)
         project = os.path.join(_REPO_ROOT, "mem20kilnz")
         if project not in sys.path:

@@ -2,9 +2,9 @@
  "schema": "kilnz.features/1",
  "audience": "agents only",
  "generated_by": "tools/gen_machine_docs.py",
- "op_count": 780,
- "ai_only_measured_count": 510,
- "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780; per-op table not in repo",
+ "op_count": 808,
+ "ai_only_measured_count": 538,
+ "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808; per-op table not in repo",
  "ai_only_north_star": 1000,
  "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
  "ops": [
@@ -8480,6 +8480,232 @@
    "op": "deform_repair_pass",
    "family": "Verification round 2 + deformation quality (v5 slice 10, agent-native)",
    "dsl_verb": "deform_repair_pass",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "printability_report",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "printability_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "printability_gate",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "printability_gate",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "overhang_report",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "overhang_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "wall_thickness_report",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "wall_thickness_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "void_report",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "void_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "min_feature_report",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "min_feature_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "bed_fit_report",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "bed_fit_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "print_orient_search",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "print_orient_search",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "support_plan",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "support_plan",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "slice_layer_report",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "slice_layer_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "slice_preview",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "slice_preview",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "bridge_report",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "bridge_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "tolerance_fit",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "tolerance_fit",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "material_estimate",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "material_estimate",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "print_time_estimate",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "print_time_estimate",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "print_compare",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "print_compare",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cam_audit",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "cam_audit",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "print_orient_apply",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "print_orient_apply",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "print_lay_flat",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "print_lay_flat",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "support_generate",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "support_generate",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "support_remove",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "support_remove",
+   "parameters": [
+    "target"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "wall_thicken",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "wall_thicken",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "tolerance_repair",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "tolerance_repair",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "print_split",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "print_split",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "print_scale_to_fit",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "print_scale_to_fit",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "part_nest",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "part_nest",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "void_drain_hole",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "void_drain_hole",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "cam_repair_pass",
+   "family": "Manufacture / CAM (v5 slice 11, agent-native)",
+   "dsl_verb": "cam_repair_pass",
    "parameters": [],
    "ai_only_family_classification": true,
    "documented_in_rpc_table": true

@@ -265,6 +265,7 @@ Each op is an object with field "op". Supported ops:
 - Intent & planning (v5 slice 8): intent_declare/intent_preset_apply (creature/vehicle/prop) store versioned declared intent (parts, proportions, materials, style, quality) in scene JSON; plan_build derives an ordered op plan with expected measurement per step and named gaps, plan_next/plan_coverage track it; intent_check/intent_diff/intent_gate/intent_score grade the model per constraint with measured/target/deviation; proportion_target_set/proportion_report/proportion_correct declare and fix ratios; style_fingerprint/style_compare/style_capture/style_match measure and match a named style vector for cast consistency; intent_repair_pass fixes missing parts/materials/proportions with score before/after. Declare what it should be, then prove it.
 - Provenance & merge (v5 slice 9): provenance_query/provenance_timeline/part_history/actor_report/provenance_why/provenance_chain answer who/when/why from the journal in bounded pages; provenance_annotate records actor+reason; snapshot_create/branch_scene store named scene states, branch_checkout/snapshot_restore load them; scene_diff/snapshot_compare/history_diff report semantic per-field changes with measured deltas; merge_preview/merge_scenes three-way merge two agents' edits from a common base with named measured conflicts, merge_resolve/merge_abort finish or drop a held merge, merge_history lists completed merges; replay_verify proves the journal rebuilds the live scene hash-for-hash; audit_model/audit_record give the one-call provenance+intent+quality+replay report. Never merge blind: preview first, resolve conflicts by name.
 - Verification round 2 + deformation (v5 slice 10): verify_rig_deep/verify_anim_deep/verify_material_deep/verify_physics_deep measure per-bone influence, curve continuity/overshoot, material energy conservation, mesh mass/inertia; skin_weight_audit/weight_gradient_report name bad sums, orphans and sharp weight edges, skin_weight_repair/smooth/prune/transfer and weight_mirror fix them with before/after numbers; deform_quality_report/deform_volume_report/deform_stretch_map measure posed-vs-rest volume, area and edge stretch; deform_twist_report exposes candy-wrapper collapse per cross-section, pose_stress_test finds the worst joint under extreme rotations, deform_correct builds a corrective shape key with gain searched against measured volume; deform_gate/deform_audit/deform_repair_pass gate and repair the whole deformation state.
+- Manufacture / CAM (v5 slice 11): printer profiles (fdm_0.4/fdm_0.6/fdm_0.25/resin, unit_mm converts scene units) drive printability_report/printability_gate (manifold, wall distribution, overhang, voids, min feature, bed fit per part, defects named), overhang_report/wall_thickness_report/void_report/min_feature_report/bed_fit_report measure each failure mode; print_orient_search scores the 24 axis rotations by a stated formula, print_orient_apply/print_lay_flat place the part on the bed; support_plan/support_generate/support_remove plan and build real support columns with removal risk; slice_layer_report/slice_preview measure layer cross-sections as data, bridge_report names unsupported spans; tolerance_fit measures mating-part clearance with interpenetration depth, tolerance_repair scales the adjustable part and re-measures; material_estimate/print_time_estimate/print_compare state their model; wall_thicken/print_split/print_scale_to_fit/part_nest/void_drain_hole/cam_repair_pass repair with before/after numbers. A model that cannot be printed is not finished.
 - Surface detail fields (v5 slice 7): detail_field_create/detail_preset_apply (elephant_wrinkle/giraffe_spots/fish_scales/feather_coat/fur_coat/zebra_stripes) bind procedural wrinkle/scale/feather/spot/fur/stripe patterns to parts with a declared world feature size; pattern_scale_check/detail_density_report measure pattern world-scale variance across parts (spots must not shrink on the neck); detail_flow_report scores detail direction against surface contour (wrinkle must follow the bend); detail_scale_equalize/detail_flow_align/detail_wear_blend/detail_repair_pass repair with before/after numbers; detail_coverage_report/detail_probe/detail_seam_report/detail_kind_report/surface_relief_measure/detail_wear_report/detail_field_list/detail_field_inspect/detail_compare/detail_audit/detail_gate complete measurement; detail_field_remove/detail_field_set/detail_target_set/detail_scale_set/detail_copy/detail_blend author fields; surface_relief_bake/detail_texture_bake bake relief normal maps and pattern textures. Detail is a field bound to contour, not a flat texture.
 - Agent protocol depth (v5 slice 3): session_handoff/session_resume/session_digest hand a session between agents with a verifiable state digest; txn_begin/txn_apply/txn_commit/txn_rollback open transaction groups built across calls; idem_apply/idem_receipt give conflict-detecting idempotency with a receipt chain; cap_negotiate turns declared needs into a proceed/degraded/blocked verdict; work_submit/work_run/work_status queue plan steps with per-step verdicts; presence_heartbeat/touch_conflicts warn before two agents touch the same object. Per-domain verification triads verify_rig_*/verify_anim_*/verify_material_*/verify_physics_*/verify_seq_* (check/gate/repair) measure defects, gate on thresholds, and apply named bounded repairs.
 
@@ -4398,6 +4399,43 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         if (t.size() >= 2) op["target"] = t[1];
         if (t.size() >= 3) op["bone"] = t[2];
         if (t.size() >= 4 && is_number(t[3])) op["angle"] = to_f(t[3]);
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // v5 slice 11 — manufacture / CAM.
+    // Verbs take target (and second part) as first arguments; full
+    // forms via JSON-RPC.
+    if (c == "printability_report" ||
+        c == "printability_gate" ||
+        c == "overhang_report" ||
+        c == "wall_thickness_report" ||
+        c == "void_report" ||
+        c == "min_feature_report" ||
+        c == "bed_fit_report" ||
+        c == "print_orient_search" ||
+        c == "support_plan" ||
+        c == "slice_layer_report" ||
+        c == "slice_preview" ||
+        c == "bridge_report" ||
+        c == "tolerance_fit" ||
+        c == "material_estimate" ||
+        c == "print_time_estimate" ||
+        c == "print_compare" ||
+        c == "cam_audit" ||
+        c == "print_orient_apply" ||
+        c == "print_lay_flat" ||
+        c == "support_generate" ||
+        c == "support_remove" ||
+        c == "wall_thicken" ||
+        c == "tolerance_repair" ||
+        c == "print_split" ||
+        c == "print_scale_to_fit" ||
+        c == "part_nest" ||
+        c == "void_drain_hole" ||
+        c == "cam_repair_pass") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["target"] = t[1];
+        if (t.size() >= 3) op["other"] = t[2];
         ops = nlohmann::json::array({op});
         return true;
     }

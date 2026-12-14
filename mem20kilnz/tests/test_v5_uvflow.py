@@ -37,9 +37,9 @@ def _animal(kiln):
              "translation": [1.25, 1.8, 0], "albedo": [0.92, 0.92, 0.92]})
 
 
-def test_op_surface_is_752(kiln):
+def test_op_surface_is_780(kiln):
     # 640 + 28 v5 slice 6 transmission ops.
-    assert kiln.ping()["ops"] == 752
+    assert kiln.ping()["ops"] == 780
 
 
 def test_flow_report_and_pattern_check_measure_breaks(kiln):

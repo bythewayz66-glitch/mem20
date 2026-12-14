@@ -17,6 +17,7 @@ Tools:
 - ``kilnz_detail`` — run a v5 slice 7 surface-detail-field op in the engine
 - ``kilnz_intent`` — run a v5 slice 8 intent & planning op in the engine
 - ``kilnz_lineage`` — run a v5 slice 9 provenance/merge op in the engine
+- ``kilnz_deform`` — run a v5 slice 10 verification/deformation op in the engine
 
 The import is lazy and guarded: a host that has not installed the kiln still
 gets ``kilnz_status`` reporting the absence, rather than a server that fails to
@@ -279,6 +280,39 @@ class KilnzToolsMixin:
                 "properties": {
                     "op": {"type": "string",
                            "description": "Provenance/merge op name"},
+                    "params": {"type": "object", "default": {},
+                               "description": "Op arguments"},
+                    "setup_ops": {"type": "array", "default": [],
+                                  "items": {"type": "object"},
+                                  "description": "Ops that build the scene first"},
+                },
+                "required": ["op"],
+            },
+        )
+
+        self.tools["kilnz_deform"] = mt.Tool(
+            name="kilnz_deform",
+            title="Verification & Deformation Op",
+            description=(
+                "Run one v5 slice 10 verification round 2 + "
+                "deformation quality op (verify_rig_deep, "
+                "verify_anim_deep, verify_material_deep, "
+                "verify_physics_deep, skin_weight_audit, "
+                "deform_twist_report, pose_stress_test, "
+                "deform_correct, deform_gate, deform_audit, "
+                "deform_repair_pass, and the rest of the 28-op "
+                "family) in the kiln engine. Deep verification and "
+                "deformation measured in numbers: posed-vs-rest "
+                "volume loss, candy-wrapper collapse, correctives "
+                "with gain searched against measured volume. "
+                "setup_ops build the scene first; params are the "
+                "op's arguments."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "op": {"type": "string",
+                           "description": "Verification/deformation op name"},
                     "params": {"type": "object", "default": {},
                                "description": "Op arguments"},
                     "setup_ops": {"type": "array", "default": [],
@@ -583,6 +617,68 @@ class KilnzToolsMixin:
                 "ok": False,
                 "error": f"unknown provenance/merge op {op_name!r}",
                 "known": list(self.LINEAGE_OPS),
+            }, indent=2)
+        project = os.path.join(_REPO_ROOT, "mem20kilnz")
+        if project not in sys.path:
+            sys.path.insert(0, project)
+        from mem20kilnz import engine as _engine  # type: ignore[import-not-found]
+        from mem20kilnz.errors import OpFailed  # type: ignore[import-not-found]
+        from mem20kilnz.rpc import Kiln  # type: ignore[import-not-found]
+
+        kiln = Kiln(str(_engine.binary_path()))
+        try:
+            for setup in args.get("setup_ops") or []:
+                kiln.op(setup)
+            params = dict(args.get("params") or {})
+            params["op"] = op_name
+            result = kiln.op(params)
+        except OpFailed as exc:
+            return json.dumps({"ok": False, "op": op_name,
+                               "error": str(exc)}, indent=2)
+        finally:
+            kiln.close()
+        return json.dumps({"ok": True, "op": op_name,
+                           "result": result}, indent=2)
+
+    #: v5 slice 10 verification round 2 + deformation ops via MCP.
+    DEFORM_OPS = (
+        "verify_rig_deep",
+        "verify_anim_deep",
+        "verify_material_deep",
+        "verify_physics_deep",
+        "skin_weight_audit",
+        "weight_gradient_report",
+        "deform_quality_report",
+        "deform_volume_report",
+        "deform_stretch_map",
+        "deform_twist_report",
+        "deform_joint_report",
+        "pose_stress_test",
+        "deform_compare",
+        "corrective_list",
+        "deform_gate",
+        "deform_audit",
+        "skin_weight_repair",
+        "skin_weight_smooth",
+        "skin_weight_prune",
+        "skin_weight_transfer",
+        "weight_mirror",
+        "deform_correct",
+        "deform_volume_restore",
+        "deform_relax",
+        "corrective_apply",
+        "corrective_remove",
+        "pose_stress_repair",
+        "deform_repair_pass",
+    )
+
+    async def _kilnz_deform(self, args: Dict[str, Any]) -> str:
+        op_name = args.get("op", "")
+        if op_name not in self.DEFORM_OPS:
+            return json.dumps({
+                "ok": False,
+                "error": f"unknown verification/deformation op {op_name!r}",
+                "known": list(self.DEFORM_OPS),
             }, indent=2)
         project = os.path.join(_REPO_ROOT, "mem20kilnz")
         if project not in sys.path:

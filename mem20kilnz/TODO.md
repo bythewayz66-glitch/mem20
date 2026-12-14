@@ -8302,3 +8302,67 @@ knows its target writes directly. Jesse's principle stands: the
   to Playto. Note: host replacement removed libassimp-dev/
   tesseract and the azure apt mirror stalled; archive.ubuntu.com
   restored both (assimp 5.3.1, tesseract 5.3.4).
+
+## v5 slice 10 — verification round 2 + deformation quality (Dec 14, 2026)
+
+- [x] **Deep verification**: `verify_rig_deep` (per-bone influenced/
+  dominant verts, total/mean/max weight, entropy, bone length vs
+  child distance, orphan bones named), `verify_anim_deep` (velocity
+  jump at keys, Hermite overshoot past key values, loop seam),
+  `verify_material_deep` (diffuse+specular+transmitted energy
+  budget worst channel, opacity+transmission and metallic+SSS
+  findings), `verify_physics_deep` (tetrahedral volume/COM/inertia
+  diagonal/radius of gyration, implied-density plausibility,
+  watertight/winding findings). Extends the slice-3 triads, does
+  not duplicate them.
+- [x] **Deformation measurement**: posed-vs-rest volume/area/edge
+  stretch (`deform_quality_report`/`deform_volume_report`/
+  `deform_stretch_map`), candy-wrapper twist collapse per
+  cross-section bin along the bone axis (`deform_twist_report`),
+  per-joint weighted displacement (`deform_joint_report`), pose
+  stress test over extreme rotations naming the worst joint
+  (`pose_stress_test`), current-vs-simulated compare, gate/audit.
+- [x] **Skin weight instruments**: audit (bad sums, orphans,
+  negatives, over-one, duplicate slots, bad joint refs, gradient
+  worst edges), repair (orphans to nearest joint), Laplacian
+  smooth with measured gradient, prune, nearest-vertex transfer,
+  L/R mirror by joint-name suffix.
+- [x] **Correctives**: `deform_correct` searches weight-curve
+  exponent (snap limit included — the exact w=0.5 blend ring is
+  the fixed point of every finite exponent and the centre of
+  candy-wrapper collapse; no pre-skin shape delta can fix it
+  because the averaged rotation annihilates radial offsets) plus
+  radial/axial shape delta gain against measured posed volume.
+  `deform_volume_restore`, `deform_relax` (Taubin),
+  `corrective_apply`/`corrective_remove`/`corrective_list`,
+  `pose_stress_repair`, `deform_repair_pass` (corrective stored
+  at rest, `corrective_apply` reactivates pose+shape).
+- [x] **Acceptance** (`tests/test_v5_deform.py`, 8 tests):
+  elongated-sphere limb twisted 180° about the bone axis: volume
+  loss 0.1441, min section ratio 0.4495; `deform_correct` cuts
+  loss to 0.0647 (more than half). Cylinder limb: candy-wrapper
+  section ratio ~0, loss 0.6667 → 0.3333 after correction.
+  Planted bad weights (bad sum, orphan, negative/over-one,
+  duplicate slot) caught by name in audit, all zero after repair.
+  Physics deep: mass = volume × density exact, inertia ordering
+  correct for a limb, implausible implied density named.
+- Honest limits: deformation measured on base mesh positions
+  (modifier stack not evaluated, same as lenses/refine);
+  cross-section bins are vertex samples, coarse meshes alias;
+  corrective weight sharpening trades a sharper weight transition
+  (gradient reported) for volume preservation and permanently
+  rewrites that bone's weights; shape delta is pre-skin, so its
+  effect is pose-dependent and `corrective_apply` must set value
+  with the pose; material energy budget is the analytic
+  diffuse/specular/transmitted split, not a render integration;
+  physics inertia assumes uniform density and a closed mesh
+  (open meshes named, integral approximate).
+- [x] **Counts.** 28 new own-design ops, 752 → 780; AI-only
+  482 → 510 of 1,000 (basis in `tools/gen_machine_docs.py`,
+  features.json classifies exactly the 28 new ops AI-only);
+  V1 no-verb count stays 42 (same-name DSL verbs for all 28);
+  opset `1:780:fnv1a:4a8c7481be3a196e`; schema coverage
+  732 generic + 48 with tables. MCP entry `kilnz_deform`;
+  usage workflow `deform_twist_corrective` added (93 steps
+  total executed, 0 failures). No scene layout change
+  (correctives are shape keys), so no clean rebuild required.

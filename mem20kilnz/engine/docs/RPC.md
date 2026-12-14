@@ -1003,6 +1003,52 @@ this merge compares resulting state semantically.
 | `audit_model` | `replay` | `{"op":"audit_model"}` — one-call audit: provenance, intent conformance, quality counts, branch/merge state, replay verdict, scored checks. Read-only. |
 | `audit_record` | `actor, reason, replay` | `{"op":"audit_record"}` — audit_model stored into provenance state. Mutating. |
 
+
+**Verification round 2 + deformation quality (v5 slice 10, agent-native)**
+
+28 own-design ops (752 → 780). Deep verification past the
+slice-3 triads (per-bone influence, curve continuity, material
+energy, mesh mass/inertia) and deformation quality as measured
+instruments: posed-vs-rest volume/area/stretch, candy-wrapper
+twist collapse per cross-section, pose stress test, skin weight
+audit/repair/smooth/prune/transfer/mirror, and correctives whose
+gain is searched against measured volume. Linear-blend skinning
+collapses the w=0.5 blend zone under a 180-degree twist and no
+pre-skin shape delta can fix those vertices, so deform_correct
+sharpens the weight curve (snap limit included) and adds
+radial/axial shape delta, reporting the trade in numbers.
+
+| op | arguments | example |
+|---|---|---|
+| `verify_rig_deep` | `—` | `{"op":"verify_rig_deep"}` — per-bone influence census: influenced/dominant verts, total/mean/max weight, entropy, bone length vs child distance, orphan bones named. Read-only. |
+| `verify_anim_deep` | `clip` | `{"op":"verify_anim_deep"}` — curve continuity per track: max velocity jump at keys, Hermite overshoot past key values, loop seam delta. Read-only. |
+| `verify_material_deep` | `—` | `{"op":"verify_material_deep"}` — energy conservation per material: diffuse+specular+transmitted budget worst channel, opacity+transmission and metallic+SSS findings. Read-only. |
+| `verify_physics_deep` | `target, density, mass` | `{"op":"verify_physics_deep"}` — mass/inertia from tetrahedral mesh integration: volume, centre of mass, inertia diagonal, radius of gyration, implied-density plausibility. Read-only. |
+| `skin_weight_audit` | `target` | `{"op":"skin_weight_audit"}` — bad sums, orphan/zero-weight verts, negative/over-one weights, duplicate slots, bad joint refs, weight-gradient worst edges. Read-only. |
+| `weight_gradient_report` | `target, limit` | `{"op":"weight_gradient_report"}` — per-edge weight gradient mean/max, sharp edges over 0.5, worst edges named. Read-only. |
+| `deform_quality_report` | `target` | `{"op":"deform_quality_report"}` — posed-vs-rest volume/area ratios and edge-stretch stats. Read-only. |
+| `deform_volume_report` | `—` | `{"op":"deform_volume_report"}` — rest/posed volume and loss per mesh node plus totals. Read-only. |
+| `deform_stretch_map` | `target, limit` | `{"op":"deform_stretch_map"}` — worst stretched/compressed edges and face area-ratio extremes. Read-only. |
+| `deform_twist_report` | `target, bone, axis, angle` | `{"op":"deform_twist_report"}` — simulate a bone twist: volume loss plus cross-section area ratio per bin along the bone axis; candy_wrapper flag under 0.5. Read-only. |
+| `deform_joint_report` | `target` | `{"op":"deform_joint_report"}` — per-joint influenced verts, total weight, weighted displacement under current pose. Read-only. |
+| `pose_stress_test` | `target, bone, angles` | `{"op":"pose_stress_test"}` — every joint through extreme rotations (default ±90/±180 on xyz): worst volume loss and edge stretch per joint, worst joint named. Read-only. |
+| `deform_compare` | `target, bone, axis, angle` | `{"op":"deform_compare"}` — current deformation vs simulated bone rotation, volume ratio delta. Read-only. |
+| `corrective_list` | `target` | `{"op":"corrective_list"}` — shape keys with corrective flag, value, max/mean delta. Read-only. |
+| `deform_gate` | `target, max_volume_loss, max_edge_stretch` | `{"op":"deform_gate"}` — pass/fail gate over volume loss, edge stretch, skin weight sanity; failures named with measured vs limit. Read-only. |
+| `deform_audit` | `target` | `{"op":"deform_audit"}` — scored deformation checks: volume, stretch, area, weight normalisation, gradient smoothness. Read-only. |
+| `skin_weight_repair` | `target` | `{"op":"skin_weight_repair"}` — fix bad sums/negatives/duplicates/bad joints; orphans bound to nearest joint; before/after audit. Mutating. |
+| `skin_weight_smooth` | `target, iterations, strength` | `{"op":"skin_weight_smooth"}` — Laplacian weight smoothing over mesh edges; gradient mean/max and sharp edges before/after. Mutating. |
+| `skin_weight_prune` | `target, threshold, max_influences` | `{"op":"skin_weight_prune"}` — drop small/excess influences, renormalise, never orphan. Mutating. |
+| `skin_weight_transfer` | `target, source` | `{"op":"skin_weight_transfer"}` — nearest-vertex weight transfer from a skinned source, joints mapped by bone identity; nearest-distance stats. Mutating. |
+| `weight_mirror` | `target` | `{"op":"weight_mirror"}` — mirror weights across x by .L/.R joint-name suffix, nearest mirrored vertex. Mutating. |
+| `deform_correct` | `target, bone, axis, angle, name` | `{"op":"deform_correct"}` — corrective for a bone twist/bend: weight-curve sharpening (snap limit included) plus radial/axial shape delta, gain searched against measured posed volume; pose+shape applied, loss before/after. Mutating. |
+| `deform_volume_restore` | `target, name` | `{"op":"deform_volume_restore"}` — uniform-expansion corrective shape, gain searched so posed volume returns to rest. Mutating. |
+| `deform_relax` | `target, iterations, strength` | `{"op":"deform_relax"}` — Taubin relax of base positions; volume/area before/after. Mutating. |
+| `corrective_apply` | `target, name, value, bone, axis, angle` | `{"op":"corrective_apply"}` — set corrective shape value, optionally set bone pose component with it (idempotent). Mutating. |
+| `corrective_remove` | `target, name` | `{"op":"corrective_remove"}` — delete a corrective shape key by name. Mutating. |
+| `pose_stress_repair` | `target, angles` | `{"op":"pose_stress_repair"}` — stress test, sharpen worst joint's weight curve (exponent searched against the stress test), re-test; loss before/after. Mutating. |
+| `deform_repair_pass` | `target, iterations, strength` | `{"op":"deform_repair_pass"}` — weight repair + smooth + prune + corrective for the worst stress joint (stored at rest, corrective_apply reactivates); audit score before/after. Mutating. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot

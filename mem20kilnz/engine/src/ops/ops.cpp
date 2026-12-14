@@ -27,6 +27,7 @@
 #include "../scene/detail.hpp"
 #include "../scene/declared.hpp"
 #include "../scene/lineage.hpp"
+#include "../scene/deform.hpp"
 #include "../scene/agentops.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
@@ -300,6 +301,14 @@ OpResult from_detail(const DetailResult& r) {
 }
 
 OpResult from_declared(const DeclaredResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_deform(const DeformResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2585,6 +2594,38 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "merge_abort" ||
         kind == "provenance_annotate" ||
         kind == "audit_record") {
+        mutates = true;
+    }
+    // v5 slice 10 — verification round 2 + deformation quality.
+    if (        kind == "verify_rig_deep" ||
+        kind == "verify_anim_deep" ||
+        kind == "verify_material_deep" ||
+        kind == "verify_physics_deep" ||
+        kind == "skin_weight_audit" ||
+        kind == "weight_gradient_report" ||
+        kind == "deform_quality_report" ||
+        kind == "deform_volume_report" ||
+        kind == "deform_stretch_map" ||
+        kind == "deform_twist_report" ||
+        kind == "deform_joint_report" ||
+        kind == "pose_stress_test" ||
+        kind == "deform_compare" ||
+        kind == "corrective_list" ||
+        kind == "deform_gate" ||
+        kind == "deform_audit") {
+        mutates = false;
+    } else if (        kind == "skin_weight_repair" ||
+        kind == "skin_weight_smooth" ||
+        kind == "skin_weight_prune" ||
+        kind == "skin_weight_transfer" ||
+        kind == "weight_mirror" ||
+        kind == "deform_correct" ||
+        kind == "deform_volume_restore" ||
+        kind == "deform_relax" ||
+        kind == "corrective_apply" ||
+        kind == "corrective_remove" ||
+        kind == "pose_stress_repair" ||
+        kind == "deform_repair_pass") {
         mutates = true;
     }
     // v5 slice 3 — agent protocol depth + domain verification.
@@ -11077,6 +11118,68 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_lineage(r);
+    }
+    // v5 slice 10 — verification round 2 + deformation quality.
+    if (        kind == "verify_rig_deep" ||
+        kind == "verify_anim_deep" ||
+        kind == "verify_material_deep" ||
+        kind == "verify_physics_deep" ||
+        kind == "skin_weight_audit" ||
+        kind == "weight_gradient_report" ||
+        kind == "deform_quality_report" ||
+        kind == "deform_volume_report" ||
+        kind == "deform_stretch_map" ||
+        kind == "deform_twist_report" ||
+        kind == "deform_joint_report" ||
+        kind == "pose_stress_test" ||
+        kind == "deform_compare" ||
+        kind == "corrective_list" ||
+        kind == "deform_gate" ||
+        kind == "deform_audit" ||
+        kind == "skin_weight_repair" ||
+        kind == "skin_weight_smooth" ||
+        kind == "skin_weight_prune" ||
+        kind == "skin_weight_transfer" ||
+        kind == "weight_mirror" ||
+        kind == "deform_correct" ||
+        kind == "deform_volume_restore" ||
+        kind == "deform_relax" ||
+        kind == "corrective_apply" ||
+        kind == "corrective_remove" ||
+        kind == "pose_stress_repair" ||
+        kind == "deform_repair_pass") {
+        DeformResult r;
+        if (kind == "verify_rig_deep") r = verify_rig_deep_op(s, op);
+        else if (kind == "verify_anim_deep") r = verify_anim_deep_op(s, op);
+        else if (kind == "verify_material_deep") r = verify_material_deep_op(s, op);
+        else if (kind == "verify_physics_deep") r = verify_physics_deep_op(s, op);
+        else if (kind == "skin_weight_audit") r = skin_weight_audit_op(s, op);
+        else if (kind == "weight_gradient_report") r = weight_gradient_report_op(s, op);
+        else if (kind == "deform_quality_report") r = deform_quality_report_op(s, op);
+        else if (kind == "deform_volume_report") r = deform_volume_report_op(s, op);
+        else if (kind == "deform_stretch_map") r = deform_stretch_map_op(s, op);
+        else if (kind == "deform_twist_report") r = deform_twist_report_op(s, op);
+        else if (kind == "deform_joint_report") r = deform_joint_report_op(s, op);
+        else if (kind == "pose_stress_test") r = pose_stress_test_op(s, op);
+        else if (kind == "deform_compare") r = deform_compare_op(s, op);
+        else if (kind == "corrective_list") r = corrective_list_op(s, op);
+        else if (kind == "deform_gate") r = deform_gate_op(s, op);
+        else if (kind == "deform_audit") r = deform_audit_op(s, op);
+        else if (kind == "skin_weight_repair") r = skin_weight_repair_op(s, op);
+        else if (kind == "skin_weight_smooth") r = skin_weight_smooth_op(s, op);
+        else if (kind == "skin_weight_prune") r = skin_weight_prune_op(s, op);
+        else if (kind == "skin_weight_transfer") r = skin_weight_transfer_op(s, op);
+        else if (kind == "weight_mirror") r = weight_mirror_op(s, op);
+        else if (kind == "deform_correct") r = deform_correct_op(s, op);
+        else if (kind == "deform_volume_restore") r = deform_volume_restore_op(s, op);
+        else if (kind == "deform_relax") r = deform_relax_op(s, op);
+        else if (kind == "corrective_apply") r = corrective_apply_op(s, op);
+        else if (kind == "corrective_remove") r = corrective_remove_op(s, op);
+        else if (kind == "pose_stress_repair") r = pose_stress_repair_op(s, op);
+        else if (kind == "deform_repair_pass") r = deform_repair_pass_op(s, op);
+        else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_deform(r);
     }
     // v5 slice 3 — agent protocol depth + per-domain verification
     // triads. A failing op that applied nothing pops its undo

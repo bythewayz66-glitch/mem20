@@ -915,6 +915,139 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "deform_twist_corrective",
+   "goal": "skin a limb, measure 180-degree twist volume loss and candy-wrapper collapse, build a corrective, verify quality",
+   "steps": [
+    {
+     "call": {
+      "op": "create",
+      "primitive": "sphere",
+      "name": "Limb",
+      "size": [
+       0.5,
+       2.0,
+       0.5
+      ],
+      "segments": 24
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "subdivide",
+      "levels": 2
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "bone",
+      "name": "Lower",
+      "translation": [
+       0,
+       -0.8,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "bone",
+      "name": "Upper",
+      "translation": [
+       0,
+       0.8,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "select",
+      "target": "Limb"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "skin",
+      "bones": [
+       "Lower",
+       "Upper"
+      ],
+      "falloff": 1.0
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "skin_weight_audit",
+      "target": "Limb"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "verify_rig_deep"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "verify_physics_deep",
+      "target": "Limb",
+      "density": 1000
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "deform_twist_report",
+      "target": "Limb",
+      "bone": "Upper",
+      "axis": "y",
+      "angle": 180
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "pose_stress_test",
+      "target": "Limb"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "deform_correct",
+      "target": "Limb",
+      "bone": "Upper",
+      "axis": "y",
+      "angle": 180
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "deform_quality_report",
+      "target": "Limb"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "deform_audit",
+      "target": "Limb"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

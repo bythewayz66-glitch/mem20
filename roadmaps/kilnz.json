@@ -162,6 +162,12 @@
    "name": "v5 slice 9 \u2014 provenance depth + collaboration merge",
    "status": "built_on_branch_kilnz_v5_slice9_provenance",
    "description": "Query and collaboration layer over the Family C provenance record: bounded journal queries (provenance_query/timeline, part_history, actor_report, provenance_why/chain, annotate), named snapshots/branches in provenance state, semantic scene/history diff with measured per-field deltas, three-way per-part/per-field merge (geometry/uv/transform/material/node) with named measured conflicts held pending until merge_resolve (left/right/blend), replay_verify hash proof, audit_model/audit_record one-call report. 28 own-design ops, 724->752, AI-only 454->482 of 1000. Acceptance: divergent two-agent creature edits, exactly one body-material conflict, pending merge, resolve, replay exact (tests/test_v5_lineage.py)."
+  },
+  {
+   "id": "v5-slice10-deform",
+   "name": "v5 slice 10 \u2014 verification round 2 + deformation quality",
+   "status": "built_on_branch_kilnz_v5_slice10_deform",
+   "description": "Deep verification past slice-3 triads (verify_rig_deep per-bone influence census, verify_anim_deep curve continuity/overshoot/loop seam, verify_material_deep energy conservation, verify_physics_deep tetrahedral mass/inertia/COM), deformation measurement (deform_quality/volume/stretch posed-vs-rest, deform_twist_report candy-wrapper cross-sections, pose_stress_test worst joint), skin weight instruments (audit/repair/smooth/prune/transfer/mirror with before/after), correctives (deform_correct weight-curve sharpening incl. snap limit + radial/axial shape delta, gain searched against measured posed volume; volume_restore, relax, corrective apply/remove, stress repair, repair pass, gate/audit). 28 own-design ops, 752->780, AI-only 482->510 of 1000. Acceptance: 180-degree limb twist volume loss measured and cut by more than half; planted bad weights caught by name and repaired (tests/test_v5_deform.py)."
   }
  ],
  "created": "1789604765.3759632"

@@ -264,6 +264,7 @@ Each op is an object with field "op". Supported ops:
 - Material transmission (v5 slice 6): transmission_set/transmission_preset (glass/water/ice/diamond/resin/amber/wing_membrane/frosted_glass)/membrane_make/glass_make author real transmission (KHR transmission/volume/ior/specular, exported to glTF); transmission_probe/translucency_score/see_through_check measure what light actually passes through a part and whether the background is visible through it; thickness_measure/thickness_bake measure geometric thickness; attenuation_report/attenuation_curve/attenuation_fit handle volume colour; fresnel_report/refraction_report/ior_sweep give the interface physics; membrane_report/light_through_report/transmission_render_check/transmission_compare/transmission_report complete measurement; transmission_audit/transmission_gate/transmission_repair/transmission_tune/transmission_pass fix setups and tune to a measured goal score. Opacity is not transmission: never fake glass with alpha.
 - Intent & planning (v5 slice 8): intent_declare/intent_preset_apply (creature/vehicle/prop) store versioned declared intent (parts, proportions, materials, style, quality) in scene JSON; plan_build derives an ordered op plan with expected measurement per step and named gaps, plan_next/plan_coverage track it; intent_check/intent_diff/intent_gate/intent_score grade the model per constraint with measured/target/deviation; proportion_target_set/proportion_report/proportion_correct declare and fix ratios; style_fingerprint/style_compare/style_capture/style_match measure and match a named style vector for cast consistency; intent_repair_pass fixes missing parts/materials/proportions with score before/after. Declare what it should be, then prove it.
 - Provenance & merge (v5 slice 9): provenance_query/provenance_timeline/part_history/actor_report/provenance_why/provenance_chain answer who/when/why from the journal in bounded pages; provenance_annotate records actor+reason; snapshot_create/branch_scene store named scene states, branch_checkout/snapshot_restore load them; scene_diff/snapshot_compare/history_diff report semantic per-field changes with measured deltas; merge_preview/merge_scenes three-way merge two agents' edits from a common base with named measured conflicts, merge_resolve/merge_abort finish or drop a held merge, merge_history lists completed merges; replay_verify proves the journal rebuilds the live scene hash-for-hash; audit_model/audit_record give the one-call provenance+intent+quality+replay report. Never merge blind: preview first, resolve conflicts by name.
+- Verification round 2 + deformation (v5 slice 10): verify_rig_deep/verify_anim_deep/verify_material_deep/verify_physics_deep measure per-bone influence, curve continuity/overshoot, material energy conservation, mesh mass/inertia; skin_weight_audit/weight_gradient_report name bad sums, orphans and sharp weight edges, skin_weight_repair/smooth/prune/transfer and weight_mirror fix them with before/after numbers; deform_quality_report/deform_volume_report/deform_stretch_map measure posed-vs-rest volume, area and edge stretch; deform_twist_report exposes candy-wrapper collapse per cross-section, pose_stress_test finds the worst joint under extreme rotations, deform_correct builds a corrective shape key with gain searched against measured volume; deform_gate/deform_audit/deform_repair_pass gate and repair the whole deformation state.
 - Surface detail fields (v5 slice 7): detail_field_create/detail_preset_apply (elephant_wrinkle/giraffe_spots/fish_scales/feather_coat/fur_coat/zebra_stripes) bind procedural wrinkle/scale/feather/spot/fur/stripe patterns to parts with a declared world feature size; pattern_scale_check/detail_density_report measure pattern world-scale variance across parts (spots must not shrink on the neck); detail_flow_report scores detail direction against surface contour (wrinkle must follow the bend); detail_scale_equalize/detail_flow_align/detail_wear_blend/detail_repair_pass repair with before/after numbers; detail_coverage_report/detail_probe/detail_seam_report/detail_kind_report/surface_relief_measure/detail_wear_report/detail_field_list/detail_field_inspect/detail_compare/detail_audit/detail_gate complete measurement; detail_field_remove/detail_field_set/detail_target_set/detail_scale_set/detail_copy/detail_blend author fields; surface_relief_bake/detail_texture_bake bake relief normal maps and pattern textures. Detail is a field bound to contour, not a flat texture.
 - Agent protocol depth (v5 slice 3): session_handoff/session_resume/session_digest hand a session between agents with a verifiable state digest; txn_begin/txn_apply/txn_commit/txn_rollback open transaction groups built across calls; idem_apply/idem_receipt give conflict-detecting idempotency with a receipt chain; cap_negotiate turns declared needs into a proceed/degraded/blocked verdict; work_submit/work_run/work_status queue plan steps with per-step verdicts; presence_heartbeat/touch_conflicts warn before two agents touch the same object. Per-domain verification triads verify_rig_*/verify_anim_*/verify_material_*/verify_physics_*/verify_seq_* (check/gate/repair) measure defects, gate on thresholds, and apply named bounded repairs.
 
@@ -4360,6 +4361,43 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         if (t.size() >= 2) op["base"] = t[1];
         if (t.size() >= 3) op["left"] = t[2];
         if (t.size() >= 4) op["right"] = t[3];
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // v5 slice 10 — verification round 2 + deformation quality.
+    // Verbs take target/bone as first arguments; full forms via JSON-RPC.
+    if (c == "verify_rig_deep" ||
+        c == "verify_anim_deep" ||
+        c == "verify_material_deep" ||
+        c == "verify_physics_deep" ||
+        c == "skin_weight_audit" ||
+        c == "weight_gradient_report" ||
+        c == "deform_quality_report" ||
+        c == "deform_volume_report" ||
+        c == "deform_stretch_map" ||
+        c == "deform_twist_report" ||
+        c == "deform_joint_report" ||
+        c == "pose_stress_test" ||
+        c == "deform_compare" ||
+        c == "corrective_list" ||
+        c == "deform_gate" ||
+        c == "deform_audit" ||
+        c == "skin_weight_repair" ||
+        c == "skin_weight_smooth" ||
+        c == "skin_weight_prune" ||
+        c == "skin_weight_transfer" ||
+        c == "weight_mirror" ||
+        c == "deform_correct" ||
+        c == "deform_volume_restore" ||
+        c == "deform_relax" ||
+        c == "corrective_apply" ||
+        c == "corrective_remove" ||
+        c == "pose_stress_repair" ||
+        c == "deform_repair_pass") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) op["target"] = t[1];
+        if (t.size() >= 3) op["bone"] = t[2];
+        if (t.size() >= 4 && is_number(t[3])) op["angle"] = to_f(t[3]);
         ops = nlohmann::json::array({op});
         return true;
     }

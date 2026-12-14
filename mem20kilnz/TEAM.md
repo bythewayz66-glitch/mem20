@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **752 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **780 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -419,6 +419,18 @@ check/gate/repair triads for rigging/animation/material/physics/
 sequencer. 31 new own-design ops; 562 → 593, AI-only 292 → 323,
 V1 no-verb count stays 42. Measured in `tests/test_v5_protocol.py`.
 See the v5 slice 3 section in `TODO.md`.
+
+v5 slice 10 (verification round 2 + deformation quality) is
+built on branch `kilnz-v5-slice10-deform` (base `22ab8b3`):
+deep verification (per-bone influence, curve continuity/overshoot,
+material energy conservation, mesh mass/inertia), deformation
+measurement (posed-vs-rest volume/area/stretch, candy-wrapper
+twist sections, pose stress test), skin weight audit/repair/
+smooth/prune/transfer/mirror, correctives with gain searched
+against measured volume. 28 new own-design ops; 752 → 780,
+AI-only 482 → 510, V1 no-verb count stays 42. Measured in
+`tests/test_v5_deform.py`. See the v5 slice 10 section in
+`TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

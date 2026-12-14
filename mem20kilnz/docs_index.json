@@ -5,8 +5,8 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "f06939033afc3e8da4eb32aa30e6a18044cc5af229be76d1f05c44b8e1beeb5f",
-   "lines": 136,
+   "sha256": "938510a3ee85b4d548af98a5f950bf4a4b50f19ae41d82589813e73c97039277",
+   "lines": 145,
    "sections": [
     {
      "level": 1,
@@ -433,8 +433,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "019c0d86d7df65c876ef3c66237ce2e7d8e74f327f8d6fe31c48d9aca1cf4523",
-   "lines": 1019,
+   "sha256": "caa2790400c843050eaa06a5e27871583e7c89a3e5f09aaaf20d7e48f3ae2a74",
+   "lines": 1035,
    "sections": [
     {
      "level": 1,
@@ -738,8 +738,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "753e1598740dd1ca38d3d4909f748bd27822326e0217cc7d1adc9345f20b3815",
-   "lines": 520,
+   "sha256": "3a348f2d8add5d844ac54464ada792dbf26578ea25ea8cb49cf7c531a24a740d",
+   "lines": 532,
    "sections": [
     {
      "level": 1,
@@ -797,8 +797,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "450fa2330b39f5ad4e4b3052f26ede66a73248f655560f9afd72837c8ac13b09",
-   "lines": 8305,
+   "sha256": "13e90af0ab76661d7e077673bb71b191de991e24acc8c772761ce579460e2c33",
+   "lines": 8369,
    "sections": [
     {
      "level": 1,
@@ -1251,6 +1251,10 @@
     {
      "level": 2,
      "title": "v5 slice 9 \u2014 provenance depth + collaboration merge (Dec 14, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v5 slice 10 \u2014 verification round 2 + deformation quality (Dec 14, 2026)"
     }
    ]
   },
@@ -1436,8 +1440,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "613fba058a04cada8fe4775c5649b9f41fcec4bd66592d820a29903c2c08b53d",
-   "lines": 1230,
+   "sha256": "473683161d2236d2e3b23baf84b5619f2f4d731e5658cc1457eb2fe075b27002",
+   "lines": 1276,
    "sections": [
     {
      "level": 1,

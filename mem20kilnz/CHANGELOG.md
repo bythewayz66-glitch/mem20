@@ -2,6 +2,15 @@
 
 ## v5 in progress (Dec 12, 2026)
 
+- Slice 10: verification round 2 + deformation quality (28 ops,
+  752 → 780, AI-only 482 → 510 of 1,000). Deep verification
+  (per-bone influence, curve continuity/overshoot, material energy
+  conservation, mesh mass/inertia), posed-vs-rest volume/area/
+  stretch measurement, candy-wrapper twist report, pose stress
+  test, skin weight audit/repair/smooth/prune/transfer/mirror,
+  correctives with gain searched against measured volume.
+  Acceptance in `tests/test_v5_deform.py`.
+
 - Slice 9: provenance depth + collaboration merge (28 ops,
   724 → 752, AI-only 454 → 482 of 1,000). Bounded journal queries
   (who/when/why per part and per op), snapshots/branches in

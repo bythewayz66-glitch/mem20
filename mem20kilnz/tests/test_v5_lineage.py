@@ -69,8 +69,8 @@ def _divergent(kiln):
     kiln.op({"op": "snapshot_create", "name": "right", "actor": "carol"})
 
 
-def test_op_surface_is_752(kiln):
-    assert kiln.ping()["ops"] == 752
+def test_op_surface_is_780(kiln):
+    assert kiln.ping()["ops"] == 780
     names = kiln.op_names()
     for name in LINEAGE_OPS:
         assert name in names

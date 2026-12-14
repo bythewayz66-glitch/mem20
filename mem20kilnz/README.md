@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **752 ops** on the C++ kernel, with an automated drift guard
+- **780 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,12 +42,12 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (482 of 752 total after v5 slice 9, Dec 14, 2026). Stripe
-  marketplace moved to v10 (Jesse, Dec 12, 2026); v5 slices 2-9
+  (510 of 780 total after v5 slice 10, Dec 14, 2026). Stripe
+  marketplace moved to v10 (Jesse, Dec 12, 2026); v5 slices 2-10
   (reference library/OCR, protocol/verification, refinement, UV
   flow, material transmission, surface detail fields, intent &
-  planning, provenance depth + collaboration merge) landed at
-  this writing.
+  planning, provenance depth + collaboration merge, verification
+  round 2 + deformation quality) landed at this writing.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
   without loss. 17 fixtures are covered; malformed files are rejected with a
   reason rather than crashing.
@@ -556,6 +556,22 @@ not a roadmap.
   the one-call audit (`audit_model`/`audit_record`). 28 new
   own-design ops, 724 → 752 (AI-only 454 → 482 of 1,000).
   Evidence in `tests/test_v5_lineage.py`.
+- **Verification round 2 + deformation quality (v5 slice 10):**
+  deep verification past the slice-3 triads — per-bone influence
+  census (`verify_rig_deep`), animation curve continuity and
+  overshoot (`verify_anim_deep`), material energy conservation
+  (`verify_material_deep`), mesh mass/inertia by tetrahedral
+  integration (`verify_physics_deep`) — plus deformation as
+  measured instruments: posed-vs-rest volume/area/edge stretch
+  (`deform_quality_report`/`deform_volume_report`/
+  `deform_stretch_map`), candy-wrapper twist collapse per
+  cross-section (`deform_twist_report`), pose stress test naming
+  the worst joint (`pose_stress_test`), skin weight audit/repair/
+  smooth/prune/transfer/mirror with before/after numbers, and
+  correctives (`deform_correct`) whose weight-curve exponent and
+  shape gain are searched against measured posed volume. 28 new
+  own-design ops, 752 → 780 (AI-only 482 → 510 of 1,000).
+  Evidence in `tests/test_v5_deform.py`.
 - **Agent protocol depth + domain verification (v5 slice 3):**
   session handoff/resume with verifiable state digest
   (`session_handoff`/`session_resume`/`session_digest`), open

@@ -146,3 +146,29 @@ Three minimum. **Never decorative** — every egg is either a real measured figu
 | 16 | **The fifth book, dusty, unread** | p.5, p.12 | The canon file that was never read by the builder — and therefore never replaced. |
 | 17 | **The handle on the LEFT** | p.1, p.2, p.25 | The series' locked visual rule, restated in the press. |
 | 18 | **The blue thread behind Super Bunny's ear** | p.21 | A thread, not a glow. The long game, referenced and not accelerated. |
+
+---
+
+# ISSUE #30 — EASTER EGGS (2026-12-14)
+
+| # | Egg | Where | What it references |
+|---|---|---|---|
+| 1 | `95b20d5f` | p.12, gate housing | the real commit that replaced threads.md with one base64 line |
+| 2 | `17,221` bytes / `1` line | p.3, 4, 9 | `git show 95b20d5f:...threads.md \| wc -c` / `\| wc -l` |
+| 3 | `12,915` bytes | p.22, 25, 33 | the lenient decode of that line |
+| 4 | `12,330` / `0x20` | p.25 | offset of the one non-base64 byte (a space) |
+| 5 | `233` lines / `11,744` bytes | p.3, 31 | the parent `95b20d5f^` threads.md |
+| 6 | `269 / 340 / 243 / 48` | p.31, restoration card | the real line counts restored from `8972982b` |
+| 7 | `612 / 573 / 292 / 342` | p.17 | README vs CHANGELOG vs features.json at the frontier |
+| 8 | `04:12` | p.23 | the Worker's page came up the stair at 04:12 |
+| 9 | `DISPLAYED — NIGHT` | p.23 | the Worker's badge |
+| 10 | `27` vs `29` | p.20 | `comic-issues.json` counts vs `ls -d issue-*` |
+| 11 | `H3R-M3S` | p.21 | Hermes's plate, on the wall in all three realities |
+| 12 | `base64: invalid input` | p.25 | the real decoder error string |
+| 13 | `186` | p.17, lock card | the lock pin distance at the frontier |
+| 14 | `16` entries / `123` lines | p.17, ledger card | `grep -c '^## ' mem20kilnz/failures.md` / `wc -l` |
+| 15 | `1,504` / `1,526` | p.31, bible spine | the eight bible files at `8e5b158a` and `9b883cf9` |
+| 16 | Handle on the LEFT | p.1, 3, 38 | the series' locked visual rule, restated on the press |
+| 17 | Blue thread behind Super Bunny's ear | p.21 | a thread, not a glow — the long game, referenced not accelerated |
+
+**All 17 verified against the repo this run.**

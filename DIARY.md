@@ -2425,3 +2425,29 @@ Verified locally before push: surface_manifest.py --check OK (586/147),
 check-doc-counts.py OK (93 live docs), check_published_drift.py OK,
 gen_docs_app_readme.py --check OK, test_homepage_claims.py 3 passed,
 verify_mcp.py PASS (TOOL_COUNT 586), Perl SDK prove 142 tests PASS.
+
+## 2026-12-14 — Surface 586 -> 594, regen baked into the Kilnz gate
+
+Main went red again after the morning's PR #586 fix: Kilnz slices
+13-15 and v6 slices 1-2 each registered a new MCP tool (kilnz domain
+9 -> 17; kilnz_neural, kilnz_groom, kilnz_cloth, kilnz_motion,
+kilnz_world, kilnz_cam, kilnz_deform, kilnz_stage) without
+regenerating the surface manifest, and kilnz.yml only triggered on
+mem20kilnz/**, so the Kilnz gate stayed green while CI, MCP verify
+and the pricing derivation failed (586 pinned vs 594 derived).
+Jesse approved baking the regen into the slice gate plus a cleanup.
+
+Cleanup commit 46547853fac854b9b617367b073ad24cf0ae9dbf on branch fix/surface-regen-gate:
+surface_manifest.py --write (594 tools / 147 domains), every current
+pin 586 -> 594, Perl SDK surface regenerated, finance ledger
+appended. kilnz.yml now triggers on mcp/tools/kilnz_tools.py,
+docs/surface.json and scripts/surface_manifest.py, with a new
+surface-sync job that derives the surface from code and fails the
+Kilnz gate on drift, naming the regen command. Slice checklist in
+mem20kilnz/TODO.md and the Kilnz v6 plan.
+
+Verified locally before push: surface_manifest.py --check OK
+(594/147), --check-docs OK, derivation test 2 passed, CI unit MCP
+set 97 passed, verify_mcp.py PASS (TOOL_COUNT 594), pricing audit
+PASS, finance compute_model --check OK, check-doc-counts OK,
+test_homepage_claims 3 passed, Perl prove 134 tests PASS.

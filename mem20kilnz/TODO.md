@@ -8,6 +8,19 @@ item list with evidence.
 
 Status key: `[x]` done with evidence · `[ ]` open · `[~]` in progress
 
+## Slice gate — MCP surface regen (Jesse, Dec 14, 2026)
+
+Every slice that registers a new MCP tool in `mcp/tools/kilnz_tools.py`
+changes the live tool surface, so before merge the slice MUST:
+`python3 scripts/surface_manifest.py --write`, then update every
+current-surface pin to the new count (grep the old count in
+`.github/workflows/`, `README.md`, `docs/`, `sdk/perl/`, `verify_mcp.py`,
+`mcp/tests/test_pricing_surface_derivation.py`), and commit the
+regenerated files with the slice. The `surface-sync` job in
+`.github/workflows/kilnz.yml` derives the surface from code and fails
+the Kilnz gate on drift — slices 13–15 and v6 1–2 skipped this and
+turned main red (586 pinned vs 594 derived) while Kilnz stayed green.
+
 ---
 
 ## v1.5 — decisions Dec 7–8, 2026 (Jesse)

@@ -19,6 +19,12 @@ constexpr int kVersion = 1;
 
 constexpr const char* kProtocolName = "kiln-rpc";
 
+// Product version (Jesse, Dec 14, 2026: bump to 6; v5 complete at
+// 920 ops, 650/1,000 AI-only; v6 is the run to 1,000). Distinct from
+// kVersion above, which is the wire-protocol envelope version.
+// pyproject.toml and mem20kilnz/__init__.py carry the same string.
+constexpr const char* kEngineVersion = "6.0.0";
+
 // ---------------------------------------------------------------------------
 // Error codes.
 //

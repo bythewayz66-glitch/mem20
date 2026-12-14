@@ -2,6 +2,7 @@
  "schema": "kilnz.features/1",
  "audience": "agents only",
  "generated_by": "tools/gen_machine_docs.py",
+ "version": "6.0.0",
  "op_count": 920,
  "ai_only_measured_count": 650,
  "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920; per-op table not in repo",

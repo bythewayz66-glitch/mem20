@@ -4,10 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mem20kilnz"
-# v4.5 in progress (further slices remain): dev version, not a release claim.
-# Publish day bumps this and mem20kilnz/__init__.py to 4.5.0 together;
-# tests/test_v45_install.py pins the two equal.
-version = "4.5.0.dev0"
+# v6.0.0 (Jesse, Dec 14, 2026): v5 complete (15 slices, 920 ops,
+# 650/1,000 AI-only); v6 is the run to 1,000. Publish day (PyPI,
+# kilnz.mem20.com) is still Jesse's separate go-ahead.
+# tests/test_v45_install.py pins this and mem20kilnz/__init__.py equal.
+version = "6.0.0"
 description = "Native mem20 3D subsystem (KilNZ): AI-first cleanroom mesh and geometry modeler with a 920-op agent surface, procedural generation, glTF/OBJ/FBX import-export, rigging, text-to-3D asset pipeline, and a budget/naming validation gate"
 readme = "README.md"
 requires-python = ">=3.11"

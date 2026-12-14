@@ -491,6 +491,18 @@ V1 no-verb count stays 42. Scene gained cloth_bodies — clean
 rebuild on deploy. Measured in `tests/test_v5_cloth.py`. See the
 v5 slice 15 section in `TODO.md`.
 
+**v6.0.0 (Dec 14, 2026, Jesse: "Bump version to 6 and lets plan
+1-10"):** v5 complete — 15 slices, 920 ops, AI-only 650/1,000.
+Version 6.0.0 in pyproject/`__init__.py`/engine `kEngineVersion`
+(ping/initialize `engine_version`)/features.json; no new ops in
+the bump. v6 slices 1-10 planned: animation depth,
+environment/world, audio-reactive/performance,
+destruction/dynamics quality, vegetation/organic growth,
+architecture/hard-surface, water/fluids surface, agent
+collaboration round 2, quality capstone, last mile to 1,000
+(honest shortfall reported short). Publish day and marketplace
+timing remain Jesse's calls. See the v6 section in `TODO.md`.
+
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,
 `PROPOSAL.md`, `DESIGN-1.5.md`, `VISION.md`, `SPEC-STAGES-GATES-OBJECTIVES.md`,

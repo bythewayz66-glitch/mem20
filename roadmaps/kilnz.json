@@ -198,6 +198,61 @@
    "name": "v5 slice 15 \u2014 cloth & soft-body quality",
    "status": "built_on_branch_kilnz_v5_slice15_cloth",
    "description": "Declared cloth/soft/membrane bodies bound to real meshes with rest-shape snapshots (presets cotton_garment/silk_drape/denim/soft_tissue/inflated_balloon/wing_membrane/ear_membrane), stretch/shear/wrinkle-wavelength measurement against rest, PBD drape on the actual mesh over a named collider with iterations/residual reported and named refusal on non-convergence (mesh unchanged, no fake settle), soft-body volume preservation scored (open meshes refuse), collision clearance with interpenetrating vertices named and repaired, membrane tension/flutter-risk scoring, gate/audit/repair pass with before/after numbers. 28 own-design ops, 892->920, AI-only 622->650 of 1000. Acceptance: sheet draped over sphere converges with residual, planted interpenetration caught and cleared, soft squash volume preservation measured (tests/test_v5_cloth.py)."
+  },
+  {
+   "name": "v6.0.0 version bump (no new ops)",
+   "status": "built_on_branch_kilnz_v6_version_bump",
+   "notes": "Jesse Dec 14, 2026: 'Bump version to 6 and lets plan 1-10.' v5 complete: 15 slices, 540->920 ops, AI-only 270->650/1000. Version 6.0.0 in pyproject, mem20kilnz/__init__.py, engine kEngineVersion (ping/initialize engine_version; wire version stays 1), features.json version generated from __version__. CHANGELOG 6.0.0 + v5 retrospective. Publish day (PyPI, kilnz.mem20.com) still Jesse's go-ahead; marketplace/Stripe timing to re-decide under v6 numbering."
+  },
+  {
+   "name": "v6 slice 1 \u2014 animation depth",
+   "status": "planned",
+   "notes": "Motion quality measured: arcs, spacing, anticipation detection, foot-slide, loop quality, retarget fidelity scored."
+  },
+  {
+   "name": "v6 slice 2 \u2014 environment & world building",
+   "status": "planned",
+   "notes": "Terrain, scatter with rules, biome consistency, path/road networks, measured composition at world scale."
+  },
+  {
+   "name": "v6 slice 3 \u2014 audio-reactive & performance",
+   "status": "planned",
+   "notes": "Lip-sync measurement, beat-mapped motion, expression blendshape quality gates (WaterShack fuel)."
+  },
+  {
+   "name": "v6 slice 4 \u2014 destruction & dynamics quality",
+   "status": "planned",
+   "notes": "Fracture patterns measured, debris plausibility, collapse sequencing, repair/rebuild ops."
+  },
+  {
+   "name": "v6 slice 5 \u2014 vegetation & organic growth",
+   "status": "planned",
+   "notes": "Trees/plants by growth rules, measured naturalism (branch angles, phyllotaxis), seasonal states."
+  },
+  {
+   "name": "v6 slice 6 \u2014 architecture & hard-surface",
+   "status": "planned",
+   "notes": "Building generation from intent, measured proportions, interior/exterior consistency, modular kit verification."
+  },
+  {
+   "name": "v6 slice 7 \u2014 water & fluids surface",
+   "status": "planned",
+   "notes": "Waterline, foam, flow fields, splash measurement; honest analytic models, named limits."
+  },
+  {
+   "name": "v6 slice 8 \u2014 agent collaboration round 2",
+   "status": "planned",
+   "notes": "Task decomposition ops, work claiming, review gates between agents, consensus measurement (fleet-ready Kilnz)."
+  },
+  {
+   "name": "v6 slice 9 \u2014 quality capstone",
+   "status": "planned",
+   "notes": "Whole-model quality audit v2 across every family; regression harness: golden models scored every release, drift named."
+  },
+  {
+   "name": "v6 slice 10 \u2014 the last mile to 1,000",
+   "status": "planned",
+   "notes": "Gap audit against the count; fill only with ops that pass the quality test; if the honest number lands short of 1,000, report it short. The fence serves quality, not the reverse."
   }
  ],
  "created": "1789604765.3759632"

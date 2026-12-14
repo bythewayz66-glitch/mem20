@@ -84,7 +84,7 @@ read an honest success/failure per call. Nothing is ever a silent success.
 | `save` | `{path}` | `{path, session: true}` — whole-session JSON: the scene plus a `_session` record (undo, redo, journal, tick). Written streamed (#581); undo snapshots are stored in-engine as compressed deltas with disk spill past `KILNZ_SNAPSHOT_RAM_MB` (default 256 MB) and written out as plain JSON, so session files stay readable across versions. Journal entries keep op + verdict whole; result payloads over 64 KB are replaced by a named truncation record |
 | `open` | `{path}` | `{path, nodes, session_restored}` — a session document restores scene, undo, redo, journal and tick exactly (the P16 agent handoff); a plain scene JSON with no `_session` record loads undoably, like the REPL's `open` |
 | `reset` | — | `{nodes: 0}` |
-| `ping` | — | `{protocol, version, ops, methods[], ready}` |
+| `ping` | — | `{protocol, version, engine_version, ops, methods[], ready}` (`version` is the wire-protocol envelope, `engine_version` the product version, 6.0.0) |
 | `initialize` / `help` | — | full capability payload: method list, all op names, samples range, notes |
 | `shutdown` | — | `{bye: true}`, then the loop ends |
 

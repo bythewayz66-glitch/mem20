@@ -42,8 +42,13 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (650 of 920 total after v5 slice 15, Dec 14, 2026). Stripe
-  marketplace moved to v10 (Jesse, Dec 12, 2026); v5 slices 2-15
+  (650 of 920 total after v5 slice 15, Dec 14, 2026). Version
+  **6.0.0** (Jesse, Dec 14, 2026): v5 complete, v6 is the run to
+  1,000 across 10 planned slices (animation depth,
+  environment/world, audio-reactive, destruction, vegetation,
+  architecture, water/fluids, collaboration round 2, quality
+  capstone, last mile). Marketplace/Stripe timing to be
+  re-decided by Jesse under v6 numbering; v5 slices 2-15
   (reference library/OCR, protocol/verification, refinement, UV
   flow, material transmission, surface detail fields, intent &
   planning, provenance depth + collaboration merge, verification

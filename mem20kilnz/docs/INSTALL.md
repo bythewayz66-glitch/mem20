@@ -101,9 +101,11 @@ hardcoding op names, so op additions cannot rot it.
 
 Nothing below happens without Jesse's explicit word on each item:
 
-1. [ ] Bump version `4.5.0.dev0` → `4.5.0` in `pyproject.toml` and
-       `mem20kilnz/__init__.py` (after the remaining v4.5 slices, so the version matches
-       the real v4.5 release); changelog entry finalized.
+1. [x] Version bumped to `6.0.0` in `pyproject.toml`,
+       `mem20kilnz/__init__.py`, engine `kEngineVersion` (ping/
+       initialize `engine_version`) and `features.json` (Dec 14,
+       2026, Jesse: "Bump version to 6"); changelog entry finalized.
+       Publishing itself still waits on the items below.
 2. [ ] Confirm the `mem20kilnz` name on PyPI and the publishing
        account/token route.
 3. [ ] Upload the CI-built wheel (and sdist if wanted) to PyPI;

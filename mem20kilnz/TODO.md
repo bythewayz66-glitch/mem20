@@ -8794,3 +8794,55 @@ knows its target writes directly. Jesse's principle stands: the
   (length_error) under the slice 15 Scene layout; names are now
   copied before undo, and `resolve_existing_material` returns -1
   for out-of-range material indices per its contract.
+
+
+## v6.0.0 version bump + slices 1-10 plan (Dec 14, 2026)
+
+Jesse: "Bump version to 6 and lets plan 1-10." v5 complete:
+15 slices, 540 → 920 ops, AI-only 270 → 650 of 1,000.
+Retrospective in `CHANGELOG.md` (6.0.0 entry).
+
+- [x] **Version surfaces bumped to 6.0.0, no new ops:**
+  `pyproject.toml`, `mem20kilnz/__init__.py` (test-pinned equal),
+  engine `kEngineVersion` in `engine/src/core/rpc.hpp` reported
+  as `engine_version` by ping/initialize (wire-protocol
+  `version` stays 1), `features.json` `version` generated from
+  `__version__` by `tools/gen_machine_docs.py`, README/TEAM/
+  CHANGELOG/INSTALL publish checklist, roadmap phases.
+  Publish day (PyPI, kilnz.mem20.com) still Jesse's go-ahead;
+  marketplace/Stripe timing to be re-decided under v6 numbering.
+- [ ] **v6 slice 1 — animation depth:** motion quality measured
+  (arcs, spacing, anticipation, foot-slide, loop quality,
+  retarget fidelity scored).
+- [ ] **v6 slice 2 — environment & world building:** terrain,
+  rule-based scatter, biome consistency, path/road networks,
+  composition measured at world scale.
+- [ ] **v6 slice 3 — audio-reactive & performance:** lip-sync
+  measurement, beat-mapped motion, expression blendshape gates.
+- [ ] **v6 slice 4 — destruction & dynamics quality:** fracture
+  patterns measured, debris plausibility, collapse sequencing,
+  repair/rebuild ops.
+- [ ] **v6 slice 5 — vegetation & organic growth:** growth-rule
+  trees/plants, measured naturalism (branch angles,
+  phyllotaxis), seasonal states.
+- [ ] **v6 slice 6 — architecture & hard-surface:** building
+  generation from intent, measured proportions,
+  interior/exterior consistency, modular kit verification.
+- [ ] **v6 slice 7 — water & fluids surface:** waterline, foam,
+  flow fields, splash measurement; analytic models, named limits.
+- [ ] **v6 slice 8 — agent collaboration round 2:** task
+  decomposition, work claiming, inter-agent review gates,
+  consensus measurement.
+- [ ] **v6 slice 9 — quality capstone:** whole-model quality
+  audit v2 across every family; golden-model regression harness,
+  drift named.
+- [ ] **v6 slice 10 — the last mile to 1,000:** gap audit;
+  fill only with ops passing the quality test; honest shortfall
+  reported short — the fence serves quality, not the reverse.
+  Verified Dec 14, 2026: build 0 warnings (make -j2, TMPDIR
+  overlay), op sync green at 920, vision gates green (V1 no-verb
+  42), doc sync green (650/920), P16 PASS 8/8, usage 167 steps
+  0 failures, full pytest **1654 passed, 8 skipped**. First suite
+  run failed environmentally: /tmp tmpfs 100% full (stale apt
+  lists/cache + pytest temp from earlier builders) truncated
+  writes; cleaned and reran from scratch with TMPDIR on overlay.

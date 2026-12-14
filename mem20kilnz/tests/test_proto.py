@@ -130,6 +130,10 @@ def test_d_registry_counts(kiln):
 
 def test_d_op_surface_502(kiln):
     assert kiln.ping()["ops"] == 920
+    # v6.0.0 (Dec 14, 2026): product version rides ping/initialize as
+    # engine_version; wire-protocol version stays 1.
+    assert kiln.ping()["engine_version"] == "6.0.0"
+    assert kiln.ping()["version"] == 1
     names = kiln.op_names()
     for name in FAMILY_D_OPS:
         assert name in names, name

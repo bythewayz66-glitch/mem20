@@ -1,6 +1,61 @@
 # Kilnz changelog
 
-## v5 in progress (Dec 12, 2026)
+## 6.0.0 (Dec 14, 2026)
+
+Jesse: "Bump version to 6 and lets plan 1-10." No new ops in the
+bump itself: version 6.0.0 across `pyproject.toml`,
+`mem20kilnz/__init__.py`, engine `kEngineVersion` (reported as
+`engine_version` by ping/initialize; wire-protocol `version`
+stays 1) and `features.json` (generated from `__version__`).
+Publish day (PyPI, kilnz.mem20.com) remains Jesse's separate
+go-ahead. v6 is the run to 1,000 AI-only ops: ~350 to go across
+10 planned slices — 1 animation depth, 2 environment/world,
+3 audio-reactive/performance, 4 destruction/dynamics quality,
+5 vegetation/organic growth, 6 architecture/hard-surface,
+7 water/fluids surface, 8 agent collaboration round 2,
+9 quality capstone, 10 the last mile (gap audit; if the honest
+number lands short of 1,000, report it short). Marketplace/
+Stripe timing to be re-decided by Jesse under v6 numbering.
+
+### v5 retrospective (Dec 12-14, 2026)
+
+15 slices, 540 → 920 ops, AI-only 270 → 650 of 1,000. Principle
+(Jesse): the count is a constraint to improve quality; every op
+earns its place by making the next model measurably better.
+What each slice taught:
+
+1. Lenses — picture as code: render buffers read back and
+   measured exactly; critique defects name their lens.
+2. Reference library + OCR — reference out of active context but
+   hash-verified and one bounded query away.
+3. Agent protocol + verification triads — two agents, one scene,
+   receipts and gates instead of trust.
+4. Refinement — seam/contour/proportion/symmetry repair with
+   before/after numbers (the zebra lesson).
+5. UV flow — pattern phase continuity across part seams is a
+   measurable, repairable field, not an eyeball judgement.
+6. Material transmission — real refraction/attenuation, never
+   faked alpha; glass wings measured see-through.
+7. Surface detail fields — wrinkle/spots bound to contour;
+   pattern world-scale held across a giraffe's neck.
+8. Intent & planning — declare what it should be, plan from the
+   declaration, grade against it per constraint.
+9. Provenance depth + merge — who built what and why; three-way
+   merge with measured conflicts, replay proven exact.
+10. Verification round 2 + deformation — candy-wrapper twist
+    collapse measured and corrected, pose stress limits named.
+11. Manufacture/CAM — printability, tolerance fits and layer
+    slicing as data; printed parts that fit together.
+12. Interop verification + scene/lighting — round-trip loss
+    named per field, zero unnamed; lighting/framing scored.
+13. Neural depth — generation under brief conformance, ranked
+    variations, quarantine instead of silent shipping.
+14. Hair/fur/grooming — coverage/flow/bald spots measured;
+    silhouette softness vs the smooth control.
+15. Cloth & soft-body — drape convergence reported, refusal
+    instead of fake settle; volume preservation scored.
+
+## v5 (Dec 12-14, 2026)
 
 - Slice 15: cloth & soft-body quality (28 ops, 892 → 920,
   AI-only 622 → 650 of 1,000). Declared cloth/soft/membrane bodies

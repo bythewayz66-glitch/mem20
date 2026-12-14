@@ -32,6 +32,8 @@ def test_version_is_one_story_and_not_stale():
         "(publish-day bump touches both)")
     assert mem20kilnz.__version__ != "1.5.0", (
         "1.5.0 was the v1.5 release version; v4.5 must not ship under it")
+    assert mem20kilnz.__version__ == "6.0.0", (
+        "v6.0.0 bump (Jesse, Dec 14, 2026): v5 complete at 920 ops")
     assert (ROOT / "CHANGELOG.md").is_file()
 
 

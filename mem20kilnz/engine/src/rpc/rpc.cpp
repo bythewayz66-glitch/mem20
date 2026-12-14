@@ -516,6 +516,7 @@ bool m_ping(Session&, const json&, json& result, int&, std::string&, json&) {
     result = json::object();
     result["protocol"] = rpc::kProtocolName;
     result["version"] = rpc::kVersion;
+    result["engine_version"] = rpc::kEngineVersion;
     result["ops"] = static_cast<int>(rpc::op_count());
     result["methods"] = rpc::method_names();
     result["ready"] = true;
@@ -529,6 +530,7 @@ json help_payload() {
     j["name"] = "kiln";
     j["protocol"] = rpc::kProtocolName;
     j["version"] = rpc::kVersion;
+    j["engine_version"] = rpc::kEngineVersion;
     j["usage"] = "kiln --rpc  (one JSON-RPC 2.0 request per line on stdin)";
     j["methods"] = rpc::method_names();
     j["ops"] = rpc::op_names();

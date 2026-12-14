@@ -5,8 +5,8 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "b028784b56ce2b2e088ece37deaa3a7774f639af56cc8b8c554a95aa8d09e088",
-   "lines": 199,
+   "sha256": "6b6a20b020f652f7da2dc9916df028f9839fd1066a295ed94790671ef1f8e143",
+   "lines": 254,
    "sections": [
     {
      "level": 1,
@@ -14,7 +14,15 @@
     },
     {
      "level": 2,
-     "title": "v5 in progress (Dec 12, 2026)"
+     "title": "6.0.0 (Dec 14, 2026)"
+    },
+    {
+     "level": 3,
+     "title": "v5 retrospective (Dec 12-14, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v5 (Dec 12-14, 2026)"
     },
     {
      "level": 2,
@@ -433,8 +441,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "b662ec8400080cc87b1c8a2e226a63909ef83ab993e97fe1817564f08044b027",
-   "lines": 1136,
+   "sha256": "87c2fdda9e9702a4cf1d0eaa11891839d2571df96ebdd72afe1d76b0c6fa8f16",
+   "lines": 1141,
    "sections": [
     {
      "level": 1,
@@ -738,8 +746,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "cca6c525c9235daa20f2e0312748ea0e5302d9defc497aab0e508eb318e81829",
-   "lines": 591,
+   "sha256": "b0d9a496fd432d011b16e91f5c4e83f4360650365006f059054cc5fdf08f4ce5",
+   "lines": 603,
    "sections": [
     {
      "level": 1,
@@ -797,8 +805,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "60e98b02dbd9c4349eb0c31ea6993148b47fbff84c7979f3bcf638d4efbfc57e",
-   "lines": 8797,
+   "sha256": "b31bf09e538331797afe3c378612fe5eae32802fd5ca517716fbd1aed1d74554",
+   "lines": 8849,
    "sections": [
     {
      "level": 1,
@@ -1275,6 +1283,10 @@
     {
      "level": 2,
      "title": "v5 slice 15 \u2014 cloth & soft-body quality (Dec 14, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v6.0.0 version bump + slices 1-10 plan (Dec 14, 2026)"
     }
    ]
   },
@@ -1331,8 +1343,8 @@
   },
   {
    "path": "docs/INSTALL.md",
-   "sha256": "780682fcbb00d4cb607c7123d0fb4a382ed80b2238533545c3e6fd4972ac1bae",
-   "lines": 116,
+   "sha256": "216550f48a7240e5b4d7539ffe4807dac04c89aa74673655a410db62e65f3744",
+   "lines": 118,
    "sections": [
     {
      "level": 1,
@@ -1460,7 +1472,7 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "c2d2143e156954e9ec780b1cf646a21622389737105d0d1712c83121f40d909b",
+   "sha256": "a596e49e87675d372111ccb75cfe228959325c2dfbcee510cc4960f245c09f23",
    "lines": 1518,
    "sections": [
     {

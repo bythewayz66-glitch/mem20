@@ -25,6 +25,7 @@ Tools:
 - ``kilnz_cloth`` — run a v5 slice 15 cloth/soft-body op in the engine
 - ``kilnz_motion`` — run a v6 slice 1 animation-depth op in the engine
 - ``kilnz_world`` — run a v6 slice 2 environment/world-building op in the engine
+- ``kilnz_audio`` — run a v6 slice 3 audio-reactive/performance op in the engine
 
 The import is lazy and guarded: a host that has not installed the kiln still
 gets ``kilnz_status`` reporting the absence, rather than a server that fails to
@@ -538,6 +539,40 @@ class KilnzToolsMixin:
                 "properties": {
                     "op": {"type": "string",
                            "description": "World-building op name"},
+                    "params": {"type": "object", "default": {},
+                               "description": "Op arguments"},
+                    "setup_ops": {"type": "array", "default": [],
+                                  "items": {"type": "object"},
+                                  "description": "Ops that build the scene first"},
+                },
+                "required": ["op"],
+            },
+        )
+
+        self.tools["kilnz_audio"] = mt.Tool(
+            name="kilnz_audio",
+            title="Audio-Reactive & Performance Op",
+            description=(
+                "Run one v6 slice 3 audio/performance op "
+                "(audio_track_declare, audio_wav_analyze, "
+                "lip_sync_bake, lip_sync_report, "
+                "beat_alignment_report, expression_report, "
+                "performance_gate, performance_repair_pass, "
+                "and the rest of the 34-op family) in the "
+                "kiln engine. Declared phoneme/beat/envelope/"
+                "dialogue tracks are scene data; WAV analysis "
+                "is measured from real samples; lip-sync "
+                "offset, off-beat accents, expression "
+                "asymmetry/readability are measured and "
+                "repaired with before/after numbers. "
+                "setup_ops build the scene first; params are "
+                "the op's arguments."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "op": {"type": "string",
+                           "description": "Audio/performance op name"},
                     "params": {"type": "object", "default": {},
                                "description": "Op arguments"},
                     "setup_ops": {"type": "array", "default": [],
@@ -1350,6 +1385,74 @@ class KilnzToolsMixin:
                 "ok": False,
                 "error": f"unknown world op {op_name!r}",
                 "known": list(self.WORLD_OPS),
+            }, indent=2)
+        project = os.path.join(_REPO_ROOT, "mem20kilnz")
+        if project not in sys.path:
+            sys.path.insert(0, project)
+        from mem20kilnz import engine as _engine  # type: ignore[import-not-found]
+        from mem20kilnz.errors import OpFailed  # type: ignore[import-not-found]
+        from mem20kilnz.rpc import Kiln  # type: ignore[import-not-found]
+
+        kiln = Kiln(str(_engine.binary_path()))
+        try:
+            for setup in args.get("setup_ops") or []:
+                kiln.op(setup)
+            params = dict(args.get("params") or {})
+            params["op"] = op_name
+            result = kiln.op(params)
+        except OpFailed as exc:
+            return json.dumps({"ok": False, "op": op_name,
+                               "error": str(exc)}, indent=2)
+        finally:
+            kiln.close()
+        return json.dumps({"ok": True, "op": op_name,
+                           "result": result}, indent=2)
+
+    #: v6 slice 3 audio-reactive/performance ops via MCP.
+    AUDIO_OPS = (
+        "audio_track_list",
+        "audio_track_inspect",
+        "audio_envelope_report",
+        "audio_beat_report",
+        "lip_sync_report",
+        "lip_sync_offset_report",
+        "viseme_coverage_report",
+        "beat_alignment_report",
+        "expression_report",
+        "expression_asymmetry_report",
+        "expression_readability_report",
+        "expression_combination_report",
+        "performance_timing_report",
+        "dialogue_overlap_report",
+        "reaction_timing_report",
+        "envelope_correlation_report",
+        "performance_audit",
+        "performance_gate",
+        "audio_track_declare",
+        "audio_track_remove",
+        "audio_track_copy",
+        "audio_wav_analyze",
+        "viseme_preset_apply",
+        "lip_sync_bake",
+        "lip_sync_repair",
+        "beat_accent_add",
+        "beat_snap_repair",
+        "expression_preset_apply",
+        "expression_symmetry_repair",
+        "expression_blend_repair",
+        "envelope_drive_bake",
+        "performance_retime",
+        "reaction_add",
+        "performance_repair_pass",
+    )
+
+    async def _kilnz_audio(self, args: Dict[str, Any]) -> str:
+        op_name = args.get("op", "")
+        if op_name not in self.AUDIO_OPS:
+            return json.dumps({
+                "ok": False,
+                "error": f"unknown audio op {op_name!r}",
+                "known": list(self.AUDIO_OPS),
             }, indent=2)
         project = os.path.join(_REPO_ROOT, "mem20kilnz")
         if project not in sys.path:

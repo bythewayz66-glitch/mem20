@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **988 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **1022 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -534,6 +534,19 @@ stays 42. No scene layout change (terrain/scatter/path/landmark
 are ordinary mesh nodes) — incremental rebuild on deploy. Measured
 in `tests/test_v6_world.py`. See the v6 slice 2 section in
 `TODO.md`.
+
+Audio-reactive & performance (v6 slice 3): declared phoneme/beat/
+envelope/dialogue tracks as scene data (no transcription claimed),
+real WAV RMS-envelope/onset analysis with named format refusals,
+14-viseme shape keys + lip-sync bake/offset measurement/repair,
+beat alignment with off-beat accents named and snapped, expression
+presets graded for asymmetry/readability/conflict with repairs,
+dialogue timing/overlap/reaction latency, envelope-driven motion
+with measured correlation, audit/gate/repair pass. 34 new
+own-design ops; 988 → 1022, AI-only 718 → 752, V1 no-verb count
+stays 42. Scene layout changed (`audio_tracks`) — clean rebuild
+on deploy. Measured in `tests/test_v6_audio.py`. See the v6
+slice 3 section in `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

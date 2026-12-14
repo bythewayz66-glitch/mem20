@@ -20,6 +20,7 @@
 #include "sketch.hpp"
 #include "solid.hpp"
 #include "detail.hpp"
+#include "audio.hpp"
 #include "declared.hpp"
 #include "groom.hpp"
 #include "cloth.hpp"
@@ -746,6 +747,12 @@ struct Scene {
     /// with rest-shape snapshots, drape records and quality gates.
     /// Serialized in scene JSON like the other family states.
     std::vector<ClothBody> cloth_bodies;
+
+    /// Declared audio tracks (v6 slice 3): phoneme/beat/envelope/
+    /// dialogue tracks for lip-sync, beat and performance
+    /// measurement. Serialized in scene JSON like the other
+    /// family states.
+    std::vector<AudioTrack> audio_tracks;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

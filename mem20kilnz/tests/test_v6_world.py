@@ -48,8 +48,8 @@ def _world(kiln):
              "feature": "hills", "roughness": 0.5})
 
 
-def test_op_surface_is_988(kiln):
-    assert kiln.ping()["ops"] == 988
+def test_op_surface_is_1022(kiln):
+    assert kiln.ping()["ops"] == 1022
     names = kiln.op_names()
     for name in WORLD_OPS:
         assert name in names

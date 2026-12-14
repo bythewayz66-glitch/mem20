@@ -21,7 +21,7 @@ from mem20kilnz.errors import OpFailed
 
 def test_op_surface_is_808(kiln):
     # 562 + 31 v5 protocol/verification ops (16 protocol + 15 triads).
-    assert kiln.ping()["ops"] == 988
+    assert kiln.ping()["ops"] == 1022
 
 
 def _scene(kiln):

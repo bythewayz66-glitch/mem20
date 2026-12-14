@@ -3,9 +3,9 @@
  "audience": "agents only",
  "generated_by": "tools/gen_machine_docs.py",
  "version": "6.0.0",
- "op_count": 988,
- "ai_only_measured_count": 718,
- "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954, plus v6 slice 2 environment & world building (+34) = 718/988; per-op table not in repo",
+ "op_count": 1022,
+ "ai_only_measured_count": 752,
+ "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954, plus v6 slice 2 environment & world building (+34) = 718/988, plus v6 slice 3 audio-reactive & performance (+34) = 752/1022; per-op table not in repo",
  "ai_only_north_star": 1000,
  "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
  "ops": [
@@ -10257,6 +10257,288 @@
    "op": "world_repair_pass",
    "family": "Environment & world building (v6 slice 2, agent-native)",
    "dsl_verb": "world_repair_pass",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "audio_track_list",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "audio_track_list",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "audio_track_inspect",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "audio_track_inspect",
+   "parameters": [
+    "track"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "audio_envelope_report",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "audio_envelope_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "audio_beat_report",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "audio_beat_report",
+   "parameters": [
+    "track"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lip_sync_report",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "lip_sync_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lip_sync_offset_report",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "lip_sync_offset_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "viseme_coverage_report",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "viseme_coverage_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "beat_alignment_report",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "beat_alignment_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "expression_report",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "expression_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "expression_asymmetry_report",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "expression_asymmetry_report",
+   "parameters": [
+    "target"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "expression_readability_report",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "expression_readability_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "expression_combination_report",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "expression_combination_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "performance_timing_report",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "performance_timing_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "dialogue_overlap_report",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "dialogue_overlap_report",
+   "parameters": [
+    "track"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "reaction_timing_report",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "reaction_timing_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "envelope_correlation_report",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "envelope_correlation_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "performance_audit",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "performance_audit",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "performance_gate",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "performance_gate",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "audio_track_declare",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "audio_track_declare",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "audio_track_remove",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "audio_track_remove",
+   "parameters": [
+    "name"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "audio_track_copy",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "audio_track_copy",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "audio_wav_analyze",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "audio_wav_analyze",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "viseme_preset_apply",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "viseme_preset_apply",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lip_sync_bake",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "lip_sync_bake",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lip_sync_repair",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "lip_sync_repair",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "beat_accent_add",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "beat_accent_add",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "beat_snap_repair",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "beat_snap_repair",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "expression_preset_apply",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "expression_preset_apply",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "expression_symmetry_repair",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "expression_symmetry_repair",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "expression_blend_repair",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "expression_blend_repair",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "envelope_drive_bake",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "envelope_drive_bake",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "performance_retime",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "performance_retime",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "reaction_add",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "reaction_add",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "performance_repair_pass",
+   "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
+   "dsl_verb": "performance_repair_pass",
    "parameters": [],
    "ai_only_family_classification": true,
    "documented_in_rpc_table": true

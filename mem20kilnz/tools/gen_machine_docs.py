@@ -34,7 +34,8 @@ KILNZ = Path(__file__).resolve().parent.parent
 # +28 v5 slice 14 grooming own-design ops = 622/892;
 # +28 v5 slice 15 cloth/soft-body own-design ops = 650/920;
 # +34 v6 slice 1 animation-depth own-design ops = 684/954;
-# +34 v6 slice 2 environment/world-building own-design ops = 718/988.
+# +34 v6 slice 2 environment/world-building own-design ops = 718/988;
+# +34 v6 slice 3 audio-reactive/performance own-design ops = 752/1022.
 AI_ONLY_FAMILY_HINTS = (
     "agent", "protocol", "provenance", "verification", "gate", "intent",
     "neural", "marketplace", "collab", "beauty", "lens", "view", "pixel",
@@ -110,6 +111,10 @@ AI_ONLY_FAMILY_HINTS = (
     "motion_mirror", "motion_retarget", "motion_repair",
     "terrain_", "scatter_", "biome_", "path_grade", "path_lay",
     "path_connectivity", "landmark_", "world_",
+    "audio_track", "audio_envelope", "audio_beat", "audio_wav",
+    "lip_sync", "viseme_", "beat_alignment", "beat_accent",
+    "beat_snap", "expression_", "performance_", "dialogue_overlap",
+    "reaction_", "envelope_correlation", "envelope_drive",
 )
 
 
@@ -184,8 +189,8 @@ def build_features():
         "generated_by": "tools/gen_machine_docs.py",
         "version": version,
         "op_count": len(features),
-        "ai_only_measured_count": 718,
-        "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954, plus v6 slice 2 environment & world building (+34) = 718/988; per-op table not in repo",
+        "ai_only_measured_count": 752,
+        "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954, plus v6 slice 2 environment & world building (+34) = 718/988, plus v6 slice 3 audio-reactive & performance (+34) = 752/1022; per-op table not in repo",
         "ai_only_north_star": 1000,
         "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
         "ops": features,

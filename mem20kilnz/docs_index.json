@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "4e1304b79509184c52669f89747814c445dd60ebed31e214ccd48efe01b91b94",
-   "lines": 287,
+   "sha256": "1d6addf541247870300f9a1af38e5c6d0639d2142dffe3af0be3e2e4a154ccb4",
+   "lines": 306,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v6 slice 3 audio-reactive & performance (Dec 14, 2026)"
     },
     {
      "level": 2,
@@ -449,8 +453,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "deb2342f8985f6c24119e0d3ed6674caa4535474a42b69509894bd7427373726",
-   "lines": 1191,
+   "sha256": "0a8f82fc59fa5ec8238bca662c2f953b9f1bc2f0e6c7b8950a110f157f7c3e72",
+   "lines": 1208,
    "sections": [
     {
      "level": 1,
@@ -754,8 +758,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "b3af1b88988db6272611bfbed8927244d449d3a403a7c3aba0fae9861133690f",
-   "lines": 635,
+   "sha256": "48b4845e12e45a36a129c2b676d3bb925fdc3f59e011997fd6aec26162d25d0c",
+   "lines": 648,
    "sections": [
     {
      "level": 1,
@@ -813,8 +817,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "7554b42fc228b202f8fc72335085aaee0cb9f9e165c07148069327b8d1f2fb8f",
-   "lines": 9005,
+   "sha256": "062bd6967d2c65f66c6bea4e162d2014eddd914b56e89642db6d051354edeb23",
+   "lines": 9078,
    "sections": [
     {
      "level": 1,
@@ -1303,6 +1307,10 @@
     {
      "level": 2,
      "title": "v6 slice 2 \u2014 environment & world building (Dec 14, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v6 slice 3 \u2014 audio-reactive & performance (Dec 14, 2026)"
     }
    ]
   },
@@ -1488,8 +1496,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "292001d9787d3106f35a4f69e1b946a85ee5b79f8a1542f3082d941f90e15775",
-   "lines": 1635,
+   "sha256": "6e23a02df009d1c956cd8d5fccd26bf29d053ce1c65be9c3199d0671fa0df28d",
+   "lines": 1688,
    "sections": [
     {
      "level": 1,

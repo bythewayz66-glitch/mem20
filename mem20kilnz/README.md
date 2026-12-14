@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **988 ops** on the C++ kernel, with an automated drift guard
+- **1022 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,7 +42,7 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (718 of 988 total after v6 slice 2, Dec 14, 2026). Version
+  (752 of 1022 total after v6 slice 3, Dec 14, 2026). Version
   **6.0.0** (Jesse, Dec 14, 2026): v5 complete, v6 is the run to
   1,000 across 10 planned slices (animation depth,
   environment/world, audio-reactive, destruction, vegetation,
@@ -703,6 +703,23 @@ not a roadmap.
   `world_repair_pass` compose the judgement. 34 new own-design ops,
   954 → 988 (AI-only 684 → 718 of 1,000). Evidence in
   `tests/test_v6_world.py`.
+- **Audio-reactive & performance (v6 slice 3):** performance judged
+  against the sound. `audio_track_declare` stores declared
+  phoneme/beat/envelope/dialogue tracks as scene data (no speech
+  transcription claimed); `audio_wav_analyze` measures a real WAV's
+  RMS envelope and onsets. `viseme_preset_apply` creates 14 viseme
+  shape keys, `lip_sync_bake` keys morph weights from phoneme
+  timing, `lip_sync_report`/`lip_sync_offset_report` measure
+  aperture error and frame offset, `lip_sync_repair` shifts the
+  mouth into sync. `beat_alignment_report` names off-beat accents,
+  `beat_snap_repair` snaps them. `expression_preset_apply` plus
+  asymmetry/readability/combination reports grade expressions
+  against declared emotion prototypes, with symmetry/blend
+  repairs. Dialogue timing/overlap/reaction latency and
+  envelope-driven motion round it out;
+  `performance_audit`/`performance_gate`/`performance_repair_pass`
+  compose the judgement. 34 new own-design ops, 988 → 1022
+  (AI-only 718 → 752 of 1,000). Evidence in `tests/test_v6_audio.py`.
 - **Animation depth (v6 slice 1):** motion quality measured from
   sampled world positions, not vibes. `motion_quality_report` scores
   a clip (even-spacing/loop-seam/jerk/no-arc findings named),

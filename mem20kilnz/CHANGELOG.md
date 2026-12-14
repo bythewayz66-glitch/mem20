@@ -1,5 +1,24 @@
 # Kilnz changelog
 
+## Unreleased — v6 slice 3 audio-reactive & performance (Dec 14, 2026)
+
+34 own-design ops, 988 → 1022, AI-only 718 → 752 of 1,000.
+Performance judged against the sound: declared phoneme/beat/
+envelope/dialogue tracks as scene data (the engine never
+transcribes speech), real WAV analysis (PCM/float RMS envelope +
+onsets, other formats refuse by name), 14-viseme shape keys,
+lip-sync bake with coarticulation, aperture MAE/correlation and
+frame-offset measurement with shift repair, beat alignment with
+off-beat accents named and snapped, expression presets with
+asymmetry/readability/conflict grading and repairs, dialogue
+timing/overlap/reaction latency, envelope-driven motion with
+measured correlation, audit/gate/repair pass. Acceptance: planted
+5-frame mouth-late offset measured exactly and repaired to zero,
+accents 3 frames off every beat caught (on-beat 0.0) and snapped
+to 1.0, planted smile asymmetry 0.8 caught and repaired to zero
+(`tests/test_v6_audio.py`). Scene layout changed (`audio_tracks`)
+— clean rebuild on deploy.
+
 ## Unreleased — v6 slice 2 environment & world building (Dec 14, 2026)
 
 34 own-design ops, 954 → 988, AI-only 684 → 718 of 1,000. A world

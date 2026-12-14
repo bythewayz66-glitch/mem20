@@ -2279,6 +2279,206 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "lip_sync_performance_gate",
+   "goal": "declared phoneme track baked to viseme weights; planted 5-frame mouth-late offset measured and repaired; expression asymmetry/readability graded; performance gate composed",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "sphere",
+      "name": "Head",
+      "size": [
+       0.4,
+       0.5,
+       0.4
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "viseme_preset_apply",
+      "target": "Head"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "expression_preset_apply",
+      "target": "Head",
+      "emotion": "joy"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "clip_create",
+      "name": "Talk"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "audio_track_declare",
+      "name": "Line",
+      "kind": "phoneme",
+      "fps": 24,
+      "events": [
+       {
+        "time": 0.0,
+        "duration": 0.2,
+        "label": "M"
+       },
+       {
+        "time": 0.2,
+        "duration": 0.3,
+        "label": "AA"
+       },
+       {
+        "time": 0.5,
+        "duration": 0.2,
+        "label": "T"
+       },
+       {
+        "time": 0.7,
+        "duration": 0.3,
+        "label": "IY"
+       },
+       {
+        "time": 1.0,
+        "duration": 0.2,
+        "label": "P"
+       },
+       {
+        "time": 1.2,
+        "duration": 0.4,
+        "label": "OW"
+       }
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "audio_track_declare",
+      "name": "Music",
+      "kind": "beat",
+      "fps": 24,
+      "events": [
+       {
+        "time": 0.0,
+        "label": "beat"
+       },
+       {
+        "time": 0.5,
+        "label": "beat"
+       },
+       {
+        "time": 1.0,
+        "label": "beat"
+       },
+       {
+        "time": 1.5,
+        "label": "beat"
+       }
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "viseme_coverage_report",
+      "track": "Line",
+      "target": "Head"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "lip_sync_bake",
+      "track": "Line",
+      "clip": "Talk",
+      "target": "Head"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "lip_sync_report",
+      "track": "Line",
+      "clip": "Talk",
+      "target": "Head"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "performance_retime",
+      "clip": "Talk",
+      "shift_frames": 5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "lip_sync_offset_report",
+      "track": "Line",
+      "clip": "Talk",
+      "target": "Head"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "lip_sync_repair",
+      "track": "Line",
+      "clip": "Talk",
+      "target": "Head"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "expression_asymmetry_report",
+      "target": "Head"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "expression_readability_report",
+      "target": "Head",
+      "emotion": "joy"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "performance_gate",
+      "track": "Line",
+      "clip": "Talk",
+      "target": "Head"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "performance_repair_pass",
+      "track": "Line",
+      "clip": "Talk",
+      "target": "Head"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

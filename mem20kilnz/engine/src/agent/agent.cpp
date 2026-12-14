@@ -267,6 +267,7 @@ Each op is an object with field "op". Supported ops:
 - Verification round 2 + deformation (v5 slice 10): verify_rig_deep/verify_anim_deep/verify_material_deep/verify_physics_deep measure per-bone influence, curve continuity/overshoot, material energy conservation, mesh mass/inertia; skin_weight_audit/weight_gradient_report name bad sums, orphans and sharp weight edges, skin_weight_repair/smooth/prune/transfer and weight_mirror fix them with before/after numbers; deform_quality_report/deform_volume_report/deform_stretch_map measure posed-vs-rest volume, area and edge stretch; deform_twist_report exposes candy-wrapper collapse per cross-section, pose_stress_test finds the worst joint under extreme rotations, deform_correct builds a corrective shape key with gain searched against measured volume; deform_gate/deform_audit/deform_repair_pass gate and repair the whole deformation state.
 - Manufacture / CAM (v5 slice 11): printer profiles (fdm_0.4/fdm_0.6/fdm_0.25/resin, unit_mm converts scene units) drive printability_report/printability_gate (manifold, wall distribution, overhang, voids, min feature, bed fit per part, defects named), overhang_report/wall_thickness_report/void_report/min_feature_report/bed_fit_report measure each failure mode; print_orient_search scores the 24 axis rotations by a stated formula, print_orient_apply/print_lay_flat place the part on the bed; support_plan/support_generate/support_remove plan and build real support columns with removal risk; slice_layer_report/slice_preview measure layer cross-sections as data, bridge_report names unsupported spans; tolerance_fit measures mating-part clearance with interpenetration depth, tolerance_repair scales the adjustable part and re-measures; material_estimate/print_time_estimate/print_compare state their model; wall_thicken/print_split/print_scale_to_fit/part_nest/void_drain_hole/cam_repair_pass repair with before/after numbers. A model that cannot be printed is not finished.
 - Interop verification + scene/lighting (v5 slice 12): interop_roundtrip exports the live scene (glb/fbx/obj), re-imports through the real importer and diffs semantically — every loss named per field, unnamed loss is the failure bar; interop_loss_report compares all three formats and recommends one; engine_profile_list/engine_profile_check grade against godot/blender/unreal constraints before export, interop_prepare fixes duplicate names and out-of-range material values, interop_bake_detail bakes detail fields to textures so they survive; scene_composition_report/focal_hierarchy_report/sight_line_report/scale_consistency_report measure balance, focal weight, occlusion and scale outliers from camera projection; lighting_coverage_report/lighting_contrast_report/lighting_shadow_report/lighting_score sample surface irradiance with the model stated, lighting_three_point/lighting_design_pass/lighting_balance build and tune rigs with before/after score; camera_framing_check/shot_list_check grade thirds/headroom/subject size per shot with violations named, framing_suggest/camera_frame_subject/shot_list_apply place cameras by solved distance; composition_arrange/focal_emphasize repair balance and hierarchy; scene_audit/scene_gate/scene_repair_pass compose the whole check. Prove it survives the other engine before you ship it.
+- Audio-reactive & performance (v6 slice 3): audio_track_declare stores declared phoneme/beat/envelope/dialogue tracks as scene data (the engine never transcribes speech); audio_wav_analyze parses a real WAV (PCM/float) into a measured RMS envelope + onset beat track, other formats refuse by name. viseme_preset_apply creates 14 viseme shape keys, lip_sync_bake keys morph weights from phoneme timing with coarticulation, lip_sync_report/lip_sync_offset_report measure aperture MAE/correlation and frame offset against the phoneme track, lip_sync_repair shifts the mouth into sync. beat_alignment_report names off-beat accent keys, beat_snap_repair snaps them, beat_accent_add keys accents on the beat. expression_preset_apply (joy/sad/anger/fear/surprise/disgust/neutral, paired _L/_R), expression_asymmetry_report/expression_readability_report/expression_combination_report grade symmetry, declared-prototype readability and conflicting blends; symmetry/blend repairs fix with before/after. performance_timing_report/dialogue_overlap_report/reaction_timing_report measure cue gaps, overlaps, holds and reaction latency; envelope_drive_bake/envelope_correlation_report drive and grade amplitude-mapped motion; performance_audit/performance_gate/performance_repair_pass compose the judgement. Performance judged against the sound.
 - Environment & world building (v6 slice 2): terrain_generate builds a real heightfield mesh from declared seed/feature/amplitude/roughness (hills/ridge/valley/crater/plateau/dunes); terrain_measure/terrain_slope_report/terrain_elevation_report measure relief, slope distribution and walkable fraction, terrain_erosion_report names thermal-erosion susceptibility past talus, terrain_water_report runs D8 flow accumulation (sinks named); terrain_erode/terrain_smooth/terrain_flatten_area/terrain_raise_area reshape with before/after numbers. scatter_apply places real species instances (pine/oak/palm/bush/grass/rock/cactus/dead_tree) under declared rules — max slope, height band, moisture proxy band, min spacing, clustering — and never forces a violation to reach count; scatter_conformance_report/scatter_density_report/scatter_spacing_report grade the live geometry against the rules with violators named, scatter_repair moves or removes them, scatter_thin removes the most crowded first. biome_consistency_report grades species, palette distance and density against a declared biome (alpine/desert/forest/coast/tundra/swamp), biome_palette_report shows the declaration, biome_repair removes wrong species and recolours off-palette materials. path_lay runs A* over the terrain under a grade limit and builds a real ribbon, path_grade_report measures grade on the built geometry, path_grade_repair grade-limits the centreline and reports cut/fill deviation, path_connectivity_report unions path endpoints and landmarks. landmark_place/landmark_remove, world_composition_report/world_sightline_report/world_scale_report measure focal hierarchy, balance, occlusion and scale variance; world_preset_apply builds terrain+scatter+landmark+path from a biome preset, world_audit/world_gate/world_repair_pass compose the whole judgement. A world judged by rules, not vibes.
 - Animation depth (v6 slice 1): motion_quality_report scores a clip from sampled world motion (spacing evenness, loop seam, jerk, arc — findings named); motion_arc_report/motion_spacing_report/motion_velocity_report/motion_acceleration_report/motion_energy_report measure path shape, step spacing (even_spacing_robotic = metronome timing), speed and jerk; motion_anticipation_report/motion_followthrough_report measure counter-move and overshoot ratios, motion_anticipation_add/motion_followthrough_add author them; foot_slide_report/foot_contact_report name contact intervals and world-space slide, foot_slide_repair pins contact x/z and re-measures; loop_quality_report/loop_seam_report grade loop closure in position and velocity, loop_repair blends the delta out over the last frames; timing_chart_report/timing_retime/motion_hold_report/motion_hold_add judge and edit timing; retarget_fidelity_report scores a retarget against its source, motion_retarget_apply renames/scales tracks into a new clip with fidelity measured; motion_symmetry_report finds L/R phase lag; motion_smooth_repair/motion_arc_repair/motion_spacing_repair/motion_ease_apply/motion_key_reduce/motion_bake_sampled/motion_mirror_clip/motion_compare/motion_audit/motion_gate/motion_repair_pass complete the family. Motion quality measured, not vibes.
 - Cloth & soft-body quality (v5 slice 15): cloth_preset_apply (cotton_garment/silk_drape/denim/soft_tissue/inflated_balloon/wing_membrane/ear_membrane) and cloth_body_create bind a declared cloth/soft/membrane body to a mesh with its rest shape snapshotted; cloth_quality_report/cloth_stretch_report/cloth_shear_report/cloth_wrinkle_report measure stretch/shear/wrinkle wavelength against rest; cloth_drape_run runs PBD on the real mesh over a named collider and reports iterations/residual, refusing by name on non-convergence (mesh unchanged, no fake settle), cloth_drape_report reads the record; soft_body_volume/soft_body_report score volume preservation (open meshes refuse, no fake volume), soft_squash/soft_inflate deform with before/after ratios; collision_clearance names interpenetrating vertices and max penetration, collision_repair pushes them clear; membrane_tension/membrane_flutter_report score wing/ear membranes and flutter risk vs wind; cloth_pin_set/cloth_relax/cloth_body_set/cloth_copy/cloth_repair_pass/cloth_body_list/cloth_body_inspect/cloth_compare/cloth_audit/cloth_gate complete the family. Deformation with physics honesty.
@@ -4477,6 +4478,48 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         nlohmann::json op = {{"op", c}};
         if (t.size() >= 2) { op["body"] = t[1]; op["name"] = t[1]; op["target"] = t[1]; }
         if (t.size() >= 3) { op["target"] = t[2]; }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // v6 slice 3 — audio-reactive & performance. Verbs take
+    // track/clip first, target second.
+    if (        c == "audio_track_list" ||
+        c == "audio_track_inspect" ||
+        c == "audio_envelope_report" ||
+        c == "audio_beat_report" ||
+        c == "lip_sync_report" ||
+        c == "lip_sync_offset_report" ||
+        c == "viseme_coverage_report" ||
+        c == "beat_alignment_report" ||
+        c == "expression_report" ||
+        c == "expression_asymmetry_report" ||
+        c == "expression_readability_report" ||
+        c == "expression_combination_report" ||
+        c == "performance_timing_report" ||
+        c == "dialogue_overlap_report" ||
+        c == "reaction_timing_report" ||
+        c == "envelope_correlation_report" ||
+        c == "performance_audit" ||
+        c == "performance_gate" ||
+        c == "audio_track_declare" ||
+        c == "audio_track_remove" ||
+        c == "audio_track_copy" ||
+        c == "audio_wav_analyze" ||
+        c == "viseme_preset_apply" ||
+        c == "lip_sync_bake" ||
+        c == "lip_sync_repair" ||
+        c == "beat_accent_add" ||
+        c == "beat_snap_repair" ||
+        c == "expression_preset_apply" ||
+        c == "expression_symmetry_repair" ||
+        c == "expression_blend_repair" ||
+        c == "envelope_drive_bake" ||
+        c == "performance_retime" ||
+        c == "reaction_add" ||
+        c == "performance_repair_pass") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) { op["track"] = t[1]; op["clip"] = t[1]; op["name"] = t[1]; }
+        if (t.size() >= 3) { op["target"] = t[2]; op["emotion"] = t[2]; }
         ops = nlohmann::json::array({op});
         return true;
     }

@@ -1352,6 +1352,59 @@ serialization; incremental rebuild on deploy.
 | `world_preset_apply` | `preset, seed, per_species` | `{"op":"world_preset_apply"}` — terrain+scatter+landmark+path from biome preset, audited. Mutating. |
 | `world_repair_pass` | `set, biome, rules` | `{"op":"world_repair_pass"}` — scatter + biome + path repairs; audit before/after. Mutating. |
 
+**Audio-reactive & performance (v6 slice 3, agent-native)**
+
+34 own-design ops (988 → 1022). Nothing judged a performance
+against the sound before: no phoneme/viseme model, no lip-sync
+offset in frames, no off-beat accent named, no expression
+readability score. Declared tracks (phoneme/beat/envelope/
+dialogue) are scene state (`audio_tracks`, serialized; Scene
+layout changed — clean rebuild on deploy). The engine never
+transcribes speech: phoneme timing is agent-declared data, and
+`audio_wav_analyze` measures a real WAV file's RMS envelope and
+onsets from its samples (PCM 8/16/24/32 + float32; anything else
+refuses by name). Lip-sync samples morph-weights aperture against
+the phoneme track's declared viseme apertures; expression
+readability is distance to declared emotion prototypes — a stated
+model, not a perception claim.
+
+| op | arguments | example |
+|---|---|---|
+| `audio_track_list` | `` | `{"op":"audio_track_list"}` — declared audio tracks census. Read-only. |
+| `audio_track_inspect` | `track` | `{"op":"audio_track_inspect"}` — track summary + events (capped). Read-only. |
+| `audio_envelope_report` | `track, onset_threshold` | `{"op":"audio_envelope_report"}` — peak/RMS/crest/onsets of declared or WAV-measured envelope. Read-only. |
+| `audio_beat_report` | `track` | `{"op":"audio_beat_report"}` — BPM, interval CV from beat times. Read-only. |
+| `lip_sync_report` | `track, clip, target, fps` | `{"op":"lip_sync_report"}` — aperture MAE/correlation/score + frame offset vs phoneme track. Read-only. |
+| `lip_sync_offset_report` | `track, clip, target` | `{"op":"lip_sync_offset_report"}` — offset frames/ms + mouth_late/early direction. Read-only. |
+| `viseme_coverage_report` | `track, target` | `{"op":"viseme_coverage_report"}` — visemes needed vs shape keys present, missing named. Read-only. |
+| `beat_alignment_report` | `track, clip, target, tolerance_frames` | `{"op":"beat_alignment_report"}` — accent-key error to nearest beat, off-beat named. Read-only. |
+| `expression_report` | `target, clip, frame` | `{"op":"expression_report"}` — values + asymmetry/readability/conflict composed. Read-only. |
+| `expression_asymmetry_report` | `target` | `{"op":"expression_asymmetry_report"}` — _L/_R pair asymmetry, worst named. Read-only. |
+| `expression_readability_report` | `target, emotion` | `{"op":"expression_readability_report"}` — nearest declared emotion prototype, distance/margin/readability. Read-only. |
+| `expression_combination_report` | `target, max_activation` | `{"op":"expression_combination_report"}` — conflicting blend pairs + total activation. Read-only. |
+| `performance_timing_report` | `track, hold_threshold_s` | `{"op":"performance_timing_report"}` — cue gaps/overlaps/holds/rate. Read-only. |
+| `dialogue_overlap_report` | `track` | `{"op":"dialogue_overlap_report"}` — overlapping cue pairs with seconds. Read-only. |
+| `reaction_timing_report` | `track, clip, target, max_latency_frames` | `{"op":"reaction_timing_report"}` — accent latency after cue end, too-slow named. Read-only. |
+| `envelope_correlation_report` | `track, clip, target, channel, axis` | `{"op":"envelope_correlation_report"}` — Pearson r envelope vs sampled channel. Read-only. |
+| `performance_audit` | `track, clip, target, thresholds` | `{"op":"performance_audit"}` — lip-sync/beat/asymmetry/readability/combination sections. Read-only. |
+| `performance_gate` | `track, clip, target, thresholds` | `{"op":"performance_gate"}` — pass/fail with failed sections named. Read-only. |
+| `audio_track_declare` | `name, kind, fps, events|samples, replace` | `{"op":"audio_track_declare"}` — declare phoneme/beat/envelope/dialogue track as scene data; unknown phonemes refuse by name. Mutating. |
+| `audio_track_remove` | `name` | `{"op":"audio_track_remove"}` — remove declared track. Mutating. |
+| `audio_track_copy` | `track, to, shift_s` | `{"op":"audio_track_copy"}` — copy track, optional time shift. Mutating. |
+| `audio_wav_analyze` | `path, name, beat_name, window_s` | `{"op":"audio_wav_analyze"}` — parse real WAV (PCM/float) to measured RMS envelope + onset beat track; other formats refuse by name. Mutating. |
+| `viseme_preset_apply` | `target, amount` | `{"op":"viseme_preset_apply"}` — create 14 viseme shape keys (bbox-relative analytic deltas). Mutating. |
+| `lip_sync_bake` | `track, clip, target, coarticulation` | `{"op":"lip_sync_bake"}` — key morph weights from phoneme timing; missing visemes named. Mutating. |
+| `lip_sync_repair` | `track, clip, target, shift_frames` | `{"op":"lip_sync_repair"}` — shift mouth keys by measured offset; before/after. Mutating. |
+| `beat_accent_add` | `track, clip, target, amount, axis` | `{"op":"beat_accent_add"}` — accent keys on every beat. Mutating. |
+| `beat_snap_repair` | `track, clip, target, max_snap_frames` | `{"op":"beat_snap_repair"}` — snap accent keys to nearest beat; before/after. Mutating. |
+| `expression_preset_apply` | `target, emotion, strength, paired` | `{"op":"expression_preset_apply"}` — emotion prototype values on paired _L/_R shapes (created if absent). Mutating. |
+| `expression_symmetry_repair` | `target, amount` | `{"op":"expression_symmetry_repair"}` — average _L/_R values; before/after asymmetry. Mutating. |
+| `expression_blend_repair` | `target, max_conflict` | `{"op":"expression_blend_repair"}` — scale weaker conflicting blend down; clamp [0,1]. Mutating. |
+| `envelope_drive_bake` | `track, clip, target, scale, base, axis` | `{"op":"envelope_drive_bake"}` — envelope amplitude to channel keys; correlation reported. Mutating. |
+| `performance_retime` | `clip, shift_frames, scale` | `{"op":"performance_retime"}` — shift/stretch all clip keys. Mutating. |
+| `reaction_add` | `track, clip, target, latency_frames, amount` | `{"op":"reaction_add"}` — reaction accent + settle keys after each cue. Mutating. |
+| `performance_repair_pass` | `track, clip, target` | `{"op":"performance_repair_pass"}` — lip-sync + beat-snap + symmetry + blend repairs; audit before/after, refusals named. Mutating. |
+
 **Animation depth (v6 slice 1, agent-native)**
 
 34 own-design ops (920 → 954). Existing animation (clips, easing,

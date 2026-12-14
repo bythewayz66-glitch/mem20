@@ -216,8 +216,8 @@
   },
   {
    "name": "v6 slice 3 \u2014 audio-reactive & performance",
-   "status": "planned",
-   "notes": "Lip-sync measurement, beat-mapped motion, expression blendshape quality gates (WaterShack fuel)."
+   "status": "built_on_branch_kilnz_v6_slice3_audio",
+   "notes": "Audio-reactive & performance judged against the sound: declared phoneme/beat/envelope/dialogue tracks as scene data (no speech transcription claimed), real WAV analysis (PCM/float RMS envelope + onsets, other formats refuse by name), 14-viseme shape keys, lip-sync bake with coarticulation, aperture MAE/correlation/frame-offset measurement with shift repair, beat alignment with off-beat accents named and snapped, expression presets graded for asymmetry/readability/conflict with repairs, dialogue timing/overlap/reaction latency, envelope-driven motion with measured correlation, audit/gate/repair pass. 34 own-design ops, 988->1022, AI-only 718->752 of 1000. Acceptance: planted 5-frame mouth-late offset measured and repaired to zero, off-beat accents caught and snapped, planted expression asymmetry caught and repaired (tests/test_v6_audio.py). Scene layout changed (audio_tracks) - clean rebuild on deploy."
   },
   {
    "name": "v6 slice 4 \u2014 destruction & dynamics quality",

@@ -9002,3 +9002,76 @@ Retrospective in `CHANGELOG.md` (6.0.0 entry).
   the 34 new ops AI-only, none flipped), P16 PASS 8/8, usage 194
   steps 0 failures, full pytest **1672 passed, 8 skipped**.
   Opset `1:988:fnv1a:13bdef8add9d42b3`.
+
+## v6 slice 3 — audio-reactive & performance (Dec 14, 2026)
+
+- [x] **Performance judged against the sound**: 34 own-design ops,
+  988 → 1022, AI-only 718 → 752 of 1,000. Nothing knew what a
+  phoneme was before (grepped: no audio/viseme/lip-sync code).
+  Declared phoneme/beat/envelope/dialogue tracks are scene state
+  (`audio_tracks`, serialized; Scene layout changed — clean
+  rebuild on deploy). MCP entry `kilnz_audio`; usage workflow
+  `lip_sync_performance_gate`.
+- [x] **Audio input honesty**: the engine never transcribes
+  speech — phoneme timing is agent-declared data, unknown phoneme
+  labels refuse by name at declare time. `audio_wav_analyze`
+  parses a real WAV (RIFF PCM 8/16/24/32 + float32, mono mix)
+  into a measured 10 ms RMS envelope + onset beat track with
+  source provenance; compressed/unknown formats and non-WAV
+  files refuse by name. No fake audio analysis anywhere.
+- [x] **Lip-sync**: 14-viseme model with declared apertures;
+  `viseme_preset_apply` creates shape keys (bbox-relative analytic
+  deltas, lower-half jaw zone), `lip_sync_bake` keys morph weights
+  with hold keys + coarticulation, `lip_sync_report`/
+  `lip_sync_offset_report` sample aperture vs the phoneme track
+  (MAE/correlation/score, offset search ±12 frames),
+  `lip_sync_repair` shifts by the measured offset.
+  `viseme_coverage_report` names missing viseme shapes.
+- [x] **Beat**: `beat_alignment_report` measures accent-key error
+  to nearest declared beat with off-beat keys named,
+  `beat_snap_repair` snaps within a stated radius,
+  `beat_accent_add` keys accents on the beat, `audio_beat_report`
+  BPM/interval CV.
+- [x] **Expression**: presets (joy/sad/anger/fear/surprise/
+  disgust/neutral) on paired _L/_R shapes;
+  asymmetry/readability (declared emotion prototypes — a stated
+  model, not a perception claim)/combination-conflict reports
+  with symmetry and blend repairs, before/after.
+- [x] **Timing & envelope**: dialogue cue gaps/overlaps/holds,
+  overlap pairs with seconds, reaction latency after cue end,
+  `reaction_add`, `performance_retime`, envelope drive bake with
+  measured Pearson correlation, audit/gate/repair pass composing
+  lip-sync/beat/asymmetry/readability/combination sections
+  (unmeasurable sections skipped by name, never faked).
+- [x] **Acceptance** (`tests/test_v6_audio.py`, 7 tests): baked
+  line scores **0.843** (MAE **0.141**, correlation **0.830**,
+  offset 0); planted +5-frame shift measured exactly
+  (offset **5**, mouth_late, **208.3 ms**, MAE **0.323**),
+  `lip_sync_repair` shifts −5 → offset **0**, MAE back to
+  **0.141**. Accents planted 3 frames after every beat at
+  120 BPM: on-beat fraction **0.0**, mean error **3.0** frames,
+  4 off-beat named; snap → **1.0**, error **0**. Planted smile
+  asymmetry **0.8** caught by name (worst pair smile), symmetry
+  repair → **0**. Synthetic WAV (silence/burst/silence/burst)
+  analysed: 2 onsets, envelope peak 1.0; non-WAV refuses by
+  name. Dialogue overlap **0.2 s** + hold caught; envelope drive
+  correlation **> 0.95**. First bake drifted linearly across each
+  phoneme (score 0.39); hold keys + weighted-average aperture
+  fixed it — recorded here, not hidden.
+- Honest limits: phoneme timing is declared, never transcribed;
+  viseme apertures and emotion prototypes are declared models,
+  not perception measurements; viseme/expression deltas are
+  bbox-relative analytic shapes, not sculpted mouths; weights
+  sampling is linear/step (bezier weights keys sample linearly);
+  beat accents are keyframes, not motion-energy peaks; WAV
+  onsets are envelope threshold crossings, not beat tracking;
+  expression values read mesh shape values or one weights-track
+  sample frame.
+  Verified Dec 14, 2026: clean rebuild 0 warnings (make -j2,
+  TMPDIR overlay; first clean build exposed 4 compile errors in
+  audio.cpp, fixed, incremental completion), op sync green at
+  1022, vision gates green (V1 no-verb 42), doc sync green
+  (752/1022, features.json classifies exactly the 34 new ops
+  AI-only, none flipped), P16 PASS 8/8, usage 211 steps 0
+  failures, full pytest **1679 passed, 8 skipped**.
+  Opset `1:1022:fnv1a:3ab16b6a1a9ca53d`.

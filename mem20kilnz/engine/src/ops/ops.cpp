@@ -35,6 +35,7 @@
 #include "../scene/cloth.hpp"
 #include "../scene/motion.hpp"
 #include "../scene/world.hpp"
+#include "../scene/audio.hpp"
 #include "../scene/agentops.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
@@ -362,6 +363,14 @@ OpResult from_motion(const MotionResult& r) {
 }
 
 OpResult from_world(const WorldResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_audio(const AudioResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2723,6 +2732,44 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "cam_repair_pass") {
         mutates = true;
     }
+    // v6 slice 3 — audio-reactive & performance.
+    if (        kind == "audio_track_list" ||
+        kind == "audio_track_inspect" ||
+        kind == "audio_envelope_report" ||
+        kind == "audio_beat_report" ||
+        kind == "lip_sync_report" ||
+        kind == "lip_sync_offset_report" ||
+        kind == "viseme_coverage_report" ||
+        kind == "beat_alignment_report" ||
+        kind == "expression_report" ||
+        kind == "expression_asymmetry_report" ||
+        kind == "expression_readability_report" ||
+        kind == "expression_combination_report" ||
+        kind == "performance_timing_report" ||
+        kind == "dialogue_overlap_report" ||
+        kind == "reaction_timing_report" ||
+        kind == "envelope_correlation_report" ||
+        kind == "performance_audit" ||
+        kind == "performance_gate") {
+        mutates = false;
+    } else if (        kind == "audio_track_declare" ||
+        kind == "audio_track_remove" ||
+        kind == "audio_track_copy" ||
+        kind == "audio_wav_analyze" ||
+        kind == "viseme_preset_apply" ||
+        kind == "lip_sync_bake" ||
+        kind == "lip_sync_repair" ||
+        kind == "beat_accent_add" ||
+        kind == "beat_snap_repair" ||
+        kind == "expression_preset_apply" ||
+        kind == "expression_symmetry_repair" ||
+        kind == "expression_blend_repair" ||
+        kind == "envelope_drive_bake" ||
+        kind == "performance_retime" ||
+        kind == "reaction_add" ||
+        kind == "performance_repair_pass") {
+        mutates = true;
+    }
     // v6 slice 2 — environment & world building.
     if (        kind == "terrain_measure" ||
         kind == "terrain_slope_report" ||
@@ -2830,6 +2877,78 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "cloth_copy" ||
         kind == "cloth_repair_pass") {
         mutates = true;
+    }
+    // v6 slice 3 — audio-reactive & performance.
+    if (        kind == "audio_track_list" ||
+        kind == "audio_track_inspect" ||
+        kind == "audio_envelope_report" ||
+        kind == "audio_beat_report" ||
+        kind == "lip_sync_report" ||
+        kind == "lip_sync_offset_report" ||
+        kind == "viseme_coverage_report" ||
+        kind == "beat_alignment_report" ||
+        kind == "expression_report" ||
+        kind == "expression_asymmetry_report" ||
+        kind == "expression_readability_report" ||
+        kind == "expression_combination_report" ||
+        kind == "performance_timing_report" ||
+        kind == "dialogue_overlap_report" ||
+        kind == "reaction_timing_report" ||
+        kind == "envelope_correlation_report" ||
+        kind == "performance_audit" ||
+        kind == "performance_gate" ||
+        kind == "audio_track_declare" ||
+        kind == "audio_track_remove" ||
+        kind == "audio_track_copy" ||
+        kind == "audio_wav_analyze" ||
+        kind == "viseme_preset_apply" ||
+        kind == "lip_sync_bake" ||
+        kind == "lip_sync_repair" ||
+        kind == "beat_accent_add" ||
+        kind == "beat_snap_repair" ||
+        kind == "expression_preset_apply" ||
+        kind == "expression_symmetry_repair" ||
+        kind == "expression_blend_repair" ||
+        kind == "envelope_drive_bake" ||
+        kind == "performance_retime" ||
+        kind == "reaction_add" ||
+        kind == "performance_repair_pass") {
+        AudioResult r;
+        if (kind == "audio_track_list") r = audio_track_list_op(s, op);
+        else if (kind == "audio_track_inspect") r = audio_track_inspect_op(s, op);
+        else if (kind == "audio_envelope_report") r = audio_envelope_report_op(s, op);
+        else if (kind == "audio_beat_report") r = audio_beat_report_op(s, op);
+        else if (kind == "lip_sync_report") r = lip_sync_report_op(s, op);
+        else if (kind == "lip_sync_offset_report") r = lip_sync_offset_report_op(s, op);
+        else if (kind == "viseme_coverage_report") r = viseme_coverage_report_op(s, op);
+        else if (kind == "beat_alignment_report") r = beat_alignment_report_op(s, op);
+        else if (kind == "expression_report") r = expression_report_op(s, op);
+        else if (kind == "expression_asymmetry_report") r = expression_asymmetry_report_op(s, op);
+        else if (kind == "expression_readability_report") r = expression_readability_report_op(s, op);
+        else if (kind == "expression_combination_report") r = expression_combination_report_op(s, op);
+        else if (kind == "performance_timing_report") r = performance_timing_report_op(s, op);
+        else if (kind == "dialogue_overlap_report") r = dialogue_overlap_report_op(s, op);
+        else if (kind == "reaction_timing_report") r = reaction_timing_report_op(s, op);
+        else if (kind == "envelope_correlation_report") r = envelope_correlation_report_op(s, op);
+        else if (kind == "performance_audit") r = performance_audit_op(s, op);
+        else if (kind == "performance_gate") r = performance_gate_op(s, op);
+        else if (kind == "audio_track_declare") r = audio_track_declare_op(s, op);
+        else if (kind == "audio_track_remove") r = audio_track_remove_op(s, op);
+        else if (kind == "audio_track_copy") r = audio_track_copy_op(s, op);
+        else if (kind == "audio_wav_analyze") r = audio_wav_analyze_op(s, op);
+        else if (kind == "viseme_preset_apply") r = viseme_preset_apply_op(s, op);
+        else if (kind == "lip_sync_bake") r = lip_sync_bake_op(s, op);
+        else if (kind == "lip_sync_repair") r = lip_sync_repair_op(s, op);
+        else if (kind == "beat_accent_add") r = beat_accent_add_op(s, op);
+        else if (kind == "beat_snap_repair") r = beat_snap_repair_op(s, op);
+        else if (kind == "expression_preset_apply") r = expression_preset_apply_op(s, op);
+        else if (kind == "expression_symmetry_repair") r = expression_symmetry_repair_op(s, op);
+        else if (kind == "expression_blend_repair") r = expression_blend_repair_op(s, op);
+        else if (kind == "envelope_drive_bake") r = envelope_drive_bake_op(s, op);
+        else if (kind == "performance_retime") r = performance_retime_op(s, op);
+        else if (kind == "reaction_add") r = reaction_add_op(s, op);
+        else if (kind == "performance_repair_pass") r = performance_repair_pass_op(s, op);
+        return from_audio(r);
     }
     // v6 slice 2 — environment & world building.
     if (        kind == "terrain_measure" ||

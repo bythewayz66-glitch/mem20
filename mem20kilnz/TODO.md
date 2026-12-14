@@ -8629,3 +8629,79 @@ knows its target writes directly. Jesse's principle stands: the
   at 864, vision gates green (V1 no-verb 42), doc sync green
   (594/864), P16 PASS 8/8, usage 139 steps 0 failures, full
   pytest 1639 passed, 8 skipped.
+
+## v5 slice 14 — hair, fur & grooming intelligence (Dec 14, 2026)
+
+- [x] **Groom fields**: `groom_preset_apply`
+  (short_coat/long_coat/mane/crest/feather_fringe/undercoat) and
+  `groom_field_create` bind hair direction/length/density fields
+  to named parts (slice 7 detail-field machinery grown up);
+  declared parameters (length_world, density, coverage_target,
+  clump, curl, taper, root/tip colour, axis, seed, shell_layers)
+  inspectable via `groom_field_list`/`groom_field_inspect`,
+  blendable via `groom_blend`, copyable via `groom_copy`.
+  Unknown preset/kind/state, out-of-range parameters, missing
+  target nodes and duplicate fields refuse by name.
+- [x] **Measurement**: coverage is area-weighted expected strand
+  presence at face centroids (density x per-target factor x state
+  multiplier, clump-modulated deterministic noise, zeroed inside a
+  bald mask); flow alignment is area-weighted
+  |dot(hair_dir, contour_dir)| with per-target direction offset,
+  clump jitter and wind bend applied before scoring.
+  `groom_coverage_report`/`groom_flow_report`/
+  `groom_density_report`/`groom_bald_report` (bald spots named
+  with measured area fraction)/`groom_direction_break_report`
+  (break angle per target)/`groom_compare`/`groom_audit`/
+  `groom_gate` (thresholds: coverage, bald fraction, alignment,
+  density CV, length CV; findings named per target).
+- [x] **States as measured parameters**: `groom_state_apply`
+  dry|matted|wet|wind with amount; multipliers stated (wet at
+  full amount: density x0.70, length x1.15, darken 0.45; matted:
+  density x0.75, length x0.80, clump +0.55; wind bends hair
+  direction toward wind_dir and alignment drops measurably).
+  `groom_state_report` reads the effective numbers back.
+- [x] **Shell/fin bake**: `fur_shell_bake` creates real shell
+  geometry per target (vertex-normal offset + comb tangent,
+  bald-region faces dropped, alpha-falloff blend materials,
+  root->tip colour ramp; duplicate bake refuses by name, 2M vert
+  cap); `fur_fin_bake` creates fin quads along mesh edges.
+  `groom_silhouette_report` reports predicted softness
+  coverage*(1-exp(-6*length/diagonal)) against the smooth
+  control (0) plus measured shell bbox expansion;
+  `groom_shell_report` inventories baked nodes/faces/verts.
+- [x] **Acceptance** (`tests/test_v5_groom.py`, 5 tests): creature
+  Body/Neck/Head, short coat coverage **0.920**, alignment
+  **0.999**; mane length 0.270 vs coat 0.039, softness **0.452**.
+  Planted bald spot (Body, 50° cap, measured fraction **0.167**),
+  thin Head (density_factor 0.35) and twisted Neck flow (65°
+  offset): gate FAILS naming bald_spot/Body,
+  direction_break/Neck, low_coverage/Head, density_variance
+  (CV **0.391**). `groom_repair_pass`: coverage 0.774 → **0.920**,
+  alignment 0.846 → **0.999**, density CV → **0**, bald → **0**,
+  findings_after empty, gate passes. Mane shell bake (4 layers x
+  2 targets): 8 nodes, 1,440 faces, measured bbox expansion
+  **0.277** world units vs smooth control softness 0; coat fins:
+  672 fins across 3 targets. Wet/wind state numbers asserted;
+  save/open round-trip exact.
+- Honest limits: coverage/alignment sampled at face centroids
+  (coarse meshes alias); bald mask is an angular region around a
+  declared direction, not a painted map; shell alpha is material
+  opacity falloff without a strand alpha texture (no per-strand
+  cards); shell offset is in local units, so non-uniform node
+  scale stretches strand length; silhouette softness is the stated
+  analytic model plus measured bbox expansion, not a rendered
+  edge profile; groom fields do not drive the renderer directly —
+  shell/fin bake is the render path.
+- [x] **Counts.** 28 new own-design ops, 864 → 892; AI-only
+  594 → 622 of 1,000 (basis in `tools/gen_machine_docs.py`,
+  features.json classifies exactly the 28 new ops AI-only);
+  V1 no-verb count stays 42 (same-name DSL verbs for all 28);
+  opset `1:892:fnv1a:60222bba185fc0b6`; schema coverage 844
+  generic + 48 with tables. MCP entry `kilnz_groom`; usage
+  workflow `creature_groom_coat_mane` added (152 steps total
+  executed, 0 failures). Scene gained `groom_fields` — layout
+  changed, clean rebuild required on deploy. Verified Dec 14,
+  2026: clean rebuild 0 warnings, op sync green at 892, vision
+  gates green (V1 no-verb 42), doc sync green (622/892), P16
+  PASS 8/8, usage 152 steps 0 failures, full pytest
+  1644 passed, 8 skipped (first run 1643 passed with machine-docs drift from the TODO edit landing after regen; regenerated and rerun green).

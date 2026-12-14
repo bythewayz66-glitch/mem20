@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **864 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **892 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -465,6 +465,18 @@ V1 no-verb count stays 42. GenPipeState gained neural_briefs/
 neural_sets/neural_gates JSON fields — clean rebuild on deploy.
 Measured in `tests/test_v5_neuraldepth.py`. See the v5 slice 13
 section in `TODO.md`.
+
+v5 slice 14 (hair, fur & grooming intelligence) is built on
+branch `kilnz-v5-slice14-groom` (base `e5d55de`): groom fields
+bind hair direction/length/density to parts (presets short/long
+coat, mane, crest, feather fringe, undercoat), coverage/flow/
+density-variance/bald-spot/direction-break measurement with named
+defects, matted/wet/wind states as measured parameters, shell/fin
+fur bake with silhouette softness vs smooth control, repairs with
+before/after numbers. 28 new own-design ops; 864 → 892, AI-only
+594 → 622, V1 no-verb count stays 42. Scene gained groom_fields —
+clean rebuild on deploy. Measured in `tests/test_v5_groom.py`.
+See the v5 slice 14 section in `TODO.md`.
 
 ### S5 — QA, Release & Program (project + QA)
 **Owns:** `mem20kilnz/tests/*`, `TODO.md`, `CONFWORK.md`, `failures.md`, `roadmaps/kilnz.json`,

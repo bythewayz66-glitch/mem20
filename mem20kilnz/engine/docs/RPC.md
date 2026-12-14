@@ -1190,6 +1190,56 @@ without weights.
 | `neural_gate_record` | `image, brief, thresholds, quarantine_on_fail` | `{"op":"neural_gate_record"}` — run gate, store verdict, quarantine on fail. Mutating. |
 | `neural_repair_pass` | `brief, image, out` | `{"op":"neural_repair_pass"}` — seam repair + grade + gate; conformance/defect before/after. Mutating. |
 
+**Hair, fur & grooming intelligence (v5 slice 14, agent-native)**
+
+28 own-design ops (864 → 892). A groom field binds hair direction,
+length and density to named parts (slice 7 detail-field machinery
+grown up): presets short_coat/long_coat/mane/crest/feather_fringe/
+undercoat, declared inspectable parameters, blendable. Coverage is
+area-weighted expected strand presence at face centroids (density x
+per-target factor x state multiplier, clump-modulated deterministic
+noise, zeroed inside a bald mask); flow alignment is area-weighted
+|dot(hair_dir, contour_dir)| with per-target offset, clump jitter
+and wind bend applied before scoring. Matted/wet/wind are measured
+parameter sets (density/length/clump/darken multipliers), not
+adjectives. fur_shell_bake/fur_fin_bake create real shell/fin
+geometry with alpha falloff materials; silhouette softness is
+coverage*(1-exp(-6*length/diagonal)) predicted and shell bbox
+expansion measured, smooth control = 0. Bald spots, direction
+breaks, low coverage and density/length variance are named defects
+with thresholds; repairs report before/after numbers.
+
+| op | arguments | example |
+|---|---|---|
+| `groom_field_list` | `` | `{"op":"groom_field_list"}` — list groom fields with full parameters. Read-only. |
+| `groom_field_inspect` | `field` | `{"op":"groom_field_inspect"}` — inspect field + per-target measures + stats. Read-only. |
+| `groom_coverage_report` | `field` | `{"op":"groom_coverage_report"}` — coverage per target (expected strand presence, bald-masked). Read-only. |
+| `groom_flow_report` | `field` | `{"op":"groom_flow_report"}` — hair flow alignment vs body contour per target. Read-only. |
+| `groom_density_report` | `field` | `{"op":"groom_density_report"}` — effective density + density CV across targets. Read-only. |
+| `groom_bald_report` | `field, max_bald_fraction` | `{"op":"groom_bald_report"}` — bald spots named with measured area fraction. Read-only. |
+| `groom_direction_break_report` | `field, min_alignment` | `{"op":"groom_direction_break_report"}` — direction breaks named with break angle. Read-only. |
+| `groom_state_report` | `field` | `{"op":"groom_state_report"}` — state multipliers: density/length/clump/darken + measures. Read-only. |
+| `groom_silhouette_report` | `field` | `{"op":"groom_silhouette_report"}` — silhouette softness predicted + shell expansion measured vs smooth control 0. Read-only. |
+| `groom_shell_report` | `field` | `{"op":"groom_shell_report"}` — baked shell/fin nodes, faces/verts, bbox expansion. Read-only. |
+| `groom_compare` | `a, b` | `{"op":"groom_compare"}` — stats delta between two groom fields. Read-only. |
+| `groom_audit` | `field, thresholds` | `{"op":"groom_audit"}` — score + named findings + measures. Read-only. |
+| `groom_gate` | `field, min_coverage, max_bald_fraction, min_alignment, max_density_cv, max_length_cv` | `{"op":"groom_gate"}` — pass/fail gate with named findings. Read-only. |
+| `groom_field_create` | `name, kind, direction, length_world, density, clump, curl, taper, targets` | `{"op":"groom_field_create"}` — create groom field bound to parts. Mutating. |
+| `groom_field_remove` | `field` | `{"op":"groom_field_remove"}` — remove groom field. Mutating. |
+| `groom_field_set` | `field, params, targets` | `{"op":"groom_field_set"}` — set field parameters; before/after stats. Mutating. |
+| `groom_target_set` | `field, target, density_factor, length_factor, direction_offset_deg, bald_radius_deg, bald_center` | `{"op":"groom_target_set"}` — per-target corrections / planted bald spot. Mutating. |
+| `groom_preset_apply` | `preset, name, targets` | `{"op":"groom_preset_apply"}` — short_coat|long_coat|mane|crest|feather_fringe|undercoat. Mutating. |
+| `groom_state_apply` | `field, state, amount, wind_dir` | `{"op":"groom_state_apply"}` — dry|matted|wet|wind as measured parameters; before/after. Mutating. |
+| `groom_flow_align` | `field` | `{"op":"groom_flow_align"}` — direction -> contour, offsets -> 0; alignment before/after. Mutating. |
+| `groom_density_equalize` | `field` | `{"op":"groom_density_equalize"}` — density factors raised to fullest target; density CV before/after. Mutating. |
+| `groom_bald_repair` | `field, target` | `{"op":"groom_bald_repair"}` — clear bald spots; coverage before/after. Mutating. |
+| `groom_length_set` | `field, length_world, normalize_factors` | `{"op":"groom_length_set"}` — set strand length; length CV before/after. Mutating. |
+| `groom_blend` | `a, b, t, to` | `{"op":"groom_blend"}` — blend two grooms (presets blendable) into a new field. Mutating. |
+| `groom_copy` | `from, to` | `{"op":"groom_copy"}` — copy groom field. Mutating. |
+| `fur_shell_bake` | `field, layers` | `{"op":"fur_shell_bake"}` — bake shell geometry per target with alpha falloff; expansion measured. Mutating. |
+| `fur_fin_bake` | `field, max_fins` | `{"op":"fur_fin_bake"}` — bake fin quads along edges; expansion measured. Mutating. |
+| `groom_repair_pass` | `field, dry, thresholds` | `{"op":"groom_repair_pass"}` — flow align + bald repair + density/length equalize; findings before/after. Mutating. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot

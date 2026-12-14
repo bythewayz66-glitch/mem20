@@ -31,6 +31,7 @@
 #include "../scene/cam.hpp"
 #include "../scene/stage.hpp"
 #include "../scene/neuraldepth.hpp"
+#include "../scene/groom.hpp"
 #include "../scene/agentops.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
@@ -326,6 +327,14 @@ OpResult from_cam(const CamResult& r) {
     return out;
 }
 OpResult from_stage(const StageResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_groom(const GroomResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2684,6 +2693,100 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "void_drain_hole" ||
         kind == "cam_repair_pass") {
         mutates = true;
+    }
+    // v5 slice 14 — hair, fur & grooming intelligence.
+    if (        kind == "groom_field_list" ||
+        kind == "groom_field_inspect" ||
+        kind == "groom_coverage_report" ||
+        kind == "groom_flow_report" ||
+        kind == "groom_density_report" ||
+        kind == "groom_bald_report" ||
+        kind == "groom_direction_break_report" ||
+        kind == "groom_state_report" ||
+        kind == "groom_silhouette_report" ||
+        kind == "groom_shell_report" ||
+        kind == "groom_compare" ||
+        kind == "groom_audit" ||
+        kind == "groom_gate") {
+        mutates = false;
+    } else if (        kind == "groom_field_create" ||
+        kind == "groom_field_remove" ||
+        kind == "groom_field_set" ||
+        kind == "groom_target_set" ||
+        kind == "groom_preset_apply" ||
+        kind == "groom_state_apply" ||
+        kind == "groom_flow_align" ||
+        kind == "groom_density_equalize" ||
+        kind == "groom_bald_repair" ||
+        kind == "groom_length_set" ||
+        kind == "groom_blend" ||
+        kind == "groom_copy" ||
+        kind == "fur_shell_bake" ||
+        kind == "fur_fin_bake" ||
+        kind == "groom_repair_pass") {
+        mutates = true;
+    }
+    // v5 slice 14 — hair, fur & grooming intelligence.
+    if (        kind == "groom_field_list" ||
+        kind == "groom_field_inspect" ||
+        kind == "groom_coverage_report" ||
+        kind == "groom_flow_report" ||
+        kind == "groom_density_report" ||
+        kind == "groom_bald_report" ||
+        kind == "groom_direction_break_report" ||
+        kind == "groom_state_report" ||
+        kind == "groom_silhouette_report" ||
+        kind == "groom_shell_report" ||
+        kind == "groom_compare" ||
+        kind == "groom_audit" ||
+        kind == "groom_gate" ||
+        kind == "groom_field_create" ||
+        kind == "groom_field_remove" ||
+        kind == "groom_field_set" ||
+        kind == "groom_target_set" ||
+        kind == "groom_preset_apply" ||
+        kind == "groom_state_apply" ||
+        kind == "groom_flow_align" ||
+        kind == "groom_density_equalize" ||
+        kind == "groom_bald_repair" ||
+        kind == "groom_length_set" ||
+        kind == "groom_blend" ||
+        kind == "groom_copy" ||
+        kind == "fur_shell_bake" ||
+        kind == "fur_fin_bake" ||
+        kind == "groom_repair_pass") {
+        GroomResult r;
+        if (kind == "groom_field_list") r = groom_field_list_op(s, op);
+        else if (kind == "groom_field_inspect") r = groom_field_inspect_op(s, op);
+        else if (kind == "groom_coverage_report") r = groom_coverage_report_op(s, op);
+        else if (kind == "groom_flow_report") r = groom_flow_report_op(s, op);
+        else if (kind == "groom_density_report") r = groom_density_report_op(s, op);
+        else if (kind == "groom_bald_report") r = groom_bald_report_op(s, op);
+        else if (kind == "groom_direction_break_report") r = groom_direction_break_report_op(s, op);
+        else if (kind == "groom_state_report") r = groom_state_report_op(s, op);
+        else if (kind == "groom_silhouette_report") r = groom_silhouette_report_op(s, op);
+        else if (kind == "groom_shell_report") r = groom_shell_report_op(s, op);
+        else if (kind == "groom_compare") r = groom_compare_op(s, op);
+        else if (kind == "groom_audit") r = groom_audit_op(s, op);
+        else if (kind == "groom_gate") r = groom_gate_op(s, op);
+        else if (kind == "groom_field_create") r = groom_field_create_op(s, op);
+        else if (kind == "groom_field_remove") r = groom_field_remove_op(s, op);
+        else if (kind == "groom_field_set") r = groom_field_set_op(s, op);
+        else if (kind == "groom_target_set") r = groom_target_set_op(s, op);
+        else if (kind == "groom_preset_apply") r = groom_preset_apply_op(s, op);
+        else if (kind == "groom_state_apply") r = groom_state_apply_op(s, op);
+        else if (kind == "groom_flow_align") r = groom_flow_align_op(s, op);
+        else if (kind == "groom_density_equalize") r = groom_density_equalize_op(s, op);
+        else if (kind == "groom_bald_repair") r = groom_bald_repair_op(s, op);
+        else if (kind == "groom_length_set") r = groom_length_set_op(s, op);
+        else if (kind == "groom_blend") r = groom_blend_op(s, op);
+        else if (kind == "groom_copy") r = groom_copy_op(s, op);
+        else if (kind == "fur_shell_bake") r = fur_shell_bake_op(s, op);
+        else if (kind == "fur_fin_bake") r = fur_fin_bake_op(s, op);
+        else if (kind == "groom_repair_pass") r = groom_repair_pass_op(s, op);
+        else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_groom(r);
     }
     // v5 slice 13 — neural depth.
     if (        kind == "neural_brief_inspect" ||

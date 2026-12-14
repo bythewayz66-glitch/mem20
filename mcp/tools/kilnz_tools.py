@@ -21,6 +21,7 @@ Tools:
 - ``kilnz_cam`` — run a v5 slice 11 manufacture/CAM op in the engine
 - ``kilnz_stage`` — run a v5 slice 12 interop/scene/lighting op in the engine
 - ``kilnz_neural`` — run a v5 slice 13 neural-depth op in the engine
+- ``kilnz_groom`` — run a v5 slice 14 grooming op in the engine
 
 The import is lazy and guarded: a host that has not installed the kiln still
 gets ``kilnz_status`` reporting the absence, rather than a server that fails to
@@ -406,6 +407,35 @@ class KilnzToolsMixin:
                 "properties": {
                     "op": {"type": "string",
                            "description": "Neural-depth op name"},
+                    "params": {"type": "object", "default": {},
+                               "description": "Op arguments"},
+                    "setup_ops": {"type": "array", "default": [],
+                                  "items": {"type": "object"},
+                                  "description": "Ops that build the scene first"},
+                },
+                "required": ["op"],
+            },
+        )
+
+        self.tools["kilnz_groom"] = mt.Tool(
+            name="kilnz_groom",
+            title="Grooming Op",
+            description=(
+                "Run one v5 slice 14 grooming op (groom_preset_apply, "
+                "groom_coverage_report, groom_bald_report, groom_gate, "
+                "fur_shell_bake, groom_repair_pass, and the rest of "
+                "the 28-op family) in the kiln engine. Hair direction/"
+                "length/density fields bound to parts; coverage, flow, "
+                "bald spots and direction breaks measured and named; "
+                "shell/fin fur baked with silhouette softness vs the "
+                "smooth control. setup_ops build the scene first; "
+                "params are the op's arguments."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "op": {"type": "string",
+                           "description": "Grooming op name"},
                     "params": {"type": "object", "default": {},
                                "description": "Op arguments"},
                     "setup_ops": {"type": "array", "default": [],
@@ -958,6 +988,68 @@ class KilnzToolsMixin:
                 "ok": False,
                 "error": f"unknown neural-depth op {op_name!r}",
                 "known": list(self.NEURAL_OPS),
+            }, indent=2)
+        project = os.path.join(_REPO_ROOT, "mem20kilnz")
+        if project not in sys.path:
+            sys.path.insert(0, project)
+        from mem20kilnz import engine as _engine  # type: ignore[import-not-found]
+        from mem20kilnz.errors import OpFailed  # type: ignore[import-not-found]
+        from mem20kilnz.rpc import Kiln  # type: ignore[import-not-found]
+
+        kiln = Kiln(str(_engine.binary_path()))
+        try:
+            for setup in args.get("setup_ops") or []:
+                kiln.op(setup)
+            params = dict(args.get("params") or {})
+            params["op"] = op_name
+            result = kiln.op(params)
+        except OpFailed as exc:
+            return json.dumps({"ok": False, "op": op_name,
+                               "error": str(exc)}, indent=2)
+        finally:
+            kiln.close()
+        return json.dumps({"ok": True, "op": op_name,
+                           "result": result}, indent=2)
+
+    #: v5 slice 14 grooming ops via MCP.
+    GROOM_OPS = (
+        "groom_field_list",
+        "groom_field_inspect",
+        "groom_coverage_report",
+        "groom_flow_report",
+        "groom_density_report",
+        "groom_bald_report",
+        "groom_direction_break_report",
+        "groom_state_report",
+        "groom_silhouette_report",
+        "groom_shell_report",
+        "groom_compare",
+        "groom_audit",
+        "groom_gate",
+        "groom_field_create",
+        "groom_field_remove",
+        "groom_field_set",
+        "groom_target_set",
+        "groom_preset_apply",
+        "groom_state_apply",
+        "groom_flow_align",
+        "groom_density_equalize",
+        "groom_bald_repair",
+        "groom_length_set",
+        "groom_blend",
+        "groom_copy",
+        "fur_shell_bake",
+        "fur_fin_bake",
+        "groom_repair_pass",
+    )
+
+    async def _kilnz_groom(self, args: Dict[str, Any]) -> str:
+        op_name = args.get("op", "")
+        if op_name not in self.GROOM_OPS:
+            return json.dumps({
+                "ok": False,
+                "error": f"unknown grooming op {op_name!r}",
+                "known": list(self.GROOM_OPS),
             }, indent=2)
         project = os.path.join(_REPO_ROOT, "mem20kilnz")
         if project not in sys.path:

@@ -5,8 +5,8 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "439f6f0ed07afa5c9b112b08292125b8d8ef1286853bc9672c0ff81421216489",
-   "lines": 175,
+   "sha256": "d9ef034afec613b6f41738aca8c2cac8971ca2249a949e33d7924d7f309ea298",
+   "lines": 185,
    "sections": [
     {
      "level": 1,
@@ -433,8 +433,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "865b802f3ebcfbf547e74e287d456cd49dce14245e33c3fe1be95354239036a3",
-   "lines": 1098,
+   "sha256": "fae07f03214639596a55598ecce7603829c8b94f5ceb94ada3d590661cd1e3d9",
+   "lines": 1116,
    "sections": [
     {
      "level": 1,
@@ -738,8 +738,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "f0ea8f852dc8b6a0e26d930235f856d4402f50e257bd11504a6cd7855a021096",
-   "lines": 566,
+   "sha256": "a46aaa72e537cf3e46074610189c25751cff6bbbcdd88b6d28b2dc6b6f8f41ff",
+   "lines": 578,
    "sections": [
     {
      "level": 1,
@@ -797,8 +797,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "719bed8b78cd00039d57545cf9f64035a6e86e0b4db9b6712dd209e273a736b9",
-   "lines": 8632,
+   "sha256": "e170bbe925ef45884eedcc16a6a75c25b9baec23334d34a2a01eeb70617b62af",
+   "lines": 8708,
    "sections": [
     {
      "level": 1,
@@ -1267,6 +1267,10 @@
     {
      "level": 2,
      "title": "v5 slice 13 \u2014 neural depth (Dec 14, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v5 slice 14 \u2014 hair, fur & grooming intelligence (Dec 14, 2026)"
     }
    ]
   },
@@ -1452,8 +1456,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "9587ef5ee16ee0e76da93c178acbef1db9b158c52951c7ec9f9219dd1c7af04d",
-   "lines": 1417,
+   "sha256": "92bdcaaa8a053db6bd2e814fcdd08f72d1aa86dd67f910d55af5bb4a1c452567",
+   "lines": 1467,
    "sections": [
     {
      "level": 1,

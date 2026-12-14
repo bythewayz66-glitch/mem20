@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **864 ops** on the C++ kernel, with an automated drift guard
+- **892 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,15 +42,14 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (594 of 864 total after v5 slice 13, Dec 14, 2026). Stripe
-  marketplace moved to v10 (Jesse, Dec 12, 2026); v5 slices 2-13
+  (622 of 892 total after v5 slice 14, Dec 14, 2026). Stripe
+  marketplace moved to v10 (Jesse, Dec 12, 2026); v5 slices 2-14
   (reference library/OCR, protocol/verification, refinement, UV
   flow, material transmission, surface detail fields, intent &
   planning, provenance depth + collaboration merge, verification
   round 2 + deformation quality, manufacture/CAM, interop
-  verification + scene/lighting intelligence, neural depth)
-  landed at this
-  writing.
+  verification + scene/lighting intelligence, neural depth,
+  hair/fur/grooming intelligence) landed at this writing.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
   without loss. 17 fixtures are covered; malformed files are rejected with a
   reason rather than crashing.
@@ -635,6 +634,25 @@ not a roadmap.
   name and quarantines them. No fake generation. 28 new own-design
   ops, 836 → 864 (AI-only 566 → 594 of 1,000). Evidence in
   `tests/test_v5_neuraldepth.py`.
+- **Hair, fur & grooming intelligence (v5 slice 14):** groom
+  fields (`groom_preset_apply` short_coat/long_coat/mane/crest/
+  feather_fringe/undercoat, `groom_field_create`) bind hair
+  direction/length/density to parts; coverage, contour flow
+  alignment, density variance, bald spots and direction breaks are
+  measured and named (`groom_coverage_report`/`groom_flow_report`/
+  `groom_density_report`/`groom_bald_report`/
+  `groom_direction_break_report`); matted/wet/wind states are
+  measured parameters (`groom_state_apply`/`groom_state_report`);
+  `fur_shell_bake`/`fur_fin_bake` bake shell/fin geometry with
+  alpha falloff and `groom_silhouette_report` measures softness
+  gain vs the smooth control; repairs
+  (`groom_flow_align`/`groom_density_equalize`/`groom_bald_repair`/
+  `groom_length_set`/`groom_blend`/`groom_copy`/
+  `groom_repair_pass`) report before/after numbers;
+  `groom_field_list`/`groom_field_inspect`/`groom_compare`/
+  `groom_audit`/`groom_gate` complete measurement. 28 new
+  own-design ops, 864 → 892 (AI-only 594 → 622 of 1,000).
+  Evidence in `tests/test_v5_groom.py`.
 - **Agent protocol depth + domain verification (v5 slice 3):**
   session handoff/resume with verifiable state digest
   (`session_handoff`/`session_resume`/`session_digest`), open

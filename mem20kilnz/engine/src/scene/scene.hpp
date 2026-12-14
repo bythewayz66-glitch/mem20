@@ -21,6 +21,7 @@
 #include "solid.hpp"
 #include "detail.hpp"
 #include "declared.hpp"
+#include "groom.hpp"
 
 #include <nlohmann/json.hpp>
 #include <string>
@@ -734,6 +735,11 @@ struct Scene {
     /// style, quality — versioned, with the built plan. Serialized in
     /// scene JSON like the other family states.
     std::vector<DeclaredIntent> declared_intents;
+
+    /// Groom fields (v5 slice 14): hair/fur direction, length and
+    /// density fields bound to parts, with presets and physical
+    /// states. Serialized in scene JSON like the other family states.
+    std::vector<GroomField> groom_fields;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

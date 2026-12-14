@@ -2,6 +2,16 @@
 
 ## v5 in progress (Dec 12, 2026)
 
+- Slice 14: hair, fur & grooming intelligence (28 ops, 864 → 892,
+  AI-only 594 → 622 of 1,000). Groom fields bind hair direction/
+  length/density to parts with presets (short/long coat, mane,
+  crest, feather fringe, undercoat); coverage, contour flow,
+  density variance, bald spots and direction breaks measured and
+  named; matted/wet/wind states as measured parameters; shell/fin
+  fur geometry baked with alpha falloff and silhouette softness
+  measured vs the smooth control; repairs with before/after
+  numbers. Acceptance in `tests/test_v5_groom.py`.
+
 - Slice 13: neural depth (28 ops, 836 → 864, AI-only 566 → 594
   of 1,000). Structured briefs compiled deterministically and
   measured against produced images (palette/pattern/detail/

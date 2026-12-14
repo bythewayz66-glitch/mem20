@@ -1094,6 +1094,52 @@ report before/after numbers and name every refusal.
 | `void_drain_hole` | `target, radius_mm, axis, point` | `{"op":"void_drain_hole"}` — drill a drain hole through the exact solid boolean; void shells before/after. Mutating. |
 | `cam_repair_pass` | `target, a, b, drill_drains, profile` | `{"op":"cam_repair_pass"}` — scale-to-fit, thicken, orient, supports, optional drains and tolerance repair; defects before/after, refusals named. Mutating. |
 
+**Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)**
+
+28 own-design ops (808 → 836). Prove it survives the other engine
+before you ship it: interop_roundtrip exports the live scene,
+re-imports through the real importer and diffs semantically
+(geometry, materials incl. transmission, rig, animation, lights,
+cameras, detail fields) with every loss named per field — a field
+the format cannot carry is a named loss with a reason, anything
+else changed beyond tolerance is an unnamed loss and the bar is
+zero. Engine profiles (godot/blender/unreal) grade constraints
+before export. Composition, focal hierarchy, sight lines, scale
+consistency, lighting coverage/contrast/shadow and camera framing
+are measured with stated models; rigs, framing repair, arrange and
+the composite repair pass report before/after numbers.
+
+| op | arguments | example |
+|---|---|---|
+| `interop_roundtrip` | `format, tolerance` | `{"op":"interop_roundtrip"}` — export live scene (glb/fbx/obj), re-import via real importer, semantic diff; every loss named per field, unnamed loss is the failure bar. Read-only. |
+| `interop_loss_report` | `tolerance` | `{"op":"interop_loss_report"}` — roundtrip all three formats, compare named/unnamed losses, recommend a format. Read-only. |
+| `engine_profile_list` | `` | `{"op":"engine_profile_list"}` — godot/blender/unreal constraint profiles with stated limits. Read-only. |
+| `engine_profile_check` | `profile` | `{"op":"engine_profile_check"}` — grade scene against an engine profile before export: bones, textures, tris, influences, transmission/detail warnings, name rules. Read-only. |
+| `scene_composition_report` | `camera, aspect` | `{"op":"scene_composition_report"}` — visual-weight balance, focal part, thirds score, frame coverage from camera projection. Read-only. |
+| `focal_hierarchy_report` | `camera, aspect` | `{"op":"focal_hierarchy_report"}` — parts ranked by projected weight with shares; hierarchy_clear at focal share >= 0.35. Read-only. |
+| `sight_line_report` | `camera` | `{"op":"sight_line_report"}` — camera-to-part-center occlusion rays; blocked parts named. Read-only. |
+| `scale_consistency_report` | `` | `{"op":"scale_consistency_report"}` — part diagonal vs median, coefficient of variation, scale outliers named. Read-only. |
+| `lighting_coverage_report` | `samples, lit_threshold` | `{"op":"lighting_coverage_report"}` — area-weighted lit coverage and irradiance percentiles; model stated. Read-only. |
+| `lighting_contrast_report` | `samples` | `{"op":"lighting_contrast_report"}` — irradiance contrast (p90-p10)/(p90+p10) with flat/healthy/harsh verdict. Read-only. |
+| `lighting_shadow_report` | `samples` | `{"op":"lighting_shadow_report"}` — lit samples occluded from their strongest light, sampled shadow fraction. Read-only. |
+| `lighting_score` | `samples` | `{"op":"lighting_score"}` — composite lighting score 0..1 with stated formula. Read-only. |
+| `camera_framing_check` | `camera, target, aspect, min_subject_fraction, max_subject_fraction, min_headroom, max_headroom, require_thirds` | `{"op":"camera_framing_check"}` — thirds/headroom/subject-size/clipping violations named. Read-only. |
+| `shot_list_check` | `shots, aspect` | `{"op":"shot_list_check"}` — framing check across a shot list of {camera, subject}; per-shot verdicts. Read-only. |
+| `framing_suggest` | `camera, target, target_subject_fraction, aspect` | `{"op":"framing_suggest"}` — solved camera eye/rotation so subject fills target frame fraction. Read-only. |
+| `scene_audit` | `profile, tolerance, min_lighting_score, min_balance` | `{"op":"scene_audit"}` — profile + roundtrip + lighting + composition checks with score. Read-only. |
+| `scene_gate` | `profile, min_score` | `{"op":"scene_gate"}` — scene_audit gated on min_score with pass/fail verdict. Read-only. |
+| `lighting_three_point` | `target, prefix, distance, key_intensity` | `{"op":"lighting_three_point"}` — create key/fill/rim point rig around subject; lighting score before/after. Mutating. |
+| `lighting_design_pass` | `target, target_score` | `{"op":"lighting_design_pass"}` — create rig if unlit/undercovered, scale intensities toward mean irradiance; before/after. Mutating. |
+| `lighting_balance` | `target, key_irradiance` | `{"op":"lighting_balance"}` — rank lights by contribution at subject, scale to 1:0.35:0.8 ratios. Mutating. |
+| `lighting_rig_remove` | `prefix` | `{"op":"lighting_rig_remove"}` — remove rig lights by name prefix. Mutating. |
+| `camera_frame_subject` | `camera, target, target_subject_fraction` | `{"op":"camera_frame_subject"}` — move camera to framing_suggest solution; framing before/after. Mutating. |
+| `shot_list_apply` | `shots, aspect` | `{"op":"shot_list_apply"}` — create framed cameras from shot list (azimuth/elevation/subject). Mutating. |
+| `composition_arrange` | `camera, aspect` | `{"op":"composition_arrange"}` — translate non-focal unparented parts in camera plane to center visual weight; before/after. Mutating. |
+| `focal_emphasize` | `target, scale_factor` | `{"op":"focal_emphasize"}` — scale focal part up; composition before/after. Mutating. |
+| `interop_prepare` | `profile` | `{"op":"interop_prepare"}` — fix duplicate/empty node names and out-of-range material values; profile score before/after. Mutating. |
+| `interop_bake_detail` | `size` | `{"op":"interop_bake_detail"}` — bake every detail field to base_color textures so formats without a field carrier keep the pattern. Mutating. |
+| `scene_repair_pass` | `profile, bake_detail` | `{"op":"scene_repair_pass"}` — prepare + bake detail + lighting design + camera framing; audit after, refusals named. Mutating. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot

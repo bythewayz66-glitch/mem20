@@ -174,6 +174,12 @@
    "name": "v5 slice 11 \u2014 manufacture / CAM",
    "status": "built_on_branch_kilnz_v5_slice11_cam",
    "description": "Printer profiles (fdm_0.4/fdm_0.6/fdm_0.25/resin, unit_mm conversion) driving printability evidence per part (printability_report/gate, overhang/wall/void/min-feature/bed-fit reports), orientation search over 24 axis rotations with stated score plus apply/lay-flat, support plan/generate/remove with removal risk, layer slicing as data (slice_layer_report/slice_preview/bridge_report), tolerance fit with interpenetration depth and repair, material/time estimates with stated models and profile compare, repairs with before/after (wall_thicken, print_split, print_scale_to_fit, part_nest, void_drain_hole via exact boolean, cam_repair_pass, cam_audit). 28 own-design ops, 780->808, AI-only 510->538 of 1000. Acceptance: two-part shell with pegs - gate catches 0.5mm wall vs 0.8mm minimum and 0.1mm peg clearance vs 0.2mm target by name, repairs fix both, estimate volume matches analytic (tests/test_v5_cam.py)."
+  },
+  {
+   "id": "v5-slice12-interop",
+   "name": "v5 slice 12 \u2014 interop verification + scene/lighting intelligence",
+   "status": "built_on_branch_kilnz_v5_slice12_interop",
+   "description": "Measured round-trip verification (interop_roundtrip exports glb/fbx/obj, re-imports via real importer, semantic diff with every loss named per field; unnamed loss is the failure bar; interop_loss_report compares formats), godot/blender/unreal engine profiles graded before export (engine_profile_list/check, interop_prepare fixes, interop_bake_detail bakes detail fields to textures), scene measurement (composition balance/focal hierarchy/sight lines/scale consistency), lighting intelligence (coverage/contrast/shadow/score with stated sampling model, three-point rig generation, design pass, balance), camera framing and shot-list checks with named violations plus suggest/frame/apply repairs, composition arrange/focal emphasize, scene audit/gate/repair pass. 28 own-design ops, 808->836, AI-only 538->566 of 1000. Acceptance: creature with transmission + detail fields round-trips GLB with zero unnamed loss, lighting score improves measurably after design pass, shot-list framing violations caught by name (tests/test_v5_stage.py)."
   }
  ],
  "created": "1789604765.3759632"

@@ -1232,6 +1232,237 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "interop_scene_lighting",
+   "goal": "glasswing creature: prove GLB round-trip loss is all named, grade engine profile, bake detail, light the scene, frame shots, audit",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "sphere",
+      "name": "Body",
+      "size": [
+       2.2,
+       1.6,
+       1.4
+      ],
+      "translation": [
+       0,
+       1.6,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cylinder",
+      "name": "Neck",
+      "size": [
+       0.45,
+       2.4,
+       0.45
+      ],
+      "translation": [
+       1.1,
+       3.0,
+       0
+      ],
+      "rotation": [
+       0,
+       0,
+       -25
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "sphere",
+      "name": "Head",
+      "size": [
+       0.7,
+       0.55,
+       0.5
+      ],
+      "translation": [
+       1.7,
+       4.2,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "plane",
+      "name": "Wing",
+      "size": [
+       1.8,
+       1.0,
+       1.0
+      ],
+      "rotation": [
+       90,
+       0,
+       0
+      ],
+      "translation": [
+       -1.2,
+       2.2,
+       0
+      ],
+      "albedo": [
+       0.3,
+       0.85,
+       0.85
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "membrane_make",
+      "target": "Wing"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "detail_preset_apply",
+      "name": "Coat",
+      "preset": "giraffe_spots",
+      "targets": [
+       "Body",
+       "Neck",
+       "Head"
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "camera",
+      "name": "Cam",
+      "translation": [
+       0,
+       2.2,
+       9
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "interop_roundtrip",
+      "format": "glb"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "interop_loss_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "engine_profile_check",
+      "profile": "godot"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "interop_bake_detail",
+      "size": 128
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "lighting_score"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "lighting_design_pass",
+      "target": "Body"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "scene_composition_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "shot_list_apply",
+      "shots": [
+       {
+        "name": "Wide",
+        "subject": "Body",
+        "azimuth_deg": 0,
+        "elevation_deg": 10,
+        "target_subject_fraction": 0.5
+       },
+       {
+        "name": "Profile",
+        "subject": "Head",
+        "azimuth_deg": 80,
+        "elevation_deg": 5,
+        "target_subject_fraction": 0.6
+       }
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "shot_list_check",
+      "shots": [
+       {
+        "camera": "Wide",
+        "subject": "Body"
+       },
+       {
+        "camera": "Profile",
+        "subject": "Head"
+       }
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "scene_audit",
+      "profile": "blender"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "scene_gate",
+      "profile": "blender",
+      "min_score": 0.5
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

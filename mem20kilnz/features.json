@@ -2,9 +2,9 @@
  "schema": "kilnz.features/1",
  "audience": "agents only",
  "generated_by": "tools/gen_machine_docs.py",
- "op_count": 808,
- "ai_only_measured_count": 538,
- "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808; per-op table not in repo",
+ "op_count": 836,
+ "ai_only_measured_count": 566,
+ "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836; per-op table not in repo",
  "ai_only_north_star": 1000,
  "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
  "ops": [
@@ -8706,6 +8706,248 @@
    "op": "cam_repair_pass",
    "family": "Manufacture / CAM (v5 slice 11, agent-native)",
    "dsl_verb": "cam_repair_pass",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_roundtrip",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "interop_roundtrip",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_loss_report",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "interop_loss_report",
+   "parameters": [
+    "tolerance"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "engine_profile_list",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "engine_profile_list",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "engine_profile_check",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "engine_profile_check",
+   "parameters": [
+    "profile"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "scene_composition_report",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "scene_composition_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "focal_hierarchy_report",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "focal_hierarchy_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "sight_line_report",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "sight_line_report",
+   "parameters": [
+    "camera"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "scale_consistency_report",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "scale_consistency_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lighting_coverage_report",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "lighting_coverage_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lighting_contrast_report",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "lighting_contrast_report",
+   "parameters": [
+    "samples"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lighting_shadow_report",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "lighting_shadow_report",
+   "parameters": [
+    "samples"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lighting_score",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "lighting_score",
+   "parameters": [
+    "samples"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "camera_framing_check",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "camera_framing_check",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "shot_list_check",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "shot_list_check",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "framing_suggest",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "framing_suggest",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "scene_audit",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "scene_audit",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "scene_gate",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "scene_gate",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lighting_three_point",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "lighting_three_point",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lighting_design_pass",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "lighting_design_pass",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lighting_balance",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "lighting_balance",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "lighting_rig_remove",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "lighting_rig_remove",
+   "parameters": [
+    "prefix"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "camera_frame_subject",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "camera_frame_subject",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "shot_list_apply",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "shot_list_apply",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "composition_arrange",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "composition_arrange",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "focal_emphasize",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "focal_emphasize",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_prepare",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "interop_prepare",
+   "parameters": [
+    "profile"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interop_bake_detail",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "interop_bake_detail",
+   "parameters": [
+    "size"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "scene_repair_pass",
+   "family": "Interop verification + scene/lighting intelligence (v5 slice 12, agent-native)",
+   "dsl_verb": "scene_repair_pass",
    "parameters": [],
    "ai_only_family_classification": true,
    "documented_in_rpc_table": true

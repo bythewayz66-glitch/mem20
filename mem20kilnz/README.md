@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **808 ops** on the C++ kernel, with an automated drift guard
+- **836 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,12 +42,13 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (538 of 808 total after v5 slice 11, Dec 14, 2026). Stripe
-  marketplace moved to v10 (Jesse, Dec 12, 2026); v5 slices 2-11
+  (566 of 836 total after v5 slice 12, Dec 14, 2026). Stripe
+  marketplace moved to v10 (Jesse, Dec 12, 2026); v5 slices 2-12
   (reference library/OCR, protocol/verification, refinement, UV
   flow, material transmission, surface detail fields, intent &
   planning, provenance depth + collaboration merge, verification
-  round 2 + deformation quality, manufacture/CAM) landed at this
+  round 2 + deformation quality, manufacture/CAM, interop
+  verification + scene/lighting intelligence) landed at this
   writing.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
   without loss. 17 fixtures are covered; malformed files are rejected with a
@@ -593,6 +594,30 @@ not a roadmap.
   exact solid boolean, `cam_repair_pass`, `cam_audit`). 28 new
   own-design ops, 780 → 808 (AI-only 510 → 538 of 1,000).
   Evidence in `tests/test_v5_cam.py`.
+- **Interop verification + scene/lighting intelligence (v5 slice
+  12):** prove it survives the other engine before you ship it.
+  `interop_roundtrip` exports the live scene (glb/fbx/obj),
+  re-imports through the real importer and diffs semantically —
+  geometry, materials incl. transmission, rig, animation, lights,
+  cameras, detail fields — every loss named per field, unnamed
+  loss is the failure bar; `interop_loss_report` compares formats
+  and recommends one. `engine_profile_check` grades
+  godot/blender/unreal constraints before export;
+  `interop_prepare` fixes duplicate names and out-of-range values,
+  `interop_bake_detail` bakes detail fields to textures so they
+  survive. Composition (`scene_composition_report`,
+  `focal_hierarchy_report`, `sight_line_report`,
+  `scale_consistency_report`), lighting
+  (`lighting_coverage_report`/`lighting_contrast_report`/
+  `lighting_shadow_report`/`lighting_score` with stated sampling
+  model, `lighting_three_point`/`lighting_design_pass`/
+  `lighting_balance` with before/after score) and framing
+  (`camera_framing_check`/`shot_list_check` violations named,
+  `framing_suggest`/`camera_frame_subject`/`shot_list_apply`)
+  measured, not vibes; `scene_audit`/`scene_gate`/
+  `scene_repair_pass` compose the whole check. 28 new own-design
+  ops, 808 → 836 (AI-only 538 → 566 of 1,000). Evidence in
+  `tests/test_v5_stage.py`.
 - **Agent protocol depth + domain verification (v5 slice 3):**
   session handoff/resume with verifiable state digest
   (`session_handoff`/`session_resume`/`session_digest`), open

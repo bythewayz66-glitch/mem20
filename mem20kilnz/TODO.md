@@ -8448,3 +8448,99 @@ knows its target writes directly. Jesse's principle stands: the
   full pytest 1617 passed, 8 skipped (first run 1615 passed with
   2 stale opset-hash pins in test_proto.py; fixed and rerun
   green).
+
+## v5 slice 12 — interop verification + scene/lighting intelligence (Dec 14, 2026)
+
+- [x] **Measured round-trip loss**: `interop_roundtrip` exports the
+  live scene (glb/fbx/obj) to a temp file, re-imports through the
+  real importer into a fresh Scene, and diffs semantically —
+  geometry (tris/area/diagonal/part centers), materials incl.
+  transmission/thickness/ior/attenuation (albedo normalized to
+  sRGB so linear-recorded imports compare honestly; materials
+  matched as a multiset by name, closest first, because duplicate
+  "Material" names are common), rig, animation, lights, cameras,
+  detail fields, solids/curves/drivers/constraints/graphs. A field
+  the format cannot carry is a named loss with the reason stated
+  (incl. the deliberate exporter camera-skip policy, FBX part
+  renames matched by geometry signature, OBJ local-vertex export
+  and MTL duplicate-name collapse); anything else changed beyond
+  tolerance is an unnamed loss. `interop_loss_report` runs all
+  three formats and recommends one.
+- [x] **Engine profiles**: `engine_profile_list`/
+  `engine_profile_check` grade godot/blender/unreal constraints
+  (bones, influences, texture px, tris/mesh, transmission/detail
+  carriers, name rules, material ranges) before export, violations
+  and warnings named with measured vs limit; `interop_prepare`
+  fixes duplicate/empty names and out-of-range material values;
+  `interop_bake_detail` bakes detail fields to base_color textures
+  so formats without a field carrier keep the pattern.
+- [x] **Scene measurement**: `scene_composition_report` (visual
+  weight = projected AABB area fraction; balance, focal part,
+  thirds score, frame coverage), `focal_hierarchy_report` (ranked
+  weight shares, dominance), `sight_line_report` (camera-to-center
+  occlusion rays), `scale_consistency_report` (diagonal vs median,
+  CV, outliers). `composition_arrange` translates non-focal
+  unparented parts in the camera plane to center visual weight;
+  `focal_emphasize` scales the focal part; both before/after.
+- [x] **Lighting intelligence**: area-weighted triangle-centroid
+  sampling (cap stated), Sun/Point/Spot irradiance model stated in
+  every result; `lighting_coverage_report`/
+  `lighting_contrast_report`/`lighting_shadow_report` (occlusion
+  from strongest light, capped rays)/`lighting_score` (stated
+  composite formula). `lighting_three_point` generates a
+  key/fill/rim rig around a subject (intensity scaled by
+  distance^2), `lighting_design_pass` creates a rig when
+  unlit/undercovered and scales intensities toward target mean,
+  `lighting_balance` ranks contributions and scales to
+  1:0.35:0.8, `lighting_rig_remove` removes by prefix.
+- [x] **Framing**: `camera_framing_check`/`shot_list_check` grade
+  rule-of-thirds distance, headroom, subject fraction, clipping —
+  violations named per shot, thresholds are parameters;
+  `framing_suggest` solves camera distance from fov/aspect and
+  bounding-sphere radius; `camera_frame_subject` moves the camera
+  and re-measures; `shot_list_apply` creates framed cameras from
+  azimuth/elevation/subject shots.
+- [x] **Composite**: `scene_audit` (profile + roundtrip +
+  lighting + composition checks with score), `scene_gate`,
+  `scene_repair_pass` (prepare + bake + lighting + framing,
+  actions and named refusals, audit after).
+- [x] **Acceptance** (`tests/test_v5_stage.py`, 12 tests):
+  glasswing creature (transmission wing + giraffe-spot detail
+  field + camera) round-trips GLB with **0 unnamed losses**
+  (3 named: vertex splitting, camera-skip policy, detail fields;
+  transmission survives), FBX 10 named / 0 unnamed (transmission/
+  ior/attenuation/double-sided + 4 part renames), OBJ 12 named /
+  0 unnamed (transforms not baked, MTL name collapse);
+  `interop_loss_report` recommends glb. Lighting design pass on
+  the unlit creature: score **0.0 → 0.785**, coverage 0.884.
+  Shot list catches `subject_too_small` (+clipped/headroom) by
+  name; `camera_frame_subject` repairs to zero violations
+  (height fraction 0.428). Scene audit (blender) 1.0 after
+  lighting. Named refusals: unknown format/profile/camera, empty
+  shot list, missing rig prefix, no detail fields to bake.
+- Honest limits: round-trip diff is semantic-summary level (counts,
+  areas, centers, material fields), not per-vertex; part matching
+  by name then geometry signature can mispair identical twins;
+  engine profile limits are stated parameters from engine docs
+  knowledge, not measured against live Godot/Unreal installs;
+  lighting irradiance has no shadow term (shadow fraction sampled
+  separately, capped) and samples triangle centroids (largest
+  first over cap); composition weight is projected AABB area, not
+  rendered pixels; framing uses AABB projection and bounding-sphere
+  distance, so subject fraction is conservative; arrange/frame
+  repairs need unparented nodes/cameras and refuse otherwise.
+- [x] **Counts.** 28 new own-design ops, 808 → 836; AI-only
+  538 → 566 of 1,000 (basis in `tools/gen_machine_docs.py`,
+  features.json classifies exactly the 28 new ops AI-only, no
+  pre-existing classification flipped); V1 no-verb count stays 42
+  (same-name DSL verbs for all 28); opset
+  `1:836:fnv1a:a05e9eae154f3dc7`; schema coverage 788 generic +
+  48 with tables. MCP entry `kilnz_stage`; usage workflow
+  `interop_scene_lighting` added (130 steps total executed,
+  0 failures). No scene layout change (rigs/cameras are ordinary
+  nodes, settings are op parameters), so no clean rebuild
+  required.
+  Verified Dec 14, 2026: build 0 warnings, op sync green at 836,
+  vision gates green (V1 no-verb 42), doc sync green (566/836),
+  P16 PASS 8/8, usage 130 steps 0 failures, full pytest
+  1629 passed, 8 skipped.

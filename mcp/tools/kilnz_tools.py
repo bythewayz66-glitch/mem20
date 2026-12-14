@@ -19,6 +19,7 @@ Tools:
 - ``kilnz_lineage`` — run a v5 slice 9 provenance/merge op in the engine
 - ``kilnz_deform`` — run a v5 slice 10 verification/deformation op in the engine
 - ``kilnz_cam`` — run a v5 slice 11 manufacture/CAM op in the engine
+- ``kilnz_stage`` — run a v5 slice 12 interop/scene/lighting op in the engine
 
 The import is lazy and guarded: a host that has not installed the kiln still
 gets ``kilnz_status`` reporting the absence, rather than a server that fails to
@@ -345,6 +346,36 @@ class KilnzToolsMixin:
                 "properties": {
                     "op": {"type": "string",
                            "description": "Manufacture/CAM op name"},
+                    "params": {"type": "object", "default": {},
+                               "description": "Op arguments"},
+                    "setup_ops": {"type": "array", "default": [],
+                                  "items": {"type": "object"},
+                                  "description": "Ops that build the scene first"},
+                },
+                "required": ["op"],
+            },
+        )
+
+        self.tools["kilnz_stage"] = mt.Tool(
+            name="kilnz_stage",
+            title="Interop / Scene / Lighting Op",
+            description=(
+                "Run one v5 slice 12 interop verification + "
+                "scene/lighting intelligence op (interop_roundtrip, "
+                "engine_profile_check, scene_composition_report, "
+                "lighting_score, camera_framing_check, shot_list_check, "
+                "lighting_three_point, scene_audit, scene_repair_pass, "
+                "and the rest of the 28-op family) in the kiln engine. "
+                "Round-trip loss is measured per field with unnamed "
+                "loss as the failure bar; composition, lighting and "
+                "framing are scored with stated models. setup_ops "
+                "build the scene first; params are the op's arguments."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "op": {"type": "string",
+                           "description": "Interop/scene/lighting op name"},
                     "params": {"type": "object", "default": {},
                                "description": "Op arguments"},
                     "setup_ops": {"type": "array", "default": [],
@@ -773,6 +804,68 @@ class KilnzToolsMixin:
                 "ok": False,
                 "error": f"unknown manufacture/CAM op {op_name!r}",
                 "known": list(self.CAM_OPS),
+            }, indent=2)
+        project = os.path.join(_REPO_ROOT, "mem20kilnz")
+        if project not in sys.path:
+            sys.path.insert(0, project)
+        from mem20kilnz import engine as _engine  # type: ignore[import-not-found]
+        from mem20kilnz.errors import OpFailed  # type: ignore[import-not-found]
+        from mem20kilnz.rpc import Kiln  # type: ignore[import-not-found]
+
+        kiln = Kiln(str(_engine.binary_path()))
+        try:
+            for setup in args.get("setup_ops") or []:
+                kiln.op(setup)
+            params = dict(args.get("params") or {})
+            params["op"] = op_name
+            result = kiln.op(params)
+        except OpFailed as exc:
+            return json.dumps({"ok": False, "op": op_name,
+                               "error": str(exc)}, indent=2)
+        finally:
+            kiln.close()
+        return json.dumps({"ok": True, "op": op_name,
+                           "result": result}, indent=2)
+
+    #: v5 slice 12 interop verification + scene/lighting ops via MCP.
+    STAGE_OPS = (
+        "interop_roundtrip",
+        "interop_loss_report",
+        "engine_profile_list",
+        "engine_profile_check",
+        "scene_composition_report",
+        "focal_hierarchy_report",
+        "sight_line_report",
+        "scale_consistency_report",
+        "lighting_coverage_report",
+        "lighting_contrast_report",
+        "lighting_shadow_report",
+        "lighting_score",
+        "camera_framing_check",
+        "shot_list_check",
+        "framing_suggest",
+        "scene_audit",
+        "scene_gate",
+        "lighting_three_point",
+        "lighting_design_pass",
+        "lighting_balance",
+        "lighting_rig_remove",
+        "camera_frame_subject",
+        "shot_list_apply",
+        "composition_arrange",
+        "focal_emphasize",
+        "interop_prepare",
+        "interop_bake_detail",
+        "scene_repair_pass",
+    )
+
+    async def _kilnz_stage(self, args: Dict[str, Any]) -> str:
+        op_name = args.get("op", "")
+        if op_name not in self.STAGE_OPS:
+            return json.dumps({
+                "ok": False,
+                "error": f"unknown interop/scene/lighting op {op_name!r}",
+                "known": list(self.STAGE_OPS),
             }, indent=2)
         project = os.path.join(_REPO_ROOT, "mem20kilnz")
         if project not in sys.path:

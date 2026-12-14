@@ -2,6 +2,16 @@
 
 ## v5 in progress (Dec 12, 2026)
 
+- Slice 12: interop verification + scene/lighting intelligence
+  (28 ops, 808 → 836, AI-only 538 → 566 of 1,000). Measured
+  round-trip loss per field (glb/fbx/obj, unnamed loss is the
+  failure bar), godot/blender/unreal engine profiles graded
+  before export, composition/focal/sight-line/scale measurement,
+  lighting coverage/contrast/shadow/score with stated model,
+  three-point rig generation and design pass, camera framing and
+  shot-list checks with named violations, scene audit/gate/
+  repair pass. Acceptance in `tests/test_v5_stage.py`.
+
 - Slice 11: manufacture / CAM (28 ops, 780 → 808, AI-only
   510 → 538 of 1,000). Printer profiles (fdm_0.4/fdm_0.6/
   fdm_0.25/resin) driving printability evidence per part,

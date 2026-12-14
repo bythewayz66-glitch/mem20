@@ -29,6 +29,7 @@
 #include "../scene/lineage.hpp"
 #include "../scene/deform.hpp"
 #include "../scene/cam.hpp"
+#include "../scene/stage.hpp"
 #include "../scene/agentops.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
@@ -317,6 +318,13 @@ OpResult from_deform(const DeformResult& r) {
     return out;
 }
 OpResult from_cam(const CamResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+OpResult from_stage(const StageResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2666,6 +2674,38 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "part_nest" ||
         kind == "void_drain_hole" ||
         kind == "cam_repair_pass") {
+        mutates = true;
+    }
+    // v5 slice 12 — interop verification + scene/lighting intelligence.
+    if (        kind == "interop_roundtrip" ||
+        kind == "interop_loss_report" ||
+        kind == "engine_profile_list" ||
+        kind == "engine_profile_check" ||
+        kind == "scene_composition_report" ||
+        kind == "focal_hierarchy_report" ||
+        kind == "sight_line_report" ||
+        kind == "scale_consistency_report" ||
+        kind == "lighting_coverage_report" ||
+        kind == "lighting_contrast_report" ||
+        kind == "lighting_shadow_report" ||
+        kind == "lighting_score" ||
+        kind == "camera_framing_check" ||
+        kind == "shot_list_check" ||
+        kind == "framing_suggest" ||
+        kind == "scene_audit" ||
+        kind == "scene_gate") {
+        mutates = false;
+    } else if (        kind == "lighting_three_point" ||
+        kind == "lighting_design_pass" ||
+        kind == "lighting_balance" ||
+        kind == "lighting_rig_remove" ||
+        kind == "camera_frame_subject" ||
+        kind == "shot_list_apply" ||
+        kind == "composition_arrange" ||
+        kind == "focal_emphasize" ||
+        kind == "interop_prepare" ||
+        kind == "interop_bake_detail" ||
+        kind == "scene_repair_pass") {
         mutates = true;
     }
     // v5 slice 3 — agent protocol depth + domain verification.
@@ -11282,6 +11322,68 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_cam(r);
+    }
+    // v5 slice 12 — interop verification + scene/lighting intelligence.
+    if (        kind == "interop_roundtrip" ||
+        kind == "interop_loss_report" ||
+        kind == "engine_profile_list" ||
+        kind == "engine_profile_check" ||
+        kind == "scene_composition_report" ||
+        kind == "focal_hierarchy_report" ||
+        kind == "sight_line_report" ||
+        kind == "scale_consistency_report" ||
+        kind == "lighting_coverage_report" ||
+        kind == "lighting_contrast_report" ||
+        kind == "lighting_shadow_report" ||
+        kind == "lighting_score" ||
+        kind == "camera_framing_check" ||
+        kind == "shot_list_check" ||
+        kind == "framing_suggest" ||
+        kind == "scene_audit" ||
+        kind == "scene_gate" ||
+        kind == "lighting_three_point" ||
+        kind == "lighting_design_pass" ||
+        kind == "lighting_balance" ||
+        kind == "lighting_rig_remove" ||
+        kind == "camera_frame_subject" ||
+        kind == "shot_list_apply" ||
+        kind == "composition_arrange" ||
+        kind == "focal_emphasize" ||
+        kind == "interop_prepare" ||
+        kind == "interop_bake_detail" ||
+        kind == "scene_repair_pass") {
+        StageResult r;
+        if (kind == "interop_roundtrip") r = interop_roundtrip_op(s, op);
+        else if (kind == "interop_loss_report") r = interop_loss_report_op(s, op);
+        else if (kind == "engine_profile_list") r = engine_profile_list_op(s, op);
+        else if (kind == "engine_profile_check") r = engine_profile_check_op(s, op);
+        else if (kind == "scene_composition_report") r = scene_composition_report_op(s, op);
+        else if (kind == "focal_hierarchy_report") r = focal_hierarchy_report_op(s, op);
+        else if (kind == "sight_line_report") r = sight_line_report_op(s, op);
+        else if (kind == "scale_consistency_report") r = scale_consistency_report_op(s, op);
+        else if (kind == "lighting_coverage_report") r = lighting_coverage_report_op(s, op);
+        else if (kind == "lighting_contrast_report") r = lighting_contrast_report_op(s, op);
+        else if (kind == "lighting_shadow_report") r = lighting_shadow_report_op(s, op);
+        else if (kind == "lighting_score") r = lighting_score_op(s, op);
+        else if (kind == "camera_framing_check") r = camera_framing_check_op(s, op);
+        else if (kind == "shot_list_check") r = shot_list_check_op(s, op);
+        else if (kind == "framing_suggest") r = framing_suggest_op(s, op);
+        else if (kind == "scene_audit") r = scene_audit_op(s, op);
+        else if (kind == "scene_gate") r = scene_gate_op(s, op);
+        else if (kind == "lighting_three_point") r = lighting_three_point_op(s, op);
+        else if (kind == "lighting_design_pass") r = lighting_design_pass_op(s, op);
+        else if (kind == "lighting_balance") r = lighting_balance_op(s, op);
+        else if (kind == "lighting_rig_remove") r = lighting_rig_remove_op(s, op);
+        else if (kind == "camera_frame_subject") r = camera_frame_subject_op(s, op);
+        else if (kind == "shot_list_apply") r = shot_list_apply_op(s, op);
+        else if (kind == "composition_arrange") r = composition_arrange_op(s, op);
+        else if (kind == "focal_emphasize") r = focal_emphasize_op(s, op);
+        else if (kind == "interop_prepare") r = interop_prepare_op(s, op);
+        else if (kind == "interop_bake_detail") r = interop_bake_detail_op(s, op);
+        else if (kind == "scene_repair_pass") r = scene_repair_pass_op(s, op);
+        else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_stage(r);
     }
     // v5 slice 3 — agent protocol depth + per-domain verification
     // triads. A failing op that applied nothing pops its undo

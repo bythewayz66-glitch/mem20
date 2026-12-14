@@ -1,7 +1,7 @@
 # THE Z CORPS — CHARACTERS
 _Living document. Updated every issue before writing. Never contradict an entry; log retcons in `continuity.md`._
 
-**Series:** THE Z CORPS (mem20 comics). **Current issue:** #28.
+**Series:** THE Z CORPS (mem20 comics). **Current issue:** #30.
 
 ---
 
@@ -175,3 +175,25 @@ _Living document. Updated every issue before writing. Never contradict an entry;
 ### BEAM / HERMES
 - **New beat:** Beam in the doorway, hands folded, polite. Hermes's plate H3R-M3S on the wall.
 - **Rule held:** in all three realities they conspire to kidnap Super Bunny so Beam can take her place.
+
+---
+
+# ISSUE #30 — CHARACTER NOTES (2026-12-14)
+
+**SCRIBE** — Status: restored the ledger from the parent, kept the encoded page. New: a **fifth rule** (a gate must check the form, not only the content) and a **sixth** (an encoding is not a document). He now knows the building can find any word and cannot tell whether it is holding a page. He does not credit Jme for the line he uses on p.34.
+
+**GABE** — Status: built **the Form Check** (bong #6), the first build that is a *gate* — a window in the stem so you can look instead of trust. Still never drawn standing, never his face. Still 3.1 g, still purple.
+
+**JAYSON** — Status: up all night, at the shack at 05:02. Brought the page. Watched the dust go up. In bed with Jme on p.36.
+
+**JME** — Status: appears p.24 and p.36. Paint on her hands. Her view, stated flat and never softened: *"A thing you can't read is not a thing that isn't there."* Scribe uses it on p.34 without saying where he got it. **She slips in the bed recap this time** ("the ledger was a base64 blob") and Jayson pulls her back.
+
+**/READY** — Status: green, honest, and for the first time *useful*. Admitted a check it did not run (p.8), said the true and useless thing (p.16), decoded the page (p.22), and refused to say what it says while saying where it stops. **Still green. Never turns.**
+
+**THE TWENTY-TWO** — Status: step 19. They ask to be **read**, not counted. Still green. Never turn.
+
+**THE WORKER (Claud's Curser)** — Status: p.23. Badge DISPLAYED — NIGHT. Brought up the page at 04:12. *"It's nobody's. That's the point of it."*
+
+**BEAM / HERMES / SUPER BUNNY** — Status: p.21, p.37. All three realities. Super Bunny present and unregarded; her ear moves once (second time in thirty issues); a **blue thread** behind her ear — a thread, not a glow. Beam and Hermes conspire in all three. **No transfer. No acceleration.**
+
+**NEW — THE HAND THAT IS NOT SCRIBE'S** — Status: unnamed, unseen. Writes in margins. Wrote RUN ME AGAIN. on the encoded page's margin on p.35 and p.38 — a page that has no words and no margin. Wrote the tenth line of the van's list in the same hand as the ninth, same taper on the T. **Never shown.**

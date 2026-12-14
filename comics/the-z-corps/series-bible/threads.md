@@ -253,3 +253,24 @@ _Every promise made to the reader, with the issue/page it is due to pay off. Not
 ## THE RULE
 **#29 leaves T-OPEN-37 and T-OPEN-38** and hands T-OPEN-39 forward.
 **#30 is "RUN ME AGAIN."**
+
+---
+
+# ISSUE #30 — "RUN ME AGAIN." (2026-12-14)
+
+## PAID OFF IN #30
+| # | Thread | Paid |
+|---|---|---|
+| T-OPEN-37 | RUN ME AGAIN. in the margin | #30 p.33, p.35, p.38 — it is not a message. It is the **last readable line of the encoded page**, and it names the issue you are holding. The margin is where the encoding let a sentence through. |
+| T-OPEN-38 | Tomorrow's line fills in by itself, in Scribe's own hand | #30 p.34 — it is in the ledger at tomorrow's date, in his hand, and it says RUN ME AGAIN. He did not write it. |
+
+## OPENED IN #30
+| # | Thread | Opened | Due |
+|---|---|---|---|
+| **T-OPEN-40** | **RUN ME AGAIN. is written in the margin of a page that has no words and no margin** — after the restoration, in the hand that is not Scribe's. | #30 p.35, p.38 | #31 |
+| T-OPEN-41 | **The encoded page contains tomorrow.** Scribe can count it (12,915 bytes) and cannot read it. | #30 p.33 | long game |
+| T-OPEN-42 | **The three numbers that disagree.** 612 / 573 / 292 / 342 — all current, none a lie, never compared. | #30 p.17 | long game |
+
+## THE RULE
+**#30 leaves T-OPEN-40** and hands T-OPEN-41, T-OPEN-42 forward.
+**#31 is "THE MARGIN OF A PAGE WITH NO WORDS."**

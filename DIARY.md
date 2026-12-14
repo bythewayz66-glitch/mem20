@@ -2395,3 +2395,33 @@ Jesse ordered Oreo moved from JaysonAIOnline to bythewayz66-glitch. A true GitHu
 
 ## 2026-12-12 — #465 homepage fresh review vs live truth
 Fresh review (original 5 fixes only in Teamily, unavailable): docs/index.html already matched live 581 tools/147 domains, v4.0.0, pricing ladder, domain table = surface.json top-15, all local links exist. Fixed remaining stale items: web Sales pricing showed quoted placeholders instead of Team $6,000/Business $18,000/Scale $36,000/Enterprise $80,000 ladder; RuntimeConsole comment said 311 tools. Added scripts/test_homepage_claims.py gate wired into doc-counts CI.
+
+## 2026-12-14 — Red main workflows fixed: surface 581 -> 586, Doc counts pytest
+
+Jesse approved fixing the three red main workflows. Base: main at
+22ab8b3d4873c5008a665388f50d5f15cbb39efa. Diagnosis from the workflow logs:
+CI and MCP verify failed on the same drift — the live surface derives
+586 tools / 147 domains (five new kilnz tools: kilnz_detail, kilnz_intent,
+kilnz_lineage, kilnz_transmission, kilnz_uvflow) while docs/surface.json,
+verify_mcp.py's default, and the mcp-verify / finance-model-drift pins still
+said 581. Doc counts never reached its checks: the homepage-claims step ran
+pytest without installing it ("No module named pytest"). The Artifact
+Evidence Gate failure on the Kilnz slice 9 merge was process (no evidence in
+that delivery commit), already passing again on later pushes.
+
+Fix: regenerated the surface manifest with scripts/surface_manifest.py
+--write (docs/surface.json, docs/TOOL-DOMAINS.md,
+docs/05-complete-tools-reference.md catalog, web/src/data/tools.json),
+updated every live 581 claim the gate enumerates to 586 (README, docs,
+homepage tiles and largest-domains table — kilnz enters the top 15 at 9
+tools — dashboard, finance inputs, verify_mcp.py default, workflow pins),
+regenerated the Perl SDK surface (sdk/perl/xt/gen-surface.pl: 586 tools,
+147 domains) and its count claims, and added a pytest install step to
+.github/workflows/doc-counts.yml. Historical records (dated serials, diary
+entries, the Dec 4 campaign refresh line) keep their 581 figures, marked
+prior where the gate scans them.
+
+Verified locally before push: surface_manifest.py --check OK (586/147),
+check-doc-counts.py OK (93 live docs), check_published_drift.py OK,
+gen_docs_app_readme.py --check OK, test_homepage_claims.py 3 passed,
+verify_mcp.py PASS (TOOL_COUNT 586), Perl SDK prove 142 tests PASS.

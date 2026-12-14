@@ -5,8 +5,8 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "338e7d3a101f3b48de082127e36bb28124b5cb2b29e9436d9716ce2904657121",
-   "lines": 128,
+   "sha256": "f06939033afc3e8da4eb32aa30e6a18044cc5af229be76d1f05c44b8e1beeb5f",
+   "lines": 136,
    "sections": [
     {
      "level": 1,
@@ -433,8 +433,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "554093fd00172b4a392012001b66c316ecbd746a340d9291820e7c4a9ea047f0",
-   "lines": 999,
+   "sha256": "019c0d86d7df65c876ef3c66237ce2e7d8e74f327f8d6fe31c48d9aca1cf4523",
+   "lines": 1019,
    "sections": [
     {
      "level": 1,
@@ -738,7 +738,7 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "5ef44b9adebd6c25195c92b03fc9bb0e091b595c63984e06614f21caca734447",
+   "sha256": "753e1598740dd1ca38d3d4909f748bd27822326e0217cc7d1adc9345f20b3815",
    "lines": 520,
    "sections": [
     {
@@ -797,8 +797,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "f18510d5b56818b8034094bf95f8ce92659ca176030a2ff1bb20763c5a8106ee",
-   "lines": 8229,
+   "sha256": "450fa2330b39f5ad4e4b3052f26ede66a73248f655560f9afd72837c8ac13b09",
+   "lines": 8305,
    "sections": [
     {
      "level": 1,
@@ -1247,6 +1247,10 @@
     {
      "level": 2,
      "title": "v5 slice 8 \u2014 intent & planning (Dec 14, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v5 slice 9 \u2014 provenance depth + collaboration merge (Dec 14, 2026)"
     }
    ]
   },
@@ -1432,8 +1436,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "9bcc94f3f1d85e49f0efe9e8153f0bce65e14423773b145e0bdc3249d6d16587",
-   "lines": 1185,
+   "sha256": "613fba058a04cada8fe4775c5649b9f41fcec4bd66592d820a29903c2c08b53d",
+   "lines": 1230,
    "sections": [
     {
      "level": 1,

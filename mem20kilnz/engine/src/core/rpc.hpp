@@ -443,6 +443,38 @@ inline const std::vector<std::string>& op_names() {
         "style_capture",
         "intent_repair_pass",
         "intent_preset_apply",
+        // v5 slice 9: provenance depth + collaboration merge.
+        // Bounded journal queries, snapshots/branches, semantic
+        // diff, three-way merge with measured conflicts, replay
+        // proof, one-call audit.
+        "provenance_query",
+        "provenance_timeline",
+        "part_history",
+        "actor_report",
+        "provenance_why",
+        "provenance_chain",
+        "history_diff",
+        "scene_diff",
+        "snapshot_list",
+        "snapshot_inspect",
+        "snapshot_compare",
+        "branch_list",
+        "merge_preview",
+        "merge_history",
+        "replay_verify",
+        "audit_model",
+        "snapshot_create",
+        "snapshot_restore",
+        "snapshot_remove",
+        "snapshot_rename",
+        "branch_scene",
+        "branch_checkout",
+        "branch_delete",
+        "merge_scenes",
+        "merge_resolve",
+        "merge_abort",
+        "provenance_annotate",
+        "audit_record",
     };
     return kOps;
 }

@@ -2,6 +2,14 @@
 
 ## v5 in progress (Dec 12, 2026)
 
+- Slice 9: provenance depth + collaboration merge (28 ops,
+  724 → 752, AI-only 454 → 482 of 1,000). Bounded journal queries
+  (who/when/why per part and per op), snapshots/branches in
+  provenance state, semantic scene/history diff with measured
+  deltas, three-way per-part/per-field merge with named measured
+  conflicts held pending until resolved, replay proof, one-call
+  audit. Acceptance in `tests/test_v5_lineage.py`.
+
 - Slice 8: intent & planning (28 ops, 696 → 724, AI-only
   426 → 454 of 1,000). Declared intent (parts/proportions/
   materials/style/quality) versioned in scene JSON, plan_build

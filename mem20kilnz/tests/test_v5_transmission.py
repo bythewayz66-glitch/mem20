@@ -54,9 +54,9 @@ def _wing_scene(kiln):
              "albedo": [0.3, 0.85, 0.85]})
 
 
-def test_op_surface_is_724(kiln):
+def test_op_surface_is_752(kiln):
     # 640 + 28 v5 slice 6 transmission ops + 28 v5 slice 7 detail ops.
-    assert kiln.ping()["ops"] == 724
+    assert kiln.ping()["ops"] == 752
     for name in ("membrane_make", "transmission_probe", "see_through_check"):
         assert name in kiln.op_names()
 

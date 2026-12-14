@@ -156,6 +156,12 @@
    "name": "v5 slice 8 \u2014 intent & planning",
    "status": "built_on_branch_kilnz_v5_slice8_intent",
    "description": "Declare, plan, verify: structured declared intent (parts/proportions/materials/style/quality) versioned in scene JSON; plan_build ordered op plan with expected measurement per step, dependencies, coverage and named gaps; intent_check/diff/gate/score grade model vs declaration per constraint with numbers; proportion targets/report/correct; style fingerprint/compare/capture/match cast-consistency vector; repair pass creates missing parts, applies materials, corrects proportions, score before/after. 28 own-design ops, 696->724, AI-only 426->454 of 1000. Acceptance: planted proportion/material/missing-part violations caught with numbers and repaired; fingerprint distinguishes/matches styles (tests/test_v5_intent.py)."
+  },
+  {
+   "id": "v5-slice9-provenance",
+   "name": "v5 slice 9 \u2014 provenance depth + collaboration merge",
+   "status": "built_on_branch_kilnz_v5_slice9_provenance",
+   "description": "Query and collaboration layer over the Family C provenance record: bounded journal queries (provenance_query/timeline, part_history, actor_report, provenance_why/chain, annotate), named snapshots/branches in provenance state, semantic scene/history diff with measured per-field deltas, three-way per-part/per-field merge (geometry/uv/transform/material/node) with named measured conflicts held pending until merge_resolve (left/right/blend), replay_verify hash proof, audit_model/audit_record one-call report. 28 own-design ops, 724->752, AI-only 454->482 of 1000. Acceptance: divergent two-agent creature edits, exactly one body-material conflict, pending merge, resolve, replay exact (tests/test_v5_lineage.py)."
   }
  ],
  "created": "1789604765.3759632"

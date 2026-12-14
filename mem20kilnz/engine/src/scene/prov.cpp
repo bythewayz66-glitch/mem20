@@ -373,6 +373,7 @@ nlohmann::json provenance_to_json(const ProvenanceState& st) {
     j["beauty_records"] = st.beauty_records;
     j["viewport"] = st.viewport;
     j["lens_records"] = st.lens_records;
+    j["lineage"] = st.lineage;
     return j;
 }
 
@@ -399,6 +400,8 @@ void provenance_from_json(const nlohmann::json& j, ProvenanceState& st) {
     if (j.contains("viewport") && j["viewport"].is_object()) st.viewport = j["viewport"];
     if (j.contains("lens_records") && j["lens_records"].is_array())
         st.lens_records = j["lens_records"];
+    if (j.contains("lineage") && j["lineage"].is_object())
+        st.lineage = j["lineage"];
 }
 
 // --- manifest / export ----------------------------------------------------

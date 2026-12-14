@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **724 ops** on the C++ kernel, with an automated drift guard
+- **752 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,11 +42,12 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (454 of 724 total after v5 slice 8, Dec 14, 2026). Stripe
-  marketplace moved to v10 (Jesse, Dec 12, 2026); v5 slices 2-8
+  (482 of 752 total after v5 slice 9, Dec 14, 2026). Stripe
+  marketplace moved to v10 (Jesse, Dec 12, 2026); v5 slices 2-9
   (reference library/OCR, protocol/verification, refinement, UV
   flow, material transmission, surface detail fields, intent &
-  planning) landed at this writing.
+  planning, provenance depth + collaboration merge) landed at
+  this writing.
 - **glTF 2.0 / GLB import and export.** Geometry (positions, indices) round-trips
   without loss. 17 fixtures are covered; malformed files are rejected with a
   reason rather than crashing.
@@ -536,6 +537,25 @@ not a roadmap.
   before/after; reports + `intent_audit` complete the family.
   28 new own-design ops, 696 → 724 (AI-only 426 → 454 of 1,000).
   Evidence in `tests/test_v5_intent.py`.
+- **Provenance depth + collaboration merge (v5 slice 9):**
+  bounded journal queries answering who/when/why per part and per
+  op (`provenance_query`/`provenance_timeline`/`part_history`/
+  `actor_report`/`provenance_why`/`provenance_chain`, answers
+  capped and paged for agent context), actor+reason annotations
+  (`provenance_annotate`), named snapshots and branches stored in
+  provenance state (`snapshot_create`/`branch_scene`/
+  `branch_checkout`/`snapshot_restore`), semantic scene/history
+  diff with measured per-field deltas (`scene_diff`/
+  `snapshot_compare`/`history_diff`), three-way merge of two
+  agents' edits from a common base — per part, per field
+  (geometry/uv/transform/material/node), conflicts named with
+  measured deltas, unresolved merges held pending, never applied
+  silently (`merge_preview`/`merge_scenes`/`merge_resolve`/
+  `merge_abort`/`merge_history`), replay proof that the journal
+  rebuilds the live scene hash-for-hash (`replay_verify`), and
+  the one-call audit (`audit_model`/`audit_record`). 28 new
+  own-design ops, 724 → 752 (AI-only 454 → 482 of 1,000).
+  Evidence in `tests/test_v5_lineage.py`.
 - **Agent protocol depth + domain verification (v5 slice 3):**
   session handoff/resume with verifiable state digest
   (`session_handoff`/`session_resume`/`session_digest`), open

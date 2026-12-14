@@ -8,7 +8,7 @@ name = "mem20kilnz"
 # Publish day bumps this and mem20kilnz/__init__.py to 4.5.0 together;
 # tests/test_v45_install.py pins the two equal.
 version = "4.5.0.dev0"
-description = "Native mem20 3D subsystem (KilNZ): AI-first cleanroom mesh and geometry modeler with a 724-op agent surface, procedural generation, glTF/OBJ/FBX import-export, rigging, text-to-3D asset pipeline, and a budget/naming validation gate"
+description = "Native mem20 3D subsystem (KilNZ): AI-first cleanroom mesh and geometry modeler with a 752-op agent surface, procedural generation, glTF/OBJ/FBX import-export, rigging, text-to-3D asset pipeline, and a budget/naming validation gate"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "Apache-2.0"}

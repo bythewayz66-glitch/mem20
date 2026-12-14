@@ -8226,3 +8226,79 @@ knows its target writes directly. Jesse's principle stands: the
   green (V1 no-verb 42), doc sync green (machine docs regenerated,
   454/724), P16 PASS 8/8, usage 64 steps 0 failures. Full pytest
   result recorded in the slice report to Playto.
+
+## v5 slice 9 — provenance depth + collaboration merge (Dec 14, 2026)
+
+- [x] **Query layer over the Family C record** (`lineage.cpp`):
+  bounded journal queries answering who/when/why per part and per
+  op (`provenance_query` capped/paged with totals,
+  `provenance_timeline` buckets, `part_history`, `actor_report`,
+  `provenance_why`, `provenance_chain` hash chain over entries —
+  chain queries excluded from their own chain so the head is
+  stable across verification), `provenance_annotate` records
+  actor+reason into the existing annotations store.
+- [x] **Snapshots/branches** in provenance state (`lineage` JSON):
+  scene JSON with provenance/protocol stripped, content hash,
+  actor/reason/parent/journal length; create/list/inspect/
+  restore/remove/rename, branch create/checkout/delete (delete
+  refused while checked out; snapshot vs branch refused by name).
+- [x] **Semantic diff**: `scene_diff`/`snapshot_compare`/
+  `history_diff` — parts added/removed, per-field changes
+  (geometry/uv/transform/material/node) with measured deltas
+  (verts/faces, bbox dims, centroid move, translation/rotation
+  distance, albedo distance), materials by name, journal range
+  actors/ops/parts between snapshots.
+- [x] **Three-way merge**: per part, per field; one-side changes
+  auto-merge, identical changes take, both-changed fields are
+  named conflicts with measured deltas from base; delete-vs-modify
+  conflicts; top-level scene keys three-way whole; unassigned
+  meshes/materials by content hash (names repeat — every sphere
+  is "Sphere", identity is content). Resolutions per conflict
+  left/right/blend (blend = numeric fields, geometry positions at
+  equal count; undefined blends refused by name in the report).
+  Unresolved `merge_scenes` holds the merge pending and leaves
+  the scene unchanged; `merge_resolve` finishes it, `merge_abort`
+  drops it, `merge_history` lists completed merges.
+- [x] **Replay + audit**: `replay_verify` replays ok journal
+  entries into a fresh Document (file-writing ops and itself
+  skipped, named) and proves the stripped scene hash equals live,
+  or names drift part by part. `audit_model`/`audit_record`:
+  provenance, annotations, intent conformance, pending-merge,
+  replay checks scored in one report.
+- [x] **Acceptance** (`tests/test_v5_lineage.py`, 7 tests):
+  divergent creature edits from a common base (bob recolours body
+  red + raises head; carol recolours body blue + moves neck +
+  adds tail): preview exactly 1 conflict (Body.material,
+  albedo distance from base 0.6062 left / 1.0805 right),
+  5 auto-merged fields; merge held pending applied=false;
+  resolve left → applied, 4 parts; replay exact (16/16 entries
+  replayed, hashes equal); audit 3/5 checks (no intent declared,
+  no annotations in that run — both named), 720 faces. Blend
+  transform conflict resolves to base position. Save/open and
+  undo round-trip through scene JSON provenance state.
+- Honest limits: part identity is node name (a rename on one side
+  reads as delete+add); merge granularity is part/field, not
+  per-vertex (geometry conflict resolution is whole-field or
+  position blend at equal vertex count); top-level scene keys
+  merge whole-key; part_history mention matching is exact string
+  match in op JSON, so ops that touch a part without naming it
+  are not attributed to it; replay hash excludes provenance and
+  protocol state (bookkeeping), stated in the result; audit
+  intent check grades the first declared intent only.
+- [x] **Counts.** 28 new own-design ops, 724 → 752; AI-only
+  454 → 482 of 1,000 (basis in `tools/gen_machine_docs.py`,
+  features.json classifies exactly the 28 new ops AI-only, no
+  pre-existing classification flipped); V1 no-verb count stays 42
+  (same-name DSL verbs for all 28); opset
+  `1:752:fnv1a:93f5aa9e390256e8`; schema coverage 704 generic +
+  48 with tables. MCP entry `kilnz_lineage`; usage workflow
+  `provenance_merge_creature` added (79 steps total executed,
+  0 failures).
+- [x] **Verified Dec 14, 2026.** Clean rebuild (ProvenanceState
+  layout change) 0 warnings; op sync green at 752, vision gates
+  green (V1 no-verb 42), doc sync green (machine docs
+  regenerated, 482/752), P16 PASS 8/8, usage 79 steps
+  0 failures. Full pytest result recorded in the slice report
+  to Playto. Note: host replacement removed libassimp-dev/
+  tesseract and the azure apt mirror stalled; archive.ubuntu.com
+  restored both (assimp 5.3.1, tesseract 5.3.4).

@@ -72,8 +72,8 @@ def _build_violating(kiln):
              "albedo": [0.1, 0.1, 0.9], "roughness": 0.2})
 
 
-def test_op_surface_is_724(kiln):
-    assert kiln.ping()["ops"] == 724
+def test_op_surface_is_752(kiln):
+    assert kiln.ping()["ops"] == 752
     names = kiln.op_names()
     for name in INTENT_OPS:
         assert name in names

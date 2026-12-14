@@ -26,6 +26,7 @@
 #include "../scene/transmission.hpp"
 #include "../scene/detail.hpp"
 #include "../scene/declared.hpp"
+#include "../scene/lineage.hpp"
 #include "../scene/agentops.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
@@ -299,6 +300,14 @@ OpResult from_detail(const DetailResult& r) {
 }
 
 OpResult from_declared(const DeclaredResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_lineage(const LineageResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2542,6 +2551,40 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "style_capture" ||
         kind == "intent_repair_pass" ||
         kind == "intent_preset_apply") {
+        mutates = true;
+    }
+    // v5 slice 9 — provenance depth + collaboration merge.
+    // Queries/diff/preview/replay/audit read only; snapshot, branch,
+    // merge and annotate write state.
+    if (        kind == "provenance_query" ||
+        kind == "provenance_timeline" ||
+        kind == "part_history" ||
+        kind == "actor_report" ||
+        kind == "provenance_why" ||
+        kind == "provenance_chain" ||
+        kind == "history_diff" ||
+        kind == "scene_diff" ||
+        kind == "snapshot_list" ||
+        kind == "snapshot_inspect" ||
+        kind == "snapshot_compare" ||
+        kind == "branch_list" ||
+        kind == "merge_preview" ||
+        kind == "merge_history" ||
+        kind == "replay_verify" ||
+        kind == "audit_model") {
+        mutates = false;
+    } else if (        kind == "snapshot_create" ||
+        kind == "snapshot_restore" ||
+        kind == "snapshot_remove" ||
+        kind == "snapshot_rename" ||
+        kind == "branch_scene" ||
+        kind == "branch_checkout" ||
+        kind == "branch_delete" ||
+        kind == "merge_scenes" ||
+        kind == "merge_resolve" ||
+        kind == "merge_abort" ||
+        kind == "provenance_annotate" ||
+        kind == "audit_record") {
         mutates = true;
     }
     // v5 slice 3 — agent protocol depth + domain verification.
@@ -10971,6 +11014,69 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_declared(r);
+    }
+    // v5 slice 9 — provenance depth + collaboration merge. A
+    // failing op writes no state, so its undo entry is popped here.
+    if (        kind == "provenance_query" ||
+        kind == "provenance_timeline" ||
+        kind == "part_history" ||
+        kind == "actor_report" ||
+        kind == "provenance_why" ||
+        kind == "provenance_chain" ||
+        kind == "history_diff" ||
+        kind == "scene_diff" ||
+        kind == "snapshot_list" ||
+        kind == "snapshot_inspect" ||
+        kind == "snapshot_compare" ||
+        kind == "branch_list" ||
+        kind == "merge_preview" ||
+        kind == "merge_history" ||
+        kind == "replay_verify" ||
+        kind == "audit_model" ||
+        kind == "snapshot_create" ||
+        kind == "snapshot_restore" ||
+        kind == "snapshot_remove" ||
+        kind == "snapshot_rename" ||
+        kind == "branch_scene" ||
+        kind == "branch_checkout" ||
+        kind == "branch_delete" ||
+        kind == "merge_scenes" ||
+        kind == "merge_resolve" ||
+        kind == "merge_abort" ||
+        kind == "provenance_annotate" ||
+        kind == "audit_record") {
+        LineageResult r;
+        if (kind == "provenance_query") r = provenance_query_op(doc, op);
+        else if (kind == "provenance_timeline") r = provenance_timeline_op(doc, op);
+        else if (kind == "part_history") r = part_history_op(doc, op);
+        else if (kind == "actor_report") r = actor_report_op(doc, op);
+        else if (kind == "provenance_why") r = provenance_why_op(doc, op);
+        else if (kind == "provenance_chain") r = provenance_chain_op(doc, op);
+        else if (kind == "history_diff") r = history_diff_op(doc, op);
+        else if (kind == "scene_diff") r = scene_diff_op(doc, op);
+        else if (kind == "snapshot_list") r = snapshot_list_op(doc, op);
+        else if (kind == "snapshot_inspect") r = snapshot_inspect_op(doc, op);
+        else if (kind == "snapshot_compare") r = snapshot_compare_op(doc, op);
+        else if (kind == "branch_list") r = branch_list_op(doc, op);
+        else if (kind == "merge_preview") r = merge_preview_op(doc, op);
+        else if (kind == "merge_history") r = merge_history_op(doc, op);
+        else if (kind == "replay_verify") r = replay_verify_op(doc, op);
+        else if (kind == "audit_model") r = audit_model_op(doc, op);
+        else if (kind == "snapshot_create") r = snapshot_create_op(doc, op);
+        else if (kind == "snapshot_restore") r = snapshot_restore_op(doc, op);
+        else if (kind == "snapshot_remove") r = snapshot_remove_op(doc, op);
+        else if (kind == "snapshot_rename") r = snapshot_rename_op(doc, op);
+        else if (kind == "branch_scene") r = branch_scene_op(doc, op);
+        else if (kind == "branch_checkout") r = branch_checkout_op(doc, op);
+        else if (kind == "branch_delete") r = branch_delete_op(doc, op);
+        else if (kind == "merge_scenes") r = merge_scenes_op(doc, op);
+        else if (kind == "merge_resolve") r = merge_resolve_op(doc, op);
+        else if (kind == "merge_abort") r = merge_abort_op(doc, op);
+        else if (kind == "provenance_annotate") r = provenance_annotate_op(doc, op);
+        else if (kind == "audit_record") r = audit_record_op(doc, op);
+        else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_lineage(r);
     }
     // v5 slice 3 — agent protocol depth + per-domain verification
     // triads. A failing op that applied nothing pops its undo

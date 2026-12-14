@@ -16,6 +16,7 @@ Tools:
 - ``kilnz_transmission`` — run a v5 slice 6 material-transmission op in the engine
 - ``kilnz_detail`` — run a v5 slice 7 surface-detail-field op in the engine
 - ``kilnz_intent`` — run a v5 slice 8 intent & planning op in the engine
+- ``kilnz_lineage`` — run a v5 slice 9 provenance/merge op in the engine
 
 The import is lazy and guarded: a host that has not installed the kiln still
 gets ``kilnz_status`` reporting the absence, rather than a server that fails to
@@ -258,6 +259,36 @@ class KilnzToolsMixin:
             },
         )
 
+        self.tools["kilnz_lineage"] = mt.Tool(
+            name="kilnz_lineage",
+            title="Provenance & Merge Op",
+            description=(
+                "Run one v5 slice 9 provenance depth + collaboration "
+                "merge op (provenance_query, part_history, "
+                "snapshot_create, branch_scene, scene_diff, "
+                "merge_preview, merge_scenes, merge_resolve, "
+                "replay_verify, audit_model, and the rest of the "
+                "28-op family) in the kiln engine. Bounded journal "
+                "queries answer who/when/why; three-way merge "
+                "combines two agents' edits from a common base with "
+                "named measured conflicts. setup_ops build the "
+                "scene first; params are the op's arguments."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "op": {"type": "string",
+                           "description": "Provenance/merge op name"},
+                    "params": {"type": "object", "default": {},
+                               "description": "Op arguments"},
+                    "setup_ops": {"type": "array", "default": [],
+                                  "items": {"type": "object"},
+                                  "description": "Ops that build the scene first"},
+                },
+                "required": ["op"],
+            },
+        )
+
     # ------------------------------------------------------------- handlers
     async def _kilnz_status(self, args: Dict[str, Any]) -> str:
         try:
@@ -490,6 +521,68 @@ class KilnzToolsMixin:
                 "ok": False,
                 "error": f"unknown intent/planning op {op_name!r}",
                 "known": list(self.INTENT_OPS),
+            }, indent=2)
+        project = os.path.join(_REPO_ROOT, "mem20kilnz")
+        if project not in sys.path:
+            sys.path.insert(0, project)
+        from mem20kilnz import engine as _engine  # type: ignore[import-not-found]
+        from mem20kilnz.errors import OpFailed  # type: ignore[import-not-found]
+        from mem20kilnz.rpc import Kiln  # type: ignore[import-not-found]
+
+        kiln = Kiln(str(_engine.binary_path()))
+        try:
+            for setup in args.get("setup_ops") or []:
+                kiln.op(setup)
+            params = dict(args.get("params") or {})
+            params["op"] = op_name
+            result = kiln.op(params)
+        except OpFailed as exc:
+            return json.dumps({"ok": False, "op": op_name,
+                               "error": str(exc)}, indent=2)
+        finally:
+            kiln.close()
+        return json.dumps({"ok": True, "op": op_name,
+                           "result": result}, indent=2)
+
+    #: v5 slice 9 provenance depth + collaboration merge ops via MCP.
+    LINEAGE_OPS = (
+        "provenance_query",
+        "provenance_timeline",
+        "part_history",
+        "actor_report",
+        "provenance_why",
+        "provenance_chain",
+        "history_diff",
+        "scene_diff",
+        "snapshot_list",
+        "snapshot_inspect",
+        "snapshot_compare",
+        "branch_list",
+        "merge_preview",
+        "merge_history",
+        "replay_verify",
+        "audit_model",
+        "snapshot_create",
+        "snapshot_restore",
+        "snapshot_remove",
+        "snapshot_rename",
+        "branch_scene",
+        "branch_checkout",
+        "branch_delete",
+        "merge_scenes",
+        "merge_resolve",
+        "merge_abort",
+        "provenance_annotate",
+        "audit_record",
+    )
+
+    async def _kilnz_lineage(self, args: Dict[str, Any]) -> str:
+        op_name = args.get("op", "")
+        if op_name not in self.LINEAGE_OPS:
+            return json.dumps({
+                "ok": False,
+                "error": f"unknown provenance/merge op {op_name!r}",
+                "known": list(self.LINEAGE_OPS),
             }, indent=2)
         project = os.path.join(_REPO_ROOT, "mem20kilnz")
         if project not in sys.path:

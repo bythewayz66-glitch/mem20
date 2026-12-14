@@ -19,9 +19,9 @@ import pytest
 from mem20kilnz.errors import OpFailed
 
 
-def test_op_surface_is_724(kiln):
+def test_op_surface_is_752(kiln):
     # 562 + 31 v5 protocol/verification ops (16 protocol + 15 triads).
-    assert kiln.ping()["ops"] == 724
+    assert kiln.ping()["ops"] == 752
 
 
 def _scene(kiln):

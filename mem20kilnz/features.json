@@ -2,9 +2,9 @@
  "schema": "kilnz.features/1",
  "audience": "agents only",
  "generated_by": "tools/gen_machine_docs.py",
- "op_count": 724,
- "ai_only_measured_count": 454,
- "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724; per-op table not in repo",
+ "op_count": 752,
+ "ai_only_measured_count": 482,
+ "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752; per-op table not in repo",
  "ai_only_north_star": 1000,
  "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
  "ops": [
@@ -7994,6 +7994,252 @@
    "op": "intent_preset_apply",
    "family": "Intent & planning (v5 slice 8, agent-native)",
    "dsl_verb": "intent_preset_apply",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "provenance_query",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "provenance_query",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "provenance_timeline",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "provenance_timeline",
+   "parameters": [
+    "bucket"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "part_history",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "part_history",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "actor_report",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "actor_report",
+   "parameters": [
+    "actor"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "provenance_why",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "provenance_why",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "provenance_chain",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "provenance_chain",
+   "parameters": [
+    "expected"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "history_diff",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "history_diff",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "scene_diff",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "scene_diff",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "snapshot_list",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "snapshot_list",
+   "parameters": [
+    "branches_only"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "snapshot_inspect",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "snapshot_inspect",
+   "parameters": [
+    "name"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "snapshot_compare",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "snapshot_compare",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "branch_list",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "branch_list",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "merge_preview",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "merge_preview",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "merge_history",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "merge_history",
+   "parameters": [
+    "limit"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "replay_verify",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "replay_verify",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "audit_model",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "audit_model",
+   "parameters": [
+    "replay"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "snapshot_create",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "snapshot_create",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "snapshot_restore",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "snapshot_restore",
+   "parameters": [
+    "name"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "snapshot_remove",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "snapshot_remove",
+   "parameters": [
+    "name"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "snapshot_rename",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "snapshot_rename",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "branch_scene",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "branch_scene",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "branch_checkout",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "branch_checkout",
+   "parameters": [
+    "name"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "branch_delete",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "branch_delete",
+   "parameters": [
+    "name"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "merge_scenes",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "merge_scenes",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "merge_resolve",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "merge_resolve",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "merge_abort",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "merge_abort",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "provenance_annotate",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "provenance_annotate",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "audit_record",
+   "family": "Provenance depth + collaboration merge (v5 slice 9, agent-native)",
+   "dsl_verb": "audit_record",
    "parameters": [],
    "ai_only_family_classification": true,
    "documented_in_rpc_table": true

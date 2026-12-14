@@ -754,6 +754,167 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "provenance_merge_creature",
+   "goal": "two agents edit a creature from a common base, preview and apply the three-way merge, query provenance, prove replay, audit",
+   "steps": [
+    {
+     "call": {
+      "op": "create",
+      "primitive": "sphere",
+      "name": "Body",
+      "size": [
+       2.2,
+       1.6,
+       1.4
+      ],
+      "translation": [
+       0,
+       1.6,
+       0
+      ],
+      "albedo": [
+       0.85,
+       0.65,
+       0.35
+      ],
+      "actor": "alice"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "sphere",
+      "name": "Head",
+      "size": [
+       0.7,
+       0.55,
+       0.5
+      ],
+      "translation": [
+       1.7,
+       4.2,
+       0
+      ],
+      "actor": "alice"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "branch_scene",
+      "name": "base",
+      "actor": "alice",
+      "reason": "common ancestor"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "set_material",
+      "target": "Body",
+      "albedo": [
+       0.9,
+       0.1,
+       0.1
+      ],
+      "actor": "bob"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "snapshot_create",
+      "name": "left",
+      "actor": "bob"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "snapshot_restore",
+      "name": "base",
+      "actor": "carol"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "translate",
+      "target": "Head",
+      "delta": [
+       0,
+       0.5,
+       0
+      ],
+      "actor": "carol"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "snapshot_create",
+      "name": "right",
+      "actor": "carol"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "merge_preview",
+      "base": "base",
+      "left": "left",
+      "right": "right"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "merge_scenes",
+      "base": "base",
+      "left": "left",
+      "right": "right",
+      "actor": "alice"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "provenance_query",
+      "actor": "bob"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "part_history",
+      "part": "Body"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "scene_diff",
+      "from": "base",
+      "to": "live"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "replay_verify"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "audit_model"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

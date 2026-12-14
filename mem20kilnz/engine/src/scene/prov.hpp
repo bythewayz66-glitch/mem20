@@ -98,6 +98,13 @@ struct ProvenanceState {
     /// reproducible from the record.
     nlohmann::json viewport = nlohmann::json::object();
     nlohmann::json lens_records = nlohmann::json::array();
+    /// v5 slice 9 lineage/collaboration state: named snapshots and
+    /// branches (scene JSON with provenance/protocol stripped),
+    /// pending + completed three-way merges, recorded audits.
+    /// {"snapshots": {name: {...}}, "merges": [...],
+    ///  "pending_merge": {...}|null, "audits": [...],
+    ///  "current_branch": s}
+    nlohmann::json lineage = nlohmann::json::object();
 };
 
 nlohmann::json provenance_to_json(const ProvenanceState& st);

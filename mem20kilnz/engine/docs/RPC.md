@@ -958,6 +958,51 @@ Style fingerprint is a named measured vector for cast consistency.
 | `intent_preset_apply` | `preset, name, replace` | `{"op":"intent_preset_apply"}` — creature/vehicle/prop declaration templates with parts, proportions, materials, style, quality. Mutating. |
 | `intent_audit` | `intent` | `{"op":"intent_audit"}` — validation + check + plan coverage + style distance in one report. Read-only. |
 
+**Provenance depth + collaboration merge (v5 slice 9, agent-native)**
+
+28 own-design ops (724 → 752). The query and collaboration layer
+over the Family C provenance record: bounded journal queries
+(who/when/why, capped and paged for agent context), named
+snapshots/branches in provenance state (scene JSON with
+provenance/protocol stripped), semantic scene/history diff with
+measured per-field deltas, three-way merge per part per field
+(geometry/uv/transform/material/node) with named measured
+conflicts — unresolved merges are held pending, never applied
+silently — replay proof, and the one-call audit. Distinct from
+proto_fork (Family D), which merges by replaying ops by name:
+this merge compares resulting state semantically.
+
+| op | arguments | example |
+|---|---|---|
+| `provenance_query` | `actor, op_kind, target, mutated_only, ok_only, limit, offset` | `{"op":"provenance_query"}` — bounded journal query by actor/op/target; capped at 100, paged, total counted. Read-only. |
+| `provenance_timeline` | `bucket` | `{"op":"provenance_timeline"}` — journal in buckets: entries, mutating, failed, actors, top op per bucket. Read-only. |
+| `part_history` | `part, limit` | `{"op":"part_history"}` — every journal entry mentioning a part, first/last mutating, actors, annotations. Read-only. |
+| `actor_report` | `actor` | `{"op":"actor_report"}` — per-actor entries/mutating/failed, parts touched, top ops. Read-only. |
+| `provenance_why` | `part, journal_index` | `{"op":"provenance_why"}` — who created/last changed a part (or one entry) plus recorded annotations. Read-only. |
+| `provenance_chain` | `expected` | `{"op":"provenance_chain"}` — hash chain head over journal entries; verify against a recorded head. Read-only. |
+| `provenance_annotate` | `part, journal_index, actor, reason` | `{"op":"provenance_annotate"}` — record actor+reason against a part or journal entry. Mutating. |
+| `history_diff` | `from, to, from_index, to_index, limit` | `{"op":"history_diff"}` — journal range between two snapshots (or indices): actors, ops by kind, parts touched, semantic scene diff. Read-only. |
+| `scene_diff` | `from, to` | `{"op":"scene_diff"}` — semantic diff between snapshots/live: parts added/removed, per-field changes with measured deltas. Read-only. |
+| `snapshot_create` | `name, actor, reason, parent, overwrite` | `{"op":"snapshot_create"}` — store named scene snapshot in provenance state with hash. Mutating. |
+| `snapshot_list` | `branches_only` | `{"op":"snapshot_list"}` — snapshot/branch census with actor, reason, hash, journal length. Read-only. |
+| `snapshot_inspect` | `name` | `{"op":"snapshot_inspect"}` — snapshot detail: part list, hash verified. Read-only. |
+| `snapshot_restore` | `name` | `{"op":"snapshot_restore"}` — load a snapshot into the live scene, provenance/protocol preserved; diff reported. Mutating. |
+| `snapshot_remove` | `name` | `{"op":"snapshot_remove"}` — delete a snapshot. Mutating. |
+| `snapshot_rename` | `name, to` | `{"op":"snapshot_rename"}` — rename a snapshot/branch. Mutating. |
+| `snapshot_compare` | `a, b` | `{"op":"snapshot_compare"}` — semantic diff between two snapshots (scene_diff alias form). Read-only. |
+| `branch_scene` | `name, actor, reason, parent, overwrite` | `{"op":"branch_scene"}` — create a named branch from the live scene. Mutating. |
+| `branch_list` | `—` | `{"op":"branch_list"}` — branches with current checkout. Read-only. |
+| `branch_checkout` | `name` | `{"op":"branch_checkout"}` — load a branch and mark it current. Mutating. |
+| `branch_delete` | `name` | `{"op":"branch_delete"}` — delete a branch (refused while checked out). Mutating. |
+| `merge_preview` | `base, left, right, resolutions` | `{"op":"merge_preview"}` — three-way merge report without applying: auto-merged fields, named measured conflicts. Read-only. |
+| `merge_scenes` | `base, left, right, resolutions, actor, reason` | `{"op":"merge_scenes"}` — apply a clean/resolved three-way merge; unresolved conflicts hold the merge pending, scene unchanged. Mutating. |
+| `merge_resolve` | `resolutions, actor, reason` | `{"op":"merge_resolve"}` — finish a pending merge with per-conflict left/right/blend resolutions. Mutating. |
+| `merge_abort` | `—` | `{"op":"merge_abort"}` — drop a pending merge. Mutating. |
+| `merge_history` | `limit` | `{"op":"merge_history"}` — completed merges + pending merge state. Read-only. |
+| `replay_verify` | `—` | `{"op":"replay_verify"}` — replay the journal into a fresh document; exact hash proof or named drift. Read-only. |
+| `audit_model` | `replay` | `{"op":"audit_model"}` — one-call audit: provenance, intent conformance, quality counts, branch/merge state, replay verdict, scored checks. Read-only. |
+| `audit_record` | `actor, reason, replay` | `{"op":"audit_record"}` — audit_model stored into provenance state. Mutating. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot

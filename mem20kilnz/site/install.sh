@@ -16,8 +16,9 @@
 #   2. Downloads the mem20 source tarball from GitHub into
 #      ~/.local/share/kilnz/src (override: KILNZ_PREFIX, KILNZ_REF).
 #   3. Builds the native engine (make -C mem20kilnz/engine).
-#   4. Creates a venv and installs the mem20kilnz Python package.
-#   5. Links `kiln` into ~/.local/bin and runs `kiln doctor`.
+#   4. Links `kiln` into ~/.local/bin (a launcher running the package
+#      from the checkout — stdlib-only, no pip downloads needed) and
+#      runs `kiln doctor`.
 #
 # Re-running upgrades/repairs in place. Uninstall instructions are
 # printed at the end.
@@ -100,16 +101,11 @@ fi
 [ -x "$SRC/mem20kilnz/engine/kiln" ] || die "build reported success but no engine binary at $SRC/mem20kilnz/engine/kiln"
 say "engine built: $SRC/mem20kilnz/engine/kiln"
 
-say "creating venv and installing the Python package..."
-"$PYTHON" -m venv "$PREFIX/venv"
-"$PREFIX/venv/bin/pip" install --quiet --upgrade pip
-"$PREFIX/venv/bin/pip" install --quiet --force-reinstall "$SRC/mem20kilnz"
-
 mkdir -p "$HOME/.local/bin"
 cat > "$HOME/.local/bin/kiln" <<EOF
 #!/bin/sh
 # Kilnz launcher (installed by https://kilnz.mem20.com/install.sh)
-KILNZ_BINARY="$SRC/mem20kilnz/engine/kiln" exec "$PREFIX/venv/bin/kiln" "\$@"
+KILNZ_BINARY="$SRC/mem20kilnz/engine/kiln" PYTHONPATH="$SRC/mem20kilnz" exec "$PYTHON" -m mem20kilnz "\$@"
 EOF
 chmod +x "$HOME/.local/bin/kiln"
 say "installed: $HOME/.local/bin/kiln"

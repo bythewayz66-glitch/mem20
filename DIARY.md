@@ -2470,3 +2470,14 @@ Verified locally before push: surface_manifest.py --check OK
 verify_mcp.py PASS (TOOL_COUNT 595), pricing audit PASS, finance
 compute_model --check OK, check-doc-counts OK (93 live docs),
 test_homepage_claims 3 passed, Perl prove 134 tests PASS.
+
+## 2026-12-15 — Main to green after kilnz.mem20.com site commits
+
+Main at 2b6bdb56 was red in four workflows, four causes. Fix commit
+2e1512adece454ae808f706b5582d3b380d2c770 on branch fix/main-green:
+INSTALL.md restored "not yet published" (PyPI still unpublished,
+Kilnz workflow test), Perl SDK prose counts 596/601 -> 602 to match
+the generated surface (CI t/05-surface.t), homepage largest-domains
+kilnz row 23 -> 25 reordered (Doc counts homepage claims), machine
+docs regenerated. Artifact Evidence Gate: landing via branch + PR
+with this SHA as evidence, per its design.

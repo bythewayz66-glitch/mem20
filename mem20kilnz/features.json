@@ -3,9 +3,9 @@
  "audience": "agents only",
  "generated_by": "tools/gen_machine_docs.py",
  "version": "6.0.0",
- "op_count": 1056,
- "ai_only_measured_count": 786,
- "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954, plus v6 slice 2 environment & world building (+34) = 718/988, plus v6 slice 3 audio-reactive & performance (+34) = 752/1022, plus v6 slice 4 destruction & dynamics quality (+34) = 786/1056; per-op table not in repo",
+ "op_count": 1090,
+ "ai_only_measured_count": 820,
+ "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954, plus v6 slice 2 environment & world building (+34) = 718/988, plus v6 slice 3 audio-reactive & performance (+34) = 752/1022, plus v6 slice 4 destruction & dynamics quality (+34) = 786/1056, plus v6 slice 5 vegetation & organic growth (+34) = 820/1090; per-op table not in repo",
  "ai_only_north_star": 1000,
  "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
  "ops": [
@@ -10540,6 +10540,320 @@
    "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
    "dsl_verb": "performance_repair_pass",
    "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "vegetation_list",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "vegetation_list",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "vegetation_inspect",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "vegetation_inspect",
+   "parameters": [
+    "plant"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "growth_model_report",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "growth_model_report",
+   "parameters": [
+    "plant"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "branch_structure_report",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "branch_structure_report",
+   "parameters": [
+    "plant"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "branch_angle_report",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "branch_angle_report",
+   "parameters": [
+    "plant"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "phyllotaxis_report",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "phyllotaxis_report",
+   "parameters": [
+    "plant"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "canopy_report",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "canopy_report",
+   "parameters": [
+    "plant"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "root_structure_report",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "root_structure_report",
+   "parameters": [
+    "plant"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "seasonal_state_report",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "seasonal_state_report",
+   "parameters": [
+    "plant"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "plant_health_report",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "plant_health_report",
+   "parameters": [
+    "plant"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "growth_rate_report",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "growth_rate_report",
+   "parameters": [
+    "plant"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "biome_fit_report",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "biome_fit_report",
+   "parameters": [
+    "plant"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "vegetation_spacing_report",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "vegetation_spacing_report",
+   "parameters": [
+    "plant"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "light_competition_report",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "light_competition_report",
+   "parameters": [
+    "plant"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "pruning_need_report",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "pruning_need_report",
+   "parameters": [
+    "plant"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "branch_crossing_report",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "branch_crossing_report",
+   "parameters": [
+    "plant"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "vegetation_audit",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "vegetation_audit",
+   "parameters": [
+    "plant"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "vegetation_gate",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "vegetation_gate",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "vegetation_declare",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "vegetation_declare",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "vegetation_remove",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "vegetation_remove",
+   "parameters": [
+    "plant"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "vegetation_copy",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "vegetation_copy",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "vegetation_grow",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "vegetation_grow",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "vegetation_age_advance",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "vegetation_age_advance",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "season_set",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "season_set",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "moisture_set",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "moisture_set",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "vegetation_prune",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "vegetation_prune",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "branch_angle_repair",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "branch_angle_repair",
+   "parameters": [
+    "plant"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "phyllotaxis_repair",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "phyllotaxis_repair",
+   "parameters": [
+    "plant"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "canopy_thin",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "canopy_thin",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "root_extend",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "root_extend",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "vegetation_transplant",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "vegetation_transplant",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "vegetation_tend",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "vegetation_tend",
+   "parameters": [
+    "plant"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "vegetation_grove_plant",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "vegetation_grove_plant",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "vegetation_repair_pass",
+   "family": "Vegetation & organic growth (v6 slice 5, agent-native)",
+   "dsl_verb": "vegetation_repair_pass",
+   "parameters": [
+    "plant"
+   ],
    "ai_only_family_classification": true,
    "documented_in_rpc_table": true
   },

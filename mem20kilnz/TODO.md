@@ -9174,3 +9174,93 @@ Retrospective in `CHANGELOG.md` (6.0.0 entry).
   finance model re-run (ledger appended), pricing audit PASS,
   surface --check-docs OK. Opset
   `1:1056:fnv1a:85dd1b2ad66938e5`.
+
+## v6 slice 5 — vegetation & organic growth (Dec 14, 2026)
+
+- [x] **Plants judged with numbers**: 34 own-design ops,
+  1056 → 1090, AI-only 786 → 820 of 1,000. Biome/scatter
+  consistency (v6 slice 2) judged the world and grooming
+  (v5 slice 14) judged hair; nothing judged the plant itself
+  (grepped: no vegetation/canopy/phyllotaxis/season code).
+  Declared plants are scene state (`vegetation_plants`,
+  serialized; Scene layout changed — clean rebuild on deploy).
+  MCP entry `kilnz_vegetation`; usage workflow
+  `vegetation_growth_gate`.
+- [x] **Species model honesty**: oak/pine/birch/willow/palm/
+  cactus/shrub/vine with stated branch-angle, phyllotaxis
+  divergence (137.5 golden-angle, 180 opposite for vine),
+  taper, length ratio, water need, height curve
+  h = max*(1-exp(-rate*age)), root:shoot target, leaf density
+  and allowed biomes — a declared model, named in every
+  report, not botanical measurement. Unknown species, biomes
+  and seasons refuse by name; a biome mismatch at declare
+  warns and is named by audit, never silently accepted.
+- [x] **Growth**: `vegetation_grow` is a seeded recursion
+  (deterministic LCG) producing real cylinder branch/root
+  nodes and leaf-cluster spheres; children diverge by the
+  species branch angle at phyllotaxis azimuth steps, with
+  declared `angle_bias_deg`/`phyllotaxis_bias_deg` growth
+  parameters so unnatural growth is plantable and measurable.
+  Low health kills a deterministic share of terminals.
+- [x] **Naturalism reports**: `branch_angle_report` and
+  `phyllotaxis_report` grade mean/max deviation against the
+  species with outliers named; `canopy_report` (radius, area,
+  volume and leaf-area estimates), `root_structure_report`
+  (spread/depth, root:shoot vs target), `growth_model_report`/
+  `growth_rate_report` (height vs age curve, stunted/on_curve/
+  overgrown), `seasonal_state_report` (declared leaf-fraction
+  table per leaf type), `plant_health_report` (wilt index from
+  moisture vs water need), `biome_fit_report`,
+  `vegetation_spacing_report`, `light_competition_report`
+  (analytic circle-overlap shade estimate),
+  `pruning_need_report`, `branch_crossing_report`
+  (segment-segment distance vs summed radii).
+- [x] **Repairs with before/after**: `vegetation_prune`
+  (dead/crossing/overlong/named subtree), `branch_angle_repair`
+  (rotate outliers to species angle, descendants follow),
+  `phyllotaxis_repair` (rotate siblings around the parent axis
+  to divergence steps), `canopy_thin`, `root_extend` (scale
+  spread to target ratio), `vegetation_transplant`,
+  `vegetation_tend`, `season_set`, `moisture_set`,
+  `vegetation_age_advance` (health moves with wilt, regrows on
+  the curve), `vegetation_grove_plant` (seeded spacing-honoured
+  groves; biome-impossible grove refused, nothing planted),
+  `vegetation_repair_pass`, `vegetation_audit`/
+  `vegetation_gate`.
+- [x] **Acceptance** (`tests/test_v6_vegetation.py`, 8 tests):
+  oak age 20 seed 7 grows 40 branches/16 roots, height
+  **16.63**, canopy radius **11.79**, estimated leaves
+  **15,643**, mean branch-angle deviation **2.38°** (target
+  45), phyllotaxis deviation **0.0°**, root:shoot **0.894**
+  vs 0.9 target, audit clean, gate **1.0**. Planted
+  +25° angle bias / +40° phyllotaxis bias measured at
+  **24.90°**/**40.0°** mean deviation, audit names both;
+  repairs correct 37 branches to **0.21°** and rotate 26 to
+  **0.0°**. Cactus in a wetland: audit names `biome_mismatch`
+  + `wilt_risk` (wilt **1.0**), transplant to desert flips fit,
+  tend zeroes wilt, gate **1.0**. Winter strips the oak canopy
+  (leaf fraction **0**, 0 leaf nodes, colour bare), spring
+  restores 0.6. Pine grove of 6 plants at min spacing
+  **13.92** (≥ 8 requested); cactus-in-wetland grove refused
+  with nothing planted.
+- Honest limits: species constants are a stated model, not
+  botanical data; growth is a seeded branching rule, not a
+  simulation (no tropism, competition feedback or
+  self-shading during growth); leaf counts/area are analytic
+  estimates from terminal length and species density, leaf
+  clusters are spheres; phyllotaxis azimuth is measured in the
+  parent-local frame declared at growth time; seasonal leaf
+  fraction is a declared table, not phenology; light
+  competition is circle-overlap geometry with no sun path;
+  roots are spread segments, no soil or moisture field.
+  Verified Dec 14, 2026: clean rebuild 0 warnings (make -j2,
+  TMPDIR overlay; two unused helpers removed after the first
+  incremental pass flagged them), op sync green at 1090,
+  vision gates green (V1 no-verb 42), doc sync green
+  (820/1090, features.json classifies exactly the 34 new ops
+  AI-only, none flipped), P16 PASS 8/8, usage 243 steps
+  0 failures, full pytest **1692 passed, 8 skipped**. Surface
+  regen in the same change: surface_manifest --write 597/147,
+  every current pin updated, Perl SDK regenerated, finance
+  model re-run (ledger appended), pricing audit PASS, surface
+  --check OK. Opset `1:1090:fnv1a:a73fd1306d4f8f87`.

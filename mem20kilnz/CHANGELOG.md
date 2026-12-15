@@ -1,5 +1,24 @@
 # Kilnz changelog
 
+## Unreleased — v6 slice 5 vegetation & organic growth (Dec 14, 2026)
+
+34 own-design ops, 1056 → 1090, AI-only 786 → 820 of 1,000.
+Plants judged with numbers: declared species
+(oak/pine/birch/willow/palm/cactus/shrub/vine, stated
+branch-angle/phyllotaxis/water-need/height-curve/biome model)
+grown by seeded recursion into real branch/root cylinder nodes
+and leaf-cluster spheres (not a botanical simulation; leaf
+counts are analytic estimates), branch-angle and phyllotaxis
+deviation graded against the species, canopy/root:shoot
+balance, seasonal leaf fraction (winter strips a deciduous
+canopy), wilt from moisture vs water need, per-plant biome fit,
+spacing/light competition, prune/angle/phyllotaxis/thin/root/
+transplant/tend repairs with before/after numbers, spaced grove
+planting with biome-impossible groves refused and nothing
+planted, audit/gate/repair pass. Acceptance: oak grown natural (angle deviation 2.38°, phyllotaxis 0.0°, root:shoot 0.894 vs 0.9, gate 1.0); planted +25°/+40° angle/phyllotaxis bias measured at 24.90°/40.0° and repaired to 0.21°/0.0°; cactus in a wetland flagged biome_mismatch + wilt 1.0, transplanted to desert and tended to gate 1.0; winter strips the deciduous canopy; pine grove spacing honoured, biome-impossible grove refused with nothing planted
+(`tests/test_v6_vegetation.py`). Scene layout changed
+(`vegetation_plants`) — clean rebuild on deploy.
+
 ## Unreleased — v6 slice 4 destruction & dynamics quality (Dec 14, 2026)
 
 34 own-design ops, 1022 → 1056, AI-only 752 → 786 of 1,000.

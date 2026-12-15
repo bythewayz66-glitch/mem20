@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "1d6c1e4c4b03aa87b2a0bd62a6c146a787cbc6425906822e021a9cf5025031c6",
-   "lines": 328,
+   "sha256": "68e515bde39c0fc45c4d3178555f9200076586666fefe3a5a0d80ddcec14eaa7",
+   "lines": 347,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v6 slice 5 vegetation & organic growth (Dec 14, 2026)"
     },
     {
      "level": 2,
@@ -457,8 +461,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "55b22972ce7ed645d1cfd0e4493d701b9d38471f2f03f6e57385c7747ff48773",
-   "lines": 1233,
+   "sha256": "024788d676cc156e2c6078dbfce3587d24740af7413abfb43e7f529ce1d582f2",
+   "lines": 1255,
    "sections": [
     {
      "level": 1,
@@ -762,8 +766,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "e38ee951c9210ba97df72151083ab4a7615720b87675072fb5d2fd2f55767ecc",
-   "lines": 665,
+   "sha256": "555320f4e3ff4bd2d0c8116d3d489a2db20b6df5654b6090b193a1523b310da1",
+   "lines": 681,
    "sections": [
     {
      "level": 1,
@@ -821,8 +825,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "4b2226391e1b05c3f6867d84e02b9caa5fcdc8b09bc3bc2994d7525ca745d113",
-   "lines": 9177,
+   "sha256": "450e8fd7631afade3e39a4ad673adc82d897797cab7e724f7fbe2f02a4f62600",
+   "lines": 9267,
    "sections": [
     {
      "level": 1,
@@ -1323,6 +1327,10 @@
     {
      "level": 2,
      "title": "v6 slice 4 \u2014 destruction & dynamics quality (Dec 14, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v6 slice 5 \u2014 vegetation & organic growth (Dec 14, 2026)"
     }
    ]
   },
@@ -1508,8 +1516,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "426a47c2c6f6ee511e00bfd2105927514583a28f072844a7e4f3253b0c4dda95",
-   "lines": 1739,
+   "sha256": "e3a72c43acae40b6306797cd156d8226d7afaaec3b98b81a376309b9f41f7e76",
+   "lines": 1790,
    "sections": [
     {
      "level": 1,

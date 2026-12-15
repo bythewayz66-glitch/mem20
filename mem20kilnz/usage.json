@@ -2625,6 +2625,134 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "vegetation_growth_gate",
+   "goal": "declared oak grown by seeded branching rules; planted angle/phyllotaxis bias measured against species model and repaired; canopy/root/season judged; gate composed; spaced pine grove planted",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "vegetation_declare",
+      "name": "Oak1",
+      "species": "oak",
+      "biome": "temperate",
+      "season": "summer",
+      "age_years": 20,
+      "seed": 7,
+      "angle_bias_deg": 25,
+      "phyllotaxis_bias_deg": 40
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "vegetation_grow",
+      "plant": "Oak1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "branch_angle_report",
+      "plant": "Oak1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "phyllotaxis_report",
+      "plant": "Oak1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "vegetation_audit",
+      "plant": "Oak1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "branch_angle_repair",
+      "plant": "Oak1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "phyllotaxis_repair",
+      "plant": "Oak1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "canopy_report",
+      "plant": "Oak1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "root_structure_report",
+      "plant": "Oak1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "season_set",
+      "plant": "Oak1",
+      "season": "autumn"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "seasonal_state_report",
+      "plant": "Oak1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "vegetation_gate",
+      "plant": "Oak1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "vegetation_grove_plant",
+      "prefix": "Pine",
+      "species": "pine",
+      "biome": "boreal",
+      "count": 4,
+      "radius": 30,
+      "min_spacing": 10,
+      "seed": 5,
+      "position": [
+       40,
+       0,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "vegetation_list"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

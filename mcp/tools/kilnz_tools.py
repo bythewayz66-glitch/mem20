@@ -27,6 +27,7 @@ Tools:
 - ``kilnz_world`` — run a v6 slice 2 environment/world-building op in the engine
 - ``kilnz_audio`` — run a v6 slice 3 audio-reactive/performance op in the engine
 - ``kilnz_destruction`` — run a v6 slice 4 destruction/dynamics op in the engine
+- ``kilnz_vegetation`` — run a v6 slice 5 vegetation/organic-growth op in the engine
 
 The import is lazy and guarded: a host that has not installed the kiln still
 gets ``kilnz_status`` reporting the absence, rather than a server that fails to
@@ -608,6 +609,40 @@ class KilnzToolsMixin:
                 "properties": {
                     "op": {"type": "string",
                            "description": "Destruction/dynamics op name"},
+                    "params": {"type": "object", "default": {},
+                               "description": "Op arguments"},
+                    "setup_ops": {"type": "array", "default": [],
+                                  "items": {"type": "object"},
+                                  "description": "Ops that build the scene first"},
+                },
+                "required": ["op"],
+            },
+        )
+
+
+        self.tools["kilnz_vegetation"] = mt.Tool(
+            name="kilnz_vegetation",
+            title="Vegetation & Organic Growth Op",
+            description=(
+                "Run one v6 slice 5 vegetation/organic-growth op "
+                "(vegetation_declare, vegetation_grow, "
+                "branch_angle_report, phyllotaxis_report, "
+                "biome_fit_report, season_set, vegetation_prune, "
+                "vegetation_gate, vegetation_repair_pass, "
+                "and the rest of the 34-op family) in the "
+                "kiln engine. Declared species plants grown by "
+                "seeded branching rules; branch angles, "
+                "phyllotaxis, canopy/root balance, seasonal leaf "
+                "state, wilt and biome fit are measured and "
+                "repaired with before/after numbers. "
+                "setup_ops build the scene first; params are "
+                "the op's arguments."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "op": {"type": "string",
+                           "description": "Vegetation op name"},
                     "params": {"type": "object", "default": {},
                                "description": "Op arguments"},
                     "setup_ops": {"type": "array", "default": [],
@@ -1556,6 +1591,74 @@ class KilnzToolsMixin:
                 "ok": False,
                 "error": f"unknown destruction op {op_name!r}",
                 "known": list(self.DESTRUCTION_OPS),
+            }, indent=2)
+        project = os.path.join(_REPO_ROOT, "mem20kilnz")
+        if project not in sys.path:
+            sys.path.insert(0, project)
+        from mem20kilnz import engine as _engine  # type: ignore[import-not-found]
+        from mem20kilnz.errors import OpFailed  # type: ignore[import-not-found]
+        from mem20kilnz.rpc import Kiln  # type: ignore[import-not-found]
+
+        kiln = Kiln(str(_engine.binary_path()))
+        try:
+            for setup in args.get("setup_ops") or []:
+                kiln.op(setup)
+            params = dict(args.get("params") or {})
+            params["op"] = op_name
+            result = kiln.op(params)
+        except OpFailed as exc:
+            return json.dumps({"ok": False, "op": op_name,
+                               "error": str(exc)}, indent=2)
+        finally:
+            kiln.close()
+        return json.dumps({"ok": True, "op": op_name,
+                           "result": result}, indent=2)
+
+    #: v6 slice 5 vegetation/organic-growth ops via MCP.
+    VEGETATION_OPS = (
+        "vegetation_list",
+        "vegetation_inspect",
+        "growth_model_report",
+        "branch_structure_report",
+        "branch_angle_report",
+        "phyllotaxis_report",
+        "canopy_report",
+        "root_structure_report",
+        "seasonal_state_report",
+        "plant_health_report",
+        "growth_rate_report",
+        "biome_fit_report",
+        "vegetation_spacing_report",
+        "light_competition_report",
+        "pruning_need_report",
+        "branch_crossing_report",
+        "vegetation_audit",
+        "vegetation_gate",
+        "vegetation_declare",
+        "vegetation_remove",
+        "vegetation_copy",
+        "vegetation_grow",
+        "vegetation_age_advance",
+        "season_set",
+        "moisture_set",
+        "vegetation_prune",
+        "branch_angle_repair",
+        "phyllotaxis_repair",
+        "canopy_thin",
+        "root_extend",
+        "vegetation_transplant",
+        "vegetation_tend",
+        "vegetation_grove_plant",
+        "vegetation_repair_pass",
+    )
+
+    async def _kilnz_vegetation(self, args: Dict[str, Any]) -> str:
+        op_name = args.get("op", "")
+        if op_name not in self.VEGETATION_OPS:
+            return json.dumps({
+                "ok": False,
+                "error": f"unknown vegetation op {op_name!r}",
+                "known": list(self.VEGETATION_OPS),
             }, indent=2)
         project = os.path.join(_REPO_ROOT, "mem20kilnz")
         if project not in sys.path:

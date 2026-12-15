@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **1056 ops** on the C++ kernel, with an automated drift guard
+- **1090 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,7 +42,7 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (786 of 1056 total after v6 slice 4, Dec 14, 2026). Version
+  (820 of 1090 total after v6 slice 5, Dec 14, 2026). Version
   **6.0.0** (Jesse, Dec 14, 2026): v5 complete, v6 is the run to
   1,000 across 10 planned slices (animation depth,
   environment/world, audio-reactive, destruction, vegetation,
@@ -720,6 +720,28 @@ not a roadmap.
   `performance_audit`/`performance_gate`/`performance_repair_pass`
   compose the judgement. 34 new own-design ops, 988 → 1022
   (AI-only 718 → 752 of 1,000). Evidence in `tests/test_v6_audio.py`.
+- **Vegetation & organic growth (v6 slice 5):** plants judged
+  with numbers. `vegetation_declare` binds a declared species
+  (oak/pine/birch/willow/palm/cactus/shrub/vine — stated
+  branch-angle/phyllotaxis/water-need/height-curve/biome model)
+  with biome, season, moisture, health and age;
+  `vegetation_grow` grows real branch/root cylinder nodes and
+  leaf-cluster spheres by a seeded recursion (not a botanical
+  simulation; leaf counts are analytic estimates).
+  `branch_angle_report`/`phyllotaxis_report` grade naturalism
+  against the species, canopy/root reports judge crown and
+  root:shoot balance, `season_set` follows the declared
+  leaf-fraction table (winter strips a deciduous canopy),
+  `plant_health_report` measures wilt from moisture vs water
+  need, `biome_fit_report` names a cactus in a wetland, spacing
+  and light-competition reports judge neighbours.
+  Prune/angle/phyllotaxis/thin/root/transplant/tend repairs
+  report before/after numbers; `vegetation_grove_plant` plants
+  spaced groves and refuses biome-impossible ones with nothing
+  planted; `vegetation_audit`/`vegetation_gate`/
+  `vegetation_repair_pass` compose the judgement. 34 new
+  own-design ops, 1056 → 1090 (AI-only 786 → 820 of 1,000).
+  Evidence in `tests/test_v6_vegetation.py`.
 - **Destruction & dynamics quality (v6 slice 4):** breakage judged
   with numbers. `destruction_body_declare` binds a declared
   material class (glass/ceramic/ice/stone/concrete/wood/metal —

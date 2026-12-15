@@ -37,6 +37,7 @@
 #include "../scene/world.hpp"
 #include "../scene/audio.hpp"
 #include "../scene/destruction.hpp"
+#include "../scene/vegetation.hpp"
 #include "../scene/agentops.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
@@ -372,6 +373,14 @@ OpResult from_world(const WorldResult& r) {
 }
 
 OpResult from_audio(const AudioResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_vegetation(const VegetationResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2741,6 +2750,44 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "cam_repair_pass") {
         mutates = true;
     }
+    // v6 slice 5 — vegetation & organic growth.
+    if (        kind == "vegetation_list" ||
+        kind == "vegetation_inspect" ||
+        kind == "growth_model_report" ||
+        kind == "branch_structure_report" ||
+        kind == "branch_angle_report" ||
+        kind == "phyllotaxis_report" ||
+        kind == "canopy_report" ||
+        kind == "root_structure_report" ||
+        kind == "seasonal_state_report" ||
+        kind == "plant_health_report" ||
+        kind == "growth_rate_report" ||
+        kind == "biome_fit_report" ||
+        kind == "vegetation_spacing_report" ||
+        kind == "light_competition_report" ||
+        kind == "pruning_need_report" ||
+        kind == "branch_crossing_report" ||
+        kind == "vegetation_audit" ||
+        kind == "vegetation_gate") {
+        mutates = false;
+    } else if (        kind == "vegetation_declare" ||
+        kind == "vegetation_remove" ||
+        kind == "vegetation_copy" ||
+        kind == "vegetation_grow" ||
+        kind == "vegetation_age_advance" ||
+        kind == "season_set" ||
+        kind == "moisture_set" ||
+        kind == "vegetation_prune" ||
+        kind == "branch_angle_repair" ||
+        kind == "phyllotaxis_repair" ||
+        kind == "canopy_thin" ||
+        kind == "root_extend" ||
+        kind == "vegetation_transplant" ||
+        kind == "vegetation_tend" ||
+        kind == "vegetation_grove_plant" ||
+        kind == "vegetation_repair_pass") {
+        mutates = true;
+    }
     // v6 slice 4 — destruction & dynamics quality.
     if (        kind == "destruction_body_list" ||
         kind == "destruction_body_inspect" ||
@@ -2924,6 +2971,78 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "cloth_copy" ||
         kind == "cloth_repair_pass") {
         mutates = true;
+    }
+    // v6 slice 5 — vegetation & organic growth.
+    if (        kind == "vegetation_list" ||
+        kind == "vegetation_inspect" ||
+        kind == "growth_model_report" ||
+        kind == "branch_structure_report" ||
+        kind == "branch_angle_report" ||
+        kind == "phyllotaxis_report" ||
+        kind == "canopy_report" ||
+        kind == "root_structure_report" ||
+        kind == "seasonal_state_report" ||
+        kind == "plant_health_report" ||
+        kind == "growth_rate_report" ||
+        kind == "biome_fit_report" ||
+        kind == "vegetation_spacing_report" ||
+        kind == "light_competition_report" ||
+        kind == "pruning_need_report" ||
+        kind == "branch_crossing_report" ||
+        kind == "vegetation_audit" ||
+        kind == "vegetation_gate" ||
+        kind == "vegetation_declare" ||
+        kind == "vegetation_remove" ||
+        kind == "vegetation_copy" ||
+        kind == "vegetation_grow" ||
+        kind == "vegetation_age_advance" ||
+        kind == "season_set" ||
+        kind == "moisture_set" ||
+        kind == "vegetation_prune" ||
+        kind == "branch_angle_repair" ||
+        kind == "phyllotaxis_repair" ||
+        kind == "canopy_thin" ||
+        kind == "root_extend" ||
+        kind == "vegetation_transplant" ||
+        kind == "vegetation_tend" ||
+        kind == "vegetation_grove_plant" ||
+        kind == "vegetation_repair_pass") {
+        VegetationResult r;
+        if (kind == "vegetation_list") r = vegetation_list_op(s, op);
+        else if (kind == "vegetation_inspect") r = vegetation_inspect_op(s, op);
+        else if (kind == "growth_model_report") r = growth_model_report_op(s, op);
+        else if (kind == "branch_structure_report") r = branch_structure_report_op(s, op);
+        else if (kind == "branch_angle_report") r = branch_angle_report_op(s, op);
+        else if (kind == "phyllotaxis_report") r = phyllotaxis_report_op(s, op);
+        else if (kind == "canopy_report") r = canopy_report_op(s, op);
+        else if (kind == "root_structure_report") r = root_structure_report_op(s, op);
+        else if (kind == "seasonal_state_report") r = seasonal_state_report_op(s, op);
+        else if (kind == "plant_health_report") r = plant_health_report_op(s, op);
+        else if (kind == "growth_rate_report") r = growth_rate_report_op(s, op);
+        else if (kind == "biome_fit_report") r = biome_fit_report_op(s, op);
+        else if (kind == "vegetation_spacing_report") r = vegetation_spacing_report_op(s, op);
+        else if (kind == "light_competition_report") r = light_competition_report_op(s, op);
+        else if (kind == "pruning_need_report") r = pruning_need_report_op(s, op);
+        else if (kind == "branch_crossing_report") r = branch_crossing_report_op(s, op);
+        else if (kind == "vegetation_audit") r = vegetation_audit_op(s, op);
+        else if (kind == "vegetation_gate") r = vegetation_gate_op(s, op);
+        else if (kind == "vegetation_declare") r = vegetation_declare_op(s, op);
+        else if (kind == "vegetation_remove") r = vegetation_remove_op(s, op);
+        else if (kind == "vegetation_copy") r = vegetation_copy_op(s, op);
+        else if (kind == "vegetation_grow") r = vegetation_grow_op(s, op);
+        else if (kind == "vegetation_age_advance") r = vegetation_age_advance_op(s, op);
+        else if (kind == "season_set") r = season_set_op(s, op);
+        else if (kind == "moisture_set") r = moisture_set_op(s, op);
+        else if (kind == "vegetation_prune") r = vegetation_prune_op(s, op);
+        else if (kind == "branch_angle_repair") r = branch_angle_repair_op(s, op);
+        else if (kind == "phyllotaxis_repair") r = phyllotaxis_repair_op(s, op);
+        else if (kind == "canopy_thin") r = canopy_thin_op(s, op);
+        else if (kind == "root_extend") r = root_extend_op(s, op);
+        else if (kind == "vegetation_transplant") r = vegetation_transplant_op(s, op);
+        else if (kind == "vegetation_tend") r = vegetation_tend_op(s, op);
+        else if (kind == "vegetation_grove_plant") r = vegetation_grove_plant_op(s, op);
+        else if (kind == "vegetation_repair_pass") r = vegetation_repair_pass_op(s, op);
+        return from_vegetation(r);
     }
     // v6 slice 4 — destruction & dynamics quality.
     if (        kind == "destruction_body_list" ||

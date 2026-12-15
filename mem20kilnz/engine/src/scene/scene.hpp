@@ -25,6 +25,7 @@
 #include "groom.hpp"
 #include "cloth.hpp"
 #include "destruction.hpp"
+#include "vegetation.hpp"
 
 #include <nlohmann/json.hpp>
 #include <string>
@@ -760,6 +761,11 @@ struct Scene {
     /// and damage history bound to target nodes. Serialized in
     /// scene JSON like the other family states.
     std::vector<DestructionBody> destruction_bodies;
+
+    /// Declared vegetation (v6 slice 5): species, biome, season,
+    /// moisture, health, branch/root segments and leaf clusters.
+    /// Serialized in scene JSON like the other family states.
+    std::vector<VegetationPlant> vegetation_plants;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

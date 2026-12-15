@@ -1405,6 +1405,57 @@ model, not a perception claim.
 | `reaction_add` | `track, clip, target, latency_frames, amount` | `{"op":"reaction_add"}` — reaction accent + settle keys after each cue. Mutating. |
 | `performance_repair_pass` | `track, clip, target` | `{"op":"performance_repair_pass"}` — lip-sync + beat-snap + symmetry + blend repairs; audit before/after, refusals named. Mutating. |
 
+**Vegetation & organic growth (v6 slice 5, agent-native)**
+
+34 own-design ops (1056 → 1090). Biome/scatter consistency judged
+the world and grooming judged hair; nothing judged the plant
+itself. Declared plants are scene state (`vegetation_plants`,
+serialized; Scene layout changed — clean rebuild on deploy) with a
+stated species model (oak/pine/birch/willow/palm/cactus/shrub/vine:
+branch angle, phyllotaxis divergence, taper, water need, height
+curve, allowed biomes, leaf type). Growth is a seeded recursive
+branching rule producing real cylinder branch/root nodes and
+leaf-cluster spheres — not a botanical simulation. Leaf counts and
+leaf area are analytic estimates; seasonal leaf fraction is a
+declared table per leaf type.
+
+| op | arguments | example |
+|---|---|---|
+| `vegetation_list` | `` | `{"op":"vegetation_list"}` — declared plants census with species model names. Read-only. |
+| `vegetation_inspect` | `plant` | `{"op":"vegetation_inspect"}` — plant summary, species model, expected height, leaf fraction/colour. Read-only. |
+| `growth_model_report` | `plant` | `{"op":"growth_model_report"}` — height vs species age curve h=max*(1-exp(-rate*age)). Read-only. |
+| `branch_structure_report` | `plant` | `{"op":"branch_structure_report"}` — branches by depth, terminals, dead, lengths, mean taper. Read-only. |
+| `branch_angle_report` | `plant` | `{"op":"branch_angle_report"}` — mean/max branch-angle deviation vs species target, outliers named. Read-only. |
+| `phyllotaxis_report` | `plant` | `{"op":"phyllotaxis_report"}` — sibling azimuth step vs species divergence (137.5 golden / 180 vine). Read-only. |
+| `canopy_report` | `plant` | `{"op":"canopy_report"}` — canopy radius/area/volume estimate, estimated leaves, leaf-area index. Read-only. |
+| `root_structure_report` | `plant` | `{"op":"root_structure_report"}` — root spread/depth/length, root:shoot ratio vs species target. Read-only. |
+| `seasonal_state_report` | `plant` | `{"op":"seasonal_state_report"}` — season leaf fraction/colour, leaf nodes, consistency, full table. Read-only. |
+| `plant_health_report` | `plant` | `{"op":"plant_health_report"}` — health verdict, wilt index from moisture vs water need, dead fraction. Read-only. |
+| `growth_rate_report` | `plant` | `{"op":"growth_rate_report"}` — actual vs expected height, stunted/on_curve/overgrown, yearly growth. Read-only. |
+| `biome_fit_report` | `plant` | `{"op":"biome_fit_report"}` — species biome allowed, moisture fit, fit score, plausible. Read-only. |
+| `vegetation_spacing_report` | `plant` | `{"op":"vegetation_spacing_report"}` — neighbour distances, canopy gaps, overlaps. Read-only. |
+| `light_competition_report` | `plant` | `{"op":"light_competition_report"}` — canopy-overlap shade estimate per rival, light_starved verdict. Read-only. |
+| `pruning_need_report` | `plant` | `{"op":"pruning_need_report"}` — dead, overlong and crossing prune candidates named. Read-only. |
+| `branch_crossing_report` | `plant` | `{"op":"branch_crossing_report"}` — non-adjacent segments closer than summed radii, pairs named. Read-only. |
+| `vegetation_audit` | `plant` | `{"op":"vegetation_audit"}` — issue list: biome mismatch, wilt, dead excess, angle/phyllotaxis deviation, crossings, root imbalance. Read-only. |
+| `vegetation_gate` | `plant, threshold` | `{"op":"vegetation_gate"}` — pass/fail on audit score with issues named. Read-only. |
+| `vegetation_declare` | `name, species, biome, season, position, age_years, health, moisture, seed, angle_bias_deg?, phyllotaxis_bias_deg?` | `{"op":"vegetation_declare"}` — declare plant; unknown species/biome/season refuse by name, biome mismatch warns. Mutating. |
+| `vegetation_remove` | `plant` | `{"op":"vegetation_remove"}` — remove plant and its branch/root/leaf nodes. Mutating. |
+| `vegetation_copy` | `plant, new_name, offset` | `{"op":"vegetation_copy"}` — copy plant state and geometry at offset. Mutating. |
+| `vegetation_grow` | `plant, grow_depth?, branching?, seed?` | `{"op":"vegetation_grow"}` — seeded recursive growth: real branch/root cylinders + leaf-cluster spheres. Mutating. |
+| `vegetation_age_advance` | `plant, years` | `{"op":"vegetation_age_advance"}` — age forward; health moves with wilt, regrows on the height curve. Mutating. |
+| `season_set` | `plant, season` | `{"op":"season_set"}` — set season; leaf counts/nodes follow declared leaf-fraction table. Mutating. |
+| `moisture_set` | `plant, moisture` | `{"op":"moisture_set"}` — set moisture; wilt before/after. Mutating. |
+| `vegetation_prune` | `plant, mode, branch?` | `{"op":"vegetation_prune"}` — prune dead|crossing|overlong|branch subtrees; before/after counts. Mutating. |
+| `branch_angle_repair` | `plant` | `{"op":"branch_angle_repair"}` — rotate outlier branches to species angle; deviation before/after. Mutating. |
+| `phyllotaxis_repair` | `plant` | `{"op":"phyllotaxis_repair"}` — rotate siblings to species divergence steps; deviation before/after. Mutating. |
+| `canopy_thin` | `plant, factor` | `{"op":"canopy_thin"}` — scale leaf counts/clusters by factor; leaves before/after. Mutating. |
+| `root_extend` | `plant, target_ratio?` | `{"op":"root_extend"}` — scale root spread to target root:shoot ratio; before/after. Mutating. |
+| `vegetation_transplant` | `plant, biome, position` | `{"op":"vegetation_transplant"}` — move plant and biome; fit before/after. Mutating. |
+| `vegetation_tend` | `plant` | `{"op":"vegetation_tend"}` — water to species optimum, health +0.25; wilt before/after. Mutating. |
+| `vegetation_grove_plant` | `prefix, species, biome, count, radius, min_spacing, seed` | `{"op":"vegetation_grove_plant"}` — plant a spaced grove; biome-impossible grove refused, nothing planted. Mutating. |
+| `vegetation_repair_pass` | `plant` | `{"op":"vegetation_repair_pass"}` — prune dead + angle/phyllotaxis repair + watering; audit before/after. Mutating. |
+
 **Destruction & dynamics quality (v6 slice 4, agent-native)**
 
 34 own-design ops (1022 → 1056). Nothing judged breakage before:

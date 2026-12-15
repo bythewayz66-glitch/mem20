@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **1056 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **1090 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -419,6 +419,22 @@ check/gate/repair triads for rigging/animation/material/physics/
 sequencer. 31 new own-design ops; 562 → 593, AI-only 292 → 323,
 V1 no-verb count stays 42. Measured in `tests/test_v5_protocol.py`.
 See the v5 slice 3 section in `TODO.md`.
+
+Vegetation & organic growth (v6 slice 5): declared species
+plants (oak/pine/birch/willow/palm/cactus/shrub/vine, stated
+branch-angle/phyllotaxis/water-need/height-curve/biome model)
+grown by seeded recursion into real branch/root/leaf-cluster
+nodes; branch-angle and phyllotaxis deviation graded against the
+species, canopy/root:shoot balance, seasonal leaf fraction,
+wilt from moisture vs water need, per-plant biome fit, spacing
+and light competition measured, prune/angle/phyllotaxis/thin/
+root/transplant/tend repairs with before/after numbers, spaced
+grove planting with biome-impossible groves refused, audit/gate/
+repair pass. 34 new own-design ops; 1056 → 1090, AI-only
+786 → 820, V1 no-verb count stays 42. Scene layout changed
+(`vegetation_plants`) — clean rebuild on deploy. Measured in
+`tests/test_v6_vegetation.py`. See the v6 slice 5 section in
+`TODO.md`.
 
 Destruction & dynamics quality (v6 slice 4): declared material
 bodies (glass/ceramic/ice/stone/concrete/wood/metal, stated

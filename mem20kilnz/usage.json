@@ -2979,6 +2979,159 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "crew_collaboration_gate",
+   "goal": "crew decomposes a build, claims under leases, completes with evidence, reviews without self-review, hands off, reaches consensus; gate composed",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "crew_task_declare",
+      "task": "Hull",
+      "created_by": "lead",
+      "scope": [
+       "HullMesh"
+      ],
+      "effort": 4,
+      "priority": 5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "crew_task_decompose",
+      "task": "Hull",
+      "parts": [
+       "HullFrame",
+       "HullSkin"
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "crew_task_claim",
+      "task": "HullFrame",
+      "agent": "builder_a"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "crew_task_claim",
+      "task": "HullSkin",
+      "agent": "builder_a"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "crew_task_progress",
+      "task": "HullFrame",
+      "progress": 0.5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "crew_dependency_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "crew_schedule_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "crew_task_complete",
+      "task": "HullFrame",
+      "evidence": "frame nodes built, gate clean"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "crew_review_submit",
+      "task": "HullFrame",
+      "reviewer": "builder_b",
+      "verdict": "approve",
+      "score": 0.9
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "crew_handoff_offer",
+      "task": "HullSkin",
+      "to": "builder_b",
+      "summary": "skin half done",
+      "artifacts": [
+       "HullMesh"
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "crew_handoff_accept",
+      "handoff": "handoff_HullSkin_1",
+      "agent": "builder_b"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "crew_consensus_vote",
+      "topic": "hull_finish",
+      "voter": "builder_a",
+      "choice": "matte"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "crew_consensus_vote",
+      "topic": "hull_finish",
+      "voter": "builder_b",
+      "choice": "matte"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "crew_consensus_report",
+      "topic": "hull_finish"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "crew_plan_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "crew_audit"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "crew_gate"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

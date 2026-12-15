@@ -8848,9 +8848,11 @@ Retrospective in `CHANGELOG.md` (6.0.0 entry).
   flow fields, splash measurement; analytic models, named limits.
   Built on branch `kilnz-v6-slice7-water`; evidence in the v6
   slice 7 section below.
-- [ ] **v6 slice 8 — agent collaboration round 2:** task
+- [x] **v6 slice 8 — agent collaboration round 2:** task
   decomposition, work claiming, inter-agent review gates,
-  consensus measurement.
+  consensus measurement. Built on branch
+  `kilnz-v6-slice8-collab`; evidence in the v6 slice 8
+  section below.
 - [ ] **v6 slice 9 — quality capstone:** whole-model quality
   audit v2 across every family; golden-model regression harness,
   drift named.
@@ -9428,3 +9430,87 @@ Retrospective in `CHANGELOG.md` (6.0.0 entry).
   370/130 updated in pricing audit + docs), pricing audit
   PASS, surface --check-docs OK.
   Opset `1:1158:fnv1a:88ba6190119c716e`.
+
+## v6 slice 8 — agent collaboration round 2 (Dec 14, 2026)
+
+- [x] **A fleet that can prove it agrees**: 34 own-design ops,
+  1158 → 1192, AI-only 888 → 922 of 1,000. Round 1
+  (collab_join/submit/undo on the shared journal) detected
+  conflicts after work was authored; nothing decomposed work,
+  claimed it, reviewed it between agents, handed it over, or
+  measured agreement. Crew state is declared scene state
+  (`teamwork`, serialized; Scene layout changed — clean
+  rebuild on deploy). MCP entry `kilnz_crew`; usage workflow
+  `crew_collaboration_gate`.
+- [x] **Model honesty**: tasks/reviews/handoffs/votes are
+  declared state judged by stated rules — dependency graph
+  analysis (cycles, ready set, critical path by effort),
+  name-based scope overlap (round 1's conservatism), lease
+  expiry on a logical tick advanced by mutating crew ops
+  (never wall-clock), weighted vote shares. No process
+  scheduling, messaging, or verification that claimed work
+  was actually done is claimed; completion requires declared
+  evidence text and quality is judged by review verdicts.
+  Unknown tasks/verdicts/handoffs refuse by name; self-review
+  refuses by name.
+- [x] **Work claiming**: `crew_task_claim` refuses unmet
+  dependencies, live leases held by others, and scope
+  conflicts by name (`force` overrides deps/conflicts, never
+  a live lease). `crew_task_complete` refuses done without
+  evidence and unblocks satisfied dependents.
+  `crew_review_submit` request_changes reopens a done task.
+  `crew_handoff_offer`/`accept` transfer ownership only to
+  the addressed agent. `crew_consensus_vote` latest vote per
+  voter counts; consensus at two-thirds weighted share.
+- [x] **Judgement reports**: plan (effort-weighted
+  completion), dependency (cycles named, critical path),
+  claim-conflict, lease, workload, review, consensus,
+  handoff, ownership (multi-owner/unowned named), blocked,
+  schedule (topological, ready set), coverage (mesh nodes vs
+  scoped), stale, quality (approval/evidence rates).
+  `crew_audit` names dependency_cycle, unknown_dependency,
+  lease_expired, done_without_evidence,
+  done_without_approval, active_without_owner,
+  blocked_without_reason, scope_conflict, stale_handoff;
+  `crew_gate` scores; `crew_repair_pass` releases expired
+  leases, unblocks satisfied tasks, resolves scope conflicts
+  (lower priority releases) with before/after numbers.
+- [x] **Acceptance** (`tests/test_v6_crew.py`, 7 tests):
+  Hull decomposes into HullFrame/HullSkin (effort 2 each),
+  critical path **6** (part 2 + parent 4), schedule puts
+  Hull last, ready set = both parts. Parent claim refuses
+  (dependencies), HullSkin claim by a second agent refuses
+  (scope conflict on HullMesh), live-lease takeover refuses.
+  Complete without evidence refuses; self-review refuses;
+  unknown verdict refuses; approval gives quality rates
+  **1.0/1.0**; request_changes reopens to in_progress.
+  Handoff to the wrong agent refuses, addressed accept
+  transfers ownership. Consensus 2/3 exactly at the bar,
+  **1.0** after a changed vote. Planted A↔B cycle named,
+  unschedulable. Lease of 2 ticks expires after 4 mutating
+  ops, audit names `lease_expired`, repair releases it
+  (issues and score improve), another agent then claims.
+  Unknown task/handoff and duplicate declare refuse by name.
+  One defect found and fixed during acceptance: decompose
+  read parent fields through a pointer invalidated by vector
+  reallocation, so part scope was lost; parent fields are now
+  copied before insertion.
+- Honest limits: scope is declared object names, not measured
+  touch sets; leases run on a logical tick, not wall time or
+  heartbeats; evidence is declared text, not verified work;
+  review scores are declared; consensus weights are declared;
+  coverage compares scope names to mesh node names only;
+  repair resolves scope conflicts by priority, not by merging
+  the work itself (round 1 journal merge remains that layer).
+  Verified Dec 14, 2026: clean build 0 warnings (make -j2,
+  TMPDIR overlay), op sync green at 1192, vision gates green
+  (V1 no-verb 42), doc sync green (922/1192, features.json
+  classifies exactly the 34 new ops AI-only, none flipped),
+  P16 PASS 8/8, usage 290 steps 0 failures, full pytest
+  **1716 passed, 8 skipped**. Surface regen in the same change:
+  surface_manifest --write 600/147, every current pin updated,
+  Perl SDK regenerated (600 names, --check OK), finance model
+  re-run (ledger appended; retired-mention counts 370/130 →
+  371/131 updated in pricing audit + docs), pricing audit
+  PASS, surface --check-docs OK.
+  Opset `1:1192:fnv1a:dd6ee2cb7b0553ec`.

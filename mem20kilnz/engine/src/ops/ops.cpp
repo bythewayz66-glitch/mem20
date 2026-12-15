@@ -40,6 +40,7 @@
 #include "../scene/vegetation.hpp"
 #include "../scene/architecture.hpp"
 #include "../scene/water.hpp"
+#include "../scene/teamwork.hpp"
 #include "../scene/agentops.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
@@ -391,6 +392,14 @@ OpResult from_vegetation(const VegetationResult& r) {
 }
 
 OpResult from_architecture(const ArchitectureResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_teamwork(const TeamworkResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2767,6 +2776,116 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "void_drain_hole" ||
         kind == "cam_repair_pass") {
         mutates = true;
+    }
+    // v6 slice 8 — agent collaboration round 2.
+    if (        kind == "crew_task_list" ||
+        kind == "crew_task_inspect" ||
+        kind == "crew_plan_report" ||
+        kind == "crew_dependency_report" ||
+        kind == "crew_claim_conflict_report" ||
+        kind == "crew_lease_report" ||
+        kind == "crew_workload_report" ||
+        kind == "crew_review_report" ||
+        kind == "crew_consensus_report" ||
+        kind == "crew_handoff_report" ||
+        kind == "crew_ownership_report" ||
+        kind == "crew_blocked_report" ||
+        kind == "crew_schedule_report" ||
+        kind == "crew_coverage_report" ||
+        kind == "crew_stale_report" ||
+        kind == "crew_quality_report" ||
+        kind == "crew_audit" ||
+        kind == "crew_gate") {
+        mutates = false;
+    } else if (        kind == "crew_task_declare" ||
+        kind == "crew_task_remove" ||
+        kind == "crew_task_copy" ||
+        kind == "crew_task_decompose" ||
+        kind == "crew_task_claim" ||
+        kind == "crew_task_release" ||
+        kind == "crew_task_progress" ||
+        kind == "crew_task_complete" ||
+        kind == "crew_task_block" ||
+        kind == "crew_review_submit" ||
+        kind == "crew_handoff_offer" ||
+        kind == "crew_handoff_accept" ||
+        kind == "crew_consensus_vote" ||
+        kind == "crew_lease_extend" ||
+        kind == "crew_reassign" ||
+        kind == "crew_repair_pass") {
+        mutates = true;
+    }
+    // v6 slice 8 — agent collaboration round 2.
+    if (        kind == "crew_task_list" ||
+        kind == "crew_task_inspect" ||
+        kind == "crew_plan_report" ||
+        kind == "crew_dependency_report" ||
+        kind == "crew_claim_conflict_report" ||
+        kind == "crew_lease_report" ||
+        kind == "crew_workload_report" ||
+        kind == "crew_review_report" ||
+        kind == "crew_consensus_report" ||
+        kind == "crew_handoff_report" ||
+        kind == "crew_ownership_report" ||
+        kind == "crew_blocked_report" ||
+        kind == "crew_schedule_report" ||
+        kind == "crew_coverage_report" ||
+        kind == "crew_stale_report" ||
+        kind == "crew_quality_report" ||
+        kind == "crew_audit" ||
+        kind == "crew_gate" ||
+        kind == "crew_task_declare" ||
+        kind == "crew_task_remove" ||
+        kind == "crew_task_copy" ||
+        kind == "crew_task_decompose" ||
+        kind == "crew_task_claim" ||
+        kind == "crew_task_release" ||
+        kind == "crew_task_progress" ||
+        kind == "crew_task_complete" ||
+        kind == "crew_task_block" ||
+        kind == "crew_review_submit" ||
+        kind == "crew_handoff_offer" ||
+        kind == "crew_handoff_accept" ||
+        kind == "crew_consensus_vote" ||
+        kind == "crew_lease_extend" ||
+        kind == "crew_reassign" ||
+        kind == "crew_repair_pass") {
+        TeamworkResult r;
+        if (kind == "crew_task_list") r = crew_task_list_op(s, op);
+        else if (kind == "crew_task_inspect") r = crew_task_inspect_op(s, op);
+        else if (kind == "crew_plan_report") r = crew_plan_report_op(s, op);
+        else if (kind == "crew_dependency_report") r = crew_dependency_report_op(s, op);
+        else if (kind == "crew_claim_conflict_report") r = crew_claim_conflict_report_op(s, op);
+        else if (kind == "crew_lease_report") r = crew_lease_report_op(s, op);
+        else if (kind == "crew_workload_report") r = crew_workload_report_op(s, op);
+        else if (kind == "crew_review_report") r = crew_review_report_op(s, op);
+        else if (kind == "crew_consensus_report") r = crew_consensus_report_op(s, op);
+        else if (kind == "crew_handoff_report") r = crew_handoff_report_op(s, op);
+        else if (kind == "crew_ownership_report") r = crew_ownership_report_op(s, op);
+        else if (kind == "crew_blocked_report") r = crew_blocked_report_op(s, op);
+        else if (kind == "crew_schedule_report") r = crew_schedule_report_op(s, op);
+        else if (kind == "crew_coverage_report") r = crew_coverage_report_op(s, op);
+        else if (kind == "crew_stale_report") r = crew_stale_report_op(s, op);
+        else if (kind == "crew_quality_report") r = crew_quality_report_op(s, op);
+        else if (kind == "crew_audit") r = crew_audit_op(s, op);
+        else if (kind == "crew_gate") r = crew_gate_op(s, op);
+        else if (kind == "crew_task_declare") r = crew_task_declare_op(s, op);
+        else if (kind == "crew_task_remove") r = crew_task_remove_op(s, op);
+        else if (kind == "crew_task_copy") r = crew_task_copy_op(s, op);
+        else if (kind == "crew_task_decompose") r = crew_task_decompose_op(s, op);
+        else if (kind == "crew_task_claim") r = crew_task_claim_op(s, op);
+        else if (kind == "crew_task_release") r = crew_task_release_op(s, op);
+        else if (kind == "crew_task_progress") r = crew_task_progress_op(s, op);
+        else if (kind == "crew_task_complete") r = crew_task_complete_op(s, op);
+        else if (kind == "crew_task_block") r = crew_task_block_op(s, op);
+        else if (kind == "crew_review_submit") r = crew_review_submit_op(s, op);
+        else if (kind == "crew_handoff_offer") r = crew_handoff_offer_op(s, op);
+        else if (kind == "crew_handoff_accept") r = crew_handoff_accept_op(s, op);
+        else if (kind == "crew_consensus_vote") r = crew_consensus_vote_op(s, op);
+        else if (kind == "crew_lease_extend") r = crew_lease_extend_op(s, op);
+        else if (kind == "crew_reassign") r = crew_reassign_op(s, op);
+        else if (kind == "crew_repair_pass") r = crew_repair_pass_op(s, op);
+        return from_teamwork(r);
     }
     // v6 slice 7 — water & fluids surface.
     if (        kind == "water_body_list" ||

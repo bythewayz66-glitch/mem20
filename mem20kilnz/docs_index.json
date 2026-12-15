@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "bad0ce5bf6b8670cc8b27a94c008d7c22f57da648a00713ee4bbbea1ce4e44b3",
-   "lines": 388,
+   "sha256": "d1f0d06871ef35feafb137ce3a5b33129d343330139a7e20e6ebea2dd82e0498",
+   "lines": 412,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v6 slice 8 agent collaboration round 2 (Dec 14, 2026)"
     },
     {
      "level": 2,
@@ -469,8 +473,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "abab061a2b9fada713985f47f3ad2789af3b4f98d3b80b960a210f63b25c4c6d",
-   "lines": 1297,
+   "sha256": "10b4e1052131d5551df302ba5072dcab6305c7cc94205a5c919b09c8abc4953b",
+   "lines": 1319,
    "sections": [
     {
      "level": 1,
@@ -774,8 +778,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "3ccb53a1211e308efa4ceae053c68df39101433b8733cbd0aa227b36b497246e",
-   "lines": 711,
+   "sha256": "b2a3089c8b165c4bf32a1e599d4bd13b3a62c333e547f7bf6993f68ba1278e8c",
+   "lines": 727,
    "sections": [
     {
      "level": 1,
@@ -833,8 +837,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "5da65189195a3c82032f2bd9498ad8398021c7eeeabca32dc5ae0f2ebf639aa9",
-   "lines": 9431,
+   "sha256": "229cccd1642f321b6bd6cc394137b196d0c0372784f305794a41b0f654e961a9",
+   "lines": 9517,
    "sections": [
     {
      "level": 1,
@@ -1347,6 +1351,10 @@
     {
      "level": 2,
      "title": "v6 slice 7 \u2014 water & fluids surface (Dec 14, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v6 slice 8 \u2014 agent collaboration round 2 (Dec 14, 2026)"
     }
    ]
   },
@@ -1532,8 +1540,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "d7d4d07cb52789b2513b81257be53d69ee50184d2ca7df5e8f93da32185f0bda",
-   "lines": 1893,
+   "sha256": "6db51b17f9d8ce904f5a627193800112c1d2697e24be98d633d3b5f4a5c95ea3",
+   "lines": 1944,
    "sections": [
     {
      "level": 1,

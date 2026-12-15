@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **1158 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **1192 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -419,6 +419,22 @@ check/gate/repair triads for rigging/animation/material/physics/
 sequencer. 31 new own-design ops; 562 → 593, AI-only 292 → 323,
 V1 no-verb count stays 42. Measured in `tests/test_v5_protocol.py`.
 See the v5 slice 3 section in `TODO.md`.
+
+Agent collaboration round 2 (v6 slice 8): task decomposition
+with dependencies/scope/priority/effort, work claiming under
+expiring leases (logical tick; scope conflicts and unmet
+dependencies refuse by name), completion requiring evidence,
+review verdicts between agents (self-review refuses,
+request_changes reopens), handoff packages, weighted consensus
+(latest vote per voter, two-thirds bar), dependency/critical-
+path, claim-conflict, lease, workload, ownership, blocked,
+schedule, coverage, stale and quality reports, audit/gate and
+repair pass with before/after numbers. Declared state judged by
+stated rules; no process scheduling or messaging claimed. 34 new
+own-design ops; 1158 → 1192, AI-only 888 → 922, V1 no-verb
+count stays 42. Scene layout changed (`teamwork`) — clean
+rebuild on deploy. Measured in `tests/test_v6_crew.py`. See
+the v6 slice 8 section in `TODO.md`.
 
 Water & fluids surface (v6 slice 7): declared water bodies
 (pond/lake/river/ocean/pool/waterfall/marsh, stated

@@ -74,6 +74,7 @@ SRCS = \
   src/scene/vegetation.cpp \
   src/scene/architecture.cpp \
   src/scene/water.cpp \
+  src/scene/teamwork.cpp \
   src/scene/agentops.cpp \
   src/scene/factory.cpp \
   src/scene/p8.cpp \

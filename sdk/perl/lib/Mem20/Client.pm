@@ -158,8 +158,8 @@ sub tool_schema {
 #
 #   {
 #     ok             => 1,
-#     tools          => 599,
-#     expected_tools => 599,
+#     tools          => 600,
+#     expected_tools => 600,
 #     domains        => 147,
 #     missing        => [],   # expected, not advertised
 #     extra          => [],   # advertised, not expected
@@ -763,7 +763,7 @@ list or a single hashref. Alias: C<call_tool>.
 advertisement, cached after the first call.
 
 =item C<verify_surface> - compare the live tool surface with the manifest this
-SDK was generated against (599 tools across 147 domains). Returns C<ok>,
+SDK was generated against (600 tools across 147 domains). Returns C<ok>,
 C<tools>, C<expected_tools>, C<domains>, C<missing>, C<extra> and
 C<server_version>. C<missing> and C<extra> name the exact tools that moved, so
 a rename that keeps the count identical is still reported.

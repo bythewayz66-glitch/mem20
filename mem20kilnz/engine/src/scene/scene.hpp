@@ -28,6 +28,7 @@
 #include "vegetation.hpp"
 #include "architecture.hpp"
 #include "water.hpp"
+#include "teamwork.hpp"
 
 #include <nlohmann/json.hpp>
 #include <string>
@@ -778,6 +779,10 @@ struct Scene {
     /// flow/tide parameters, splashes and ripples. Serialized
     /// in scene JSON like the other family states.
     std::vector<WaterBody> water_bodies;
+
+    /// Crew collaboration state (v6 slice 8): tasks, reviews,
+    /// handoffs, votes, logical tick. Serialized in scene JSON.
+    TeamworkState teamwork;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

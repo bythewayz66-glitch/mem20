@@ -241,8 +241,8 @@
   },
   {
    "name": "v6 slice 8 \u2014 agent collaboration round 2",
-   "status": "planned",
-   "notes": "Task decomposition ops, work claiming, review gates between agents, consensus measurement (fleet-ready Kilnz)."
+   "status": "done",
+   "notes": "A fleet that can prove it agrees: task decomposition with dependencies/scope/priority/effort, work claiming under expiring leases (logical tick; scope conflicts and unmet dependencies refuse by name), completion requiring evidence, review verdicts between agents (self-review refuses, request_changes reopens), handoff packages, weighted consensus (latest vote per voter, two-thirds bar), dependency cycles named with critical path by effort, claim-conflict/lease/workload/ownership/blocked/schedule/coverage/stale/quality reports, audit/gate, repair pass with before/after numbers. Declared state judged by stated rules; no process scheduling or messaging claimed. 34 own-design ops, 1158->1192, AI-only 888->922 of 1000 (tests/test_v6_crew.py). Scene layout changed (teamwork) - clean rebuild on deploy."
   },
   {
    "name": "v6 slice 9 \u2014 quality capstone",

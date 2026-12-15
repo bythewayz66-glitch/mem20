@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **1158 ops** on the C++ kernel, with an automated drift guard
+- **1192 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,7 +42,7 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (888 of 1158 total after v6 slice 7, Dec 14, 2026). Version
+  (922 of 1192 total after v6 slice 8, Dec 14, 2026). Version
   **6.0.0** (Jesse, Dec 14, 2026): v5 complete, v6 is the run to
   1,000 across 10 planned slices (animation depth,
   environment/world, audio-reactive, destruction, vegetation,
@@ -720,6 +720,28 @@ not a roadmap.
   `performance_audit`/`performance_gate`/`performance_repair_pass`
   compose the judgement. 34 new own-design ops, 988 → 1022
   (AI-only 718 → 752 of 1,000). Evidence in `tests/test_v6_audio.py`.
+- **Agent collaboration round 2 (v6 slice 8):** a fleet that can
+  prove it agrees. `crew_task_declare`/`crew_task_decompose`
+  build a task graph with scope objects, dependencies, priority
+  and effort; `crew_task_claim` takes work under an expiring
+  lease on a logical tick (scope conflicts and unmet
+  dependencies refuse by name), `crew_task_complete` requires
+  evidence text. `crew_review_submit` records
+  approve/request_changes/reject verdicts between agents —
+  self-review refuses by name, request_changes reopens a done
+  task. `crew_handoff_offer`/`crew_handoff_accept` pass work as
+  a package with artifacts; `crew_consensus_vote` measures
+  weighted agreement (latest vote per voter, consensus at
+  two-thirds). Dependency (cycles named, critical path by
+  effort), claim-conflict, lease, workload, ownership,
+  blocked, schedule, coverage, stale and quality reports judge
+  the crew; `crew_audit`/`crew_gate` compose the judgement and
+  `crew_repair_pass` releases expired leases, unblocks
+  satisfied tasks and resolves scope conflicts with
+  before/after numbers. Declared state judged by stated rules —
+  no process scheduling or messaging claimed. 34 new own-design
+  ops, 1158 → 1192 (AI-only 888 → 922 of 1,000). Evidence in
+  `tests/test_v6_crew.py`.
 - **Water & fluids surface (v6 slice 7):** water judged with
   numbers. `water_body_declare` binds a declared kind
   (pond/lake/river/ocean/pool/waterfall/marsh — stated

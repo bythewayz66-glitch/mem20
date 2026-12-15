@@ -30,6 +30,7 @@ Tools:
 - ``kilnz_vegetation`` — run a v6 slice 5 vegetation/organic-growth op in the engine
 - ``kilnz_architecture`` — run a v6 slice 6 architecture/hard-surface op in the engine
 - ``kilnz_water`` — run a v6 slice 7 water/fluids-surface op in the engine
+- ``kilnz_crew`` — run a v6 slice 8 agent-collaboration op in the engine
 
 The import is lazy and guarded: a host that has not installed the kiln still
 gets ``kilnz_status`` reporting the absence, rather than a server that fails to
@@ -713,6 +714,40 @@ class KilnzToolsMixin:
                 "properties": {
                     "op": {"type": "string",
                            "description": "Water op name"},
+                    "params": {"type": "object", "default": {},
+                               "description": "Op arguments"},
+                    "setup_ops": {"type": "array", "default": [],
+                                  "items": {"type": "object"},
+                                  "description": "Ops that build the scene first"},
+                },
+                "required": ["op"],
+            },
+        )
+
+
+        self.tools["kilnz_crew"] = mt.Tool(
+            name="kilnz_crew",
+            title="Agent Collaboration Op",
+            description=(
+                "Run one v6 slice 8 agent-collaboration-round-2 op "
+                "(crew_task_declare, crew_task_decompose, "
+                "crew_task_claim, crew_review_submit, "
+                "crew_handoff_offer, crew_consensus_vote, "
+                "crew_dependency_report, crew_gate, "
+                "crew_repair_pass, and the rest of the 34-op "
+                "family) in the kiln engine. Task decomposition, "
+                "work claiming with leases, review verdicts "
+                "between agents (self-review refused), handoff "
+                "packages, consensus measurement, ownership and "
+                "scope-conflict reports. Declared state judged "
+                "by stated rules. setup_ops build the scene "
+                "first; params are the op's arguments."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "op": {"type": "string",
+                           "description": "Crew op name"},
                     "params": {"type": "object", "default": {},
                                "description": "Op arguments"},
                     "setup_ops": {"type": "array", "default": [],
@@ -1865,6 +1900,74 @@ class KilnzToolsMixin:
                 "ok": False,
                 "error": f"unknown water op {op_name!r}",
                 "known": list(self.WATER_OPS),
+            }, indent=2)
+        project = os.path.join(_REPO_ROOT, "mem20kilnz")
+        if project not in sys.path:
+            sys.path.insert(0, project)
+        from mem20kilnz import engine as _engine  # type: ignore[import-not-found]
+        from mem20kilnz.errors import OpFailed  # type: ignore[import-not-found]
+        from mem20kilnz.rpc import Kiln  # type: ignore[import-not-found]
+
+        kiln = Kiln(str(_engine.binary_path()))
+        try:
+            for setup in args.get("setup_ops") or []:
+                kiln.op(setup)
+            params = dict(args.get("params") or {})
+            params["op"] = op_name
+            result = kiln.op(params)
+        except OpFailed as exc:
+            return json.dumps({"ok": False, "op": op_name,
+                               "error": str(exc)}, indent=2)
+        finally:
+            kiln.close()
+        return json.dumps({"ok": True, "op": op_name,
+                           "result": result}, indent=2)
+
+    #: v6 slice 8 agent-collaboration ops via MCP.
+    CREW_OPS = (
+        "crew_task_list",
+        "crew_task_inspect",
+        "crew_plan_report",
+        "crew_dependency_report",
+        "crew_claim_conflict_report",
+        "crew_lease_report",
+        "crew_workload_report",
+        "crew_review_report",
+        "crew_consensus_report",
+        "crew_handoff_report",
+        "crew_ownership_report",
+        "crew_blocked_report",
+        "crew_schedule_report",
+        "crew_coverage_report",
+        "crew_stale_report",
+        "crew_quality_report",
+        "crew_audit",
+        "crew_gate",
+        "crew_task_declare",
+        "crew_task_remove",
+        "crew_task_copy",
+        "crew_task_decompose",
+        "crew_task_claim",
+        "crew_task_release",
+        "crew_task_progress",
+        "crew_task_complete",
+        "crew_task_block",
+        "crew_review_submit",
+        "crew_handoff_offer",
+        "crew_handoff_accept",
+        "crew_consensus_vote",
+        "crew_lease_extend",
+        "crew_reassign",
+        "crew_repair_pass",
+    )
+
+    async def _kilnz_crew(self, args: Dict[str, Any]) -> str:
+        op_name = args.get("op", "")
+        if op_name not in self.CREW_OPS:
+            return json.dumps({
+                "ok": False,
+                "error": f"unknown crew op {op_name!r}",
+                "known": list(self.CREW_OPS),
             }, indent=2)
         project = os.path.join(_REPO_ROOT, "mem20kilnz")
         if project not in sys.path:

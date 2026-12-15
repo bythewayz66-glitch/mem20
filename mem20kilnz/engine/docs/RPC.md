@@ -1405,6 +1405,57 @@ model, not a perception claim.
 | `reaction_add` | `track, clip, target, latency_frames, amount` | `{"op":"reaction_add"}` — reaction accent + settle keys after each cue. Mutating. |
 | `performance_repair_pass` | `track, clip, target` | `{"op":"performance_repair_pass"}` — lip-sync + beat-snap + symmetry + blend repairs; audit before/after, refusals named. Mutating. |
 
+**Agent collaboration round 2 (v6 slice 8, agent-native)**
+
+34 own-design ops (1158 → 1192). Round 1 gave agents a shared
+journal with conflict refusal; nothing decomposed work, claimed
+it under a lease, reviewed it between agents, handed it over,
+or measured agreement. Crew state is declared scene state
+(`teamwork`, serialized; Scene layout changed — clean rebuild
+on deploy) judged by stated rules: dependency graph analysis,
+name-based scope overlap, lease expiry on a logical tick
+advanced by mutating crew ops, weighted vote shares. No
+process scheduling, messaging, or verification that claimed
+work was actually done is claimed; completion requires declared
+evidence and quality is judged by review verdicts.
+
+| op | arguments | example |
+|---|---|---|
+| `crew_task_list` | `` | `{"op":"crew_task_list"}` — crew task census with logical tick. Read-only. |
+| `crew_task_inspect` | `task` | `{"op":"crew_task_inspect"}` — task state, scope, dependencies, lease. Read-only. |
+| `crew_plan_report` | `` | `{"op":"crew_plan_report"}` — counts by status, effort-weighted completion, agents. Read-only. |
+| `crew_dependency_report` | `` | `{"op":"crew_dependency_report"}` — cycles named, unknown deps, critical path by effort. Read-only. |
+| `crew_claim_conflict_report` | `` | `{"op":"crew_claim_conflict_report"}` — active tasks sharing scope under different owners. Read-only. |
+| `crew_lease_report` | `` | `{"op":"crew_lease_report"}` — live leases, age vs lease_ticks, expired named. Read-only. |
+| `crew_workload_report` | `` | `{"op":"crew_workload_report"}` — per-agent tasks/effort open vs done, spread. Read-only. |
+| `crew_review_report` | `task` | `{"op":"crew_review_report"}` — verdicts by task, mean score. Read-only. |
+| `crew_consensus_report` | `topic` | `{"op":"crew_consensus_report"}` — weighted vote shares per topic, winner, two-thirds consensus. Read-only. |
+| `crew_handoff_report` | `` | `{"op":"crew_handoff_report"}` — handoff packages by status and age. Read-only. |
+| `crew_ownership_report` | `` | `{"op":"crew_ownership_report"}` — scoped object to owners, multi-owner and unowned named. Read-only. |
+| `crew_blocked_report` | `` | `{"op":"crew_blocked_report"}` — blocked tasks with pending deps and reasons. Read-only. |
+| `crew_schedule_report` | `` | `{"op":"crew_schedule_report"}` — topological order (priority ties), ready set. Read-only. |
+| `crew_coverage_report` | `` | `{"op":"crew_coverage_report"}` — mesh nodes covered by task scope vs uncovered. Read-only. |
+| `crew_stale_report` | `threshold` | `{"op":"crew_stale_report"}` — active tasks idle past threshold ticks. Read-only. |
+| `crew_quality_report` | `` | `{"op":"crew_quality_report"}` — done tasks: approval/evidence rates, mean review score. Read-only. |
+| `crew_audit` | `` | `{"op":"crew_audit"}` — every crew issue named (cycle, conflict, expired lease, done without evidence/approval...). Read-only. |
+| `crew_gate` | `threshold` | `{"op":"crew_gate"}` — audit composed to a score vs threshold. Read-only. |
+| `crew_task_declare` | `task, scope, depends_on, priority, effort, created_by` | `{"op":"crew_task_declare"}` — declare a task: scope, depends_on, priority, effort. Mutating. |
+| `crew_task_remove` | `task` | `{"op":"crew_task_remove"}` — remove a task. Mutating. |
+| `crew_task_copy` | `task, new_name` | `{"op":"crew_task_copy"}` — copy a task reopened and unclaimed. Mutating. |
+| `crew_task_decompose` | `task, parts` | `{"op":"crew_task_decompose"}` — split into part tasks; parent depends on parts. Mutating. |
+| `crew_task_claim` | `task, agent, lease_ticks, force` | `{"op":"crew_task_claim"}` — claim under lease; conflicts/unmet deps refuse by name. Mutating. |
+| `crew_task_release` | `task, agent` | `{"op":"crew_task_release"}` — owner releases claim back to open. Mutating. |
+| `crew_task_progress` | `task, progress, evidence` | `{"op":"crew_task_progress"}` — set progress/evidence, status in_progress. Mutating. |
+| `crew_task_complete` | `task, evidence` | `{"op":"crew_task_complete"}` — complete; evidence text required, dependents unblock. Mutating. |
+| `crew_task_block` | `task, blocked, reason` | `{"op":"crew_task_block"}` — block/unblock with stated reason. Mutating. |
+| `crew_review_submit` | `task, reviewer, verdict, score, notes` | `{"op":"crew_review_submit"}` — approve/request_changes/reject; self-review refuses. Mutating. |
+| `crew_handoff_offer` | `task, to, summary, artifacts` | `{"op":"crew_handoff_offer"}` — offer work package to another agent. Mutating. |
+| `crew_handoff_accept` | `handoff, agent, accept` | `{"op":"crew_handoff_accept"}` — accept/decline; ownership transfers on accept. Mutating. |
+| `crew_consensus_vote` | `topic, voter, choice, weight` | `{"op":"crew_consensus_vote"}` — weighted vote; latest per voter counts. Mutating. |
+| `crew_lease_extend` | `task, ticks` | `{"op":"crew_lease_extend"}` — extend a live lease by ticks. Mutating. |
+| `crew_reassign` | `task, to, reason` | `{"op":"crew_reassign"}` — reassign owner with reason, lease restarts. Mutating. |
+| `crew_repair_pass` | `` | `{"op":"crew_repair_pass"}` — release expired leases, unblock, resolve scope conflicts; before/after. Mutating. |
+
 **Water & fluids surface (v6 slice 7, agent-native)**
 
 34 own-design ops (1124 → 1158). World moisture/erosion judged

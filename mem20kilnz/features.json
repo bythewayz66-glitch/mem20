@@ -3,9 +3,9 @@
  "audience": "agents only",
  "generated_by": "tools/gen_machine_docs.py",
  "version": "6.0.0",
- "op_count": 1158,
- "ai_only_measured_count": 888,
- "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954, plus v6 slice 2 environment & world building (+34) = 718/988, plus v6 slice 3 audio-reactive & performance (+34) = 752/1022, plus v6 slice 4 destruction & dynamics quality (+34) = 786/1056, plus v6 slice 5 vegetation & organic growth (+34) = 820/1090, plus v6 slice 6 architecture & hard-surface (+34) = 854/1124, plus v6 slice 7 water & fluids surface (+34) = 888/1158; per-op table not in repo",
+ "op_count": 1192,
+ "ai_only_measured_count": 922,
+ "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954, plus v6 slice 2 environment & world building (+34) = 718/988, plus v6 slice 3 audio-reactive & performance (+34) = 752/1022, plus v6 slice 4 destruction & dynamics quality (+34) = 786/1056, plus v6 slice 5 vegetation & organic growth (+34) = 820/1090, plus v6 slice 6 architecture & hard-surface (+34) = 854/1124, plus v6 slice 7 water & fluids surface (+34) = 888/1158, plus v6 slice 8 agent collaboration round 2 (+34) = 922/1192; per-op table not in repo",
  "ai_only_north_star": 1000,
  "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
  "ops": [
@@ -10539,6 +10539,290 @@
    "op": "performance_repair_pass",
    "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
    "dsl_verb": "performance_repair_pass",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_task_list",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_task_list",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_task_inspect",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_task_inspect",
+   "parameters": [
+    "task"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_plan_report",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_plan_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_dependency_report",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_dependency_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_claim_conflict_report",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_claim_conflict_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_lease_report",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_lease_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_workload_report",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_workload_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_review_report",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_review_report",
+   "parameters": [
+    "task"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_consensus_report",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_consensus_report",
+   "parameters": [
+    "topic"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_handoff_report",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_handoff_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_ownership_report",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_ownership_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_blocked_report",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_blocked_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_schedule_report",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_schedule_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_coverage_report",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_coverage_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_stale_report",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_stale_report",
+   "parameters": [
+    "threshold"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_quality_report",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_quality_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_audit",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_audit",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_gate",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_gate",
+   "parameters": [
+    "threshold"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_task_declare",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_task_declare",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_task_remove",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_task_remove",
+   "parameters": [
+    "task"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_task_copy",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_task_copy",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_task_decompose",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_task_decompose",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_task_claim",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_task_claim",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_task_release",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_task_release",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_task_progress",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_task_progress",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_task_complete",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_task_complete",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_task_block",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_task_block",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_review_submit",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_review_submit",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_handoff_offer",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_handoff_offer",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_handoff_accept",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_handoff_accept",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_consensus_vote",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_consensus_vote",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_lease_extend",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_lease_extend",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_reassign",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_reassign",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "crew_repair_pass",
+   "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
+   "dsl_verb": "crew_repair_pass",
    "parameters": [],
    "ai_only_family_classification": true,
    "documented_in_rpc_table": true

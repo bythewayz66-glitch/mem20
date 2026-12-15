@@ -1,5 +1,29 @@
 # Kilnz changelog
 
+## Unreleased — v6 slice 8 agent collaboration round 2 (Dec 14, 2026)
+
+34 own-design ops, 1158 → 1192, AI-only 888 → 922 of 1,000.
+A fleet that can prove it agrees: task decomposition with
+dependencies, scope objects, priority and effort; work claiming
+under expiring leases on a logical tick (scope conflicts and
+unmet dependencies refuse by name); completion requiring
+evidence text; review verdicts between agents (self-review
+refuses by name, request_changes reopens a done task); handoff
+packages with artifacts; weighted consensus (latest vote per
+voter, two-thirds bar); dependency cycles named with critical
+path by effort, claim-conflict/lease/workload/ownership/
+blocked/schedule/coverage/stale/quality reports; audit/gate
+and repair pass releasing expired leases, unblocking satisfied
+tasks and resolving scope conflicts with before/after numbers.
+Declared state judged by stated rules — no process scheduling,
+messaging, or verification that claimed work was done is
+claimed. Acceptance: decomposed Hull schedules with critical
+path 6 (part 2 + parent 4); scope-conflict and dependency
+claims refuse by name; done-without-evidence and self-review
+refuse; planted A↔B cycle named, unschedulable; expired lease
+named by audit and released by repair (score rises); consensus
+2/3 exactly at the bar, 1.0 after a changed vote.
+
 ## Unreleased — v6 slice 7 water & fluids surface (Dec 14, 2026)
 
 34 own-design ops, 1124 → 1158, AI-only 854 → 888 of 1,000.

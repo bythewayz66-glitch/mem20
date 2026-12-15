@@ -2481,3 +2481,9 @@ the generated surface (CI t/05-surface.t), homepage largest-domains
 kilnz row 23 -> 25 reordered (Doc counts homepage claims), machine
 docs regenerated. Artifact Evidence Gate: landing via branch + PR
 with this SHA as evidence, per its design.
+
+Kilnz v7 slice 1 daylight raycast built on branch
+kilnz-v7-slice1-daylight, evidence 71eff1a755a81f66e51b3b2a8ac9bd8581ac2eb6: daylight measured by
+raycast sky-visibility/direct-sun occlusion, 1270 -> 1273 ops,
+AI-only 1000 -> 1003, gates green (op/doc/vision sync, P16 8/8,
+usage 327/0, pytest green after opset-pin updates).

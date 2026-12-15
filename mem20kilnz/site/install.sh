@@ -69,11 +69,21 @@ say "prerequisites ok: $PYTHON ($($PYTHON --version 2>&1)), $CXX, make, libassim
 mkdir -p "$PREFIX"
 TMPDL="$(mktemp -d)"
 trap 'rm -rf "$TMPDL"' EXIT INT TERM
-say "downloading source: $REPO_TARBALL"
-curl -fsSL "$REPO_TARBALL" -o "$TMPDL/mem20.tar.gz" || die "download failed: $REPO_TARBALL"
 rm -rf "$SRC.new"
 mkdir -p "$SRC.new"
-tar xzf "$TMPDL/mem20.tar.gz" -C "$SRC.new" --strip-components=1
+if command -v git >/dev/null 2>&1; then
+  # Sparse shallow clone: only mem20kilnz, not the whole mem20 repo.
+  say "cloning mem20kilnz (sparse, ref $REF)..."
+  git clone --quiet --depth 1 --branch "$REF" --filter=blob:none --sparse \
+    https://github.com/bythewayz66-glitch/mem20.git "$SRC.new" \
+    || die "git clone failed"
+  git -C "$SRC.new" sparse-checkout set mem20kilnz || die "sparse-checkout failed"
+else
+  say "downloading source (mem20kilnz only): $REPO_TARBALL"
+  curl -fsSL "$REPO_TARBALL" -o "$TMPDL/mem20.tar.gz" || die "download failed: $REPO_TARBALL"
+  tar xzf "$TMPDL/mem20.tar.gz" -C "$SRC.new" --strip-components=1 \
+    --wildcards '*/mem20kilnz/*' || die "tarball extraction failed"
+fi
 [ -f "$SRC.new/mem20kilnz/engine/Makefile" ] || die "tarball did not contain mem20kilnz/engine — refusing to continue"
 rm -rf "$SRC.old"
 [ -d "$SRC" ] && mv "$SRC" "$SRC.old"

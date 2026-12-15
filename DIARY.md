@@ -2496,3 +2496,13 @@ volumes conserved (error 0.0), debris is shard geometry,
 (op/doc/vision sync V1=42, P16 8/8, usage 328/0,
 pytest 1737 passed 8 skipped). Clean rebuild on deploy
 (FractureCell/DebrisPiece layout changed).
+
+Kilnz v7 slice 3 heightfield water built on branch
+kilnz-v7-slice3-water, evidence 9c4b630ba64ac25ddebdbda6aa7fd9f912c3a199: shallow-water
+heightfield simulation (CFL dt, reflecting banks) displaces
+the surface mesh, splash/ripple disturbances propagate and
+decay with volume drift ~1e-15, foam follows measured
+steepness, 1274 -> 1276 ops, AI-only 1004 -> 1006, gates
+green (op/doc/vision sync V1=42, P16 8/8, usage 330/0,
+pytest 1745 passed 8 skipped). Clean rebuild on deploy
+(WaterBody sim-grid layout changed).

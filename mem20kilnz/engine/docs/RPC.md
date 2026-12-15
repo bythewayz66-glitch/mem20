@@ -1768,20 +1768,21 @@ motion to the ground plane, not a contact solver.
 | `reset_readiness_report` | `body` | `{"op":"reset_readiness_report"}` — detached vs present debris volume, missing volume, resettable. Read-only. |
 | `dynamics_stability_report` | `body` | `{"op":"dynamics_stability_report"}` — settled/airborne, max speed, closest pair distance, stable verdict. Read-only. |
 | `destruction_body_declare` | `name, target, material, toughness?, density?, volume?, grounded, seed, supports` | `{"op":"destruction_body_declare"}` — declare material body on a target node; unknown material/target refuse by name. Mutating. |
-| `destruction_body_remove` | `body` | `{"op":"destruction_body_remove"}` — remove body and its debris nodes. Mutating. |
+| `destruction_body_remove` | `body` | `{"op":"destruction_body_remove"}` — remove body, debris and shard nodes. Mutating. |
 | `destruction_body_copy` | `body, new_name` | `{"op":"destruction_body_copy"}` — copy cells/events/supports; debris not copied. Mutating. |
-| `fracture_generate` | `body, cells?, energy, seed` | `{"op":"fracture_generate"}` — seeded partition of bounding volume; volume fractions sum to 1. Mutating. |
-| `fracture_refine` | `body, splits` | `{"op":"fracture_refine"}` — split largest cells in half. Mutating. |
+| `fracture_generate` | `body, cells?, energy, seed` | `{"op":"fracture_generate"}` — cut real power-diagram shard meshes from the target mesh (v7 slice 2); measured shard volumes sum to target volume. Mutating. |
+| `shard_report` | `body` | `{"op":"shard_report"}` — shard count/faces, measured volume sum vs target mesh volume, conservation error, debris geometry kinds. Read-only. |
+| `fracture_refine` | `body, splits` | `{"op":"fracture_refine"}` — split largest shard seeds, re-cut all shards; debris cleared, named. Mutating. |
 | `damage_apply` | `body, kind, magnitude, at?` | `{"op":"damage_apply"}` — record event, integrity -= magnitude/capacity, crack nearest cells, detach when critical. Mutating. |
-| `debris_spawn` | `body, speed` | `{"op":"debris_spawn"}` — real cube nodes from detached cells; volume conserved. Mutating. |
+| `debris_spawn` | `body, speed` | `{"op":"debris_spawn"}` — detached cells' shard nodes become debris (cube fallback, labelled, for copied bodies); measured volume conserved. Mutating. |
 | `debris_settle` | `body, gravity` | `{"op":"debris_settle"}` — analytic ballistic settle to ground plane. Mutating. |
 | `debris_prune` | `body, budget` | `{"op":"debris_prune"}` — remove smallest debris pieces (and nodes) to budget. Mutating. |
 | `support_link_add` | `body, support` | `{"op":"support_link_add"}` — add support link; self/unknown refuse by name. Mutating. |
 | `support_link_remove` | `body, support` | `{"op":"support_link_remove"}` — remove support link. Mutating. |
 | `collapse_sequence_set` | `order?` | `{"op":"collapse_sequence_set"}` — explicit order, or topo supporters-first ties by integrity; cycles refuse. Mutating. |
 | `collapse_step` | `body?, speed, gravity` | `{"op":"collapse_step"}` — collapse next body: integrity 0, all cells detach, debris spawns and settles. Mutating. |
-| `fracture_repair` | `body, fraction` | `{"op":"fracture_repair"}` — reattach detached (largest first), uncrack, remove repaired debris; before/after. Mutating. |
-| `destruction_reset` | `body` | `{"op":"destruction_reset"}` — integrity 1, cells intact, debris nodes removed, events cleared. Mutating. |
+| `fracture_repair` | `body, fraction` | `{"op":"fracture_repair"}` — reattach detached (largest first), uncrack, shard debris returns home; before/after. Mutating. |
+| `destruction_reset` | `body` | `{"op":"destruction_reset"}` — integrity 1, cells intact, shard debris home, events cleared. Mutating. |
 | `destruction_repair_pass` | `speed, gravity` | `{"op":"destruction_repair_pass"}` — spawn missing debris, settle, re-sequence; audit before/after. Mutating. |
 
 **Animation depth (v6 slice 1, agent-native)**

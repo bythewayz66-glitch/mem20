@@ -3425,6 +3425,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     if (        kind == "destruction_body_list" ||
         kind == "destruction_body_inspect" ||
         kind == "fracture_pattern_report" ||
+        kind == "shard_report" ||
         kind == "damage_state_report" ||
         kind == "debris_budget_report" ||
         kind == "debris_coverage_report" ||
@@ -3681,6 +3682,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
     if (        kind == "destruction_body_list" ||
         kind == "destruction_body_inspect" ||
         kind == "fracture_pattern_report" ||
+        kind == "shard_report" ||
         kind == "damage_state_report" ||
         kind == "debris_budget_report" ||
         kind == "debris_coverage_report" ||
@@ -3716,6 +3718,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         if (kind == "destruction_body_list") r = destruction_body_list_op(s, op);
         else if (kind == "destruction_body_inspect") r = destruction_body_inspect_op(s, op);
         else if (kind == "fracture_pattern_report") r = fracture_pattern_report_op(s, op);
+        else if (kind == "shard_report") r = shard_report_op(s, op);
         else if (kind == "damage_state_report") r = damage_state_report_op(s, op);
         else if (kind == "debris_budget_report") r = debris_budget_report_op(s, op);
         else if (kind == "debris_coverage_report") r = debris_coverage_report_op(s, op);

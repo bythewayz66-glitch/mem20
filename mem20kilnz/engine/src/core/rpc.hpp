@@ -987,6 +987,7 @@ inline const std::vector<std::string>& op_names() {
         "destruction_body_list",
         "destruction_body_inspect",
         "fracture_pattern_report",
+        "shard_report",
         "damage_state_report",
         "debris_budget_report",
         "debris_coverage_report",

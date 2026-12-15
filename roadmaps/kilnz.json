@@ -258,6 +258,11 @@
    "name": "v7 slice 1 \u2014 daylight raycast (real solvers)",
    "status": "built_on_branch_kilnz_v7_slice1_daylight",
    "notes": "Daylight stops being a stated proxy: daylight_report (renamed from daylight_proxy_report) multiplies glazed/floor ratio by raycast visible-sky fraction per opening (cosine-weighted hemisphere vs real scene triangles, own shell excluded); sky_visibility_report names the main blocker per opening; direct_sun_report raycasts sun occlusion every 15 solar minutes; sun_path_report states the astronomical model (declination + hour angle). Ventilation remains a labelled proxy. 3 own-design ops, 1270->1273, AI-only 1000->1003 (tests/test_v7_daylight.py). No Scene layout change."
+  },
+  {
+   "name": "v7 slice 2 \u2014 fracture shards (real solvers)",
+   "status": "built_on_branch_kilnz_v7_slice2_shards",
+   "notes": "Fracture stops being a stated partition: fracture_generate clips the target's real mesh by power-diagram (weighted Voronoi) bisector half-spaces with chained cap loops, producing shard mesh nodes whose measured volumes sum to the target volume (stone wall 32 shards, conservation error 0.0, CV 0.625 vs 0.6; glass 64 vs metal 12); shard_report audits conservation; debris is shard geometry (labelled cube fallback for copied bodies); refine re-cuts; mesh-less target refuses by name. 1 own-design op, 1273->1274, AI-only 1003->1004 (tests/test_v7_shards.py). FractureCell/DebrisPiece layout changed - clean rebuild on deploy."
   }
  ],
  "created": "1789604765.3759632"

@@ -17,14 +17,23 @@
 // collapse-order violation, predicts collapse order from
 // integrity and load, or gates destruction quality on numbers.
 //
+// v7 slice 2 — fracture shards: fracture_generate now cuts the
+// target's real mesh. Seeds are placed deterministically inside
+// the target bounds; each cell is the power-diagram (weighted
+// Voronoi) region of its seed, computed by clipping the target
+// mesh against every bisector half-space and capping the cut.
+// Shards are real mesh nodes whose measured volumes sum to the
+// target mesh volume by construction; debris from a detached
+// cell is that cell's shard node, not a cube. Shards of a convex
+// target are convex; a non-convex target yields shards that are
+// the true intersection (possibly several cap loops), measured
+// the same way. Seed weights come from the material spread
+// model, so glass breaks unevenly and metal comparatively even.
+//
 // Model honesty: a destruction body is DECLARED state bound to a
 // target node — material class, toughness, density, support
-// links. Fracture cells are a deterministic seeded partition of
-// the target's bounding volume (volume fractions sum to 1);
-// they are not a boolean-cut shard mesh and never claim to be.
-// Debris pieces are real cube nodes spawned from detached cells
-// so the scene shows what the numbers say; settling is analytic
-// ballistic motion to the ground plane, not a contact solver.
+// links. Settling is analytic ballistic motion to the ground
+// plane, not a contact solver.
 // Material constants (toughness, density, expected cell-size
 // spread) are a stated model, named as such in every report.
 //
@@ -33,7 +42,7 @@
 // needs a clean rebuild.
 //
 // Read-only: destruction_body_list, destruction_body_inspect,
-//   fracture_pattern_report, damage_state_report,
+//   fracture_pattern_report, shard_report, damage_state_report,
 //   debris_budget_report, debris_coverage_report,
 //   structural_integrity_report, collapse_sequence_report,
 //   collapse_prediction_report, impact_energy_report,
@@ -58,20 +67,31 @@ namespace kiln {
 
 struct Scene;
 
-/// One fracture cell: a seeded partition piece of the body volume.
-/// `volume_frac` sums to 1 across a body's cells. State is
+/// One fracture cell: a seeded shard of the target mesh.
+/// `volume_frac` is the shard's measured volume over the summed
+/// shard volume and sums to 1 across a body's cells. `seed` and
+/// `weight` define its power-diagram region; `shard_node` names
+/// the real shard mesh node (empty for copied/refined-away
+/// cells with no geometry of their own). State is
 /// intact | cracked | detached.
 struct FractureCell {
     Vec3 center{0, 0, 0};
+    Vec3 seed{0, 0, 0};
+    double weight = 0;
     double volume_frac = 0;
+    double shard_volume = 0;
+    int shard_faces = 0;
+    std::string shard_node;
     std::string state = "intact";
 };
 
-/// One debris piece spawned from a detached cell. `node` names the
-/// real cube node in the scene (empty if the node was removed
-/// externally — reports name that, never hide it).
+/// One debris piece spawned from a detached cell. `node` names
+/// the real node in the scene — the cell's shard mesh when the
+/// cell has one (`geometry` = "shard"), otherwise a cube sized
+/// by volume (`geometry` = "cube", copied bodies only).
 struct DebrisPiece {
     std::string node;
+    std::string geometry = "cube";
     double volume = 0;
     Vec3 velocity{0, 0, 0};
     Vec3 rest{0, 0, 0};
@@ -123,6 +143,7 @@ struct DestructionResult {
 DestructionResult destruction_body_list_op(Scene& s, const nlohmann::json& op);
 DestructionResult destruction_body_inspect_op(Scene& s, const nlohmann::json& op);
 DestructionResult fracture_pattern_report_op(Scene& s, const nlohmann::json& op);
+DestructionResult shard_report_op(Scene& s, const nlohmann::json& op);
 DestructionResult damage_state_report_op(Scene& s, const nlohmann::json& op);
 DestructionResult debris_budget_report_op(Scene& s, const nlohmann::json& op);
 DestructionResult debris_coverage_report_op(Scene& s, const nlohmann::json& op);

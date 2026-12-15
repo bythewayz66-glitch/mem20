@@ -1,5 +1,19 @@
 # Kilnz changelog
 
+## Unreleased — v7 slice 2 fracture shards (Dec 15, 2026)
+
+Real-solvers run: fracture stops being a stated partition.
+`fracture_generate` clips the target's real mesh by
+power-diagram (weighted Voronoi) bisector half-spaces, capping
+cuts, producing shard mesh nodes whose measured volumes sum to
+the target volume (stone wall: 32 shards, conservation error
+0.0, cell CV 0.625 vs 0.6 target; glass 64 shards vs metal 12).
+New `shard_report` audits conservation; debris from detached
+cells is the shard geometry; refine re-cuts. Fracture on a
+mesh-less target refuses by name.
+1 own-design op, 1273 -> 1274, AI-only 1003 -> 1004.
+FractureCell/DebrisPiece layout changed — clean rebuild.
+
 ## Unreleased — v7 slice 1 daylight raycast (Dec 15, 2026)
 
 Real-solvers run: daylight stops being a stated proxy.

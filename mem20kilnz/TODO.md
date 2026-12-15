@@ -9718,3 +9718,65 @@ glazed/floor area-ratio proxy; it is now measured.
   generic 1225) and re-run green in the affected files
   (270 passed), 8 skipped. Surface: MCP tool count unchanged
   (ops added inside kilnz_architecture), surface --check-docs OK.
+
+## v7 slice 2 — fracture shards (Dec 15, 2026)
+
+Real-solvers run: fracture stops being a stated partition.
+`fracture_generate` cuts the target's real mesh; debris is shard
+geometry, not cubes.
+
+- Seeds placed deterministically in target bounds with material
+  spread weights; each cell is its power-diagram (weighted
+  Voronoi) region, computed by clipping the world-space target
+  mesh against every bisector half-space and chaining cut
+  segments into cap loops (several loops for non-convex targets).
+  Shards are real mesh nodes (world-baked geometry, target
+  material); measured volumes by divergence theorem sum to the
+  target mesh volume by construction. Seeds whose region misses
+  the mesh are dropped and named (`seeds_dropped`). Fracture on
+  a missing/mesh-less/open target refuses by name — no
+  bounding-box stand-in.
+- `shard_report` (new): shard count/faces, measured volume sum
+  vs target mesh volume, conservation error, debris geometry
+  kinds. `debris_spawn` turns detached cells' shard nodes into
+  debris (labelled cube fallback only for copied bodies, whose
+  shard geometry belongs to the original); settle uses measured
+  shard bbox half-height; repair/reset return shard debris home;
+  prune removes pruned shard geometry and clears the cell
+  reference so a re-spawn honestly falls back to a cube.
+  `fracture_refine` splits largest seeds and re-cuts all shards
+  (debris cleared, named in report). Body volume becomes the
+  measured summed shard volume, so debris conservation is exact
+  against measured geometry.
+- Acceptance (tests/test_v7_shards.py): stone wall 4x3x0.4 ->
+  32 shards, 245 faces, target volume 4.8, conservation error
+  0.0, cell CV 0.625 vs material target 0.6; glass pane 64
+  shards vs metal 12 on the same pane, both error 0.0, CV
+  0.611/0.532; impact 60 detaches 24 cells (0.917 of volume),
+  shard debris spawns with conservation error 0.0, settles,
+  repair/reset restore; refine +4 splits re-cuts and conserves;
+  deleted target refuses by name.
+- Honest limits: shards of a convex target are convex
+  (power-diagram regions); non-convex targets give true
+  intersection shards, possibly multi-loop caps, still measured;
+  seed placement is bbox-uniform, so seeds outside a non-convex
+  mesh drop; winding-inconsistent input gives signed-volume
+  error (reported via conservation error, not hidden); material
+  constants and damage energy remain stated models; settling is
+  still ballistic to a flat plane (contact is v7 slice 4);
+  shard count capped at 512.
+- Ops 1273 -> 1274 (+1 own-design `shard_report`), AI-only
+  1003 -> 1004 (features.json ai_only_measured_count corrected
+  1000 -> 1004; slice 1 basis said 1003 but count field lagged).
+  FractureCell/DebrisPiece layout changed — clean rebuild on
+  deploy. Opset 1:1274:fnv1a:4d49954bae4d08ad, generic 1226.
+  Verified Dec 15, 2026: clean rebuild 0 warnings (first clean
+  build exposed missing shard_report_op declaration in
+  destruction.hpp, fixed, incremental completion; weight scale
+  tuned 0.35 -> tanh-capped 0.18 after glass/stone dropped
+  seeds), op sync green at 1274, vision gates green (V1
+  no-verb 42), doc sync green (1004/1274), P16 PASS 8/8,
+  usage 328 steps 0 failures, full pytest 1737 passed,
+  8 skipped. Surface: no new MCP tool (shard_report inside
+  kilnz_destruction), surface_manifest --write 602/147
+  unchanged, catalog updated, Perl SDK --check OK.

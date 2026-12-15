@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "51fe217719e6f5b4af18ed5642c1b58ff249738f86cd03387a794f5efb57d50c",
-   "lines": 464,
+   "sha256": "295ceb740b5d2bd04da05c512aeefabbd30dbe3ea0641701d7af0d26dc2d9d93",
+   "lines": 478,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v7 slice 2 fracture shards (Dec 15, 2026)"
     },
     {
      "level": 2,
@@ -485,8 +489,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "024724e7e8adf3a1e707d96c725f5a88e3cbf1941c35f61c9a48b8614a9e4130",
-   "lines": 1347,
+   "sha256": "9a5cabd5fbce5ca12199b4eabbdeb6cec80c911c6d3b325e09ba954b652a7713",
+   "lines": 1348,
    "sections": [
     {
      "level": 1,
@@ -790,8 +794,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "9ccf5a599f33fc07484ff20b76bf80aaa1b1aa7752746a2fdbdc6fa06ef96882",
-   "lines": 748,
+   "sha256": "69749c1d2167eaf6c8a5a58e139fdf6ad7d18193f9ccfa85ff0b076af911c3ab",
+   "lines": 750,
    "sections": [
     {
      "level": 1,
@@ -849,8 +853,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "a96285838ab3e0b6dcd1e79e9f269bb40af056cf5ce1ac841cc2a9aa11040fcb",
-   "lines": 9721,
+   "sha256": "521cad514682b2e8ca85bd93eb81f3d101b555832a29ee16092a7b0dc1480a32",
+   "lines": 9783,
    "sections": [
     {
      "level": 1,
@@ -1379,6 +1383,10 @@
     {
      "level": 2,
      "title": "v7 slice 1 \u2014 daylight raycast (Dec 15, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v7 slice 2 \u2014 fracture shards (Dec 15, 2026)"
     }
    ]
   },
@@ -1564,8 +1572,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "93a5a97c501583b908c8413b04ea0f66d8367873c6028c73ff6f656853abdec0",
-   "lines": 2067,
+   "sha256": "888619d6646db695bc6464f61c814f9f361f04653c0516f642dd2467e82d6953",
+   "lines": 2068,
    "sections": [
     {
      "level": 1,

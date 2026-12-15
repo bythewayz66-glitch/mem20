@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **1273 ops** on the C++ kernel, with an automated drift guard
+- **1274 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,7 +42,7 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (1000 of 1270 after v6 slice 10, Dec 14, 2026 — the mark, reached by gap audit, not padding; v7 real-solvers run adds depth, 1003 of 1273 after slice 1 daylight raycast, Dec 15, 2026). Version
+  (1000 of 1270 after v6 slice 10, Dec 14, 2026 — the mark, reached by gap audit, not padding; v7 real-solvers run adds depth, 1003 of 1273 after slice 1 daylight raycast, 1004 of 1274 after slice 2 fracture shards, Dec 15, 2026). Version
   **6.0.0** (Jesse, Dec 14, 2026): v5 complete, v6 is the run to
   1,000 across 10 planned slices (animation depth,
   environment/world, audio-reactive, destruction, vegetation,
@@ -838,14 +838,15 @@ not a roadmap.
   with numbers. `destruction_body_declare` binds a declared
   material class (glass/ceramic/ice/stone/concrete/wood/metal —
   stated toughness/density/cell-spread model) to a target node;
-  `fracture_generate` partitions its bounding volume into seeded
-  cells whose volume fractions sum to 1 (a partition, not a
-  boolean-cut shard mesh), graded by `fracture_pattern_report`/
-  `fracture_plausibility_report` against the material.
+  `fracture_generate` cuts real power-diagram shard meshes from
+  the target mesh (v7 slice 2; measured shard volumes sum to the
+  target volume, `shard_report` audits conservation), graded by
+  `fracture_pattern_report`/`fracture_plausibility_report`
+  against the material.
   `damage_apply` records impact/blast/heat/fatigue/crush events,
   drops integrity by energy over capacity, cracks nearest cells
-  and detaches them when critical. `debris_spawn` creates real
-  cube nodes from detached cells; `debris_budget_report` audits
+  and detaches them when critical. `debris_spawn` turns detached
+  cells' shard nodes into debris; `debris_budget_report` audits
   volume conservation, `debris_settle` lands pieces ballistically,
   coverage/velocity/stability reports judge spread, speed and
   rest. `support_link_add` builds the load graph;

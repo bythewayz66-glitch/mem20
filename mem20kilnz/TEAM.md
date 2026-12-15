@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **1273 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **1274 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -420,6 +420,8 @@ sequencer. 31 new own-design ops; 562 → 593, AI-only 292 → 323,
 V1 no-verb count stays 42. Measured in `tests/test_v5_protocol.py`.
 See the v5 slice 3 section in `TODO.md`.
 
+Fracture shards (v7 slice 2, real solvers): fracture stops being a stated partition — `fracture_generate` clips the target's real mesh by power-diagram (weighted Voronoi) bisector half-spaces, capping cuts, producing shard mesh nodes whose measured volumes sum to the target volume; `shard_report` audits conservation; debris from detached cells is the shard geometry (cube fallback labelled, copied bodies only); `fracture_refine` re-cuts. Material seed weights keep glass uneven/metal even. 1 new own-design op; 1273 → 1274, AI-only 1003 → 1004, V1 stays 42. FractureCell/DebrisPiece layout changed — clean rebuild on deploy. Measured in `tests/test_v7_shards.py`. See the v7 slice 2 section in `TODO.md`.
+
 Daylight raycast (v7 slice 1, real solvers): daylight stops being a stated proxy — `daylight_report` (renamed from `daylight_proxy_report`) multiplies glazed/floor ratio by a raycast visible-sky fraction per opening (cosine-weighted hemisphere vs real scene triangles, own shell excluded, main blocker named in `sky_visibility_report`); `direct_sun_report` raycasts sun occlusion every 15 solar minutes; `sun_path_report` states the astronomical model (declination + hour angle, solar time). Ventilation remains a labelled proxy. 3 new own-design ops; 1270 → 1273, AI-only 1000 → 1003, V1 stays 42. No Scene layout change. Measured in `tests/test_v7_daylight.py`. See the v7 slice 1 section in `TODO.md`.
 
 Delivery & accessibility (v6 slice 10, the last mile): platform budgets over a stated byte model, manifest checksum currency, licence/attribution obligations, filesystem-safe names, scale plausibility, alt-text coverage, colour-vision confusability, WCAG contrast and motion flash proxy, with repairs carrying before/after numbers. 44 new own-design ops; 1226 → 1270, AI-only 956 → 1000, V1 no-verb count stays 42. Measured in `tests/test_v6_delivery.py`. See the v6 slice 10 section in `TODO.md`.
@@ -506,10 +508,10 @@ repair pass. 34 new own-design ops; 1056 → 1090, AI-only
 Destruction & dynamics quality (v6 slice 4): declared material
 bodies (glass/ceramic/ice/stone/concrete/wood/metal, stated
 toughness/density/cell-spread model) bound to target nodes,
-seeded fracture partitions (volume fractions sum to 1; not
-boolean-cut shards) graded against the material, damage events
+seeded fracture cells (real shard meshes since v7 slice 2)
+graded against the material, damage events
 dropping integrity by energy over capacity with nearest cells
-cracked/detached, real debris cube nodes with volume-conservation
+cracked/detached, shard debris nodes with volume-conservation
 audit and ballistic settle, support load graph with unsupported
 bodies named, collapse sequencing (supporters first) with
 violations named and prediction by integrity minus load stress,

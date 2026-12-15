@@ -185,12 +185,301 @@ json body_summary(const DestructionBody& b) {
             {"collapsed", b.collapsed},
             {"collapse_order", b.collapse_order},
             {"cells", static_cast<int>(b.cells.size())},
+            {"shards", [&] {
+                 int n = 0;
+                 for (const auto& c : b.cells)
+                     if (!c.shard_node.empty()) ++n;
+                 return n;
+             }()},
             {"cracked_frac", frac_in_state(b, "cracked")},
             {"detached_frac", frac_in_state(b, "detached")},
             {"debris_pieces", static_cast<int>(b.debris.size())},
             {"debris_volume", debris_volume(b)},
             {"supports", b.supports},
             {"damage_events", static_cast<int>(b.events.size())}};
+}
+
+
+// --- v7 slice 2: real fracture shards ---------------------------------------
+// Power-diagram (weighted Voronoi) clipping of the target's real
+// mesh. Cell i is {x : |x-si|^2 - wi <= |x-sj|^2 - wj for all j},
+// a convex region bounded by bisector half-spaces; the shard is
+// the target mesh clipped by every half-space, cap faces chained
+// from the cut segments. Volumes are measured by the divergence
+// theorem on the clipped geometry, so shard volumes sum to the
+// target mesh volume by construction (up to float error), for
+// convex and non-convex targets alike. A seed whose region does
+// not intersect the mesh produces no shard and is dropped, named
+// in the generate report. Winding-inconsistent input meshes give
+// signed-volume error; that is measured and reported, not hidden.
+
+struct DVec {
+    double x = 0, y = 0, z = 0;
+    DVec operator+(DVec o) const { return {x + o.x, y + o.y, z + o.z}; }
+    DVec operator-(DVec o) const { return {x - o.x, y - o.y, z - o.z}; }
+    DVec operator*(double s) const { return {x * s, y * s, z * s}; }
+};
+double ddot(DVec a, DVec b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+DVec dcross(DVec a, DVec b) {
+    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z,
+            a.x * b.y - a.y * b.x};
+}
+DVec dvec(Vec3 v) { return {v.x, v.y, v.z}; }
+Vec3 vec3(DVec v) {
+    return {static_cast<float>(v.x), static_cast<float>(v.y),
+            static_cast<float>(v.z)};
+}
+using Poly = std::vector<DVec>;
+
+// Signed volume and centroid of a polygon soup (fan tetrahedra).
+double polys_volume(const std::vector<Poly>& polys, DVec* centroid) {
+    double vol = 0;
+    DVec moment{0, 0, 0};
+    for (const auto& p : polys) {
+        for (size_t i = 1; i + 1 < p.size(); ++i) {
+            double v = ddot(p[0], dcross(p[i], p[i + 1])) / 6.0;
+            vol += v;
+            moment = moment + (p[0] + p[i] + p[i + 1]) * (v * 0.25);
+        }
+    }
+    if (centroid)
+        *centroid = std::fabs(vol) > 1e-18 ? moment * (1.0 / vol)
+                                           : DVec{0, 0, 0};
+    return vol;
+}
+
+// Clip a polygon soup by half-space n.x <= d, capping the cut.
+// Cap segments from every clipped face are chained into loops
+// (a non-convex target can produce several) and each loop becomes
+// one planar cap face oriented along +n.
+std::vector<Poly> clip_polys(const std::vector<Poly>& in, DVec n, double d) {
+    std::vector<Poly> out;
+    std::vector<std::pair<DVec, DVec>> cap_segs;
+    for (const auto& poly : in) {
+        Poly kept;
+        const size_t m = poly.size();
+        for (size_t i = 0; i < m; ++i) {
+            DVec a = poly[i], b = poly[(i + 1) % m];
+            double da = ddot(n, a) - d, db = ddot(n, b) - d;
+            bool ain = da <= 1e-12, bin = db <= 1e-12;
+            if (ain) kept.push_back(a);
+            if (ain != bin) {
+                double t = da / (da - db);
+                kept.push_back(a + (b - a) * t);
+            }
+        }
+        bool any_kept = kept.size() >= 2;
+        if (kept.size() >= 3) out.push_back(std::move(kept));
+        // Cut segment where this face crosses the plane.
+        if (any_kept) {
+            // Recompute crossings directly for exact segment ends.
+            std::vector<DVec> cross_pts;
+            for (size_t i = 0; i < m; ++i) {
+                DVec a = poly[i], b = poly[(i + 1) % m];
+                double da = ddot(n, a) - d, db = ddot(n, b) - d;
+                if ((da <= 1e-12) != (db <= 1e-12)) {
+                    double t = da / (da - db);
+                    cross_pts.push_back(a + (b - a) * t);
+                }
+            }
+            if (cross_pts.size() == 2 &&
+                ddot(cross_pts[0] - cross_pts[1],
+                     cross_pts[0] - cross_pts[1]) > 1e-24)
+                cap_segs.emplace_back(cross_pts[0], cross_pts[1]);
+        }
+    }
+    if (cap_segs.empty()) return out;
+    // Chain segments into loops by quantized endpoints.
+    auto key = [](DVec v) {
+        return std::to_string(std::llround(v.x * 1e7)) + "," +
+               std::to_string(std::llround(v.y * 1e7)) + "," +
+               std::to_string(std::llround(v.z * 1e7));
+    };
+    std::map<std::string, std::vector<int>> by_point;
+    for (int i = 0; i < static_cast<int>(cap_segs.size()); ++i) {
+        by_point[key(cap_segs[static_cast<size_t>(i)].first)].push_back(i);
+        by_point[key(cap_segs[static_cast<size_t>(i)].second)].push_back(i);
+    }
+    std::vector<bool> used(cap_segs.size(), false);
+    for (size_t start = 0; start < cap_segs.size(); ++start) {
+        if (used[start]) continue;
+        std::vector<DVec> loop;
+        int cur = static_cast<int>(start);
+        DVec from = cap_segs[start].first;
+        while (cur >= 0 && !used[static_cast<size_t>(cur)]) {
+            used[static_cast<size_t>(cur)] = true;
+            const auto& seg = cap_segs[static_cast<size_t>(cur)];
+            DVec to = key(seg.first) == key(from) ? seg.second : seg.first;
+            loop.push_back(from);
+            from = to;
+            int next = -1;
+            for (int cand : by_point[key(from)])
+                if (!used[static_cast<size_t>(cand)]) { next = cand; break; }
+            cur = next;
+        }
+        if (loop.size() < 3) continue;
+        // Orient cap along +n (outward from the kept region).
+        DVec newell{0, 0, 0};
+        for (size_t i = 0; i < loop.size(); ++i)
+            newell = newell + dcross(loop[i], loop[(i + 1) % loop.size()]);
+        if (ddot(newell, n) < 0)
+            std::reverse(loop.begin(), loop.end());
+        out.push_back(std::move(loop));
+    }
+    return out;
+}
+
+// Target mesh as world-space polygons. False + err when the target
+// node/mesh is missing or has no faces: shards are real geometry
+// or an honest refusal, never a bounding-box stand-in.
+bool target_polys(const Scene& s, const DestructionBody& b,
+                  std::vector<Poly>& polys, double& signed_volume,
+                  std::string& err) {
+    int idx = s.find_node(b.target);
+    if (idx < 0) {
+        err = "target node '" + b.target +
+              "' does not exist; fracture needs real geometry to cut";
+        return false;
+    }
+    const Node& node = s.nodes[static_cast<size_t>(idx)];
+    if (node.mesh < 0 || node.mesh >= static_cast<int>(s.meshes.size())) {
+        err = "target node '" + b.target +
+              "' has no mesh; fracture needs real geometry to cut";
+        return false;
+    }
+    const Mesh& mesh = s.meshes[static_cast<size_t>(node.mesh)];
+    if (mesh.positions.empty() || mesh.faces.empty()) {
+        err = "target mesh '" + mesh.name + "' is empty";
+        return false;
+    }
+    Mat4 world = s.world_matrix(idx);
+    std::vector<DVec> pts;
+    pts.reserve(mesh.positions.size());
+    for (Vec3 p : mesh.positions) pts.push_back(dvec(transform_point(world, p)));
+    polys.clear();
+    for (const auto& f : mesh.faces) {
+        if (f.v.size() < 3) continue;
+        Poly poly;
+        bool valid = true;
+        for (uint32_t vi : f.v) {
+            if (vi >= pts.size()) { valid = false; break; }
+            poly.push_back(pts[vi]);
+        }
+        if (valid) polys.push_back(std::move(poly));
+    }
+    if (polys.empty()) {
+        err = "target mesh '" + mesh.name + "' has no valid faces";
+        return false;
+    }
+    signed_volume = polys_volume(polys, nullptr);
+    return true;
+}
+
+void remove_shard_nodes(Scene& s, DestructionBody& b) {
+    for (auto& c : b.cells) {
+        if (!c.shard_node.empty()) {
+            int idx = s.find_node(c.shard_node);
+            if (idx >= 0) s.remove_node_at(idx);
+            c.shard_node.clear();
+        }
+    }
+}
+
+// Cut shards for every cell from its seed/weight, replacing any
+// existing shard nodes. Cells whose region misses the mesh are
+// dropped from b.cells (count returned via dropped). Sets each
+// kept cell's measured shard_volume/faces/centroid/volume_frac
+// and b.volume to the summed shard volume, so debris volume
+// conservation is exact against measured geometry.
+bool build_shards(Scene& s, DestructionBody& b, int& dropped,
+                  double& target_volume, std::string& err) {
+    std::vector<Poly> polys;
+    double signed_vol = 0;
+    if (!target_polys(s, b, polys, signed_vol, err)) return false;
+    target_volume = std::fabs(signed_vol);
+    if (target_volume <= 1e-15) {
+        err = "target mesh volume is ~0 (open or degenerate mesh); "
+              "shards need a closed solid";
+        return false;
+    }
+    const Node* target_node = s.node_by_name(b.target);
+    int material = target_node ? target_node->material : -1;
+    remove_shard_nodes(s, b);
+    std::vector<FractureCell> kept;
+    double total = 0;
+    dropped = 0;
+    const int n = static_cast<int>(b.cells.size());
+    for (int i = 0; i < n; ++i) {
+        const FractureCell& cell = b.cells[static_cast<size_t>(i)];
+        DVec si = dvec(cell.seed);
+        std::vector<Poly> shard = polys;
+        for (int j = 0; j < n && !shard.empty(); ++j) {
+            if (j == i) continue;
+            const FractureCell& other = b.cells[static_cast<size_t>(j)];
+            DVec sj = dvec(other.seed);
+            DVec nrm = (sj - si) * 2.0;
+            if (ddot(nrm, nrm) < 1e-24) continue;  // coincident seeds
+            double d = ddot(sj, sj) - ddot(si, si) + cell.weight -
+                       other.weight;
+            shard = clip_polys(shard, nrm, d);
+        }
+        DVec centroid;
+        double vol = std::fabs(polys_volume(shard, &centroid));
+        if (shard.empty() || vol <= target_volume * 1e-12) {
+            ++dropped;
+            continue;
+        }
+        FractureCell out_cell = cell;
+        out_cell.center = vec3(centroid);
+        out_cell.shard_volume = vol;
+        out_cell.shard_faces = static_cast<int>(shard.size());
+        // Real shard mesh node, world-space geometry baked in.
+        Mesh mesh;
+        mesh.name = b.name + "_shard_mesh_" + std::to_string(kept.size());
+        std::map<std::string, uint32_t> vert_index;
+        auto key = [](DVec v) {
+            return std::to_string(std::llround(v.x * 1e7)) + "," +
+                   std::to_string(std::llround(v.y * 1e7)) + "," +
+                   std::to_string(std::llround(v.z * 1e7));
+        };
+        for (const auto& poly : shard) {
+            Face face;
+            for (DVec p : poly) {
+                std::string k = key(p);
+                auto it = vert_index.find(k);
+                uint32_t vi;
+                if (it == vert_index.end()) {
+                    vi = static_cast<uint32_t>(mesh.positions.size());
+                    vert_index[k] = vi;
+                    mesh.positions.push_back(vec3(p));
+                } else {
+                    vi = it->second;
+                }
+                if (face.v.empty() || face.v.back() != vi)
+                    face.v.push_back(vi);
+            }
+            if (face.v.size() >= 3) mesh.faces.push_back(std::move(face));
+        }
+        s.meshes.push_back(std::move(mesh));
+        Node node;
+        node.name = s.unique_name(b.name + "_shard_" +
+                                  std::to_string(kept.size()));
+        node.type = NodeType::Mesh;
+        node.mesh = static_cast<int>(s.meshes.size()) - 1;
+        node.material = material;
+        out_cell.shard_node = node.name;
+        s.add_node(node);
+        total += vol;
+        kept.push_back(std::move(out_cell));
+    }
+    if (kept.empty()) {
+        err = "no seed region intersected the target mesh";
+        return false;
+    }
+    for (auto& c : kept) c.volume_frac = c.shard_volume / total;
+    b.cells = std::move(kept);
+    b.volume = total;
+    return true;
 }
 
 // Support-graph helpers. supports lists bodies holding this one up.
@@ -252,15 +541,26 @@ json sequence_violations(const Scene& s) {
     return out;
 }
 
+// Debris cleanup: cube pieces are removed; shard pieces are the
+// cell's own geometry, so they return home (translation zero —
+// shard geometry is baked in world space) instead of vanishing.
 void remove_debris_nodes(Scene& s, DestructionBody& b) {
     for (const auto& d : b.debris) {
-        int idx = s.find_node(d.node);
-        if (idx >= 0) s.remove_node_at(idx);
+        Node* n = s.node_by_name(d.node);
+        if (!n) continue;
+        if (d.geometry == "shard") {
+            n->translation = Vec3{0, 0, 0};
+        } else {
+            int idx = s.find_node(d.node);
+            if (idx >= 0) s.remove_node_at(idx);
+        }
     }
 }
 
 // Spawn debris for detached cells that have none yet. Returns the
-// number spawned. Pieces are real cube nodes sized by volume.
+// number spawned. A cell with shard geometry contributes its
+// shard node (measured volume); a cell without (copied body)
+// falls back to a cube sized by volume, labelled as such.
 int spawn_missing_debris(Scene& s, DestructionBody& b, double speed) {
     std::set<int> covered;
     for (const auto& d : b.debris) covered.insert(d.cell);
@@ -271,22 +571,30 @@ int spawn_missing_debris(Scene& s, DestructionBody& b, double speed) {
         const FractureCell& c = b.cells[static_cast<size_t>(i)];
         if (c.state != "detached" || covered.count(i)) continue;
         double vol = c.volume_frac * b.volume;
-        float edge = static_cast<float>(std::cbrt(std::max(vol, 1e-9)));
-        Mesh mesh = make_primitive(PrimType::Cube,
-                                   Vec3{edge, edge, edge}, 1);
-        mesh.name = b.name + "_debris_mesh_" + std::to_string(i);
-        s.meshes.push_back(std::move(mesh));
         Node n;
-        n.name = s.unique_name(b.name + "_debris_" + std::to_string(i));
-        n.type = NodeType::Mesh;
-        n.mesh = static_cast<int>(s.meshes.size()) - 1;
-        n.translation = c.center;
+        std::string geometry = "cube";
+        if (!c.shard_node.empty() && s.find_node(c.shard_node) >= 0) {
+            geometry = "shard";
+            vol = c.shard_volume;
+            n = *s.node_by_name(c.shard_node);
+        } else {
+            float edge = static_cast<float>(std::cbrt(std::max(vol, 1e-9)));
+            Mesh mesh = make_primitive(PrimType::Cube,
+                                       Vec3{edge, edge, edge}, 1);
+            mesh.name = b.name + "_debris_mesh_" + std::to_string(i);
+            s.meshes.push_back(std::move(mesh));
+            n.name = s.unique_name(b.name + "_debris_" + std::to_string(i));
+            n.type = NodeType::Mesh;
+            n.mesh = static_cast<int>(s.meshes.size()) - 1;
+            n.translation = c.center;
+        }
         Vec3 out = c.center - centre;
         double len = vec_length(out);
         Vec3 dir = len > 1e-6 ? out / static_cast<float>(len)
                               : Vec3{0, 1, 0};
         DebrisPiece d;
         d.node = n.name;
+        d.geometry = geometry;
         d.volume = vol;
         d.velocity = Vec3{dir.x * static_cast<float>(speed),
                           std::fabs(dir.y) * static_cast<float>(speed) +
@@ -295,21 +603,36 @@ int spawn_missing_debris(Scene& s, DestructionBody& b, double speed) {
         d.rest = c.center;
         d.settled = false;
         d.cell = i;
-        s.add_node(n);
+        if (geometry == "cube") s.add_node(n);
         b.debris.push_back(d);
         ++spawned;
     }
     return spawned;
 }
 
-// Analytic ballistic settle to y = half-edge. Returns pieces settled.
+// Analytic ballistic settle: centroid lands at half the piece's
+// measured height (shard bbox height, cube edge). Returns pieces
+// settled. The node moves by the centroid delta, which works for
+// world-baked shard geometry and centred cubes alike.
 int settle_debris(Scene& s, DestructionBody& b, double gravity) {
     int settled = 0;
     for (auto& d : b.debris) {
         if (d.settled) continue;
         Node* n = s.node_by_name(d.node);
-        Vec3 p = n ? n->translation : d.rest;
+        Vec3 p = d.rest;
         double half = 0.5 * std::cbrt(std::max(d.volume, 1e-9));
+        if (d.geometry == "shard" && n && n->mesh >= 0 &&
+            n->mesh < static_cast<int>(s.meshes.size())) {
+            const Mesh& m = s.meshes[static_cast<size_t>(n->mesh)];
+            if (!m.positions.empty()) {
+                float lo = m.positions[0].y, hi = lo;
+                for (Vec3 q : m.positions) {
+                    lo = std::min(lo, q.y);
+                    hi = std::max(hi, q.y);
+                }
+                half = 0.5 * static_cast<double>(hi - lo);
+            }
+        }
         double drop = std::max(0.0, static_cast<double>(p.y) - half);
         double vy = d.velocity.y;
         double t = (vy + std::sqrt(vy * vy + 2.0 * gravity * drop)) / gravity;
@@ -318,7 +641,7 @@ int settle_debris(Scene& s, DestructionBody& b, double gravity) {
                       p.z + d.velocity.z * static_cast<float>(t)};
         d.velocity = Vec3{0, 0, 0};
         d.settled = true;
-        if (n) n->translation = d.rest;
+        if (n) n->translation = n->translation + (d.rest - p);
         ++settled;
     }
     return settled;
@@ -353,6 +676,10 @@ json audit_issues(const Scene& s, const DestructionBody& b) {
         issues.push_back({{"issue", "implausible_debris_speed"},
                           {"max_speed", max_speed},
                           {"cap", 30.0}});
+    for (const auto& c : b.cells)
+        if (!c.shard_node.empty() && s.find_node(c.shard_node) < 0)
+            issues.push_back({{"issue", "shard_node_missing"},
+                              {"node", c.shard_node}});
     std::set<std::string> seen;
     if (!reaches_ground(s, b, seen))
         issues.push_back({{"issue", "no_load_path_to_ground"}});
@@ -377,11 +704,17 @@ json destruction_bodies_to_json(const std::vector<DestructionBody>& bodies) {
         json cells = json::array();
         for (const auto& c : b.cells)
             cells.push_back({{"center", vec3_json(c.center)},
+                             {"seed", vec3_json(c.seed)},
+                             {"weight", c.weight},
                              {"volume_frac", c.volume_frac},
+                             {"shard_volume", c.shard_volume},
+                             {"shard_faces", c.shard_faces},
+                             {"shard_node", c.shard_node},
                              {"state", c.state}});
         json debris = json::array();
         for (const auto& d : b.debris)
             debris.push_back({{"node", d.node},
+                              {"geometry", d.geometry},
                               {"volume", d.volume},
                               {"velocity", vec3_json(d.velocity)},
                               {"rest", vec3_json(d.rest)},
@@ -435,7 +768,12 @@ void destruction_bodies_from_json(const json& j,
             for (const auto& c : e["cells"]) {
                 FractureCell cell;
                 cell.center = vec3_of(c, "center", Vec3{0, 0, 0});
+                cell.seed = vec3_of(c, "seed", cell.center);
+                cell.weight = c.value("weight", 0.0);
                 cell.volume_frac = c.value("volume_frac", 0.0);
+                cell.shard_volume = c.value("shard_volume", 0.0);
+                cell.shard_faces = c.value("shard_faces", 0);
+                cell.shard_node = c.value("shard_node", "");
                 cell.state = c.value("state", "intact");
                 b.cells.push_back(cell);
             }
@@ -443,6 +781,7 @@ void destruction_bodies_from_json(const json& j,
             for (const auto& d : e["debris"]) {
                 DebrisPiece piece;
                 piece.node = d.value("node", "");
+                piece.geometry = d.value("geometry", "cube");
                 piece.volume = d.value("volume", 0.0);
                 piece.velocity = vec3_of(d, "velocity", Vec3{0, 0, 0});
                 piece.rest = vec3_of(d, "rest", Vec3{0, 0, 0});
@@ -522,8 +861,65 @@ DestructionResult fracture_pattern_report_op(Scene& s, const json& op) {
                {"intact", count_in_state(*b, "intact")},
                {"cracked", count_in_state(*b, "cracked")},
                {"detached", count_in_state(*b, "detached")},
-               {"model", "seeded partition of bounding volume; "
-                         "material constants are a stated model"}});
+               {"shards", [&] {
+                    int n = 0;
+                    for (const auto& c : b->cells)
+                        if (!c.shard_node.empty()) ++n;
+                    return n;
+                }()},
+               {"model", "power-diagram shards cut from the real "
+                         "target mesh; measured volumes; material "
+                         "constants are a stated model"}});
+}
+
+
+DestructionResult shard_report_op(Scene& s, const json& op) {
+    std::string err;
+    DestructionBody* b = find_body(s, op, err);
+    if (!b) return fail(err);
+    if (b->cells.empty())
+        return fail("body '" + b->name +
+                    "' has no fracture cells; run fracture_generate first");
+    int shards = 0, missing = 0, faces = 0, shard_debris = 0, cube_debris = 0;
+    double sum = 0, largest = 0, smallest = 1e30;
+    for (const auto& c : b->cells) {
+        if (c.shard_node.empty()) continue;
+        ++shards;
+        if (s.find_node(c.shard_node) < 0) ++missing;
+        faces += c.shard_faces;
+        sum += c.shard_volume;
+        largest = std::max(largest, c.shard_volume);
+        smallest = std::min(smallest, c.shard_volume);
+    }
+    for (const auto& d : b->debris)
+        (d.geometry == "shard" ? shard_debris : cube_debris)++;
+    std::vector<Poly> polys;
+    double signed_vol = 0;
+    std::string terr;
+    bool have_target = target_polys(s, *b, polys, signed_vol, terr);
+    double target_volume = have_target ? std::fabs(signed_vol) : 0;
+    json data = {{"body", b->name},
+                 {"material", b->material},
+                 {"cells", static_cast<int>(b->cells.size())},
+                 {"shards", shards},
+                 {"shard_nodes_missing", missing},
+                 {"shard_faces_total", faces},
+                 {"shard_volume_sum", sum},
+                 {"target_mesh_volume", target_volume},
+                 {"target_measurable", have_target},
+                 {"largest_shard_volume", shards ? largest : 0.0},
+                 {"smallest_shard_volume", shards ? smallest : 0.0},
+                 {"mean_shard_volume",
+                  shards ? sum / static_cast<double>(shards) : 0.0},
+                 {"debris_shard_pieces", shard_debris},
+                 {"debris_cube_pieces", cube_debris},
+                 {"model", "power-diagram clipping of the real target "
+                           "mesh; volumes measured by divergence "
+                           "theorem; convex target -> convex shards"}};
+    if (have_target && target_volume > 0)
+        data["conservation_error_frac"] =
+            std::fabs(sum - target_volume) / target_volume;
+    return ok(data);
 }
 
 DestructionResult damage_state_report_op(Scene& s, const json& op) {
@@ -925,6 +1321,7 @@ DestructionResult destruction_body_remove_op(Scene& s, const json& op) {
     if (!b) return fail(err);
     std::string name = b->name;
     remove_debris_nodes(s, *b);
+    remove_shard_nodes(s, *b);
     s.destruction_bodies.erase(
         std::remove_if(s.destruction_bodies.begin(),
                        s.destruction_bodies.end(),
@@ -947,6 +1344,7 @@ DestructionResult destruction_body_copy_op(Scene& s, const json& op) {
     // Debris nodes belong to the original; the copy starts with the
     // same cells/events but no debris pieces of its own.
     copy.debris.clear();
+    for (auto& c : copy.cells) c.shard_node.clear();
     copy.collapse_order = -1;
     s.destruction_bodies.push_back(copy);
     return ok(body_summary(s.destruction_bodies.back()));
@@ -965,38 +1363,63 @@ DestructionResult fracture_generate_op(Scene& s, const json& op) {
     if (cells < 2 || cells > 512)
         return fail("cells must be in [2,512]");
     int seed = static_cast<int>(num(op, "seed", b->seed));
+    // Refuse before touching state when there is no real mesh.
+    std::vector<Poly> probe;
+    double probe_vol = 0;
+    if (!target_polys(s, *b, probe, probe_vol, err)) return fail(err);
     b->seed = seed;
     remove_debris_nodes(s, *b);
     b->debris.clear();
     Vec3 centre, size;
     target_bounds(s, *b, centre, size);
     Rng rng(seed);
-    // Weight exponent from the material's spread target: higher CV
-    // target -> more uneven weights.
+    // Seed weights from the material's spread target: higher CV
+    // target -> more uneven power-diagram weights -> more uneven
+    // measured shard volumes.
     double exponent = m ? 1.0 + m->cell_cv_target * 2.0 : 2.0;
     std::vector<double> weights;
-    double total = 0;
-    b->cells.clear();
+    double total_w = 0;
+    std::vector<FractureCell> fresh;
     for (int i = 0; i < cells; ++i) {
         FractureCell c;
-        c.center = Vec3{centre.x + (static_cast<float>(rng.next()) - 0.5f) *
-                                        size.x,
-                        centre.y + (static_cast<float>(rng.next()) - 0.5f) *
-                                        size.y,
-                        centre.z + (static_cast<float>(rng.next()) - 0.5f) *
-                                        size.z};
+        c.seed = Vec3{centre.x + (static_cast<float>(rng.next()) - 0.5f) *
+                                     size.x,
+                      centre.y + (static_cast<float>(rng.next()) - 0.5f) *
+                                     size.y,
+                      centre.z + (static_cast<float>(rng.next()) - 0.5f) *
+                                     size.z};
+        c.center = c.seed;
         double w = std::pow(0.05 + rng.next(), exponent);
         weights.push_back(w);
-        total += w;
-        b->cells.push_back(c);
+        total_w += w;
+        fresh.push_back(c);
     }
+    double mean_w = total_w / static_cast<double>(cells);
+    double bbox_vol = static_cast<double>(size.x) * size.y * size.z;
+    double weight_scale =
+        std::pow(bbox_vol / static_cast<double>(cells), 2.0 / 3.0) * 0.18;
     for (int i = 0; i < cells; ++i)
-        b->cells[static_cast<size_t>(i)].volume_frac =
-            weights[static_cast<size_t>(i)] / total;
+        fresh[static_cast<size_t>(i)].weight =
+            std::tanh(weights[static_cast<size_t>(i)] / mean_w - 1.0) *
+            weight_scale;
+    remove_shard_nodes(s, *b);
+    b->cells = std::move(fresh);
+    int dropped = 0;
+    double target_volume = 0;
+    if (!build_shards(s, *b, dropped, target_volume, err))
+        return fail(err);
     json report = fracture_pattern_report_op(s, op).data;
     report["energy"] = energy;
     report["seed"] = seed;
-    return ok(report, "generated fracture partition for " + b->name);
+    report["cells_requested"] = cells;
+    report["seeds_dropped"] = dropped;
+    report["target_mesh_volume"] = target_volume;
+    report["shard_volume_sum"] = b->volume;
+    report["conservation_error_frac"] =
+        target_volume > 0
+            ? std::fabs(b->volume - target_volume) / target_volume
+            : 0.0;
+    return ok(report, "cut fracture shards for " + b->name);
 }
 
 DestructionResult fracture_refine_op(Scene& s, const json& op) {
@@ -1007,25 +1430,53 @@ DestructionResult fracture_refine_op(Scene& s, const json& op) {
         return fail("body '" + b->name + "' has no fracture cells to refine");
     int splits = static_cast<int>(num(op, "splits", 1));
     if (splits < 1 || splits > 64) return fail("splits must be in [1,64]");
+    if (static_cast<int>(b->cells.size()) + splits > 512)
+        return fail("refine would exceed 512 cells");
+    std::vector<Poly> probe;
+    double probe_vol = 0;
+    if (!target_polys(s, *b, probe, probe_vol, err)) return fail(err);
     int before = static_cast<int>(b->cells.size());
+    // Re-cutting invalidates debris pieces; they return home /
+    // are removed and must be re-spawned. Named in the report.
+    int debris_cleared = static_cast<int>(b->debris.size());
+    remove_debris_nodes(s, *b);
+    b->debris.clear();
+    Rng rng(b->seed + before);
     for (int k = 0; k < splits; ++k) {
         int largest = 0;
         for (int i = 1; i < static_cast<int>(b->cells.size()); ++i)
-            if (b->cells[static_cast<size_t>(i)].volume_frac >
-                b->cells[static_cast<size_t>(largest)].volume_frac)
+            if (b->cells[static_cast<size_t>(i)].shard_volume >
+                b->cells[static_cast<size_t>(largest)].shard_volume)
                 largest = i;
         FractureCell& c = b->cells[static_cast<size_t>(largest)];
         FractureCell half = c;
-        double offset = 0.25 * std::cbrt(c.volume_frac * b->volume);
-        c.center.x -= static_cast<float>(offset);
-        half.center.x += static_cast<float>(offset);
-        c.volume_frac *= 0.5;
-        half.volume_frac = c.volume_frac;
+        double offset = 0.25 * std::cbrt(std::max(c.shard_volume, 1e-12));
+        Vec3 dir{static_cast<float>(rng.next() - 0.5),
+                 static_cast<float>(rng.next() - 0.5),
+                 static_cast<float>(rng.next() - 0.5)};
+        double len = vec_length(dir);
+        if (len < 1e-6) dir = Vec3{1, 0, 0};
+        else dir = dir / static_cast<float>(len);
+        c.seed = c.seed - dir * static_cast<float>(offset);
+        half.seed = half.seed + dir * static_cast<float>(offset);
+        half.shard_node.clear();
         b->cells.push_back(half);
     }
+    int dropped = 0;
+    double target_volume = 0;
+    if (!build_shards(s, *b, dropped, target_volume, err))
+        return fail(err);
     return ok({{"body", b->name},
                {"cells_before", before},
-               {"cells_after", static_cast<int>(b->cells.size())}});
+               {"cells_after", static_cast<int>(b->cells.size())},
+               {"seeds_dropped", dropped},
+               {"debris_cleared", debris_cleared},
+               {"target_mesh_volume", target_volume},
+               {"shard_volume_sum", b->volume},
+               {"conservation_error_frac",
+                target_volume > 0
+                    ? std::fabs(b->volume - target_volume) / target_volume
+                    : 0.0}});
 }
 
 DestructionResult damage_apply_op(Scene& s, const json& op) {
@@ -1130,8 +1581,16 @@ DestructionResult debris_prune_op(Scene& s, const json& op) {
             if (b->debris[static_cast<size_t>(i)].volume <
                 b->debris[static_cast<size_t>(smallest)].volume)
                 smallest = i;
-        int idx = s.find_node(b->debris[static_cast<size_t>(smallest)].node);
+        const DebrisPiece& victim =
+            b->debris[static_cast<size_t>(smallest)];
+        int idx = s.find_node(victim.node);
         if (idx >= 0) s.remove_node_at(idx);
+        // Pruned shard geometry is gone for good; clear the cell's
+        // reference so reports do not claim a missing node, and a
+        // later re-spawn honestly falls back to a labelled cube.
+        if (victim.geometry == "shard" && victim.cell >= 0 &&
+            victim.cell < static_cast<int>(b->cells.size()))
+            b->cells[static_cast<size_t>(victim.cell)].shard_node.clear();
         b->debris.erase(b->debris.begin() + smallest);
     }
     return ok({{"body", b->name},
@@ -1298,6 +1757,9 @@ DestructionResult fracture_repair_op(Scene& s, const json& op) {
     for (const auto& d : b->debris) {
         if (still_detached.count(d.cell)) {
             keep.push_back(d);
+        } else if (d.geometry == "shard") {
+            Node* n = s.node_by_name(d.node);
+            if (n) n->translation = Vec3{0, 0, 0};
         } else {
             int idx = s.find_node(d.node);
             if (idx >= 0) s.remove_node_at(idx);

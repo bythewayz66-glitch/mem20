@@ -3171,6 +3171,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "tide_report" ||
         kind == "water_volume_report" ||
         kind == "ripple_report" ||
+        kind == "water_sim_report" ||
         kind == "water_audit" ||
         kind == "water_gate") {
         mutates = false;
@@ -3189,6 +3190,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "foam_repair" ||
         kind == "flow_repair" ||
         kind == "water_calm" ||
+        kind == "water_sim_step" ||
         kind == "water_repair_pass") {
         mutates = true;
     }
@@ -3250,6 +3252,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "tide_report" ||
         kind == "water_volume_report" ||
         kind == "ripple_report" ||
+        kind == "water_sim_report" ||
         kind == "water_audit" ||
         kind == "water_gate" ||
         kind == "water_body_declare" ||
@@ -3267,6 +3270,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "foam_repair" ||
         kind == "flow_repair" ||
         kind == "water_calm" ||
+        kind == "water_sim_step" ||
         kind == "water_repair_pass") {
         WaterResult r;
         if (kind == "water_body_list") r = water_body_list_op(s, op);
@@ -3285,6 +3289,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "tide_report") r = tide_report_op(s, op);
         else if (kind == "water_volume_report") r = water_volume_report_op(s, op);
         else if (kind == "ripple_report") r = ripple_report_op(s, op);
+        else if (kind == "water_sim_report") r = water_sim_report_op(s, op);
         else if (kind == "water_audit") r = water_audit_op(s, op);
         else if (kind == "water_gate") r = water_gate_op(s, op);
         else if (kind == "water_body_declare") r = water_body_declare_op(s, op);
@@ -3302,6 +3307,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "foam_repair") r = foam_repair_op(s, op);
         else if (kind == "flow_repair") r = flow_repair_op(s, op);
         else if (kind == "water_calm") r = water_calm_op(s, op);
+        else if (kind == "water_sim_step") r = water_sim_step_op(s, op);
         else if (kind == "water_repair_pass") r = water_repair_pass_op(s, op);
         return from_water(r);
     }

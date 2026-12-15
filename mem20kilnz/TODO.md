@@ -9780,3 +9780,65 @@ geometry, not cubes.
   8 skipped. Surface: no new MCP tool (shard_report inside
   kilnz_destruction), surface_manifest --write 602/147
   unchanged, catalog updated, Perl SDK --check OK.
+
+## v7 slice 3 — heightfield water (Dec 15, 2026)
+
+- Water stops being a stated steepness model: shallow-water
+  heightfield simulation per body — linearised wave equation
+  on a height + vertical-velocity grid (default ~0.5-unit
+  cells, 41x29 for a 20x14 lake, cap 129x129), celerity
+  sqrt(g*water_depth), semi-implicit Euler with CFL-clamped
+  dt (oversize dt substepped, reported, never integrated
+  unstably), reflecting Neumann banks, stated damping
+  (default 0.15/s). Discrete energy uses forward-difference
+  gradients — the quantity the integrator conserves minus
+  damping. Deterministic: no RNG in the sim.
+- `splash_emit` injects a zero-net-volume crater+rim
+  disturbance; `ripple_emit` injects its ring; both then
+  propagate/reflect/decay in the sim. Surface is a real grid
+  mesh displaced from simulated heights; foam patches are
+  placed on measured steep cells (gradient > 0.07 breaking
+  threshold) first, coverage grows past expectation when the
+  sim is measurably steep (audit accepts measured-justified
+  foam). `water_calm` also damps sim heights/velocities.
+  Reports deepened: surface rms, wave measured breaking,
+  foam steep fraction, flow vertical velocity, volume drift.
+- New ops: `water_sim_step`, `water_sim_report` (36-op family
+  inside existing kilnz_water MCP tool; surface stays
+  602/147). Audit adds sim_breaking_unfoamed and
+  sim_volume_drift issues.
+- Acceptance (tests/test_v7_water_sim.py, 8 tests): lake
+  splash speed 4 -> energy 2.638, max height 0.0793, rms
+  0.00941, max steepness 0.260; 200 CFL steps (14.37 s sim)
+  -> energy 0.435, max height 0.00872, volume drift
+  -7.5e-15; +800 steps -> energy 8.6e-05, drift -1.4e-15.
+  Hard splash speed 12 -> max steepness 0.710, steep
+  fraction 0.0269, foam coverage 0.180 after stepping.
+  Ripple ring propagates and decays; dt=10x CFL substepped
+  >=10, bounded; same sequence replays bit-identical energy/
+  heights; calm cuts sim energy >80%.
+- Honest limits: HEIGHTFIELD only — linearised, no
+  overturning/breaking geometry, no spray, no nonlinear
+  advection, flat bottom at declared mean depth, rectangular
+  banks; damping and splash crater shape are stated models;
+  current/buoyancy/clarity/tide remain stated models;
+  foam patch size/coverage accounting unchanged.
+- Ops 1274 -> 1276 (+2 own-design), AI-only 1004 -> 1006.
+  WaterBody layout changed (sim grid state, serialized) —
+  clean rebuild on deploy. Opset 1:1276:fnv1a:8f6cd1fee4587063.
+  Host note: clean build first failed on missing
+  libassimp-dev after host replacement (azure apt mirror
+  stalled; archive.ubuntu.com private lists worked), then
+  completed 0 warnings; first acceptance pass exposed
+  central-difference energy oscillation (+1.2%) and
+  foam_coverage_off on measured-justified foam — both fixed
+  in-engine (forward-difference discrete energy; audit
+  accepts steep-justified foam), recorded here.
+  Verified Dec 15, 2026: clean rebuild 0 warnings (after
+  libassimp-dev reinstall, above), op sync green at 1276,
+  vision gates green (V1 no-verb 42), doc sync green
+  (1006/1276), P16 PASS 8/8, usage 330 steps 0 failures,
+  full pytest 1744 passed + 1 pin fix (ops_generic
+  1226 -> 1228) re-run green = 1745 passed, 8 skipped.
+  Surface: no new MCP tool, surface_manifest --write
+  602/147 unchanged, --check-docs OK, Perl SDK --check OK.

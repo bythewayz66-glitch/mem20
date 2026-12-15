@@ -4,7 +4,7 @@ fracture_generate cuts the target's real mesh: power-diagram
 (weighted Voronoi) clipping produces shard mesh nodes whose
 measured volumes sum to the target mesh volume. Debris from a
 detached cell is the shard itself, not a cube. One new op,
-shard_report: 1273 -> 1274, AI-only 1003 -> 1004.
+shard_report: 1273 -> 1276, AI-only 1003 -> 1004.
 
 Acceptance: stone wall shards conserve volume; glass breaks into
 more, smaller shards than metal on the same pane; planted damage
@@ -32,7 +32,7 @@ def _body(kiln, name, size, material, seed=7):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1274
+    assert kiln.ping()["ops"] == 1276
     assert "shard_report" in kiln.op_names()
 
 

@@ -24,29 +24,37 @@
 // Model honesty: a water body is DECLARED state — kind, extent,
 // level, wave/flow/tide parameters — with a stated kind model
 // (typical amplitude, wavelength, flow, foam base, clarity,
-// tide range). Generation builds a real surface plane node and
-// foam patch nodes so the scene shows what the numbers say;
-// the surface is a flat plane at the mean level, not a displaced
-// wave mesh, and there is NO fluid simulation: waves are a
-// stated steepness model, flow is an analytic field sampled on
-// a grid, splash droplets are ballistic points, buoyancy is
-// Archimedes on a declared density, clarity is Beer-Lambert
-// attenuation. Unknown kinds/presets refuse by name.
+// tide range). Generation builds a real surface grid node and
+// foam patch nodes so the scene shows what the numbers say.
 //
-// Scene layout changed (water_bodies), serialized in scene
-// JSON; deploy needs a clean rebuild.
+// v7 slice 3 — heightfield water: the surface is now a
+// shallow-water heightfield simulation (linearised wave
+// equation on a grid: height + vertical velocity, celerity
+// sqrt(g*depth), CFL-clamped dt, reflecting Neumann banks,
+// stated damping). Splash/ripple emit inject zero-net-volume
+// disturbances that propagate, reflect and decay measurably;
+// foam placement follows measured gradient/curvature; the
+// surface mesh is displaced from simulated heights. This is
+// a HEIGHTFIELD, not a 3D solver: no overturning waves, no
+// spray, no nonlinear advection. Flow current, buoyancy,
+// clarity and tide remain stated models, labelled as such.
+// Unknown kinds/presets refuse by name.
+//
+// Scene layout changed (water_bodies, sim grid state),
+// serialized in scene JSON; deploy needs a clean rebuild.
 //
 // Read-only: water_body_list, water_body_inspect,
 //   waterline_report, water_surface_report, wave_spectrum_report,
 //   foam_coverage_report, flow_field_report, current_report,
 //   splash_report, buoyancy_report, waterline_contact_report,
 //   shoreline_report, water_clarity_report, tide_report,
-//   water_volume_report, ripple_report, water_audit, water_gate.
+//   water_volume_report, ripple_report, water_sim_report,
+//   water_audit, water_gate.
 // Mutating: water_body_declare, water_body_remove,
 //   water_body_copy, water_surface_generate, water_level_set,
 //   wave_preset_apply, flow_field_set, foam_apply, splash_emit,
 //   ripple_emit, tide_set, waterline_repair, foam_repair,
-//   flow_repair, water_calm, water_repair_pass.
+//   flow_repair, water_calm, water_sim_step, water_repair_pass.
 
 #include "../core/math.hpp"
 
@@ -99,6 +107,15 @@ struct WaterBody {
     std::vector<std::string> foam_nodes;
     std::vector<WaterSplash> splashes;
     std::vector<WaterRipple> ripples;
+    // v7 slice 3 heightfield sim state. sim_h/sim_v are
+    // row-major (nz rows x nx cols) height displacement from
+    // level and vertical velocity. Empty = sim not started.
+    int sim_nx = 0, sim_nz = 0;
+    std::vector<double> sim_h, sim_v;
+    double sim_time = 0;        // simulated seconds elapsed
+    double sim_damping = 0.15;  // 1/s velocity damping (stated)
+    double sim_ref_sum = 0;     // sum(sim_h) reference for drift
+    long sim_steps = 0;
 };
 
 nlohmann::json water_bodies_to_json(const std::vector<WaterBody>& bodies);
@@ -127,6 +144,7 @@ WaterResult water_clarity_report_op(Scene& s, const nlohmann::json& op);
 WaterResult tide_report_op(Scene& s, const nlohmann::json& op);
 WaterResult water_volume_report_op(Scene& s, const nlohmann::json& op);
 WaterResult ripple_report_op(Scene& s, const nlohmann::json& op);
+WaterResult water_sim_report_op(Scene& s, const nlohmann::json& op);
 WaterResult water_audit_op(Scene& s, const nlohmann::json& op);
 WaterResult water_gate_op(Scene& s, const nlohmann::json& op);
 WaterResult water_body_declare_op(Scene& s, const nlohmann::json& op);
@@ -144,6 +162,7 @@ WaterResult waterline_repair_op(Scene& s, const nlohmann::json& op);
 WaterResult foam_repair_op(Scene& s, const nlohmann::json& op);
 WaterResult flow_repair_op(Scene& s, const nlohmann::json& op);
 WaterResult water_calm_op(Scene& s, const nlohmann::json& op);
+WaterResult water_sim_step_op(Scene& s, const nlohmann::json& op);
 WaterResult water_repair_pass_op(Scene& s, const nlohmann::json& op);
 
 }  // namespace kiln

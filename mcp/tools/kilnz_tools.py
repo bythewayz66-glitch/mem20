@@ -699,17 +699,21 @@ class KilnzToolsMixin:
             name="kilnz_water",
             title="Water & Fluids Surface Op",
             description=(
-                "Run one v6 slice 7 water/fluids-surface op "
+                "Run one water/fluids-surface op "
                 "(water_body_declare, water_surface_generate, "
+                "water_sim_step, water_sim_report, "
                 "waterline_report, wave_spectrum_report, "
                 "foam_coverage_report, flow_field_report, "
                 "splash_report, buoyancy_report, water_gate, "
-                "water_repair_pass, and the rest of the 34-op "
+                "water_repair_pass, and the rest of the 36-op "
                 "family) in the kiln engine. Declared water "
-                "bodies judged by waterline, wave steepness, "
-                "foam coverage, flow divergence, splash "
-                "ballistics, buoyancy and tide-vs-bank numbers; "
-                "analytic models, no fluid simulation. "
+                "bodies with a shallow-water heightfield "
+                "simulation (v7 slice 3: CFL dt, reflecting "
+                "banks, measured foam steepness, volume drift "
+                "reported; heightfield only, no overturning) "
+                "judged by waterline, wave steepness, foam "
+                "coverage, flow divergence, splash ballistics, "
+                "buoyancy and tide-vs-bank numbers. "
                 "setup_ops build the scene first; params are "
                 "the op's arguments."
             ),

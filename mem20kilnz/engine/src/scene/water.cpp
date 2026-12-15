@@ -107,6 +107,186 @@ double tide_level_now(const WaterBody& b) {
     return b.level + b.tide_amp * std::sin(b.tide_phase);
 }
 
+
+// --- v7 slice 3: shallow-water heightfield simulation -----------------------
+// Linearised shallow water on a regular grid: h_t = v,
+// v_t = c^2 * laplacian(h) - damping*v, c = sqrt(g*depth).
+// Reflecting (Neumann) banks: edge cells reuse the edge value,
+// so the discrete Laplacian sums to zero and total displaced
+// volume is conserved by construction (drift is reported).
+// Semi-implicit Euler with CFL-clamped dt. Deterministic: no
+// RNG anywhere in the sim. Heightfield only — no overturning.
+bool sim_active(const WaterBody& b) {
+    return b.sim_nx >= 3 && b.sim_nz >= 3 &&
+           b.sim_h.size() ==
+               static_cast<size_t>(b.sim_nx) * static_cast<size_t>(b.sim_nz) &&
+           b.sim_v.size() == b.sim_h.size();
+}
+double sim_dx(const WaterBody& b) {
+    return b.sim_nx > 1 ? b.width / (b.sim_nx - 1) : b.width;
+}
+double sim_dz(const WaterBody& b) {
+    return b.sim_nz > 1 ? b.depth / (b.sim_nz - 1) : b.depth;
+}
+double sim_celerity(const WaterBody& b) {
+    return std::sqrt(kGravity * std::max(0.01, b.water_depth));
+}
+double sim_dt_max(const WaterBody& b) {
+    double idx = 1.0 / std::max(1e-6, sim_dx(b));
+    double idz = 1.0 / std::max(1e-6, sim_dz(b));
+    return 0.9 / (sim_celerity(b) * std::sqrt(idx * idx + idz * idz));
+}
+void ensure_sim(WaterBody& b, int want_nx = 0, int want_nz = 0) {
+    int nx = want_nx > 0
+                 ? want_nx
+                 : static_cast<int>(std::llround(b.width / 0.5)) + 1;
+    int nz = want_nz > 0
+                 ? want_nz
+                 : static_cast<int>(std::llround(b.depth / 0.5)) + 1;
+    nx = std::max(5, std::min(nx, 129));
+    nz = std::max(5, std::min(nz, 129));
+    if (sim_active(b) && b.sim_nx == nx && b.sim_nz == nz) return;
+    if (sim_active(b) && want_nx <= 0 && want_nz <= 0) return;
+    b.sim_nx = nx;
+    b.sim_nz = nz;
+    b.sim_h.assign(static_cast<size_t>(nx) * nz, 0.0);
+    b.sim_v.assign(static_cast<size_t>(nx) * nz, 0.0);
+    b.sim_time = 0;
+    b.sim_steps = 0;
+    b.sim_ref_sum = 0;
+}
+size_t sim_idx(const WaterBody& b, int i, int j) {
+    i = std::max(0, std::min(i, b.sim_nx - 1));
+    j = std::max(0, std::min(j, b.sim_nz - 1));
+    return static_cast<size_t>(j) * b.sim_nx + i;
+}
+double sim_sum_h(const WaterBody& b) {
+    double s = 0;
+    for (double h : b.sim_h) s += h;
+    return s;
+}
+double sim_cell_area(const WaterBody& b) { return sim_dx(b) * sim_dz(b); }
+double sim_volume_drift(const WaterBody& b) {
+    if (!sim_active(b)) return 0;
+    return (sim_sum_h(b) - b.sim_ref_sum) * sim_cell_area(b);
+}
+void sim_gradient(const WaterBody& b, int i, int j, double& gx, double& gz) {
+    gx = (b.sim_h[sim_idx(b, i + 1, j)] - b.sim_h[sim_idx(b, i - 1, j)]) /
+         (2 * sim_dx(b));
+    gz = (b.sim_h[sim_idx(b, i, j + 1)] - b.sim_h[sim_idx(b, i, j - 1)]) /
+         (2 * sim_dz(b));
+}
+double sim_steep_at(const WaterBody& b, int i, int j) {
+    double gx, gz;
+    sim_gradient(b, i, j, gx, gz);
+    return std::sqrt(gx * gx + gz * gz);
+}
+struct SimStats {
+    double max_h = 0, min_h = 0, rms_h = 0, max_steep = 0;
+    double steep_fraction = 0, energy = 0, max_v = 0;
+    int steep_cells = 0;
+};
+SimStats sim_stats(const WaterBody& b) {
+    SimStats st;
+    if (!sim_active(b)) return st;
+    double c = sim_celerity(b), sum_sq = 0;
+    st.min_h = b.sim_h[0];
+    for (int j = 0; j < b.sim_nz; ++j)
+        for (int i = 0; i < b.sim_nx; ++i) {
+            size_t k = sim_idx(b, i, j);
+            double h = b.sim_h[k], v = b.sim_v[k];
+            st.max_h = std::max(st.max_h, h);
+            st.min_h = std::min(st.min_h, h);
+            st.max_v = std::max(st.max_v, std::abs(v));
+            sum_sq += h * h;
+            double steep = sim_steep_at(b, i, j);
+            st.max_steep = std::max(st.max_steep, steep);
+            if (steep > kBreakingSteepness) ++st.steep_cells;
+            // Discrete energy with forward differences — the
+            // quantity the integrator actually conserves (minus
+            // damping), not a central-difference estimate.
+            double fx = i + 1 < b.sim_nx
+                            ? (b.sim_h[sim_idx(b, i + 1, j)] - h) /
+                                  sim_dx(b)
+                            : 0;
+            double fz = j + 1 < b.sim_nz
+                            ? (b.sim_h[sim_idx(b, i, j + 1)] - h) /
+                                  sim_dz(b)
+                            : 0;
+            st.energy += 0.5 * v * v +
+                         0.5 * c * c * (fx * fx + fz * fz);
+        }
+    st.rms_h = std::sqrt(sum_sq / b.sim_h.size());
+    st.steep_fraction =
+        static_cast<double>(st.steep_cells) / b.sim_h.size();
+    st.energy *= sim_cell_area(b);
+    return st;
+}
+json sim_summary(const WaterBody& b) {
+    SimStats st = sim_stats(b);
+    return json{{"sim_active", sim_active(b)},
+                {"sim_nx", b.sim_nx},
+                {"sim_nz", b.sim_nz},
+                {"sim_time_s", b.sim_time},
+                {"sim_steps", b.sim_steps},
+                {"sim_celerity", sim_celerity(b)},
+                {"sim_dt_max", sim_active(b) ? sim_dt_max(b) : 0},
+                {"sim_damping", b.sim_damping},
+                {"sim_max_height", st.max_h},
+                {"sim_min_height", st.min_h},
+                {"sim_rms_height", st.rms_h},
+                {"sim_max_steepness", st.max_steep},
+                {"sim_steep_fraction", st.steep_fraction},
+                {"sim_energy", st.energy},
+                {"sim_max_velocity", st.max_v},
+                {"sim_volume_drift", sim_volume_drift(b)},
+                {"sim_model",
+                 "shallow-water heightfield (linearised wave "
+                 "equation, Neumann banks, CFL dt); not a 3D "
+                 "solver, no overturning waves"}};
+}
+// One integration step of size dt (caller guarantees CFL).
+void sim_step_once(WaterBody& b, double dt) {
+    double c2 = sim_celerity(b) * sim_celerity(b);
+    double idx2 = 1.0 / (sim_dx(b) * sim_dx(b));
+    double idz2 = 1.0 / (sim_dz(b) * sim_dz(b));
+    std::vector<double> lap(b.sim_h.size());
+    for (int j = 0; j < b.sim_nz; ++j)
+        for (int i = 0; i < b.sim_nx; ++i) {
+            double h = b.sim_h[sim_idx(b, i, j)];
+            lap[sim_idx(b, i, j)] =
+                (b.sim_h[sim_idx(b, i + 1, j)] +
+                 b.sim_h[sim_idx(b, i - 1, j)] - 2 * h) * idx2 +
+                (b.sim_h[sim_idx(b, i, j + 1)] +
+                 b.sim_h[sim_idx(b, i, j - 1)] - 2 * h) * idz2;
+        }
+    double damp = std::exp(-b.sim_damping * dt);
+    for (size_t k = 0; k < b.sim_h.size(); ++k) {
+        b.sim_v[k] = (b.sim_v[k] + dt * c2 * lap[k]) * damp;
+        b.sim_h[k] += dt * b.sim_v[k];
+    }
+    b.sim_time += dt;
+    ++b.sim_steps;
+}
+// Add a height disturbance field, then remove its mean so the
+// injection is zero-net-volume by construction.
+void sim_inject(WaterBody& b, const std::vector<double>& field) {
+    double mean = 0;
+    for (double f : field) mean += f;
+    mean /= static_cast<double>(field.size());
+    for (size_t k = 0; k < b.sim_h.size(); ++k)
+        b.sim_h[k] += field[k] - mean;
+    b.sim_ref_sum = sim_sum_h(b);
+}
+double sim_height_at(const WaterBody& b, double x, double z) {
+    if (!sim_active(b)) return 0;
+    double fx = (x - (b.position.x - b.width / 2)) / sim_dx(b);
+    double fz = (z - (b.position.z - b.depth / 2)) / sim_dz(b);
+    int i = static_cast<int>(std::llround(clampd(fx, 0, b.sim_nx - 1)));
+    int j = static_cast<int>(std::llround(clampd(fz, 0, b.sim_nz - 1)));
+    return b.sim_h[sim_idx(b, i, j)];
+}
+
 WaterBody* find_body(Scene& s, const json& op, std::string& err) {
     std::string name = str(op, "water");
     if (name.empty()) name = str(op, "body");
@@ -168,7 +348,23 @@ void remove_body_nodes(Scene& s, WaterBody& b) {
     for (auto& e : b.splashes) remove_node_named(s, e.node);
     for (auto& e : b.ripples) remove_node_named(s, e.node);
 }
+void sync_surface_mesh(Scene& s, WaterBody& b) {
+    if (!sim_active(b)) return;
+    for (const auto& name : b.surface_nodes) {
+        int idx = s.find_node(name);
+        if (idx < 0) continue;
+        Node& n = s.nodes[static_cast<size_t>(idx)];
+        n.translation.y = static_cast<float>(b.level);
+        if (n.mesh < 0 || n.mesh >= static_cast<int>(s.meshes.size()))
+            continue;
+        Mesh& m = s.meshes[static_cast<size_t>(n.mesh)];
+        if (m.positions.size() != b.sim_h.size()) continue;
+        for (size_t k = 0; k < m.positions.size(); ++k)
+            m.positions[k].y = static_cast<float>(b.sim_h[k]);
+    }
+}
 void sync_surface_level(Scene& s, WaterBody& b) {
+    sync_surface_mesh(s, b);
     for (const auto& name : b.surface_nodes) {
         int idx = s.find_node(name);
         if (idx >= 0)
@@ -177,9 +373,13 @@ void sync_surface_level(Scene& s, WaterBody& b) {
     }
     for (const auto& name : b.foam_nodes) {
         int idx = s.find_node(name);
-        if (idx >= 0)
-            s.nodes[static_cast<size_t>(idx)].translation.y =
-                static_cast<float>(b.level + 0.02);
+        if (idx >= 0) {
+            Node& n = s.nodes[static_cast<size_t>(idx)];
+            n.translation.y = static_cast<float>(
+                b.level + sim_height_at(b, n.translation.x,
+                                        n.translation.z) +
+                0.02);
+        }
     }
 }
 void rebuild_foam(Scene& s, WaterBody& b) {
@@ -188,14 +388,43 @@ void rebuild_foam(Scene& s, WaterBody& b) {
     double target = expected_foam(b);
     int count = static_cast<int>(std::llround(
         target * surface_area(b) / foam_patch_area()));
+    // v7: foam follows measured steepness. Steep sim cells get
+    // patches first; if more cells are steep than the expected
+    // count, coverage grows to cover them (capped).
+    std::vector<std::pair<double, std::pair<double, double>>> steep;
+    if (sim_active(b)) {
+        for (int j = 0; j < b.sim_nz; ++j)
+            for (int i = 0; i < b.sim_nx; ++i) {
+                double st = sim_steep_at(b, i, j);
+                if (st > kBreakingSteepness)
+                    steep.push_back({st,
+                                     {b.position.x - b.width / 2 +
+                                          i * sim_dx(b),
+                                      b.position.z - b.depth / 2 +
+                                          j * sim_dz(b)}});
+            }
+        std::sort(steep.begin(), steep.end(),
+                  [](const auto& a, const auto& c) {
+                      return a.first > c.first;
+                  });
+        count = std::max(count, static_cast<int>(steep.size()));
+    }
     count = std::max(0, std::min(count, 400));
     Rng rng(b.seed * 7 + 13);
     for (int i = 0; i < count; ++i) {
-        double x = b.position.x + rng.range(-b.width / 2, b.width / 2);
-        double z = b.position.z + rng.range(-b.depth / 2, b.depth / 2);
+        double x, z;
+        if (i < static_cast<int>(steep.size())) {
+            x = steep[static_cast<size_t>(i)].second.first;
+            z = steep[static_cast<size_t>(i)].second.second;
+        } else {
+            x = b.position.x + rng.range(-b.width / 2, b.width / 2);
+            z = b.position.z + rng.range(-b.depth / 2, b.depth / 2);
+        }
         b.foam_nodes.push_back(add_prim(
             s, b.name + "_foam", PrimType::Sphere,
-            Vec3{static_cast<float>(x), static_cast<float>(b.level + 0.02),
+            Vec3{static_cast<float>(x),
+                 static_cast<float>(b.level + sim_height_at(b, x, z) +
+                                    0.02),
                  static_cast<float>(z)},
             Vec3{static_cast<float>(2 * kFoamPatchRadius), 0.04f,
                  static_cast<float>(2 * kFoamPatchRadius)},
@@ -203,18 +432,40 @@ void rebuild_foam(Scene& s, WaterBody& b) {
     }
 }
 void generate_surface(Scene& s, WaterBody& b) {
+    ensure_sim(b);
     for (auto& n : b.surface_nodes) remove_node_named(s, n);
     b.surface_nodes.clear();
-    b.surface_nodes.push_back(add_prim(
-        s, b.name + "_surface", PrimType::Plane,
-        Vec3{b.position.x, static_cast<float>(b.level), b.position.z},
-        Vec3{static_cast<float>(b.width), 1,
-             static_cast<float>(b.depth)},
-        1));
+    // Real grid mesh displaced from simulated heights (v7).
+    Mesh mesh;
+    mesh.name = b.name + "_surface_mesh";
+    for (int j = 0; j < b.sim_nz; ++j)
+        for (int i = 0; i < b.sim_nx; ++i)
+            mesh.positions.push_back(Vec3{
+                static_cast<float>(-b.width / 2 + i * sim_dx(b)),
+                static_cast<float>(b.sim_h[sim_idx(b, i, j)]),
+                static_cast<float>(-b.depth / 2 + j * sim_dz(b))});
+    for (int j = 0; j + 1 < b.sim_nz; ++j)
+        for (int i = 0; i + 1 < b.sim_nx; ++i) {
+            Face face;
+            face.v = {static_cast<uint32_t>(sim_idx(b, i, j + 1)),
+                      static_cast<uint32_t>(sim_idx(b, i + 1, j + 1)),
+                      static_cast<uint32_t>(sim_idx(b, i + 1, j)),
+                      static_cast<uint32_t>(sim_idx(b, i, j))};
+            mesh.faces.push_back(std::move(face));
+        }
+    s.meshes.push_back(std::move(mesh));
+    Node n;
+    n.name = s.unique_name(b.name + "_surface");
+    n.type = NodeType::Mesh;
+    n.mesh = static_cast<int>(s.meshes.size()) - 1;
+    n.translation = Vec3{b.position.x, static_cast<float>(b.level),
+                         b.position.z};
+    std::string name = n.name;
+    s.add_node(n);
+    b.surface_nodes.push_back(name);
     rebuild_foam(s, b);
     b.generated = true;
 }
-
 json body_summary(const WaterBody& b) {
     return json{{"name", b.name},
                 {"kind", b.kind},
@@ -234,7 +485,11 @@ json body_summary(const WaterBody& b) {
                 {"surface_nodes", b.surface_nodes.size()},
                 {"foam_nodes", b.foam_nodes.size()},
                 {"splashes", b.splashes.size()},
-                {"ripples", b.ripples.size()}};
+                {"ripples", b.ripples.size()},
+                {"sim_active", sim_active(b)},
+                {"sim_time_s", b.sim_time},
+                {"sim_rms_height", sim_stats(b).rms_h},
+                {"sim_energy", sim_stats(b).energy}};
 }
 
 // Analytic flow field: uniform current plus a declared
@@ -285,7 +540,13 @@ json audit_issues(const WaterBody& b) {
     if (steepness(b) > kBreakingSteepness &&
         foam_coverage(b) < expected_foam(b) * 0.5)
         issues.push_back("breaking_waves_unfoamed");
-    if (b.generated &&
+    // Foam above expectation is justified when the sim is
+    // measurably steep — patches follow steep cells (v7).
+    bool foam_justified =
+        sim_active(b) &&
+        foam_coverage(b) >= sim_stats(b).steep_fraction * 0.5 &&
+        sim_stats(b).max_steep > kBreakingSteepness;
+    if (b.generated && !foam_justified &&
         std::abs(foam_coverage(b) - expected_foam(b)) >
             std::max(0.03, expected_foam(b) * 0.6))
         issues.push_back("foam_coverage_off");
@@ -300,6 +561,12 @@ json audit_issues(const WaterBody& b) {
         if (e.speed > 12) issues.push_back("splash_implausible:" + e.name);
     if (b.clarity < 0 || b.clarity > 1)
         issues.push_back("clarity_out_of_range");
+    if (sim_active(b) && sim_stats(b).max_steep > kBreakingSteepness &&
+        foam_coverage(b) < sim_stats(b).steep_fraction * 0.5)
+        issues.push_back("sim_breaking_unfoamed");
+    if (sim_active(b) &&
+        std::abs(sim_volume_drift(b)) > 1e-6 * surface_area(b))
+        issues.push_back("sim_volume_drift");
     return issues;
 }
 
@@ -348,6 +615,14 @@ json water_bodies_to_json(const std::vector<WaterBody>& bodies) {
                                         {"amplitude", e.amplitude},
                                         {"radius", e.radius},
                                         {"node", e.node}});
+        j["sim_nx"] = b.sim_nx;
+        j["sim_nz"] = b.sim_nz;
+        j["sim_h"] = b.sim_h;
+        j["sim_v"] = b.sim_v;
+        j["sim_time"] = b.sim_time;
+        j["sim_damping"] = b.sim_damping;
+        j["sim_ref_sum"] = b.sim_ref_sum;
+        j["sim_steps"] = b.sim_steps;
         arr.push_back(j);
     }
     return arr;
@@ -412,6 +687,16 @@ void water_bodies_from_json(const json& j, std::vector<WaterBody>& bodies) {
                 rp.node = re.value("node", std::string());
                 b.ripples.push_back(rp);
             }
+        b.sim_nx = e.value("sim_nx", 0);
+        b.sim_nz = e.value("sim_nz", 0);
+        if (e.contains("sim_h") && e["sim_h"].is_array())
+            for (const auto& v : e["sim_h"]) b.sim_h.push_back(v.get<double>());
+        if (e.contains("sim_v") && e["sim_v"].is_array())
+            for (const auto& v : e["sim_v"]) b.sim_v.push_back(v.get<double>());
+        b.sim_time = e.value("sim_time", 0.0);
+        b.sim_damping = e.value("sim_damping", 0.15);
+        b.sim_ref_sum = e.value("sim_ref_sum", 0.0);
+        b.sim_steps = e.value("sim_steps", 0L);
         bodies.push_back(std::move(b));
     }
 }
@@ -437,8 +722,10 @@ WaterResult water_body_inspect_op(Scene& s, const json& op) {
     d["flow_divergence"] = b->flow_divergence;
     d["tide_phase"] = b->tide_phase;
     d["seed"] = b->seed;
-    d["model"] = "declared kind model; analytic waves/flow, no fluid "
-                 "simulation";
+    d["sim"] = sim_summary(*b);
+    d["model"] = "declared kind model; shallow-water heightfield "
+                 "simulation for waves, analytic current, stated "
+                 "buoyancy/clarity/tide models";
     return ok(d);
 }
 
@@ -469,11 +756,15 @@ WaterResult water_surface_report_op(Scene& s, const json& op) {
                    {"depth", b->depth},
                    {"generated", b->generated},
                    {"surface_nodes", b->surface_nodes.size()},
-                   {"rms_height", b->wave_amp / std::sqrt(2.0)},
+                   {"rms_height",
+                    sim_active(*b) ? sim_stats(*b).rms_h
+                                   : b->wave_amp / std::sqrt(2.0)},
                    {"roughness", steepness(*b)},
                    {"foam_coverage", foam_coverage(*b)},
-                   {"model", "flat plane at mean level; roughness is "
-                             "wave steepness, not displaced geometry"}});
+                   {"sim", sim_summary(*b)},
+                   {"model", "grid mesh displaced from simulated "
+                             "heights; rms measured from the "
+                             "heightfield when the sim has run"}});
 }
 
 WaterResult wave_spectrum_report_op(Scene& s, const json& op) {
@@ -497,7 +788,11 @@ WaterResult wave_spectrum_report_op(Scene& s, const json& op) {
                    {"kind_typical_amp", k ? k->wave_amp : 0},
                    {"amp_vs_kind", k && k->wave_amp > 0
                                         ? b->wave_amp / k->wave_amp
-                                        : 0}});
+                                        : 0},
+                   {"sim_max_steepness", sim_stats(*b).max_steep},
+                   {"sim_measured_breaking",
+                    sim_stats(*b).max_steep > kBreakingSteepness},
+                   {"sim_rms_height", sim_stats(*b).rms_h}});
 }
 
 WaterResult foam_coverage_report_op(Scene& s, const json& op) {
@@ -512,8 +807,12 @@ WaterResult foam_coverage_report_op(Scene& s, const json& op) {
                    {"foam_patches", b->foam_nodes.size()},
                    {"foam_sound",
                     std::abs(cov - exp) <= std::max(0.03, exp * 0.6)},
+                   {"sim_steep_fraction", sim_stats(*b).steep_fraction},
+                   {"sim_max_steepness", sim_stats(*b).max_steep},
                    {"model", "expected = kind base + breaking-steepness "
-                             "term; coverage measured from patch nodes"}});
+                             "term; coverage measured from patch nodes; "
+                             "patches placed on measured steep cells "
+                             "first when the sim has run"}});
 }
 
 WaterResult flow_field_report_op(Scene& s, const json& op) {
@@ -530,8 +829,10 @@ WaterResult flow_field_report_op(Scene& s, const json& op) {
                    {"measured_divergence", div},
                    {"declared_divergence", b->flow_divergence},
                    {"divergence_free", std::abs(div) <= 0.01},
-                   {"model", "analytic field sampled 9x9; divergence by "
-                             "central differences"}});
+                   {"sim_max_vertical_velocity", sim_stats(*b).max_v},
+                   {"model", "analytic current sampled 9x9, divergence "
+                             "by central differences; wave motion is "
+                             "the heightfield sim (water_sim_report)"}});
 }
 
 WaterResult current_report_op(Scene& s, const json& op) {
@@ -687,7 +988,14 @@ WaterResult water_volume_report_op(Scene& s, const json& op) {
                    {"mean_depth", b->water_depth},
                    {"volume", vol},
                    {"mass_kg_proxy", vol * 1000},
-                   {"model", "rectangular extent x declared mean depth"}});
+                   {"sim_displaced_volume",
+                    sim_active(*b)
+                        ? sim_sum_h(*b) * sim_cell_area(*b)
+                        : 0},
+                   {"sim_volume_drift", sim_volume_drift(*b)},
+                   {"model", "rectangular extent x declared mean depth; "
+                             "sim drift measured against injection "
+                             "reference"}});
 }
 
 WaterResult ripple_report_op(Scene& s, const json& op) {
@@ -914,8 +1222,29 @@ WaterResult splash_emit_op(Scene& s, const json& op) {
                            static_cast<float>(e.z)},
                       Vec3{0.3f, 0.3f, 0.3f}, 10);
     b->splashes.push_back(e);
+    // v7: the splash drives the heightfield — a crater with a
+    // raised rim, zero net volume, that then propagates.
+    ensure_sim(*b);
+    {
+        double amp = std::min(0.5, max_h * 0.3);
+        std::vector<double> field(b->sim_h.size(), 0.0);
+        for (int j = 0; j < b->sim_nz; ++j)
+            for (int i = 0; i < b->sim_nx; ++i) {
+                double x = b->position.x - b->width / 2 + i * sim_dx(*b);
+                double z = b->position.z - b->depth / 2 + j * sim_dz(*b);
+                double r = std::hypot(x - e.x, z - e.z);
+                field[sim_idx(*b, i, j)] =
+                    -amp * std::exp(-r * r / (2 * 0.4 * 0.4)) +
+                    amp * 0.6 *
+                        std::exp(-(r - 0.8) * (r - 0.8) / (2 * 0.3 * 0.3));
+            }
+        sim_inject(*b, field);
+        if (b->generated) sync_surface_mesh(s, *b);
+    }
     return ok(json{{"water", b->name},
                    {"splash", e.name},
+                   {"sim_energy", sim_stats(*b).energy},
+                   {"sim_max_height", sim_stats(*b).max_h},
                    {"speed", e.speed},
                    {"max_height", max_h},
                    {"range", e.speed * e.speed * std::sin(2 * a) / kGravity},
@@ -942,8 +1271,25 @@ WaterResult ripple_emit_op(Scene& s, const json& op) {
                            static_cast<float>(2 * e.radius)},
                       24);
     b->ripples.push_back(e);
+    // v7: the ripple ring is injected into the heightfield.
+    ensure_sim(*b);
+    {
+        std::vector<double> field(b->sim_h.size(), 0.0);
+        for (int j = 0; j < b->sim_nz; ++j)
+            for (int i = 0; i < b->sim_nx; ++i) {
+                double x = b->position.x - b->width / 2 + i * sim_dx(*b);
+                double z = b->position.z - b->depth / 2 + j * sim_dz(*b);
+                double r = std::hypot(x - e.x, z - e.z);
+                double d = (r - e.radius) / 0.3;
+                field[sim_idx(*b, i, j)] =
+                    e.amplitude * std::exp(-d * d);
+            }
+        sim_inject(*b, field);
+        if (b->generated) sync_surface_mesh(s, *b);
+    }
     return ok(json{{"water", b->name},
                    {"ripple", e.name},
+                   {"sim_energy", sim_stats(*b).energy},
                    {"amplitude", e.amplitude},
                    {"radius", e.radius},
                    {"decayed_amplitude",
@@ -1018,13 +1364,85 @@ WaterResult water_calm_op(Scene& s, const json& op) {
     double target_steep = num(op, "target_steepness", 0.04);
     if (steepness(*b) > target_steep)
         b->wave_amp = target_steep * b->wave_length;
+    double energy_before = sim_stats(*b).energy;
+    if (sim_active(*b)) {
+        for (double& h : b->sim_h) h *= 0.25;
+        for (double& v : b->sim_v) v *= 0.25;
+        b->sim_ref_sum = sim_sum_h(*b);
+        if (b->generated) sync_surface_mesh(s, *b);
+    }
     if (b->generated) rebuild_foam(s, *b);
     return ok(json{{"water", b->name},
                    {"wave_amp_before", before_amp},
                    {"wave_amp", b->wave_amp},
                    {"steepness_before", before_steep},
                    {"steepness", steepness(*b)},
-                   {"breaking", steepness(*b) > kBreakingSteepness}});
+                   {"breaking", steepness(*b) > kBreakingSteepness},
+                   {"sim_energy_before", energy_before},
+                   {"sim_energy", sim_stats(*b).energy}});
+}
+
+WaterResult water_sim_report_op(Scene& s, const json& op) {
+    std::string err;
+    WaterBody* b = find_body(s, op, err);
+    if (!b) return fail(err);
+    json d = sim_summary(*b);
+    d["water"] = b->name;
+    d["kind"] = b->kind;
+    d["level"] = b->level;
+    d["water_depth"] = b->water_depth;
+    d["foam_coverage"] = foam_coverage(*b);
+    return ok(d);
+}
+
+WaterResult water_sim_step_op(Scene& s, const json& op) {
+    std::string err;
+    WaterBody* b = find_body(s, op, err);
+    if (!b) return fail(err);
+    int want_nx = static_cast<int>(num(op, "sim_nx", 0));
+    int want_nz = static_cast<int>(num(op, "sim_nz", 0));
+    if (want_nx < 0 || want_nz < 0 || want_nx > 129 || want_nz > 129)
+        return fail("sim_nx/sim_nz must be within 0..129");
+    ensure_sim(*b, want_nx, want_nz);
+    if (op.contains("damping")) {
+        double d = num(op, "damping", b->sim_damping);
+        if (d < 0) return fail("damping must be >= 0");
+        b->sim_damping = d;
+    }
+    long steps = static_cast<long>(num(op, "steps", 60));
+    if (steps < 0 || steps > 100000)
+        return fail("steps must be within 0..100000");
+    double dt_max = sim_dt_max(*b);
+    double dt = num(op, "dt", dt_max);
+    if (dt <= 0) return fail("dt must be positive");
+    // CFL: a requested dt above the stability limit is substepped,
+    // never integrated unstably.
+    long substeps = dt > dt_max
+                        ? static_cast<long>(std::ceil(dt / dt_max))
+                        : 1;
+    double h = dt / static_cast<double>(substeps);
+    SimStats before = sim_stats(*b);
+    double time_before = b->sim_time;
+    for (long n = 0; n < steps * substeps; ++n) sim_step_once(*b, h);
+    if (b->generated) {
+        sync_surface_mesh(s, *b);
+        // Foam follows measured steepness after stepping.
+        if (sim_stats(*b).steep_cells > 0) rebuild_foam(s, *b);
+    }
+    SimStats after = sim_stats(*b);
+    json d = sim_summary(*b);
+    d["water"] = b->name;
+    d["steps"] = steps;
+    d["substeps_per_step"] = substeps;
+    d["dt"] = dt;
+    d["dt_integrated"] = h;
+    d["simulated_seconds"] = b->sim_time - time_before;
+    d["energy_before"] = before.energy;
+    d["energy_after"] = after.energy;
+    d["max_height_before"] = before.max_h;
+    d["rms_height_before"] = before.rms_h;
+    d["foam_coverage"] = foam_coverage(*b);
+    return ok(d);
 }
 
 WaterResult water_repair_pass_op(Scene& s, const json& op) {

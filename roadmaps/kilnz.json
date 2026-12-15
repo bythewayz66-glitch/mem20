@@ -263,6 +263,11 @@
    "name": "v7 slice 2 \u2014 fracture shards (real solvers)",
    "status": "built_on_branch_kilnz_v7_slice2_shards",
    "notes": "Fracture stops being a stated partition: fracture_generate clips the target's real mesh by power-diagram (weighted Voronoi) bisector half-spaces with chained cap loops, producing shard mesh nodes whose measured volumes sum to the target volume (stone wall 32 shards, conservation error 0.0, CV 0.625 vs 0.6; glass 64 vs metal 12); shard_report audits conservation; debris is shard geometry (labelled cube fallback for copied bodies); refine re-cuts; mesh-less target refuses by name. 1 own-design op, 1273->1274, AI-only 1003->1004 (tests/test_v7_shards.py). FractureCell/DebrisPiece layout changed - clean rebuild on deploy."
+  },
+  {
+   "name": "v7 slice 3 \u2014 heightfield water (real solvers)",
+   "status": "built_on_branch_kilnz_v7_slice3_water",
+   "notes": "Water stops being a stated steepness model: shallow-water heightfield simulation (linearised wave equation, height+velocity grid, celerity sqrt(g*depth), CFL dt with substepping, reflecting Neumann banks, stated damping) displaces the surface grid mesh; splash/ripple inject zero-net-volume disturbances that propagate/reflect/decay measurably; foam placed on measured steep cells; water_sim_step/water_sim_report expose energy, steep fraction, volume drift. Heightfield only, no overturning; current/buoyancy/clarity/tide remain stated models. 2 own-design ops, 1274->1276, AI-only 1004->1006 (tests/test_v7_water_sim.py). WaterBody layout changed (sim grid) - clean rebuild on deploy."
   }
  ],
  "created": "1789604765.3759632"

@@ -892,6 +892,7 @@ inline const std::vector<std::string>& op_names() {
         "tide_report",
         "water_volume_report",
         "ripple_report",
+        "water_sim_report",
         "water_audit",
         "water_gate",
         "water_body_declare",
@@ -909,6 +910,7 @@ inline const std::vector<std::string>& op_names() {
         "foam_repair",
         "flow_repair",
         "water_calm",
+        "water_sim_step",
         "water_repair_pass",
         // v6 slice 6: architecture & hard-surface.
         "building_list",

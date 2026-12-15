@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "295ceb740b5d2bd04da05c512aeefabbd30dbe3ea0641701d7af0d26dc2d9d93",
-   "lines": 478,
+   "sha256": "af1fe19641ccc8c99d335c77f9a7cd5535025b43dd64e3eb447e78e99f7eff2b",
+   "lines": 495,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v7 slice 3 heightfield water (Dec 15, 2026)"
     },
     {
      "level": 2,
@@ -489,7 +493,7 @@
   },
   {
    "path": "README.md",
-   "sha256": "9a5cabd5fbce5ca12199b4eabbdeb6cec80c911c6d3b325e09ba954b652a7713",
+   "sha256": "50b58b3deeb65e508f97f1832af7610dc7d7ea15b5ef83f24d31af01998c9e59",
    "lines": 1348,
    "sections": [
     {
@@ -794,8 +798,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "69749c1d2167eaf6c8a5a58e139fdf6ad7d18193f9ccfa85ff0b076af911c3ab",
-   "lines": 750,
+   "sha256": "34d769b08a137bbb903c87dd7127d4b40b1ecd8f1e0403ce0a2bead0df323d32",
+   "lines": 764,
    "sections": [
     {
      "level": 1,
@@ -853,8 +857,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "521cad514682b2e8ca85bd93eb81f3d101b555832a29ee16092a7b0dc1480a32",
-   "lines": 9783,
+   "sha256": "4dfa6d201bd2a1a371d9600191ffbd1650796eb61cca67a472763c26f08f1ef5",
+   "lines": 9845,
    "sections": [
     {
      "level": 1,
@@ -1387,6 +1391,10 @@
     {
      "level": 2,
      "title": "v7 slice 2 \u2014 fracture shards (Dec 15, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v7 slice 3 \u2014 heightfield water (Dec 15, 2026)"
     }
    ]
   },
@@ -1572,8 +1580,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "888619d6646db695bc6464f61c814f9f361f04653c0516f642dd2467e82d6953",
-   "lines": 2068,
+   "sha256": "194660b798be4f979154880c4e1d8fc371c0efc2648d683db20b5c35f00ec08f",
+   "lines": 2070,
    "sections": [
     {
      "level": 1,

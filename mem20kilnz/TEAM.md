@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **1274 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **1276 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -421,6 +421,20 @@ V1 no-verb count stays 42. Measured in `tests/test_v5_protocol.py`.
 See the v5 slice 3 section in `TODO.md`.
 
 Fracture shards (v7 slice 2, real solvers): fracture stops being a stated partition — `fracture_generate` clips the target's real mesh by power-diagram (weighted Voronoi) bisector half-spaces, capping cuts, producing shard mesh nodes whose measured volumes sum to the target volume; `shard_report` audits conservation; debris from detached cells is the shard geometry (cube fallback labelled, copied bodies only); `fracture_refine` re-cuts. Material seed weights keep glass uneven/metal even. 1 new own-design op; 1273 → 1274, AI-only 1003 → 1004, V1 stays 42. FractureCell/DebrisPiece layout changed — clean rebuild on deploy. Measured in `tests/test_v7_shards.py`. See the v7 slice 2 section in `TODO.md`.
+
+Heightfield water (v7 slice 3, real solvers): water stops being a stated
+steepness model — a shallow-water heightfield simulation (linearised wave
+equation, height + vertical velocity grid, celerity sqrt(g*depth),
+CFL-clamped dt with substepping, reflecting Neumann banks, stated damping)
+drives the surface mesh displacement; `splash_emit`/`ripple_emit` inject
+zero-net-volume disturbances that propagate, reflect and decay measurably;
+foam placement follows measured gradient steepness; `water_sim_step` /
+`water_sim_report` expose energy, steep fraction and volume drift. Heightfield
+only — no overturning waves, not a 3D solver; current/buoyancy/clarity/tide
+remain stated models. 2 new own-design ops; 1274 → 1276, AI-only
+1004 → 1006, V1 stays 42. WaterBody layout changed (sim grid) — clean
+rebuild on deploy. Measured in `tests/test_v7_water_sim.py`. See the v7
+slice 3 section in `TODO.md`.
 
 Daylight raycast (v7 slice 1, real solvers): daylight stops being a stated proxy — `daylight_report` (renamed from `daylight_proxy_report`) multiplies glazed/floor ratio by a raycast visible-sky fraction per opening (cosine-weighted hemisphere vs real scene triangles, own shell excluded, main blocker named in `sky_visibility_report`); `direct_sun_report` raycasts sun occlusion every 15 solar minutes; `sun_path_report` states the astronomical model (declination + hour angle, solar time). Ventilation remains a labelled proxy. 3 new own-design ops; 1270 → 1273, AI-only 1000 → 1003, V1 stays 42. No Scene layout change. Measured in `tests/test_v7_daylight.py`. See the v7 slice 1 section in `TODO.md`.
 

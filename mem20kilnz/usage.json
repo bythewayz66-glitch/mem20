@@ -2877,7 +2877,7 @@
   },
   {
    "id": "water_surface_gate",
-   "goal": "declared lake generated with foam at expectation; planted waterline offset named by audit and repaired to target; splash ballistics and buoyancy judged; gate composed",
+   "goal": "declared lake generated with foam at expectation; planted waterline offset named by audit and repaired to target; splash ballistics and buoyancy judged; splash disturbance stepped through the heightfield sim and reported; gate composed",
    "steps": [
     {
      "call": {
@@ -2975,6 +2975,21 @@
       "water": "Lake1",
       "density": 600,
       "height": 1
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "water_sim_step",
+      "water": "Lake1",
+      "steps": 120
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "water_sim_report",
+      "water": "Lake1"
      },
      "expect_ok": true
     },

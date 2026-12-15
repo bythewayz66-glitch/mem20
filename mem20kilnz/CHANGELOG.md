@@ -1,5 +1,22 @@
 # Kilnz changelog
 
+## Unreleased — v7 slice 3 heightfield water (Dec 15, 2026)
+
+Real-solvers run: water stops being a stated steepness model.
+A shallow-water heightfield simulation (linearised wave
+equation on a height + vertical-velocity grid, celerity
+sqrt(g*depth), CFL-clamped dt with substepping, reflecting
+Neumann banks, stated damping) displaces the surface grid
+mesh; splash/ripple emit inject zero-net-volume disturbances
+that propagate, reflect and decay measurably; foam patches
+are placed on measured steep cells first. New
+`water_sim_step` / `water_sim_report` report energy, steep
+fraction and volume drift. Heightfield only — no overturning
+waves, not a 3D solver; current/buoyancy/clarity/tide remain
+stated models, labelled.
+2 own-design ops, 1274 -> 1276, AI-only 1004 -> 1006.
+WaterBody layout changed (sim grid) — clean rebuild.
+
 ## Unreleased — v7 slice 2 fracture shards (Dec 15, 2026)
 
 Real-solvers run: fracture stops being a stated partition.

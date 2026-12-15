@@ -1609,23 +1609,25 @@ clarity Beer-Lambert attenuation.
 | `tide_report` | `water` | `{"op":"tide_report"}` — level now/high/low vs bank height, overtop named. Read-only. |
 | `water_volume_report` | `water` | `{"op":"water_volume_report"}` — extent area x declared mean depth, mass proxy. Read-only. |
 | `ripple_report` | `water` | `{"op":"ripple_report"}` — ripple rings with exp-decayed amplitude, visibility. Read-only. |
+| `water_sim_report` | `water` | `{"op":"water_sim_report"}` — shallow-water heightfield state: grid, celerity, CFL dt, max/rms height, max steepness, steep fraction, energy, volume drift. Read-only. |
 | `water_audit` | `water` | `{"op":"water_audit"}` — issue list: not generated, waterline off, unfoamed breaking, foam off, divergent flow, missing current, tide overtop, implausible splash. Read-only. |
 | `water_gate` | `water` | `{"op":"water_gate"}` — pass/fail on audit issues with score. Read-only. |
 | `water_body_declare` | `name, kind?, position?, width?, depth?, level?, target_level?, bank_height?, water_depth?, wave_amp?, wave_length?, flow_speed?, flow_divergence?, foam_target?, clarity?, tide_amp?, seed?` | `{"op":"water_body_declare"}` — declare water body; unknown kind refuses by name. Mutating. |
 | `water_body_remove` | `water` | `{"op":"water_body_remove"}` — remove body and all its nodes. Mutating. |
 | `water_body_copy` | `water, new_name?, position?` | `{"op":"water_body_copy"}` — copy declared state (geometry regenerated on demand). Mutating. |
-| `water_surface_generate` | `water` | `{"op":"water_surface_generate"}` — build surface plane node + foam patches at expected coverage. Mutating. |
+| `water_surface_generate` | `water` | `{"op":"water_surface_generate"}` — build surface grid mesh displaced from simulated heights + foam patches (measured steep cells first). Mutating. |
 | `water_level_set` | `water, level, target_level?` | `{"op":"water_level_set"}` — set mean level; surface/foam nodes follow; offset reported. Mutating. |
 | `wave_preset_apply` | `water, preset, wave_dir_deg?` | `{"op":"wave_preset_apply"}` — calm/chop/swell/storm amplitude from kind model; steepness before/after. Mutating. |
 | `flow_field_set` | `water, flow_speed?, flow_dir_deg?, flow_divergence?` | `{"op":"flow_field_set"}` — set current; measured divergence before/after. Mutating. |
 | `foam_apply` | `water, foam_target?` | `{"op":"foam_apply"}` — rebuild foam patches to expected/target coverage. Mutating. |
-| `splash_emit` | `water, splash?, x?, z?, speed?, angle_deg?, droplets?` | `{"op":"splash_emit"}` — declare ballistic splash event + apex marker node. Mutating. |
-| `ripple_emit` | `water, ripple?, x?, z?, amplitude?, radius?` | `{"op":"ripple_emit"}` — declare ripple ring node with decayed amplitude. Mutating. |
+| `splash_emit` | `water, splash?, x?, z?, speed?, angle_deg?, droplets?` | `{"op":"splash_emit"}` — ballistic splash event + apex marker; injects zero-net-volume crater/rim disturbance into the heightfield. Mutating. |
+| `ripple_emit` | `water, ripple?, x?, z?, amplitude?, radius?` | `{"op":"ripple_emit"}` — ripple ring node; ring injected into the heightfield. Mutating. |
 | `tide_set` | `water, tide_amp?, tide_phase?` | `{"op":"tide_set"}` — set tide; level now/high and overtop reported. Mutating. |
 | `waterline_repair` | `water` | `{"op":"waterline_repair"}` — level back to target; offset before/after. Mutating. |
 | `foam_repair` | `water` | `{"op":"foam_repair"}` — foam patches rebuilt to expectation; coverage before/after. Mutating. |
 | `flow_repair` | `water` | `{"op":"flow_repair"}` — remove divergence source, restore missing kind current; divergence before/after. Mutating. |
-| `water_calm` | `water, target_steepness?` | `{"op":"water_calm"}` — reduce amplitude under breaking steepness, foam rebuilt. Mutating. |
+| `water_calm` | `water, target_steepness?` | `{"op":"water_calm"}` — reduce amplitude under breaking steepness, damp sim heights/velocities, foam rebuilt. Mutating. |
+| `water_sim_step` | `water, steps?, dt?, damping?, sim_nx?, sim_nz?` | `{"op":"water_sim_step"}` — integrate heightfield (CFL dt, oversize dt substepped, reflecting banks); energy/drift/foam before-after. Mutating. |
 | `water_repair_pass` | `water` | `{"op":"water_repair_pass"}` — generate + waterline + flow + calm + tide clamp + foam; audit before/after. Mutating. |
 
 **Architecture & hard-surface (v6 slice 6, agent-native)**

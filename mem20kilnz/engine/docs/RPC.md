@@ -1845,6 +1845,31 @@ node, existing clip without overwrite). No new scene state.
 | `motion_mirror_clip` | `clip, new_name, overwrite` | `{"op":"motion_mirror_clip"}` — L/R swap, location x and rotation y/z negated. Mutating. |
 | `motion_repair_pass` | `clip, fix_loop, fix_spacing` | `{"op":"motion_repair_pass"}` — foot-slide + loop + spacing repairs as findings require; before/after. Mutating. |
 
+
+**Rigging domain (v7 slice 5, agent-native)**
+
+17 own-design ops (1278 → 1295), first audit-domain slice: the Blender gap audit's rigging & animation domain filled with native instruments, not Blender's tools. Constraint calibration/stack health, pose-vs-rest and pose commitment with drift proof, IK reachability/singularity, sampled bone paths, breakdown synthesis, coverage by measured use, constraint/pose transfer with measured deltas, stretch ratios, composed audit/repair. Euler interpolation linear in degrees, stated. No new scene state.
+
+| op | arguments | example |
+|---|---|---|
+| `constraint_offset_report` | `constraint, tolerance` | `{"op":"constraint_offset_report"}` — measured target-vs-source world offset; calibration error on driven channels. Read-only. |
+| `constraint_stack_report` | `` | `{"op":"constraint_stack_report"}` — dangling/duplicate/conflicting/bad-weight constraints named. Read-only. |
+| `constraint_stack_repair` | `` | `{"op":"constraint_stack_repair"}` — remove dangling+duplicate, clamp weights; conflicts named not removed. Mutating. |
+| `pose_delta_report` | `threshold_deg` | `{"op":"pose_delta_report"}` — pose vs rest magnitudes per bone. Read-only. |
+| `pose_commit_rest` | `target` | `{"op":"pose_commit_rest"}` — bake pose into rest, world drift re-measured, inv-bind recomputed. Mutating. |
+| `ik_reach_report` | `target, at` | `{"op":"ik_reach_report"}` — two-bone reachability, headroom, required bend (law of cosines). Read-only. |
+| `ik_chain_audit` | `straight_threshold_deg` | `{"op":"ik_chain_audit"}` — Hand/Foot chains: extension, bend, near-straight singularity. Read-only. |
+| `bone_path_report` | `target, clip` | `{"op":"bone_path_report"}` — sampled world path length/speed/turn/bbox. Read-only. |
+| `bone_path_compare` | `target, clip_a, clip_b` | `{"op":"bone_path_compare"}` — per-frame path deviation RMS/max. Read-only. |
+| `breakdown_pose_synthesize` | `clip, frame, weight` | `{"op":"breakdown_pose_synthesize"}` — key interpolated breakdown pose between bracketing keys. Mutating. |
+| `bone_coverage_report` | `` | `{"op":"bone_coverage_report"}` — bones organized by measured use; idle named. Read-only. |
+| `constraint_transfer` | `from, to` | `{"op":"constraint_transfer"}` — copy constraints bone-to-bone, duplicates skipped+named. Mutating. |
+| `pose_snapshot_compare` | `clip, frame` | `{"op":"pose_snapshot_compare"}` — current pose vs sampled clip pose delta RMS/max. Read-only. |
+| `pose_transfer` | `clip, frame, weight` | `{"op":"pose_transfer"}` — blend pose toward clip frame; delta before/after. Mutating. |
+| `bone_stretch_report` | `limit` | `{"op":"bone_stretch_report"}` — live/rest segment length ratios, over-limit named. Read-only. |
+| `rig_domain_audit` | `` | `{"op":"rig_domain_audit"}` — composed stack+chains+stretch+coverage+calibration issues+score. Read-only. |
+| `rig_domain_repair_pass` | `` | `{"op":"rig_domain_repair_pass"}` — mechanically-safe repairs only; remaining issues named. Mutating. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot

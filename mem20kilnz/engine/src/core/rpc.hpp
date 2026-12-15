@@ -1023,6 +1023,23 @@ inline const std::vector<std::string>& op_names() {
         "destruction_repair_pass",
         "debris_contact_report",
         "debris_contact_resolve",
+        "constraint_offset_report",
+        "constraint_stack_report",
+        "pose_delta_report",
+        "ik_reach_report",
+        "ik_chain_audit",
+        "bone_path_report",
+        "bone_path_compare",
+        "bone_coverage_report",
+        "pose_snapshot_compare",
+        "bone_stretch_report",
+        "rig_domain_audit",
+        "constraint_stack_repair",
+        "pose_commit_rest",
+        "breakdown_pose_synthesize",
+        "constraint_transfer",
+        "pose_transfer",
+        "rig_domain_repair_pass",
     };
     return kOps;
 }

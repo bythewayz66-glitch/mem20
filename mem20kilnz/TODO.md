@@ -9909,3 +9909,86 @@ geometry, not cubes.
   missing from the list), surface_manifest --write 602/147
   unchanged (docs/05 + tools.json regenerated),
   --check-docs OK, Perl SDK --check OK.
+
+## v7 slice 5 — rigging domain (Dec 15, 2026)
+
+- [x] **First audit-domain slice.** Jesse (Dec 15, 2026): slices
+  5-15 write native AI-only, real, meaningful tools in the
+  domains found by the Blender gap audit (645 real gaps, 26
+  domains), one quality op at a time, no padding — "weve been
+  carefull not to". The 200 is a ceiling, not a quota. Rigging
+  & animation led the audit top-200 with 26 candidates; each
+  was inspected in rank order.
+- [x] **Struck candidates (rebranding/padding, recorded):**
+  `constraint.copy/delete/copy_to_selected` and
+  `pose.constraints_clear` (stack CRUD — the measurable
+  territory is stack health, shipped as
+  constraint_stack_report/repair); `armature.collection_*`
+  add/remove/show/assign/unassign (declared-collection
+  bookkeeping — shipped instead as bone_coverage_report,
+  organized by measured use); `pose.copy/paste` (clipboard
+  verbs — shipped as pose_snapshot_compare/pose_transfer
+  with measured deltas); `pose.ik_add/ik_clear` (toggle
+  verbs — shipped as ik_reach_report/ik_chain_audit);
+  `pose.paths_clear/update/range_update` (UI path state —
+  shipped as bone_path_report/compare);
+  `constraint.objectsolver/childof set/clear_inverse` and
+  `stretchto/limitdistance_reset` (inverse-correction
+  bookkeeping with no Kilnz state to correct — shipped as
+  constraint_offset_report calibration measurement and
+  bone_stretch_report); `armature.autoside_names/roll_clear`
+  (audit rejects). `constraint_transfer` survived because
+  transfer with duplicate-skip measurement is a real
+  authoring operation, not a rename of copy-to-selected.
+- [x] **17 new own-design ops; 1278 -> 1295, AI-only
+  1008 -> 1025, V1 stays 42.** Read-only:
+  constraint_offset_report (calibration error on driven
+  channels), constraint_stack_report, pose_delta_report,
+  ik_reach_report (law-of-cosines bend, headroom),
+  ik_chain_audit (near-straight singularity), bone_path_
+  report/compare (sampled world paths), bone_coverage_
+  report, pose_snapshot_compare, bone_stretch_report,
+  rig_domain_audit. Mutating: constraint_stack_repair
+  (dangling/duplicate removed, conflicts named not removed),
+  pose_commit_rest (rest := rest*pose, world drift
+  re-measured, inv-bind recomputed, non-unit scale refused),
+  breakdown_pose_synthesize (linear Euler-degree
+  interpolation between bracketing keys, stated),
+  constraint_transfer, pose_transfer (delta before/after),
+  rig_domain_repair_pass (mechanically-safe repairs only).
+  No new scene state, no Scene layout change. Opset
+  `1:1295:fnv1a:9ae9f95bb3550e3c`.
+- [x] **Acceptance (tests/test_v7_rigdomain.py, 9 tests):**
+  planted dangling constraint named (dangling=1, healthy
+  false), repaired removed_count=1; transfer 1 then
+  duplicate-skip 0/1; posed Forearm.L 40 deg + Head 15 deg
+  commits with max_world_drift < 1e-4 and pose delta 0
+  after; Foot.L reach to (0.1,0.3,0.1): max_reach 0.785,
+  distance 0.618, headroom 0.167, required bend 76.1 deg,
+  reachable; (5,5,5) unreachable, stretch > 1; chain audit
+  4 chains, both hands near-straight at rest (bend 0.0,
+  singularity named); Hips path over 11 frames length
+  > 0.15, net 0.2; breakdown at frame 6 keys inserted,
+  bracket 1..11; pose transfer rms_after < 1e-6, identical
+  after; planted LowerLeg.L pose_loc stretch worst > 1.1
+  named in audit as bone_over_stretch; refusals by name
+  (tolerance 0, unknown constraint/bone, weight bounds,
+  frame outside bracket, limit < 1).
+- [x] **Limits (truthful):** Euler interpolation is linear
+  in degrees (breakdown/transfer), not slerp — stated in
+  model strings; pose_delta magnitude is Euler magnitude,
+  not geodesic; audit score is a stated heuristic over
+  measured issues; coverage "idle" on a bare rig is every
+  bone (no clips/constraints/skin yet) — measured, not a
+  defect claim; constraint calibration has no stored offset
+  to correct (report only — adding offset state is a layout
+  change for a later slice if Jesse wants it).
+- [x] **Gates (Dec 15, 2026):** build 0 warnings (fresh
+  worktree full build), op sync green at 1295, vision gates
+  green (V1 no-verb 42), doc sync green (1025/1295), P16
+  PASS 8/8, usage 344 steps 0 failures, full pytest green
+  (count in slice report). Surface: no new MCP tool
+  (kilnz_motion description + MOTION_OPS extended to 51),
+  surface_manifest --write 602/147 unchanged (docs/05 +
+  tools.json regenerated; worktree needed .venv symlink for
+  the live tools/list probe).

@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **1278 ops** on the C++ kernel, with an automated drift guard
+- **1295 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,7 +42,7 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (1000 of 1270 after v6 slice 10, Dec 14, 2026 — the mark, reached by gap audit, not padding; v7 real-solvers run adds depth, 1003 of 1273 after slice 1 daylight raycast, 1004 of 1274 after slice 2 fracture shards, 1006 of 1276 after slice 3 heightfield water, 1008 of 1278 after slice 4 debris contact, Dec 15, 2026). Version
+  (1000 of 1270 after v6 slice 10, Dec 14, 2026 — the mark, reached by gap audit, not padding; v7 real-solvers run adds depth, 1003 of 1273 after slice 1 daylight raycast, 1004 of 1274 after slice 2 fracture shards, 1006 of 1276 after slice 3 heightfield water, 1008 of 1278 after slice 4 debris contact, 1025 of 1295 after slice 5 rigging domain (first audit-domain slice), Dec 15, 2026). Version
   **6.0.0** (Jesse, Dec 14, 2026): v5 complete, v6 is the run to
   1,000 across 10 planned slices (animation depth,
   environment/world, audio-reactive, destruction, vegetation,

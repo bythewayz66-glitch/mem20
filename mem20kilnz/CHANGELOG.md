@@ -1,5 +1,11 @@
 # Kilnz changelog
 
+## Unreleased — v7 slice 5 rigging domain (Dec 15, 2026)
+
+First audit-domain slice (Jesse: slices 5-15 fill the Blender gap audit's domains with native AI-only tools, one quality op at a time, no padding). Rigging & animation: 17 own-design instruments — constraint_offset_report/stack_report/stack_repair, pose_delta_report, pose_commit_rest (drift proof + inv-bind recompute), ik_reach_report, ik_chain_audit, bone_path_report/compare, breakdown_pose_synthesize, bone_coverage_report, constraint_transfer, pose_snapshot_compare, pose_transfer, bone_stretch_report, rig_domain_audit/repair_pass. CRUD/collection/clipboard/toggle candidates struck as rebranding, recorded in TODO.md. Euler interpolation linear in degrees, stated.
+17 own-design ops, 1278 -> 1295, AI-only 1008 -> 1025.
+No Scene layout change.
+
 ## Unreleased — v7 slice 4 debris contact (Dec 15, 2026)
 
 Real-solvers run: settling stops ending at ballistic-to-plane.

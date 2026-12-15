@@ -497,11 +497,18 @@ class KilnzToolsMixin:
                 "(motion_quality_report, foot_slide_report, "
                 "loop_quality_report, timing_chart_report, "
                 "retarget_fidelity_report, motion_gate, "
-                "motion_repair_pass, and the rest of the 34-op "
+                "motion_repair_pass, constraint_offset_report, "
+                "ik_reach_report, pose_commit_rest, "
+                "rig_domain_audit, and the rest of the 51-op "
                 "family) in the kiln engine. Motion quality "
                 "measured from sampled world positions: spacing "
                 "evenness, arcs, anticipation/follow-through, "
-                "foot slide, loop seams, retarget fidelity; "
+                "foot slide, loop seams, retarget fidelity; v7 "
+                "slice 5 rigging-domain instruments measure "
+                "constraint calibration/stack health, pose-vs-"
+                "rest and pose commitment drift, IK reach, "
+                "bone paths, breakdown synthesis, coverage and "
+                "stretch; "
                 "repairs report before/after. setup_ops build "
                 "the scene first; params are the op's arguments."
             ),
@@ -1562,6 +1569,23 @@ class KilnzToolsMixin:
         "motion_bake_sampled",
         "motion_mirror_clip",
         "motion_repair_pass",
+        "constraint_offset_report",
+        "constraint_stack_report",
+        "pose_delta_report",
+        "ik_reach_report",
+        "ik_chain_audit",
+        "bone_path_report",
+        "bone_path_compare",
+        "bone_coverage_report",
+        "pose_snapshot_compare",
+        "bone_stretch_report",
+        "rig_domain_audit",
+        "constraint_stack_repair",
+        "pose_commit_rest",
+        "breakdown_pose_synthesize",
+        "constraint_transfer",
+        "pose_transfer",
+        "rig_domain_repair_pass",
     )
 
     async def _kilnz_motion(self, args: Dict[str, Any]) -> str:

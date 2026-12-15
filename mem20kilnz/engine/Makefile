@@ -68,6 +68,7 @@ SRCS = \
   src/scene/groom.cpp \
   src/scene/cloth.cpp \
   src/scene/motion.cpp \
+  src/scene/rigdomain.cpp \
   src/scene/world.cpp \
   src/scene/audio.cpp \
   src/scene/destruction.cpp \

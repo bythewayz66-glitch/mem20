@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "1112012336097abbbd3989f9a0b29afba15804ea754dff176af47eecb0011ea7",
-   "lines": 511,
+   "sha256": "41a409db3a3925add797529e4dc9dc67cb99f079b140e6a85ea1995fe6ac715c",
+   "lines": 517,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v7 slice 5 rigging domain (Dec 15, 2026)"
     },
     {
      "level": 2,
@@ -497,7 +501,7 @@
   },
   {
    "path": "README.md",
-   "sha256": "8867d7bbff31506888580646c89a4c7e87a1176d8f532888a1413d3c0b70f962",
+   "sha256": "581d409f9201710621888bdbba9708060847dc4065c742fd35c9cc1a51dbca30",
    "lines": 1351,
    "sections": [
     {
@@ -802,8 +806,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "44f09269c61b7e60bf1930af88a02c5008063cb9b8fe2edeb3d58c3f4525d692",
-   "lines": 781,
+   "sha256": "a24af752ffcc4e7ecde6f9a96b4f30bb0f1c30410b68fee1d41602e46660bfb9",
+   "lines": 783,
    "sections": [
     {
      "level": 1,
@@ -861,8 +865,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "8a536829ceec51573d8cb2569869056e46152ff01f71a1a57be4b12b79b80c0c",
-   "lines": 9912,
+   "sha256": "c8634d423d2e5fc0bd74e5047834b55b8670a58c3b78e306c4e739d903fce24b",
+   "lines": 9995,
    "sections": [
     {
      "level": 1,
@@ -1403,6 +1407,10 @@
     {
      "level": 2,
      "title": "v7 slice 4 \u2014 debris contact (Dec 15, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v7 slice 5 \u2014 rigging domain (Dec 15, 2026)"
     }
    ]
   },
@@ -1588,8 +1596,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "657e1ddd60f54e7a585099f451025beb1055c52f72f47678d78d9e31a2b052e4",
-   "lines": 2072,
+   "sha256": "8c6c03d7b51ada0766fc7be458a35f899c39b938c8aa8242b1fa610cf0452e2a",
+   "lines": 2097,
    "sections": [
     {
      "level": 1,

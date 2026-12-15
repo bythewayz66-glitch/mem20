@@ -273,6 +273,11 @@
    "name": "v7 slice 4 \u2014 debris contact (real solvers)",
    "status": "built_on_branch_kilnz_v7_slice4_contact",
    "notes": "Settling stops ending at ballistic-to-plane: settled debris resolves against ground and itself. PCA-OBB pieces fitted to real world vertices (conservative for shards, exact for cubes); position-based dynamics (gravity substeps, contact friction damping) topples/spreads/stacks dropped piles; Gauss-Seidel SAT MTV projection split by inverse mass; support drop for unsupported pieces. debris_contact_report/debris_contact_resolve measure and repair contact count, max penetration, pile height, supported fraction; settle/collapse/repair-pass resolve automatically; audit names debris_interpenetration. Positional only, no rotation/restitution - a stacking solver, not rigid-body dynamics. 2 own-design ops, 1276->1278, AI-only 1006->1008 (tests/test_v7_contact.py). No Scene layout change."
+  },
+  {
+   "name": "v7 slice 5 \u2014 rigging domain (audit-domain)",
+   "status": "built_on_branch_kilnz_v7_slice5_rigging",
+   "notes": "First audit-domain slice: Blender gap audit rigging & animation domain filled with 17 native instruments, not Blender's tools. Constraint calibration/stack health, pose-vs-rest + pose commitment with drift proof, IK reachability/singularity, sampled bone paths, breakdown synthesis, coverage by measured use, constraint/pose transfer with measured deltas, stretch ratios, composed audit/repair. CRUD/collection/clipboard/toggle candidates struck as rebranding (TODO.md). 17 own-design ops, 1278->1295, AI-only 1008->1025 (tests/test_v7_rigdomain.py). No Scene layout change."
   }
  ],
  "created": "1789604765.3759632"

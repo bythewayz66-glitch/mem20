@@ -3480,6 +3480,97 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "rigging_domain_audit",
+   "goal": "judge a rig with native domain instruments: IK reach/chains, coverage, pose delta, stretch, constraint stack, composed audit; commit pose to rest with drift proof",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "rig",
+      "kind": "biped"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "ik_reach_report",
+      "target": "Foot.L",
+      "at": [
+       0.1,
+       0.3,
+       0.1
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "ik_chain_audit"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "bone_coverage_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "pose_delta_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "bone_stretch_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "constraint_stack_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "rig_domain_audit"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "pose",
+      "target": "Head",
+      "rotation": [
+       15,
+       0,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "pose_commit_rest"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "rig_domain_repair_pass"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

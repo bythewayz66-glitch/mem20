@@ -34,6 +34,7 @@
 #include "../scene/groom.hpp"
 #include "../scene/cloth.hpp"
 #include "../scene/motion.hpp"
+#include "../scene/rigdomain.hpp"
 #include "../scene/world.hpp"
 #include "../scene/audio.hpp"
 #include "../scene/destruction.hpp"
@@ -362,6 +363,13 @@ OpResult from_cloth(const ClothResult& r) {
 }
 
 OpResult from_motion(const MotionResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+OpResult from_rigdomain(const RigDomainResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -3544,6 +3552,27 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "world_repair_pass") {
         mutates = true;
     }
+    // v7 slice 5 — rigging domain intelligence.
+    if (        kind == "constraint_offset_report" ||
+        kind == "constraint_stack_report" ||
+        kind == "pose_delta_report" ||
+        kind == "ik_reach_report" ||
+        kind == "ik_chain_audit" ||
+        kind == "bone_path_report" ||
+        kind == "bone_path_compare" ||
+        kind == "bone_coverage_report" ||
+        kind == "pose_snapshot_compare" ||
+        kind == "bone_stretch_report" ||
+        kind == "rig_domain_audit") {
+        mutates = false;
+    } else if (        kind == "constraint_stack_repair" ||
+        kind == "pose_commit_rest" ||
+        kind == "breakdown_pose_synthesize" ||
+        kind == "constraint_transfer" ||
+        kind == "pose_transfer" ||
+        kind == "rig_domain_repair_pass") {
+        mutates = true;
+    }
     // v6 slice 1 — animation depth.
     if (        kind == "motion_quality_report" ||
         kind == "motion_arc_report" ||
@@ -3907,6 +3936,44 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "world_preset_apply") r = world_preset_apply_op(s, op);
         else if (kind == "world_repair_pass") r = world_repair_pass_op(s, op);
         return from_world(r);
+    }
+    // v7 slice 5 — rigging domain intelligence.
+    if (        kind == "constraint_offset_report" ||
+        kind == "constraint_stack_report" ||
+        kind == "pose_delta_report" ||
+        kind == "ik_reach_report" ||
+        kind == "ik_chain_audit" ||
+        kind == "bone_path_report" ||
+        kind == "bone_path_compare" ||
+        kind == "bone_coverage_report" ||
+        kind == "pose_snapshot_compare" ||
+        kind == "bone_stretch_report" ||
+        kind == "rig_domain_audit" ||
+        kind == "constraint_stack_repair" ||
+        kind == "pose_commit_rest" ||
+        kind == "breakdown_pose_synthesize" ||
+        kind == "constraint_transfer" ||
+        kind == "pose_transfer" ||
+        kind == "rig_domain_repair_pass") {
+        RigDomainResult r;
+        if (kind == "constraint_offset_report") r = constraint_offset_report_op(s, op);
+        else if (kind == "constraint_stack_report") r = constraint_stack_report_op(s, op);
+        else if (kind == "pose_delta_report") r = pose_delta_report_op(s, op);
+        else if (kind == "ik_reach_report") r = ik_reach_report_op(s, op);
+        else if (kind == "ik_chain_audit") r = ik_chain_audit_op(s, op);
+        else if (kind == "bone_path_report") r = bone_path_report_op(s, op);
+        else if (kind == "bone_path_compare") r = bone_path_compare_op(s, op);
+        else if (kind == "bone_coverage_report") r = bone_coverage_report_op(s, op);
+        else if (kind == "pose_snapshot_compare") r = pose_snapshot_compare_op(s, op);
+        else if (kind == "bone_stretch_report") r = bone_stretch_report_op(s, op);
+        else if (kind == "rig_domain_audit") r = rig_domain_audit_op(s, op);
+        else if (kind == "constraint_stack_repair") r = constraint_stack_repair_op(s, op);
+        else if (kind == "pose_commit_rest") r = pose_commit_rest_op(s, op);
+        else if (kind == "breakdown_pose_synthesize") r = breakdown_pose_synthesize_op(s, op);
+        else if (kind == "constraint_transfer") r = constraint_transfer_op(s, op);
+        else if (kind == "pose_transfer") r = pose_transfer_op(s, op);
+        else if (kind == "rig_domain_repair_pass") r = rig_domain_repair_pass_op(s, op);
+        return from_rigdomain(r);
     }
     // v6 slice 1 — animation depth.
     if (        kind == "motion_quality_report" ||

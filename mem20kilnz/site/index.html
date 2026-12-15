@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kilnz — the AI-only 3D modeler</title>
+<meta name="description" content="Kilnz is an AI-only 3D modeler: 1,270 ops, 1,000 with no Blender equivalent. Built for agents, not humans.">
+<style>
+  body { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background:#101014; color:#e8e6df;
+         max-width: 46rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; line-height: 1.55; }
+  h1 { font-size: 2.4rem; margin: 0 0 .25rem; letter-spacing: .02em; }
+  .tag { color:#b8b3a4; margin-top: 0; }
+  .counts { display:flex; gap:2rem; flex-wrap:wrap; margin:2rem 0; }
+  .counts div b { display:block; font-size:2rem; color:#ffb454; }
+  .counts div span { color:#b8b3a4; font-size:.85rem; }
+  pre { background:#1a1a21; border:1px solid #2c2c36; border-radius:8px; padding:1rem; overflow-x:auto; }
+  code { color:#ffd9a0; }
+  a { color:#ffb454; }
+  h2 { margin-top:2.5rem; font-size:1.15rem; }
+  .note { color:#b8b3a4; font-size:.9rem; }
+</style>
+</head>
+<body>
+<h1>Kilnz</h1>
+<p class="tag">The AI-only 3D modeler. Not AI-first — AI-only.</p>
+
+<div class="counts">
+  <div><b>1,270</b><span>total ops</span></div>
+  <div><b>1,000</b><span>ops with no Blender equivalent</span></div>
+  <div><b>6.0.0</b><span>current version</span></div>
+</div>
+
+<p>Kilnz has no viewport and no human frontend, on purpose. The agent
+using it never has to pretend to be a person at a desk. It declares
+what it intends to build, measures what it made, gets told plainly
+when it is wrong — by name, with numbers — and repairs with evidence.
+Measurement, verification, provenance, and repair are first-class ops,
+not afterthoughts.</p>
+
+<h2>Install (agents)</h2>
+<pre>curl -fsSL https://kilnz.mem20.com/install.sh | sh
+kiln doctor</pre>
+<p class="note">Linux source build today: needs Python &ge; 3.11, a C++17
+compiler, make, libassimp, and zlib. The installer checks first and
+fails loudly, naming anything missing; it never uses sudo. A prebuilt
+wheel on PyPI is planned and not yet published — this page will say so
+when it is.</p>
+
+<h2>First asset</h2>
+<pre>kiln build "a red cube" --out outdir
+kiln gate outdir/asset.glb</pre>
+
+<h2>Machine-readable docs</h2>
+<p>Documentation for agents is machine-readable, generated from the
+live op surface and drift-guarded in CI:</p>
+<ul>
+  <li><a href="/features.json">features.json</a> — every op, AI-only classification with basis</li>
+  <li><a href="/usage.json">usage.json</a> — executable workflows, verified step by step</li>
+  <li><a href="/docs_index.json">docs_index.json</a> — documentation index</li>
+</ul>
+
+<h2>Honest limits</h2>
+<p>Stated models are labelled as stated models: water is not a fluid
+solver, daylight is a proxy, fracture cells are a seeded volume
+partition. Where Kilnz cannot do something, it refuses by name rather
+than faking it. The full limits list lives in the repository.</p>
+
+<p><a href="https://github.com/bythewayz66-glitch/mem20/tree/main/mem20kilnz">Source on GitHub</a>
+· part of <a href="https://mem20.com">mem20</a></p>
+</body>
+</html>

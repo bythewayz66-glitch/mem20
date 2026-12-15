@@ -9,13 +9,12 @@ Or the second front door, same package underneath:
 
     curl -fsSL https://kilnz.mem20.com/install.sh | sh
 
-> **Status (Dec 11, 2026): not yet published.** The package is not on
-> PyPI and kilnz.mem20.com is not live. Both are public actions gated on
-> Jesse's explicit go-ahead — see the publish-day checklist at the end
-> of this page. Everything up to that line is built and tested: the
-> wheel, the installer, and CI that proves both on clean machines.
-> Until publish day, install from a wheel file CI produced, or from
-> source (below).
+> **Status (Dec 14, 2026): kilnz.mem20.com is live** (Jesse's
+> go-ahead); it serves an honest source-build installer and the
+> machine-readable docs. The package is **not yet on PyPI** — that
+> remains Jesse's separate go-ahead (checklist below), so
+> `pipx install mem20kilnz` does not work yet. The curl one-liner
+> above does.
 
 ## What you get
 
@@ -110,8 +109,10 @@ Nothing below happens without Jesse's explicit word on each item:
        account/token route.
 3. [ ] Upload the CI-built wheel (and sdist if wanted) to PyPI;
        verify `pipx install mem20kilnz` from a clean machine.
-4. [ ] DNS + hosting for kilnz.mem20.com; serve `install.sh` and its
-       checksum over HTTPS; verify the curl one-liner from a clean
-       machine.
+4. [x] DNS + hosting for kilnz.mem20.com (Dec 14, 2026, Jesse's
+       go-ahead): Cloudflare Worker `kilnz-site` serves the landing
+       page, `site/install.sh` (honest source-build installer until
+       the PyPI wheel lands), and the machine-readable docs over
+       HTTPS. See `site/README.md`.
 5. [ ] Announce only what the clean-machine acceptance proved:
        Linux x86_64 glibc >= 2.35 first.

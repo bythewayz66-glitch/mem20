@@ -1427,8 +1427,8 @@
   },
   {
    "path": "docs/INSTALL.md",
-   "sha256": "216550f48a7240e5b4d7539ffe4807dac04c89aa74673655a410db62e65f3744",
-   "lines": 118,
+   "sha256": "f3e6d37362cb634c38192559c3b0eca1e31fd1eb8d06cc64b1fa815e6a6f51fe",
+   "lines": 119,
    "sections": [
     {
      "level": 1,
@@ -1736,6 +1736,21 @@
     {
      "level": 2,
      "title": "When Kilnz refuses"
+    }
+   ]
+  },
+  {
+   "path": "site/README.md",
+   "sha256": "29926b668e0ca0bdda9872a96fb67aeef856aaa03f0ed717c72159a0ddc9107f",
+   "lines": 28,
+   "sections": [
+    {
+     "level": 1,
+     "title": "kilnz.mem20.com"
+    },
+    {
+     "level": 2,
+     "title": "Redeploy the Worker"
     }
    ]
   },

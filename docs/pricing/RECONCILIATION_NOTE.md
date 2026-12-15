@@ -254,8 +254,8 @@ The result agrees with the `MEM20_EXPECTED_TOOLS: "596"` gate in
 
 | | Count |
 |---|---:|
-| Retired-surface mentions on disk | 366 |
-| …carrying a retirement marker (`retired`, `superseded`, `was 257`, …) | 126 |
+| Retired-surface mentions on disk | 367 |
+| …carrying a retirement marker (`retired`, `superseded`, `was 257`, …) | 127 |
 | …present tense, unmarked | **240** |
 | …of those, in the canonical `docs/` tree | **77** |
 

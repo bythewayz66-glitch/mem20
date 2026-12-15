@@ -333,7 +333,7 @@ webhook) and the server-owned `job_*` pair were missed, and A2A is a real
 domain. The result agrees with the `MEM20_EXPECTED_TOOLS: "596"` gate in
 `.github/workflows/mcp-verify.yml`.
 
-Measured on this base: **366** retired-surface mentions on disk, of which **126** carry a
+Measured on this base: **367** retired-surface mentions on disk, of which **127** carry a
 retirement marker and **240** are present tense and unmarked. The canonical `docs/` tree
 accounts for **77** of the unmarked ones; the rest are largely archive, where a
 retired number is a record rather than drift. Those belong to their own workstreams and

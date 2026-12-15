@@ -33,7 +33,10 @@
 // Model honesty: a destruction body is DECLARED state bound to a
 // target node — material class, toughness, density, support
 // links. Settling is analytic ballistic motion to the ground
-// plane, not a contact solver.
+// plane, then (v7 slice 4) contact resolution: PCA-OBB pieces,
+// PBD gravity substeps + SAT MTV projection + support drop.
+// Positional only — no rotation or restitution; a
+// stacking solver, not full rigid-body dynamics.
 // Material constants (toughness, density, expected cell-size
 // spread) are a stated model, named as such in every report.
 //
@@ -49,13 +52,15 @@
 //   fracture_plausibility_report, debris_velocity_report,
 //   damage_history_report, support_load_report,
 //   destruction_audit, destruction_gate,
-//   reset_readiness_report, dynamics_stability_report.
+//   reset_readiness_report, dynamics_stability_report,
+//   debris_contact_report.
 // Mutating: destruction_body_declare, destruction_body_remove,
 //   destruction_body_copy, fracture_generate, fracture_refine,
 //   damage_apply, debris_spawn, debris_settle, debris_prune,
 //   support_link_add, support_link_remove,
 //   collapse_sequence_set, collapse_step, fracture_repair,
-//   destruction_reset, destruction_repair_pass.
+//   destruction_reset, destruction_repair_pass,
+//   debris_contact_resolve.
 
 #include "../core/math.hpp"
 
@@ -159,6 +164,7 @@ DestructionResult destruction_audit_op(Scene& s, const nlohmann::json& op);
 DestructionResult destruction_gate_op(Scene& s, const nlohmann::json& op);
 DestructionResult reset_readiness_report_op(Scene& s, const nlohmann::json& op);
 DestructionResult dynamics_stability_report_op(Scene& s, const nlohmann::json& op);
+DestructionResult debris_contact_report_op(Scene& s, const nlohmann::json& op);
 DestructionResult destruction_body_declare_op(Scene& s, const nlohmann::json& op);
 DestructionResult destruction_body_remove_op(Scene& s, const nlohmann::json& op);
 DestructionResult destruction_body_copy_op(Scene& s, const nlohmann::json& op);
@@ -175,5 +181,6 @@ DestructionResult collapse_step_op(Scene& s, const nlohmann::json& op);
 DestructionResult fracture_repair_op(Scene& s, const nlohmann::json& op);
 DestructionResult destruction_reset_op(Scene& s, const nlohmann::json& op);
 DestructionResult destruction_repair_pass_op(Scene& s, const nlohmann::json& op);
+DestructionResult debris_contact_resolve_op(Scene& s, const nlohmann::json& op);
 
 }  // namespace kiln

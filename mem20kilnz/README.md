@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **1276 ops** on the C++ kernel, with an automated drift guard
+- **1278 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,7 +42,7 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (1000 of 1270 after v6 slice 10, Dec 14, 2026 — the mark, reached by gap audit, not padding; v7 real-solvers run adds depth, 1003 of 1273 after slice 1 daylight raycast, 1004 of 1274 after slice 2 fracture shards, 1006 of 1276 after slice 3 heightfield water, Dec 15, 2026). Version
+  (1000 of 1270 after v6 slice 10, Dec 14, 2026 — the mark, reached by gap audit, not padding; v7 real-solvers run adds depth, 1003 of 1273 after slice 1 daylight raycast, 1004 of 1274 after slice 2 fracture shards, 1006 of 1276 after slice 3 heightfield water, 1008 of 1278 after slice 4 debris contact, Dec 15, 2026). Version
   **6.0.0** (Jesse, Dec 14, 2026): v5 complete, v6 is the run to
   1,000 across 10 planned slices (animation depth,
   environment/world, audio-reactive, destruction, vegetation,
@@ -847,9 +847,12 @@ not a roadmap.
   drops integrity by energy over capacity, cracks nearest cells
   and detaches them when critical. `debris_spawn` turns detached
   cells' shard nodes into debris; `debris_budget_report` audits
-  volume conservation, `debris_settle` lands pieces ballistically,
-  coverage/velocity/stability reports judge spread, speed and
-  rest. `support_link_add` builds the load graph;
+  volume conservation, `debris_settle` lands pieces ballistically
+  then resolves OBB contact so piles stack without
+  interpenetration (v7 slice 4; `debris_contact_report` /
+  `debris_contact_resolve` measure and repair penetration,
+  pile height and support), coverage/velocity/stability
+  reports judge spread, speed, contact and rest. `support_link_add` builds the load graph;
   structural/load reports name unsupported bodies and carried
   load, `collapse_sequence_set` orders supporters first,
   `collapse_sequence_report` names violations,

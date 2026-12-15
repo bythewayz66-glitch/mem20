@@ -1768,7 +1768,8 @@ motion to the ground plane, not a contact solver.
 | `destruction_audit` | `body?` | `{"op":"destruction_audit"}` — issue list: unconserved debris, airborne, implausible speed, no load path, sequence violation, missing debris nodes. Read-only. |
 | `destruction_gate` | `min_integrity, max_airborne` | `{"op":"destruction_gate"}` — pass/fail with failures named. Read-only. |
 | `reset_readiness_report` | `body` | `{"op":"reset_readiness_report"}` — detached vs present debris volume, missing volume, resettable. Read-only. |
-| `dynamics_stability_report` | `body` | `{"op":"dynamics_stability_report"}` — settled/airborne, max speed, closest pair distance, stable verdict. Read-only. |
+| `dynamics_stability_report` | `body` | `{"op":"dynamics_stability_report"}` — settled/airborne, max speed, closest pair distance, measured OBB contact (penetration, pile height, supported fraction), stable verdict. Read-only. |
+| `debris_contact_report` | `body?` | `{"op":"debris_contact_report"}` — measured PCA-OBB SAT contact of settled debris: contact count, penetrating pairs, max penetration, pile height, supported fraction, worst pair named. Read-only. |
 | `destruction_body_declare` | `name, target, material, toughness?, density?, volume?, grounded, seed, supports` | `{"op":"destruction_body_declare"}` — declare material body on a target node; unknown material/target refuse by name. Mutating. |
 | `destruction_body_remove` | `body` | `{"op":"destruction_body_remove"}` — remove body, debris and shard nodes. Mutating. |
 | `destruction_body_copy` | `body, new_name` | `{"op":"destruction_body_copy"}` — copy cells/events/supports; debris not copied. Mutating. |
@@ -1777,7 +1778,8 @@ motion to the ground plane, not a contact solver.
 | `fracture_refine` | `body, splits` | `{"op":"fracture_refine"}` — split largest shard seeds, re-cut all shards; debris cleared, named. Mutating. |
 | `damage_apply` | `body, kind, magnitude, at?` | `{"op":"damage_apply"}` — record event, integrity -= magnitude/capacity, crack nearest cells, detach when critical. Mutating. |
 | `debris_spawn` | `body, speed` | `{"op":"debris_spawn"}` — detached cells' shard nodes become debris (cube fallback, labelled, for copied bodies); measured volume conserved. Mutating. |
-| `debris_settle` | `body, gravity` | `{"op":"debris_settle"}` — analytic ballistic settle to ground plane. Mutating. |
+| `debris_settle` | `body, gravity, iterations?, tolerance?` | `{"op":"debris_settle"}` — analytic ballistic settle, then contact resolution (PBD gravity + MTV projection) so piles stack without interpenetration. Mutating. |
+| `debris_contact_resolve` | `body?, iterations?, tolerance?` | `{"op":"debris_contact_resolve"}` — resolve settled-debris contact: PBD gravity substeps with contact friction, Gauss-Seidel MTV projection split by inverse mass, support drop; before/after penetration and pile height. Positional only, no rotation. Mutating. |
 | `debris_prune` | `body, budget` | `{"op":"debris_prune"}` — remove smallest debris pieces (and nodes) to budget. Mutating. |
 | `support_link_add` | `body, support` | `{"op":"support_link_add"}` — add support link; self/unknown refuse by name. Mutating. |
 | `support_link_remove` | `body, support` | `{"op":"support_link_remove"}` — remove support link. Mutating. |

@@ -9842,3 +9842,70 @@ geometry, not cubes.
   1226 -> 1228) re-run green = 1745 passed, 8 skipped.
   Surface: no new MCP tool, surface_manifest --write
   602/147 unchanged, --check-docs OK, Perl SDK --check OK.
+
+## v7 slice 4 — debris contact (Dec 15, 2026)
+
+- [x] **Built on branch `kilnz-v7-slice4-contact`** (off
+  origin/main 82aeac92). Settled debris now collides with the
+  ground and itself. Pieces are PCA oriented bounding boxes
+  fitted to real world vertices (conservative for shards,
+  exact for cubes — stated approximation); SAT OBB-OBB
+  penetration/MTV; position-based dynamics (gravity substeps,
+  contact friction damping) topples/spreads/stacks dropped
+  piles; Gauss-Seidel MTV projection split by inverse mass
+  (mass = material density x piece volume) removes residual
+  penetration; support drop settles unsupported pieces.
+  Positional only — no rotation or restitution; a stacking
+  solver, not rigid-body dynamics, labelled in every model
+  string. Solver evolution measured: support-placement lift
+  stacked a 15.2-high tower (supported 0.79); MTV-only left
+  a 2.56 pile supported 0.375 with second-body penetration
+  0.51 unresolved; PBD is the shipped solver.
+- [x] **2 new own-design ops; 1276 -> 1278, AI-only
+  1006 -> 1008, V1 stays 42.** `debris_contact_report`
+  (read-only; body optional — other bodies' settled debris
+  are static obstacles; contact_count incl. resting
+  proximity, penetrating_pairs, max/ground penetration,
+  pile_height from real geometry tops, supported_frac,
+  worst_pair, resolved) and `debris_contact_resolve`
+  (mutating; iterations 1-1000, tolerance (0, 0.01],
+  refusals by name; before/after penetration/pile/support,
+  iterations/rounds/pieces_moved, converged). Deepened:
+  `debris_settle`, `collapse_step`,
+  `destruction_repair_pass` resolve contact automatically
+  and merge contact fields; `dynamics_stability_report`
+  gains contact fields and `stable` now also requires
+  max_penetration <= 1e-3; `destruction_audit` names the
+  new issue `debris_interpenetration`. Airborne debris
+  excluded and counted; missing nodes counted. Opset
+  `1:1278:fnv1a:997dfe58a6f752e1`.
+- [x] **Acceptance (tests/test_v7_contact.py, 6 tests):**
+  4x3x0.4 stone wall seed 7, damage 60, spawn speed 0,
+  settle: 24 pieces, contact_count 3, ground_contacts 23,
+  pile_height 1.583, max_penetration 1e-6, supported 1.0.
+  Planted 0.35 ground penetration named in worst_pair and
+  resolved to 0.0, converged. Second identical wall settled
+  onto the first: pile 1.583 -> 2.238, penetration 9.8e-7,
+  supported 1.0, contact_count 27 — stacking on existing
+  debris, cross-body. Deterministic replay exact (pile
+  height, penetration, contact count, pieces moved identical
+  across reset+rebuild). Refusals: unknown body, iterations
+  0/1001, tolerance 0/0.5 by name; empty scene resolves
+  converged with 0 pieces.
+- [x] **Bugs found/fixed in-slice:** dangling temporary json
+  in contact-field merge loops (`for (auto& [k,v]:
+  contact_stats_json(...).items())` — bad_alloc crash in
+  settle; bound to a named json at all 4 merge sites);
+  host replacement lost libassimp-dev mid-build (reinstalled
+  via apt). No Scene layout change — no clean rebuild
+  required on deploy (incremental, 0 warnings).
+- [x] **Gates (Dec 15, 2026):** build 0 warnings
+  (incremental; destruction.hpp comment touch rebuilt
+  includers), op sync green at 1278, vision gates green
+  (V1 no-verb 42), doc sync green (1008/1278), P16 PASS
+  8/8, usage 332 steps 0 failures, full pytest 1751 passed,
+  8 skipped. Surface: no new MCP tool (kilnz_destruction
+  description + DESTRUCTION_OPS updated, shard_report was
+  missing from the list), surface_manifest --write 602/147
+  unchanged (docs/05 + tools.json regenerated),
+  --check-docs OK, Perl SDK --check OK.

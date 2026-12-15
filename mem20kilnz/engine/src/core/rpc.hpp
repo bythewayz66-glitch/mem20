@@ -1021,6 +1021,8 @@ inline const std::vector<std::string>& op_names() {
         "fracture_repair",
         "destruction_reset",
         "destruction_repair_pass",
+        "debris_contact_report",
+        "debris_contact_resolve",
     };
     return kOps;
 }

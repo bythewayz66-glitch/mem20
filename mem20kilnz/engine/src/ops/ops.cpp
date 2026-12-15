@@ -3446,7 +3446,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "destruction_audit" ||
         kind == "destruction_gate" ||
         kind == "reset_readiness_report" ||
-        kind == "dynamics_stability_report") {
+        kind == "dynamics_stability_report" ||
+        kind == "debris_contact_report") {
         mutates = false;
     } else if (        kind == "destruction_body_declare" ||
         kind == "destruction_body_remove" ||
@@ -3463,7 +3464,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "collapse_step" ||
         kind == "fracture_repair" ||
         kind == "destruction_reset" ||
-        kind == "destruction_repair_pass") {
+        kind == "destruction_repair_pass" ||
+        kind == "debris_contact_resolve") {
         mutates = true;
     }
     // v6 slice 3 — audio-reactive & performance.
@@ -3719,7 +3721,9 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "collapse_step" ||
         kind == "fracture_repair" ||
         kind == "destruction_reset" ||
-        kind == "destruction_repair_pass") {
+        kind == "destruction_repair_pass" ||
+        kind == "debris_contact_report" ||
+        kind == "debris_contact_resolve") {
         DestructionResult r;
         if (kind == "destruction_body_list") r = destruction_body_list_op(s, op);
         else if (kind == "destruction_body_inspect") r = destruction_body_inspect_op(s, op);
@@ -3756,6 +3760,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "fracture_repair") r = fracture_repair_op(s, op);
         else if (kind == "destruction_reset") r = destruction_reset_op(s, op);
         else if (kind == "destruction_repair_pass") r = destruction_repair_pass_op(s, op);
+        else if (kind == "debris_contact_report") r = debris_contact_report_op(s, op);
+        else if (kind == "debris_contact_resolve") r = debris_contact_resolve_op(s, op);
         return from_destruction(r);
     }
     // v6 slice 3 — audio-reactive & performance.

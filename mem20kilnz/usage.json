@@ -2482,7 +2482,7 @@
   },
   {
    "id": "destruction_collapse_gate",
-   "goal": "declared concrete bodies on a support graph; planted collapse-order violation measured and re-sequenced; shards cut from real mesh volume-conserved (shard_report), damage detaches cells, shard debris volume conserved and settled; audit/gate composed, reset restores",
+   "goal": "declared concrete bodies on a support graph; planted collapse-order violation measured and re-sequenced; shards cut from real mesh volume-conserved (shard_report), damage detaches cells, shard debris volume conserved, settled and contact-resolved into a pile without interpenetration (debris_contact_report/resolve), audit/gate composed, reset restores",
    "steps": [
     {
      "call": {
@@ -2607,6 +2607,20 @@
     {
      "call": {
       "op": "debris_settle",
+      "body": "BaseBody"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "debris_contact_report",
+      "body": "BaseBody"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "debris_contact_resolve",
       "body": "BaseBody"
      },
      "expect_ok": true

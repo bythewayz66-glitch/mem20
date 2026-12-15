@@ -598,13 +598,16 @@ class KilnzToolsMixin:
                 "Run one destruction/dynamics op "
                 "(destruction_body_declare, fracture_generate, "
                 "shard_report, damage_apply, debris_spawn, "
-                "debris_settle, collapse_sequence_set, "
+                "debris_settle, debris_contact_report, "
+                "debris_contact_resolve, collapse_sequence_set, "
                 "collapse_step, destruction_gate, "
                 "destruction_repair_pass, and the rest of the "
-                "35-op family) in the kiln engine. Declared "
+                "37-op family) in the kiln engine. Declared "
                 "material bodies; fracture_generate cuts real "
                 "power-diagram shard meshes from the target "
-                "(v7 slice 2), debris is the shard geometry; "
+                "(v7 slice 2), debris is the shard geometry and "
+                "settles with OBB contact resolution so piles "
+                "stack without interpenetration (v7 slice 4); "
                 "volume conservation, support load paths, collapse "
                 "sequence validity and integrity are measured "
                 "and repaired with before/after numbers. "
@@ -1747,6 +1750,8 @@ class KilnzToolsMixin:
         "destruction_gate",
         "reset_readiness_report",
         "dynamics_stability_report",
+        "shard_report",
+        "debris_contact_report",
         "destruction_body_declare",
         "destruction_body_remove",
         "destruction_body_copy",
@@ -1763,6 +1768,7 @@ class KilnzToolsMixin:
         "fracture_repair",
         "destruction_reset",
         "destruction_repair_pass",
+        "debris_contact_resolve",
     )
 
     async def _kilnz_destruction(self, args: Dict[str, Any]) -> str:

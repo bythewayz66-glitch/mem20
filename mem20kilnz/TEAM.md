@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **1276 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **1278 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -435,6 +435,23 @@ remain stated models. 2 new own-design ops; 1274 → 1276, AI-only
 1004 → 1006, V1 stays 42. WaterBody layout changed (sim grid) — clean
 rebuild on deploy. Measured in `tests/test_v7_water_sim.py`. See the v7
 slice 3 section in `TODO.md`.
+
+Debris contact (v7 slice 4, real solvers): settling stops ending at
+ballistic-to-plane — settled debris resolves against ground and itself.
+Pieces are PCA oriented bounding boxes fitted to real world vertices
+(conservative for shards, exact for cubes); position-based
+dynamics (gravity substeps, contact friction damping) topples,
+spreads and stacks dropped piles, Gauss-Seidel SAT MTV projection
+split by inverse mass removes residual penetration, support drop
+settles unsupported pieces. `debris_contact_report` /
+`debris_contact_resolve` measure and repair contact count, max
+penetration, pile height and supported fraction; settle/collapse/
+repair-pass resolve automatically; audit names
+`debris_interpenetration`. Positional only — no rotation or
+restitution; a stacking solver, not rigid-body dynamics. 2 new
+own-design ops; 1276 → 1278, AI-only 1006 → 1008, V1 stays 42. No
+Scene layout change. Measured in `tests/test_v7_contact.py`. See the
+v7 slice 4 section in `TODO.md`.
 
 Daylight raycast (v7 slice 1, real solvers): daylight stops being a stated proxy — `daylight_report` (renamed from `daylight_proxy_report`) multiplies glazed/floor ratio by a raycast visible-sky fraction per opening (cosine-weighted hemisphere vs real scene triangles, own shell excluded, main blocker named in `sky_visibility_report`); `direct_sun_report` raycasts sun occlusion every 15 solar minutes; `sun_path_report` states the astronomical model (declination + hour angle, solar time). Ventilation remains a labelled proxy. 3 new own-design ops; 1270 → 1273, AI-only 1000 → 1003, V1 stays 42. No Scene layout change. Measured in `tests/test_v7_daylight.py`. See the v7 slice 1 section in `TODO.md`.
 

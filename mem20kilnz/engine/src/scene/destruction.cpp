@@ -647,6 +647,523 @@ int settle_debris(Scene& s, DestructionBody& b, double gravity) {
     return settled;
 }
 
+// --- v7 slice 4: debris contact ---------------------------------------------
+// Settling used to end at analytic ballistic motion to a flat plane:
+// pieces could land inside each other and the closest-pair distance
+// was reported, not solved. Now settled debris is resolved against
+// the ground and against itself.
+//
+// Approximation, stated plainly: each piece is its PCA oriented
+// bounding box (OBB) fitted to the piece's real world vertices —
+// conservative for shard geometry, exact for cubes. Contact is
+// OBB-vs-OBB separating-axis (SAT) penetration; resolution is
+// positional only (translation, no rotation, no torque, zero
+// restitution): position-based dynamics integrates gravity in
+// substeps, Gauss-Seidel MTV projection split by inverse mass
+// removes penetration each substep, contact friction damping
+// lets pieces topple, spread and stack, then unsupported pieces
+// drop to their support. Deterministic:
+// stored order everywhere, no RNG. This is a stacking solver, not
+// full rigid-body dynamics, and reports say so.
+
+struct ContactPiece {
+    int body = -1;
+    int piece = -1;
+    std::string node;
+    std::string body_name;
+    DVec center{0, 0, 0};
+    DVec start{0, 0, 0};
+    DVec axis[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+    double ext[3] = {0, 0, 0};
+    double mass = 1;
+    bool movable = true;
+    double geom_top = 0;  // highest real vertex, relative to centre
+};
+
+double contact_support_y(const ContactPiece& p) {
+    // Half-height of the OBB projected on world Y.
+    return p.ext[0] * std::fabs(p.axis[0].y) +
+           p.ext[1] * std::fabs(p.axis[1].y) +
+           p.ext[2] * std::fabs(p.axis[2].y);
+}
+void contact_aabb(const ContactPiece& p, DVec& lo, DVec& hi) {
+    DVec r{0, 0, 0};
+    for (int i = 0; i < 3; ++i)
+        r = r + DVec{std::fabs(p.axis[i].x), std::fabs(p.axis[i].y),
+                     std::fabs(p.axis[i].z)} * p.ext[i];
+    lo = p.center - r;
+    hi = p.center + r;
+}
+
+// PCA axes of a point set via cyclic Jacobi on the covariance.
+void pca_axes(const std::vector<DVec>& pts, DVec center, DVec axis[3]) {
+    double c[3][3] = {};
+    for (DVec p : pts) {
+        double d[3] = {p.x - center.x, p.y - center.y, p.z - center.z};
+        for (int i = 0; i < 3; ++i)
+            for (int j = 0; j < 3; ++j) c[i][j] += d[i] * d[j];
+    }
+    double v[3][3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+    for (int sweep = 0; sweep < 32; ++sweep) {
+        double off = std::sqrt(c[0][1] * c[0][1] + c[0][2] * c[0][2] +
+                               c[1][2] * c[1][2]);
+        if (off < 1e-18) break;
+        const int pairs[3][2] = {{0, 1}, {0, 2}, {1, 2}};
+        for (auto& pr : pairs) {
+            int p = pr[0], q = pr[1];
+            if (std::fabs(c[p][q]) < 1e-18) continue;
+            double theta = 0.5 * std::atan2(2.0 * c[p][q],
+                                            c[q][q] - c[p][p]);
+            double cs = std::cos(theta), sn = std::sin(theta);
+            for (int k = 0; k < 3; ++k) {
+                double ckp = c[k][p], ckq = c[k][q];
+                c[k][p] = cs * ckp - sn * ckq;
+                c[k][q] = sn * ckp + cs * ckq;
+            }
+            for (int k = 0; k < 3; ++k) {
+                double cpk = c[p][k], cqk = c[q][k];
+                c[p][k] = cs * cpk - sn * cqk;
+                c[q][k] = sn * cpk + cs * cqk;
+            }
+            for (int k = 0; k < 3; ++k) {
+                double vkp = v[k][p], vkq = v[k][q];
+                v[k][p] = cs * vkp - sn * vkq;
+                v[k][q] = sn * vkp + cs * vkq;
+            }
+        }
+    }
+    for (int i = 0; i < 3; ++i) {
+        axis[i] = DVec{v[0][i], v[1][i], v[2][i]};
+        double len = std::sqrt(ddot(axis[i], axis[i]));
+        if (len < 1e-12) axis[i] = DVec{i == 0 ? 1.0 : 0.0,
+                                        i == 1 ? 1.0 : 0.0,
+                                        i == 2 ? 1.0 : 0.0};
+        else axis[i] = axis[i] * (1.0 / len);
+    }
+    // Deterministic orientation: largest component positive.
+    for (int i = 0; i < 3; ++i) {
+        double comps[3] = {axis[i].x, axis[i].y, axis[i].z};
+        int big = 0;
+        for (int k = 1; k < 3; ++k)
+            if (std::fabs(comps[k]) > std::fabs(comps[big])) big = k;
+        if (comps[big] < 0) axis[i] = axis[i] * -1.0;
+    }
+}
+
+// Settled debris as contact pieces. Scope: pieces of `scope_body`
+// are movable (empty scope = every body movable); settled debris of
+// other bodies are static obstacles. Airborne pieces are excluded
+// and counted. Missing nodes are counted, never invented.
+std::vector<ContactPiece> contact_pieces(const Scene& s,
+                                         const std::string& scope_body,
+                                         int& airborne, int& missing) {
+    airborne = 0;
+    missing = 0;
+    std::vector<ContactPiece> out;
+    for (int bi = 0; bi < static_cast<int>(s.destruction_bodies.size());
+         ++bi) {
+        const DestructionBody& b = s.destruction_bodies[static_cast<size_t>(bi)];
+        for (int pi = 0; pi < static_cast<int>(b.debris.size()); ++pi) {
+            const DebrisPiece& d = b.debris[static_cast<size_t>(pi)];
+            if (!d.settled) { ++airborne; continue; }
+            int idx = s.find_node(d.node);
+            if (idx < 0) { ++missing; continue; }
+            const Node& node = s.nodes[static_cast<size_t>(idx)];
+            if (node.mesh < 0 ||
+                node.mesh >= static_cast<int>(s.meshes.size())) {
+                ++missing;
+                continue;
+            }
+            const Mesh& mesh = s.meshes[static_cast<size_t>(node.mesh)];
+            if (mesh.positions.empty()) { ++missing; continue; }
+            Mat4 world = s.world_matrix(idx);
+            std::vector<DVec> pts;
+            pts.reserve(mesh.positions.size());
+            DVec centroid{0, 0, 0};
+            for (Vec3 p : mesh.positions) {
+                DVec w = dvec(transform_point(world, p));
+                pts.push_back(w);
+                centroid = centroid + w;
+            }
+            centroid = centroid * (1.0 / static_cast<double>(pts.size()));
+            ContactPiece cp;
+            cp.body = bi;
+            cp.piece = pi;
+            cp.node = d.node;
+            cp.body_name = b.name;
+            pca_axes(pts, centroid, cp.axis);
+            double lo[3] = {1e30, 1e30, 1e30};
+            double hi[3] = {-1e30, -1e30, -1e30};
+            for (DVec p : pts)
+                for (int i = 0; i < 3; ++i) {
+                    double t = ddot(p - centroid, cp.axis[i]);
+                    lo[i] = std::min(lo[i], t);
+                    hi[i] = std::max(hi[i], t);
+                }
+            cp.center = centroid;
+            for (int i = 0; i < 3; ++i) {
+                cp.ext[i] = std::max(1e-6, 0.5 * (hi[i] - lo[i]));
+                cp.center = cp.center +
+                            cp.axis[i] * (0.5 * (hi[i] + lo[i]));
+            }
+            cp.start = cp.center;
+            cp.geom_top = -1e30;
+            for (DVec pt : pts)
+                cp.geom_top = std::max(cp.geom_top, pt.y - cp.center.y);
+            cp.mass = std::max(1e-9, b.density * d.volume);
+            cp.movable = scope_body.empty() || scope_body == b.name;
+            out.push_back(cp);
+        }
+    }
+    return out;
+}
+
+// SAT penetration of two OBBs: returns min-axis overlap (>0 when
+// interpenetrating, <=0 separation lower bound on that axis) and
+// the MTV axis oriented from a to b.
+double obb_penetration(const ContactPiece& a, const ContactPiece& b,
+                       DVec* mtv_axis) {
+    DVec d = b.center - a.center;
+    double best = 1e30;
+    DVec best_axis{1, 0, 0};
+    auto test_axis = [&](DVec axis) -> bool {
+        double len = std::sqrt(ddot(axis, axis));
+        if (len < 1e-9) return true;  // near-parallel cross axis: skip
+        axis = axis * (1.0 / len);
+        double ra = 0, rb = 0;
+        for (int i = 0; i < 3; ++i) {
+            ra += a.ext[i] * std::fabs(ddot(a.axis[i], axis));
+            rb += b.ext[i] * std::fabs(ddot(b.axis[i], axis));
+        }
+        double dist = ddot(d, axis);
+        double overlap = ra + rb - std::fabs(dist);
+        if (overlap < best) {
+            best = overlap;
+            best_axis = dist < 0 ? axis * -1.0 : axis;
+        }
+        return overlap > -1e30;
+    };
+    for (int i = 0; i < 3; ++i) test_axis(a.axis[i]);
+    for (int i = 0; i < 3; ++i) test_axis(b.axis[i]);
+    for (int i = 0; i < 3; ++i)
+        for (int j = 0; j < 3; ++j)
+            test_axis(dcross(a.axis[i], b.axis[j]));
+    if (mtv_axis) *mtv_axis = best_axis;
+    return best;
+}
+
+struct ContactStats {
+    int pieces = 0;
+    int airborne = 0;
+    int missing_nodes = 0;
+    int contact_count = 0;
+    int ground_contacts = 0;
+    int penetrating_pairs = 0;
+    double max_penetration = 0;
+    double ground_penetration = 0;
+    double pile_height = 0;
+    int supported = 0;
+    double supported_frac = 1.0;
+    std::string worst_a, worst_b;
+};
+
+ContactStats measure_contact(const std::vector<ContactPiece>& pieces,
+                             const std::string& scope_body) {
+    ContactStats st;
+    const double eps = 1e-4;
+    int scoped = 0;
+    for (const auto& p : pieces) {
+        bool in_scope = scope_body.empty() || p.body_name == scope_body;
+        if (!in_scope) continue;
+        ++scoped;
+        DVec lo, hi;
+        contact_aabb(p, lo, hi);
+        st.pile_height = std::max(st.pile_height,
+                                  p.center.y + p.geom_top);
+        if (-lo.y > st.ground_penetration) {
+            st.ground_penetration = -lo.y;
+            st.worst_a = p.node;
+        }
+        if (lo.y <= eps) ++st.ground_contacts;
+        bool supported = lo.y <= eps;
+        if (!supported)
+            for (const auto& q : pieces) {
+                if (&q == &p) continue;
+                DVec qlo, qhi;
+                contact_aabb(q, qlo, qhi);
+                bool footprint_overlap =
+                    hi.x > qlo.x && qhi.x > lo.x &&
+                    hi.z > qlo.z && qhi.z > lo.z;
+                // Resting on a top, or wedged against a lower
+                // piece in contact: either is supported.
+                if (footprint_overlap &&
+                    ((qhi.y <= lo.y + 1e-3 && qhi.y >= lo.y - 0.02 &&
+                      p.center.x >= qlo.x - 1e-6 &&
+                      p.center.x <= qhi.x + 1e-6 &&
+                      p.center.z >= qlo.z - 1e-6 &&
+                      p.center.z <= qhi.z + 1e-6) ||
+                     (q.center.y < p.center.y - 0.05 &&
+                      obb_penetration(q, p, nullptr) >= -0.02))) {
+                    supported = true;
+                    break;
+                }
+            }
+        if (supported) ++st.supported;
+    }
+    st.pieces = scoped;
+    st.supported_frac =
+        scoped > 0 ? static_cast<double>(st.supported) / scoped : 1.0;
+    for (size_t i = 0; i < pieces.size(); ++i)
+        for (size_t j = i + 1; j < pieces.size(); ++j) {
+            const ContactPiece& a = pieces[i];
+            const ContactPiece& b = pieces[j];
+            bool a_scope = scope_body.empty() || a.body_name == scope_body;
+            bool b_scope = scope_body.empty() || b.body_name == scope_body;
+            if (!a_scope && !b_scope) continue;
+            DVec alo, ahi, blo, bhi;
+            contact_aabb(a, alo, ahi);
+            contact_aabb(b, blo, bhi);
+            if (ahi.x < blo.x - eps || bhi.x < alo.x - eps ||
+                ahi.y < blo.y - eps || bhi.y < alo.y - eps ||
+                ahi.z < blo.z - eps || bhi.z < alo.z - eps)
+                continue;
+            double pen = obb_penetration(a, b, nullptr);
+            // Resting contact: OBBs touch, or one rests on the
+            // other's AABB top with footprint overlap (placement
+            // rests pieces on AABB tops, so SAT gap can exceed eps
+            // at the actual contact point).
+            double vgap = std::max(blo.y - ahi.y, alo.y - bhi.y);
+            bool resting = vgap <= 0.02 &&
+                           ahi.x > blo.x && bhi.x > alo.x &&
+                           ahi.z > blo.z && bhi.z > alo.z;
+            if (pen >= -eps || resting) ++st.contact_count;
+            if (pen > 1e-6) ++st.penetrating_pairs;
+            if (pen > st.max_penetration) {
+                st.max_penetration = pen;
+                st.worst_a = a.node;
+                st.worst_b = b.node;
+            }
+        }
+    if (st.ground_penetration > st.max_penetration) {
+        st.max_penetration = st.ground_penetration;
+        st.worst_b = "ground";
+    } else if (st.worst_a.empty() && scoped > 0) {
+        // No penetration anywhere: still name a real piece so
+        // callers never get an empty worst pair.
+        for (const auto& p : pieces)
+            if (scope_body.empty() || p.body_name == scope_body) {
+                st.worst_a = p.node;
+                break;
+            }
+        if (st.worst_b.empty()) st.worst_b = "ground";
+    }
+    return st;
+}
+
+json contact_stats_json(const ContactStats& st) {
+    return {{"contact_pieces", st.pieces},
+            {"contact_count", st.contact_count},
+            {"ground_contacts", st.ground_contacts},
+            {"penetrating_pairs", st.penetrating_pairs},
+            {"max_penetration", st.max_penetration},
+            {"ground_penetration", st.ground_penetration},
+            {"pile_height", st.pile_height},
+            {"supported_pieces", st.supported},
+            {"supported_frac", st.supported_frac},
+            {"worst_pair", json::array({st.worst_a, st.worst_b})}};
+}
+
+// Resolve settled debris contact in place. Returns measured stats
+// after resolution; iterations/rounds/moved are reported through
+// the out parameters. Movable = scope body (empty = all bodies).
+ContactStats resolve_contact(Scene& s, const std::string& scope_body,
+                             int max_iterations, double tolerance,
+                             int& iterations_used, int& rounds_used,
+                             int& pieces_moved) {
+    int airborne = 0, missing = 0;
+    std::vector<ContactPiece> pieces =
+        contact_pieces(s, scope_body, airborne, missing);
+    iterations_used = 0;
+    rounds_used = 0;
+    pieces_moved = 0;
+    if (pieces.empty()) {
+        ContactStats st;
+        st.airborne = airborne;
+        st.missing_nodes = missing;
+        return st;
+    }
+    const double tol = std::max(1e-9, tolerance);
+    const size_t n = pieces.size();
+
+    // One Gauss-Seidel MTV projection sweep; returns worst
+    // penetration seen. Marks pieces that touched anything.
+    auto project = [&](std::vector<char>* touched) {
+        double worst = 0;
+        for (size_t i = 0; i < n; ++i) {
+            ContactPiece& p = pieces[i];
+            if (!p.movable) continue;
+            double lo_y = p.center.y - contact_support_y(p);
+            if (lo_y < 0) {
+                worst = std::max(worst, -lo_y);
+                p.center.y -= lo_y;
+                if (touched) (*touched)[i] = 1;
+            }
+        }
+        for (size_t i = 0; i < n; ++i)
+            for (size_t j = i + 1; j < n; ++j) {
+                ContactPiece& a = pieces[i];
+                ContactPiece& b = pieces[j];
+                if (!a.movable && !b.movable) continue;
+                DVec alo, ahi, blo, bhi;
+                contact_aabb(a, alo, ahi);
+                contact_aabb(b, blo, bhi);
+                if (ahi.x < blo.x || bhi.x < alo.x ||
+                    ahi.y < blo.y || bhi.y < alo.y ||
+                    ahi.z < blo.z || bhi.z < alo.z)
+                    continue;
+                DVec mtv;
+                double pen = obb_penetration(a, b, &mtv);
+                if (pen <= tol) continue;
+                worst = std::max(worst, pen);
+                double wa = a.movable ? 1.0 / a.mass : 0.0;
+                double wb = b.movable ? 1.0 / b.mass : 0.0;
+                double wsum = wa + wb;
+                if (wsum <= 0) continue;
+                a.center = a.center - mtv * (pen * wa / wsum);
+                b.center = b.center + mtv * (pen * wb / wsum);
+                if (touched) {
+                    (*touched)[i] = 1;
+                    (*touched)[j] = 1;
+                }
+            }
+        return worst;
+    };
+
+    // Phase A: position-based dynamics. Gravity integrates movable
+    // pieces; contact projection pushes them out of the ground and
+    // each other; velocity is recovered from position change with
+    // contact friction damping, so dropped shards topple, spread
+    // and stack instead of interpenetrating or towering. Substeps
+    // shrink as piece count grows (pair cost is quadratic); the
+    // formula is deterministic and stated in the report model.
+    int substeps = n <= 64 ? 360 : (n <= 192 ? 180 : 90);
+    const double dt = 1.0 / 60.0;
+    const double gravity = 9.81;
+    std::vector<DVec> velocity(n, DVec{0, 0, 0});
+    std::vector<DVec> prev(n);
+    for (int step = 0; step < substeps; ++step) {
+        ++rounds_used;
+        for (size_t i = 0; i < n; ++i) {
+            prev[i] = pieces[i].center;
+            if (!pieces[i].movable) continue;
+            velocity[i].y -= gravity * dt;
+            pieces[i].center =
+                pieces[i].center + velocity[i] * dt;
+        }
+        std::vector<char> touched(n, 0);
+        double worst = 0;
+        for (int iter = 0; iter < 6; ++iter) {
+            ++iterations_used;
+            worst = project(&touched);
+            if (worst <= tol) break;
+        }
+        double max_speed = 0;
+        for (size_t i = 0; i < n; ++i) {
+            if (!pieces[i].movable) continue;
+            velocity[i] = (pieces[i].center - prev[i]) * (1.0 / dt);
+            // Global damping plus stronger tangential friction on
+            // contact; restitution is zero by construction.
+            velocity[i] = velocity[i] * 0.98;
+            if (touched[i]) {
+                velocity[i].x *= 0.25;
+                velocity[i].z *= 0.25;
+                if (velocity[i].y < 0) velocity[i].y *= 0.5;
+            }
+            max_speed = std::max(
+                max_speed, std::sqrt(ddot(velocity[i], velocity[i])));
+        }
+        if (step >= 59 && (step + 1) % 30 == 0 && max_speed < 0.02 &&
+            worst <= 1e-3)
+            break;  // asleep
+    }
+    // Phase B: final projection to tolerance.
+    for (int iter = 0; iter < max_iterations; ++iter) {
+        ++iterations_used;
+        if (project(nullptr) <= tol) break;
+    }
+    // Phase C: unsupported movable pieces drop to their support
+    // (ground, or the highest top under their centre), unless the
+    // drop would create new penetration; then re-project.
+    bool dropped = false;
+    for (size_t i = 0; i < n; ++i) {
+        ContactPiece& p = pieces[i];
+        if (!p.movable) continue;
+        double lo_y = p.center.y - contact_support_y(p);
+        if (lo_y <= 1e-4) continue;
+        double support_top = 0.0;
+        bool supported = false;
+        for (size_t j = 0; j < n; ++j) {
+            if (j == i) continue;
+            const ContactPiece& q = pieces[j];
+            // Wedged on a lower piece counts as supported.
+            if (q.center.y < p.center.y - 0.05 &&
+                obb_penetration(q, p, nullptr) >= -0.02) {
+                DVec plo, phi, qlo, qhi;
+                contact_aabb(p, plo, phi);
+                contact_aabb(q, qlo, qhi);
+                if (phi.x > qlo.x && qhi.x > plo.x &&
+                    phi.z > qlo.z && qhi.z > plo.z)
+                    supported = true;
+            }
+            DVec qlo, qhi;
+            contact_aabb(q, qlo, qhi);
+            if (p.center.x < qlo.x - 1e-6 ||
+                p.center.x > qhi.x + 1e-6 ||
+                p.center.z < qlo.z - 1e-6 ||
+                p.center.z > qhi.z + 1e-6)
+                continue;
+            if (qhi.y < lo_y - 1e-4)
+                support_top = std::max(support_top, qhi.y);
+        }
+        if (supported) continue;
+        double drop = lo_y - support_top;
+        if (drop <= 0.01) continue;
+        ContactPiece trial = p;
+        trial.center.y -= drop;
+        bool collides = false;
+        for (size_t j = 0; j < n && !collides; ++j) {
+            if (j == i) continue;
+            if (obb_penetration(pieces[j], trial, nullptr) > tol)
+                collides = true;
+        }
+        if (collides) continue;
+        p.center.y -= drop;
+        dropped = true;
+    }
+    if (dropped)
+        for (int iter = 0; iter < max_iterations; ++iter) {
+            ++iterations_used;
+            if (project(nullptr) <= tol) break;
+        }
+    // Apply translation deltas to nodes and recorded rest points.
+    for (const auto& p : pieces) {
+        DVec delta = p.center - p.start;
+        double delta_len = std::sqrt(ddot(delta, delta));
+        if (delta_len < 1e-9) continue;
+        if (delta_len > 1e-4) ++pieces_moved;
+        Node* node = s.node_by_name(p.node);
+        if (node) node->translation = node->translation + vec3(delta);
+        DestructionBody& b =
+            s.destruction_bodies[static_cast<size_t>(p.body)];
+        DebrisPiece& d = b.debris[static_cast<size_t>(p.piece)];
+        d.rest = d.rest + vec3(delta);
+    }
+    ContactStats st = measure_contact(pieces, scope_body);
+    st.airborne = airborne;
+    st.missing_nodes = missing;
+    return st;
+}
+
 json audit_issues(const Scene& s, const DestructionBody& b) {
     json issues = json::array();
     double detached_vol = frac_in_state(b, "detached") * b.volume;
@@ -676,6 +1193,19 @@ json audit_issues(const Scene& s, const DestructionBody& b) {
         issues.push_back({{"issue", "implausible_debris_speed"},
                           {"max_speed", max_speed},
                           {"cap", 30.0}});
+    {
+        int contact_airborne = 0, contact_missing = 0;
+        auto pieces = contact_pieces(s, b.name, contact_airborne,
+                                     contact_missing);
+        ContactStats contact = measure_contact(pieces, b.name);
+        if (contact.max_penetration > 1e-3)
+            issues.push_back(
+                {{"issue", "debris_interpenetration"},
+                 {"max_penetration", contact.max_penetration},
+                 {"penetrating_pairs", contact.penetrating_pairs},
+                 {"worst_pair",
+                  json::array({contact.worst_a, contact.worst_b})}});
+    }
     for (const auto& c : b.cells)
         if (!c.shard_node.empty() && s.find_node(c.shard_node) < 0)
             issues.push_back({{"issue", "shard_node_missing"},
@@ -1254,22 +1784,31 @@ DestructionResult dynamics_stability_report_op(Scene& s, const json& op) {
         max_speed = std::max(max_speed, vec_length(d.velocity));
         if (s.find_node(d.node) < 0) ++missing_nodes;
     }
-    // Closest settled pair: interpenetration proxy.
+    // Closest settled pair distance, plus measured OBB contact
+    // (v7 slice 4): penetration is computed, not proxied.
     double closest = -1;
     for (size_t i = 0; i < b->debris.size(); ++i)
         for (size_t j = i + 1; j < b->debris.size(); ++j) {
             double dist = vec_length(b->debris[i].rest - b->debris[j].rest);
             if (closest < 0 || dist < closest) closest = dist;
         }
-    return ok({{"body", b->name},
-               {"debris_pieces", static_cast<int>(b->debris.size())},
-               {"settled", settled},
-               {"airborne", airborne},
-               {"max_speed", max_speed},
-               {"missing_nodes", missing_nodes},
-               {"closest_pair_distance", closest},
-               {"stable", airborne == 0 && max_speed < 1e-6 &&
-                              missing_nodes == 0}});
+    int contact_airborne = 0, contact_missing = 0;
+    auto pieces = contact_pieces(s, b->name, contact_airborne,
+                                 contact_missing);
+    ContactStats contact = measure_contact(pieces, b->name);
+    json data = {{"body", b->name},
+                 {"debris_pieces", static_cast<int>(b->debris.size())},
+                 {"settled", settled},
+                 {"airborne", airborne},
+                 {"max_speed", max_speed},
+                 {"missing_nodes", missing_nodes},
+                 {"closest_pair_distance", closest},
+                 {"stable", airborne == 0 && max_speed < 1e-6 &&
+                                missing_nodes == 0 &&
+                                contact.max_penetration <= 1e-3}};
+    json contact_json = contact_stats_json(contact);
+    for (auto& [k, v] : contact_json.items()) data[k] = v;
+    return ok(data);
 }
 
 // --- mutating ops ------------------------------------------------------------
@@ -1562,8 +2101,22 @@ DestructionResult debris_settle_op(Scene& s, const json& op) {
     double gravity = num(op, "gravity", 9.81);
     if (!(gravity > 0)) return fail("gravity must be positive");
     int settled = settle_debris(s, *b, gravity);
+    // v7 slice 4: ballistic landing, then contact resolution
+    // against the ground and other settled debris (static).
+    int iterations = 0, rounds = 0, moved = 0;
+    ContactStats contact = resolve_contact(
+        s, b->name, static_cast<int>(num(op, "iterations", 60)),
+        num(op, "tolerance", 1e-6), iterations, rounds, moved);
     json coverage = debris_coverage_report_op(s, op).data;
     coverage["settled_now"] = settled;
+    json contact_json = contact_stats_json(contact);
+    for (auto& [k, v] : contact_json.items()) coverage[k] = v;
+    coverage["contact_iterations"] = iterations;
+    coverage["contact_rounds"] = rounds;
+    coverage["contact_pieces_moved"] = moved;
+    coverage["contact_model"] =
+        "PCA-OBB SAT contact, PBD gravity + MTV projection + "
+        "positional only, no rotation/friction";
     return ok(coverage);
 }
 
@@ -1705,13 +2258,21 @@ DestructionResult collapse_step_op(Scene& s, const json& op) {
     for (auto& c : b->cells) c.state = "detached";
     int spawned = spawn_missing_debris(s, *b, num(op, "speed", 2.0));
     int settled = settle_debris(s, *b, num(op, "gravity", 9.81));
-    return ok({{"body", b->name},
-               {"integrity_before", before},
-               {"integrity_after", 0.0},
-               {"detached_frac", frac_in_state(*b, "detached")},
-               {"debris_spawned", spawned},
-               {"debris_settled", settled},
-               {"debris_pieces", static_cast<int>(b->debris.size())}});
+    int iterations = 0, rounds = 0, moved = 0;
+    ContactStats contact = resolve_contact(
+        s, b->name, static_cast<int>(num(op, "iterations", 60)),
+        num(op, "tolerance", 1e-6), iterations, rounds, moved);
+    json data = {{"body", b->name},
+                 {"integrity_before", before},
+                 {"integrity_after", 0.0},
+                 {"detached_frac", frac_in_state(*b, "detached")},
+                 {"debris_spawned", spawned},
+                 {"debris_settled", settled},
+                 {"debris_pieces", static_cast<int>(b->debris.size())}};
+    json contact_json = contact_stats_json(contact);
+    for (auto& [k, v] : contact_json.items()) data[k] = v;
+    data["contact_pieces_moved"] = moved;
+    return ok(data);
 }
 
 DestructionResult fracture_repair_op(Scene& s, const json& op) {
@@ -1806,14 +2367,85 @@ DestructionResult destruction_repair_pass_op(Scene& s, const json& op) {
         spawned += spawn_missing_debris(s, b, num(op, "speed", 2.0));
         settled += settle_debris(s, b, num(op, "gravity", 9.81));
     }
+    int iterations = 0, rounds = 0, moved = 0;
+    ContactStats contact = resolve_contact(
+        s, "", static_cast<int>(num(op, "iterations", 60)),
+        num(op, "tolerance", 1e-6), iterations, rounds, moved);
     DestructionResult seq = collapse_sequence_set_op(s, json::object());
     json after = destruction_audit_op(s, json::object()).data;
-    return ok({{"issues_before", before.value("issue_count", 0)},
-               {"issues_after", after.value("issue_count", 0)},
-               {"debris_spawned", spawned},
-               {"debris_settled", settled},
-               {"sequence_valid", seq.ok},
-               {"audit_after", after}});
+    json data = {{"issues_before", before.value("issue_count", 0)},
+                 {"issues_after", after.value("issue_count", 0)},
+                 {"debris_spawned", spawned},
+                 {"debris_settled", settled},
+                 {"sequence_valid", seq.ok},
+                 {"audit_after", after}};
+    json contact_json = contact_stats_json(contact);
+    for (auto& [k, v] : contact_json.items()) data[k] = v;
+    data["contact_pieces_moved"] = moved;
+    return ok(data);
+}
+
+
+// v7 slice 4 — debris contact ops. Report measures OBB contact of
+// settled debris (scope body optional; other bodies' settled debris
+// are obstacles). Resolve runs the stacking solver. Approximation
+// stated in every result: PCA-OBB per piece, positional only.
+DestructionResult debris_contact_report_op(Scene& s, const json& op) {
+    std::string scope = str(op, "body");
+    if (scope.empty()) scope = str(op, "name");
+    if (!scope.empty() && !find_body_const(s, scope))
+        return fail("no destruction body named '" + scope + "'");
+    int airborne = 0, missing = 0;
+    auto pieces = contact_pieces(s, scope, airborne, missing);
+    ContactStats contact = measure_contact(pieces, scope);
+    json data = contact_stats_json(contact);
+    data["body"] = scope;
+    data["airborne_pieces"] = airborne;
+    data["missing_nodes"] = missing;
+    data["resolved"] = contact.max_penetration <= 1e-3;
+    data["model"] =
+        "PCA-OBB SAT contact measured on settled debris; OBB is "
+        "conservative for shards, exact for cubes; airborne pieces "
+        "excluded";
+    return ok(data);
+}
+
+DestructionResult debris_contact_resolve_op(Scene& s, const json& op) {
+    std::string scope = str(op, "body");
+    if (scope.empty()) scope = str(op, "name");
+    if (!scope.empty() && !find_body_const(s, scope))
+        return fail("no destruction body named '" + scope + "'");
+    int iterations = static_cast<int>(num(op, "iterations", 60));
+    if (iterations < 1 || iterations > 1000)
+        return fail("iterations must be in [1,1000]");
+    double tolerance = num(op, "tolerance", 1e-6);
+    if (!(tolerance > 0) || tolerance > 0.01)
+        return fail("tolerance must be in (0,0.01]");
+    int airborne = 0, missing = 0;
+    auto before_pieces = contact_pieces(s, scope, airborne, missing);
+    ContactStats before = measure_contact(before_pieces, scope);
+    int iterations_used = 0, rounds = 0, moved = 0;
+    ContactStats after = resolve_contact(s, scope, iterations, tolerance,
+                                         iterations_used, rounds, moved);
+    json data = contact_stats_json(after);
+    data["body"] = scope;
+    data["max_penetration_before"] = before.max_penetration;
+    data["penetrating_pairs_before"] = before.penetrating_pairs;
+    data["pile_height_before"] = before.pile_height;
+    data["supported_frac_before"] = before.supported_frac;
+    data["airborne_pieces"] = airborne;
+    data["missing_nodes"] = missing;
+    data["iterations_used"] = iterations_used;
+    data["rounds_used"] = rounds;
+    data["pieces_moved"] = moved;
+    data["converged"] = after.max_penetration <= std::max(tolerance, 1e-6);
+    data["model"] =
+        "position-based dynamics (gravity substeps, contact "
+        "friction damping) + Gauss-Seidel MTV projection split by "
+        "inverse mass + support drop; "
+        "PCA-OBB pieces; positional only, no rotation/friction/"
+        "restitution — a stacking solver, not rigid-body dynamics";
+    return ok(data);
 }
 
 }  // namespace kiln

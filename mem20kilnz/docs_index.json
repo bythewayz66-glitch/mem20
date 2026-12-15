@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "af1fe19641ccc8c99d335c77f9a7cd5535025b43dd64e3eb447e78e99f7eff2b",
-   "lines": 495,
+   "sha256": "1112012336097abbbd3989f9a0b29afba15804ea754dff176af47eecb0011ea7",
+   "lines": 511,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v7 slice 4 debris contact (Dec 15, 2026)"
     },
     {
      "level": 2,
@@ -493,8 +497,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "50b58b3deeb65e508f97f1832af7610dc7d7ea15b5ef83f24d31af01998c9e59",
-   "lines": 1348,
+   "sha256": "8867d7bbff31506888580646c89a4c7e87a1176d8f532888a1413d3c0b70f962",
+   "lines": 1351,
    "sections": [
     {
      "level": 1,
@@ -798,8 +802,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "34d769b08a137bbb903c87dd7127d4b40b1ecd8f1e0403ce0a2bead0df323d32",
-   "lines": 764,
+   "sha256": "44f09269c61b7e60bf1930af88a02c5008063cb9b8fe2edeb3d58c3f4525d692",
+   "lines": 781,
    "sections": [
     {
      "level": 1,
@@ -857,8 +861,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "4dfa6d201bd2a1a371d9600191ffbd1650796eb61cca67a472763c26f08f1ef5",
-   "lines": 9845,
+   "sha256": "9a579f0ccf5ef3f840279d19bceb7e78542e73209ff830886d07679ff0d82828",
+   "lines": 9903,
    "sections": [
     {
      "level": 1,
@@ -1395,6 +1399,10 @@
     {
      "level": 2,
      "title": "v7 slice 3 \u2014 heightfield water (Dec 15, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v7 slice 4 \u2014 debris contact (Dec 15, 2026)"
     }
    ]
   },
@@ -1580,8 +1588,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "194660b798be4f979154880c4e1d8fc371c0efc2648d683db20b5c35f00ec08f",
-   "lines": 2070,
+   "sha256": "657e1ddd60f54e7a585099f451025beb1055c52f72f47678d78d9e31a2b052e4",
+   "lines": 2072,
    "sections": [
     {
      "level": 1,

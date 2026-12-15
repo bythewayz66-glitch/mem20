@@ -1,5 +1,21 @@
 # Kilnz changelog
 
+## Unreleased — v7 slice 4 debris contact (Dec 15, 2026)
+
+Real-solvers run: settling stops ending at ballistic-to-plane.
+Settled debris resolves against the ground and itself: PCA-OBB
+pieces fitted to real world vertices, position-based dynamics
+(gravity substeps, contact friction damping) so dropped piles
+topple, spread and stack, Gauss-Seidel SAT MTV projection split
+by inverse mass, support drop for unsupported pieces. New
+`debris_contact_report` / `debris_contact_resolve`; settle,
+collapse_step and destruction_repair_pass resolve automatically;
+audit names `debris_interpenetration`. Positional only — no
+rotation or restitution; a stacking solver, not
+rigid-body dynamics, labelled as such.
+2 own-design ops, 1276 -> 1278, AI-only 1006 -> 1008.
+No Scene layout change.
+
 ## Unreleased — v7 slice 3 heightfield water (Dec 15, 2026)
 
 Real-solvers run: water stops being a stated steepness model.

@@ -268,6 +268,11 @@
    "name": "v7 slice 3 \u2014 heightfield water (real solvers)",
    "status": "built_on_branch_kilnz_v7_slice3_water",
    "notes": "Water stops being a stated steepness model: shallow-water heightfield simulation (linearised wave equation, height+velocity grid, celerity sqrt(g*depth), CFL dt with substepping, reflecting Neumann banks, stated damping) displaces the surface grid mesh; splash/ripple inject zero-net-volume disturbances that propagate/reflect/decay measurably; foam placed on measured steep cells; water_sim_step/water_sim_report expose energy, steep fraction, volume drift. Heightfield only, no overturning; current/buoyancy/clarity/tide remain stated models. 2 own-design ops, 1274->1276, AI-only 1004->1006 (tests/test_v7_water_sim.py). WaterBody layout changed (sim grid) - clean rebuild on deploy."
+  },
+  {
+   "name": "v7 slice 4 \u2014 debris contact (real solvers)",
+   "status": "built_on_branch_kilnz_v7_slice4_contact",
+   "notes": "Settling stops ending at ballistic-to-plane: settled debris resolves against ground and itself. PCA-OBB pieces fitted to real world vertices (conservative for shards, exact for cubes); position-based dynamics (gravity substeps, contact friction damping) topples/spreads/stacks dropped piles; Gauss-Seidel SAT MTV projection split by inverse mass; support drop for unsupported pieces. debris_contact_report/debris_contact_resolve measure and repair contact count, max penetration, pile height, supported fraction; settle/collapse/repair-pass resolve automatically; audit names debris_interpenetration. Positional only, no rotation/restitution - a stacking solver, not rigid-body dynamics. 2 own-design ops, 1276->1278, AI-only 1006->1008 (tests/test_v7_contact.py). No Scene layout change."
   }
  ],
  "created": "1789604765.3759632"

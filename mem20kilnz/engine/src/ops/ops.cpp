@@ -41,6 +41,7 @@
 #include "../scene/architecture.hpp"
 #include "../scene/water.hpp"
 #include "../scene/teamwork.hpp"
+#include "../scene/capstone.hpp"
 #include "../scene/agentops.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
@@ -392,6 +393,14 @@ OpResult from_vegetation(const VegetationResult& r) {
 }
 
 OpResult from_architecture(const ArchitectureResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_capstone(const CapstoneResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2776,6 +2785,116 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "void_drain_hole" ||
         kind == "cam_repair_pass") {
         mutates = true;
+    }
+    // v6 slice 9 — quality capstone.
+    if (        kind == "golden_list" ||
+        kind == "golden_inspect" ||
+        kind == "golden_compare_report" ||
+        kind == "golden_drift_report" ||
+        kind == "quality_score_report" ||
+        kind == "quality_family_rollup_report" ||
+        kind == "quality_trend_report" ||
+        kind == "quality_regression_report" ||
+        kind == "quality_budget_report" ||
+        kind == "release_readiness_report" ||
+        kind == "quality_coverage_report" ||
+        kind == "golden_staleness_report" ||
+        kind == "quality_waiver_report" ||
+        kind == "quality_outlier_report" ||
+        kind == "quality_consistency_report" ||
+        kind == "quality_evidence_report" ||
+        kind == "capstone_audit" ||
+        kind == "capstone_gate") {
+        mutates = false;
+    } else if (        kind == "golden_declare" ||
+        kind == "golden_declare_from_metrics" ||
+        kind == "golden_remove" ||
+        kind == "golden_copy" ||
+        kind == "golden_repin" ||
+        kind == "golden_accept_drift" ||
+        kind == "golden_tolerance_set" ||
+        kind == "quality_budget_set" ||
+        kind == "quality_run_record" ||
+        kind == "quality_waiver_grant" ||
+        kind == "quality_waiver_revoke" ||
+        kind == "release_candidate_declare" ||
+        kind == "quality_name_repair" ||
+        kind == "quality_orphan_prune" ||
+        kind == "quality_material_repair" ||
+        kind == "capstone_repair_pass") {
+        mutates = true;
+    }
+    // v6 slice 9 — quality capstone.
+    if (        kind == "golden_list" ||
+        kind == "golden_inspect" ||
+        kind == "golden_compare_report" ||
+        kind == "golden_drift_report" ||
+        kind == "quality_score_report" ||
+        kind == "quality_family_rollup_report" ||
+        kind == "quality_trend_report" ||
+        kind == "quality_regression_report" ||
+        kind == "quality_budget_report" ||
+        kind == "release_readiness_report" ||
+        kind == "quality_coverage_report" ||
+        kind == "golden_staleness_report" ||
+        kind == "quality_waiver_report" ||
+        kind == "quality_outlier_report" ||
+        kind == "quality_consistency_report" ||
+        kind == "quality_evidence_report" ||
+        kind == "capstone_audit" ||
+        kind == "capstone_gate" ||
+        kind == "golden_declare" ||
+        kind == "golden_declare_from_metrics" ||
+        kind == "golden_remove" ||
+        kind == "golden_copy" ||
+        kind == "golden_repin" ||
+        kind == "golden_accept_drift" ||
+        kind == "golden_tolerance_set" ||
+        kind == "quality_budget_set" ||
+        kind == "quality_run_record" ||
+        kind == "quality_waiver_grant" ||
+        kind == "quality_waiver_revoke" ||
+        kind == "release_candidate_declare" ||
+        kind == "quality_name_repair" ||
+        kind == "quality_orphan_prune" ||
+        kind == "quality_material_repair" ||
+        kind == "capstone_repair_pass") {
+        CapstoneResult r;
+        if (kind == "golden_list") r = golden_list_op(s, op);
+        else if (kind == "golden_inspect") r = golden_inspect_op(s, op);
+        else if (kind == "golden_compare_report") r = golden_compare_report_op(s, op);
+        else if (kind == "golden_drift_report") r = golden_drift_report_op(s, op);
+        else if (kind == "quality_score_report") r = quality_score_report_op(s, op);
+        else if (kind == "quality_family_rollup_report") r = quality_family_rollup_report_op(s, op);
+        else if (kind == "quality_trend_report") r = quality_trend_report_op(s, op);
+        else if (kind == "quality_regression_report") r = quality_regression_report_op(s, op);
+        else if (kind == "quality_budget_report") r = quality_budget_report_op(s, op);
+        else if (kind == "release_readiness_report") r = release_readiness_report_op(s, op);
+        else if (kind == "quality_coverage_report") r = quality_coverage_report_op(s, op);
+        else if (kind == "golden_staleness_report") r = golden_staleness_report_op(s, op);
+        else if (kind == "quality_waiver_report") r = quality_waiver_report_op(s, op);
+        else if (kind == "quality_outlier_report") r = quality_outlier_report_op(s, op);
+        else if (kind == "quality_consistency_report") r = quality_consistency_report_op(s, op);
+        else if (kind == "quality_evidence_report") r = quality_evidence_report_op(s, op);
+        else if (kind == "capstone_audit") r = capstone_audit_op(s, op);
+        else if (kind == "capstone_gate") r = capstone_gate_op(s, op);
+        else if (kind == "golden_declare") r = golden_declare_op(s, op);
+        else if (kind == "golden_declare_from_metrics") r = golden_declare_from_metrics_op(s, op);
+        else if (kind == "golden_remove") r = golden_remove_op(s, op);
+        else if (kind == "golden_copy") r = golden_copy_op(s, op);
+        else if (kind == "golden_repin") r = golden_repin_op(s, op);
+        else if (kind == "golden_accept_drift") r = golden_accept_drift_op(s, op);
+        else if (kind == "golden_tolerance_set") r = golden_tolerance_set_op(s, op);
+        else if (kind == "quality_budget_set") r = quality_budget_set_op(s, op);
+        else if (kind == "quality_run_record") r = quality_run_record_op(s, op);
+        else if (kind == "quality_waiver_grant") r = quality_waiver_grant_op(s, op);
+        else if (kind == "quality_waiver_revoke") r = quality_waiver_revoke_op(s, op);
+        else if (kind == "release_candidate_declare") r = release_candidate_declare_op(s, op);
+        else if (kind == "quality_name_repair") r = quality_name_repair_op(s, op);
+        else if (kind == "quality_orphan_prune") r = quality_orphan_prune_op(s, op);
+        else if (kind == "quality_material_repair") r = quality_material_repair_op(s, op);
+        else if (kind == "capstone_repair_pass") r = capstone_repair_pass_op(s, op);
+        return from_capstone(r);
     }
     // v6 slice 8 — agent collaboration round 2.
     if (        kind == "crew_task_list" ||

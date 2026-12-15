@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **1192 ops** on the C++ kernel, with an automated drift guard
+- **1226 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,7 +42,7 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (922 of 1192 total after v6 slice 8, Dec 14, 2026). Version
+  (956 of 1226 total after v6 slice 9, Dec 14, 2026). Version
   **6.0.0** (Jesse, Dec 14, 2026): v5 complete, v6 is the run to
   1,000 across 10 planned slices (animation depth,
   environment/world, audio-reactive, destruction, vegetation,
@@ -720,6 +720,31 @@ not a roadmap.
   `performance_audit`/`performance_gate`/`performance_repair_pass`
   compose the judgement. 34 new own-design ops, 988 → 1022
   (AI-only 718 → 752 of 1,000). Evidence in `tests/test_v6_audio.py`.
+- **Quality capstone (v6 slice 9):** prove the model did not
+  silently get worse. `golden_declare` pins measured whole-model
+  metrics (counts, topology defects counted from face topology,
+  UV/material fractions, duplicate names, orphan meshes, bbox)
+  as a baseline with per-metric tolerances;
+  `golden_declare_from_metrics` pins a declared baseline from
+  another release (unknown metrics refuse by name).
+  `golden_compare_report`/`golden_drift_report` name every
+  drifted metric with delta, allowed band and severity;
+  `quality_waiver_grant` suppresses one named metric until tick
+  expiry with a required reason, never deleting evidence.
+  `quality_score_report` states its weighted formula
+  (topology/completeness/hygiene/presence),
+  `quality_family_rollup_report`/`quality_coverage_report`
+  judge across every declared family, `quality_run_record`
+  appends a scored run, `quality_trend_report`/
+  `quality_regression_report` measure direction against prior
+  runs and the pin, budgets hold metric limits, and
+  `release_readiness_report`/`release_candidate_declare` issue
+  ready/blocked verdicts with named blockers.
+  `capstone_audit`/`capstone_gate` compose the judgement;
+  name/orphan/material repairs and `capstone_repair_pass` fix
+  hygiene with before/after numbers. 34 new own-design ops,
+  1192 → 1226 (AI-only 922 → 956 of 1,000). Evidence in
+  `tests/test_v6_capstone.py`.
 - **Agent collaboration round 2 (v6 slice 8):** a fleet that can
   prove it agrees. `crew_task_declare`/`crew_task_decompose`
   build a task graph with scope objects, dependencies, priority

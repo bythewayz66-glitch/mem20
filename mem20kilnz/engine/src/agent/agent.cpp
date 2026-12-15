@@ -268,6 +268,7 @@ Each op is an object with field "op". Supported ops:
 - Manufacture / CAM (v5 slice 11): printer profiles (fdm_0.4/fdm_0.6/fdm_0.25/resin, unit_mm converts scene units) drive printability_report/printability_gate (manifold, wall distribution, overhang, voids, min feature, bed fit per part, defects named), overhang_report/wall_thickness_report/void_report/min_feature_report/bed_fit_report measure each failure mode; print_orient_search scores the 24 axis rotations by a stated formula, print_orient_apply/print_lay_flat place the part on the bed; support_plan/support_generate/support_remove plan and build real support columns with removal risk; slice_layer_report/slice_preview measure layer cross-sections as data, bridge_report names unsupported spans; tolerance_fit measures mating-part clearance with interpenetration depth, tolerance_repair scales the adjustable part and re-measures; material_estimate/print_time_estimate/print_compare state their model; wall_thicken/print_split/print_scale_to_fit/part_nest/void_drain_hole/cam_repair_pass repair with before/after numbers. A model that cannot be printed is not finished.
 - Interop verification + scene/lighting (v5 slice 12): interop_roundtrip exports the live scene (glb/fbx/obj), re-imports through the real importer and diffs semantically — every loss named per field, unnamed loss is the failure bar; interop_loss_report compares all three formats and recommends one; engine_profile_list/engine_profile_check grade against godot/blender/unreal constraints before export, interop_prepare fixes duplicate names and out-of-range material values, interop_bake_detail bakes detail fields to textures so they survive; scene_composition_report/focal_hierarchy_report/sight_line_report/scale_consistency_report measure balance, focal weight, occlusion and scale outliers from camera projection; lighting_coverage_report/lighting_contrast_report/lighting_shadow_report/lighting_score sample surface irradiance with the model stated, lighting_three_point/lighting_design_pass/lighting_balance build and tune rigs with before/after score; camera_framing_check/shot_list_check grade thirds/headroom/subject size per shot with violations named, framing_suggest/camera_frame_subject/shot_list_apply place cameras by solved distance; composition_arrange/focal_emphasize repair balance and hierarchy; scene_audit/scene_gate/scene_repair_pass compose the whole check. Prove it survives the other engine before you ship it.
 - Audio-reactive & performance (v6 slice 3): audio_track_declare stores declared phoneme/beat/envelope/dialogue tracks as scene data (the engine never transcribes speech); audio_wav_analyze parses a real WAV (PCM/float) into a measured RMS envelope + onset beat track, other formats refuse by name. viseme_preset_apply creates 14 viseme shape keys, lip_sync_bake keys morph weights from phoneme timing with coarticulation, lip_sync_report/lip_sync_offset_report measure aperture MAE/correlation and frame offset against the phoneme track, lip_sync_repair shifts the mouth into sync. beat_alignment_report names off-beat accent keys, beat_snap_repair snaps them, beat_accent_add keys accents on the beat. expression_preset_apply (joy/sad/anger/fear/surprise/disgust/neutral, paired _L/_R), expression_asymmetry_report/expression_readability_report/expression_combination_report grade symmetry, declared-prototype readability and conflicting blends; symmetry/blend repairs fix with before/after. performance_timing_report/dialogue_overlap_report/reaction_timing_report measure cue gaps, overlaps, holds and reaction latency; envelope_drive_bake/envelope_correlation_report drive and grade amplitude-mapped motion; performance_audit/performance_gate/performance_repair_pass compose the judgement. Performance judged against the sound.
+- Quality capstone (v6 slice 9): golden_declare pins the measured whole-model metrics (counts, topology defects, UV/material fractions, duplicates, orphans, bbox) as a baseline with per-metric tolerances; golden_declare_from_metrics pins a declared baseline from another release (unknown metrics refuse by name). golden_compare_report/golden_drift_report name every drifted metric with delta, allowed band and severity; quality_waiver_grant suppresses one named metric until tick expiry with a required reason, never deleting evidence. quality_score_report states its weighted formula (topology/completeness/hygiene/presence), quality_family_rollup_report/quality_coverage_report judge across every declared family, quality_run_record appends a scored run, quality_trend_report/quality_regression_report measure direction against prior runs and the pin, quality_budget_set/report hold metric limits, golden_staleness_report ages the baseline, quality_outlier/consistency/evidence reports name the odd meshes, duplicate names and missing proof. release_readiness_report and release_candidate_declare issue ready/blocked verdicts with named blockers; capstone_audit/capstone_gate compose the judgement and quality_name_repair/quality_orphan_prune/quality_material_repair/capstone_repair_pass fix hygiene with before/after numbers. Prove the model did not silently get worse.
 - Agent collaboration round 2 (v6 slice 8): crew_task_declare/decompose build a task graph with scope objects, dependencies, priority and effort; crew_task_claim takes work under an expiring lease (logical tick, scope conflicts and unmet dependencies refuse by name), crew_task_progress/complete (evidence required — done without evidence refuses), crew_task_block/release, crew_lease_extend, crew_reassign. crew_review_submit records approve/request_changes/reject verdicts between agents (self-review refuses by name; request_changes reopens a done task), crew_handoff_offer/accept pass work as a package with artifacts, crew_consensus_vote measures weighted agreement (latest vote per voter, consensus at two-thirds). crew_plan/dependency (cycles named, critical path by effort)/claim_conflict/lease/workload/review/consensus/handoff/ownership/blocked/schedule (topological, ready set)/coverage (mesh nodes vs scoped)/stale/quality reports judge the crew; crew_audit/crew_gate compose the judgement and crew_repair_pass releases expired leases, unblocks satisfied tasks and resolves scope conflicts with before/after numbers. Declared state judged by stated rules — no process scheduling or messaging is claimed. A fleet that can prove it agrees.
 - Water & fluids surface (v6 slice 7): water_body_declare binds a declared kind (pond/lake/river/ocean/pool/waterfall/marsh, stated wave/flow/foam/clarity/tide model) with extent, level and target waterline; water_surface_generate builds a real surface plane node plus foam patch nodes (flat plane at mean level, no fluid simulation). waterline_report grades level against target, wave_spectrum_report measures steepness against the breaking threshold, foam_coverage_report compares patch coverage with kind+steepness expectation, flow_field_report measures divergence numerically from the analytic field, current_report/transit and discharge proxy, splash_report grades ballistic droplet arcs for plausibility, buoyancy_report is Archimedes on declared density, waterline_contact_report measures submerged fraction, shoreline/clarity (Beer-Lambert)/tide/volume/ripple reports state their models. wave_preset_apply/flow_field_set/foam_apply/splash_emit/ripple_emit/tide_set change state; waterline/foam/flow repairs, water_calm and water_repair_pass fix with before/after numbers; water_audit/water_gate compose the judgement. Water judged with numbers.
 - Architecture & hard-surface (v6 slice 6): building_declare binds a declared style (cottage/townhouse/warehouse/workshop/office_block/barn, stated proportion/window-ratio/program model) with use, footprint, floors, roof and intent targets; building_generate builds real slab/wall/roof/room/opening box nodes from the intent (openings are inset frames, not boolean-cut holes). building_intent_report grades area/rooms/window-ratio/height against intent, building_proportion_report measures width/depth and height/width against the style, floor_plan_report names overlapping and out-of-bounds rooms, room_program_report names missing purposes, circulation_report walks the room-touch graph from exterior doors, egress_report measures room-to-door distance, opening_report/daylight_proxy_report/ventilation_proxy_report state their proxy models, structural_grid_report measures bay spans, facade_rhythm_report scores window spacing variance, interior_exterior_report names orphan openings, modular_kit_report measures kit snap error, clearance_report checks ceiling and room dimensions. proportion/circulation/opening/facade-rhythm repairs and modular_kit_apply fix with before/after numbers; building_audit/building_gate/building_repair_pass compose the judgement. Buildings judged against intent.
@@ -4483,6 +4484,48 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         nlohmann::json op = {{"op", c}};
         if (t.size() >= 2) { op["body"] = t[1]; op["name"] = t[1]; op["target"] = t[1]; }
         if (t.size() >= 3) { op["target"] = t[2]; }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // v6 slice 9 — quality capstone. Verbs take golden
+    // first, metric/second name second.
+    if (        c == "golden_list" ||
+        c == "golden_inspect" ||
+        c == "golden_compare_report" ||
+        c == "golden_drift_report" ||
+        c == "quality_score_report" ||
+        c == "quality_family_rollup_report" ||
+        c == "quality_trend_report" ||
+        c == "quality_regression_report" ||
+        c == "quality_budget_report" ||
+        c == "release_readiness_report" ||
+        c == "quality_coverage_report" ||
+        c == "golden_staleness_report" ||
+        c == "quality_waiver_report" ||
+        c == "quality_outlier_report" ||
+        c == "quality_consistency_report" ||
+        c == "quality_evidence_report" ||
+        c == "capstone_audit" ||
+        c == "capstone_gate" ||
+        c == "golden_declare" ||
+        c == "golden_declare_from_metrics" ||
+        c == "golden_remove" ||
+        c == "golden_copy" ||
+        c == "golden_repin" ||
+        c == "golden_accept_drift" ||
+        c == "golden_tolerance_set" ||
+        c == "quality_budget_set" ||
+        c == "quality_run_record" ||
+        c == "quality_waiver_grant" ||
+        c == "quality_waiver_revoke" ||
+        c == "release_candidate_declare" ||
+        c == "quality_name_repair" ||
+        c == "quality_orphan_prune" ||
+        c == "quality_material_repair" ||
+        c == "capstone_repair_pass") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) { op["golden"] = t[1]; op["name"] = t[1]; op["target"] = t[1]; }
+        if (t.size() >= 3) { op["metric"] = t[2]; op["to"] = t[2]; op["release"] = t[2]; }
         ops = nlohmann::json::array({op});
         return true;
     }

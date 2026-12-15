@@ -1,5 +1,29 @@
 # Kilnz changelog
 
+## Unreleased — v6 slice 9 quality capstone (Dec 14, 2026)
+
+34 own-design ops, 1192 → 1226, AI-only 922 → 956 of 1,000.
+Golden-model regression and whole-model quality judgement
+across every family: `golden_declare` pins measured metrics
+(counts, degenerate/non-manifold/boundary topology counted
+from face lists, UV/smooth/material fractions, duplicate
+names, orphan meshes, bbox under translation+scale) with
+per-metric tolerances; declared baselines from other releases
+pin via `golden_declare_from_metrics` (unknown metrics refuse
+by name). Drift is named metric by metric with delta, allowed
+band and severity; waivers suppress one named metric until
+tick expiry with a required reason and never delete evidence.
+Quality score is a stated weighted formula
+(topology/completeness/hygiene/presence); family rollup and
+coverage judge across every declared family; recorded runs
+carry trend and regression against prior runs and the pin;
+budgets hold metric limits; release readiness and release
+candidates issue ready/blocked verdicts with named blockers;
+audit/gate compose the judgement and hygiene repairs
+(name/orphan/material, repair pass) report before/after
+numbers. Scene layout changed (`capstone`) — clean rebuild
+on deploy.
+
 ## Unreleased — v6 slice 8 agent collaboration round 2 (Dec 14, 2026)
 
 34 own-design ops, 1158 → 1192, AI-only 888 → 922 of 1,000.

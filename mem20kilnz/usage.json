@@ -3132,6 +3132,130 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "capstone_golden_gate",
+   "goal": "pin a golden baseline, compare drift, budget, record a run, judge release readiness; gate composed",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Hero",
+      "size": [
+       2,
+       2,
+       2
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "golden_declare",
+      "name": "HeroV1",
+      "created_by": "lead",
+      "tolerance": 0.05
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "golden_compare_report",
+      "golden": "HeroV1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "quality_score_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "quality_family_rollup_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "quality_budget_set",
+      "golden": "HeroV1",
+      "metric": "faces",
+      "limit": 24,
+      "direction": "max"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "quality_budget_report",
+      "golden": "HeroV1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "quality_run_record",
+      "golden": "HeroV1",
+      "threshold": 0.5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "quality_trend_report",
+      "golden": "HeroV1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "release_readiness_report",
+      "golden": "HeroV1",
+      "threshold": 0.5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "release_candidate_declare",
+      "release": "RC1",
+      "golden": "HeroV1",
+      "threshold": 0.5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "capstone_audit",
+      "golden": "HeroV1",
+      "threshold": 0.5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "capstone_gate",
+      "golden": "HeroV1",
+      "threshold": 0.5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "quality_evidence_report"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

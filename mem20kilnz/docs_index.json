@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "d1f0d06871ef35feafb137ce3a5b33129d343330139a7e20e6ebea2dd82e0498",
-   "lines": 412,
+   "sha256": "d9351ec4fe50f7b2ac71f0c57ff51435cbea3c69a698b6f1862b4ad6d9aa09eb",
+   "lines": 436,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v6 slice 9 quality capstone (Dec 14, 2026)"
     },
     {
      "level": 2,
@@ -473,8 +477,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "10b4e1052131d5551df302ba5072dcab6305c7cc94205a5c919b09c8abc4953b",
-   "lines": 1319,
+   "sha256": "a22303e06ee04112ab04f8ab701683531c499daaa7b98b358e134d402f961e71",
+   "lines": 1344,
    "sections": [
     {
      "level": 1,
@@ -778,8 +782,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "b2a3089c8b165c4bf32a1e599d4bd13b3a62c333e547f7bf6993f68ba1278e8c",
-   "lines": 727,
+   "sha256": "53471985500aa52a4dc60b40e8c9c03bffa8d6c0e38221349a3132953e4d6d8c",
+   "lines": 744,
    "sections": [
     {
      "level": 1,
@@ -837,8 +841,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "229cccd1642f321b6bd6cc394137b196d0c0372784f305794a41b0f654e961a9",
-   "lines": 9517,
+   "sha256": "8679f161bdfd4f04c4fbf4b43c1579cef7aebd09dd612c0eba76af1c26c4f511",
+   "lines": 9604,
    "sections": [
     {
      "level": 1,
@@ -1355,6 +1359,10 @@
     {
      "level": 2,
      "title": "v6 slice 8 \u2014 agent collaboration round 2 (Dec 14, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v6 slice 9 \u2014 quality capstone (Dec 14, 2026)"
     }
    ]
   },
@@ -1540,8 +1548,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "6db51b17f9d8ce904f5a627193800112c1d2697e24be98d633d3b5f4a5c95ea3",
-   "lines": 1944,
+   "sha256": "14e9ebd8243c7feae3f9ce17cc18674e563802398f73463516c41e2efcb45e0b",
+   "lines": 1999,
    "sections": [
     {
      "level": 1,

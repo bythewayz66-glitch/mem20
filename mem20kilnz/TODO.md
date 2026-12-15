@@ -8853,9 +8853,10 @@ Retrospective in `CHANGELOG.md` (6.0.0 entry).
   consensus measurement. Built on branch
   `kilnz-v6-slice8-collab`; evidence in the v6 slice 8
   section below.
-- [ ] **v6 slice 9 — quality capstone:** whole-model quality
+- [x] **v6 slice 9 — quality capstone:** whole-model quality
   audit v2 across every family; golden-model regression harness,
-  drift named.
+  drift named. Built on branch `kilnz-v6-slice9-capstone`;
+  evidence in the v6 slice 9 section below.
 - [ ] **v6 slice 10 — the last mile to 1,000:** gap audit;
   fill only with ops passing the quality test; honest shortfall
   reported short — the fence serves quality, not the reverse.
@@ -9514,3 +9515,89 @@ Retrospective in `CHANGELOG.md` (6.0.0 entry).
   371/131 updated in pricing audit + docs), pricing audit
   PASS, surface --check-docs OK.
   Opset `1:1192:fnv1a:dd6ee2cb7b0553ec`.
+
+## v6 slice 9 — quality capstone (Dec 14, 2026)
+
+- [x] **Prove the model did not silently get worse**: 34
+  own-design ops, 1192 → 1226, AI-only 922 → 956 of 1,000.
+  Per-family audits judged their own declared state; nothing
+  pinned a whole model as a golden baseline, measured drift
+  against it, held budgets/waivers, tracked score trend, or
+  issued a release-readiness verdict. Capstone state is
+  declared scene state (`capstone`, serialized; Scene layout
+  changed — clean rebuild on deploy). MCP entry
+  `kilnz_capstone`; usage workflow `capstone_golden_gate`.
+- [x] **Model honesty**: metrics are measured from live scene
+  state — node/mesh/material/clip counts, vertex/face/triangle
+  totals, degenerate faces and non-manifold/boundary edges
+  counted from face topology, UV/smooth/material-assignment
+  fractions, duplicate names, orphan meshes, bbox from mesh
+  positions under node translation+scale (rotation not
+  applied, stated). Quality score is a stated weighted
+  formula (0.35 topology + 0.30 completeness + 0.20 hygiene +
+  0.15 presence), not a perceptual judgement. Baselines,
+  tolerances, budgets, waivers, runs and release candidates
+  are declared state judged by stated rules; a waiver
+  suppresses one named metric until tick expiry and never
+  deletes the evidence. Unknown goldens/metrics/directions
+  refuse by name; waiver without a reason refuses.
+- [x] **Golden regression**: `golden_declare` pins 24 measured
+  metrics with per-metric relative tolerances;
+  `golden_declare_from_metrics` pins a declared baseline from
+  another release. Compare/drift name every drifted metric
+  with delta, allowed band and severity; `golden_accept_drift`
+  repins only drifted metrics (version++), `golden_repin`
+  repins all. Budgets hold max/min metric limits with
+  headroom; recorded runs carry pass/fail verdicts, trend
+  slope and regression vs prior run/pin; family rollup and
+  coverage judge across 17 declared families; staleness,
+  outlier, consistency and evidence reports name the odd
+  meshes, duplicate names and missing proof.
+  `release_readiness_report`/`release_candidate_declare`
+  issue ready/blocked with named blockers; `capstone_audit`
+  names no_golden_baseline, unwaived_drift, budget_violations,
+  no_quality_run_recorded, score_below_threshold,
+  duplicate_names, orphan_meshes, degenerate_faces,
+  nonmanifold_edges, expired_waivers; `capstone_gate`
+  composes; name/orphan/material repairs and
+  `capstone_repair_pass` fix hygiene with before/after
+  numbers (orphan prune remaps node mesh indices).
+- [x] **Acceptance** (`tests/test_v6_capstone.py`, 5 tests):
+  pinned 2-unit cube — 24 metrics, faces **6**, degenerate
+  **0**, score **0.90** (topology/completeness/hygiene 1.0,
+  presence 1/3: no camera/light in the reset scene), compare
+  clean, run verdict pass. Planted regression (second cube):
+  **7** unwaived drifted metrics named (faces, materials,
+  mesh_nodes, meshes, nodes, triangles, vertices), worst
+  severity **20.0** (materials 1→2 against a 0.05 band),
+  regression flagged, readiness blocked on `unwaived_drift`,
+  second run fails with drift_count 7. Waiving all 7 with
+  reasons clears compare/gate while drift stays visible;
+  accept-drift repins exactly those 7, version **2**, compare
+  clean. Budget faces≤6 holds, then violates by name after
+  the second cube. Declared baseline {faces:12, mesh_nodes:2}
+  compares clean; unknown metric, reasonless waiver, unknown
+  golden and sideways budget direction refuse by name.
+  Release candidate RC1 ready with no blockers, evidence
+  completeness **1.0**, repair pass before/after clean,
+  staleness true against a zero age budget, median faces 6.
+- Honest limits: score weights are a stated model, not
+  measured quality; bbox ignores node rotation and parent
+  transforms; topology counts face-list edges, not welded
+  geometry; drift tolerance is relative with a unit floor, so
+  small-count metrics drift on any change; family rollup
+  counts declared family state, not per-family audit verdicts;
+  waivers/runs/releases run on a logical tick, not wall time;
+  declared baselines are trusted as declared.
+  Verified Dec 14, 2026: clean build 0 warnings (make -j2,
+  TMPDIR overlay), op sync green at 1226, vision gates green
+  (V1 no-verb 42), doc sync green (956/1226, features.json
+  classifies exactly the 34 new ops AI-only, none flipped),
+  P16 PASS 8/8, usage 305 steps 0 failures, full pytest
+  **1721 passed, 8 skipped**. Surface regen in the same change:
+  surface_manifest --write 601/147, every current pin updated,
+  Perl SDK regenerated (601 names, --check OK), finance model
+  re-run (ledger appended; retired-mention counts 371/131 →
+  372/132 updated in pricing audit + docs), pricing audit
+  PASS, surface --check-docs OK.
+  Opset `1:1226:fnv1a:69aeabc4baace1a0`.

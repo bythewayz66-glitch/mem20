@@ -3,9 +3,9 @@
  "audience": "agents only",
  "generated_by": "tools/gen_machine_docs.py",
  "version": "6.0.0",
- "op_count": 1192,
- "ai_only_measured_count": 922,
- "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954, plus v6 slice 2 environment & world building (+34) = 718/988, plus v6 slice 3 audio-reactive & performance (+34) = 752/1022, plus v6 slice 4 destruction & dynamics quality (+34) = 786/1056, plus v6 slice 5 vegetation & organic growth (+34) = 820/1090, plus v6 slice 6 architecture & hard-surface (+34) = 854/1124, plus v6 slice 7 water & fluids surface (+34) = 888/1158, plus v6 slice 8 agent collaboration round 2 (+34) = 922/1192; per-op table not in repo",
+ "op_count": 1226,
+ "ai_only_measured_count": 956,
+ "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954, plus v6 slice 2 environment & world building (+34) = 718/988, plus v6 slice 3 audio-reactive & performance (+34) = 752/1022, plus v6 slice 4 destruction & dynamics quality (+34) = 786/1056, plus v6 slice 5 vegetation & organic growth (+34) = 820/1090, plus v6 slice 6 architecture & hard-surface (+34) = 854/1124, plus v6 slice 7 water & fluids surface (+34) = 888/1158, plus v6 slice 8 agent collaboration round 2 (+34) = 922/1192, plus v6 slice 9 quality capstone (+34) = 956/1226; per-op table not in repo",
  "ai_only_north_star": 1000,
  "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
  "ops": [
@@ -10823,6 +10823,298 @@
    "op": "crew_repair_pass",
    "family": "Agent collaboration round 2 (v6 slice 8, agent-native)",
    "dsl_verb": "crew_repair_pass",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "golden_list",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "golden_list",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "golden_inspect",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "golden_inspect",
+   "parameters": [
+    "golden"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "golden_compare_report",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "golden_compare_report",
+   "parameters": [
+    "golden"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "golden_drift_report",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "golden_drift_report",
+   "parameters": [
+    "golden"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "quality_score_report",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "quality_score_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "quality_family_rollup_report",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "quality_family_rollup_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "quality_trend_report",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "quality_trend_report",
+   "parameters": [
+    "golden"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "quality_regression_report",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "quality_regression_report",
+   "parameters": [
+    "golden"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "quality_budget_report",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "quality_budget_report",
+   "parameters": [
+    "golden"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "release_readiness_report",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "release_readiness_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "quality_coverage_report",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "quality_coverage_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "golden_staleness_report",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "golden_staleness_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "quality_waiver_report",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "quality_waiver_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "quality_outlier_report",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "quality_outlier_report",
+   "parameters": [
+    "ratio"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "quality_consistency_report",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "quality_consistency_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "quality_evidence_report",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "quality_evidence_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "capstone_audit",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "capstone_audit",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "capstone_gate",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "capstone_gate",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "golden_declare",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "golden_declare",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "golden_declare_from_metrics",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "golden_declare_from_metrics",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "golden_remove",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "golden_remove",
+   "parameters": [
+    "golden"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "golden_copy",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "golden_copy",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "golden_repin",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "golden_repin",
+   "parameters": [
+    "golden"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "golden_accept_drift",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "golden_accept_drift",
+   "parameters": [
+    "golden"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "golden_tolerance_set",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "golden_tolerance_set",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "quality_budget_set",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "quality_budget_set",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "quality_run_record",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "quality_run_record",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "quality_waiver_grant",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "quality_waiver_grant",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "quality_waiver_revoke",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "quality_waiver_revoke",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "release_candidate_declare",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "release_candidate_declare",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "quality_name_repair",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "quality_name_repair",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "quality_orphan_prune",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "quality_orphan_prune",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "quality_material_repair",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "quality_material_repair",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "capstone_repair_pass",
+   "family": "Quality capstone (v6 slice 9, agent-native)",
+   "dsl_verb": "capstone_repair_pass",
    "parameters": [],
    "ai_only_family_classification": true,
    "documented_in_rpc_table": true

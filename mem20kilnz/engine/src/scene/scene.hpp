@@ -29,6 +29,7 @@
 #include "architecture.hpp"
 #include "water.hpp"
 #include "teamwork.hpp"
+#include "capstone.hpp"
 
 #include <nlohmann/json.hpp>
 #include <string>
@@ -783,6 +784,11 @@ struct Scene {
     /// Crew collaboration state (v6 slice 8): tasks, reviews,
     /// handoffs, votes, logical tick. Serialized in scene JSON.
     TeamworkState teamwork;
+
+    /// Quality capstone state (v6 slice 9): golden baselines,
+    /// quality runs, waivers, release candidates, logical tick.
+    /// Serialized in scene JSON.
+    CapstoneState capstone;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

@@ -246,8 +246,8 @@
   },
   {
    "name": "v6 slice 9 \u2014 quality capstone",
-   "status": "planned",
-   "notes": "Whole-model quality audit v2 across every family; regression harness: golden models scored every release, drift named."
+   "status": "done",
+   "notes": "Golden-model regression: measured whole-model metrics pinned as a baseline with per-metric tolerances (declared baselines from other releases accepted, unknown metrics refuse by name), drift named metric by metric with severity, waivers with required reasons and tick expiry, metric budgets, recorded quality runs with trend/regression, cross-family rollup/coverage, staleness/outlier/consistency/evidence reports, release-readiness verdicts with named blockers, audit/gate, hygiene repairs with before/after numbers. Score is a stated weighted formula; bbox applies translation+scale not rotation. 34 own-design ops, 1192->1226, AI-only 922->956 of 1000 (tests/test_v6_capstone.py). Scene layout changed (capstone) - clean rebuild on deploy."
   },
   {
    "name": "v6 slice 10 \u2014 the last mile to 1,000",

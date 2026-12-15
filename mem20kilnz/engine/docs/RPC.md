@@ -1405,6 +1405,61 @@ model, not a perception claim.
 | `reaction_add` | `track, clip, target, latency_frames, amount` | `{"op":"reaction_add"}` — reaction accent + settle keys after each cue. Mutating. |
 | `performance_repair_pass` | `track, clip, target` | `{"op":"performance_repair_pass"}` — lip-sync + beat-snap + symmetry + blend repairs; audit before/after, refusals named. Mutating. |
 
+**Quality capstone (v6 slice 9, agent-native)**
+
+34 own-design ops (1192 → 1226). Per-family audits judged their
+own declared state; nothing pinned a whole model as a golden
+baseline or proved it did not silently get worse between
+releases. Metrics are measured from live scene state (counts,
+degenerate/non-manifold/boundary topology from face lists,
+UV/smooth/material fractions, duplicate names, orphan meshes,
+bbox under node translation+scale — rotation not applied).
+The quality score is a stated weighted formula
+(0.35 topology + 0.30 completeness + 0.20 hygiene + 0.15
+presence), not a perceptual judgement. Baselines, tolerances,
+budgets, waivers, runs and release candidates are declared
+scene state (`capstone`, serialized; Scene layout changed —
+clean rebuild on deploy) judged by stated rules; waivers
+suppress a named metric until tick expiry and never delete
+evidence. Unknown goldens/metrics/directions refuse by name.
+
+| op | arguments | example |
+|---|---|---|
+| `golden_list` | `` | `{"op":"golden_list"}` — golden census with logical tick. Read-only. |
+| `golden_inspect` | `golden` | `{"op":"golden_inspect"}` — pinned metrics, tolerances, budgets, version, age. Read-only. |
+| `golden_compare_report` | `golden` | `{"op":"golden_compare_report"}` — every metric vs baseline: delta, allowed band, drifted/waived. Read-only. |
+| `golden_drift_report` | `golden` | `{"op":"golden_drift_report"}` — drifted metrics named with worst severity. Read-only. |
+| `quality_score_report` | `` | `{"op":"quality_score_report"}` — stated weighted score + measured metrics. Read-only. |
+| `quality_family_rollup_report` | `` | `{"op":"quality_family_rollup_report"}` — per-family counts/presence, coverage, score. Read-only. |
+| `quality_trend_report` | `golden` | `{"op":"quality_trend_report"}` — recorded runs, slope per run, direction. Read-only. |
+| `quality_regression_report` | `golden` | `{"op":"quality_regression_report"}` — current vs previous run/pin score, drift. Read-only. |
+| `quality_budget_report` | `golden` | `{"op":"quality_budget_report"}` — metric limits, headroom, violations named. Read-only. |
+| `release_readiness_report` | `golden, threshold` | `{"op":"release_readiness_report"}` — ready/blocked verdict with named blockers. Read-only. |
+| `quality_coverage_report` | `` | `{"op":"quality_coverage_report"}` — families present/absent and coverage fraction. Read-only. |
+| `golden_staleness_report` | `golden, max_age_ticks` | `{"op":"golden_staleness_report"}` — baseline age and drift staleness. Read-only. |
+| `quality_waiver_report` | `` | `{"op":"quality_waiver_report"}` — waivers active/expired with reasons. Read-only. |
+| `quality_outlier_report` | `ratio` | `{"op":"quality_outlier_report"}` — meshes far from median face count, scale ratio. Read-only. |
+| `quality_consistency_report` | `` | `{"op":"quality_consistency_report"}` — duplicate names, unmaterialed/empty nodes, orphans. Read-only. |
+| `quality_evidence_report` | `` | `{"op":"quality_evidence_report"}` — goldens/runs/waivers/releases completeness. Read-only. |
+| `capstone_audit` | `golden, threshold` | `{"op":"capstone_audit"}` — every capstone issue named. Read-only. |
+| `capstone_gate` | `golden, threshold` | `{"op":"capstone_gate"}` — audit composed to pass + gate score. Read-only. |
+| `golden_declare` | `name, tolerance, created_by, note` | `{"op":"golden_declare"}` — pin measured metrics as baseline. Mutating. |
+| `golden_declare_from_metrics` | `name, metrics, tolerance` | `{"op":"golden_declare_from_metrics"}` — pin declared baseline; unknown metrics refuse. Mutating. |
+| `golden_remove` | `golden` | `{"op":"golden_remove"}` — remove a baseline. Mutating. |
+| `golden_copy` | `golden, to` | `{"op":"golden_copy"}` — copy a baseline under a new name. Mutating. |
+| `golden_repin` | `golden` | `{"op":"golden_repin"}` — repin all metrics, version++. Mutating. |
+| `golden_accept_drift` | `golden` | `{"op":"golden_accept_drift"}` — accept drifted metrics only, version++. Mutating. |
+| `golden_tolerance_set` | `golden, metric, tolerance` | `{"op":"golden_tolerance_set"}` — set one or all tolerances (0..1). Mutating. |
+| `quality_budget_set` | `golden, metric, limit, direction` | `{"op":"quality_budget_set"}` — hold a metric limit (max/min). Mutating. |
+| `quality_run_record` | `golden, threshold` | `{"op":"quality_run_record"}` — append scored run with pass/fail verdict. Mutating. |
+| `quality_waiver_grant` | `golden, metric, reason, ttl_ticks` | `{"op":"quality_waiver_grant"}` — suppress named drift until expiry; reason required. Mutating. |
+| `quality_waiver_revoke` | `golden, metric` | `{"op":"quality_waiver_revoke"}` — revoke waivers; none matching refuses. Mutating. |
+| `release_candidate_declare` | `release, golden, threshold` | `{"op":"release_candidate_declare"}` — snapshot ready/blocked verdict with blockers. Mutating. |
+| `quality_name_repair` | `` | `{"op":"quality_name_repair"}` — dedupe node names; before/after counts. Mutating. |
+| `quality_orphan_prune` | `` | `{"op":"quality_orphan_prune"}` — remove unreferenced meshes, remap nodes. Mutating. |
+| `quality_material_repair` | `` | `{"op":"quality_material_repair"}` — assign first material to unmaterialed mesh nodes. Mutating. |
+| `capstone_repair_pass` | `golden, threshold` | `{"op":"capstone_repair_pass"}` — name+orphan+material repairs; score before/after. Mutating. |
+
 **Agent collaboration round 2 (v6 slice 8, agent-native)**
 
 34 own-design ops (1158 → 1192). Round 1 gave agents a shared

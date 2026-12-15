@@ -881,6 +881,7 @@ nlohmann::json scene_to_json(const Scene& s) {
         architecture_buildings_to_json(s.architecture_buildings);
     j["water_bodies"] = water_bodies_to_json(s.water_bodies);
     j["teamwork"] = teamwork_to_json(s.teamwork);
+    j["capstone"] = capstone_to_json(s.capstone);
     // Material shader graphs (v4.0 P5). Same rule.
     j["shaders"] = shaders_to_json(s.shaders);
     return j;
@@ -1500,6 +1501,9 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
     // Crew collaboration (v6 slice 8). Same rule.
     if (j.contains("teamwork") && j["teamwork"].is_object())
         teamwork_from_json(j["teamwork"], s.teamwork);
+    // Quality capstone (v6 slice 9). Same rule.
+    if (j.contains("capstone") && j["capstone"].is_object())
+        capstone_from_json(j["capstone"], s.capstone);
     // Material shader graphs (v4.0 P5). Same rule.
     if (j.contains("shaders") && j["shaders"].is_array())
         shaders_from_json(j["shaders"], s.shaders);

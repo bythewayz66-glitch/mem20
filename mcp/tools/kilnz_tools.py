@@ -31,6 +31,7 @@ Tools:
 - ``kilnz_architecture`` — run a v6 slice 6 architecture/hard-surface op in the engine
 - ``kilnz_water`` — run a v6 slice 7 water/fluids-surface op in the engine
 - ``kilnz_crew`` — run a v6 slice 8 agent-collaboration op in the engine
+- ``kilnz_capstone`` — run a v6 slice 9 quality-capstone op in the engine
 
 The import is lazy and guarded: a host that has not installed the kiln still
 gets ``kilnz_status`` reporting the absence, rather than a server that fails to
@@ -748,6 +749,39 @@ class KilnzToolsMixin:
                 "properties": {
                     "op": {"type": "string",
                            "description": "Crew op name"},
+                    "params": {"type": "object", "default": {},
+                               "description": "Op arguments"},
+                    "setup_ops": {"type": "array", "default": [],
+                                  "items": {"type": "object"},
+                                  "description": "Ops that build the scene first"},
+                },
+                "required": ["op"],
+            },
+        )
+
+        self.tools["kilnz_capstone"] = mt.Tool(
+            name="kilnz_capstone",
+            title="Quality Capstone Op",
+            description=(
+                "Run one v6 slice 9 quality-capstone op "
+                "(golden_declare, golden_compare_report, "
+                "golden_drift_report, quality_score_report, "
+                "quality_run_record, quality_waiver_grant, "
+                "release_readiness_report, capstone_gate, "
+                "capstone_repair_pass, and the rest of the 34-op "
+                "family) in the kiln engine. Golden-model "
+                "regression: measured whole-model metrics pinned "
+                "as a baseline, drift named metric by metric, "
+                "waivers with reasons and expiry, budgets, "
+                "recorded runs with trend, release-readiness "
+                "verdicts with named blockers. setup_ops build "
+                "the scene first; params are the op's arguments."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "op": {"type": "string",
+                           "description": "Capstone op name"},
                     "params": {"type": "object", "default": {},
                                "description": "Op arguments"},
                     "setup_ops": {"type": "array", "default": [],
@@ -1968,6 +2002,74 @@ class KilnzToolsMixin:
                 "ok": False,
                 "error": f"unknown crew op {op_name!r}",
                 "known": list(self.CREW_OPS),
+            }, indent=2)
+        project = os.path.join(_REPO_ROOT, "mem20kilnz")
+        if project not in sys.path:
+            sys.path.insert(0, project)
+        from mem20kilnz import engine as _engine  # type: ignore[import-not-found]
+        from mem20kilnz.errors import OpFailed  # type: ignore[import-not-found]
+        from mem20kilnz.rpc import Kiln  # type: ignore[import-not-found]
+
+        kiln = Kiln(str(_engine.binary_path()))
+        try:
+            for setup in args.get("setup_ops") or []:
+                kiln.op(setup)
+            params = dict(args.get("params") or {})
+            params["op"] = op_name
+            result = kiln.op(params)
+        except OpFailed as exc:
+            return json.dumps({"ok": False, "op": op_name,
+                               "error": str(exc)}, indent=2)
+        finally:
+            kiln.close()
+        return json.dumps({"ok": True, "op": op_name,
+                           "result": result}, indent=2)
+
+    #: v6 slice 9 quality-capstone ops via MCP.
+    CAPSTONE_OPS = (
+        "golden_list",
+        "golden_inspect",
+        "golden_compare_report",
+        "golden_drift_report",
+        "quality_score_report",
+        "quality_family_rollup_report",
+        "quality_trend_report",
+        "quality_regression_report",
+        "quality_budget_report",
+        "release_readiness_report",
+        "quality_coverage_report",
+        "golden_staleness_report",
+        "quality_waiver_report",
+        "quality_outlier_report",
+        "quality_consistency_report",
+        "quality_evidence_report",
+        "capstone_audit",
+        "capstone_gate",
+        "golden_declare",
+        "golden_declare_from_metrics",
+        "golden_remove",
+        "golden_copy",
+        "golden_repin",
+        "golden_accept_drift",
+        "golden_tolerance_set",
+        "quality_budget_set",
+        "quality_run_record",
+        "quality_waiver_grant",
+        "quality_waiver_revoke",
+        "release_candidate_declare",
+        "quality_name_repair",
+        "quality_orphan_prune",
+        "quality_material_repair",
+        "capstone_repair_pass",
+    )
+
+    async def _kilnz_capstone(self, args: Dict[str, Any]) -> str:
+        op_name = args.get("op", "")
+        if op_name not in self.CAPSTONE_OPS:
+            return json.dumps({
+                "ok": False,
+                "error": f"unknown capstone op {op_name!r}",
+                "known": list(self.CAPSTONE_OPS),
             }, indent=2)
         project = os.path.join(_REPO_ROOT, "mem20kilnz")
         if project not in sys.path:

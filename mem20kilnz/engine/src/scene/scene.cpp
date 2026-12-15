@@ -873,6 +873,8 @@ nlohmann::json scene_to_json(const Scene& s) {
     j["groom_fields"] = groom_fields_to_json(s.groom_fields);
     j["cloth_bodies"] = cloth_bodies_to_json(s.cloth_bodies);
     j["audio_tracks"] = audio_tracks_to_json(s.audio_tracks);
+    j["destruction_bodies"] =
+        destruction_bodies_to_json(s.destruction_bodies);
     // Material shader graphs (v4.0 P5). Same rule.
     j["shaders"] = shaders_to_json(s.shaders);
     return j;
@@ -1471,6 +1473,11 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
     // Declared audio tracks (v6 slice 3). Same rule.
     if (j.contains("audio_tracks") && j["audio_tracks"].is_array())
         audio_tracks_from_json(j["audio_tracks"], s.audio_tracks);
+    // Declared destruction bodies (v6 slice 4). Same rule.
+    if (j.contains("destruction_bodies") &&
+        j["destruction_bodies"].is_array())
+        destruction_bodies_from_json(j["destruction_bodies"],
+                                     s.destruction_bodies);
     // Material shader graphs (v4.0 P5). Same rule.
     if (j.contains("shaders") && j["shaders"].is_array())
         shaders_from_json(j["shaders"], s.shaders);

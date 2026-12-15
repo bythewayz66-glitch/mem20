@@ -36,6 +36,7 @@
 #include "../scene/motion.hpp"
 #include "../scene/world.hpp"
 #include "../scene/audio.hpp"
+#include "../scene/destruction.hpp"
 #include "../scene/agentops.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
@@ -371,6 +372,14 @@ OpResult from_world(const WorldResult& r) {
 }
 
 OpResult from_audio(const AudioResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_destruction(const DestructionResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2732,6 +2741,44 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "cam_repair_pass") {
         mutates = true;
     }
+    // v6 slice 4 — destruction & dynamics quality.
+    if (        kind == "destruction_body_list" ||
+        kind == "destruction_body_inspect" ||
+        kind == "fracture_pattern_report" ||
+        kind == "damage_state_report" ||
+        kind == "debris_budget_report" ||
+        kind == "debris_coverage_report" ||
+        kind == "structural_integrity_report" ||
+        kind == "collapse_sequence_report" ||
+        kind == "collapse_prediction_report" ||
+        kind == "impact_energy_report" ||
+        kind == "fracture_plausibility_report" ||
+        kind == "debris_velocity_report" ||
+        kind == "damage_history_report" ||
+        kind == "support_load_report" ||
+        kind == "destruction_audit" ||
+        kind == "destruction_gate" ||
+        kind == "reset_readiness_report" ||
+        kind == "dynamics_stability_report") {
+        mutates = false;
+    } else if (        kind == "destruction_body_declare" ||
+        kind == "destruction_body_remove" ||
+        kind == "destruction_body_copy" ||
+        kind == "fracture_generate" ||
+        kind == "fracture_refine" ||
+        kind == "damage_apply" ||
+        kind == "debris_spawn" ||
+        kind == "debris_settle" ||
+        kind == "debris_prune" ||
+        kind == "support_link_add" ||
+        kind == "support_link_remove" ||
+        kind == "collapse_sequence_set" ||
+        kind == "collapse_step" ||
+        kind == "fracture_repair" ||
+        kind == "destruction_reset" ||
+        kind == "destruction_repair_pass") {
+        mutates = true;
+    }
     // v6 slice 3 — audio-reactive & performance.
     if (        kind == "audio_track_list" ||
         kind == "audio_track_inspect" ||
@@ -2877,6 +2924,78 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "cloth_copy" ||
         kind == "cloth_repair_pass") {
         mutates = true;
+    }
+    // v6 slice 4 — destruction & dynamics quality.
+    if (        kind == "destruction_body_list" ||
+        kind == "destruction_body_inspect" ||
+        kind == "fracture_pattern_report" ||
+        kind == "damage_state_report" ||
+        kind == "debris_budget_report" ||
+        kind == "debris_coverage_report" ||
+        kind == "structural_integrity_report" ||
+        kind == "collapse_sequence_report" ||
+        kind == "collapse_prediction_report" ||
+        kind == "impact_energy_report" ||
+        kind == "fracture_plausibility_report" ||
+        kind == "debris_velocity_report" ||
+        kind == "damage_history_report" ||
+        kind == "support_load_report" ||
+        kind == "destruction_audit" ||
+        kind == "destruction_gate" ||
+        kind == "reset_readiness_report" ||
+        kind == "dynamics_stability_report" ||
+        kind == "destruction_body_declare" ||
+        kind == "destruction_body_remove" ||
+        kind == "destruction_body_copy" ||
+        kind == "fracture_generate" ||
+        kind == "fracture_refine" ||
+        kind == "damage_apply" ||
+        kind == "debris_spawn" ||
+        kind == "debris_settle" ||
+        kind == "debris_prune" ||
+        kind == "support_link_add" ||
+        kind == "support_link_remove" ||
+        kind == "collapse_sequence_set" ||
+        kind == "collapse_step" ||
+        kind == "fracture_repair" ||
+        kind == "destruction_reset" ||
+        kind == "destruction_repair_pass") {
+        DestructionResult r;
+        if (kind == "destruction_body_list") r = destruction_body_list_op(s, op);
+        else if (kind == "destruction_body_inspect") r = destruction_body_inspect_op(s, op);
+        else if (kind == "fracture_pattern_report") r = fracture_pattern_report_op(s, op);
+        else if (kind == "damage_state_report") r = damage_state_report_op(s, op);
+        else if (kind == "debris_budget_report") r = debris_budget_report_op(s, op);
+        else if (kind == "debris_coverage_report") r = debris_coverage_report_op(s, op);
+        else if (kind == "structural_integrity_report") r = structural_integrity_report_op(s, op);
+        else if (kind == "collapse_sequence_report") r = collapse_sequence_report_op(s, op);
+        else if (kind == "collapse_prediction_report") r = collapse_prediction_report_op(s, op);
+        else if (kind == "impact_energy_report") r = impact_energy_report_op(s, op);
+        else if (kind == "fracture_plausibility_report") r = fracture_plausibility_report_op(s, op);
+        else if (kind == "debris_velocity_report") r = debris_velocity_report_op(s, op);
+        else if (kind == "damage_history_report") r = damage_history_report_op(s, op);
+        else if (kind == "support_load_report") r = support_load_report_op(s, op);
+        else if (kind == "destruction_audit") r = destruction_audit_op(s, op);
+        else if (kind == "destruction_gate") r = destruction_gate_op(s, op);
+        else if (kind == "reset_readiness_report") r = reset_readiness_report_op(s, op);
+        else if (kind == "dynamics_stability_report") r = dynamics_stability_report_op(s, op);
+        else if (kind == "destruction_body_declare") r = destruction_body_declare_op(s, op);
+        else if (kind == "destruction_body_remove") r = destruction_body_remove_op(s, op);
+        else if (kind == "destruction_body_copy") r = destruction_body_copy_op(s, op);
+        else if (kind == "fracture_generate") r = fracture_generate_op(s, op);
+        else if (kind == "fracture_refine") r = fracture_refine_op(s, op);
+        else if (kind == "damage_apply") r = damage_apply_op(s, op);
+        else if (kind == "debris_spawn") r = debris_spawn_op(s, op);
+        else if (kind == "debris_settle") r = debris_settle_op(s, op);
+        else if (kind == "debris_prune") r = debris_prune_op(s, op);
+        else if (kind == "support_link_add") r = support_link_add_op(s, op);
+        else if (kind == "support_link_remove") r = support_link_remove_op(s, op);
+        else if (kind == "collapse_sequence_set") r = collapse_sequence_set_op(s, op);
+        else if (kind == "collapse_step") r = collapse_step_op(s, op);
+        else if (kind == "fracture_repair") r = fracture_repair_op(s, op);
+        else if (kind == "destruction_reset") r = destruction_reset_op(s, op);
+        else if (kind == "destruction_repair_pass") r = destruction_repair_pass_op(s, op);
+        return from_destruction(r);
     }
     // v6 slice 3 — audio-reactive & performance.
     if (        kind == "audio_track_list" ||

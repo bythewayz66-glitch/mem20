@@ -26,6 +26,7 @@ Tools:
 - ``kilnz_motion`` — run a v6 slice 1 animation-depth op in the engine
 - ``kilnz_world`` — run a v6 slice 2 environment/world-building op in the engine
 - ``kilnz_audio`` — run a v6 slice 3 audio-reactive/performance op in the engine
+- ``kilnz_destruction`` — run a v6 slice 4 destruction/dynamics op in the engine
 
 The import is lazy and guarded: a host that has not installed the kiln still
 gets ``kilnz_status`` reporting the absence, rather than a server that fails to
@@ -573,6 +574,40 @@ class KilnzToolsMixin:
                 "properties": {
                     "op": {"type": "string",
                            "description": "Audio/performance op name"},
+                    "params": {"type": "object", "default": {},
+                               "description": "Op arguments"},
+                    "setup_ops": {"type": "array", "default": [],
+                                  "items": {"type": "object"},
+                                  "description": "Ops that build the scene first"},
+                },
+                "required": ["op"],
+            },
+        )
+
+
+        self.tools["kilnz_destruction"] = mt.Tool(
+            name="kilnz_destruction",
+            title="Destruction & Dynamics Op",
+            description=(
+                "Run one v6 slice 4 destruction/dynamics op "
+                "(destruction_body_declare, fracture_generate, "
+                "damage_apply, debris_spawn, debris_settle, "
+                "collapse_sequence_set, collapse_step, "
+                "destruction_gate, destruction_repair_pass, "
+                "and the rest of the 34-op family) in the "
+                "kiln engine. Declared material bodies with "
+                "seeded fracture partitions; debris volume "
+                "conservation, support load paths, collapse "
+                "sequence validity and integrity are measured "
+                "and repaired with before/after numbers. "
+                "setup_ops build the scene first; params are "
+                "the op's arguments."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "op": {"type": "string",
+                           "description": "Destruction/dynamics op name"},
                     "params": {"type": "object", "default": {},
                                "description": "Op arguments"},
                     "setup_ops": {"type": "array", "default": [],
@@ -1453,6 +1488,74 @@ class KilnzToolsMixin:
                 "ok": False,
                 "error": f"unknown audio op {op_name!r}",
                 "known": list(self.AUDIO_OPS),
+            }, indent=2)
+        project = os.path.join(_REPO_ROOT, "mem20kilnz")
+        if project not in sys.path:
+            sys.path.insert(0, project)
+        from mem20kilnz import engine as _engine  # type: ignore[import-not-found]
+        from mem20kilnz.errors import OpFailed  # type: ignore[import-not-found]
+        from mem20kilnz.rpc import Kiln  # type: ignore[import-not-found]
+
+        kiln = Kiln(str(_engine.binary_path()))
+        try:
+            for setup in args.get("setup_ops") or []:
+                kiln.op(setup)
+            params = dict(args.get("params") or {})
+            params["op"] = op_name
+            result = kiln.op(params)
+        except OpFailed as exc:
+            return json.dumps({"ok": False, "op": op_name,
+                               "error": str(exc)}, indent=2)
+        finally:
+            kiln.close()
+        return json.dumps({"ok": True, "op": op_name,
+                           "result": result}, indent=2)
+
+    #: v6 slice 4 destruction/dynamics ops via MCP.
+    DESTRUCTION_OPS = (
+        "destruction_body_list",
+        "destruction_body_inspect",
+        "fracture_pattern_report",
+        "damage_state_report",
+        "debris_budget_report",
+        "debris_coverage_report",
+        "structural_integrity_report",
+        "collapse_sequence_report",
+        "collapse_prediction_report",
+        "impact_energy_report",
+        "fracture_plausibility_report",
+        "debris_velocity_report",
+        "damage_history_report",
+        "support_load_report",
+        "destruction_audit",
+        "destruction_gate",
+        "reset_readiness_report",
+        "dynamics_stability_report",
+        "destruction_body_declare",
+        "destruction_body_remove",
+        "destruction_body_copy",
+        "fracture_generate",
+        "fracture_refine",
+        "damage_apply",
+        "debris_spawn",
+        "debris_settle",
+        "debris_prune",
+        "support_link_add",
+        "support_link_remove",
+        "collapse_sequence_set",
+        "collapse_step",
+        "fracture_repair",
+        "destruction_reset",
+        "destruction_repair_pass",
+    )
+
+    async def _kilnz_destruction(self, args: Dict[str, Any]) -> str:
+        op_name = args.get("op", "")
+        if op_name not in self.DESTRUCTION_OPS:
+            return json.dumps({
+                "ok": False,
+                "error": f"unknown destruction op {op_name!r}",
+                "known": list(self.DESTRUCTION_OPS),
             }, indent=2)
         project = os.path.join(_REPO_ROOT, "mem20kilnz")
         if project not in sys.path:

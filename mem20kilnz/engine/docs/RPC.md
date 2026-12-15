@@ -1405,6 +1405,57 @@ model, not a perception claim.
 | `reaction_add` | `track, clip, target, latency_frames, amount` | `{"op":"reaction_add"}` — reaction accent + settle keys after each cue. Mutating. |
 | `performance_repair_pass` | `track, clip, target` | `{"op":"performance_repair_pass"}` — lip-sync + beat-snap + symmetry + blend repairs; audit before/after, refusals named. Mutating. |
 
+**Destruction & dynamics quality (v6 slice 4, agent-native)**
+
+34 own-design ops (1022 → 1056). Nothing judged breakage before:
+no material fracture model, no debris volume conservation, no
+collapse-sequence validity. Declared destruction bodies are scene
+state (`destruction_bodies`, serialized; Scene layout changed —
+clean rebuild on deploy) bound to target nodes with a stated
+material model (glass/ceramic/ice/stone/concrete/wood/metal:
+toughness, density, expected cell-size spread). Fracture cells
+are a deterministic seeded partition of the bounding volume —
+volume fractions sum to 1 — not boolean-cut shard meshes.
+Debris pieces are real cube nodes; settling is analytic ballistic
+motion to the ground plane, not a contact solver.
+
+| op | arguments | example |
+|---|---|---|
+| `destruction_body_list` | `` | `{"op":"destruction_body_list"}` — declared destruction bodies census. Read-only. |
+| `destruction_body_inspect` | `body` | `{"op":"destruction_body_inspect"}` — body summary, material, target existence. Read-only. |
+| `fracture_pattern_report` | `body` | `{"op":"fracture_pattern_report"}` — cell count, volume-frac sum/largest/smallest, cell CV vs material target, state counts. Read-only. |
+| `damage_state_report` | `body` | `{"op":"damage_state_report"}` — pristine/damaged/failing/critical/collapsed + integrity + state fractions. Read-only. |
+| `debris_budget_report` | `body, budget` | `{"op":"debris_budget_report"}` — piece count vs budget, detached vs debris volume, conservation error. Read-only. |
+| `debris_coverage_report` | `body` | `{"op":"debris_coverage_report"}` — settled fraction, spread radius vs footprint. Read-only. |
+| `structural_integrity_report` | `` | `{"op":"structural_integrity_report"}` — per-body load path to ground, carried load, unsupported count, sequence violations. Read-only. |
+| `collapse_sequence_report` | `` | `{"op":"collapse_sequence_report"}` — ordered sequence + violations (collapses before its support) named. Read-only. |
+| `collapse_prediction_report` | `` | `{"op":"collapse_prediction_report"}` — predicted order by integrity minus capped load stress (stated model). Read-only. |
+| `impact_energy_report` | `body` | `{"op":"impact_energy_report"}` — absorbed energy vs toughness capacity, margin. Read-only. |
+| `fracture_plausibility_report` | `body` | `{"op":"fracture_plausibility_report"}` — cell spread/count wrong for material named (metal shattering like glass, glass too few shards). Read-only. |
+| `debris_velocity_report` | `body, speed_cap` | `{"op":"debris_velocity_report"}` — airborne, max speed vs cap, kinetic energy. Read-only. |
+| `damage_history_report` | `body` | `{"op":"damage_history_report"}` — events with integrity before/after, dominant kind. Read-only. |
+| `support_load_report` | `body` | `{"op":"support_load_report"}` — mass, carried load, load ratio, directly supported bodies. Read-only. |
+| `destruction_audit` | `body?` | `{"op":"destruction_audit"}` — issue list: unconserved debris, airborne, implausible speed, no load path, sequence violation, missing debris nodes. Read-only. |
+| `destruction_gate` | `min_integrity, max_airborne` | `{"op":"destruction_gate"}` — pass/fail with failures named. Read-only. |
+| `reset_readiness_report` | `body` | `{"op":"reset_readiness_report"}` — detached vs present debris volume, missing volume, resettable. Read-only. |
+| `dynamics_stability_report` | `body` | `{"op":"dynamics_stability_report"}` — settled/airborne, max speed, closest pair distance, stable verdict. Read-only. |
+| `destruction_body_declare` | `name, target, material, toughness?, density?, volume?, grounded, seed, supports` | `{"op":"destruction_body_declare"}` — declare material body on a target node; unknown material/target refuse by name. Mutating. |
+| `destruction_body_remove` | `body` | `{"op":"destruction_body_remove"}` — remove body and its debris nodes. Mutating. |
+| `destruction_body_copy` | `body, new_name` | `{"op":"destruction_body_copy"}` — copy cells/events/supports; debris not copied. Mutating. |
+| `fracture_generate` | `body, cells?, energy, seed` | `{"op":"fracture_generate"}` — seeded partition of bounding volume; volume fractions sum to 1. Mutating. |
+| `fracture_refine` | `body, splits` | `{"op":"fracture_refine"}` — split largest cells in half. Mutating. |
+| `damage_apply` | `body, kind, magnitude, at?` | `{"op":"damage_apply"}` — record event, integrity -= magnitude/capacity, crack nearest cells, detach when critical. Mutating. |
+| `debris_spawn` | `body, speed` | `{"op":"debris_spawn"}` — real cube nodes from detached cells; volume conserved. Mutating. |
+| `debris_settle` | `body, gravity` | `{"op":"debris_settle"}` — analytic ballistic settle to ground plane. Mutating. |
+| `debris_prune` | `body, budget` | `{"op":"debris_prune"}` — remove smallest debris pieces (and nodes) to budget. Mutating. |
+| `support_link_add` | `body, support` | `{"op":"support_link_add"}` — add support link; self/unknown refuse by name. Mutating. |
+| `support_link_remove` | `body, support` | `{"op":"support_link_remove"}` — remove support link. Mutating. |
+| `collapse_sequence_set` | `order?` | `{"op":"collapse_sequence_set"}` — explicit order, or topo supporters-first ties by integrity; cycles refuse. Mutating. |
+| `collapse_step` | `body?, speed, gravity` | `{"op":"collapse_step"}` — collapse next body: integrity 0, all cells detach, debris spawns and settles. Mutating. |
+| `fracture_repair` | `body, fraction` | `{"op":"fracture_repair"}` — reattach detached (largest first), uncrack, remove repaired debris; before/after. Mutating. |
+| `destruction_reset` | `body` | `{"op":"destruction_reset"}` — integrity 1, cells intact, debris nodes removed, events cleared. Mutating. |
+| `destruction_repair_pass` | `speed, gravity` | `{"op":"destruction_repair_pass"}` — spawn missing debris, settle, re-sequence; audit before/after. Mutating. |
+
 **Animation depth (v6 slice 1, agent-native)**
 
 34 own-design ops (920 → 954). Existing animation (clips, easing,

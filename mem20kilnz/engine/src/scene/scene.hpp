@@ -24,6 +24,7 @@
 #include "declared.hpp"
 #include "groom.hpp"
 #include "cloth.hpp"
+#include "destruction.hpp"
 
 #include <nlohmann/json.hpp>
 #include <string>
@@ -753,6 +754,12 @@ struct Scene {
     /// measurement. Serialized in scene JSON like the other
     /// family states.
     std::vector<AudioTrack> audio_tracks;
+
+    /// Declared destruction bodies (v6 slice 4): material class,
+    /// integrity, fracture cells, debris pieces, support links
+    /// and damage history bound to target nodes. Serialized in
+    /// scene JSON like the other family states.
+    std::vector<DestructionBody> destruction_bodies;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

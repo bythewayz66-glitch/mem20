@@ -1,5 +1,27 @@
 # Kilnz changelog
 
+## Unreleased — v6 slice 4 destruction & dynamics quality (Dec 14, 2026)
+
+34 own-design ops, 1022 → 1056, AI-only 752 → 786 of 1,000.
+Breakage judged with numbers: declared material bodies
+(glass/ceramic/ice/stone/concrete/wood/metal, stated
+toughness/density/cell-spread model) bound to target nodes,
+seeded fracture partitions whose volume fractions sum to 1
+(a partition, not boolean-cut shards) graded against the
+material, damage events dropping integrity by energy over
+capacity with nearest cells cracked and detached when critical,
+real debris cube nodes with volume-conservation audit, ballistic
+settle, coverage/velocity/stability judgement, support load
+graph with unsupported bodies named, collapse sequencing with
+violations named and prediction by integrity minus load stress,
+collapse_step, fracture repair/reset/repair pass with
+before/after numbers, audit/gate. Acceptance: stone wall damaged
+past critical, debris volume conserved exactly and settled
+stable; planted collapse-order violation caught by name and
+repaired by re-sequencing (`tests/test_v6_destruction.py`).
+Scene layout changed (`destruction_bodies`) — clean rebuild on
+deploy.
+
 ## Unreleased — v6 slice 3 audio-reactive & performance (Dec 14, 2026)
 
 34 own-design ops, 988 → 1022, AI-only 718 → 752 of 1,000.

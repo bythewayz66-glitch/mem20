@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **1022 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **1056 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -419,6 +419,23 @@ check/gate/repair triads for rigging/animation/material/physics/
 sequencer. 31 new own-design ops; 562 → 593, AI-only 292 → 323,
 V1 no-verb count stays 42. Measured in `tests/test_v5_protocol.py`.
 See the v5 slice 3 section in `TODO.md`.
+
+Destruction & dynamics quality (v6 slice 4): declared material
+bodies (glass/ceramic/ice/stone/concrete/wood/metal, stated
+toughness/density/cell-spread model) bound to target nodes,
+seeded fracture partitions (volume fractions sum to 1; not
+boolean-cut shards) graded against the material, damage events
+dropping integrity by energy over capacity with nearest cells
+cracked/detached, real debris cube nodes with volume-conservation
+audit and ballistic settle, support load graph with unsupported
+bodies named, collapse sequencing (supporters first) with
+violations named and prediction by integrity minus load stress,
+collapse_step, fracture repair/reset/repair pass with
+before/after numbers, audit/gate. 34 new own-design ops;
+1022 → 1056, AI-only 752 → 786, V1 no-verb count stays 42.
+Scene layout changed (`destruction_bodies`) — clean rebuild on
+deploy. Measured in `tests/test_v6_destruction.py`. See the v6
+slice 4 section in `TODO.md`.
 
 v5 slice 10 (verification round 2 + deformation quality) is
 built on branch `kilnz-v5-slice10-deform` (base `22ab8b3`):

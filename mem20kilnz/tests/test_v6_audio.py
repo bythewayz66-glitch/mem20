@@ -62,8 +62,8 @@ def _head(kiln):
               "kind": "phoneme", "fps": 24, "events": PHONEMES})
 
 
-def test_op_surface_is_1022(kiln):
-    assert kiln.ping()["ops"] == 1022
+def test_op_surface_is_1056(kiln):
+    assert kiln.ping()["ops"] == 1056
     names = kiln.op_names()
     for name in AUDIO_OPS:
         assert name in names

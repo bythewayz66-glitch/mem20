@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **1022 ops** on the C++ kernel, with an automated drift guard
+- **1056 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,7 +42,7 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (752 of 1022 total after v6 slice 3, Dec 14, 2026). Version
+  (786 of 1056 total after v6 slice 4, Dec 14, 2026). Version
   **6.0.0** (Jesse, Dec 14, 2026): v5 complete, v6 is the run to
   1,000 across 10 planned slices (animation depth,
   environment/world, audio-reactive, destruction, vegetation,
@@ -720,6 +720,31 @@ not a roadmap.
   `performance_audit`/`performance_gate`/`performance_repair_pass`
   compose the judgement. 34 new own-design ops, 988 → 1022
   (AI-only 718 → 752 of 1,000). Evidence in `tests/test_v6_audio.py`.
+- **Destruction & dynamics quality (v6 slice 4):** breakage judged
+  with numbers. `destruction_body_declare` binds a declared
+  material class (glass/ceramic/ice/stone/concrete/wood/metal —
+  stated toughness/density/cell-spread model) to a target node;
+  `fracture_generate` partitions its bounding volume into seeded
+  cells whose volume fractions sum to 1 (a partition, not a
+  boolean-cut shard mesh), graded by `fracture_pattern_report`/
+  `fracture_plausibility_report` against the material.
+  `damage_apply` records impact/blast/heat/fatigue/crush events,
+  drops integrity by energy over capacity, cracks nearest cells
+  and detaches them when critical. `debris_spawn` creates real
+  cube nodes from detached cells; `debris_budget_report` audits
+  volume conservation, `debris_settle` lands pieces ballistically,
+  coverage/velocity/stability reports judge spread, speed and
+  rest. `support_link_add` builds the load graph;
+  structural/load reports name unsupported bodies and carried
+  load, `collapse_sequence_set` orders supporters first,
+  `collapse_sequence_report` names violations,
+  `collapse_prediction_report` ranks by integrity minus load
+  stress, `collapse_step` collapses the next body with debris.
+  `fracture_repair`/`destruction_reset`/`destruction_repair_pass`
+  restore with before/after numbers;
+  `destruction_audit`/`destruction_gate` compose the judgement.
+  34 new own-design ops, 1022 → 1056 (AI-only 752 → 786 of
+  1,000). Evidence in `tests/test_v6_destruction.py`.
 - **Animation depth (v6 slice 1):** motion quality measured from
   sampled world positions, not vibes. `motion_quality_report` scores
   a clip (even-spacing/loop-seam/jerk/no-arc findings named),

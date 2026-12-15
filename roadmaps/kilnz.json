@@ -221,8 +221,8 @@
   },
   {
    "name": "v6 slice 4 \u2014 destruction & dynamics quality",
-   "status": "planned",
-   "notes": "Fracture patterns measured, debris plausibility, collapse sequencing, repair/rebuild ops."
+   "status": "built_on_branch_kilnz_v6_slice4_destruction",
+   "notes": "Destruction & dynamics judged with numbers: declared material bodies (glass/ceramic/ice/stone/concrete/wood/metal, stated toughness/density/cell-spread model) bound to target nodes, seeded fracture partitions (volume fractions sum to 1; not boolean-cut shards) graded against the material, damage events dropping integrity by energy over capacity with nearest cells cracked/detached, real debris cube nodes with volume-conservation audit and ballistic settle, support load graph with unsupported bodies named, collapse sequencing (supporters first) with violations named and prediction by integrity minus load stress, collapse_step, fracture repair/reset/repair pass with before/after numbers, audit/gate. 34 own-design ops, 1022->1056, AI-only 752->786 of 1000. Acceptance: stone wall damaged past critical with debris volume conserved exactly and settled stable; planted collapse-order violation caught by name and repaired by re-sequencing (tests/test_v6_destruction.py). Scene layout changed (destruction_bodies) - clean rebuild on deploy."
   },
   {
    "name": "v6 slice 5 \u2014 vegetation & organic growth",

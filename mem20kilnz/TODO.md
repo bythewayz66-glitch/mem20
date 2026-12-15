@@ -8833,9 +8833,11 @@ Retrospective in `CHANGELOG.md` (6.0.0 entry).
   composition measured at world scale.
 - [ ] **v6 slice 3 — audio-reactive & performance:** lip-sync
   measurement, beat-mapped motion, expression blendshape gates.
-- [ ] **v6 slice 4 — destruction & dynamics quality:** fracture
+- [x] **v6 slice 4 — destruction & dynamics quality:** fracture
   patterns measured, debris plausibility, collapse sequencing,
-  repair/rebuild ops.
+  repair/rebuild ops. Built on branch
+  `kilnz-v6-slice4-destruction`; evidence in the v6 slice 4
+  section below.
 - [ ] **v6 slice 5 — vegetation & organic growth:** growth-rule
   trees/plants, measured naturalism (branch angles,
   phyllotaxis), seasonal states.
@@ -9088,3 +9090,87 @@ Retrospective in `CHANGELOG.md` (6.0.0 entry).
   AI-only, none flipped), P16 PASS 8/8, usage 211 steps 0
   failures, full pytest **1679 passed, 8 skipped**.
   Opset `1:1022:fnv1a:3ab16b6a1a9ca53d`.
+
+## v6 slice 4 — destruction & dynamics quality (Dec 14, 2026)
+
+- [x] **Breakage judged with numbers**: 34 own-design ops,
+  1022 → 1056, AI-only 752 → 786 of 1,000. Nothing judged
+  destruction before (grepped: no fracture/damage/debris/
+  collapse code beyond physics bakes). Declared destruction
+  bodies are scene state (`destruction_bodies`, serialized;
+  Scene layout changed — clean rebuild on deploy). MCP entry
+  `kilnz_destruction`; usage workflow
+  `destruction_collapse_gate`.
+- [x] **Material model honesty**: glass/ceramic/ice/stone/
+  concrete/wood/metal with stated toughness/density/expected
+  cell-size-spread constants — a declared model, named in every
+  report, not lab measurements. Unknown materials and damage
+  kinds refuse by name.
+- [x] **Fracture**: `fracture_generate` partitions the target
+  bounding volume into seeded cells (deterministic LCG; volume
+  fractions sum to 1; default count by material — glass 64,
+  metal 12). A partition, not boolean-cut shard meshes.
+  `fracture_pattern_report`/`fracture_plausibility_report` grade
+  cell CV and count against the material (metal shattering like
+  glass and glass in too few shards are named problems).
+  `fracture_refine` splits largest cells.
+- [x] **Damage & debris**: `damage_apply` records
+  impact/blast/heat/fatigue/crush, integrity falls by declared
+  energy over toughness capacity, nearest cells crack and detach
+  when critical. `debris_spawn` creates real cube nodes from
+  detached cells; `debris_budget_report` audits volume
+  conservation; `debris_settle` is analytic ballistic motion to
+  the ground plane; coverage/velocity/stability reports judge
+  spread, speed cap and rest. `debris_prune` enforces a budget
+  smallest-first.
+- [x] **Structure & collapse**: `support_link_add/remove` build
+  the load graph; `structural_integrity_report` names bodies
+  with no load path to ground, `support_load_report` measures
+  carried mass. `collapse_sequence_set` orders supporters first
+  (explicit order accepted; cycles refuse),
+  `collapse_sequence_report` names violations,
+  `collapse_prediction_report` ranks by integrity minus capped
+  load stress, `collapse_step` collapses the next body with
+  debris spawned and settled.
+- [x] **Repair/reset**: `fracture_repair` reattaches detached
+  cells largest-first and removes their debris,
+  `destruction_reset` restores integrity 1 with debris nodes
+  removed and events cleared, `destruction_repair_pass` spawns
+  missing debris, settles and re-sequences with audit
+  before/after. `destruction_audit`/`destruction_gate` compose
+  the judgement.
+- [x] **Acceptance** (`tests/test_v6_destruction.py`): stone
+  wall (32 cells, volume fractions sum to 1) hit for 60 of 80
+  capacity → integrity **0.25**, cracked cells detach; audit
+  names `debris_volume_not_conserved` before spawning; debris
+  spawns with conservation error **< 1e-9**, settles to
+  settled_frac **1.0**, stability **stable**; repair reattaches
+  all detached volume, reset restores integrity **1.0**, gate
+  passes. Planted collapse violation (TopBody ordered before
+  its support BaseBody) caught by name, re-sequencing repairs
+  to valid with BaseBody first; two collapse steps detach
+  **1.0** each with debris, third refuses. Glass partitions
+  into 64 cells, metal into 12.
+- Honest limits: fracture cells are a seeded volume partition,
+  not boolean-cut shard geometry; material constants are a
+  stated model; damage energy is abstract units against
+  toughness capacity, not joules; debris pieces are cubes sized
+  by volume, settling is ballistic to a flat ground plane with
+  no contact, stacking or interpenetration resolution (closest
+  pair distance is reported, not solved); collapse prediction
+  is integrity minus capped load stress, not structural
+  engineering; support load is transitive mass, no torque or
+  material stress field.
+  Verified Dec 14, 2026: clean rebuild 0 warnings (make -j2,
+  TMPDIR overlay; first clean build exposed a `length` name
+  clash with math.hpp in destruction.cpp, renamed, incremental
+  completion), op sync green at 1056, vision gates green (V1
+  no-verb 42), doc sync green (786/1056, features.json
+  classifies exactly the 34 new ops AI-only, none flipped),
+  P16 PASS 8/8, usage 228 steps 0 failures, full pytest
+  **1684 passed, 8 skipped**. Surface regen in the same change:
+  surface_manifest --write 596/147 (594 pinned + slice 3 + this
+  slice), every current pin updated, Perl SDK regenerated,
+  finance model re-run (ledger appended), pricing audit PASS,
+  surface --check-docs OK. Opset
+  `1:1056:fnv1a:85dd1b2ad66938e5`.

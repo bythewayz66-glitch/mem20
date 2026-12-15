@@ -70,6 +70,7 @@ SRCS = \
   src/scene/motion.cpp \
   src/scene/world.cpp \
   src/scene/audio.cpp \
+  src/scene/destruction.cpp \
   src/scene/agentops.cpp \
   src/scene/factory.cpp \
   src/scene/p8.cpp \

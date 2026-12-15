@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "1d6addf541247870300f9a1af38e5c6d0639d2142dffe3af0be3e2e4a154ccb4",
-   "lines": 306,
+   "sha256": "1d6c1e4c4b03aa87b2a0bd62a6c146a787cbc6425906822e021a9cf5025031c6",
+   "lines": 328,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v6 slice 4 destruction & dynamics quality (Dec 14, 2026)"
     },
     {
      "level": 2,
@@ -453,8 +457,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "0a8f82fc59fa5ec8238bca662c2f953b9f1bc2f0e6c7b8950a110f157f7c3e72",
-   "lines": 1208,
+   "sha256": "55b22972ce7ed645d1cfd0e4493d701b9d38471f2f03f6e57385c7747ff48773",
+   "lines": 1233,
    "sections": [
     {
      "level": 1,
@@ -758,8 +762,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "48b4845e12e45a36a129c2b676d3bb925fdc3f59e011997fd6aec26162d25d0c",
-   "lines": 648,
+   "sha256": "e38ee951c9210ba97df72151083ab4a7615720b87675072fb5d2fd2f55767ecc",
+   "lines": 665,
    "sections": [
     {
      "level": 1,
@@ -817,8 +821,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "9c4405a2bbdbf46df7cb0680e8aa6464849865a65eefdce80e9bb02b0e5097b8",
-   "lines": 9091,
+   "sha256": "4b2226391e1b05c3f6867d84e02b9caa5fcdc8b09bc3bc2994d7525ca745d113",
+   "lines": 9177,
    "sections": [
     {
      "level": 1,
@@ -1315,6 +1319,10 @@
     {
      "level": 2,
      "title": "v6 slice 3 \u2014 audio-reactive & performance (Dec 14, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v6 slice 4 \u2014 destruction & dynamics quality (Dec 14, 2026)"
     }
    ]
   },
@@ -1500,8 +1508,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "6e23a02df009d1c956cd8d5fccd26bf29d053ce1c65be9c3199d0671fa0df28d",
-   "lines": 1688,
+   "sha256": "426a47c2c6f6ee511e00bfd2105927514583a28f072844a7e4f3253b0c4dda95",
+   "lines": 1739,
    "sections": [
     {
      "level": 1,

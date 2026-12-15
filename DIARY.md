@@ -2487,3 +2487,12 @@ kilnz-v7-slice1-daylight, evidence 71eff1a755a81f66e51b3b2a8ac9bd8581ac2eb6: day
 raycast sky-visibility/direct-sun occlusion, 1270 -> 1273 ops,
 AI-only 1000 -> 1003, gates green (op/doc/vision sync, P16 8/8,
 usage 327/0, pytest green after opset-pin updates).
+
+Kilnz v7 slice 2 fracture shards built on branch
+kilnz-v7-slice2-shards, evidence 4a6a3fcb23a5a1a7f11f6f9bfe239ad6e57b8efc: fracture cuts real
+power-diagram shard meshes from the target mesh, measured
+volumes conserved (error 0.0), debris is shard geometry,
+1273 -> 1274 ops, AI-only 1003 -> 1004, gates green
+(op/doc/vision sync V1=42, P16 8/8, usage 328/0,
+pytest 1737 passed 8 skipped). Clean rebuild on deploy
+(FractureCell/DebrisPiece layout changed).

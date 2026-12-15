@@ -1653,7 +1653,10 @@ proxies, not simulation or code review.
 | `circulation_report` | `building` | `{"op":"circulation_report"}` — room-touch graph reachability from exterior doors; unreachable named. Read-only. |
 | `egress_report` | `building` | `{"op":"egress_report"}` — exterior doors, worst room-to-door Manhattan distance (stated proxy). Read-only. |
 | `opening_report` | `building` | `{"op":"opening_report"}` — doors/windows, window ratio vs target, narrow doors, out-of-wall openings. Read-only. |
-| `daylight_proxy_report` | `building` | `{"op":"daylight_proxy_report"}` — glazed/floor area per room (stated proxy, no sun path). Read-only. |
+| `daylight_report` | `building, samples?` | `{"op":"daylight_report"}` — glazed/floor per room times raycast visible-sky fraction (v7 slice 1, measured). Read-only. |
+| `sky_visibility_report` | `building, samples?` | `{"op":"sky_visibility_report"}` — per-opening cosine-weighted visible-sky fraction, main blocker named. Read-only. |
+| `sun_path_report` | `latitude_deg?, day_of_year?` | `{"op":"sun_path_report"}` — altitude/azimuth path, sunrise/sunset (stated astronomical model). Read-only. |
+| `direct_sun_report` | `building, latitude_deg?, day_of_year?` | `{"op":"direct_sun_report"}` — per-window direct-sun hours, occlusion raycast every 15 solar minutes. Read-only. |
 | `ventilation_proxy_report` | `building` | `{"op":"ventilation_proxy_report"}` — opposite-wall cross-ventilation, opening area/volume (stated proxy). Read-only. |
 | `structural_grid_report` | `building` | `{"op":"structural_grid_report"}` — 3-module bay grid spans, columns placed, span verdict (stated proxy). Read-only. |
 | `facade_rhythm_report` | `building` | `{"op":"facade_rhythm_report"}` — window spacing coefficient of variation per wall/floor. Read-only. |

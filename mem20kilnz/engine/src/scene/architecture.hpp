@@ -28,8 +28,10 @@
 // program). Generation builds real box nodes for slabs, walls,
 // roof, rooms, openings and kit modules so the scene shows what
 // the numbers say; walls are solid boxes, openings are inset
-// frame boxes, not boolean-cut holes. Daylight and ventilation
-// are stated area-ratio proxies, not simulation. Egress distance
+// frame boxes, not boolean-cut holes. Daylight is measured
+// (v7 slice 1 raycast sky-visibility + direct-sun occlusion;
+// sun position is a stated astronomical model). Ventilation
+// remains a stated area-ratio proxy, not simulation. Egress distance
 // is room-centre to door Manhattan distance, not a code review.
 //
 // Scene layout changed (architecture_buildings), serialized in
@@ -38,7 +40,8 @@
 // Read-only: building_list, building_inspect,
 //   building_intent_report, building_proportion_report, floor_plan_report,
 //   room_program_report, circulation_report, egress_report,
-//   opening_report, daylight_proxy_report,
+//   opening_report, daylight_report (raycast, v7 slice 1),
+//   sky_visibility_report, sun_path_report, direct_sun_report,
 //   ventilation_proxy_report, structural_grid_report,
 //   facade_rhythm_report, interior_exterior_report,
 //   modular_kit_report, clearance_report, building_audit,
@@ -135,7 +138,10 @@ ArchitectureResult room_program_report_op(Scene& s, const nlohmann::json& op);
 ArchitectureResult circulation_report_op(Scene& s, const nlohmann::json& op);
 ArchitectureResult egress_report_op(Scene& s, const nlohmann::json& op);
 ArchitectureResult opening_report_op(Scene& s, const nlohmann::json& op);
-ArchitectureResult daylight_proxy_report_op(Scene& s, const nlohmann::json& op);
+ArchitectureResult daylight_report_op(Scene& s, const nlohmann::json& op);
+ArchitectureResult sky_visibility_report_op(Scene& s, const nlohmann::json& op);
+ArchitectureResult sun_path_report_op(Scene& s, const nlohmann::json& op);
+ArchitectureResult direct_sun_report_op(Scene& s, const nlohmann::json& op);
 ArchitectureResult ventilation_proxy_report_op(Scene& s, const nlohmann::json& op);
 ArchitectureResult structural_grid_report_op(Scene& s, const nlohmann::json& op);
 ArchitectureResult facade_rhythm_report_op(Scene& s, const nlohmann::json& op);

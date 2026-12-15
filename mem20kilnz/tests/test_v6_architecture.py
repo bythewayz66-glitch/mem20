@@ -27,7 +27,7 @@ ARCHITECTURE_OPS = (
     "building_list", "building_inspect", "building_intent_report",
     "building_proportion_report", "floor_plan_report",
     "room_program_report", "circulation_report", "egress_report",
-    "opening_report", "daylight_proxy_report",
+    "opening_report", "daylight_report",
     "ventilation_proxy_report", "structural_grid_report",
     "facade_rhythm_report", "interior_exterior_report",
     "modular_kit_report", "clearance_report", "building_audit",
@@ -55,7 +55,7 @@ def _cottage(kiln, **extra):
 
 
 def test_op_surface_is_1124(kiln):
-    assert kiln.ping()["ops"] == 1270
+    assert kiln.ping()["ops"] == 1273
     names = kiln.op_names()
     for name in ARCHITECTURE_OPS:
         assert name in names
@@ -172,7 +172,7 @@ def test_modular_kit_snaps_and_proxies_report(kiln):
     assert kit["worst_snap_error"] <= 0.05
     assert kit["kinds"]["wall_panel"] > 0
     assert kit["kinds"]["column"] > 0
-    daylight = op(kiln, {"op": "daylight_proxy_report",
+    daylight = op(kiln, {"op": "daylight_report",
                          "building": "Cottage1"})
     assert daylight["worst_daylight_ratio"] > 0
     vent = op(kiln, {"op": "ventilation_proxy_report",

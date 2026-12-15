@@ -63,7 +63,7 @@ def _head(kiln):
 
 
 def test_op_surface_is_1124(kiln):
-    assert kiln.ping()["ops"] == 1270
+    assert kiln.ping()["ops"] == 1273
     names = kiln.op_names()
     for name in AUDIO_OPS:
         assert name in names

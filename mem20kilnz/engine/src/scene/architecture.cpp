@@ -912,17 +912,155 @@ ArchitectureResult opening_report_op(Scene& s, const json& op) {
                {"target_window_ratio", target_window_ratio(*b)},
                {"narrow_doors", narrow}, {"out_of_wall", misaligned}});
 }
-ArchitectureResult daylight_proxy_report_op(Scene& s, const json& op) {
+// --- v7 slice 1: measured daylight -------------------------------------------
+// Raycast sky-visibility and direct-sun occlusion from openings
+// against real scene triangles. Sun position is a stated
+// astronomical model (declination/hour-angle from declared
+// latitude, day-of-year, solar time); occlusion is measured.
+struct DVec { double x, y, z; };
+DVec dsub(DVec a, DVec b) { return {a.x-b.x, a.y-b.y, a.z-b.z}; }
+double ddot(DVec a, DVec b) { return a.x*b.x + a.y*b.y + a.z*b.z; }
+DVec dcross(DVec a, DVec b) {
+    return {a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x};
+}
+double dlen(DVec a) { return std::sqrt(ddot(a, a)); }
+DVec dnorm(DVec a) { double l = dlen(a); return l > 0 ? DVec{a.x/l, a.y/l, a.z/l} : a; }
+bool ray_tri(DVec o, DVec d, DVec a, DVec b, DVec c, double& t) {
+    DVec e1 = dsub(b, a), e2 = dsub(c, a);
+    DVec p = dcross(d, e2);
+    double det = ddot(e1, p);
+    if (std::fabs(det) < 1e-12) return false;
+    double inv = 1.0 / det;
+    DVec s = dsub(o, a);
+    double u = ddot(s, p) * inv;
+    if (u < -1e-9 || u > 1 + 1e-9) return false;
+    DVec q = dcross(s, e1);
+    double v = ddot(d, q) * inv;
+    if (v < -1e-9 || u + v > 1 + 1e-9) return false;
+    t = ddot(e2, q) * inv;
+    return t > 1e-4;
+}
+// Nearest hit distance against every mesh node except excluded
+// names (the building's own shell/openings/rooms/modules).
+double raycast_scene(Scene& s, DVec o, DVec d,
+                     const std::set<std::string>& exclude,
+                     std::string* hit_node) {
+    double best = 1e18;
+    for (size_t ni = 0; ni < s.nodes.size(); ++ni) {
+        const Node& n = s.nodes[ni];
+        if (n.mesh < 0 || n.mesh >= static_cast<int>(s.meshes.size()))
+            continue;
+        if (exclude.count(n.name)) continue;
+        const Mesh& m = s.meshes[n.mesh];
+        Mat4 wm = s.world_matrix(static_cast<int>(ni));
+        for (const Face& f : m.faces) {
+            for (size_t k = 2; k < f.v.size(); ++k) {
+                if (f.v[0] >= m.positions.size() ||
+                    f.v[k-1] >= m.positions.size() ||
+                    f.v[k] >= m.positions.size()) continue;
+                auto wp = [&](uint32_t vi) {
+                    Vec3 p = transform_point(wm, m.positions[vi]);
+                    return DVec{p.x, p.y, p.z};
+                };
+                double t;
+                if (ray_tri(o, d, wp(f.v[0]), wp(f.v[k-1]), wp(f.v[k]), t) &&
+                    t < best) {
+                    best = t;
+                    if (hit_node) *hit_node = n.name;
+                }
+            }
+        }
+    }
+    return best;
+}
+std::set<std::string> own_nodes(const ArchBuilding& b) {
+    std::set<std::string> ex(b.shell_nodes.begin(), b.shell_nodes.end());
+    for (const auto& r : b.rooms) ex.insert(r.node);
+    for (const auto& o : b.openings) ex.insert(o.node);
+    for (const auto& m : b.modules) ex.insert(m.node);
+    return ex;
+}
+DVec opening_normal(const ArchOpening& o) {
+    if (o.wall == "south") return {0, 0, -1};
+    if (o.wall == "north") return {0, 0, 1};
+    if (o.wall == "west") return {-1, 0, 0};
+    if (o.wall == "east") return {1, 0, 0};
+    return {0, 1, 0};
+}
+// Visible-sky fraction: cosine-weighted hemisphere rays about the
+// outward normal (deterministic golden-spiral samples).
+double sky_fraction(Scene& s, const ArchBuilding& b,
+                    const ArchOpening& o, int samples,
+                    std::string* worst_blocker) {
+    Vec3 c = opening_centre(b, o);
+    DVec n = opening_normal(o);
+    DVec origin{c.x + n.x * 0.15, c.y + n.y * 0.15, c.z + n.z * 0.15};
+    DVec tangent = dnorm(dcross(n, std::fabs(n.y) > 0.9 ? DVec{1,0,0} : DVec{0,1,0}));
+    DVec bitan = dcross(n, tangent);
+    auto ex = own_nodes(b);
+    double weighted = 0, total = 0;
+    std::map<std::string, int> blockers;
+    const double golden = 2.399963229728653;
+    for (int i = 0; i < samples; ++i) {
+        double u = (i + 0.5) / samples;          // cos(theta) in (0,1]
+        double r = std::sqrt(std::max(0.0, 1 - u * u));
+        double phi = i * golden;
+        DVec d{n.x*u + (tangent.x*std::cos(phi) + bitan.x*std::sin(phi))*r,
+               n.y*u + (tangent.y*std::cos(phi) + bitan.y*std::sin(phi))*r,
+               n.z*u + (tangent.z*std::cos(phi) + bitan.z*std::sin(phi))*r};
+        d = dnorm(d);
+        if (d.y < -0.02) continue;  // below horizon: not sky
+        double w = u;               // cosine weight vs opening plane
+        total += w;
+        std::string hit;
+        double t = raycast_scene(s, origin, d, ex, &hit);
+        if (t > 1e17) weighted += w;
+        else blockers[hit]++;
+    }
+    if (worst_blocker && !blockers.empty()) {
+        auto it = std::max_element(blockers.begin(), blockers.end(),
+            [](auto& a, auto& b2) { return a.second < b2.second; });
+        *worst_blocker = it->first;
+    }
+    return total > 0 ? weighted / total : 0;
+}
+// Stated astronomical model: declination + hour angle.
+// Axes: +x east, +z south (so north wall faces -z... buildings
+// declare south at position.z, north at +depth; sun azimuth is
+// measured accordingly and labelled).
+struct SunPos { double altitude_deg, azimuth_deg; DVec dir; };
+SunPos sun_position(double latitude_deg, double day_of_year,
+                    double solar_hour) {
+    const double pi = 3.141592653589793;
+    double decl = -23.44 * std::cos(2 * pi * (day_of_year + 10) / 365.0);
+    double lat = latitude_deg * pi / 180, dec = decl * pi / 180;
+    double ha = (solar_hour - 12) * 15 * pi / 180;
+    double sin_alt = std::sin(lat)*std::sin(dec) +
+                     std::cos(lat)*std::cos(dec)*std::cos(ha);
+    double alt = std::asin(clampd(sin_alt, -1, 1));
+    double cos_az = (std::sin(dec) - std::sin(alt)*std::sin(lat)) /
+                    std::max(1e-9, std::cos(alt)*std::cos(lat));
+    double az = std::acos(clampd(cos_az, -1, 1));  // from north, morning
+    if (solar_hour > 12) az = 2 * pi - az;
+    // Direction TO the sun: north = +z in building convention.
+    DVec dir{std::sin(az)*std::cos(alt), std::sin(alt),
+             std::cos(az)*std::cos(alt)};
+    return {alt * 180 / pi, az * 180 / pi, dnorm(dir)};
+}
+ArchitectureResult daylight_report_op(Scene& s, const json& op) {
     FIND_B();
+    int samples = static_cast<int>(num(op, "samples", 128));
+    samples = std::max(16, std::min(1024, samples));
     json per_room = json::array();
-    double worst = 1e9;
+    double worst = 1e9, worst_sky = 1e9;
     for (const auto& r : b->rooms) {
-        double glazed = 0;
+        double glazed = 0, sky_weighted = 0;
         for (const auto& o : b->openings)
-            if (o.kind == "window" && o.room == r.name)
+            if (o.kind == "window" && o.room == r.name) {
                 glazed += o.width * o.height;
-        // Unassigned facade windows credit the rooms behind that
-        // wall on that floor, split by room width share.
+                sky_weighted += o.width * o.height *
+                                sky_fraction(s, *b, o, samples, nullptr);
+            }
         for (const auto& o : b->openings) {
             if (o.kind != "window" || !o.room.empty() ||
                 o.floor != r.floor || o.wall == "interior")
@@ -932,19 +1070,124 @@ ArchitectureResult daylight_proxy_report_op(Scene& s, const json& op) {
             if (o.wall == "north") behind = r.z + r.d > b->depth - 0.1;
             if (o.wall == "west") behind = r.x < 0.1;
             if (o.wall == "east") behind = r.x + r.w > b->width - 0.1;
-            if (behind) glazed += o.width * o.height * 0.5;
+            if (behind) {
+                glazed += o.width * o.height * 0.5;
+                sky_weighted += o.width * o.height * 0.5 *
+                                sky_fraction(s, *b, o, samples, nullptr);
+            }
         }
         double ratio = r.w * r.d > 0 ? glazed / (r.w * r.d) : 0;
-        if (r.purpose != "hall" && r.purpose != "storage")
+        double sky = glazed > 0 ? sky_weighted / glazed : 0;
+        if (r.purpose != "hall" && r.purpose != "storage") {
             worst = std::min(worst, ratio);
+            if (glazed > 0) worst_sky = std::min(worst_sky, sky);
+        }
         per_room.push_back({{"room", r.name}, {"glazed_area", glazed},
                             {"floor_area", r.w * r.d},
-                            {"daylight_ratio", ratio}});
+                            {"daylight_ratio", ratio},
+                            {"visible_sky_fraction", sky},
+                            {"effective_daylight_ratio", ratio * sky}});
     }
     return ok({{"building", b->name}, {"per_room", per_room},
                {"worst_daylight_ratio", worst > 1e8 ? 0 : worst},
-               {"model", "glazed area over floor area per room; stated "
-                         "proxy, no sun path or orientation model"}});
+               {"worst_visible_sky_fraction", worst_sky > 1e8 ? 0 : worst_sky},
+               {"samples_per_opening", samples},
+               {"model", "raycast visible-sky fraction per opening "
+                         "(cosine-weighted hemisphere vs real scene "
+                         "triangles) times glazed/floor ratio; no "
+                         "interreflection, no glazing transmittance"}});
+}
+ArchitectureResult sky_visibility_report_op(Scene& s, const json& op) {
+    FIND_B();
+    int samples = static_cast<int>(num(op, "samples", 256));
+    samples = std::max(16, std::min(2048, samples));
+    json per = json::array();
+    double worst = 1e9;
+    std::string worst_name;
+    for (const auto& o : b->openings) {
+        if (o.wall == "interior") continue;
+        std::string blocker;
+        double f = sky_fraction(s, *b, o, samples, &blocker);
+        if (f < worst) { worst = f; worst_name = o.name; }
+        per.push_back({{"opening", o.name}, {"kind", o.kind},
+                       {"wall", o.wall}, {"floor", o.floor},
+                       {"visible_sky_fraction", f},
+                       {"main_blocker", blocker}});
+    }
+    return ok({{"building", b->name}, {"per_opening", per},
+               {"worst_opening", worst_name},
+               {"worst_visible_sky_fraction", worst > 1e8 ? 0 : worst},
+               {"samples_per_opening", samples},
+               {"model", "cosine-weighted hemisphere raycast vs real "
+                         "scene triangles; own shell excluded"}});
+}
+ArchitectureResult sun_path_report_op(Scene& s, const json& op) {
+    (void)s;
+    double lat = num(op, "latitude_deg", 37.27);
+    double day = num(op, "day_of_year", 172);
+    if (lat < -90 || lat > 90)
+        return fail("latitude_deg out of range [-90, 90]");
+    if (day < 1 || day > 366)
+        return fail("day_of_year out of range [1, 366]");
+    json hours = json::array();
+    double sunrise = -1, sunset = -1, noon_alt = -90;
+    for (double h = 0; h <= 24.001; h += 0.5) {
+        SunPos sp = sun_position(lat, day, h);
+        if (sp.altitude_deg > 0 && sunrise < 0) sunrise = h;
+        if (sp.altitude_deg > 0) sunset = h;
+        noon_alt = std::max(noon_alt, sp.altitude_deg);
+        hours.push_back({{"solar_hour", h},
+                         {"altitude_deg", sp.altitude_deg},
+                         {"azimuth_deg", sp.azimuth_deg}});
+    }
+    return ok({{"latitude_deg", lat}, {"day_of_year", day},
+               {"sunrise_hour", sunrise}, {"sunset_hour", sunset},
+               {"day_length_hours",
+                sunrise >= 0 ? sunset - sunrise : 0},
+               {"max_altitude_deg", noon_alt}, {"path", hours},
+               {"model", "stated astronomical model: declination + "
+                         "hour angle, solar time, no equation-of-time "
+                         "or refraction correction"}});
+}
+ArchitectureResult direct_sun_report_op(Scene& s, const json& op) {
+    FIND_B();
+    double lat = num(op, "latitude_deg", 37.27);
+    double day = num(op, "day_of_year", 172);
+    if (lat < -90 || lat > 90)
+        return fail("latitude_deg out of range [-90, 90]");
+    if (day < 1 || day > 366)
+        return fail("day_of_year out of range [1, 366]");
+    auto ex = own_nodes(*b);
+    json per = json::array();
+    double worst_hours = 1e9;
+    for (const auto& o : b->openings) {
+        if (o.kind != "window" || o.wall == "interior") continue;
+        Vec3 c = opening_centre(*b, o);
+        DVec n = opening_normal(o);
+        DVec origin{c.x + n.x * 0.15, c.y + n.y * 0.15,
+                    c.z + n.z * 0.15};
+        double lit = 0, facing = 0;
+        for (double h = 4; h <= 20.001; h += 0.25) {
+            SunPos sp = sun_position(lat, day, h);
+            if (sp.altitude_deg <= 0) continue;
+            if (ddot(n, sp.dir) <= 0) continue;
+            facing += 0.25;
+            if (raycast_scene(s, origin, sp.dir, ex, nullptr) > 1e17)
+                lit += 0.25;
+        }
+        worst_hours = std::min(worst_hours, lit);
+        per.push_back({{"opening", o.name}, {"wall", o.wall},
+                       {"floor", o.floor},
+                       {"direct_sun_hours", lit},
+                       {"sun_facing_hours", facing}});
+    }
+    return ok({{"building", b->name}, {"latitude_deg", lat},
+               {"day_of_year", day}, {"per_opening", per},
+               {"worst_direct_sun_hours",
+                worst_hours > 1e8 ? 0 : worst_hours},
+               {"model", "sun position stated astronomical model; "
+                         "occlusion raycast vs real scene triangles "
+                         "every 15 solar minutes"}});
 }
 ArchitectureResult ventilation_proxy_report_op(Scene& s, const json& op) {
     FIND_B();

@@ -9676,3 +9676,45 @@ Retrospective in `CHANGELOG.md` (6.0.0 entry).
   373/133 updated in pricing audit + docs), pricing audit
   PASS, surface --check-docs OK.
   Opset `1:1270:fnv1a:d07192b40ee90b80`.
+
+## v7 slice 1 — daylight raycast (Dec 15, 2026)
+
+Real-solvers run begins (Jesse approved Dec 15): stated models
+become measured computation, depth over count. Daylight was a
+glazed/floor area-ratio proxy; it is now measured.
+
+- `daylight_proxy_report` renamed `daylight_report`: per-room
+  glazed/floor ratio multiplied by a raycast visible-sky
+  fraction per opening (cosine-weighted golden-spiral hemisphere
+  samples vs real scene triangles, own shell/rooms/openings/
+  modules excluded), effective_daylight_ratio reported.
+- `sky_visibility_report`: per-opening visible-sky fraction with
+  main blocker named. `direct_sun_report`: per-window direct-sun
+  hours, occlusion raycast every 15 solar minutes.
+  `sun_path_report`: altitude/azimuth path — sun position stays
+  a stated astronomical model (declination + hour angle, solar
+  time, no equation-of-time/refraction), labelled in output.
+- Ventilation remains a labelled stated proxy (airflow not
+  honestly measurable yet).
+- Acceptance (tests/test_v7_daylight.py): unblocked cottage
+  south windows visible-sky 1.0; planting a 16x14x2 neighbour
+  block 3 m in front of the south facade drops south mean to
+  0.0765 with blocker named `Neighbour`, winter direct-sun
+  hours 9.25 -> 0.0. Sun path at latitude 37.27: summer day
+  length 14.0 h / max altitude 76.2 deg, winter 9.0 h / 29.3
+  deg. Out-of-range latitude/day refuse by name.
+- Honest limits: no interreflection, no glazing transmittance,
+  sample density bounded (16-2048/opening), openings are inset
+  frames so rays start 0.15 m proud of the wall, sun model is
+  solar-time stated model, north = +z building convention.
+- Ops 1270 -> 1273 (+3 own-design), AI-only 1000 -> 1003.
+  No Scene layout change — no clean rebuild needed on deploy.
+  Verified Dec 15, 2026: build 0 warnings (host lost
+  libassimp-dev twice mid-build to replacement; reinstalled,
+  incremental completion), op sync green at 1273, vision gates
+  green (V1 no-verb 42), doc sync green (1003/1273), P16 PASS
+  8/8, usage 327 steps 0 failures, full pytest 1721 passed +
+  10 opset-pin failures fixed (hash 1:1273:fnv1a:c82bc7e139c78c44,
+  generic 1225) and re-run green in the affected files
+  (270 passed), 8 skipped. Surface: MCP tool count unchanged
+  (ops added inside kilnz_architecture), surface --check-docs OK.

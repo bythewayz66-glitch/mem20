@@ -49,7 +49,7 @@ def _world(kiln):
 
 
 def test_op_surface_is_1124(kiln):
-    assert kiln.ping()["ops"] == 1270
+    assert kiln.ping()["ops"] == 1273
     names = kiln.op_names()
     for name in WORLD_OPS:
         assert name in names

@@ -42,7 +42,9 @@ KILNZ = Path(__file__).resolve().parent.parent
 # +34 v6 slice 7 water/fluids-surface own-design ops = 888/1158;
 # +34 v6 slice 8 agent-collaboration-round-2 own-design ops = 922/1192;
 # +34 v6 slice 9 quality-capstone own-design ops = 956/1226;
-# +44 v6 slice 10 delivery/accessibility own-design ops = 1000/1270.
+# +44 v6 slice 10 delivery/accessibility own-design ops = 1000/1270;
+# +3 v7 slice 1 daylight-raycast own-design ops = 1003/1273
+# (daylight_proxy_report renamed daylight_report, still AI-only).
 AI_ONLY_FAMILY_HINTS = (
     "agent", "protocol", "provenance", "verification", "gate", "intent",
     "neural", "marketplace", "collab", "beauty", "lens", "view", "pixel",
@@ -132,7 +134,8 @@ AI_ONLY_FAMILY_HINTS = (
     "light_competition", "pruning_need", "branch_angle",
     "branch_structure", "branch_crossing",
     "building_", "floor_plan", "room_program", "circulation_",
-    "egress_", "opening_", "daylight_proxy", "ventilation_proxy",
+    "egress_", "opening_", "daylight_report", "sky_visibility",
+    "sun_path", "direct_sun", "ventilation_proxy",
     "structural_grid", "facade_rhythm", "interior_exterior",
     "modular_kit", "clearance_report", "room_add", "room_remove",
     "proportion_repair",
@@ -229,7 +232,7 @@ def build_features():
         "version": version,
         "op_count": len(features),
         "ai_only_measured_count": 1000,
-        "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954, plus v6 slice 2 environment & world building (+34) = 718/988, plus v6 slice 3 audio-reactive & performance (+34) = 752/1022, plus v6 slice 4 destruction & dynamics quality (+34) = 786/1056, plus v6 slice 5 vegetation & organic growth (+34) = 820/1090, plus v6 slice 6 architecture & hard-surface (+34) = 854/1124, plus v6 slice 7 water & fluids surface (+34) = 888/1158, plus v6 slice 8 agent collaboration round 2 (+34) = 922/1192, plus v6 slice 9 quality capstone (+34) = 956/1226, plus v6 slice 10 delivery & accessibility gap audit (+44) = 1000/1270; per-op table not in repo",
+        "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954, plus v6 slice 2 environment & world building (+34) = 718/988, plus v6 slice 3 audio-reactive & performance (+34) = 752/1022, plus v6 slice 4 destruction & dynamics quality (+34) = 786/1056, plus v6 slice 5 vegetation & organic growth (+34) = 820/1090, plus v6 slice 6 architecture & hard-surface (+34) = 854/1124, plus v6 slice 7 water & fluids surface (+34) = 888/1158, plus v6 slice 8 agent collaboration round 2 (+34) = 922/1192, plus v6 slice 9 quality capstone (+34) = 956/1226, plus v6 slice 10 delivery & accessibility gap audit (+44) = 1000/1270, plus v7 slice 1 daylight raycast (+3, daylight_proxy_report renamed daylight_report) = 1003/1273; per-op table not in repo",
         "ai_only_north_star": 1000,
         "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
         "ops": features,

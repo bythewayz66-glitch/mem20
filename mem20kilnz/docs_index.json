@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "4781497e284374472c54e61603f7186d8b10527815dcca85ea3ec5761b793740",
-   "lines": 450,
+   "sha256": "51fe217719e6f5b4af18ed5642c1b58ff249738f86cd03387a794f5efb57d50c",
+   "lines": 464,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v7 slice 1 daylight raycast (Dec 15, 2026)"
     },
     {
      "level": 2,
@@ -481,8 +485,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "b120c1950e39b6d0d4c361a9e6bae4411b3fd224f016b8876a2445b85bc69a0a",
-   "lines": 1345,
+   "sha256": "024724e7e8adf3a1e707d96c725f5a88e3cbf1941c35f61c9a48b8614a9e4130",
+   "lines": 1347,
    "sections": [
     {
      "level": 1,
@@ -786,8 +790,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "e7b06263cc902b98cb85c1c16fa6aa92cf6ee1beac4914c01031f99d6ac0fe75",
-   "lines": 746,
+   "sha256": "9ccf5a599f33fc07484ff20b76bf80aaa1b1aa7752746a2fdbdc6fa06ef96882",
+   "lines": 748,
    "sections": [
     {
      "level": 1,
@@ -845,8 +849,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "e44603ab232d57d788acbe9d9b91b548ff8e2a70f441b26dd8dec1b8c7a6bb57",
-   "lines": 9679,
+   "sha256": "a96285838ab3e0b6dcd1e79e9f269bb40af056cf5ce1ac841cc2a9aa11040fcb",
+   "lines": 9721,
    "sections": [
     {
      "level": 1,
@@ -1371,6 +1375,10 @@
     {
      "level": 2,
      "title": "v6 slice 10 \u2014 last mile: delivery & accessibility (Dec 14, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v7 slice 1 \u2014 daylight raycast (Dec 15, 2026)"
     }
    ]
   },
@@ -1556,8 +1564,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "424941c9a3b2e7151bce718418cf641562001b26f813cbbf0e4e8d68b216c72b",
-   "lines": 2064,
+   "sha256": "93a5a97c501583b908c8413b04ea0f66d8367873c6028c73ff6f656853abdec0",
+   "lines": 2067,
    "sections": [
     {
      "level": 1,

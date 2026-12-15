@@ -1,5 +1,19 @@
 # Kilnz changelog
 
+## Unreleased — v7 slice 1 daylight raycast (Dec 15, 2026)
+
+Real-solvers run: daylight stops being a stated proxy.
+`daylight_proxy_report` renamed `daylight_report` and deepened
+with raycast visible-sky fraction per opening (cosine-weighted
+hemisphere vs real scene triangles); `sky_visibility_report`
+names each opening's main blocker; `direct_sun_report`
+raycasts sun occlusion every 15 solar minutes;
+`sun_path_report` states the astronomical model. Planted
+neighbour block: south sky 1.0 -> 0.0765, winter direct sun
+9.25 h -> 0.0. Ventilation stays a labelled proxy.
+3 own-design ops, 1270 -> 1273, AI-only 1000 -> 1003.
+No Scene layout change.
+
 ## Unreleased — v6 slice 10 delivery & accessibility (Dec 14, 2026)
 
 44 own-design ops, 1226 → 1270, AI-only 956 → 1000 of 1,000 —

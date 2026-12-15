@@ -3202,7 +3202,10 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "circulation_report" ||
         kind == "egress_report" ||
         kind == "opening_report" ||
-        kind == "daylight_proxy_report" ||
+        kind == "daylight_report" ||
+        kind == "sky_visibility_report" ||
+        kind == "sun_path_report" ||
+        kind == "direct_sun_report" ||
         kind == "ventilation_proxy_report" ||
         kind == "structural_grid_report" ||
         kind == "facade_rhythm_report" ||
@@ -3312,7 +3315,10 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "circulation_report" ||
         kind == "egress_report" ||
         kind == "opening_report" ||
-        kind == "daylight_proxy_report" ||
+        kind == "daylight_report" ||
+        kind == "sky_visibility_report" ||
+        kind == "sun_path_report" ||
+        kind == "direct_sun_report" ||
         kind == "ventilation_proxy_report" ||
         kind == "structural_grid_report" ||
         kind == "facade_rhythm_report" ||
@@ -3347,7 +3353,10 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "circulation_report") r = circulation_report_op(s, op);
         else if (kind == "egress_report") r = egress_report_op(s, op);
         else if (kind == "opening_report") r = opening_report_op(s, op);
-        else if (kind == "daylight_proxy_report") r = daylight_proxy_report_op(s, op);
+        else if (kind == "daylight_report") r = daylight_report_op(s, op);
+        else if (kind == "sky_visibility_report") r = sky_visibility_report_op(s, op);
+        else if (kind == "sun_path_report") r = sun_path_report_op(s, op);
+        else if (kind == "direct_sun_report") r = direct_sun_report_op(s, op);
         else if (kind == "ventilation_proxy_report") r = ventilation_proxy_report_op(s, op);
         else if (kind == "structural_grid_report") r = structural_grid_report_op(s, op);
         else if (kind == "facade_rhythm_report") r = facade_rhythm_report_op(s, op);

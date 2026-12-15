@@ -253,6 +253,11 @@
    "name": "v6 slice 10 \u2014 the last mile to 1,000",
    "status": "built_on_branch_kilnz_v6_slice10_lastmile",
    "notes": "Gap audit: making judged everywhere, shipping nowhere. Delivery & accessibility family \u2014 platform budgets over a stated byte model, manifest checksum currency, licence/attribution obligations, filesystem-safe names, scale plausibility, alt-text coverage, colour-vision confusability, WCAG contrast, motion flash proxy; repairs with before/after numbers. 44 own-design ops, 1226->1270, AI-only 956->1000 of 1000 (tests/test_v6_delivery.py). Scene layout changed (delivery) - clean rebuild on deploy."
+  },
+  {
+   "name": "v7 slice 1 \u2014 daylight raycast (real solvers)",
+   "status": "built_on_branch_kilnz_v7_slice1_daylight",
+   "notes": "Daylight stops being a stated proxy: daylight_report (renamed from daylight_proxy_report) multiplies glazed/floor ratio by raycast visible-sky fraction per opening (cosine-weighted hemisphere vs real scene triangles, own shell excluded); sky_visibility_report names the main blocker per opening; direct_sun_report raycasts sun occlusion every 15 solar minutes; sun_path_report states the astronomical model (declination + hour angle). Ventilation remains a labelled proxy. 3 own-design ops, 1270->1273, AI-only 1000->1003 (tests/test_v7_daylight.py). No Scene layout change."
   }
  ],
  "created": "1789604765.3759632"

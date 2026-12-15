@@ -1405,6 +1405,57 @@ model, not a perception claim.
 | `reaction_add` | `track, clip, target, latency_frames, amount` | `{"op":"reaction_add"}` — reaction accent + settle keys after each cue. Mutating. |
 | `performance_repair_pass` | `track, clip, target` | `{"op":"performance_repair_pass"}` — lip-sync + beat-snap + symmetry + blend repairs; audit before/after, refusals named. Mutating. |
 
+**Architecture & hard-surface (v6 slice 6, agent-native)**
+
+34 own-design ops (1090 → 1124). World scatter judged the
+landscape and CAM judged printability; nothing judged whether a
+building matched its intent. Declared buildings are scene state
+(`architecture_buildings`, serialized; Scene layout changed —
+clean rebuild on deploy) with a stated style model
+(cottage/townhouse/warehouse/workshop/office_block/barn:
+proportion targets, window ratio, floor height, room program).
+Generation builds real box nodes for slabs, walls, roof, rooms,
+openings and kit modules; openings are inset frames, not
+boolean-cut holes. Daylight/ventilation/egress/span are stated
+proxies, not simulation or code review.
+
+| op | arguments | example |
+|---|---|---|
+| `building_list` | `` | `{"op":"building_list"}` — declared buildings census with style names. Read-only. |
+| `building_inspect` | `building` | `{"op":"building_inspect"}` — summary, room/opening lists, intent, module size. Read-only. |
+| `building_intent_report` | `building` | `{"op":"building_intent_report"}` — area/rooms/window-ratio/max-height vs declared intent, each met or named. Read-only. |
+| `building_proportion_report` | `building` | `{"op":"building_proportion_report"}` — width/depth and height/width vs style targets, deviation fractions. Read-only. |
+| `floor_plan_report` | `building` | `{"op":"floor_plan_report"}` — per-floor room area/coverage, overlaps and out-of-bounds rooms named. Read-only. |
+| `room_program_report` | `building` | `{"op":"room_program_report"}` — style room program present vs missing purposes. Read-only. |
+| `circulation_report` | `building` | `{"op":"circulation_report"}` — room-touch graph reachability from exterior doors; unreachable named. Read-only. |
+| `egress_report` | `building` | `{"op":"egress_report"}` — exterior doors, worst room-to-door Manhattan distance (stated proxy). Read-only. |
+| `opening_report` | `building` | `{"op":"opening_report"}` — doors/windows, window ratio vs target, narrow doors, out-of-wall openings. Read-only. |
+| `daylight_proxy_report` | `building` | `{"op":"daylight_proxy_report"}` — glazed/floor area per room (stated proxy, no sun path). Read-only. |
+| `ventilation_proxy_report` | `building` | `{"op":"ventilation_proxy_report"}` — opposite-wall cross-ventilation, opening area/volume (stated proxy). Read-only. |
+| `structural_grid_report` | `building` | `{"op":"structural_grid_report"}` — 3-module bay grid spans, columns placed, span verdict (stated proxy). Read-only. |
+| `facade_rhythm_report` | `building` | `{"op":"facade_rhythm_report"}` — window spacing coefficient of variation per wall/floor. Read-only. |
+| `interior_exterior_report` | `building` | `{"op":"interior_exterior_report"}` — orphan openings with no room behind them, interior coverage. Read-only. |
+| `modular_kit_report` | `building` | `{"op":"modular_kit_report"}` — module kinds, worst/mean snap error, off-grid pieces named. Read-only. |
+| `clearance_report` | `building` | `{"op":"clearance_report"}` — ceiling height, min room dimension, tight rooms named. Read-only. |
+| `building_audit` | `building` | `{"op":"building_audit"}` — issue list: proportion, window ratio, no door, plan defects, unreachable, rhythm, off-grid, over-height. Read-only. |
+| `building_gate` | `building` | `{"op":"building_gate"}` — pass/fail on audit issues with score. Read-only. |
+| `building_declare` | `name, style, use?, roof?, position?, width?, depth?, floors?, floor_height?, seed?, module_size?, facade_jitter?, intent_*?` | `{"op":"building_declare"}` — declare building; unknown style/use/roof refuse by name. Mutating. |
+| `building_remove` | `building` | `{"op":"building_remove"}` — remove building and all its nodes. Mutating. |
+| `building_copy` | `building, new_name?, position?` | `{"op":"building_copy"}` — copy declared state and geometry. Mutating. |
+| `building_generate` | `building` | `{"op":"building_generate"}` — build slab/wall/roof/room/opening nodes from intent; default program + facade rhythm. Mutating. |
+| `building_intent_set` | `building, intent_area?, intent_rooms?, intent_window_ratio?, intent_max_height?` | `{"op":"building_intent_set"}` — set intent targets; returns intent report. Mutating. |
+| `room_add` | `building, room, purpose?, floor?, x?, z?, w?, d?` | `{"op":"room_add"}` — add declared room; unknown purpose refuses. Mutating. |
+| `room_remove` | `building, room` | `{"op":"room_remove"}` — remove room and node. Mutating. |
+| `opening_add` | `building, opening?, kind?, wall?, room?, floor?, offset?, width?, height?, sill?` | `{"op":"opening_add"}` — add door/window; unknown kind/wall refuse. Mutating. |
+| `opening_remove` | `building, opening` | `{"op":"opening_remove"}` — remove opening and node. Mutating. |
+| `modular_kit_apply` | `building` | `{"op":"modular_kit_apply"}` — place snapped wall panels + grid columns; snap error before/after. Mutating. |
+| `proportion_repair` | `building` | `{"op":"proportion_repair"}` — resize footprint to style width/depth at constant area, regenerate; ratio before/after. Mutating. |
+| `circulation_repair` | `building` | `{"op":"circulation_repair"}` — restore exterior door and missing halls; unreachable before/after. Mutating. |
+| `opening_repair` | `building` | `{"op":"opening_repair"}` — clamp openings into walls, add/remove windows to target ratio; ratio before/after. Mutating. |
+| `facade_rhythm_repair` | `building` | `{"op":"facade_rhythm_repair"}` — respace windows evenly per wall/floor; spacing CV before/after. Mutating. |
+| `building_rescale` | `building, factor` | `{"op":"building_rescale"}` — scale footprint/rooms/openings/modules; area before/after. Mutating. |
+| `building_repair_pass` | `building` | `{"op":"building_repair_pass"}` — proportion + circulation + opening + rhythm + kit; audit before/after. Mutating. |
+
 **Vegetation & organic growth (v6 slice 5, agent-native)**
 
 34 own-design ops (1056 → 1090). Biome/scatter consistency judged

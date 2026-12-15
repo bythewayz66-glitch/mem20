@@ -28,6 +28,7 @@ Tools:
 - ``kilnz_audio`` — run a v6 slice 3 audio-reactive/performance op in the engine
 - ``kilnz_destruction`` — run a v6 slice 4 destruction/dynamics op in the engine
 - ``kilnz_vegetation`` — run a v6 slice 5 vegetation/organic-growth op in the engine
+- ``kilnz_architecture`` — run a v6 slice 6 architecture/hard-surface op in the engine
 
 The import is lazy and guarded: a host that has not installed the kiln still
 gets ``kilnz_status`` reporting the absence, rather than a server that fails to
@@ -643,6 +644,40 @@ class KilnzToolsMixin:
                 "properties": {
                     "op": {"type": "string",
                            "description": "Vegetation op name"},
+                    "params": {"type": "object", "default": {},
+                               "description": "Op arguments"},
+                    "setup_ops": {"type": "array", "default": [],
+                                  "items": {"type": "object"},
+                                  "description": "Ops that build the scene first"},
+                },
+                "required": ["op"],
+            },
+        )
+
+
+        self.tools["kilnz_architecture"] = mt.Tool(
+            name="kilnz_architecture",
+            title="Architecture & Hard-Surface Op",
+            description=(
+                "Run one v6 slice 6 architecture/hard-surface op "
+                "(building_declare, building_generate, "
+                "building_intent_report, circulation_report, "
+                "egress_report, facade_rhythm_report, "
+                "modular_kit_apply, building_gate, "
+                "building_repair_pass, and the rest of the "
+                "34-op family) in the kiln engine. Declared "
+                "buildings generated from intent; proportions, "
+                "floor plan, circulation, egress, facade rhythm, "
+                "interior/exterior consistency and modular-kit "
+                "snap are measured and repaired with before/after "
+                "numbers. setup_ops build the scene first; params "
+                "are the op's arguments."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "op": {"type": "string",
+                           "description": "Architecture op name"},
                     "params": {"type": "object", "default": {},
                                "description": "Op arguments"},
                     "setup_ops": {"type": "array", "default": [],
@@ -1659,6 +1694,74 @@ class KilnzToolsMixin:
                 "ok": False,
                 "error": f"unknown vegetation op {op_name!r}",
                 "known": list(self.VEGETATION_OPS),
+            }, indent=2)
+        project = os.path.join(_REPO_ROOT, "mem20kilnz")
+        if project not in sys.path:
+            sys.path.insert(0, project)
+        from mem20kilnz import engine as _engine  # type: ignore[import-not-found]
+        from mem20kilnz.errors import OpFailed  # type: ignore[import-not-found]
+        from mem20kilnz.rpc import Kiln  # type: ignore[import-not-found]
+
+        kiln = Kiln(str(_engine.binary_path()))
+        try:
+            for setup in args.get("setup_ops") or []:
+                kiln.op(setup)
+            params = dict(args.get("params") or {})
+            params["op"] = op_name
+            result = kiln.op(params)
+        except OpFailed as exc:
+            return json.dumps({"ok": False, "op": op_name,
+                               "error": str(exc)}, indent=2)
+        finally:
+            kiln.close()
+        return json.dumps({"ok": True, "op": op_name,
+                           "result": result}, indent=2)
+
+    #: v6 slice 6 architecture/hard-surface ops via MCP.
+    ARCHITECTURE_OPS = (
+        "building_list",
+        "building_inspect",
+        "building_intent_report",
+        "building_proportion_report",
+        "floor_plan_report",
+        "room_program_report",
+        "circulation_report",
+        "egress_report",
+        "opening_report",
+        "daylight_proxy_report",
+        "ventilation_proxy_report",
+        "structural_grid_report",
+        "facade_rhythm_report",
+        "interior_exterior_report",
+        "modular_kit_report",
+        "clearance_report",
+        "building_audit",
+        "building_gate",
+        "building_declare",
+        "building_remove",
+        "building_copy",
+        "building_generate",
+        "building_intent_set",
+        "room_add",
+        "room_remove",
+        "opening_add",
+        "opening_remove",
+        "modular_kit_apply",
+        "proportion_repair",
+        "circulation_repair",
+        "opening_repair",
+        "facade_rhythm_repair",
+        "building_rescale",
+        "building_repair_pass",
+    )
+
+    async def _kilnz_architecture(self, args: Dict[str, Any]) -> str:
+        op_name = args.get("op", "")
+        if op_name not in self.ARCHITECTURE_OPS:
+            return json.dumps({
+                "ok": False,
+                "error": f"unknown architecture op {op_name!r}",
+                "known": list(self.ARCHITECTURE_OPS),
             }, indent=2)
         project = os.path.join(_REPO_ROOT, "mem20kilnz")
         if project not in sys.path:

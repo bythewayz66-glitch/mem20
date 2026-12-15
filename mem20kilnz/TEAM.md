@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **1090 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **1124 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -419,6 +419,21 @@ check/gate/repair triads for rigging/animation/material/physics/
 sequencer. 31 new own-design ops; 562 → 593, AI-only 292 → 323,
 V1 no-verb count stays 42. Measured in `tests/test_v5_protocol.py`.
 See the v5 slice 3 section in `TODO.md`.
+
+Architecture & hard-surface (v6 slice 6): declared buildings
+(cottage/townhouse/warehouse/workshop/office_block/barn, stated
+proportion/window-ratio/program model) generated from intent
+into real slab/wall/roof/room/opening/module box nodes;
+intent, proportions, floor plan, room program, circulation,
+egress, openings, daylight/ventilation proxies, structural
+grid, facade rhythm, interior/exterior consistency and
+modular-kit snap measured, proportion/circulation/opening/
+facade-rhythm repairs and kit apply with before/after numbers,
+audit/gate/repair pass. 34 new own-design ops; 1090 → 1124,
+AI-only 820 → 854, V1 no-verb count stays 42. Scene layout
+changed (`architecture_buildings`) — clean rebuild on deploy.
+Measured in `tests/test_v6_architecture.py`. See the v6 slice 6
+section in `TODO.md`.
 
 Vegetation & organic growth (v6 slice 5): declared species
 plants (oak/pine/birch/willow/palm/cactus/shrub/vine, stated

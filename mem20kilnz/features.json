@@ -3,9 +3,9 @@
  "audience": "agents only",
  "generated_by": "tools/gen_machine_docs.py",
  "version": "6.0.0",
- "op_count": 1090,
- "ai_only_measured_count": 820,
- "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954, plus v6 slice 2 environment & world building (+34) = 718/988, plus v6 slice 3 audio-reactive & performance (+34) = 752/1022, plus v6 slice 4 destruction & dynamics quality (+34) = 786/1056, plus v6 slice 5 vegetation & organic growth (+34) = 820/1090; per-op table not in repo",
+ "op_count": 1124,
+ "ai_only_measured_count": 854,
+ "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954, plus v6 slice 2 environment & world building (+34) = 718/988, plus v6 slice 3 audio-reactive & performance (+34) = 752/1022, plus v6 slice 4 destruction & dynamics quality (+34) = 786/1056, plus v6 slice 5 vegetation & organic growth (+34) = 820/1090, plus v6 slice 6 architecture & hard-surface (+34) = 854/1124; per-op table not in repo",
  "ai_only_north_star": 1000,
  "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
  "ops": [
@@ -10540,6 +10540,328 @@
    "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
    "dsl_verb": "performance_repair_pass",
    "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "building_list",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "building_list",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "building_inspect",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "building_inspect",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "building_intent_report",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "building_intent_report",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "building_proportion_report",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "building_proportion_report",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "floor_plan_report",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "floor_plan_report",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "room_program_report",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "room_program_report",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "circulation_report",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "circulation_report",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "egress_report",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "egress_report",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "opening_report",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "opening_report",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "daylight_proxy_report",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "daylight_proxy_report",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ventilation_proxy_report",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "ventilation_proxy_report",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "structural_grid_report",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "structural_grid_report",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "facade_rhythm_report",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "facade_rhythm_report",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "interior_exterior_report",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "interior_exterior_report",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "modular_kit_report",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "modular_kit_report",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "clearance_report",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "clearance_report",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "building_audit",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "building_audit",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "building_gate",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "building_gate",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "building_declare",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "building_declare",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "building_remove",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "building_remove",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "building_copy",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "building_copy",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "building_generate",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "building_generate",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "building_intent_set",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "building_intent_set",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "room_add",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "room_add",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "room_remove",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "room_remove",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "opening_add",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "opening_add",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "opening_remove",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "opening_remove",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "modular_kit_apply",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "modular_kit_apply",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "proportion_repair",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "proportion_repair",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "circulation_repair",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "circulation_repair",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "opening_repair",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "opening_repair",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "facade_rhythm_repair",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "facade_rhythm_repair",
+   "parameters": [
+    "building"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "building_rescale",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "building_rescale",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "building_repair_pass",
+   "family": "Architecture & hard-surface (v6 slice 6, agent-native)",
+   "dsl_verb": "building_repair_pass",
+   "parameters": [
+    "building"
+   ],
    "ai_only_family_classification": true,
    "documented_in_rpc_table": true
   },

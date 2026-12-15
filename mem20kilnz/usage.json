@@ -2753,6 +2753,120 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "building_intent_gate",
+   "goal": "declared cottage generated from intent; planted facade jitter measured as spacing CV and repaired even; circulation/egress judged; modular kit snapped; gate composed",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "building_declare",
+      "name": "Cottage1",
+      "style": "cottage",
+      "width": 10,
+      "floors": 2,
+      "seed": 7,
+      "facade_jitter": 1.2
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "building_generate",
+      "building": "Cottage1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "building_intent_report",
+      "building": "Cottage1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "building_proportion_report",
+      "building": "Cottage1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "circulation_report",
+      "building": "Cottage1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "egress_report",
+      "building": "Cottage1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "facade_rhythm_report",
+      "building": "Cottage1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "building_audit",
+      "building": "Cottage1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "facade_rhythm_repair",
+      "building": "Cottage1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "modular_kit_apply",
+      "building": "Cottage1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "modular_kit_report",
+      "building": "Cottage1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "interior_exterior_report",
+      "building": "Cottage1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "building_gate",
+      "building": "Cottage1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "building_list"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

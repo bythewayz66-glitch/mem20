@@ -54,8 +54,8 @@ def _oak(kiln, **extra):
     return op(kiln, {"op": "vegetation_grow", "plant": "Oak1"})
 
 
-def test_op_surface_is_1090(kiln):
-    assert kiln.ping()["ops"] == 1090
+def test_op_surface_is_1124(kiln):
+    assert kiln.ping()["ops"] == 1124
     names = kiln.op_names()
     for name in VEGETATION_OPS:
         assert name in names

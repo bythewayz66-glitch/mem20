@@ -38,6 +38,7 @@
 #include "../scene/audio.hpp"
 #include "../scene/destruction.hpp"
 #include "../scene/vegetation.hpp"
+#include "../scene/architecture.hpp"
 #include "../scene/agentops.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
@@ -381,6 +382,14 @@ OpResult from_audio(const AudioResult& r) {
 }
 
 OpResult from_vegetation(const VegetationResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_architecture(const ArchitectureResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2632,7 +2641,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "intent_diff" ||
         kind == "intent_gate" ||
         kind == "intent_score" ||
-        kind == "proportion_report" ||
+        kind == "building_proportion_report" ||
         kind == "style_fingerprint" ||
         kind == "style_compare" ||
         kind == "intent_material_report" ||
@@ -2749,6 +2758,116 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "void_drain_hole" ||
         kind == "cam_repair_pass") {
         mutates = true;
+    }
+    // v6 slice 6 — architecture & hard-surface.
+    if (        kind == "building_list" ||
+        kind == "building_inspect" ||
+        kind == "building_intent_report" ||
+        kind == "building_proportion_report" ||
+        kind == "floor_plan_report" ||
+        kind == "room_program_report" ||
+        kind == "circulation_report" ||
+        kind == "egress_report" ||
+        kind == "opening_report" ||
+        kind == "daylight_proxy_report" ||
+        kind == "ventilation_proxy_report" ||
+        kind == "structural_grid_report" ||
+        kind == "facade_rhythm_report" ||
+        kind == "interior_exterior_report" ||
+        kind == "modular_kit_report" ||
+        kind == "clearance_report" ||
+        kind == "building_audit" ||
+        kind == "building_gate") {
+        mutates = false;
+    } else if (        kind == "building_declare" ||
+        kind == "building_remove" ||
+        kind == "building_copy" ||
+        kind == "building_generate" ||
+        kind == "building_intent_set" ||
+        kind == "room_add" ||
+        kind == "room_remove" ||
+        kind == "opening_add" ||
+        kind == "opening_remove" ||
+        kind == "modular_kit_apply" ||
+        kind == "proportion_repair" ||
+        kind == "circulation_repair" ||
+        kind == "opening_repair" ||
+        kind == "facade_rhythm_repair" ||
+        kind == "building_rescale" ||
+        kind == "building_repair_pass") {
+        mutates = true;
+    }
+    // v6 slice 6 — architecture & hard-surface.
+    if (        kind == "building_list" ||
+        kind == "building_inspect" ||
+        kind == "building_intent_report" ||
+        kind == "building_proportion_report" ||
+        kind == "floor_plan_report" ||
+        kind == "room_program_report" ||
+        kind == "circulation_report" ||
+        kind == "egress_report" ||
+        kind == "opening_report" ||
+        kind == "daylight_proxy_report" ||
+        kind == "ventilation_proxy_report" ||
+        kind == "structural_grid_report" ||
+        kind == "facade_rhythm_report" ||
+        kind == "interior_exterior_report" ||
+        kind == "modular_kit_report" ||
+        kind == "clearance_report" ||
+        kind == "building_audit" ||
+        kind == "building_gate" ||
+        kind == "building_declare" ||
+        kind == "building_remove" ||
+        kind == "building_copy" ||
+        kind == "building_generate" ||
+        kind == "building_intent_set" ||
+        kind == "room_add" ||
+        kind == "room_remove" ||
+        kind == "opening_add" ||
+        kind == "opening_remove" ||
+        kind == "modular_kit_apply" ||
+        kind == "proportion_repair" ||
+        kind == "circulation_repair" ||
+        kind == "opening_repair" ||
+        kind == "facade_rhythm_repair" ||
+        kind == "building_rescale" ||
+        kind == "building_repair_pass") {
+        ArchitectureResult r;
+        if (kind == "building_list") r = building_list_op(s, op);
+        else if (kind == "building_inspect") r = building_inspect_op(s, op);
+        else if (kind == "building_intent_report") r = building_intent_report_op(s, op);
+        else if (kind == "building_proportion_report") r = building_proportion_report_op(s, op);
+        else if (kind == "floor_plan_report") r = floor_plan_report_op(s, op);
+        else if (kind == "room_program_report") r = room_program_report_op(s, op);
+        else if (kind == "circulation_report") r = circulation_report_op(s, op);
+        else if (kind == "egress_report") r = egress_report_op(s, op);
+        else if (kind == "opening_report") r = opening_report_op(s, op);
+        else if (kind == "daylight_proxy_report") r = daylight_proxy_report_op(s, op);
+        else if (kind == "ventilation_proxy_report") r = ventilation_proxy_report_op(s, op);
+        else if (kind == "structural_grid_report") r = structural_grid_report_op(s, op);
+        else if (kind == "facade_rhythm_report") r = facade_rhythm_report_op(s, op);
+        else if (kind == "interior_exterior_report") r = interior_exterior_report_op(s, op);
+        else if (kind == "modular_kit_report") r = modular_kit_report_op(s, op);
+        else if (kind == "clearance_report") r = clearance_report_op(s, op);
+        else if (kind == "building_audit") r = building_audit_op(s, op);
+        else if (kind == "building_gate") r = building_gate_op(s, op);
+        else if (kind == "building_declare") r = building_declare_op(s, op);
+        else if (kind == "building_remove") r = building_remove_op(s, op);
+        else if (kind == "building_copy") r = building_copy_op(s, op);
+        else if (kind == "building_generate") r = building_generate_op(s, op);
+        else if (kind == "building_intent_set") r = building_intent_set_op(s, op);
+        else if (kind == "room_add") r = room_add_op(s, op);
+        else if (kind == "room_remove") r = room_remove_op(s, op);
+        else if (kind == "opening_add") r = opening_add_op(s, op);
+        else if (kind == "opening_remove") r = opening_remove_op(s, op);
+        else if (kind == "modular_kit_apply") r = modular_kit_apply_op(s, op);
+        else if (kind == "proportion_repair") r = proportion_repair_op(s, op);
+        else if (kind == "circulation_repair") r = circulation_repair_op(s, op);
+        else if (kind == "opening_repair") r = opening_repair_op(s, op);
+        else if (kind == "facade_rhythm_repair") r = facade_rhythm_repair_op(s, op);
+        else if (kind == "building_rescale") r = building_rescale_op(s, op);
+        else if (kind == "building_repair_pass") r = building_repair_pass_op(s, op);
+        return from_architecture(r);
     }
     // v6 slice 5 — vegetation & organic growth.
     if (        kind == "vegetation_list" ||

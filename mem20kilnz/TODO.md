@@ -9264,3 +9264,87 @@ Retrospective in `CHANGELOG.md` (6.0.0 entry).
   every current pin updated, Perl SDK regenerated, finance
   model re-run (ledger appended), pricing audit PASS, surface
   --check OK. Opset `1:1090:fnv1a:a73fd1306d4f8f87`.
+
+## v6 slice 6 — architecture & hard-surface (Dec 14, 2026)
+
+- [x] **Buildings judged against intent**: 34 own-design ops,
+  1090 → 1124, AI-only 820 → 854 of 1,000. World scatter
+  (v6 slice 2) judged the landscape and CAM (v5 slice 11)
+  judged printability; nothing judged whether a building
+  matched the intent it was declared from. Declared buildings
+  are scene state (`architecture_buildings`, serialized; Scene
+  layout changed — clean rebuild on deploy). MCP entry
+  `kilnz_architecture`; usage workflow `building_intent_gate`.
+  `proportion_report` already existed (v5 intent family), so
+  the architecture op is `building_proportion_report`.
+- [x] **Style model honesty**: cottage/townhouse/warehouse/
+  workshop/office_block/barn with stated width/depth and
+  height/width targets, window ratio, floor height, floor
+  range and room program — a declared model, named in every
+  report, not a building code. Unknown styles, uses, roofs,
+  purposes, walls and opening kinds refuse by name.
+- [x] **Generation**: `building_generate` builds real box
+  nodes for slabs, walls, roof pieces, room inlays, opening
+  frames and kit modules; default program is a hall strip plus
+  style-program rooms per floor, default openings a south door
+  plus an even window rhythm with window width scaled to the
+  target glazing ratio. Openings are inset frames proud of the
+  wall, not boolean-cut holes. `facade_jitter` is a declared
+  generation parameter so uneven rhythm is plantable.
+- [x] **Judgement reports**: `building_intent_report`
+  (area/rooms/window-ratio/max-height vs intent),
+  `building_proportion_report`, `floor_plan_report` (coverage,
+  overlaps and out-of-bounds named), `room_program_report`,
+  `circulation_report` (room-touch graph from exterior doors,
+  halls between floors as the stair proxy), `egress_report`
+  (room-centre to door Manhattan distance), `opening_report`,
+  `daylight_proxy_report`/`ventilation_proxy_report` (stated
+  area-ratio proxies), `structural_grid_report` (3-module bay
+  spans), `facade_rhythm_report` (spacing CV per wall/floor),
+  `interior_exterior_report` (orphan openings),
+  `modular_kit_report` (snap error; panel thickness exempt),
+  `clearance_report`.
+- [x] **Repairs with before/after**: `proportion_repair`
+  (footprint resized to style ratio at constant area,
+  regenerated), `circulation_repair` (door + missing halls),
+  `opening_repair` (clamp into walls, windows added/removed to
+  target ratio), `facade_rhythm_repair` (even respacing),
+  `modular_kit_apply` (snapped wall panels + grid columns),
+  `building_rescale`, `building_repair_pass`,
+  `building_audit`/`building_gate`.
+- [x] **Acceptance** (`tests/test_v6_architecture.py`, 9
+  tests): cottage 10x8, 2 floors generates 10 rooms, 24
+  windows at ratio **0.180** (target 0.18), worst egress
+  **11.35**, audit clean, gate passes. Planted facade jitter
+  1.2 measured worst spacing CV **0.877**, audit names
+  `facade_rhythm_uneven`; repair respaces 24 windows to CV
+  **0.0**. Warehouse declared 6x14 (ratio 0.43 vs 1.8 target)
+  named `proportion_off_style`, repaired to **1.8**, gate
+  passes. Removing the only door breaks egress
+  (`no_exterior_door`), circulation repair restores it. A
+  planted overlapping out-of-bounds room is named by plan and
+  audit. Modular kit applies 72 pieces, worst snap error
+  **0.0**. Unknown style/purpose/wall/building refuse by name.
+- Honest limits: style constants are a stated model, not
+  building codes; rooms are axis-aligned rectangles on a
+  rectangular footprint; walls are solid boxes and openings
+  inset frames, not boolean-cut holes; daylight is glazed/floor
+  area with no sun path, ventilation is opposite-wall openings
+  plus area/volume, egress is Manhattan distance, span is a
+  declared bay proxy — none is simulation or code review;
+  circulation reachability is room-touch adjacency, no door
+  swing or corridor-width geometry; roof pieces are flat slabs
+  at ridge height, not true sloped planes.
+  Verified Dec 14, 2026: clean rebuild 0 warnings (make -j2,
+  TMPDIR overlay; first pass exposed a PrimType::Box name error
+  and a proportion_report clash with the v5 intent family —
+  renamed building_proportion_report, incremental completion),
+  op sync green at 1124, vision gates green (V1 no-verb 42),
+  doc sync green (854/1124, features.json classifies exactly
+  the 34 new ops AI-only, none flipped), P16 PASS 8/8, usage
+  258 steps 0 failures, full pytest **1701 passed, 8 skipped**.
+  Surface regen in the same change: surface_manifest --write
+  598/147, every current pin updated, Perl SDK regenerated
+  (598 names, --check OK), finance model re-run (ledger
+  appended), pricing audit PASS, surface --check-docs OK.
+  Opset `1:1124:fnv1a:e7570f1e0fec1b6d`.

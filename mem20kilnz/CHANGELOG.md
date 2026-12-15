@@ -1,5 +1,26 @@
 # Kilnz changelog
 
+## Unreleased — v6 slice 6 architecture & hard-surface (Dec 14, 2026)
+
+34 own-design ops, 1090 → 1124, AI-only 820 → 854 of 1,000.
+Buildings judged against intent: declared styles
+(cottage/townhouse/warehouse/workshop/office_block/barn, stated
+proportion/window-ratio/program model) generated into real
+slab/wall/roof/room/opening/module box nodes (openings are
+inset frames, not boolean-cut holes); intent, proportions,
+floor plan, room program, circulation, egress, openings,
+daylight/ventilation proxies, structural grid, facade rhythm,
+interior/exterior consistency and modular-kit snap measured;
+proportion/circulation/opening/facade-rhythm repairs and kit
+apply with before/after numbers, audit/gate/repair pass.
+Acceptance: cottage generates at window ratio 0.180 vs 0.18
+target, gate clean; planted facade jitter measured at spacing
+CV 0.877 and repaired to 0.0; proportion-off warehouse repaired
+to the 1.8 style ratio; door removal breaks egress and
+circulation repair restores it; modular kit 72 pieces at snap
+error 0.0 (`tests/test_v6_architecture.py`). Scene layout
+changed (`architecture_buildings`) — clean rebuild on deploy.
+
 ## Unreleased — v6 slice 5 vegetation & organic growth (Dec 14, 2026)
 
 34 own-design ops, 1056 → 1090, AI-only 786 → 820 of 1,000.

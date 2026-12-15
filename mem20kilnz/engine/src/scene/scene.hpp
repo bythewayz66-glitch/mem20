@@ -26,6 +26,7 @@
 #include "cloth.hpp"
 #include "destruction.hpp"
 #include "vegetation.hpp"
+#include "architecture.hpp"
 
 #include <nlohmann/json.hpp>
 #include <string>
@@ -766,6 +767,11 @@ struct Scene {
     /// moisture, health, branch/root segments and leaf clusters.
     /// Serialized in scene JSON like the other family states.
     std::vector<VegetationPlant> vegetation_plants;
+
+    /// Declared buildings (v6 slice 6): style, use, intent,
+    /// rooms, openings and modular-kit pieces. Serialized in
+    /// scene JSON like the other family states.
+    std::vector<ArchBuilding> architecture_buildings;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

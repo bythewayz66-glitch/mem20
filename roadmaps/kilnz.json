@@ -231,8 +231,8 @@
   },
   {
    "name": "v6 slice 6 \u2014 architecture & hard-surface",
-   "status": "planned",
-   "notes": "Building generation from intent, measured proportions, interior/exterior consistency, modular kit verification."
+   "status": "built_on_branch_kilnz_v6_slice6_architecture",
+   "notes": "Buildings judged against intent: declared styles (cottage/townhouse/warehouse/workshop/office_block/barn, stated proportion/window-ratio/program model) generated into real slab/wall/roof/room/opening/module box nodes; intent, proportions, floor plan, room program, circulation, egress, openings, daylight/ventilation proxies, structural grid, facade rhythm, interior/exterior consistency and modular-kit snap measured; proportion/circulation/opening/facade-rhythm repairs and kit apply with before/after numbers, audit/gate/repair pass. 34 own-design ops, 1090->1124, AI-only 820->854 of 1000 (tests/test_v6_architecture.py). Scene layout changed (architecture_buildings) - clean rebuild on deploy."
   },
   {
    "name": "v6 slice 7 \u2014 water & fluids surface",

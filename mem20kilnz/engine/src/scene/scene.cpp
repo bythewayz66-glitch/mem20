@@ -877,6 +877,8 @@ nlohmann::json scene_to_json(const Scene& s) {
         destruction_bodies_to_json(s.destruction_bodies);
     j["vegetation_plants"] =
         vegetation_plants_to_json(s.vegetation_plants);
+    j["architecture_buildings"] =
+        architecture_buildings_to_json(s.architecture_buildings);
     // Material shader graphs (v4.0 P5). Same rule.
     j["shaders"] = shaders_to_json(s.shaders);
     return j;
@@ -1485,6 +1487,11 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
         j["vegetation_plants"].is_array())
         vegetation_plants_from_json(j["vegetation_plants"],
                                     s.vegetation_plants);
+    // Declared buildings (v6 slice 6). Same rule.
+    if (j.contains("architecture_buildings") &&
+        j["architecture_buildings"].is_array())
+        architecture_buildings_from_json(j["architecture_buildings"],
+                                         s.architecture_buildings);
     // Material shader graphs (v4.0 P5). Same rule.
     if (j.contains("shaders") && j["shaders"].is_array())
         shaders_from_json(j["shaders"], s.shaders);

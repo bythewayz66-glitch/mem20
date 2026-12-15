@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "68e515bde39c0fc45c4d3178555f9200076586666fefe3a5a0d80ddcec14eaa7",
-   "lines": 347,
+   "sha256": "ce0e478eacf30f88fdd19d864c8b4d00df1086d0aef9426f01b539895dad512a",
+   "lines": 368,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v6 slice 6 architecture & hard-surface (Dec 14, 2026)"
     },
     {
      "level": 2,
@@ -461,8 +465,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "024788d676cc156e2c6078dbfce3587d24740af7413abfb43e7f529ce1d582f2",
-   "lines": 1255,
+   "sha256": "0bd1fcd41b10b6ceb08bdb1b6e51e248a41c7626e79d7f0cc159130ce6509318",
+   "lines": 1278,
    "sections": [
     {
      "level": 1,
@@ -766,8 +770,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "555320f4e3ff4bd2d0c8116d3d489a2db20b6df5654b6090b193a1523b310da1",
-   "lines": 681,
+   "sha256": "dcfd2810d965323964bd8c19c53a0dcabd2c6225cc8a60c40ed1a361621a12a8",
+   "lines": 696,
    "sections": [
     {
      "level": 1,
@@ -825,8 +829,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "450e8fd7631afade3e39a4ad673adc82d897797cab7e724f7fbe2f02a4f62600",
-   "lines": 9267,
+   "sha256": "b2e4483c9055a317929587e958e82cbb9f341a5f7740a7f57895bf8438e920d1",
+   "lines": 9351,
    "sections": [
     {
      "level": 1,
@@ -1331,6 +1335,10 @@
     {
      "level": 2,
      "title": "v6 slice 5 \u2014 vegetation & organic growth (Dec 14, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v6 slice 6 \u2014 architecture & hard-surface (Dec 14, 2026)"
     }
    ]
   },
@@ -1516,8 +1524,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "e3a72c43acae40b6306797cd156d8226d7afaaec3b98b81a376309b9f41f7e76",
-   "lines": 1790,
+   "sha256": "58c79087b8b69dcdd9ab62e1eb3a92301eae6c94e64b0e1118e350752bfd3e57",
+   "lines": 1841,
    "sections": [
     {
      "level": 1,

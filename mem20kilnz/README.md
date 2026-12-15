@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **1090 ops** on the C++ kernel, with an automated drift guard
+- **1124 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,7 +42,7 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (820 of 1090 total after v6 slice 5, Dec 14, 2026). Version
+  (854 of 1124 total after v6 slice 6, Dec 14, 2026). Version
   **6.0.0** (Jesse, Dec 14, 2026): v5 complete, v6 is the run to
   1,000 across 10 planned slices (animation depth,
   environment/world, audio-reactive, destruction, vegetation,
@@ -720,6 +720,29 @@ not a roadmap.
   `performance_audit`/`performance_gate`/`performance_repair_pass`
   compose the judgement. 34 new own-design ops, 988 → 1022
   (AI-only 718 → 752 of 1,000). Evidence in `tests/test_v6_audio.py`.
+- **Architecture & hard-surface (v6 slice 6):** buildings judged
+  against intent. `building_declare` binds a declared style
+  (cottage/townhouse/warehouse/workshop/office_block/barn —
+  stated proportion/window-ratio/program model) with use,
+  footprint, floors, roof and intent targets;
+  `building_generate` builds real slab/wall/roof/room/opening
+  box nodes from the intent (openings are inset frames, not
+  boolean-cut holes). `building_intent_report` grades
+  area/rooms/window-ratio/height against intent,
+  `building_proportion_report` measures ratios against the
+  style, `floor_plan_report` names overlapping and
+  out-of-bounds rooms, `circulation_report` walks the
+  room-touch graph from exterior doors, `egress_report`
+  measures room-to-door distance, facade-rhythm,
+  interior/exterior and modular-kit reports score spacing
+  variance, orphan openings and kit snap error; daylight and
+  ventilation are stated area-ratio proxies. Proportion/
+  circulation/opening/facade-rhythm repairs and
+  `modular_kit_apply` fix with before/after numbers;
+  `building_audit`/`building_gate`/`building_repair_pass`
+  compose the judgement. 34 new own-design ops, 1090 → 1124
+  (AI-only 820 → 854 of 1,000). Evidence in
+  `tests/test_v6_architecture.py`.
 - **Vegetation & organic growth (v6 slice 5):** plants judged
   with numbers. `vegetation_declare` binds a declared species
   (oak/pine/birch/willow/palm/cactus/shrub/vine — stated

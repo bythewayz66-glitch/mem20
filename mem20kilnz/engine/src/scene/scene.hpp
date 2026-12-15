@@ -30,6 +30,7 @@
 #include "water.hpp"
 #include "teamwork.hpp"
 #include "capstone.hpp"
+#include "delivery.hpp"
 
 #include <nlohmann/json.hpp>
 #include <string>
@@ -789,6 +790,11 @@ struct Scene {
     /// quality runs, waivers, release candidates, logical tick.
     /// Serialized in scene JSON.
     CapstoneState capstone;
+
+    /// Delivery & accessibility state (v6 slice 10): profiles,
+    /// license/attribution, alt text, manifest pins, tick.
+    /// Serialized in scene JSON.
+    DeliveryState delivery;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

@@ -1,5 +1,19 @@
 # Kilnz changelog
 
+## Unreleased — v6 slice 10 delivery & accessibility (Dec 14, 2026)
+
+44 own-design ops, 1226 → 1270, AI-only 956 → 1000 of 1,000 —
+the mark, reached by gap audit. Every prior family judges
+making the model; none judged shipping it. Platform budgets
+over a stated byte model, manifest checksum currency,
+licence/attribution obligations (stated SPDX subset),
+filesystem-safe names, real-world scale plausibility, and
+accessibility: alt text from measured facts, colour-vision
+confusability (stated deuteranopia matrix), WCAG contrast,
+motion flash proxy. Repairs carry before/after numbers;
+budget/license/dependency issues are reported, never silently
+repaired. Scene layout changed (delivery) — clean rebuild.
+
 ## Unreleased — v6 slice 9 quality capstone (Dec 14, 2026)
 
 34 own-design ops, 1192 → 1226, AI-only 922 → 956 of 1,000.

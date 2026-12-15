@@ -132,12 +132,12 @@ def build(d):
         "on 6K/18K/36K/80K reconciles to 14,000 exactly")
 
     # --- Tool surface ----------------------------------------------------
-    if surf["tools"] != 601 or surf["domains"] != 147:
-        fail("tool surface must be the live 601/147, got %r/%r"
+    if surf["tools"] != 602 or surf["domains"] != 147:
+        fail("tool surface must be the live 602/147, got %r/%r"
              % (surf["tools"], surf["domains"]))
     log.append({
-        "item": "Tool surface (tools/domains)", "implied_by_model": "601 / 147",
-        "house_value": "601 / 147", "delta": 0, "delta_pct": 0.0, "unit": "count",
+        "item": "Tool surface (tools/domains)", "implied_by_model": "602 / 147",
+        "house_value": "602 / 147", "delta": 0, "delta_pct": 0.0, "unit": "count",
         "status": "RECONCILED",
         "note": "487/129 and 257/26 are retired; the finance model no longer depends on the "
                 "tool count for any revenue figure - it is carried as context only",

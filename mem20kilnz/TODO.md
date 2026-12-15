@@ -8857,9 +8857,11 @@ Retrospective in `CHANGELOG.md` (6.0.0 entry).
   audit v2 across every family; golden-model regression harness,
   drift named. Built on branch `kilnz-v6-slice9-capstone`;
   evidence in the v6 slice 9 section below.
-- [ ] **v6 slice 10 — the last mile to 1,000:** gap audit;
+- [x] **v6 slice 10 — the last mile to 1,000:** gap audit;
   fill only with ops passing the quality test; honest shortfall
   reported short — the fence serves quality, not the reverse.
+  Built on branch `kilnz-v6-slice10-lastmile`; evidence in the
+  v6 slice 10 section below.
   Verified Dec 14, 2026: build 0 warnings (make -j2, TMPDIR
   overlay), op sync green at 920, vision gates green (V1 no-verb
   42), doc sync green (650/920), P16 PASS 8/8, usage 167 steps
@@ -9601,3 +9603,76 @@ Retrospective in `CHANGELOG.md` (6.0.0 entry).
   372/132 updated in pricing audit + docs), pricing audit
   PASS, surface --check-docs OK.
   Opset `1:1226:fnv1a:69aeabc4baace1a0`.
+
+## v6 slice 10 — last mile: delivery & accessibility (Dec 14, 2026)
+
+- [x] **Gap audit (the point of the slice):** surveyed every
+  family in `features.json` (USD, substrate, mesh, rigging,
+  animation depth, world, audio, crew, capstone, water,
+  architecture, vegetation, destruction, UV flow, transmission,
+  detail, intent, provenance, verification/deformation, CAM,
+  interop/lighting, neural, groom, cloth, inspection, camera,
+  factory, collab, solids, sequencer, physics, LOD). Every
+  family judges MAKING the model; none judged SHIPPING it.
+  Gaps found and built (44 ops): platform delivery budgets,
+  manifest/checksum currency, licence/attribution obligations,
+  filesystem-safe naming, real-world scale/unit plausibility,
+  and accessibility (alt-text coverage, colour-vision
+  confusability, WCAG contrast, motion flash proxy).
+  Gaps considered and REJECTED: more geometry verbs (Blender
+  rebranding risk, V1), a second quality score (capstone owns
+  it), export-format writers (interop owns roundtrip proof;
+  a writer without a measured reader is fake surface),
+  storefront/pricing ops (marketplace family + Jesse's Stripe
+  decision), text-to-speech of alt text (outside the engine;
+  the text itself is the instrument). Remainder named for
+  future work: per-texture compression budget simulation,
+  localized alt text, haptic/sonification metadata — each
+  needs a measured consumer before it earns ops.
+- [x] **Delivery & accessibility family**: 44 own-design ops,
+  1226 → 1270, AI-only 956 → **1000 of 1,000**. Platform
+  presets (mobile/web/desktop/ar_vr/print) over a stated byte
+  model (32 B/vertex + 12 B/triangle + 256 B/node + 512
+  B/material + texture bytes); manifest FNV-1a checksum over
+  names/colours/counts; stated SPDX subset with attribution
+  rules; deuteranopia simulation matrix; WCAG luminance
+  contrast; motion reversals/sec flash proxy; alt text
+  generated from measured node facts only. Declared state in
+  `delivery` (serialized; Scene layout changed — clean rebuild
+  on deploy). Unknown platforms/licences/units/nodes/profiles
+  refuse by name.
+- Acceptance (`tests/test_v6_delivery.py`, 6 tests): planted
+  "Hero Part!" + missing alt + undeclared licence = exactly
+  3 named blockers, gate 0; alt generate coverage 1.0 ("12
+  triangles" in text), naming repair Hero_Part_ with alt text
+  following the rename, CC-BY attribution obligation caught
+  then satisfied, gate 1.0. Budget triangles≤10 over by name
+  (12 measured), tightest fitting platform mobile, manifest
+  pin matches then drifts after adding a cube. Confusable
+  red/green pair distance >0.4, simulated <0.15, repair → 0
+  confusable. Strobe clip >3 reversals/sec caught, key-removal
+  repair → 0 issues. cm/m scale error: height 0.02 m vs 1.8 m
+  reference implausible (log10 dev >1.5), normalize factor 90
+  → 1.8 m plausible. Unknown platform/licence/node/profile
+  refuse by name.
+- Honest limits: byte model is an estimate, not a written
+  file; colour-vision matrix is deuteranopia only; contrast
+  uses albedo vs declared background, not rendered pixels;
+  motion proxy is not a photosensitivity certification;
+  licence subset is stated, not legal advice; generated alt
+  text is measured facts, not description; scale normalize
+  scales root nodes only.
+
+  Verified Dec 14, 2026: build 0 warnings (make -j2, TMPDIR
+  overlay; clean rebuild needed on deploy — Scene gained
+  `delivery`), op sync green at 1270, vision gates green
+  (V1 no-verb 42), doc sync green (1000/1270, features.json
+  classifies exactly the 44 new ops AI-only, none flipped),
+  P16 PASS 8/8, usage 317 steps 0 failures, full pytest
+  **1727 passed, 8 skipped**. Surface regen in the same change:
+  surface_manifest --write 602/147, every current pin updated,
+  Perl SDK regenerated (602 names, --check OK), finance model
+  re-run (ledger appended; retired-mention counts 372/132 →
+  373/133 updated in pricing audit + docs), pricing audit
+  PASS, surface --check-docs OK.
+  Opset `1:1270:fnv1a:d07192b40ee90b80`.

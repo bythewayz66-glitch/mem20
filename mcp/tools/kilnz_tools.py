@@ -32,6 +32,7 @@ Tools:
 - ``kilnz_water`` — run a v6 slice 7 water/fluids-surface op in the engine
 - ``kilnz_crew`` — run a v6 slice 8 agent-collaboration op in the engine
 - ``kilnz_capstone`` — run a v6 slice 9 quality-capstone op in the engine
+- ``kilnz_delivery`` — run a v6 slice 10 delivery/accessibility op in the engine
 
 The import is lazy and guarded: a host that has not installed the kiln still
 gets ``kilnz_status`` reporting the absence, rather than a server that fails to
@@ -782,6 +783,41 @@ class KilnzToolsMixin:
                 "properties": {
                     "op": {"type": "string",
                            "description": "Capstone op name"},
+                    "params": {"type": "object", "default": {},
+                               "description": "Op arguments"},
+                    "setup_ops": {"type": "array", "default": [],
+                                  "items": {"type": "object"},
+                                  "description": "Ops that build the scene first"},
+                },
+                "required": ["op"],
+            },
+        )
+
+        self.tools["kilnz_delivery"] = mt.Tool(
+            name="kilnz_delivery",
+            title="Delivery & Accessibility Op",
+            description=(
+                "Run one v6 slice 10 delivery/accessibility op "
+                "(delivery_profile_declare, delivery_budget_report, "
+                "delivery_manifest_pin, delivery_gate, "
+                "alt_text_generate_all, color_vision_report, "
+                "motion_safety_repair, scale_normalize, and the "
+                "rest of the 44-op family) in the kiln engine. "
+                "The last mile: platform budgets over a stated "
+                "byte model, manifest checksum currency, "
+                "license/attribution obligations, filesystem-safe "
+                "names, real-world scale plausibility, and "
+                "accessibility (alt-text coverage, colour-vision "
+                "confusability, WCAG contrast, motion flash "
+                "proxy) with repairs carrying before/after "
+                "numbers. setup_ops build the scene first; "
+                "params are the op's arguments."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "op": {"type": "string",
+                           "description": "Delivery op name"},
                     "params": {"type": "object", "default": {},
                                "description": "Op arguments"},
                     "setup_ops": {"type": "array", "default": [],
@@ -2070,6 +2106,84 @@ class KilnzToolsMixin:
                 "ok": False,
                 "error": f"unknown capstone op {op_name!r}",
                 "known": list(self.CAPSTONE_OPS),
+            }, indent=2)
+        project = os.path.join(_REPO_ROOT, "mem20kilnz")
+        if project not in sys.path:
+            sys.path.insert(0, project)
+        from mem20kilnz import engine as _engine  # type: ignore[import-not-found]
+        from mem20kilnz.errors import OpFailed  # type: ignore[import-not-found]
+        from mem20kilnz.rpc import Kiln  # type: ignore[import-not-found]
+
+        kiln = Kiln(str(_engine.binary_path()))
+        try:
+            for setup in args.get("setup_ops") or []:
+                kiln.op(setup)
+            params = dict(args.get("params") or {})
+            params["op"] = op_name
+            result = kiln.op(params)
+        except OpFailed as exc:
+            return json.dumps({"ok": False, "op": op_name,
+                               "error": str(exc)}, indent=2)
+        finally:
+            kiln.close()
+        return json.dumps({"ok": True, "op": op_name,
+                           "result": result}, indent=2)
+
+    #: v6 slice 10 delivery/accessibility ops via MCP.
+    DELIVERY_OPS = (
+        "delivery_profile_list",
+        "delivery_profile_inspect",
+        "delivery_size_report",
+        "delivery_budget_report",
+        "delivery_platform_fit_report",
+        "delivery_manifest_report",
+        "delivery_dependency_report",
+        "delivery_license_report",
+        "delivery_attribution_report",
+        "delivery_checksum_report",
+        "delivery_readiness_report",
+        "delivery_audit",
+        "delivery_gate",
+        "accessibility_report",
+        "alt_text_coverage_report",
+        "alt_text_inspect",
+        "color_vision_report",
+        "material_contrast_report",
+        "motion_safety_report",
+        "naming_convention_report",
+        "name_charset_report",
+        "scale_plausibility_report",
+        "unit_consistency_report",
+        "accessibility_gate",
+        "delivery_profile_declare",
+        "delivery_profile_remove",
+        "delivery_profile_copy",
+        "delivery_budget_set",
+        "delivery_platform_set",
+        "license_declare",
+        "attribution_add",
+        "attribution_remove",
+        "alt_text_set",
+        "alt_text_clear",
+        "alt_text_generate",
+        "alt_text_generate_all",
+        "naming_repair",
+        "scale_normalize",
+        "color_vision_repair",
+        "material_contrast_repair",
+        "motion_safety_repair",
+        "delivery_manifest_pin",
+        "accessibility_repair_pass",
+        "delivery_repair_pass",
+    )
+
+    async def _kilnz_delivery(self, args: Dict[str, Any]) -> str:
+        op_name = args.get("op", "")
+        if op_name not in self.DELIVERY_OPS:
+            return json.dumps({
+                "ok": False,
+                "error": f"unknown delivery op {op_name!r}",
+                "known": list(self.DELIVERY_OPS),
             }, indent=2)
         project = os.path.join(_REPO_ROOT, "mem20kilnz")
         if project not in sys.path:

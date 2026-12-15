@@ -882,6 +882,7 @@ nlohmann::json scene_to_json(const Scene& s) {
     j["water_bodies"] = water_bodies_to_json(s.water_bodies);
     j["teamwork"] = teamwork_to_json(s.teamwork);
     j["capstone"] = capstone_to_json(s.capstone);
+    j["delivery"] = delivery_to_json(s.delivery);
     // Material shader graphs (v4.0 P5). Same rule.
     j["shaders"] = shaders_to_json(s.shaders);
     return j;
@@ -1504,6 +1505,9 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
     // Quality capstone (v6 slice 9). Same rule.
     if (j.contains("capstone") && j["capstone"].is_object())
         capstone_from_json(j["capstone"], s.capstone);
+    // Delivery & accessibility (v6 slice 10). Same rule.
+    if (j.contains("delivery") && j["delivery"].is_object())
+        delivery_from_json(j["delivery"], s.delivery);
     // Material shader graphs (v4.0 P5). Same rule.
     if (j.contains("shaders") && j["shaders"].is_array())
         shaders_from_json(j["shaders"], s.shaders);

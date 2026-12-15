@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "d9351ec4fe50f7b2ac71f0c57ff51435cbea3c69a698b6f1862b4ad6d9aa09eb",
-   "lines": 436,
+   "sha256": "4781497e284374472c54e61603f7186d8b10527815dcca85ea3ec5761b793740",
+   "lines": 450,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v6 slice 10 delivery & accessibility (Dec 14, 2026)"
     },
     {
      "level": 2,
@@ -477,8 +481,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "a22303e06ee04112ab04f8ab701683531c499daaa7b98b358e134d402f961e71",
-   "lines": 1344,
+   "sha256": "b120c1950e39b6d0d4c361a9e6bae4411b3fd224f016b8876a2445b85bc69a0a",
+   "lines": 1345,
    "sections": [
     {
      "level": 1,
@@ -782,8 +786,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "53471985500aa52a4dc60b40e8c9c03bffa8d6c0e38221349a3132953e4d6d8c",
-   "lines": 744,
+   "sha256": "e7b06263cc902b98cb85c1c16fa6aa92cf6ee1beac4914c01031f99d6ac0fe75",
+   "lines": 746,
    "sections": [
     {
      "level": 1,
@@ -841,8 +845,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "8679f161bdfd4f04c4fbf4b43c1579cef7aebd09dd612c0eba76af1c26c4f511",
-   "lines": 9604,
+   "sha256": "e44603ab232d57d788acbe9d9b91b548ff8e2a70f441b26dd8dec1b8c7a6bb57",
+   "lines": 9679,
    "sections": [
     {
      "level": 1,
@@ -1363,6 +1367,10 @@
     {
      "level": 2,
      "title": "v6 slice 9 \u2014 quality capstone (Dec 14, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v6 slice 10 \u2014 last mile: delivery & accessibility (Dec 14, 2026)"
     }
    ]
   },
@@ -1548,8 +1556,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "14e9ebd8243c7feae3f9ce17cc18674e563802398f73463516c41e2efcb45e0b",
-   "lines": 1999,
+   "sha256": "424941c9a3b2e7151bce718418cf641562001b26f813cbbf0e4e8d68b216c72b",
+   "lines": 2064,
    "sections": [
     {
      "level": 1,

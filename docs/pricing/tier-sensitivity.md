@@ -309,9 +309,9 @@ doc-to-model check.
 
 ---
 
-## 9. Tool surface — 601 / 147, and what the gate catches
+## 9. Tool surface — 602 / 147, and what the gate catches
 
-The live surface is **601 tools / 147 domains**, derived from the declarations
+The live surface is **602 tools / 147 domains**, derived from the declarations
 the MCP server actually wires rather than quoted from a doc. The derivation
 mirrors the canonical AST catalog (`web/scripts/extract-tools.py`,
 cross-checked against live `tools/list` into `docs/surface.json`) and fails
@@ -322,7 +322,7 @@ if it disagrees with that manifest:
 | Wired mixin bases of `Mem20MCPServer` | 143 |
 | Domains (owning-module stems, `server`→`job`, `enhanced_memory`→`memory`) | **147** |
 | Declaration sites (`mt.Tool(name=…)` plus `TOOLS = [{…}]` dict lists) | 600 |
-| Distinct tool names | **601** |
+| Distinct tool names | **602** |
 
 The 600 → 600 gap is the duplicate `lie_status` declaration
 (`mcp/tools/lie_tools.py:74` and `:82`). `257/26`, `268/26` and `272/27` are all retired. The previous derivation (#461) counted `self.tools["…"]`
@@ -330,10 +330,10 @@ assignments per `register_*_tools` group and undercounted (539 / 145):
 installer wrappers shadowed `versioncontrol_tools`, the schoolz
 `t = self.tools` alias was invisible, `TOOLS`-list modules (temporal,
 webhook) and the server-owned `job_*` pair were missed, and A2A is a real
-domain. The result agrees with the `MEM20_EXPECTED_TOOLS: "601"` gate in
+domain. The result agrees with the `MEM20_EXPECTED_TOOLS: "602"` gate in
 `.github/workflows/mcp-verify.yml`.
 
-Measured on this base: **372** retired-surface mentions on disk, of which **132** carry a
+Measured on this base: **373** retired-surface mentions on disk, of which **133** carry a
 retirement marker and **240** are present tense and unmarked. The canonical `docs/` tree
 accounts for **77** of the unmarked ones; the rest are largely archive, where a
 retired number is a record rather than drift. Those belong to their own workstreams and
@@ -356,4 +356,4 @@ figures are carried verbatim.
 ---
 
 **Carried verbatim:** blended ACV $14,000 · TAM $1.28B / SAM $282M / SOM $1.68M ·
-tool surface **601/147** (257/26, 268/26 and 272/27 retired) · COGS $4,280/account.
+tool surface **602/147** (257/26, 268/26 and 272/27 retired) · COGS $4,280/account.

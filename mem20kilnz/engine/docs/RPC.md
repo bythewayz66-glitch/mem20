@@ -1460,6 +1460,71 @@ evidence. Unknown goldens/metrics/directions refuse by name.
 | `quality_material_repair` | `` | `{"op":"quality_material_repair"}` — assign first material to unmaterialed mesh nodes. Mutating. |
 | `capstone_repair_pass` | `golden, threshold` | `{"op":"capstone_repair_pass"}` — name+orphan+material repairs; score before/after. Mutating. |
 
+**Delivery & accessibility (v6 slice 10, agent-native)**
+
+44 own-design ops (1226 → 1270; AI-only 956 → 1000, the mark).
+The gap audit: every prior family judges making the model,
+none judges shipping it. Platform budgets over a stated byte
+model (32 B/vertex + 12 B/triangle + 256 B/node + 512
+B/material + texture bytes), manifest checksum currency,
+licence/attribution obligations from a stated SPDX subset,
+filesystem-safe names, real-world scale plausibility, and
+accessibility — alt-text coverage (generated text assembled
+from measured node facts only), colour-vision confusability
+under a stated deuteranopia matrix, WCAG contrast vs the
+declared background, motion flash proxy (direction
+reversals/sec, not a certification). Declared state
+(`delivery`, serialized; Scene layout changed — clean rebuild
+on deploy). Unknown platforms/licences/units/nodes/profiles
+refuse by name.
+
+| op | arguments | example |
+|---|---|---|
+| `delivery_profile_list` | `` | `{"op":"delivery_profile_list"}` — declared delivery profiles + known platforms. Read-only. |
+| `delivery_profile_inspect` | `profile` | `{"op":"delivery_profile_inspect"}` — one profile's budgets/background/unit. Read-only. |
+| `delivery_size_report` | `` | `{"op":"delivery_size_report"}` — measured counts + stated byte model total. Read-only. |
+| `delivery_budget_report` | `profile` | `{"op":"delivery_budget_report"}` — each budget line value/limit/headroom, over named. Read-only. |
+| `delivery_platform_fit_report` | `` | `{"op":"delivery_platform_fit_report"}` — fit vs every platform preset, tightest fitting named. Read-only. |
+| `delivery_manifest_report` | `` | `{"op":"delivery_manifest_report"}` — current checksum vs pinned manifests, drift named. Read-only. |
+| `delivery_dependency_report` | `` | `{"op":"delivery_dependency_report"}` — orphan meshes, unmaterialed nodes, broken texture refs. Read-only. |
+| `delivery_license_report` | `` | `{"op":"delivery_license_report"}` — declared licence, attribution obligation + satisfaction. Read-only. |
+| `delivery_attribution_report` | `` | `{"op":"delivery_attribution_report"}` — recorded attributions. Read-only. |
+| `delivery_checksum_report` | `` | `{"op":"delivery_checksum_report"}` — FNV-1a over names, material colours, measured counts. Read-only. |
+| `delivery_readiness_report` | `profile` | `{"op":"delivery_readiness_report"}` — ready/blocked with named blockers. Read-only. |
+| `delivery_audit` | `profile` | `{"op":"delivery_audit"}` — every delivery issue named + measured size. Read-only. |
+| `delivery_gate` | `profile` | `{"op":"delivery_gate"}` — audit composed to pass + gate score. Read-only. |
+| `accessibility_report` | `profile` | `{"op":"accessibility_report"}` — alt coverage, confusable pairs, motion issues. Read-only. |
+| `alt_text_coverage_report` | `` | `{"op":"alt_text_coverage_report"}` — mesh nodes covered/missing alt text. Read-only. |
+| `alt_text_inspect` | `node` | `{"op":"alt_text_inspect"}` — one node's alt text + source. Read-only. |
+| `color_vision_report` | `threshold` | `{"op":"color_vision_report"}` — material pairs confusable under deuteranopia simulation. Read-only. |
+| `material_contrast_report` | `profile, min_ratio` | `{"op":"material_contrast_report"}` — WCAG contrast ratio per material vs background. Read-only. |
+| `motion_safety_report` | `max_reversals_per_sec` | `{"op":"motion_safety_report"}` — clip tracks over the flash-proxy reversal limit. Read-only. |
+| `naming_convention_report` | `` | `{"op":"naming_convention_report"}` — duplicate names, spaces, unsafe names. Read-only. |
+| `name_charset_report` | `` | `{"op":"name_charset_report"}` — names outside A-Za-z0-9_.-. Read-only. |
+| `scale_plausibility_report` | `profile, reference_height` | `{"op":"scale_plausibility_report"}` — measured height vs declared real-world reference. Read-only. |
+| `unit_consistency_report` | `` | `{"op":"unit_consistency_report"}` — units across profiles, consistency verdict. Read-only. |
+| `accessibility_gate` | `profile, min_ratio` | `{"op":"accessibility_gate"}` — alt/colour/motion/contrast composed to pass. Read-only. |
+| `delivery_profile_declare` | `name, platform, unit, reference_height, background` | `{"op":"delivery_profile_declare"}` — declare a delivery profile from a platform preset. Mutating. |
+| `delivery_profile_remove` | `name` | `{"op":"delivery_profile_remove"}` — remove a profile. Mutating. |
+| `delivery_profile_copy` | `profile, to` | `{"op":"delivery_profile_copy"}` — copy a profile under a new name. Mutating. |
+| `delivery_budget_set` | `profile, metric, value` | `{"op":"delivery_budget_set"}` — set one budget limit. Mutating. |
+| `delivery_platform_set` | `profile, platform` | `{"op":"delivery_platform_set"}` — re-base budgets on another platform preset. Mutating. |
+| `license_declare` | `license, holder` | `{"op":"license_declare"}` — declare SPDX licence from the stated subset. Mutating. |
+| `attribution_add` | `holder, work, license` | `{"op":"attribution_add"}` — record an attribution. Mutating. |
+| `attribution_remove` | `holder` | `{"op":"attribution_remove"}` — remove an attribution. Mutating. |
+| `alt_text_set` | `node, text` | `{"op":"alt_text_set"}` — declare alt text for a node. Mutating. |
+| `alt_text_clear` | `node` | `{"op":"alt_text_clear"}` — clear a node's alt text. Mutating. |
+| `alt_text_generate` | `node` | `{"op":"alt_text_generate"}` — generate alt text from measured node facts. Mutating. |
+| `alt_text_generate_all` | `overwrite` | `{"op":"alt_text_generate_all"}` — generate alt text for every mesh node missing it. Mutating. |
+| `naming_repair` | `` | `{"op":"naming_repair"}` — sanitize unsafe names, alt text follows rename. Mutating. |
+| `scale_normalize` | `profile, reference_height` | `{"op":"scale_normalize"}` — scale roots so height matches the reference. Mutating. |
+| `color_vision_repair` | `threshold` | `{"op":"color_vision_repair"}` — shift blue channel until pairs separate under simulation. Mutating. |
+| `material_contrast_repair` | `profile, min_ratio` | `{"op":"material_contrast_repair"}` — move albedo away from background luminance. Mutating. |
+| `motion_safety_repair` | `max_reversals_per_sec` | `{"op":"motion_safety_repair"}` — remove reversal keys until within limit. Mutating. |
+| `delivery_manifest_pin` | `name` | `{"op":"delivery_manifest_pin"}` — pin current checksum + measured size as manifest. Mutating. |
+| `accessibility_repair_pass` | `profile` | `{"op":"accessibility_repair_pass"}` — alt generate + colour/contrast/motion repairs, gate after. Mutating. |
+| `delivery_repair_pass` | `profile` | `{"op":"delivery_repair_pass"}` — naming + accessibility repairs; budget/license/dependency reported, never silently repaired. Mutating. |
+
 **Agent collaboration round 2 (v6 slice 8, agent-native)**
 
 34 own-design ops (1158 → 1192). Round 1 gave agents a shared

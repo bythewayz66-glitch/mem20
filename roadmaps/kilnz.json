@@ -251,8 +251,8 @@
   },
   {
    "name": "v6 slice 10 \u2014 the last mile to 1,000",
-   "status": "planned",
-   "notes": "Gap audit against the count; fill only with ops that pass the quality test; if the honest number lands short of 1,000, report it short. The fence serves quality, not the reverse."
+   "status": "built_on_branch_kilnz_v6_slice10_lastmile",
+   "notes": "Gap audit: making judged everywhere, shipping nowhere. Delivery & accessibility family \u2014 platform budgets over a stated byte model, manifest checksum currency, licence/attribution obligations, filesystem-safe names, scale plausibility, alt-text coverage, colour-vision confusability, WCAG contrast, motion flash proxy; repairs with before/after numbers. 44 own-design ops, 1226->1270, AI-only 956->1000 of 1000 (tests/test_v6_delivery.py). Scene layout changed (delivery) - clean rebuild on deploy."
   }
  ],
  "created": "1789604765.3759632"

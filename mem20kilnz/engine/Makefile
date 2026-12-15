@@ -76,6 +76,7 @@ SRCS = \
   src/scene/water.cpp \
   src/scene/teamwork.cpp \
   src/scene/capstone.cpp \
+  src/scene/delivery.cpp \
   src/scene/agentops.cpp \
   src/scene/factory.cpp \
   src/scene/p8.cpp \

@@ -3256,6 +3256,101 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "delivery_accessibility_gate",
+   "goal": "declare a delivery profile, audit blockers, generate alt text, repair names, declare licence, pin manifest, gate the shipment",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Hero Part!",
+      "size": [
+       2,
+       2,
+       2
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "delivery_profile_declare",
+      "name": "phone",
+      "platform": "mobile",
+      "reference_height": 1.8
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "delivery_audit",
+      "profile": "phone"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "alt_text_generate_all"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "naming_repair"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "license_declare",
+      "license": "CC-BY-4.0",
+      "holder": "Jesse"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "delivery_budget_report",
+      "profile": "phone"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "accessibility_report",
+      "profile": "phone"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "delivery_manifest_pin",
+      "name": "ship-v1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "delivery_manifest_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "delivery_gate",
+      "profile": "phone"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

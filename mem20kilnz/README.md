@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **1226 ops** on the C++ kernel, with an automated drift guard
+- **1270 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,7 +42,7 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (956 of 1226 total after v6 slice 9, Dec 14, 2026). Version
+  (1000 of 1270 total after v6 slice 10, Dec 14, 2026 — the mark, reached by gap audit, not padding). Version
   **6.0.0** (Jesse, Dec 14, 2026): v5 complete, v6 is the run to
   1,000 across 10 planned slices (animation depth,
   environment/world, audio-reactive, destruction, vegetation,
@@ -720,6 +720,7 @@ not a roadmap.
   `performance_audit`/`performance_gate`/`performance_repair_pass`
   compose the judgement. 34 new own-design ops, 988 → 1022
   (AI-only 718 → 752 of 1,000). Evidence in `tests/test_v6_audio.py`.
+- **Delivery & accessibility (v6 slice 10, the last mile):** shipping judged, not just making. `delivery_profile_declare` sets platform budgets (mobile/web/desktop/ar_vr/print) over a stated byte model; manifest pins/checksums prove the package did not drift; licence/attribution obligations, filesystem-safe names and real-world scale plausibility are checked and repaired with numbers. Accessibility: alt text generated from measured node facts, colour-vision confusability under a stated deuteranopia simulation, WCAG material contrast, motion flash proxy. 44 new own-design ops, 1226 → 1270 (AI-only 956 → **1000 of 1,000**). Evidence in `tests/test_v6_delivery.py`.
 - **Quality capstone (v6 slice 9):** prove the model did not
   silently get worse. `golden_declare` pins measured whole-model
   metrics (counts, topology defects counted from face topology,

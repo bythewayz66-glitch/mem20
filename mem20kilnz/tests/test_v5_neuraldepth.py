@@ -99,9 +99,9 @@ def _brief(kiln):
 
 def test_op_surface_is_864(kiln):
     kiln.op({"op": "new"})
-    assert kiln.ping()["ops"] == 1226
+    assert kiln.ping()["ops"] == 1270
     names = kiln.op_names()
-    assert len(names) == 1226
+    assert len(names) == 1270
     for name in NEURAL_OPS:
         assert name in names
 

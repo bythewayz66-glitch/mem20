@@ -42,6 +42,7 @@
 #include "../scene/water.hpp"
 #include "../scene/teamwork.hpp"
 #include "../scene/capstone.hpp"
+#include "../scene/delivery.hpp"
 #include "../scene/agentops.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
@@ -400,6 +401,13 @@ OpResult from_architecture(const ArchitectureResult& r) {
     return out;
 }
 
+OpResult from_delivery(const DeliveryResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
 OpResult from_capstone(const CapstoneResult& r) {
     OpResult out;
     out.ok = r.ok;
@@ -2785,6 +2793,146 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "void_drain_hole" ||
         kind == "cam_repair_pass") {
         mutates = true;
+    }
+    // v6 slice 10 — delivery & accessibility.
+    if (        kind == "delivery_profile_list" ||
+        kind == "delivery_profile_inspect" ||
+        kind == "delivery_size_report" ||
+        kind == "delivery_budget_report" ||
+        kind == "delivery_platform_fit_report" ||
+        kind == "delivery_manifest_report" ||
+        kind == "delivery_dependency_report" ||
+        kind == "delivery_license_report" ||
+        kind == "delivery_attribution_report" ||
+        kind == "delivery_checksum_report" ||
+        kind == "delivery_readiness_report" ||
+        kind == "delivery_audit" ||
+        kind == "delivery_gate" ||
+        kind == "accessibility_report" ||
+        kind == "alt_text_coverage_report" ||
+        kind == "alt_text_inspect" ||
+        kind == "color_vision_report" ||
+        kind == "material_contrast_report" ||
+        kind == "motion_safety_report" ||
+        kind == "naming_convention_report" ||
+        kind == "name_charset_report" ||
+        kind == "scale_plausibility_report" ||
+        kind == "unit_consistency_report" ||
+        kind == "accessibility_gate") {
+        mutates = false;
+    } else if (        kind == "delivery_profile_declare" ||
+        kind == "delivery_profile_remove" ||
+        kind == "delivery_profile_copy" ||
+        kind == "delivery_budget_set" ||
+        kind == "delivery_platform_set" ||
+        kind == "license_declare" ||
+        kind == "attribution_add" ||
+        kind == "attribution_remove" ||
+        kind == "alt_text_set" ||
+        kind == "alt_text_clear" ||
+        kind == "alt_text_generate" ||
+        kind == "alt_text_generate_all" ||
+        kind == "naming_repair" ||
+        kind == "scale_normalize" ||
+        kind == "color_vision_repair" ||
+        kind == "material_contrast_repair" ||
+        kind == "motion_safety_repair" ||
+        kind == "delivery_manifest_pin" ||
+        kind == "accessibility_repair_pass" ||
+        kind == "delivery_repair_pass") {
+        mutates = true;
+    }
+    // v6 slice 10 — delivery & accessibility.
+    if (        kind == "delivery_profile_list" ||
+        kind == "delivery_profile_inspect" ||
+        kind == "delivery_size_report" ||
+        kind == "delivery_budget_report" ||
+        kind == "delivery_platform_fit_report" ||
+        kind == "delivery_manifest_report" ||
+        kind == "delivery_dependency_report" ||
+        kind == "delivery_license_report" ||
+        kind == "delivery_attribution_report" ||
+        kind == "delivery_checksum_report" ||
+        kind == "delivery_readiness_report" ||
+        kind == "delivery_audit" ||
+        kind == "delivery_gate" ||
+        kind == "accessibility_report" ||
+        kind == "alt_text_coverage_report" ||
+        kind == "alt_text_inspect" ||
+        kind == "color_vision_report" ||
+        kind == "material_contrast_report" ||
+        kind == "motion_safety_report" ||
+        kind == "naming_convention_report" ||
+        kind == "name_charset_report" ||
+        kind == "scale_plausibility_report" ||
+        kind == "unit_consistency_report" ||
+        kind == "accessibility_gate" ||
+        kind == "delivery_profile_declare" ||
+        kind == "delivery_profile_remove" ||
+        kind == "delivery_profile_copy" ||
+        kind == "delivery_budget_set" ||
+        kind == "delivery_platform_set" ||
+        kind == "license_declare" ||
+        kind == "attribution_add" ||
+        kind == "attribution_remove" ||
+        kind == "alt_text_set" ||
+        kind == "alt_text_clear" ||
+        kind == "alt_text_generate" ||
+        kind == "alt_text_generate_all" ||
+        kind == "naming_repair" ||
+        kind == "scale_normalize" ||
+        kind == "color_vision_repair" ||
+        kind == "material_contrast_repair" ||
+        kind == "motion_safety_repair" ||
+        kind == "delivery_manifest_pin" ||
+        kind == "accessibility_repair_pass" ||
+        kind == "delivery_repair_pass") {
+        DeliveryResult r;
+        if (kind == "delivery_profile_list") r = delivery_profile_list_op(s, op);
+        else if (kind == "delivery_profile_inspect") r = delivery_profile_inspect_op(s, op);
+        else if (kind == "delivery_size_report") r = delivery_size_report_op(s, op);
+        else if (kind == "delivery_budget_report") r = delivery_budget_report_op(s, op);
+        else if (kind == "delivery_platform_fit_report") r = delivery_platform_fit_report_op(s, op);
+        else if (kind == "delivery_manifest_report") r = delivery_manifest_report_op(s, op);
+        else if (kind == "delivery_dependency_report") r = delivery_dependency_report_op(s, op);
+        else if (kind == "delivery_license_report") r = delivery_license_report_op(s, op);
+        else if (kind == "delivery_attribution_report") r = delivery_attribution_report_op(s, op);
+        else if (kind == "delivery_checksum_report") r = delivery_checksum_report_op(s, op);
+        else if (kind == "delivery_readiness_report") r = delivery_readiness_report_op(s, op);
+        else if (kind == "delivery_audit") r = delivery_audit_op(s, op);
+        else if (kind == "delivery_gate") r = delivery_gate_op(s, op);
+        else if (kind == "accessibility_report") r = accessibility_report_op(s, op);
+        else if (kind == "alt_text_coverage_report") r = alt_text_coverage_report_op(s, op);
+        else if (kind == "alt_text_inspect") r = alt_text_inspect_op(s, op);
+        else if (kind == "color_vision_report") r = color_vision_report_op(s, op);
+        else if (kind == "material_contrast_report") r = material_contrast_report_op(s, op);
+        else if (kind == "motion_safety_report") r = motion_safety_report_op(s, op);
+        else if (kind == "naming_convention_report") r = naming_convention_report_op(s, op);
+        else if (kind == "name_charset_report") r = name_charset_report_op(s, op);
+        else if (kind == "scale_plausibility_report") r = scale_plausibility_report_op(s, op);
+        else if (kind == "unit_consistency_report") r = unit_consistency_report_op(s, op);
+        else if (kind == "accessibility_gate") r = accessibility_gate_op(s, op);
+        else if (kind == "delivery_profile_declare") r = delivery_profile_declare_op(s, op);
+        else if (kind == "delivery_profile_remove") r = delivery_profile_remove_op(s, op);
+        else if (kind == "delivery_profile_copy") r = delivery_profile_copy_op(s, op);
+        else if (kind == "delivery_budget_set") r = delivery_budget_set_op(s, op);
+        else if (kind == "delivery_platform_set") r = delivery_platform_set_op(s, op);
+        else if (kind == "license_declare") r = license_declare_op(s, op);
+        else if (kind == "attribution_add") r = attribution_add_op(s, op);
+        else if (kind == "attribution_remove") r = attribution_remove_op(s, op);
+        else if (kind == "alt_text_set") r = alt_text_set_op(s, op);
+        else if (kind == "alt_text_clear") r = alt_text_clear_op(s, op);
+        else if (kind == "alt_text_generate") r = alt_text_generate_op(s, op);
+        else if (kind == "alt_text_generate_all") r = alt_text_generate_all_op(s, op);
+        else if (kind == "naming_repair") r = naming_repair_op(s, op);
+        else if (kind == "scale_normalize") r = scale_normalize_op(s, op);
+        else if (kind == "color_vision_repair") r = color_vision_repair_op(s, op);
+        else if (kind == "material_contrast_repair") r = material_contrast_repair_op(s, op);
+        else if (kind == "motion_safety_repair") r = motion_safety_repair_op(s, op);
+        else if (kind == "delivery_manifest_pin") r = delivery_manifest_pin_op(s, op);
+        else if (kind == "accessibility_repair_pass") r = accessibility_repair_pass_op(s, op);
+        else if (kind == "delivery_repair_pass") r = delivery_repair_pass_op(s, op);
+        return from_delivery(r);
     }
     // v6 slice 9 — quality capstone.
     if (        kind == "golden_list" ||

@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **1124 ops** on the C++ kernel, with an automated drift guard
+- **1158 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,7 +42,7 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (854 of 1124 total after v6 slice 6, Dec 14, 2026). Version
+  (888 of 1158 total after v6 slice 7, Dec 14, 2026). Version
   **6.0.0** (Jesse, Dec 14, 2026): v5 complete, v6 is the run to
   1,000 across 10 planned slices (animation depth,
   environment/world, audio-reactive, destruction, vegetation,
@@ -720,6 +720,25 @@ not a roadmap.
   `performance_audit`/`performance_gate`/`performance_repair_pass`
   compose the judgement. 34 new own-design ops, 988 → 1022
   (AI-only 718 → 752 of 1,000). Evidence in `tests/test_v6_audio.py`.
+- **Water & fluids surface (v6 slice 7):** water judged with
+  numbers. `water_body_declare` binds a declared kind
+  (pond/lake/river/ocean/pool/waterfall/marsh — stated
+  wave/flow/foam/clarity/tide model) with extent, level and
+  target waterline; `water_surface_generate` builds a real
+  surface plane node at the mean level plus foam patch nodes
+  (no fluid simulation). `waterline_report` grades level
+  against target, `wave_spectrum_report` measures steepness
+  against the breaking threshold, `foam_coverage_report`
+  compares patch coverage with kind+steepness expectation,
+  `flow_field_report` measures divergence numerically from the
+  analytic field, `splash_report` grades ballistic droplet
+  arcs, `buoyancy_report` is Archimedes on declared density,
+  shoreline/clarity (Beer-Lambert)/tide/volume/ripple reports
+  state their models. Waterline/foam/flow repairs,
+  `water_calm` and `water_repair_pass` fix with before/after
+  numbers; `water_audit`/`water_gate` compose the judgement.
+  34 new own-design ops, 1124 → 1158 (AI-only 854 → 888 of
+  1,000). Evidence in `tests/test_v6_water.py`.
 - **Architecture & hard-surface (v6 slice 6):** buildings judged
   against intent. `building_declare` binds a declared style
   (cottage/townhouse/warehouse/workshop/office_block/barn —

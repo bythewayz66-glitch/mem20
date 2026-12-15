@@ -23,7 +23,7 @@ use warnings;
 our $VERSION = '0.3.0';
 
 # The surface this SDK release was generated against.
-our $TOOL_COUNT   = 598;
+our $TOOL_COUNT   = 599;
 our $DOMAIN_COUNT = 147;
 
 # Every tool name the server advertises, sorted. Sorted so a diff of this file
@@ -112,11 +112,11 @@ our @TOOL_NAMES = qw(
     kilnz_deform kilnz_destruction kilnz_detail kilnz_gate kilnz_groom
     kilnz_ground kilnz_intent kilnz_lineage kilnz_motion kilnz_neural
     kilnz_stage kilnz_status kilnz_transmission kilnz_uvflow kilnz_vegetation
-    kilnz_world lattice_emit lattice_recall lattice_report lattice_search
-    lattice_verify least_to_most lie_acknowledge_cue lie_dual_acknowledge
-    lie_feed_audio lie_feed_transcript lie_get_cues lie_list_sessions
-    lie_seal_session lie_set_baseline lie_start_session lie_status
-    mem20_patricia_status mem20assistz_doctor mem20assistz_status
+    kilnz_water kilnz_world lattice_emit lattice_recall lattice_report
+    lattice_search lattice_verify least_to_most lie_acknowledge_cue
+    lie_dual_acknowledge lie_feed_audio lie_feed_transcript lie_get_cues
+    lie_list_sessions lie_seal_session lie_set_baseline lie_start_session
+    lie_status mem20_patricia_status mem20assistz_doctor mem20assistz_status
     mem20schoolz_create_course mem20schoolz_create_exam
     mem20schoolz_create_learning_path mem20schoolz_doctor
     mem20schoolz_evaluate_task mem20schoolz_get_lesson
@@ -501,6 +501,7 @@ our %TOOL_DOMAIN = (
     'kilnz_transmission'                         => 'kilnz',
     'kilnz_uvflow'                               => 'kilnz',
     'kilnz_vegetation'                           => 'kilnz',
+    'kilnz_water'                                => 'kilnz',
     'kilnz_world'                                => 'kilnz',
     'lattice_emit'                               => 'lattice',
     'lattice_recall'                             => 'lattice',
@@ -907,7 +908,7 @@ Mem20::Surface - the mem20 tool surface this SDK was generated against
 
 B<Generated file.> Do not edit by hand; run C<perl xt/gen-surface.pl>.
 
-Holds the full tool-name list (598 names) and the tool-to-domain map
+Holds the full tool-name list (599 names) and the tool-to-domain map
 (147 domains) that C<Mem20::Client/verify_surface> compares a live
 C<tools/list> against. A count alone cannot say I<which> tool moved; this
 module can.

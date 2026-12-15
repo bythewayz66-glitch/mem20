@@ -8844,8 +8844,10 @@ Retrospective in `CHANGELOG.md` (6.0.0 entry).
 - [ ] **v6 slice 6 — architecture & hard-surface:** building
   generation from intent, measured proportions,
   interior/exterior consistency, modular kit verification.
-- [ ] **v6 slice 7 — water & fluids surface:** waterline, foam,
+- [x] **v6 slice 7 — water & fluids surface:** waterline, foam,
   flow fields, splash measurement; analytic models, named limits.
+  Built on branch `kilnz-v6-slice7-water`; evidence in the v6
+  slice 7 section below.
 - [ ] **v6 slice 8 — agent collaboration round 2:** task
   decomposition, work claiming, inter-agent review gates,
   consensus measurement.
@@ -9348,3 +9350,81 @@ Retrospective in `CHANGELOG.md` (6.0.0 entry).
   (598 names, --check OK), finance model re-run (ledger
   appended), pricing audit PASS, surface --check-docs OK.
   Opset `1:1124:fnv1a:e7570f1e0fec1b6d`.
+
+## v6 slice 7 — water & fluids surface (Dec 14, 2026)
+
+- [x] **Water judged with numbers**: 34 own-design ops,
+  1124 → 1158, AI-only 854 → 888 of 1,000. World moisture/
+  erosion (v6 slice 2) judged the landscape and cloth (v5
+  slice 15) judged soft bodies; nothing judged the water
+  itself. Declared water bodies are scene state
+  (`water_bodies`, serialized; Scene layout changed — clean
+  rebuild on deploy). MCP entry `kilnz_water`; usage workflow
+  `water_surface_gate`.
+- [x] **Kind model honesty**: pond/lake/river/ocean/pool/
+  waterfall/marsh with stated typical wave amplitude/
+  wavelength, flow speed, foam base, clarity and tide range —
+  a declared model, named in every report, not hydrology.
+  Unknown kinds and wave presets refuse by name.
+- [x] **Generation**: `water_surface_generate` builds a real
+  surface plane node at the mean level plus seeded foam patch
+  nodes at expected coverage. The surface is flat — no
+  displaced wave mesh, no fluid simulation anywhere in the
+  family.
+- [x] **Judgement reports**: `waterline_report` (level vs
+  target, crest/trough, freeboard), `wave_spectrum_report`
+  (steepness vs the 0.07 amplitude/wavelength breaking
+  threshold, deep-water celerity/period), `foam_coverage_report`
+  (patch coverage vs kind+steepness expectation),
+  `flow_field_report` (divergence measured numerically from
+  the analytic field on a 9x9 grid), `current_report`
+  (transit/discharge proxy), `splash_report` (ballistic apex/
+  range, plausibility), `buoyancy_report` (Archimedes draft/
+  freeboard), `waterline_contact_report`, `shoreline_report`,
+  `water_clarity_report` (Beer-Lambert visibility),
+  `tide_report` (high tide vs bank), `water_volume_report`,
+  `ripple_report` (exp decay).
+- [x] **Repairs with before/after**: `waterline_repair`,
+  `foam_repair`, `flow_repair` (removes divergence source,
+  restores missing kind current), `water_calm` (amplitude
+  under breaking steepness, foam rebuilt), `water_repair_pass`,
+  `water_audit`/`water_gate`.
+- [x] **Acceptance** (`tests/test_v6_water.py`, 8 tests):
+  lake 20x14 generates 1 surface node + 11 foam patches at
+  coverage **0.0309** vs 0.03 expected, steepness **0.0133**,
+  divergence ~0, gate passes score **1.0**. Planted level
+  +0.6 named `waterline_off_target`, repaired offset
+  **0.6 → 0**. Storm preset steepness **0.08** breaking,
+  audit names `breaking_waves_unfoamed` + `foam_coverage_off`;
+  calm to **0.04**, gate passes. Planted flow divergence 2.0
+  measured **0.2429** numerically, repaired to **0.0**. River
+  with flow 0 named `current_missing_for_kind`, restored to
+  **0.8**. Tide amp 2.0 overtops the bank, named, repair pass
+  clamps and gates clean. Splash speed 4 vertical apex
+  **0.8155** (= v²/2g); buoyancy density 600 height 2 draft
+  **1.2**, freeboard **0.8**. Unknown kind/preset/body refuse
+  by name.
+- Honest limits: kind constants are a stated model, not
+  hydrology; surface is a flat plane at mean level, waves are
+  a steepness number not geometry; foam patches are flattened
+  spheres at seeded positions, coverage is patch-area/extent;
+  flow is an analytic field with bank-ease shear, no pressure
+  solve; splash droplets are ballistic points with an apex
+  marker node, no droplet mesh; buoyancy is a box floater on
+  declared density; clarity is Beer-Lambert with k from a
+  declared clarity scalar; shoreline is the rectangular
+  extent perimeter; tide is a sine on declared amplitude/phase.
+  Verified Dec 14, 2026: clean rebuild 0 warnings (make -j2,
+  TMPDIR overlay; storm multiplier raised 5→6 after acceptance
+  showed lake storm steepness 0.0667 under the 0.07 breaking
+  threshold), op sync green at 1158, vision gates green (V1
+  no-verb 42), doc sync green (888/1158, features.json
+  classifies exactly the 34 new ops AI-only, none flipped),
+  P16 PASS 8/8, usage 272 steps 0 failures, full pytest
+  **1709 passed, 8 skipped**. Surface regen in the same change:
+  surface_manifest --write 599/147, every current pin updated,
+  Perl SDK regenerated (599 names, --check OK), finance model
+  re-run (ledger appended; retired-mention counts 368/128 →
+  370/130 updated in pricing audit + docs), pricing audit
+  PASS, surface --check-docs OK.
+  Opset `1:1158:fnv1a:88ba6190119c716e`.

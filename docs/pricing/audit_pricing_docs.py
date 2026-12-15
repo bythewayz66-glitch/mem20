@@ -64,12 +64,12 @@ REQUIRED = [
     ("drift_scale",      "0.56 accounts"),
     ("drift_enterprise", "0.23 accounts"),
     ("leverage",         "18×"),
-    ("surface_tools",    "598"),
+    ("surface_tools",    "599"),
     ("surface_domains",  "147"),
-    ("surface_sites",    "598"),
+    ("surface_sites",    "599"),
     ("surface_groups",   "143"),
-    ("stale_total",      "368"),
-    ("stale_marked",     "128"),
+    ("stale_total",      "370"),
+    ("stale_marked",     "130"),
     ("stale_live",       "240"),
     ("stale_docs",       "77"),
     ("band_20",          "$11,200"),
@@ -247,11 +247,11 @@ def main() -> int:
     # ---------------------------------------------------------- C. identity
     print("\n== C. IDENTITY - the docs must not contradict the model's core claim ==")
     for rel, text in texts.items():
-        if "598 tools / 147 domains" not in text and "598/147" not in text:
-            failures.append(f"{rel} does not state the live surface 598/147")
+        if "599 tools / 147 domains" not in text and "599/147" not in text:
+            failures.append(f"{rel} does not state the live surface 599/147")
         if "$14,000" not in text:
             failures.append(f"{rel} does not state the $14,000 house ACV")
-    print("  both docs state 598/147 and $14,000")
+    print("  both docs state 599/147 and $14,000")
 
     if failures:
         print("\nAUDIT FAIL")
@@ -260,7 +260,7 @@ def main() -> int:
         return 1
 
     print("\nAUDIT PASS - every quoted figure is emitted by the model, no doc states a")
-    print("retired surface in the present tense, and both docs carry 598/147 and $14,000.")
+    print("retired surface in the present tense, and both docs carry 599/147 and $14,000.")
     return 0
 
 

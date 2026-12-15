@@ -1,5 +1,25 @@
 # Kilnz changelog
 
+## Unreleased — v6 slice 7 water & fluids surface (Dec 14, 2026)
+
+34 own-design ops, 1124 → 1158, AI-only 854 → 888 of 1,000.
+Water judged with numbers: declared kinds
+(pond/lake/river/ocean/pool/waterfall/marsh, stated
+wave/flow/foam/clarity/tide model) generated into a real
+surface plane node plus foam patch nodes (flat plane at mean
+level, no fluid simulation); waterline vs target, wave
+steepness vs breaking threshold, foam coverage vs expectation,
+flow divergence measured from the analytic field, current,
+splash ballistics, buoyancy, shoreline, clarity, tide vs bank,
+volume and ripples measured; waterline/foam/flow repairs,
+water_calm and repair pass with before/after numbers,
+audit/gate. Acceptance: lake foam coverage 0.0309 vs 0.03
+expected, gate clean; planted waterline +0.6 named and
+repaired to 0; storm steepness 0.08 breaking and unfoamed,
+calmed to 0.04; planted flow divergence measured 0.2429,
+repaired to 0.0; river current restored 0 → 0.8; tide overtop
+named and clamped; splash apex 0.8155 = v²/2g.
+
 ## Unreleased — v6 slice 6 architecture & hard-surface (Dec 14, 2026)
 
 34 own-design ops, 1090 → 1124, AI-only 820 → 854 of 1,000.

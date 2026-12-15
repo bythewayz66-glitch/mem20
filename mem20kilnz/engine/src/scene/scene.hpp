@@ -27,6 +27,7 @@
 #include "destruction.hpp"
 #include "vegetation.hpp"
 #include "architecture.hpp"
+#include "water.hpp"
 
 #include <nlohmann/json.hpp>
 #include <string>
@@ -772,6 +773,11 @@ struct Scene {
     /// rooms, openings and modular-kit pieces. Serialized in
     /// scene JSON like the other family states.
     std::vector<ArchBuilding> architecture_buildings;
+
+    /// Declared water bodies (v6 slice 7): kind, level, wave/
+    /// flow/tide parameters, splashes and ripples. Serialized
+    /// in scene JSON like the other family states.
+    std::vector<WaterBody> water_bodies;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

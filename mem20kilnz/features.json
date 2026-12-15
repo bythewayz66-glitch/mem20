@@ -3,9 +3,9 @@
  "audience": "agents only",
  "generated_by": "tools/gen_machine_docs.py",
  "version": "6.0.0",
- "op_count": 1124,
- "ai_only_measured_count": 854,
- "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954, plus v6 slice 2 environment & world building (+34) = 718/988, plus v6 slice 3 audio-reactive & performance (+34) = 752/1022, plus v6 slice 4 destruction & dynamics quality (+34) = 786/1056, plus v6 slice 5 vegetation & organic growth (+34) = 820/1090, plus v6 slice 6 architecture & hard-surface (+34) = 854/1124; per-op table not in repo",
+ "op_count": 1158,
+ "ai_only_measured_count": 888,
+ "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954, plus v6 slice 2 environment & world building (+34) = 718/988, plus v6 slice 3 audio-reactive & performance (+34) = 752/1022, plus v6 slice 4 destruction & dynamics quality (+34) = 786/1056, plus v6 slice 5 vegetation & organic growth (+34) = 820/1090, plus v6 slice 6 architecture & hard-surface (+34) = 854/1124, plus v6 slice 7 water & fluids surface (+34) = 888/1158; per-op table not in repo",
  "ai_only_north_star": 1000,
  "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
  "ops": [
@@ -10540,6 +10540,320 @@
    "family": "Audio-reactive & performance (v6 slice 3, agent-native)",
    "dsl_verb": "performance_repair_pass",
    "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "water_body_list",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "water_body_list",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "water_body_inspect",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "water_body_inspect",
+   "parameters": [
+    "water"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "waterline_report",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "waterline_report",
+   "parameters": [
+    "water"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "water_surface_report",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "water_surface_report",
+   "parameters": [
+    "water"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "wave_spectrum_report",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "wave_spectrum_report",
+   "parameters": [
+    "water"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "foam_coverage_report",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "foam_coverage_report",
+   "parameters": [
+    "water"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "flow_field_report",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "flow_field_report",
+   "parameters": [
+    "water"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "current_report",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "current_report",
+   "parameters": [
+    "water"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "splash_report",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "splash_report",
+   "parameters": [
+    "water"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "buoyancy_report",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "buoyancy_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "waterline_contact_report",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "waterline_contact_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "shoreline_report",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "shoreline_report",
+   "parameters": [
+    "water"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "water_clarity_report",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "water_clarity_report",
+   "parameters": [
+    "water"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "tide_report",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "tide_report",
+   "parameters": [
+    "water"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "water_volume_report",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "water_volume_report",
+   "parameters": [
+    "water"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ripple_report",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "ripple_report",
+   "parameters": [
+    "water"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "water_audit",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "water_audit",
+   "parameters": [
+    "water"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "water_gate",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "water_gate",
+   "parameters": [
+    "water"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "water_body_declare",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "water_body_declare",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "water_body_remove",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "water_body_remove",
+   "parameters": [
+    "water"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "water_body_copy",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "water_body_copy",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "water_surface_generate",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "water_surface_generate",
+   "parameters": [
+    "water"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "water_level_set",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "water_level_set",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "wave_preset_apply",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "wave_preset_apply",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "flow_field_set",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "flow_field_set",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "foam_apply",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "foam_apply",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "splash_emit",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "splash_emit",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "ripple_emit",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "ripple_emit",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "tide_set",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "tide_set",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "waterline_repair",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "waterline_repair",
+   "parameters": [
+    "water"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "foam_repair",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "foam_repair",
+   "parameters": [
+    "water"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "flow_repair",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "flow_repair",
+   "parameters": [
+    "water"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "water_calm",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "water_calm",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "water_repair_pass",
+   "family": "Water & fluids surface (v6 slice 7, agent-native)",
+   "dsl_verb": "water_repair_pass",
+   "parameters": [
+    "water"
+   ],
    "ai_only_family_classification": true,
    "documented_in_rpc_table": true
   },

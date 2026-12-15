@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **1124 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **1158 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -419,6 +419,21 @@ check/gate/repair triads for rigging/animation/material/physics/
 sequencer. 31 new own-design ops; 562 → 593, AI-only 292 → 323,
 V1 no-verb count stays 42. Measured in `tests/test_v5_protocol.py`.
 See the v5 slice 3 section in `TODO.md`.
+
+Water & fluids surface (v6 slice 7): declared water bodies
+(pond/lake/river/ocean/pool/waterfall/marsh, stated
+wave/flow/foam/clarity/tide model) generated into a real
+surface plane node plus foam patch nodes; waterline, wave
+steepness vs breaking threshold, foam coverage vs expectation,
+flow divergence measured from the analytic field, current,
+splash ballistics, buoyancy, shoreline, clarity, tide vs bank,
+volume and ripples measured, waterline/foam/flow repairs,
+water_calm and repair pass with before/after numbers,
+audit/gate. Analytic models only, no fluid simulation. 34 new
+own-design ops; 1124 → 1158, AI-only 854 → 888, V1 no-verb
+count stays 42. Scene layout changed (`water_bodies`) — clean
+rebuild on deploy. Measured in `tests/test_v6_water.py`. See
+the v6 slice 7 section in `TODO.md`.
 
 Architecture & hard-surface (v6 slice 6): declared buildings
 (cottage/townhouse/warehouse/workshop/office_block/barn, stated

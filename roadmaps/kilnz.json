@@ -236,8 +236,8 @@
   },
   {
    "name": "v6 slice 7 \u2014 water & fluids surface",
-   "status": "planned",
-   "notes": "Waterline, foam, flow fields, splash measurement; honest analytic models, named limits."
+   "status": "built_on_branch_kilnz_v6_slice7_water",
+   "notes": "Water judged with numbers: declared kinds (pond/lake/river/ocean/pool/waterfall/marsh, stated wave/flow/foam/clarity/tide model) generated into a real surface plane node plus foam patch nodes; waterline vs target, wave steepness vs breaking threshold, foam coverage vs expectation, flow divergence measured from the analytic field, current, splash ballistics, buoyancy, shoreline, clarity, tide vs bank, volume and ripples measured; waterline/foam/flow repairs, water_calm and repair pass with before/after numbers, audit/gate. Analytic models only, no fluid simulation. 34 own-design ops, 1124->1158, AI-only 854->888 of 1000 (tests/test_v6_water.py). Scene layout changed (water_bodies) - clean rebuild on deploy."
   },
   {
    "name": "v6 slice 8 \u2014 agent collaboration round 2",

@@ -1405,6 +1405,58 @@ model, not a perception claim.
 | `reaction_add` | `track, clip, target, latency_frames, amount` | `{"op":"reaction_add"}` — reaction accent + settle keys after each cue. Mutating. |
 | `performance_repair_pass` | `track, clip, target` | `{"op":"performance_repair_pass"}` — lip-sync + beat-snap + symmetry + blend repairs; audit before/after, refusals named. Mutating. |
 
+**Water & fluids surface (v6 slice 7, agent-native)**
+
+34 own-design ops (1124 → 1158). World moisture/erosion judged
+the landscape and cloth judged soft bodies; nothing judged the
+water itself. Declared water bodies are scene state
+(`water_bodies`, serialized; Scene layout changed — clean
+rebuild on deploy) with a stated kind model
+(pond/lake/river/ocean/pool/waterfall/marsh: typical wave
+amplitude/wavelength, flow, foam base, clarity, tide range).
+Generation builds a real surface plane node at the mean level
+plus foam patch nodes; there is no fluid simulation — waves are
+a steepness model, flow an analytic field, splash droplets
+ballistic points, buoyancy Archimedes on declared density,
+clarity Beer-Lambert attenuation.
+
+| op | arguments | example |
+|---|---|---|
+| `water_body_list` | `` | `{"op":"water_body_list"}` — declared water bodies census with kind names. Read-only. |
+| `water_body_inspect` | `water` | `{"op":"water_body_inspect"}` — summary, wave/flow/tide parameters, model note. Read-only. |
+| `waterline_report` | `water` | `{"op":"waterline_report"}` — level vs target waterline, crest/trough, freeboard to bank. Read-only. |
+| `water_surface_report` | `water` | `{"op":"water_surface_report"}` — area, generated surface nodes, rms height, roughness=steepness. Read-only. |
+| `wave_spectrum_report` | `water` | `{"op":"wave_spectrum_report"}` — amplitude/wavelength/steepness vs breaking threshold, deep-water celerity/period. Read-only. |
+| `foam_coverage_report` | `water` | `{"op":"foam_coverage_report"}` — patch coverage vs kind+steepness expectation, error named. Read-only. |
+| `flow_field_report` | `water` | `{"op":"flow_field_report"}` — analytic field sampled 9x9, divergence by central differences. Read-only. |
+| `current_report` | `water` | `{"op":"current_report"}` — flow speed vs kind typical, transit time, discharge proxy. Read-only. |
+| `splash_report` | `water` | `{"op":"splash_report"}` — ballistic droplet apex/range/flight time, plausibility per event. Read-only. |
+| `buoyancy_report` | `water, density?, height?` | `{"op":"buoyancy_report"}` — Archimedes draft/freeboard for a declared-density box floater. Read-only. |
+| `waterline_contact_report` | `water, object_y?, object_height?` | `{"op":"waterline_contact_report"}` — submerged fraction and wet band for an object at the waterline. Read-only. |
+| `shoreline_report` | `water` | `{"op":"shoreline_report"}` — perimeter, perimeter/area, foam edge length, freeboard. Read-only. |
+| `water_clarity_report` | `water` | `{"op":"water_clarity_report"}` — Beer-Lambert attenuation, visibility depth, bottom visible. Read-only. |
+| `tide_report` | `water` | `{"op":"tide_report"}` — level now/high/low vs bank height, overtop named. Read-only. |
+| `water_volume_report` | `water` | `{"op":"water_volume_report"}` — extent area x declared mean depth, mass proxy. Read-only. |
+| `ripple_report` | `water` | `{"op":"ripple_report"}` — ripple rings with exp-decayed amplitude, visibility. Read-only. |
+| `water_audit` | `water` | `{"op":"water_audit"}` — issue list: not generated, waterline off, unfoamed breaking, foam off, divergent flow, missing current, tide overtop, implausible splash. Read-only. |
+| `water_gate` | `water` | `{"op":"water_gate"}` — pass/fail on audit issues with score. Read-only. |
+| `water_body_declare` | `name, kind?, position?, width?, depth?, level?, target_level?, bank_height?, water_depth?, wave_amp?, wave_length?, flow_speed?, flow_divergence?, foam_target?, clarity?, tide_amp?, seed?` | `{"op":"water_body_declare"}` — declare water body; unknown kind refuses by name. Mutating. |
+| `water_body_remove` | `water` | `{"op":"water_body_remove"}` — remove body and all its nodes. Mutating. |
+| `water_body_copy` | `water, new_name?, position?` | `{"op":"water_body_copy"}` — copy declared state (geometry regenerated on demand). Mutating. |
+| `water_surface_generate` | `water` | `{"op":"water_surface_generate"}` — build surface plane node + foam patches at expected coverage. Mutating. |
+| `water_level_set` | `water, level, target_level?` | `{"op":"water_level_set"}` — set mean level; surface/foam nodes follow; offset reported. Mutating. |
+| `wave_preset_apply` | `water, preset, wave_dir_deg?` | `{"op":"wave_preset_apply"}` — calm/chop/swell/storm amplitude from kind model; steepness before/after. Mutating. |
+| `flow_field_set` | `water, flow_speed?, flow_dir_deg?, flow_divergence?` | `{"op":"flow_field_set"}` — set current; measured divergence before/after. Mutating. |
+| `foam_apply` | `water, foam_target?` | `{"op":"foam_apply"}` — rebuild foam patches to expected/target coverage. Mutating. |
+| `splash_emit` | `water, splash?, x?, z?, speed?, angle_deg?, droplets?` | `{"op":"splash_emit"}` — declare ballistic splash event + apex marker node. Mutating. |
+| `ripple_emit` | `water, ripple?, x?, z?, amplitude?, radius?` | `{"op":"ripple_emit"}` — declare ripple ring node with decayed amplitude. Mutating. |
+| `tide_set` | `water, tide_amp?, tide_phase?` | `{"op":"tide_set"}` — set tide; level now/high and overtop reported. Mutating. |
+| `waterline_repair` | `water` | `{"op":"waterline_repair"}` — level back to target; offset before/after. Mutating. |
+| `foam_repair` | `water` | `{"op":"foam_repair"}` — foam patches rebuilt to expectation; coverage before/after. Mutating. |
+| `flow_repair` | `water` | `{"op":"flow_repair"}` — remove divergence source, restore missing kind current; divergence before/after. Mutating. |
+| `water_calm` | `water, target_steepness?` | `{"op":"water_calm"}` — reduce amplitude under breaking steepness, foam rebuilt. Mutating. |
+| `water_repair_pass` | `water` | `{"op":"water_repair_pass"}` — generate + waterline + flow + calm + tide clamp + foam; audit before/after. Mutating. |
+
 **Architecture & hard-surface (v6 slice 6, agent-native)**
 
 34 own-design ops (1090 → 1124). World scatter judged the

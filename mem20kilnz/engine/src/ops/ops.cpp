@@ -39,6 +39,7 @@
 #include "../scene/destruction.hpp"
 #include "../scene/vegetation.hpp"
 #include "../scene/architecture.hpp"
+#include "../scene/water.hpp"
 #include "../scene/agentops.hpp"
 #include "../scene/factory.hpp"
 #include "../scene/verify.hpp"
@@ -390,6 +391,14 @@ OpResult from_vegetation(const VegetationResult& r) {
 }
 
 OpResult from_architecture(const ArchitectureResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_water(const WaterResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -2759,6 +2768,44 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "cam_repair_pass") {
         mutates = true;
     }
+    // v6 slice 7 — water & fluids surface.
+    if (        kind == "water_body_list" ||
+        kind == "water_body_inspect" ||
+        kind == "waterline_report" ||
+        kind == "water_surface_report" ||
+        kind == "wave_spectrum_report" ||
+        kind == "foam_coverage_report" ||
+        kind == "flow_field_report" ||
+        kind == "current_report" ||
+        kind == "splash_report" ||
+        kind == "buoyancy_report" ||
+        kind == "waterline_contact_report" ||
+        kind == "shoreline_report" ||
+        kind == "water_clarity_report" ||
+        kind == "tide_report" ||
+        kind == "water_volume_report" ||
+        kind == "ripple_report" ||
+        kind == "water_audit" ||
+        kind == "water_gate") {
+        mutates = false;
+    } else if (        kind == "water_body_declare" ||
+        kind == "water_body_remove" ||
+        kind == "water_body_copy" ||
+        kind == "water_surface_generate" ||
+        kind == "water_level_set" ||
+        kind == "wave_preset_apply" ||
+        kind == "flow_field_set" ||
+        kind == "foam_apply" ||
+        kind == "splash_emit" ||
+        kind == "ripple_emit" ||
+        kind == "tide_set" ||
+        kind == "waterline_repair" ||
+        kind == "foam_repair" ||
+        kind == "flow_repair" ||
+        kind == "water_calm" ||
+        kind == "water_repair_pass") {
+        mutates = true;
+    }
     // v6 slice 6 — architecture & hard-surface.
     if (        kind == "building_list" ||
         kind == "building_inspect" ||
@@ -2796,6 +2843,78 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "building_rescale" ||
         kind == "building_repair_pass") {
         mutates = true;
+    }
+    // v6 slice 7 — water & fluids surface.
+    if (        kind == "water_body_list" ||
+        kind == "water_body_inspect" ||
+        kind == "waterline_report" ||
+        kind == "water_surface_report" ||
+        kind == "wave_spectrum_report" ||
+        kind == "foam_coverage_report" ||
+        kind == "flow_field_report" ||
+        kind == "current_report" ||
+        kind == "splash_report" ||
+        kind == "buoyancy_report" ||
+        kind == "waterline_contact_report" ||
+        kind == "shoreline_report" ||
+        kind == "water_clarity_report" ||
+        kind == "tide_report" ||
+        kind == "water_volume_report" ||
+        kind == "ripple_report" ||
+        kind == "water_audit" ||
+        kind == "water_gate" ||
+        kind == "water_body_declare" ||
+        kind == "water_body_remove" ||
+        kind == "water_body_copy" ||
+        kind == "water_surface_generate" ||
+        kind == "water_level_set" ||
+        kind == "wave_preset_apply" ||
+        kind == "flow_field_set" ||
+        kind == "foam_apply" ||
+        kind == "splash_emit" ||
+        kind == "ripple_emit" ||
+        kind == "tide_set" ||
+        kind == "waterline_repair" ||
+        kind == "foam_repair" ||
+        kind == "flow_repair" ||
+        kind == "water_calm" ||
+        kind == "water_repair_pass") {
+        WaterResult r;
+        if (kind == "water_body_list") r = water_body_list_op(s, op);
+        else if (kind == "water_body_inspect") r = water_body_inspect_op(s, op);
+        else if (kind == "waterline_report") r = waterline_report_op(s, op);
+        else if (kind == "water_surface_report") r = water_surface_report_op(s, op);
+        else if (kind == "wave_spectrum_report") r = wave_spectrum_report_op(s, op);
+        else if (kind == "foam_coverage_report") r = foam_coverage_report_op(s, op);
+        else if (kind == "flow_field_report") r = flow_field_report_op(s, op);
+        else if (kind == "current_report") r = current_report_op(s, op);
+        else if (kind == "splash_report") r = splash_report_op(s, op);
+        else if (kind == "buoyancy_report") r = buoyancy_report_op(s, op);
+        else if (kind == "waterline_contact_report") r = waterline_contact_report_op(s, op);
+        else if (kind == "shoreline_report") r = shoreline_report_op(s, op);
+        else if (kind == "water_clarity_report") r = water_clarity_report_op(s, op);
+        else if (kind == "tide_report") r = tide_report_op(s, op);
+        else if (kind == "water_volume_report") r = water_volume_report_op(s, op);
+        else if (kind == "ripple_report") r = ripple_report_op(s, op);
+        else if (kind == "water_audit") r = water_audit_op(s, op);
+        else if (kind == "water_gate") r = water_gate_op(s, op);
+        else if (kind == "water_body_declare") r = water_body_declare_op(s, op);
+        else if (kind == "water_body_remove") r = water_body_remove_op(s, op);
+        else if (kind == "water_body_copy") r = water_body_copy_op(s, op);
+        else if (kind == "water_surface_generate") r = water_surface_generate_op(s, op);
+        else if (kind == "water_level_set") r = water_level_set_op(s, op);
+        else if (kind == "wave_preset_apply") r = wave_preset_apply_op(s, op);
+        else if (kind == "flow_field_set") r = flow_field_set_op(s, op);
+        else if (kind == "foam_apply") r = foam_apply_op(s, op);
+        else if (kind == "splash_emit") r = splash_emit_op(s, op);
+        else if (kind == "ripple_emit") r = ripple_emit_op(s, op);
+        else if (kind == "tide_set") r = tide_set_op(s, op);
+        else if (kind == "waterline_repair") r = waterline_repair_op(s, op);
+        else if (kind == "foam_repair") r = foam_repair_op(s, op);
+        else if (kind == "flow_repair") r = flow_repair_op(s, op);
+        else if (kind == "water_calm") r = water_calm_op(s, op);
+        else if (kind == "water_repair_pass") r = water_repair_pass_op(s, op);
+        return from_water(r);
     }
     // v6 slice 6 — architecture & hard-surface.
     if (        kind == "building_list" ||

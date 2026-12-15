@@ -268,6 +268,7 @@ Each op is an object with field "op". Supported ops:
 - Manufacture / CAM (v5 slice 11): printer profiles (fdm_0.4/fdm_0.6/fdm_0.25/resin, unit_mm converts scene units) drive printability_report/printability_gate (manifold, wall distribution, overhang, voids, min feature, bed fit per part, defects named), overhang_report/wall_thickness_report/void_report/min_feature_report/bed_fit_report measure each failure mode; print_orient_search scores the 24 axis rotations by a stated formula, print_orient_apply/print_lay_flat place the part on the bed; support_plan/support_generate/support_remove plan and build real support columns with removal risk; slice_layer_report/slice_preview measure layer cross-sections as data, bridge_report names unsupported spans; tolerance_fit measures mating-part clearance with interpenetration depth, tolerance_repair scales the adjustable part and re-measures; material_estimate/print_time_estimate/print_compare state their model; wall_thicken/print_split/print_scale_to_fit/part_nest/void_drain_hole/cam_repair_pass repair with before/after numbers. A model that cannot be printed is not finished.
 - Interop verification + scene/lighting (v5 slice 12): interop_roundtrip exports the live scene (glb/fbx/obj), re-imports through the real importer and diffs semantically — every loss named per field, unnamed loss is the failure bar; interop_loss_report compares all three formats and recommends one; engine_profile_list/engine_profile_check grade against godot/blender/unreal constraints before export, interop_prepare fixes duplicate names and out-of-range material values, interop_bake_detail bakes detail fields to textures so they survive; scene_composition_report/focal_hierarchy_report/sight_line_report/scale_consistency_report measure balance, focal weight, occlusion and scale outliers from camera projection; lighting_coverage_report/lighting_contrast_report/lighting_shadow_report/lighting_score sample surface irradiance with the model stated, lighting_three_point/lighting_design_pass/lighting_balance build and tune rigs with before/after score; camera_framing_check/shot_list_check grade thirds/headroom/subject size per shot with violations named, framing_suggest/camera_frame_subject/shot_list_apply place cameras by solved distance; composition_arrange/focal_emphasize repair balance and hierarchy; scene_audit/scene_gate/scene_repair_pass compose the whole check. Prove it survives the other engine before you ship it.
 - Audio-reactive & performance (v6 slice 3): audio_track_declare stores declared phoneme/beat/envelope/dialogue tracks as scene data (the engine never transcribes speech); audio_wav_analyze parses a real WAV (PCM/float) into a measured RMS envelope + onset beat track, other formats refuse by name. viseme_preset_apply creates 14 viseme shape keys, lip_sync_bake keys morph weights from phoneme timing with coarticulation, lip_sync_report/lip_sync_offset_report measure aperture MAE/correlation and frame offset against the phoneme track, lip_sync_repair shifts the mouth into sync. beat_alignment_report names off-beat accent keys, beat_snap_repair snaps them, beat_accent_add keys accents on the beat. expression_preset_apply (joy/sad/anger/fear/surprise/disgust/neutral, paired _L/_R), expression_asymmetry_report/expression_readability_report/expression_combination_report grade symmetry, declared-prototype readability and conflicting blends; symmetry/blend repairs fix with before/after. performance_timing_report/dialogue_overlap_report/reaction_timing_report measure cue gaps, overlaps, holds and reaction latency; envelope_drive_bake/envelope_correlation_report drive and grade amplitude-mapped motion; performance_audit/performance_gate/performance_repair_pass compose the judgement. Performance judged against the sound.
+- Water & fluids surface (v6 slice 7): water_body_declare binds a declared kind (pond/lake/river/ocean/pool/waterfall/marsh, stated wave/flow/foam/clarity/tide model) with extent, level and target waterline; water_surface_generate builds a real surface plane node plus foam patch nodes (flat plane at mean level, no fluid simulation). waterline_report grades level against target, wave_spectrum_report measures steepness against the breaking threshold, foam_coverage_report compares patch coverage with kind+steepness expectation, flow_field_report measures divergence numerically from the analytic field, current_report/transit and discharge proxy, splash_report grades ballistic droplet arcs for plausibility, buoyancy_report is Archimedes on declared density, waterline_contact_report measures submerged fraction, shoreline/clarity (Beer-Lambert)/tide/volume/ripple reports state their models. wave_preset_apply/flow_field_set/foam_apply/splash_emit/ripple_emit/tide_set change state; waterline/foam/flow repairs, water_calm and water_repair_pass fix with before/after numbers; water_audit/water_gate compose the judgement. Water judged with numbers.
 - Architecture & hard-surface (v6 slice 6): building_declare binds a declared style (cottage/townhouse/warehouse/workshop/office_block/barn, stated proportion/window-ratio/program model) with use, footprint, floors, roof and intent targets; building_generate builds real slab/wall/roof/room/opening box nodes from the intent (openings are inset frames, not boolean-cut holes). building_intent_report grades area/rooms/window-ratio/height against intent, building_proportion_report measures width/depth and height/width against the style, floor_plan_report names overlapping and out-of-bounds rooms, room_program_report names missing purposes, circulation_report walks the room-touch graph from exterior doors, egress_report measures room-to-door distance, opening_report/daylight_proxy_report/ventilation_proxy_report state their proxy models, structural_grid_report measures bay spans, facade_rhythm_report scores window spacing variance, interior_exterior_report names orphan openings, modular_kit_report measures kit snap error, clearance_report checks ceiling and room dimensions. proportion/circulation/opening/facade-rhythm repairs and modular_kit_apply fix with before/after numbers; building_audit/building_gate/building_repair_pass compose the judgement. Buildings judged against intent.
 - Vegetation & organic growth (v6 slice 5): vegetation_declare binds a declared species (oak/pine/birch/willow/palm/cactus/shrub/vine, stated branch-angle/phyllotaxis/water-need/height-curve/biome model) with biome, season, moisture, health and age; vegetation_grow grows real branch/root cylinder nodes and leaf-cluster spheres by a seeded recursion (not a botanical simulation, leaf counts are analytic estimates). branch_angle_report/phyllotaxis_report grade naturalism against the species, canopy_report/root_structure_report judge crown and root:shoot balance, seasonal_state_report/season_set follow the declared leaf-fraction table, plant_health_report measures wilt from moisture vs water need, biome_fit_report names a cactus in a wetland, spacing/light-competition reports judge neighbours, pruning_need/branch_crossing name candidates. vegetation_prune/branch_angle_repair/phyllotaxis_repair/canopy_thin/root_extend/transplant/tend repair with before/after numbers, vegetation_grove_plant plants spaced groves and refuses biome-impossible ones, vegetation_audit/vegetation_gate/vegetation_repair_pass compose the judgement. Plants judged with numbers.
 - Destruction & dynamics quality (v6 slice 4): destruction_body_declare binds a declared material class (glass/ceramic/ice/stone/concrete/wood/metal, stated toughness/density/cell-spread model) to a target node; fracture_generate partitions its bounding volume into seeded cells whose volume fractions sum to 1 (a partition, not a boolean-cut shard mesh), fracture_pattern_report/fracture_plausibility_report grade cell distribution against the material. damage_apply records impact/blast/heat/fatigue/crush events, drops integrity by energy over capacity, cracks nearest cells and detaches them when critical; debris_spawn creates real cube nodes from detached cells, debris_budget_report audits volume conservation, debris_settle lands pieces ballistically, debris_coverage_report/debris_velocity_report/dynamics_stability_report judge spread, speed and rest. support_link_add builds the load graph; structural_integrity_report/support_load_report name unsupported bodies and carried load, collapse_sequence_set orders supporters first, collapse_sequence_report names violations, collapse_prediction_report ranks by integrity minus load stress, collapse_step collapses the next body with debris. fracture_repair/destruction_reset/destruction_repair_pass restore with before/after numbers; destruction_audit/destruction_gate compose the judgement. Breakage judged with numbers.
@@ -4481,6 +4482,48 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         nlohmann::json op = {{"op", c}};
         if (t.size() >= 2) { op["body"] = t[1]; op["name"] = t[1]; op["target"] = t[1]; }
         if (t.size() >= 3) { op["target"] = t[2]; }
+        ops = nlohmann::json::array({op});
+        return true;
+    }
+    // v6 slice 7 — water & fluids surface. Verbs take water
+    // body first, kind/preset second.
+    if (        c == "water_body_list" ||
+        c == "water_body_inspect" ||
+        c == "waterline_report" ||
+        c == "water_surface_report" ||
+        c == "wave_spectrum_report" ||
+        c == "foam_coverage_report" ||
+        c == "flow_field_report" ||
+        c == "current_report" ||
+        c == "splash_report" ||
+        c == "buoyancy_report" ||
+        c == "waterline_contact_report" ||
+        c == "shoreline_report" ||
+        c == "water_clarity_report" ||
+        c == "tide_report" ||
+        c == "water_volume_report" ||
+        c == "ripple_report" ||
+        c == "water_audit" ||
+        c == "water_gate" ||
+        c == "water_body_declare" ||
+        c == "water_body_remove" ||
+        c == "water_body_copy" ||
+        c == "water_surface_generate" ||
+        c == "water_level_set" ||
+        c == "wave_preset_apply" ||
+        c == "flow_field_set" ||
+        c == "foam_apply" ||
+        c == "splash_emit" ||
+        c == "ripple_emit" ||
+        c == "tide_set" ||
+        c == "waterline_repair" ||
+        c == "foam_repair" ||
+        c == "flow_repair" ||
+        c == "water_calm" ||
+        c == "water_repair_pass") {
+        nlohmann::json op = {{"op", c}};
+        if (t.size() >= 2) { op["water"] = t[1]; op["name"] = t[1]; op["target"] = t[1]; }
+        if (t.size() >= 3) { op["kind"] = t[2]; op["preset"] = t[2]; }
         ops = nlohmann::json::array({op});
         return true;
     }

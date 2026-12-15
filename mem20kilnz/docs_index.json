@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "ce0e478eacf30f88fdd19d864c8b4d00df1086d0aef9426f01b539895dad512a",
-   "lines": 368,
+   "sha256": "bad0ce5bf6b8670cc8b27a94c008d7c22f57da648a00713ee4bbbea1ce4e44b3",
+   "lines": 388,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v6 slice 7 water & fluids surface (Dec 14, 2026)"
     },
     {
      "level": 2,
@@ -465,8 +469,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "0bd1fcd41b10b6ceb08bdb1b6e51e248a41c7626e79d7f0cc159130ce6509318",
-   "lines": 1278,
+   "sha256": "abab061a2b9fada713985f47f3ad2789af3b4f98d3b80b960a210f63b25c4c6d",
+   "lines": 1297,
    "sections": [
     {
      "level": 1,
@@ -770,8 +774,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "dcfd2810d965323964bd8c19c53a0dcabd2c6225cc8a60c40ed1a361621a12a8",
-   "lines": 696,
+   "sha256": "3ccb53a1211e308efa4ceae053c68df39101433b8733cbd0aa227b36b497246e",
+   "lines": 711,
    "sections": [
     {
      "level": 1,
@@ -829,8 +833,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "b2e4483c9055a317929587e958e82cbb9f341a5f7740a7f57895bf8438e920d1",
-   "lines": 9351,
+   "sha256": "5da65189195a3c82032f2bd9498ad8398021c7eeeabca32dc5ae0f2ebf639aa9",
+   "lines": 9431,
    "sections": [
     {
      "level": 1,
@@ -1339,6 +1343,10 @@
     {
      "level": 2,
      "title": "v6 slice 6 \u2014 architecture & hard-surface (Dec 14, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v6 slice 7 \u2014 water & fluids surface (Dec 14, 2026)"
     }
    ]
   },
@@ -1524,8 +1532,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "58c79087b8b69dcdd9ab62e1eb3a92301eae6c94e64b0e1118e350752bfd3e57",
-   "lines": 1841,
+   "sha256": "d7d4d07cb52789b2513b81257be53d69ee50184d2ca7df5e8f93da32185f0bda",
+   "lines": 1893,
    "sections": [
     {
      "level": 1,

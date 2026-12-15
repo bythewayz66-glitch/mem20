@@ -29,6 +29,7 @@ Tools:
 - ``kilnz_destruction`` — run a v6 slice 4 destruction/dynamics op in the engine
 - ``kilnz_vegetation`` — run a v6 slice 5 vegetation/organic-growth op in the engine
 - ``kilnz_architecture`` — run a v6 slice 6 architecture/hard-surface op in the engine
+- ``kilnz_water`` — run a v6 slice 7 water/fluids-surface op in the engine
 
 The import is lazy and guarded: a host that has not installed the kiln still
 gets ``kilnz_status`` reporting the absence, rather than a server that fails to
@@ -678,6 +679,40 @@ class KilnzToolsMixin:
                 "properties": {
                     "op": {"type": "string",
                            "description": "Architecture op name"},
+                    "params": {"type": "object", "default": {},
+                               "description": "Op arguments"},
+                    "setup_ops": {"type": "array", "default": [],
+                                  "items": {"type": "object"},
+                                  "description": "Ops that build the scene first"},
+                },
+                "required": ["op"],
+            },
+        )
+
+
+        self.tools["kilnz_water"] = mt.Tool(
+            name="kilnz_water",
+            title="Water & Fluids Surface Op",
+            description=(
+                "Run one v6 slice 7 water/fluids-surface op "
+                "(water_body_declare, water_surface_generate, "
+                "waterline_report, wave_spectrum_report, "
+                "foam_coverage_report, flow_field_report, "
+                "splash_report, buoyancy_report, water_gate, "
+                "water_repair_pass, and the rest of the 34-op "
+                "family) in the kiln engine. Declared water "
+                "bodies judged by waterline, wave steepness, "
+                "foam coverage, flow divergence, splash "
+                "ballistics, buoyancy and tide-vs-bank numbers; "
+                "analytic models, no fluid simulation. "
+                "setup_ops build the scene first; params are "
+                "the op's arguments."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "op": {"type": "string",
+                           "description": "Water op name"},
                     "params": {"type": "object", "default": {},
                                "description": "Op arguments"},
                     "setup_ops": {"type": "array", "default": [],
@@ -1762,6 +1797,74 @@ class KilnzToolsMixin:
                 "ok": False,
                 "error": f"unknown architecture op {op_name!r}",
                 "known": list(self.ARCHITECTURE_OPS),
+            }, indent=2)
+        project = os.path.join(_REPO_ROOT, "mem20kilnz")
+        if project not in sys.path:
+            sys.path.insert(0, project)
+        from mem20kilnz import engine as _engine  # type: ignore[import-not-found]
+        from mem20kilnz.errors import OpFailed  # type: ignore[import-not-found]
+        from mem20kilnz.rpc import Kiln  # type: ignore[import-not-found]
+
+        kiln = Kiln(str(_engine.binary_path()))
+        try:
+            for setup in args.get("setup_ops") or []:
+                kiln.op(setup)
+            params = dict(args.get("params") or {})
+            params["op"] = op_name
+            result = kiln.op(params)
+        except OpFailed as exc:
+            return json.dumps({"ok": False, "op": op_name,
+                               "error": str(exc)}, indent=2)
+        finally:
+            kiln.close()
+        return json.dumps({"ok": True, "op": op_name,
+                           "result": result}, indent=2)
+
+    #: v6 slice 7 water/fluids-surface ops via MCP.
+    WATER_OPS = (
+        "water_body_list",
+        "water_body_inspect",
+        "waterline_report",
+        "water_surface_report",
+        "wave_spectrum_report",
+        "foam_coverage_report",
+        "flow_field_report",
+        "current_report",
+        "splash_report",
+        "buoyancy_report",
+        "waterline_contact_report",
+        "shoreline_report",
+        "water_clarity_report",
+        "tide_report",
+        "water_volume_report",
+        "ripple_report",
+        "water_audit",
+        "water_gate",
+        "water_body_declare",
+        "water_body_remove",
+        "water_body_copy",
+        "water_surface_generate",
+        "water_level_set",
+        "wave_preset_apply",
+        "flow_field_set",
+        "foam_apply",
+        "splash_emit",
+        "ripple_emit",
+        "tide_set",
+        "waterline_repair",
+        "foam_repair",
+        "flow_repair",
+        "water_calm",
+        "water_repair_pass",
+    )
+
+    async def _kilnz_water(self, args: Dict[str, Any]) -> str:
+        op_name = args.get("op", "")
+        if op_name not in self.WATER_OPS:
+            return json.dumps({
+                "ok": False,
+                "error": f"unknown water op {op_name!r}",
+                "known": list(self.WATER_OPS),
             }, indent=2)
         project = os.path.join(_REPO_ROOT, "mem20kilnz")
         if project not in sys.path:

@@ -118,7 +118,7 @@ fails immediately and leaves the previous good value in place.
 
 ## Calling tools
 
-Three routes to the same **596-tool surface across 147 domains** (verified live
+Three routes to the same **602-tool surface across 147 domains** (verified live
 against mem20 4.0.0 — see `AUDIT.md`):
 
 ```perl
@@ -140,7 +140,7 @@ manifest this release was generated against, and names any tool that moved:
 
 ```perl
 my $s = $client->verify_surface;
-# { ok => 1, tools => 596, expected_tools => 596, domains => 147,
+# { ok => 1, tools => 602, expected_tools => 602, domains => 147,
 #   missing => [], extra => [], server_version => '4.0.0' }
 ```
 
@@ -255,14 +255,14 @@ MEM20_MCP_DIR=/opt/mem20/mcp MEM20_PYTHON=/opt/mem20/.venv/bin/python \
   prove -Ilib t/90-live-server.t
 ```
 
-That suite asserts the 596-tool surface, a `memory_store` → `memory_recall`
+That suite asserts the 602-tool surface, a `memory_store` → `memory_recall`
 round trip through the grounded partition, local refusal of a missing
 `epistemic_status`, `ToolError` for an unknown tool, `soft_error` for a rejected
 status, and a `cog_plan` job polled to a terminal state.
 
 ## Status
 
-Version 0.3.0, validated against mem20 server **4.0.0** on the **596-tool /
+Version 0.3.0, validated against mem20 server **4.0.0** on the **602-tool /
 147-domain** surface. The SDK versions independently of the server
 (`$Mem20::Version::VERSION` vs `$Mem20::Version::SERVER_VERSION`).
 

@@ -11,7 +11,7 @@ Or the second front door, same package underneath:
 
 > **Status (Dec 14, 2026): kilnz.mem20.com is live** (Jesse's
 > go-ahead); it serves an honest source-build installer and the
-> machine-readable docs. The package is **not yet on PyPI** — that
+> machine-readable docs. The package is **not yet published** on PyPI — that
 > remains Jesse's separate go-ahead (checklist below), so
 > `pipx install mem20kilnz` does not work yet. The curl one-liner
 > above does.

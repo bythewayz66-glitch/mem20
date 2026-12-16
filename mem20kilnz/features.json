@@ -3,9 +3,9 @@
  "audience": "agents only",
  "generated_by": "tools/gen_machine_docs.py",
  "version": "6.0.0",
- "op_count": 1345,
- "ai_only_measured_count": 1075,
- "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954, plus v6 slice 2 environment & world building (+34) = 718/988, plus v6 slice 3 audio-reactive & performance (+34) = 752/1022, plus v6 slice 4 destruction & dynamics quality (+34) = 786/1056, plus v6 slice 5 vegetation & organic growth (+34) = 820/1090, plus v6 slice 6 architecture & hard-surface (+34) = 854/1124, plus v6 slice 7 water & fluids surface (+34) = 888/1158, plus v6 slice 8 agent collaboration round 2 (+34) = 922/1192, plus v6 slice 9 quality capstone (+34) = 956/1226, plus v6 slice 10 delivery & accessibility gap audit (+44) = 1000/1270, plus v7 slice 1 daylight raycast (+3, daylight_proxy_report renamed daylight_report) = 1003/1273, plus v7 slice 2 fracture shards (+1) = 1004/1274, plus v7 slice 3 heightfield water (+2) = 1006/1276, plus v7 slice 4 debris contact (+2) = 1008/1278, plus v7 slice 5 rigging domain (+17) = 1025/1295, plus v7 slice 6 physics & simulation caches domain (+16) = 1041/1311, plus v7 slice 7 mesh editing domain (+18) = 1059/1329, plus v7 slice 8 curves/text/metaballs domain (+16) = 1075/1345; per-op table not in repo",
+ "op_count": 1363,
+ "ai_only_measured_count": 1093,
+ "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954, plus v6 slice 2 environment & world building (+34) = 718/988, plus v6 slice 3 audio-reactive & performance (+34) = 752/1022, plus v6 slice 4 destruction & dynamics quality (+34) = 786/1056, plus v6 slice 5 vegetation & organic growth (+34) = 820/1090, plus v6 slice 6 architecture & hard-surface (+34) = 854/1124, plus v6 slice 7 water & fluids surface (+34) = 888/1158, plus v6 slice 8 agent collaboration round 2 (+34) = 922/1192, plus v6 slice 9 quality capstone (+34) = 956/1226, plus v6 slice 10 delivery & accessibility gap audit (+44) = 1000/1270, plus v7 slice 1 daylight raycast (+3, daylight_proxy_report renamed daylight_report) = 1003/1273, plus v7 slice 2 fracture shards (+1) = 1004/1274, plus v7 slice 3 heightfield water (+2) = 1006/1276, plus v7 slice 4 debris contact (+2) = 1008/1278, plus v7 slice 5 rigging domain (+17) = 1025/1295, plus v7 slice 6 physics & simulation caches domain (+16) = 1041/1311, plus v7 slice 7 mesh editing domain (+18) = 1059/1329, plus v7 slice 8 curves/text/metaballs domain (+16) = 1075/1345, plus v7 slice 9 objects & transforms domain (+18) = 1093/1363; per-op table not in repo",
  "ai_only_north_star": 1000,
  "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
  "ops": [
@@ -13401,6 +13401,160 @@
    "op": "curve_domain_repair_pass",
    "family": "Curves/text/metaballs domain (v7 slice 8, agent-native)",
    "dsl_verb": "curve_domain_repair_pass",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "transform_health_report",
+   "family": "Objects & transforms domain (v7 slice 9, agent-native)",
+   "dsl_verb": "transform_health_report",
+   "parameters": [
+    "target"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "hierarchy_report",
+   "family": "Objects & transforms domain (v7 slice 9, agent-native)",
+   "dsl_verb": "hierarchy_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "world_bounds_report",
+   "family": "Objects & transforms domain (v7 slice 9, agent-native)",
+   "dsl_verb": "world_bounds_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "object_overlap_report",
+   "family": "Objects & transforms domain (v7 slice 9, agent-native)",
+   "dsl_verb": "object_overlap_report",
+   "parameters": [
+    "target"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "origin_offset_report",
+   "family": "Objects & transforms domain (v7 slice 9, agent-native)",
+   "dsl_verb": "origin_offset_report",
+   "parameters": [
+    "target"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "instance_sharing_report",
+   "family": "Objects & transforms domain (v7 slice 9, agent-native)",
+   "dsl_verb": "instance_sharing_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "transform_distance_report",
+   "family": "Objects & transforms domain (v7 slice 9, agent-native)",
+   "dsl_verb": "transform_distance_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "placement_audit",
+   "family": "Objects & transforms domain (v7 slice 9, agent-native)",
+   "dsl_verb": "placement_audit",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "subtree_mass_report",
+   "family": "Objects & transforms domain (v7 slice 9, agent-native)",
+   "dsl_verb": "subtree_mass_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "naming_audit",
+   "family": "Objects & transforms domain (v7 slice 9, agent-native)",
+   "dsl_verb": "naming_audit",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "object_domain_audit",
+   "family": "Objects & transforms domain (v7 slice 9, agent-native)",
+   "dsl_verb": "object_domain_audit",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "reparent_preserve_world",
+   "family": "Objects & transforms domain (v7 slice 9, agent-native)",
+   "dsl_verb": "reparent_preserve_world",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "transform_mirror_normalize",
+   "family": "Objects & transforms domain (v7 slice 9, agent-native)",
+   "dsl_verb": "transform_mirror_normalize",
+   "parameters": [
+    "target"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "object_ground_snap",
+   "family": "Objects & transforms domain (v7 slice 9, agent-native)",
+   "dsl_verb": "object_ground_snap",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "object_align_bounds",
+   "family": "Objects & transforms domain (v7 slice 9, agent-native)",
+   "dsl_verb": "object_align_bounds",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "object_distribute",
+   "family": "Objects & transforms domain (v7 slice 9, agent-native)",
+   "dsl_verb": "object_distribute",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mesh_unshare",
+   "family": "Objects & transforms domain (v7 slice 9, agent-native)",
+   "dsl_verb": "mesh_unshare",
+   "parameters": [
+    "target"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "object_domain_repair_pass",
+   "family": "Objects & transforms domain (v7 slice 9, agent-native)",
+   "dsl_verb": "object_domain_repair_pass",
    "parameters": [],
    "ai_only_family_classification": true,
    "documented_in_rpc_table": true

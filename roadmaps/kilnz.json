@@ -293,6 +293,11 @@
    "name": "v7 slice 8 \u2014 curves/text/metaballs domain (audit-domain)",
    "status": "built_on_branch_kilnz_v7_slice8_curves",
    "notes": "Fourth audit-domain slice: Blender gap audit curves/text/metaballs/volumes/clouds domain filled with 16 native instruments, not Blender's tools. Curvature/cusp, knot continuity, self-intersection, parameterization on dense samples; tube-radius safety vs measured curvature; resample/fair/endpoint-join with measured deviation/gap and refusal; text layout/fit probes; metaball topology/blend/threshold-solving; cloud integrated extinction; composed audit/repair. Drawing/selection/CRUD candidates struck as rebranding or already covered (TODO.md). 16 own-design ops, 1329->1345, AI-only 1059->1075 (tests/test_v7_curvedomain.py). No scene layout change."
+  },
+  {
+   "name": "v7 slice 9 \u2014 objects & transforms domain (audit-domain)",
+   "status": "built_on_branch_kilnz_v7_slice9_objects",
+   "notes": "Fifth audit-domain slice: Blender gap audit objects & transforms domain (largest, 105 gaps) filled with 18 native instruments, not Blender's tools. Transform health/hierarchy (cycles named, cycle-safe composition), real-vertex world bounds, AABB overlap/placement audit, origin offset, instance-sharing census, transform distance, subtree mass, naming audit; world-preserving reparent (shear refused), mirror normalization with invariance proof, ground snap, bounds alignment, distribution, mesh unshare, composed audit/repair. Collection toggles/add-verbs/modal gestures struck as rebranding or already covered (TODO.md). 18 own-design ops, 1345->1363, AI-only 1075->1093 (tests/test_v7_objectdomain.py). No scene layout change."
   }
  ],
  "created": "1789604765.3759632"

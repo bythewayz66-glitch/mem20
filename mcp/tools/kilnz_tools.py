@@ -318,7 +318,7 @@ class KilnzToolsMixin:
                 "deform_repair_pass, mesh_attribute_declare, "
                 "mesh_topology_census, mesh_quad_reconstruct, "
                 "mesh_sharp_edge_split, mesh_domain_audit, "
-                "and the rest of the 62-op "
+                "and the rest of the 80-op "
                 "family) in the kiln engine. Deep verification and "
                 "deformation measured in numbers: posed-vs-rest "
                 "volume loss, candy-wrapper collapse, correctives "
@@ -333,7 +333,14 @@ class KilnzToolsMixin:
                 "instruments measure curvature/cusps, knot "
                 "continuity, self-intersection, parameterization, "
                 "tube-radius safety, text layout/fit, metaball "
-                "topology/blend/threshold-solving and cloud mass. "
+                "topology/blend/threshold-solving and cloud mass; "
+                "v7 slice 9 object-domain instruments measure "
+                "transform health/shear/cycles, world bounds, "
+                "overlap/placement, origin offset, instance "
+                "sharing, subtree mass and naming, and repair by "
+                "world-preserving reparent, mirror normalization, "
+                "ground snap, bounds alignment, distribution and "
+                "mesh unsharing. "
                 "setup_ops build the scene first; params are the "
                 "op's arguments."
             ),
@@ -1249,6 +1256,24 @@ class KilnzToolsMixin:
         "curve_endpoint_join",
         "metaball_threshold_solve",
         "curve_domain_repair_pass",
+        "transform_health_report",
+        "hierarchy_report",
+        "world_bounds_report",
+        "object_overlap_report",
+        "origin_offset_report",
+        "instance_sharing_report",
+        "transform_distance_report",
+        "placement_audit",
+        "subtree_mass_report",
+        "naming_audit",
+        "object_domain_audit",
+        "reparent_preserve_world",
+        "transform_mirror_normalize",
+        "object_ground_snap",
+        "object_align_bounds",
+        "object_distribute",
+        "mesh_unshare",
+        "object_domain_repair_pass",
     )
 
     async def _kilnz_deform(self, args: Dict[str, Any]) -> str:

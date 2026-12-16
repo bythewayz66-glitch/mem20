@@ -1941,6 +1941,31 @@ node, existing clip without overwrite). No new scene state.
 | `metaball_threshold_solve` | `set, target_volume, resolution, apply` | `{"op":"metaball_threshold_solve"}` — bisect threshold to a declared grid-measured volume. Mutating. |
 | `curve_domain_repair_pass` | `` | `{"op":"curve_domain_repair_pass"}` — fair cusped curves, lower empty-surface thresholds; before/after issues. Mutating. |
 
+**Objects & transforms domain (v7 slice 9, agent-native)**
+
+18 own-design ops (1345 → 1363), fifth audit-domain slice: the Blender gap audit's largest domain (objects & transforms, 105 real gaps) filled with native instruments, not Blender's tools. Transform health/hierarchy measure scale defects, world shear, mirroring and parent cycles (which `parent` accepts; composition here is cycle-safe); bounds/overlap/placement measure real-vertex world AABBs against declared ground/bounds/gap; origin offset, instance sharing (shared-mesh hazard named), transform distance, subtree mass and naming are measured; repairs preserve the world matrix or prove invariance — reparent, mirror normalization, ground snap, bounds alignment, distribution, unsharing, composed audit/repair. Collection/view-layer toggles, add-a-thing verbs and modal gestures struck as rebranding/padding (TODO.md). No scene layout change.
+
+| op | arguments | example |
+|---|---|---|
+| `transform_health_report` | `target` | `{"op":"transform_health_report"}` — zero/negative/non-uniform scale, world shear, mirroring, cycles per node. Read-only. |
+| `hierarchy_report` | `` | `{"op":"hierarchy_report"}` — roots/leaves/depth, cycles, dangling parents, duplicate names/ids, invalid refs. Read-only. |
+| `world_bounds_report` | `target, scope` | `{"op":"world_bounds_report"}` — real-vertex world AABB, center/size/diagonal, world origins. Read-only. |
+| `object_overlap_report` | `target` | `{"op":"object_overlap_report"}` — pairwise AABB overlap volume/IoU/containment/gap. Read-only. |
+| `origin_offset_report` | `target` | `{"op":"origin_offset_report"}` — vertex/bbox/volume centroid vs pivot, normalized offset. Read-only. |
+| `instance_sharing_report` | `` | `{"op":"instance_sharing_report"}` — shared mesh/material users, exact-duplicate geometry, unreferenced data. Read-only. |
+| `transform_distance_report` | `target, other` | `{"op":"transform_distance_report"}` — origin delta/distance, rotation angle, scale ratio, bounds gap. Read-only. |
+| `placement_audit` | `ground_y, tolerance, min_gap, bounds_min, bounds_max` | `{"op":"placement_audit"}` — floating/sunk/overlap/out-of-bounds vs declared placement. Read-only. |
+| `subtree_mass_report` | `target, scope, density` | `{"op":"subtree_mass_report"}` — signed-volume mass, world area, mass centroid; open meshes flagged. Read-only. |
+| `naming_audit` | `` | `{"op":"naming_audit"}` — duplicate/blank/case-folded names, spaces/non-ASCII/length census. Read-only. |
+| `object_domain_audit` | `ground_y, tolerance` | `{"op":"object_domain_audit"}` — composed health/hierarchy/sharing/placement issues. Read-only. |
+| `reparent_preserve_world` | `target, parent, tolerance` | `{"op":"reparent_preserve_world"}` — reparent keeping world matrix; shear/cycle refused by residual. Mutating. |
+| `transform_mirror_normalize` | `target` | `{"op":"transform_mirror_normalize"}` — bake negative scale into geometry, world-invariance proof; shared refused. Mutating. |
+| `object_ground_snap` | `target, ground_y, subtree` | `{"op":"object_ground_snap"}` — move subtree so bounds rest on declared ground; gap before/after. Mutating. |
+| `object_align_bounds` | `target, reference, axis, mode` | `{"op":"object_align_bounds"}` — align bounds min/center/max to reference; residual measured. Mutating. |
+| `object_distribute` | `targets, axis` | `{"op":"object_distribute"}` — even center spacing between extremes; spacing std before/after. Mutating. |
+| `mesh_unshare` | `target` | `{"op":"mesh_unshare"}` — copy shared mesh to single-user; users before/after. Mutating. |
+| `object_domain_repair_pass` | `ground_snap, ground_y` | `{"op":"object_domain_repair_pass"}` — break cycles, clear dangling/invalid refs, rename duplicates, normalize mirrors. Mutating. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot

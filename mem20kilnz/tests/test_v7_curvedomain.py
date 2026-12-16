@@ -10,7 +10,7 @@ safety against measured curvature, arc-length resampling and
 fairing with measured deviation, gap-measured endpoint joins that
 refuse bad joins, text layout/fit probes, metaball topology/blend/
 threshold-solving, cloud integrated mass, and composed audit/repair.
-16 new own-design ops: 1345 -> 1345, AI-only 1059 -> 1075.
+16 new own-design ops: 1329 -> 1345, AI-only 1059 -> 1075.
 
 Acceptance: a rational circle measures curvature 1/r; a planted
 kink curve reports cusps and fairs down; a figure-eight crosses
@@ -40,7 +40,7 @@ def _circle(kiln, name="Ring", radius=2.0):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1345
+    assert kiln.ping()["ops"] == 1363
     names = kiln.op_names()
     for n in ("curve_curvature_report", "curve_continuity_report",
               "curve_self_intersection_report",

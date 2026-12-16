@@ -1,5 +1,11 @@
 # Kilnz changelog
 
+## Unreleased — v7 slice 9 objects & transforms domain (Dec 15, 2026)
+
+Fifth audit-domain slice. Objects & transforms (the audit's largest gap domain, 105): 18 own-design instruments — transform_health_report, hierarchy_report (parent cycles named; composition is cycle-safe), world_bounds_report, object_overlap_report, origin_offset_report, instance_sharing_report (shared-mesh hazard + exact-duplicate geometry), transform_distance_report, placement_audit, subtree_mass_report, naming_audit, reparent_preserve_world (shear refused by decomposition residual), transform_mirror_normalize (negative scale baked into geometry, world-invariance proof, shared mesh refused), object_ground_snap, object_align_bounds, object_distribute, mesh_unshare, object_domain_audit/repair_pass. Collection/view-layer toggles, add-a-thing verbs and modal gestures struck as rebranding or already covered, recorded in TODO.md. Bounds/overlap are real-vertex world AABBs, labelled AABB; mass is signed volume x declared density, open meshes flagged.
+18 own-design ops, 1345 -> 1363, AI-only 1075 -> 1093.
+No scene layout change.
+
 ## Unreleased — v7 slice 8 curves/text/metaballs domain (Dec 15, 2026)
 
 Fourth audit-domain slice. Curves/text/metaballs/volumes/clouds: 16 own-design instruments — curve_curvature_report, curve_continuity_report, curve_self_intersection_report, curve_parameterization_report, curve_tube_audit (radius vs measured radius of curvature), curve_resample, curve_fair, curve_endpoint_join (gap/tangent measured, bad joins refused), text_layout_report, text_fit_report, metaball_topology_report, metaball_blend_report (saddle-field bridging), metaball_threshold_solve (bisect to declared volume), cloud_mass_report, curve_domain_audit/repair_pass. Drawing/selection/CRUD candidates struck as rebranding or already covered, recorded in TODO.md. Curve quantities measured on dense samples of the exact evaluation; resample/join deviation measured, not claimed zero; metaball volume grid-measured at reported resolution.

@@ -38,6 +38,7 @@
 #include "../scene/simcache.hpp"
 #include "../scene/meshdomain.hpp"
 #include "../scene/curvedomain.hpp"
+#include "../scene/objectdomain.hpp"
 #include "../scene/world.hpp"
 #include "../scene/audio.hpp"
 #include "../scene/destruction.hpp"
@@ -396,6 +397,14 @@ OpResult from_meshdomain(const MeshDomainResult& r) {
     return out;
 }
 OpResult from_curvedomain(const CurveDomainResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_objectdomain(const ObjectDomainResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -3696,6 +3705,68 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "metaball_threshold_solve") r = metaball_threshold_solve_op(s, op);
         else if (kind == "curve_domain_repair_pass") r = curve_domain_repair_pass_op(s, op);
         return from_curvedomain(r);
+    }
+    // v7 slice 9 — objects & transforms domain.
+    if (        kind == "transform_health_report" ||
+        kind == "hierarchy_report" ||
+        kind == "world_bounds_report" ||
+        kind == "object_overlap_report" ||
+        kind == "origin_offset_report" ||
+        kind == "instance_sharing_report" ||
+        kind == "transform_distance_report" ||
+        kind == "placement_audit" ||
+        kind == "subtree_mass_report" ||
+        kind == "naming_audit" ||
+        kind == "object_domain_audit") {
+        mutates = false;
+    } else if (        kind == "reparent_preserve_world" ||
+        kind == "transform_mirror_normalize" ||
+        kind == "object_ground_snap" ||
+        kind == "object_align_bounds" ||
+        kind == "object_distribute" ||
+        kind == "mesh_unshare" ||
+        kind == "object_domain_repair_pass") {
+        mutates = true;
+    }
+    // v7 slice 9 — objects & transforms domain.
+    if (        kind == "transform_health_report" ||
+        kind == "hierarchy_report" ||
+        kind == "world_bounds_report" ||
+        kind == "object_overlap_report" ||
+        kind == "origin_offset_report" ||
+        kind == "instance_sharing_report" ||
+        kind == "transform_distance_report" ||
+        kind == "placement_audit" ||
+        kind == "subtree_mass_report" ||
+        kind == "naming_audit" ||
+        kind == "object_domain_audit" ||
+        kind == "reparent_preserve_world" ||
+        kind == "transform_mirror_normalize" ||
+        kind == "object_ground_snap" ||
+        kind == "object_align_bounds" ||
+        kind == "object_distribute" ||
+        kind == "mesh_unshare" ||
+        kind == "object_domain_repair_pass") {
+        ObjectDomainResult r;
+        if (kind == "transform_health_report") r = transform_health_report_op(s, op);
+        else if (kind == "hierarchy_report") r = hierarchy_report_op(s, op);
+        else if (kind == "world_bounds_report") r = world_bounds_report_op(s, op);
+        else if (kind == "object_overlap_report") r = object_overlap_report_op(s, op);
+        else if (kind == "origin_offset_report") r = origin_offset_report_op(s, op);
+        else if (kind == "instance_sharing_report") r = instance_sharing_report_op(s, op);
+        else if (kind == "transform_distance_report") r = transform_distance_report_op(s, op);
+        else if (kind == "placement_audit") r = placement_audit_op(s, op);
+        else if (kind == "subtree_mass_report") r = subtree_mass_report_op(s, op);
+        else if (kind == "naming_audit") r = naming_audit_op(s, op);
+        else if (kind == "object_domain_audit") r = object_domain_audit_op(s, op);
+        else if (kind == "reparent_preserve_world") r = reparent_preserve_world_op(s, op);
+        else if (kind == "transform_mirror_normalize") r = transform_mirror_normalize_op(s, op);
+        else if (kind == "object_ground_snap") r = object_ground_snap_op(s, op);
+        else if (kind == "object_align_bounds") r = object_align_bounds_op(s, op);
+        else if (kind == "object_distribute") r = object_distribute_op(s, op);
+        else if (kind == "mesh_unshare") r = mesh_unshare_op(s, op);
+        else if (kind == "object_domain_repair_pass") r = object_domain_repair_pass_op(s, op);
+        return from_objectdomain(r);
     }
     // v6 slice 1 — animation depth.
     if (        kind == "motion_quality_report" ||

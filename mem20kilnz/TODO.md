@@ -10319,3 +10319,91 @@ than duplicating creation verbs.
   (kilnz_deform description + DEFORM_OPS extended to 62),
   surface_manifest --write 602/147 unchanged, docs/05 +
   tools.json regenerated.
+
+## v7 slice 9 — objects & transforms domain (Dec 15, 2026)
+
+Fifth audit-domain slice (Jesse, Dec 15, 2026: slices 5-15 write
+native AI-only tools in the audit domains, one quality op at a
+time, no padding). Domain: objects & transforms — the audit's
+largest gap domain (105 real gaps, 18 of the top-200).
+
+- [x] **Candidates inspected and struck:** collection.exporter/
+  importer_add/remove, outliner holdout/indirect/exclude/show/
+  isolate (Kilnz has no collections or view layers; inventing
+  collection CRUD to host toggles would be padding);
+  object.shaderfx_* (Grease Pencil effect stack, not this scene
+  model); object.curves_empty_hair_add/curves_random_add/
+  pointcloud_random_add/lightprobe_add/speaker_add/empty_add/
+  armature_add/effector_add (add-a-thing verbs; `create` and the
+  domain creators already declare objects);
+  object.forcefield_toggle (toggle; physics bodies declared in
+  slice 6); object.subdivision_set (modifier stack owns levels);
+  object.ocean_bake (water domain owns ocean state);
+  object.assign_property_defaults (NLA rest bookkeeping, rig
+  territory); object.paths_* (animation depth);
+  object.collection_instance_add/data_instance_add as verbs
+  (`duplicate` already shares the mesh — instancing exists; what
+  was missing is measuring sharing and unsharing safely);
+  transform.trackball/bend/tosphere/from_gizmo/transform (human
+  modal gestures); object.mode_set/editmode/posemode toggles
+  (interaction state); object.delete/constraints_clear/
+  modifiers_clear (selection CRUD).
+- [x] **Defects found in the existing surface while inspecting:**
+  `parent` accepts cycles (recursive world_matrix then does not
+  terminate); `apply`/`origin` mutate a shared mesh under every
+  instance; reparenting keeps local TRS so the object jumps.
+  This slice measures all three and repairs them; it does not
+  silently change the old verbs' semantics.
+- [x] **18 new own-design ops; 1345 -> 1363, AI-only
+  1075 -> 1093, V1 stays 42.** Read-only:
+  transform_health_report (zero/negative/non-uniform scale,
+  world shear/mirroring/cycles), hierarchy_report (roots/
+  leaves/depth, cycles, dangling parents, duplicate names/ids,
+  invalid mesh/material refs), world_bounds_report (real-vertex
+  world AABB + origins), object_overlap_report (AABB overlap
+  volume/IoU/containment/gap), origin_offset_report (vertex/
+  bbox/volume centroid vs pivot), instance_sharing_report
+  (shared users, exact-duplicate geometry hash, unreferenced
+  data), transform_distance_report (origin delta, rotation
+  angle, scale ratio, bounds gap), placement_audit (floating/
+  sunk/overlap/out-of-bounds vs declared ground/bounds/gap),
+  subtree_mass_report (signed volume x declared density, world
+  area, mass centroid; open meshes flagged), naming_audit,
+  object_domain_audit (composed). Mutating:
+  reparent_preserve_world (decomposition residual gate; shear
+  and cycles refused), transform_mirror_normalize (negative
+  scale baked into geometry, winding/shape-keys/corner normals
+  handled, LODs cleared, world-invariance proof; shared mesh
+  refused), object_ground_snap, object_align_bounds,
+  object_distribute (even centers, spacing std before/after),
+  mesh_unshare, object_domain_repair_pass (break cycles, clear
+  dangling/invalid refs, rename duplicates, normalize mirrors;
+  zero scale named unrepaired).
+- [x] **Acceptance (tests/test_v7_objectdomain.py, 7 tests):**
+  overlapping 2-cubes overlap volume 4, IoU 1/3, mass 32 at
+  density 2, area 48, centroid [0.5,1,0]; planted parent cycle
+  named [A,B] without hanging and broken by repair pass;
+  negative scale measured mirrored, normalized with world
+  vertex deviation ~0 and bounds invariant, shared-mesh
+  normalize refused until mesh_unshare; floating gap 4.0
+  audited and snapped to 0, sunk aligned, distribution spacing
+  std >1 -> ~0 at mean 5; reparent under 90-degree parent
+  world deviation <1e-4, cycle reparent refused, shear
+  (non-uniform parent + 45-degree child) refused; refusals by
+  name. Opset `1:1363:fnv1a:55350535730e071e`.
+- [x] **Limits (truthful):** bounds/overlap/gap are world AABBs
+  of real vertices, labelled AABB — not mesh-mesh intersection;
+  mass trusts signed volume only for watertight meshes (open
+  flagged); mirror normalization clears LODs rather than
+  flipping them; reparent refuses bones (pose/rest split) and
+  any local shear beyond declared tolerance; distribution
+  spaces bounds centers, not surface gaps. No scene layout
+  change — incremental rebuild on deploy.
+- [x] **Gates (Dec 15, 2026):** build 0 warnings (no layout
+  change), op sync green at 1363, vision gates green (V1
+  no-verb 42), doc sync green (1093/1363), P16 PASS 8/8,
+  usage 434 steps 0 failures, full pytest 1793 passed +
+  8 skipped. Surface: no new MCP tool (kilnz_deform
+  description + DEFORM_OPS extended to 80),
+  surface_manifest --write 602/147 unchanged, docs/05 +
+  tools.json regenerated.

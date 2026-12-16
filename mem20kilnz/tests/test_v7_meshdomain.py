@@ -9,7 +9,7 @@ loss, topology census with honest genus, valence/face-quality/
 edge-length/island/symmetry/dihedral/normal-deviation
 measurement, quality-gated quad reconstruction, sharp-edge
 vertex splitting, and composed domain audit/repair.
-18 new own-design ops: 1311 -> 1345, AI-only 1041 -> 1059.
+18 new own-design ops: 1311 -> 1329, AI-only 1041 -> 1059.
 
 Acceptance: a cube censuses chi=2/genus 0, valence 3, dihedral
 90deg convex; curvature sums to 4pi (Gauss-Bonnet); height
@@ -39,7 +39,7 @@ def _cube(kiln, name="Cube", size=2.0):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1345
+    assert kiln.ping()["ops"] == 1363
     names = kiln.op_names()
     for n in ("mesh_attribute_declare", "mesh_attribute_convert_domain",
               "mesh_topology_census", "mesh_quad_reconstruct",

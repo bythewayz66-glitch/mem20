@@ -4052,6 +4052,319 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "objects_transforms_domain",
+   "goal": "measure transform health, hierarchy, world bounds, overlap, placement, origin offset, instance sharing and subtree mass; repair by ground snap, bounds alignment, unsharing, mirror normalization, world-preserving reparent and even distribution",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Crate",
+      "size": [
+       2,
+       2,
+       2
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "set_translation",
+      "target": "Crate",
+      "translation": [
+       0,
+       5,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Barrel",
+      "size": [
+       2,
+       2,
+       2
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "set_translation",
+      "target": "Barrel",
+      "translation": [
+       5,
+       1,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "transform_health_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "hierarchy_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "world_bounds_report",
+      "target": "Crate"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "object_overlap_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "origin_offset_report",
+      "target": "Crate"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "instance_sharing_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "transform_distance_report",
+      "target": "Crate",
+      "other": "Barrel"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "placement_audit",
+      "ground_y": 0
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "subtree_mass_report",
+      "density": 1
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "naming_audit"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "object_ground_snap",
+      "target": "Crate",
+      "ground_y": 0
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "object_align_bounds",
+      "target": "Barrel",
+      "reference": "Crate",
+      "axis": "y",
+      "mode": "min"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "duplicate",
+      "target": "Barrel",
+      "name": "Barrel2"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mesh_unshare",
+      "target": "Barrel2"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "set_scale",
+      "target": "Barrel2",
+      "scale": [
+       -1,
+       1,
+       1
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "transform_mirror_normalize",
+      "target": "Barrel2"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Stand",
+      "size": [
+       1,
+       1,
+       1
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "set_translation",
+      "target": "Stand",
+      "translation": [
+       10,
+       0,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "reparent_preserve_world",
+      "target": "Barrel",
+      "parent": "Stand"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "P1",
+      "size": [
+       1,
+       1,
+       1
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "set_translation",
+      "target": "P1",
+      "translation": [
+       20,
+       0.5,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "P2",
+      "size": [
+       1,
+       1,
+       1
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "set_translation",
+      "target": "P2",
+      "translation": [
+       21,
+       0.5,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "P3",
+      "size": [
+       1,
+       1,
+       1
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "set_translation",
+      "target": "P3",
+      "translation": [
+       30,
+       0.5,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "object_distribute",
+      "targets": [
+       "P1",
+       "P2",
+       "P3"
+      ],
+      "axis": "x"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "object_domain_audit",
+      "ground_y": 0
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "object_domain_repair_pass"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

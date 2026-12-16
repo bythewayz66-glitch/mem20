@@ -44,7 +44,7 @@ def _rig(kiln):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1345
+    assert kiln.ping()["ops"] == 1363
     names = kiln.op_names()
     for name in OPS:
         assert name in names

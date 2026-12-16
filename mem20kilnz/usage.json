@@ -5229,6 +5229,257 @@
      "expect_ok": true
     }
    ]
+  },
+{
+   "id": "v7-slice14-seqdomain",
+   "goal": "Retiming transition solved and measured, transition profile, mask attach, strip transform, render plan, group shift, domain audit/repair; declared strokes censused, geometry-measured, interpolated, simplified and repaired",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "seq_config",
+      "fps": 24,
+      "width": 320,
+      "height": 180
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "seq_add",
+      "name": "Shot",
+      "kind": "scene",
+      "start": 1,
+      "duration": 20,
+      "source_in": 10
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "seq_retiming_report",
+      "strip": "Shot"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "seq_retiming_solve",
+      "strip": "Shot",
+      "from_speed": 0.5,
+      "to_speed": 2.0,
+      "transition_start": 5,
+      "transition_frames": 5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "seq_add",
+      "name": "Card",
+      "kind": "color",
+      "color": [
+       0,
+       0,
+       1
+      ],
+      "start": 16,
+      "duration": 10
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "seq_transition_report",
+      "a": "Shot",
+      "b": "Card"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "seq_transition_solve",
+      "a": "Shot",
+      "b": "Card",
+      "frames": 5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mask_declare",
+      "name": "left",
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        0.5,
+        0
+       ],
+       [
+        0.5,
+        1
+       ],
+       [
+        0,
+        1
+       ]
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "seq_mask_attach",
+      "strip": "Card",
+      "mask": "left"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "seq_strip_transform_solve",
+      "strip": "Card",
+      "scale": 0.5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "seq_render_plan_report",
+      "target_aspect": 1.7778
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "seq_group_shift_solve",
+      "group": "act1",
+      "strips": [
+       "Shot",
+       "Card"
+      ],
+      "delta": 0
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "seq_domain_audit"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "seq_domain_repair_pass"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "stroke_declare",
+      "name": "tri",
+      "layer": "ink",
+      "frame": 1,
+      "closed": true,
+      "cap": "round",
+      "width": 0.1,
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        3,
+        0
+       ],
+       [
+        3,
+        4
+       ],
+       [
+        0,
+        0
+       ]
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "stroke_declare",
+      "name": "tri2",
+      "layer": "ink",
+      "frame": 9,
+      "closed": true,
+      "cap": "flat",
+      "width": 0.1,
+      "points": [
+       [
+        1,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        4,
+        4
+       ],
+       [
+        1,
+        0
+       ]
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "stroke_census_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "stroke_geometry_report",
+      "stroke": "tri"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "stroke_interpolate_synthesize",
+      "a": "tri",
+      "b": "tri2",
+      "name": "tri_mid",
+      "t": 0.5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "stroke_simplify_solve",
+      "stroke": "tri",
+      "epsilon": 0.01
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "stroke_repair_pass"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

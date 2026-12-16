@@ -10762,3 +10762,167 @@ missing: judgement over the stored material/texture stores.
   surface_manifest --write 602/147 unchanged, --check-docs OK,
   docs/05 + tools.json regenerated (needed .venv symlink to
   mem20-venv for the live tools/list probe, removed after).
+
+## v7 slice 14 — video sequencer + grease pencil domains (Dec 15, 2026)
+
+Tenth audit-domain slice (Jesse: slices 5-15 native AI-only tools
+in audit domains, one quality op at a time, no padding). Audit
+domains: video sequencer & editing, 32 real gaps, 4 in the
+top-200 (3 strong, 1 possible); grease pencil / 2D animation,
+28 real gaps, 2 in the top-200 (1 strong, 1 possible), NEW
+domain. Ranked candidates across both, in audit order:
+sequencer.retiming_transition_add (strong),
+grease_pencil.caps_set (strong), sequencer.mask_strip_add
+(strong), sequencer.rendersize (strong), sequencer.sample
+(possible), grease_pencil.bake_grease_pencil_animation
+(possible), sequencer.crossfade_sounds,
+grease_pencil.delete_breakdown,
+sequencer.retiming_segment_speed_set, grease_pencil.set_handle_
+type, sequencer.effect_strip_add, sequencer.fades_add,
+sequencer.movie_strip_add, sequencer.movieclip_strip_add,
+sequencer.sound_strip_add, sequencer.strip_transform_clear,
+grease_pencil.erase_lasso, grease_pencil.reset_uvs,
+sequencer.retiming_reset, grease_pencil.pen,
+grease_pencil.set_corner_type, sequencer.meta_make,
+sequencer.swap, then the reject tail. Kilnz already had a
+sequencer (seq_config/add/remove/report/render over
+scene/color/image/audio strips, verify_seq_* triad, declared
+polygon masks) — deepened, not duplicated. Grease pencil had
+no state at all; declared stroke records are the agent shape.
+
+- [x] **16 new own-design ops; 1423 -> 1439, AI-only
+  1153 -> 1169, V1 stays 42.** Read-only: seq_retiming_report
+  (source span, mean/min/max speed, max speed step,
+  repeated/skipped source frames), seq_transition_report
+  (overlap/gap, transition kind, alpha/gain profile sum and
+  dip), seq_render_plan_report (config aspect, image stretch
+  distortion, letterbox fit/bar fraction, audio samples-per-
+  frame grid exactness, dangling camera/texture/mask/audio
+  named; does not render), seq_domain_audit (empty/gap/
+  same-channel overlap/hidden/invisible/fade-exceeds/dangling/
+  duplicate/singleton-group issues composed),
+  stroke_census_report (layers/frames/caps, missing frames per
+  layer, total length), stroke_geometry_report (length, bbox,
+  spacing stats/CV, duplicates, spacing outliers, self-
+  intersections, turn angles, pressure/opacity ranges, cap
+  area, stroke/fill area, defects named). Mutating:
+  seq_retiming_solve (piecewise-constant segments; linear
+  speed ramp discretized per frame, last transition frame
+  reaches to_speed; renderer scene-frame mapping honours
+  segments, proven via seq_report scene_out; clear mode),
+  seq_transition_solve (fades set only within real overlap,
+  visual channel order fixed, audio gain profile measured),
+  seq_mask_attach (declared polygon mask on a strip, coverage
+  measured, binary point-in-polygon compositing; empty mask
+  detaches), seq_strip_transform_solve (scale/offset sampled
+  nearest-neighbour in compositing, frame coverage and source
+  visible fraction before/after), seq_group_shift_solve (meta
+  group declare/shift/clear; start < 1 and new same-channel
+  overlaps with non-members refused, nothing moved),
+  seq_domain_repair_pass (fade clamps, dangling mask/camera
+  clears, retiming/transform cleared off non-scene/audio,
+  singleton groups cleared, duplicate strip names removed
+  keeping first; gaps/overlaps/hidden named, not repaired),
+  stroke_declare (frame/layer/closed/cap/width/colour/points
+  [x, y, pressure, opacity], measured geometry returned),
+  stroke_interpolate_synthesize (breakdown by normalized
+  arc-length correspondence, deviation from both parents
+  measured, parents kept), stroke_simplify_solve
+  (Douglas-Peucker at declared epsilon, max deviation measured
+  from every original point), stroke_repair_pass (duplicate
+  consecutive points removed, pressure/opacity clamped, closed
+  gap <= 0.1 closed explicitly, optional uniform opacity/cap
+  normalization; self-intersections and large gaps named, not
+  cut or snapped). Opset
+  `1:1439:fnv1a:348dc1047e860861`.
+- [x] **Struck candidates:** sequencer.copy/paste/delete/mute/
+  unmute/reload/swap/swap_data/swap_inputs/disconnect/
+  meta_toggle/strip_jump/set_range_to_strips/retiming_show/
+  enable_proxies/deinterlace_selected_movies (clipboard,
+  selection, playhead, file and modal verbs; territory ships
+  measured: group shift, retiming solve/report, domain audit),
+  sequencer.movie_strip_add/movieclip_strip_add (no movie
+  codec in the engine — absent state, not faked; scene/image/
+  audio strips already ship via seq_add), sequencer.effect_
+  strip_add as a generic effect stack (no effect state to
+  audit; the real effects — fades, mask, transform — ship
+  declared and rendered), sequencer.sample as a mouse verb
+  (alpha/gain stack ships in transition/audit reports),
+  grease_pencil.brush_stroke/pen/erase_lasso/paintmode_toggle/
+  sculptmode_toggle/vertexmode_toggle/weightmode_toggle/
+  set_selection_mode/copy/paste/delete/reorder/annotation_add
+  (drawing gestures, modes, clipboard, editor state),
+  grease_pencil.reproject (no stroke viewpoint state),
+  grease_pencil.outline as a conversion verb (fill/cap area
+  ships measured in geometry), grease_pencil.primitive_
+  polyline (bare primitive; strokes are declared records),
+  grease_pencil.reset_uvs/set_handle_type/set_corner_type (no
+  stroke UV/handle/corner state to audit),
+  grease_pencil.bake_grease_pencil_animation as a transform
+  bake (breakdown territory ships measured in interpolate
+  synthesis). Survived as territory: retiming_transition_add +
+  retiming_segment_speed_set + retiming_reset ->
+  seq_retiming_solve/report, mask_strip_add -> seq_mask_attach,
+  rendersize -> seq_render_plan_report, crossfade_sounds +
+  fades_add/fades_clear -> seq_transition_report/solve,
+  meta_make + slip/swap -> seq_group_shift_solve,
+  strip_transform_clear -> seq_strip_transform_solve,
+  caps_set + set_uniform_opacity + cyclical_set +
+  set_stroke_type -> stroke_declare/geometry/repair (cap,
+  closed, width, opacity measured, not toggled), interpolate
+  + delete_breakdown -> stroke_interpolate_synthesize,
+  stroke_simplify -> stroke_simplify_solve, stroke_trim ->
+  stroke_repair_pass (zero-length/duplicate points removed
+  measured; intersections named, not silently cut).
+- [x] **Acceptance (tests/test_v7_seqdomain.py, 7 tests):**
+  retiming 0.5 -> 2.0 over 5 frames: source_out 29 -> 38 by
+  integral arithmetic, max speed step 0.3, seq_report scene_out
+  agrees, clear restores constant-speed mapping; planted
+  same-channel hard overlap named, transition solve moves
+  channel and profile sum is exactly 1.2 across the overlap,
+  6-frame transition over 5-frame overlap refused; mask attach
+  coverage 0.5 and rendered pixels blue left / red right,
+  detach, half-scale transform coverage 0.25 and rendered
+  picture-in-picture pixels; render plan square texture
+  stretch 16/9, letterbox bars 0.4375, audio grid exact at
+  2000 samples/frame, group shift span [1,24] -> [7,30],
+  colliding and negative shifts refused, planted fade 99 on a
+  6-frame strip named and clamped to 6 by repair; stroke
+  triangle length 12, fill area 6, cap area semicircle,
+  census missing frames 2..8, breakdown equidistant 0.5 from
+  both parents at frame 5, noisy line simplified 21 -> 2 points
+  with deviation <= epsilon; planted duplicate point + closed
+  gap 0.05 repaired (defects 2 -> 0, uniform opacity 0.75),
+  bowtie self-intersection named and left standing; stroke
+  records survive save/load; refusals by name.
+- [x] **Limits, truthful:** retiming segments are piecewise-
+  constant speed per timeline frame; the solved transition is
+  a linear ramp discretized per frame, not a spline. Mask
+  compositing is binary point-in-polygon at pixel centres;
+  feather is declared on the mask, not rendered. A dangling
+  mask name renders unmasked until audit/repair clears it —
+  named in seq_domain_audit and seq_render_plan_report, never
+  silently correct. Transform sampling is nearest-neighbour;
+  outside the source rectangle alpha is zero. Render plan is
+  structural and does not render; image strips stretch in
+  seq_render, so distortion is measured against that behaviour
+  and letterbox numbers are the preserve-aspect fit, not a
+  render mode. No movie decoding. Stroke geometry is polyline
+  arithmetic in declared units (xy projection for area and
+  intersections); round cap area is the stated semicircle at
+  declared width, flat cap zero extension; stroke area ignores
+  self-overlap. Interpolation correspondence is normalized arc
+  length, stated; no inbetweening intelligence beyond that.
+  SeqState gains a strokes JSON member and strips gain mask/
+  group/scale/offset/retiming fields, malformed strokes dropped
+  on load — layout change, clean rebuild on deploy.
+- [x] **Gates (Dec 15, 2026):** build 0 warnings
+  (fresh-worktree full build, layout change), op sync green at
+  1439, vision gates green (V1 no-verb 42), doc sync green
+  (1169/1439), P16 PASS 8/8, usage 553 steps 0 failures, full
+  pytest 1828 passed + 8 skipped. Opset
+  `1:1439:fnv1a:348dc1047e860861`. Surface: no new MCP tool
+  (kilnz_motion description + MOTION_OPS extended to 97),
+  surface_manifest --write 602/147 unchanged, --check-docs OK,
+  docs/05 + tools.json regenerated (needed .venv symlink to
+  mem20-venv for the live tools/list probe, removed after).

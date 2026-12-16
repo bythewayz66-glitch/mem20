@@ -318,6 +318,11 @@
    "name": "v7 slice 13 \u2014 materials, textures & rendering domain (audit-domain)",
    "status": "built_on_branch_kilnz_v7_slice13_materials",
    "notes": "Ninth audit-domain slice: Blender gap audit materials/textures/rendering domain (26 gaps, 8 top-200) filled with 15 native instruments over the stored material/texture stores, not Blender's tools. Census with users/duplicates/unreferenced, material compare, declared-UV sampling, histogram/tileability on decoded PNG (JPEG named undecodable), stated energy approximation, render readiness; transfer/variant synthesis, budget resize, tile crossfade repair, reference plane at real aspect, composed audit/repair with exact-duplicate dedupe and user remap. Clipboard/file-dialog/external-editor/bare-CRUD candidates struck as rebranding or already covered (TODO.md). 15 own-design ops, 1408->1423, AI-only 1138->1153 (tests/test_v7_materialdomain.py). No scene layout change."
+  },
+  {
+   "name": "v7 slice 14 \u2014 video sequencer + grease pencil domains (audit-domain)",
+   "status": "built_on_branch_kilnz_v7_slice14_sequencer",
+   "notes": "Tenth audit-domain slice: Blender gap audit video sequencer domain (32 gaps, 4 top-200) deepened over the existing strip timeline plus grease pencil / 2D animation (28 gaps, 2 top-200, new domain) filled with 16 native instruments, not Blender's tools. Piecewise retiming with solved speed-ramp transition honoured by the renderer, transition alpha/gain profiles, mask attach and strip transform in compositing, render plan, group shift, sequencer audit/repair; declared stroke records censused/geometry-measured, breakdown interpolation, Douglas-Peucker simplification, stroke repair. Clipboard/playhead/mode-toggle/drawing-gesture/movie-codec candidates struck as rebranding or absent state (TODO.md). 16 own-design ops, 1423->1439, AI-only 1153->1169 (tests/test_v7_seqdomain.py). SeqState strokes member \u2014 layout change, clean rebuild."
   }
  ],
  "created": "1789604765.3759632"

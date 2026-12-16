@@ -2047,6 +2047,29 @@ node, existing clip without overwrite). No new scene state.
 | `reference_plane_declare` | `texture, name, width, replace` | `{"op":"reference_plane_declare","texture":"T_Grad","name":"Ref","width":2}` — ground UV plane at the texture's real aspect, base_color bound. Mutating. |
 | `material_domain_repair_pass` | `` | `{"op":"material_domain_repair_pass"}` — clamps, dangling-slot clears, exact-duplicate dedupe with users remapped; issues before/after. Mutating. |
 
+**Video sequencer + grease pencil domains (v7 slice 14, agent-native)**
+
+16 own-design ops (1423 → 1439), tenth audit-domain slice: the Blender gap audit's video sequencer domain (32 real gaps, 4 in the top-200) deepened over the existing strip timeline (seq_config/add/remove/report/render, verify_seq_*, declared masks) and grease pencil / 2D animation (28 gaps, 2 in the top-200, new domain) filled with native instruments, not Blender's tools. Retiming is piecewise-constant segment speeds with a solved linear speed-ramp transition, honoured by the renderer's scene-frame mapping; transitions are judged by alpha/gain profile over the real overlap and fades are never stretched past it; a declared polygon mask attaches to a strip and composites binary point-in-polygon (feather declared, not rendered); the strip picture transform (scale/offset) is sampled in compositing; the render plan measures aspect/stretch/letterbox/audio sample-grid alignment and names dangling references without rendering; meta groups shift measured, refusing new same-channel overlaps; the domain audit/repair names gaps/overlaps/hidden/fade/dangling defects and repairs clamps/clears/duplicates. Strokes are declared records (frame/layer/closed/cap/width/points with pressure/opacity) censused across layers/frames, geometry-measured (length, spacing, curvature, self-intersections, cap/fill area), breakdown-synthesized by normalized arc-length correspondence, Douglas-Peucker simplified with deviation measured, and repaired (duplicates, clamps, small closed gaps; intersections named, not cut). Clipboard, playhead, mode-toggle, drawing-gesture and movie-codec verbs struck as rebranding or absent state, recorded in TODO.md. SeqState gains a strokes member — layout change, clean rebuild.
+
+| op | arguments | example |
+|---|---|---|
+| `seq_retiming_report` | `strip` | `{"op":"seq_retiming_report","strip":"Shot"}` — source span, mean/min/max speed, max speed step, repeated/skipped source frames. Read-only. |
+| `seq_transition_report` | `a, b` | `{"op":"seq_transition_report","a":"A","b":"B"}` — overlap/gap, transition kind, alpha/gain profile sum and dip. Read-only. |
+| `seq_render_plan_report` | `target_aspect` | `{"op":"seq_render_plan_report","target_aspect":1.7778}` — config aspect, stretch distortion, letterbox fit, audio grid, dangling refs; does not render. Read-only. |
+| `seq_domain_audit` | `` | `{"op":"seq_domain_audit"}` — gaps, same-channel overlaps, hidden/invisible, fade and dangling issues composed. Read-only. |
+| `stroke_census_report` | `` | `{"op":"stroke_census_report"}` — strokes by layer/frame/cap, missing frames, total length. Read-only. |
+| `stroke_geometry_report` | `stroke` | `{"op":"stroke_geometry_report","stroke":"tri"}` — length, spacing, curvature, self-intersections, cap/fill area, defects. Read-only. |
+| `seq_retiming_solve` | `strip, from_speed, to_speed, transition_start, transition_frames, clear` | `{"op":"seq_retiming_solve","strip":"Shot","from_speed":0.5,"to_speed":2,"transition_start":5,"transition_frames":5}` — linear speed ramp discretized per frame; before/after source span. Mutating. |
+| `seq_transition_solve` | `a, b, frames` | `{"op":"seq_transition_solve","a":"A","b":"B","frames":5}` — fades set within real overlap, channel order fixed, profile measured. Mutating. |
+| `seq_mask_attach` | `strip, mask` | `{"op":"seq_mask_attach","strip":"Card","mask":"left"}` — declared mask on a strip, coverage measured; empty mask detaches. Mutating. |
+| `seq_strip_transform_solve` | `strip, scale, offset_x, offset_y` | `{"op":"seq_strip_transform_solve","strip":"Card","scale":0.5}` — picture transform sampled in compositing; coverage before/after. Mutating. |
+| `seq_group_shift_solve` | `group, strips, delta, clear` | `{"op":"seq_group_shift_solve","group":"act1","strips":["Shot","Card"],"delta":6}` — meta group declare/shift; new same-channel overlaps refused. Mutating. |
+| `seq_domain_repair_pass` | `` | `{"op":"seq_domain_repair_pass"}` — fade clamps, dangling mask/camera clears, duplicate removal; issues before/after. Mutating. |
+| `stroke_declare` | `name, layer, frame, closed, cap, width, color, points, replace` | `{"op":"stroke_declare","name":"tri","closed":true,"points":[[0,0],[3,0],[3,4],[0,0]]}` — declared stroke record with measured geometry. Mutating. |
+| `stroke_interpolate_synthesize` | `a, b, name, t, frame, points, replace` | `{"op":"stroke_interpolate_synthesize","a":"tri","b":"tri2","name":"tri_mid","t":0.5}` — breakdown by arc-length correspondence, deviation measured. Mutating. |
+| `stroke_simplify_solve` | `stroke, epsilon, out, replace` | `{"op":"stroke_simplify_solve","stroke":"line","epsilon":0.05}` — Douglas-Peucker, points/length/deviation measured. Mutating. |
+| `stroke_repair_pass` | `stroke, cap, uniform_opacity` | `{"op":"stroke_repair_pass","uniform_opacity":0.75}` — duplicates/clamps/closed gaps repaired, defects before/after. Mutating. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot

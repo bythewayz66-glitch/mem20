@@ -9,7 +9,7 @@ name = "mem20kilnz"
 # kilnz.mem20.com) is still Jesse's separate go-ahead.
 # tests/test_v45_install.py pins this and mem20kilnz/__init__.py equal.
 version = "6.0.0"
-description = "Native mem20 3D subsystem (KilNZ): AI-first cleanroom mesh and geometry modeler with a 1423-op agent surface, procedural generation, glTF/OBJ/FBX import-export, rigging, text-to-3D asset pipeline, and a budget/naming validation gate"
+description = "Native mem20 3D subsystem (KilNZ): AI-first cleanroom mesh and geometry modeler with a 1439-op agent surface, procedural generation, glTF/OBJ/FBX import-export, rigging, text-to-3D asset pipeline, and a budget/naming validation gate"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "Apache-2.0"}

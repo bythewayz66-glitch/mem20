@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "853dec757fa4f1ed02f525977b55fae1c71b96f47dcd0c0cb9aa0c5b9956622b",
-   "lines": 565,
+   "sha256": "b76a0c2eb5823d7b49b8581b5f9ec38cc9645ede3a50f2667671884cc312f006",
+   "lines": 571,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v7 slice 14 video sequencer + grease pencil domains (Dec 15, 2026)"
     },
     {
      "level": 2,
@@ -533,7 +537,7 @@
   },
   {
    "path": "README.md",
-   "sha256": "87b1d443be4e4bcdf31558174f4b8523f5e2c8ea73929ace100cef927162631f",
+   "sha256": "2f95797b54d905b8a2cf4ca2cb4acb379d41b534bc5e92b277a8ecdde645f7cd",
    "lines": 1351,
    "sections": [
     {
@@ -838,8 +842,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "e6fa622960d5dffd94eb2e75f0c553b2344823453ca4803d9cf0f3ca2576f260",
-   "lines": 799,
+   "sha256": "3f86edb0d415a196189471a300c4832ac73d2bbdecba071bd7eb416ac6c38628",
+   "lines": 801,
    "sections": [
     {
      "level": 1,
@@ -897,8 +901,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "e5fb176ce4fbe49da3130f2444888ce5f358fa1c5d3d256350c6ad5e3f57d1bb",
-   "lines": 10765,
+   "sha256": "46fc89a6877332f07bc13c3db574d6ac5a310d282286b1789b5f4d7262da91e9",
+   "lines": 10929,
    "sections": [
     {
      "level": 1,
@@ -1475,6 +1479,10 @@
     {
      "level": 2,
      "title": "v7 slice 13 \u2014 materials, textures & rendering domain (Dec 15, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v7 slice 14 \u2014 video sequencer + grease pencil domains (Dec 15, 2026)"
     }
    ]
   },
@@ -1660,8 +1668,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "01722b2c7c7c185fdf3432b33844656d8f1f955ed6bf2a36133a64e9f586db5f",
-   "lines": 2274,
+   "sha256": "0b3d089fd61653953991dc387f953ab536c61652f151eeeccc233c820fb5e54a",
+   "lines": 2297,
    "sections": [
     {
      "level": 1,

@@ -43,6 +43,7 @@
 #include "../scene/animdomain.hpp"
 #include "../scene/trackingdomain.hpp"
 #include "../scene/materialdomain.hpp"
+#include "../scene/seqdomain.hpp"
 #include "../scene/world.hpp"
 #include "../scene/audio.hpp"
 #include "../scene/destruction.hpp"
@@ -441,6 +442,14 @@ OpResult from_trackingdomain(const TrackingDomainResult& r) {
 }
 
 OpResult from_materialdomain(const MaterialDomainResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_seqdomain(const SeqDomainResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -4014,6 +4023,61 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "reference_plane_declare") r = reference_plane_declare_op(s, op);
         else if (kind == "material_domain_repair_pass") r = material_domain_repair_pass_op(s, op);
         return from_materialdomain(r);
+    }
+    // v7 slice 14 — video sequencer + grease pencil domains.
+    if (        kind == "seq_retiming_report" ||
+        kind == "seq_transition_report" ||
+        kind == "seq_render_plan_report" ||
+        kind == "seq_domain_audit" ||
+        kind == "stroke_census_report" ||
+        kind == "stroke_geometry_report") {
+        mutates = false;
+    } else if (        kind == "seq_retiming_solve" ||
+        kind == "seq_transition_solve" ||
+        kind == "seq_mask_attach" ||
+        kind == "seq_strip_transform_solve" ||
+        kind == "seq_group_shift_solve" ||
+        kind == "seq_domain_repair_pass" ||
+        kind == "stroke_declare" ||
+        kind == "stroke_interpolate_synthesize" ||
+        kind == "stroke_simplify_solve" ||
+        kind == "stroke_repair_pass") {
+        mutates = true;
+    }
+    if (        kind == "seq_retiming_report" ||
+        kind == "seq_transition_report" ||
+        kind == "seq_render_plan_report" ||
+        kind == "seq_domain_audit" ||
+        kind == "stroke_census_report" ||
+        kind == "stroke_geometry_report" ||
+        kind == "seq_retiming_solve" ||
+        kind == "seq_transition_solve" ||
+        kind == "seq_mask_attach" ||
+        kind == "seq_strip_transform_solve" ||
+        kind == "seq_group_shift_solve" ||
+        kind == "seq_domain_repair_pass" ||
+        kind == "stroke_declare" ||
+        kind == "stroke_interpolate_synthesize" ||
+        kind == "stroke_simplify_solve" ||
+        kind == "stroke_repair_pass") {
+        SeqDomainResult r;
+        if (kind == "seq_retiming_report") r = seq_retiming_report_op(s, op);
+        else if (kind == "seq_transition_report") r = seq_transition_report_op(s, op);
+        else if (kind == "seq_render_plan_report") r = seq_render_plan_report_op(s, op);
+        else if (kind == "seq_domain_audit") r = seq_domain_audit_op(s, op);
+        else if (kind == "stroke_census_report") r = stroke_census_report_op(s, op);
+        else if (kind == "stroke_geometry_report") r = stroke_geometry_report_op(s, op);
+        else if (kind == "seq_retiming_solve") r = seq_retiming_solve_op(s, op);
+        else if (kind == "seq_transition_solve") r = seq_transition_solve_op(s, op);
+        else if (kind == "seq_mask_attach") r = seq_mask_attach_op(s, op);
+        else if (kind == "seq_strip_transform_solve") r = seq_strip_transform_solve_op(s, op);
+        else if (kind == "seq_group_shift_solve") r = seq_group_shift_solve_op(s, op);
+        else if (kind == "seq_domain_repair_pass") r = seq_domain_repair_pass_op(s, op);
+        else if (kind == "stroke_declare") r = stroke_declare_op(s, op);
+        else if (kind == "stroke_interpolate_synthesize") r = stroke_interpolate_synthesize_op(s, op);
+        else if (kind == "stroke_simplify_solve") r = stroke_simplify_solve_op(s, op);
+        else if (kind == "stroke_repair_pass") r = stroke_repair_pass_op(s, op);
+        return from_seqdomain(r);
     }
     // v6 slice 1 — animation depth.
     if (        kind == "motion_quality_report" ||

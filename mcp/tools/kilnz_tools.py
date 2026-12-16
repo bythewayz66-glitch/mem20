@@ -535,8 +535,10 @@ class KilnzToolsMixin:
                 "motion_repair_pass, constraint_offset_report, "
                 "ik_reach_report, pose_commit_rest, "
                 "rig_domain_audit, track_quality_report, "
-                "stabilization_report, mask_declare, and the "
-                "rest of the 81-op "
+                "stabilization_report, mask_declare, "
+                "seq_retiming_solve, seq_transition_solve, "
+                "stroke_declare, stroke_geometry_report, and the "
+                "rest of the 97-op "
                 "family) in the kiln engine. Motion quality "
                 "measured from sampled world positions: spacing "
                 "evenness, arcs, anticipation/follow-through, "
@@ -546,7 +548,12 @@ class KilnzToolsMixin:
                 "rest and pose commitment drift, IK reach, "
                 "bone paths, breakdown synthesis, coverage and "
                 "stretch; "
-                "repairs report before/after. setup_ops build "
+                "repairs report before/after; v7 slice 14 "
+                "sequencer/grease-pencil instruments solve "
+                "retiming transitions, transitions, mask attach, "
+                "strip transform, render plan and group shift, "
+                "and declare/measure/interpolate/simplify/repair "
+                "stroke records. setup_ops build "
                 "the scene first; params are the op's arguments."
             ),
             inputSchema={
@@ -1745,6 +1752,22 @@ class KilnzToolsMixin:
         "mask_declare",
         "mask_transform",
         "tracking_domain_repair_pass",
+        "seq_retiming_report",
+        "seq_transition_report",
+        "seq_render_plan_report",
+        "seq_domain_audit",
+        "stroke_census_report",
+        "stroke_geometry_report",
+        "seq_retiming_solve",
+        "seq_transition_solve",
+        "seq_mask_attach",
+        "seq_strip_transform_solve",
+        "seq_group_shift_solve",
+        "seq_domain_repair_pass",
+        "stroke_declare",
+        "stroke_interpolate_synthesize",
+        "stroke_simplify_solve",
+        "stroke_repair_pass",
     )
 
     async def _kilnz_motion(self, args: Dict[str, Any]) -> str:

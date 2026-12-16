@@ -89,6 +89,11 @@ struct SeqState {
     /// Declared polygon masks (v7 slice 12): {name: {"points":
     /// [[x, y], ...] normalized, "feather"}}.
     nlohmann::json masks = nlohmann::json::object();
+    /// Declared stroke records (v7 slice 14, grease pencil / 2D
+    /// animation domain): {name: {"frame", "layer", "closed",
+    /// "cap", "width", "color", "points": [[x, y, pressure,
+    /// opacity], ...]}} in declared units.
+    nlohmann::json strokes = nlohmann::json::object();
 };
 
 nlohmann::json seq_state_to_json(const SeqState& s);

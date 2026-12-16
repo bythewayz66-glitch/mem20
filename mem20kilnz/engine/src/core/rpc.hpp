@@ -1168,6 +1168,22 @@ inline const std::vector<std::string>& op_names() {
         "texture_tile_repair",
         "reference_plane_declare",
         "material_domain_repair_pass",
+        "seq_retiming_report",
+        "seq_transition_report",
+        "seq_render_plan_report",
+        "seq_domain_audit",
+        "stroke_census_report",
+        "stroke_geometry_report",
+        "seq_retiming_solve",
+        "seq_transition_solve",
+        "seq_mask_attach",
+        "seq_strip_transform_solve",
+        "seq_group_shift_solve",
+        "seq_domain_repair_pass",
+        "stroke_declare",
+        "stroke_interpolate_synthesize",
+        "stroke_simplify_solve",
+        "stroke_repair_pass",
     };
     return kOps;
 }

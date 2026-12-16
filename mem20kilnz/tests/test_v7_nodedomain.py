@@ -67,7 +67,7 @@ def _cube_graph(kiln, g="g"):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1423
+    assert kiln.ping()["ops"] == 1439
     names = kiln.op_names()
     for n in OPS:
         assert n in names

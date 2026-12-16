@@ -162,6 +162,19 @@ struct Strip {
     std::string path;
     double gain = 1.0;
     double source_offset_s = 0.0;
+    // v7 slice 14 sequencer domain: declared mask attached to the
+    // strip (name into SeqState.masks, "" = none), meta-group
+    // name ("" = ungrouped), picture transform (scale about the
+    // frame centre plus normalized offsets; 1/0/0 = identity)
+    // and piecewise retiming segments [{"duration","speed"}]
+    // (empty = constant `speed`). Compositing and scene-frame
+    // mapping honour all four; nothing here is declared-only.
+    std::string mask;
+    std::string group;
+    double scale = 1.0;
+    double offset_x = 0.0;
+    double offset_y = 0.0;
+    nlohmann::json retiming = nlohmann::json::array();
 
     int end() const { return start + duration - 1; }
     bool covers(int frame) const {
@@ -170,8 +183,34 @@ struct Strip {
     /// Scene frame shown at a timeline frame: source_in advanced by
     /// speed per timeline frame, rounded to the nearest frame.
     int scene_frame(int frame) const {
-        return source_in +
-               static_cast<int>(std::llround((frame - start) * speed));
+        const int d = frame - start;
+        if (!retiming.is_array() || retiming.empty())
+            return source_in +
+                   static_cast<int>(std::llround(d * speed));
+        // Piecewise-constant speed: source advance is the integral
+        // of segment speeds over the first d timeline steps; past
+        // the last segment its speed continues.
+        double acc = 0.0;
+        int remaining = d;
+        double last_speed = speed;
+        for (const nlohmann::json& seg : retiming) {
+            if (remaining <= 0) break;
+            if (!seg.is_object() || !seg.contains("duration") ||
+                !seg.contains("speed") ||
+                !seg["duration"].is_number() ||
+                !seg["speed"].is_number())
+                continue;
+            const int seg_dur = static_cast<int>(
+                std::llround(seg["duration"].get<double>()));
+            const double seg_speed = seg["speed"].get<double>();
+            if (seg_dur <= 0 || !(seg_speed > 0)) continue;
+            last_speed = seg_speed;
+            const int take = std::min(remaining, seg_dur);
+            acc += take * seg_speed;
+            remaining -= take;
+        }
+        if (remaining > 0) acc += remaining * last_speed;
+        return source_in + static_cast<int>(std::llround(acc));
     }
     /// Composite alpha at a timeline frame: opacity ramped by the
     /// fades. Fade-in over N frames: alpha factor (f-start+1)/N on
@@ -203,7 +242,13 @@ json strip_to_json(const Strip& s) {
             {"fade_out", s.fade_out},
             {"path", s.path},
             {"gain", s.gain},
-            {"source_offset_s", s.source_offset_s}};
+            {"source_offset_s", s.source_offset_s},
+            {"mask", s.mask},
+            {"group", s.group},
+            {"scale", s.scale},
+            {"offset_x", s.offset_x},
+            {"offset_y", s.offset_y},
+            {"retiming", s.retiming}};
 }
 
 /// Parse and validate one strip. Returns false with a named reason;
@@ -229,8 +274,33 @@ bool strip_from_json(const json& j, Strip& s, std::string& err) {
         !int_field(j, "fade_out", 0, s.fade_out, err) ||
         !str_field(j, "path", "", s.path, err) ||
         !num_field(j, "gain", 1.0, s.gain, err) ||
-        !num_field(j, "source_offset_s", 0.0, s.source_offset_s, err))
+        !num_field(j, "source_offset_s", 0.0, s.source_offset_s, err) ||
+        !str_field(j, "mask", "", s.mask, err) ||
+        !str_field(j, "group", "", s.group, err) ||
+        !num_field(j, "scale", 1.0, s.scale, err) ||
+        !num_field(j, "offset_x", 0.0, s.offset_x, err) ||
+        !num_field(j, "offset_y", 0.0, s.offset_y, err))
         return false;
+    if (j.contains("retiming")) {
+        if (!j["retiming"].is_array()) {
+            err = "strip 'retiming' must be an array of segments";
+            return false;
+        }
+        for (const json& seg : j["retiming"]) {
+            if (!seg.is_object() || !seg.contains("duration") ||
+                !seg.contains("speed") ||
+                !seg["duration"].is_number() ||
+                !seg["speed"].is_number() ||
+                seg["duration"].get<double>() < 1 ||
+                !(seg["speed"].get<double>() > 0) ||
+                !std::isfinite(seg["speed"].get<double>())) {
+                err = "retiming segments need duration >= 1 and "
+                      "speed > 0";
+                return false;
+            }
+        }
+        s.retiming = j["retiming"];
+    }
     if (s.name.empty()) {
         err = "strip needs a 'name'";
         return false;
@@ -275,6 +345,15 @@ bool strip_from_json(const json& j, Strip& s, std::string& err) {
     }
     if (s.source_offset_s < 0.0) {
         err = "strip 'source_offset_s' must be >= 0";
+        return false;
+    }
+    if (!(s.scale > 0.0) || s.scale > 8.0) {
+        err = "strip 'scale' must be in (0, 8]";
+        return false;
+    }
+    if (s.offset_x < -2.0 || s.offset_x > 2.0 ||
+        s.offset_y < -2.0 || s.offset_y > 2.0) {
+        err = "strip offsets must be in [-2, 2] frame units";
         return false;
     }
     return true;
@@ -328,7 +407,7 @@ SeqConfig parse_config(const SeqState& state) {
 
 json seq_state_to_json(const SeqState& s) {
     return {{"config", s.config}, {"strips", s.strips}, {"tracks", s.tracks},
-            {"masks", s.masks}};
+            {"masks", s.masks}, {"strokes", s.strokes}};
 }
 
 void seq_state_from_json(const json& j, SeqState& s) {
@@ -362,6 +441,31 @@ void seq_state_from_json(const json& j, SeqState& s) {
                     !jp[0].is_number() || !jp[1].is_number())
                     valid = false;
             if (valid) s.masks[it.key()] = jm;
+        }
+    }
+    if (j.contains("strokes") && j["strokes"].is_object()) {
+        // Malformed stroke records are dropped on load, never
+        // repaired; defective-but-parseable records (duplicate
+        // points, out-of-range pressure) are kept so
+        // stroke_repair_pass can audit them.
+        s.strokes = json::object();
+        for (auto it = j["strokes"].begin(); it != j["strokes"].end();
+             ++it) {
+            const json& js = it.value();
+            if (!js.is_object() || !js.contains("points") ||
+                !js["points"].is_array() || js["points"].size() < 2)
+                continue;
+            bool valid = true;
+            for (const json& jp : js["points"]) {
+                if (!jp.is_array() || jp.size() < 2 || jp.size() > 4)
+                    valid = false;
+                else
+                    for (const json& v : jp)
+                        if (!v.is_number() ||
+                            !std::isfinite(v.get<double>()))
+                            valid = false;
+            }
+            if (valid) s.strokes[it.key()] = js;
         }
     }
 }
@@ -525,12 +629,70 @@ bool composite_frame(Scene& work, const Scene& live,
         std::vector<uint8_t> src;
         if (!strip_pixels(work, live, *s, frame, w, h, cache, src, err))
             return false;
-        if (a >= 1.0) {
-            rgb = std::move(src);
-        } else {
-            for (size_t i = 0; i < rgb.size(); ++i)
-                rgb[i] = static_cast<uint8_t>(std::llround(
-                    src[i] * a + rgb[i] * (1.0 - a)));
+        // v7 slice 14: declared mask + picture transform. Mask
+        // alpha is binary point-in-polygon at pixel centres
+        // (feather declared on the mask, not rendered); transform
+        // samples the source nearest-neighbour through scale about
+        // the frame centre plus normalized offsets, alpha zero
+        // outside the source rectangle.
+        std::vector<std::pair<double, double>> poly;
+        if (!s->mask.empty() && live.seq.masks.is_object() &&
+            live.seq.masks.contains(s->mask)) {
+            const json& jm = live.seq.masks[s->mask];
+            if (jm.is_object() && jm.contains("points") &&
+                jm["points"].is_array())
+                for (const json& jp : jm["points"])
+                    if (jp.is_array() && jp.size() == 2 &&
+                        jp[0].is_number() && jp[1].is_number())
+                        poly.push_back({jp[0].get<double>(),
+                                        jp[1].get<double>()});
+        }
+        const bool transformed =
+            s->scale != 1.0 || s->offset_x != 0.0 || s->offset_y != 0.0;
+        if (poly.size() < 3 && !transformed) {
+            if (a >= 1.0) {
+                rgb = std::move(src);
+            } else {
+                for (size_t i = 0; i < rgb.size(); ++i)
+                    rgb[i] = static_cast<uint8_t>(std::llround(
+                        src[i] * a + rgb[i] * (1.0 - a)));
+            }
+            continue;
+        }
+        auto inside = [&](double x, double y) {
+            bool in = false;
+            for (size_t i = 0, j = poly.size() - 1; i < poly.size();
+                 j = i++) {
+                const double xi = poly[i].first, yi = poly[i].second;
+                const double xj = poly[j].first, yj = poly[j].second;
+                if ((yi > y) != (yj > y) &&
+                    x < (xj - xi) * (y - yi) / (yj - yi) + xi)
+                    in = !in;
+            }
+            return in;
+        };
+        for (int y = 0; y < h; ++y) {
+            for (int x = 0; x < w; ++x) {
+                const double u = (x + 0.5) / w;
+                const double v = (y + 0.5) / h;
+                if (poly.size() >= 3 && !inside(u, v)) continue;
+                double su = u, sv = v;
+                if (transformed) {
+                    su = (u - 0.5 - s->offset_x) / s->scale + 0.5;
+                    sv = (v - 0.5 - s->offset_y) / s->scale + 0.5;
+                    if (su < 0.0 || su >= 1.0 || sv < 0.0 || sv >= 1.0)
+                        continue;
+                }
+                const int sx = std::min(w - 1, int(su * w));
+                const int sy = std::min(h - 1, int(sv * h));
+                const size_t si =
+                    (static_cast<size_t>(sy) * w + sx) * 3;
+                const size_t di =
+                    (static_cast<size_t>(y) * w + x) * 3;
+                for (int c = 0; c < 3; ++c)
+                    rgb[di + c] = static_cast<uint8_t>(std::llround(
+                        src[si + c] * a + rgb[di + c] * (1.0 - a)));
+            }
         }
     }
     return true;

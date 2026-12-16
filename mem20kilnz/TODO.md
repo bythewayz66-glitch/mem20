@@ -12316,3 +12316,43 @@ Family I rigi ops); deepen/verify, never duplicate.
   surface_manifest --write 602/147 unchanged, --check-docs OK,
   docs/05 + tools.json regenerated (.venv symlink removed after).
   Machine docs regenerated last (basis 1320/1590).
+
+## v8 slice 13 — capstone (Dec 16, 2026)
+
+- [x] **v8 complete: 1590 ops, AI-only 1320.** Slices 1-12 landed
+  +135 from v7's 1455/1185 (solvers +11: cloth self-collision,
+  vegetation feedback, transmission optics, loft repair +
+  tube-sweep; domain rounds +124 across slices 5-12), inside the
+  plan's expected ~120-147 domain yield, no padding to a quota.
+  No new ops in the capstone — no genuine capstone instrument
+  stood beyond the verification/audit instruments already in
+  the surface, and inventing one for the count would be padding.
+- [x] **Full verification sweep (Dec 16, 2026):** fresh-worktree
+  full build 0 warnings (TMPDIR on overlay), op sync green at
+  1590, vision gates green (V1 no-verb 42/42), doc sync green
+  (1320/1590), P16 PASS 8/8, verify_usage 836 steps 0 failures,
+  full pytest 1937 passed + 8 skipped, surface_manifest
+  --check-docs OK (602 tools / 147 domains unchanged).
+- [x] **Blender re-audit:** real gaps 645 (Dec 15) -> 537
+  (post-v7) -> **487** (post-v8); equivalent 137 -> 142 -> 147,
+  partial 930 -> 1033 -> 1078, UI-only 786 throughout.
+  Transitions from v7: 50 real_gap -> partial, 0 -> equivalent,
+  5 partial -> equivalent. Blender 5.2.0 enumeration reused from
+  the v7 re-audit (binary absent on this host; stated plainly in
+  the audit). Classifier reconstruction validated exactly against
+  the v7 re-audit (2,498/2,498). Files:
+  `blender-gap-reaudit-v8.md` + `.json` in the goal files.
+- [x] **Remainder audit:** all 147 v7 strong+possible candidates
+  were inspected across v8 slices 5-12; struck candidates and
+  reasoning recorded per slice above. 129 still flagged
+  strong+possible by the token classifier, but most were struck
+  (absent stored state, CRUD/toggle/gesture verbs, territory
+  already owned measured) — the flagged list is inspected dry,
+  not unexamined. A v9, if Jesse wants one, is solver depth /
+  hair-grooming realism / likeness instruments, not another
+  candidate pass. Master decisions still Jesse's: PyPI publish,
+  Stripe marketplace timing.
+- [x] **Limits:** token classifier undercounts native-named
+  instruments and overstates the remainder (see re-audit);
+  Blender enumeration is Dec 15 vintage; capstone adds no ops,
+  so counts are slice 12's, verified not grown.

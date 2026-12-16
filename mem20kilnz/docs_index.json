@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "3997f2a70758b8cde8eb8c1a780eca40617dbcb2ec26c6d6181d4ea982ebd98f",
-   "lines": 650,
+   "sha256": "48a5a04634cc90ba99910d7244f2fd0a3a51c070a76408f147b75ce6cd15135f",
+   "lines": 654,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v8 slice 13 capstone, v8 complete (Dec 16, 2026)"
     },
     {
      "level": 2,
@@ -589,7 +593,7 @@
   },
   {
    "path": "README.md",
-   "sha256": "71f5a0b9cdf2977fc7a114a62c99b8eb2fac7b166d3a2ade3776511bf2722f87",
+   "sha256": "bd456f6920a93dfbe8dcbb02005f36049275eaf5db0d9de34d31eaff04bb1e34",
    "lines": 1553,
    "sections": [
     {
@@ -894,8 +898,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "fabbc413a0ef3f54dd54b40dd0ad53ab858e0408e33f76067869dc530b6ee95e",
-   "lines": 826,
+   "sha256": "53c9353b45aee6384416edb13137fb066f606f99fd7c23daeaf6cd33c610fadf",
+   "lines": 828,
    "sections": [
     {
      "level": 1,
@@ -953,8 +957,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "efabf26d55f99b03db1389b3aa976819edc899948a18b53f77906518f604c3df",
-   "lines": 12319,
+   "sha256": "e42f6495f3fdaae89a910579b365be0dc950af9a4161f214b0d7ecafbcfe3582",
+   "lines": 12359,
    "sections": [
     {
      "level": 1,
@@ -1587,6 +1591,10 @@
     {
      "level": 2,
      "title": "v8 slice 12 \u2014 remainder domains (Dec 16, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v8 slice 13 \u2014 capstone (Dec 16, 2026)"
     }
    ]
   },

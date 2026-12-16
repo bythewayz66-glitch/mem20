@@ -1108,6 +1108,21 @@ inline const std::vector<std::string>& op_names() {
         "object_distribute",
         "mesh_unshare",
         "object_domain_repair_pass",
+        "graph_topology_report",
+        "graph_socket_audit",
+        "graph_parameter_audit",
+        "graph_group_dependency_report",
+        "graph_cost_report",
+        "graph_param_sweep",
+        "shader_topology_report",
+        "shader_socket_audit",
+        "shader_value_range_report",
+        "graph_domain_audit",
+        "graph_dead_node_prune",
+        "graph_link_repair",
+        "shader_dead_node_prune",
+        "shader_link_repair",
+        "graph_domain_repair_pass",
     };
     return kOps;
 }

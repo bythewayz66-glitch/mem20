@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "7dc54c10dd73493257c2cbfabc43dad9e7e9f1bf53e4a38486a700e729f7218b",
-   "lines": 541,
+   "sha256": "ce81e1a14dd7131db8494eeb6627693bbc4cd4ce69a033a7a64786dd3cd392ae",
+   "lines": 547,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v7 slice 10 node graphs domain (Dec 15, 2026)"
     },
     {
      "level": 2,
@@ -517,7 +521,7 @@
   },
   {
    "path": "README.md",
-   "sha256": "4a03f4576b55ef04531e4350d22487ce251d69b579c71eb353cbd5521c2817c4",
+   "sha256": "bb7d455c9e0d2d606de25d7b0d568798ce46d24af0515320e2364fbbd15b82fd",
    "lines": 1351,
    "sections": [
     {
@@ -822,8 +826,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "76f4a08becc9a7494f4e5053e6de61917f0250f0e77a48219951b693be1438dc",
-   "lines": 791,
+   "sha256": "5e3e3e606a73e26b243a165ed7f7c9b0e8582147d60e322432ac80c685dc87c8",
+   "lines": 793,
    "sections": [
     {
      "level": 1,
@@ -881,8 +885,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "16eba55fad44fe87eaf7b5b15971cb98afc17cfa0dbdace4cf8c09f4528ade6d",
-   "lines": 10410,
+   "sha256": "fe5322769c8b1685c50fc3af961e9b87ec585c8ff6997924783c68c4b224ee24",
+   "lines": 10499,
    "sections": [
     {
      "level": 1,
@@ -1443,6 +1447,10 @@
     {
      "level": 2,
      "title": "v7 slice 9 \u2014 objects & transforms domain (Dec 15, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v7 slice 10 \u2014 node graphs domain (Dec 15, 2026)"
     }
    ]
   },
@@ -1628,8 +1636,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "6bef2401afa778f8bd3f3f587c0168cb3e8ca30507ea4e6098f40d6ebfdcf9e1",
-   "lines": 2193,
+   "sha256": "f7851ad61ad66457027e2b7a282d4b4ae258da5796de28797f191ce3b43741be",
+   "lines": 2208,
    "sections": [
     {
      "level": 1,

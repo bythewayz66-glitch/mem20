@@ -73,7 +73,7 @@ def _build_violating(kiln):
 
 
 def test_op_surface_is_808(kiln):
-    assert kiln.ping()["ops"] == 1363
+    assert kiln.ping()["ops"] == 1378
     names = kiln.op_names()
     for name in INTENT_OPS:
         assert name in names

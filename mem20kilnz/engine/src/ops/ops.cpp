@@ -39,6 +39,7 @@
 #include "../scene/meshdomain.hpp"
 #include "../scene/curvedomain.hpp"
 #include "../scene/objectdomain.hpp"
+#include "../scene/nodedomain.hpp"
 #include "../scene/world.hpp"
 #include "../scene/audio.hpp"
 #include "../scene/destruction.hpp"
@@ -405,6 +406,14 @@ OpResult from_curvedomain(const CurveDomainResult& r) {
 }
 
 OpResult from_objectdomain(const ObjectDomainResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_nodedomain(const NodeDomainResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -3767,6 +3776,59 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "mesh_unshare") r = mesh_unshare_op(s, op);
         else if (kind == "object_domain_repair_pass") r = object_domain_repair_pass_op(s, op);
         return from_objectdomain(r);
+    }
+    // v7 slice 10 — node graphs domain.
+    if (        kind == "graph_topology_report" ||
+        kind == "graph_socket_audit" ||
+        kind == "graph_parameter_audit" ||
+        kind == "graph_group_dependency_report" ||
+        kind == "graph_cost_report" ||
+        kind == "graph_param_sweep" ||
+        kind == "shader_topology_report" ||
+        kind == "shader_socket_audit" ||
+        kind == "shader_value_range_report" ||
+        kind == "graph_domain_audit") {
+        mutates = false;
+    } else if (        kind == "graph_dead_node_prune" ||
+        kind == "graph_link_repair" ||
+        kind == "shader_dead_node_prune" ||
+        kind == "shader_link_repair" ||
+        kind == "graph_domain_repair_pass") {
+        mutates = true;
+    }
+    // v7 slice 10 — node graphs domain.
+    if (        kind == "graph_topology_report" ||
+        kind == "graph_socket_audit" ||
+        kind == "graph_parameter_audit" ||
+        kind == "graph_group_dependency_report" ||
+        kind == "graph_cost_report" ||
+        kind == "graph_param_sweep" ||
+        kind == "shader_topology_report" ||
+        kind == "shader_socket_audit" ||
+        kind == "shader_value_range_report" ||
+        kind == "graph_domain_audit" ||
+        kind == "graph_dead_node_prune" ||
+        kind == "graph_link_repair" ||
+        kind == "shader_dead_node_prune" ||
+        kind == "shader_link_repair" ||
+        kind == "graph_domain_repair_pass") {
+        NodeDomainResult r;
+        if (kind == "graph_topology_report") r = graph_topology_report_op(s, op);
+        else if (kind == "graph_socket_audit") r = graph_socket_audit_op(s, op);
+        else if (kind == "graph_parameter_audit") r = graph_parameter_audit_op(s, op);
+        else if (kind == "graph_group_dependency_report") r = graph_group_dependency_report_op(s, op);
+        else if (kind == "graph_cost_report") r = graph_cost_report_op(s, op);
+        else if (kind == "graph_param_sweep") r = graph_param_sweep_op(s, op);
+        else if (kind == "shader_topology_report") r = shader_topology_report_op(s, op);
+        else if (kind == "shader_socket_audit") r = shader_socket_audit_op(s, op);
+        else if (kind == "shader_value_range_report") r = shader_value_range_report_op(s, op);
+        else if (kind == "graph_domain_audit") r = graph_domain_audit_op(s, op);
+        else if (kind == "graph_dead_node_prune") r = graph_dead_node_prune_op(s, op);
+        else if (kind == "graph_link_repair") r = graph_link_repair_op(s, op);
+        else if (kind == "shader_dead_node_prune") r = shader_dead_node_prune_op(s, op);
+        else if (kind == "shader_link_repair") r = shader_link_repair_op(s, op);
+        else if (kind == "graph_domain_repair_pass") r = graph_domain_repair_pass_op(s, op);
+        return from_nodedomain(r);
     }
     // v6 slice 1 — animation depth.
     if (        kind == "motion_quality_report" ||

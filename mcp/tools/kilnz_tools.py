@@ -318,7 +318,7 @@ class KilnzToolsMixin:
                 "deform_repair_pass, mesh_attribute_declare, "
                 "mesh_topology_census, mesh_quad_reconstruct, "
                 "mesh_sharp_edge_split, mesh_domain_audit, "
-                "and the rest of the 80-op "
+                "and the rest of the 95-op "
                 "family) in the kiln engine. Deep verification and "
                 "deformation measured in numbers: posed-vs-rest "
                 "volume loss, candy-wrapper collapse, correctives "
@@ -340,7 +340,12 @@ class KilnzToolsMixin:
                 "sharing, subtree mass and naming, and repair by "
                 "world-preserving reparent, mirror normalization, "
                 "ground snap, bounds alignment, distribution and "
-                "mesh unsharing. "
+                "mesh unsharing; v7 slice 10 node-graph "
+                "instruments measure topology/reachability/"
+                "dead nodes/cycles, socket and parameter "
+                "audits, group dependencies, evaluation cost, "
+                "parameter sweeps and shader value ranges, "
+                "and repair by pruning and link repair. "
                 "setup_ops build the scene first; params are the "
                 "op's arguments."
             ),
@@ -1274,6 +1279,21 @@ class KilnzToolsMixin:
         "object_distribute",
         "mesh_unshare",
         "object_domain_repair_pass",
+        "graph_topology_report",
+        "graph_socket_audit",
+        "graph_parameter_audit",
+        "graph_group_dependency_report",
+        "graph_cost_report",
+        "graph_param_sweep",
+        "shader_topology_report",
+        "shader_socket_audit",
+        "shader_value_range_report",
+        "graph_domain_audit",
+        "graph_dead_node_prune",
+        "graph_link_repair",
+        "shader_dead_node_prune",
+        "shader_link_repair",
+        "graph_domain_repair_pass",
     )
 
     async def _kilnz_deform(self, args: Dict[str, Any]) -> str:

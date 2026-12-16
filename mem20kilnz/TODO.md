@@ -10407,3 +10407,92 @@ largest gap domain (105 real gaps, 18 of the top-200).
   description + DEFORM_OPS extended to 80),
   surface_manifest --write 602/147 unchanged, docs/05 +
   tools.json regenerated.
+
+## v7 slice 10 — node graphs domain (Dec 15, 2026)
+
+Sixth audit-domain slice (Jesse, Dec 15, 2026: slices 5-15 write
+native AI-only tools in the audit domains, one quality op at a
+time, no padding). Domain: node graphs — the audit's NEW proposed
+domain (57 real gaps, 15 of the top-200). Kilnz already had two
+real graph systems (procedural op graph, material shader graph);
+this slice adds the audit/validation/measured-evaluation/repair
+instruments over both.
+
+- [x] **Candidates inspected and struck:** node.add_simulation_
+  zone/add_repeat_zone/add_closure_zone/add_zone as editor verbs
+  (zone node placement is human-modal; the measurable territory —
+  repeated/parameterised evaluation with measured output movement
+  — ships as graph_param_sweep; no simulation-zone state exists
+  to audit and inventing one would be padding); node.add_mask
+  (mask placement; territory ships as shader_value_range_report);
+  node.backimage_sample (mouse sampling, no backdrop image);
+  node.add_collection/add_object (info-node placement; scene_mesh
+  already reads scene geometry by declared name);
+  node.add_empty_group/add_group/group_edit/group_enter_exit/
+  group_make/group_ungroup/swap_empty_group (group editing
+  gestures; instantiation exists — dependency/parameter/recursion
+  auditing was missing and ships); node.default_group_width_set/
+  resize/attach/detach/options_toggle (editor layout);
+  node.read_viewlayers (no view layers in this scene model);
+  sample_attribute/simulation/repeat/closure/interface item
+  add/remove family (panel list CRUD); node.add_reroute/delete/
+  delete_reconnect/delete_copy_reconnect/links_mute/links_detach/
+  mute_toggle/clipboard_copy/clipboard_paste/group_insert/
+  viewer_shortcut_set/get/deactivate_viewer/viewer_border/
+  clear_viewer_border (selection/clipboard/viewer editor state;
+  graph_delete_node/shader_delete_node remove by declared name).
+- [x] **15 new own-design ops; 1363 -> 1378, AI-only
+  1093 -> 1108, V1 stays 42.** Read-only: graph_topology_report/
+  shader_topology_report (reachability from output, dead nodes,
+  depth, fan-out, sources, cycle as named path),
+  graph_socket_audit/shader_socket_audit (dangling links, link/
+  literal type mismatches, unset mesh inputs, missing/extra
+  sockets, unknown types, duplicate names, output defects,
+  cycles — predicted before evaluation), graph_parameter_audit
+  (binding validity, linked-socket overrides named, instances),
+  graph_group_dependency_report (instantiation tree, missing
+  targets, recursion path), graph_cost_report (real evaluation
+  on the stored graph, per-node geometry, summed face/vert work,
+  heaviest node, work amplification), graph_param_sweep
+  (declared values evaluated on copies, output movement
+  measured, scene untouched), shader_value_range_report
+  (out-of-range literals named + measured evaluation),
+  graph_domain_audit (composed over every graph). Mutating:
+  graph_dead_node_prune/shader_dead_node_prune (unreachable
+  removed, indices repaired, refused without usable output),
+  graph_link_repair/shader_link_repair (dangling/mismatched
+  links dropped, literals restored), graph_domain_repair_pass.
+- [x] **Acceptance (tests/test_v7_nodedomain.py, 8 tests):**
+  cube graph topology dead=[Dead], depth 1, cost output volume
+  8.0/12 faces; planted float->mesh link mismatch + unset join
+  input named by socket audit, repair drops the bad link
+  (mismatch becomes honestly-named unset input); planted X<->Y
+  cycle named as path, prune removes exactly {Dead,X,Y} and the
+  graph still evaluates to volume 8.0; parts graph parameter
+  audit healthy/bound, sweep count 2/3/4 measures volumes
+  16/24/32 (range 16) and leaves default evaluation at 24;
+  group dependency edge main->parts healthy, instances=1;
+  shader planted vec3->metallic mismatch + roughness literal 1.5
+  named, link repair + dead prune + literal fix -> healthy
+  evaluation roughness 0.25; domain audit counts 2 dead across
+  both systems, repair pass prunes both to healthy; refusals by
+  name (unknown graph/shader/param, wrong-typed sweep value,
+  >32 values). Opset `1:1378:fnv1a:e5b5efd32052e00d`.
+- [x] **Limits (truthful):** topology/socket/parameter audits
+  are static analysis — they predict evaluation failures, they
+  do not evaluate; graph output types are the registry's
+  declared kinds (mix float/vec3 flexibility stated in the
+  shader audit); cost is a stated heuristic (summed evaluated
+  face counts), not a timing; sweep caps at 32 values and
+  evaluates copies, so scene_mesh nodes read the live scene;
+  shader range judgement uses the material model's declared
+  ranges and a default base material. No scene layout change —
+  incremental rebuild on deploy.
+- [x] **Gates (Dec 15, 2026):** build 0 warnings (fresh-worktree
+  full build, no layout change), op sync green at 1378, vision
+  gates green (V1 no-verb 42), doc sync green (1108/1378),
+  P16 PASS 8/8, usage 470 steps 0 failures, full pytest 1801 passed +
+  8 skipped. Surface: no new MCP tool
+  (kilnz_deform description + DEFORM_OPS extended to 95),
+  surface_manifest --write 602/147 unchanged, docs/05 +
+  tools.json regenerated.

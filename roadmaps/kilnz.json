@@ -298,6 +298,11 @@
    "name": "v7 slice 9 \u2014 objects & transforms domain (audit-domain)",
    "status": "built_on_branch_kilnz_v7_slice9_objects",
    "notes": "Fifth audit-domain slice: Blender gap audit objects & transforms domain (largest, 105 gaps) filled with 18 native instruments, not Blender's tools. Transform health/hierarchy (cycles named, cycle-safe composition), real-vertex world bounds, AABB overlap/placement audit, origin offset, instance-sharing census, transform distance, subtree mass, naming audit; world-preserving reparent (shear refused), mirror normalization with invariance proof, ground snap, bounds alignment, distribution, mesh unshare, composed audit/repair. Collection toggles/add-verbs/modal gestures struck as rebranding or already covered (TODO.md). 18 own-design ops, 1345->1363, AI-only 1075->1093 (tests/test_v7_objectdomain.py). No scene layout change."
+  },
+  {
+   "name": "v7 slice 10 \u2014 node graphs domain (audit-domain)",
+   "status": "built_on_branch_kilnz_v7_slice10_nodes",
+   "notes": "Sixth audit-domain slice: Blender gap audit node graphs domain (NEW proposed, 57 gaps) filled with 15 native instruments over the procedural op graph and material shader graph, not Blender's tools. Topology/reachability/dead-node/cycle census, socket audits predicting evaluation failures, parameter-binding audit, group-dependency tree with recursion named, measured evaluation cost, declared parameter sweep on copies, shader value-range judgement; dead-node prune, bad-link repair, composed domain audit/repair. Zone/mask/group editor verbs, backdrop sampling, view layers, clipboard/selection candidates struck as rebranding or already covered (TODO.md). 15 own-design ops, 1363->1378, AI-only 1093->1108 (tests/test_v7_nodedomain.py). No scene layout change."
   }
  ],
  "created": "1789604765.3759632"

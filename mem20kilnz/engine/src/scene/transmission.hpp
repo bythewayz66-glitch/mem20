@@ -82,6 +82,23 @@
 //                          measured thickness, one call.
 //   glass_make             glass setup + tint + measured thickness.
 //   transmission_pass      audit + repair + tune + gate summary.
+//
+// v8 slice 3 — multi-interface geometric optics (own design):
+//   optics_trace_report    one declared ray through ALL scene
+//                          transmissive interfaces: medium stack
+//                          (nested/overlapping bodies), Snell +
+//                          exact Fresnel + Beer-Lambert per
+//                          segment, TIR reflects and continues,
+//                          opaque stop / escape named, deviation
+//                          and lateral shift measured.
+//   optics_deviation_report incidence-angle sweep at a target with
+//                          analytic parallel-slab comparison where
+//                          it applies and max measured-vs-analytic
+//                          error.
+//   optics_focus_report    parallel grid bundle through a target:
+//                          least-squares focal point of exit rays,
+//                          focal-plane spread vs entry spread,
+//                          concentration ratio, ray fates counted.
 
 #include <nlohmann/json.hpp>
 #include <string>
@@ -134,5 +151,10 @@ TransmissionResult transmission_repair_op(Scene& s, const nlohmann::json& op);
 TransmissionResult membrane_make_op(Scene& s, const nlohmann::json& op);
 TransmissionResult glass_make_op(Scene& s, const nlohmann::json& op);
 TransmissionResult transmission_pass_op(Scene& s, const nlohmann::json& op);
+// v8 slice 3 — multi-interface geometric optics solver (medium
+// stack, Snell/Fresnel/Beer-Lambert per interface, TIR continues).
+TransmissionResult optics_trace_report_op(Scene& s, const nlohmann::json& op);
+TransmissionResult optics_deviation_report_op(Scene& s, const nlohmann::json& op);
+TransmissionResult optics_focus_report_op(Scene& s, const nlohmann::json& op);
 
 }  // namespace kiln

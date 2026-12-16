@@ -53,7 +53,7 @@ def _clip(kiln, name="Walk", target="Box"):
 
 
 def test_op_surface_is_1423(kiln):
-    assert kiln.ping()["ops"] == 1460
+    assert kiln.ping()["ops"] == 1463
     names = kiln.op_names()
     for name in OPS:
         assert name in names

@@ -338,6 +338,11 @@
    "name": "v8 slice 2 \u2014 vegetation feedback (measured light/space)",
    "status": "built_on_branch_kilnz_v8_slice2_vegetation",
    "notes": "v8 real-solvers run slice 2: vegetation_light_report raycasts measured visible-sky fraction per alive terminal (cosine-weighted golden-spiral hemisphere vs real scene triangles, own plant excluded, other plants and geometry block, main blocker named) plus measured crowding distance; vegetation_growth_step/vegetation_grove_growth_step elongate terminals by height-curve base * light_factor (measured sky vs declared species shade_tolerance) * space_factor (measured crowding), bend toward open sky (phototropism), suppress shaded/crowded terminals by name with leaf loss, grove steps measure all plants before moving any. Identical oak under blocker box: mean sky 0.029 vs 1.0, 0 vs 125 extensions over 5 steps, leaves 12,095->392 vs ->15,928. Declared response, not a botanical simulation. 3 own-design ops, 1457->1460, AI-only 1187->1190 (tests/test_v8_vegetation_feedback.py). No layout change, incremental deploy."
+  },
+  {
+   "name": "v8 slice 3 \u2014 transmission optics (multi-interface solver)",
+   "status": "built_on_branch_kilnz_v8_slice3_transmission",
+   "notes": "v8 real-solvers run slice 3: optics_trace_report traces one declared ray through all scene transmissive interfaces (medium stack for nested/overlapping bodies, Snell + exact unpolarized Fresnel + Beer-Lambert per measured segment, TIR reflects and continues bounded, opaque stop/escape named, deviation + lateral shift measured); optics_deviation_report incidence sweep with analytic parallel-slab comparison where it applies; optics_focus_report parallel grid bundle, least-squares focal point, concentration ratio. Geometric optics only (no dispersion/polarization beyond unpolarized Fresnel/roughness scatter; faceted triangles; open sheet = single thin interface). 3 own-design ops, 1460->1463, AI-only 1190->1193 (tests/test_v8_transmission_optics.py). No layout change, incremental deploy."
   }
  ],
  "created": "1789604765.3759632"

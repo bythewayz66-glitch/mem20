@@ -2711,7 +2711,10 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "transmission_render_check" ||
         kind == "transmission_compare" ||
         kind == "transmission_audit" ||
-        kind == "transmission_gate") {
+        kind == "transmission_gate" ||
+        kind == "optics_trace_report" ||
+        kind == "optics_deviation_report" ||
+        kind == "optics_focus_report") {
         mutates = false;
     } else if (        kind == "transmission_set" ||
         kind == "transmission_preset" ||
@@ -13264,7 +13267,10 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "transmission_render_check" ||
         kind == "transmission_compare" ||
         kind == "transmission_audit" ||
-        kind == "transmission_gate") {
+        kind == "transmission_gate" ||
+        kind == "optics_trace_report" ||
+        kind == "optics_deviation_report" ||
+        kind == "optics_focus_report") {
         TransmissionResult r;
         if (kind == "transmission_set") r = transmission_set_op(s, op);
         else if (kind == "transmission_preset") r = transmission_preset_op(s, op);
@@ -13294,6 +13300,9 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "transmission_compare") r = transmission_compare_op(s, op);
         else if (kind == "transmission_audit") r = transmission_audit_op(s, op);
         else if (kind == "transmission_gate") r = transmission_gate_op(s, op);
+        else if (kind == "optics_trace_report") r = optics_trace_report_op(s, op);
+        else if (kind == "optics_deviation_report") r = optics_deviation_report_op(s, op);
+        else if (kind == "optics_focus_report") r = optics_focus_report_op(s, op);
         else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_transmission(r);

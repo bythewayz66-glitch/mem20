@@ -188,10 +188,16 @@ class KilnzToolsMixin:
                 "(membrane_make, glass_make, transmission_preset, "
                 "transmission_probe, translucency_score, "
                 "see_through_check, transmission_audit, "
-                "transmission_tune, transmission_pass, and the rest "
-                "of the 28-op family) in the kiln engine. Real "
+                "transmission_tune, transmission_pass, "
+                "optics_trace_report, optics_deviation_report, "
+                "optics_focus_report, and the rest "
+                "of the 31-op family) in the kiln engine. Real "
                 "transmission (KHR transmission/volume/ior), never "
-                "opacity faking glass. setup_ops build the scene "
+                "opacity faking glass. v8 slice 3 optics: "
+                "multi-interface geometric trace (medium stack, "
+                "Snell/Fresnel/Beer-Lambert, TIR continues), "
+                "deviation sweep vs analytic slab, bundle focus. "
+                "setup_ops build the scene "
                 "first; params are the op's arguments. Returns the "
                 "op's measured result JSON, including before/after "
                 "scores for repairs."
@@ -1005,6 +1011,8 @@ class KilnzToolsMixin:
         "transmission_blend", "transmission_tune", "thickness_bake",
         "attenuation_fit", "transmission_repair", "membrane_make",
         "glass_make", "transmission_pass",
+        "optics_trace_report", "optics_deviation_report",
+        "optics_focus_report",
     )
 
     async def _kilnz_transmission(self, args: Dict[str, Any]) -> str:

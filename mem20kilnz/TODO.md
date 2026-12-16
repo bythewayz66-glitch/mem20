@@ -11236,3 +11236,110 @@ field.
   OK, docs/05 + tools.json regenerated (needed .venv symlink
   to mem20-venv for the live tools/list probe, removed
   after). Machine docs regenerated last (basis 1190/1460).
+
+## v8 slice 3 — transmission optics (Dec 16, 2026)
+
+Real-solver depth: light travels through the whole scene, not one
+part. Previously `transmission_probe` stopped at one part's
+entry/exit, TIR trapped the ray at fraction 0, and nested bodies
+(glass in water) had no model at all.
+
+- [x] **3 own-design ops** in
+  `engine/src/scene/transmission.{hpp,cpp}` (reusing the v5
+  Fresnel/Snell/Beer-Lambert helpers), dispatch + DSL verbs +
+  MCP (`kilnz_transmission` description, TRANSMISSION_OPS 28 →
+  31, no new MCP tool) + RPC.md rows + machine docs
+  regenerated (basis 1193/1463) + usage workflow
+  `v8-slice3-transmission-optics` (+9 steps). 1460 → **1463
+  ops**, AI-only 1190 → **1193**, V1 no-verb stays **42**.
+  Opset `1:1463:fnv1a:c023fdcb8c4bcc22` (engine-measured).
+  `optics_trace_report` (read-only): one declared ray
+  (origin/direction, or target-aimed default) through ALL scene
+  transmissive interfaces — medium stack (enter pushes, exit
+  removes wherever it sits, stack top is the current medium, so
+  nested/overlapping bodies refract with the right IOR at every
+  face), Snell at real triangle interfaces, exact unpolarized
+  Fresnel loss per interface, Beer-Lambert over the measured
+  segment path in each medium, TIR reflects and continues
+  (max_bounces integer 1..64, default 16, refused outside),
+  opaque/non-transmissive hit terminates `opaque_stop` named,
+  leaving every body terminates `escaped_to_background`;
+  segments[]/interfaces[] with points, incidence, IOR from/to,
+  Fresnel, event (refract/tir_reflect/opaque_stop), deviation
+  vs incident, lateral shift vs the straight line at the exit
+  point, transmitted fraction/colour. Zero direction, unknown
+  target, malformed vectors refused by name.
+  `optics_deviation_report` (read-only): declared incidence
+  angles (1..32, [0,90), refused outside) aimed at the target
+  centre from a declared axis/distance, each traced by the
+  solver; per-angle measured deviation/lateral shift/
+  transmitted fraction/TIR, analytic parallel-slab comparison
+  only where it applies (exactly two antiparallel refract
+  interfaces on the target: analytic deviation 0, shift =
+  measured path × sin(i−r)), max |measured−analytic| errors.
+  `optics_focus_report` (read-only): deterministic parallel
+  grid bundle (count 2..33 per side, aperture_fraction (0,1],
+  refused outside) across the target bounds; escaped exit rays'
+  least-squares focal point (parallel exit rays named
+  `parallel_exit_rays`, no focal point invented), focal-plane
+  RMS spread vs entry RMS spread of the same rays,
+  concentration ratio, entered/missed/TIR/opaque/trapped
+  counts.
+- [x] **Acceptance** (`tests/test_v8_transmission_optics.py`,
+  11 tests): glass slab (4×4×0.5, ior 1.5) sweep 0/30/45/60° —
+  deviation exactly 0.0° at every angle, lateral shift at 45°
+  0.1645713 vs analytic 0.1645711, max shift error 1.7e-7,
+  transmitted fraction 0.902 at 45°. Glass sphere (R=1,
+  128 segments) impact 0.5: measured deviation 21.334° vs
+  Snell analytic 2(i−r) = 21.058° (0.28° facet error, inside
+  the stated 1.5° tolerance), entry incidence 29.56° vs 30°
+  analytic. TIR: narrow slab entered at 60° near the edge —
+  refract 60° → tir_reflect 54.74° (critical 41.8°) → refract
+  out the back face, escaped, fraction 0.830; max_bounces=1
+  terminates the same ray `max_bounces` named. Absorption
+  monotonic in slab thickness and in attenuation_distance,
+  transmitted colour channel ordering follows the attenuation
+  colour. Nested glass core (ior 1.5) in water box (ior 1.33):
+  interfaces Water→GlassCore→GlassCore→Water, IOR-to sequence
+  1.33/1.5/1.33/1.0, segments air/Water/GlassCore/Water/air
+  with paths 0.5/1.0/0.5, fraction 0.953. Opaque wall behind a
+  slab: `opaque_stop` named Wall, transmitted fraction 0,
+  throughput before the stop > 0.8. Focus: glass ball bundle
+  9×9 at aperture 0.4 — 81/81 escaped, least-squares focal
+  point 1.386 from centre along the axis (paraxial ball-lens
+  1.5, spherical aberration pulls it closer), entry RMS 0.365
+  → focal-plane RMS 0.0157, concentration ratio 544; flat slab
+  bundle 25/25 escaped with `parallel_exit_rays` and no focal
+  point invented. Deterministic replay identical (trace +
+  sweep). Refusals by name: unknown target, zero direction,
+  max_bounces 0/65, missing origin+target, angles 95/empty/−5,
+  distance 0, count 1/100, aperture_fraction 2.
+- [x] **Limits (truthful):** geometric optics only — no
+  dispersion (single stated IOR per material), no polarization
+  beyond the unpolarized Fresnel average, no roughness scatter
+  in the trace (it spreads transmitted light, the probe model
+  names the same limit), faceted triangles (sphere deviation
+  carries facet error, measured 0.28° at 128 segments),
+  medium stack assumes closed meshes (every edge shared by two
+  faces; an open sheet is a single thin interface — direction
+  unchanged, declared thickness absorbed — named `sheet` in
+  the result), background medium is air IOR 1 and the ray
+  origin is stated to start in background (an exit face of a
+  body the ray started inside still refracts out correctly),
+  overlapping bodies resolve by stack-top-wins (stated),
+  interfaces closer than 1e-4 world units are not resolved,
+  brute-force triangle raycast (bounded ray counts: one ray,
+  ≤32 sweep rays, ≤33×33 bundle). No Scene/Material layout
+  change — incremental deploy, no clean rebuild needed.
+- [x] **Gates (Dec 16, 2026):** build 0 warnings
+  (fresh-worktree full build; transmission.cpp recompiled
+  warning-free), op sync green at 1463 (DSL verbs 1456,
+  advisory no-verb 42), vision gates green (V1 no-verb 42),
+  doc sync green (1193/1463), P16 PASS 8/8, usage 601 steps
+  0 failures, full pytest 1859 passed + 8 skipped. Surface:
+  no new MCP tool (`kilnz_transmission` description +
+  TRANSMISSION_OPS extended to 31), surface_manifest --write
+  602/147 unchanged, --check-docs OK, docs/05 + tools.json
+  regenerated (needed .venv symlink to mem20-venv for the
+  live tools/list probe, removed after). Machine docs
+  regenerated last (basis 1193/1463).

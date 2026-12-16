@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "aa06d78593d6badc9562c9471b4158f39b66b71d6ff9054ac5ba49284ed42890",
-   "lines": 590,
+   "sha256": "47ab4eb206b1f66cadc0301950cc54df6e53fa142eb186465256108e8bb7b225",
+   "lines": 596,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v8 slice 3 transmission optics (Dec 16, 2026)"
     },
     {
      "level": 2,
@@ -549,8 +553,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "64644ee27c59c9f90a78403d675d2303659c3595b88c2247f2cf50c02cb51dc2",
-   "lines": 1366,
+   "sha256": "bce79e3ea86524b08eea74369ae3895ccab077e6e7d60c27ea89a0b0b80f0e5e",
+   "lines": 1383,
    "sections": [
     {
      "level": 1,
@@ -854,8 +858,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "609f31022d37730a5086d29749fee5d9849091d2a6589ed0d529160abe18e65f",
-   "lines": 807,
+   "sha256": "c9085a0fe796fe5f4127db7395a361e66cb59be3bb9a9ebcd5778764f055a813",
+   "lines": 809,
    "sections": [
     {
      "level": 1,
@@ -913,8 +917,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "76f77fb4e70d4c21ce023ea25c9c2963453e4ee8cdfef98d2394bc9b6cb98b9d",
-   "lines": 11239,
+   "sha256": "2174ff25580941a9f842f8b0a9cf76859f913efb1a7cf0842b1bdd53a240fe0c",
+   "lines": 11346,
    "sections": [
     {
      "level": 1,
@@ -1507,6 +1511,10 @@
     {
      "level": 2,
      "title": "v8 slice 2 \u2014 vegetation feedback (Dec 16, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v8 slice 3 \u2014 transmission optics (Dec 16, 2026)"
     }
    ]
   },
@@ -1692,8 +1700,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "d28a77abab3ba2b7c556eb2f807c1aea8190b01860d3574488f9f21a1ea65d28",
-   "lines": 2325,
+   "sha256": "3e5dbcdfdd54c26218751cbcefe7b625d11c04c968377a08756436b40959b4b9",
+   "lines": 2328,
    "sections": [
     {
      "level": 1,

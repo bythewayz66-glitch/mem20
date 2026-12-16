@@ -5921,6 +5921,128 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "v8-slice3-transmission-optics",
+   "goal": "Glass slab traces through both interfaces with deviation ~0 and analytic lateral shift, deviation sweep matches the parallel-slab model, glass ball bundle focuses with a least-squares focal point",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "box",
+      "name": "Slab",
+      "size": [
+       4,
+       4,
+       0.5
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "transmission_set",
+      "target": "Slab",
+      "transmission": 1.0,
+      "ior": 1.5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "optics_trace_report",
+      "target": "Slab",
+      "origin": [
+       -2,
+       0,
+       2
+      ],
+      "direction": [
+       0.7071067811865475,
+       0,
+       -0.7071067811865475
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "optics_deviation_report",
+      "target": "Slab",
+      "angles": [
+       0,
+       30,
+       45,
+       60
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "sphere",
+      "name": "Ball",
+      "size": [
+       2,
+       2,
+       2
+      ],
+      "segments": 96,
+      "translation": [
+       6,
+       0,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "transmission_set",
+      "target": "Ball",
+      "transmission": 1.0,
+      "ior": 1.5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "optics_focus_report",
+      "target": "Ball",
+      "direction": [
+       0,
+       0,
+       -1
+      ],
+      "count": 9,
+      "aperture_fraction": 0.4
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "optics_trace_report",
+      "origin": [
+       6.5,
+       0,
+       5
+      ],
+      "direction": [
+       0,
+       0,
+       -1
+      ]
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

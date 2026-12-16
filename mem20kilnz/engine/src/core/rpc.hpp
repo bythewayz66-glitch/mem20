@@ -389,6 +389,9 @@ inline const std::vector<std::string>& op_names() {
         "transmission_blend", "transmission_tune", "thickness_bake",
         "attenuation_fit", "transmission_repair", "membrane_make",
         "glass_make", "transmission_pass",
+        // v8 slice 3: multi-interface geometric optics solver.
+        "optics_trace_report", "optics_deviation_report",
+        "optics_focus_report",
         // v5 slice 7: surface detail fields. Own-design agent
         // instruments/repairs over contour-bound patterns.
         "detail_field_list",

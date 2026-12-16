@@ -478,6 +478,424 @@ ScoreOut translucency(Scene& s, int ni, const Material& mat, int samples) {
     return out;
 }
 
+
+// ---- v8 slice 3: multi-interface geometric optics ------------------
+//
+// Real solver over the v5 transmission surface: one declared ray is
+// traced through every transmissive interface in the scene, not just
+// one part's entry/exit. A medium stack tracks nested/overlapping
+// bodies (enter pushes, exit removes wherever it sits in the stack,
+// so a glass box inside a water box refracts air->water->glass->
+// water->air with the right IOR at every face). Snell refraction at
+// real triangle interfaces, exact unpolarized Fresnel loss per
+// interface, Beer-Lambert absorption over the measured segment path
+// in each medium, total internal reflection reflects and continues
+// (bounded), an opaque/non-transmissive hit terminates named, and a
+// ray that leaves every body escapes to background named.
+//
+// Measured: interface points/normals/incidence, segment path lengths,
+// deviation and lateral shift of the traced ray. Stated: material
+// IOR/transmission/attenuation fields, background medium air IOR 1,
+// ray origin starts in background. Limits, named in every result:
+// geometric optics only (no dispersion, no polarization beyond the
+// unpolarized Fresnel average, no roughness scatter in the trace),
+// faceted triangles (a sphere's deviation carries facet error),
+// medium stack assumes closed meshes — an open sheet is a single
+// thin interface (direction unchanged, declared thickness absorbed),
+// interfaces closer than 1e-4 world units are not resolved.
+const char* kOpticsModel =
+    "geometric optics multi-interface trace (measured: triangle "
+    "interfaces, segment paths, deviation, lateral shift; stated: "
+    "material ior/transmission/attenuation, background air ior 1, "
+    "origin in background; Snell + exact unpolarized Fresnel + "
+    "Beer-Lambert, TIR reflects and continues; no dispersion, no "
+    "polarization beyond unpolarized Fresnel, no roughness scatter; "
+    "faceted triangles; closed meshes for the medium stack, open "
+    "sheet = single thin interface)";
+
+const Material* node_material(Scene& s, int ni) {
+    if (ni < 0 || ni >= static_cast<int>(s.nodes.size())) return nullptr;
+    const int mi = s.nodes[static_cast<size_t>(ni)].material;
+    if (mi < 0 || mi >= static_cast<int>(s.materials.size())) return nullptr;
+    return &s.materials[static_cast<size_t>(mi)];
+}
+
+double transmission_factor(const Material& m) {
+    return clampd(m.transmission, 0.0, 1.0) *
+           (1.0 - clampd(m.metallic, 0.0, 1.0));
+}
+
+struct OpticsWorld {
+    Scene& s;
+    std::vector<WTri> tris;
+    std::map<int, bool> closed_cache;
+    explicit OpticsWorld(Scene& scene) : s(scene), tris(world_tris(scene)) {}
+};
+
+// Closed = every undirected mesh edge shared by exactly two faces.
+// Only closed bodies join the medium stack; an open sheet (wing
+// membrane plane) is one thin interface instead of a volume.
+bool node_closed(OpticsWorld& w, int ni) {
+    const auto it = w.closed_cache.find(ni);
+    if (it != w.closed_cache.end()) return it->second;
+    bool closed = false;
+    const Node& n = w.s.nodes[static_cast<size_t>(ni)];
+    if (n.mesh >= 0 && n.mesh < static_cast<int>(w.s.meshes.size())) {
+        const Mesh& m = w.s.meshes[static_cast<size_t>(n.mesh)];
+        std::map<std::pair<uint32_t, uint32_t>, int> edges;
+        for (const Face& f : m.faces)
+            for (size_t k = 0; k < f.v.size(); ++k) {
+                const uint32_t a = f.v[k];
+                const uint32_t b = f.v[(k + 1) % f.v.size()];
+                if (a != b)
+                    ++edges[{std::min(a, b), std::max(a, b)}];
+            }
+        closed = !edges.empty();
+        for (const auto& e : edges)
+            if (e.second != 2) closed = false;
+    }
+    w.closed_cache[ni] = closed;
+    return closed;
+}
+
+struct OpticsHit {
+    bool hit = false;
+    double t = 0.0;
+    int node = -1;
+    Vec3 point{0, 0, 0};
+    Vec3 outward{0, 1, 0};  // winding normal, NOT flipped to the ray
+};
+
+// Like raycast, but keeps the outward (winding) normal: enter vs
+// exit is decided by which side of the surface the ray crosses.
+OpticsHit optics_raycast(const std::vector<WTri>& tris, Vec3 o, Vec3 d,
+                         double t_min) {
+    OpticsHit best;
+    double best_t = 1e30;
+    for (const WTri& tr : tris) {
+        const Vec3 e1 = tr.b - tr.a, e2 = tr.c - tr.a;
+        const Vec3 pv = cross(d, e2);
+        const float det = dot(e1, pv);
+        if (std::abs(det) < 1e-12f) continue;
+        const float inv = 1.0f / det;
+        const Vec3 tv = o - tr.a;
+        const float u = dot(tv, pv) * inv;
+        if (u < -1e-6f || u > 1.0f + 1e-6f) continue;
+        const Vec3 qv = cross(tv, e1);
+        const float v = dot(d, qv) * inv;
+        if (v < -1e-6f || u + v > 1.0f + 1e-6f) continue;
+        const double t = dot(e2, qv) * inv;
+        if (t <= t_min || t >= best_t) continue;
+        best_t = t;
+        best.hit = true;
+        best.t = t;
+        best.node = tr.node;
+        best.point = o + d * static_cast<float>(t);
+        best.outward = normalize(cross(e1, e2));
+    }
+    return best;
+}
+
+struct OpticsInterface {
+    std::string node;
+    std::string event;  // refract | tir_reflect | opaque_stop
+    Vec3 point{0, 0, 0};
+    Vec3 outward{0, 1, 0};
+    double incidence_deg = 0.0;
+    double ior_from = 1.0;
+    double ior_to = -1.0;    // -1: none (opaque stop)
+    double fresnel = -1.0;   // -1: not modelled (opaque stop)
+    bool sheet = false;
+};
+
+struct OpticsSegment {
+    std::string medium;    // node name, or "air"
+    std::string material;  // empty for air
+    double ior = 1.0;
+    double path = -1.0;    // -1: open (escaped, unbounded)
+    Vec3 transmittance{1, 1, 1};
+    Vec3 from{0, 0, 0};
+    Vec3 to{0, 0, 0};
+    bool has_to = false;
+    bool sheet = false;
+};
+
+struct OpticsTrace {
+    std::vector<OpticsSegment> segments;
+    std::vector<OpticsInterface> interfaces;
+    std::string terminated;  // escaped_to_background | opaque_stop |
+                             // max_bounces
+    std::string stopped_by;  // node name on opaque_stop
+    Vec3 exit_dir{0, 0, -1};
+    Vec3 exit_point{0, 0, 0};
+    Vec3 throughput_colour{1, 1, 1};
+    int tir_events = 0;
+    double deviation_deg = 0.0;
+    double lateral_shift = 0.0;
+};
+
+OpticsTrace trace_optics(OpticsWorld& w, Vec3 origin, Vec3 dir,
+                         int max_bounces) {
+    OpticsTrace tr;
+    dir = normalize(dir);
+    const Vec3 incident = dir;
+    Vec3 pos = origin;
+    Vec3 d = dir;
+    Vec3 throughput{1, 1, 1};
+    std::vector<int> stack;  // medium stack of node indices
+    auto stack_ior = [&]() {
+        if (stack.empty()) return 1.0;
+        const Material* m = node_material(w.s, stack.back());
+        return m ? std::max(1.0, static_cast<double>(m->ior)) : 1.0;
+    };
+    auto push_segment = [&](Vec3 to, bool has_to) {
+        OpticsSegment seg;
+        seg.from = pos;
+        seg.to = to;
+        seg.has_to = has_to;
+        if (stack.empty()) {
+            seg.medium = "air";
+            seg.ior = 1.0;
+        } else {
+            const int ni = stack.back();
+            seg.medium = w.s.nodes[static_cast<size_t>(ni)].name;
+            const Material* m = node_material(w.s, ni);
+            seg.material = m ? m->name : "";
+            seg.ior = stack_ior();
+            if (has_to && m) {
+                seg.path = length(to - pos);
+                seg.transmittance = volume_transmittance(*m, seg.path);
+                throughput = throughput * seg.transmittance;
+            }
+        }
+        if (has_to && seg.path < 0.0) seg.path = length(to - pos);
+        tr.segments.push_back(seg);
+    };
+
+    for (int iter = 0; iter <= max_bounces; ++iter) {
+        const OpticsHit hit =
+            optics_raycast(w.tris, pos, d, iter == 0 ? 1e-5 : 1e-4);
+        if (!hit.hit) {
+            push_segment(pos, false);
+            tr.terminated = "escaped_to_background";
+            tr.exit_point = tr.interfaces.empty()
+                                ? origin
+                                : tr.interfaces.back().point;
+            break;
+        }
+        push_segment(hit.point, true);
+        if (static_cast<int>(tr.interfaces.size()) >= max_bounces) {
+            tr.terminated = "max_bounces";
+            tr.exit_point = hit.point;
+            break;
+        }
+        const Node& node = w.s.nodes[static_cast<size_t>(hit.node)];
+        const Material* mat = node_material(w.s, hit.node);
+        const bool entering = dot(d, hit.outward) < 0.0f;
+        const Vec3 n_face = entering ? hit.outward : hit.outward * -1.0f;
+        const double cos_i = clampd(-dot(d, n_face), 0.0, 1.0);
+        OpticsInterface iface;
+        iface.node = node.name;
+        iface.point = hit.point;
+        iface.outward = hit.outward;
+        iface.incidence_deg = std::acos(cos_i) * 180.0 / kPi;
+
+        if (!mat || transmission_factor(*mat) <= 0.0) {
+            iface.event = "opaque_stop";
+            iface.ior_from = stack_ior();
+            tr.interfaces.push_back(iface);
+            tr.terminated = "opaque_stop";
+            tr.stopped_by = node.name;
+            tr.exit_point = hit.point;
+            pos = hit.point;
+            break;
+        }
+
+        const double ior_x = std::max(1.0, static_cast<double>(mat->ior));
+        if (!node_closed(w, hit.node)) {
+            // Open sheet: one thin interface. Direction unchanged
+            // (parallel faces, negligible depth), entry+exit Fresnel
+            // and Beer-Lambert over the declared thickness.
+            const double cur = stack_ior();
+            const SlabResult slab = slab_transmission(
+                *mat, std::max(0.0f, mat->thickness), cos_i);
+            iface.event = "refract";
+            iface.sheet = true;
+            iface.ior_from = cur;
+            iface.ior_to = cur;
+            iface.fresnel = slab.fresnel_entry;
+            tr.interfaces.push_back(iface);
+            OpticsSegment seg;
+            seg.medium = node.name;
+            seg.material = mat->name;
+            seg.ior = ior_x;
+            seg.path = std::max(0.0f, mat->thickness);
+            seg.sheet = true;
+            seg.from = hit.point;
+            seg.to = hit.point;
+            seg.has_to = true;
+            seg.transmittance = volume_transmittance(*mat, seg.path);
+            tr.segments.push_back(seg);
+            throughput = throughput * seg.transmittance *
+                         static_cast<float>(transmission_factor(*mat) *
+                                            (1.0 - slab.fresnel_entry) *
+                                            (1.0 - slab.fresnel_exit));
+            pos = hit.point;
+            continue;
+        }
+
+        const bool in_stack =
+            std::find(stack.begin(), stack.end(), hit.node) != stack.end();
+        double ior_from, ior_to;
+        if (entering) {
+            ior_from = stack_ior();
+            ior_to = ior_x;
+        } else if (in_stack) {
+            ior_from = stack_ior();
+            // IOR beyond this body: the next medium down the stack.
+            ior_to = 1.0;
+            for (size_t k = stack.size(); k-- > 0;)
+                if (stack[k] != hit.node) {
+                    const Material* below = node_material(w.s, stack[k]);
+                    ior_to = below ? std::max(1.0, static_cast<double>(
+                                                       below->ior))
+                                   : 1.0;
+                    break;
+                }
+        } else {
+            // Exit face of a body the ray started inside (origin in
+            // the medium): refract out of it into the current stack.
+            ior_from = ior_x;
+            ior_to = stack_ior();
+        }
+        iface.ior_from = ior_from;
+        iface.ior_to = ior_to;
+        Vec3 refracted;
+        if (!refract_dir(d, n_face, ior_from / ior_to, refracted)) {
+            iface.event = "tir_reflect";
+            iface.fresnel = 1.0;
+            tr.interfaces.push_back(iface);
+            ++tr.tir_events;
+            d = normalize(d - hit.outward *
+                                  (2.0f * dot(d, hit.outward)));
+            pos = hit.point;
+            continue;
+        }
+        iface.event = "refract";
+        iface.fresnel = fresnel_exact(ior_from, ior_to, cos_i);
+        tr.interfaces.push_back(iface);
+        throughput = throughput *
+                     static_cast<float>(1.0 - iface.fresnel);
+        if (entering) {
+            throughput = throughput *
+                         static_cast<float>(transmission_factor(*mat));
+            if (!in_stack) stack.push_back(hit.node);
+        } else if (in_stack) {
+            stack.erase(std::remove(stack.begin(), stack.end(), hit.node),
+                        stack.end());
+        }
+        d = refracted;
+        pos = hit.point;
+    }
+    if (tr.terminated.empty()) {  // loop bound; max_bounces names it
+        tr.terminated = "max_bounces";
+        tr.exit_point = pos;
+    }
+    tr.exit_dir = d;
+    tr.throughput_colour = throughput;
+    tr.deviation_deg =
+        std::acos(clampd(dot(incident, d), -1.0, 1.0)) * 180.0 / kPi;
+    const Vec3 rel = tr.exit_point - origin;
+    tr.lateral_shift = length(rel - incident * dot(rel, incident));
+    return tr;
+}
+
+json optics_trace_json(const OpticsTrace& tr) {
+    json segs = json::array();
+    for (const OpticsSegment& seg : tr.segments)
+        segs.push_back(
+            {{"medium", seg.medium},
+             {"material", seg.material.empty() ? json(nullptr)
+                                               : json(seg.material)},
+             {"ior", seg.ior},
+             {"path_length", seg.path < 0.0 ? json(nullptr)
+                                            : json(seg.path)},
+             {"open", !seg.has_to},
+             {"sheet", seg.sheet},
+             {"transmittance_colour", vec_json(seg.transmittance)},
+             {"from", vec_json(seg.from)},
+             {"to", seg.has_to ? json(vec_json(seg.to)) : json(nullptr)}});
+    json ifaces = json::array();
+    for (const OpticsInterface& f : tr.interfaces)
+        ifaces.push_back(
+            {{"node", f.node},
+             {"event", f.event},
+             {"point", vec_json(f.point)},
+             {"outward_normal", vec_json(f.outward)},
+             {"incidence_deg", f.incidence_deg},
+             {"ior_from", f.ior_from},
+             {"ior_to", f.ior_to < 0.0 ? json(nullptr) : json(f.ior_to)},
+             {"fresnel_reflectance",
+              f.fresnel < 0.0 ? json(nullptr) : json(f.fresnel)},
+             {"sheet", f.sheet}});
+    const double throughput = luminance(tr.throughput_colour);
+    return {{"segments", segs},
+            {"interfaces", ifaces},
+            {"interface_count", static_cast<int>(tr.interfaces.size())},
+            {"tir_events", tr.tir_events},
+            {"terminated", tr.terminated},
+            {"stopped_by", tr.stopped_by.empty() ? json(nullptr)
+                                                 : json(tr.stopped_by)},
+            {"exit_point", vec_json(tr.exit_point)},
+            {"exit_direction", vec_json(tr.exit_dir)},
+            {"deviation_deg", tr.deviation_deg},
+            {"lateral_shift", tr.lateral_shift},
+            {"transmitted_fraction",
+             tr.terminated == "escaped_to_background" ? throughput : 0.0},
+            {"throughput_fraction", throughput},
+            {"transmitted_colour", vec_json(tr.throughput_colour)},
+            {"model", kOpticsModel}};
+}
+
+// Declared-ray parameter validation shared by the optics ops: a
+// present-but-malformed origin/direction refuses by name instead of
+// silently falling back to a default.
+bool optics_vec_param(const json& op, const char* key,
+                      const std::string& op_name, Vec3& out,
+                      std::string& err) {
+    err.clear();
+    if (!op.contains(key)) return false;
+    if (!vec3_param(op, key, out)) {
+        err = op_name + ": " + key + " must be [x, y, z] numbers";
+        return false;
+    }
+    return true;
+}
+
+bool optics_max_bounces(const json& op, const std::string& op_name,
+                        int& out, std::string& err) {
+    out = 16;
+    if (!op.contains("max_bounces")) return true;
+    if (!op["max_bounces"].is_number()) {
+        err = op_name + ": max_bounces must be an integer 1..64";
+        return false;
+    }
+    const double v = op["max_bounces"].get<double>();
+    if (v != std::floor(v) || v < 1 || v > 64) {
+        err = op_name + ": max_bounces must be an integer 1..64";
+        return false;
+    }
+    out = static_cast<int>(v);
+    return true;
+}
+
+// Orthonormal basis (u, v) perpendicular to unit axis a.
+void optics_basis(Vec3 a, Vec3& u, Vec3& v) {
+    const Vec3 seed = std::abs(a.y) < 0.9f ? Vec3{0, 1, 0} : Vec3{1, 0, 0};
+    u = normalize(cross(seed, a));
+    v = cross(a, u);
+}
+
 }  // namespace
 
 bool apply_transmission_fields(Material& m, const json& op, std::string& err,
@@ -1647,6 +2065,406 @@ TransmissionResult transmission_pass_op(Scene& s, const json& op) {
                {"after", material_fields_json(m)}},
               "transmission pass: score " + std::to_string(before.score) +
                   " -> " + std::to_string(after.score));
+}
+
+TransmissionResult optics_trace_report_op(Scene& s, const json& op) {
+    const std::string name = "optics_trace_report";
+    int max_bounces = 16;
+    std::string err;
+    if (!optics_max_bounces(op, name, max_bounces, err)) return fail(err);
+    int target = -1;
+    if (op.contains("target")) {
+        target = resolve_target_node(s, op, err, "optics_trace_report");
+        if (target < 0) return fail(err);
+    }
+    Vec3 dir{0, 0, -1};
+    if (optics_vec_param(op, "direction", name, dir, err)) {
+        if (length(dir) < 1e-6f)
+            return fail(name + ": direction must be non-zero");
+    } else if (!err.empty()) {
+        return fail(err);
+    }
+    dir = normalize(dir);
+    Vec3 origin{0, 0, 0};
+    if (optics_vec_param(op, "origin", name, origin, err)) {
+        // declared origin used as-is
+    } else if (!err.empty()) {
+        return fail(err);
+    } else if (target >= 0) {
+        Vec3 mn, mx, centre;
+        node_bounds(s, target, mn, mx, centre);
+        const double back =
+            std::max(0.5, static_cast<double>(length(mx - mn))) + 1.0;
+        origin = centre - dir * static_cast<float>(back);
+    } else {
+        return fail(name + ": pass origin (declared ray) or target");
+    }
+    OpticsWorld world(s);
+    const OpticsTrace tr = trace_optics(world, origin, dir, max_bounces);
+    json data = optics_trace_json(tr);
+    data["target"] = target >= 0
+                         ? json(s.nodes[static_cast<size_t>(target)].name)
+                         : json(nullptr);
+    data["origin"] = vec_json(origin);
+    data["direction"] = vec_json(dir);
+    data["max_bounces"] = max_bounces;
+    return ok(data, "optics trace: " +
+                        std::to_string(tr.interfaces.size()) +
+                        " interface(s), terminated " + tr.terminated +
+                        ", deviation " + std::to_string(tr.deviation_deg) +
+                        " deg");
+}
+
+TransmissionResult optics_deviation_report_op(Scene& s, const json& op) {
+    const std::string name = "optics_deviation_report";
+    std::string err;
+    const int target = resolve_target_node(s, op, err,
+                                           "optics_deviation_report");
+    if (target < 0) return fail(err);
+    int max_bounces = 16;
+    if (!optics_max_bounces(op, name, max_bounces, err)) return fail(err);
+    std::vector<double> angles = {0, 15, 30, 45, 60};
+    if (op.contains("angles")) {
+        if (!op["angles"].is_array() || op["angles"].empty() ||
+            op["angles"].size() > 32)
+            return fail(name + ": angles must be a list of 1..32 numbers");
+        angles.clear();
+        for (const json& a : op["angles"]) {
+            if (!a.is_number() || a.get<double>() < 0.0 ||
+                a.get<double>() >= 90.0)
+                return fail(name +
+                            ": angles must be incidence degrees in [0, 90)");
+            angles.push_back(a.get<double>());
+        }
+    }
+    Vec3 axis{0, 0, 1};
+    if (optics_vec_param(op, "axis", name, axis, err)) {
+        if (length(axis) < 1e-6f)
+            return fail(name + ": axis must be non-zero");
+    } else if (!err.empty()) {
+        return fail(err);
+    }
+    axis = normalize(axis);
+    Vec3 mn, mx, centre;
+    node_bounds(s, target, mn, mx, centre);
+    double distance = std::max(1.0, static_cast<double>(length(mx - mn))) + 2.0;
+    if (op.contains("distance")) {
+        if (!op["distance"].is_number() ||
+            !(op["distance"].get<double>() > 0.0))
+            return fail(name + ": distance must be > 0");
+        distance = op["distance"].get<double>();
+    }
+    Vec3 u, v;
+    optics_basis(axis, u, v);  // sweep plane is (axis, u); v unused
+    (void)v;
+    OpticsWorld world(s);
+    const std::string target_name = s.nodes[static_cast<size_t>(target)].name;
+    json rows = json::array();
+    double max_dev_err = -1.0, max_shift_err = -1.0;
+    for (double deg : angles) {
+        const double rad = deg * kPi / 180.0;
+        const Vec3 dir = normalize(u * static_cast<float>(std::sin(rad)) -
+                                   axis * static_cast<float>(std::cos(rad)));
+        const Vec3 origin = centre - dir * static_cast<float>(distance);
+        const OpticsTrace tr = trace_optics(world, origin, dir, max_bounces);
+        json row = {{"incidence_deg", deg},
+                    {"measured_incidence_deg",
+                     tr.interfaces.empty()
+                         ? json(nullptr)
+                         : json(tr.interfaces.front().incidence_deg)},
+                    {"deviation_deg", tr.deviation_deg},
+                    {"lateral_shift", tr.lateral_shift},
+                    {"transmitted_fraction",
+                     tr.terminated == "escaped_to_background"
+                         ? luminance(tr.throughput_colour)
+                         : 0.0},
+                    {"tir", tr.tir_events > 0},
+                    {"interface_count",
+                     static_cast<int>(tr.interfaces.size())},
+                    {"terminated", tr.terminated}};
+        // Analytic parallel-slab comparison, only where it applies:
+        // exactly two refract interfaces on the target with
+        // antiparallel outward normals and an escaped ray. Analytic
+        // deviation is 0; shift = measured_path * sin(i - r) with r
+        // from Snell at the measured entry incidence.
+        bool slab = tr.terminated == "escaped_to_background" &&
+                    tr.interfaces.size() == 2 &&
+                    tr.interfaces[0].event == "refract" &&
+                    tr.interfaces[1].event == "refract" &&
+                    tr.interfaces[0].node == target_name &&
+                    tr.interfaces[1].node == target_name &&
+                    dot(tr.interfaces[0].outward,
+                        tr.interfaces[1].outward) < -0.999f;
+        if (slab) {
+            double path = -1.0;
+            for (const OpticsSegment& seg : tr.segments)
+                if (seg.medium == target_name && seg.path >= 0.0) {
+                    path = seg.path;
+                    break;
+                }
+            const double i_rad =
+                tr.interfaces[0].incidence_deg * kPi / 180.0;
+            const double sin_r = std::sin(i_rad) *
+                                 tr.interfaces[0].ior_from /
+                                 tr.interfaces[0].ior_to;
+            if (path >= 0.0 && sin_r < 1.0) {
+                const double r_rad = std::asin(sin_r);
+                const double analytic_shift =
+                    path * std::sin(i_rad - r_rad);
+                row["analytic_model"] = "parallel_face_slab";
+                row["analytic_deviation_deg"] = 0.0;
+                row["analytic_lateral_shift"] = analytic_shift;
+                row["deviation_error_deg"] = std::abs(tr.deviation_deg);
+                row["lateral_shift_error"] =
+                    std::abs(tr.lateral_shift - analytic_shift);
+                max_dev_err = std::max(max_dev_err, std::abs(tr.deviation_deg));
+                max_shift_err = std::max(
+                    max_shift_err, std::abs(tr.lateral_shift - analytic_shift));
+            } else {
+                slab = false;
+            }
+        }
+        if (!slab) {
+            row["analytic_model"] = nullptr;
+            row["analytic_deviation_deg"] = nullptr;
+            row["analytic_lateral_shift"] = nullptr;
+            row["deviation_error_deg"] = nullptr;
+            row["lateral_shift_error"] = nullptr;
+        }
+        rows.push_back(row);
+    }
+    return ok({{"target", target_name},
+               {"axis", vec_json(axis)},
+               {"distance", distance},
+               {"centre", vec_json(centre)},
+               {"by_angle", rows},
+               {"max_abs_deviation_error_deg",
+                max_dev_err < 0.0 ? json(nullptr) : json(max_dev_err)},
+               {"max_abs_lateral_shift_error",
+                max_shift_err < 0.0 ? json(nullptr) : json(max_shift_err)},
+               {"model", std::string(kOpticsModel) +
+                             "; incidence is declared from axis, rays "
+                             "aimed at target centre; analytic slab "
+                             "comparison only for two antiparallel "
+                             "refract interfaces on the target"}},
+              "optics deviation sweep over " +
+                  std::to_string(angles.size()) + " angle(s) on " +
+                  target_name);
+}
+
+TransmissionResult optics_focus_report_op(Scene& s, const json& op) {
+    const std::string name = "optics_focus_report";
+    std::string err;
+    const int target = resolve_target_node(s, op, err, "optics_focus_report");
+    if (target < 0) return fail(err);
+    int max_bounces = 16;
+    if (!optics_max_bounces(op, name, max_bounces, err)) return fail(err);
+    int count = 9;
+    if (op.contains("count")) {
+        if (!op["count"].is_number() ||
+            op["count"].get<double>() !=
+                std::floor(op["count"].get<double>()) ||
+            op["count"].get<double>() < 2 || op["count"].get<double>() > 33)
+            return fail(name + ": count must be an integer 2..33 (grid "
+                               "rays per side)");
+        count = static_cast<int>(op["count"].get<double>());
+    }
+    double aperture = 0.8;
+    if (op.contains("aperture_fraction")) {
+        if (!op["aperture_fraction"].is_number() ||
+            !(op["aperture_fraction"].get<double>() > 0.0) ||
+            op["aperture_fraction"].get<double>() > 1.0)
+            return fail(name + ": aperture_fraction must be in (0, 1]");
+        aperture = op["aperture_fraction"].get<double>();
+    }
+    Vec3 dir{0, 0, -1};
+    if (optics_vec_param(op, "direction", name, dir, err)) {
+        if (length(dir) < 1e-6f)
+            return fail(name + ": direction must be non-zero");
+    } else if (!err.empty()) {
+        return fail(err);
+    }
+    dir = normalize(dir);
+    Vec3 mn, mx, centre;
+    node_bounds(s, target, mn, mx, centre);
+    Vec3 u, v;
+    optics_basis(dir, u, v);
+    // Bundle extents: target bounds projected on the bundle basis.
+    double hu = 0.0, hv = 0.0;
+    for (int i = 0; i < 8; ++i) {
+        const Vec3 corner{(i & 1) ? mx.x : mn.x, (i & 2) ? mx.y : mn.y,
+                          (i & 4) ? mx.z : mn.z};
+        const Vec3 rel = corner - centre;
+        hu = std::max(hu, static_cast<double>(std::abs(dot(rel, u))));
+        hv = std::max(hv, static_cast<double>(std::abs(dot(rel, v))));
+    }
+    const double back =
+        std::max(0.5, static_cast<double>(length(mx - mn))) + 1.0;
+    const std::string target_name = s.nodes[static_cast<size_t>(target)].name;
+    OpticsWorld world(s);
+    struct ExitRay {
+        Vec3 point;
+        Vec3 dir;
+        double entry_radius;
+    };
+    std::vector<ExitRay> exits;
+    int entered = 0, missed = 0, tir_rays = 0, opaque_stopped = 0,
+        trapped = 0;
+    for (int iy = 0; iy < count; ++iy)
+        for (int ix = 0; ix < count; ++ix) {
+            const double fx = count == 1 ? 0.0
+                                         : 2.0 * ix / (count - 1) - 1.0;
+            const double fy = count == 1 ? 0.0
+                                         : 2.0 * iy / (count - 1) - 1.0;
+            const Vec3 offset = u * static_cast<float>(fx * hu * aperture) +
+                                v * static_cast<float>(fy * hv * aperture);
+            const Vec3 origin = centre + offset -
+                                dir * static_cast<float>(back);
+            const OpticsTrace tr =
+                trace_optics(world, origin, dir, max_bounces);
+            bool hit_target = false;
+            for (const OpticsInterface& f : tr.interfaces)
+                if (f.node == target_name) hit_target = true;
+            if (!hit_target) {
+                ++missed;
+                continue;
+            }
+            ++entered;
+            if (tr.tir_events > 0) ++tir_rays;
+            if (tr.terminated == "opaque_stop") ++opaque_stopped;
+            else if (tr.terminated == "max_bounces") ++trapped;
+            else
+                exits.push_back(
+                    {tr.exit_point, tr.exit_dir, length(offset)});
+        }
+    if (entered == 0)
+        return fail(name + ": no bundle ray entered '" + target_name + "'");
+    // Least-squares focal point: minimize sum |(I - d d^T)(x - p)|^2
+    // over exit rays. Parallel exit rays make the system singular —
+    // named, not faked with a far-away point.
+    json focal_point = nullptr;
+    std::string focal_status = "insufficient_exit_rays";
+    double focal_rms = -1.0, entry_rms = -1.0, concentration = -1.0;
+    double focal_distance = 0.0;
+    bool have_focal = false;
+    Vec3 focal{0, 0, 0};
+    if (exits.size() >= 3) {
+        double a[3][3] = {};
+        double b[3] = {};
+        for (const ExitRay& r : exits) {
+            const double d[3] = {r.dir.x, r.dir.y, r.dir.z};
+            const double p[3] = {r.point.x, r.point.y, r.point.z};
+            for (int i = 0; i < 3; ++i)
+                for (int j = 0; j < 3; ++j) {
+                    const double m = (i == j ? 1.0 : 0.0) - d[i] * d[j];
+                    a[i][j] += m;
+                    b[i] += m * p[j];
+                }
+        }
+        // Gaussian elimination with partial pivoting.
+        double aug[3][4];
+        for (int i = 0; i < 3; ++i) {
+            for (int j = 0; j < 3; ++j) aug[i][j] = a[i][j];
+            aug[i][3] = b[i];
+        }
+        const double scale =
+            std::max({std::abs(a[0][0]), std::abs(a[1][1]),
+                      std::abs(a[2][2]), 1e-12});
+        bool singular = false;
+        for (int col = 0; col < 3 && !singular; ++col) {
+            int piv = col;
+            for (int r = col + 1; r < 3; ++r)
+                if (std::abs(aug[r][col]) > std::abs(aug[piv][col]))
+                    piv = r;
+            if (std::abs(aug[piv][col]) < 1e-9 * scale) {
+                singular = true;
+                break;
+            }
+            if (piv != col)
+                for (int j = 0; j < 4; ++j)
+                    std::swap(aug[piv][j], aug[col][j]);
+            for (int r = col + 1; r < 3; ++r) {
+                const double f = aug[r][col] / aug[col][col];
+                for (int j = col; j < 4; ++j) aug[r][j] -= f * aug[col][j];
+            }
+        }
+        if (singular) {
+            focal_status = "parallel_exit_rays";
+        } else {
+            double x[3] = {};
+            for (int i = 2; i >= 0; --i) {
+                double sum = aug[i][3];
+                for (int j = i + 1; j < 3; ++j) sum -= aug[i][j] * x[j];
+                x[i] = sum / aug[i][i];
+            }
+            focal = {static_cast<float>(x[0]), static_cast<float>(x[1]),
+                     static_cast<float>(x[2])};
+            have_focal = true;
+            focal_status = "least_squares";
+            focal_point = vec_json(focal);
+            focal_distance = dot(focal - centre, dir);
+        }
+    }
+    if (have_focal) {
+        // Spread on the focal plane (through the focal point,
+        // perpendicular to the mean exit direction) vs the entry
+        // bundle spread of the same rays.
+        Vec3 mean_dir{0, 0, 0};
+        for (const ExitRay& r : exits) mean_dir += r.dir;
+        mean_dir = normalize(mean_dir);
+        std::vector<Vec3> plane_pts;
+        double entry_sq = 0.0;
+        for (const ExitRay& r : exits) {
+            const double denom = dot(r.dir, mean_dir);
+            if (std::abs(denom) < 1e-6) continue;
+            const double t = dot(focal - r.point, mean_dir) / denom;
+            plane_pts.push_back(r.point + r.dir * static_cast<float>(t));
+            entry_sq += r.entry_radius * r.entry_radius;
+        }
+        if (!plane_pts.empty()) {
+            Vec3 centroid{0, 0, 0};
+            for (const Vec3& p : plane_pts) centroid += p;
+            centroid = centroid * (1.0f / plane_pts.size());
+            double sq = 0.0;
+            for (const Vec3& p : plane_pts) sq += length(p - centroid) *
+                                                  length(p - centroid);
+            focal_rms = std::sqrt(sq / plane_pts.size());
+            entry_rms = std::sqrt(entry_sq / plane_pts.size());
+            const double ratio = entry_rms / std::max(focal_rms, 1e-6);
+            concentration = ratio * ratio;
+        }
+    }
+    return ok({{"target", target_name},
+               {"direction", vec_json(dir)},
+               {"count_per_side", count},
+               {"rays_total", count * count},
+               {"aperture_fraction", aperture},
+               {"entered", entered},
+               {"missed", missed},
+               {"escaped", static_cast<int>(exits.size())},
+               {"tir_rays", tir_rays},
+               {"opaque_stopped", opaque_stopped},
+               {"trapped_max_bounces", trapped},
+               {"focal_status", focal_status},
+               {"focal_point", focal_point},
+               {"focal_distance_from_centre",
+                have_focal ? json(focal_distance) : json(nullptr)},
+               {"entry_spread_rms",
+                entry_rms < 0.0 ? json(nullptr) : json(entry_rms)},
+               {"focal_spread_rms",
+                focal_rms < 0.0 ? json(nullptr) : json(focal_rms)},
+               {"concentration_ratio",
+                concentration < 0.0 ? json(nullptr) : json(concentration)},
+               {"model", std::string(kOpticsModel) +
+                             "; deterministic parallel grid bundle "
+                             "across target bounds, least-squares "
+                             "focal point of escaped exit rays, "
+                             "concentration = (entry RMS / focal-plane "
+                             "RMS)^2 for the same rays"}},
+              "optics focus on " + target_name + ": " +
+                  std::to_string(exits.size()) + "/" +
+                  std::to_string(count * count) + " rays escaped, focal " +
+                  focal_status);
 }
 
 }  // namespace kiln

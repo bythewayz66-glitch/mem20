@@ -3,8 +3,9 @@
 #
 #   curl -fsSL https://kilnz.mem20.com/install.sh | sh
 #
-# Kilnz is an AI-only 3D modeler: 1,270 ops, 1,000 of them with no
-# Blender equivalent. It is built for agents, not humans — no viewport,
+# Kilnz is an AI-only 3D modeler; live op counts are in
+# https://kilnz.mem20.com/features.json. It is built for agents, not
+# humans — no viewport,
 # no pretend mouse clicks. Agents declare intent, measure what they
 # made, and repair with numbers.
 #

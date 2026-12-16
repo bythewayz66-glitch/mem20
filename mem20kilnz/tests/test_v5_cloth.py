@@ -46,7 +46,7 @@ def _sheet_over_form(kiln):
 
 
 def test_op_surface_is_954(kiln):
-    assert kiln.ping()["ops"] == 1463
+    assert kiln.ping()["ops"] == 1466
     names = kiln.op_names()
     for name in CLOTH_OPS:
         assert name in names

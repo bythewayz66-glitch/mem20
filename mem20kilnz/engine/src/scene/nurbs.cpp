@@ -486,11 +486,14 @@ NurbsCurve nurbs_circle_curve(Vec3 center, double radius, const std::string& axi
                               {-s, -s}, {0, -radius}, {s, -s}, {radius, 0}};
     const double ws[9] = {1, w, 1, w, 1, w, 1, w, 1};
     for (int i = 0; i < 9; ++i) {
-        Vec3 p{static_cast<float>(center.x + pts[i][0]), static_cast<float>(center.y + pts[i][1]),
-               center.z};
-        if (axis == "x") p = {p.z, p.y, -p.x};  // rotate about Y +90deg: Z -> X
-        else if (axis == "y") p = {p.x, p.z, -p.y};  // rotate about X -90deg: Z -> Y
-        c.points.push_back(p);
+        // Rotate the OFFSET into the axis plane, then add the centre
+        // (#579: rotating centre+offset rotated the centre too, so a
+        // profile declared at x=pos landed at z=-pos and x/y lofts
+        // collapsed coplanar; only z, the identity, worked).
+        Vec3 off{static_cast<float>(pts[i][0]), static_cast<float>(pts[i][1]), 0.0f};
+        if (axis == "x") off = {off.z, off.y, -off.x};  // rotate about Y +90deg: Z -> X
+        else if (axis == "y") off = {off.x, off.z, -off.y};  // rotate about X -90deg: Z -> Y
+        c.points.push_back({center.x + off.x, center.y + off.y, center.z + off.z});
         c.weights.push_back(ws[i]);
     }
     c.knots = {0, 0, 0, 0.25, 0.25, 0.5, 0.5, 0.75, 0.75, 1, 1, 1};

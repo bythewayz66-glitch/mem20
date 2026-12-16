@@ -38,6 +38,7 @@
 #include "../scene/simcache.hpp"
 #include "../scene/meshdomain.hpp"
 #include "../scene/curvedomain.hpp"
+#include "../scene/loft.hpp"
 #include "../scene/objectdomain.hpp"
 #include "../scene/nodedomain.hpp"
 #include "../scene/animdomain.hpp"
@@ -403,6 +404,14 @@ OpResult from_meshdomain(const MeshDomainResult& r) {
     return out;
 }
 OpResult from_curvedomain(const CurveDomainResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_loft(const LoftResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -3721,16 +3730,28 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "metaball_topology_report" ||
         kind == "metaball_blend_report" ||
         kind == "cloud_mass_report" ||
-        kind == "curve_domain_audit") {
+        kind == "curve_domain_audit" ||
+        kind == "loft_audit_report") {
         mutates = false;
     } else if (        kind == "curve_resample" ||
         kind == "curve_fair" ||
         kind == "curve_endpoint_join" ||
         kind == "metaball_threshold_solve" ||
-        kind == "curve_domain_repair_pass") {
+        kind == "curve_domain_repair_pass" ||
+        kind == "loft_repair_pass" ||
+        kind == "tube_sweep_solve") {
         mutates = true;
     }
-    // v7 slice 8 — curves/text/metaballs domain.
+    // v8 slice 4 — loft repair + tube-sweep.
+    if (kind == "loft_audit_report" || kind == "loft_repair_pass" ||
+        kind == "tube_sweep_solve") {
+        LoftResult r;
+        if (kind == "loft_audit_report") r = loft_audit_report_op(s, op);
+        else if (kind == "loft_repair_pass") r = loft_repair_pass_op(s, op);
+        else r = tube_sweep_solve_op(s, op);
+        if (!r.ok && mutates) doc.undo.pop_back();
+        return from_loft(r);
+    }
     if (        kind == "curve_curvature_report" ||
         kind == "curve_continuity_report" ||
         kind == "curve_self_intersection_report" ||
@@ -6580,7 +6601,20 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         OpResult r = ok("circle '" + name + "': radius " + std::to_string(radius) +
                         " in the plane normal to " + axis + ", centre " + fmt_vec3(center) +
                         ", degree 2, 9 control points, closed");
-        r.data = {{"name", name}, {"radius", radius}, {"axis", axis}, {"closed", true}};
+        // Measured centre from sampled points (#579: the declared
+        // centre must be where the curve actually is, every axis).
+        Vec3 measured{0, 0, 0};
+        for (int i = 0; i < 64; ++i) {
+            const Vec3 pt = nurbs_curve_point(c, double(i) / 64.0);
+            measured = measured + pt * (1.0f / 64.0f);
+        }
+        r.data = {{"name", name},
+                  {"radius", radius},
+                  {"axis", axis},
+                  {"closed", true},
+                  {"center", {center.x, center.y, center.z}},
+                  {"measured_center", {measured.x, measured.y, measured.z}},
+                  {"center_error", length(measured - center)}};
         s.curves.push_back(std::move(c));
         return r;
     }
@@ -6725,6 +6759,12 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         r.data = {{"name", name},
                   {"surface", name},
                   {"profiles", static_cast<int>(profiles.size())}};
+        // #580: declared profile centres / off-axis offsets / twist /
+        // deviation are reported measured, never silent (an offset
+        // middle profile bends the loft; volume alone cannot show
+        // it, by Cavalieri).
+        const nlohmann::json measured = loft_profile_measurements(profiles);
+        for (const auto& [k, v] : measured.items()) r.data[k] = v;
         if (no_solid.empty()) {
             double volume = 0;
             int tris = 0;

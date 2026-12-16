@@ -343,6 +343,11 @@
    "name": "v8 slice 3 \u2014 transmission optics (multi-interface solver)",
    "status": "built_on_branch_kilnz_v8_slice3_transmission",
    "notes": "v8 real-solvers run slice 3: optics_trace_report traces one declared ray through all scene transmissive interfaces (medium stack for nested/overlapping bodies, Snell + exact unpolarized Fresnel + Beer-Lambert per measured segment, TIR reflects and continues bounded, opaque stop/escape named, deviation + lateral shift measured); optics_deviation_report incidence sweep with analytic parallel-slab comparison where it applies; optics_focus_report parallel grid bundle, least-squares focal point, concentration ratio. Geometric optics only (no dispersion/polarization beyond unpolarized Fresnel/roughness scatter; faceted triangles; open sheet = single thin interface). 3 own-design ops, 1460->1463, AI-only 1190->1193 (tests/test_v8_transmission_optics.py). No layout change, incremental deploy."
+  },
+  {
+   "name": "v8 slice 4 \u2014 loft repair + tube-sweep (#579/#580)",
+   "status": "built_on_branch_kilnz_v8_slice4_loft",
+   "notes": "v8 real-solvers run slice 4: #579 root cause fixed in nurbs_circle_curve (axis rotation applied to centre+offset moved the centre; now rotate offset then add centre, measured_center/center_error reported; x/y/z lofts identical volume 1.538921 at nu=18); #580 offset profiles measured not silent (loft reports profile_centers/max_off_axis_offset/max_twist_deg/max_profile_deviation; bent loft bbox_max x 0.5->0.8, deviation 0). loft_audit_report measures deviation through declared profiles, correspondence twist, orientation, tessellation self-intersection/non-manifold pinch, defects named; loft_repair_pass repairs twisted (90->0 deg, shift 6) / reversed correspondence by geometry-preserving cyclic shift/reversal; tube_sweep_solve capped constant/tapered tube, parallel-transport frames, measured radius/frame twist, volume/area vs analytic (straight ratio 0.9984, torus 0.9932, closure twist 0). 3 own-design ops, 1463->1466, AI-only 1193->1196 (tests/test_v8_loft_tube.py). No layout change, incremental deploy."
   }
  ],
  "created": "1789604765.3759632"

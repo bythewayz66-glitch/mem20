@@ -6043,6 +6043,128 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "v8-slice4-loft-tube",
+   "goal": "Loft through x-axis offset profiles with measured deviation/off-axis offset (#579/#580), correspondence repair pass, tapered tube sweep with volume vs analytic",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "nurbs_circle",
+      "name": "XP0",
+      "radius": 0.5,
+      "center": [
+       -1,
+       0,
+       0
+      ],
+      "axis": "x"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "nurbs_circle",
+      "name": "XP1",
+      "radius": 0.5,
+      "center": [
+       0,
+       0.3,
+       0
+      ],
+      "axis": "x"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "nurbs_circle",
+      "name": "XP2",
+      "radius": 0.5,
+      "center": [
+       1,
+       0,
+       0
+      ],
+      "axis": "x"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "loft_audit_report",
+      "profiles": [
+       "XP0",
+       "XP1",
+       "XP2"
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "loft",
+      "name": "BentTube",
+      "profiles": [
+       "XP0",
+       "XP1",
+       "XP2"
+      ],
+      "nu": 18
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "loft_repair_pass",
+      "name": "FixedTube",
+      "profiles": [
+       "XP0",
+       "XP1",
+       "XP2"
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "nurbs_curve",
+      "name": "Path",
+      "degree": 1,
+      "points": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        2
+       ]
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "tube_sweep_solve",
+      "name": "Tube",
+      "curve": "Path",
+      "radius": 0.5,
+      "radius_end": 0.25,
+      "sides": 32,
+      "stations": 16
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

@@ -72,6 +72,7 @@ SRCS = \
   src/scene/simcache.cpp \
   src/scene/meshdomain.cpp \
   src/scene/curvedomain.cpp \
+  src/scene/loft.cpp \
   src/scene/objectdomain.cpp \
   src/scene/nodedomain.cpp \
   src/scene/animdomain.cpp \

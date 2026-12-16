@@ -326,7 +326,7 @@ class KilnzToolsMixin:
                 "mesh_sharp_edge_split, mesh_domain_audit, "
                 "material_census_report, texture_sample_report, "
                 "texture_tileability_report, render_readiness_report, "
-                "material_domain_audit, and the rest of the 110-op "
+                "material_domain_audit, and the rest of the 113-op "
                 "family) in the kiln engine. Deep verification and "
                 "deformation measured in numbers: posed-vs-rest "
                 "volume loss, candy-wrapper collapse, correctives "
@@ -340,7 +340,11 @@ class KilnzToolsMixin:
                 "measured sharp edges; v7 slice 8 curve-domain "
                 "instruments measure curvature/cusps, knot "
                 "continuity, self-intersection, parameterization, "
-                "tube-radius safety, text layout/fit, metaball "
+                "tube-radius safety, loft_audit_report/"
+                "loft_repair_pass/tube_sweep_solve (v8 slice 4: "
+                "measured loft deviation/twist/orientation/"
+                "self-intersection, correspondence repair, "
+                "tube volume/area vs analytic), text layout/fit, metaball "
                 "topology/blend/threshold-solving and cloud mass; "
                 "v7 slice 9 object-domain instruments measure "
                 "transform health/shear/cycles, world bounds, "
@@ -1295,6 +1299,9 @@ class KilnzToolsMixin:
         "curve_endpoint_join",
         "metaball_threshold_solve",
         "curve_domain_repair_pass",
+        "loft_audit_report",
+        "loft_repair_pass",
+        "tube_sweep_solve",
         "transform_health_report",
         "hierarchy_report",
         "world_bounds_report",

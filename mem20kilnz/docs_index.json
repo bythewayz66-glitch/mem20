@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "47ab4eb206b1f66cadc0301950cc54df6e53fa142eb186465256108e8bb7b225",
-   "lines": 596,
+   "sha256": "3891cd3e26a3551ee30598236d7b8ebbb5acfa7599447069beda2faf9a344d17",
+   "lines": 602,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v8 slice 4 loft repair + tube-sweep (Dec 16, 2026)"
     },
     {
      "level": 2,
@@ -553,8 +557,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "bce79e3ea86524b08eea74369ae3895ccab077e6e7d60c27ea89a0b0b80f0e5e",
-   "lines": 1383,
+   "sha256": "fbf681a9956eeb87b35010a1fe6a46cfd919473fec8d7d327e43a196d669bce0",
+   "lines": 1395,
    "sections": [
     {
      "level": 1,
@@ -858,8 +862,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "c9085a0fe796fe5f4127db7395a361e66cb59be3bb9a9ebcd5778764f055a813",
-   "lines": 809,
+   "sha256": "71f26985893d8cfdd223928e667e1d6f4e864d8efeb47e46773a3e5849bf5206",
+   "lines": 811,
    "sections": [
     {
      "level": 1,
@@ -917,8 +921,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "2174ff25580941a9f842f8b0a9cf76859f913efb1a7cf0842b1bdd53a240fe0c",
-   "lines": 11346,
+   "sha256": "b4ef94447e3bfd05ddfafdfbc924197786609ae36fecae2942978abeaf91e634",
+   "lines": 11453,
    "sections": [
     {
      "level": 1,
@@ -1515,6 +1519,10 @@
     {
      "level": 2,
      "title": "v8 slice 3 \u2014 transmission optics (Dec 16, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v8 slice 4 \u2014 loft repair + tube-sweep (Dec 16, 2026)"
     }
    ]
   },
@@ -1700,8 +1708,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "3e5dbcdfdd54c26218751cbcefe7b625d11c04c968377a08756436b40959b4b9",
-   "lines": 2328,
+   "sha256": "b73ff51d3a41012ccbd836728b14e0eb8db9175b634ee42df50311ad70a581aa",
+   "lines": 2331,
    "sections": [
     {
      "level": 1,

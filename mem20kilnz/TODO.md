@@ -11343,3 +11343,110 @@ entry/exit, TIR trapped the ray at fraction 0, and nested bodies
   regenerated (needed .venv symlink to mem20-venv for the
   live tools/list probe, removed after). Machine docs
   regenerated last (basis 1193/1463).
+
+## v8 slice 4 — loft repair + tube-sweep (Dec 16, 2026)
+
+Real-solver depth, closing issues #579/#580. #579: lofting
+nurbs_circle profiles along X/Y failed, only Z worked — root cause
+in `nurbs_circle_curve`: the axis rotation was applied to
+centre+offset, so the centre itself moved (declared x=pos landed
+at z=-pos, profiles coplanar). Fixed: rotate the offset, then add
+the centre. #580: an off-axis middle profile centre looked
+ignored because loft volume is unchanged by a lateral shift
+(Cavalieri); the bbox does move but nothing reported it.
+
+- [x] **Deepened existing ops**: `nurbs_circle` reports
+  `center`/`measured_center`/`center_error` (sampled centroid,
+  every axis); `loft` reports measured `profile_centers`,
+  `max_off_axis_offset`, `max_twist_deg`,
+  `max_profile_deviation` — declared centres are never silent.
+- [x] **3 own-design ops** in `engine/src/scene/loft.{hpp,cpp}`,
+  dispatch + DSL verbs + MCP (`kilnz_deform` description,
+  DEFORM_OPS 110 → 113, no new MCP tool) + RPC.md rows + machine
+  docs regenerated (basis 1196/1466) + usage workflow
+  `v8-slice4-loft-tube` (+9 steps). 1463 → **1466 ops**,
+  AI-only 1193 → **1196**, V1 no-verb stays **42**. Opset
+  `1:1466:fnv1a:3fcf15ea52e4e760` (engine-measured).
+  `loft_audit_report` (read-only): builds the loft in memory,
+  measures per-profile deviation (surface vs declared profile at
+  the interpolation v), centres/off-axis offsets from the
+  first→last centre line, correspondence twist (start-point
+  phase + index-aligned vs best cyclic shift RMS), orientation
+  (profile normal vs axis / vs previous), tessellation
+  self-intersection pairs + non-manifold pinch edges,
+  bbox/volume/area where cappable; defects named
+  (twisted_correspondence, reversed_orientation,
+  self_intersection, nonmanifold_tessellation,
+  solid_build_failed, degenerate_axis), verdict vs declared
+  twist_tol_deg (default 5). `loft_repair_pass` (mutating):
+  per profile after the first, searches cyclic start-point
+  shifts (closed) × reversal, keeping only candidates that
+  preserve profile geometry (sampled-set deviation measured)
+  and loft compatibility (weights/knots), minimising normalised
+  control-vector RMS vs the previous repaired profile; builds
+  surface + solid + mesh node with before/after twist,
+  deviation, self-intersection, volume, bbox; scene untouched
+  on refusal. `tube_sweep_solve` (mutating): capped
+  constant/tapered (radius_end) tube along a curve at
+  arc-length stations, parallel-transport frames; measured ring
+  radius vs declared, residual frame twist + closure holonomy
+  (closed paths) + normal turn, mesh volume/area vs analytic
+  and polygon-exact expectations, curvature headroom; radius
+  ≥ min radius of curvature refused by name unless
+  allow_self_intersection (then defect named); closed-path
+  taper refused (seam step).
+- [x] **Acceptance** (`tests/test_v8_loft_tube.py`, 11 tests):
+  #579 regression — same 3-profile tube (r=0.5, centres −1/0/1,
+  nu=18) along x, y, z: identical volume 1.5389211278 on all
+  three axes, centre_error ~2e-9, deviation 0. #580 — middle
+  profile offset 0.3: profile_centers[1]=(0.3,0,0),
+  max_off_axis_offset 0.3, deviation 0, audit bbox_max x
+  0.5 → 0.8, verdict pass. Planted twisted correspondence
+  (start point +90°): audit names twisted_correspondence,
+  twist 90.0°; repair shift 6, geometry deviation 0,
+  control RMS 1.414 → 0, twist 90 → 0°, volume 0.783143
+  (π·0.25=0.785398 analytic). Planted reversed profile: audit
+  names reversed_orientation + non-manifold pinch edges +
+  solid_build_failed; repair reversed=true, non-manifold → 0,
+  volume π·0.25 within 1%. Tube straight (r=0.5, L=2, sides
+  64): volume 1.568274 vs analytic 1.570796 (ratio 0.998394 =
+  polygon factor, matches polygon_volume_expected to 1e-6),
+  area ratio 0.999358, radius deviation 1.4e-8, frame twist
+  0.0°. Tapered 0.5→0.25 frustum ratio in (0.99,1). Torus tube
+  (path R=2, r=0.25, sides 32, stations 128): volume ratio
+  0.993188 vs analytic 2.467401, closure twist 0.0°, normal
+  turn 360.0°, min radius of curvature 1.998. Deterministic
+  replay identical (audit + tube). Refusals by name: <2
+  profiles, missing profile, samples/twist_tol out of range,
+  duplicate name, degenerate axis (centres coincide), unknown
+  curve, radius ≤ 0, sides/stations out of range, closed-path
+  taper, radius ≥ curvature radius.
+- [x] **Limits (truthful):** deviation/twist/radius measured on
+  samples of the exact NURBS evaluation (sample counts
+  reported); self-intersection counted on the tessellation
+  (nu/nv reported, coplanar overlaps not counted — a reversed
+  loft pinches through welded vertices and is caught as
+  non-manifold edges instead, stated); repair only shifts/
+  reverses correspondence — it does not reparameterise,
+  degree-elevate or move profiles, and a profile whose
+  geometry-preserving transforms all break weight/knot
+  compatibility is refused by name; intentional twist (twisted
+  tower) is flagged against the declared tolerance, caller
+  raises twist_tol_deg; analytic tube volume/area exact for
+  constant radius (Weyl/Pappus), straight-frustum approximation
+  stated for tapered curved paths; curvature from 512-sample
+  circumcircles (8192-sample triples are float noise, measured
+  r=2 circle at 1.64 — stated in code). No Scene layout change
+  — incremental deploy, no clean rebuild needed.
+- [x] **Gates (Dec 16, 2026):** build 0 warnings
+  (fresh-worktree full build; libassimp-dev reinstalled after
+  a VM restart dropped it), op sync green at 1466 (DSL verbs
+  1459, advisory no-verb 42), vision gates green (V1 no-verb
+  42), doc sync green (1196/1466), P16 PASS 8/8, usage 610
+  steps 0 failures, full pytest 1870 passed + 8 skipped. Surface: no new
+  MCP tool (`kilnz_deform` description + DEFORM_OPS extended
+  to 113), surface_manifest --write 602/147 unchanged,
+  --check-docs OK, docs/05 + tools.json regenerated (needed
+  .venv symlink to mem20-venv for the live tools/list probe,
+  removed after). Machine docs regenerated last (basis
+  1196/1466).

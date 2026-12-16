@@ -1100,6 +1100,8 @@ inline const std::vector<std::string>& op_names() {
         "curve_endpoint_join",
         "metaball_threshold_solve",
         "curve_domain_repair_pass",
+        // v8 slice 4: loft repair + tube-sweep (#579/#580).
+        "loft_audit_report", "loft_repair_pass", "tube_sweep_solve",
         "transform_health_report",
         "hierarchy_report",
         "world_bounds_report",

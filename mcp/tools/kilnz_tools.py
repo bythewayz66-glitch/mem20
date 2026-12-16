@@ -593,7 +593,7 @@ class KilnzToolsMixin:
                 "mask_point_report, stabilization_solve, "
                 "mask_simplify_solve, seq_frame_stack_report, "
                 "seq_rendersize_solve, stroke_cap_solve, and the "
-                "rest of the 154-op "
+                "rest of the 170-op "
                 "family) in the kiln engine. Motion quality "
                 "measured from sampled world positions: spacing "
                 "evenness, arcs, anticipation/follow-through, "
@@ -630,7 +630,7 @@ class KilnzToolsMixin:
                 "per-frame layer stack, channel load, audio mix "
                 "peak, stroke layer timing and pressure profile, "
                 "and solves gap fill, render size from a strip, "
-                "stroke cap and baked stroke transforms; v7 slice 15 final-domain instruments declare cavity masks and paint layers, extract/filter/solve sculpt and paint, audit BVH acceleration against brute force, audit/normalize DSL scripts, audit/repair capability manifests, and query attribute tables. setup_ops build "
+                "stroke cap and baked stroke transforms; v7 slice 15 final-domain instruments declare cavity masks and paint layers, extract/filter/solve sculpt and paint, audit BVH acceleration against brute force, audit/normalize DSL scripts, audit/repair capability manifests, and query attribute tables; v8 slice 12 remainder-domain instruments measure UV projection deviation and fit UV regions, sculpt base drift and symmetry (report+solve), paint palette/quantize/blend, attribute column stats/outliers/clamp, script dependencies, manifest diffs with permission escalation, declared asset tags, and audio frame caches, composed by a remainder census. setup_ops build "
                 "the scene first; params are the op's arguments."
             ),
             inputSchema={
@@ -1983,6 +1983,22 @@ class KilnzToolsMixin:
         "paint_layer_declare",
         "paint_stencil_solve",
         "paint_stroke_solve",
+        "uv_projection_deviation_report",
+        "sculpt_base_drift_report",
+        "sculpt_symmetry_report",
+        "paint_palette_report",
+        "attribute_column_stats_report",
+        "attribute_outlier_report",
+        "script_dependency_report",
+        "capability_manifest_diff_report",
+        "asset_tag_audit",
+        "audio_frame_cache_report",
+        "remainder_domain_audit",
+        "uv_region_fit_solve",
+        "sculpt_symmetry_solve",
+        "paint_quantize_solve",
+        "paint_layer_blend_solve",
+        "attribute_clamp_solve",
     )
 
     async def _kilnz_motion(self, args: Dict[str, Any]) -> str:

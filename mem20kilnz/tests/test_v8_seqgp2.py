@@ -12,7 +12,7 @@ card readiness/material, root density, batch detach.
 particle.dupliob_copy/refresh/remove, particle.edited_clear and
 particle.particle_system_remove_all struck — no particle-instance
 or edit-history state exists to audit (TODO.md).
-16 new own-design ops: 1558 -> 1574, AI-only 1288 -> 1304.
+16 new own-design ops: 1558 -> 1590, AI-only 1288 -> 1304.
 
 Acceptance: planted translucent stack, channel gaps, clipping-risk
 audio mix, timeline gap, stretched image strip, held stroke
@@ -56,7 +56,7 @@ def _wav(path):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1574
+    assert kiln.ping()["ops"] == 1590
     names = kiln.op_names()
     for name in OPS:
         assert name in names

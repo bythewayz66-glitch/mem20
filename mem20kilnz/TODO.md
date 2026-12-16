@@ -12199,3 +12199,120 @@ Family I rigi ops); deepen/verify, never duplicate.
   --write 602/147 unchanged, --check-docs OK, docs/05 + tools.json
   regenerated (.venv symlink removed after). Machine docs
   regenerated last (basis 1304/1574).
+
+## v8 slice 12 — remainder domains (Dec 16, 2026)
+
+- [x] **Candidates inspected** (re-audit remainders outside v8
+  slices 5-11: UV flow, sculpting, texture/vertex painting,
+  spreadsheet, text & scripting, extensions & add-ons, asset
+  library, audio-reactive, file & session, scene & session,
+  interop/misc; against v7 slice 15 final-domain surface and the
+  v5 UV/audio families; v7 struck verbs stay struck):
+  `sculpt.optimize` — struck: no stored sculpt BVH exists to
+  recalculate; `sculpt_accel_audit` already builds a BVH fresh and
+  verifies it ray-by-ray against brute force.
+  `sculpt.set_persistent_base` — struck as a verb: no persistent
+  base is stored; territory deepened as declared-input
+  `sculpt_base_drift_report` (displacement/volume/area vs a
+  declared base, same topology). `paint.add_simple_uvs` — struck:
+  `uv_box` owns cube-map UVs; UV territory deepened as deviation
+  vs stated ideal projections + region fit. `paintcurve.new` —
+  struck: create verb; `paint_stroke_solve` owns declared strokes.
+  `extensions.package_obsolete_marked`, `package_mark_clear`,
+  `package_mark_clear_all`, `package_mark_set`,
+  `package_mark_set_all`, `package_show_clear`, `package_show_set`,
+  `package_show_settings` — struck: storefront UI mark/show state,
+  no package store exists; manifest territory deepened as
+  `capability_manifest_diff_report` (ops/permissions diff,
+  escalation and version downgrade named; zero-version obsolete
+  already audited in v7). `text.convert_whitespace` — struck:
+  `script_normalize_solve` owns whitespace normalization with
+  idempotence proved; scripting deepened as verb-census
+  `script_dependency_report` (nothing executed).
+  `file.unpack_all`, `file.unpack_item` — struck: no packed-file
+  store; file territory censused as embedded-vs-sourced textures
+  in `remainder_domain_audit`. `asset.assign_action`,
+  `asset.tag_add`, `asset.tag_remove` — struck: assignment/CRUD
+  verbs, no tag store; deepened as declared-input `asset_tag_audit`
+  against live node/material/texture/clip names.
+  `sound.bake_animation`, `sound.unpack` — struck: no sound file
+  decoded here; audio territory deepened as
+  `audio_frame_cache_report` over declared envelope/event tracks.
+  `uv.cylinder_project`, `uv.cube_project`, `uv.smart_project`,
+  `uv.reset`, `uv.custom_region_set` — struck as projection/reset
+  verbs (`uv_box`/`uv_planar`/`uv_unwrap` + v5 UV-flow solves own
+  projection); territory deepened as
+  `uv_projection_deviation_report` against stated ideals and
+  `uv_region_fit_solve` into a declared region.
+  `scene.freestyle_linestyle_new` — struck: create verb, no
+  line-style state. Collection exporter/importer add/remove stay
+  struck from slice 6; interop had no strong+possible candidates
+  left (0 in re-audit), censused via embedded textures.
+- [x] **16 own-design ops** in
+  `engine/src/scene/finaldomain.{hpp,cpp}` (extended, no new
+  files), dispatch + DSL verbs + MCP (`kilnz_motion` description,
+  MOTION_OPS 154 → 170, no new MCP tool) + RPC.md rows + machine
+  docs regenerated (basis 1320/1590) + usage workflow
+  `v8-slice12-remainder` (+23 steps, 836 total). 1574 → **1590
+  ops**, AI-only 1304 → **1320**, V1 no-verb stays **42**. Opset
+  `1:1590:fnv1a:336955e706341a91` (engine-measured). Read-only
+  (11): `uv_projection_deviation_report`,
+  `sculpt_base_drift_report`, `sculpt_symmetry_report`,
+  `paint_palette_report`, `attribute_column_stats_report`,
+  `attribute_outlier_report`, `script_dependency_report`,
+  `capability_manifest_diff_report`, `asset_tag_audit`,
+  `audio_frame_cache_report`, `remainder_domain_audit`.
+  Mutating (5): `uv_region_fit_solve`, `sculpt_symmetry_solve`,
+  `paint_quantize_solve`, `paint_layer_blend_solve`,
+  `attribute_clamp_solve`.
+- [x] **Acceptance** (`tests/test_v8_remainder.py`, 7 tests):
+  cube UV deviation over 36 corners vs stated cube ideal, region
+  fit into [0.25,0.75]² with bbox inside and repeat outside=0,
+  inverted region refused; declared collapsed base displacement
+  mean exactly √3, over-tolerance 8, base volume/area 0, live
+  volume 8; cube symmetric unmatched 0 asymmetry 0, centre shifted
+  0.3 unmatched >0 named, symmetry solve unmatched_after 0;
+  constant paint palette distinct 1 entropy 0, quantize levels=2
+  distinct_after 1 with colour error >0, levels=1 refused, blend
+  t=0.5 delta >0, t=1.5 refused; attribute stats finite 8 stale 0,
+  clamp [0,0.5] out-of-range 8→0 max_move 0.5 repeat changed 0,
+  constant column IQR-zero outlier refused by name; script census
+  4 commands unknown `bogus_verb`, consecutive duplicates 1;
+  manifest diff downgrade + write-permission escalation +
+  unknown op named; asset tags unknown Ghost, duplicate and
+  Hero/hero collision named, clean tags healthy; envelope frame
+  cache 5 frames peak 1.0 at frame 4, over-threshold 2, silent 1;
+  remainder audit 1 mesh node with UV, 1 audio track, healthy.
+  Refusals by name throughout. DSL verbs reach the ops.
+- [x] **Limits (truthful):** no new scene state, no layout change.
+  UV deviation is against stated ideal projections from the mesh
+  bbox (planar/cylinder/sphere/cube 3x2 atlas), not a claim about
+  how the UVs were made; region fit is an affine bbox remap.
+  Sculpt base is declared input (nothing stored); symmetry
+  matching is exact O(n²) nearest mirrored vertex, refused over
+  20,000 vertices, non-mutual matches untouched. Paint palette
+  exact at 1e-6 quantization, nearest pair only when distinct
+  ≤4096; quantize/blend are per-vertex arithmetic on declared
+  layers. Attribute stats/outliers/clamp measure stored values;
+  staleness reported, not repaired by clamp. Script dependency
+  read/mutating split is the stated suffix heuristic, not a
+  permission proof; nothing executed. Manifest/tag audits are
+  declared-input only — no store, nothing installed or written.
+  Audio frame cache is per-frame peak (envelope) or start-frame
+  sum (events) of declared track data; no audio decoded.
+  Remainder census counts embedded texture bytes and sourced
+  textures; it does not unpack or verify external files.
+  Incremental deploy, no clean rebuild needed.
+- [x] **Gates (Dec 16, 2026):** build 0 warnings (fresh-worktree
+  full build, TMPDIR on overlay; libassimp-dev reinstalled via
+  archive.ubuntu.com private apt lists after host replacement),
+  op sync green at 1590 (DSL verbs 1583, advisory no-verb 42),
+  vision gates green (V1 42), doc sync green (1320/1590), P16
+  PASS 8/8, usage 836 steps 0 failures, full pytest 1935 passed
+  + 8 skipped with 2 pin/drift failures (proto ops_generic pin,
+  docs_index drift after TODO append) — both fixed, affected
+  tests re-run green (1937 accounted). Surface: no new MCP tool
+  (`kilnz_motion` description + MOTION_OPS extended to 170),
+  surface_manifest --write 602/147 unchanged, --check-docs OK,
+  docs/05 + tools.json regenerated (.venv symlink removed after).
+  Machine docs regenerated last (basis 1320/1590).

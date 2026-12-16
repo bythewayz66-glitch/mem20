@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
 #include <map>
 #include <set>
@@ -1505,6 +1506,1149 @@ FinalDomainResult final_domain_audit_op(const Scene& s, const json&) {
                {"model", "final-domain layers audited across mesh nodes; script/manifest audits are stateless declared-input ops"}},
               issues.empty() ? "final domains healthy"
                              : "final domains have stale layers");
+}
+
+
+// ---- v8 slice 12: remainder domains ----------------------------------
+// UV / sculpting / painting / spreadsheet / text & scripting /
+// extensions / asset library / audio / file-session-scene census.
+// Candidates and struck verbs recorded in TODO.md. No new scene
+// state, no layout change: declared inputs are measured against
+// live mesh/layer/track state, solves report before/after.
+
+namespace {
+
+bool uv_corners(const Mesh& m, std::string& err) {
+    size_t want = tris_of(m).size() * 3;
+    if (!m.has_uv || m.corner_attr.size() != want) {
+        err = "mesh has no usable corner UVs (" +
+              std::to_string(m.corner_attr.size()) + " corners, need " +
+              std::to_string(want) + ")";
+        return false;
+    }
+    return true;
+}
+int axis_index(const std::string& a) {
+    if (a == "x") return 0;
+    if (a == "y") return 1;
+    if (a == "z") return 2;
+    return -1;
+}
+double coord(D3 p, int i) { return i == 0 ? p.x : i == 1 ? p.y : p.z; }
+void set_coord(D3& p, int i, double v) {
+    if (i == 0) p.x = v; else if (i == 1) p.y = v; else p.z = v;
+}
+struct BBox { D3 lo, hi; };
+BBox mesh_bbox(const Mesh& m) {
+    BBox b{D3(m.positions[0]), D3(m.positions[0])};
+    for (auto& p : m.positions) {
+        D3 q(p);
+        b.lo = {std::min(b.lo.x, q.x), std::min(b.lo.y, q.y),
+                std::min(b.lo.z, q.z)};
+        b.hi = {std::max(b.hi.x, q.x), std::max(b.hi.y, q.y),
+                std::max(b.hi.z, q.z)};
+    }
+    return b;
+}
+double norm01(double v, double lo, double hi) {
+    return hi - lo > 1e-14 ? (v - lo) / (hi - lo) : 0.5;
+}
+// Stated ideal projections (the audit model, not a solver claim):
+// planar drops `axis`; cylinder wraps around `axis`; sphere is
+// lat/long about `axis`; cube is dominant-face into a 3x2 atlas
+// (face order +x,-x,+y,-y,+z,-z, row-major).
+std::pair<double, double> ideal_uv(D3 p, const BBox& b,
+                                   const std::string& kind, int axis) {
+    D3 c = (b.lo + b.hi) * 0.5;
+    int u_ax = (axis + 1) % 3, v_ax = (axis + 2) % 3;
+    if (kind == "planar")
+        return {norm01(coord(p, u_ax), coord(b.lo, u_ax), coord(b.hi, u_ax)),
+                norm01(coord(p, v_ax), coord(b.lo, v_ax), coord(b.hi, v_ax))};
+    if (kind == "cylinder" || kind == "sphere") {
+        double ang = std::atan2(coord(p, v_ax) - coord(c, v_ax),
+                                coord(p, u_ax) - coord(c, u_ax));
+        double u = ang / (2.0 * M_PI) + 0.5;
+        if (kind == "cylinder")
+            return {u, norm01(coord(p, axis), coord(b.lo, axis),
+                              coord(b.hi, axis))};
+        D3 d = p - c;
+        double l = len(d);
+        double s = l > 1e-14 ? coord(d, axis) / l : 0.0;
+        s = std::max(-1.0, std::min(1.0, s));
+        return {u, 0.5 - std::asin(s) / M_PI};
+    }
+    // cube
+    D3 half = (b.hi - b.lo) * 0.5;
+    D3 d = p - c;
+    double rel[3] = {half.x > 1e-14 ? d.x / half.x : 0,
+                     half.y > 1e-14 ? d.y / half.y : 0,
+                     half.z > 1e-14 ? d.z / half.z : 0};
+    int dom = 0;
+    for (int i = 1; i < 3; ++i)
+        if (std::abs(rel[i]) > std::abs(rel[dom])) dom = i;
+    int face = dom * 2 + (rel[dom] < 0 ? 1 : 0);
+    int a1 = (dom + 1) % 3, a2 = (dom + 2) % 3;
+    double u = norm01(coord(p, a1), coord(b.lo, a1), coord(b.hi, a1));
+    double v = norm01(coord(p, a2), coord(b.lo, a2), coord(b.hi, a2));
+    return {((face % 3) + u) / 3.0, ((face / 3) + v) / 2.0};
+}
+
+struct SymMatch {
+    std::vector<int> partner;      // nearest mirrored vertex or -1
+    std::vector<double> asym;      // matched asymmetry distances
+    int unmatched = 0;
+    int on_plane = 0;
+};
+SymMatch symmetry_match(const Mesh& m, int axis, double center,
+                        double tol) {
+    SymMatch r;
+    size_t n = m.positions.size();
+    r.partner.assign(n, -1);
+    for (size_t i = 0; i < n; ++i) {
+        D3 p(m.positions[i]);
+        if (std::abs(coord(p, axis) - center) <= tol) ++r.on_plane;
+        D3 q = p;
+        set_coord(q, axis, 2.0 * center - coord(p, axis));
+        double best = 1e300;
+        int bj = -1;
+        for (size_t j = 0; j < n; ++j) {
+            double d = len(D3(m.positions[j]) - q);
+            if (d < best) { best = d; bj = static_cast<int>(j); }
+        }
+        if (bj >= 0 && best <= tol) {
+            r.partner[i] = bj;
+            r.asym.push_back(best);
+        } else {
+            ++r.unmatched;
+        }
+    }
+    return r;
+}
+
+size_t domain_rows(const Mesh& m, const std::string& domain) {
+    if (domain == "vertex") return m.positions.size();
+    if (domain == "face") return m.faces.size();
+    if (domain == "corner") return tris_of(m).size() * 3;
+    return 0;
+}
+
+}  // namespace
+
+FinalDomainResult uv_projection_deviation_report_op(const Scene& s,
+                                                    const json& op) {
+    std::string err;
+    int node = resolve_mesh(s, op, err);
+    if (node < 0) return fail("uv_projection_deviation_report: " + err);
+    const Mesh& m = mesh_of(s, node);
+    if (m.positions.empty())
+        return fail("uv_projection_deviation_report: mesh has no vertices");
+    if (!uv_corners(m, err))
+        return fail("uv_projection_deviation_report: " + err);
+    std::string kind = str(op, "kind", "cylinder");
+    if (kind != "planar" && kind != "cylinder" && kind != "sphere" &&
+        kind != "cube")
+        return fail("uv_projection_deviation_report: kind must be "
+                    "planar|cylinder|sphere|cube");
+    int axis = axis_index(str(op, "axis", "y"));
+    if (axis < 0)
+        return fail("uv_projection_deviation_report: axis must be x|y|z");
+    double tol = num(op, "tolerance", 0.01);
+    if (tol < 0 || !std::isfinite(tol))
+        return fail("uv_projection_deviation_report: tolerance must be >= 0");
+    BBox b = mesh_bbox(m);
+    auto tris = tris_of(m);
+    std::vector<double> dev;
+    size_t within = 0, missing = 0;
+    for (size_t t = 0; t < tris.size(); ++t)
+        for (int c = 0; c < 3; ++c) {
+            const CornerAttr& ca = m.corner_attr[t * 3 + c];
+            if (!ca.has_uv) { ++missing; continue; }
+            auto ideal = ideal_uv(D3(m.positions[tris[t][c]]), b, kind, axis);
+            double du = std::abs(ca.uv.x - ideal.first);
+            if (kind == "cylinder" || kind == "sphere")
+                du = std::min(du, std::abs(1.0 - du));
+            double d = std::hypot(du, ca.uv.y - ideal.second);
+            dev.push_back(d);
+            if (d <= tol) ++within;
+        }
+    if (dev.empty())
+        return fail("uv_projection_deviation_report: no corners carry UVs");
+    Stats st = stats_of(dev);
+    return ok({{"kind", kind},
+               {"axis", str(op, "axis", "y")},
+               {"corners", dev.size()},
+               {"corners_without_uv", missing},
+               {"deviation", stats_json(st)},
+               {"within_tolerance_fraction",
+                static_cast<double>(within) / dev.size()},
+               {"tolerance", tol},
+               {"model", "stated ideal projection from mesh bbox; "
+                         "wrap-aware u for cylinder/sphere; cube is "
+                         "dominant-face 3x2 atlas"}},
+              "UV projection deviation measured");
+}
+
+FinalDomainResult uv_region_fit_solve_op(Scene& s, const json& op) {
+    std::string err;
+    int node = resolve_mesh(s, op, err);
+    if (node < 0) return fail("uv_region_fit_solve: " + err);
+    Mesh& m = mesh_of(s, node);
+    if (!uv_corners(m, err)) return fail("uv_region_fit_solve: " + err);
+    if (!op.contains("region") || !op["region"].is_array() ||
+        op["region"].size() != 4)
+        return fail("uv_region_fit_solve: region must be [u0,v0,u1,v1]");
+    double r[4];
+    for (int i = 0; i < 4; ++i) {
+        if (!op["region"][i].is_number())
+            return fail("uv_region_fit_solve: region must be numbers");
+        r[i] = op["region"][i].get<double>();
+        if (!std::isfinite(r[i]))
+            return fail("uv_region_fit_solve: region must be finite");
+    }
+    if (r[2] <= r[0] || r[3] <= r[1])
+        return fail("uv_region_fit_solve: region must have u1>u0 and v1>v0");
+    bool preserve = !(op.contains("preserve_aspect") &&
+                      op["preserve_aspect"].is_boolean() &&
+                      !op["preserve_aspect"].get<bool>());
+    double ulo = 1e300, vlo = 1e300, uhi = -1e300, vhi = -1e300;
+    size_t outside = 0, corners = 0;
+    for (auto& ca : m.corner_attr) {
+        if (!ca.has_uv) continue;
+        ++corners;
+        ulo = std::min(ulo, (double)ca.uv.x);
+        uhi = std::max(uhi, (double)ca.uv.x);
+        vlo = std::min(vlo, (double)ca.uv.y);
+        vhi = std::max(vhi, (double)ca.uv.y);
+        if (ca.uv.x < r[0] || ca.uv.x > r[2] || ca.uv.y < r[1] ||
+            ca.uv.y > r[3])
+            ++outside;
+    }
+    if (!corners) return fail("uv_region_fit_solve: no corners carry UVs");
+    if (uhi - ulo < 1e-14 || vhi - vlo < 1e-14)
+        return fail("uv_region_fit_solve: UV bbox is degenerate; "
+                    "nothing to fit");
+    double su = (r[2] - r[0]) / (uhi - ulo);
+    double sv = (r[3] - r[1]) / (vhi - vlo);
+    if (preserve) su = sv = std::min(su, sv);
+    double ou = r[0] + ((r[2] - r[0]) - (uhi - ulo) * su) / 2.0;
+    double ov = r[1] + ((r[3] - r[1]) - (vhi - vlo) * sv) / 2.0;
+    size_t moved = 0;
+    for (auto& ca : m.corner_attr) {
+        if (!ca.has_uv) continue;
+        double nu = ou + (ca.uv.x - ulo) * su;
+        double nv = ov + (ca.uv.y - vlo) * sv;
+        if (std::abs(nu - ca.uv.x) > 1e-12 ||
+            std::abs(nv - ca.uv.y) > 1e-12)
+            ++moved;
+        ca.uv.x = static_cast<float>(nu);
+        ca.uv.y = static_cast<float>(nv);
+    }
+    return ok({{"region", {r[0], r[1], r[2], r[3]}},
+               {"preserve_aspect", preserve},
+               {"corners", corners},
+               {"corners_moved", moved},
+               {"outside_region_before", outside},
+               {"bbox_before", {ulo, vlo, uhi, vhi}},
+               {"bbox_after", {ou, ov, ou + (uhi - ulo) * su,
+                               ov + (vhi - vlo) * sv}},
+               {"scale_u", su},
+               {"scale_v", sv},
+               {"model", "affine remap of measured UV bbox into the "
+                         "declared region, centred"}},
+              "UVs fitted into declared region");
+}
+
+FinalDomainResult sculpt_base_drift_report_op(const Scene& s,
+                                              const json& op) {
+    std::string err;
+    int node = resolve_mesh(s, op, err);
+    if (node < 0) return fail("sculpt_base_drift_report: " + err);
+    const Mesh& m = mesh_of(s, node);
+    if (!op.contains("base_positions") ||
+        !op["base_positions"].is_array())
+        return fail("sculpt_base_drift_report: needs base_positions "
+                    "[[x,y,z],...] (no persistent base is stored)");
+    if (op["base_positions"].size() != m.positions.size())
+        return fail("sculpt_base_drift_report: base_positions has " +
+                    std::to_string(op["base_positions"].size()) +
+                    " rows for " + std::to_string(m.positions.size()) +
+                    " vertices");
+    double tol = num(op, "tolerance", 0.001);
+    if (tol < 0 || !std::isfinite(tol))
+        return fail("sculpt_base_drift_report: tolerance must be >= 0");
+    Mesh base = m;
+    std::vector<double> disp;
+    json over = json::array();
+    D3 cbase, cnow;
+    for (size_t i = 0; i < m.positions.size(); ++i) {
+        D3 p;
+        json row = op["base_positions"][i];
+        if (!row.is_array() || row.size() != 3)
+            return fail("sculpt_base_drift_report: base_positions rows "
+                        "must be [x,y,z]");
+        for (int k = 0; k < 3; ++k)
+            if (!row[k].is_number() ||
+                !std::isfinite(row[k].get<double>()))
+                return fail("sculpt_base_drift_report: base_positions "
+                            "must be finite numbers");
+        p = {row[0].get<double>(), row[1].get<double>(),
+             row[2].get<double>()};
+        base.positions[i] = Vec3{static_cast<float>(p.x),
+                                 static_cast<float>(p.y),
+                                 static_cast<float>(p.z)};
+        double d = len(D3(m.positions[i]) - p);
+        disp.push_back(d);
+        if (d > tol && over.size() < 50) over.push_back(i);
+        cbase = cbase + p;
+        cnow = cnow + D3(m.positions[i]);
+    }
+    if (disp.empty())
+        return fail("sculpt_base_drift_report: mesh has no vertices");
+    size_t n = disp.size();
+    size_t over_count = 0;
+    for (double d : disp) if (d > tol) ++over_count;
+    Stats st = stats_of(disp);
+    return ok({{"vertices", n},
+               {"displacement", stats_json(st)},
+               {"over_tolerance", over_count},
+               {"over_tolerance_vertices", over},
+               {"tolerance", tol},
+               {"centroid_drift", len(cnow * (1.0 / n) - cbase * (1.0 / n))},
+               {"volume_base", mesh_signed_volume(base)},
+               {"volume_now", mesh_signed_volume(m)},
+               {"area_base", mesh_area(base)},
+               {"area_now", mesh_area(m)},
+               {"model", "declared base vs live positions, same "
+                         "topology; volume/area recomputed on both"}},
+              "sculpt drift from declared base measured");
+}
+
+FinalDomainResult sculpt_symmetry_report_op(const Scene& s,
+                                            const json& op) {
+    std::string err;
+    int node = resolve_mesh(s, op, err);
+    if (node < 0) return fail("sculpt_symmetry_report: " + err);
+    const Mesh& m = mesh_of(s, node);
+    if (m.positions.empty())
+        return fail("sculpt_symmetry_report: mesh has no vertices");
+    if (m.positions.size() > 20000)
+        return fail("sculpt_symmetry_report: over 20000 vertices "
+                    "refused (exact O(n^2) matching, stated)");
+    int axis = axis_index(str(op, "axis", "x"));
+    if (axis < 0) return fail("sculpt_symmetry_report: axis must be x|y|z");
+    BBox b = mesh_bbox(m);
+    double center = num(op, "center",
+                        (coord(b.lo, axis) + coord(b.hi, axis)) / 2.0);
+    double tol = num(op, "tolerance", 0.01);
+    if (tol <= 0 || !std::isfinite(tol) || !std::isfinite(center))
+        return fail("sculpt_symmetry_report: tolerance must be > 0");
+    SymMatch r = symmetry_match(m, axis, center, tol);
+    Stats st = stats_of(r.asym);
+    json unmatched = json::array();
+    for (size_t i = 0; i < r.partner.size() && unmatched.size() < 50; ++i)
+        if (r.partner[i] < 0) unmatched.push_back(i);
+    return ok({{"axis", str(op, "axis", "x")},
+               {"center", center},
+               {"tolerance", tol},
+               {"vertices", m.positions.size()},
+               {"matched", r.asym.size()},
+               {"unmatched", r.unmatched},
+               {"unmatched_vertices", unmatched},
+               {"on_plane", r.on_plane},
+               {"asymmetry", stats_json(st)},
+               {"symmetric", r.unmatched == 0},
+               {"model", "exact nearest mirrored vertex within "
+                         "tolerance; asymmetry is that distance"}},
+              r.unmatched == 0 ? "mesh is symmetric within tolerance"
+                               : "mesh asymmetry measured");
+}
+
+FinalDomainResult sculpt_symmetry_solve_op(Scene& s, const json& op) {
+    std::string err;
+    int node = resolve_mesh(s, op, err);
+    if (node < 0) return fail("sculpt_symmetry_solve: " + err);
+    Mesh& m = mesh_of(s, node);
+    if (m.positions.empty())
+        return fail("sculpt_symmetry_solve: mesh has no vertices");
+    if (m.positions.size() > 20000)
+        return fail("sculpt_symmetry_solve: over 20000 vertices "
+                    "refused (exact O(n^2) matching, stated)");
+    int axis = axis_index(str(op, "axis", "x"));
+    if (axis < 0) return fail("sculpt_symmetry_solve: axis must be x|y|z");
+    BBox b = mesh_bbox(m);
+    double center = num(op, "center",
+                        (coord(b.lo, axis) + coord(b.hi, axis)) / 2.0);
+    double tol = num(op, "tolerance", 0.01);
+    if (tol <= 0 || !std::isfinite(tol) || !std::isfinite(center))
+        return fail("sculpt_symmetry_solve: tolerance must be > 0");
+    SymMatch before = symmetry_match(m, axis, center, tol);
+    if (before.asym.empty())
+        return fail("sculpt_symmetry_solve: no mirrored pairs within "
+                    "tolerance; nothing to symmetrize");
+    std::vector<D3> next(m.positions.size());
+    for (size_t i = 0; i < m.positions.size(); ++i)
+        next[i] = D3(m.positions[i]);
+    size_t pairs_fixed = 0, snapped = 0;
+    std::vector<char> done(m.positions.size(), 0);
+    for (size_t i = 0; i < m.positions.size(); ++i) {
+        int j = before.partner[i];
+        if (j < 0 || done[i]) continue;
+        if (static_cast<size_t>(j) == i) {
+            set_coord(next[i], axis, center);
+            done[i] = 1;
+            ++snapped;
+            continue;
+        }
+        if (before.partner[static_cast<size_t>(j)] != static_cast<int>(i))
+            continue;  // non-mutual match: left alone, counted unmatched
+        D3 pi(m.positions[i]), pj(m.positions[static_cast<size_t>(j)]);
+        D3 mirror_j = pj;
+        set_coord(mirror_j, axis, 2.0 * center - coord(pj, axis));
+        D3 avg = (pi + mirror_j) * 0.5;
+        next[i] = avg;
+        D3 mirror_avg = avg;
+        set_coord(mirror_avg, axis, 2.0 * center - coord(avg, axis));
+        next[static_cast<size_t>(j)] = mirror_avg;
+        done[i] = done[static_cast<size_t>(j)] = 1;
+        ++pairs_fixed;
+    }
+    double max_move = 0;
+    size_t moved = 0;
+    for (size_t i = 0; i < m.positions.size(); ++i) {
+        double d = len(next[i] - D3(m.positions[i]));
+        max_move = std::max(max_move, d);
+        if (d > 1e-12) ++moved;
+        m.positions[i] = Vec3{static_cast<float>(next[i].x),
+                              static_cast<float>(next[i].y),
+                              static_cast<float>(next[i].z)};
+    }
+    SymMatch after = symmetry_match(m, axis, center, tol);
+    return ok({{"axis", str(op, "axis", "x")},
+               {"center", center},
+               {"tolerance", tol},
+               {"pairs_fixed", pairs_fixed},
+               {"on_plane_snapped", snapped},
+               {"vertices_moved", moved},
+               {"max_displacement", max_move},
+               {"asymmetry_before", stats_json(stats_of(before.asym))},
+               {"asymmetry_after", stats_json(stats_of(after.asym))},
+               {"unmatched_before", before.unmatched},
+               {"unmatched_after", after.unmatched},
+               {"model", "mutual mirrored pairs averaged; non-mutual "
+                         "and unmatched vertices untouched"}},
+              "symmetry solved for mutual pairs");
+}
+
+FinalDomainResult paint_palette_report_op(const Scene& s,
+                                          const json& op) {
+    std::string err;
+    int node = resolve_mesh(s, op, err);
+    if (node < 0) return fail("paint_palette_report: " + err);
+    const Mesh& m = mesh_of(s, node);
+    std::string layer = str(op, "layer", "paint");
+    const MeshAttribute* a = vertex_layer(m, layer, 3, err);
+    if (!a) return fail("paint_palette_report: " + err);
+    std::map<std::array<long long, 3>, size_t> counts;
+    std::map<std::array<long long, 3>, std::array<double, 3>> color_of;
+    D3 mean;
+    size_t n = m.positions.size();
+    for (size_t i = 0; i < n; ++i) {
+        std::array<double, 3> c{a->values[i * 3], a->values[i * 3 + 1],
+                                a->values[i * 3 + 2]};
+        std::array<long long, 3> key{
+            std::llround(c[0] * 1e6), std::llround(c[1] * 1e6),
+            std::llround(c[2] * 1e6)};
+        counts[key]++;
+        color_of[key] = c;
+        mean = mean + D3{c[0], c[1], c[2]};
+    }
+    std::vector<std::pair<size_t, std::array<long long, 3>>> ranked;
+    for (auto& kv : counts) ranked.push_back({kv.second, kv.first});
+    std::sort(ranked.begin(), ranked.end(),
+              [](auto& x, auto& y) { return x.first > y.first; });
+    json top = json::array();
+    double entropy = 0;
+    for (auto& kv : counts) {
+        double p = static_cast<double>(kv.second) / n;
+        entropy -= p * std::log2(p);
+    }
+    for (size_t i = 0; i < std::min(ranked.size(), size_t{8}); ++i) {
+        auto c = color_of[ranked[i].second];
+        top.push_back({{"color", {c[0], c[1], c[2]}},
+                       {"vertices", ranked[i].first},
+                       {"fraction", static_cast<double>(ranked[i].first) / n}});
+    }
+    json nearest = nullptr;
+    if (counts.size() >= 2 && counts.size() <= 4096) {
+        std::vector<std::array<double, 3>> cols;
+        for (auto& kv : color_of) cols.push_back(kv.second);
+        double best = 1e300;
+        std::pair<size_t, size_t> bp{0, 1};
+        for (size_t i = 0; i < cols.size(); ++i)
+            for (size_t j = i + 1; j < cols.size(); ++j) {
+                double d = len(D3{cols[i][0], cols[i][1], cols[i][2]} -
+                               D3{cols[j][0], cols[j][1], cols[j][2]});
+                if (d < best) { best = d; bp = {i, j}; }
+            }
+        nearest = {{"distance", best},
+                   {"a", {cols[bp.first][0], cols[bp.first][1],
+                          cols[bp.first][2]}},
+                   {"b", {cols[bp.second][0], cols[bp.second][1],
+                          cols[bp.second][2]}}};
+    }
+    return ok({{"layer", layer},
+               {"vertices", n},
+               {"distinct_colors", counts.size()},
+               {"entropy_bits", entropy},
+               {"mean_color", j3(mean * (1.0 / n))},
+               {"top_colors", top},
+               {"nearest_pair", nearest},
+               {"model", "exact colours at 1e-6 quantization; nearest "
+                         "pair only when distinct <= 4096"}},
+              "paint palette measured");
+}
+
+FinalDomainResult paint_quantize_solve_op(Scene& s, const json& op) {
+    std::string err;
+    int node = resolve_mesh(s, op, err);
+    if (node < 0) return fail("paint_quantize_solve: " + err);
+    Mesh& m = mesh_of(s, node);
+    std::string layer = str(op, "layer", "paint");
+    std::string into = str(op, "into", layer);
+    const MeshAttribute* a = vertex_layer(m, layer, 3, err);
+    if (!a) return fail("paint_quantize_solve: " + err);
+    int levels = static_cast<int>(num(op, "levels", 4));
+    if (levels < 2 || levels > 256)
+        return fail("paint_quantize_solve: levels must be 2..256");
+    std::vector<double> src = a->values;
+    std::vector<double> out(src.size());
+    std::set<std::array<long long, 3>> before_set, after_set;
+    double err_sum = 0, err_max = 0;
+    size_t changed = 0;
+    for (size_t i = 0; i < m.positions.size(); ++i) {
+        std::array<long long, 3> kb, ka;
+        double e2 = 0;
+        for (int k = 0; k < 3; ++k) {
+            double v = src[i * 3 + k];
+            if (!std::isfinite(v))
+                return fail("paint_quantize_solve: layer '" + layer +
+                            "' has non-finite values");
+            double q = std::round(clamp01(v) * (levels - 1)) /
+                       (levels - 1);
+            out[i * 3 + k] = q;
+            if (std::abs(q - v) > 1e-12) ++changed;
+            e2 += (q - v) * (q - v);
+            kb[k] = std::llround(v * 1e6);
+            ka[k] = std::llround(q * 1e6);
+        }
+        double e = std::sqrt(e2);
+        err_sum += e;
+        err_max = std::max(err_max, e);
+        before_set.insert(kb);
+        after_set.insert(ka);
+    }
+    set_layer(m, into, 3, "paint_quantize:" + std::to_string(levels), out);
+    size_t n = m.positions.size();
+    return ok({{"layer", layer},
+               {"into", into},
+               {"levels", levels},
+               {"vertices", n},
+               {"distinct_before", before_set.size()},
+               {"distinct_after", after_set.size()},
+               {"values_changed", changed},
+               {"mean_color_error", n ? err_sum / n : 0.0},
+               {"max_color_error", err_max},
+               {"model", "per-channel uniform quantization of clamped "
+                         "[0,1] values; error measured per vertex"}},
+              "paint quantized");
+}
+
+FinalDomainResult paint_layer_blend_solve_op(Scene& s, const json& op) {
+    std::string err;
+    int node = resolve_mesh(s, op, err);
+    if (node < 0) return fail("paint_layer_blend_solve: " + err);
+    Mesh& m = mesh_of(s, node);
+    std::string la = str(op, "a", "paint");
+    std::string lb = str(op, "b");
+    std::string into = str(op, "into", "paint_blend");
+    if (lb.empty())
+        return fail("paint_layer_blend_solve: needs 'b' layer name");
+    double t = num(op, "t", 0.5);
+    if (t < 0 || t > 1 || !std::isfinite(t))
+        return fail("paint_layer_blend_solve: t must be in [0, 1]");
+    const MeshAttribute* a = vertex_layer(m, la, 3, err);
+    if (!a) return fail("paint_layer_blend_solve: " + err);
+    const MeshAttribute* b = vertex_layer(m, lb, 3, err);
+    if (!b) return fail("paint_layer_blend_solve: " + err);
+    std::vector<double> va = a->values, vb = b->values;
+    std::vector<double> out(va.size());
+    double delta_sum = 0, delta_max = 0;
+    for (size_t i = 0; i < m.positions.size(); ++i) {
+        double e2 = 0;
+        for (int k = 0; k < 3; ++k) {
+            double x = va[i * 3 + k], y = vb[i * 3 + k];
+            if (!std::isfinite(x) || !std::isfinite(y))
+                return fail("paint_layer_blend_solve: non-finite paint "
+                            "value in '" + la + "' or '" + lb + "'");
+            out[i * 3 + k] = x * (1.0 - t) + y * t;
+            double d = out[i * 3 + k] - x;
+            e2 += d * d;
+        }
+        double e = std::sqrt(e2);
+        delta_sum += e;
+        delta_max = std::max(delta_max, e);
+    }
+    set_layer(m, into, 3, "paint_blend:" + la + "+" + lb, out);
+    size_t n = m.positions.size();
+    return ok({{"a", la},
+               {"b", lb},
+               {"into", into},
+               {"t", t},
+               {"vertices", n},
+               {"mean_delta_from_a", n ? delta_sum / n : 0.0},
+               {"max_delta_from_a", delta_max},
+               {"model", "linear per-vertex blend a*(1-t)+b*t"}},
+              "paint layers blended");
+}
+
+FinalDomainResult attribute_column_stats_report_op(const Scene& s,
+                                                   const json& op) {
+    std::string err;
+    int node = resolve_mesh(s, op, err);
+    if (node < 0) return fail("attribute_column_stats_report: " + err);
+    const Mesh& m = mesh_of(s, node);
+    std::string only = str(op, "attribute");
+    json layers = json::array();
+    size_t stale = 0, nonfinite_total = 0;
+    for (const auto& a : m.attributes) {
+        if (!only.empty() && a.name != only) continue;
+        size_t rows = domain_rows(m, a.domain);
+        size_t want = rows * static_cast<size_t>(std::max(0, a.components));
+        bool is_stale = a.values.size() != want;
+        if (is_stale) ++stale;
+        json cols = json::array();
+        for (int c = 0; c < a.components; ++c) {
+            std::vector<double> vals;
+            size_t nonfinite = 0;
+            for (size_t i = c; i < a.values.size();
+                 i += static_cast<size_t>(a.components)) {
+                if (std::isfinite(a.values[i]))
+                    vals.push_back(a.values[i]);
+                else
+                    ++nonfinite;
+            }
+            nonfinite_total += nonfinite;
+            json col = stats_json(stats_of(vals));
+            col["component"] = c;
+            col["finite"] = vals.size();
+            col["nonfinite"] = nonfinite;
+            cols.push_back(col);
+        }
+        layers.push_back({{"name", a.name},
+                          {"domain", a.domain},
+                          {"components", a.components},
+                          {"source", a.source},
+                          {"rows_expected", rows},
+                          {"values_stored", a.values.size()},
+                          {"stale", is_stale},
+                          {"columns", cols}});
+    }
+    if (!only.empty() && layers.empty())
+        return fail("attribute_column_stats_report: no attribute layer '" +
+                    only + "'");
+    return ok({{"layers", layers},
+               {"layer_count", layers.size()},
+               {"stale_layers", stale},
+               {"nonfinite_values", nonfinite_total},
+               {"model", "per-component finite statistics; stale = "
+                         "stored values != domain rows x components"}},
+              "attribute columns measured");
+}
+
+FinalDomainResult attribute_outlier_report_op(const Scene& s,
+                                              const json& op) {
+    std::string err;
+    int node = resolve_mesh(s, op, err);
+    if (node < 0) return fail("attribute_outlier_report: " + err);
+    const Mesh& m = mesh_of(s, node);
+    std::string name = str(op, "attribute");
+    if (name.empty())
+        return fail("attribute_outlier_report: needs 'attribute' name");
+    const MeshAttribute* a = find_attr(m, name);
+    if (!a)
+        return fail("attribute_outlier_report: no attribute layer '" +
+                    name + "'");
+    int comp = static_cast<int>(num(op, "component", 0));
+    if (comp < 0 || comp >= a->components)
+        return fail("attribute_outlier_report: component must be 0.." +
+                    std::to_string(a->components - 1));
+    std::string method = str(op, "method", "iqr");
+    if (method != "iqr" && method != "zscore")
+        return fail("attribute_outlier_report: method must be iqr|zscore");
+    double threshold = num(op, "threshold", method == "iqr" ? 1.5 : 3.0);
+    if (threshold <= 0 || !std::isfinite(threshold))
+        return fail("attribute_outlier_report: threshold must be > 0");
+    std::vector<std::pair<size_t, double>> rows;
+    for (size_t i = static_cast<size_t>(comp); i < a->values.size();
+         i += static_cast<size_t>(a->components))
+        if (std::isfinite(a->values[i]))
+            rows.push_back({i / static_cast<size_t>(a->components),
+                            a->values[i]});
+    if (rows.size() < 4)
+        return fail("attribute_outlier_report: fewer than 4 finite "
+                    "values; outliers not meaningful");
+    std::vector<double> sorted;
+    for (auto& r : rows) sorted.push_back(r.second);
+    std::sort(sorted.begin(), sorted.end());
+    auto quantile = [&](double q) {
+        double pos = q * (sorted.size() - 1);
+        size_t lo = static_cast<size_t>(pos);
+        size_t hi = std::min(lo + 1, sorted.size() - 1);
+        return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+    };
+    double q1 = quantile(0.25), median = quantile(0.5), q3 = quantile(0.75);
+    double iqr = q3 - q1;
+    Stats st = stats_of(sorted);
+    double var = 0;
+    for (double v : sorted) var += (v - st.mean) * (v - st.mean);
+    double sd = std::sqrt(var / sorted.size());
+    double lo_fence, hi_fence;
+    if (method == "iqr") {
+        if (iqr <= 0)
+            return fail("attribute_outlier_report: IQR is zero; use "
+                        "method=zscore or inspect the constant column");
+        lo_fence = q1 - threshold * iqr;
+        hi_fence = q3 + threshold * iqr;
+    } else {
+        if (sd <= 0)
+            return fail("attribute_outlier_report: standard deviation "
+                        "is zero; column is constant");
+        lo_fence = st.mean - threshold * sd;
+        hi_fence = st.mean + threshold * sd;
+    }
+    json outliers = json::array();
+    size_t count = 0;
+    for (auto& r : rows)
+        if (r.second < lo_fence || r.second > hi_fence) {
+            ++count;
+            if (outliers.size() < 100)
+                outliers.push_back({{"row", r.first}, {"value", r.second}});
+        }
+    return ok({{"attribute", name},
+               {"component", comp},
+               {"method", method},
+               {"threshold", threshold},
+               {"rows", rows.size()},
+               {"q1", q1},
+               {"median", median},
+               {"q3", q3},
+               {"iqr", iqr},
+               {"mean", st.mean},
+               {"stddev", sd},
+               {"fence", {lo_fence, hi_fence}},
+               {"outlier_count", count},
+               {"outliers", outliers},
+               {"model", method == "iqr"
+                             ? "Tukey fences q1/q3 -/+ threshold*IQR"
+                             : "mean -/+ threshold*population stddev"}},
+              "attribute outliers measured");
+}
+
+FinalDomainResult attribute_clamp_solve_op(Scene& s, const json& op) {
+    std::string err;
+    int node = resolve_mesh(s, op, err);
+    if (node < 0) return fail("attribute_clamp_solve: " + err);
+    Mesh& m = mesh_of(s, node);
+    std::string name = str(op, "attribute");
+    if (name.empty())
+        return fail("attribute_clamp_solve: needs 'attribute' name");
+    MeshAttribute* a = find_attr(m, name);
+    if (!a)
+        return fail("attribute_clamp_solve: no attribute layer '" + name +
+                    "'");
+    if (!op.contains("min") || !op.contains("max") ||
+        !op["min"].is_number() || !op["max"].is_number())
+        return fail("attribute_clamp_solve: needs numeric min and max");
+    double lo = op["min"].get<double>(), hi = op["max"].get<double>();
+    double fill = num(op, "fill", lo);
+    if (!std::isfinite(lo) || !std::isfinite(hi) || hi < lo ||
+        !std::isfinite(fill) || fill < lo || fill > hi)
+        return fail("attribute_clamp_solve: need min<=fill<=max, finite");
+    size_t out_before = 0, nonfinite_before = 0, changed = 0;
+    double max_move = 0;
+    for (double& v : a->values) {
+        if (!std::isfinite(v)) {
+            ++nonfinite_before;
+            v = fill;
+            ++changed;
+            continue;
+        }
+        if (v < lo || v > hi) {
+            ++out_before;
+            double nv = std::max(lo, std::min(hi, v));
+            max_move = std::max(max_move, std::abs(nv - v));
+            v = nv;
+            ++changed;
+        }
+    }
+    size_t rows = domain_rows(m, a->domain);
+    bool stale = a->values.size() !=
+                 rows * static_cast<size_t>(std::max(0, a->components));
+    return ok({{"attribute", name},
+               {"domain", a->domain},
+               {"components", a->components},
+               {"values", a->values.size()},
+               {"stale", stale},
+               {"min", lo},
+               {"max", hi},
+               {"fill", fill},
+               {"out_of_range_before", out_before},
+               {"nonfinite_before", nonfinite_before},
+               {"out_of_range_after", 0},
+               {"values_changed", changed},
+               {"max_move", max_move},
+               {"model", "declared range clamp; non-finite replaced "
+                         "by declared fill; staleness reported, not "
+                         "repaired here"}},
+              "attribute clamped to declared range");
+}
+
+FinalDomainResult script_dependency_report_op(const Scene&, const json& op) {
+    if (!op.contains("text") || !op["text"].is_string())
+        return fail("script_dependency_report: needs 'text' (DSL script "
+                    "source)");
+    std::string text = op["text"].get<std::string>();
+    if (text.size() > 1000000)
+        return fail("script_dependency_report: text over 1,000,000 "
+                    "bytes refused");
+    std::set<std::string> known(rpc::op_names().begin(),
+                                rpc::op_names().end());
+    std::map<std::string, size_t> counts;
+    std::vector<std::string> sequence;
+    size_t comments = 0, blanks = 0;
+    for (auto& line : split_lines(text)) {
+        std::string body = trim(line);
+        if (body.empty()) { ++blanks; continue; }
+        if (body[0] == '#') { ++comments; continue; }
+        std::string verb = body.substr(0, body.find_first_of(" \t"));
+        counts[verb]++;
+        sequence.push_back(verb);
+    }
+    if (sequence.empty())
+        return fail("script_dependency_report: script has no commands");
+    json census = json::array();
+    json unknown = json::array();
+    size_t readonly_cmds = 0, mutating_cmds = 0;
+    std::vector<std::pair<std::string, size_t>> ranked(counts.begin(),
+                                                       counts.end());
+    std::sort(ranked.begin(), ranked.end(),
+              [](auto& x, auto& y) {
+                  return x.second != y.second ? x.second > y.second
+                                              : x.first < y.first;
+              });
+    for (auto& kv : ranked) {
+        bool ro = op_looks_readonly(kv.first);
+        census.push_back({{"verb", kv.first},
+                          {"count", kv.second},
+                          {"known", known.count(kv.first) > 0},
+                          {"looks_readonly", ro}});
+        if (!known.count(kv.first)) unknown.push_back(kv.first);
+        if (ro) readonly_cmds += kv.second;
+        else mutating_cmds += kv.second;
+    }
+    size_t consecutive_dupes = 0, longest_run = 1, run = 1;
+    for (size_t i = 1; i < sequence.size(); ++i) {
+        if (sequence[i] == sequence[i - 1]) {
+            ++consecutive_dupes;
+            longest_run = std::max(longest_run, ++run);
+        } else {
+            run = 1;
+        }
+    }
+    return ok({{"commands", sequence.size()},
+               {"distinct_verbs", counts.size()},
+               {"comments", comments},
+               {"blank_lines", blanks},
+               {"census", census},
+               {"unknown_verbs", unknown},
+               {"readonly_looking_commands", readonly_cmds},
+               {"mutating_looking_commands", mutating_cmds},
+               {"consecutive_duplicates", consecutive_dupes},
+               {"longest_same_verb_run", longest_run},
+               {"first_command", sequence.front()},
+               {"last_command", sequence.back()},
+               {"surface_ops", rpc::op_names().size()},
+               {"model", "first token per line vs live op surface; "
+                         "read/mutating split is the stated suffix "
+                         "heuristic, not a permission proof; nothing "
+                         "executed"}},
+              "script dependencies measured");
+}
+
+FinalDomainResult capability_manifest_diff_report_op(const Scene&,
+                                                     const json& op) {
+    if (!op.contains("manifest_a") || !op.contains("manifest_b"))
+        return fail("capability_manifest_diff_report: needs manifest_a "
+                    "and manifest_b objects");
+    ManifestAudit a = audit_manifest(op["manifest_a"]);
+    ManifestAudit b = audit_manifest(op["manifest_b"]);
+    std::set<std::string> a_ops(a.ops.begin(), a.ops.end()),
+        b_ops(b.ops.begin(), b.ops.end()),
+        a_perms(a.permissions.begin(), a.permissions.end()),
+        b_perms(b.permissions.begin(), b.permissions.end());
+    json ops_added = json::array(), ops_removed = json::array(),
+         perms_added = json::array(), perms_removed = json::array();
+    for (auto& x : b_ops) if (!a_ops.count(x)) ops_added.push_back(x);
+    for (auto& x : a_ops) if (!b_ops.count(x)) ops_removed.push_back(x);
+    for (auto& x : b_perms)
+        if (!a_perms.count(x)) perms_added.push_back(x);
+    for (auto& x : a_perms)
+        if (!b_perms.count(x)) perms_removed.push_back(x);
+    bool escalation = false;
+    for (auto& p : perms_added)
+        if (p == "write" || p == "network" || p == "export")
+            escalation = true;
+    std::array<long, 3> va{}, vb{};
+    bool va_ok = parse_semver(a.version, va);
+    bool vb_ok = parse_semver(b.version, vb);
+    int version_cmp = 0;
+    if (va_ok && vb_ok)
+        for (int i = 0; i < 3; ++i)
+            if (vb[i] != va[i]) {
+                version_cmp = vb[i] > va[i] ? 1 : -1;
+                break;
+            }
+    return ok({{"name_a", a.name},
+               {"name_b", b.name},
+               {"same_name", a.name == b.name},
+               {"version_a", a.version},
+               {"version_b", b.version},
+               {"version_compare", version_cmp},
+               {"version_downgrade", va_ok && vb_ok && version_cmp < 0},
+               {"ops_added", ops_added},
+               {"ops_removed", ops_removed},
+               {"permissions_added", perms_added},
+               {"permissions_removed", perms_removed},
+               {"permission_escalation", escalation},
+               {"unknown_ops_b", b.unknown_ops},
+               {"issues_a", a.issues},
+               {"issues_b", b.issues},
+               {"model", "declared manifests diffed; each audited "
+                         "against the live op surface; escalation = "
+                         "new write/network/export permission"}},
+              escalation ? "manifest diff has permission escalation"
+                         : "manifest diff measured");
+}
+
+FinalDomainResult asset_tag_audit_op(const Scene& s, const json& op) {
+    if (!op.contains("tags") || !op["tags"].is_object())
+        return fail("asset_tag_audit: needs 'tags' object "
+                    "{asset_name: [tag, ...]} (no tag store exists; "
+                    "tags are declared)");
+    std::set<std::string> known;
+    for (auto& n : s.nodes) known.insert(n.name);
+    for (auto& m : s.materials) known.insert(m.name);
+    for (auto& t : s.textures) known.insert(t.name);
+    for (auto& c : s.clips) known.insert(c.name);
+    json unknown_assets = json::array(), duplicate_tags = json::array(),
+         empty_tags = json::array(), collisions = json::array();
+    std::map<std::string, size_t> tag_census;
+    std::map<std::string, std::set<std::string>> normalized;
+    size_t assignments = 0;
+    for (auto it = op["tags"].begin(); it != op["tags"].end(); ++it) {
+        std::string asset = it.key();
+        if (!known.count(asset)) unknown_assets.push_back(asset);
+        if (!it.value().is_array())
+            return fail("asset_tag_audit: tags for '" + asset +
+                        "' must be an array of strings");
+        std::set<std::string> seen;
+        for (auto& t : it.value()) {
+            if (!t.is_string())
+                return fail("asset_tag_audit: tags for '" + asset +
+                            "' must be strings");
+            std::string tag = t.get<std::string>();
+            ++assignments;
+            if (trim(tag).empty()) empty_tags.push_back(asset);
+            if (!seen.insert(tag).second)
+                duplicate_tags.push_back({{"asset", asset}, {"tag", tag}});
+            tag_census[tag]++;
+            std::string norm;
+            for (char ch : trim(tag))
+                norm += static_cast<char>(
+                    std::tolower(static_cast<unsigned char>(ch)));
+            normalized[norm].insert(tag);
+        }
+    }
+    for (auto& kv : normalized)
+        if (kv.second.size() > 1)
+            collisions.push_back(
+                {{"normalized", kv.first},
+                 {"spellings",
+                  std::vector<std::string>(kv.second.begin(),
+                                           kv.second.end())}});
+    json census = json::array();
+    for (auto& kv : tag_census)
+        census.push_back({{"tag", kv.first}, {"assets", kv.second}});
+    json untagged = json::array();
+    for (auto& n : s.nodes)
+        if (n.mesh >= 0 && !op["tags"].contains(n.name))
+            untagged.push_back(n.name);
+    bool healthy = unknown_assets.empty() && duplicate_tags.empty() &&
+                   empty_tags.empty() && collisions.empty();
+    return ok({{"declared_assets", op["tags"].size()},
+               {"assignments", assignments},
+               {"distinct_tags", tag_census.size()},
+               {"tag_census", census},
+               {"unknown_assets", unknown_assets},
+               {"duplicate_tags", duplicate_tags},
+               {"empty_tag_assets", empty_tags},
+               {"normalization_collisions", collisions},
+               {"untagged_mesh_nodes", untagged},
+               {"healthy", healthy},
+               {"model", "declared tags audited against live node/"
+                         "material/texture/clip names; normalization "
+                         "is trim+lowercase"}},
+              healthy ? "declared asset tags healthy"
+                      : "declared asset tags have issues");
+}
+
+FinalDomainResult audio_frame_cache_report_op(const Scene& s,
+                                              const json& op) {
+    std::string name = str(op, "track");
+    if (name.empty())
+        return fail("audio_frame_cache_report: needs 'track' name");
+    const AudioTrack* track = nullptr;
+    for (auto& t : s.audio_tracks)
+        if (t.name == name) track = &t;
+    if (!track)
+        return fail("audio_frame_cache_report: no audio track '" + name +
+                    "'");
+    double fps = num(op, "fps", track->fps);
+    if (fps <= 0 || fps > 240 || !std::isfinite(fps))
+        return fail("audio_frame_cache_report: fps must be in (0, 240]");
+    double threshold = num(op, "threshold", 0.9);
+    if (threshold < 0 || !std::isfinite(threshold))
+        return fail("audio_frame_cache_report: threshold must be >= 0");
+    std::vector<double> frames;
+    std::string basis;
+    if (track->kind == "envelope") {
+        if (track->samples.empty() || track->sample_interval <= 0)
+            return fail("audio_frame_cache_report: envelope track '" +
+                        name + "' has no samples");
+        double duration = track->samples.size() * track->sample_interval;
+        size_t nf = static_cast<size_t>(std::ceil(duration * fps));
+        frames.assign(nf, 0);
+        std::vector<size_t> hits(nf, 0);
+        for (size_t i = 0; i < track->samples.size(); ++i) {
+            size_t f = static_cast<size_t>(
+                i * track->sample_interval * fps);
+            if (f >= nf) f = nf - 1;
+            frames[f] = std::max(frames[f], std::abs(track->samples[i]));
+            hits[f]++;
+        }
+        basis = "per-frame peak of declared envelope samples";
+    } else {
+        if (track->events.empty())
+            return fail("audio_frame_cache_report: track '" + name +
+                        "' has no events");
+        double end = 0;
+        for (auto& e : track->events)
+            end = std::max(end, e.time + e.duration);
+        size_t nf = static_cast<size_t>(std::ceil(end * fps));
+        if (nf == 0) nf = 1;
+        frames.assign(nf, 0);
+        for (auto& e : track->events) {
+            size_t f = static_cast<size_t>(std::max(0.0, e.time) * fps);
+            if (f >= nf) f = nf - 1;
+            frames[f] += e.value;
+        }
+        basis = "per-frame sum of declared event values at start frame";
+    }
+    double peak = 0, sum = 0, energy = 0;
+    size_t peak_frame = 0, over = 0, silent = 0;
+    for (size_t i = 0; i < frames.size(); ++i) {
+        if (frames[i] > peak) { peak = frames[i]; peak_frame = i; }
+        sum += frames[i];
+        energy += frames[i] * frames[i];
+        if (frames[i] > threshold) ++over;
+        if (frames[i] < 1e-4) ++silent;
+    }
+    json values = json::array();
+    if (frames.size() <= 512)
+        for (double v : frames) values.push_back(v);
+    return ok({{"track", name},
+               {"kind", track->kind},
+               {"source", track->source},
+               {"fps", fps},
+               {"frames", frames.size()},
+               {"peak", peak},
+               {"peak_frame", peak_frame},
+               {"mean", frames.empty() ? 0.0 : sum / frames.size()},
+               {"energy", energy},
+               {"frames_over_threshold", over},
+               {"threshold", threshold},
+               {"silent_frames", silent},
+               {"frame_values", values},
+               {"model", basis + "; declared track data, no audio "
+                                 "decoded here"}},
+              "audio frame cache measured");
+}
+
+FinalDomainResult remainder_domain_audit_op(const Scene& s, const json&) {
+    json issues = json::array();
+    size_t mesh_nodes = 0, with_uv = 0, paint_layers = 0,
+           scalar_layers = 0, stale_layers = 0;
+    std::map<std::string, size_t> name_counts;
+    for (auto& n : s.nodes) name_counts[n.name]++;
+    json duplicate_names = json::array();
+    for (auto& kv : name_counts)
+        if (kv.second > 1) duplicate_names.push_back(kv.first);
+    if (!duplicate_names.empty())
+        issues.push_back("duplicate node names");
+    for (auto& n : s.nodes) {
+        if (n.mesh < 0 || n.mesh >= static_cast<int>(s.meshes.size()))
+            continue;
+        ++mesh_nodes;
+        const Mesh& m = s.meshes[static_cast<size_t>(n.mesh)];
+        std::string err;
+        if (uv_corners(m, err)) ++with_uv;
+        for (auto& a : m.attributes) {
+            if (a.components == 3) ++paint_layers;
+            if (a.components == 1) ++scalar_layers;
+            size_t want = domain_rows(m, a.domain) *
+                          static_cast<size_t>(std::max(0, a.components));
+            if (a.values.size() != want) {
+                ++stale_layers;
+                issues.push_back(n.name + ": stale layer '" + a.name + "'");
+            }
+        }
+    }
+    size_t embedded_bytes = 0, external_textures = 0;
+    for (auto& t : s.textures) {
+        embedded_bytes += t.bytes.size();
+        if (!t.source.empty()) ++external_textures;
+    }
+    return ok({{"mesh_nodes", mesh_nodes},
+               {"mesh_nodes_with_uv", with_uv},
+               {"mesh_nodes_without_uv", mesh_nodes - with_uv},
+               {"paint_layers", paint_layers},
+               {"scalar_layers", scalar_layers},
+               {"stale_layers", stale_layers},
+               {"audio_tracks", s.audio_tracks.size()},
+               {"textures", s.textures.size()},
+               {"textures_with_source_path", external_textures},
+               {"embedded_texture_bytes", embedded_bytes},
+               {"duplicate_node_names", duplicate_names},
+               {"issues", issues},
+               {"healthy", issues.empty()},
+               {"surface_ops", rpc::op_names().size()},
+               {"model", "remainder census: UV presence, attribute/"
+                         "paint layers and staleness, audio tracks, "
+                         "embedded vs sourced textures, duplicate "
+                         "names; declared-input audits (script/"
+                         "manifest/tags) are stateless"}},
+              issues.empty() ? "remainder domains healthy"
+                             : "remainder domains have issues");
 }
 
 }  // namespace kiln

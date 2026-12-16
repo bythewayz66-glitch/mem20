@@ -98,4 +98,24 @@ FinalDomainResult paint_layer_declare_op(Scene& s, const nlohmann::json& op);
 FinalDomainResult paint_stencil_solve_op(Scene& s, const nlohmann::json& op);
 FinalDomainResult paint_stroke_solve_op(Scene& s, const nlohmann::json& op);
 
+// v8 slice 12 — remainder domains (UV/sculpt/paint/spreadsheet/
+// script/extensions/asset/audio/scene census), declared-input
+// audits + measured solves; no new scene state.
+FinalDomainResult uv_projection_deviation_report_op(const Scene& s, const nlohmann::json& op);
+FinalDomainResult sculpt_base_drift_report_op(const Scene& s, const nlohmann::json& op);
+FinalDomainResult sculpt_symmetry_report_op(const Scene& s, const nlohmann::json& op);
+FinalDomainResult paint_palette_report_op(const Scene& s, const nlohmann::json& op);
+FinalDomainResult attribute_column_stats_report_op(const Scene& s, const nlohmann::json& op);
+FinalDomainResult attribute_outlier_report_op(const Scene& s, const nlohmann::json& op);
+FinalDomainResult script_dependency_report_op(const Scene& s, const nlohmann::json& op);
+FinalDomainResult capability_manifest_diff_report_op(const Scene& s, const nlohmann::json& op);
+FinalDomainResult asset_tag_audit_op(const Scene& s, const nlohmann::json& op);
+FinalDomainResult audio_frame_cache_report_op(const Scene& s, const nlohmann::json& op);
+FinalDomainResult remainder_domain_audit_op(const Scene& s, const nlohmann::json& op);
+FinalDomainResult uv_region_fit_solve_op(Scene& s, const nlohmann::json& op);
+FinalDomainResult sculpt_symmetry_solve_op(Scene& s, const nlohmann::json& op);
+FinalDomainResult paint_quantize_solve_op(Scene& s, const nlohmann::json& op);
+FinalDomainResult paint_layer_blend_solve_op(Scene& s, const nlohmann::json& op);
+FinalDomainResult attribute_clamp_solve_op(Scene& s, const nlohmann::json& op);
+
 }  // namespace kiln

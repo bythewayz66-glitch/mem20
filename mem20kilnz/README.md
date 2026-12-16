@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **1574 ops** on the C++ kernel, with an automated drift guard
+- **1590 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,7 +42,7 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (1000 of 1270 after v6 slice 10, Dec 14, 2026 — the mark, reached by gap audit, not padding; v7 real-solvers run adds depth, 1003 of 1273 after slice 1 daylight raycast, 1004 of 1274 after slice 2 fracture shards, 1006 of 1276 after slice 3 heightfield water, 1008 of 1278 after slice 4 debris contact, 1025 of 1295 after slice 5 rigging domain (first audit-domain slice), 1041 of 1311 after slice 6 physics & simulation caches domain, 1059 of 1329 after slice 7 mesh editing domain, 1075 of 1345 after slice 8 curves/text/metaballs domain, 1093 of 1363 after slice 9 objects & transforms domain, 1108 of 1378 after slice 10 node graphs domain, 1123 of 1393 after slice 11 animation depth domain, 1138 of 1408 after slice 12 motion tracking & masking domain, 1153 of 1423 after slice 13 materials/textures/rendering domain, 1169 of 1439 after slice 14 sequencer + grease pencil domains, 1185 of 1455 after slice 15 final domains — sculpting/painting/text & scripting/extensions/spreadsheet, closing the domain run at +177 of the honest ~188, Dec 15, 2026; v8 real-solvers run, 1187 of 1457 after slice 1 cloth self-collision, 1190 of 1460 after slice 2 vegetation feedback, 1193 of 1463 after slice 3 transmission optics, 1196 of 1466 after slice 4 loft repair + tube-sweep, 1212 of 1482 after slice 5 rigging round 2, 1227 of 1497 after slice 6 objects & transforms round 2, 1241 of 1511 after slice 7 curves/text/metaballs round 2, 1256 of 1526 after slice 8 animation + node graphs round 2, 1272 of 1542 after slice 9 physics/caches + mesh round 2, 1288 of 1558 after slice 10 tracking/masking + materials/rendering round 2, 1304 of 1574 after slice 11 sequencer/grease-pencil round 2 + hair/grooming). Version
+  (1000 of 1270 after v6 slice 10, Dec 14, 2026 — the mark, reached by gap audit, not padding; v7 real-solvers run adds depth, 1003 of 1273 after slice 1 daylight raycast, 1004 of 1274 after slice 2 fracture shards, 1006 of 1276 after slice 3 heightfield water, 1008 of 1278 after slice 4 debris contact, 1025 of 1295 after slice 5 rigging domain (first audit-domain slice), 1041 of 1311 after slice 6 physics & simulation caches domain, 1059 of 1329 after slice 7 mesh editing domain, 1075 of 1345 after slice 8 curves/text/metaballs domain, 1093 of 1363 after slice 9 objects & transforms domain, 1108 of 1378 after slice 10 node graphs domain, 1123 of 1393 after slice 11 animation depth domain, 1138 of 1408 after slice 12 motion tracking & masking domain, 1153 of 1423 after slice 13 materials/textures/rendering domain, 1169 of 1439 after slice 14 sequencer + grease pencil domains, 1185 of 1455 after slice 15 final domains — sculpting/painting/text & scripting/extensions/spreadsheet, closing the domain run at +177 of the honest ~188, Dec 15, 2026; v8 real-solvers run, 1187 of 1457 after slice 1 cloth self-collision, 1190 of 1460 after slice 2 vegetation feedback, 1193 of 1463 after slice 3 transmission optics, 1196 of 1466 after slice 4 loft repair + tube-sweep, 1212 of 1482 after slice 5 rigging round 2, 1227 of 1497 after slice 6 objects & transforms round 2, 1241 of 1511 after slice 7 curves/text/metaballs round 2, 1256 of 1526 after slice 8 animation + node graphs round 2, 1272 of 1542 after slice 9 physics/caches + mesh round 2, 1288 of 1558 after slice 10 tracking/masking + materials/rendering round 2, 1304 of 1574 after slice 11 sequencer/grease-pencil round 2 + hair/grooming, 1320 of 1590 after slice 12 remainder domains). Version
   **6.0.0** (Jesse, Dec 14, 2026): v5 complete, v6 is the run to
   1,000 across 10 planned slices (animation depth,
   environment/world, audio-reactive, destruction, vegetation,
@@ -676,6 +676,27 @@ not a roadmap.
   `strand_detach_solve` (batch, world-preserved, shear refused).
   16 new own-design ops, 1558 → 1574 (AI-only 1288 → 1304).
   Evidence in `tests/test_v8_seqgp2.py`.
+  Remainder domains (v8 slice 12, audit domain): second pass over
+  the re-audit remainders outside slices 5-11 — UV, sculpting,
+  painting, spreadsheet, text & scripting, extensions, asset
+  library, audio, file/scene census — deepening v7 slice 15
+  without resurrecting struck verbs (no stored BVH/base/package/
+  tag/packed-file state; projection/whitespace territory already
+  owned measured): `uv_projection_deviation_report` (stated ideal
+  planar/cylinder/sphere/cube), `uv_region_fit_solve`,
+  `sculpt_base_drift_report` (declared base), 
+  `sculpt_symmetry_report`/`sculpt_symmetry_solve` (exact mirrored
+  matching), `paint_palette_report` (distinct/entropy/nearest),
+  `paint_quantize_solve`, `paint_layer_blend_solve`,
+  `attribute_column_stats_report`, `attribute_outlier_report`
+  (Tukey/zscore fences), `attribute_clamp_solve`,
+  `script_dependency_report` (verb census, nothing executed),
+  `capability_manifest_diff_report` (permission escalation named),
+  `asset_tag_audit` (declared tags vs live names),
+  `audio_frame_cache_report` (per-frame peak/sum of declared
+  tracks), `remainder_domain_audit` (UV/layer/audio/texture census).
+  16 new own-design ops, 1574 → 1590 (AI-only 1304 → 1320).
+  Evidence in `tests/test_v8_remainder.py`.
 - **Surface detail fields (v5 slice 7):** procedural
   wrinkle/scale/feather/spot/fur/stripe fields bound to parts with a
   declared world feature size (`detail_field_create`,

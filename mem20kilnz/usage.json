@@ -8394,6 +8394,381 @@
      "expect_error_contains": "no strand nodes"
     }
    ]
+  },
+  {
+   "id": "v8-slice12-remainder",
+   "goal": "remainder domains: UV deviation/region fit, sculpt drift/symmetry, paint palette/quantize/blend, attribute stats/outliers/clamp, script dependencies, manifest diff, asset tags, audio frame cache, remainder census",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Cube",
+      "size": [
+       2,
+       2,
+       2
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "uv_box",
+      "target": "Cube"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "uv_projection_deviation_report",
+      "target": "Cube",
+      "kind": "cube",
+      "axis": "y"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "corners",
+      "deviation",
+      "within_tolerance_fraction"
+     ]
+    },
+    {
+     "call": {
+      "op": "uv_region_fit_solve",
+      "target": "Cube",
+      "region": [
+       0.25,
+       0.25,
+       0.75,
+       0.75
+      ]
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "bbox_before",
+      "bbox_after",
+      "corners_moved"
+     ]
+    },
+    {
+     "call": {
+      "op": "sculpt_base_drift_report",
+      "target": "Cube",
+      "base_positions": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ]
+      ]
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "displacement",
+      "volume_now",
+      "centroid_drift"
+     ]
+    },
+    {
+     "call": {
+      "op": "sculpt_symmetry_report",
+      "target": "Cube",
+      "axis": "x"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "symmetric",
+      "unmatched",
+      "asymmetry"
+     ]
+    },
+    {
+     "call": {
+      "op": "sculpt_symmetry_solve",
+      "target": "Cube",
+      "axis": "x"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "unmatched_after",
+      "asymmetry_after"
+     ]
+    },
+    {
+     "call": {
+      "op": "paint_layer_declare",
+      "target": "Cube",
+      "source": "constant",
+      "low": [
+       0.2,
+       0.4,
+       0.6
+      ],
+      "high": [
+       0.2,
+       0.4,
+       0.6
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "paint_palette_report",
+      "target": "Cube"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "distinct_colors",
+      "entropy_bits",
+      "top_colors"
+     ]
+    },
+    {
+     "call": {
+      "op": "paint_quantize_solve",
+      "target": "Cube",
+      "levels": 2
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "distinct_before",
+      "distinct_after",
+      "max_color_error"
+     ]
+    },
+    {
+     "call": {
+      "op": "paint_layer_declare",
+      "target": "Cube",
+      "layer": "paint_b",
+      "source": "constant",
+      "low": [
+       1,
+       1,
+       1
+      ],
+      "high": [
+       1,
+       1,
+       1
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "paint_layer_blend_solve",
+      "target": "Cube",
+      "b": "paint_b",
+      "t": 0.5
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "into",
+      "mean_delta_from_a"
+     ]
+    },
+    {
+     "call": {
+      "op": "sculpt_mask_cavity_declare",
+      "target": "Cube",
+      "mode": "convex",
+      "layer": "mask"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "attribute_column_stats_report",
+      "target": "Cube",
+      "attribute": "mask"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "layers",
+      "stale_layers"
+     ]
+    },
+    {
+     "call": {
+      "op": "attribute_outlier_report",
+      "target": "Cube",
+      "attribute": "mask",
+      "method": "iqr"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "outlier_count",
+      "fence",
+      "median"
+     ]
+    },
+    {
+     "call": {
+      "op": "attribute_clamp_solve",
+      "target": "Cube",
+      "attribute": "mask",
+      "min": 0,
+      "max": 0.5
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "out_of_range_before",
+      "out_of_range_after"
+     ]
+    },
+    {
+     "call": {
+      "op": "script_dependency_report",
+      "text": "# build\ncreate cube\ncreate sphere\nbogus_verb now\n"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "commands",
+      "unknown_verbs",
+      "census"
+     ]
+    },
+    {
+     "call": {
+      "op": "capability_manifest_diff_report",
+      "manifest_a": {
+       "name": "demo",
+       "version": "1.2.3",
+       "ops": [
+        "paint_palette_report"
+       ],
+       "permissions": [
+        "read"
+       ]
+      },
+      "manifest_b": {
+       "name": "demo",
+       "version": "1.1.0",
+       "ops": [
+        "paint_palette_report",
+        "paint_quantize_solve"
+       ],
+       "permissions": [
+        "read",
+        "write"
+       ]
+      }
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "ops_added",
+      "permission_escalation",
+      "version_downgrade"
+     ]
+    },
+    {
+     "call": {
+      "op": "asset_tag_audit",
+      "tags": {
+       "Cube": [
+        "hero",
+        "prop"
+       ],
+       "Ghost": [
+        "prop"
+       ]
+      }
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "unknown_assets",
+      "healthy",
+      "untagged_mesh_nodes"
+     ]
+    },
+    {
+     "call": {
+      "op": "audio_track_declare",
+      "name": "Env",
+      "kind": "envelope",
+      "fps": 10,
+      "sample_interval": 0.1,
+      "samples": [
+       0.1,
+       0.95,
+       0.2,
+       0.0,
+       1.0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "audio_frame_cache_report",
+      "track": "Env",
+      "fps": 10,
+      "threshold": 0.9
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "frames",
+      "peak",
+      "frames_over_threshold"
+     ]
+    },
+    {
+     "call": {
+      "op": "remainder_domain_audit"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "mesh_nodes",
+      "mesh_nodes_with_uv",
+      "healthy",
+      "surface_ops"
+     ]
+    }
+   ]
   }
  ]
 }

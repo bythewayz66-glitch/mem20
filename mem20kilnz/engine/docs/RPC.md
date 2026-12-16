@@ -2190,6 +2190,29 @@ node, existing clip without overwrite). No new scene state.
 | `paint_stencil_solve` | `target, layer, center, normal, radius, color, base, strength` | `{"op":"paint_stencil_solve","target":"Cube","center":[0,0,1],"radius":0.6}` — declared stencil projected with falloff. Mutating. |
 | `paint_stroke_solve` | `target, layer, points, radius, color, base, strength` | `{"op":"paint_stroke_solve","target":"Cube","points":[[-1,1,-1],[1,1,-1]],"radius":0.3}` — declared stroke solved onto layer. Mutating. |
 
+**Remainder domains (v8 slice 12, agent-native)**
+
+16 own-design ops (1574 → 1590): second pass over the re-audit remainders outside v8 slices 5-11 — UV, sculpting, painting, spreadsheet, text & scripting, extensions, asset library, audio, file/scene census — deepening v7 slice 15. Declared inputs measured against live mesh/layer/track state; no new scene state, no layout change. Struck verbs (absent stored BVH/base/package/tag/packed-file state, create/CRUD/storefront verbs, already-owned projection/whitespace territory) recorded in TODO.md.
+
+| op | arguments | example |
+|---|---|---|
+| `uv_projection_deviation_report` | `target, kind, axis, tolerance` | `{"op":"uv_projection_deviation_report","target":"Cube","kind":"cube"}` — corner UV deviation vs stated ideal planar/cylinder/sphere/cube projection. Read-only. |
+| `sculpt_base_drift_report` | `target, base_positions, tolerance` | `{"op":"sculpt_base_drift_report","target":"Cube","base_positions":[[0,0,0]]}` — declared base vs live displacement, volume/area both. Read-only. |
+| `sculpt_symmetry_report` | `target, axis, center, tolerance` | `{"op":"sculpt_symmetry_report","target":"Cube","axis":"x"}` — exact mirrored-vertex matching, unmatched named. Read-only. |
+| `paint_palette_report` | `target, layer` | `{"op":"paint_palette_report","target":"Cube"}` — distinct colours, entropy, top colours, nearest pair. Read-only. |
+| `attribute_column_stats_report` | `target, attribute` | `{"op":"attribute_column_stats_report","target":"Cube"}` — per-component stats, stale/nonfinite named. Read-only. |
+| `attribute_outlier_report` | `target, attribute, component, method, threshold` | `{"op":"attribute_outlier_report","target":"Cube","attribute":"mask"}` — Tukey/zscore fences, outlier rows named. Read-only. |
+| `script_dependency_report` | `text` | `{"op":"script_dependency_report","text":"create cube\npaint_palette_report"}` — verb census vs live surface, nothing executed. Read-only. |
+| `capability_manifest_diff_report` | `manifest_a, manifest_b` | `{"op":"capability_manifest_diff_report","manifest_a":{"name":"a","version":"1.0.0","ops":[],"permissions":["read"]},"manifest_b":{"name":"a","version":"1.1.0","ops":[],"permissions":["read","write"]}}` — ops/permissions diff, escalation/downgrade named. Read-only. |
+| `asset_tag_audit` | `tags` | `{"op":"asset_tag_audit","tags":{"Cube":["hero"]}}` — declared tags vs live names, duplicates/collisions/untagged named. Read-only. |
+| `audio_frame_cache_report` | `track, fps, threshold` | `{"op":"audio_frame_cache_report","track":"Env","fps":24}` — per-frame peak/sum of declared track, clip/silent frames. Read-only. |
+| `remainder_domain_audit` | `` | `{"op":"remainder_domain_audit"}` — UV/layer/audio/embedded-texture census, stale + duplicate names. Read-only. |
+| `uv_region_fit_solve` | `target, region, preserve_aspect` | `{"op":"uv_region_fit_solve","target":"Cube","region":[0.25,0.25,0.75,0.75]}` — UV bbox affine-fitted into declared region. Mutating. |
+| `sculpt_symmetry_solve` | `target, axis, center, tolerance` | `{"op":"sculpt_symmetry_solve","target":"Cube","axis":"x"}` — mutual mirrored pairs averaged, before/after asymmetry. Mutating. |
+| `paint_quantize_solve` | `target, layer, into, levels` | `{"op":"paint_quantize_solve","target":"Cube","levels":4}` — per-channel quantization, colour error measured. Mutating. |
+| `paint_layer_blend_solve` | `target, a, b, into, t` | `{"op":"paint_layer_blend_solve","target":"Cube","b":"paint_b","t":0.5}` — linear per-vertex layer blend. Mutating. |
+| `attribute_clamp_solve` | `target, attribute, min, max, fill` | `{"op":"attribute_clamp_solve","target":"Cube","attribute":"mask","min":0,"max":0.5}` — declared range clamp, nonfinite filled. Mutating. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot

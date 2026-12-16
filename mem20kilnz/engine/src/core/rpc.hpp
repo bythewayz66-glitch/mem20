@@ -1321,6 +1321,22 @@ inline const std::vector<std::string>& op_names() {
         "paint_layer_declare",
         "paint_stencil_solve",
         "paint_stroke_solve",
+        "uv_projection_deviation_report",
+        "sculpt_base_drift_report",
+        "sculpt_symmetry_report",
+        "paint_palette_report",
+        "attribute_column_stats_report",
+        "attribute_outlier_report",
+        "script_dependency_report",
+        "capability_manifest_diff_report",
+        "asset_tag_audit",
+        "audio_frame_cache_report",
+        "remainder_domain_audit",
+        "uv_region_fit_solve",
+        "sculpt_symmetry_solve",
+        "paint_quantize_solve",
+        "paint_layer_blend_solve",
+        "attribute_clamp_solve",
     };
     return kOps;
 }

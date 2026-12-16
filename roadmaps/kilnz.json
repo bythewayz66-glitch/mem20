@@ -383,6 +383,11 @@
    "name": "v8 slice 11 \u2014 sequencer/grease-pencil round 2 + hair/grooming (audit domain)",
    "status": "built_on_branch_kilnz_v8_slice11_seqgp2",
    "notes": "v8 audit-domain run slice 11: re-audit sequencer/grease-pencil + hair remainders inspected against v7 slice 14 and v5 slice 14 surfaces; particle dupliob_copy/refresh/remove, edited_clear, particle_system_remove_all struck as absent particle-instance/edit-history state or bare delete verb (TODO.md); rendersize/caps/bake deepen as measured solves. Hair instruments stand on real strand nodes (Dec 16 sculptor findings: material per strand, no alpha card material, node cost). 16 native instruments: frame stack, channel load, audio mix clip-risk, gap fill, rendersize solve, stroke layer timing, pressure profile, cap solve, baked stroke transform, strand census, material audit/share, hair-card readiness/material, root density, batch detach. 16 own-design ops, 1558->1574, AI-only 1288->1304 (tests/test_v8_seqgp2.py). No layout change, incremental deploy."
+  },
+  {
+   "name": "v8 slice 12 \u2014 remainder domains (audit domain)",
+   "status": "built_on_branch_kilnz_v8_slice12_remainder",
+   "notes": "v8 audit-domain run slice 12: re-audit remainders outside slices 5-11 (UV, sculpting, painting, spreadsheet, text & scripting, extensions, asset library, audio, file/scene) inspected against v7 slice 15; sculpt.optimize/set_persistent_base, paint.add_simple_uvs, paintcurve.new, extensions.package_* mark/show/obsolete, text.convert_whitespace, file.unpack_*, asset.tag_add/remove, sound.bake_animation/unpack, uv.*_project/reset/custom_region_set, scene.freestyle_linestyle_new struck as absent stored state, create/CRUD/storefront verbs, or already-owned measured territory (TODO.md). 16 native instruments: UV projection deviation + region fit, sculpt base drift + symmetry report/solve, paint palette/quantize/blend, attribute column stats/outliers/clamp, script dependency census, manifest diff with escalation, declared asset-tag audit, audio frame cache, remainder census. 16 own-design ops, 1574->1590, AI-only 1304->1320 (tests/test_v8_remainder.py). No layout change, incremental deploy."
   }
  ],
  "created": "1789604765.3759632"

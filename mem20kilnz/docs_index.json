@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "56c21af29fe48c74b9948c4b9e002152bbb7173246638411362e31ac4ffdb6cb",
-   "lines": 644,
+   "sha256": "3997f2a70758b8cde8eb8c1a780eca40617dbcb2ec26c6d6181d4ea982ebd98f",
+   "lines": 650,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v8 slice 12 remainder domains (Dec 16, 2026)"
     },
     {
      "level": 2,
@@ -585,8 +589,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "fa588d7a7aea7fbb873723de794deff167d831d8eceae55fe568ab892d33a11f",
-   "lines": 1532,
+   "sha256": "71f5a0b9cdf2977fc7a114a62c99b8eb2fac7b166d3a2ade3776511bf2722f87",
+   "lines": 1553,
    "sections": [
     {
      "level": 1,
@@ -890,8 +894,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "b0c0101728eaf586909798fc2f041f3607bca11093b4cc09f470e3894921c74f",
-   "lines": 824,
+   "sha256": "fabbc413a0ef3f54dd54b40dd0ad53ab858e0408e33f76067869dc530b6ee95e",
+   "lines": 826,
    "sections": [
     {
      "level": 1,
@@ -949,8 +953,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "004c219194d4fcb22785c27ea4fa1e23eb1cb93b70b2bb07b4ad7562008aa547",
-   "lines": 12202,
+   "sha256": "efabf26d55f99b03db1389b3aa976819edc899948a18b53f77906518f604c3df",
+   "lines": 12319,
    "sections": [
     {
      "level": 1,
@@ -1579,6 +1583,10 @@
     {
      "level": 2,
      "title": "v8 slice 11 \u2014 sequencer/grease-pencil round 2 + hair/grooming (Dec 16, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v8 slice 12 \u2014 remainder domains (Dec 16, 2026)"
     }
    ]
   },
@@ -1764,8 +1772,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "3bdf01d5d42291e0cc4df4671a25bd0a3a381d08dbfe2df4aa758b8fc734518b",
-   "lines": 2484,
+   "sha256": "ebf8c7b414be50f9b89183ad833eac7097c2703d36f6c2a51c3a08959cac987e",
+   "lines": 2507,
    "sections": [
     {
      "level": 1,

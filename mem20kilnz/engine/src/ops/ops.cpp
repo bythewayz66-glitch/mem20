@@ -4402,7 +4402,18 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "capability_manifest_audit" ||
         kind == "capability_manifest_repair" ||
         kind == "attribute_table_query" ||
-        kind == "final_domain_audit") {
+        kind == "final_domain_audit" ||
+        kind == "uv_projection_deviation_report" ||
+        kind == "sculpt_base_drift_report" ||
+        kind == "sculpt_symmetry_report" ||
+        kind == "paint_palette_report" ||
+        kind == "attribute_column_stats_report" ||
+        kind == "attribute_outlier_report" ||
+        kind == "script_dependency_report" ||
+        kind == "capability_manifest_diff_report" ||
+        kind == "asset_tag_audit" ||
+        kind == "audio_frame_cache_report" ||
+        kind == "remainder_domain_audit") {
         mutates = false;
     } else if (        kind == "sculpt_mask_cavity_declare" ||
         kind == "sculpt_mask_extract" ||
@@ -4411,7 +4422,12 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "sculpt_pivot_solve" ||
         kind == "paint_layer_declare" ||
         kind == "paint_stencil_solve" ||
-        kind == "paint_stroke_solve") {
+        kind == "paint_stroke_solve" ||
+        kind == "uv_region_fit_solve" ||
+        kind == "sculpt_symmetry_solve" ||
+        kind == "paint_quantize_solve" ||
+        kind == "paint_layer_blend_solve" ||
+        kind == "attribute_clamp_solve") {
         mutates = true;
     }
     if (        kind == "sculpt_accel_audit" ||
@@ -4429,7 +4445,23 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "sculpt_pivot_solve" ||
         kind == "paint_layer_declare" ||
         kind == "paint_stencil_solve" ||
-        kind == "paint_stroke_solve") {
+        kind == "paint_stroke_solve" ||
+        kind == "uv_projection_deviation_report" ||
+        kind == "sculpt_base_drift_report" ||
+        kind == "sculpt_symmetry_report" ||
+        kind == "paint_palette_report" ||
+        kind == "attribute_column_stats_report" ||
+        kind == "attribute_outlier_report" ||
+        kind == "script_dependency_report" ||
+        kind == "capability_manifest_diff_report" ||
+        kind == "asset_tag_audit" ||
+        kind == "audio_frame_cache_report" ||
+        kind == "remainder_domain_audit" ||
+        kind == "uv_region_fit_solve" ||
+        kind == "sculpt_symmetry_solve" ||
+        kind == "paint_quantize_solve" ||
+        kind == "paint_layer_blend_solve" ||
+        kind == "attribute_clamp_solve") {
         FinalDomainResult r;
         if (kind == "sculpt_accel_audit") r = sculpt_accel_audit_op(s, op);
         else if (kind == "paint_coverage_report") r = paint_coverage_report_op(s, op);
@@ -4447,6 +4479,22 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "paint_layer_declare") r = paint_layer_declare_op(s, op);
         else if (kind == "paint_stencil_solve") r = paint_stencil_solve_op(s, op);
         else if (kind == "paint_stroke_solve") r = paint_stroke_solve_op(s, op);
+        else if (kind == "uv_projection_deviation_report") r = uv_projection_deviation_report_op(s, op);
+        else if (kind == "sculpt_base_drift_report") r = sculpt_base_drift_report_op(s, op);
+        else if (kind == "sculpt_symmetry_report") r = sculpt_symmetry_report_op(s, op);
+        else if (kind == "paint_palette_report") r = paint_palette_report_op(s, op);
+        else if (kind == "attribute_column_stats_report") r = attribute_column_stats_report_op(s, op);
+        else if (kind == "attribute_outlier_report") r = attribute_outlier_report_op(s, op);
+        else if (kind == "script_dependency_report") r = script_dependency_report_op(s, op);
+        else if (kind == "capability_manifest_diff_report") r = capability_manifest_diff_report_op(s, op);
+        else if (kind == "asset_tag_audit") r = asset_tag_audit_op(s, op);
+        else if (kind == "audio_frame_cache_report") r = audio_frame_cache_report_op(s, op);
+        else if (kind == "remainder_domain_audit") r = remainder_domain_audit_op(s, op);
+        else if (kind == "uv_region_fit_solve") r = uv_region_fit_solve_op(s, op);
+        else if (kind == "sculpt_symmetry_solve") r = sculpt_symmetry_solve_op(s, op);
+        else if (kind == "paint_quantize_solve") r = paint_quantize_solve_op(s, op);
+        else if (kind == "paint_layer_blend_solve") r = paint_layer_blend_solve_op(s, op);
+        else if (kind == "attribute_clamp_solve") r = attribute_clamp_solve_op(s, op);
         return from_finaldomain(r);
     }
     // v6 slice 1 — animation depth.

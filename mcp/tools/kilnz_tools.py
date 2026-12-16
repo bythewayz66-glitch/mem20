@@ -548,8 +548,10 @@ class KilnzToolsMixin:
                 "rig_domain_audit, track_quality_report, "
                 "stabilization_report, mask_declare, "
                 "seq_retiming_solve, seq_transition_solve, "
-                "stroke_declare, stroke_geometry_report, and the "
-                "rest of the 113-op "
+                "stroke_declare, stroke_geometry_report, "
+                "constraint_residual_report, rest_bind_audit, "
+                "ik_solve_verify, pose_symmetry_repair, "
+                "rig_round2_audit, and the rest of the 129-op "
                 "family) in the kiln engine. Motion quality "
                 "measured from sampled world positions: spacing "
                 "evenness, arcs, anticipation/follow-through, "
@@ -558,7 +560,13 @@ class KilnzToolsMixin:
                 "constraint calibration/stack health, pose-vs-"
                 "rest and pose commitment drift, IK reach, "
                 "bone paths, breakdown synthesis, coverage and "
-                "stretch; "
+                "stretch; v8 slice 5 rigging round 2 measures "
+                "constraint residual/influence/dependency, "
+                "inverse-bind staleness, IK solver tip error, "
+                "bone axis/hierarchy, pose symmetry, whole-rig "
+                "motion census and pose ranges, control "
+                "staleness, with bake/bind/symmetry/stretch "
+                "repairs; "
                 "repairs report before/after; v7 slice 14 "
                 "sequencer/grease-pencil instruments solve "
                 "retiming transitions, transitions, mask attach, "
@@ -1747,6 +1755,22 @@ class KilnzToolsMixin:
         "constraint_transfer",
         "pose_transfer",
         "rig_domain_repair_pass",
+        "constraint_residual_report",
+        "constraint_dependency_audit",
+        "constraint_influence_report",
+        "rest_bind_audit",
+        "ik_solve_verify",
+        "bone_axis_report",
+        "pose_symmetry_report",
+        "bone_hierarchy_report",
+        "bone_motion_census",
+        "pose_range_report",
+        "control_rig_audit",
+        "rig_round2_audit",
+        "constraint_bake_pass",
+        "rest_bind_repair",
+        "pose_symmetry_repair",
+        "bone_stretch_repair",
         "clip_census_report",
         "track_key_audit",
         "clip_timing_report",

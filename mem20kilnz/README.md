@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **1466 ops** on the C++ kernel, with an automated drift guard
+- **1482 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,7 +42,7 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (1000 of 1270 after v6 slice 10, Dec 14, 2026 — the mark, reached by gap audit, not padding; v7 real-solvers run adds depth, 1003 of 1273 after slice 1 daylight raycast, 1004 of 1274 after slice 2 fracture shards, 1006 of 1276 after slice 3 heightfield water, 1008 of 1278 after slice 4 debris contact, 1025 of 1295 after slice 5 rigging domain (first audit-domain slice), 1041 of 1311 after slice 6 physics & simulation caches domain, 1059 of 1329 after slice 7 mesh editing domain, 1075 of 1345 after slice 8 curves/text/metaballs domain, 1093 of 1363 after slice 9 objects & transforms domain, 1108 of 1378 after slice 10 node graphs domain, 1123 of 1393 after slice 11 animation depth domain, 1138 of 1408 after slice 12 motion tracking & masking domain, 1153 of 1423 after slice 13 materials/textures/rendering domain, 1169 of 1439 after slice 14 sequencer + grease pencil domains, 1185 of 1455 after slice 15 final domains — sculpting/painting/text & scripting/extensions/spreadsheet, closing the domain run at +177 of the honest ~188, Dec 15, 2026; v8 real-solvers run, 1187 of 1457 after slice 1 cloth self-collision, 1190 of 1460 after slice 2 vegetation feedback, 1193 of 1463 after slice 3 transmission optics, 1196 of 1466 after slice 4 loft repair + tube-sweep). Version
+  (1000 of 1270 after v6 slice 10, Dec 14, 2026 — the mark, reached by gap audit, not padding; v7 real-solvers run adds depth, 1003 of 1273 after slice 1 daylight raycast, 1004 of 1274 after slice 2 fracture shards, 1006 of 1276 after slice 3 heightfield water, 1008 of 1278 after slice 4 debris contact, 1025 of 1295 after slice 5 rigging domain (first audit-domain slice), 1041 of 1311 after slice 6 physics & simulation caches domain, 1059 of 1329 after slice 7 mesh editing domain, 1075 of 1345 after slice 8 curves/text/metaballs domain, 1093 of 1363 after slice 9 objects & transforms domain, 1108 of 1378 after slice 10 node graphs domain, 1123 of 1393 after slice 11 animation depth domain, 1138 of 1408 after slice 12 motion tracking & masking domain, 1153 of 1423 after slice 13 materials/textures/rendering domain, 1169 of 1439 after slice 14 sequencer + grease pencil domains, 1185 of 1455 after slice 15 final domains — sculpting/painting/text & scripting/extensions/spreadsheet, closing the domain run at +177 of the honest ~188, Dec 15, 2026; v8 real-solvers run, 1187 of 1457 after slice 1 cloth self-collision, 1190 of 1460 after slice 2 vegetation feedback, 1193 of 1463 after slice 3 transmission optics, 1196 of 1466 after slice 4 loft repair + tube-sweep, 1212 of 1482 after slice 5 rigging round 2). Version
   **6.0.0** (Jesse, Dec 14, 2026): v5 complete, v6 is the run to
   1,000 across 10 planned slices (animation depth,
   environment/world, audio-reactive, destruction, vegetation,
@@ -538,7 +538,29 @@ not a roadmap.
   capped tapered tube along a curve with measured radius/frame
   twist and volume/area vs analytic. 3 new own-design ops,
   1463 → 1466 (AI-only 1193 → 1196). Evidence in
-  `tests/test_v8_loft_tube.py`.
+  `tests/test_v8_loft_tube.py`. Rigging round 2 (v8 slice 5,
+  audit domain): the re-audit's 23 remaining rigging candidates
+  inspected against the v7 slice 5 surface — inverse-correction,
+  IK add/clear, motion-path state, stretch/limit reset and
+  copy/paste/clear/collection CRUD name state Kilnz does not carry
+  or verbs already struck (TODO.md); 16 native instruments deepen
+  the territory: `constraint_residual_report` runs the real
+  evaluator on a copy (driven-channel error before/after),
+  `constraint_influence_report` measures each constraint alone
+  (inert named), `constraint_dependency_audit` names
+  feedback/mutual/cycle dependencies, `constraint_bake_pass` bakes
+  onto pose then removes with drift proof, `rest_bind_audit`/
+  `rest_bind_repair` measure and fix inverse-bind staleness vs
+  rest (bind leaves `joint_positions` empty — measured),
+  `ik_solve_verify` runs the real IK solver on a copy (tip error
+  1.4e-7 reachable, segment deviation 0), `bone_axis_report`/
+  `bone_hierarchy_report` measure roll alignment and tree shape,
+  `pose_symmetry_report`/`pose_symmetry_repair` measure and mirror
+  .L/.R asymmetry, `bone_motion_census`/`pose_range_report` sample
+  every bone over a clip, `control_rig_audit` names orphan/offset
+  controls, `bone_stretch_repair` clears over-limit stretch,
+  `rig_round2_audit` composes. 16 new own-design ops, 1466 → 1482
+  (AI-only 1196 → 1212). Evidence in `tests/test_v8_rigging2.py`.
 - **Surface detail fields (v5 slice 7):** procedural
   wrinkle/scale/feather/spot/fur/stripe fields bound to parts with a
   declared world feature size (`detail_field_create`,

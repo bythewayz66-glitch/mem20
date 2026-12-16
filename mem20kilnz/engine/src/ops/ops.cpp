@@ -3677,6 +3677,62 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "rig_domain_repair_pass") {
         mutates = true;
     }
+    // v8 slice 5 — rigging round 2.
+    if (        kind == "constraint_residual_report" ||
+        kind == "constraint_dependency_audit" ||
+        kind == "constraint_influence_report" ||
+        kind == "rest_bind_audit" ||
+        kind == "ik_solve_verify" ||
+        kind == "bone_axis_report" ||
+        kind == "pose_symmetry_report" ||
+        kind == "bone_hierarchy_report" ||
+        kind == "bone_motion_census" ||
+        kind == "pose_range_report" ||
+        kind == "control_rig_audit" ||
+        kind == "rig_round2_audit") {
+        mutates = false;
+    } else if (        kind == "constraint_bake_pass" ||
+        kind == "rest_bind_repair" ||
+        kind == "pose_symmetry_repair" ||
+        kind == "bone_stretch_repair") {
+        mutates = true;
+    }
+    // v8 slice 5 — rigging round 2.
+    if (        kind == "constraint_residual_report" ||
+        kind == "constraint_dependency_audit" ||
+        kind == "constraint_influence_report" ||
+        kind == "rest_bind_audit" ||
+        kind == "ik_solve_verify" ||
+        kind == "bone_axis_report" ||
+        kind == "pose_symmetry_report" ||
+        kind == "bone_hierarchy_report" ||
+        kind == "bone_motion_census" ||
+        kind == "pose_range_report" ||
+        kind == "control_rig_audit" ||
+        kind == "rig_round2_audit" ||
+        kind == "constraint_bake_pass" ||
+        kind == "rest_bind_repair" ||
+        kind == "pose_symmetry_repair" ||
+        kind == "bone_stretch_repair") {
+        RigDomainResult r;
+        if (kind == "constraint_residual_report") r = constraint_residual_report_op(s, op);
+        else if (kind == "constraint_dependency_audit") r = constraint_dependency_audit_op(s, op);
+        else if (kind == "constraint_influence_report") r = constraint_influence_report_op(s, op);
+        else if (kind == "rest_bind_audit") r = rest_bind_audit_op(s, op);
+        else if (kind == "ik_solve_verify") r = ik_solve_verify_op(s, op);
+        else if (kind == "bone_axis_report") r = bone_axis_report_op(s, op);
+        else if (kind == "pose_symmetry_report") r = pose_symmetry_report_op(s, op);
+        else if (kind == "bone_hierarchy_report") r = bone_hierarchy_report_op(s, op);
+        else if (kind == "bone_motion_census") r = bone_motion_census_op(s, op);
+        else if (kind == "pose_range_report") r = pose_range_report_op(s, op);
+        else if (kind == "control_rig_audit") r = control_rig_audit_op(s, op);
+        else if (kind == "rig_round2_audit") r = rig_round2_audit_op(s, op);
+        else if (kind == "constraint_bake_pass") r = constraint_bake_pass_op(s, op);
+        else if (kind == "rest_bind_repair") r = rest_bind_repair_op(s, op);
+        else if (kind == "pose_symmetry_repair") r = pose_symmetry_repair_op(s, op);
+        else if (kind == "bone_stretch_repair") r = bone_stretch_repair_op(s, op);
+        return from_rigdomain(r);
+    }
     // v7 slice 6 — physics & simulation caches domain.
     if (        kind == "sim_cache_list" ||
         kind == "sim_cache_inspect" ||

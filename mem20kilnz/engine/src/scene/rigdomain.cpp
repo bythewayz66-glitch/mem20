@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <map>
 #include <set>
 #include <utility>
@@ -961,6 +962,1189 @@ RigDomainResult rig_domain_repair_pass_op(Scene& s, const json& op) {
                {"note", "only mechanically-safe repairs run (dangling/"
                         "duplicate constraints); authoring decisions "
                         "stay named in remaining_issues"}});
+}
+
+
+// ------------------------------------------------------------------
+// v8 slice 5 — rigging round 2 (audit domain, second pass).
+//
+// The re-audit left 23 strong+possible rigging candidates. Inspected
+// in order against the v7 slice 5 surface: the inverse-correction
+// verbs (objectsolver/childof set/clear inverse) name state Kilnz
+// constraints do not carry (name/type/target/source/weight only) —
+// adding an offset field for a Blender verb would be a layout change
+// in service of rebranding, struck; the measurable territory is
+// residual after the real evaluator, per-constraint influence,
+// dependency feedback, and bake-then-remove with drift proof.
+// pose.armature_apply is already pose_commit_rest; its unmeasured
+// remainder is inverse-bind staleness. pose.ik_add/clear name an IK
+// constraint object Kilnz does not store (ik_two_bone/control_rig
+// are the surface); the remainder is solver verification and control
+// staleness. Motion-path calculate/update/clear name stored path
+// state Kilnz does not keep (paths are sampled on demand); the
+// remainder is a whole-rig motion census and pose ranges over a
+// clip. stretchto/limitdistance reset name constraint types Kilnz
+// does not have; bone_stretch_report existed, its repair did not.
+// Constraint/pose copy-paste-clear and bone-collection CRUD were
+// struck in v7 and stay struck; symmetry, hierarchy and axis
+// measurement are the territory underneath collections/clipboard.
+// No new scene state, no layout change: every op reads or edits
+// existing pose/constraint/clip/skin data, simulations run on scene
+// copies so read-only ops provably leave the scene untouched.
+// ------------------------------------------------------------------
+
+namespace {
+
+// Driven-channel error of one constraint in a given scene state.
+// Point judges position, orient rotation, parent both, aim the angle
+// between the bone's child direction (local +X when childless, the
+// aim_bone convention) and the direction to the source.
+struct DrivenError {
+    bool resolves = false;
+    double pos = 0.0, rot_deg = 0.0, err = 0.0;
+};
+
+DrivenError driven_error(const Scene& s, const Constraint& c) {
+    DrivenError d;
+    int ti = s.find_node(c.target), si = s.find_node(c.source);
+    if (ti < 0 || si < 0 ||
+        s.nodes[static_cast<size_t>(ti)].type != NodeType::Bone)
+        return d;
+    d.resolves = true;
+    Mat4 tw = s.world_matrix(ti), sw = s.world_matrix(si);
+    d.pos = length(origin_of(tw) - origin_of(sw));
+    if (c.type == ConstraintType::Aim) {
+        Vec3 local_dir{1, 0, 0};
+        int child = first_bone_child(s, ti);
+        if (child >= 0) {
+            Vec3 off = s.nodes[static_cast<size_t>(child)].translation;
+            if (length(off) > 1e-9f) local_dir = normalize(off);
+        }
+        Vec3 fwd = normalize(transform_dir(mat_rotation_part(tw), local_dir));
+        Vec3 to = origin_of(sw) - origin_of(tw);
+        if (length(to) < 1e-9f) {
+            d.rot_deg = 0.0;
+        } else {
+            double cs = std::max(-1.0, std::min(1.0, static_cast<double>(
+                dot(fwd, normalize(to)))));
+            d.rot_deg = std::acos(cs) * 180.0 / kPi;
+        }
+        d.err = d.rot_deg / 180.0;
+        return d;
+    }
+    d.rot_deg = rotation_delta_deg(tw, sw);
+    d.err = c.type == ConstraintType::Point ? d.pos
+            : c.type == ConstraintType::Orient ? d.rot_deg / 180.0
+                                               : std::max(d.pos, d.rot_deg / 180.0);
+    return d;
+}
+
+// True when `anc` is on `node`'s parent chain (node itself excluded).
+// Cycle-safe: a parent cycle terminates the walk, never loops.
+bool is_ancestor(const Scene& s, int anc, int node) {
+    std::set<int> seen;
+    int cur = node;
+    while (cur >= 0 && cur < static_cast<int>(s.nodes.size()) &&
+           seen.insert(cur).second) {
+        cur = s.nodes[static_cast<size_t>(cur)].parent;
+        if (cur == anc) return true;
+    }
+    return false;
+}
+
+double mat_max_dev(const Mat4& a, const Mat4& b) {
+    double m = 0.0;
+    for (int r = 0; r < 4; ++r)
+        for (int c = 0; c < 4; ++c)
+            m = std::max(m, std::fabs(static_cast<double>(a.at(r, c)) -
+                                      static_cast<double>(b.at(r, c))));
+    return m;
+}
+
+struct BindHealth {
+    int meshes = 0, joints = 0, stale = 0, bad_joint = 0;
+    int inv_bind_mismatch = 0, joint_pos_mismatch = 0;
+    double max_inv_dev = 0.0, max_palette_dev = 0.0, max_pos_dev = 0.0;
+    json rows = json::array();
+};
+
+BindHealth bind_health(const Scene& s, double tol) {
+    BindHealth h;
+    for (size_t mi = 0; mi < s.meshes.size(); ++mi) {
+        const Mesh& m = s.meshes[mi];
+        if (m.joints.empty()) continue;
+        ++h.meshes;
+        json row = {{"mesh_index", static_cast<int>(mi)},
+                    {"mesh", m.name},
+                    {"joints", static_cast<int>(m.joints.size())},
+                    {"inv_bind_count", static_cast<int>(m.inv_bind.size())},
+                    {"joint_position_count",
+                     static_cast<int>(m.joint_positions.size())}};
+        if (m.inv_bind.size() != m.joints.size()) ++h.inv_bind_mismatch;
+        if (m.joint_positions.size() != m.joints.size())
+            ++h.joint_pos_mismatch;
+        double mesh_inv = 0.0, mesh_pal = 0.0, mesh_pos = 0.0;
+        int mesh_stale = 0, mesh_bad = 0;
+        for (size_t j = 0; j < m.joints.size(); ++j) {
+            ++h.joints;
+            int ji = m.joints[j];
+            if (ji < 0 || ji >= static_cast<int>(s.nodes.size())) {
+                ++h.bad_joint;
+                ++mesh_bad;
+                continue;
+            }
+            Mat4 rest = s.rest_matrix(ji);
+            double dev = 0.0;
+            if (j < m.inv_bind.size()) {
+                dev = mat_max_dev(m.inv_bind[j], invert_affine(rest));
+                mesh_inv = std::max(mesh_inv, dev);
+                mesh_pal = std::max(
+                    mesh_pal, mat_max_dev(mul(rest, m.inv_bind[j]),
+                                          Mat4::identity()));
+            } else {
+                dev = 1.0;  // missing matrix is stale by construction
+            }
+            if (j < m.joint_positions.size()) {
+                double pd = length(m.joint_positions[j] - origin_of(rest));
+                mesh_pos = std::max(mesh_pos, pd);
+                dev = std::max(dev, pd);
+            }
+            if (dev > tol) {
+                ++h.stale;
+                ++mesh_stale;
+            }
+        }
+        h.max_inv_dev = std::max(h.max_inv_dev, mesh_inv);
+        h.max_palette_dev = std::max(h.max_palette_dev, mesh_pal);
+        h.max_pos_dev = std::max(h.max_pos_dev, mesh_pos);
+        row["stale_joints"] = mesh_stale;
+        row["bad_joints"] = mesh_bad;
+        row["max_inv_bind_deviation"] = mesh_inv;
+        row["max_palette_deviation"] = mesh_pal;
+        row["max_joint_position_deviation"] = mesh_pos;
+        h.rows.push_back(row);
+    }
+    return h;
+}
+
+// L/R bone pairs by .L/.R or _L/_R suffix (the rig builders' naming).
+struct SymPair {
+    std::string base;
+    int left = -1, right = -1;
+};
+
+std::vector<SymPair> symmetry_pairs(const Scene& s,
+                                    std::vector<std::string>& unpaired) {
+    std::map<std::string, SymPair> by_base;
+    for (int i : bone_indices(s)) {
+        const std::string& n = s.nodes[static_cast<size_t>(i)].name;
+        if (n.size() < 3) continue;
+        std::string suf = n.substr(n.size() - 2);
+        if (suf != ".L" && suf != ".R" && suf != "_L" && suf != "_R")
+            continue;
+        std::string base = n.substr(0, n.size() - 2);
+        SymPair& p = by_base[base];
+        p.base = base;
+        if (suf[1] == 'L') p.left = i; else p.right = i;
+    }
+    std::vector<SymPair> out;
+    for (const auto& kv : by_base) {
+        const SymPair& p = kv.second;
+        if (p.left >= 0 && p.right >= 0) {
+            out.push_back(p);
+        } else {
+            int lone = p.left >= 0 ? p.left : p.right;
+            unpaired.push_back(s.nodes[static_cast<size_t>(lone)].name);
+        }
+    }
+    return out;
+}
+
+// Mirror across the YZ plane, the motion_mirror_clip convention:
+// rotation (x,-y,-z), location (-x,y,z).
+Vec3 mirror_rot(Vec3 r) { return {r.x, -r.y, -r.z}; }
+Vec3 mirror_loc(Vec3 l) { return {-l.x, l.y, l.z}; }
+
+struct SymHealth {
+    int pairs = 0, asymmetric = 0;
+    double worst_rot = 0.0, worst_loc = 0.0;
+    std::string worst_base;
+    json rows = json::array();
+    std::vector<std::string> unpaired;
+};
+
+SymHealth symmetry_health(const Scene& s, double tol_deg) {
+    SymHealth h;
+    std::vector<SymPair> pairs = symmetry_pairs(s, h.unpaired);
+    h.pairs = static_cast<int>(pairs.size());
+    for (const SymPair& p : pairs) {
+        const Node& L = s.nodes[static_cast<size_t>(p.left)];
+        const Node& R = s.nodes[static_cast<size_t>(p.right)];
+        double drot = length(mirror_rot(L.pose_rot) - R.pose_rot);
+        double dloc = length(mirror_loc(L.pose_loc) - R.pose_loc);
+        bool asym = drot > tol_deg || dloc > 1e-6;
+        h.asymmetric += asym;
+        if (drot > h.worst_rot) {
+            h.worst_rot = drot;
+            h.worst_base = p.base;
+        }
+        h.worst_loc = std::max(h.worst_loc, dloc);
+        h.rows.push_back({{"base", p.base},
+                          {"left", L.name}, {"right", R.name},
+                          {"rotation_delta_deg", drot},
+                          {"location_delta", dloc},
+                          {"asymmetric", asym}});
+    }
+    return h;
+}
+
+}  // namespace
+
+RigDomainResult constraint_residual_report_op(const Scene& s, const json& op) {
+    double tol = num(op, "tolerance", 0.01);
+    if (!(tol > 0.0))
+        return fail("constraint_residual_report: tolerance must be positive");
+    std::string only = str(op, "constraint");
+    Scene sim = s;
+    json rows = json::array();
+    std::vector<DrivenError> before;
+    for (const Constraint& c : sim.constraints)
+        before.push_back(driven_error(sim, c));
+    int skipped = 0;
+    int applied = apply_constraints(sim, &skipped);
+    int measured = 0, over = 0;
+    double worst_before = 0.0, worst_after = 0.0;
+    std::string worst_name;
+    for (size_t i = 0; i < sim.constraints.size(); ++i) {
+        const Constraint& c = sim.constraints[i];
+        if (!only.empty() && c.name != only) continue;
+        DrivenError after = driven_error(sim, c);
+        json row = {{"constraint", c.name},
+                    {"type", constraint_type_name(c.type)},
+                    {"target", c.target}, {"source", c.source},
+                    {"weight", c.weight},
+                    {"resolves", after.resolves}};
+        if (after.resolves) {
+            row["error_before"] = before[i].err;
+            row["error_after"] = after.err;
+            row["position_offset_after"] = after.pos;
+            row["rotation_offset_deg_after"] = after.rot_deg;
+            row["within_tolerance"] = after.err <= tol;
+            ++measured;
+            over += after.err > tol;
+            worst_before = std::max(worst_before, before[i].err);
+            if (after.err > worst_after) {
+                worst_after = after.err;
+                worst_name = c.name;
+            }
+        }
+        rows.push_back(row);
+    }
+    if (!only.empty() && rows.empty())
+        return fail("constraint_residual_report: no constraint named '" +
+                    only + "'");
+    return ok({{"constraints", rows},
+               {"measured", measured},
+               {"applied", applied}, {"skipped", skipped},
+               {"over_tolerance", over},
+               {"tolerance", tol},
+               {"worst_error_before", worst_before},
+               {"worst_error_after", worst_after},
+               {"worst_constraint", worst_name},
+               {"converged", over == 0},
+               {"model", "real evaluator (apply_constraints) run on a "
+                         "scene copy; driven-channel error before/after; "
+                         "scene untouched. Partial weights and later "
+                         "constraints moving a source leave residual — "
+                         "measured, not assumed zero"}});
+}
+
+RigDomainResult constraint_dependency_audit_op(const Scene& s, const json& op) {
+    (void)op;
+    json issues = json::array();
+    int self = 0, feedback = 0, ancestor_source = 0, dangling = 0;
+    // Bone dependency graph: target -> source (source must settle first).
+    std::map<std::string, std::vector<std::string>> edges;
+    std::set<std::pair<std::string, std::string>> directed;
+    for (const Constraint& c : s.constraints) {
+        int ti = s.find_node(c.target), si = s.find_node(c.source);
+        bool target_ok = ti >= 0 &&
+            s.nodes[static_cast<size_t>(ti)].type == NodeType::Bone;
+        if (!target_ok || si < 0) {
+            ++dangling;
+            issues.push_back({{"issue", "dangling_constraint"},
+                              {"constraint", c.name}});
+            continue;
+        }
+        if (ti == si) {
+            ++self;
+            issues.push_back({{"issue", "self_constraint"},
+                              {"constraint", c.name}, {"bone", c.target}});
+            continue;
+        }
+        if (is_ancestor(s, ti, si)) {
+            ++feedback;
+            issues.push_back({{"issue", "feedback_source_descendant"},
+                              {"constraint", c.name},
+                              {"target", c.target}, {"source", c.source},
+                              {"note", "source moves when target poses; "
+                                       "evaluation order decides the result"}});
+        }
+        if (is_ancestor(s, si, ti)) ++ancestor_source;
+        if (s.nodes[static_cast<size_t>(si)].type == NodeType::Bone) {
+            edges[c.target].push_back(c.source);
+            directed.insert({c.target, c.source});
+        }
+    }
+    int mutual = 0;
+    for (const auto& e : directed)
+        if (e.first < e.second && directed.count({e.second, e.first})) {
+            ++mutual;
+            issues.push_back({{"issue", "mutual_constraint_pair"},
+                              {"a", e.first}, {"b", e.second}});
+        }
+    // Cycle detection by DFS colouring; each back edge names its path.
+    std::map<std::string, int> colour;  // 0 white 1 grey 2 black
+    std::vector<std::string> stack;
+    json cycles = json::array();
+    std::function<void(const std::string&)> dfs =
+        [&](const std::string& u) {
+            colour[u] = 1;
+            stack.push_back(u);
+            for (const std::string& v : edges[u]) {
+                if (colour[v] == 1) {
+                    json path = json::array();
+                    bool on = false;
+                    for (const std::string& n : stack) {
+                        if (n == v) on = true;
+                        if (on) path.push_back(n);
+                    }
+                    path.push_back(v);
+                    cycles.push_back(path);
+                } else if (colour[v] == 0) {
+                    dfs(v);
+                }
+            }
+            stack.pop_back();
+            colour[u] = 2;
+        };
+    for (const auto& kv : edges)
+        if (colour[kv.first] == 0) dfs(kv.first);
+    for (const auto& cy : cycles)
+        issues.push_back({{"issue", "dependency_cycle"}, {"path", cy}});
+    return ok({{"constraints", static_cast<int>(s.constraints.size())},
+               {"self_constraints", self},
+               {"feedback", feedback},
+               {"ancestor_source", ancestor_source},
+               {"mutual_pairs", mutual},
+               {"cycles", cycles},
+               {"cycle_count", static_cast<int>(cycles.size())},
+               {"dangling", dangling},
+               {"issues", issues},
+               {"healthy", issues.empty()},
+               {"model", "dependency edges target->source over bones; "
+                         "feedback = source is a descendant of target; "
+                         "ancestor_source is counted, not an issue "
+                         "(parent-driven constraints are legitimate)"}});
+}
+
+RigDomainResult constraint_influence_report_op(const Scene& s, const json& op) {
+    double eps = num(op, "epsilon", 1e-6);
+    if (!(eps >= 0.0))
+        return fail("constraint_influence_report: epsilon must be >= 0");
+    if (s.constraints.size() > 512)
+        return fail("constraint_influence_report: " +
+                    std::to_string(s.constraints.size()) +
+                    " constraints over the 512 simulation cap");
+    json rows = json::array();
+    int inert = 0;
+    double worst = 0.0;
+    std::string worst_name;
+    for (const Constraint& c : s.constraints) {
+        json row = {{"constraint", c.name},
+                    {"type", constraint_type_name(c.type)},
+                    {"target", c.target}, {"source", c.source},
+                    {"weight", c.weight}};
+        int ti = s.find_node(c.target);
+        if (ti < 0 || s.nodes[static_cast<size_t>(ti)].type != NodeType::Bone ||
+            s.find_node(c.source) < 0) {
+            row["resolves"] = false;
+            row["inert"] = true;
+            ++inert;
+            rows.push_back(row);
+            continue;
+        }
+        Scene sim = s;
+        sim.constraints = {c};
+        Mat4 before = s.world_matrix(ti);
+        int skipped = 0;
+        apply_constraints(sim, &skipped);
+        Mat4 after = sim.world_matrix(ti);
+        double move = length(origin_of(after) - origin_of(before));
+        double rot = rotation_delta_deg(before, after);
+        double influence = move + rot / 180.0;
+        bool is_inert = influence <= eps;
+        inert += is_inert;
+        if (influence > worst) {
+            worst = influence;
+            worst_name = c.name;
+        }
+        row["resolves"] = true;
+        row["origin_move"] = move;
+        row["rotation_move_deg"] = rot;
+        row["influence"] = influence;
+        row["inert"] = is_inert;
+        row["inert_reason"] = !is_inert ? ""
+            : c.weight <= 0.0f ? "zero_weight" : "already_satisfied";
+        rows.push_back(row);
+    }
+    return ok({{"constraints", rows},
+               {"total", static_cast<int>(s.constraints.size())},
+               {"inert", inert},
+               {"epsilon", eps},
+               {"worst_influence", worst},
+               {"worst_constraint", worst_name},
+               {"model", "each constraint applied alone on a scene copy; "
+                         "influence = origin move + rotation move/180; "
+                         "scene untouched"}});
+}
+
+RigDomainResult constraint_bake_pass_op(Scene& s, const json& op) {
+    std::string only = str(op, "constraint");
+    if (!only.empty()) {
+        bool found = false;
+        for (const Constraint& c : s.constraints)
+            if (c.name == only) found = true;
+        if (!found)
+            return fail("constraint_bake_pass: no constraint named '" +
+                        only + "'");
+    }
+    std::map<std::string, Vec3> before;
+    for (int i : bone_indices(s))
+        before[s.nodes[static_cast<size_t>(i)].name] =
+            origin_of(s.world_matrix(i));
+    std::vector<Constraint> original = s.constraints;
+    std::vector<Constraint> to_bake, kept;
+    for (const Constraint& c : original)
+        (only.empty() || c.name == only ? to_bake : kept).push_back(c);
+    s.constraints = to_bake;
+    int skipped = 0;
+    int applied = apply_constraints(s, &skipped);
+    json baked = json::array(), kept_names = json::array();
+    for (const Constraint& c : to_bake) {
+        int ti = s.find_node(c.target), si = s.find_node(c.source);
+        bool resolves = ti >= 0 && si >= 0 &&
+            s.nodes[static_cast<size_t>(ti)].type == NodeType::Bone;
+        // Aim with coincident source/target is skipped by the evaluator;
+        // keep it rather than baking nothing and deleting the intent.
+        if (resolves && c.type == ConstraintType::Aim &&
+            length(origin_of(s.world_matrix(si)) -
+                   origin_of(s.world_matrix(ti))) < 1e-9f)
+            resolves = false;
+        if (resolves) {
+            baked.push_back(c.name);
+        } else {
+            kept.push_back(c);
+            kept_names.push_back({{"constraint", c.name},
+                                  {"reason", "did_not_apply"}});
+        }
+    }
+    std::map<std::string, Vec3> after_bake;
+    for (int i : bone_indices(s))
+        after_bake[s.nodes[static_cast<size_t>(i)].name] =
+            origin_of(s.world_matrix(i));
+    s.constraints = kept;
+    // Drift of removal itself, re-measured across the removal;
+    // movement from `before` is the bake, reported apart.
+    double max_drift = 0.0, bake_move = 0.0;
+    for (int i : bone_indices(s)) {
+        const std::string& nm = s.nodes[static_cast<size_t>(i)].name;
+        max_drift = std::max(max_drift, static_cast<double>(
+            length(origin_of(s.world_matrix(i)) - after_bake[nm])));
+        bake_move = std::max(bake_move, static_cast<double>(
+            length(origin_of(s.world_matrix(i)) - before[nm])));
+    }
+    return ok({{"baked", baked},
+               {"baked_count", static_cast<int>(baked.size())},
+               {"applied", applied}, {"skipped", skipped},
+               {"kept", kept_names},
+               {"remaining_constraints",
+                static_cast<int>(s.constraints.size())},
+               {"max_bake_move", bake_move},
+               {"removal_drift", max_drift},
+               {"model", "constraints evaluated onto pose, then removed; "
+                         "the pose stays, later set_frame no longer "
+                         "re-drives baked bones. Dangling/unapplied "
+                         "constraints are kept and named"}});
+}
+
+RigDomainResult rest_bind_audit_op(const Scene& s, const json& op) {
+    double tol = num(op, "tolerance", 1e-5);
+    if (!(tol > 0.0))
+        return fail("rest_bind_audit: tolerance must be positive");
+    BindHealth h = bind_health(s, tol);
+    return ok({{"meshes", h.meshes}, {"joints", h.joints},
+               {"stale_joints", h.stale},
+               {"bad_joints", h.bad_joint},
+               {"inv_bind_mismatch_meshes", h.inv_bind_mismatch},
+               {"joint_position_mismatch_meshes", h.joint_pos_mismatch},
+               {"max_inv_bind_deviation", h.max_inv_dev},
+               {"max_palette_deviation", h.max_palette_dev},
+               {"max_joint_position_deviation", h.max_pos_dev},
+               {"tolerance", tol},
+               {"rows", h.rows},
+               {"healthy", h.stale == 0 && h.bad_joint == 0 &&
+                               h.inv_bind_mismatch == 0 &&
+                               h.joint_pos_mismatch == 0},
+               {"model", "stored inv_bind vs inverse(rest) and palette "
+                         "rest*inv_bind vs identity, joint_positions vs "
+                         "rest origins; stale = deviation over tolerance "
+                         "(rest moved after bind, or bind never ran)"}});
+}
+
+RigDomainResult rest_bind_repair_op(Scene& s, const json& op) {
+    double tol = num(op, "tolerance", 1e-5);
+    if (!(tol > 0.0))
+        return fail("rest_bind_repair: tolerance must be positive");
+    BindHealth before = bind_health(s, tol);
+    int repaired = 0, unrepaired = 0;
+    for (Mesh& m : s.meshes) {
+        if (m.joints.empty()) continue;
+        m.inv_bind.resize(m.joints.size(), Mat4::identity());
+        m.joint_positions.resize(m.joints.size(), Vec3{0, 0, 0});
+        for (size_t j = 0; j < m.joints.size(); ++j) {
+            int ji = m.joints[j];
+            if (ji < 0 || ji >= static_cast<int>(s.nodes.size())) {
+                ++unrepaired;
+                continue;
+            }
+            Mat4 want = invert_affine(s.rest_matrix(ji));
+            Vec3 want_pos = origin_of(s.rest_matrix(ji));
+            if (mat_max_dev(m.inv_bind[j], want) > tol ||
+                length(m.joint_positions[j] - want_pos) > tol)
+                ++repaired;
+            m.inv_bind[j] = want;
+            m.joint_positions[j] = want_pos;
+        }
+    }
+    BindHealth after = bind_health(s, tol);
+    return ok({{"meshes", before.meshes}, {"joints", before.joints},
+               {"stale_before", before.stale},
+               {"stale_after", after.stale},
+               {"repaired_joints", repaired},
+               {"unrepaired_bad_joints", unrepaired},
+               {"max_inv_bind_deviation_before", before.max_inv_dev},
+               {"max_inv_bind_deviation_after", after.max_inv_dev},
+               {"max_palette_deviation_before", before.max_palette_dev},
+               {"max_palette_deviation_after", after.max_palette_dev},
+               {"model", "inv_bind := inverse(rest), joint_positions := "
+                         "rest origins, arrays resized to joints; bad "
+                         "joint indices named unrepaired, never guessed"}});
+}
+
+RigDomainResult ik_solve_verify_op(const Scene& s, const json& op) {
+    std::string target = str(op, "target");
+    if (target.empty()) target = str(op, "bone");
+    int tip = target.empty() ? -1 : s.find_node(target);
+    if (tip < 0)
+        return fail("ik_solve_verify: 'target' must name a tip bone");
+    if (!op.contains("at") || !op["at"].is_array() || op["at"].size() != 3)
+        return fail("ik_solve_verify: 'at' must be a declared [x,y,z] point");
+    Vec3 at = {op["at"][0].get<float>(), op["at"][1].get<float>(),
+               op["at"][2].get<float>()};
+    Chain ch = chain_for(s, tip);
+    if (!ch.valid)
+        return fail("ik_solve_verify: '" + target + "' " + ch.why);
+    double dist = length(at - ch.root_pos);
+    double reach = ch.upper + ch.lower;
+    Scene sim = s;
+    bool solved = ik_two_bone(sim, tip, at);
+    Vec3 tip_after = origin_of(sim.world_matrix(tip));
+    Vec3 mid_after = origin_of(sim.world_matrix(ch.mid));
+    Vec3 root_after = origin_of(sim.world_matrix(ch.root));
+    double upper_after = length(mid_after - root_after);
+    double lower_after = length(tip_after - mid_after);
+    Chain after_ch = ch;
+    after_ch.root_pos = root_after;
+    after_ch.mid_pos = mid_after;
+    after_ch.tip_pos = tip_after;
+    return ok({{"tip", target},
+               {"root", s.nodes[static_cast<size_t>(ch.root)].name},
+               {"mid", s.nodes[static_cast<size_t>(ch.mid)].name},
+               {"at", v3(at)},
+               {"reachable", dist <= reach &&
+                                 dist >= std::fabs(ch.upper - ch.lower)},
+               {"solved", solved},
+               {"tip_error", length(tip_after - at)},
+               {"tip_after", v3(tip_after)},
+               {"upper_length_before", ch.upper},
+               {"lower_length_before", ch.lower},
+               {"upper_length_after", upper_after},
+               {"lower_length_after", lower_after},
+               {"length_deviation",
+                std::max(std::fabs(upper_after - ch.upper),
+                         std::fabs(lower_after - ch.lower))},
+               {"bend_before_deg", bend_angle_deg(ch)},
+               {"bend_after_deg", bend_angle_deg(after_ch)},
+               {"scene_untouched", true},
+               {"model", "real ik_two_bone solver run on a scene copy; "
+                         "tip error and segment preservation measured, "
+                         "not inferred from reachability"}});
+}
+
+RigDomainResult bone_axis_report_op(const Scene& s, const json& op) {
+    double threshold = num(op, "threshold_deg", 30.0);
+    if (!(threshold >= 0.0 && threshold <= 90.0))
+        return fail("bone_axis_report: threshold_deg must be 0..90");
+    json rows = json::array();
+    int measured = 0, misaligned = 0, non_unit = 0, zero_child = 0;
+    double worst = 0.0;
+    std::string worst_bone;
+    const char* axis_names[6] = {"+x", "-x", "+y", "-y", "+z", "-z"};
+    Vec3 axes[6] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0},
+                    {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+    for (int i : bone_indices(s)) {
+        const Node& n = s.nodes[static_cast<size_t>(i)];
+        bool scale_ok = std::fabs(n.scale.x - 1.0f) <= 1e-6f &&
+                        std::fabs(n.scale.y - 1.0f) <= 1e-6f &&
+                        std::fabs(n.scale.z - 1.0f) <= 1e-6f;
+        non_unit += !scale_ok;
+        int child = first_bone_child(s, i);
+        if (child < 0) continue;
+        Vec3 off = s.nodes[static_cast<size_t>(child)].translation;
+        if (length(off) < 1e-9f) {
+            ++zero_child;
+            continue;
+        }
+        Vec3 dir = normalize(off);
+        double best = 180.0;
+        int best_axis = 0;
+        for (int a = 0; a < 6; ++a) {
+            double cs = std::max(-1.0, std::min(1.0,
+                static_cast<double>(dot(dir, axes[a]))));
+            double ang = std::acos(cs) * 180.0 / kPi;
+            if (ang < best) { best = ang; best_axis = a; }
+        }
+        ++measured;
+        misaligned += best > threshold;
+        if (best > worst) { worst = best; worst_bone = n.name; }
+        double roll = 0.0;
+        if (n.parent >= 0 &&
+            s.nodes[static_cast<size_t>(n.parent)].type == NodeType::Bone)
+            roll = rotation_delta_deg(s.rest_matrix(n.parent),
+                                      s.rest_matrix(i));
+        rows.push_back({{"bone", n.name},
+                        {"child", s.nodes[static_cast<size_t>(child)].name},
+                        {"child_direction_local", v3(dir)},
+                        {"dominant_axis", axis_names[best_axis]},
+                        {"axis_alignment_deg", best},
+                        {"misaligned", best > threshold},
+                        {"rest_rotation_delta_vs_parent_deg", roll},
+                        {"unit_scale", scale_ok}});
+    }
+    return ok({{"measured", measured},
+               {"misaligned", misaligned},
+               {"threshold_deg", threshold},
+               {"worst_alignment_deg", worst},
+               {"worst_bone", worst_bone},
+               {"non_unit_scale_bones", non_unit},
+               {"zero_length_child_offsets", zero_child},
+               {"rows", rows},
+               {"model", "child offset direction in bone-local space vs "
+                         "nearest signed axis; large alignment angle = "
+                         "roll convention an exporter/IK solver cannot "
+                         "assume. Rest rotation delta vs parent is the "
+                         "roll discontinuity, measured"}});
+}
+
+RigDomainResult pose_symmetry_report_op(const Scene& s, const json& op) {
+    double tol = num(op, "tolerance_deg", 1.0);
+    if (!(tol >= 0.0))
+        return fail("pose_symmetry_report: tolerance_deg must be >= 0");
+    SymHealth h = symmetry_health(s, tol);
+    json unpaired = json::array();
+    for (const std::string& u : h.unpaired) unpaired.push_back(u);
+    return ok({{"pairs", h.pairs},
+               {"asymmetric", h.asymmetric},
+               {"tolerance_deg", tol},
+               {"worst_rotation_delta_deg", h.worst_rot},
+               {"worst_location_delta", h.worst_loc},
+               {"worst_pair", h.worst_base},
+               {"unpaired", unpaired},
+               {"rows", h.rows},
+               {"symmetric", h.asymmetric == 0},
+               {"model", ".L/.R and _L/_R pairs; mirror convention "
+                         "rotation (x,-y,-z), location (-x,y,z) as in "
+                         "motion_mirror_clip; Euler-component delta, "
+                         "stated"}});
+}
+
+RigDomainResult pose_symmetry_repair_op(Scene& s, const json& op) {
+    std::string source = str(op, "source", "left");
+    double tol = num(op, "tolerance_deg", 1.0);
+    if (source != "left" && source != "right" && source != "average")
+        return fail("pose_symmetry_repair: source must be left, right "
+                    "or average");
+    if (!(tol >= 0.0))
+        return fail("pose_symmetry_repair: tolerance_deg must be >= 0");
+    SymHealth before = symmetry_health(s, tol);
+    if (before.pairs == 0)
+        return fail("pose_symmetry_repair: no .L/.R bone pairs exist");
+    std::vector<std::string> unpaired;
+    int changed = 0;
+    for (const SymPair& p : symmetry_pairs(s, unpaired)) {
+        Node& L = s.nodes[static_cast<size_t>(p.left)];
+        Node& R = s.nodes[static_cast<size_t>(p.right)];
+        Vec3 want_l_rot = L.pose_rot, want_r_rot = R.pose_rot;
+        Vec3 want_l_loc = L.pose_loc, want_r_loc = R.pose_loc;
+        if (source == "left") {
+            want_r_rot = mirror_rot(L.pose_rot);
+            want_r_loc = mirror_loc(L.pose_loc);
+        } else if (source == "right") {
+            want_l_rot = mirror_rot(R.pose_rot);
+            want_l_loc = mirror_loc(R.pose_loc);
+        } else {
+            Vec3 avg_rot = lerp(L.pose_rot, mirror_rot(R.pose_rot), 0.5f);
+            Vec3 avg_loc = lerp(L.pose_loc, mirror_loc(R.pose_loc), 0.5f);
+            want_l_rot = avg_rot;
+            want_r_rot = mirror_rot(avg_rot);
+            want_l_loc = avg_loc;
+            want_r_loc = mirror_loc(avg_loc);
+        }
+        if (length(want_l_rot - L.pose_rot) > 1e-9f ||
+            length(want_r_rot - R.pose_rot) > 1e-9f ||
+            length(want_l_loc - L.pose_loc) > 1e-9f ||
+            length(want_r_loc - R.pose_loc) > 1e-9f)
+            ++changed;
+        L.pose_rot = want_l_rot;
+        R.pose_rot = want_r_rot;
+        L.pose_loc = want_l_loc;
+        R.pose_loc = want_r_loc;
+    }
+    SymHealth after = symmetry_health(s, tol);
+    return ok({{"source", source},
+               {"pairs", before.pairs},
+               {"pairs_changed", changed},
+               {"asymmetric_before", before.asymmetric},
+               {"asymmetric_after", after.asymmetric},
+               {"worst_rotation_delta_before_deg", before.worst_rot},
+               {"worst_rotation_delta_after_deg", after.worst_rot},
+               {"model", "declared source side mirrored onto the other "
+                         "(average meets in the middle); asymmetry "
+                         "re-measured after"}});
+}
+
+RigDomainResult bone_hierarchy_report_op(const Scene& s, const json& op) {
+    (void)op;
+    std::vector<int> bones = bone_indices(s);
+    std::map<int, std::vector<int>> children;
+    std::map<std::string, int> name_count;
+    int roots = 0, non_bone_parent = 0, leaves = 0, max_branch = 0;
+    for (int i : bones) {
+        const Node& n = s.nodes[static_cast<size_t>(i)];
+        ++name_count[n.name];
+        if (n.parent < 0 || n.parent >= static_cast<int>(s.nodes.size()) ||
+            s.nodes[static_cast<size_t>(n.parent)].type != NodeType::Bone) {
+            ++roots;
+            if (n.parent >= 0) ++non_bone_parent;
+        } else {
+            children[n.parent].push_back(i);
+        }
+    }
+    json duplicates = json::array();
+    for (const auto& kv : name_count)
+        if (kv.second > 1)
+            duplicates.push_back({{"name", kv.first}, {"count", kv.second}});
+    // Depth with cycle detection per bone.
+    std::map<int, int> depth;
+    int cycles = 0, max_depth = 0, deepest = -1;
+    for (int i : bones) {
+        std::set<int> seen;
+        int d = 0, cur = i;
+        bool cycle = false;
+        while (true) {
+            if (!seen.insert(cur).second) { cycle = true; break; }
+            int p = s.nodes[static_cast<size_t>(cur)].parent;
+            if (p < 0 || p >= static_cast<int>(s.nodes.size()) ||
+                s.nodes[static_cast<size_t>(p)].type != NodeType::Bone)
+                break;
+            cur = p;
+            ++d;
+        }
+        cycles += cycle;
+        depth[i] = cycle ? -1 : d;
+        if (!cycle && d > max_depth) { max_depth = d; deepest = i; }
+        int kids = static_cast<int>(children[i].size());
+        leaves += kids == 0;
+        max_branch = std::max(max_branch, kids);
+    }
+    std::map<int, int> histogram;
+    for (const auto& kv : depth)
+        if (kv.second >= 0) ++histogram[kv.second];
+    json hist = json::array();
+    for (const auto& kv : histogram)
+        hist.push_back({{"depth", kv.first}, {"bones", kv.second}});
+    json longest = json::array();
+    if (deepest >= 0) {
+        std::vector<std::string> chain;
+        int cur = deepest;
+        std::set<int> seen;
+        while (cur >= 0 && seen.insert(cur).second) {
+            chain.push_back(s.nodes[static_cast<size_t>(cur)].name);
+            int p = s.nodes[static_cast<size_t>(cur)].parent;
+            if (p < 0 || p >= static_cast<int>(s.nodes.size()) ||
+                s.nodes[static_cast<size_t>(p)].type != NodeType::Bone)
+                break;
+            cur = p;
+        }
+        for (auto it = chain.rbegin(); it != chain.rend(); ++it)
+            longest.push_back(*it);
+    }
+    json root_names = json::array();
+    for (int i : bones) {
+        const Node& n = s.nodes[static_cast<size_t>(i)];
+        if (n.parent < 0 || n.parent >= static_cast<int>(s.nodes.size()) ||
+            s.nodes[static_cast<size_t>(n.parent)].type != NodeType::Bone)
+            root_names.push_back(n.name);
+    }
+    return ok({{"bones", static_cast<int>(bones.size())},
+               {"roots", roots},
+               {"root_names", root_names},
+               {"non_bone_parent_bones", non_bone_parent},
+               {"leaves", leaves},
+               {"max_depth", max_depth},
+               {"max_branching", max_branch},
+               {"depth_histogram", hist},
+               {"longest_chain", longest},
+               {"parent_cycles", cycles},
+               {"duplicate_names", duplicates},
+               {"healthy", cycles == 0 && duplicates.empty()},
+               {"model", "bone-only parent graph; a root is a bone whose "
+                         "parent is absent or not a bone (multiple "
+                         "trees are measured, not judged)"}});
+}
+
+RigDomainResult bone_motion_census_op(const Scene& s, const json& op) {
+    double still_eps = num(op, "still_threshold", 1e-6);
+    if (!(still_eps >= 0.0))
+        return fail("bone_motion_census: still_threshold must be >= 0");
+    std::string err;
+    const Clip* clip = resolve_clip(s, op, "bone_motion_census", err);
+    if (!clip) return fail(err);
+    std::vector<int> bones = bone_indices(s);
+    long long work = static_cast<long long>(bones.size()) *
+                     std::max(1, clip->end() - clip->start() + 1);
+    if (work > 200000)
+        return fail("bone_motion_census: " + std::to_string(work) +
+                    " bone-frames over the 200000 sampling cap");
+    double fps = clip->fps > 0 ? clip->fps : 24.0;
+    json rows = json::array();
+    int still = 0;
+    double total_path = 0.0, energy = 0.0, fastest_speed = 0.0;
+    std::string fastest;
+    for (int i : bones) {
+        std::vector<Vec3> path;
+        if (!sample_path(s, *clip, i, path, err, "bone_motion_census"))
+            return fail(err);
+        double len = 0.0, max_step = 0.0;
+        for (size_t k = 1; k < path.size(); ++k) {
+            double step = length(path[k] - path[k - 1]);
+            len += step;
+            max_step = std::max(max_step, step);
+        }
+        double mean_speed = path.size() > 1
+            ? len / static_cast<double>(path.size() - 1) * fps : 0.0;
+        double max_speed = max_step * fps;
+        bool is_still = len <= still_eps;
+        still += is_still;
+        total_path += len;
+        energy += mean_speed * mean_speed;
+        if (max_speed > fastest_speed) {
+            fastest_speed = max_speed;
+            fastest = s.nodes[static_cast<size_t>(i)].name;
+        }
+        rows.push_back({{"bone", s.nodes[static_cast<size_t>(i)].name},
+                        {"path_length", len},
+                        {"mean_speed", mean_speed},
+                        {"max_speed", max_speed},
+                        {"still", is_still}});
+    }
+    return ok({{"clip", clip->name},
+               {"bones", static_cast<int>(bones.size())},
+               {"frames", clip->end() - clip->start() + 1},
+               {"still_bones", still},
+               {"moving_bones", static_cast<int>(bones.size()) - still},
+               {"total_path_length", total_path},
+               {"motion_energy_proxy", energy},
+               {"fastest_bone", fastest},
+               {"fastest_max_speed", fastest_speed},
+               {"still_threshold", still_eps},
+               {"rows", rows},
+               {"model", "every bone's world origin sampled per integer "
+                         "frame; energy proxy = sum of squared mean "
+                         "speeds (stated proxy, not physics)"}});
+}
+
+RigDomainResult pose_range_report_op(const Scene& s, const json& op) {
+    double limit = num(op, "limit_deg", 180.0);
+    if (!(limit > 0.0))
+        return fail("pose_range_report: limit_deg must be positive");
+    std::string err;
+    const Clip* clip = resolve_clip(s, op, "pose_range_report", err);
+    if (!clip) return fail(err);
+    if (clip->end() - clip->start() > kMaxSpan)
+        return fail("pose_range_report: clip '" + clip->name + "' spans " +
+                    std::to_string(clip->end() - clip->start()) +
+                    " frames, over the " + std::to_string(kMaxSpan) +
+                    " frame sampling cap");
+    struct Range {
+        Vec3 rot_min, rot_max, loc_min, loc_max;
+        double max_rot_mag = 0.0;
+        int frames = 0, worst_frame = 0;
+        bool seen = false;
+    };
+    std::map<std::string, Range> ranges;
+    for (int f = clip->start(); f <= clip->end(); ++f) {
+        std::vector<std::pair<std::string, AnimSample>> raw;
+        sample_clip_full(*clip, f, raw);
+        for (const auto& kv : raw) {
+            int ni = s.find_node(kv.first);
+            if (ni < 0 ||
+                s.nodes[static_cast<size_t>(ni)].type != NodeType::Bone)
+                continue;
+            Range& r = ranges[kv.first];
+            Vec3 rot = kv.second.has_rotation ? kv.second.rotation_deg
+                : s.nodes[static_cast<size_t>(ni)].pose_rot;
+            Vec3 loc = kv.second.has_location ? kv.second.location
+                : s.nodes[static_cast<size_t>(ni)].pose_loc;
+            if (!r.seen) {
+                r.rot_min = r.rot_max = rot;
+                r.loc_min = r.loc_max = loc;
+                r.seen = true;
+            }
+            r.rot_min = {std::min(r.rot_min.x, rot.x),
+                         std::min(r.rot_min.y, rot.y),
+                         std::min(r.rot_min.z, rot.z)};
+            r.rot_max = {std::max(r.rot_max.x, rot.x),
+                         std::max(r.rot_max.y, rot.y),
+                         std::max(r.rot_max.z, rot.z)};
+            r.loc_min = {std::min(r.loc_min.x, loc.x),
+                         std::min(r.loc_min.y, loc.y),
+                         std::min(r.loc_min.z, loc.z)};
+            r.loc_max = {std::max(r.loc_max.x, loc.x),
+                         std::max(r.loc_max.y, loc.y),
+                         std::max(r.loc_max.z, loc.z)};
+            double mag = length(rot);
+            if (mag > r.max_rot_mag) {
+                r.max_rot_mag = mag;
+                r.worst_frame = f;
+            }
+            ++r.frames;
+        }
+    }
+    if (ranges.empty())
+        return fail("pose_range_report: clip '" + clip->name +
+                    "' drives no bones");
+    json rows = json::array();
+    int over = 0;
+    double worst = 0.0;
+    std::string worst_bone;
+    for (const auto& kv : ranges) {
+        const Range& r = kv.second;
+        bool is_over = r.max_rot_mag > limit;
+        over += is_over;
+        if (r.max_rot_mag > worst) {
+            worst = r.max_rot_mag;
+            worst_bone = kv.first;
+        }
+        rows.push_back({{"bone", kv.first},
+                        {"frames_driven", r.frames},
+                        {"rotation_min_deg", v3(r.rot_min)},
+                        {"rotation_max_deg", v3(r.rot_max)},
+                        {"rotation_range_deg", length(r.rot_max - r.rot_min)},
+                        {"max_rotation_magnitude_deg", r.max_rot_mag},
+                        {"worst_frame", r.worst_frame},
+                        {"location_range", length(r.loc_max - r.loc_min)},
+                        {"over_limit", is_over}});
+    }
+    int bones = static_cast<int>(bone_indices(s).size());
+    return ok({{"clip", clip->name},
+               {"bones_driven", static_cast<int>(ranges.size())},
+               {"bones_undriven", bones - static_cast<int>(ranges.size())},
+               {"limit_deg", limit},
+               {"over_limit", over},
+               {"worst_bone", worst_bone},
+               {"worst_rotation_magnitude_deg", worst},
+               {"rows", rows},
+               {"model", "sampled pose channels per integer frame; "
+                         "magnitude is Euler-component length (stated), "
+                         "limit is declared intent, not anatomy"}});
+}
+
+RigDomainResult control_rig_audit_op(const Scene& s, const json& op) {
+    double tol = num(op, "tolerance", 0.01);
+    if (!(tol > 0.0))
+        return fail("control_rig_audit: tolerance must be positive");
+    json rows = json::array(), orphans = json::array();
+    std::set<std::string> controlled;
+    int controls = 0, offset = 0;
+    double worst = 0.0;
+    std::string worst_control;
+    for (int i = 0; i < static_cast<int>(s.nodes.size()); ++i) {
+        const Node& n = s.nodes[static_cast<size_t>(i)];
+        if (n.name.rfind("CTRL_", 0) != 0) continue;
+        ++controls;
+        std::string bone_name = n.name.substr(5);
+        int bi = s.find_node(bone_name);
+        if (bi < 0 ||
+            s.nodes[static_cast<size_t>(bi)].type != NodeType::Bone) {
+            orphans.push_back({{"control", n.name}, {"bone", bone_name}});
+            rows.push_back({{"control", n.name}, {"bone", bone_name},
+                            {"orphan", true}});
+            continue;
+        }
+        controlled.insert(bone_name);
+        double dist = length(origin_of(s.world_matrix(i)) -
+                             origin_of(s.world_matrix(bi)));
+        double rot = rotation_delta_deg(s.world_matrix(i),
+                                        s.world_matrix(bi));
+        bool is_offset = dist > tol;
+        offset += is_offset;
+        if (dist > worst) { worst = dist; worst_control = n.name; }
+        rows.push_back({{"control", n.name}, {"bone", bone_name},
+                        {"orphan", false},
+                        {"offset_distance", dist},
+                        {"offset_rotation_deg", rot},
+                        {"offset", is_offset}});
+    }
+    json uncontrolled = json::array();
+    for (int i : bone_indices(s))
+        if (!controlled.count(s.nodes[static_cast<size_t>(i)].name))
+            uncontrolled.push_back(s.nodes[static_cast<size_t>(i)].name);
+    return ok({{"controls", controls},
+               {"orphan_controls", orphans},
+               {"orphan_count", static_cast<int>(orphans.size())},
+               {"offset_controls", offset},
+               {"tolerance", tol},
+               {"worst_offset", worst},
+               {"worst_control", worst_control},
+               {"bones_without_control", uncontrolled},
+               {"rows", rows},
+               {"healthy", orphans.empty()},
+               {"model", "CTRL_<bone> controls vs live bone world "
+                         "transforms; offset is measured, not judged — "
+                         "an IK target legitimately sits off its tip, "
+                         "an FK control off its bone is stale. Orphan = "
+                         "bone gone, always a defect"}});
+}
+
+RigDomainResult bone_stretch_repair_op(Scene& s, const json& op) {
+    double limit = num(op, "limit", 1.1);
+    if (!(limit >= 1.0))
+        return fail("bone_stretch_repair: limit must be >= 1");
+    std::string only = str(op, "target");
+    if (!only.empty() && s.find_node(only) < 0)
+        return fail("bone_stretch_repair: no node named '" + only + "'");
+    RigDomainResult before = bone_stretch_report_op(s, op);
+    json repaired = json::array();
+    for (int i : bone_indices(s)) {
+        if (!only.empty() &&
+            s.nodes[static_cast<size_t>(i)].name != only)
+            continue;
+        int child = first_bone_child(s, i);
+        if (child < 0) continue;
+        double rest = length(s.nodes[static_cast<size_t>(child)].translation);
+        if (rest < 1e-9) continue;
+        double live = length(origin_of(s.world_matrix(child)) -
+                             origin_of(s.world_matrix(i)));
+        if (live / rest <= limit) continue;
+        Vec3 old_loc = s.nodes[static_cast<size_t>(child)].pose_loc;
+        s.nodes[static_cast<size_t>(child)].pose_loc = {0, 0, 0};
+        double live_after = length(origin_of(s.world_matrix(child)) -
+                                   origin_of(s.world_matrix(i)));
+        repaired.push_back(
+            {{"bone", s.nodes[static_cast<size_t>(i)].name},
+             {"child", s.nodes[static_cast<size_t>(child)].name},
+             {"ratio_before", live / rest},
+             {"ratio_after", live_after / rest},
+             {"cleared_pose_loc", v3(old_loc)}});
+    }
+    RigDomainResult after = bone_stretch_report_op(s, op);
+    return ok({{"limit", limit},
+               {"repaired", repaired},
+               {"repaired_count", static_cast<int>(repaired.size())},
+               {"worst_ratio_before", before.data["worst_ratio"]},
+               {"worst_ratio_after", after.data["worst_ratio"]},
+               {"over_limit_before",
+                static_cast<int>(before.data["over_limit"].size())},
+               {"over_limit_after",
+                static_cast<int>(after.data["over_limit"].size())},
+               {"model", "over-limit segment: child pose_loc cleared to "
+                         "rest offset (the stretch source bone_stretch_"
+                         "report measures); non-unit ancestor scale can "
+                         "leave residual stretch, re-measured and named "
+                         "in over_limit_after"}});
+}
+
+RigDomainResult rig_round2_audit_op(const Scene& s, const json& op) {
+    json issues = json::array();
+    auto add = [&](const std::string& kind, int count) {
+        if (count > 0)
+            issues.push_back({{"issue", kind}, {"count", count}});
+    };
+    StackHealth stack = stack_health(s);
+    add("dangling_constraints", stack.dangling);
+    add("duplicate_constraints", stack.duplicates);
+    add("conflicting_full_weight", stack.conflicts);
+    add("bad_constraint_weight", stack.bad_weight);
+    RigDomainResult dep = constraint_dependency_audit_op(s, op);
+    if (dep.ok) {
+        add("self_constraints", dep.data["self_constraints"].get<int>());
+        add("feedback_constraints", dep.data["feedback"].get<int>());
+        add("mutual_constraint_pairs", dep.data["mutual_pairs"].get<int>());
+        add("dependency_cycles", dep.data["cycle_count"].get<int>());
+    }
+    RigDomainResult residual = constraint_residual_report_op(s, op);
+    if (residual.ok)
+        add("constraint_residual_over_tolerance",
+            residual.data["over_tolerance"].get<int>());
+    RigDomainResult influence = constraint_influence_report_op(s, op);
+    if (influence.ok)
+        add("inert_constraints", influence.data["inert"].get<int>());
+    BindHealth bind = bind_health(s, 1e-5);
+    add("stale_bind_joints", bind.stale);
+    add("bad_bind_joints", bind.bad_joint);
+    add("bind_array_mismatch_meshes",
+        bind.inv_bind_mismatch + bind.joint_pos_mismatch);
+    SymHealth sym = symmetry_health(s, 1.0);
+    add("asymmetric_pose_pairs", sym.asymmetric);
+    RigDomainResult hier = bone_hierarchy_report_op(s, op);
+    if (hier.ok) {
+        add("bone_parent_cycles", hier.data["parent_cycles"].get<int>());
+        add("duplicate_bone_names",
+            static_cast<int>(hier.data["duplicate_names"].size()));
+    }
+    RigDomainResult ctrl = control_rig_audit_op(s, op);
+    if (ctrl.ok)
+        add("orphan_controls", ctrl.data["orphan_count"].get<int>());
+    RigDomainResult stretch = bone_stretch_report_op(s, op);
+    if (stretch.ok)
+        add("bone_over_stretch",
+            static_cast<int>(stretch.data["over_limit"].size()));
+    double score = std::max(
+        0.0, 1.0 - 0.1 * std::min(10, static_cast<int>(issues.size())));
+    return ok({{"bones", static_cast<int>(bone_indices(s).size())},
+               {"constraints", stack.total},
+               {"issues", issues},
+               {"issue_count", static_cast<int>(issues.size())},
+               {"score", score},
+               {"healthy", issues.empty()},
+               {"model", "composed round-2 audit: stack + dependency + "
+                         "residual + influence + bind staleness + "
+                         "symmetry + hierarchy + controls + stretch; "
+                         "score is a stated heuristic, issues measured. "
+                         "Clip-dependent census/range excluded (no clip "
+                         "declared)"}});
 }
 
 }  // namespace kiln

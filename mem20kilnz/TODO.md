@@ -11450,3 +11450,135 @@ ignored because loft volume is unchanged by a lateral shift
   .venv symlink to mem20-venv for the live tools/list probe,
   removed after). Machine docs regenerated last (basis
   1196/1466).
+
+## v8 slice 5 — rigging round 2 (Dec 16, 2026)
+
+Audit-domain second pass. The v7 re-audit
+(`blender-gap-reaudit-v7.md`) left rigging & animation with 23
+strong+possible candidates, the largest remaining pool. Taken in
+order and inspected against the existing rig surface (v7 slice 5's
+17 instruments plus rig/control/constraint/IK/skin basics and the
+Family I rigi ops); deepen/verify, never duplicate.
+
+- [x] **Struck, with reasoning** (23 candidates): 
+  `constraint.objectsolver_set/clear_inverse` +
+  `constraint.childof_set/clear_inverse` — Kilnz constraints carry
+  name/type/target/source/weight only; there is no inverse/offset
+  state to set or clear, and adding a layout field to mirror a
+  Blender verb is rebranding. Territory built instead: residual,
+  influence, dependency, bake. `pose.armature_apply` — already
+  `pose_commit_rest` (v7); unmeasured remainder was inverse-bind
+  staleness, built as audit/repair. `pose.ik_add`/`pose.ik_clear` —
+  no IK constraint object exists to add/clear (`ik_two_bone` +
+  `control_rig`/`control_drive` are the surface); remainder built
+  as solver verification + control staleness. `pose.paths_calculate/
+  update/clear` — no stored motion-path state (paths are sampled on
+  demand by `bone_path_report/compare`); UI-state verbs struck,
+  remainder built as whole-rig census + pose ranges.
+  `constraint.stretchto_reset`/`constraint.limitdistance_reset` —
+  no stretch-to/limit-distance constraint types exist; reset verbs
+  struck, `bone_stretch_report` (v7) gained its repair.
+  `pose.constraints_clear/copy`, `constraint.copy/delete`,
+  `pose.paste`, `armature.collection_add/remove/remove_unused/
+  unassign_named/show_all` — clipboard/CRUD/collection verbs struck
+  in v7 slice 5, stay struck; measured territory underneath
+  (symmetry, hierarchy, axis, coverage) built instead.
+  `constraint.apply` — the one candidate whose territory was real
+  and unbuilt: bake-then-remove, built measured as
+  `constraint_bake_pass` (existing `constraint_apply` evaluates but
+  keeps the stack).
+- [x] **16 own-design ops** in `engine/src/scene/rigdomain.{hpp,cpp}`
+  (extended, no new file), dispatch + DSL verbs + MCP
+  (`kilnz_motion` description, MOTION_OPS 113 → 129, no new MCP
+  tool) + RPC.md rows + machine docs regenerated (basis
+  1212/1482) + usage workflow `v8-slice5-rigging2` (+28 steps).
+  1466 → **1482 ops**, AI-only 1196 → **1212**, V1 no-verb stays
+  **42**. Opset `1:1482:fnv1a:a9528f4cc7c74ba3`
+  (engine-measured). Read-only (12): `constraint_residual_report`
+  (real evaluator on a scene copy; driven-channel error
+  before/after — point position, orient rotation/180, parent both,
+  aim child-direction angle; partial weights and later source moves
+  leave measured residual), `constraint_dependency_audit`
+  (self/feedback-descendant/mutual/cycle paths named;
+  ancestor-source counted, not judged),
+  `constraint_influence_report` (each constraint alone on a copy;
+  inert named zero_weight vs already_satisfied; 512 cap),
+  `rest_bind_audit` (inv_bind vs inverse(rest), palette
+  rest*inv_bind vs identity, joint_positions vs rest origins),
+  `ik_solve_verify` (real `ik_two_bone` on a copy; tip error,
+  segment preservation, bend before/after), `bone_axis_report`
+  (child direction vs nearest signed axis + rest rotation delta vs
+  parent + non-unit scale), `pose_symmetry_report` (.L/.R and
+  _L/_R pairs, mirror convention stated), `bone_hierarchy_report`
+  (roots/depth histogram/longest chain/branching, parent cycles,
+  duplicate names), `bone_motion_census` (every bone sampled over
+  a clip; still/moving, total path, stated energy proxy; 200k
+  bone-frame cap), `pose_range_report` (per-bone sampled pose
+  ranges vs declared limit), `control_rig_audit` (orphan CTRL_
+  named; offset measured, not judged — IK targets may sit off
+  their tip), `rig_round2_audit` (composed issues + stated score).
+  Mutating (4): `constraint_bake_pass` (evaluate onto pose, remove
+  baked, keep+named unapplied; bake move/removal drift measured),
+  `rest_bind_repair` (inv_bind/joint_positions recomputed, arrays
+  resized, bad joints named unrepaired), `pose_symmetry_repair`
+  (declared left/right/average source mirrored; asymmetry
+  re-measured), `bone_stretch_repair` (clear child pose_loc on
+  over-limit segments; before/after ratios).
+- [x] **Acceptance** (`tests/test_v8_rigging2.py`, 9 tests):
+  point constraint Head→T error 0.5001 → 0.0 after simulated
+  evaluation, scene unposed after the read-only report; weight-0
+  Chest constraint leaves its full 0.5883 residual and is measured
+  inert (zero_weight); bake removes C_Head_point, pose stays,
+  removal drift 0.0, bake move 0.5001. Planted feedback
+  (Chest←Hand.L) + mutual Head↔Neck: dependency audit names
+  feedback, mutual pair and cycle path. Bind: palette deviation
+  ~0 but `joint_positions` empty after `bind_mesh` — measured
+  mismatch, repair fills; rest root moved +0.1 after bind: 19/19
+  joints stale, max inv-bind deviation 0.1, repair stale 19 → 0,
+  palette deviation <1e-5. IK verify Foot.L→(0.1,0.3,0.1):
+  solved, tip error 1.4e-7, segment deviation 0.0, bend
+  8.97° → 76.07°, scene unposed; far target reachable=false,
+  tip error 7.32. Axis: 14 measured, worst alignment 8.97°
+  (LowerLeg.L, Foot offset), 0 misaligned at 30°. Hierarchy:
+  19 bones, 1 root (Hips), max depth 6, 5 leaves, branching 3.
+  Symmetry: 7 pairs, planted Forearm.L 40° → asymmetric 1,
+  repair-from-left → 0, worst delta <1e-5. Census (Hips +0.2 over
+  11 frames): 19 moving, 0 still, total path 3.8, energy proxy
+  4.378. Pose range: Head 60° vs declared 45° limit named
+  over-limit at frame 11. Control audit: planted CTRL_Ghost
+  orphan named. Stretch: planted ratio >1.1 repaired to
+  over-limit 0. Clean biped round-2 audit healthy, score 1.0.
+  Refusals by name: tolerances/limits out of range, unknown
+  constraint/clip/target, IK verify without declared point or
+  without a chain, symmetry source sideways.
+- [x] **Limits (truthful):** no new scene state and no layout
+  change — simulations run on scene copies (constraint influence
+  copies per constraint, capped at 512; census capped at 200,000
+  bone-frames; clip sampling capped at the existing 10,000-frame
+  span). Residual/influence inherit the evaluator's order and
+  Euler-linear weight blending, stated in model strings. Symmetry
+  covers .L/.R and _L/_R suffix pairs only, Euler-component delta
+  under the stated mirror convention — a rig with different naming
+  or roll conventions reports unpaired/asymmetric, never guessed.
+  Pose-range limit is declared intent, not anatomy; motion energy
+  is a stated proxy (sum of squared mean speeds), not physics.
+  Control offset is measured, not judged. Stretch repair clears
+  pose_loc only; non-unit ancestor scale can leave residual
+  stretch, re-measured in over_limit_after. Bake removes the
+  constraint permanently — later `set_frame` no longer re-drives
+  baked bones, stated. Round-2 audit excludes clip-dependent
+  census/range (no clip declared) and its score is a stated
+  heuristic over measured issues. Incremental deploy, no clean
+  rebuild needed.
+- [x] **Gates (Dec 16, 2026):** build 0 warnings
+  (fresh-worktree full build, then incremental rigdomain/ops/agent/
+  rpc rebuild warning-free; no Scene/layout header change, no clean
+  rebuild), op sync green at 1482 (DSL verbs 1475, advisory no-verb
+  42), vision gates green (V1 no-verb 42), doc sync green
+  (1212/1482), P16 PASS 8/8, usage 638 steps 0 failures, full
+  pytest 1879 passed + 8 skipped. Surface: no new MCP tool
+  (`kilnz_motion` description + MOTION_OPS extended to 129),
+  surface_manifest --write 602/147 unchanged, --check-docs OK,
+  docs/05 + tools.json regenerated (needed .venv symlink to
+  mem20-venv for the live tools/list probe, removed after).
+  Machine docs regenerated last (basis 1212/1482).

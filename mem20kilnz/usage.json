@@ -6165,6 +6165,246 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "v8-slice5-rigging2",
+   "goal": "Rigging round 2: constraint residual/influence/dependency/bake, symmetry repair, IK verification, rest-bind audit/repair, control audit, motion census, pose ranges, stretch repair, composed audit",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "rig",
+      "kind": "biped"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "T",
+      "size": [
+       0.1,
+       0.1,
+       0.1
+      ],
+      "translation": [
+       0,
+       1.6,
+       0.5
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "constraint_add",
+      "type": "point",
+      "target": "Head",
+      "source": "T",
+      "weight": 1.0
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "constraint_residual_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "constraint_influence_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "constraint_dependency_audit"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "constraint_bake_pass",
+      "constraint": "C_Head_point"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "bone_hierarchy_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "bone_axis_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "pose",
+      "target": "Forearm.L",
+      "rotation": [
+       0,
+       0,
+       40
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "pose_symmetry_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "pose_symmetry_repair",
+      "source": "left"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "ik_solve_verify",
+      "target": "Foot.L",
+      "at": [
+       0.1,
+       0.3,
+       0.1
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "M",
+      "size": [
+       0.1,
+       0.1,
+       0.1
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "bind",
+      "target": "M"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "rest_bind_audit"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "rest_bind_repair"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "control_rig",
+      "mode": "ik"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "control_rig_audit"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "clip_create",
+      "name": "wave",
+      "fps": 24
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "key",
+      "target": "Hips",
+      "frame": 1,
+      "translation": [
+       0,
+       0,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "key",
+      "target": "Hips",
+      "frame": 11,
+      "translation": [
+       0,
+       0.2,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "bone_motion_census",
+      "clip": "wave"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "pose_range_report",
+      "clip": "wave",
+      "limit_deg": 45
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "pose",
+      "target": "LowerLeg.L",
+      "translation": [
+       0,
+       -0.3,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "bone_stretch_repair",
+      "limit": 1.1
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "rig_round2_audit"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

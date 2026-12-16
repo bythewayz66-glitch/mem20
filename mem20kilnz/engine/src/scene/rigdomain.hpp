@@ -70,4 +70,23 @@ RigDomainResult bone_stretch_report_op(const Scene& s, const nlohmann::json& op)
 RigDomainResult rig_domain_audit_op(const Scene& s, const nlohmann::json& op);
 RigDomainResult rig_domain_repair_pass_op(Scene& s, const nlohmann::json& op);
 
+// v8 slice 5 — rigging round 2 (see rigdomain.cpp for candidate
+// inspection and struck list). Read-only first, then mutating.
+RigDomainResult constraint_residual_report_op(const Scene& s, const nlohmann::json& op);
+RigDomainResult constraint_dependency_audit_op(const Scene& s, const nlohmann::json& op);
+RigDomainResult constraint_influence_report_op(const Scene& s, const nlohmann::json& op);
+RigDomainResult rest_bind_audit_op(const Scene& s, const nlohmann::json& op);
+RigDomainResult ik_solve_verify_op(const Scene& s, const nlohmann::json& op);
+RigDomainResult bone_axis_report_op(const Scene& s, const nlohmann::json& op);
+RigDomainResult pose_symmetry_report_op(const Scene& s, const nlohmann::json& op);
+RigDomainResult bone_hierarchy_report_op(const Scene& s, const nlohmann::json& op);
+RigDomainResult bone_motion_census_op(const Scene& s, const nlohmann::json& op);
+RigDomainResult pose_range_report_op(const Scene& s, const nlohmann::json& op);
+RigDomainResult control_rig_audit_op(const Scene& s, const nlohmann::json& op);
+RigDomainResult rig_round2_audit_op(const Scene& s, const nlohmann::json& op);
+RigDomainResult constraint_bake_pass_op(Scene& s, const nlohmann::json& op);
+RigDomainResult rest_bind_repair_op(Scene& s, const nlohmann::json& op);
+RigDomainResult pose_symmetry_repair_op(Scene& s, const nlohmann::json& op);
+RigDomainResult bone_stretch_repair_op(Scene& s, const nlohmann::json& op);
+
 }  // namespace kiln

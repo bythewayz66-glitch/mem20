@@ -1893,6 +1893,29 @@ node, existing clip without overwrite). No new scene state.
 | `rig_domain_audit` | `` | `{"op":"rig_domain_audit"}` — composed stack+chains+stretch+coverage+calibration issues+score. Read-only. |
 | `rig_domain_repair_pass` | `` | `{"op":"rig_domain_repair_pass"}` — mechanically-safe repairs only; remaining issues named. Mutating. |
 
+**Rigging round 2 (v8 slice 5, agent-native)**
+
+16 own-design ops (1466 → 1482), second pass over the re-audit's rigging domain (23 strong+possible left, largest pool): the v7 instruments deepened, not duplicated. Inverse-correction, IK add/clear, motion-path state, stretch/limit reset and copy/paste/clear/collection CRUD candidates name state Kilnz does not carry or verbs already struck — recorded in TODO.md; the measurable territory is constraint residual/influence/dependency/bake, inverse-bind staleness, empirical IK verification, axis/hierarchy/symmetry measurement, whole-rig motion census and pose ranges, control staleness, stretch repair, composed audit. Simulations run on scene copies; no new scene state.
+
+| op | arguments | example |
+|---|---|---|
+| `constraint_residual_report` | `constraint, tolerance` | `{"op":"constraint_residual_report"}` — measured driven-channel error before/after the real evaluator on a scene copy; partial weights/later source moves leave residual, named. Read-only. |
+| `constraint_dependency_audit` | `` | `{"op":"constraint_dependency_audit"}` — self/feedback (source descendant)/mutual/cycle constraint dependencies named; ancestor sources counted, not judged. Read-only. |
+| `constraint_influence_report` | `epsilon` | `{"op":"constraint_influence_report"}` — each constraint applied alone on a copy; origin+rotation influence measured, inert (zero-weight/already-satisfied) named. Read-only. |
+| `rest_bind_audit` | `tolerance` | `{"op":"rest_bind_audit"}` — stored inv_bind vs inverse(rest), palette rest*inv_bind vs identity, joint_positions vs rest origins; stale joints named. Read-only. |
+| `ik_solve_verify` | `target, at` | `{"op":"ik_solve_verify"}` — real two-bone IK solver on a scene copy: tip error, segment-length preservation, bend before/after; scene untouched. Read-only. |
+| `bone_axis_report` | `threshold_deg` | `{"op":"bone_axis_report"}` — child-offset direction vs nearest signed local axis (roll convention), rest rotation delta vs parent, non-unit scale named. Read-only. |
+| `pose_symmetry_report` | `tolerance_deg` | `{"op":"pose_symmetry_report"}` — .L/.R pose asymmetry under the mirror convention (rotation x,-y,-z; location -x,y,z); unpaired named. Read-only. |
+| `bone_hierarchy_report` | `` | `{"op":"bone_hierarchy_report"}` — bone tree roots/depth histogram/longest chain/branching/leaves, parent cycles and duplicate names. Read-only. |
+| `bone_motion_census` | `clip, still_threshold` | `{"op":"bone_motion_census"}` — every bone sampled over a clip: path length, mean/max speed, still bones, total path, stated energy proxy. Read-only. |
+| `pose_range_report` | `clip, limit_deg` | `{"op":"pose_range_report"}` — per-bone sampled pose rotation/location ranges, worst magnitude and frame vs declared limit. Read-only. |
+| `control_rig_audit` | `tolerance` | `{"op":"control_rig_audit"}` — CTRL_<bone> orphan controls named; offset distance/rotation vs live bone measured (IK offset may be intentional). Read-only. |
+| `rig_round2_audit` | `` | `{"op":"rig_round2_audit"}` — composed stack+dependency+residual+influence+bind+symmetry+hierarchy+controls+stretch issues+score. Read-only. |
+| `constraint_bake_pass` | `constraint` | `{"op":"constraint_bake_pass"}` — evaluate constraints onto pose then remove them; bake move and removal drift measured, unapplied kept+named. Mutating. |
+| `rest_bind_repair` | `tolerance` | `{"op":"rest_bind_repair"}` — inv_bind := inverse(rest), joint_positions := rest origins, arrays resized; stale/deviation before/after. Mutating. |
+| `pose_symmetry_repair` | `source, tolerance_deg` | `{"op":"pose_symmetry_repair"}` — mirror declared source side (left/right/average) onto .L/.R pairs; asymmetry re-measured after. Mutating. |
+| `bone_stretch_repair` | `limit, target` | `{"op":"bone_stretch_repair"}` — clear child pose_loc on over-limit segments; worst ratio/over-limit count before/after. Mutating. |
+
 **Physics & simulation caches domain (v7 slice 6, agent-native)**
 
 16 own-design ops (1295 → 1311), second audit-domain slice: the Blender gap audit's physics & simulation caches domain filled with native instruments, not Blender's tools. Hash-chained caches over the real solvers (debris piece origins, water heightfield, cloth vertices; FNV-1a over 1e-6-quantized values), source-fingerprint staleness, integrity/replay verification, frame diffing, memory budget, truncate-or-rebake repair; mass properties measured from the real mesh; momentum/energy with stated models. Scene layout changed (sim_caches).

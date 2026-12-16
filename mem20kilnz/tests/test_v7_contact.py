@@ -45,7 +45,7 @@ def _wall(kiln, name="Wall", material="stone", seed=7):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1466
+    assert kiln.ping()["ops"] == 1482
     names = kiln.op_names()
     assert "debris_contact_report" in names
     assert "debris_contact_resolve" in names

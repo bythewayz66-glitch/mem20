@@ -6,6 +6,7 @@
 #include "water.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <map>
@@ -1137,6 +1138,866 @@ SimCacheResult physics_domain_repair_pass_op(Scene& s,
                {"actions", actions},
                {"remaining_issues", after},
                {"healthy", after.empty()}});
+}
+
+
+// ---- v8 slice 9: physics/caches round 2 ------------------------------
+// Deepens v7 slice 6. Bake/free/add/remove/toggle verbs stay struck;
+// the territory measured here is bake completeness, storage cost,
+// solver determinism on copies, temporal behaviour, fluid stage
+// state, dynamic-paint layer health, rigid-body cache -> keyframes,
+// and a composed round-2 audit with an invalidation plan.
+
+namespace {
+
+double median_of(std::vector<double> v) {
+    if (v.empty()) return 0;
+    std::sort(v.begin(), v.end());
+    size_t n = v.size();
+    return n % 2 ? v[n / 2] : 0.5 * (v[n / 2 - 1] + v[n / 2]);
+}
+
+struct TemporalStats {
+    int intervals = 0;
+    double max_rms = 0, mean_rms = 0, max_abs = 0;
+    int max_jump_frame = -1;
+    double energy_slope = 0;
+    int settled_from = -1;
+    int mean_sign_flips = 0;
+};
+
+TemporalStats temporal_stats(const SimCache& c, double tol) {
+    TemporalStats t;
+    std::vector<double> rms_list;
+    double prev_mean_delta = 0;
+    bool have_prev_mean = false;
+    for (size_t i = 1; i < c.frames.size(); ++i) {
+        const auto& a = c.frames[i - 1];
+        const auto& b = c.frames[i];
+        size_t n = std::min(a.values.size(), b.values.size());
+        double sumsq = 0, sum = 0, mx = 0;
+        for (size_t k = 0; k < n; ++k) {
+            double d = b.values[k] - a.values[k];
+            sumsq += d * d;
+            sum += d;
+            mx = std::max(mx, std::fabs(d));
+        }
+        double rms = n ? std::sqrt(sumsq / static_cast<double>(n)) : 0;
+        rms_list.push_back(rms);
+        t.max_abs = std::max(t.max_abs, mx);
+        if (rms > t.max_rms) {
+            t.max_rms = rms;
+            t.max_jump_frame = static_cast<int>(i);
+        }
+        double mean_delta = n ? sum / static_cast<double>(n) : 0;
+        if (have_prev_mean && prev_mean_delta != 0 && mean_delta != 0 &&
+            ((prev_mean_delta < 0) != (mean_delta < 0)))
+            ++t.mean_sign_flips;
+        prev_mean_delta = mean_delta;
+        have_prev_mean = true;
+    }
+    t.intervals = static_cast<int>(rms_list.size());
+    if (!rms_list.empty()) {
+        double s = 0;
+        for (double r : rms_list) s += r;
+        t.mean_rms = s / static_cast<double>(rms_list.size());
+        // First frame from which every later interval is within tol.
+        int from = static_cast<int>(c.frames.size()) - 1;
+        for (int i = static_cast<int>(rms_list.size()) - 1; i >= 0; --i) {
+            if (rms_list[static_cast<size_t>(i)] <= tol)
+                from = i;
+            else
+                break;
+        }
+        if (rms_list.back() <= tol) t.settled_from = from;
+    }
+    // Least-squares energy slope vs t (measured, stated model).
+    if (c.frames.size() >= 2) {
+        double mt = 0, me = 0;
+        for (const auto& f : c.frames) { mt += f.t; me += f.energy; }
+        mt /= static_cast<double>(c.frames.size());
+        me /= static_cast<double>(c.frames.size());
+        double num_s = 0, den = 0;
+        for (const auto& f : c.frames) {
+            num_s += (f.t - mt) * (f.energy - me);
+            den += (f.t - mt) * (f.t - mt);
+        }
+        t.energy_slope = den > 0 ? num_s / den : 0;
+    }
+    return t;
+}
+
+}  // namespace
+
+SimCacheResult sim_cache_coverage_report_op(const Scene& s,
+                                            const nlohmann::json& op) {
+    std::string err;
+    const SimCache* c =
+        resolve_cache(s, op, "sim_cache_coverage_report", err);
+    if (!c) return fail(err);
+    double expected = num(op, "expected_frames",
+                          static_cast<double>(c->frames.size()));
+    if (!(expected >= 1) || expected > 100000)
+        return fail("sim_cache_coverage_report: expected_frames must "
+                    "be in [1, 100000]");
+    std::vector<double> intervals;
+    int non_increasing = 0;
+    for (size_t i = 1; i < c->frames.size(); ++i) {
+        double d = c->frames[i].t - c->frames[i - 1].t;
+        intervals.push_back(d);
+        if (!(d > 0)) ++non_increasing;
+    }
+    double med = median_of(intervals);
+    double step = c->dt > 0 ? c->dt : med;
+    json gaps = json::array();
+    long missing = 0;
+    if (step > 0) {
+        for (size_t i = 0; i < intervals.size(); ++i) {
+            if (intervals[i] > 1.5 * step) {
+                long miss = std::lround(intervals[i] / step) - 1;
+                if (miss < 1) miss = 1;
+                missing += miss;
+                gaps.push_back({{"after_frame", static_cast<int>(i)},
+                                {"interval", intervals[i]},
+                                {"missing_frames_estimate", miss}});
+            }
+        }
+    }
+    double span = c->frames.size() >= 2
+                      ? c->frames.back().t - c->frames.front().t
+                      : 0;
+    double expected_duration = num(op, "expected_duration", -1);
+    json d = {{"cache", c->name},
+              {"frames", static_cast<int>(c->frames.size())},
+              {"expected_frames", expected},
+              {"coverage_fraction",
+               static_cast<double>(c->frames.size()) / expected},
+              {"complete",
+               static_cast<double>(c->frames.size()) >= expected &&
+                   gaps.empty() && non_increasing == 0},
+              {"span_seconds", span},
+              {"declared_dt", c->dt},
+              {"median_interval", med},
+              {"non_increasing_intervals", non_increasing},
+              {"gap_count", static_cast<int>(gaps.size())},
+              {"gaps", gaps},
+              {"missing_frames_estimate", missing},
+              {"model",
+               "gap = interval > 1.5x declared dt (or median "
+               "interval when dt is 0); missing estimate rounds "
+               "interval/step, stated"}};
+    if (expected_duration > 0)
+        d["duration_coverage_fraction"] = span / expected_duration;
+    else
+        d["duration_coverage_fraction"] = nullptr;
+    return ok(d);
+}
+
+SimCacheResult sim_cache_storage_estimate_op(const Scene& s,
+                                             const nlohmann::json& op) {
+    std::string err;
+    const SimCache* c =
+        resolve_cache(s, op, "sim_cache_storage_estimate", err);
+    if (!c) return fail(err);
+    double target = num(op, "target_frames",
+                        static_cast<double>(c->frames.size()));
+    if (!(target >= 1) || target > 100000)
+        return fail("sim_cache_storage_estimate: target_frames must "
+                    "be in [1, 100000]");
+    size_t bytes_now = cache_bytes(*c);
+    size_t values_per_frame =
+        c->frames.empty() ? 0 : c->frames[0].values.size();
+    double bytes_per_frame =
+        c->frames.empty()
+            ? 0
+            : static_cast<double>(bytes_now) /
+                  static_cast<double>(c->frames.size());
+    // Measured compressibility over a capped scan (stated cap).
+    const size_t kScanCap = 2000000;
+    size_t scanned = 0, zeros = 0, delta_total = 0, delta_zero = 0;
+    std::map<int64_t, size_t> unique;
+    bool capped = false;
+    for (size_t i = 0; i < c->frames.size() && !capped; ++i) {
+        const auto& f = c->frames[i];
+        for (size_t k = 0; k < f.values.size(); ++k) {
+            if (scanned >= kScanCap) { capped = true; break; }
+            ++scanned;
+            double v = f.values[k];
+            if (v == 0) ++zeros;
+            if (std::isfinite(v))
+                unique[static_cast<int64_t>(std::llround(v * 1e6))]++;
+            if (i > 0 && k < c->frames[i - 1].values.size()) {
+                ++delta_total;
+                if (std::llround(v * 1e6) ==
+                    std::llround(c->frames[i - 1].values[k] * 1e6))
+                    ++delta_zero;
+            }
+        }
+    }
+    double delta_zero_fraction =
+        delta_total ? static_cast<double>(delta_zero) /
+                          static_cast<double>(delta_total)
+                    : 0;
+    // Stated delta-bitmap estimate: 1 bit per delta + 8 bytes per
+    // non-zero delta, first frame stored raw.
+    double raw_frame = static_cast<double>(values_per_frame) * 8.0;
+    double est_per_frame =
+        raw_frame * (1.0 - delta_zero_fraction) +
+        static_cast<double>(values_per_frame) / 8.0;
+    double projected = bytes_per_frame * target;
+    double projected_delta =
+        raw_frame + est_per_frame * std::max(0.0, target - 1);
+    return ok({{"cache", c->name},
+               {"frames", static_cast<int>(c->frames.size())},
+               {"values_per_frame", static_cast<int64_t>(values_per_frame)},
+               {"bytes_now", static_cast<int64_t>(bytes_now)},
+               {"bytes_per_frame", bytes_per_frame},
+               {"target_frames", target},
+               {"projected_bytes", projected},
+               {"projected_delta_bitmap_bytes_estimate", projected_delta},
+               {"zero_fraction",
+                scanned ? static_cast<double>(zeros) /
+                              static_cast<double>(scanned)
+                        : 0.0},
+               {"delta_zero_fraction", delta_zero_fraction},
+               {"unique_quantized_values",
+                static_cast<int64_t>(unique.size())},
+               {"values_scanned", static_cast<int64_t>(scanned)},
+               {"scan_capped", capped},
+               {"model",
+                "bytes_now measured from stored frames; projection "
+                "scales measured bytes/frame; delta estimate is a "
+                "stated model (1 bit/delta + 8B/non-zero delta at "
+                "1e-6 quantization), not a codec run"}});
+}
+
+SimCacheResult sim_cache_determinism_report_op(const Scene& s,
+                                               const nlohmann::json& op) {
+    std::string kind = str(op, "kind");
+    std::string source = str(op, "source");
+    if (source.empty()) source = str(op, "body");
+    int frames = static_cast<int>(num(op, "frames", 0));
+    double dt = num(op, "dt", 0);
+    if (kind.empty() || source.empty()) {
+        std::string err;
+        const SimCache* c =
+            resolve_cache(s, op, "sim_cache_determinism_report", err);
+        if (!c) return fail(err);
+        kind = c->kind;
+        source = c->source;
+        if (frames <= 0)
+            frames = std::min<int>(static_cast<int>(c->frames.size()), 8);
+        if (dt <= 0) dt = c->dt;
+    }
+    if (frames <= 0) frames = kind == "water" ? 8 : 2;
+    if (dt <= 0) dt = 1.0 / 30.0;
+    bool found_before = false;
+    uint64_t fp_before =
+        source_fingerprint(s, kind, source, found_before);
+    // Two independent scene copies baked from the same live state;
+    // the real scene is never stepped.
+    Scene a = s, b = s;
+    SimCacheResult ra = bake_into(a, kind, source, "__determinism_a",
+                                  frames, dt);
+    if (!ra.ok) return fail("sim_cache_determinism_report: " + ra.message);
+    SimCacheResult rb = bake_into(b, kind, source, "__determinism_b",
+                                  frames, dt);
+    if (!rb.ok) return fail("sim_cache_determinism_report: " + rb.message);
+    const SimCache* ca = find_cache(a, "__determinism_a");
+    const SimCache* cb = find_cache(b, "__determinism_b");
+    int hash_matches = 0, first_mismatch = -1;
+    double max_diff = 0;
+    size_t n = std::min(ca->frames.size(), cb->frames.size());
+    for (size_t i = 0; i < n; ++i) {
+        if (ca->frames[i].hash == cb->frames[i].hash)
+            ++hash_matches;
+        else if (first_mismatch < 0)
+            first_mismatch = static_cast<int>(i);
+        size_t m = std::min(ca->frames[i].values.size(),
+                            cb->frames[i].values.size());
+        for (size_t k = 0; k < m; ++k)
+            max_diff = std::max(
+                max_diff,
+                std::fabs(ca->frames[i].values[k] - cb->frames[i].values[k]));
+    }
+    bool found_after = false;
+    uint64_t fp_after = source_fingerprint(s, kind, source, found_after);
+    return ok({{"kind", kind},
+               {"source", source},
+               {"frames_baked_each", static_cast<int>(n)},
+               {"dt", dt},
+               {"hash_matches", hash_matches},
+               {"first_mismatch_frame", first_mismatch},
+               {"max_value_diff", max_diff},
+               {"deterministic",
+                first_mismatch < 0 &&
+                    ca->frames.size() == cb->frames.size()},
+               {"scene_untouched",
+                found_before == found_after && fp_before == fp_after},
+               {"model",
+                "same live state baked twice on independent scene "
+                "copies; frame hash-chain identity is the verdict; "
+                "real scene not stepped"}});
+}
+
+SimCacheResult sim_cache_temporal_report_op(const Scene& s,
+                                            const nlohmann::json& op) {
+    std::string err;
+    const SimCache* c =
+        resolve_cache(s, op, "sim_cache_temporal_report", err);
+    if (!c) return fail(err);
+    double tol = num(op, "settle_tolerance", 1e-6);
+    if (!(tol > 0) || tol > 1)
+        return fail("sim_cache_temporal_report: settle_tolerance "
+                    "must be in (0, 1]");
+    TemporalStats t = temporal_stats(*c, tol);
+    json d = {{"cache", c->name},
+              {"frames", static_cast<int>(c->frames.size())},
+              {"intervals", t.intervals},
+              {"interval_rms_mean", t.mean_rms},
+              {"interval_rms_max", t.max_rms},
+              {"interval_max_abs", t.max_abs},
+              {"max_jump_frame", t.max_jump_frame},
+              {"energy_first", c->frames.empty() ? 0.0 : c->frames.front().energy},
+              {"energy_last", c->frames.empty() ? 0.0 : c->frames.back().energy},
+              {"energy_slope_per_second", t.energy_slope},
+              {"mean_delta_sign_flips", t.mean_sign_flips},
+              {"settle_tolerance", tol},
+              {"settled_from_frame", t.settled_from},
+              {"model",
+               "per-interval RMS/max over flattened state; energy "
+               "slope is least-squares vs t; settled = every later "
+               "interval RMS within declared tolerance"}};
+    if (!c->frames.empty() && c->frames.front().has_momentum &&
+        c->frames.back().has_momentum) {
+        double dx = c->frames.back().momentum[0] - c->frames.front().momentum[0];
+        double dy = c->frames.back().momentum[1] - c->frames.front().momentum[1];
+        double dz = c->frames.back().momentum[2] - c->frames.front().momentum[2];
+        d["momentum_drift"] = std::sqrt(dx * dx + dy * dy + dz * dz);
+    } else {
+        d["momentum_drift"] = nullptr;
+    }
+    return ok(d);
+}
+
+SimCacheResult fluid_stage_audit_op(const Scene& s,
+                                    const nlohmann::json& op) {
+    std::string want = str(op, "water");
+    if (want.empty()) want = str(op, "body");
+    if (want.empty()) want = str(op, "name");
+    json bodies = json::array();
+    json issues = json::array();
+    for (const auto& b : s.water_bodies) {
+        if (!want.empty() && b.name != want) continue;
+        bool sim_started = !b.sim_h.empty();
+        double roughness = 0, grad = 0, max_abs_h = 0;
+        if (sim_started) {
+            double sumsq = 0, gsq = 0;
+            size_t gcells = 0;
+            for (int z = 0; z < b.sim_nz; ++z)
+                for (int x = 0; x < b.sim_nx; ++x) {
+                    size_t i = static_cast<size_t>(z * b.sim_nx + x);
+                    if (i >= b.sim_h.size()) continue;
+                    double h = b.sim_h[i];
+                    sumsq += h * h;
+                    max_abs_h = std::max(max_abs_h, std::fabs(h));
+                    if (x + 1 < b.sim_nx && i + 1 < b.sim_h.size()) {
+                        double d = b.sim_h[i + 1] - h;
+                        gsq += d * d;
+                        ++gcells;
+                    }
+                    if (z + 1 < b.sim_nz &&
+                        i + static_cast<size_t>(b.sim_nx) < b.sim_h.size()) {
+                        double d = b.sim_h[i + static_cast<size_t>(b.sim_nx)] - h;
+                        gsq += d * d;
+                        ++gcells;
+                    }
+                }
+            roughness = std::sqrt(sumsq / static_cast<double>(b.sim_h.size()));
+            grad = gcells ? std::sqrt(gsq / static_cast<double>(gcells)) : 0;
+        }
+        int surface_present = 0;
+        for (const auto& n : b.surface_nodes)
+            if (s.find_node(n) >= 0) ++surface_present;
+        int caches = 0, fresh = 0, stale = 0;
+        for (const auto& c : s.sim_caches) {
+            if (c.kind != "water" || c.source != b.name) continue;
+            ++caches;
+            bool found = false;
+            uint64_t now = source_fingerprint(s, c.kind, c.source, found);
+            if (found && now == c.source_fingerprint) ++fresh;
+            else ++stale;
+        }
+        double volume_drift = 0;
+        if (sim_started) {
+            double sum = 0;
+            for (double v : b.sim_h) sum += v;
+            volume_drift = std::fabs(sum - b.sim_ref_sum);
+        }
+        auto issue = [&](const char* what) {
+            issues.push_back({{"body", b.name}, {"issue", what}});
+        };
+        if (!sim_started) issue("fluid_data_not_started");
+        if (!b.generated || surface_present == 0)
+            issue("fluid_mesh_missing");
+        if (caches == 0) issue("fluid_cache_missing");
+        if (stale > 0) issue("fluid_cache_stale");
+        if (volume_drift > 1e-6 * std::max(1.0, std::fabs(b.sim_ref_sum)))
+            issue("fluid_volume_drift");
+        bodies.push_back(
+            {{"body", b.name},
+             {"kind", b.kind},
+             {"data_stage",
+              {{"sim_started", sim_started},
+               {"grid", {b.sim_nx, b.sim_nz}},
+               {"cells", static_cast<int64_t>(b.sim_h.size())},
+               {"steps", static_cast<int64_t>(b.sim_steps)},
+               {"sim_time", b.sim_time},
+               {"volume_drift", volume_drift}}},
+             {"mesh_stage",
+              {{"generated", b.generated},
+               {"surface_nodes_declared",
+                static_cast<int>(b.surface_nodes.size())},
+               {"surface_nodes_present", surface_present}}},
+             {"guides_stage",
+              {{"state", "absent"},
+               {"note",
+                "Kilnz keeps no fluid guide state; declared "
+                "forcing is splashes/ripples, counted"},
+               {"splashes", static_cast<int>(b.splashes.size())},
+               {"ripples", static_cast<int>(b.ripples.size())}}},
+             {"noise_stage",
+              {{"height_rms", roughness},
+               {"gradient_rms", grad},
+               {"max_abs_height", max_abs_h},
+               {"model",
+                "measured heightfield roughness/gradient RMS; "
+                "stated proxy, not an FFT noise bake"}}},
+             {"cache_stage",
+              {{"caches", caches}, {"fresh", fresh}, {"stale", stale}}}});
+    }
+    if (!want.empty() && bodies.empty())
+        return fail("fluid_stage_audit: unknown water body '" + want + "'");
+    return ok({{"bodies", bodies},
+               {"body_count", static_cast<int>(bodies.size())},
+               {"issues", issues},
+               {"issue_count", static_cast<int>(issues.size())},
+               {"healthy", issues.empty() && !bodies.empty()}});
+}
+
+SimCacheResult dynamic_paint_audit_op(const Scene& s,
+                                      const nlohmann::json& op) {
+    std::string target = str(op, "target");
+    if (target.empty()) target = str(op, "name");
+    std::string layer = str(op, "layer");
+    if (layer.empty()) layer = str(op, "attribute");
+    double grad_threshold = num(op, "gradient_threshold", 0.5);
+    if (!(grad_threshold > 0) || grad_threshold > 10)
+        return fail("dynamic_paint_audit: gradient_threshold must "
+                    "be in (0, 10]");
+    int ni = -1;
+    if (!target.empty()) {
+        ni = s.find_node(target);
+        if (ni < 0)
+            return fail("dynamic_paint_audit: unknown node '" + target + "'");
+    } else {
+        for (size_t i = 0; i < s.nodes.size(); ++i)
+            if (s.nodes[i].mesh >= 0 &&
+                s.nodes[i].mesh < static_cast<int>(s.meshes.size())) {
+                ni = static_cast<int>(i);
+                break;
+            }
+    }
+    if (ni < 0) return fail("dynamic_paint_audit: scene has no mesh node");
+    const Node& node = s.nodes[static_cast<size_t>(ni)];
+    if (node.mesh < 0 || node.mesh >= static_cast<int>(s.meshes.size()))
+        return fail("dynamic_paint_audit: node '" + node.name +
+                    "' has no mesh");
+    const Mesh& m = s.meshes[static_cast<size_t>(node.mesh)];
+    size_t corner_rows = 0;
+    for (const auto& f : m.faces)
+        if (f.v.size() >= 3) corner_rows += (f.v.size() - 2) * 3;
+    json layers = json::array();
+    json issues = json::array();
+    bool named_found = false;
+    for (const auto& a : m.attributes) {
+        if (a.components != 3) continue;
+        if (a.domain != "vertex" && a.domain != "corner") continue;
+        if (!layer.empty() && a.name != layer) continue;
+        named_found = true;
+        size_t expected = a.domain == "vertex" ? m.positions.size()
+                                                : corner_rows;
+        size_t rows = a.values.size() / 3;
+        bool stale = rows != expected;
+        size_t out_of_gamut = 0, nonfinite = 0;
+        double mean_rgb[3] = {0, 0, 0};
+        size_t usable = std::min(rows, expected);
+        for (size_t i = 0; i < usable; ++i)
+            for (int k = 0; k < 3; ++k) {
+                double v = a.values[i * 3 + static_cast<size_t>(k)];
+                if (!std::isfinite(v)) ++nonfinite;
+                else {
+                    if (v < 0 || v > 1) ++out_of_gamut;
+                    mean_rgb[k] += v;
+                }
+            }
+        // Gradient: vertex layers over mesh edges; corner layers
+        // within each fan triangle.
+        double grad_max = 0, grad_sum = 0;
+        size_t grad_n = 0, grad_over = 0;
+        auto colour_dist = [&](size_t r1, size_t r2) {
+            double d = 0;
+            for (int k = 0; k < 3; ++k) {
+                double dd = a.values[r1 * 3 + static_cast<size_t>(k)] -
+                            a.values[r2 * 3 + static_cast<size_t>(k)];
+                d += dd * dd;
+            }
+            return std::sqrt(d);
+        };
+        if (!stale && a.domain == "vertex") {
+            std::map<std::pair<uint32_t, uint32_t>, bool> seen;
+            for (const auto& f : m.faces) {
+                if (f.v.size() < 3) continue;
+                for (size_t i = 0; i < f.v.size(); ++i) {
+                    uint32_t u = f.v[i], v = f.v[(i + 1) % f.v.size()];
+                    if (u >= m.positions.size() ||
+                        v >= m.positions.size() || u == v)
+                        continue;
+                    auto key = std::minmax(u, v);
+                    if (seen[key]) continue;
+                    seen[key] = true;
+                    double d = colour_dist(u, v);
+                    grad_max = std::max(grad_max, d);
+                    grad_sum += d;
+                    ++grad_n;
+                    if (d > grad_threshold) ++grad_over;
+                }
+            }
+        } else if (!stale && a.domain == "corner") {
+            for (size_t t = 0; t + 2 < rows; t += 3)
+                for (int e = 0; e < 3; ++e) {
+                    double d = colour_dist(t + static_cast<size_t>(e),
+                                           t + static_cast<size_t>((e + 1) % 3));
+                    grad_max = std::max(grad_max, d);
+                    grad_sum += d;
+                    ++grad_n;
+                    if (d > grad_threshold) ++grad_over;
+                }
+        }
+        // Seam discontinuity: coincident vertices (1e-6 grid)
+        // carrying different vertex colours.
+        double seam_max = 0;
+        size_t seam_pairs = 0;
+        if (!stale && a.domain == "vertex") {
+            std::map<std::array<int64_t, 3>, size_t> first_at;
+            for (size_t i = 0; i < m.positions.size(); ++i) {
+                Vec3 p = m.positions[i];
+                std::array<int64_t, 3> key = {
+                    static_cast<int64_t>(std::llround(p.x * 1e6)),
+                    static_cast<int64_t>(std::llround(p.y * 1e6)),
+                    static_cast<int64_t>(std::llround(p.z * 1e6))};
+                auto it = first_at.find(key);
+                if (it == first_at.end())
+                    first_at[key] = i;
+                else {
+                    ++seam_pairs;
+                    seam_max = std::max(seam_max,
+                                        colour_dist(it->second, i));
+                }
+            }
+        }
+        if (stale)
+            issues.push_back({{"layer", a.name}, {"issue", "paint_layer_stale"}});
+        if (out_of_gamut > 0)
+            issues.push_back({{"layer", a.name},
+                              {"issue", "paint_out_of_gamut"},
+                              {"count", static_cast<int64_t>(out_of_gamut)}});
+        if (nonfinite > 0)
+            issues.push_back({{"layer", a.name},
+                              {"issue", "paint_non_finite"},
+                              {"count", static_cast<int64_t>(nonfinite)}});
+        if (grad_over > 0)
+            issues.push_back({{"layer", a.name},
+                              {"issue", "paint_gradient_over_threshold"},
+                              {"count", static_cast<int64_t>(grad_over)}});
+        if (seam_max > grad_threshold)
+            issues.push_back({{"layer", a.name},
+                              {"issue", "paint_seam_discontinuity"},
+                              {"max", seam_max}});
+        json mean = json::array();
+        for (int k = 0; k < 3; ++k)
+            mean.push_back(usable ? mean_rgb[k] /
+                                        static_cast<double>(usable)
+                                  : 0.0);
+        layers.push_back(
+            {{"layer", a.name},
+             {"domain", a.domain},
+             {"source", a.source},
+             {"rows", static_cast<int64_t>(rows)},
+             {"expected_rows", static_cast<int64_t>(expected)},
+             {"stale", stale},
+             {"out_of_gamut_values", static_cast<int64_t>(out_of_gamut)},
+             {"nonfinite_values", static_cast<int64_t>(nonfinite)},
+             {"mean_colour", mean},
+             {"gradient_mean",
+              grad_n ? grad_sum / static_cast<double>(grad_n) : 0.0},
+             {"gradient_max", grad_max},
+             {"gradient_over_threshold", static_cast<int64_t>(grad_over)},
+             {"seam_coincident_pairs", static_cast<int64_t>(seam_pairs)},
+             {"seam_colour_max_diff", seam_max}});
+    }
+    if (!layer.empty() && !named_found)
+        return fail("dynamic_paint_audit: no 3-component vertex/corner "
+                    "layer '" + layer + "' on '" + node.name + "'");
+    if (layers.empty())
+        issues.push_back({{"layer", ""}, {"issue", "no_paint_layer"}});
+    return ok({{"target", node.name},
+               {"layers", layers},
+               {"layer_count", static_cast<int>(layers.size())},
+               {"gradient_threshold", grad_threshold},
+               {"issues", issues},
+               {"issue_count", static_cast<int>(issues.size())},
+               {"healthy", issues.empty()},
+               {"model",
+                "3-component vertex/corner attribute layers judged "
+                "as dynamic paint: gamut, edge/corner gradient, "
+                "coincident-vertex seam discontinuity"}});
+}
+
+SimCacheResult rigidbody_keyframe_bake_solve_op(Scene& s,
+                                                const nlohmann::json& op) {
+    std::string err;
+    const SimCache* c =
+        resolve_cache(s, op, "rigidbody_keyframe_bake_solve", err);
+    if (!c) return fail(err);
+    if (c->kind != "debris")
+        return fail("rigidbody_keyframe_bake_solve: cache '" + c->name +
+                    "' is kind '" + c->kind + "', not debris");
+    const DestructionBody* body = find_destruction(s, c->source);
+    if (!body)
+        return fail("rigidbody_keyframe_bake_solve: source body '" +
+                    c->source + "' no longer exists");
+    if (c->frames.empty())
+        return fail("rigidbody_keyframe_bake_solve: cache '" + c->name +
+                    "' has no frames");
+    size_t pieces = body->debris.size();
+    if (pieces == 0 || c->frames[0].values.size() != pieces * 3)
+        return fail("rigidbody_keyframe_bake_solve: cache width " +
+                    std::to_string(c->frames[0].values.size()) +
+                    " != debris pieces x3 (" +
+                    std::to_string(pieces * 3) + ")");
+    double fps = num(op, "fps", 24);
+    if (!(fps >= 1) || fps > 240)
+        return fail("rigidbody_keyframe_bake_solve: fps must be in "
+                    "[1, 240]");
+    std::string clip_name = str(op, "clip");
+    if (clip_name.empty()) clip_name = str(op, "name_out");
+    if (clip_name.empty()) clip_name = c->source + "_baked";
+    bool replace = op.value("replace", false);
+    int existing = -1;
+    for (size_t i = 0; i < s.clips.size(); ++i)
+        if (s.clips[i].name == clip_name) existing = static_cast<int>(i);
+    if (existing >= 0 && !replace)
+        return fail("rigidbody_keyframe_bake_solve: clip '" + clip_name +
+                    "' exists (replace=true to overwrite)");
+    // Frame numbers must stay strictly increasing at declared fps.
+    std::vector<int> frame_nos;
+    for (const auto& f : c->frames) {
+        int fn = 1 + static_cast<int>(std::lround(f.t * fps));
+        if (!frame_nos.empty() && fn <= frame_nos.back())
+            return fail("rigidbody_keyframe_bake_solve: cache times "
+                        "collide at fps " + std::to_string(fps) +
+                        " (frame " + std::to_string(fn) + ")");
+        frame_nos.push_back(fn);
+    }
+    Clip clip;
+    clip.name = clip_name;
+    clip.fps = static_cast<float>(fps);
+    double max_step = 0, total_path = 0;
+    for (size_t p = 0; p < pieces; ++p) {
+        Track tr;
+        tr.node = body->debris[p].node;
+        tr.channel = Channel::Location;
+        for (size_t i = 0; i < c->frames.size(); ++i) {
+            const auto& vals = c->frames[i].values;
+            Keyframe k;
+            k.frame = frame_nos[i];
+            k.value = Vec3{static_cast<float>(vals[p * 3]),
+                           static_cast<float>(vals[p * 3 + 1]),
+                           static_cast<float>(vals[p * 3 + 2])};
+            k.interp = Interp::Linear;
+            if (i > 0) {
+                const auto& prev = c->frames[i - 1].values;
+                double dx = vals[p * 3] - prev[p * 3];
+                double dy = vals[p * 3 + 1] - prev[p * 3 + 1];
+                double dz = vals[p * 3 + 2] - prev[p * 3 + 2];
+                double step = std::sqrt(dx * dx + dy * dy + dz * dz);
+                max_step = std::max(max_step, step);
+                total_path += step;
+            }
+            tr.keys.push_back(k);
+        }
+        clip.tracks.push_back(std::move(tr));
+    }
+    clip.sort_keys();
+    // Deviation at key times is exact by construction; measure it
+    // anyway against the stored keys (float rounding included).
+    double max_dev = 0;
+    for (size_t p = 0; p < pieces; ++p)
+        for (size_t i = 0; i < c->frames.size(); ++i) {
+            const Keyframe& k = clip.tracks[p].keys[i];
+            const auto& vals = c->frames[i].values;
+            double dx = k.value.x - vals[p * 3];
+            double dy = k.value.y - vals[p * 3 + 1];
+            double dz = k.value.z - vals[p * 3 + 2];
+            max_dev = std::max(max_dev,
+                               std::sqrt(dx * dx + dy * dy + dz * dz));
+        }
+    // Last key vs live debris rest: staleness of the bake, measured.
+    double live_diff = 0;
+    const auto& last = c->frames.back().values;
+    for (size_t p = 0; p < pieces; ++p) {
+        Vec3 r = body->debris[p].rest;
+        double dx = last[p * 3] - r.x;
+        double dy = last[p * 3 + 1] - r.y;
+        double dz = last[p * 3 + 2] - r.z;
+        live_diff = std::max(live_diff,
+                             std::sqrt(dx * dx + dy * dy + dz * dz));
+    }
+    bool replaced = existing >= 0;
+    if (replaced)
+        s.clips[static_cast<size_t>(existing)] = std::move(clip);
+    else
+        s.clips.push_back(std::move(clip));
+    return ok({{"cache", c->name},
+               {"clip", clip_name},
+               {"replaced", replaced},
+               {"fps", fps},
+               {"pieces", static_cast<int64_t>(pieces)},
+               {"tracks", static_cast<int64_t>(pieces)},
+               {"keys_per_track", static_cast<int>(c->frames.size())},
+               {"keys_total",
+                static_cast<int64_t>(pieces * c->frames.size())},
+               {"frame_first", frame_nos.front()},
+               {"frame_last", frame_nos.back()},
+               {"max_key_deviation", max_dev},
+               {"max_piece_step", max_step},
+               {"total_piece_path", total_path},
+               {"last_key_vs_live_rest_max", live_diff},
+               {"model",
+                "one location track per debris piece, linear keys "
+                "at 1+round(t*fps); rotation is not in the cache "
+                "state and is not invented"}});
+}
+
+SimCacheResult physics_round2_audit_op(const Scene& s,
+                                       const nlohmann::json& op) {
+    double jump_factor = num(op, "jump_factor", 10);
+    if (!(jump_factor > 1) || jump_factor > 1000)
+        return fail("physics_round2_audit: jump_factor must be in "
+                    "(1, 1000]");
+    json issues = json::array();
+    json plan = json::array();
+    // Duplicate detection: identical kind/source/dt/frames and
+    // identical final hash.
+    std::map<std::string, std::string> seen;
+    std::map<std::string, bool> is_duplicate;
+    for (const auto& c : s.sim_caches) {
+        std::string key = c.kind + "|" + c.source + "|" +
+                          std::to_string(c.dt) + "|" +
+                          std::to_string(c.frames.size()) + "|" +
+                          (c.frames.empty()
+                               ? std::string("empty")
+                               : std::to_string(c.frames.back().hash));
+        auto it = seen.find(key);
+        if (it != seen.end() && !c.frames.empty()) {
+            is_duplicate[c.name] = true;
+            issues.push_back({{"cache", c.name},
+                              {"issue", "duplicate_cache"},
+                              {"duplicates", it->second},
+                              {"bytes_reclaimable",
+                               static_cast<int64_t>(cache_bytes(c))}});
+        } else {
+            seen[key] = c.name;
+        }
+    }
+    size_t reclaimable = 0;
+    for (const auto& c : s.sim_caches) {
+        json ci;
+        int bad = integrity_scan(c, ci);
+        bool found = false;
+        uint64_t now = source_fingerprint(s, c.kind, c.source, found);
+        bool stale = !found || now != c.source_fingerprint;
+        std::string action = "keep";
+        std::string reason = "fresh, intact, unique";
+        if (is_duplicate[c.name]) {
+            action = "remove_duplicate";
+            reason = "identical bake already stored";
+            reclaimable += cache_bytes(c);
+        } else if (!found) {
+            action = "prune_orphan";
+            reason = "source body no longer exists";
+            reclaimable += cache_bytes(c);
+            issues.push_back({{"cache", c.name},
+                              {"issue", "cache_source_missing"}});
+        } else if (bad >= 0 || c.frames.empty()) {
+            action = "truncate_or_rebake";
+            reason = "integrity scan failed";
+            issues.push_back({{"cache", c.name},
+                              {"issue", "cache_corrupt"},
+                              {"first_bad_frame", bad}});
+        } else if (stale) {
+            action = "rebake";
+            reason = "source fingerprint changed since bake";
+            issues.push_back({{"cache", c.name},
+                              {"issue", "cache_stale"}});
+        }
+        // Coverage gaps + temporal jumps (round-2 territory).
+        if (c.dt > 0)
+            for (size_t i = 1; i < c.frames.size(); ++i)
+                if (c.frames[i].t - c.frames[i - 1].t > 1.5 * c.dt) {
+                    issues.push_back({{"cache", c.name},
+                                      {"issue", "cache_time_gap"},
+                                      {"after_frame",
+                                       static_cast<int>(i - 1)}});
+                    break;
+                }
+        TemporalStats t = temporal_stats(c, 1e-6);
+        if (t.intervals >= 3 && t.mean_rms > 0 &&
+            t.max_rms > jump_factor * t.mean_rms)
+            issues.push_back({{"cache", c.name},
+                              {"issue", "cache_temporal_jump"},
+                              {"frame", t.max_jump_frame},
+                              {"max_rms", t.max_rms},
+                              {"mean_rms", t.mean_rms}});
+        plan.push_back({{"cache", c.name},
+                        {"action", action},
+                        {"reason", reason},
+                        {"bytes", static_cast<int64_t>(cache_bytes(c))},
+                        {"stale", stale},
+                        {"integrity_ok", bad < 0 && !c.frames.empty()}});
+    }
+    // Fluid stages compose in (missing data/mesh/cache named).
+    SimCacheResult fluid = fluid_stage_audit_op(s, json::object());
+    int fluid_issues = 0;
+    if (fluid.ok) {
+        fluid_issues = fluid.data.value("issue_count", 0);
+        for (const auto& i : fluid.data["issues"]) issues.push_back(i);
+    }
+    double score = std::max(0.0, 100.0 - 10.0 * static_cast<double>(issues.size()));
+    return ok({{"caches", static_cast<int>(s.sim_caches.size())},
+               {"water_bodies", static_cast<int>(s.water_bodies.size())},
+               {"fluid_issue_count", fluid_issues},
+               {"issues", issues},
+               {"issue_count", static_cast<int>(issues.size())},
+               {"invalidation_plan", plan},
+               {"bytes_reclaimable", static_cast<int64_t>(reclaimable)},
+               {"score", score},
+               {"healthy", issues.empty()},
+               {"model",
+                "score = 100 - 10/issue (stated); plan actions are "
+                "advice measured from integrity/fingerprint/"
+                "duplicate state, nothing is executed"}});
 }
 
 }  // namespace kiln

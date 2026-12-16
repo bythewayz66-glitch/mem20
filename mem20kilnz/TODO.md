@@ -11857,3 +11857,140 @@ Family I rigi ops); deepen/verify, never duplicate.
   surface_manifest --write 602/147 unchanged, --check-docs OK,
   docs/05 + tools.json regenerated (.venv symlink removed after).
   Machine docs regenerated last (basis 1256/1526).
+
+## v8 slice 9 — physics/caches + mesh round 2 (Dec 16, 2026)
+
+- [x] **Candidates inspected** (re-audit physics & simulation
+  caches + mesh editing remainders, against the v7 slice 6/7
+  surfaces; most were already struck in v7 and stay struck):
+  `dpaint.bake`, `dpaint.output_toggle`, `dpaint.type_toggle` —
+  dynamic-paint bake/output/type are editor data-block verbs;
+  Kilnz paint is a declared 3-component attribute layer
+  (`paint_layer_declare`/stroke/stencil, v7 slice 15) with no
+  output-layer toggle state; the measurable territory (gamut,
+  gradient, seam discontinuity) ships as `dynamic_paint_audit`;
+  struck. `ptcache.bake`, `ptcache.bake_all`, `ptcache.free_bake`,
+  `ptcache.free_bake_all`, `ptcache.add`, `ptcache.remove` —
+  cache lifecycle CRUD; `sim_cache_bake`/`repair`/`prune` already
+  own bake/free with hash chains and measured staleness; what was
+  missing (completeness vs declared expectation, storage cost,
+  determinism, temporal behaviour, duplicate/invalidation
+  judgement) ships; struck as verbs. `fluid.bake_all`,
+  `fluid.bake_data`, `fluid.bake_guides`, `fluid.bake_mesh`,
+  `fluid.bake_noise`, `fluid.free_all`, `fluid.free_data`,
+  `fluid.free_guides`, `fluid.free_mesh`, `fluid.free_noise`,
+  `fluid.pause_bake` — stage bake/free/pause verbs; Kilnz fluid
+  is the heightfield water body (data) + generated surface (mesh)
+  + sim cache, with no guide or noise-bake state to free or
+  pause; `fluid_stage_audit` measures each stage and names
+  guides absent and noise a stated roughness proxy; struck.
+  `rigidbody.bake_to_keyframes` deepens, not duplicates: no
+  rigid-body solver state exists, but debris caches do, and
+  `rigidbody_keyframe_bake_solve` bakes them to per-piece
+  location tracks with deviation measured; struck as a verb.
+  `mesh.primitive_cube_add`, `mesh.primitive_cone_add`,
+  `mesh.primitive_cylinder_add`, `mesh.primitive_torus_add` —
+  `create` already makes cube/cone/cylinder/torus (verified);
+  `mesh.primitive_monkey_add` is a mascot, not an instrument;
+  struck. `mesh.quads_convert_to_tris` — `triangulate` exists;
+  `mesh.tris_convert_to_quads` — `mesh_quad_pairing_report`/
+  `mesh_quad_reconstruct` already own quality-gated pairing;
+  struck. `mesh.remove_doubles` — `weld`/`weld_distance` exist;
+  what was missing (judging duplicates before welding:
+  degenerate faces, attribute disagreement) ships as
+  `mesh_duplicate_vertex_audit`; struck as a verb.
+  `mesh.colors_reverse` — no corner colour layer existed in v7;
+  one can now be declared (corner 3-component attribute), so the
+  territory ships as `mesh_corner_colour_audit` measuring
+  reversal deviation instead of flipping blind; struck as a
+  verb. `mesh.customdata_custom_splitnormals_add` /
+  `mesh.customdata_custom_splitnormals_clear` — add/clear verbs;
+  `mesh_split_normal_audit` + `mesh_split_normal_repair_solve`
+  author/replace/clear/renormalize with before/after numbers;
+  struck as verbs. `mesh.knife_project` — human-modal cut
+  gesture; `mesh_knife_projection_audit` counts projected
+  outline crossings without cutting; struck. `mesh.rip` —
+  modal tear gesture; `mesh_rip_seam_audit` measures stored
+  seams/boundary/nonmanifold/coincident state; struck.
+  `mesh.circularize` — modal shaping gesture (`to_sphere`
+  territory); `mesh_circularize_deviation_report` measures
+  radial deviation/angular coverage; struck.
+- [x] **16 own-design ops** in `engine/src/scene/simcache.{hpp,cpp}`
+  (+8) and `engine/src/scene/meshdomain.{hpp,cpp}` (+8),
+  extended, no new files, dispatch + DSL verbs + MCP
+  (`kilnz_destruction` description, DESTRUCTION_OPS 53 → 61;
+  `kilnz_deform` description, DEFORM_OPS 149 → 157, no new MCP
+  tool) + RPC.md rows + machine docs regenerated (basis
+  1272/1542) + usage workflow `v8-slice9-physmesh2` (+34 steps).
+  1526 → **1542 ops**, AI-only 1256 → **1272**, V1 no-verb stays
+  **42**. Opset `1:1542:fnv1a:8d738cd5758f2d68`
+  (engine-measured). Read-only (14):
+  `sim_cache_coverage_report`, `sim_cache_storage_estimate`,
+  `sim_cache_determinism_report`, `sim_cache_temporal_report`,
+  `fluid_stage_audit`, `dynamic_paint_audit`,
+  `physics_round2_audit`, `mesh_corner_colour_audit`,
+  `mesh_split_normal_audit`, `mesh_knife_projection_audit`,
+  `mesh_rip_seam_audit`, `mesh_duplicate_vertex_audit`,
+  `mesh_circularize_deviation_report`, `mesh_round2_audit`.
+  Mutating (2): `rigidbody_keyframe_bake_solve`,
+  `mesh_split_normal_repair_solve`.
+- [x] **Acceptance** (`tests/test_v8_physmesh2.py`, 8 tests):
+  water bake 8 frames vs declared 16 coverage 0.5 incomplete,
+  vs 8 complete, span 0.231s, no gaps; storage projection at
+  80 frames = measured bytes/frame x80 (>9x current), delta-zero
+  fraction and unique quantized values measured; temporal
+  intervals 7, max >= mean RMS, momentum null for water;
+  determinism two copy-bakes hash-identical 4/4, max diff 0,
+  scene untouched; fluid stages: guides absent named, cache
+  missing before bake and fresh after, then source stepped ->
+  round-2 audit names cache_stale and plans rebake. Debris:
+  planted identical 1-frame caches named duplicate with
+  reclaimable bytes and remove_duplicate plan; keyframe bake
+  tracks = pieces, keys = pieces x2, frames 1..13 at fps 24,
+  max key deviation <1e-6, last key vs live rest 0, existing
+  clip refused without replace. Paint: no-layer absence
+  reported; height paint gradient max 1.0 over threshold named;
+  corner colour planted 1.5 out-of-gamut counted, reversal
+  deviation >1, constant triangles 0. Split normals: repair
+  authors 36/36 cube corners, split vertices 8, angle bucket
+  0-1deg 36; 90deg threshold clears 36 to smooth, split 0;
+  clean cube round-2 audit healthy score 100. Knife: plane
+  cutter outline 4 edges crosses cube triangles; rip/seam clean
+  cube boundary/nonmanifold/duplicates 0; circularize cube plan
+  radius sqrt(2), deviation 0, angular coverage 4/36, largest
+  gap 90deg; sharp split plants 24 verts / 8 clusters / 16
+  duplicates / largest 3, round-2 audit names them. Refusals by
+  name: unknown cache/water/cutter/layer, missing cutter, bad
+  axis/tolerance/threshold/target_frames, water cache to
+  rigidbody bake. DSL verbs reach the ops.
+- [x] **Limits (truthful):** no new scene state, no layout
+  change. Coverage missing-frame estimate rounds interval/step
+  (stated); storage delta-bitmap figure is a stated model, not
+  a codec run, and the compressibility scan caps at 2M values
+  (flagged). Determinism bakes on scene copies from the live
+  state — it proves solver+bake repeatability, not that an old
+  cache was produced deterministically. Fluid guides stage is
+  absent state, named; noise stage is heightfield roughness/
+  gradient RMS, a stated proxy, not an FFT noise bake.
+  Rigid-body keyframe bake writes location only — rotation is
+  not in cache state and is not invented; key deviation is
+  exact at key times by construction and measured anyway.
+  Dynamic paint judges declared 3-component layers; there is no
+  brush simulation behind it. Knife projection is mesh-local
+  (node transforms not applied, stated) and counts crossings
+  only — no cut. Duplicate audit tolerance 0 means coincident
+  on the 1e-6 grid. Circularize deviation is vertex-sampled in
+  the declared plane. Audit scores are 100 - 10/issue (stated).
+  Incremental deploy, no clean rebuild needed.
+- [x] **Gates (Dec 16, 2026):** build 0 warnings in slice files
+  (fresh-worktree full baseline build + incremental rebuild,
+  TMPDIR on overlay; libassimp-dev reinstalled via archive.ubuntu.com private apt lists after host replacement mid-gates), op sync
+  green at 1542 (DSL verbs 1535, advisory no-verb 42), vision
+  gates green (V1 42), doc sync green (1272/1542), P16 PASS
+  8/8, usage 752 steps 0 failures, full pytest 1912 passed + 8 skipped (machine-docs drift test green after final regen).
+  Surface: no new MCP tool (`kilnz_destruction` description +
+  DESTRUCTION_OPS extended to 61, `kilnz_deform` description +
+  DEFORM_OPS extended to 157), surface_manifest --write 602/147
+  unchanged, --check-docs OK, docs/05 + tools.json regenerated
+  (.venv symlink removed after). Machine docs regenerated last
+  (basis 1272/1542).

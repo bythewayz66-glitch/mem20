@@ -71,7 +71,7 @@ def _clip(kiln, name, target, keys):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1526
+    assert kiln.ping()["ops"] == 1542
     names = kiln.op_names()
     for name in OPS:
         assert name in names

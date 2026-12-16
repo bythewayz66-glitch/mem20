@@ -3745,12 +3745,20 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "mass_property_report" ||
         kind == "momentum_energy_report" ||
         kind == "sim_budget_report" ||
-        kind == "physics_domain_audit") {
+        kind == "physics_domain_audit" ||
+        kind == "sim_cache_coverage_report" ||
+        kind == "sim_cache_storage_estimate" ||
+        kind == "sim_cache_determinism_report" ||
+        kind == "sim_cache_temporal_report" ||
+        kind == "fluid_stage_audit" ||
+        kind == "dynamic_paint_audit" ||
+        kind == "physics_round2_audit") {
         mutates = false;
     } else if (        kind == "sim_cache_bake" ||
         kind == "sim_cache_repair" ||
         kind == "sim_cache_prune" ||
-        kind == "physics_domain_repair_pass") {
+        kind == "physics_domain_repair_pass" ||
+        kind == "rigidbody_keyframe_bake_solve") {
         mutates = true;
     }
     // v7 slice 7 — mesh editing domain.
@@ -3765,14 +3773,22 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "mesh_dihedral_report" ||
         kind == "mesh_normal_deviation_report" ||
         kind == "mesh_quad_pairing_report" ||
-        kind == "mesh_domain_audit") {
+        kind == "mesh_domain_audit" ||
+        kind == "mesh_corner_colour_audit" ||
+        kind == "mesh_split_normal_audit" ||
+        kind == "mesh_knife_projection_audit" ||
+        kind == "mesh_rip_seam_audit" ||
+        kind == "mesh_duplicate_vertex_audit" ||
+        kind == "mesh_circularize_deviation_report" ||
+        kind == "mesh_round2_audit") {
         mutates = false;
     } else if (        kind == "mesh_attribute_declare" ||
         kind == "mesh_attribute_convert_domain" ||
         kind == "mesh_attribute_repair" ||
         kind == "mesh_quad_reconstruct" ||
         kind == "mesh_sharp_edge_split" ||
-        kind == "mesh_domain_repair_pass") {
+        kind == "mesh_domain_repair_pass" ||
+        kind == "mesh_split_normal_repair_solve") {
         mutates = true;
     }
     // v7 slice 8 — curves/text/metaballs domain.
@@ -4784,7 +4800,15 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "sim_cache_bake" ||
         kind == "sim_cache_repair" ||
         kind == "sim_cache_prune" ||
-        kind == "physics_domain_repair_pass") {
+        kind == "physics_domain_repair_pass" ||
+        kind == "sim_cache_coverage_report" ||
+        kind == "sim_cache_storage_estimate" ||
+        kind == "sim_cache_determinism_report" ||
+        kind == "sim_cache_temporal_report" ||
+        kind == "fluid_stage_audit" ||
+        kind == "dynamic_paint_audit" ||
+        kind == "physics_round2_audit" ||
+        kind == "rigidbody_keyframe_bake_solve") {
         SimCacheResult r;
         if (kind == "sim_cache_list") r = sim_cache_list_op(s, op);
         else if (kind == "sim_cache_inspect") r = sim_cache_inspect_op(s, op);
@@ -4802,6 +4826,14 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "sim_cache_repair") r = sim_cache_repair_op(s, op);
         else if (kind == "sim_cache_prune") r = sim_cache_prune_op(s, op);
         else if (kind == "physics_domain_repair_pass") r = physics_domain_repair_pass_op(s, op);
+        else if (kind == "sim_cache_coverage_report") r = sim_cache_coverage_report_op(s, op);
+        else if (kind == "sim_cache_storage_estimate") r = sim_cache_storage_estimate_op(s, op);
+        else if (kind == "sim_cache_determinism_report") r = sim_cache_determinism_report_op(s, op);
+        else if (kind == "sim_cache_temporal_report") r = sim_cache_temporal_report_op(s, op);
+        else if (kind == "fluid_stage_audit") r = fluid_stage_audit_op(s, op);
+        else if (kind == "dynamic_paint_audit") r = dynamic_paint_audit_op(s, op);
+        else if (kind == "physics_round2_audit") r = physics_round2_audit_op(s, op);
+        else if (kind == "rigidbody_keyframe_bake_solve") r = rigidbody_keyframe_bake_solve_op(s, op);
         return from_simcache(r);
     }
     // v7 slice 7 — mesh editing domain.
@@ -4822,7 +4854,15 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "mesh_attribute_repair" ||
         kind == "mesh_quad_reconstruct" ||
         kind == "mesh_sharp_edge_split" ||
-        kind == "mesh_domain_repair_pass") {
+        kind == "mesh_domain_repair_pass" ||
+        kind == "mesh_corner_colour_audit" ||
+        kind == "mesh_split_normal_audit" ||
+        kind == "mesh_knife_projection_audit" ||
+        kind == "mesh_rip_seam_audit" ||
+        kind == "mesh_duplicate_vertex_audit" ||
+        kind == "mesh_circularize_deviation_report" ||
+        kind == "mesh_round2_audit" ||
+        kind == "mesh_split_normal_repair_solve") {
         MeshDomainResult r;
         if (kind == "mesh_attribute_list") r = mesh_attribute_list_op(s, op);
         else if (kind == "mesh_attribute_report") r = mesh_attribute_report_op(s, op);
@@ -4842,6 +4882,14 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "mesh_quad_reconstruct") r = mesh_quad_reconstruct_op(s, op);
         else if (kind == "mesh_sharp_edge_split") r = mesh_sharp_edge_split_op(s, op);
         else if (kind == "mesh_domain_repair_pass") r = mesh_domain_repair_pass_op(s, op);
+        else if (kind == "mesh_corner_colour_audit") r = mesh_corner_colour_audit_op(s, op);
+        else if (kind == "mesh_split_normal_audit") r = mesh_split_normal_audit_op(s, op);
+        else if (kind == "mesh_knife_projection_audit") r = mesh_knife_projection_audit_op(s, op);
+        else if (kind == "mesh_rip_seam_audit") r = mesh_rip_seam_audit_op(s, op);
+        else if (kind == "mesh_duplicate_vertex_audit") r = mesh_duplicate_vertex_audit_op(s, op);
+        else if (kind == "mesh_circularize_deviation_report") r = mesh_circularize_deviation_report_op(s, op);
+        else if (kind == "mesh_round2_audit") r = mesh_round2_audit_op(s, op);
+        else if (kind == "mesh_split_normal_repair_solve") r = mesh_split_normal_repair_solve_op(s, op);
         return from_meshdomain(r);
     }
     // v6 slice 1 — animation depth.

@@ -44,7 +44,7 @@ def _scene(kiln):
 
 
 def test_market_op_surface_is_808(kiln):
-    assert kiln.ping()["ops"] == 1526
+    assert kiln.ping()["ops"] == 1542
 
 
 def test_list_captures_provenance_gate_and_hash(kiln):

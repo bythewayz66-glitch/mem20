@@ -109,5 +109,14 @@ SimCacheResult sim_cache_bake_op(Scene& s, const nlohmann::json& op);
 SimCacheResult sim_cache_repair_op(Scene& s, const nlohmann::json& op);
 SimCacheResult sim_cache_prune_op(Scene& s, const nlohmann::json& op);
 SimCacheResult physics_domain_repair_pass_op(Scene& s, const nlohmann::json& op);
+// v8 slice 9 — physics/caches round 2 (extends v7 slice 6).
+SimCacheResult sim_cache_coverage_report_op(const Scene& s, const nlohmann::json& op);
+SimCacheResult sim_cache_storage_estimate_op(const Scene& s, const nlohmann::json& op);
+SimCacheResult sim_cache_determinism_report_op(const Scene& s, const nlohmann::json& op);
+SimCacheResult sim_cache_temporal_report_op(const Scene& s, const nlohmann::json& op);
+SimCacheResult fluid_stage_audit_op(const Scene& s, const nlohmann::json& op);
+SimCacheResult dynamic_paint_audit_op(const Scene& s, const nlohmann::json& op);
+SimCacheResult physics_round2_audit_op(const Scene& s, const nlohmann::json& op);
+SimCacheResult rigidbody_keyframe_bake_solve_op(Scene& s, const nlohmann::json& op);
 
 }  // namespace kiln

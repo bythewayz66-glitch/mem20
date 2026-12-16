@@ -1552,4 +1552,831 @@ MeshDomainResult mesh_domain_repair_pass_op(Scene& s, const json& op) {
               "mesh_domain_repair_pass on " + s.nodes[node].name);
 }
 
+
+// ---- v8 slice 9: mesh round 2 ----------------------------------------
+// Deepens v7 slice 7. Primitives/triangulate/remove-doubles verbs
+// stay struck (create/triangulate/weld exist); the territory
+// measured here is corner-colour reversal, split-normal health and
+// repair, knife-projection crossings, rip/seam state, duplicate
+// vertices judged before welding, circularize deviation, and a
+// composed round-2 audit.
+
+namespace {
+
+struct SplitNormalStats {
+    size_t expected_rows = 0;
+    size_t rows = 0;
+    bool stale = false;
+    size_t authored = 0, unauthored = 0;
+    size_t zero = 0, nonfinite = 0, nonunit = 0;
+    double max_unit_deviation = 0;
+    size_t split_vertices = 0;
+    std::array<size_t, 5> angle_buckets = {0, 0, 0, 0, 0};
+};
+
+SplitNormalStats split_normal_stats(const Mesh& m) {
+    SplitNormalStats st;
+    st.expected_rows = corner_count(m);
+    st.rows = m.corner_attr.size();
+    st.stale = st.rows != 0 && st.rows != st.expected_rows;
+    if (st.rows == 0 || st.stale) return st;
+    const double rad2deg = 180.0 / 3.141592653589793;
+    std::map<uint32_t, D3> first_normal;
+    std::set<uint32_t> split;
+    size_t ci = 0;
+    for (const auto& f : m.faces) {
+        if (!valid_face(m, f)) continue;
+        D3 fn = unit(face_normal_raw(m, f));
+        for (const auto& tri : face_tris(f)) {
+            for (int e = 0; e < 3; ++e, ++ci) {
+                const CornerAttr& ca = m.corner_attr[ci];
+                if (!ca.has_normal) { ++st.unauthored; continue; }
+                ++st.authored;
+                D3 n(ca.n);
+                double l = len(n);
+                if (!std::isfinite(n.x) || !std::isfinite(n.y) ||
+                    !std::isfinite(n.z)) {
+                    ++st.nonfinite;
+                    continue;
+                }
+                if (l < 1e-12) { ++st.zero; continue; }
+                double dev = std::fabs(l - 1.0);
+                st.max_unit_deviation =
+                    std::max(st.max_unit_deviation, dev);
+                if (dev > 1e-3) ++st.nonunit;
+                D3 u = n * (1.0 / l);
+                if (len(fn) > 0) {
+                    double c = std::max(-1.0, std::min(1.0, dot(u, fn)));
+                    double ang = std::acos(c) * rad2deg;
+                    size_t bucket = ang <= 1 ? 0 : ang <= 10 ? 1
+                                    : ang <= 45 ? 2 : ang <= 90 ? 3 : 4;
+                    st.angle_buckets[bucket]++;
+                }
+                uint32_t v = tri[static_cast<size_t>(e)];
+                auto it = first_normal.find(v);
+                if (it == first_normal.end())
+                    first_normal[v] = u;
+                else {
+                    double c = std::max(
+                        -1.0, std::min(1.0, dot(u, it->second)));
+                    if (std::acos(c) * rad2deg > 1.0) split.insert(v);
+                }
+            }
+        }
+    }
+    st.split_vertices = split.size();
+    return st;
+}
+
+json split_normal_json(const SplitNormalStats& st) {
+    return {{"corner_rows", static_cast<int64_t>(st.rows)},
+            {"expected_corner_rows",
+             static_cast<int64_t>(st.expected_rows)},
+            {"stale", st.stale},
+            {"authored_corners", static_cast<int64_t>(st.authored)},
+            {"unauthored_corners", static_cast<int64_t>(st.unauthored)},
+            {"zero_normals", static_cast<int64_t>(st.zero)},
+            {"nonfinite_normals", static_cast<int64_t>(st.nonfinite)},
+            {"nonunit_normals", static_cast<int64_t>(st.nonunit)},
+            {"max_unit_deviation", st.max_unit_deviation},
+            {"split_vertices", static_cast<int64_t>(st.split_vertices)},
+            {"angle_to_face_buckets_deg",
+             {{"0_1", static_cast<int64_t>(st.angle_buckets[0])},
+              {"1_10", static_cast<int64_t>(st.angle_buckets[1])},
+              {"10_45", static_cast<int64_t>(st.angle_buckets[2])},
+              {"45_90", static_cast<int64_t>(st.angle_buckets[3])},
+              {"over_90", static_cast<int64_t>(st.angle_buckets[4])}}},
+            {"repair_candidates",
+             static_cast<int64_t>(st.zero + st.nonfinite + st.nonunit)}};
+}
+
+struct DupStats {
+    size_t clusters = 0;
+    size_t duplicate_vertices = 0;
+    size_t largest_cluster = 0;
+    double max_spread = 0;
+    size_t faces_degenerate_if_welded = 0;
+    double attribute_max_disagreement = 0;
+    std::vector<int> cluster_of;
+};
+
+DupStats duplicate_stats(const Mesh& m, double tol) {
+    DupStats d;
+    size_t n = m.positions.size();
+    std::vector<int> parent(n);
+    for (size_t i = 0; i < n; ++i) parent[i] = static_cast<int>(i);
+    std::function<int(int)> find = [&](int x) {
+        return parent[static_cast<size_t>(x)] == x
+                   ? x
+                   : parent[static_cast<size_t>(x)] =
+                         find(parent[static_cast<size_t>(x)]);
+    };
+    auto unite = [&](size_t a, size_t b) {
+        int ra = find(static_cast<int>(a));
+        int rb = find(static_cast<int>(b));
+        if (ra != rb) parent[static_cast<size_t>(ra)] = rb;
+    };
+    if (tol <= 0) {
+        std::map<std::array<int64_t, 3>, size_t> first_at;
+        for (size_t i = 0; i < n; ++i) {
+            Vec3 p = m.positions[i];
+            std::array<int64_t, 3> key = {
+                static_cast<int64_t>(std::llround(p.x * 1e6)),
+                static_cast<int64_t>(std::llround(p.y * 1e6)),
+                static_cast<int64_t>(std::llround(p.z * 1e6))};
+            auto it = first_at.find(key);
+            if (it == first_at.end()) first_at[key] = i;
+            else unite(it->second, i);
+        }
+    } else {
+        // Spatial hash, cell = tolerance; 27 neighbour cells.
+        std::map<std::array<int64_t, 3>, std::vector<size_t>> cells;
+        auto cell_of = [&](Vec3 p) {
+            return std::array<int64_t, 3>{
+                static_cast<int64_t>(std::floor(p.x / tol)),
+                static_cast<int64_t>(std::floor(p.y / tol)),
+                static_cast<int64_t>(std::floor(p.z / tol))};
+        };
+        for (size_t i = 0; i < n; ++i) {
+            auto c = cell_of(m.positions[i]);
+            for (int dx = -1; dx <= 1; ++dx)
+                for (int dy = -1; dy <= 1; ++dy)
+                    for (int dz = -1; dz <= 1; ++dz) {
+                        auto it = cells.find({c[0] + dx, c[1] + dy,
+                                              c[2] + dz});
+                        if (it == cells.end()) continue;
+                        for (size_t j : it->second)
+                            if (len(D3(m.positions[i]) -
+                                    D3(m.positions[j])) <= tol)
+                                unite(i, j);
+                    }
+            cells[c].push_back(i);
+        }
+    }
+    std::map<int, std::vector<size_t>> groups;
+    d.cluster_of.assign(n, -1);
+    for (size_t i = 0; i < n; ++i)
+        groups[find(static_cast<int>(i))].push_back(i);
+    int cid = 0;
+    for (const auto& kv : groups) {
+        for (size_t i : kv.second) d.cluster_of[i] = cid;
+        ++cid;
+        if (kv.second.size() < 2) continue;
+        ++d.clusters;
+        d.duplicate_vertices += kv.second.size() - 1;
+        d.largest_cluster =
+            std::max(d.largest_cluster, kv.second.size());
+        for (size_t a : kv.second)
+            for (size_t b : kv.second)
+                d.max_spread = std::max(
+                    d.max_spread,
+                    len(D3(m.positions[a]) - D3(m.positions[b])));
+        for (const auto& at : m.attributes) {
+            if (at.domain != "vertex" ||
+                at.values.size() !=
+                    n * static_cast<size_t>(std::max(0, at.components)))
+                continue;
+            for (int comp = 0; comp < at.components; ++comp) {
+                double lo = 1e300, hi = -1e300;
+                for (size_t i : kv.second) {
+                    double v = at.values[i * static_cast<size_t>(at.components) +
+                                         static_cast<size_t>(comp)];
+                    lo = std::min(lo, v);
+                    hi = std::max(hi, v);
+                }
+                d.attribute_max_disagreement =
+                    std::max(d.attribute_max_disagreement, hi - lo);
+            }
+        }
+    }
+    for (const auto& f : m.faces) {
+        if (!valid_face(m, f)) continue;
+        std::set<int> seen;
+        bool degenerate = false;
+        for (uint32_t v : f.v)
+            if (!seen.insert(d.cluster_of[v]).second)
+                degenerate = true;
+        if (degenerate) ++d.faces_degenerate_if_welded;
+    }
+    return d;
+}
+
+}  // namespace
+
+MeshDomainResult mesh_corner_colour_audit_op(const Scene& s,
+                                             const json& op) {
+    std::string err;
+    int node = resolve_mesh(s, op, err);
+    if (node < 0) return fail(err);
+    const Mesh& m = mesh_of(s, node);
+    std::string name = str(op, "attribute");
+    if (name.empty()) name = str(op, "layer");
+    const MeshAttribute* a = nullptr;
+    for (const auto& at : m.attributes) {
+        if (at.domain != "corner" || at.components != 3) continue;
+        if (!name.empty() && at.name != name) continue;
+        a = &at;
+        break;
+    }
+    if (!a) {
+        if (!name.empty())
+            return fail("mesh_corner_colour_audit: no corner "
+                        "3-component layer '" + name + "' on '" +
+                        s.nodes[node].name + "'");
+        return ok({{"target", s.nodes[node].name},
+                   {"present", false},
+                   {"issues", json::array({{{"issue", "no_corner_colour_layer"}}})},
+                   {"healthy", false},
+                   {"model",
+                    "no corner colour layer exists to audit; "
+                    "absence is reported, not invented"}});
+    }
+    size_t expected = corner_count(m);
+    size_t rows = a->values.size() / 3;
+    bool stale = rows != expected;
+    size_t out_of_gamut = 0, nonfinite = 0;
+    double mean_rgb[3] = {0, 0, 0};
+    size_t usable = std::min(rows, expected);
+    for (size_t i = 0; i < usable; ++i)
+        for (int k = 0; k < 3; ++k) {
+            double v = a->values[i * 3 + static_cast<size_t>(k)];
+            if (!std::isfinite(v)) ++nonfinite;
+            else {
+                if (v < 0 || v > 1) ++out_of_gamut;
+                mean_rgb[k] += v;
+            }
+        }
+    // Per-triangle variance + reversal deviation: reversing corner
+    // order (c2,c1,c0) is what colors_reverse would do; measure how
+    // much it would change, per triangle.
+    double var_max = 0, var_sum = 0, rev_max = 0, rev_sum = 0;
+    size_t tris = 0, constant_tris = 0;
+    if (!stale) {
+        for (size_t t = 0; t + 2 < rows; t += 3) {
+            double tri_mean[3] = {0, 0, 0};
+            for (int e = 0; e < 3; ++e)
+                for (int k = 0; k < 3; ++k)
+                    tri_mean[k] +=
+                        a->values[(t + static_cast<size_t>(e)) * 3 +
+                                  static_cast<size_t>(k)] / 3.0;
+            double var = 0, rev = 0;
+            for (int e = 0; e < 3; ++e) {
+                double dv = 0, dr = 0;
+                for (int k = 0; k < 3; ++k) {
+                    double v = a->values[(t + static_cast<size_t>(e)) * 3 +
+                                         static_cast<size_t>(k)];
+                    double vr =
+                        a->values[(t + static_cast<size_t>(2 - e)) * 3 +
+                                  static_cast<size_t>(k)];
+                    dv += (v - tri_mean[k]) * (v - tri_mean[k]);
+                    dr += (v - vr) * (v - vr);
+                }
+                var = std::max(var, std::sqrt(dv));
+                rev = std::max(rev, std::sqrt(dr));
+            }
+            var_max = std::max(var_max, var);
+            var_sum += var;
+            rev_max = std::max(rev_max, rev);
+            rev_sum += rev;
+            if (var <= 1e-12) ++constant_tris;
+            ++tris;
+        }
+    }
+    json issues = json::array();
+    if (stale) issues.push_back({{"issue", "corner_colour_stale"}});
+    if (out_of_gamut > 0)
+        issues.push_back({{"issue", "corner_colour_out_of_gamut"},
+                          {"count", static_cast<int64_t>(out_of_gamut)}});
+    if (nonfinite > 0)
+        issues.push_back({{"issue", "corner_colour_non_finite"},
+                          {"count", static_cast<int64_t>(nonfinite)}});
+    json mean = json::array();
+    for (int k = 0; k < 3; ++k)
+        mean.push_back(usable ? mean_rgb[k] / static_cast<double>(usable)
+                              : 0.0);
+    return ok({{"target", s.nodes[node].name},
+               {"present", true},
+               {"attribute", a->name},
+               {"rows", static_cast<int64_t>(rows)},
+               {"expected_rows", static_cast<int64_t>(expected)},
+               {"stale", stale},
+               {"out_of_gamut_values", static_cast<int64_t>(out_of_gamut)},
+               {"nonfinite_values", static_cast<int64_t>(nonfinite)},
+               {"mean_colour", mean},
+               {"triangles", static_cast<int64_t>(tris)},
+               {"constant_triangles", static_cast<int64_t>(constant_tris)},
+               {"corner_variance_mean",
+                tris ? var_sum / static_cast<double>(tris) : 0.0},
+               {"corner_variance_max", var_max},
+               {"reversal_deviation_mean",
+                tris ? rev_sum / static_cast<double>(tris) : 0.0},
+               {"reversal_deviation_max", rev_max},
+               {"issues", issues},
+               {"healthy", issues.empty()},
+               {"model",
+                "reversal deviation = max corner colour distance "
+                "between stored order and reversed (c2,c1,c0) "
+                "order; 0 means reversing would change nothing"}});
+}
+
+MeshDomainResult mesh_split_normal_audit_op(const Scene& s,
+                                            const json& op) {
+    std::string err;
+    int node = resolve_mesh(s, op, err);
+    if (node < 0) return fail(err);
+    const Mesh& m = mesh_of(s, node);
+    SplitNormalStats st = split_normal_stats(m);
+    json d = split_normal_json(st);
+    d["target"] = s.nodes[node].name;
+    d["present"] = st.rows > 0;
+    json issues = json::array();
+    if (st.stale) issues.push_back({{"issue", "corner_layer_stale"}});
+    if (st.zero > 0)
+        issues.push_back({{"issue", "zero_corner_normals"},
+                          {"count", static_cast<int64_t>(st.zero)}});
+    if (st.nonfinite > 0)
+        issues.push_back({{"issue", "nonfinite_corner_normals"},
+                          {"count", static_cast<int64_t>(st.nonfinite)}});
+    if (st.nonunit > 0)
+        issues.push_back({{"issue", "nonunit_corner_normals"},
+                          {"count", static_cast<int64_t>(st.nonunit)}});
+    d["issues"] = issues;
+    d["healthy"] = issues.empty();
+    d["model"] =
+        "authored corner normals judged on unit length, zero/"
+        "non-finite, angle to face normal, split vertices (>1deg "
+        "at one vertex); unauthored corners compute from shading";
+    return ok(d);
+}
+
+MeshDomainResult mesh_split_normal_repair_solve_op(Scene& s,
+                                                   const json& op) {
+    std::string err;
+    int node = resolve_mesh(s, op, err);
+    if (node < 0) return fail(err);
+    double threshold = num(op, "threshold_deg", 1.0);
+    if (!(threshold >= 0) || threshold > 180)
+        return fail("mesh_split_normal_repair_solve: threshold_deg "
+                    "must be in [0, 180]");
+    Mesh& m = mesh_of(s, node);
+    SplitNormalStats before = split_normal_stats(m);
+    if (before.stale)
+        return fail("mesh_split_normal_repair_solve: corner layer "
+                    "stale (" + std::to_string(before.rows) + " rows, " +
+                    std::to_string(before.expected_rows) +
+                    " expected); refusing to guess correspondence");
+    // Area-weighted vertex (smooth) normals.
+    std::vector<D3> vnormal(m.positions.size());
+    for (const auto& f : m.faces) {
+        if (!valid_face(m, f)) continue;
+        D3 fn = face_normal_raw(m, f);
+        for (uint32_t v : f.v) vnormal[v] = vnormal[v] + fn;
+    }
+    for (auto& n : vnormal) n = unit(n);
+    if (m.corner_attr.empty())
+        m.corner_attr.assign(before.expected_rows, CornerAttr{});
+    size_t added = 0, renormalized = 0, replaced = 0, cleared = 0;
+    const double rad2deg = 180.0 / 3.141592653589793;
+    size_t ci = 0;
+    for (const auto& f : m.faces) {
+        if (!valid_face(m, f)) continue;
+        D3 fn = unit(face_normal_raw(m, f));
+        for (const auto& tri : face_tris(f)) {
+            for (int e = 0; e < 3; ++e, ++ci) {
+                CornerAttr& ca = m.corner_attr[ci];
+                uint32_t v = tri[static_cast<size_t>(e)];
+                if (!ca.has_normal) {
+                    // Add territory: author the face normal.
+                    ca.n = Vec3{static_cast<float>(fn.x),
+                                static_cast<float>(fn.y),
+                                static_cast<float>(fn.z)};
+                    ca.has_normal = true;
+                    ++added;
+                    continue;
+                }
+                D3 n(ca.n);
+                double l = len(n);
+                if (!std::isfinite(n.x) || !std::isfinite(n.y) ||
+                    !std::isfinite(n.z) || l < 1e-12) {
+                    ca.n = Vec3{static_cast<float>(fn.x),
+                                static_cast<float>(fn.y),
+                                static_cast<float>(fn.z)};
+                    ++replaced;
+                    continue;
+                }
+                D3 u = n * (1.0 / l);
+                // Clear territory: within threshold of the smooth
+                // vertex normal, the split carries no information.
+                if (len(vnormal[v]) > 0) {
+                    double c = std::max(
+                        -1.0, std::min(1.0, dot(u, vnormal[v])));
+                    if (std::acos(c) * rad2deg <= threshold) {
+                        ca.has_normal = false;
+                        ++cleared;
+                        continue;
+                    }
+                }
+                if (std::fabs(l - 1.0) > 1e-12) {
+                    ca.n = Vec3{static_cast<float>(u.x),
+                                static_cast<float>(u.y),
+                                static_cast<float>(u.z)};
+                    ++renormalized;
+                }
+            }
+        }
+    }
+    mesh_sync_render(m);
+    SplitNormalStats after = split_normal_stats(m);
+    return ok({{"target", s.nodes[node].name},
+               {"threshold_deg", threshold},
+               {"added", static_cast<int64_t>(added)},
+               {"renormalized", static_cast<int64_t>(renormalized)},
+               {"replaced_zero_or_nonfinite",
+                static_cast<int64_t>(replaced)},
+               {"cleared_to_smooth", static_cast<int64_t>(cleared)},
+               {"before", split_normal_json(before)},
+               {"after", split_normal_json(after)},
+               {"model",
+                "unauthored corners gain the face normal; zero/"
+                "non-finite replaced by face normal; authored "
+                "normals within threshold of the area-weighted "
+                "vertex normal clear to computed smooth; the rest "
+                "renormalize; stale layers refused"}},
+              "mesh_split_normal_repair_solve repaired corner normals");
+}
+
+MeshDomainResult mesh_knife_projection_audit_op(const Scene& s,
+                                                const json& op) {
+    std::string err;
+    int node = resolve_mesh(s, op, err);
+    if (node < 0) return fail(err);
+    std::string cutter_name = str(op, "cutter");
+    if (cutter_name.empty())
+        return fail("mesh_knife_projection_audit: cutter node required");
+    int cnode = s.find_node(cutter_name);
+    if (cnode < 0)
+        return fail("mesh_knife_projection_audit: unknown cutter '" +
+                    cutter_name + "'");
+    if (s.nodes[cnode].mesh < 0 ||
+        s.nodes[cnode].mesh >= static_cast<int>(s.meshes.size()))
+        return fail("mesh_knife_projection_audit: cutter '" +
+                    cutter_name + "' has no mesh");
+    std::string axis = str(op, "axis", "z");
+    int drop = axis == "x" ? 0 : axis == "y" ? 1 : axis == "z" ? 2 : -1;
+    if (drop < 0)
+        return fail("mesh_knife_projection_audit: axis must be x|y|z");
+    const Mesh& m = mesh_of(s, node);
+    const Mesh& cm = mesh_of(s, cnode);
+    auto proj = [&](Vec3 p) {
+        double c[3] = {p.x, p.y, p.z};
+        int a = (drop + 1) % 3, b = (drop + 2) % 3;
+        return std::array<double, 2>{c[a], c[b]};
+    };
+    // Cutter outline: boundary edges when they exist, else every
+    // edge (closed cutter), named in the report.
+    auto cedges = edge_map(cm);
+    std::vector<std::pair<uint32_t, uint32_t>> outline;
+    for (const auto& kv : cedges)
+        if (kv.second.faces.size() == 1) outline.push_back(kv.first);
+    std::string edge_source = "boundary";
+    if (outline.empty()) {
+        edge_source = "all_edges_closed_cutter";
+        for (const auto& kv : cedges) outline.push_back(kv.first);
+    }
+    std::vector<std::array<std::array<double, 2>, 3>> tris;
+    for (const auto& f : m.faces) {
+        if (!valid_face(m, f)) continue;
+        for (const auto& tri : face_tris(f))
+            tris.push_back({proj(m.positions[tri[0]]),
+                            proj(m.positions[tri[1]]),
+                            proj(m.positions[tri[2]])});
+    }
+    if (outline.size() * tris.size() > 4000000)
+        return fail("mesh_knife_projection_audit: outline x triangles "
+                    "exceeds 4000000 pair cap");
+    auto cross2 = [](std::array<double, 2> a, std::array<double, 2> b,
+                     std::array<double, 2> c) {
+        return (b[0] - a[0]) * (c[1] - a[1]) -
+               (b[1] - a[1]) * (c[0] - a[0]);
+    };
+    auto seg_seg = [&](std::array<double, 2> p1, std::array<double, 2> p2,
+                       std::array<double, 2> p3, std::array<double, 2> p4) {
+        double d1 = cross2(p3, p4, p1), d2 = cross2(p3, p4, p2);
+        double d3 = cross2(p1, p2, p3), d4 = cross2(p1, p2, p4);
+        return ((d1 > 0) != (d2 > 0)) && ((d3 > 0) != (d4 > 0));
+    };
+    auto point_in_tri = [&](std::array<double, 2> p,
+                            const std::array<std::array<double, 2>, 3>& t) {
+        double d1 = cross2(t[0], t[1], p);
+        double d2 = cross2(t[1], t[2], p);
+        double d3 = cross2(t[2], t[0], p);
+        bool neg = d1 < 0 || d2 < 0 || d3 < 0;
+        bool pos = d1 > 0 || d2 > 0 || d3 > 0;
+        return !(neg && pos);
+    };
+    size_t crossings = 0;
+    std::set<size_t> faces_crossed;
+    double cut_length = 0;
+    for (const auto& e : outline) {
+        auto p1 = proj(cm.positions[e.first]);
+        auto p2 = proj(cm.positions[e.second]);
+        cut_length += std::sqrt((p2[0] - p1[0]) * (p2[0] - p1[0]) +
+                                (p2[1] - p1[1]) * (p2[1] - p1[1]));
+        for (size_t ti = 0; ti < tris.size(); ++ti) {
+            const auto& t = tris[ti];
+            bool hit = point_in_tri(p1, t) || point_in_tri(p2, t) ||
+                       seg_seg(p1, p2, t[0], t[1]) ||
+                       seg_seg(p1, p2, t[1], t[2]) ||
+                       seg_seg(p1, p2, t[2], t[0]);
+            if (hit) {
+                ++crossings;
+                faces_crossed.insert(ti);
+            }
+        }
+    }
+    return ok({{"target", s.nodes[node].name},
+               {"cutter", cutter_name},
+               {"axis", axis},
+               {"edge_source", edge_source},
+               {"outline_edges", static_cast<int64_t>(outline.size())},
+               {"projected_cut_length", cut_length},
+               {"target_triangles", static_cast<int64_t>(tris.size())},
+               {"segment_triangle_crossings",
+                static_cast<int64_t>(crossings)},
+               {"triangles_crossed",
+                static_cast<int64_t>(faces_crossed.size())},
+               {"crossed_fraction",
+                tris.empty() ? 0.0
+                             : static_cast<double>(faces_crossed.size()) /
+                                   static_cast<double>(tris.size())},
+               {"model",
+                "cutter outline projected along the declared axis "
+                "onto target fan triangles (mesh-local coords; "
+                "node transforms not applied, stated); crossings "
+                "count segment-triangle intersections, no cut is "
+                "performed"}});
+}
+
+MeshDomainResult mesh_rip_seam_audit_op(const Scene& s,
+                                        const json& op) {
+    std::string err;
+    int node = resolve_mesh(s, op, err);
+    if (node < 0) return fail(err);
+    const Mesh& m = mesh_of(s, node);
+    auto edges = edge_map(m);
+    size_t boundary = 0, nonmanifold = 0;
+    double boundary_length = 0;
+    for (const auto& kv : edges) {
+        double l = len(D3(m.positions[kv.first.second]) -
+                       D3(m.positions[kv.first.first]));
+        if (kv.second.faces.size() == 1) {
+            ++boundary;
+            boundary_length += l;
+        } else if (kv.second.faces.size() > 2) {
+            ++nonmanifold;
+        }
+    }
+    size_t seam_valid = 0, seam_invalid = 0;
+    double seam_length = 0;
+    std::set<uint32_t> seam_vertices;
+    size_t seam_face_incidents = 0;
+    for (const auto& e : m.uv_seams) {
+        if (e.a >= m.positions.size() || e.b >= m.positions.size()) {
+            ++seam_invalid;
+            continue;
+        }
+        auto key = std::minmax(e.a, e.b);
+        auto it = edges.find(key);
+        if (it == edges.end()) {
+            ++seam_invalid;
+            continue;
+        }
+        ++seam_valid;
+        seam_length += len(D3(m.positions[e.b]) - D3(m.positions[e.a]));
+        seam_vertices.insert(e.a);
+        seam_vertices.insert(e.b);
+        seam_face_incidents += it->second.faces.size();
+    }
+    DupStats dup = duplicate_stats(m, 0);
+    int components = 0;
+    vertex_components(m, components);
+    json issues = json::array();
+    if (seam_invalid > 0)
+        issues.push_back({{"issue", "invalid_uv_seam_edges"},
+                          {"count", static_cast<int64_t>(seam_invalid)}});
+    if (nonmanifold > 0)
+        issues.push_back({{"issue", "nonmanifold_edges"},
+                          {"count", static_cast<int64_t>(nonmanifold)}});
+    return ok({{"target", s.nodes[node].name},
+               {"uv_seam_edges", static_cast<int64_t>(m.uv_seams.size())},
+               {"seam_edges_valid", static_cast<int64_t>(seam_valid)},
+               {"seam_edges_invalid", static_cast<int64_t>(seam_invalid)},
+               {"seam_length", seam_length},
+               {"seam_vertices", static_cast<int64_t>(seam_vertices.size())},
+               {"seam_face_incidents",
+                static_cast<int64_t>(seam_face_incidents)},
+               {"boundary_edges", static_cast<int64_t>(boundary)},
+               {"boundary_length", boundary_length},
+               {"nonmanifold_edges", static_cast<int64_t>(nonmanifold)},
+               {"coincident_duplicate_vertices",
+                static_cast<int64_t>(dup.duplicate_vertices)},
+               {"components", components},
+               {"rip_vertex_candidates",
+                static_cast<int64_t>(seam_vertices.size())},
+               {"issues", issues},
+               {"healthy", issues.empty()},
+               {"model",
+                "stored UV seams judged against live edges; "
+                "boundary/nonmanifold/coincident duplicates are "
+                "the already-ripped state, measured; no rip is "
+                "performed"}});
+}
+
+MeshDomainResult mesh_duplicate_vertex_audit_op(const Scene& s,
+                                                const json& op) {
+    std::string err;
+    int node = resolve_mesh(s, op, err);
+    if (node < 0) return fail(err);
+    double tol = num(op, "tolerance", 0);
+    if (!(tol >= 0) || tol > 10)
+        return fail("mesh_duplicate_vertex_audit: tolerance must be "
+                    "in [0, 10] (0 = coincident on 1e-6 grid)");
+    const Mesh& m = mesh_of(s, node);
+    DupStats d = duplicate_stats(m, tol);
+    return ok({{"target", s.nodes[node].name},
+               {"vertices", static_cast<int64_t>(m.positions.size())},
+               {"tolerance", tol},
+               {"clusters", static_cast<int64_t>(d.clusters)},
+               {"duplicate_vertices",
+                static_cast<int64_t>(d.duplicate_vertices)},
+               {"largest_cluster", static_cast<int64_t>(d.largest_cluster)},
+               {"max_cluster_spread", d.max_spread},
+               {"faces_degenerate_if_welded",
+                static_cast<int64_t>(d.faces_degenerate_if_welded)},
+               {"attribute_max_disagreement",
+                d.attribute_max_disagreement},
+               {"weld_safe",
+                d.faces_degenerate_if_welded == 0 &&
+                    d.attribute_max_disagreement <= 1e-9},
+               {"model",
+                "clusters within declared tolerance (spatial hash) "
+                "judged before weld/remove-doubles: degenerate "
+                "faces and vertex-attribute disagreement a weld "
+                "would create are measured, nothing is merged"}});
+}
+
+MeshDomainResult mesh_circularize_deviation_report_op(const Scene& s,
+                                                      const json& op) {
+    std::string err;
+    int node = resolve_mesh(s, op, err);
+    if (node < 0) return fail(err);
+    std::string axis = str(op, "axis", "z");
+    int drop = axis == "x" ? 0 : axis == "y" ? 1 : axis == "z" ? 2 : -1;
+    if (drop < 0)
+        return fail("mesh_circularize_deviation_report: axis must "
+                    "be x|y|z");
+    const Mesh& m = mesh_of(s, node);
+    if (m.positions.empty())
+        return fail("mesh_circularize_deviation_report: mesh has no "
+                    "vertices");
+    int a = (drop + 1) % 3, b = (drop + 2) % 3;
+    auto coord = [](Vec3 p, int i) {
+        return i == 0 ? static_cast<double>(p.x)
+               : i == 1 ? static_cast<double>(p.y)
+                        : static_cast<double>(p.z);
+    };
+    std::string center_mode = str(op, "center", "centroid");
+    double ca = 0, cb = 0;
+    if (center_mode == "bbox") {
+        double loa = 1e300, hia = -1e300, lob = 1e300, hib = -1e300;
+        for (Vec3 p : m.positions) {
+            loa = std::min(loa, coord(p, a));
+            hia = std::max(hia, coord(p, a));
+            lob = std::min(lob, coord(p, b));
+            hib = std::max(hib, coord(p, b));
+        }
+        ca = 0.5 * (loa + hia);
+        cb = 0.5 * (lob + hib);
+    } else if (center_mode == "centroid") {
+        for (Vec3 p : m.positions) {
+            ca += coord(p, a);
+            cb += coord(p, b);
+        }
+        ca /= static_cast<double>(m.positions.size());
+        cb /= static_cast<double>(m.positions.size());
+    } else {
+        return fail("mesh_circularize_deviation_report: center must "
+                    "be centroid|bbox");
+    }
+    std::vector<double> radii, angles;
+    double thick_lo = 1e300, thick_hi = -1e300;
+    for (Vec3 p : m.positions) {
+        double da = coord(p, a) - ca, db = coord(p, b) - cb;
+        radii.push_back(std::sqrt(da * da + db * db));
+        angles.push_back(std::atan2(db, da));
+        thick_lo = std::min(thick_lo, coord(p, drop));
+        thick_hi = std::max(thick_hi, coord(p, drop));
+    }
+    Stats rs = stats_of(radii);
+    double target_radius = num(op, "target_radius", rs.mean);
+    if (!(target_radius > 0))
+        return fail("mesh_circularize_deviation_report: "
+                    "target_radius must be positive");
+    double dev_sum = 0, dev_sq = 0, dev_max = 0;
+    for (double r : radii) {
+        double d = std::fabs(r - target_radius);
+        dev_sum += d;
+        dev_sq += d * d;
+        dev_max = std::max(dev_max, d);
+    }
+    std::array<bool, 36> bins = {};
+    for (double ang : angles) {
+        double u = (ang + 3.141592653589793) / (2 * 3.141592653589793);
+        size_t bin = std::min<size_t>(
+            35, static_cast<size_t>(u * 36));
+        bins[bin] = true;
+    }
+    size_t occupied = 0;
+    for (bool x : bins) if (x) ++occupied;
+    std::sort(angles.begin(), angles.end());
+    double largest_gap = 0;
+    const double rad2deg = 180.0 / 3.141592653589793;
+    for (size_t i = 0; i < angles.size(); ++i) {
+        double next = i + 1 < angles.size()
+                          ? angles[i + 1]
+                          : angles[0] + 2 * 3.141592653589793;
+        largest_gap = std::max(largest_gap, (next - angles[i]) * rad2deg);
+    }
+    double rms = std::sqrt(dev_sq / static_cast<double>(radii.size()));
+    return ok({{"target", s.nodes[node].name},
+               {"axis", axis},
+               {"center_mode", center_mode},
+               {"center", {ca, cb}},
+               {"vertices", static_cast<int64_t>(radii.size())},
+               {"radius", stats_json(rs)},
+               {"target_radius", target_radius},
+               {"radial_deviation_mean",
+                dev_sum / static_cast<double>(radii.size())},
+               {"radial_deviation_rms", rms},
+               {"radial_deviation_max", dev_max},
+               {"relative_rms", rms / target_radius},
+               {"angular_coverage_fraction",
+                static_cast<double>(occupied) / 36.0},
+               {"largest_angular_gap_deg", largest_gap},
+               {"out_of_plane_thickness", thick_hi - thick_lo},
+               {"model",
+                "vertices projected to the plane normal to axis; "
+                "deviation from declared (or mean) radius, angular "
+                "coverage in 36 bins; no circularize is performed"}});
+}
+
+MeshDomainResult mesh_round2_audit_op(const Scene& s, const json& op) {
+    std::string err;
+    int node = resolve_mesh(s, op, err);
+    if (node < 0) return fail(err);
+    const Mesh& m = mesh_of(s, node);
+    json issues = json::array();
+    DupStats dup = duplicate_stats(m, 0);
+    if (dup.duplicate_vertices > 0)
+        issues.push_back({{"issue", "coincident_duplicate_vertices"},
+                          {"count",
+                           static_cast<int64_t>(dup.duplicate_vertices)},
+                          {"faces_degenerate_if_welded",
+                           static_cast<int64_t>(
+                               dup.faces_degenerate_if_welded)}});
+    MeshDomainResult seam = mesh_rip_seam_audit_op(s, op);
+    if (seam.ok)
+        for (const auto& i : seam.data["issues"]) issues.push_back(i);
+    SplitNormalStats sn = split_normal_stats(m);
+    if (sn.stale)
+        issues.push_back({{"issue", "corner_layer_stale"}});
+    if (sn.zero + sn.nonfinite + sn.nonunit > 0)
+        issues.push_back(
+            {{"issue", "split_normal_defects"},
+             {"count", static_cast<int64_t>(sn.zero + sn.nonfinite +
+                                            sn.nonunit)}});
+    MeshDomainResult colour = mesh_corner_colour_audit_op(s, op);
+    if (colour.ok && colour.data.value("present", false))
+        for (const auto& i : colour.data["issues"]) issues.push_back(i);
+    double score =
+        std::max(0.0, 100.0 - 10.0 * static_cast<double>(issues.size()));
+    return ok({{"target", s.nodes[node].name},
+               {"vertices", static_cast<int64_t>(m.positions.size())},
+               {"faces", static_cast<int64_t>(m.faces.size())},
+               {"duplicate_vertices",
+                static_cast<int64_t>(dup.duplicate_vertices)},
+               {"split_vertices", static_cast<int64_t>(sn.split_vertices)},
+               {"corner_colour_present",
+                colour.ok && colour.data.value("present", false)},
+               {"issues", issues},
+               {"issue_count", static_cast<int>(issues.size())},
+               {"score", score},
+               {"healthy", issues.empty()},
+               {"model",
+                "score = 100 - 10/issue (stated); composes "
+                "duplicate/seam/split-normal/corner-colour "
+                "instruments; circularity and boundary openness "
+                "are measured elsewhere, not judged defects"}});
+}
+
 }  // namespace kiln

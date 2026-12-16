@@ -7235,6 +7235,374 @@
      ]
     }
    ]
+  },
+  {
+   "goal": "physics/caches + mesh round 2: cache coverage/storage/determinism/temporal, fluid stages, dynamic paint, invalidation plan, rigidbody keyframe bake, corner colour, split normals, knife projection, rip/seam, duplicates, circularize deviation",
+   "id": "v8-slice9-physmesh2",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "water_body_declare",
+      "name": "Lake1",
+      "kind": "lake",
+      "width": 20,
+      "depth": 14,
+      "seed": 7
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "water_surface_generate",
+      "water": "Lake1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "splash_emit",
+      "water": "Lake1",
+      "speed": 4,
+      "x": 0,
+      "z": 0
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "fluid_stage_audit",
+      "water": "Lake1"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "bodies",
+      "issues"
+     ]
+    },
+    {
+     "call": {
+      "op": "sim_cache_bake",
+      "kind": "water",
+      "source": "Lake1",
+      "name": "LakeCache",
+      "frames": 8,
+      "dt": 0.033
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "sim_cache_coverage_report",
+      "cache": "LakeCache",
+      "expected_frames": 16
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "coverage_fraction",
+      "complete"
+     ]
+    },
+    {
+     "call": {
+      "op": "sim_cache_storage_estimate",
+      "cache": "LakeCache",
+      "target_frames": 80
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "projected_bytes",
+      "delta_zero_fraction"
+     ]
+    },
+    {
+     "call": {
+      "op": "sim_cache_temporal_report",
+      "cache": "LakeCache"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "interval_rms_max",
+      "settled_from_frame"
+     ]
+    },
+    {
+     "call": {
+      "op": "sim_cache_determinism_report",
+      "cache": "LakeCache",
+      "frames": 4
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "deterministic",
+      "scene_untouched"
+     ]
+    },
+    {
+     "call": {
+      "op": "physics_round2_audit"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "invalidation_plan",
+      "score"
+     ]
+    },
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Wall",
+      "size": [
+       4.0,
+       3.0,
+       0.4
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "destruction_body_declare",
+      "name": "WallBody",
+      "target": "Wall",
+      "material": "stone",
+      "seed": 7
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "fracture_generate",
+      "body": "WallBody"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "damage_apply",
+      "body": "WallBody",
+      "kind": "impact",
+      "magnitude": 60
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "debris_spawn",
+      "body": "WallBody",
+      "speed": 0.0
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "sim_cache_bake",
+      "kind": "debris",
+      "source": "WallBody",
+      "name": "WallCache",
+      "frames": 2,
+      "dt": 0.5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "rigidbody_keyframe_bake_solve",
+      "cache": "WallCache",
+      "clip": "WallFall",
+      "fps": 24
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "keys_total",
+      "max_key_deviation"
+     ]
+    },
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Cube",
+      "size": [
+       2,
+       2,
+       2
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "dynamic_paint_audit",
+      "target": "Cube"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "layer_count",
+      "healthy"
+     ]
+    },
+    {
+     "call": {
+      "op": "paint_layer_declare",
+      "target": "Cube",
+      "layer": "paint",
+      "source": "height",
+      "low": [
+       0,
+       0,
+       0
+      ],
+      "high": [
+       1,
+       0,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "dynamic_paint_audit",
+      "target": "Cube"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "layers"
+     ]
+    },
+    {
+     "call": {
+      "op": "mesh_corner_colour_audit",
+      "target": "Cube"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "present"
+     ]
+    },
+    {
+     "call": {
+      "op": "mesh_split_normal_audit",
+      "target": "Cube"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "authored_corners",
+      "split_vertices"
+     ]
+    },
+    {
+     "call": {
+      "op": "mesh_split_normal_repair_solve",
+      "target": "Cube",
+      "threshold_deg": 1
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "added",
+      "after"
+     ]
+    },
+    {
+     "call": {
+      "op": "mesh_split_normal_audit",
+      "target": "Cube"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "authored_corners"
+     ]
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "plane",
+      "name": "Cutter",
+      "size": [
+       4,
+       4,
+       4
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mesh_knife_projection_audit",
+      "target": "Cube",
+      "cutter": "Cutter",
+      "axis": "z"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "triangles_crossed"
+     ]
+    },
+    {
+     "call": {
+      "op": "mesh_rip_seam_audit",
+      "target": "Cube"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "boundary_edges",
+      "healthy"
+     ]
+    },
+    {
+     "call": {
+      "op": "mesh_duplicate_vertex_audit",
+      "target": "Cube"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "duplicate_vertices",
+      "weld_safe"
+     ]
+    },
+    {
+     "call": {
+      "op": "mesh_circularize_deviation_report",
+      "target": "Cube",
+      "axis": "z"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "radial_deviation_rms",
+      "angular_coverage_fraction"
+     ]
+    },
+    {
+     "call": {
+      "op": "mesh_round2_audit",
+      "target": "Cube"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "score",
+      "healthy"
+     ]
+    }
+   ]
   }
  ]
 }

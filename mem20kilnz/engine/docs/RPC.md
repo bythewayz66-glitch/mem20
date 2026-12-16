@@ -1939,6 +1939,21 @@ node, existing clip without overwrite). No new scene state.
 | `sim_cache_prune` | `budget_bytes` | `{"op":"sim_cache_prune"}` — evict oldest caches to fit budget. Mutating. |
 | `physics_domain_repair_pass` | `` | `{"op":"physics_domain_repair_pass"}` — resolve penetration, repair caches; before/after issues. Mutating. |
 
+**Physics & simulation caches round 2 (v8 slice 9, agent-native)**
+
+8 own-design ops deepening v7 slice 6: bake/free/add/remove/toggle verbs stay struck (sim_cache_bake/prune own them; fluid guides/noise and dynamic-paint output layers have no Kilnz state to toggle — absence is measured, not invented); the territory is bake completeness, storage cost, determinism, temporal behaviour, fluid stage state, paint layer health and rigid-body keyframe baking.
+
+| op | arguments | example |
+|---|---|---|
+| `sim_cache_coverage_report` | `cache, expected_frames, expected_duration` | `{"op":"sim_cache_coverage_report"}` — frames vs declared expectation, time gaps and missing-frame estimate. Read-only. |
+| `sim_cache_storage_estimate` | `cache, target_frames` | `{"op":"sim_cache_storage_estimate"}` — measured bytes/frame projected, delta-zero fraction, stated delta-bitmap estimate. Read-only. |
+| `sim_cache_determinism_report` | `cache` or `kind, source, frames, dt` | `{"op":"sim_cache_determinism_report"}` — same live state baked twice on scene copies, hash-chain identity, scene untouched. Read-only. |
+| `sim_cache_temporal_report` | `cache, settle_tolerance` | `{"op":"sim_cache_temporal_report"}` — interval RMS/max, max jump frame, energy slope, momentum drift, settled-from frame. Read-only. |
+| `fluid_stage_audit` | `water` | `{"op":"fluid_stage_audit"}` — data/mesh/guides(absent, named)/noise-proxy/cache stages per water body with issues. Read-only. |
+| `dynamic_paint_audit` | `target, layer, gradient_threshold` | `{"op":"dynamic_paint_audit"}` — 3-component vertex/corner layers: gamut, gradient, seam discontinuity. Read-only. |
+| `physics_round2_audit` | `jump_factor` | `{"op":"physics_round2_audit"}` — duplicate/stale/corrupt/gap/jump/fluid issues + invalidation plan + reclaimable bytes. Read-only. |
+| `rigidbody_keyframe_bake_solve` | `cache, clip, fps, replace` | `{"op":"rigidbody_keyframe_bake_solve"}` — debris cache to one location track per piece, deviation/step/live-rest measured. Mutating. |
+
 **Mesh editing domain (v7 slice 7, agent-native)**
 
 18 own-design ops (1311 → 1329), third audit-domain slice: the Blender gap audit's mesh editing domain filled with native instruments, not Blender's tools. A named measured attribute layer (vertex/face/corner domains, serialized) declared from measured sources, converted between domains with measured roundtrip loss, audited for staleness/non-finite values and repaired; topology census (Euler characteristic, components, boundary/nonmanifold/winding, genus only when honestly computable); valence, face quality, edge length, island, symmetry, dihedral and normal-deviation measurement; quad pairing measured and reconstructed only above a quality gate; vertices split only across measured sharp edges; composed domain audit/repair. Primitives, modal edit verbs and mascot meshes struck as rebranding/padding (TODO.md). Mesh layout changed (Mesh::attributes).
@@ -1963,6 +1978,21 @@ node, existing clip without overwrite). No new scene state.
 | `mesh_quad_reconstruct` | `target, min_quality` | `{"op":"mesh_quad_reconstruct","target":"Cube","min_quality":0.7}` — merge disjoint convex pairs above the gate; refuses to force bad quads. Mutating. |
 | `mesh_sharp_edge_split` | `target, angle_deg` | `{"op":"mesh_sharp_edge_split","target":"Cube","angle_deg":30}` — duplicate vertices only across measured sharp edges. Mutating. |
 | `mesh_domain_repair_pass` | `target` | `{"op":"mesh_domain_repair_pass","target":"Cube"}` — attribute repair, isolated-vertex removal, degenerate-face drop; before/after issues. Mutating. |
+
+**Mesh editing round 2 (v8 slice 9, agent-native)**
+
+8 own-design ops deepening v7 slice 7: primitive/triangulate/remove-doubles verbs stay struck (create/triangulate/weld exist, monkey is a mascot); the territory is corner-colour reversal, split-normal health/repair, knife-projection crossings, rip/seam state, duplicates judged before welding and circularize deviation.
+
+| op | arguments | example |
+|---|---|---|
+| `mesh_corner_colour_audit` | `target, attribute` | `{"op":"mesh_corner_colour_audit","target":"Cube"}` — corner colour gamut/variance and reversal deviation (0 = reversing changes nothing). Read-only. |
+| `mesh_split_normal_audit` | `target` | `{"op":"mesh_split_normal_audit","target":"Cube"}` — authored/zero/nonunit corner normals, angle buckets, split vertices. Read-only. |
+| `mesh_knife_projection_audit` | `target, cutter, axis` | `{"op":"mesh_knife_projection_audit","target":"Cube","cutter":"Cutter"}` — cutter outline projected onto target triangles, crossings counted, no cut performed. Read-only. |
+| `mesh_rip_seam_audit` | `target` | `{"op":"mesh_rip_seam_audit","target":"Cube"}` — stored UV seams vs live edges, boundary/nonmanifold/coincident duplicates. Read-only. |
+| `mesh_duplicate_vertex_audit` | `target, tolerance` | `{"op":"mesh_duplicate_vertex_audit","target":"Cube"}` — duplicate clusters, weld-degenerate faces, attribute disagreement, weld_safe. Read-only. |
+| `mesh_circularize_deviation_report` | `target, axis, center, target_radius` | `{"op":"mesh_circularize_deviation_report","target":"Cube"}` — radial deviation, angular coverage/gap, thickness. Read-only. |
+| `mesh_round2_audit` | `target` | `{"op":"mesh_round2_audit","target":"Cube"}` — composed duplicate/seam/split-normal/corner-colour issues + score. Read-only. |
+| `mesh_split_normal_repair_solve` | `target, threshold_deg` | `{"op":"mesh_split_normal_repair_solve","target":"Cube"}` — author face normals, replace zero/non-finite, clear splits within threshold of smooth, renormalize; before/after. Mutating. |
 
 **Curves/text/metaballs domain (v7 slice 8, agent-native)**
 

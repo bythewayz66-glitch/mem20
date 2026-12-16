@@ -98,5 +98,14 @@ MeshDomainResult mesh_attribute_repair_op(Scene& s, const nlohmann::json& op);
 MeshDomainResult mesh_quad_reconstruct_op(Scene& s, const nlohmann::json& op);
 MeshDomainResult mesh_sharp_edge_split_op(Scene& s, const nlohmann::json& op);
 MeshDomainResult mesh_domain_repair_pass_op(Scene& s, const nlohmann::json& op);
+// v8 slice 9 — mesh round 2 (extends v7 slice 7).
+MeshDomainResult mesh_corner_colour_audit_op(const Scene& s, const nlohmann::json& op);
+MeshDomainResult mesh_split_normal_audit_op(const Scene& s, const nlohmann::json& op);
+MeshDomainResult mesh_knife_projection_audit_op(const Scene& s, const nlohmann::json& op);
+MeshDomainResult mesh_rip_seam_audit_op(const Scene& s, const nlohmann::json& op);
+MeshDomainResult mesh_duplicate_vertex_audit_op(const Scene& s, const nlohmann::json& op);
+MeshDomainResult mesh_circularize_deviation_report_op(const Scene& s, const nlohmann::json& op);
+MeshDomainResult mesh_round2_audit_op(const Scene& s, const nlohmann::json& op);
+MeshDomainResult mesh_split_normal_repair_solve_op(Scene& s, const nlohmann::json& op);
 
 }  // namespace kiln

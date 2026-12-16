@@ -52,7 +52,7 @@ def _wall(kiln):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1526
+    assert kiln.ping()["ops"] == 1542
     names = kiln.op_names()
     for n in ("sim_cache_bake", "sim_cache_integrity_report",
               "sim_cache_staleness_report", "sim_cache_replay_verify",

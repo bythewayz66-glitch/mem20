@@ -335,7 +335,11 @@ class KilnzToolsMixin:
                 "object_round2_audit, graph_output_sensitivity_report, "
                 "graph_equivalence_report, graph_determinism_report, "
                 "graph_scene_reference_audit, shader_sensitivity_report, "
-                "and the rest of the 149-op "
+                "mesh_corner_colour_audit, mesh_split_normal_audit, "
+                "mesh_split_normal_repair_solve, mesh_knife_projection_audit, "
+                "mesh_rip_seam_audit, mesh_duplicate_vertex_audit, "
+                "mesh_circularize_deviation_report, mesh_round2_audit, "
+                "and the rest of the 157-op "
                 "family) in the kiln engine. Deep verification and "
                 "deformation measured in numbers: posed-vs-rest "
                 "volume loss, candy-wrapper collapse, correctives "
@@ -700,8 +704,12 @@ class KilnzToolsMixin:
                 "sim_cache_integrity_report, "
                 "sim_cache_staleness_report, "
                 "sim_cache_replay_verify, mass_property_report, "
-                "physics_domain_audit, and the rest of the "
-                "53-op family) in the kiln engine. Declared "
+                "physics_domain_audit, sim_cache_coverage_report, "
+                "sim_cache_storage_estimate, sim_cache_determinism_report, "
+                "sim_cache_temporal_report, fluid_stage_audit, "
+                "dynamic_paint_audit, physics_round2_audit, "
+                "rigidbody_keyframe_bake_solve, and the rest of the "
+                "61-op family) in the kiln engine. Declared "
                 "material bodies; fracture_generate cuts real "
                 "power-diagram shard meshes from the target "
                 "(v7 slice 2), debris is the shard geometry and "
@@ -715,7 +723,11 @@ class KilnzToolsMixin:
                 "with measured staleness, integrity, replay "
                 "verification, frame diffing, mass properties "
                 "from the real mesh, momentum/energy and a "
-                "memory budget. "
+                "memory budget; v8 slice 9 physics/cache round 2 "
+                "measures bake coverage, storage projection, "
+                "determinism on scene copies, temporal jumps/settling, "
+                "fluid stage state, dynamic-paint layer health, and "
+                "bakes rigid-body caches to keyframes measured. "
                 "setup_ops build the scene first; params are "
                 "the op's arguments."
             ),
@@ -1316,6 +1328,14 @@ class KilnzToolsMixin:
         "mesh_quad_reconstruct",
         "mesh_sharp_edge_split",
         "mesh_domain_repair_pass",
+        "mesh_corner_colour_audit",
+        "mesh_split_normal_audit",
+        "mesh_knife_projection_audit",
+        "mesh_rip_seam_audit",
+        "mesh_duplicate_vertex_audit",
+        "mesh_circularize_deviation_report",
+        "mesh_round2_audit",
+        "mesh_split_normal_repair_solve",
         "curve_curvature_report",
         "curve_continuity_report",
         "curve_self_intersection_report",
@@ -2125,6 +2145,14 @@ class KilnzToolsMixin:
         "sim_cache_repair",
         "sim_cache_prune",
         "physics_domain_repair_pass",
+        "sim_cache_coverage_report",
+        "sim_cache_storage_estimate",
+        "sim_cache_determinism_report",
+        "sim_cache_temporal_report",
+        "fluid_stage_audit",
+        "dynamic_paint_audit",
+        "physics_round2_audit",
+        "rigidbody_keyframe_bake_solve",
     )
 
     async def _kilnz_destruction(self, args: Dict[str, Any]) -> str:

@@ -39,7 +39,7 @@ def _cube(kiln, name="Cube", size=2.0):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1526
+    assert kiln.ping()["ops"] == 1542
     names = kiln.op_names()
     for n in ("mesh_attribute_declare", "mesh_attribute_convert_domain",
               "mesh_topology_census", "mesh_quad_reconstruct",

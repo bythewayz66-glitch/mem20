@@ -5000,9 +5000,17 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         c == "sim_cache_bake" ||
         c == "sim_cache_repair" ||
         c == "sim_cache_prune" ||
-        c == "physics_domain_repair_pass") {
+        c == "physics_domain_repair_pass" ||
+        c == "sim_cache_coverage_report" ||
+        c == "sim_cache_storage_estimate" ||
+        c == "sim_cache_determinism_report" ||
+        c == "sim_cache_temporal_report" ||
+        c == "fluid_stage_audit" ||
+        c == "dynamic_paint_audit" ||
+        c == "physics_round2_audit" ||
+        c == "rigidbody_keyframe_bake_solve") {
         nlohmann::json op = {{"op", c}};
-        if (t.size() >= 2) { op["cache"] = t[1]; op["name"] = t[1]; op["body"] = t[1]; op["target"] = t[1]; op["source"] = t[1]; }
+        if (t.size() >= 2) { op["cache"] = t[1]; op["name"] = t[1]; op["body"] = t[1]; op["target"] = t[1]; op["source"] = t[1]; op["water"] = t[1]; op["cutter"] = t[1]; }
         if (t.size() >= 3) { op["other"] = t[2]; op["kind"] = t[2]; }
         ops = nlohmann::json::array({op});
         return true;
@@ -5026,10 +5034,18 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         c == "mesh_attribute_repair" ||
         c == "mesh_quad_reconstruct" ||
         c == "mesh_sharp_edge_split" ||
-        c == "mesh_domain_repair_pass") {
+        c == "mesh_domain_repair_pass" ||
+        c == "mesh_corner_colour_audit" ||
+        c == "mesh_split_normal_audit" ||
+        c == "mesh_knife_projection_audit" ||
+        c == "mesh_rip_seam_audit" ||
+        c == "mesh_duplicate_vertex_audit" ||
+        c == "mesh_circularize_deviation_report" ||
+        c == "mesh_round2_audit" ||
+        c == "mesh_split_normal_repair_solve") {
         nlohmann::json op = {{"op", c}};
         if (t.size() >= 2) { op["target"] = t[1]; }
-        if (t.size() >= 3) { op["attribute"] = t[2]; op["source"] = t[2]; op["to"] = t[2]; op["axis"] = t[2]; }
+        if (t.size() >= 3) { op["attribute"] = t[2]; op["source"] = t[2]; op["to"] = t[2]; op["axis"] = t[2]; op["cutter"] = t[2]; op["layer"] = t[2]; }
         ops = nlohmann::json::array({op});
         return true;
     }

@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "b1ec2cf17faa915449ff40c7a82753981fc2d31afc58cbbc37d4fbef13913bd7",
-   "lines": 626,
+   "sha256": "5e1d5769432130a0ed3408050e05508f747b02bf564fad333d531985dc667768",
+   "lines": 632,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v8 slice 9 physics/caches + mesh round 2 (Dec 16, 2026)"
     },
     {
      "level": 2,
@@ -573,8 +577,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "fc56038633b11b97dd4c9634d12d9b550acd367b85179fce74d7b0e82624a6e3",
-   "lines": 1470,
+   "sha256": "988076e6a92471b28ec10d53dfaad3cf3db97b580156ffd8d652b8ff77407060",
+   "lines": 1489,
    "sections": [
     {
      "level": 1,
@@ -878,8 +882,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "ba17ca3c817d59dd9da1216e1923cfdc23cd2cabb1643790e5b001273e594d58",
-   "lines": 818,
+   "sha256": "041cf9e16255589ac4a1405b101a494723463286d00e5c3d2b36deb8753dbdc7",
+   "lines": 820,
    "sections": [
     {
      "level": 1,
@@ -937,8 +941,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "611aaaf2031492969e4991943e023c4cb12d03ebf796b32211a806e0ee1ac231",
-   "lines": 11860,
+   "sha256": "bd6f5a685f04b8c969d447e250a89a2e7da383f8250f1ddf7f4d6b5dd17b3528",
+   "lines": 11997,
    "sections": [
     {
      "level": 1,
@@ -1555,6 +1559,10 @@
     {
      "level": 2,
      "title": "v8 slice 8 \u2014 animation + node graphs round 2 (Dec 16, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v8 slice 9 \u2014 physics/caches + mesh round 2 (Dec 16, 2026)"
     }
    ]
   },
@@ -1740,8 +1748,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "c0ad83cdb0a91c0cbed9f23f255ef3a811eb24aa2478fe37d4ea684f8a9d60b8",
-   "lines": 2421,
+   "sha256": "5d75cd2ec3667f20bcac743f54822b1de3f5dafc8290b90335450ccb430c4cf5",
+   "lines": 2451,
    "sections": [
     {
      "level": 1,

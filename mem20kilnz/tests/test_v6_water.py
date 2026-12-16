@@ -52,7 +52,7 @@ def _lake(kiln, **extra):
 
 
 def test_op_surface_is_1192(kiln):
-    assert kiln.ping()["ops"] == 1526
+    assert kiln.ping()["ops"] == 1542
     names = kiln.op_names()
     for name in WATER_OPS:
         assert name in names

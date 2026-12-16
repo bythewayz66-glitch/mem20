@@ -47,7 +47,7 @@ def _creature(kiln):
 
 
 def test_op_surface_is_954(kiln):
-    assert kiln.ping()["ops"] == 1526
+    assert kiln.ping()["ops"] == 1542
     names = kiln.op_names()
     for name in GROOM_OPS:
         assert name in names

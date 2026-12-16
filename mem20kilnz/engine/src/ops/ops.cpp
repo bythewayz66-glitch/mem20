@@ -3504,7 +3504,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "pruning_need_report" ||
         kind == "branch_crossing_report" ||
         kind == "vegetation_audit" ||
-        kind == "vegetation_gate") {
+        kind == "vegetation_gate" ||
+        kind == "vegetation_light_report") {
         mutates = false;
     } else if (        kind == "vegetation_declare" ||
         kind == "vegetation_remove" ||
@@ -3521,7 +3522,9 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "vegetation_transplant" ||
         kind == "vegetation_tend" ||
         kind == "vegetation_grove_plant" ||
-        kind == "vegetation_repair_pass") {
+        kind == "vegetation_repair_pass" ||
+        kind == "vegetation_growth_step" ||
+        kind == "vegetation_grove_growth_step") {
         mutates = true;
     }
     // v6 slice 4 — destruction & dynamics quality.
@@ -4249,7 +4252,10 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "vegetation_transplant" ||
         kind == "vegetation_tend" ||
         kind == "vegetation_grove_plant" ||
-        kind == "vegetation_repair_pass") {
+        kind == "vegetation_repair_pass" ||
+        kind == "vegetation_light_report" ||
+        kind == "vegetation_growth_step" ||
+        kind == "vegetation_grove_growth_step") {
         VegetationResult r;
         if (kind == "vegetation_list") r = vegetation_list_op(s, op);
         else if (kind == "vegetation_inspect") r = vegetation_inspect_op(s, op);
@@ -4285,6 +4291,9 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "vegetation_tend") r = vegetation_tend_op(s, op);
         else if (kind == "vegetation_grove_plant") r = vegetation_grove_plant_op(s, op);
         else if (kind == "vegetation_repair_pass") r = vegetation_repair_pass_op(s, op);
+        else if (kind == "vegetation_light_report") r = vegetation_light_report_op(s, op);
+        else if (kind == "vegetation_growth_step") r = vegetation_growth_step_op(s, op);
+        else if (kind == "vegetation_grove_growth_step") r = vegetation_grove_growth_step_op(s, op);
         return from_vegetation(r);
     }
     // v6 slice 4 — destruction & dynamics quality.

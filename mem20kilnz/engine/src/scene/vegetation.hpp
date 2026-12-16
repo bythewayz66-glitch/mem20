@@ -38,6 +38,28 @@
 // JSON so save/load, undo and the journal round-trip it; deploy
 // needs a clean rebuild.
 //
+// v8 slice 2 — vegetation feedback: growth responds to
+// MEASURED light and space. vegetation_light_report raycasts a
+// cosine-weighted golden-spiral hemisphere (own ray-triangle
+// code, same method as the v7 daylight slice) from every alive
+// terminal branch end against real scene triangles — the
+// plant's own nodes excluded, other plants and all other
+// geometry included — and measures crowding as the distance to
+// the nearest other-plant branch segment.
+// vegetation_growth_step / vegetation_grove_growth_step then
+// elongate terminals by base (species height-curve derivative,
+// declared terminal share) * light_factor (measured sky vs the
+// species' declared shade_tolerance) * space_factor (measured
+// crowding distance over a declared crowding radius), bend
+// growth toward the mean unblocked-ray direction
+// (phototropism, declared strength), suppress terminals below
+// the declared shade/crowding thresholds with leaf loss, and
+// recompute leaf counts from new length * measured sky. Grove
+// steps measure every plant before moving any (fair
+// competition). Measured occlusion/crowding + declared species
+// response — not a botanical simulation. No layout change:
+// SpeciesDef is a stated-constant table, not scene state.
+//
 // Read-only: vegetation_list, vegetation_inspect,
 //   growth_model_report, branch_structure_report,
 //   branch_angle_report, phyllotaxis_report, canopy_report,
@@ -45,13 +67,16 @@
 //   plant_health_report, growth_rate_report, biome_fit_report,
 //   vegetation_spacing_report, light_competition_report,
 //   pruning_need_report, branch_crossing_report,
-//   vegetation_audit, vegetation_gate.
+//   vegetation_audit, vegetation_gate,
+//   vegetation_light_report (v8 slice 2).
 // Mutating: vegetation_declare, vegetation_remove,
 //   vegetation_copy, vegetation_grow, vegetation_age_advance,
 //   season_set, moisture_set, vegetation_prune,
 //   branch_angle_repair, phyllotaxis_repair, canopy_thin,
 //   root_extend, vegetation_transplant, vegetation_tend,
-//   vegetation_grove_plant, vegetation_repair_pass.
+//   vegetation_grove_plant, vegetation_repair_pass,
+//   vegetation_growth_step, vegetation_grove_growth_step
+//   (v8 slice 2).
 
 #include "../core/math.hpp"
 
@@ -158,5 +183,9 @@ VegetationResult vegetation_transplant_op(Scene& s, const nlohmann::json& op);
 VegetationResult vegetation_tend_op(Scene& s, const nlohmann::json& op);
 VegetationResult vegetation_grove_plant_op(Scene& s, const nlohmann::json& op);
 VegetationResult vegetation_repair_pass_op(Scene& s, const nlohmann::json& op);
+VegetationResult vegetation_light_report_op(Scene& s, const nlohmann::json& op);
+VegetationResult vegetation_growth_step_op(Scene& s, const nlohmann::json& op);
+VegetationResult vegetation_grove_growth_step_op(Scene& s,
+                                                 const nlohmann::json& op);
 
 }  // namespace kiln

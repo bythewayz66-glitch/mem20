@@ -701,12 +701,19 @@ class KilnzToolsMixin:
                 "branch_angle_report, phyllotaxis_report, "
                 "biome_fit_report, season_set, vegetation_prune, "
                 "vegetation_gate, vegetation_repair_pass, "
-                "and the rest of the 34-op family) in the "
+                "vegetation_light_report, "
+                "vegetation_growth_step, "
+                "vegetation_grove_growth_step, and the rest "
+                "of the 37-op family) in the "
                 "kiln engine. Declared species plants grown by "
                 "seeded branching rules; branch angles, "
                 "phyllotaxis, canopy/root balance, seasonal leaf "
                 "state, wilt and biome fit are measured and "
                 "repaired with before/after numbers. "
+                "v8 slice 2 feedback: measured visible-sky "
+                "raycast + crowding per terminal drive "
+                "elongation, phototropism bend and named "
+                "suppression (declared species response). "
                 "setup_ops build the scene first; params are "
                 "the op's arguments."
             ),
@@ -2078,6 +2085,9 @@ class KilnzToolsMixin:
         "vegetation_tend",
         "vegetation_grove_plant",
         "vegetation_repair_pass",
+        "vegetation_light_report",
+        "vegetation_growth_step",
+        "vegetation_grove_growth_step",
     )
 
     async def _kilnz_vegetation(self, args: Dict[str, Any]) -> str:

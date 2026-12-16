@@ -988,6 +988,10 @@ inline const std::vector<std::string>& op_names() {
         "vegetation_tend",
         "vegetation_grove_plant",
         "vegetation_repair_pass",
+        // v8 slice 2: vegetation feedback (measured light/space).
+        "vegetation_light_report",
+        "vegetation_growth_step",
+        "vegetation_grove_growth_step",
         // v6 slice 4: destruction & dynamics quality.
         "destruction_body_list",
         "destruction_body_inspect",

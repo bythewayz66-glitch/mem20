@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "2d4aa74c88abebc28a47a6e1d2f5d82d1584f23302fd0b513eda8c77fdf1ef0f",
-   "lines": 584,
+   "sha256": "aa06d78593d6badc9562c9471b4158f39b66b71d6ff9054ac5ba49284ed42890",
+   "lines": 590,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v8 slice 2 vegetation feedback (Dec 16, 2026)"
     },
     {
      "level": 2,
@@ -545,8 +549,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "74217c7839fca532ac8abd54c4faed76bb8b93ea39e91e3f90cd86049ddbf093",
-   "lines": 1351,
+   "sha256": "64644ee27c59c9f90a78403d675d2303659c3595b88c2247f2cf50c02cb51dc2",
+   "lines": 1366,
    "sections": [
     {
      "level": 1,
@@ -850,8 +854,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "49fab4032091b74ac15518559fa1bc4755c30bcc7c702f2e6521b524ab91725b",
-   "lines": 805,
+   "sha256": "609f31022d37730a5086d29749fee5d9849091d2a6589ed0d529160abe18e65f",
+   "lines": 807,
    "sections": [
     {
      "level": 1,
@@ -909,8 +913,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "f5f2be95d7e6989deece1a68bf4460668c2bff5da5bda971c04555753684d34b",
-   "lines": 11132,
+   "sha256": "76f77fb4e70d4c21ce023ea25c9c2963453e4ee8cdfef98d2394bc9b6cb98b9d",
+   "lines": 11239,
    "sections": [
     {
      "level": 1,
@@ -1499,6 +1503,10 @@
     {
      "level": 2,
      "title": "v8 slice 1 \u2014 cloth self-collision (Dec 15, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v8 slice 2 \u2014 vegetation feedback (Dec 16, 2026)"
     }
    ]
   },
@@ -1684,8 +1692,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "a4ef3878eaecca9408ade39442113bb60735147f8a3a71d3b23c637ef2dbe5de",
-   "lines": 2322,
+   "sha256": "d28a77abab3ba2b7c556eb2f807c1aea8190b01860d3574488f9f21a1ea65d28",
+   "lines": 2325,
    "sections": [
     {
      "level": 1,

@@ -333,6 +333,11 @@
    "name": "v8 slice 1 \u2014 cloth self-collision (real solver)",
    "status": "built_on_branch_kilnz_v8_slice1_cloth",
    "notes": "v8 real-solvers run slice 1: nonadjacent (graph distance > 2) vertex-vertex + vertex-triangle proximity measured against separation = 2*thickness (declared thickness model, hash-grid broad phase, deterministic sorted order), worst pair named; Gauss-Seidel position-based resolution with pins/edge/ground/collider constraints, before/after penetration and convergence reported; self-collision projection inside cloth_drape_run by default; gate/audit/quality/repair deepened with self_interpenetration. Proximity model, not CCD (stated). 2 own-design ops, 1455->1457, AI-only 1185->1187 (tests/test_v8_cloth_self.py). No layout change, incremental deploy."
+  },
+  {
+   "name": "v8 slice 2 \u2014 vegetation feedback (measured light/space)",
+   "status": "built_on_branch_kilnz_v8_slice2_vegetation",
+   "notes": "v8 real-solvers run slice 2: vegetation_light_report raycasts measured visible-sky fraction per alive terminal (cosine-weighted golden-spiral hemisphere vs real scene triangles, own plant excluded, other plants and geometry block, main blocker named) plus measured crowding distance; vegetation_growth_step/vegetation_grove_growth_step elongate terminals by height-curve base * light_factor (measured sky vs declared species shade_tolerance) * space_factor (measured crowding), bend toward open sky (phototropism), suppress shaded/crowded terminals by name with leaf loss, grove steps measure all plants before moving any. Identical oak under blocker box: mean sky 0.029 vs 1.0, 0 vs 125 extensions over 5 steps, leaves 12,095->392 vs ->15,928. Declared response, not a botanical simulation. 3 own-design ops, 1457->1460, AI-only 1187->1190 (tests/test_v8_vegetation_feedback.py). No layout change, incremental deploy."
   }
  ],
  "created": "1789604765.3759632"

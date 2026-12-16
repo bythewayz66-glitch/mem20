@@ -70,7 +70,10 @@ double angle_between_deg(Vec3 a, Vec3 b) {
 // moisture optimum on a 0..1 declared scale, max_height and
 // growth_rate give the height curve h = max*(1-exp(-rate*age)),
 // root_ratio is expected root spread over canopy radius,
-// leaf_density is estimated leaves per metre of terminal branch.
+// leaf_density is estimated leaves per metre of terminal branch,
+// shade_tolerance (v8 slice 2, declared) is the fraction of the
+// sky hemisphere the species can lose and still grow at full
+// rate: light_factor = clamp(sky / (1 - shade_tolerance)).
 struct SpeciesDef {
     const char* name;
     const char* leaf_type;  // deciduous | evergreen | succulent
@@ -83,24 +86,25 @@ struct SpeciesDef {
     double growth_rate;
     double root_ratio;
     double leaf_density;
+    double shade_tolerance;
     const char* biomes;  // comma-separated allowed biomes
 };
 const SpeciesDef kSpecies[] = {
-    {"oak", "deciduous", 45, 137.5, 0.72, 0.78, 0.55, 18, 0.08, 0.9, 220,
+    {"oak", "deciduous", 45, 137.5, 0.72, 0.78, 0.55, 18, 0.08, 0.9, 220, 0.35,
      "temperate,forest,meadow"},
-    {"pine", "evergreen", 55, 137.5, 0.68, 0.72, 0.40, 24, 0.07, 0.8, 400,
+    {"pine", "evergreen", 55, 137.5, 0.68, 0.72, 0.40, 24, 0.07, 0.8, 400, 0.15,
      "boreal,mountain,temperate,forest"},
-    {"birch", "deciduous", 40, 137.5, 0.70, 0.80, 0.60, 16, 0.10, 0.85, 260,
+    {"birch", "deciduous", 40, 137.5, 0.70, 0.80, 0.60, 16, 0.10, 0.85, 260, 0.20,
      "boreal,temperate,forest"},
-    {"willow", "deciduous", 35, 137.5, 0.74, 0.82, 0.85, 14, 0.11, 1.0, 300,
+    {"willow", "deciduous", 35, 137.5, 0.74, 0.82, 0.85, 14, 0.11, 1.0, 300, 0.30,
      "wetland,riverbank,temperate"},
-    {"palm", "evergreen", 65, 137.5, 0.60, 0.65, 0.65, 20, 0.09, 0.7, 90,
+    {"palm", "evergreen", 65, 137.5, 0.60, 0.65, 0.65, 20, 0.09, 0.7, 90, 0.10,
      "tropical,coastal"},
-    {"cactus", "succulent", 30, 137.5, 0.80, 0.60, 0.15, 6, 0.05, 1.4, 0,
+    {"cactus", "succulent", 30, 137.5, 0.80, 0.60, 0.15, 6, 0.05, 1.4, 0, 0.05,
      "desert"},
-    {"shrub", "deciduous", 50, 137.5, 0.75, 0.75, 0.50, 3, 0.16, 1.1, 350,
+    {"shrub", "deciduous", 50, 137.5, 0.75, 0.75, 0.50, 3, 0.16, 1.1, 350, 0.50,
      "temperate,meadow,forest,coastal"},
-    {"vine", "deciduous", 60, 180.0, 0.78, 0.85, 0.60, 8, 0.14, 0.6, 180,
+    {"vine", "deciduous", 60, 180.0, 0.78, 0.85, 0.60, 8, 0.14, 0.6, 180, 0.55,
      "forest,temperate,tropical"},
 };
 const SpeciesDef* species_def(const std::string& name) {
@@ -799,6 +803,7 @@ VegetationResult vegetation_inspect_op(Scene& s, const json& op) {
             {"phyllotaxis_deg", sp->phyllotaxis_deg},
             {"water_need", sp->water_need},
             {"max_height", sp->max_height},
+            {"shade_tolerance", sp->shade_tolerance},
             {"allowed_biomes", split_csv(sp->biomes)}};
         data["expected_height"] = expected_height(*sp, p->age_years);
         data["leaf_fraction"] = leaf_fraction(*sp, p->season);
@@ -828,6 +833,7 @@ VegetationResult growth_model_report_op(Scene& s, const json& op) {
                {"actual_height", actual},
                {"height_ratio", expected > 0 ? actual / expected : 0},
                {"max_height", sp->max_height},
+            {"shade_tolerance", sp->shade_tolerance},
                {"growth_rate", sp->growth_rate},
                {"curve", "h = max_height*(1-exp(-growth_rate*age))"},
                {"branches", static_cast<int>(p->branches.size())},
@@ -1742,6 +1748,667 @@ VegetationResult vegetation_grove_plant_op(Scene& s, const json& op) {
                {"biome", biome},
                {"min_spacing_requested", min_spacing},
                {"min_spacing_actual", spots.size() > 1 ? actual_min : 0}});
+}
+
+// --- v8 slice 2: vegetation feedback -------------------------------------
+// Growth responds to MEASURED light/space. Sky visibility is
+// raycast from each alive terminal branch end over a
+// cosine-weighted golden-spiral hemisphere against real scene
+// triangles (own ray-triangle code, same method as the v7
+// daylight slice in architecture.cpp, which does not export its
+// raycaster). The plant's own branch/leaf/root nodes are
+// excluded; other plants and all other scene geometry block.
+// Crowding is the measured segment-segment distance to the
+// nearest other-plant branch. The response — light_factor from
+// measured sky vs declared species shade_tolerance,
+// space_factor from measured crowding over a declared crowding
+// radius, phototropism bend toward the mean unblocked-ray
+// direction at declared strength, suppression below declared
+// thresholds with declared leaf loss — is stated, not
+// botanical. Deterministic: fixed sample spiral, sorted
+// blocker tie-break, no RNG.
+namespace {
+
+// Declared share of the species height-curve increment
+// allocated to one terminal's extension length per step.
+const double kTerminalElongationShare = 0.35;
+
+struct VegTri {
+    Vec3 a, b, c;
+};
+struct VegNodeTris {
+    std::string name;
+    Vec3 lo{0, 0, 0}, hi{0, 0, 0};
+    std::vector<VegTri> tris;
+};
+using VegSoup = std::vector<VegNodeTris>;
+
+// World-space triangles grouped by node with an AABB per node
+// for ray rejection. Built fresh per measurement batch so a
+// step always raycasts current geometry.
+VegSoup veg_build_soup(Scene& s) {
+    VegSoup soup;
+    for (size_t ni = 0; ni < s.nodes.size(); ++ni) {
+        const Node& n = s.nodes[ni];
+        if (n.mesh < 0 || n.mesh >= static_cast<int>(s.meshes.size()))
+            continue;
+        const Mesh& m = s.meshes[static_cast<size_t>(n.mesh)];
+        Mat4 wm = s.world_matrix(static_cast<int>(ni));
+        VegNodeTris nt;
+        nt.name = n.name;
+        bool first = true;
+        for (const Face& f : m.faces) {
+            for (size_t k = 2; k < f.v.size(); ++k) {
+                if (f.v[0] >= m.positions.size() ||
+                    f.v[k - 1] >= m.positions.size() ||
+                    f.v[k] >= m.positions.size())
+                    continue;
+                VegTri tri{transform_point(wm, m.positions[f.v[0]]),
+                           transform_point(wm, m.positions[f.v[k - 1]]),
+                           transform_point(wm, m.positions[f.v[k]])};
+                for (Vec3 v : {tri.a, tri.b, tri.c}) {
+                    if (first) {
+                        nt.lo = v;
+                        nt.hi = v;
+                        first = false;
+                    } else {
+                        nt.lo.x = std::min(nt.lo.x, v.x);
+                        nt.lo.y = std::min(nt.lo.y, v.y);
+                        nt.lo.z = std::min(nt.lo.z, v.z);
+                        nt.hi.x = std::max(nt.hi.x, v.x);
+                        nt.hi.y = std::max(nt.hi.y, v.y);
+                        nt.hi.z = std::max(nt.hi.z, v.z);
+                    }
+                }
+                nt.tris.push_back(tri);
+            }
+        }
+        if (!nt.tris.empty()) soup.push_back(std::move(nt));
+    }
+    return soup;
+}
+bool veg_ray_aabb(Vec3 o, Vec3 d, Vec3 lo, Vec3 hi) {
+    double tmin = 0, tmax = 1e18;
+    const double ov[3] = {o.x, o.y, o.z};
+    const double dv[3] = {d.x, d.y, d.z};
+    const double lov[3] = {lo.x, lo.y, lo.z};
+    const double hiv[3] = {hi.x, hi.y, hi.z};
+    for (int i = 0; i < 3; ++i) {
+        if (std::fabs(dv[i]) < 1e-12) {
+            if (ov[i] < lov[i] || ov[i] > hiv[i]) return false;
+        } else {
+            double t1 = (lov[i] - ov[i]) / dv[i];
+            double t2 = (hiv[i] - ov[i]) / dv[i];
+            if (t1 > t2) std::swap(t1, t2);
+            tmin = std::max(tmin, t1);
+            tmax = std::min(tmax, t2);
+            if (tmin > tmax) return false;
+        }
+    }
+    return true;
+}
+// Moller-Trumbore, double-sided (leaf spheres block from
+// inside too — a terminal inside a neighbour's canopy is
+// shaded, measured as such).
+bool veg_ray_tri(Vec3 o, Vec3 d, const VegTri& tri, double& t) {
+    Vec3 e1 = tri.b - tri.a, e2 = tri.c - tri.a;
+    Vec3 p = cross(d, e2);
+    double det = dot(e1, p);
+    if (std::fabs(det) < 1e-12) return false;
+    double inv = 1.0 / det;
+    Vec3 sv = o - tri.a;
+    double u = dot(sv, p) * inv;
+    if (u < -1e-9 || u > 1 + 1e-9) return false;
+    Vec3 q = cross(sv, e1);
+    double v = dot(d, q) * inv;
+    if (v < -1e-9 || u + v > 1 + 1e-9) return false;
+    t = dot(e2, q) * inv;
+    return t > 1e-4;
+}
+std::set<std::string> veg_own_nodes(const VegetationPlant& p) {
+    std::set<std::string> ex;
+    for (const auto& b : p.branches) {
+        if (!b.node.empty()) ex.insert(b.node);
+        if (!b.leaf_node.empty()) ex.insert(b.leaf_node);
+    }
+    for (const auto& r : p.roots)
+        if (!r.node.empty()) ex.insert(r.node);
+    return ex;
+}
+std::vector<int> veg_alive_terminals(const VegetationPlant& p) {
+    std::vector<int> out;
+    for (size_t i = 0; i < p.branches.size(); ++i) {
+        if (p.branches[i].state != "alive") continue;
+        bool terminal = true;
+        for (const auto& o : p.branches)
+            if (o.parent == static_cast<int>(i)) terminal = false;
+        if (terminal) out.push_back(static_cast<int>(i));
+    }
+    return out;
+}
+
+struct TerminalLight {
+    int branch = -1;
+    double sky = 0;              // measured visible-sky fraction
+    std::string blocker;         // main blocker node, "" if none
+    int blocked_rays = 0;
+    Vec3 open_dir{0, 1, 0};      // mean unblocked-ray direction
+    double crowd_dist = -1;      // -1: no other plant
+    std::string nearest_plant;
+    int nearest_branch = -1;
+};
+
+std::vector<TerminalLight> veg_measure(Scene& s, const VegetationPlant& p,
+                                       const VegSoup& soup, int samples) {
+    std::set<std::string> exclude = veg_own_nodes(p);
+    std::vector<TerminalLight> out;
+    const double golden = 2.399963229728653;
+    for (int bi : veg_alive_terminals(p)) {
+        const Branch& b = p.branches[static_cast<size_t>(bi)];
+        TerminalLight m;
+        m.branch = bi;
+        Vec3 origin = b.end + Vec3{0, 0.02f, 0};
+        double weighted = 0, total = 0;
+        Vec3 open_sum{0, 0, 0};
+        double open_weight = 0;
+        std::map<std::string, int> blockers;
+        for (int i = 0; i < samples; ++i) {
+            double u = (i + 0.5) / samples;  // cos(theta) in (0,1]
+            double r = std::sqrt(std::max(0.0, 1 - u * u));
+            double phi = i * golden;
+            Vec3 d{static_cast<float>(r * std::cos(phi)),
+                   static_cast<float>(u),
+                   static_cast<float>(r * std::sin(phi))};
+            d = vnorm(d);
+            double w = u;  // cosine weight vs horizontal plane
+            total += w;
+            double best = 1e18;
+            std::string hit;
+            for (const auto& nt : soup) {
+                if (exclude.count(nt.name)) continue;
+                if (!veg_ray_aabb(origin, d, nt.lo, nt.hi)) continue;
+                for (const auto& tri : nt.tris) {
+                    double t;
+                    if (veg_ray_tri(origin, d, tri, t) && t < best) {
+                        best = t;
+                        hit = nt.name;
+                    }
+                }
+            }
+            if (best > 1e17) {
+                weighted += w;
+                open_sum += d * static_cast<float>(w);
+                open_weight += w;
+            } else {
+                blockers[hit]++;
+                ++m.blocked_rays;
+            }
+        }
+        m.sky = total > 0 ? weighted / total : 0;
+        if (open_weight > 1e-12) m.open_dir = vnorm(open_sum);
+        int best_count = 0;
+        for (const auto& kv : blockers)
+            if (kv.second > best_count) {
+                best_count = kv.second;
+                m.blocker = kv.first;
+            }
+        for (const auto& o : s.vegetation_plants) {
+            if (o.name == p.name) continue;
+            for (size_t j = 0; j < o.branches.size(); ++j) {
+                double d = seg_seg_dist(b.start, b.end, o.branches[j].start,
+                                        o.branches[j].end);
+                if (m.crowd_dist < 0 || d < m.crowd_dist) {
+                    m.crowd_dist = d;
+                    m.nearest_plant = o.name;
+                    m.nearest_branch = static_cast<int>(j);
+                }
+            }
+        }
+        out.push_back(m);
+    }
+    return out;
+}
+
+struct GrowthParams {
+    int steps = 1;
+    double years_per_step = 1;
+    int samples = 128;
+    double shade_threshold = 0.25;
+    double crowding_radius = 0;  // 0 = auto (declared, per plant)
+    double crowding_threshold = 0.25;
+    double phototropism = 0.35;
+    double suppressed_leaf_loss = 0.5;
+};
+
+// Refuse-don't-clamp on every declared bound except samples,
+// which clamps to 16..1024 as stated in the op contract.
+bool veg_parse_params(const json& op, bool mutating, GrowthParams& gp,
+                      std::string& err) {
+    gp.samples = static_cast<int>(clampd(num(op, "samples", 128), 16, 1024));
+    gp.shade_threshold = num(op, "shade_threshold", 0.25);
+    if (gp.shade_threshold < 0 || gp.shade_threshold > 1) {
+        err = "shade_threshold " + std::to_string(gp.shade_threshold) +
+              " outside 0..1";
+        return false;
+    }
+    if (op.contains("crowding_radius")) {
+        gp.crowding_radius = num(op, "crowding_radius", 0);
+        if (gp.crowding_radius <= 0) {
+            err = "crowding_radius must be > 0";
+            return false;
+        }
+    }
+    if (!mutating) return true;
+    double steps = num(op, "steps", 1);
+    if (steps < 1 || steps > 50 || steps != std::floor(steps)) {
+        err = "steps " + std::to_string(steps) + " outside 1..50";
+        return false;
+    }
+    gp.steps = static_cast<int>(steps);
+    gp.years_per_step = num(op, "years_per_step", 1);
+    if (gp.years_per_step <= 0 || gp.years_per_step > 50) {
+        err = "years_per_step " + std::to_string(gp.years_per_step) +
+              " outside (0, 50]";
+        return false;
+    }
+    gp.crowding_threshold = num(op, "crowding_threshold", 0.25);
+    if (gp.crowding_threshold < 0 || gp.crowding_threshold > 1) {
+        err = "crowding_threshold outside 0..1";
+        return false;
+    }
+    gp.phototropism = num(op, "phototropism", 0.35);
+    if (gp.phototropism < 0 || gp.phototropism > 1) {
+        err = "phototropism outside 0..1";
+        return false;
+    }
+    gp.suppressed_leaf_loss = num(op, "suppressed_leaf_loss", 0.5);
+    if (gp.suppressed_leaf_loss < 0 || gp.suppressed_leaf_loss > 1) {
+        err = "suppressed_leaf_loss outside 0..1";
+        return false;
+    }
+    return true;
+}
+// Declared auto radius: half the measured canopy radius,
+// floored so saplings still feel neighbours.
+double veg_crowding_radius(const VegetationPlant& p,
+                           const GrowthParams& gp) {
+    if (gp.crowding_radius > 0) return gp.crowding_radius;
+    return std::max(0.5, 0.5 * canopy_radius(p));
+}
+double veg_light_factor(const SpeciesDef& sp, double sky) {
+    return clampd(sky / (1.0 - sp.shade_tolerance), 0, 1);
+}
+double veg_space_factor(const TerminalLight& m, double crowd_radius) {
+    if (m.crowd_dist < 0) return 1;
+    return clampd(m.crowd_dist / crowd_radius, 0, 1);
+}
+const char* kFeedbackModel =
+    "measured visible-sky fraction (cosine-weighted golden-"
+    "spiral hemisphere raycast vs real scene triangles, own "
+    "plant excluded) + measured crowding distance, answered by "
+    "declared species shade_tolerance / crowding radius / "
+    "phototropism / suppression thresholds; not a botanical "
+    "simulation";
+bool veg_check_grown(const VegetationPlant& p, std::string& err) {
+    if (!p.grown || p.branches.empty()) {
+        err = "plant '" + p.name + "' is not grown (vegetation_grow first)";
+        return false;
+    }
+    if (veg_alive_terminals(p).empty()) {
+        err = "plant '" + p.name + "' has no alive terminal branches";
+        return false;
+    }
+    return true;
+}
+json veg_measure_summary(const std::vector<TerminalLight>& ms,
+                         double shade_threshold, double crowd_radius) {
+    double sky_sum = 0, sky_min = 1;
+    int shaded = 0, crowded = 0;
+    double min_crowd = -1;
+    std::map<std::string, int> blockers;
+    for (const auto& m : ms) {
+        sky_sum += m.sky;
+        sky_min = std::min(sky_min, m.sky);
+        if (m.sky < shade_threshold) ++shaded;
+        if (m.crowd_dist >= 0) {
+            if (m.crowd_dist < crowd_radius) ++crowded;
+            if (min_crowd < 0 || m.crowd_dist < min_crowd)
+                min_crowd = m.crowd_dist;
+        }
+        if (!m.blocker.empty()) blockers[m.blocker] += m.blocked_rays;
+    }
+    std::string main_blocker;
+    int best = 0;
+    for (const auto& kv : blockers)
+        if (kv.second > best) {
+            best = kv.second;
+            main_blocker = kv.first;
+        }
+    json out = {{"terminals", static_cast<int>(ms.size())},
+                {"mean_sky_fraction",
+                 ms.empty() ? 0 : sky_sum / static_cast<double>(ms.size())},
+                {"min_sky_fraction", ms.empty() ? 0 : sky_min},
+                {"shaded_terminals", shaded},
+                {"crowded_terminals", crowded},
+                {"main_blocker", main_blocker.empty()
+                                     ? json(nullptr)
+                                     : json(main_blocker)}};
+    out["min_crowding_distance"] =
+        min_crowd < 0 ? json(nullptr) : json(min_crowd);
+    return out;
+}
+
+struct StepOutcome {
+    int extended = 0;
+    int suppressed = 0;
+    double extension_sum = 0;
+    double bend_sum_deg = 0;
+    json suppressed_list = json::array();
+};
+
+// Apply one growth step to one plant from measurements taken
+// BEFORE any plant moved this step. Age advances here; node
+// sync is the caller's job (after every plant has moved).
+StepOutcome veg_apply_step(VegetationPlant& p,
+                           const std::vector<TerminalLight>& ms,
+                           const GrowthParams& gp, int step_index) {
+    StepOutcome out;
+    const SpeciesDef* sp = species_def(p.species);
+    double crowd_radius = veg_crowding_radius(p, gp);
+    // Base elongation from the species height curve derivative
+    // dh/dage = max_height*growth_rate*exp(-growth_rate*age),
+    // declared terminal share of the increment.
+    double base = sp->max_height * sp->growth_rate *
+                  std::exp(-sp->growth_rate * p.age_years) *
+                  gp.years_per_step * kTerminalElongationShare;
+    double lf = leaf_fraction(*sp, p.season);
+    for (const auto& m : ms) {
+        Branch& b = p.branches[static_cast<size_t>(m.branch)];
+        double light = veg_light_factor(*sp, m.sky);
+        double space = veg_space_factor(m, crowd_radius);
+        bool shade_suppressed = m.sky < gp.shade_threshold;
+        bool crowd_suppressed =
+            m.crowd_dist >= 0 && space < gp.crowding_threshold;
+        if (shade_suppressed || crowd_suppressed) {
+            // Named by the dominant measured limiter.
+            const char* reason =
+                (crowd_suppressed && space <= light) ? "crowding" : "shade";
+            int leaves_before = b.leaf_count;
+            b.leaf_count = static_cast<int>(std::llround(
+                b.leaf_count * (1.0 - gp.suppressed_leaf_loss)));
+            ++out.suppressed;
+            json entry = {{"step", step_index},
+                          {"plant", p.name},
+                          {"branch", m.branch},
+                          {"reason", reason},
+                          {"sky_fraction", m.sky},
+                          {"light_factor", light},
+                          {"space_factor", space},
+                          {"leaves_before", leaves_before},
+                          {"leaves_after", b.leaf_count}};
+            entry["crowding_distance"] =
+                m.crowd_dist < 0 ? json(nullptr) : json(m.crowd_dist);
+            entry["nearest_plant"] = m.nearest_plant.empty()
+                                         ? json(nullptr)
+                                         : json(m.nearest_plant);
+            entry["main_blocker"] =
+                m.blocker.empty() ? json(nullptr) : json(m.blocker);
+            out.suppressed_list.push_back(entry);
+            continue;
+        }
+        double elongation = base * light * space;
+        Vec3 dir_old = vnorm(b.end - b.start);
+        Vec3 dir_new = dir_old;
+        if (gp.phototropism > 0 && vlen(m.open_dir) > 1e-9)
+            dir_new = vnorm(dir_old *
+                                static_cast<float>(1.0 - gp.phototropism) +
+                            m.open_dir *
+                                static_cast<float>(gp.phototropism));
+        out.bend_sum_deg += angle_between_deg(dir_old, dir_new);
+        b.end += dir_new * static_cast<float>(elongation);
+        double new_len = vlen(b.end - b.start);
+        // Leaf count recomputed from new length * measured sky.
+        b.leaf_count = static_cast<int>(std::llround(
+            sp->leaf_density * new_len * lf * p.health *
+            p.leaf_thin_factor * m.sky));
+        ++out.extended;
+        out.extension_sum += elongation;
+    }
+    p.age_years += gp.years_per_step;
+    return out;
+}
+json veg_plant_before(const VegetationPlant& p) {
+    return {{"height", plant_height(p)},
+            {"canopy_radius", canopy_radius(p)},
+            {"estimated_leaves", total_leaves(p)},
+            {"age_years", p.age_years}};
+}
+
+}  // namespace
+
+VegetationResult vegetation_light_report_op(Scene& s, const json& op) {
+    std::string err;
+    VegetationPlant* p = find_plant(s, op, err);
+    if (!p) return fail(err);
+    GrowthParams gp;
+    if (!veg_parse_params(op, false, gp, err)) return fail(err);
+    if (!veg_check_grown(*p, err)) return fail(err);
+    const SpeciesDef* sp = species_def(p->species);
+    if (!sp) return fail("unknown species '" + p->species + "'");
+    VegSoup soup = veg_build_soup(s);
+    auto ms = veg_measure(s, *p, soup, gp.samples);
+    double crowd_radius = veg_crowding_radius(*p, gp);
+    json terminals = json::array();
+    for (const auto& m : ms) {
+        const Branch& b = p->branches[static_cast<size_t>(m.branch)];
+        json entry = {{"branch", m.branch},
+                      {"end", vec3_json(b.end)},
+                      {"sky_fraction", m.sky},
+                      {"light_factor", veg_light_factor(*sp, m.sky)},
+                      {"blocked_rays", m.blocked_rays},
+                      {"samples", gp.samples},
+                      {"space_factor", veg_space_factor(m, crowd_radius)},
+                      {"shaded", m.sky < gp.shade_threshold},
+                      {"crowded", m.crowd_dist >= 0 &&
+                                      m.crowd_dist < crowd_radius}};
+        entry["main_blocker"] =
+            m.blocker.empty() ? json(nullptr) : json(m.blocker);
+        entry["crowding_distance"] =
+            m.crowd_dist < 0 ? json(nullptr) : json(m.crowd_dist);
+        entry["nearest_plant"] = m.nearest_plant.empty()
+                                     ? json(nullptr)
+                                     : json(m.nearest_plant);
+        entry["nearest_branch"] = m.nearest_branch < 0
+                                      ? json(nullptr)
+                                      : json(m.nearest_branch);
+        terminals.push_back(entry);
+    }
+    json data = veg_measure_summary(ms, gp.shade_threshold, crowd_radius);
+    data["plant"] = p->name;
+    data["species"] = p->species;
+    data["shade_tolerance_declared"] = sp->shade_tolerance;
+    data["shade_threshold"] = gp.shade_threshold;
+    data["crowding_radius"] = crowd_radius;
+    data["crowding_radius_declared"] = gp.crowding_radius > 0;
+    data["samples"] = gp.samples;
+    data["terminals_detail"] = terminals;
+    data["model"] = kFeedbackModel;
+    return ok(data);
+}
+
+VegetationResult vegetation_growth_step_op(Scene& s, const json& op) {
+    std::string err;
+    VegetationPlant* p = find_plant(s, op, err);
+    if (!p) return fail(err);
+    GrowthParams gp;
+    if (!veg_parse_params(op, true, gp, err)) return fail(err);
+    if (!veg_check_grown(*p, err)) return fail(err);
+    const SpeciesDef* sp = species_def(p->species);
+    if (!sp) return fail("unknown species '" + p->species + "'");
+    json before = veg_plant_before(*p);
+    double mean_sky_before = 0, mean_sky_after = 0;
+    int extended = 0, suppressed = 0;
+    double extension_sum = 0, bend_sum = 0;
+    json suppressed_list = json::array();
+    json per_step = json::array();
+    for (int step = 0; step < gp.steps; ++step) {
+        VegSoup soup = veg_build_soup(s);
+        auto ms = veg_measure(s, *p, soup, gp.samples);
+        double sky_sum = 0;
+        for (const auto& m : ms) sky_sum += m.sky;
+        double mean_sky =
+            ms.empty() ? 0 : sky_sum / static_cast<double>(ms.size());
+        if (step == 0) mean_sky_before = mean_sky;
+        StepOutcome out = veg_apply_step(*p, ms, gp, step);
+        // Sync after each step so the next step raycasts the
+        // geometry this step actually produced.
+        sync_plant_nodes(s, *p);
+        extended += out.extended;
+        suppressed += out.suppressed;
+        extension_sum += out.extension_sum;
+        bend_sum += out.bend_sum_deg;
+        for (const auto& e : out.suppressed_list)
+            suppressed_list.push_back(e);
+        per_step.push_back({{"step", step},
+                            {"mean_sky_fraction", mean_sky},
+                            {"extended", out.extended},
+                            {"suppressed", out.suppressed},
+                            {"extension_total", out.extension_sum}});
+    }
+    {
+        VegSoup soup = veg_build_soup(s);
+        auto ms = veg_measure(s, *p, soup, gp.samples);
+        double sky_sum = 0;
+        for (const auto& m : ms) sky_sum += m.sky;
+        mean_sky_after =
+            ms.empty() ? 0 : sky_sum / static_cast<double>(ms.size());
+    }
+    json after = veg_plant_before(*p);
+    before["mean_sky_fraction"] = mean_sky_before;
+    after["mean_sky_fraction"] = mean_sky_after;
+    return ok({{"plant", p->name},
+               {"species", p->species},
+               {"shade_tolerance_declared", sp->shade_tolerance},
+               {"steps", gp.steps},
+               {"years_per_step", gp.years_per_step},
+               {"samples", gp.samples},
+               {"shade_threshold", gp.shade_threshold},
+               {"crowding_threshold", gp.crowding_threshold},
+               {"phototropism_declared", gp.phototropism},
+               {"before", before},
+               {"after", after},
+               {"extended_terminals", extended},
+               {"suppressed_terminals", suppressed},
+               {"suppressed", suppressed_list},
+               {"extension_total", extension_sum},
+               {"mean_extension",
+                extended ? extension_sum / extended : 0},
+               {"mean_bend_deg", extended ? bend_sum / extended : 0},
+               {"per_step", per_step},
+               {"model", kFeedbackModel}},
+              "growth step applied to " + p->name);
+}
+
+VegetationResult vegetation_grove_growth_step_op(Scene& s, const json& op) {
+    if (s.vegetation_plants.empty())
+        return fail("no plants declared (vegetation_declare first)");
+    GrowthParams gp;
+    std::string err;
+    if (!veg_parse_params(op, true, gp, err)) return fail(err);
+    // Validate every plant before mutating any.
+    for (const auto& p : s.vegetation_plants) {
+        if (!veg_check_grown(p, err)) return fail(err);
+        if (!species_def(p.species))
+            return fail("unknown species '" + p.species + "'");
+    }
+    struct PlantRun {
+        json before;
+        double mean_sky_before = 0;
+        int extended = 0, suppressed = 0;
+        double extension_sum = 0, bend_sum = 0;
+        json suppressed_list = json::array();
+    };
+    std::vector<PlantRun> runs(s.vegetation_plants.size());
+    for (size_t i = 0; i < s.vegetation_plants.size(); ++i)
+        runs[i].before = veg_plant_before(s.vegetation_plants[i]);
+    json per_step = json::array();
+    for (int step = 0; step < gp.steps; ++step) {
+        // Fair competition: measure every plant against the
+        // same scene before moving any of them.
+        VegSoup soup = veg_build_soup(s);
+        std::vector<std::vector<TerminalLight>> all;
+        for (const auto& p : s.vegetation_plants)
+            all.push_back(veg_measure(s, p, soup, gp.samples));
+        json step_plants = json::array();
+        for (size_t i = 0; i < s.vegetation_plants.size(); ++i) {
+            VegetationPlant& p = s.vegetation_plants[i];
+            double sky_sum = 0;
+            for (const auto& m : all[i]) sky_sum += m.sky;
+            double mean_sky = all[i].empty()
+                                  ? 0
+                                  : sky_sum /
+                                        static_cast<double>(all[i].size());
+            if (step == 0) runs[i].mean_sky_before = mean_sky;
+            StepOutcome out = veg_apply_step(p, all[i], gp, step);
+            runs[i].extended += out.extended;
+            runs[i].suppressed += out.suppressed;
+            runs[i].extension_sum += out.extension_sum;
+            runs[i].bend_sum += out.bend_sum_deg;
+            for (const auto& e : out.suppressed_list)
+                runs[i].suppressed_list.push_back(e);
+            step_plants.push_back({{"plant", p.name},
+                                   {"mean_sky_fraction", mean_sky},
+                                   {"extended", out.extended},
+                                   {"suppressed", out.suppressed},
+                                   {"extension_total", out.extension_sum}});
+        }
+        for (auto& p : s.vegetation_plants) sync_plant_nodes(s, p);
+        per_step.push_back({{"step", step}, {"plants", step_plants}});
+    }
+    VegSoup soup = veg_build_soup(s);
+    json plants = json::array();
+    int extended = 0, suppressed = 0;
+    for (size_t i = 0; i < s.vegetation_plants.size(); ++i) {
+        VegetationPlant& p = s.vegetation_plants[i];
+        auto ms = veg_measure(s, p, soup, gp.samples);
+        double sky_sum = 0;
+        for (const auto& m : ms) sky_sum += m.sky;
+        json before = runs[i].before;
+        before["mean_sky_fraction"] = runs[i].mean_sky_before;
+        json after = veg_plant_before(p);
+        after["mean_sky_fraction"] =
+            ms.empty() ? 0 : sky_sum / static_cast<double>(ms.size());
+        extended += runs[i].extended;
+        suppressed += runs[i].suppressed;
+        plants.push_back(
+            {{"plant", p.name},
+             {"species", p.species},
+             {"before", before},
+             {"after", after},
+             {"extended_terminals", runs[i].extended},
+             {"suppressed_terminals", runs[i].suppressed},
+             {"suppressed", runs[i].suppressed_list},
+             {"extension_total", runs[i].extension_sum},
+             {"mean_extension", runs[i].extended
+                                    ? runs[i].extension_sum /
+                                          runs[i].extended
+                                    : 0},
+             {"mean_bend_deg",
+              runs[i].extended ? runs[i].bend_sum / runs[i].extended : 0}});
+    }
+    return ok({{"plants", plants},
+               {"plant_count", static_cast<int>(plants.size())},
+               {"steps", gp.steps},
+               {"years_per_step", gp.years_per_step},
+               {"samples", gp.samples},
+               {"shade_threshold", gp.shade_threshold},
+               {"crowding_threshold", gp.crowding_threshold},
+               {"phototropism_declared", gp.phototropism},
+               {"extended_terminals", extended},
+               {"suppressed_terminals", suppressed},
+               {"per_step", per_step},
+               {"model", kFeedbackModel}},
+              "grove growth step applied");
 }
 
 VegetationResult vegetation_repair_pass_op(Scene& s, const json& op) {

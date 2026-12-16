@@ -5812,6 +5812,115 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "v8-slice2-vegetation-feedback",
+   "goal": "Oak under a planted blocker box measures near-zero visible sky with blocker named, growth step suppresses its terminals by shade; a second oak in open sky extends; grove step applies fair competition",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "vegetation_declare",
+      "name": "ShadedOak",
+      "species": "oak",
+      "biome": "temperate",
+      "season": "summer",
+      "age_years": 12,
+      "seed": 7,
+      "position": [
+       0,
+       0,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "vegetation_grow",
+      "plant": "ShadedOak"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "box",
+      "name": "Blocker",
+      "size": [
+       40,
+       1,
+       40
+      ],
+      "translation": [
+       0,
+       13,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "vegetation_light_report",
+      "plant": "ShadedOak"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "vegetation_growth_step",
+      "plant": "ShadedOak",
+      "steps": 3,
+      "years_per_step": 1
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "vegetation_declare",
+      "name": "LitOak",
+      "species": "oak",
+      "biome": "temperate",
+      "season": "summer",
+      "age_years": 12,
+      "seed": 11,
+      "position": [
+       30,
+       0,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "vegetation_grow",
+      "plant": "LitOak"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "vegetation_light_report",
+      "plant": "LitOak"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "vegetation_grove_growth_step",
+      "steps": 2,
+      "years_per_step": 1
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

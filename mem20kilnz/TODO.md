@@ -11129,3 +11129,110 @@ folded sheet could interpenetrate itself invisibly.
   targets refused by name); both-pinned violating pairs cannot
   move and report converged=false with remaining penetration.
   No Scene/layout change — incremental deploy.
+
+## v8 slice 2 — vegetation feedback (Dec 16, 2026)
+
+Real-solver depth: growth responds to measured light/space.
+Previously light competition was a declared spacing estimate
+(canopy-overlap circles, no raycast) and growth ignored the
+scene entirely — a tree under a roof grew like a tree in a
+field.
+
+- [x] **3 own-design ops** in
+  `engine/src/scene/vegetation.{hpp,cpp}`, dispatch + DSL verbs
+  + MCP (`kilnz_vegetation` description, VEGETATION_OPS 34 →
+  37, no new MCP tool) + RPC.md rows + machine docs
+  regenerated (basis 1190/1460) + usage workflow
+  `v8-slice2-vegetation-feedback` (+10 steps). 1457 → **1460
+  ops**, AI-only 1187 → **1190**, V1 no-verb stays **42**.
+  Opset `1:1460:fnv1a:62b5504b15345f84` (engine-measured).
+  `vegetation_light_report` (read-only): per alive terminal,
+  measured visible-sky fraction by cosine-weighted
+  golden-spiral hemisphere raycast against real scene
+  triangles (own ray-triangle code, same method as the v7
+  daylight slice; own plant's branch/leaf/root nodes excluded,
+  other plants and all other geometry block, main blocker
+  named per terminal and overall), measured crowding distance
+  to the nearest other-plant branch segment (nearest plant/
+  branch named); mean/min sky, shaded count vs declared
+  shade_threshold, crowded count vs declared/auto crowding
+  radius. Samples clamp 16..1024; shade_threshold outside
+  0..1 and crowding_radius <= 0 refused by name.
+  `vegetation_growth_step` (mutating): each step measures
+  sky/crowding before moving; elongation = base * light_factor
+  * space_factor, base from the species height-curve
+  derivative at current age × years_per_step × declared
+  terminal share 0.35, light_factor = clamp(sky /
+  (1 − shade_tolerance)) with shade_tolerance a new declared
+  per-species constant (oak 0.35, pine 0.15, birch 0.20,
+  willow 0.30, palm 0.10, cactus 0.05, shrub 0.50, vine 0.55),
+  space_factor = clamp(crowding_distance / crowding_radius);
+  direction bent toward the mean unblocked-ray direction
+  (phototropism, declared strength, measured mean bend
+  reported); terminals below shade_threshold or
+  crowding_threshold suppressed — no extension, leaf_count cut
+  by declared suppressed_leaf_loss, named with dominant reason
+  (shade|crowding), sky, factors, blocker/nearest plant;
+  extended terminals' leaf counts recomputed from new length
+  × measured sky; age advances years_per_step × steps; nodes
+  synced after each step so the next step raycasts current
+  geometry; before/after height, canopy radius, leaves, mean
+  sky. Steps 1..50, years_per_step (0,50], thresholds and
+  strengths 0..1 refused outside by name.
+  `vegetation_grove_growth_step` (mutating): every plant,
+  measured all-before-any within a step (fair competition —
+  plants shade/crowd each other), per-plant before/after and
+  suppressed named; refuses if no plants or any plant ungrown
+  (validated before mutating any).
+- [x] **Acceptance** (`tests/test_v8_vegetation_feedback.py`,
+  7 tests): identical oak (age 12, seed 7, 25 alive terminals)
+  open sky mean sky fraction 1.0, 0 shaded, no blocker; under
+  a planted 40×1×40 blocker box mean sky 0.0288, min 0.00024,
+  all 25 shaded, main blocker named `Blocker`. Five growth
+  steps diverge: lit height 12.855 → 13.598, leaves 12,095 →
+  15,928, 125 extended / 0 suppressed, extension total 20.687,
+  mean phototropism bend 19.36°; shaded height flat 12.855,
+  leaves 12,095 → 392, 0 extended / 125 suppressed all reason
+  shade with blocker named. Crowded pair at 1 m: min crowding
+  distance 0.031, 25 crowded terminals, mean sky 0.815, all 75
+  terminal-steps suppressed reason crowding, leaves → 1,525;
+  spaced pair at 40 m: min crowding 27.41, 0 crowded, 75
+  extended / 0 suppressed, extension total 13.389, height →
+  13.334, leaves → 14,571. Grove competition: crowded grove
+  extension total 8.879 with 48 suppressed vs spaced grove
+  27.314 with 0 suppressed, per-plant summaries both. 
+  Deterministic replay byte-identical (blocker + neighbour,
+  grove, 4 steps). Refusals by name: unknown plant,
+  shade_threshold 1.5/−0.1, steps 0/51, years_per_step 0/−2,
+  phototropism 2, crowding_radius 0, empty grove, ungrown
+  plant (light/growth/grove — grove refusal leaves the grown
+  plant's age/height untouched).
+- [x] **Limits (truthful):** measured occlusion/crowding
+  answered by a declared species response — not a botanical
+  simulation, no sun path/seasonal light integral (hemisphere
+  sky fraction, not direct-sun hours), no water/nutrient
+  feedback, no new branching (terminals elongate, they do not
+  fork), leaf counts remain analytic estimates scaled by
+  measured sky. Own-plant self-shading is excluded by
+  construction (a plant does not shade itself in this model,
+  stated); other plants' leaf-cluster spheres are solid
+  occluders, so a terminal inside a neighbour's canopy
+  measures sky ~0 — measured, not hidden. Crowding is
+  segment distance, not root competition. Sample count bounds
+  sky-fraction resolution (default 128, cosine-weighted).
+  No Scene/Branch/Plant layout change (SpeciesDef is a
+  stated-constant table) — incremental deploy, no clean
+  rebuild needed.
+- [x] **Gates (Dec 16, 2026):** build 0 warnings
+  (fresh-worktree full build; libassimp-dev reinstalled after
+  a VM restart dropped it, link-only), op sync green at 1460
+  (DSL verbs 1453, advisory no-verb 42), vision gates green
+  (V1 no-verb 42), doc sync green (1190/1460), P16 PASS 8/8,
+  usage 592 steps 0 failures, full pytest 1848 passed + 8
+  skipped (machine-docs drift test green after the final
+  regen below). Surface: no new MCP tool (`kilnz_vegetation`
+  description + VEGETATION_OPS extended to 37),
+  surface_manifest --write 602/147 unchanged, --check-docs
+  OK, docs/05 + tools.json regenerated (needed .venv symlink
+  to mem20-venv for the live tools/list probe, removed
+  after). Machine docs regenerated last (basis 1190/1460).

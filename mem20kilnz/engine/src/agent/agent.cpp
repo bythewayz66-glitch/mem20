@@ -4482,7 +4482,9 @@ bool dsl_command(const std::string& line, nlohmann::json& ops) {
         c == "collision_repair" ||
         c == "membrane_tension_set" ||
         c == "cloth_copy" ||
-        c == "cloth_repair_pass") {
+        c == "cloth_repair_pass" ||
+        c == "cloth_self_collision_report" ||
+        c == "cloth_self_collision_resolve") {
         nlohmann::json op = {{"op", c}};
         if (t.size() >= 2) { op["body"] = t[1]; op["name"] = t[1]; op["target"] = t[1]; }
         if (t.size() >= 3) { op["target"] = t[2]; }

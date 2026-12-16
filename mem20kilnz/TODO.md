@@ -11065,3 +11065,67 @@ spreadsheet / attribute inspection (4, weak).
   602/147 unchanged, --check-docs OK, docs/05 + tools.json
   regenerated (needed .venv symlink to mem20-venv for the live
   tools/list probe, removed after).
+
+## v8 slice 1 — cloth self-collision (Dec 15, 2026)
+
+Real-solver depth (Jesse approved v8 Dec 15, 2026 23:51 MST;
+plan `kilnz-v8-plan.md`): cloth layers collide with themselves.
+Previously cloth measured collider/ground clearance only — a
+folded sheet could interpenetrate itself invisibly.
+
+- [x] **2 own-design ops** in `engine/src/scene/cloth.{hpp,cpp}`,
+  dispatch + DSL verbs + MCP (`kilnz_cloth` description,
+  CLOTH_OPS 28 → 30, no new MCP tool) + RPC.md rows + machine
+  docs regenerated (basis 1187/1457) + usage workflow
+  `v8-slice1-cloth-self-collision` (+11 steps). 1455 → **1457
+  ops**, AI-only 1185 → **1187**, V1 no-verb stays **42**. Opset
+  `1:1457:fnv1a:bfb01032ab26295c` (engine-measured).
+  `cloth_self_collision_report` (read-only): nonadjacent
+  (graph distance > 2) vertex-vertex and vertex-triangle
+  proximity vs separation = 2*thickness (declared thickness
+  model, overridable), uniform hash-grid broad phase with
+  oversized-triangle brute-force fallback, sorted deterministic
+  candidate order; violating pairs by kind, max penetration,
+  min distance, worst pair named. `cloth_self_collision_resolve`
+  (mutating): Gauss-Seidel position-based projection
+  (barycentric-weighted vertex-triangle correction, pins
+  respected, coincident layers separated along the rest offset)
+  interleaved with edge-length projection at body stiffness and
+  ground/collider clearance; before/after penetration, rounds,
+  contacts projected, moved vertices, max displacement,
+  converged reported honestly.
+- [x] **Deepened:** `cloth_drape_run` projects self-collision
+  inside its PBD iterations by default (`self_collision=false`
+  opts out, `separation` overridable; zero-thickness body
+  refused by name unless separation declared or opted out) and
+  reports self penetration before/after; measure carries
+  self_violating_pairs/self_max_penetration/self_min_distance/
+  self_separation/self_resolved; `cloth_gate`/`cloth_audit`
+  gain a `self_interpenetration` finding; `cloth_quality_report`
+  deducts for it; `cloth_repair_pass` resolves it (and re-checks
+  after relax).
+- [x] **Acceptance** (`tests/test_v8_cloth_self.py`, 6 tests):
+  two joined sheets planted 0.005 apart, thickness 0.01
+  (separation 0.02): report names 849 violating pairs
+  (81 vertex-vertex + 768 vertex-triangle), max penetration
+  0.0150000048, min distance 0.005, worst pair vertex 0/81;
+  gate fails with self_interpenetration; resolve converges in
+  1 round (81 contacts projected — vertex-vertex projection
+  clears the vertex-triangle set too), 162 vertices moved, max
+  displacement 0.0075, after penetration 0.0, 0 violating pairs;
+  deterministic replay byte-identical; repair pass resolves and
+  gate passes after; sheet draped over sphere form with
+  self-collision on converges, 0 violating pairs after;
+  refusals by name (unknown body, separation 0, iterations 0,
+  tolerance 0, zero-thickness without declared separation).
+- [x] **Limits (truthful):** proximity (thickness) model, not
+  continuous collision detection — a layer that tunneled fully
+  through another in one step is measured by current proximity,
+  not its path; graph-distance > 2 exclusion means the fold
+  crease region itself is not measured (by construction, stated);
+  min_distance is the smallest violating distance, or the
+  separation lower bound when resolved; resolve write-back is
+  translation-only like drape/collision_repair (rotated/scaled
+  targets refused by name); both-pinned violating pairs cannot
+  move and report converged=false with remaining penetration.
+  No Scene/layout change — incremental deploy.

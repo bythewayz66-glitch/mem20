@@ -655,6 +655,9 @@ inline const std::vector<std::string>& op_names() {
         "membrane_tension_set",
         "cloth_copy",
         "cloth_repair_pass",
+        // v8 slice 1: cloth self-collision.
+        "cloth_self_collision_report",
+        "cloth_self_collision_resolve",
         // v6 slice 1: animation depth.
         "motion_quality_report",
         "motion_arc_report",

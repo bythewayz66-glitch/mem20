@@ -500,8 +500,9 @@ class KilnzToolsMixin:
                 "(cloth_preset_apply, cloth_drape_run, "
                 "cloth_quality_report, collision_clearance, "
                 "soft_body_volume, membrane_flutter_report, "
-                "cloth_gate, cloth_repair_pass, and the rest of "
-                "the 28-op family) in the kiln engine. Declared "
+                "cloth_gate, cloth_repair_pass, "
+                "cloth_self_collision_report/resolve, and the "
+                "rest of the 30-op family) in the kiln engine. Declared "
                 "cloth/soft/membrane bodies with rest-shape "
                 "snapshots; stretch/shear/wrinkle measured, drape "
                 "convergence reported with named refusal on "
@@ -1637,6 +1638,8 @@ class KilnzToolsMixin:
         "membrane_tension_set",
         "cloth_copy",
         "cloth_repair_pass",
+        "cloth_self_collision_report",
+        "cloth_self_collision_resolve",
     )
 
     async def _kilnz_cloth(self, args: Dict[str, Any]) -> str:

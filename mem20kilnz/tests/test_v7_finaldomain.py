@@ -9,7 +9,7 @@ force, declared paint layer + stencil/stroke solving, DSL script
 audit/normalize with idempotence proved, capability manifest
 audit/repair against the live surface, attribute-table query.
 Gesture/clipboard/storefront/editor CRUD struck (TODO.md).
-16 new own-design ops: 1455 -> 1455, AI-only 1169 -> 1185.
+16 new own-design ops: 1457 -> 1457, AI-only 1169 -> 1185.
 Domain run slices 5-15 total: +177 of the honest ~188.
 
 Acceptance: planted unknown verb, defective manifest, stale
@@ -46,7 +46,7 @@ def _cube(kiln, name="Cube", size=2.0):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1455
+    assert kiln.ping()["ops"] == 1457
     names = kiln.op_names()
     for name in OPS:
         assert name in names
@@ -222,4 +222,4 @@ def test_attribute_table_query_and_final_audit(kiln):
     audit = op(kiln, {"op": "final_domain_audit"})
     assert audit["healthy"] is True
     assert audit["scalar_layers"] >= 1
-    assert audit["surface_ops"] == 1455
+    assert audit["surface_ops"] == 1457

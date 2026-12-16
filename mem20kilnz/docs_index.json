@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "63513259a5e045a438c7d56689925cac8d15bfece4634709b9b885939b60228c",
-   "lines": 578,
+   "sha256": "2d4aa74c88abebc28a47a6e1d2f5d82d1584f23302fd0b513eda8c77fdf1ef0f",
+   "lines": 584,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v8 slice 1 cloth self-collision (Dec 15, 2026)"
     },
     {
      "level": 2,
@@ -541,7 +545,7 @@
   },
   {
    "path": "README.md",
-   "sha256": "fc90f94ffa58d6088460df74a22240ffab91da3ad2b8f2f9fadb2d875d36799c",
+   "sha256": "74217c7839fca532ac8abd54c4faed76bb8b93ea39e91e3f90cd86049ddbf093",
    "lines": 1351,
    "sections": [
     {
@@ -846,8 +850,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "e991acdba00b0658d8844ea7b9192a37d944117190c1630fe9c5454a1f85d549",
-   "lines": 803,
+   "sha256": "49fab4032091b74ac15518559fa1bc4755c30bcc7c702f2e6521b524ab91725b",
+   "lines": 805,
    "sections": [
     {
      "level": 1,
@@ -905,8 +909,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "187d5c9ca35641c183f1f76bbfdc174f9192516d8e02162f83f076e4058e1fcc",
-   "lines": 11068,
+   "sha256": "f5f2be95d7e6989deece1a68bf4460668c2bff5da5bda971c04555753684d34b",
+   "lines": 11132,
    "sections": [
     {
      "level": 1,
@@ -1491,6 +1495,10 @@
     {
      "level": 2,
      "title": "v7 slice 15 \u2014 final domains: sculpting, painting, text & scripting, extensions, spreadsheet (Dec 15, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v8 slice 1 \u2014 cloth self-collision (Dec 15, 2026)"
     }
    ]
   },
@@ -1676,8 +1684,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "e1d5e2c4049adb12c43719cefb163e5e8e56711c361d4ac2b38b510f55eba3cd",
-   "lines": 2320,
+   "sha256": "a4ef3878eaecca9408ade39442113bb60735147f8a3a71d3b23c637ef2dbe5de",
+   "lines": 2322,
    "sections": [
     {
      "level": 1,

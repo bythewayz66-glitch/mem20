@@ -34,15 +34,25 @@
 // strain x declared tension; flutter risk combines tension, area,
 // aspect and wind speed in a stated formula.
 //
+// v8 slice 1 — cloth self-collision: nonadjacent (graph distance
+// > 2) vertex-vertex and vertex-triangle proximity measured
+// against separation = 2*thickness (declared thickness model),
+// penetration named per worst pair, position-based Gauss-Seidel
+// resolution with pins/edge/ground/collider constraints, and
+// self-collision projection inside cloth_drape_run (default on).
+// Proximity model, not continuous collision detection.
+//
 // Read-only: cloth_body_list, cloth_body_inspect,
 //   cloth_quality_report, cloth_stretch_report, cloth_shear_report,
 //   cloth_wrinkle_report, cloth_drape_report, soft_body_volume,
 //   soft_body_report, collision_clearance, membrane_tension,
-//   membrane_flutter_report, cloth_compare, cloth_audit, cloth_gate.
+//   membrane_flutter_report, cloth_compare, cloth_audit, cloth_gate,
+//   cloth_self_collision_report.
 // Mutating: cloth_body_create, cloth_body_remove, cloth_body_set,
 //   cloth_preset_apply, cloth_pin_set, cloth_drape_run,
 //   cloth_relax, soft_squash, soft_inflate, collision_repair,
-//   membrane_tension_set, cloth_copy, cloth_repair_pass.
+//   membrane_tension_set, cloth_copy, cloth_repair_pass,
+//   cloth_self_collision_resolve.
 
 #include "../core/math.hpp"
 
@@ -127,5 +137,9 @@ ClothResult collision_repair_op(Scene& s, const nlohmann::json& op);
 ClothResult membrane_tension_set_op(Scene& s, const nlohmann::json& op);
 ClothResult cloth_copy_op(Scene& s, const nlohmann::json& op);
 ClothResult cloth_repair_pass_op(Scene& s, const nlohmann::json& op);
+ClothResult cloth_self_collision_report_op(Scene& s,
+                                           const nlohmann::json& op);
+ClothResult cloth_self_collision_resolve_op(Scene& s,
+                                            const nlohmann::json& op);
 
 }  // namespace kiln

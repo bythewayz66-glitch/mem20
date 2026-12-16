@@ -1297,14 +1297,16 @@ span, tension and stiffness. Repairs report before/after numbers.
 | `cloth_body_set` | `body, params` | `{"op":"cloth_body_set"}` — set parameters (validated, refuse-don't-clamp). Mutating. |
 | `cloth_preset_apply` | `preset, name, target, collider` | `{"op":"cloth_preset_apply"}` — cotton_garment|silk_drape|denim|soft_tissue|inflated_balloon|wing_membrane|ear_membrane. Mutating. |
 | `cloth_pin_set` | `body, pin_mode` | `{"op":"cloth_pin_set"}` — none|top|bottom|corners; reports pinned count. Mutating. |
-| `cloth_drape_run` | `body, steps, iterations, dt, tolerance` | `{"op":"cloth_drape_run"}` — PBD drape on real mesh; residual reported; refuses by name on non-convergence, mesh unchanged. Mutating. |
+| `cloth_drape_run` | `body, steps, iterations, dt, tolerance, self_collision, separation` | `{"op":"cloth_drape_run"}` — PBD drape on real mesh; residual reported; refuses by name on non-convergence, mesh unchanged. Mutating. |
 | `cloth_relax` | `body, factor, passes` | `{"op":"cloth_relax"}` — Laplacian relax; stretch/shear before/after. Mutating. |
 | `soft_squash` | `body, axis, factor, volume_compensate` | `{"op":"soft_squash"}` — squash with optional volume compensation; ratios before/after. Mutating. |
 | `soft_inflate` | `body, target_ratio` | `{"op":"soft_inflate"}` — uniform scale to target volume ratio. Mutating. |
 | `collision_repair` | `body, margin` | `{"op":"collision_repair"}` — push interpenetrating vertices clear; counts before/after. Mutating. |
 | `membrane_tension_set` | `body, tension, wind_speed` | `{"op":"membrane_tension_set"}` — set tension; effective tension + flutter risk. Mutating. |
 | `cloth_copy` | `body, new_name, target` | `{"op":"cloth_copy"}` — copy body (re-snapshots rest if target changes). Mutating. |
-| `cloth_repair_pass` | `body, thresholds` | `{"op":"cloth_repair_pass"}` — collision repair + relax + soft inflate; defects before/after. Mutating. |
+| `cloth_repair_pass` | `body, thresholds` | `{"op":"cloth_repair_pass"}` — collision repair + self-collision resolve + relax + soft inflate; defects before/after. Mutating. |
+| `cloth_self_collision_report` | `body, separation, tolerance` | `{"op":"cloth_self_collision_report"}` — v8 slice 1: nonadjacent (graph distance > 2) vertex-vertex + vertex-triangle proximity vs separation = 2*thickness (declared thickness model); violating pairs, max penetration, worst pair named. Read-only. |
+| `cloth_self_collision_resolve` | `body, separation, iterations, tolerance` | `{"op":"cloth_self_collision_resolve"}` — v8 slice 1: Gauss-Seidel position-based separation with pins/edge/ground/collider constraints; before/after penetration, converged reported. Mutating. |
 
 **Environment & world building (v6 slice 2, agent-native)**
 

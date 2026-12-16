@@ -4196,7 +4196,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "membrane_flutter_report" ||
         kind == "cloth_compare" ||
         kind == "cloth_audit" ||
-        kind == "cloth_gate") {
+        kind == "cloth_gate" ||
+        kind == "cloth_self_collision_report") {
         mutates = false;
     } else if (        kind == "cloth_body_create" ||
         kind == "cloth_body_remove" ||
@@ -4210,7 +4211,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "collision_repair" ||
         kind == "membrane_tension_set" ||
         kind == "cloth_copy" ||
-        kind == "cloth_repair_pass") {
+        kind == "cloth_repair_pass" ||
+        kind == "cloth_self_collision_resolve") {
         mutates = true;
     }
     // v6 slice 5 — vegetation & organic growth.
@@ -4721,7 +4723,9 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "collision_repair" ||
         kind == "membrane_tension_set" ||
         kind == "cloth_copy" ||
-        kind == "cloth_repair_pass") {
+        kind == "cloth_repair_pass" ||
+        kind == "cloth_self_collision_report" ||
+        kind == "cloth_self_collision_resolve") {
         ClothResult r;
         if (kind == "cloth_body_list") r = cloth_body_list_op(s, op);
         else if (kind == "cloth_body_inspect") r = cloth_body_inspect_op(s, op);
@@ -4751,6 +4755,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "membrane_tension_set") r = membrane_tension_set_op(s, op);
         else if (kind == "cloth_copy") r = cloth_copy_op(s, op);
         else if (kind == "cloth_repair_pass") r = cloth_repair_pass_op(s, op);
+        else if (kind == "cloth_self_collision_report") r = cloth_self_collision_report_op(s, op);
+        else if (kind == "cloth_self_collision_resolve") r = cloth_self_collision_resolve_op(s, op);
         else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_cloth(r);

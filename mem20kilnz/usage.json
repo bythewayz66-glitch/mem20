@@ -5705,6 +5705,113 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "v8-slice1-cloth-self-collision",
+   "goal": "Planted cloth layers 0.005 apart at thickness 0.01 measured self-interpenetrating (separation 0.02), resolved to ~0 penetration, gate passes",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "plane",
+      "name": "Lower",
+      "size": [
+       2.0,
+       1,
+       2.0
+      ],
+      "translation": [
+       0,
+       1.0,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "subdivide",
+      "cuts": 6
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "plane",
+      "name": "Upper",
+      "size": [
+       2.0,
+       1,
+       2.0
+      ],
+      "translation": [
+       0,
+       1.005,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "subdivide",
+      "cuts": 6
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "join",
+      "target": "Lower",
+      "other": "Upper"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "cloth_body_create",
+      "name": "Layers",
+      "target": "Lower",
+      "thickness": 0.01
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "cloth_self_collision_report",
+      "body": "Layers"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "cloth_self_collision_resolve",
+      "body": "Layers"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "cloth_self_collision_report",
+      "body": "Layers"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "cloth_gate",
+      "body": "Layers"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

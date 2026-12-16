@@ -328,6 +328,11 @@
    "name": "v7 slice 15 final domains (sculpting, painting, text & scripting, extensions, spreadsheet)",
    "status": "built_on_branch_kilnz_v7_slice15_final",
    "notes": "FINAL audit-domain slice, closing slices 5-15: audit's remaining new domains (sculpting 12 gaps, texture & vertex painting 8, text & scripting 26, extensions & add-ons 25, spreadsheet 4) filled with 16 native instruments, not Blender's tools. Cavity/convex masks from measured signed mean curvature, mask extract/filter, masked mesh filtering, pivot solving, BVH audit verified against brute force; declared paint layer + coverage/stencil/stroke; DSL script audit/normalize with idempotence proved; capability manifest audit/repair against live surface (no storefront); attribute-table query; final audit. Gesture/clipboard/editor-CRUD/storefront candidates struck as rebranding or absent state (TODO.md). 16 own-design ops, 1439->1455, AI-only 1169->1185 (tests/test_v7_finaldomain.py). No layout change, incremental deploy. Domain run slices 5-15 total +177 of honest ~188 candidates."
+  },
+  {
+   "name": "v8 slice 1 \u2014 cloth self-collision (real solver)",
+   "status": "built_on_branch_kilnz_v8_slice1_cloth",
+   "notes": "v8 real-solvers run slice 1: nonadjacent (graph distance > 2) vertex-vertex + vertex-triangle proximity measured against separation = 2*thickness (declared thickness model, hash-grid broad phase, deterministic sorted order), worst pair named; Gauss-Seidel position-based resolution with pins/edge/ground/collider constraints, before/after penetration and convergence reported; self-collision projection inside cloth_drape_run by default; gate/audit/quality/repair deepened with self_interpenetration. Proximity model, not CCD (stated). 2 own-design ops, 1455->1457, AI-only 1185->1187 (tests/test_v8_cloth_self.py). No layout change, incremental deploy."
   }
  ],
  "created": "1789604765.3759632"

@@ -146,6 +146,368 @@ double signed_volume(const Mesh& m, const std::vector<Vec3>& pos,
     return vol;
 }
 
+
+// ---- v8 slice 1: cloth self-collision ---------------------------
+// Stated model: each cloth layer carries the body's declared
+// thickness, so two nonadjacent layers must stay at least
+// separation = 2*thickness apart (overridable per op). Pairs are
+// vertex-vertex and vertex-triangle between regions whose graph
+// distance is > 2 (adjacent and one-ring pairs are the fold crease
+// itself, excluded by construction). Penetration of a pair is
+// separation - distance when positive. Broad phase is a uniform
+// hash grid with cell = separation; candidate order is sorted, so
+// scans and resolution are deterministic. This is a proximity
+// (thickness) model, not continuous collision detection: a layer
+// that has already tunneled fully through another in one step is
+// measured by its current proximity, not its path.
+
+struct SelfTri {
+    uint32_t v[3];
+    uint32_t face;
+};
+
+struct SelfContact {
+    bool vertex_triangle = false;
+    uint32_t a = 0;       // vertex (vv: lower index)
+    uint32_t b = 0;       // vv: other vertex; vt: triangle index
+    double dist = 0;
+    double penetration = 0;
+};
+
+struct SelfScan {
+    int pairs_checked = 0;
+    int vv_violating = 0;
+    int vt_violating = 0;
+    double max_penetration = 0;
+    double min_distance = 0;  // smallest violating distance, else separation
+    bool has_worst = false;
+    SelfContact worst;
+    std::vector<SelfContact> contacts;  // violating, sorted
+};
+
+std::vector<SelfTri> mesh_triangles(const Mesh& m) {
+    std::vector<SelfTri> tris;
+    for (size_t fi = 0; fi < m.faces.size(); ++fi) {
+        const Face& f = m.faces[fi];
+        for (size_t t = 1; t + 1 < f.v.size(); ++t)
+            tris.push_back({{f.v[0], f.v[t], f.v[t + 1]},
+                            static_cast<uint32_t>(fi)});
+    }
+    return tris;
+}
+
+std::vector<std::vector<uint32_t>> adjacency(
+    size_t n, const std::vector<std::pair<uint32_t, uint32_t>>& edges) {
+    std::vector<std::vector<uint32_t>> nbr(n);
+    for (auto& e : edges) {
+        nbr[e.first].push_back(e.second);
+        nbr[e.second].push_back(e.first);
+    }
+    for (auto& v : nbr) std::sort(v.begin(), v.end());
+    return nbr;
+}
+
+bool graph_near(const std::vector<std::vector<uint32_t>>& nbr,
+                uint32_t a, uint32_t b) {
+    // True when graph distance(a,b) <= 2.
+    if (a == b) return true;
+    const auto& na = nbr[a];
+    const auto& nb = nbr[b];
+    if (std::binary_search(na.begin(), na.end(), b)) return true;
+    size_t i = 0, j = 0;
+    while (i < na.size() && j < nb.size()) {
+        if (na[i] == nb[j]) return true;
+        if (na[i] < nb[j]) ++i; else ++j;
+    }
+    return false;
+}
+
+// Closest point on triangle abc to p, with barycentric weights.
+// Standard region tests (Ericson, Real-Time Collision Detection).
+Vec3 closest_point_triangle(Vec3 p, Vec3 a, Vec3 b, Vec3 c,
+                            double bary[3]) {
+    Vec3 ab = b - a, ac = c - a, ap = p - a;
+    double d1 = dot(ab, ap), d2 = dot(ac, ap);
+    if (d1 <= 0 && d2 <= 0) { bary[0] = 1; bary[1] = bary[2] = 0; return a; }
+    Vec3 bp = p - b;
+    double d3 = dot(ab, bp), d4 = dot(ac, bp);
+    if (d3 >= 0 && d4 <= d3) { bary[1] = 1; bary[0] = bary[2] = 0; return b; }
+    double vc = d1 * d4 - d3 * d2;
+    if (vc <= 0 && d1 >= 0 && d3 <= 0) {
+        double v = d1 / (d1 - d3);
+        bary[0] = 1 - v; bary[1] = v; bary[2] = 0;
+        return a + ab * static_cast<float>(v);
+    }
+    Vec3 cp = p - c;
+    double d5 = dot(ab, cp), d6 = dot(ac, cp);
+    if (d6 >= 0 && d5 <= d6) { bary[2] = 1; bary[0] = bary[1] = 0; return c; }
+    double vb = d5 * d2 - d1 * d6;
+    if (vb <= 0 && d2 >= 0 && d6 <= 0) {
+        double w = d2 / (d2 - d6);
+        bary[0] = 1 - w; bary[2] = w; bary[1] = 0;
+        return a + ac * static_cast<float>(w);
+    }
+    double va = d3 * d6 - d5 * d4;
+    if (va <= 0 && (d4 - d3) >= 0 && (d5 - d6) >= 0) {
+        double w = (d4 - d3) / ((d4 - d3) + (d5 - d6));
+        bary[1] = 1 - w; bary[2] = w; bary[0] = 0;
+        return b + (c - b) * static_cast<float>(w);
+    }
+    double denom = 1.0 / (va + vb + vc);
+    double v = vb * denom, w = vc * denom;
+    bary[0] = 1 - v - w; bary[1] = v; bary[2] = w;
+    return a + ab * static_cast<float>(v) + ac * static_cast<float>(w);
+}
+
+struct CellKey {
+    long long x, y, z;
+    bool operator<(const CellKey& o) const {
+        if (x != o.x) return x < o.x;
+        if (y != o.y) return y < o.y;
+        return z < o.z;
+    }
+    bool operator==(const CellKey& o) const {
+        return x == o.x && y == o.y && z == o.z;
+    }
+};
+
+CellKey cell_of(Vec3 p, double cell) {
+    return {static_cast<long long>(std::floor(p.x / cell)),
+            static_cast<long long>(std::floor(p.y / cell)),
+            static_cast<long long>(std::floor(p.z / cell))};
+}
+
+SelfScan self_scan(const std::vector<Vec3>& pos,
+                   const std::vector<SelfTri>& tris,
+                   const std::vector<std::vector<uint32_t>>& nbr,
+                   double separation) {
+    SelfScan out;
+    out.min_distance = separation;
+    if (separation <= 0 || pos.empty()) return out;
+    std::map<CellKey, std::vector<uint32_t>> grid;
+    for (size_t i = 0; i < pos.size(); ++i)
+        grid[cell_of(pos[i], separation)].push_back(
+            static_cast<uint32_t>(i));
+    // Vertex-vertex candidates from the 27 neighbouring cells.
+    for (size_t i = 0; i < pos.size(); ++i) {
+        CellKey c = cell_of(pos[i], separation);
+        for (long long dx = -1; dx <= 1; ++dx)
+            for (long long dy = -1; dy <= 1; ++dy)
+                for (long long dz = -1; dz <= 1; ++dz) {
+                    auto it = grid.find({c.x + dx, c.y + dy, c.z + dz});
+                    if (it == grid.end()) continue;
+                    for (uint32_t j : it->second) {
+                        if (j <= i) continue;
+                        if (graph_near(nbr, static_cast<uint32_t>(i), j))
+                            continue;
+                        ++out.pairs_checked;
+                        double d = length(pos[i] - pos[j]);
+                        if (d < separation)
+                            out.contacts.push_back(
+                                {false, static_cast<uint32_t>(i), j, d,
+                                 separation - d});
+                    }
+                }
+    }
+    // Vertex-triangle: triangles hashed into every cell their
+    // separation-expanded bbox touches; oversized triangles go to
+    // a brute-force list so no candidate is ever dropped.
+    std::map<CellKey, std::vector<uint32_t>> tri_grid;
+    std::vector<uint32_t> big_tris;
+    for (size_t ti = 0; ti < tris.size(); ++ti) {
+        Vec3 mn = pos[tris[ti].v[0]], mx = mn;
+        for (int k = 1; k < 3; ++k) {
+            Vec3 q = pos[tris[ti].v[k]];
+            mn.x = std::min(mn.x, q.x); mn.y = std::min(mn.y, q.y);
+            mn.z = std::min(mn.z, q.z);
+            mx.x = std::max(mx.x, q.x); mx.y = std::max(mx.y, q.y);
+            mx.z = std::max(mx.z, q.z);
+        }
+        float s = static_cast<float>(separation);
+        CellKey lo = cell_of(mn - Vec3{s, s, s}, separation);
+        CellKey hi = cell_of(mx + Vec3{s, s, s}, separation);
+        long long cells = (hi.x - lo.x + 1) * (hi.y - lo.y + 1) *
+                          (hi.z - lo.z + 1);
+        if (cells > 512) {
+            big_tris.push_back(static_cast<uint32_t>(ti));
+            continue;
+        }
+        for (long long x = lo.x; x <= hi.x; ++x)
+            for (long long y = lo.y; y <= hi.y; ++y)
+                for (long long z = lo.z; z <= hi.z; ++z)
+                    tri_grid[{x, y, z}].push_back(
+                        static_cast<uint32_t>(ti));
+    }
+    std::vector<uint32_t> cand;
+    for (size_t i = 0; i < pos.size(); ++i) {
+        cand.clear();
+        auto it = tri_grid.find(cell_of(pos[i], separation));
+        if (it != tri_grid.end())
+            cand.insert(cand.end(), it->second.begin(), it->second.end());
+        cand.insert(cand.end(), big_tris.begin(), big_tris.end());
+        std::sort(cand.begin(), cand.end());
+        cand.erase(std::unique(cand.begin(), cand.end()), cand.end());
+        for (uint32_t ti : cand) {
+            const SelfTri& t = tris[ti];
+            bool near = false;
+            for (int k = 0; k < 3 && !near; ++k)
+                near = graph_near(nbr, static_cast<uint32_t>(i), t.v[k]);
+            if (near) continue;
+            ++out.pairs_checked;
+            double bary[3];
+            Vec3 cp = closest_point_triangle(
+                pos[i], pos[t.v[0]], pos[t.v[1]], pos[t.v[2]], bary);
+            double d = length(pos[i] - cp);
+            if (d < separation)
+                out.contacts.push_back({true, static_cast<uint32_t>(i), ti,
+                                        d, separation - d});
+        }
+    }
+    std::sort(out.contacts.begin(), out.contacts.end(),
+              [](const SelfContact& a, const SelfContact& b) {
+                  if (a.vertex_triangle != b.vertex_triangle)
+                      return a.vertex_triangle < b.vertex_triangle;
+                  if (a.a != b.a) return a.a < b.a;
+                  return a.b < b.b;
+              });
+    for (const SelfContact& c : out.contacts) {
+        if (c.vertex_triangle) ++out.vt_violating; else ++out.vv_violating;
+        out.min_distance = std::min(out.min_distance, c.dist);
+        if (!out.has_worst || c.penetration > out.max_penetration) {
+            out.has_worst = true;
+            out.worst = c;
+            out.max_penetration = c.penetration;
+        }
+    }
+    return out;
+}
+
+json self_contact_json(const SelfContact& c,
+                       const std::vector<SelfTri>& tris) {
+    if (!c.vertex_triangle)
+        return {{"kind", "vertex_vertex"},
+                {"vertex_a", static_cast<int>(c.a)},
+                {"vertex_b", static_cast<int>(c.b)},
+                {"distance", c.dist},
+                {"penetration", c.penetration}};
+    const SelfTri& t = tris[c.b];
+    return {{"kind", "vertex_triangle"},
+            {"vertex", static_cast<int>(c.a)},
+            {"face", static_cast<int>(t.face)},
+            {"triangle_vertices",
+             {static_cast<int>(t.v[0]), static_cast<int>(t.v[1]),
+              static_cast<int>(t.v[2])}},
+            {"distance", c.dist},
+            {"penetration", c.penetration}};
+}
+
+json self_scan_json(const SelfScan& sc,
+                    const std::vector<SelfTri>& tris, double separation,
+                    double tolerance) {
+    json worst = sc.has_worst ? self_contact_json(sc.worst, tris)
+                              : json(nullptr);
+    return {{"separation", separation},
+            {"pairs_checked", sc.pairs_checked},
+            {"violating_pairs",
+             static_cast<int>(sc.contacts.size())},
+            {"vertex_vertex_violations", sc.vv_violating},
+            {"vertex_triangle_violations", sc.vt_violating},
+            {"max_penetration", sc.max_penetration},
+            {"min_distance", sc.min_distance},
+            {"resolved", sc.max_penetration <= tolerance},
+            {"worst_pair", worst},
+            {"model",
+             "proximity thickness model: nonadjacent (graph distance "
+             "> 2) vertex-vertex and vertex-triangle pairs must stay "
+             ">= separation = 2*thickness apart; penetration = "
+             "separation - distance; hash-grid broad phase, sorted "
+             "deterministic order; not continuous collision "
+             "detection"}};
+}
+
+// One Gauss-Seidel projection pass over violating contacts.
+// Inverse mass is 0 for pinned vertices, 1 otherwise. Returns the
+// number of contacts projected.
+int self_project(std::vector<Vec3>& pos,
+                 const std::vector<SelfTri>& tris,
+                 const std::vector<std::vector<uint32_t>>& nbr,
+                 const std::vector<char>& pins, double separation,
+                 const std::vector<Vec3>& rest) {
+    SelfScan sc = self_scan(pos, tris, nbr, separation);
+    int projected = 0;
+    auto inv_mass = [&](uint32_t i) { return pins[i] ? 0.0 : 1.0; };
+    for (const SelfContact& c : sc.contacts) {
+        if (!c.vertex_triangle) {
+            double wa = inv_mass(c.a), wb = inv_mass(c.b);
+            if (wa + wb <= 0) continue;
+            Vec3 delta = pos[c.b] - pos[c.a];
+            double dist = length(delta);
+            if (dist >= separation) continue;
+            Vec3 dir;
+            if (dist > 1e-12) {
+                dir = delta * static_cast<float>(1.0 / dist);
+            } else {
+                // Coincident layers: separate along the rest-shape
+                // offset, else a deterministic axis by index parity.
+                Vec3 rd = rest[c.b] - rest[c.a];
+                double rl = length(rd);
+                dir = rl > 1e-12
+                          ? rd * static_cast<float>(1.0 / rl)
+                          : Vec3{(c.a % 2) ? 1.0f : -1.0f, 0, 0};
+            }
+            double push = separation - dist;
+            pos[c.a] += dir * static_cast<float>(-push * wa / (wa + wb));
+            pos[c.b] += dir * static_cast<float>(push * wb / (wa + wb));
+            ++projected;
+        } else {
+            const SelfTri& t = tris[c.b];
+            double bary[3];
+            Vec3 cp = closest_point_triangle(pos[c.a], pos[t.v[0]],
+                                             pos[t.v[1]], pos[t.v[2]],
+                                             bary);
+            Vec3 delta = pos[c.a] - cp;
+            double dist = length(delta);
+            if (dist >= separation) continue;
+            Vec3 dir;
+            if (dist > 1e-12) {
+                dir = delta * static_cast<float>(1.0 / dist);
+            } else {
+                Vec3 n = cross(pos[t.v[1]] - pos[t.v[0]],
+                               pos[t.v[2]] - pos[t.v[0]]);
+                double nl = length(n);
+                dir = nl > 1e-12 ? n * static_cast<float>(1.0 / nl)
+                                  : Vec3{0, 1, 0};
+            }
+            double wv = inv_mass(c.a);
+            double denom = wv;
+            for (int k = 0; k < 3; ++k)
+                denom += inv_mass(t.v[k]) * bary[k] * bary[k];
+            if (denom <= 0) continue;
+            double lambda = (separation - dist) / denom;
+            pos[c.a] += dir * static_cast<float>(lambda * wv);
+            for (int k = 0; k < 3; ++k)
+                pos[t.v[k]] +=
+                    dir * static_cast<float>(-lambda * inv_mass(t.v[k]) *
+                                             bary[k]);
+            ++projected;
+        }
+    }
+    return projected;
+}
+
+bool self_separation(const ClothBody& b, const json& op, const char* opn,
+                     double& separation, std::string& err) {
+    separation = num(op, "separation", 2.0 * b.thickness);
+    if (!(separation > 0 && separation <= 2)) {
+        err = std::string(opn) +
+              ": separation must be in (0,2] (default 2*thickness=" +
+              std::to_string(2.0 * b.thickness) +
+              "; fix: set body thickness > 0 or pass separation)";
+        return false;
+    }
+    return true;
+}
+
 struct Measure {
     bool ok = false;
     std::string error;
@@ -168,6 +530,11 @@ struct Measure {
     double clearance_min = 0, clearance_mean = 0;
     int interpenetrating = 0;
     double max_penetration = 0;
+    // Self-collision (v8 slice 1): nonadjacent layer proximity.
+    int self_violating_pairs = 0;
+    double self_max_penetration = 0;
+    double self_min_distance = 0;
+    double self_separation = 0;
     std::vector<int> worst_vertices;  // up to 8 deepest
 };
 
@@ -337,6 +704,18 @@ Measure measure(Scene& s, const ClothBody& b) {
     if (!pos.empty())
         out.centroid = csum * (1.0f / static_cast<float>(pos.size()));
 
+    // Self-collision scan in world space (separation = 2*thickness).
+    out.self_separation = 2.0 * b.thickness;
+    out.self_min_distance = out.self_separation;
+    if (out.self_separation > 0) {
+        auto tris = mesh_triangles(m);
+        auto nbr = adjacency(pos.size(), edges);
+        SelfScan sc = self_scan(wp, tris, nbr, out.self_separation);
+        out.self_violating_pairs = static_cast<int>(sc.contacts.size());
+        out.self_max_penetration = sc.max_penetration;
+        out.self_min_distance = sc.min_distance;
+    }
+
     // Clearance: collider sphere if declared, else ground plane.
     Vec3 center;
     double radius = 0;
@@ -397,6 +776,11 @@ json measure_json(const ClothBody& b, const Measure& m) {
         {"interpenetrating_vertices", m.interpenetrating},
         {"max_penetration", m.max_penetration},
         {"worst_vertices", worst},
+        {"self_violating_pairs", m.self_violating_pairs},
+        {"self_max_penetration", m.self_max_penetration},
+        {"self_min_distance", m.self_min_distance},
+        {"self_separation", m.self_separation},
+        {"self_resolved", m.self_violating_pairs == 0},
         {"has_collider", m.has_collider},
         {"collider_radius", m.collider_radius},
     };
@@ -603,6 +987,8 @@ std::vector<GateFinding> gate_findings(const ClothBody& b, const Measure& m,
     if (m.interpenetrating > 0)
         out.push_back({"interpenetration",
                        static_cast<double>(m.interpenetrating), 0});
+    if (m.self_violating_pairs > 0)
+        out.push_back({"self_interpenetration", m.self_max_penetration, 0});
     if (b.kind == "soft" && m.volume_valid &&
         m.volume_preservation < min_pres)
         out.push_back({"volume_preservation", m.volume_preservation, min_pres});
@@ -648,7 +1034,8 @@ ClothResult cloth_quality_report_op(Scene& s, const nlohmann::json& op) {
     json data = measure_json(*b, m);
     double score = 1.0 - clampd(m.stretch_mean * 2.0, 0, 0.4) -
                    clampd(m.shear_mean_deg / 90.0, 0, 0.3) -
-                   (m.interpenetrating ? 0.3 : 0.0);
+                   (m.interpenetrating ? 0.3 : 0.0) -
+                   (m.self_violating_pairs ? 0.3 : 0.0);
     data["quality_score"] = clampd(score, 0, 1);
     data["model"] =
         "stretch=per-edge |len-rest|/rest; shear=corner angle change "
@@ -1029,6 +1416,12 @@ ClothResult cloth_drape_run_op(Scene& s, const nlohmann::json& op) {
         return fail("cloth_drape_run: dt must be in (0,0.1]");
     if (!(tol > 0))
         return fail("cloth_drape_run: tolerance must be positive");
+    bool self_collision = boolean(op, "self_collision", true);
+    double self_sep = num(op, "separation", 2.0 * b->thickness);
+    if (self_collision && !(self_sep > 0 && self_sep <= 2))
+        return fail("cloth_drape_run: separation must be in (0,2] "
+                    "(default 2*thickness; fix: set thickness > 0, "
+                    "pass separation, or self_collision=false)");
 
     Measure before = measure(s, *b);
     size_t n = mesh.positions.size();
@@ -1064,6 +1457,14 @@ ClothResult cloth_drape_run_op(Scene& s, const nlohmann::json& op) {
     double radius = 0;
     std::string cerr;
     bool has_collider = collider_sphere(s, *b, center, radius, cerr);
+    auto self_tris = mesh_triangles(mesh);
+    auto self_nbr = adjacency(n, edges);
+    std::vector<Vec3> rest_world(n);
+    for (size_t i = 0; i < n; ++i)
+        rest_world[i] = b->rest_positions[i] + translation;
+    SelfScan self_before =
+        self_collision ? self_scan(pos, self_tris, self_nbr, self_sep)
+                       : SelfScan{};
     double target_volume =
         b->rest_volume_valid ? b->rest_volume * (1.0 + b->pressure) : 0.0;
 
@@ -1142,6 +1543,9 @@ ClothResult cloth_drape_run_op(Scene& s, const nlohmann::json& op) {
                 double floor_y = b->ground_y + b->thickness + 1e-4;
                 if (pos[i].y < floor_y) pos[i].y = static_cast<float>(floor_y);
             }
+            if (self_collision)
+                self_project(pos, self_tris, self_nbr, pins, self_sep,
+                             rest_world);
         }
         double speed_sum = 0;
         for (size_t i = 0; i < n; ++i) {
@@ -1178,12 +1582,22 @@ ClothResult cloth_drape_run_op(Scene& s, const nlohmann::json& op) {
     b->drape_residual = residual;
     b->drape_max_stretch = max_stretch;
     Measure after = measure(s, *b);
+    SelfScan self_after =
+        self_collision ? self_scan(pos, self_tris, self_nbr, self_sep)
+                       : SelfScan{};
     int pinned = 0;
     for (char p : pins) pinned += p ? 1 : 0;
     return ok({{"body", b->name}, {"converged", true},
                {"steps", steps}, {"iterations", iterations},
                {"residual", residual}, {"tolerance", tol},
                {"max_stretch", max_stretch}, {"pinned_vertices", pinned},
+               {"self_collision", self_collision},
+               {"self_separation", self_collision ? self_sep : 0.0},
+               {"self_max_penetration_before",
+                self_before.max_penetration},
+               {"self_max_penetration_after", self_after.max_penetration},
+               {"self_violating_pairs_after",
+                static_cast<int>(self_after.contacts.size())},
                {"before", measure_json(*b, before)},
                {"after", measure_json(*b, after)}},
               "drape converged and applied");
@@ -1425,6 +1839,17 @@ ClothResult cloth_repair_pass_op(Scene& s, const nlohmann::json& op) {
                           " vertices");
         b = find_body(s, name);
     }
+    Measure mid0 = measure(s, *b);
+    if (mid0.self_violating_pairs > 0) {
+        ClothResult r = cloth_self_collision_resolve_op(
+            s, {{"op", "cloth_self_collision_resolve"}, {"body", name}});
+        if (!r.ok) return r;
+        actions.push_back(
+            "cloth_self_collision_resolve converged=" +
+            std::string(r.data.value("converged", false) ? "true"
+                                                          : "false"));
+        b = find_body(s, name);
+    }
     Measure mid = measure(s, *b);
     if (mid.stretch_max > num(op, "max_stretch", 0.25) ||
         mid.shear_max_deg > num(op, "max_shear_deg", 25.0)) {
@@ -1442,6 +1867,15 @@ ClothResult cloth_repair_pass_op(Scene& s, const nlohmann::json& op) {
                 s, {{"op", "collision_repair"}, {"body", name}});
             if (!r2.ok) return r2;
             actions.push_back("collision_repair (post-relax)");
+            b = find_body(s, name);
+        }
+        Measure m3 = measure(s, *b);
+        if (m3.self_violating_pairs > 0) {
+            ClothResult r3 = cloth_self_collision_resolve_op(
+                s, {{"op", "cloth_self_collision_resolve"},
+                    {"body", name}});
+            if (!r3.ok) return r3;
+            actions.push_back("cloth_self_collision_resolve (post-relax)");
             b = find_body(s, name);
         }
     }
@@ -1463,6 +1897,165 @@ ClothResult cloth_repair_pass_op(Scene& s, const nlohmann::json& op) {
                {"pass_after", findings_after.empty()},
                {"before", measure_json(*b, before)},
                {"after", measure_json(*b, after)}});
+}
+
+
+ClothResult cloth_self_collision_report_op(Scene& s,
+                                           const nlohmann::json& op) {
+    std::string err;
+    ClothBody* b = resolve_body(s, op, "cloth_self_collision_report", err);
+    if (!b) return fail(err);
+    double separation = 0;
+    if (!self_separation(*b, op, "cloth_self_collision_report",
+                         separation, err))
+        return fail(err);
+    double tolerance = num(op, "tolerance", 1e-4);
+    if (!(tolerance >= 0 && tolerance <= 0.1))
+        return fail("cloth_self_collision_report: tolerance must be in "
+                    "[0,0.1]");
+    PartRef pr;
+    if (!resolve_part(s, b->target, pr, err))
+        return fail("cloth_self_collision_report: " + err);
+    const Mesh& mesh = s.meshes[static_cast<size_t>(pr.mesh)];
+    if (b->rest_positions.size() != mesh.positions.size())
+        return fail("cloth_self_collision_report: rest shape mismatch "
+                    "(fix: re-create body)");
+    Mat4 world = s.world_matrix(pr.node);
+    std::vector<Vec3> wp;
+    wp.reserve(mesh.positions.size());
+    for (Vec3 q : mesh.positions) wp.push_back(transform_point(world, q));
+    auto tris = mesh_triangles(mesh);
+    auto nbr = adjacency(mesh.positions.size(), mesh_edges(mesh));
+    SelfScan sc = self_scan(wp, tris, nbr, separation);
+    json data = self_scan_json(sc, tris, separation, tolerance);
+    data["body"] = b->name;
+    data["thickness"] = b->thickness;
+    data["vertices"] = static_cast<int>(mesh.positions.size());
+    data["triangles"] = static_cast<int>(tris.size());
+    return ok(data);
+}
+
+ClothResult cloth_self_collision_resolve_op(Scene& s,
+                                            const nlohmann::json& op) {
+    std::string err;
+    ClothBody* b = resolve_body(s, op, "cloth_self_collision_resolve", err);
+    if (!b) return fail(err);
+    double separation = 0;
+    if (!self_separation(*b, op, "cloth_self_collision_resolve",
+                         separation, err))
+        return fail(err);
+    int iterations = static_cast<int>(num(op, "iterations", 200));
+    double tolerance = num(op, "tolerance", 1e-4);
+    if (iterations < 1 || iterations > 1000)
+        return fail("cloth_self_collision_resolve: iterations must be "
+                    "in [1,1000]");
+    if (!(tolerance > 0 && tolerance <= 0.01))
+        return fail("cloth_self_collision_resolve: tolerance must be "
+                    "in (0,0.01]");
+    Vec3 translation;
+    if (!translation_only(s, *b, translation, err))
+        return fail("cloth_self_collision_resolve: " + err);
+    PartRef pr;
+    if (!resolve_part(s, b->target, pr, err))
+        return fail("cloth_self_collision_resolve: " + err);
+    Mesh& mesh = s.meshes[static_cast<size_t>(pr.mesh)];
+    if (b->rest_positions.size() != mesh.positions.size())
+        return fail("cloth_self_collision_resolve: rest shape mismatch "
+                    "(fix: re-create body)");
+    size_t n = mesh.positions.size();
+    std::vector<Vec3> pos(n), start(n), rest(n);
+    for (size_t i = 0; i < n; ++i) {
+        pos[i] = mesh.positions[i] + translation;
+        start[i] = pos[i];
+        rest[i] = b->rest_positions[i] + translation;
+    }
+    auto pins = pin_mask(*b, pos);
+    auto edges = mesh_edges(mesh);
+    auto tris = mesh_triangles(mesh);
+    auto nbr = adjacency(n, edges);
+    std::vector<double> rest_len;
+    for (auto& e : edges)
+        rest_len.push_back(length(b->rest_positions[e.first] -
+                                  b->rest_positions[e.second]));
+    Vec3 center;
+    double radius = 0;
+    std::string cerr;
+    bool has_collider = collider_sphere(s, *b, center, radius, cerr);
+
+    SelfScan before = self_scan(pos, tris, nbr, separation);
+    int rounds = 0;
+    int projected_total = 0;
+    SelfScan current = before;
+    for (int round = 0; round < iterations; ++round) {
+        if (current.max_penetration <= tolerance) break;
+        ++rounds;
+        projected_total +=
+            self_project(pos, tris, nbr, pins, separation, rest);
+        // Edge-length projection at body stiffness so separation
+        // does not stretch the sheet apart.
+        for (size_t ei = 0; ei < edges.size(); ++ei) {
+            uint32_t a = edges[ei].first, c = edges[ei].second;
+            Vec3 d = pos[c] - pos[a];
+            double len = length(d);
+            if (len < 1e-12 || rest_len[ei] < 1e-12) continue;
+            double diff = (len - rest_len[ei]) / len * b->stiffness;
+            Vec3 corr = d * static_cast<float>(0.5 * diff);
+            if (!pins[a] && !pins[c]) {
+                pos[a] += corr;
+                pos[c] += corr * -1.0f;
+            } else if (pins[a] && !pins[c]) {
+                pos[c] += corr * -2.0f;
+            } else if (!pins[a] && pins[c]) {
+                pos[a] += corr * 2.0f;
+            }
+        }
+        // Ground / collider clearance, same model as drape.
+        for (size_t i = 0; i < n; ++i) {
+            if (pins[i]) continue;
+            if (has_collider) {
+                Vec3 d = pos[i] - center;
+                double dist = length(d);
+                double min_dist = radius + b->thickness + 1e-4;
+                if (dist < min_dist) {
+                    Vec3 dir = dist > 1e-9
+                                   ? d * static_cast<float>(1.0 / dist)
+                                   : Vec3{0, 1, 0};
+                    pos[i] = center + dir * static_cast<float>(min_dist);
+                }
+            }
+            double floor_y = b->ground_y + b->thickness + 1e-4;
+            if (pos[i].y < floor_y)
+                pos[i].y = static_cast<float>(floor_y);
+        }
+        current = self_scan(pos, tris, nbr, separation);
+    }
+    int moved = 0;
+    double max_disp = 0;
+    for (size_t i = 0; i < n; ++i) {
+        double d = length(pos[i] - start[i]);
+        if (d > 1e-9) ++moved;
+        max_disp = std::max(max_disp, d);
+        mesh.positions[i] = pos[i] - translation;
+    }
+    if (moved) mesh_sync_render(mesh);
+    bool converged = current.max_penetration <= tolerance;
+    json data = {{"body", b->name},
+                 {"thickness", b->thickness},
+                 {"separation", separation},
+                 {"tolerance", tolerance},
+                 {"iterations", rounds},
+                 {"contacts_projected", projected_total},
+                 {"moved_vertices", moved},
+                 {"max_displacement", max_disp},
+                 {"converged", converged},
+                 {"before", self_scan_json(before, tris, separation,
+                                           tolerance)},
+                 {"after", self_scan_json(current, tris, separation,
+                                          tolerance)}};
+    return ok(data, converged ? "self-collision resolved"
+                              : "self-collision reduced but not "
+                                "converged within iterations; "
+                                "remaining penetration reported");
 }
 
 }  // namespace kiln

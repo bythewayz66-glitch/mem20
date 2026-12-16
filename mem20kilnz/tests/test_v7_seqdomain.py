@@ -7,7 +7,7 @@ compositing, render plan, group shift, domain audit/repair) and
 grease pencil (28 gaps, new domain) as declared stroke records
 measured/audited, not drawing gestures. Clipboard, playhead,
 mode-toggle and gesture verbs struck as rebranding (TODO.md).
-16 new own-design ops: 1423 -> 1455, AI-only 1153 -> 1169.
+16 new own-design ops: 1423 -> 1457, AI-only 1153 -> 1169.
 
 Acceptance: planted overlap/hard transition, dangling mask,
 fade longer than duration, hidden strip, duplicate stroke
@@ -91,7 +91,7 @@ def _pixel(path, x, y):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1455
+    assert kiln.ping()["ops"] == 1457
     names = kiln.op_names()
     for name in OPS:
         assert name in names

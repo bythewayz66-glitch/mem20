@@ -91,7 +91,7 @@ def _pixel(path, x, y):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1542
+    assert kiln.ping()["ops"] == 1558
     names = kiln.op_names()
     for name in OPS:
         assert name in names

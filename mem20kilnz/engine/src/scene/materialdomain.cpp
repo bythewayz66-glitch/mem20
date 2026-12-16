@@ -1175,4 +1175,723 @@ MaterialDomainResult material_domain_repair_pass_op(Scene& s, const json& op) {
     return r;
 }
 
+
+// ---- v8 slice 10: materials/rendering round 2 ----
+
+namespace {
+
+struct LumStats {
+    double mean = 0, stddev = 0, p01 = 0, p05 = 0, p25 = 0, median = 0;
+    double p75 = 0, p95 = 0, p99 = 0;
+    double clipped_black = 0, clipped_white = 0, entropy_bits = 0;
+};
+
+LumStats lum_stats(int w, int h, const std::vector<uint8_t>& rgba) {
+    size_t n = size_t(w) * h;
+    std::vector<double> lum;
+    lum.reserve(n);
+    long long black = 0, white = 0;
+    long long bins[256] = {0};
+    double sum = 0;
+    for (size_t i = 0; i < n; ++i) {
+        double l = (0.2126 * rgba[i * 4] + 0.7152 * rgba[i * 4 + 1] +
+                    0.0722 * rgba[i * 4 + 2]) / 255.0;
+        lum.push_back(l);
+        sum += l;
+        if (l <= 0.5 / 255.0) ++black;
+        if (l >= 254.5 / 255.0) ++white;
+        bins[std::min(255, int(l * 256))]++;
+    }
+    LumStats st;
+    st.mean = n ? sum / double(n) : 0;
+    double acc = 0;
+    for (double l : lum) acc += (l - st.mean) * (l - st.mean);
+    st.stddev = n ? std::sqrt(acc / double(n)) : 0;
+    std::sort(lum.begin(), lum.end());
+    auto pct = [&](double q) {
+        if (lum.empty()) return 0.0;
+        return lum[std::min(lum.size() - 1, size_t(q * double(lum.size())))];
+    };
+    st.p01 = pct(0.01); st.p05 = pct(0.05); st.p25 = pct(0.25);
+    st.median = pct(0.5); st.p75 = pct(0.75); st.p95 = pct(0.95);
+    st.p99 = pct(0.99);
+    st.clipped_black = n ? double(black) / double(n) : 0;
+    st.clipped_white = n ? double(white) / double(n) : 0;
+    for (int i = 0; i < 256; ++i) {
+        if (!bins[i]) continue;
+        double p = double(bins[i]) / double(n);
+        st.entropy_bits -= p * std::log2(p);
+    }
+    return st;
+}
+
+json lum_json(const LumStats& st) {
+    return {{"mean_luminance", st.mean},
+            {"rms_contrast", st.stddev},
+            {"luminance_p01", st.p01},
+            {"luminance_p05", st.p05},
+            {"luminance_p25", st.p25},
+            {"luminance_median", st.median},
+            {"luminance_p75", st.p75},
+            {"luminance_p95", st.p95},
+            {"luminance_p99", st.p99},
+            {"clipped_black_fraction", st.clipped_black},
+            {"clipped_white_fraction", st.clipped_white},
+            {"entropy_bits", st.entropy_bits}};
+}
+
+bool store_new_texture(Scene& s, const std::string& name, int w, int h,
+                       const std::vector<uint8_t>& rgba, bool replace,
+                       const char* op_name, MaterialDomainResult& err_out) {
+    int existing = find_texture(s, name);
+    if (existing >= 0 && !replace) {
+        err_out = fail(std::string(op_name) + ": texture '" + name +
+                       "' already exists (pass replace to overwrite)");
+        return false;
+    }
+    std::vector<uint8_t> png;
+    std::string err;
+    if (!encode_png_rgba(w, h, rgba, png, err)) {
+        err_out = fail(std::string(op_name) + ": re-encode failed: " + err);
+        return false;
+    }
+    Texture t;
+    t.name = name;
+    t.mime_type = "image/png";
+    t.bytes = png;
+    t.width = w;
+    t.height = h;
+    if (existing >= 0)
+        s.textures[size_t(existing)] = t;
+    else
+        s.textures.push_back(t);
+    return true;
+}
+
+}  // namespace
+
+MaterialDomainResult material_palette_report_op(const Scene& s, const json& op) {
+    double threshold = num_param(op, "threshold", 0.01);
+    int limit = int(num_param(op, "limit", 5));
+    if (threshold < 0)
+        return fail("material_palette_report: threshold must be >= 0");
+    if (limit < 1 || limit > 100)
+        return fail("material_palette_report: limit must be in [1, 100]");
+    if (s.materials.empty())
+        return fail("material_palette_report: no materials in scene");
+    json palette = json::array();
+    std::map<std::string, std::vector<std::string>> by_colour;
+    double mean[3] = {0, 0, 0};
+    double lum_min = 1e30, lum_max = -1e30;
+    for (const Material& m : s.materials) {
+        double c[3] = {m.albedo.x, m.albedo.y, m.albedo.z};
+        for (int i = 0; i < 3; ++i) mean[i] += c[i];
+        double lum = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        lum_min = std::min(lum_min, lum);
+        lum_max = std::max(lum_max, lum);
+        std::string key = std::to_string(std::llround(c[0] * 1e6)) + ";" +
+                          std::to_string(std::llround(c[1] * 1e6)) + ";" +
+                          std::to_string(std::llround(c[2] * 1e6)) + ";" +
+                          (m.albedo_space == ColorSpace::SRGB ? "srgb" : "linear");
+        by_colour[key].push_back(m.name);
+        palette.push_back({{"material", m.name},
+                           {"albedo", vec3_json(m.albedo)},
+                           {"albedo_space",
+                            m.albedo_space == ColorSpace::SRGB ? "srgb" : "linear"},
+                           {"luminance", lum},
+                           {"users", material_users(s, find_material(s, m.name))}});
+    }
+    for (int i = 0; i < 3; ++i) mean[i] /= double(s.materials.size());
+    double spread_acc = 0;
+    for (const Material& m : s.materials) {
+        double d2 = (m.albedo.x - mean[0]) * (m.albedo.x - mean[0]) +
+                    (m.albedo.y - mean[1]) * (m.albedo.y - mean[1]) +
+                    (m.albedo.z - mean[2]) * (m.albedo.z - mean[2]);
+        spread_acc += d2;
+    }
+    struct Pair { double dist; std::string a, b; bool spaces_differ; };
+    std::vector<Pair> pairs;
+    json near_dupes = json::array();
+    for (size_t i = 0; i < s.materials.size(); ++i)
+        for (size_t j = i + 1; j < s.materials.size(); ++j) {
+            const Material& a = s.materials[i];
+            const Material& b = s.materials[j];
+            double dist = std::sqrt(
+                (a.albedo.x - b.albedo.x) * (a.albedo.x - b.albedo.x) +
+                (a.albedo.y - b.albedo.y) * (a.albedo.y - b.albedo.y) +
+                (a.albedo.z - b.albedo.z) * (a.albedo.z - b.albedo.z));
+            pairs.push_back({dist, a.name, b.name,
+                             a.albedo_space != b.albedo_space});
+            if (dist <= threshold)
+                near_dupes.push_back({{"a", a.name},
+                                      {"b", b.name},
+                                      {"distance", dist}});
+        }
+    std::sort(pairs.begin(), pairs.end(),
+              [](const Pair& x, const Pair& y) { return x.dist < y.dist; });
+    json nearest = json::array();
+    for (size_t i = 0; i < pairs.size() && int(i) < limit; ++i)
+        nearest.push_back({{"a", pairs[i].a},
+                           {"b", pairs[i].b},
+                           {"distance", pairs[i].dist},
+                           {"albedo_spaces_differ", pairs[i].spaces_differ}});
+    json dupes = json::array();
+    for (const auto& [key, names] : by_colour)
+        if (names.size() > 1) dupes.push_back({{"materials", names}});
+    MaterialDomainResult r;
+    r.data = {{"palette", palette},
+              {"material_count", int(s.materials.size())},
+              {"mean_albedo", {mean[0], mean[1], mean[2]}},
+              {"palette_spread_rms",
+               std::sqrt(spread_acc / double(s.materials.size()))},
+              {"luminance_min", lum_min},
+              {"luminance_max", lum_max},
+              {"nearest_pairs", nearest},
+              {"duplicates_by_colour", dupes},
+              {"near_duplicates", near_dupes},
+              {"threshold", threshold},
+              {"model", "Euclidean distance over stored albedo numbers; "
+                        "pairs whose albedo spaces differ are flagged, "
+                        "not converted; duplicate = albedo equal to 1e-6 "
+                        "in the same space, stated"}};
+    r.message = "material palette: " + std::to_string(s.materials.size()) +
+                " materials, " + std::to_string(dupes.size()) +
+                " duplicate colours";
+    return r;
+}
+
+MaterialDomainResult material_slot_report_op(const Scene& s, const json& op) {
+    (void)op;
+    json materials = json::array();
+    json dangling = json::array();
+    json no_slots = json::array();
+    std::map<std::string, std::vector<std::string>> slot_textures;
+    std::map<int, std::vector<std::string>> texture_uses;
+    int filled_total = 0;
+    for (size_t i = 0; i < s.materials.size(); ++i) {
+        const Material& m = s.materials[i];
+        json slots = json::object();
+        int filled = 0;
+        for (int slot = 0; slot < 5; ++slot) {
+            int idx = slot_index(m, slot);
+            if (idx < 0) {
+                slots[kSlots[slot]] = nullptr;
+            } else if (idx < int(s.textures.size())) {
+                slots[kSlots[slot]] = s.textures[size_t(idx)].name;
+                ++filled;
+                slot_textures[kSlots[slot]].push_back(
+                    s.textures[size_t(idx)].name);
+                texture_uses[idx].push_back(m.name + ":" + kSlots[slot]);
+            } else {
+                slots[kSlots[slot]] = "dangling:" + std::to_string(idx);
+                dangling.push_back({{"material", m.name},
+                                    {"slot", kSlots[slot]},
+                                    {"index", idx}});
+            }
+        }
+        filled_total += filled;
+        if (filled == 0) no_slots.push_back(m.name);
+        materials.push_back({{"material", m.name},
+                             {"users", material_users(s, int(i))},
+                             {"slots", slots},
+                             {"filled_slots", filled}});
+    }
+    json by_slot = json::object();
+    for (int slot = 0; slot < 5; ++slot) {
+        auto& names = slot_textures[kSlots[slot]];
+        std::sort(names.begin(), names.end());
+        names.erase(std::unique(names.begin(), names.end()), names.end());
+        int uses = 0;
+        for (const Material& m : s.materials) {
+            int idx = slot_index(m, slot);
+            if (idx >= 0 && idx < int(s.textures.size())) ++uses;
+        }
+        by_slot[kSlots[slot]] = {{"materials_using", uses},
+                                 {"textures", names}};
+    }
+    json shared = json::array();
+    for (const auto& [idx, uses] : texture_uses)
+        if (uses.size() > 1)
+            shared.push_back({{"texture", s.textures[size_t(idx)].name},
+                              {"uses", uses}});
+    MaterialDomainResult r;
+    r.data = {{"materials", materials},
+              {"material_count", int(s.materials.size())},
+              {"by_slot", by_slot},
+              {"filled_slots_total", filled_total},
+              {"dangling_slots", dangling},
+              {"materials_without_slots", no_slots},
+              {"shared_textures", shared},
+              {"environment_texture",
+               (s.env.tex >= 0 && s.env.tex < int(s.textures.size()))
+                   ? json(s.textures[size_t(s.env.tex)].name)
+                   : json(nullptr)},
+              {"healthy", dangling.empty()},
+              {"model", "five glTF slots per material judged against the "
+                        "texture store; shared = one texture bound in "
+                        "more than one slot, stated"}};
+    r.message = "material slots: " + std::to_string(filled_total) +
+                " filled, " + std::to_string(dangling.size()) + " dangling";
+    return r;
+}
+
+MaterialDomainResult texture_mipmap_report_op(const Scene& s, const json& op) {
+    const Texture* tex = nullptr;
+    int w = 0, h = 0;
+    std::vector<uint8_t> rgba;
+    MaterialDomainResult err;
+    if (!load_named_texture(s, op, "texture_mipmap_report", tex, w, h, rgba,
+                            err))
+        return err;
+    json levels = json::array();
+    std::vector<uint8_t> cur = rgba;
+    int cw = w, ch = h;
+    double base_mean[4] = {0, 0, 0, 0};
+    double base_energy = 0;
+    long long total_texels = 0;
+    for (int level = 0;; ++level) {
+        double mean[4] = {0, 0, 0, 0};
+        double energy = 0;
+        size_t n = size_t(cw) * ch;
+        for (size_t i = 0; i < n; ++i) {
+            for (int c = 0; c < 4; ++c) mean[c] += cur[i * 4 + c] / 255.0;
+            double lum = (0.2126 * cur[i * 4] + 0.7152 * cur[i * 4 + 1] +
+                          0.0722 * cur[i * 4 + 2]) / 255.0;
+            energy += lum * lum;
+        }
+        for (int c = 0; c < 4; ++c) mean[c] /= double(n);
+        energy /= double(n);
+        if (level == 0) {
+            for (int c = 0; c < 4; ++c) base_mean[c] = mean[c];
+            base_energy = energy;
+        }
+        double drift = std::sqrt(
+            (mean[0] - base_mean[0]) * (mean[0] - base_mean[0]) +
+            (mean[1] - base_mean[1]) * (mean[1] - base_mean[1]) +
+            (mean[2] - base_mean[2]) * (mean[2] - base_mean[2]));
+        total_texels += (long long)n;
+        levels.push_back({{"level", level},
+                          {"width", cw},
+                          {"height", ch},
+                          {"texels", int(n)},
+                          {"bytes_rgba", int(n * 4)},
+                          {"mean_rgba", {mean[0], mean[1], mean[2], mean[3]}},
+                          {"mean_luminance",
+                           0.2126 * mean[0] + 0.7152 * mean[1] +
+                               0.0722 * mean[2]},
+                          {"energy", energy},
+                          {"mean_colour_drift", drift},
+                          {"energy_drift", energy - base_energy}});
+        if (cw == 1 && ch == 1) break;
+        int nw = std::max(1, cw / 2), nh = std::max(1, ch / 2);
+        std::vector<uint8_t> next(size_t(nw) * nh * 4);
+        for (int y = 0; y < nh; ++y)
+            for (int x = 0; x < nw; ++x)
+                for (int c = 0; c < 4; ++c) {
+                    double acc = 0;
+                    int count = 0;
+                    for (int dy = 0; dy < 2; ++dy)
+                        for (int dx = 0; dx < 2; ++dx) {
+                            int sx = std::min(cw - 1, x * 2 + dx);
+                            int sy = std::min(ch - 1, y * 2 + dy);
+                            acc += cur[(size_t(sy) * cw + sx) * 4 + c];
+                            ++count;
+                        }
+                    next[(size_t(y) * nw + x) * 4 + c] =
+                        uint8_t(std::lround(acc / count));
+                }
+        cur = next;
+        cw = nw;
+        ch = nh;
+    }
+    long long base_texels = (long long)w * h;
+    MaterialDomainResult r;
+    r.data = {{"texture", tex->name},
+              {"width", w},
+              {"height", h},
+              {"levels", levels},
+              {"level_count", int(levels.size())},
+              {"total_texels", total_texels},
+              {"total_bytes_rgba", total_texels * 4},
+              {"overhead_ratio",
+               base_texels ? double(total_texels) / double(base_texels) : 0},
+              {"power_of_two", (w & (w - 1)) == 0 && (h & (h - 1)) == 0},
+              {"model", "box-filter 2x2 halving on stored bytes (edge "
+                        "texels replicated on odd sizes, stated); energy "
+                        "is mean squared Rec.709 luminance; drift is "
+                        "against level 0"}};
+    r.message = "texture mipmaps " + tex->name + ": " +
+                std::to_string(levels.size()) + " levels";
+    return r;
+}
+
+MaterialDomainResult texture_contrast_report_op(const Scene& s,
+                                                const json& op) {
+    const Texture* tex = nullptr;
+    int w = 0, h = 0;
+    std::vector<uint8_t> rgba;
+    MaterialDomainResult err;
+    if (!load_named_texture(s, op, "texture_contrast_report", tex, w, h,
+                            rgba, err))
+        return err;
+    LumStats st = lum_stats(w, h, rgba);
+    double michelson = (st.p99 + st.p01) > 0
+                           ? (st.p99 - st.p01) / (st.p99 + st.p01)
+                           : 0.0;
+    double floor_lum = 1.0 / 255.0;
+    double stops = std::log2(std::max(st.p99, floor_lum) /
+                             std::max(st.p01, floor_lum));
+    MaterialDomainResult r;
+    r.data = lum_json(st);
+    r.data["texture"] = tex->name;
+    r.data["width"] = w;
+    r.data["height"] = h;
+    r.data["texels"] = int(size_t(w) * h);
+    r.data["interquartile_range"] = st.p75 - st.p25;
+    r.data["michelson_contrast"] = michelson;
+    r.data["dynamic_range_stops"] = stops;
+    r.data["model"] = "Rec.709 luminance on stored bytes; RMS contrast is "
+                      "the luminance standard deviation; dynamic range is "
+                      "log2(p99/p01) with a 1/255 floor, stated; entropy "
+                      "is the 256-bin luminance histogram";
+    r.message = "texture contrast " + tex->name + ": RMS " +
+                std::to_string(st.stddev) + ", " + std::to_string(stops) +
+                " stops";
+    return r;
+}
+
+MaterialDomainResult render_cost_report_op(const Scene& s, const json& op) {
+    int samples = int(num_param(op, "samples", 1));
+    if (samples < 1 || samples > 100000)
+        return fail("render_cost_report: samples must be in [1, 100000]");
+    long long triangles = 0;
+    int mesh_nodes = 0, lights = 0, cameras = 0;
+    std::set<int> used_materials;
+    for (const Node& n : s.nodes) {
+        if (n.type == NodeType::Mesh) {
+            ++mesh_nodes;
+            if (n.mesh >= 0 && n.mesh < int(s.meshes.size())) {
+                const Mesh& mesh = s.meshes[size_t(n.mesh)];
+                triangles += mesh.indices.empty()
+                                 ? (long long)mesh.faces.size()
+                                 : (long long)(mesh.indices.size() / 3);
+            }
+            if (n.material >= 0 && n.material < int(s.materials.size()))
+                used_materials.insert(n.material);
+        } else if (n.type == NodeType::Light) {
+            ++lights;
+        } else if (n.type == NodeType::Camera) {
+            ++cameras;
+        }
+    }
+    long long texture_texels = 0;
+    int referenced_textures = 0, undecodable = 0;
+    for (size_t i = 0; i < s.textures.size(); ++i) {
+        if (texture_users(s, int(i)).empty()) continue;
+        ++referenced_textures;
+        int tw = s.textures[i].width, th = s.textures[i].height;
+        std::string mime = s.textures[i].mime_type;
+        if (parse_image_dimensions(s.textures[i].bytes, mime, tw, th) &&
+            tw > 0 && th > 0)
+            texture_texels += (long long)tw * th;
+        else
+            ++undecodable;
+    }
+    int textured_slots = 0, transmission_mats = 0, sss_mats = 0;
+    int blend_mats = 0, emissive_mats = 0, double_sided = 0;
+    for (int i : used_materials) {
+        const Material& m = s.materials[size_t(i)];
+        for (int slot = 0; slot < 5; ++slot) {
+            int idx = slot_index(m, slot);
+            if (idx >= 0 && idx < int(s.textures.size())) ++textured_slots;
+        }
+        if (m.transmission > 0) ++transmission_mats;
+        if (m.sss > 0) ++sss_mats;
+        if (m.alpha_mode == Material::AlphaMode::Blend) ++blend_mats;
+        if (m.emission > 0) ++emissive_mats;
+        if (m.double_sided) ++double_sided;
+    }
+    // Stated cost model, arbitrary units per sample.
+    double geometry = double(triangles) / 1000.0;
+    double shading = double(used_materials.size()) +
+                     0.5 * textured_slots + 2.0 * transmission_mats +
+                     1.0 * sss_mats + 0.5 * blend_mats +
+                     0.25 * emissive_mats + 0.25 * double_sided;
+    double texture_cost = double(texture_texels) / 1e6 * 2.0;
+    double lighting = 3.0 * lights + (s.env.enabled ? 2.0 : 0.0);
+    double total = geometry + shading + texture_cost + lighting;
+    std::vector<std::pair<std::string, double>> drivers = {
+        {"geometry", geometry},
+        {"shading", shading},
+        {"textures", texture_cost},
+        {"lighting", lighting}};
+    std::sort(drivers.begin(), drivers.end(),
+              [](const auto& x, const auto& y) { return x.second > y.second; });
+    json driver_json = json::array();
+    for (const auto& d : drivers)
+        driver_json.push_back(
+            {{"driver", d.first},
+             {"cost_units", d.second},
+             {"fraction", total > 0 ? d.second / total : 0.0}});
+    MaterialDomainResult r;
+    r.data = {{"mesh_nodes", mesh_nodes},
+              {"triangles", triangles},
+              {"lights", lights},
+              {"cameras", cameras},
+              {"materials_used", int(used_materials.size())},
+              {"materials_total", int(s.materials.size())},
+              {"textured_slots", textured_slots},
+              {"transmission_materials", transmission_mats},
+              {"sss_materials", sss_mats},
+              {"blend_materials", blend_mats},
+              {"emissive_materials", emissive_mats},
+              {"double_sided_materials", double_sided},
+              {"referenced_textures", referenced_textures},
+              {"texture_texels", texture_texels},
+              {"textures_without_dimensions", undecodable},
+              {"environment_enabled", s.env.enabled},
+              {"samples", samples},
+              {"cost_units_per_sample", total},
+              {"cost_units_total", total * samples},
+              {"drivers", driver_json},
+              {"top_driver", drivers.empty() ? "" : drivers[0].first},
+              {"model", "stated estimate, not a render: geometry = "
+                        "triangles/1000; shading = used materials + "
+                        "0.5/textured slot + 2/transmission + 1/sss + "
+                        "0.5/blend + 0.25/emissive + 0.25/double-sided; "
+                        "textures = 2 per megapixel of referenced "
+                        "texels; lighting = 3/light + 2 environment; "
+                        "arbitrary units, coefficients stated"}};
+    r.message = "render cost estimate: " + std::to_string(total) +
+                " units/sample, top driver " +
+                (drivers.empty() ? std::string("none") : drivers[0].first);
+    return r;
+}
+
+MaterialDomainResult texture_blur_solve_op(Scene& s, const json& op) {
+    const Texture* tex = nullptr;
+    int w = 0, h = 0;
+    std::vector<uint8_t> rgba;
+    MaterialDomainResult err;
+    if (!load_named_texture(s, op, "texture_blur_solve", tex, w, h, rgba,
+                            err))
+        return err;
+    int radius = int(num_param(op, "radius", 1));
+    std::string mode = str_param(op, "mode", "wrap");
+    std::string into = str_param(op, "into", str_param(op, "name"));
+    if (radius < 1 || radius > 16)
+        return fail("texture_blur_solve: radius must be in [1, 16]");
+    if (mode != "wrap" && mode != "clamp")
+        return fail("texture_blur_solve: mode must be wrap or clamp, got '" +
+                    mode + "'");
+    std::string dest = into.empty()
+                           ? tex->name + "_blur" + std::to_string(radius)
+                           : into;
+    if (dest == tex->name && !bool_param(op, "replace", false))
+        return fail("texture_blur_solve: destination equals source '" +
+                    dest + "'; declare 'into' or pass replace");
+    LumStats before = lum_stats(w, h, rgba);
+    SeamMeasure seam_before = seam_measure(w, h, rgba);
+    std::vector<uint8_t> out(rgba.size());
+    auto coord = [&](int v, int size) {
+        if (mode == "wrap") return ((v % size) + size) % size;
+        return std::clamp(v, 0, size - 1);
+    };
+    int window = 2 * radius + 1;
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x)
+            for (int c = 0; c < 4; ++c) {
+                double acc = 0;
+                for (int dy = -radius; dy <= radius; ++dy)
+                    for (int dx = -radius; dx <= radius; ++dx)
+                        acc += rgba[(size_t(coord(y + dy, h)) * w +
+                                     coord(x + dx, w)) * 4 + c];
+                out[(size_t(y) * w + x) * 4 + c] =
+                    uint8_t(std::lround(acc / (window * window)));
+            }
+    LumStats after = lum_stats(w, h, out);
+    SeamMeasure seam_after = seam_measure(w, h, out);
+    std::string tex_name = tex->name;
+    MaterialDomainResult serr;
+    if (!store_new_texture(s, dest, w, h, out,
+                           bool_param(op, "replace", false),
+                           "texture_blur_solve", serr))
+        return serr;
+    MaterialDomainResult r;
+    r.data = {{"texture", tex_name},
+              {"into", dest},
+              {"radius", radius},
+              {"mode", mode},
+              {"width", w},
+              {"height", h},
+              {"rms_contrast_before", before.stddev},
+              {"rms_contrast_after", after.stddev},
+              {"mean_luminance_before", before.mean},
+              {"mean_luminance_after", after.mean},
+              {"seam_mean_before", seam_before.mean_abs},
+              {"seam_mean_after", seam_after.mean_abs},
+              {"model", "box blur over stored bytes including alpha, "
+                        "declared radius and edge mode; source texture "
+                        "untouched unless replace overwrites it, stated"}};
+    r.message = "texture blur " + tex_name + " -> " + dest + ": RMS " +
+                std::to_string(before.stddev) + " -> " +
+                std::to_string(after.stddev);
+    return r;
+}
+
+MaterialDomainResult texture_levels_solve_op(Scene& s, const json& op) {
+    const Texture* tex = nullptr;
+    int w = 0, h = 0;
+    std::vector<uint8_t> rgba;
+    MaterialDomainResult err;
+    if (!load_named_texture(s, op, "texture_levels_solve", tex, w, h, rgba,
+                            err))
+        return err;
+    double gamma = num_param(op, "gamma", 1.0);
+    double black = num_param(op, "black", 0.0);
+    double white = num_param(op, "white", 1.0);
+    std::string into = str_param(op, "into", str_param(op, "name"));
+    if (gamma <= 0 || gamma > 10)
+        return fail("texture_levels_solve: gamma must be in (0, 10]");
+    if (black < 0 || black >= 1)
+        return fail("texture_levels_solve: black must be in [0, 1)");
+    if (white <= black || white > 1)
+        return fail("texture_levels_solve: white must be in (black, 1]");
+    if (gamma == 1.0 && black == 0.0 && white == 1.0)
+        return fail("texture_levels_solve: declare at least one of gamma, "
+                    "black, white different from identity");
+    std::string dest = into.empty() ? tex->name + "_levels" : into;
+    if (dest == tex->name && !bool_param(op, "replace", false))
+        return fail("texture_levels_solve: destination equals source '" +
+                    dest + "'; declare 'into' or pass replace");
+    LumStats before = lum_stats(w, h, rgba);
+    std::vector<uint8_t> out = rgba;
+    for (size_t i = 0; i < size_t(w) * h; ++i)
+        for (int c = 0; c < 3; ++c) {
+            double v = rgba[i * 4 + c] / 255.0;
+            v = std::clamp((v - black) / (white - black), 0.0, 1.0);
+            v = std::pow(v, 1.0 / gamma);
+            out[i * 4 + c] = uint8_t(std::lround(v * 255.0));
+        }
+    LumStats after = lum_stats(w, h, out);
+    std::string tex_name = tex->name;
+    MaterialDomainResult serr;
+    if (!store_new_texture(s, dest, w, h, out,
+                           bool_param(op, "replace", false),
+                           "texture_levels_solve", serr))
+        return serr;
+    MaterialDomainResult r;
+    r.data = {{"texture", tex_name},
+              {"into", dest},
+              {"gamma", gamma},
+              {"black", black},
+              {"white", white},
+              {"width", w},
+              {"height", h},
+              {"before", lum_json(before)},
+              {"after", lum_json(after)},
+              {"model", "per-channel RGB: clamp((v-black)/(white-black)) "
+                        "then pow(v, 1/gamma) on stored bytes; alpha "
+                        "unchanged; source untouched unless replace, "
+                        "stated"}};
+    r.message = "texture levels " + tex_name + " -> " + dest +
+                ": mean luminance " + std::to_string(before.mean) + " -> " +
+                std::to_string(after.mean);
+    return r;
+}
+
+MaterialDomainResult material_blend_synthesize_op(Scene& s, const json& op) {
+    std::string a_name = str_param(op, "a", str_param(op, "material"));
+    std::string b_name = str_param(op, "b", str_param(op, "other"));
+    double t = num_param(op, "t", 0.5);
+    std::string name = str_param(op, "name", str_param(op, "into"));
+    int ai = find_material(s, a_name);
+    int bi = find_material(s, b_name);
+    if (ai < 0)
+        return fail("material_blend_synthesize: no material named '" +
+                    a_name + "'");
+    if (bi < 0)
+        return fail("material_blend_synthesize: no material named '" +
+                    b_name + "'");
+    if (ai == bi)
+        return fail("material_blend_synthesize: 'a' and 'b' are the same "
+                    "material '" + a_name + "'");
+    if (t < 0 || t > 1)
+        return fail("material_blend_synthesize: t must be in [0, 1]");
+    std::string dest = name.empty() ? a_name + "_blend_" + b_name : name;
+    if (find_material(s, dest) >= 0 && !bool_param(op, "replace", false))
+        return fail("material_blend_synthesize: material '" + dest +
+                    "' already exists (pass replace to overwrite)");
+    const Material& a = s.materials[size_t(ai)];
+    const Material& b = s.materials[size_t(bi)];
+    Material m = t < 0.5 ? a : b;  // discrete fields from nearer endpoint
+    auto lerp = [&](double x, double y) { return x + (y - x) * t; };
+    json params = json::object();
+    auto field = [&](const char* key, double x, double y, float& out) {
+        out = float(lerp(x, y));
+        params[key] = {{"a", x}, {"b", y}, {"blended", out}};
+    };
+    field("albedo_r", a.albedo.x, b.albedo.x, m.albedo.x);
+    field("albedo_g", a.albedo.y, b.albedo.y, m.albedo.y);
+    field("albedo_b", a.albedo.z, b.albedo.z, m.albedo.z);
+    field("roughness", a.roughness, b.roughness, m.roughness);
+    field("metallic", a.metallic, b.metallic, m.metallic);
+    field("emission", a.emission, b.emission, m.emission);
+    field("sss", a.sss, b.sss, m.sss);
+    field("sss_scale", a.sss_scale, b.sss_scale, m.sss_scale);
+    field("opacity", a.opacity, b.opacity, m.opacity);
+    field("alpha_cutoff", a.alpha_cutoff, b.alpha_cutoff, m.alpha_cutoff);
+    field("normal_scale", a.normal_scale, b.normal_scale, m.normal_scale);
+    field("occlusion_strength", a.occlusion_strength,
+          b.occlusion_strength, m.occlusion_strength);
+    field("transmission", a.transmission, b.transmission, m.transmission);
+    field("thickness", a.thickness, b.thickness, m.thickness);
+    field("attenuation_r", a.attenuation_color.x, b.attenuation_color.x,
+          m.attenuation_color.x);
+    field("attenuation_g", a.attenuation_color.y, b.attenuation_color.y,
+          m.attenuation_color.y);
+    field("attenuation_b", a.attenuation_color.z, b.attenuation_color.z,
+          m.attenuation_color.z);
+    field("attenuation_distance", a.attenuation_distance,
+          b.attenuation_distance, m.attenuation_distance);
+    field("ior", a.ior, b.ior, m.ior);
+    field("specular_factor", a.specular_factor, b.specular_factor,
+          m.specular_factor);
+    field("specular_r", a.specular_color.x, b.specular_color.x,
+          m.specular_color.x);
+    field("specular_g", a.specular_color.y, b.specular_color.y,
+          m.specular_color.y);
+    field("specular_b", a.specular_color.z, b.specular_color.z,
+          m.specular_color.z);
+    m.name = dest;
+    bool spaces_differ = a.albedo_space != b.albedo_space;
+    int existing = find_material(s, dest);
+    if (existing >= 0)
+        s.materials[size_t(existing)] = m;
+    else
+        s.materials.push_back(m);
+    MaterialDomainResult r;
+    r.data = {{"a", a_name},
+              {"b", b_name},
+              {"blend", dest},
+              {"t", t},
+              {"parameters", params},
+              {"albedo", vec3_json(m.albedo)},
+              {"roughness", m.roughness},
+              {"metallic", m.metallic},
+              {"transmission", m.transmission},
+              {"discrete_fields_from", t < 0.5 ? a_name : b_name},
+              {"albedo_spaces_differ", spaces_differ},
+              {"fingerprint", material_fingerprint(m)},
+              {"model", "linear interpolation of every scalar/colour "
+                        "parameter at declared t in stored numbers; "
+                        "discrete fields (alpha mode, double-sided, "
+                        "albedo space, texcoord, texture slots) come "
+                        "from the nearer endpoint, stated; differing "
+                        "albedo spaces flagged, not converted"}};
+    r.message = "material blend " + a_name + " + " + b_name + " at t=" +
+                std::to_string(t) + " -> " + dest;
+    return r;
+}
+
 }  // namespace kiln

@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "5e1d5769432130a0ed3408050e05508f747b02bf564fad333d531985dc667768",
-   "lines": 632,
+   "sha256": "b3d63561064b32d7c6fb19171dd2a222b7dd9af9a45e766290c37352ab7d7468",
+   "lines": 638,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v8 slice 10 tracking/masking + materials/rendering round 2 (Dec 16, 2026)"
     },
     {
      "level": 2,
@@ -577,8 +581,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "988076e6a92471b28ec10d53dfaad3cf3db97b580156ffd8d652b8ff77407060",
-   "lines": 1489,
+   "sha256": "137dbf8c4480f626a97395af921b8557eb54ed33813662a80c40df95822b84bf",
+   "lines": 1512,
    "sections": [
     {
      "level": 1,
@@ -882,8 +886,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "041cf9e16255589ac4a1405b101a494723463286d00e5c3d2b36deb8753dbdc7",
-   "lines": 820,
+   "sha256": "7ec933497091078218730878a2bdafcbc839128b8cb8a48f225ab6fe88919eec",
+   "lines": 822,
    "sections": [
     {
      "level": 1,
@@ -941,8 +945,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "bd6f5a685f04b8c969d447e250a89a2e7da383f8250f1ddf7f4d6b5dd17b3528",
-   "lines": 11997,
+   "sha256": "0eee4bc1e06a95fc60647d7c5fcc17b5ac4047bbcb41723161bda5cf1f364b85",
+   "lines": 12105,
    "sections": [
     {
      "level": 1,
@@ -1563,6 +1567,10 @@
     {
      "level": 2,
      "title": "v8 slice 9 \u2014 physics/caches + mesh round 2 (Dec 16, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v8 slice 10 \u2014 tracking/masking + materials/rendering round 2 (Dec 16, 2026)"
     }
    ]
   },
@@ -1748,8 +1756,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "5d75cd2ec3667f20bcac743f54822b1de3f5dafc8290b90335450ccb430c4cf5",
-   "lines": 2451,
+   "sha256": "f2990e894a01365c3022bca1e62688b1791fd6edc7d5594bee0a101d47465ddf",
+   "lines": 2467,
    "sections": [
     {
      "level": 1,

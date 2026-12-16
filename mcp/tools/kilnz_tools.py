@@ -339,7 +339,11 @@ class KilnzToolsMixin:
                 "mesh_split_normal_repair_solve, mesh_knife_projection_audit, "
                 "mesh_rip_seam_audit, mesh_duplicate_vertex_audit, "
                 "mesh_circularize_deviation_report, mesh_round2_audit, "
-                "and the rest of the 157-op "
+                "material_palette_report, material_slot_report, "
+                "texture_mipmap_report, texture_contrast_report, "
+                "render_cost_report, texture_blur_solve, "
+                "texture_levels_solve, material_blend_synthesize, "
+                "and the rest of the 165-op "
                 "family) in the kiln engine. Deep verification and "
                 "deformation measured in numbers: posed-vs-rest "
                 "volume loss, candy-wrapper collapse, correctives "
@@ -383,7 +387,12 @@ class KilnzToolsMixin:
                 "measure decoded PNG texels, judge energy and "
                 "render readiness, and repair by transfer, "
                 "variant synthesis, budget resize, tile repair, "
-                "reference planes and dedupe. "
+                "reference planes and dedupe; v8 slice 10 "
+                "materials/rendering round 2 measures palette "
+                "nearest/duplicate colours, slot usage/dangling, "
+                "mip-chain drift, contrast/dynamic range and a "
+                "stated-model render cost, and solves texture "
+                "blur/levels and material blends measured. "
                 "setup_ops build the scene first; params are the "
                 "op's arguments."
             ),
@@ -573,7 +582,11 @@ class KilnzToolsMixin:
                 "rig_round2_audit, clip_bake_deviation_report, "
                 "clip_adaptive_bake_solve, clip_reference_audit, "
                 "track_overshoot_report, driver_sensitivity_report, "
-                "clip_time_reverse_solve, and the rest of the 137-op "
+                "clip_time_reverse_solve, track_velocity_report, "
+                "track_gap_report, track_drift_report, "
+                "track_pair_report, mask_overlap_report, "
+                "mask_point_report, stabilization_solve, "
+                "mask_simplify_solve, and the rest of the 145-op "
                 "family) in the kiln engine. Motion quality "
                 "measured from sampled world positions: spacing "
                 "evenness, arcs, anticipation/follow-through, "
@@ -601,7 +614,11 @@ class KilnzToolsMixin:
                 "retiming transitions, transitions, mask attach, "
                 "strip transform, render plan and group shift, "
                 "and declare/measure/interpolate/simplify/repair "
-                "stroke records; v7 slice 15 final-domain instruments declare cavity masks and paint layers, extract/filter/solve sculpt and paint, audit BVH acceleration against brute force, audit/normalize DSL scripts, audit/repair capability manifests, and query attribute tables. setup_ops build "
+                "stroke records; v8 slice 10 tracking/masking "
+                "round 2 measures track velocity/gaps/drift/pairs, "
+                "mask overlap IoU and signed point distance, and "
+                "solves stabilization into a new record and mask "
+                "simplification measured; v7 slice 15 final-domain instruments declare cavity masks and paint layers, extract/filter/solve sculpt and paint, audit BVH acceleration against brute force, audit/normalize DSL scripts, audit/repair capability manifests, and query attribute tables. setup_ops build "
                 "the scene first; params are the op's arguments."
             ),
             inputSchema={
@@ -1439,6 +1456,14 @@ class KilnzToolsMixin:
         "texture_tile_repair",
         "reference_plane_declare",
         "material_domain_repair_pass",
+        "material_palette_report",
+        "material_slot_report",
+        "texture_mipmap_report",
+        "texture_contrast_report",
+        "render_cost_report",
+        "texture_blur_solve",
+        "texture_levels_solve",
+        "material_blend_synthesize",
     )
 
     async def _kilnz_deform(self, args: Dict[str, Any]) -> str:
@@ -1890,6 +1915,14 @@ class KilnzToolsMixin:
         "mask_declare",
         "mask_transform",
         "tracking_domain_repair_pass",
+        "track_velocity_report",
+        "track_gap_report",
+        "track_drift_report",
+        "track_pair_report",
+        "mask_overlap_report",
+        "mask_point_report",
+        "stabilization_solve",
+        "mask_simplify_solve",
         "seq_retiming_report",
         "seq_transition_report",
         "seq_render_plan_report",

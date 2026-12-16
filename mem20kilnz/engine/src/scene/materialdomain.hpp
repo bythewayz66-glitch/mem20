@@ -93,5 +93,25 @@ MaterialDomainResult texture_resize_solve_op(Scene& s, const nlohmann::json& op)
 MaterialDomainResult texture_tile_repair_op(Scene& s, const nlohmann::json& op);
 MaterialDomainResult reference_plane_declare_op(Scene& s, const nlohmann::json& op);
 MaterialDomainResult material_domain_repair_pass_op(Scene& s, const nlohmann::json& op);
+// v8 slice 10 — materials/rendering round 2 (extends v7 slice 13).
+// Palette/slot judgement over the material store, mip-chain and
+// contrast measurement on decoded PNG texels, a stated-model
+// render cost estimate with drivers named; texture blur/levels
+// solves write new named textures with before/after statistics,
+// material_blend_synthesize blends two materials at a declared t
+// with the resulting parameters measured. Candidates struck
+// again in TODO.md: material.copy/paste/new and texture.new as
+// bare CRUD/clipboard verbs (transfer/variant/blend/census own
+// the territory, measured), image.project_apply/edit (external
+// editor round-trip; tile repair + reference plane own image-
+// onto-geometry, measured).
+MaterialDomainResult material_palette_report_op(const Scene& s, const nlohmann::json& op);
+MaterialDomainResult material_slot_report_op(const Scene& s, const nlohmann::json& op);
+MaterialDomainResult texture_mipmap_report_op(const Scene& s, const nlohmann::json& op);
+MaterialDomainResult texture_contrast_report_op(const Scene& s, const nlohmann::json& op);
+MaterialDomainResult render_cost_report_op(const Scene& s, const nlohmann::json& op);
+MaterialDomainResult texture_blur_solve_op(Scene& s, const nlohmann::json& op);
+MaterialDomainResult texture_levels_solve_op(Scene& s, const nlohmann::json& op);
+MaterialDomainResult material_blend_synthesize_op(Scene& s, const nlohmann::json& op);
 
 }  // namespace kiln

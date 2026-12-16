@@ -896,4 +896,700 @@ TrackingDomainResult tracking_domain_repair_pass_op(Scene& s, const json& op) {
                {"remaining_issues", after.value("issues", json::array())}});
 }
 
+
+// ---- v8 slice 10: tracking/masking round 2 ----
+
+namespace {
+
+bool load_record(const Scene& s, const json& op, const char* op_name,
+                 std::string& name, json& rec, std::vector<Trk>& tracks,
+                 int& malformed, TrackingDomainResult& err_out) {
+    std::string err;
+    name = record_name(op, err);
+    if (name.empty()) {
+        err_out = fail(std::string(op_name) + ": " + err);
+        return false;
+    }
+    if (!parse_record(s, name, rec, tracks, malformed, err)) {
+        err_out = fail(std::string(op_name) + ": " + err);
+        return false;
+    }
+    return true;
+}
+
+bool point_in_polygon(const std::vector<std::pair<double, double>>& poly,
+                      double x, double y) {
+    bool inside = false;
+    size_t n = poly.size();
+    for (size_t i = 0, j = n - 1; i < n; j = i++) {
+        double xi = poly[i].first, yi = poly[i].second;
+        double xj = poly[j].first, yj = poly[j].second;
+        if ((yi > y) != (yj > y) &&
+            x < (xj - xi) * (y - yi) / (yj - yi) + xi)
+            inside = !inside;
+    }
+    return inside;
+}
+
+double point_segment_distance(double px, double py, double ax, double ay,
+                              double bx, double by) {
+    double dx = bx - ax, dy = by - ay;
+    double len2 = dx * dx + dy * dy;
+    double t = len2 > 0 ? ((px - ax) * dx + (py - ay) * dy) / len2 : 0.0;
+    t = std::clamp(t, 0.0, 1.0);
+    return std::hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+bool load_masks(const Scene& s, const char* op_name,
+                std::vector<std::pair<std::string,
+                    std::vector<std::pair<double, double>>>>& masks,
+                TrackingDomainResult& err_out) {
+    if (s.seq.masks.is_object()) {
+        for (auto it = s.seq.masks.begin(); it != s.seq.masks.end(); ++it) {
+            std::vector<std::pair<double, double>> poly;
+            if (!polygon_of(it.value(), poly)) {
+                err_out = fail(std::string(op_name) + ": mask '" + it.key() +
+                               "' is malformed");
+                return false;
+            }
+            masks.push_back({it.key(), poly});
+        }
+    }
+    return true;
+}
+
+}  // namespace
+
+TrackingDomainResult track_velocity_report_op(const Scene& s, const json& op) {
+    std::string name; json rec; std::vector<Trk> tracks; int malformed;
+    TrackingDomainResult err;
+    if (!load_record(s, op, "track_velocity_report", name, rec, tracks,
+                     malformed, err))
+        return err;
+    json arr = json::array();
+    std::string fastest;
+    double fastest_speed = -1;
+    for (const Trk& t : tracks) {
+        std::vector<Pt> u = usable(t);
+        std::vector<std::pair<double, double>> vel;  // px/frame
+        std::vector<int> vel_frame, vel_df;
+        int duplicate_frames = 0;
+        for (size_t i = 1; i < u.size(); ++i) {
+            int df = u[i].frame - u[i - 1].frame;
+            if (df <= 0) { ++duplicate_frames; continue; }
+            vel.push_back({(u[i].x - u[i - 1].x) / df,
+                           (u[i].y - u[i - 1].y) / df});
+            vel_frame.push_back(u[i].frame);
+            vel_df.push_back(df);
+        }
+        double mean_speed = 0, max_speed = 0, mean_accel = 0, max_accel = 0;
+        int peak_frame = vel_frame.empty() ? 0 : vel_frame[0];
+        int peak_accel_frame = vel_frame.empty() ? 0 : vel_frame[0];
+        for (size_t i = 0; i < vel.size(); ++i) {
+            double sp = std::hypot(vel[i].first, vel[i].second);
+            mean_speed += sp;
+            if (sp > max_speed) { max_speed = sp; peak_frame = vel_frame[i]; }
+            if (i > 0) {
+                double dt = 0.5 * (vel_df[i] + vel_df[i - 1]);
+                double acc = std::hypot(vel[i].first - vel[i - 1].first,
+                                        vel[i].second - vel[i - 1].second) / dt;
+                mean_accel += acc;
+                if (acc > max_accel) {
+                    max_accel = acc;
+                    peak_accel_frame = vel_frame[i];
+                }
+            }
+        }
+        if (!vel.empty()) mean_speed /= vel.size();
+        if (vel.size() > 1) mean_accel /= (vel.size() - 1);
+        if (max_speed > fastest_speed) {
+            fastest_speed = max_speed;
+            fastest = t.name;
+        }
+        arr.push_back({{"name", t.name},
+                       {"usable", static_cast<int>(u.size())},
+                       {"steps", static_cast<int>(vel.size())},
+                       {"duplicate_frames", duplicate_frames},
+                       {"mean_speed_px_per_frame", mean_speed},
+                       {"max_speed_px_per_frame", max_speed},
+                       {"peak_speed_frame", peak_frame},
+                       {"mean_accel_px_per_frame2", mean_accel},
+                       {"max_accel_px_per_frame2", max_accel},
+                       {"peak_accel_frame", peak_accel_frame}});
+    }
+    return ok("velocity for '" + name + "': fastest '" + fastest + "' at " +
+                  std::to_string(fastest_speed < 0 ? 0 : fastest_speed) +
+                  " px/frame",
+              {{"track_record", name},
+               {"tracks", arr},
+               {"fastest_track", fastest},
+               {"fastest_speed_px_per_frame",
+                fastest_speed < 0 ? 0.0 : fastest_speed},
+               {"malformed", malformed},
+               {"model", "velocity between consecutive usable points "
+                         "divided by frame delta; acceleration is the "
+                         "velocity-vector change over the mean step "
+                         "interval; lost points excluded, stated"}});
+}
+
+TrackingDomainResult track_gap_report_op(const Scene& s, const json& op) {
+    std::string err;
+    int max_gap = 3;
+    if (!int_field(op, "max_gap", 3, max_gap, err))
+        return fail("track_gap_report: " + err);
+    if (max_gap < 0) return fail("track_gap_report: 'max_gap' must be >= 0");
+    std::string name; json rec; std::vector<Trk> tracks; int malformed;
+    TrackingDomainResult lerr;
+    if (!load_record(s, op, "track_gap_report", name, rec, tracks,
+                     malformed, lerr))
+        return lerr;
+    json arr = json::array();
+    json longest = {{"track", ""}, {"start_frame", 0}, {"length", 0}};
+    int total_gap_frames = 0, gap_count = 0;
+    for (const Trk& t : tracks) {
+        std::vector<Pt> u = usable(t);
+        json gaps = json::array();
+        int track_gap_frames = 0, track_longest = 0;
+        for (size_t i = 1; i < u.size(); ++i) {
+            int len = u[i].frame - u[i - 1].frame - 1;
+            if (len <= 0) continue;
+            int start = u[i - 1].frame + 1;
+            gaps.push_back({{"start_frame", start},
+                            {"end_frame", u[i].frame - 1},
+                            {"length", len}});
+            track_gap_frames += len;
+            track_longest = std::max(track_longest, len);
+            ++gap_count;
+            if (len > longest["length"].get<int>())
+                longest = {{"track", t.name},
+                           {"start_frame", start},
+                           {"length", len}};
+        }
+        total_gap_frames += track_gap_frames;
+        arr.push_back({{"name", t.name},
+                       {"usable", static_cast<int>(u.size())},
+                       {"lost", static_cast<int>(t.pts.size() - u.size())},
+                       {"gaps", gaps},
+                       {"gap_count", static_cast<int>(gaps.size())},
+                       {"gap_frames", track_gap_frames},
+                       {"longest_gap", track_longest}});
+    }
+    bool healthy = longest["length"].get<int>() <= max_gap;
+    return ok("gaps for '" + name + "': " + std::to_string(gap_count) +
+                  " gaps, longest " +
+                  std::to_string(longest["length"].get<int>()) + " frames",
+              {{"track_record", name},
+               {"tracks", arr},
+               {"gap_count", gap_count},
+               {"total_gap_frames", total_gap_frames},
+               {"longest_gap", longest},
+               {"max_gap", max_gap},
+               {"malformed", malformed},
+               {"healthy", healthy},
+               {"model", "a gap is a run of frames with no usable point "
+                         "between two usable points (lost or missing); "
+                         "leading/trailing absence is not a gap, stated"}});
+}
+
+TrackingDomainResult track_drift_report_op(const Scene& s, const json& op) {
+    std::string err;
+    double tol = 1.0;
+    if (!num_field(op, "tol", 1.0, tol, err))
+        return fail("track_drift_report: " + err);
+    if (tol <= 0) return fail("track_drift_report: 'tol' must be > 0");
+    std::string name; json rec; std::vector<Trk> tracks; int malformed;
+    TrackingDomainResult lerr;
+    if (!load_record(s, op, "track_drift_report", name, rec, tracks,
+                     malformed, lerr))
+        return lerr;
+    json arr = json::array();
+    json drifting = json::array();
+    json insufficient = json::array();
+    for (const Trk& t : tracks) {
+        std::vector<Pt> u = usable(t);
+        if (u.size() < 3) {
+            insufficient.push_back(t.name);
+            arr.push_back({{"name", t.name},
+                           {"usable", static_cast<int>(u.size())},
+                           {"fitted", false}});
+            continue;
+        }
+        double t0 = u.front().frame;
+        double mt = 0, mx = 0, my = 0;
+        for (const Pt& p : u) { mt += p.frame - t0; mx += p.x; my += p.y; }
+        double n = u.size();
+        mt /= n; mx /= n; my /= n;
+        double stt = 0, stx = 0, sty = 0;
+        for (const Pt& p : u) {
+            double dt = (p.frame - t0) - mt;
+            stt += dt * dt;
+            stx += dt * (p.x - mx);
+            sty += dt * (p.y - my);
+        }
+        double vx = stt > 0 ? stx / stt : 0.0;
+        double vy = stt > 0 ? sty / stt : 0.0;
+        double ix = mx - vx * mt, iy = my - vy * mt;
+        double acc = 0, worst = 0;
+        int worst_frame = u.front().frame;
+        for (const Pt& p : u) {
+            double dt = p.frame - t0;
+            double r = std::hypot(p.x - (ix + vx * dt),
+                                  p.y - (iy + vy * dt));
+            acc += r * r;
+            if (r > worst) { worst = r; worst_frame = p.frame; }
+        }
+        double rms = std::sqrt(acc / n);
+        bool drift = rms > tol;
+        if (drift) drifting.push_back(t.name);
+        arr.push_back({{"name", t.name},
+                       {"usable", static_cast<int>(u.size())},
+                       {"fitted", true},
+                       {"velocity_px_per_frame", {vx, vy}},
+                       {"speed_px_per_frame", std::hypot(vx, vy)},
+                       {"intercept_at_first_frame", {ix, iy}},
+                       {"rms_residual_px", rms},
+                       {"max_residual_px", worst},
+                       {"worst_frame", worst_frame},
+                       {"drifting", drift}});
+    }
+    return ok("drift for '" + name + "': " +
+                  std::to_string(drifting.size()) + " tracks over tol " +
+                  std::to_string(tol) + "px RMS",
+              {{"track_record", name},
+               {"tracks", arr},
+               {"drifting", drifting},
+               {"insufficient_points", insufficient},
+               {"tol_px", tol},
+               {"malformed", malformed},
+               {"healthy", drifting.empty()},
+               {"model", "least-squares constant-velocity line per axis "
+                         "over usable points; residual is Euclidean "
+                         "distance to the fitted position; verdict is "
+                         "RMS residual vs declared tol, stated"}});
+}
+
+TrackingDomainResult track_pair_report_op(const Scene& s, const json& op) {
+    std::string err, a_name, b_name;
+    if (!str_field(op, "a", "", a_name, err) ||
+        !str_field(op, "b", "", b_name, err))
+        return fail("track_pair_report: " + err);
+    if (a_name.empty() || b_name.empty())
+        return fail("track_pair_report: needs 'a' and 'b' track names");
+    if (a_name == b_name)
+        return fail("track_pair_report: 'a' and 'b' are the same track '" +
+                    a_name + "'");
+    std::string name; json rec; std::vector<Trk> tracks; int malformed;
+    TrackingDomainResult lerr;
+    if (!load_record(s, op, "track_pair_report", name, rec, tracks,
+                     malformed, lerr))
+        return lerr;
+    const Trk* ta = nullptr;
+    const Trk* tb = nullptr;
+    for (const Trk& t : tracks) {
+        if (t.name == a_name) ta = &t;
+        if (t.name == b_name) tb = &t;
+    }
+    if (!ta)
+        return fail("track_pair_report: no track named '" + a_name +
+                    "' in '" + name + "'");
+    if (!tb)
+        return fail("track_pair_report: no track named '" + b_name +
+                    "' in '" + name + "'");
+    std::map<int, Pt> ma, mb;
+    for (const Pt& p : usable(*ta)) ma[p.frame] = p;
+    for (const Pt& p : usable(*tb)) mb[p.frame] = p;
+    std::vector<std::pair<int, double>> dists;
+    for (const auto& kv : ma) {
+        auto it = mb.find(kv.first);
+        if (it == mb.end()) continue;
+        dists.push_back({kv.first,
+                         std::hypot(kv.second.x - it->second.x,
+                                    kv.second.y - it->second.y)});
+    }
+    if (dists.size() < 2)
+        return fail("track_pair_report: tracks '" + a_name + "' and '" +
+                    b_name + "' share fewer than 2 usable frames");
+    double mean = 0, mn = 1e30, mx = 0, acc = 0;
+    int closest = dists[0].first, farthest = dists[0].first;
+    for (const auto& d : dists) {
+        mean += d.second;
+        acc += d.second * d.second;
+        if (d.second < mn) { mn = d.second; closest = d.first; }
+        if (d.second > mx) { mx = d.second; farthest = d.first; }
+    }
+    mean /= dists.size();
+    // Least-squares slope of distance vs frame (approach rate).
+    double mt = 0;
+    for (const auto& d : dists) mt += d.first;
+    mt /= dists.size();
+    double stt = 0, std_ = 0;
+    for (const auto& d : dists) {
+        stt += (d.first - mt) * (d.first - mt);
+        std_ += (d.first - mt) * (d.second - mean);
+    }
+    double slope = stt > 0 ? std_ / stt : 0.0;
+    return ok("pair '" + a_name + "'/'" + b_name + "': closest " +
+                  std::to_string(mn) + "px at frame " +
+                  std::to_string(closest),
+              {{"track_record", name},
+               {"a", a_name},
+               {"b", b_name},
+               {"common_frames", static_cast<int>(dists.size())},
+               {"first_common_frame", dists.front().first},
+               {"last_common_frame", dists.back().first},
+               {"mean_distance_px", mean},
+               {"rms_distance_px", std::sqrt(acc / dists.size())},
+               {"min_distance_px", mn},
+               {"closest_frame", closest},
+               {"max_distance_px", mx},
+               {"farthest_frame", farthest},
+               {"approach_rate_px_per_frame", slope},
+               {"model", "Euclidean distance on frames where both tracks "
+                         "are usable; approach rate is the least-squares "
+                         "slope of distance vs frame (negative = closing), "
+                         "stated"}});
+}
+
+TrackingDomainResult mask_overlap_report_op(const Scene& s, const json& op) {
+    std::string err, a_name, b_name;
+    int grid = 64;
+    if (!str_field(op, "a", "", a_name, err) ||
+        !str_field(op, "b", "", b_name, err) ||
+        !int_field(op, "grid", 64, grid, err))
+        return fail("mask_overlap_report: " + err);
+    if (grid < 8 || grid > 512)
+        return fail("mask_overlap_report: 'grid' must be in [8, 512]");
+    if (a_name.empty() != b_name.empty())
+        return fail("mask_overlap_report: declare both 'a' and 'b', or neither");
+    std::vector<std::pair<std::string,
+        std::vector<std::pair<double, double>>>> masks;
+    TrackingDomainResult lerr;
+    if (!load_masks(s, "mask_overlap_report", masks, lerr)) return lerr;
+    if (masks.size() < 2)
+        return fail("mask_overlap_report: needs at least 2 declared masks");
+    // Sampled membership per mask on cell centres.
+    std::vector<std::vector<char>> inside(masks.size());
+    std::vector<int> counts(masks.size(), 0);
+    for (size_t m = 0; m < masks.size(); ++m) {
+        inside[m].assign(static_cast<size_t>(grid) * grid, 0);
+        for (int gy = 0; gy < grid; ++gy)
+            for (int gx = 0; gx < grid; ++gx) {
+                double x = (gx + 0.5) / grid, y = (gy + 0.5) / grid;
+                if (point_in_polygon(masks[m].second, x, y)) {
+                    inside[m][static_cast<size_t>(gy) * grid + gx] = 1;
+                    ++counts[m];
+                }
+            }
+    }
+    json pairs = json::array();
+    bool found_pair = a_name.empty();
+    double max_iou = 0;
+    for (size_t i = 0; i < masks.size(); ++i)
+        for (size_t j = i + 1; j < masks.size(); ++j) {
+            if (!a_name.empty() &&
+                !((masks[i].first == a_name && masks[j].first == b_name) ||
+                  (masks[i].first == b_name && masks[j].first == a_name)))
+                continue;
+            found_pair = true;
+            int inter = 0;
+            for (size_t k = 0; k < inside[i].size(); ++k)
+                if (inside[i][k] && inside[j][k]) ++inter;
+            int uni = counts[i] + counts[j] - inter;
+            double cell = 1.0 / (static_cast<double>(grid) * grid);
+            double iou = uni > 0 ? static_cast<double>(inter) / uni : 0.0;
+            max_iou = std::max(max_iou, iou);
+            int smaller = std::min(counts[i], counts[j]);
+            pairs.push_back(
+                {{"a", masks[i].first},
+                 {"b", masks[j].first},
+                 {"area_a_sampled", counts[i] * cell},
+                 {"area_b_sampled", counts[j] * cell},
+                 {"area_a_exact", std::abs(signed_area(masks[i].second))},
+                 {"area_b_exact", std::abs(signed_area(masks[j].second))},
+                 {"intersection_sampled", inter * cell},
+                 {"union_sampled", uni * cell},
+                 {"iou", iou},
+                 {"overlap_fraction_of_smaller",
+                  smaller > 0 ? static_cast<double>(inter) / smaller : 0.0}});
+        }
+    if (!found_pair)
+        return fail("mask_overlap_report: no mask pair '" + a_name + "'/'" +
+                    b_name + "'");
+    return ok("mask overlap: " + std::to_string(pairs.size()) +
+                  " pairs, max IoU " + std::to_string(max_iou),
+              {{"pairs", pairs},
+               {"pair_count", static_cast<int>(pairs.size())},
+               {"mask_count", static_cast<int>(masks.size())},
+               {"grid", grid},
+               {"max_iou", max_iou},
+               {"model", "declared grid sampling of cell centres in "
+                         "normalized frame coordinates; sampled areas "
+                         "beside exact polygon areas, stated"}});
+}
+
+TrackingDomainResult mask_point_report_op(const Scene& s, const json& op) {
+    std::string err, only;
+    double x = 0.5, y = 0.5;
+    if (!str_field(op, "mask", "", only, err) ||
+        !num_field(op, "x", 0.5, x, err) ||
+        !num_field(op, "y", 0.5, y, err))
+        return fail("mask_point_report: " + err);
+    if (op.contains("point")) {
+        const json& p = op["point"];
+        if (!p.is_array() || p.size() != 2 || !p[0].is_number() ||
+            !p[1].is_number())
+            return fail("mask_point_report: 'point' must be [x, y] numbers");
+        x = p[0].get<double>();
+        y = p[1].get<double>();
+    }
+    if (!std::isfinite(x) || !std::isfinite(y) || x < 0 || x > 1 ||
+        y < 0 || y > 1)
+        return fail("mask_point_report: point must lie in [0, 1] frame "
+                    "coordinates");
+    std::vector<std::pair<std::string,
+        std::vector<std::pair<double, double>>>> masks;
+    TrackingDomainResult lerr;
+    if (!load_masks(s, "mask_point_report", masks, lerr)) return lerr;
+    if (masks.empty())
+        return fail("mask_point_report: no declared masks; declare one "
+                    "with mask_declare");
+    json arr = json::array();
+    json containing = json::array();
+    for (const auto& m : masks) {
+        if (!only.empty() && m.first != only) continue;
+        bool in = point_in_polygon(m.second, x, y);
+        double best = 1e30;
+        int best_edge = 0;
+        for (size_t i = 0; i < m.second.size(); ++i) {
+            auto a = m.second[i];
+            auto b = m.second[(i + 1) % m.second.size()];
+            double d = point_segment_distance(x, y, a.first, a.second,
+                                              b.first, b.second);
+            if (d < best) { best = d; best_edge = static_cast<int>(i); }
+        }
+        if (in) containing.push_back(m.first);
+        arr.push_back({{"mask", m.first},
+                       {"inside", in},
+                       {"signed_distance", in ? best : -best},
+                       {"distance_to_edge", best},
+                       {"nearest_edge", best_edge}});
+    }
+    if (arr.empty())
+        return fail("mask_point_report: no mask named '" + only + "'");
+    return ok("point [" + std::to_string(x) + ", " + std::to_string(y) +
+                  "] inside " + std::to_string(containing.size()) + " masks",
+              {{"point", {x, y}},
+               {"masks", arr},
+               {"containing", containing},
+               {"model", "even-odd point-in-polygon; signed distance is "
+                         "positive inside (depth to nearest edge), "
+                         "negative outside, in normalized frame units, "
+                         "stated"}});
+}
+
+TrackingDomainResult stabilization_solve_op(Scene& s, const json& op) {
+    std::string err, suffix, into;
+    bool replace = false;
+    if (!str_field(op, "suffix", "_stabilized", suffix, err) ||
+        !str_field(op, "into", "", into, err) ||
+        !bool_field(op, "replace", false, replace, err))
+        return fail("stabilization_solve: " + err);
+    std::string name; json rec; std::vector<Trk> tracks; int malformed;
+    TrackingDomainResult lerr;
+    if (!load_record(s, op, "stabilization_solve", name, rec, tracks,
+                     malformed, lerr))
+        return lerr;
+    std::string dest = into.empty() ? name + suffix : into;
+    if (dest == name)
+        return fail("stabilization_solve: destination equals source '" +
+                    name + "'; declare a different 'into' or 'suffix'");
+    if (s.seq.tracks.is_object() && s.seq.tracks.contains(dest) && !replace)
+        return fail("stabilization_solve: record '" + dest +
+                    "' already exists; pass replace to overwrite");
+    // Per-frame median common-mode delta (same model as the report).
+    std::map<int, std::vector<std::pair<double, double>>> deltas;
+    int min_frame = 0;
+    bool have_frame = false;
+    for (const Trk& t : tracks) {
+        std::vector<Pt> u = usable(t);
+        for (const Pt& p : u) {
+            if (!have_frame || p.frame < min_frame) min_frame = p.frame;
+            have_frame = true;
+        }
+        for (size_t i = 1; i < u.size(); ++i)
+            if (u[i].frame == u[i - 1].frame + 1)
+                deltas[u[i].frame].push_back(
+                    {u[i].x - u[i - 1].x, u[i].y - u[i - 1].y});
+    }
+    if (deltas.empty())
+        return fail("stabilization_solve: no consecutive usable frame "
+                    "pairs in '" + name + "'");
+    std::map<int, std::pair<double, double>> cm;
+    for (auto& kv : deltas) {
+        std::vector<double> xs, ys;
+        for (auto& d : kv.second) { xs.push_back(d.first); ys.push_back(d.second); }
+        cm[kv.first] = {median(xs), median(ys)};
+    }
+    // Cumulative common-mode displacement anchored at min_frame.
+    std::map<int, std::pair<double, double>> cumulative;
+    double cx = 0, cy = 0;
+    for (auto& kv : cm) {
+        if (kv.first > min_frame) { cx += kv.second.first; cy += kv.second.second; }
+        cumulative[kv.first] = {cx, cy};
+    }
+    auto correction = [&](int frame) {
+        std::pair<double, double> c{0, 0};
+        for (const auto& kv : cumulative) {
+            if (kv.first > frame) break;
+            c = kv.second;
+        }
+        return c;
+    };
+    double jb = 0, ja = 0;
+    int nt = 0, corrected_points = 0;
+    double max_correction = 0;
+    std::vector<Trk> out_tracks = tracks;
+    for (size_t ti = 0; ti < tracks.size(); ++ti) {
+        std::vector<Pt> u_before = usable(tracks[ti]);
+        if (u_before.size() >= 3) { jb += jitter(u_before); ++nt; }
+        for (Pt& p : out_tracks[ti].pts) {
+            auto c = correction(p.frame);
+            p.x -= c.first;
+            p.y -= c.second;
+            max_correction = std::max(max_correction,
+                                      std::hypot(c.first, c.second));
+            ++corrected_points;
+        }
+        if (u_before.size() >= 3) ja += jitter(usable(out_tracks[ti]));
+    }
+    json dest_rec = rec;
+    write_record(s, dest, dest_rec, out_tracks);
+    double jitter_before = nt ? jb / nt : 0.0;
+    double jitter_after = nt ? ja / nt : 0.0;
+    return ok("stabilized '" + name + "' into '" + dest + "': jitter " +
+                  std::to_string(jitter_before) + " -> " +
+                  std::to_string(jitter_after),
+              {{"track_record", name},
+               {"into", dest},
+               {"tracks", static_cast<int>(tracks.size())},
+               {"corrected_points", corrected_points},
+               {"common_mode_frames", static_cast<int>(cm.size())},
+               {"anchor_frame", min_frame},
+               {"max_correction_px", max_correction},
+               {"jitter_before_px", jitter_before},
+               {"jitter_after_px", jitter_after},
+               {"model", "per-frame median translation common-mode, "
+                         "cumulative displacement subtracted anchored at "
+                         "the first usable frame (intentional pan is "
+                         "removed with shake, stated); rotation/scale "
+                         "not modelled; source record untouched"}});
+}
+
+TrackingDomainResult mask_simplify_solve_op(Scene& s, const json& op) {
+    std::string err, name, into;
+    double epsilon = 0.005, max_area_dev = 0.5;
+    bool replace = false;
+    if (!str_field(op, "mask", "", name, err) ||
+        !str_field(op, "into", "", into, err) ||
+        !num_field(op, "epsilon", 0.005, epsilon, err) ||
+        !num_field(op, "max_area_deviation", 0.5, max_area_dev, err) ||
+        !bool_field(op, "replace", false, replace, err))
+        return fail("mask_simplify_solve: " + err);
+    if (name.empty() || !s.seq.masks.is_object() ||
+        !s.seq.masks.contains(name))
+        return fail("mask_simplify_solve: no mask named '" + name + "'");
+    if (epsilon <= 0)
+        return fail("mask_simplify_solve: 'epsilon' must be > 0");
+    if (max_area_dev < 0)
+        return fail("mask_simplify_solve: 'max_area_deviation' must be >= 0");
+    std::string dest = into.empty() ? name : into;
+    if (dest != name && s.seq.masks.contains(dest) && !replace)
+        return fail("mask_simplify_solve: mask '" + dest +
+                    "' already exists; pass replace to overwrite");
+    std::vector<std::pair<double, double>> poly;
+    if (!polygon_of(s.seq.masks[name], poly))
+        return fail("mask_simplify_solve: mask '" + name + "' is malformed");
+    // Douglas-Peucker on the closed chain (first point repeated).
+    std::vector<std::pair<double, double>> chain = poly;
+    chain.push_back(poly.front());
+    std::vector<char> keep(chain.size(), 0);
+    keep.front() = 1;
+    keep.back() = 1;
+    std::vector<std::pair<size_t, size_t>> stack{{0, chain.size() - 1}};
+    while (!stack.empty()) {
+        auto [lo, hi] = stack.back();
+        stack.pop_back();
+        if (hi <= lo + 1) continue;
+        double best = -1;
+        size_t best_i = lo;
+        for (size_t i = lo + 1; i < hi; ++i) {
+            double d = point_segment_distance(
+                chain[i].first, chain[i].second, chain[lo].first,
+                chain[lo].second, chain[hi].first, chain[hi].second);
+            if (d > best) { best = d; best_i = i; }
+        }
+        if (best > epsilon) {
+            keep[best_i] = 1;
+            stack.push_back({lo, best_i});
+            stack.push_back({best_i, hi});
+        }
+    }
+    std::vector<std::pair<double, double>> simplified;
+    for (size_t i = 0; i + 1 < chain.size(); ++i)
+        if (keep[i]) simplified.push_back(chain[i]);
+    if (simplified.size() < 3)
+        return fail("mask_simplify_solve: epsilon " +
+                    std::to_string(epsilon) + " collapses mask '" + name +
+                    "' below 3 points; refused, mask unchanged");
+    if (self_intersections(simplified) > 0)
+        return fail("mask_simplify_solve: simplified mask '" + name +
+                    "' self-intersects; refused, mask unchanged");
+    double area_before = std::abs(signed_area(poly));
+    double area_after = std::abs(signed_area(simplified));
+    double rel_dev = area_before > 0
+                         ? std::abs(area_after - area_before) / area_before
+                         : 0.0;
+    if (rel_dev > max_area_dev)
+        return fail("mask_simplify_solve: area deviation " +
+                    std::to_string(rel_dev) + " exceeds declared "
+                    "max_area_deviation " + std::to_string(max_area_dev) +
+                    "; refused, mask unchanged");
+    double max_dev = 0;
+    for (const auto& p : poly) {
+        double best = 1e30;
+        for (size_t i = 0; i < simplified.size(); ++i) {
+            auto a = simplified[i];
+            auto b = simplified[(i + 1) % simplified.size()];
+            best = std::min(best, point_segment_distance(
+                                      p.first, p.second, a.first, a.second,
+                                      b.first, b.second));
+        }
+        max_dev = std::max(max_dev, best);
+    }
+    json pts = json::array();
+    for (const auto& p : simplified) pts.push_back({p.first, p.second});
+    json jm = s.seq.masks[name];
+    jm["points"] = pts;
+    s.seq.masks[dest] = jm;
+    return ok("simplified mask '" + name + "' into '" + dest + "': " +
+                  std::to_string(poly.size()) + " -> " +
+                  std::to_string(simplified.size()) + " points",
+              {{"mask", name},
+               {"into", dest},
+               {"epsilon", epsilon},
+               {"points_before", static_cast<int>(poly.size())},
+               {"points_after", static_cast<int>(simplified.size())},
+               {"points_removed",
+                static_cast<int>(poly.size() - simplified.size())},
+               {"area_before", area_before},
+               {"area_after", area_after},
+               {"area_deviation", std::abs(area_after - area_before)},
+               {"area_deviation_fraction", rel_dev},
+               {"max_vertex_deviation", max_dev},
+               {"model", "Douglas-Peucker on the closed polygon chain "
+                         "anchored at the first vertex, epsilon in "
+                         "normalized frame units; feather carried "
+                         "unchanged, stated"}});
+}
+
 }  // namespace kiln

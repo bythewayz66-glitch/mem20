@@ -373,6 +373,11 @@
    "name": "v8 slice 9 \u2014 physics/caches + mesh round 2 (audit domain)",
    "status": "built_on_branch_kilnz_v8_slice9_physmesh2",
    "notes": "v8 audit-domain run slice 9: re-audit physics/cache + mesh remainders inspected against v7 slice 6/7 surfaces; bake/free/add/remove/toggle and primitive/triangulate/remove-doubles verbs, knife/rip/circularize gestures, colors_reverse/splitnormals/tris-to-quads as verbs struck as rebranding/already-owned/modal/absent state (TODO.md). 16 native instruments: cache coverage/storage/determinism/temporal, fluid stage audit, dynamic-paint audit, physics round-2 invalidation plan, rigidbody keyframe bake, corner-colour reversal, split-normal audit/repair, knife-projection crossings, rip/seam, duplicate-vertex weld safety, circularize deviation, mesh round-2 audit. 16 own-design ops, 1526->1542, AI-only 1256->1272 (tests/test_v8_physmesh2.py). No layout change, incremental deploy."
+  },
+  {
+   "name": "v8 slice 10 \u2014 tracking/masking + materials/rendering round 2 (audit domain)",
+   "status": "built_on_branch_kilnz_v8_slice10_trackmat2",
+   "notes": "v8 audit-domain run slice 10: re-audit tracking/masking + materials/textures/rendering remainders inspected against v7 slice 12/13 surfaces; bundles_to_mesh, mask.new/primitive_square_add, stabilize_2d_add/remove, mask.delete, add_marker, material.copy/paste/new, texture.new, image.project_apply/edit struck as create/CRUD/toggle/gesture/clipboard/external-editor verbs or already-owned territory (TODO.md). 16 native instruments: track velocity/gap/drift/pair, mask overlap IoU + signed point distance, stabilization solve, mask simplify, material palette/slot, texture mipmap/contrast, render cost (stated model), texture blur/levels, material blend. 16 own-design ops, 1542->1558, AI-only 1272->1288 (tests/test_v8_trackmat2.py). No layout change, incremental deploy."
   }
  ],
  "created": "1789604765.3759632"

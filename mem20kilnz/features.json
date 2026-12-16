@@ -3,9 +3,9 @@
  "audience": "agents only",
  "generated_by": "tools/gen_machine_docs.py",
  "version": "6.0.0",
- "op_count": 1542,
- "ai_only_measured_count": 1272,
- "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954, plus v6 slice 2 environment & world building (+34) = 718/988, plus v6 slice 3 audio-reactive & performance (+34) = 752/1022, plus v6 slice 4 destruction & dynamics quality (+34) = 786/1056, plus v6 slice 5 vegetation & organic growth (+34) = 820/1090, plus v6 slice 6 architecture & hard-surface (+34) = 854/1124, plus v6 slice 7 water & fluids surface (+34) = 888/1158, plus v6 slice 8 agent collaboration round 2 (+34) = 922/1192, plus v6 slice 9 quality capstone (+34) = 956/1226, plus v6 slice 10 delivery & accessibility gap audit (+44) = 1000/1270, plus v7 slice 1 daylight raycast (+3, daylight_proxy_report renamed daylight_report) = 1003/1273, plus v7 slice 2 fracture shards (+1) = 1004/1274, plus v7 slice 3 heightfield water (+2) = 1006/1276, plus v7 slice 4 debris contact (+2) = 1008/1278, plus v7 slice 5 rigging domain (+17) = 1025/1295, plus v7 slice 6 physics & simulation caches domain (+16) = 1041/1311, plus v7 slice 7 mesh editing domain (+18) = 1059/1329, plus v7 slice 8 curves/text/metaballs domain (+16) = 1075/1345, plus v7 slice 9 objects & transforms domain (+18) = 1093/1363, plus v7 slice 10 node graphs domain (+15) = 1108/1378, plus v7 slice 11 animation depth domain (+15) = 1123/1393, plus v7 slice 12 motion tracking & masking domain (+15) = 1138/1408, plus v7 slice 13 materials/textures/rendering domain (+15) = 1153/1423, plus v7 slice 14 sequencer + grease pencil domains (+16) = 1169/1439, plus v7 slice 15 final domains sculpting/painting/text & scripting/extensions/spreadsheet (+16) = 1185/1455, plus v8 slice 1 cloth self-collision (+2) = 1187/1457, plus v8 slice 2 vegetation feedback (+3) = 1190/1460, plus v8 slice 3 transmission optics (+3) = 1193/1463, plus v8 slice 4 loft repair + tube-sweep (+3) = 1196/1466, plus v8 slice 5 rigging round 2 (+16) = 1212/1482, plus v8 slice 6 objects & transforms round 2 (+15) = 1227/1497, plus v8 slice 7 curves/text/metaballs round 2 (+14) = 1241/1511, plus v8 slice 8 animation + node graphs round 2 (+15) = 1256/1526, plus v8 slice 9 physics/caches + mesh round 2 (+16) = 1272/1542; per-op table not in repo",
+ "op_count": 1558,
+ "ai_only_measured_count": 1288,
+ "ai_only_measured_basis": "Dec 12, 2026 reverse-gap analysis vs Blender 5.2 (2,498 ops) 292/562, plus own-design v5 slice 2 reflib (+11), slice 4 refine (+8), slice 3 protocol/verification (+31) = 342/612, plus v5 slice 5 UV flow (+28) = 370/640, plus v5 slice 6 transmission (+28) = 398/668, plus v5 slice 7 surface detail fields (+28) = 426/696, plus v5 slice 8 intent & planning (+28) = 454/724, plus v5 slice 9 provenance depth + collaboration merge (+28) = 482/752, plus v5 slice 10 verification round 2 + deformation quality (+28) = 510/780, plus v5 slice 11 manufacture/CAM (+28) = 538/808, plus v5 slice 12 interop verification + scene/lighting intelligence (+28) = 566/836, plus v5 slice 13 neural depth (+28) = 594/864, plus v5 slice 14 hair/fur/grooming intelligence (+28) = 622/892, plus v5 slice 15 cloth & soft-body quality (+28) = 650/920, plus v6 slice 1 animation depth (+34) = 684/954, plus v6 slice 2 environment & world building (+34) = 718/988, plus v6 slice 3 audio-reactive & performance (+34) = 752/1022, plus v6 slice 4 destruction & dynamics quality (+34) = 786/1056, plus v6 slice 5 vegetation & organic growth (+34) = 820/1090, plus v6 slice 6 architecture & hard-surface (+34) = 854/1124, plus v6 slice 7 water & fluids surface (+34) = 888/1158, plus v6 slice 8 agent collaboration round 2 (+34) = 922/1192, plus v6 slice 9 quality capstone (+34) = 956/1226, plus v6 slice 10 delivery & accessibility gap audit (+44) = 1000/1270, plus v7 slice 1 daylight raycast (+3, daylight_proxy_report renamed daylight_report) = 1003/1273, plus v7 slice 2 fracture shards (+1) = 1004/1274, plus v7 slice 3 heightfield water (+2) = 1006/1276, plus v7 slice 4 debris contact (+2) = 1008/1278, plus v7 slice 5 rigging domain (+17) = 1025/1295, plus v7 slice 6 physics & simulation caches domain (+16) = 1041/1311, plus v7 slice 7 mesh editing domain (+18) = 1059/1329, plus v7 slice 8 curves/text/metaballs domain (+16) = 1075/1345, plus v7 slice 9 objects & transforms domain (+18) = 1093/1363, plus v7 slice 10 node graphs domain (+15) = 1108/1378, plus v7 slice 11 animation depth domain (+15) = 1123/1393, plus v7 slice 12 motion tracking & masking domain (+15) = 1138/1408, plus v7 slice 13 materials/textures/rendering domain (+15) = 1153/1423, plus v7 slice 14 sequencer + grease pencil domains (+16) = 1169/1439, plus v7 slice 15 final domains sculpting/painting/text & scripting/extensions/spreadsheet (+16) = 1185/1455, plus v8 slice 1 cloth self-collision (+2) = 1187/1457, plus v8 slice 2 vegetation feedback (+3) = 1190/1460, plus v8 slice 3 transmission optics (+3) = 1193/1463, plus v8 slice 4 loft repair + tube-sweep (+3) = 1196/1466, plus v8 slice 5 rigging round 2 (+16) = 1212/1482, plus v8 slice 6 objects & transforms round 2 (+15) = 1227/1497, plus v8 slice 7 curves/text/metaballs round 2 (+14) = 1241/1511, plus v8 slice 8 animation + node graphs round 2 (+15) = 1256/1526, plus v8 slice 9 physics/caches + mesh round 2 (+16) = 1272/1542, plus v8 slice 10 tracking/masking + materials/rendering round 2 (+16) = 1288/1558; per-op table not in repo",
  "ai_only_north_star": 1000,
  "classification_note": "ai_only_family_classification is a family heuristic; measured count above is authoritative",
  "ops": [
@@ -14698,6 +14698,72 @@
    "documented_in_rpc_table": true
   },
   {
+   "op": "track_velocity_report",
+   "family": "Motion tracking & masking domain (v7 slice 12, agent-native)",
+   "dsl_verb": "track_velocity_report",
+   "parameters": [
+    "track"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "track_gap_report",
+   "family": "Motion tracking & masking domain (v7 slice 12, agent-native)",
+   "dsl_verb": "track_gap_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "track_drift_report",
+   "family": "Motion tracking & masking domain (v7 slice 12, agent-native)",
+   "dsl_verb": "track_drift_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "track_pair_report",
+   "family": "Motion tracking & masking domain (v7 slice 12, agent-native)",
+   "dsl_verb": "track_pair_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mask_overlap_report",
+   "family": "Motion tracking & masking domain (v7 slice 12, agent-native)",
+   "dsl_verb": "mask_overlap_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mask_point_report",
+   "family": "Motion tracking & masking domain (v7 slice 12, agent-native)",
+   "dsl_verb": "mask_point_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "stabilization_solve",
+   "family": "Motion tracking & masking domain (v7 slice 12, agent-native)",
+   "dsl_verb": "stabilization_solve",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "mask_simplify_solve",
+   "family": "Motion tracking & masking domain (v7 slice 12, agent-native)",
+   "dsl_verb": "mask_simplify_solve",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
    "op": "material_census_report",
    "family": "Materials, textures & rendering domain (v7 slice 13, agent-native)",
    "dsl_verb": "material_census_report",
@@ -14817,6 +14883,76 @@
    "op": "material_domain_repair_pass",
    "family": "Materials, textures & rendering domain (v7 slice 13, agent-native)",
    "dsl_verb": "material_domain_repair_pass",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "material_palette_report",
+   "family": "Materials, textures & rendering domain (v7 slice 13, agent-native)",
+   "dsl_verb": "material_palette_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "material_slot_report",
+   "family": "Materials, textures & rendering domain (v7 slice 13, agent-native)",
+   "dsl_verb": "material_slot_report",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "texture_mipmap_report",
+   "family": "Materials, textures & rendering domain (v7 slice 13, agent-native)",
+   "dsl_verb": "texture_mipmap_report",
+   "parameters": [
+    "texture"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "texture_contrast_report",
+   "family": "Materials, textures & rendering domain (v7 slice 13, agent-native)",
+   "dsl_verb": "texture_contrast_report",
+   "parameters": [
+    "texture"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "render_cost_report",
+   "family": "Materials, textures & rendering domain (v7 slice 13, agent-native)",
+   "dsl_verb": "render_cost_report",
+   "parameters": [
+    "samples"
+   ],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "texture_blur_solve",
+   "family": "Materials, textures & rendering domain (v7 slice 13, agent-native)",
+   "dsl_verb": "texture_blur_solve",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "texture_levels_solve",
+   "family": "Materials, textures & rendering domain (v7 slice 13, agent-native)",
+   "dsl_verb": "texture_levels_solve",
+   "parameters": [],
+   "ai_only_family_classification": true,
+   "documented_in_rpc_table": true
+  },
+  {
+   "op": "material_blend_synthesize",
+   "family": "Materials, textures & rendering domain (v7 slice 13, agent-native)",
+   "dsl_verb": "material_blend_synthesize",
    "parameters": [],
    "ai_only_family_classification": true,
    "documented_in_rpc_table": true

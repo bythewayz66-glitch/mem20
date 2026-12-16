@@ -70,7 +70,7 @@ def _divergent(kiln):
 
 
 def test_op_surface_is_808(kiln):
-    assert kiln.ping()["ops"] == 1542
+    assert kiln.ping()["ops"] == 1558
     names = kiln.op_names()
     for name in LINEAGE_OPS:
         assert name in names

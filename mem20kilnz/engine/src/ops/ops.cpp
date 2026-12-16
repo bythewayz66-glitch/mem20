@@ -4167,7 +4167,13 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "stabilization_report" ||
         kind == "bundle_cloud_report" ||
         kind == "mask_coverage_report" ||
-        kind == "tracking_domain_audit") {
+        kind == "tracking_domain_audit" ||
+        kind == "track_velocity_report" ||
+        kind == "track_gap_report" ||
+        kind == "track_drift_report" ||
+        kind == "track_pair_report" ||
+        kind == "mask_overlap_report" ||
+        kind == "mask_point_report") {
         mutates = false;
     } else if (        kind == "track_clean" ||
         kind == "track_gap_fill" ||
@@ -4175,7 +4181,9 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "track_average_synthesize" ||
         kind == "mask_declare" ||
         kind == "mask_transform" ||
-        kind == "tracking_domain_repair_pass") {
+        kind == "tracking_domain_repair_pass" ||
+        kind == "stabilization_solve" ||
+        kind == "mask_simplify_solve") {
         mutates = true;
     }
     // v7 slice 12 — motion tracking & masking domain.
@@ -4193,7 +4201,15 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "track_average_synthesize" ||
         kind == "mask_declare" ||
         kind == "mask_transform" ||
-        kind == "tracking_domain_repair_pass") {
+        kind == "tracking_domain_repair_pass" ||
+        kind == "track_velocity_report" ||
+        kind == "track_gap_report" ||
+        kind == "track_drift_report" ||
+        kind == "track_pair_report" ||
+        kind == "mask_overlap_report" ||
+        kind == "mask_point_report" ||
+        kind == "stabilization_solve" ||
+        kind == "mask_simplify_solve") {
         TrackingDomainResult r;
         if (kind == "track_record_list") r = track_record_list_op(s, op);
         else if (kind == "track_quality_report") r = track_quality_report_op(s, op);
@@ -4210,6 +4226,14 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "mask_declare") r = mask_declare_op(s, op);
         else if (kind == "mask_transform") r = mask_transform_op(s, op);
         else if (kind == "tracking_domain_repair_pass") r = tracking_domain_repair_pass_op(s, op);
+        else if (kind == "track_velocity_report") r = track_velocity_report_op(s, op);
+        else if (kind == "track_gap_report") r = track_gap_report_op(s, op);
+        else if (kind == "track_drift_report") r = track_drift_report_op(s, op);
+        else if (kind == "track_pair_report") r = track_pair_report_op(s, op);
+        else if (kind == "mask_overlap_report") r = mask_overlap_report_op(s, op);
+        else if (kind == "mask_point_report") r = mask_point_report_op(s, op);
+        else if (kind == "stabilization_solve") r = stabilization_solve_op(s, op);
+        else if (kind == "mask_simplify_solve") r = mask_simplify_solve_op(s, op);
         return from_trackingdomain(r);
     }
     // v7 slice 13 — materials, textures & rendering domain.
@@ -4221,14 +4245,22 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "texture_tileability_report" ||
         kind == "material_energy_report" ||
         kind == "render_readiness_report" ||
-        kind == "material_domain_audit") {
+        kind == "material_domain_audit" ||
+        kind == "material_palette_report" ||
+        kind == "material_slot_report" ||
+        kind == "texture_mipmap_report" ||
+        kind == "texture_contrast_report" ||
+        kind == "render_cost_report") {
         mutates = false;
     } else if (        kind == "material_transfer" ||
         kind == "material_variant_synthesize" ||
         kind == "texture_resize_solve" ||
         kind == "texture_tile_repair" ||
         kind == "reference_plane_declare" ||
-        kind == "material_domain_repair_pass") {
+        kind == "material_domain_repair_pass" ||
+        kind == "texture_blur_solve" ||
+        kind == "texture_levels_solve" ||
+        kind == "material_blend_synthesize") {
         mutates = true;
     }
     if (        kind == "material_census_report" ||
@@ -4245,7 +4277,15 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "texture_resize_solve" ||
         kind == "texture_tile_repair" ||
         kind == "reference_plane_declare" ||
-        kind == "material_domain_repair_pass") {
+        kind == "material_domain_repair_pass" ||
+        kind == "material_palette_report" ||
+        kind == "material_slot_report" ||
+        kind == "texture_mipmap_report" ||
+        kind == "texture_contrast_report" ||
+        kind == "render_cost_report" ||
+        kind == "texture_blur_solve" ||
+        kind == "texture_levels_solve" ||
+        kind == "material_blend_synthesize") {
         MaterialDomainResult r;
         if (kind == "material_census_report") r = material_census_report_op(s, op);
         else if (kind == "material_compare_report") r = material_compare_report_op(s, op);
@@ -4262,6 +4302,14 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "texture_tile_repair") r = texture_tile_repair_op(s, op);
         else if (kind == "reference_plane_declare") r = reference_plane_declare_op(s, op);
         else if (kind == "material_domain_repair_pass") r = material_domain_repair_pass_op(s, op);
+        else if (kind == "material_palette_report") r = material_palette_report_op(s, op);
+        else if (kind == "material_slot_report") r = material_slot_report_op(s, op);
+        else if (kind == "texture_mipmap_report") r = texture_mipmap_report_op(s, op);
+        else if (kind == "texture_contrast_report") r = texture_contrast_report_op(s, op);
+        else if (kind == "render_cost_report") r = render_cost_report_op(s, op);
+        else if (kind == "texture_blur_solve") r = texture_blur_solve_op(s, op);
+        else if (kind == "texture_levels_solve") r = texture_levels_solve_op(s, op);
+        else if (kind == "material_blend_synthesize") r = material_blend_synthesize_op(s, op);
         return from_materialdomain(r);
     }
     // v7 slice 14 — video sequencer + grease pencil domains.

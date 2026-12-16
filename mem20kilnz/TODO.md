@@ -11994,3 +11994,111 @@ Family I rigi ops); deepen/verify, never duplicate.
   unchanged, --check-docs OK, docs/05 + tools.json regenerated
   (.venv symlink removed after). Machine docs regenerated last
   (basis 1272/1542).
+
+## v8 slice 10 — tracking/masking + materials/rendering round 2 (Dec 16, 2026)
+
+- [x] **Candidates inspected** (re-audit motion tracking &
+  masking + materials/textures/rendering remainders, against the
+  v7 slice 12/13 surfaces; most were already struck in v7 and
+  stay struck): `clip.bundles_to_mesh` — `bundle_cloud_report`
+  already measures the reconstructed cloud (centroid/bounds/RMS
+  radius, unmatched named); turning it into a vertex-cloud mesh
+  is a create verb, not judgement; struck. `mask.new`,
+  `mask.primitive_square_add` — `mask_declare` already declares
+  polygon or square masks with area measured and
+  self-intersection refused; struck as verbs.
+  `clip.stabilize_2d_add`, `clip.stabilize_2d_remove` —
+  selection-membership toggles; Kilnz track records carry no
+  stabilization-membership state, so `stabilization_solve`
+  applies the measured common-mode correction to the whole
+  record into a new stored record, stated; struck.
+  `mask.delete` — selection delete; `track_clean` removes by
+  declared quality thresholds and masks are named data; struck.
+  `clip.add_marker` — human placement gesture; seeds are
+  declared in `track_points`; struck. `material.copy`,
+  `material.paste`, `material.new`, `texture.new` — clipboard /
+  bare CRUD verbs; `material_transfer`,
+  `material_variant_synthesize`, `material_blend_synthesize`
+  and the censuses own the territory with measured deltas;
+  struck. `image.project_apply`, `image.project_edit` —
+  external-editor round-trip, no editor state to audit;
+  `texture_tile_repair` + `reference_plane_declare` own
+  image-onto-geometry measured; struck.
+- [x] **16 own-design ops** in
+  `engine/src/scene/trackingdomain.{hpp,cpp}` (+8) and
+  `engine/src/scene/materialdomain.{hpp,cpp}` (+8), extended,
+  no new files, dispatch + DSL verbs + MCP (`kilnz_motion`
+  description, MOTION_OPS 137 → 145; `kilnz_deform`
+  description, DEFORM_OPS 157 → 165, no new MCP tool) + RPC.md
+  rows + machine docs regenerated (basis 1288/1558) + usage
+  workflow `v8-slice10-trackmat2` (+27 steps).
+  1542 → **1558 ops**, AI-only 1272 → **1288**, V1 no-verb stays
+  **42**. Opset `1:1558:fnv1a:fda5b372442cd214`
+  (engine-measured). Read-only (11):
+  `track_velocity_report`, `track_gap_report`,
+  `track_drift_report`, `track_pair_report`,
+  `mask_overlap_report`, `mask_point_report`,
+  `material_palette_report`, `material_slot_report`,
+  `texture_mipmap_report`, `texture_contrast_report`,
+  `render_cost_report`. Mutating (5): `stabilization_solve`,
+  `mask_simplify_solve`, `texture_blur_solve`,
+  `texture_levels_solve`, `material_blend_synthesize`.
+- [x] **Acceptance** (`tests/test_v8_trackmat2.py`, 9 tests):
+  constant track velocity exactly 2 px/frame, accel 0; jumper
+  peak 41 px/frame at frame 10 named fastest; gapper gaps
+  (3, len 3) and (9, len 2), longest named, unhealthy vs
+  max_gap 2; drift const RMS 0, quadratic drifter named alone
+  over tol 1; pair const/near distance exactly 10 over 12
+  common frames, approach rate 0. Masks hero/other IoU 0.6 at
+  grid 100 (intersection 0.12, exact area 0.16); centre point
+  inside both, signed distance +0.2; outside point −0.25;
+  wiggly 8 → 4 points, area deviation 0. Stabilization:
+  common shake jitter 1.6 → 0, corrected tracks stationary,
+  source kept, second solve refused without replace. Palette:
+  duplicate colour Material/Rough named, nearest distance 0;
+  slots base_color 1 user T_Grad, planted dangling normal
+  slot 99 named unhealthy. Mipmap gradient 64: 7 levels,
+  overhead 5461/4096, final mean luminance 0.5; contrast RMS
+  ~0.289, >5 stops, entropy ~6 bits; render cost triangles 12,
+  1 light, drivers sum to total, x16 samples, top driver
+  lighting. Blur checker radius 2: RMS contrast and seam both
+  drop, new texture stored; levels gamma 2 raises mean
+  luminance, black/white stretch raises clipped fractions;
+  blend t=0.25 albedo [0.6, 0.15, 0.4], roughness 0.7,
+  discrete fields from nearer endpoint. Refusals by name:
+  unknown record/track/mask/material/texture, bad
+  max_gap/tol/grid/point/epsilon/radius/samples/threshold,
+  same-track/same-material, destination-equals-source,
+  identity levels, mask collapse. DSL verbs reach the ops.
+- [x] **Limits (truthful):** no new scene state, no layout
+  change. Track instruments measure stored records only;
+  velocity/acceleration skip lost and duplicate frames
+  (counted); drift verdict is RMS residual vs declared tol,
+  not a physical drift model; mask overlap is declared-grid
+  sampling (exact areas beside sampled, stated); signed
+  distance is polygon-edge distance, feather not rendered.
+  Stabilization is translation-only common-mode (rotation/
+  scale not modelled) and removes intentional pan with shake,
+  anchored at the first usable frame, stated. Palette distance
+  is over stored albedo numbers, differing albedo spaces
+  flagged not converted. Mip/contrast/blur/levels measure
+  stored PNG bytes (JPEG named undecodable, never guessed);
+  blur includes alpha; levels leave alpha unchanged. Render
+  cost is a stated coefficient model in arbitrary units, not a
+  render or a timing. Blend interpolates stored numbers;
+  discrete fields come from the nearer endpoint, stated.
+  Incremental deploy, no clean rebuild needed.
+- [x] **Gates (Dec 16, 2026):** build 0 warnings in slice files
+  (fresh-worktree full baseline build + incremental rebuilds,
+  TMPDIR on overlay), op sync green at 1558 (DSL verbs 1551,
+  advisory no-verb 42), vision gates green (V1 42), doc sync
+  green (1288/1558), P16 PASS 8/8, usage 779 steps 0 failures,
+  full pytest 1921 passed + 8 skipped with the single
+  machine-docs drift failure that the final regen resolves
+  (drift test re-run green after regen; no second full run).
+  Surface: no new MCP tool (`kilnz_motion` description +
+  MOTION_OPS extended to 145, `kilnz_deform` description +
+  DEFORM_OPS extended to 165), surface_manifest --write
+  602/147 unchanged, --check-docs OK, docs/05 + tools.json
+  regenerated. Machine docs regenerated last (basis
+  1288/1558).

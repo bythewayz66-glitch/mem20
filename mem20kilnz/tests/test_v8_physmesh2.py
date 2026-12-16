@@ -12,7 +12,7 @@ stage audit, dynamic-paint layer health, rigid-body cache ->
 keyframes, corner-colour reversal, split-normal audit/repair,
 knife-projection crossings, rip/seam state, duplicate vertices
 judged before welding, circularize deviation, composed audits.
-16 new own-design ops: 1526 -> 1542, AI-only 1256 -> 1272.
+16 new own-design ops: 1526 -> 1558, AI-only 1256 -> 1272.
 
 Acceptance: planted defects measured with before/after numbers —
 incomplete bake coverage, duplicate cache, stale cache in the
@@ -72,7 +72,7 @@ def _cube(kiln, name="Cube", size=2.0):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1542
+    assert kiln.ping()["ops"] == 1558
     names = kiln.op_names()
     for n in NEW_OPS:
         assert n in names

@@ -2088,6 +2088,14 @@ node, existing clip without overwrite). No new scene state.
 | `mask_declare` | `name, points, shape, cx, cy, width, height, feather, replace` | `{"op":"mask_declare","name":"hero","shape":"square","width":0.4,"height":0.2}` — declared polygon/square mask, area measured; self-intersection refused. Mutating. |
 | `mask_transform` | `mask, dx, dy, scale` | `{"op":"mask_transform","mask":"hero","scale":0.5}` — translate/scale about centroid; leaving the frame refused. Mutating. |
 | `tracking_domain_repair_pass` | `` | `{"op":"tracking_domain_repair_pass"}` — clean + gap-fill every record; issues before/after. Mutating. |
+| `track_velocity_report` | `track` | `{"op":"track_velocity_report","track":"shot1"}` — per-track mean/max speed and acceleration, peak frames and fastest track named. Read-only. |
+| `track_gap_report` | `track, max_gap` | `{"op":"track_gap_report","track":"shot1","max_gap":2}` — per-track gap runs (start/length), longest named, verdict vs declared max_gap. Read-only. |
+| `track_drift_report` | `track, tol` | `{"op":"track_drift_report","track":"shot1","tol":1}` — constant-velocity least-squares fit per track, RMS/max residual, drifting named vs declared tol. Read-only. |
+| `track_pair_report` | `track, a, b` | `{"op":"track_pair_report","track":"shot1","a":"const","b":"near"}` — two named tracks' distance stats over common usable frames, closest frame, approach rate. Read-only. |
+| `mask_overlap_report` | `a, b, grid` | `{"op":"mask_overlap_report","grid":100}` — pairwise mask IoU/overlap by declared grid sampling, sampled areas beside exact polygon areas. Read-only. |
+| `mask_point_report` | `mask, point, x, y` | `{"op":"mask_point_report","point":[0.5,0.5]}` — declared point in/out per mask, signed distance to nearest edge (positive inside). Read-only. |
+| `stabilization_solve` | `track, into, suffix, replace` | `{"op":"stabilization_solve","track":"shake"}` — cumulative common-mode correction applied into a new stored record, jitter before/after, source untouched. Mutating. |
+| `mask_simplify_solve` | `mask, into, epsilon, max_area_deviation, replace` | `{"op":"mask_simplify_solve","mask":"wiggly","epsilon":0.001}` — Douglas-Peucker at declared epsilon, points before/after, area deviation measured, collapse refused. Mutating. |
 
 **Materials, textures & rendering domain (v7 slice 13, agent-native)**
 
@@ -2110,6 +2118,14 @@ node, existing clip without overwrite). No new scene state.
 | `texture_tile_repair` | `texture, band` | `{"op":"texture_tile_repair","texture":"T_Grad"}` — symmetric edge crossfade over declared band; seam before/after. Mutating. |
 | `reference_plane_declare` | `texture, name, width, replace` | `{"op":"reference_plane_declare","texture":"T_Grad","name":"Ref","width":2}` — ground UV plane at the texture's real aspect, base_color bound. Mutating. |
 | `material_domain_repair_pass` | `` | `{"op":"material_domain_repair_pass"}` — clamps, dangling-slot clears, exact-duplicate dedupe with users remapped; issues before/after. Mutating. |
+| `material_palette_report` | `threshold, limit` | `{"op":"material_palette_report"}` — albedo palette, nearest colour pairs, duplicates-by-colour and near-duplicates named. Read-only. |
+| `material_slot_report` | `` | `{"op":"material_slot_report"}` — per-material slot/texture usage, per-slot users, dangling slots and shared textures named. Read-only. |
+| `texture_mipmap_report` | `texture` | `{"op":"texture_mipmap_report","texture":"T_Grad"}` — box-filter mip chain levels/sizes, mean colour per level, energy drift vs level 0. Read-only. |
+| `texture_contrast_report` | `texture` | `{"op":"texture_contrast_report","texture":"T_Grad"}` — luminance percentiles, RMS/Michelson contrast, dynamic-range stops, clipping, entropy. Read-only. |
+| `render_cost_report` | `samples` | `{"op":"render_cost_report","samples":16}` — stated-model cost estimate from geometry/materials/textures/lights/transmission counts, drivers named. Read-only. |
+| `texture_blur_solve` | `texture, into, radius, mode, replace` | `{"op":"texture_blur_solve","texture":"T_Check","radius":2}` — box blur at declared radius into a new named texture, contrast/seam before/after. Mutating. |
+| `texture_levels_solve` | `texture, into, gamma, black, white, replace` | `{"op":"texture_levels_solve","texture":"T_Grad","gamma":2}` — declared gamma/black/white point into a new named texture, histogram stats before/after. Mutating. |
+| `material_blend_synthesize` | `a, b, t, name, replace` | `{"op":"material_blend_synthesize","a":"Material","b":"Blue","t":0.25}` — blend two materials at declared t into a new material, parameters measured/reported. Mutating. |
 
 **Video sequencer + grease pencil domains (v7 slice 14, agent-native)**
 

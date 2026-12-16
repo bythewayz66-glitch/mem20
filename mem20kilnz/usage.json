@@ -7603,6 +7603,334 @@
      ]
     }
    ]
+  },
+  {
+   "goal": "tracking/masking + materials/rendering round 2: track velocity/gaps/drift/pairs, mask overlap IoU and signed point distance, stabilization solve, mask simplify, palette/slot judgement, mip chain, contrast, render cost, texture blur/levels, material blend",
+   "id": "v8-slice10-trackmat2",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "cx": 0.5,
+      "cy": 0.5,
+      "height": 0.4,
+      "name": "hero",
+      "op": "mask_declare",
+      "shape": "square",
+      "width": 0.4
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "cx": 0.6,
+      "cy": 0.5,
+      "height": 0.4,
+      "name": "other",
+      "op": "mask_declare",
+      "shape": "square",
+      "width": 0.4
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "grid": 100,
+      "op": "mask_overlap_report"
+     },
+     "expect_data_keys": [
+      "pairs",
+      "max_iou"
+     ],
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mask_point_report",
+      "point": [
+       0.5,
+       0.5
+      ]
+     },
+     "expect_data_keys": [
+      "containing",
+      "masks"
+     ],
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "name": "wiggly",
+      "op": "mask_declare",
+      "points": [
+       [
+        0.2,
+        0.2
+       ],
+       [
+        0.5,
+        0.2
+       ],
+       [
+        0.8,
+        0.2
+       ],
+       [
+        0.8,
+        0.5
+       ],
+       [
+        0.8,
+        0.8
+       ],
+       [
+        0.5,
+        0.8
+       ],
+       [
+        0.2,
+        0.8
+       ],
+       [
+        0.2,
+        0.5
+       ]
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "epsilon": 0.001,
+      "mask": "wiggly",
+      "op": "mask_simplify_solve"
+     },
+     "expect_data_keys": [
+      "points_before",
+      "points_after",
+      "area_deviation"
+     ],
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "track_velocity_report",
+      "track": "shot1"
+     },
+     "expect_error_contains": "no stored track record",
+     "expect_ok": false
+    },
+    {
+     "call": {
+      "op": "track_gap_report",
+      "track": "shot1"
+     },
+     "expect_error_contains": "no stored track record",
+     "expect_ok": false
+    },
+    {
+     "call": {
+      "op": "track_drift_report",
+      "track": "shot1"
+     },
+     "expect_error_contains": "no stored track record",
+     "expect_ok": false
+    },
+    {
+     "call": {
+      "a": "const",
+      "b": "near",
+      "op": "track_pair_report",
+      "track": "shot1"
+     },
+     "expect_error_contains": "no stored track record",
+     "expect_ok": false
+    },
+    {
+     "call": {
+      "op": "stabilization_solve",
+      "track": "shot1"
+     },
+     "expect_error_contains": "no stored track record",
+     "expect_ok": false
+    },
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "name": "Box",
+      "op": "create",
+      "primitive": "cube"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "albedo": [
+       0.8,
+       0.2,
+       0.2
+      ],
+      "op": "set_material",
+      "roughness": 0.9,
+      "target": "Box"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "colors": [
+       [
+        1,
+        1,
+        1
+       ],
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      "kind": "gradient",
+      "name": "T_Grad",
+      "op": "texture_create",
+      "size": 64
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "set_texture",
+      "slot": "base_color",
+      "target": "Box",
+      "texture": "T_Grad"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "name": "Sun",
+      "op": "light_add",
+      "type": "sun"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "albedo": [
+       0,
+       0,
+       1
+      ],
+      "material": "Material",
+      "name": "Blue",
+      "op": "material_variant_synthesize",
+      "roughness": 0.1
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "material_palette_report"
+     },
+     "expect_data_keys": [
+      "palette",
+      "nearest_pairs",
+      "duplicates_by_colour"
+     ],
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "material_slot_report"
+     },
+     "expect_data_keys": [
+      "by_slot",
+      "dangling_slots"
+     ],
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "texture_mipmap_report",
+      "texture": "T_Grad"
+     },
+     "expect_data_keys": [
+      "levels",
+      "overhead_ratio"
+     ],
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "texture_contrast_report",
+      "texture": "T_Grad"
+     },
+     "expect_data_keys": [
+      "rms_contrast",
+      "dynamic_range_stops"
+     ],
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "render_cost_report",
+      "samples": 16
+     },
+     "expect_data_keys": [
+      "drivers",
+      "top_driver",
+      "cost_units_total"
+     ],
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "texture_blur_solve",
+      "radius": 2,
+      "texture": "T_Grad"
+     },
+     "expect_data_keys": [
+      "into",
+      "rms_contrast_after"
+     ],
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "gamma": 2.0,
+      "op": "texture_levels_solve",
+      "texture": "T_Grad"
+     },
+     "expect_data_keys": [
+      "into",
+      "after"
+     ],
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "a": "Material",
+      "b": "Blue",
+      "op": "material_blend_synthesize",
+      "t": 0.25
+     },
+     "expect_data_keys": [
+      "blend",
+      "parameters"
+     ],
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

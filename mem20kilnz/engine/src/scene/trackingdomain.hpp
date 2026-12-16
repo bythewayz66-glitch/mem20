@@ -97,5 +97,26 @@ TrackingDomainResult track_average_synthesize_op(Scene& s, const nlohmann::json&
 TrackingDomainResult mask_declare_op(Scene& s, const nlohmann::json& op);
 TrackingDomainResult mask_transform_op(Scene& s, const nlohmann::json& op);
 TrackingDomainResult tracking_domain_repair_pass_op(Scene& s, const nlohmann::json& op);
+// v8 slice 10 — tracking/masking round 2 (extends v7 slice 12).
+// Velocity/gap/drift/pair judgement over stored records, mask
+// overlap (declared grid sampling) and point membership with
+// signed edge distance; stabilization_solve applies the measured
+// common-mode correction into a new stored record, and
+// mask_simplify_solve Douglas-Peucker simplifies a declared mask
+// with area deviation measured. Candidates struck again in
+// TODO.md: bundles_to_mesh (bundle_cloud_report owns the cloud;
+// a vertex-cloud mesh is a create verb), mask.new /
+// primitive_square_add (mask_declare owns declared masks),
+// stabilize_2d_add/remove (membership toggles; the solve applies
+// to the whole record, stated), mask.delete (selection delete),
+// add_marker (placement gesture; seeds are declared).
+TrackingDomainResult track_velocity_report_op(const Scene& s, const nlohmann::json& op);
+TrackingDomainResult track_gap_report_op(const Scene& s, const nlohmann::json& op);
+TrackingDomainResult track_drift_report_op(const Scene& s, const nlohmann::json& op);
+TrackingDomainResult track_pair_report_op(const Scene& s, const nlohmann::json& op);
+TrackingDomainResult mask_overlap_report_op(const Scene& s, const nlohmann::json& op);
+TrackingDomainResult mask_point_report_op(const Scene& s, const nlohmann::json& op);
+TrackingDomainResult stabilization_solve_op(Scene& s, const nlohmann::json& op);
+TrackingDomainResult mask_simplify_solve_op(Scene& s, const nlohmann::json& op);
 
 }  // namespace kiln

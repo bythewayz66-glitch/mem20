@@ -525,7 +525,7 @@ class KilnzToolsMixin:
                 "retarget_fidelity_report, motion_gate, "
                 "motion_repair_pass, constraint_offset_report, "
                 "ik_reach_report, pose_commit_rest, "
-                "rig_domain_audit, and the rest of the 51-op "
+                "rig_domain_audit, and the rest of the 66-op "
                 "family) in the kiln engine. Motion quality "
                 "measured from sampled world positions: spacing "
                 "evenness, arcs, anticipation/follow-through, "
@@ -1689,6 +1689,21 @@ class KilnzToolsMixin:
         "constraint_transfer",
         "pose_transfer",
         "rig_domain_repair_pass",
+        "clip_census_report",
+        "track_key_audit",
+        "clip_timing_report",
+        "clip_extrapolation_report",
+        "driver_graph_audit",
+        "nla_stack_audit",
+        "clip_coverage_report",
+        "anim_domain_audit",
+        "clip_key_clean",
+        "clip_track_transfer",
+        "clip_merge",
+        "clip_envelope_key",
+        "nla_strip_repair",
+        "driver_repair",
+        "anim_domain_repair_pass",
     )
 
     async def _kilnz_motion(self, args: Dict[str, Any]) -> str:

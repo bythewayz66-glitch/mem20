@@ -303,6 +303,11 @@
    "name": "v7 slice 10 \u2014 node graphs domain (audit-domain)",
    "status": "built_on_branch_kilnz_v7_slice10_nodes",
    "notes": "Sixth audit-domain slice: Blender gap audit node graphs domain (NEW proposed, 57 gaps) filled with 15 native instruments over the procedural op graph and material shader graph, not Blender's tools. Topology/reachability/dead-node/cycle census, socket audits predicting evaluation failures, parameter-binding audit, group-dependency tree with recursion named, measured evaluation cost, declared parameter sweep on copies, shader value-range judgement; dead-node prune, bad-link repair, composed domain audit/repair. Zone/mask/group editor verbs, backdrop sampling, view layers, clipboard/selection candidates struck as rebranding or already covered (TODO.md). 15 own-design ops, 1363->1378, AI-only 1093->1108 (tests/test_v7_nodedomain.py). No scene layout change."
+  },
+  {
+   "name": "v7 slice 11 \u2014 animation depth domain (audit-domain)",
+   "status": "built_on_branch_kilnz_v7_slice11_anim",
+   "notes": "Seventh audit-domain slice: Blender gap audit animation-depth domain (73 gaps, 12 top-200) filled with 15 native instruments over stored clips/drivers/NLA, not Blender's tools. Clip census/track-key/timing audits, extrapolation measured outside key range, driver-graph audit with measured clamp saturation, NLA stack audit, channel coverage; structural key clean, track transfer/clip merge with conflicts named, declared-envelope keying (no audio decoded), strip/driver repair, composed audit/repair. Clipboard/selection/panel CRUD, handle/keying-set/NLA editor verbs, f-modifier CRUD struck as rebranding or already covered (TODO.md). 15 own-design ops, 1378->1393, AI-only 1108->1123 (tests/test_v7_animdomain.py). No scene layout change."
   }
  ],
  "created": "1789604765.3759632"

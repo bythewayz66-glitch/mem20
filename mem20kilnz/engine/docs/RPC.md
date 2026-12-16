@@ -1981,6 +1981,28 @@ node, existing clip without overwrite). No new scene state.
 | `mesh_unshare` | `target` | `{"op":"mesh_unshare"}` — copy shared mesh to single-user; users before/after. Mutating. |
 | `object_domain_repair_pass` | `ground_snap, ground_y` | `{"op":"object_domain_repair_pass"}` — break cycles, clear dangling/invalid refs, rename duplicates, normalize mirrors. Mutating. |
 
+**Animation depth domain (v7 slice 11, agent-native)**
+
+15 own-design ops (1378 → 1393), seventh audit-domain slice: the Blender gap audit's animation-depth domain (73 real gaps, 12 in the top-200) filled with native instruments, not Blender's tools. Kilnz already had clips/drivers/NLA, anim_bake and the v6 motion-quality family; this slice judges the stored animation data itself — clip census and track-key audit (duplicate tracks/keys, unsorted keys, empty tracks, missing nodes, non-finite values), timing census, extrapolation measured by sampling outside the key range (evaluation clamps), driver-graph audit with clamp saturation measured over the timeline, NLA stack audit, channel coverage against the scene; repairs are structural key clean (not deviation reduction — motion_key_reduce owns that), track transfer and clip merge with conflicts named, declared-envelope keying (no audio decoded), NLA strip and driver repair (disable, not delete), composed domain audit/repair. Clipboard/selection/panel CRUD, handle gestures, keying-set and NLA editor verbs, f-modifier stack CRUD struck as rebranding or already covered (TODO.md). No scene layout change.
+
+| op | arguments | example |
+|---|---|---|
+| `clip_census_report` | `clip` | `{"op":"clip_census_report","clip":"Walk"}` — tracks/keys/nodes/channels/interp census plus structural defects (empty/duplicate tracks, duplicate/unsorted keys, missing nodes, non-finite). Read-only. |
+| `track_key_audit` | `clip, node` | `{"op":"track_key_audit","clip":"Walk"}` — per-track keys, duplicate/non-finite counts, constant tracks, max gap and value step. Read-only. |
+| `clip_timing_report` | `clip` | `{"op":"clip_timing_report","clip":"Walk"}` — span, duration at declared fps, keyed-frame coverage, keys/second, longest unkeyed run and hold. Read-only. |
+| `clip_extrapolation_report` | `clip, probe_frames` | `{"op":"clip_extrapolation_report","clip":"Walk"}` — samples before/after the key range and measures deviation from the end poses; clamped hold proven, not assumed. Read-only. |
+| `driver_graph_audit` | `start, end` | `{"op":"driver_graph_audit"}` — missing source/target nodes, dependency cycles, clamp saturation measured over the frame range. Read-only. |
+| `nla_stack_audit` | `frame` | `{"op":"nla_stack_audit"}` — missing clips, weight/repeat range, fades vs strip length, overlaps, influence at a frame. Read-only. |
+| `clip_coverage_report` | `clip` | `{"op":"clip_coverage_report","clip":"Walk"}` — covered nodes/channels, animated-but-missing nodes, unanimated scene nodes, coverage fraction. Read-only. |
+| `anim_domain_audit` | `` | `{"op":"anim_domain_audit"}` — every clip/driver/strip: defects, unreferenced clips named, composed healthy verdict. Read-only. |
+| `clip_key_clean` | `clip` | `{"op":"clip_key_clean","clip":"Walk"}` — sort keys, drop duplicate frames (last wins, as evaluation does), drop empty tracks, merge duplicate node+channel tracks; before/after defects. Mutating. |
+| `clip_track_transfer` | `from, to, node, channel, rename_node, replace` | `{"op":"clip_track_transfer","from":"Walk","to":"Run","node":"Hips"}` — copy a node's tracks between clips; existing tracks skipped and named unless replace. Mutating. |
+| `clip_merge` | `from, to, replace` | `{"op":"clip_merge","from":"Wave","to":"Walk"}` — merge all tracks; conflicts skipped and named unless replace. Mutating. |
+| `clip_envelope_key` | `clip, node, channel, axis, samples, start, step, scale, offset` | `{"op":"clip_envelope_key","clip":"Walk","node":"Box","samples":[0,0.5,1,0.5]}` — declared numeric envelope becomes measured keys on one axis (peak/mean reported); no audio decoded. Mutating. |
+| `nla_strip_repair` | `` | `{"op":"nla_strip_repair"}` — drop strips naming missing clips, clamp weights, fix repeats, scale fades to strip length. Mutating. |
+| `driver_repair` | `` | `{"op":"driver_repair"}` — disable drivers naming missing nodes or closing cycles (named, not deleted), fix inverted clamp ranges. Mutating. |
+| `anim_domain_repair_pass` | `` | `{"op":"anim_domain_repair_pass"}` — key clean every clip, strip repair, driver repair; issues before/after, unreferenced clips named not deleted. Mutating. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot

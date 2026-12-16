@@ -126,7 +126,7 @@ def _render(kiln, path: Path, **kw) -> dict:
 
 
 def test_op_is_advertised(kiln):
-    assert kiln.ping()["ops"] == 1378
+    assert kiln.ping()["ops"] == 1393
     assert "render_pathtrace" in kiln.op_names()
 
 

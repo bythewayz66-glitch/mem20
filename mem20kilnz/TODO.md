@@ -10496,3 +10496,104 @@ instruments over both.
   (kilnz_deform description + DEFORM_OPS extended to 95),
   surface_manifest --write 602/147 unchanged, docs/05 +
   tools.json regenerated.
+
+## v7 slice 11 — animation depth domain (Dec 15, 2026)
+
+Seventh audit-domain slice (Jesse, Dec 15, 2026: slices 5-15 write
+native AI-only tools in the audit domains, one quality op at a
+time, no padding; Jesse approved proceeding in this worktree
+20:07 MST after an execution-risk flag paused the first builder).
+Domain: animation depth (73 real gaps, 12 of the top-200: 4
+strong, 4 possible, rest weak/reject). Kilnz already had
+clips/tracks/keys, drivers, NLA strips, anim_bake and the v6
+motion-quality family (loop seam/repair, timing_retime,
+motion_key_reduce, motion_bake_sampled); this slice judges and
+repairs the stored animation data itself.
+
+- [x] **Candidates inspected and struck:** action/graph/nla
+  copy/paste/delete/new/stash and the channel click/select/
+  toggle/delete family (selection/clipboard/panel CRUD;
+  clip_create/delete/key author by declared name);
+  handle_type (handle-gesture state; bezier tangents are stored
+  slopes, audited as data); euler_filter (fix-up for an Euler
+  representation Kilnz stores directly in degrees — inventing
+  the defect is padding); keying-set add/remove/button (panel
+  membership CRUD); nla action_pushdown/tweakmode enter/exit/
+  meta_add/transition_add/mute_toggle/swap (NLA editor gestures;
+  nla_add already places strips — auditing/repairing the stack
+  was missing and ships); channels_bake/bake_keys/
+  keys_to_samples/samples_to_keys (anim_bake and
+  motion_bake_sampled already bake sampled keys); breakdown
+  (breakdown_pose_synthesize shipped slice 5); easing_type/
+  interpolation_type/extrapolation_type as type setters (interp
+  and ease are declared per key; extrapolation ships as measured
+  clip_extrapolation_report); anim.update_animated_transform_
+  constraints (legacy migration for a format Kilnz never had);
+  fmodifier add/copy/paste/delete (modifier-stack CRUD; no
+  f-curve modifier state exists — drivers are the measured
+  expression layer and ship audited); clear_useless_actions
+  (deleting by an undeclared usefulness judgement; census names
+  empty/unreferenced clips and the agent decides);
+  graph.sound_to_samples as audio decoding (no waveform state;
+  the territory ships as clip_envelope_key over a declared
+  numeric envelope, labelled as such).
+- [x] **15 new own-design ops; 1378 -> 1393, AI-only
+  1108 -> 1123, V1 stays 42.** Read-only: clip_census_report
+  (tracks/keys/nodes/channels/interp census + structural
+  defects), track_key_audit (per-track duplicate/non-finite/
+  constant/max-gap/max-step), clip_timing_report (span,
+  duration at declared fps, keyed-frame coverage, holds),
+  clip_extrapolation_report (samples outside the key range,
+  clamped hold measured), driver_graph_audit (missing nodes,
+  cycles, clamp saturation measured over the timeline),
+  nla_stack_audit (missing clips, weight/repeat range, fades vs
+  length, overlaps, influence at frame), clip_coverage_report
+  (covered/missing/unanimated nodes), anim_domain_audit
+  (composed, unreferenced clips named). Mutating:
+  clip_key_clean (sort, dedupe keeping last as evaluation does,
+  drop empty tracks, merge duplicate node+channel tracks —
+  structural only, deviation reduction stays
+  motion_key_reduce), clip_track_transfer/clip_merge (conflicts
+  skipped and named unless replace), clip_envelope_key
+  (declared envelope keyed on one axis, peak/mean measured,
+  other axes preserved), nla_strip_repair (drop missing-clip
+  strips, clamp weights, fix repeats, scale fades),
+  driver_repair (disable missing/cycle drivers by name, not
+  delete; fix inverted clamps), anim_domain_repair_pass.
+- [x] **Acceptance (tests/test_v7_animdomain.py, 7 tests):**
+  census 1 track/3 keys healthy; timing span 20, duration
+  20/24 s, longest hold 10; extrapolation deviation 0.0 both
+  sides at probe 24 (clamped_hold); coverage 0.5 with Still
+  unanimated; planted missing-node track (node deleted) and
+  missing-clip strip (clip deleted) named by census/track/
+  stack/domain audits, repair pass drops the strip and honestly
+  leaves the missing-node track named for retargeting;
+  envelope [0,0.5,1,0.5] peak 1.0 mean 0.5, 4 keys to frame 7;
+  transfer 1 then duplicate-skip, merge conflicts
+  {Box:location, Arm:location} named, replace merges 2;
+  driver audit healthy, then missing source after node delete,
+  repair disables it by name; refusals by name (unknown clip/
+  node, empty samples, self-merge, probe_frames 0). Opset
+  `1:1393:fnv1a:efba500b9d133890`.
+- [x] **Limits (truthful):** audits are static analysis over
+  stored clips/drivers/strips plus real sampling where
+  behaviour is claimed; extrapolation deviation is max over
+  transform channels of sampled nodes (weights tracks are not
+  transform-sampled); clamp saturation samples the animation
+  stack with live-node fallback, as apply_drivers reads;
+  envelope keying takes a declared numeric envelope — it does
+  not decode audio; key clean merges duplicate tracks with the
+  later track winning per frame, matching sample order;
+  missing-node tracks are named, never auto-deleted. No scene
+  layout change — incremental rebuild on deploy.
+- [x] **Gates (Dec 15, 2026):** build 0 warnings (fresh-worktree
+  full build, no layout change), op sync green at 1393, vision
+  gates green (V1 no-verb 42), doc sync green (1123/1393),
+  P16 PASS 8/8, usage 495 steps 0 failures, full pytest 1805
+  passed + 8 skipped with 3 stale pins (proto opset hash x2,
+  machine-docs drift from TODO edit) fixed honestly and the
+  affected 12 re-run green. Surface: no new MCP tool
+  (kilnz_motion description + MOTION_OPS extended to 66),
+  surface_manifest --write 602/147 unchanged, --check-docs OK,
+  docs/05 + tools.json regenerated (needed .venv symlink to
+  mem20-venv for the live tools/list probe, removed after).

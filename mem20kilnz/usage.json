@@ -4683,6 +4683,237 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "animation_depth_domain",
+   "goal": "audit stored animation data: clip census, track keys, timing, extrapolation, driver graph, NLA stack, coverage; repair structure, transfer/merge tracks, key a declared envelope",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Box",
+      "size": [
+       0.2,
+       0.2,
+       0.2
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Arm",
+      "size": [
+       0.2,
+       0.2,
+       0.2
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "clip_create",
+      "name": "Walk",
+      "fps": 24
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "key",
+      "target": "Box",
+      "frame": 1,
+      "translation": [
+       0,
+       0,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "key",
+      "target": "Box",
+      "frame": 11,
+      "translation": [
+       1,
+       0,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "key",
+      "target": "Box",
+      "frame": 21,
+      "translation": [
+       1,
+       0,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "clip_census_report",
+      "clip": "Walk"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "track_key_audit",
+      "clip": "Walk"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "clip_timing_report",
+      "clip": "Walk"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "clip_extrapolation_report",
+      "clip": "Walk",
+      "probe_frames": 24
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "clip_coverage_report",
+      "clip": "Walk"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "clip_create",
+      "name": "Run",
+      "fps": 24
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "clip_track_transfer",
+      "from": "Walk",
+      "to": "Run",
+      "node": "Box"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "clip_envelope_key",
+      "clip": "Run",
+      "node": "Arm",
+      "channel": "location",
+      "axis": 1,
+      "samples": [
+       0,
+       0.5,
+       1,
+       0.5
+      ],
+      "start": 1,
+      "step": 2
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "clip_merge",
+      "from": "Walk",
+      "to": "Run"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "driver_add",
+      "name": "gear",
+      "source": "Box",
+      "source_channel": "rotation",
+      "source_axis": "x",
+      "target": "Arm",
+      "target_channel": "rotation",
+      "target_axis": "x",
+      "scale": -0.5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "driver_graph_audit"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "nla_add",
+      "name": "run_strip",
+      "clip": "Run",
+      "start": 5,
+      "weight": 0.5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "nla_stack_audit"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "anim_domain_audit"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "clip_key_clean",
+      "clip": "Walk"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "nla_strip_repair"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "driver_repair"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "anim_domain_repair_pass"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

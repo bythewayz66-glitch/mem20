@@ -40,6 +40,7 @@
 #include "../scene/curvedomain.hpp"
 #include "../scene/objectdomain.hpp"
 #include "../scene/nodedomain.hpp"
+#include "../scene/animdomain.hpp"
 #include "../scene/world.hpp"
 #include "../scene/audio.hpp"
 #include "../scene/destruction.hpp"
@@ -414,6 +415,14 @@ OpResult from_objectdomain(const ObjectDomainResult& r) {
 }
 
 OpResult from_nodedomain(const NodeDomainResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_animdomain(const AnimDomainResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -3829,6 +3838,59 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "shader_link_repair") r = shader_link_repair_op(s, op);
         else if (kind == "graph_domain_repair_pass") r = graph_domain_repair_pass_op(s, op);
         return from_nodedomain(r);
+    }
+    // v7 slice 11 — animation depth domain.
+    if (        kind == "clip_census_report" ||
+        kind == "track_key_audit" ||
+        kind == "clip_timing_report" ||
+        kind == "clip_extrapolation_report" ||
+        kind == "driver_graph_audit" ||
+        kind == "nla_stack_audit" ||
+        kind == "clip_coverage_report" ||
+        kind == "anim_domain_audit") {
+        mutates = false;
+    } else if (        kind == "clip_key_clean" ||
+        kind == "clip_track_transfer" ||
+        kind == "clip_merge" ||
+        kind == "clip_envelope_key" ||
+        kind == "nla_strip_repair" ||
+        kind == "driver_repair" ||
+        kind == "anim_domain_repair_pass") {
+        mutates = true;
+    }
+    // v7 slice 11 — animation depth domain.
+    if (        kind == "clip_census_report" ||
+        kind == "track_key_audit" ||
+        kind == "clip_timing_report" ||
+        kind == "clip_extrapolation_report" ||
+        kind == "driver_graph_audit" ||
+        kind == "nla_stack_audit" ||
+        kind == "clip_coverage_report" ||
+        kind == "anim_domain_audit" ||
+        kind == "clip_key_clean" ||
+        kind == "clip_track_transfer" ||
+        kind == "clip_merge" ||
+        kind == "clip_envelope_key" ||
+        kind == "nla_strip_repair" ||
+        kind == "driver_repair" ||
+        kind == "anim_domain_repair_pass") {
+        AnimDomainResult r;
+        if (kind == "clip_census_report") r = clip_census_report_op(s, op);
+        else if (kind == "track_key_audit") r = track_key_audit_op(s, op);
+        else if (kind == "clip_timing_report") r = clip_timing_report_op(s, op);
+        else if (kind == "clip_extrapolation_report") r = clip_extrapolation_report_op(s, op);
+        else if (kind == "driver_graph_audit") r = driver_graph_audit_op(s, op);
+        else if (kind == "nla_stack_audit") r = nla_stack_audit_op(s, op);
+        else if (kind == "clip_coverage_report") r = clip_coverage_report_op(s, op);
+        else if (kind == "anim_domain_audit") r = anim_domain_audit_op(s, op);
+        else if (kind == "clip_key_clean") r = clip_key_clean_op(s, op);
+        else if (kind == "clip_track_transfer") r = clip_track_transfer_op(s, op);
+        else if (kind == "clip_merge") r = clip_merge_op(s, op);
+        else if (kind == "clip_envelope_key") r = clip_envelope_key_op(s, op);
+        else if (kind == "nla_strip_repair") r = nla_strip_repair_op(s, op);
+        else if (kind == "driver_repair") r = driver_repair_op(s, op);
+        else if (kind == "anim_domain_repair_pass") r = anim_domain_repair_pass_op(s, op);
+        return from_animdomain(r);
     }
     // v6 slice 1 — animation depth.
     if (        kind == "motion_quality_report" ||

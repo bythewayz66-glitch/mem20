@@ -1123,6 +1123,21 @@ inline const std::vector<std::string>& op_names() {
         "shader_dead_node_prune",
         "shader_link_repair",
         "graph_domain_repair_pass",
+        "clip_census_report",
+        "track_key_audit",
+        "clip_timing_report",
+        "clip_extrapolation_report",
+        "driver_graph_audit",
+        "nla_stack_audit",
+        "clip_coverage_report",
+        "anim_domain_audit",
+        "clip_key_clean",
+        "clip_track_transfer",
+        "clip_merge",
+        "clip_envelope_key",
+        "nla_strip_repair",
+        "driver_repair",
+        "anim_domain_repair_pass",
     };
     return kOps;
 }

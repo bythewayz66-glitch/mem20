@@ -32,7 +32,7 @@ def _body(kiln, name, size, material, seed=7):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1378
+    assert kiln.ping()["ops"] == 1393
     assert "shard_report" in kiln.op_names()
 
 

@@ -2003,6 +2003,28 @@ node, existing clip without overwrite). No new scene state.
 | `driver_repair` | `` | `{"op":"driver_repair"}` — disable drivers naming missing nodes or closing cycles (named, not deleted), fix inverted clamp ranges. Mutating. |
 | `anim_domain_repair_pass` | `` | `{"op":"anim_domain_repair_pass"}` — key clean every clip, strip repair, driver repair; issues before/after, unreferenced clips named not deleted. Mutating. |
 
+**Motion tracking & masking domain (v7 slice 12, agent-native)**
+
+15 own-design ops (1393 → 1408), eighth audit-domain slice: the Blender gap audit's motion tracking & masking domain (26 real gaps, 11 in the top-200) filled with native instruments, not Blender's tools. Kilnz already had track_points (NCC template tracking), track_camera (LM PnP solve, bake to clip) and track_validate (drift/pose error on synthetic footage); this slice judges the stored track records those ops produce and adds declared polygon masks — record census, per-track quality (lost fraction, score, jitter as RMS second difference, weak tracks named against declared thresholds), per-frame coverage against a declared minimum usable-point count, outlier steps named by speed deviation from the track median, 2D stabilization measured as per-frame median common-mode translation with residual jitter (translation model, stated), bundle-cloud statistics over declared reconstructed points with unmatched names, mask coverage (area/perimeter/centroid/self-intersections in normalized frame coordinates; feather declared, not rendered); repairs are track_clean (drop low-score points and short/weak tracks), track_gap_fill (linear interpolation, filled points marked, score 0), track_smooth (moving average, jitter before/after, max deviation), track_average_synthesize (average named tracks into a new record, RMS deviation measured), mask_declare (declared polygon or square; self-intersection and out-of-frame refused), mask_transform (translate/scale about centroid; leaving the frame refused), composed tracking_domain_audit/repair_pass. Tracking-object CRUD, stabilize membership toggles, marker placement gestures, clipboard and editor verbs struck as rebranding, recorded in TODO.md. SeqState gains a masks JSON member (malformed masks dropped on load) — layout change, clean rebuild on deploy.
+
+| op | arguments | example |
+|---|---|---|
+| `track_record_list` | `` | `{"op":"track_record_list"}` — stored track records and masks census. Read-only. |
+| `track_quality_report` | `track, min_score, max_lost_fraction, max_jitter_px` | `{"op":"track_quality_report","track":"shot1"}` — per-track usable/lost/score/path/jitter, weak tracks named with reasons. Read-only. |
+| `track_coverage_report` | `track, min_points` | `{"op":"track_coverage_report","track":"shot1"}` — usable points per frame, frames below the declared minimum named. Read-only. |
+| `track_outlier_report` | `track, factor, floor_px` | `{"op":"track_outlier_report","track":"shot1"}` — steps faster than max(floor, factor×median speed), named by track/frame. Read-only. |
+| `stabilization_report` | `track` | `{"op":"stabilization_report","track":"shot1"}` — per-frame median common-mode translation, total shake, jitter before/after removing it. Read-only. |
+| `bundle_cloud_report` | `points3d, track` | `{"op":"bundle_cloud_report","points3d":{"corner":[0,0,0]}}` — centroid/bounds/RMS radius of declared reconstructed points, unmatched names. Read-only. |
+| `mask_coverage_report` | `mask` | `{"op":"mask_coverage_report"}` — mask area/perimeter/centroid/bounds/self-intersections. Read-only. |
+| `tracking_domain_audit` | `` | `{"op":"tracking_domain_audit"}` — every record/mask: weak tracks, outliers, coverage, composed healthy verdict. Read-only. |
+| `track_clean` | `track, min_score, max_lost_fraction, min_points` | `{"op":"track_clean","track":"shot1"}` — drop low-score points and short/weak tracks; removed named. Mutating. |
+| `track_gap_fill` | `track, max_gap` | `{"op":"track_gap_fill","track":"shot1"}` — linearly interpolate lost/missing frames up to max_gap; filled points marked. Mutating. |
+| `track_smooth` | `track, window` | `{"op":"track_smooth","track":"shot1","window":3}` — moving-average smoothing; jitter before/after, max deviation. Mutating. |
+| `track_average_synthesize` | `track, names, into, as` | `{"op":"track_average_synthesize","track":"shot1","names":["a","b"],"into":"avg"}` — average named tracks into a new record; RMS deviation measured. Mutating. |
+| `mask_declare` | `name, points, shape, cx, cy, width, height, feather, replace` | `{"op":"mask_declare","name":"hero","shape":"square","width":0.4,"height":0.2}` — declared polygon/square mask, area measured; self-intersection refused. Mutating. |
+| `mask_transform` | `mask, dx, dy, scale` | `{"op":"mask_transform","mask":"hero","scale":0.5}` — translate/scale about centroid; leaving the frame refused. Mutating. |
+| `tracking_domain_repair_pass` | `` | `{"op":"tracking_domain_repair_pass"}` — clean + gap-fill every record; issues before/after. Mutating. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot

@@ -308,6 +308,11 @@
    "name": "v7 slice 11 \u2014 animation depth domain (audit-domain)",
    "status": "built_on_branch_kilnz_v7_slice11_anim",
    "notes": "Seventh audit-domain slice: Blender gap audit animation-depth domain (73 gaps, 12 top-200) filled with 15 native instruments over stored clips/drivers/NLA, not Blender's tools. Clip census/track-key/timing audits, extrapolation measured outside key range, driver-graph audit with measured clamp saturation, NLA stack audit, channel coverage; structural key clean, track transfer/clip merge with conflicts named, declared-envelope keying (no audio decoded), strip/driver repair, composed audit/repair. Clipboard/selection/panel CRUD, handle/keying-set/NLA editor verbs, f-modifier CRUD struck as rebranding or already covered (TODO.md). 15 own-design ops, 1378->1393, AI-only 1108->1123 (tests/test_v7_animdomain.py). No scene layout change."
+  },
+  {
+   "name": "v7 slice 12 \u2014 motion tracking & masking domain (audit-domain)",
+   "status": "built_on_branch_kilnz_v7_slice12_tracking",
+   "notes": "Eighth audit-domain slice: Blender gap audit motion tracking & masking domain (26 gaps, 11 top-200) filled with 15 native instruments over stored track records and declared polygon masks, not Blender's tools. Record census, track quality/coverage/outlier judgement, stabilization common-mode measurement, bundle-cloud statistics, mask coverage; clean/gap-fill/smooth/average repairs, mask declare/transform with refusals, composed audit/repair. Tracking-object CRUD, stabilize toggles, marker gestures, clipboard/editor verbs struck as rebranding or already covered (TODO.md). 15 own-design ops, 1393->1408, AI-only 1123->1138 (tests/test_v7_trackingdomain.py). SeqState masks member \u2014 layout change, clean rebuild."
   }
  ],
  "created": "1789604765.3759632"

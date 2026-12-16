@@ -1,5 +1,11 @@
 # Kilnz changelog
 
+## Unreleased — v7 slice 12 motion tracking & masking domain (Dec 15, 2026)
+
+Eighth audit-domain slice. Motion tracking & masking (26 real gaps, 11 in the top-200): 15 own-design instruments over the stored track records track_points produces, plus declared polygon masks — track_record_list, track_quality_report (lost fraction, score, jitter, weak named), track_coverage_report (frames below declared minimum usable points), track_outlier_report (speed vs track median), stabilization_report (median common-mode translation, jitter before/after; translation model stated), bundle_cloud_report (declared reconstructed points, unmatched named), mask_coverage_report (area/self-intersections; feather declared, not rendered), track_clean, track_gap_fill (filled marked), track_smooth, track_average_synthesize, mask_declare (self-intersection refused), mask_transform, tracking_domain_audit/repair_pass. Tracking-object CRUD, stabilize toggles, marker gestures, clipboard/editor verbs struck as rebranding, recorded in TODO.md.
+15 own-design ops, 1393 -> 1408, AI-only 1123 -> 1138.
+SeqState gains a masks JSON member — layout change, clean rebuild on deploy.
+
 ## Unreleased — v7 slice 11 animation depth domain (Dec 15, 2026)
 
 Seventh audit-domain slice. Animation depth (73 real gaps, 12 in the top-200): 15 own-design instruments over the stored animation data — clip_census_report/track_key_audit (duplicate tracks/keys, unsorted keys, empty tracks, missing nodes, non-finite values), clip_timing_report (span, duration at declared fps, keyed-frame coverage, holds), clip_extrapolation_report (clamped-hold behaviour measured by sampling outside the key range), driver_graph_audit (cycles, missing nodes, clamp saturation measured over the timeline), nla_stack_audit (missing clips, fades vs length, overlaps, influence), clip_coverage_report, clip_key_clean (structural sort/dedupe/merge; deviation reduction stays motion_key_reduce), clip_track_transfer/clip_merge (conflicts named), clip_envelope_key (declared numeric envelope keyed, peak/mean measured; no audio decoded), nla_strip_repair, driver_repair (disable, not delete), anim_domain_audit/repair_pass. Clipboard/selection/panel CRUD, handle gestures, keying-set and NLA editor verbs, f-modifier stack CRUD struck as rebranding or already covered, recorded in TODO.md.

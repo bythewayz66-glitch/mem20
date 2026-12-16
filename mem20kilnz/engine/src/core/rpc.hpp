@@ -1138,6 +1138,21 @@ inline const std::vector<std::string>& op_names() {
         "nla_strip_repair",
         "driver_repair",
         "anim_domain_repair_pass",
+        "track_record_list",
+        "track_quality_report",
+        "track_coverage_report",
+        "track_outlier_report",
+        "stabilization_report",
+        "bundle_cloud_report",
+        "mask_coverage_report",
+        "tracking_domain_audit",
+        "track_clean",
+        "track_gap_fill",
+        "track_smooth",
+        "track_average_synthesize",
+        "mask_declare",
+        "mask_transform",
+        "tracking_domain_repair_pass",
     };
     return kOps;
 }

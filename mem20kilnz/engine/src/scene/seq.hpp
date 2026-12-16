@@ -86,6 +86,9 @@ struct SeqState {
     nlohmann::json config = {{"fps", 24}, {"width", 320}, {"height", 180}};
     nlohmann::json strips = nlohmann::json::array();
     nlohmann::json tracks = nlohmann::json::object();
+    /// Declared polygon masks (v7 slice 12): {name: {"points":
+    /// [[x, y], ...] normalized, "feather"}}.
+    nlohmann::json masks = nlohmann::json::object();
 };
 
 nlohmann::json seq_state_to_json(const SeqState& s);

@@ -75,6 +75,7 @@ SRCS = \
   src/scene/objectdomain.cpp \
   src/scene/nodedomain.cpp \
   src/scene/animdomain.cpp \
+  src/scene/trackingdomain.cpp \
   src/scene/world.cpp \
   src/scene/audio.cpp \
   src/scene/destruction.cpp \

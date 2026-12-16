@@ -12,7 +12,7 @@ the key range, driver-graph and NLA-stack audits, channel coverage,
 structural key clean, track transfer/clip merge with conflicts
 named, declared-envelope keying, strip/driver repair, composed
 domain audit/repair.
-15 new own-design ops: 1378 -> 1393, AI-only 1108 -> 1123.
+15 new own-design ops: 1378 -> 1408, AI-only 1108 -> 1123.
 
 Acceptance: planted missing-node track and missing-clip strip are
 named; extrapolation deviation is measured 0 (clamped hold);
@@ -52,8 +52,8 @@ def _clip(kiln, name="Walk", target="Box"):
                  "translation": loc})
 
 
-def test_op_surface_is_1393(kiln):
-    assert kiln.ping()["ops"] == 1393
+def test_op_surface_is_1408(kiln):
+    assert kiln.ping()["ops"] == 1408
     names = kiln.op_names()
     for name in OPS:
         assert name in names

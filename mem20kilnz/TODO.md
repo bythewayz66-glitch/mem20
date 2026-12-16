@@ -10597,3 +10597,80 @@ repairs the stored animation data itself.
   surface_manifest --write 602/147 unchanged, --check-docs OK,
   docs/05 + tools.json regenerated (needed .venv symlink to
   mem20-venv for the live tools/list probe, removed after).
+
+## v7 slice 12 — motion tracking & masking domain (Dec 15, 2026)
+
+Eighth audit-domain slice (Jesse: slices 5-15 native AI-only tools
+in audit domains, one quality op at a time, no padding). Audit
+domain: motion tracking & masking, 26 real gaps, 11 in the
+top-200 (3 strong, 7 possible, 1 weak). Kilnz already had
+track_points (NCC template tracking, subpixel peak, lost flags,
+stored records), track_camera (LM PnP, bake to clip) and
+track_validate (drift/pose error on synthetic footage) — not
+rebuilt. What was missing: judgement over the stored records and
+any mask state.
+
+- [x] **15 new own-design ops; 1393 -> 1408, AI-only
+  1123 -> 1138, V1 stays 42.** Read-only: track_record_list,
+  track_quality_report (usable/lost/score/path/jitter, weak named
+  with reasons vs declared thresholds), track_coverage_report
+  (usable per frame, frames below declared minimum named),
+  track_outlier_report (speed vs max(floor, factor x median)),
+  stabilization_report (per-frame median common-mode translation,
+  total shake, jitter before/after), bundle_cloud_report
+  (centroid/bounds/RMS radius, unmatched named),
+  mask_coverage_report (area/perimeter/centroid/self-
+  intersections), tracking_domain_audit. Mutating: track_clean
+  (drop low-score points, short/weak tracks, removed named),
+  track_gap_fill (linear, filled marked score 0), track_smooth
+  (moving average, jitter before/after, max deviation),
+  track_average_synthesize (new record, RMS deviation),
+  mask_declare (polygon/square, self-intersection/out-of-frame
+  refused), mask_transform (leaving frame refused),
+  tracking_domain_repair_pass. Opset
+  `1:1408:fnv1a:bf2ba8ffec64320c`.
+- [x] **Struck candidates:** tracking_object_new/remove (object
+  CRUD on a selection; records are named data, censused),
+  stabilize_2d_add/remove (membership toggles; stabilization
+  ships measured), mask.delete/delete_marker (selection delete;
+  clean removes by declared thresholds), add_marker/
+  add_marker_at_click (placement gestures; seeds declared in
+  track_points), dopesheet_select_channel/mode_set/
+  handle_type_set/cyclic_toggle/set_viewport_background (editor
+  state), copy/paste tracks/splines (clipboard), clear_solution
+  (delete-by-verb), set_plane (viewport gesture; bundle cloud
+  ships measured), open/reload (file dialog). Survived as
+  territory: bundles_to_mesh -> bundle_cloud_report, mask.new +
+  primitive_square_add -> mask_declare, clean_tracks ->
+  track_clean, average_tracks -> track_average_synthesize.
+- [x] **Acceptance (tests/test_v7_trackingdomain.py, 6 tests):**
+  planted weak track (low score, 2 lost, 40px jump) named weak
+  with reasons, coverage frames {6,7} below minimum, outlier at
+  (weak, frame 10); stabilization jitter drops after common-mode
+  removal on cleaned record; bundle centroid exact, unmatched
+  ghost named; gap fill fills exactly 2 marked points; clean
+  removes weak, tracks 3 -> 2; smoothing jitter down, deviation
+  > 0; average of a/b RMS deviation ~50px, 12 frames; square
+  mask area 0.08 exact, bowtie refused, scale 0.5 area /4,
+  leaving frame refused; domain audit weak_tracks=1, repair
+  issues decrease; refusals by name.
+- [x] **Limits, truthful:** jitter is RMS second difference of
+  usable points; stabilization is a translation model (median
+  delta), rotation/scale not modelled; gap fill/smoothing are
+  linear/moving-average with deviation measured; masks are
+  polygons in normalized coordinates, feather declared not
+  rendered; bundle points are declared, not reconstructed here
+  (track_camera owns solving). SeqState gains a masks JSON
+  member, malformed masks dropped on load — layout change,
+  clean rebuild on deploy.
+- [x] **Gates (Dec 15, 2026):** build 0 warnings (fresh-worktree
+  full build, layout change), op sync green at 1408, vision
+  gates green (V1 no-verb 42), doc sync green (1138/1408),
+  P16 PASS 8/8, usage 511 steps 0 failures, full pytest 1814
+  passed + 8 skipped (first run stopped at machine-docs drift
+  from TODO edit after regen; regenerated, affected 9 re-run
+  green, then full suite green). Surface: no new MCP tool
+  (kilnz_motion description + MOTION_OPS extended to 81),
+  surface_manifest --write 602/147 unchanged, --check-docs OK,
+  docs/05 + tools.json regenerated (needed .venv symlink to
+  mem20-venv for the live tools/list probe, removed after).

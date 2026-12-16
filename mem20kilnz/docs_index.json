@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "dda5730c016a3a320b4670c9d42ff5269cf0f4bad2c1e97701b1c04355865e1e",
-   "lines": 553,
+   "sha256": "327aca6ce0c332da06af659ced10eeb127a13fe11c06bde182bbb3f8523b51cb",
+   "lines": 559,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v7 slice 12 motion tracking & masking domain (Dec 15, 2026)"
     },
     {
      "level": 2,
@@ -525,7 +529,7 @@
   },
   {
    "path": "README.md",
-   "sha256": "958e05b4897db32e2609f9f7658bf47613b9fe702212d864252254186130d39c",
+   "sha256": "ed75f77b0b24281708d3b0fffeaf683712356802a65756c0717c26230e2f9842",
    "lines": 1351,
    "sections": [
     {
@@ -830,8 +834,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "7a797f9858018899f4af90ee1085a8510cf2d2f09529195b8b9f0aede91beb8a",
-   "lines": 795,
+   "sha256": "a8833b01ed732f08bd78ce1e51e5166296d0f77aec20c11b661f474ac6755e42",
+   "lines": 797,
    "sections": [
     {
      "level": 1,
@@ -889,8 +893,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "546c38be2417cd569ba1e4f545726b2fb031b760258fb86171b3b12eabe7dca9",
-   "lines": 10600,
+   "sha256": "9149cbdfd8759e8d28df33e7ce2275d92cf53334230bff0faebf46c1982c3441",
+   "lines": 10677,
    "sections": [
     {
      "level": 1,
@@ -1459,6 +1463,10 @@
     {
      "level": 2,
      "title": "v7 slice 11 \u2014 animation depth domain (Dec 15, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v7 slice 12 \u2014 motion tracking & masking domain (Dec 15, 2026)"
     }
    ]
   },
@@ -1644,8 +1652,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "d9c509094f944e59722c37d2ad14c80ebf475b8928ee7bbb44494b92f14bf8d4",
-   "lines": 2230,
+   "sha256": "578f4606ffa7bca79052d8dbeea8d9a802fdeac25fa6d561f837ac318287c0a5",
+   "lines": 2252,
    "sections": [
     {
      "level": 1,

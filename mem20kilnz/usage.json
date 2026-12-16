@@ -4914,6 +4914,142 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "tracking_masking_domain",
+   "goal": "judge stored track records (quality, coverage, outliers, stabilization, bundle cloud) and declared polygon masks; repair records and masks with measured before/after",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "track_record_list"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mask_declare",
+      "name": "hero",
+      "shape": "square",
+      "cx": 0.5,
+      "cy": 0.5,
+      "width": 0.4,
+      "height": 0.2,
+      "feather": 0.05
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mask_coverage_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mask_transform",
+      "mask": "hero",
+      "scale": 0.5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "bundle_cloud_report",
+      "points3d": {
+       "a": [
+        0,
+        0,
+        0
+       ],
+       "b": [
+        2,
+        0,
+        0
+       ]
+      }
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "tracking_domain_audit"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "tracking_domain_repair_pass"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "track_quality_report",
+      "track": "shot1"
+     },
+     "expect_ok": false
+    },
+    {
+     "call": {
+      "op": "track_coverage_report",
+      "track": "shot1"
+     },
+     "expect_ok": false
+    },
+    {
+     "call": {
+      "op": "track_outlier_report",
+      "track": "shot1"
+     },
+     "expect_ok": false
+    },
+    {
+     "call": {
+      "op": "stabilization_report",
+      "track": "shot1"
+     },
+     "expect_ok": false
+    },
+    {
+     "call": {
+      "op": "track_clean",
+      "track": "shot1"
+     },
+     "expect_ok": false
+    },
+    {
+     "call": {
+      "op": "track_gap_fill",
+      "track": "shot1"
+     },
+     "expect_ok": false
+    },
+    {
+     "call": {
+      "op": "track_smooth",
+      "track": "shot1"
+     },
+     "expect_ok": false
+    },
+    {
+     "call": {
+      "op": "track_average_synthesize",
+      "track": "shot1",
+      "names": [
+       "a",
+       "b"
+      ],
+      "into": "avg"
+     },
+     "expect_ok": false
+    }
+   ]
   }
  ]
 }

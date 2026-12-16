@@ -41,6 +41,7 @@
 #include "../scene/objectdomain.hpp"
 #include "../scene/nodedomain.hpp"
 #include "../scene/animdomain.hpp"
+#include "../scene/trackingdomain.hpp"
 #include "../scene/world.hpp"
 #include "../scene/audio.hpp"
 #include "../scene/destruction.hpp"
@@ -423,6 +424,14 @@ OpResult from_nodedomain(const NodeDomainResult& r) {
 }
 
 OpResult from_animdomain(const AnimDomainResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_trackingdomain(const TrackingDomainResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -3891,6 +3900,59 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "driver_repair") r = driver_repair_op(s, op);
         else if (kind == "anim_domain_repair_pass") r = anim_domain_repair_pass_op(s, op);
         return from_animdomain(r);
+    }
+    // v7 slice 12 — motion tracking & masking domain.
+    if (        kind == "track_record_list" ||
+        kind == "track_quality_report" ||
+        kind == "track_coverage_report" ||
+        kind == "track_outlier_report" ||
+        kind == "stabilization_report" ||
+        kind == "bundle_cloud_report" ||
+        kind == "mask_coverage_report" ||
+        kind == "tracking_domain_audit") {
+        mutates = false;
+    } else if (        kind == "track_clean" ||
+        kind == "track_gap_fill" ||
+        kind == "track_smooth" ||
+        kind == "track_average_synthesize" ||
+        kind == "mask_declare" ||
+        kind == "mask_transform" ||
+        kind == "tracking_domain_repair_pass") {
+        mutates = true;
+    }
+    // v7 slice 12 — motion tracking & masking domain.
+    if (        kind == "track_record_list" ||
+        kind == "track_quality_report" ||
+        kind == "track_coverage_report" ||
+        kind == "track_outlier_report" ||
+        kind == "stabilization_report" ||
+        kind == "bundle_cloud_report" ||
+        kind == "mask_coverage_report" ||
+        kind == "tracking_domain_audit" ||
+        kind == "track_clean" ||
+        kind == "track_gap_fill" ||
+        kind == "track_smooth" ||
+        kind == "track_average_synthesize" ||
+        kind == "mask_declare" ||
+        kind == "mask_transform" ||
+        kind == "tracking_domain_repair_pass") {
+        TrackingDomainResult r;
+        if (kind == "track_record_list") r = track_record_list_op(s, op);
+        else if (kind == "track_quality_report") r = track_quality_report_op(s, op);
+        else if (kind == "track_coverage_report") r = track_coverage_report_op(s, op);
+        else if (kind == "track_outlier_report") r = track_outlier_report_op(s, op);
+        else if (kind == "stabilization_report") r = stabilization_report_op(s, op);
+        else if (kind == "bundle_cloud_report") r = bundle_cloud_report_op(s, op);
+        else if (kind == "mask_coverage_report") r = mask_coverage_report_op(s, op);
+        else if (kind == "tracking_domain_audit") r = tracking_domain_audit_op(s, op);
+        else if (kind == "track_clean") r = track_clean_op(s, op);
+        else if (kind == "track_gap_fill") r = track_gap_fill_op(s, op);
+        else if (kind == "track_smooth") r = track_smooth_op(s, op);
+        else if (kind == "track_average_synthesize") r = track_average_synthesize_op(s, op);
+        else if (kind == "mask_declare") r = mask_declare_op(s, op);
+        else if (kind == "mask_transform") r = mask_transform_op(s, op);
+        else if (kind == "tracking_domain_repair_pass") r = tracking_domain_repair_pass_op(s, op);
+        return from_trackingdomain(r);
     }
     // v6 slice 1 — animation depth.
     if (        kind == "motion_quality_report" ||

@@ -327,7 +327,8 @@ SeqConfig parse_config(const SeqState& state) {
 }  // namespace
 
 json seq_state_to_json(const SeqState& s) {
-    return {{"config", s.config}, {"strips", s.strips}, {"tracks", s.tracks}};
+    return {{"config", s.config}, {"strips", s.strips}, {"tracks", s.tracks},
+            {"masks", s.masks}};
 }
 
 void seq_state_from_json(const json& j, SeqState& s) {
@@ -347,6 +348,22 @@ void seq_state_from_json(const json& j, SeqState& s) {
     }
     if (j.contains("tracks") && j["tracks"].is_object())
         s.tracks = j["tracks"];
+    if (j.contains("masks") && j["masks"].is_object()) {
+        // Malformed masks are dropped on load, never repaired.
+        s.masks = json::object();
+        for (auto it = j["masks"].begin(); it != j["masks"].end(); ++it) {
+            const json& jm = it.value();
+            if (!jm.is_object() || !jm.contains("points") ||
+                !jm["points"].is_array() || jm["points"].size() < 3)
+                continue;
+            bool valid = true;
+            for (const json& jp : jm["points"])
+                if (!jp.is_array() || jp.size() != 2 ||
+                    !jp[0].is_number() || !jp[1].is_number())
+                    valid = false;
+            if (valid) s.masks[it.key()] = jm;
+        }
+    }
 }
 
 namespace {

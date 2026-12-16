@@ -358,6 +358,11 @@
    "name": "v8 slice 6 \u2014 objects & transforms round 2 (audit domain)",
    "status": "built_on_branch_kilnz_v8_slice6_objects2",
    "notes": "v8 audit-domain run slice 6: re-audit objects domain (15 strong+possible left) inspected against v7 slice 9 surface; collection exporter/importer CRUD, ocean_bake, hair adds, paths_update, shaderfx, subdivision_set, holdout, forcefield toggle struck as CRUD/toggles/other domains' state (TODO.md). 15 native instruments: type census, transform inheritance (inherited mirror/shear source named), dependency (dangling/orphan refs), pivot orientation (PCA), proximity, alignment (eigen collinear/coplanar), export manifest, light-probe coverage (stated falloff), instance realize, scale bake, transform reset (dry-run), grid snap, copy-transform, round-2 audit/repair. 15 own-design ops, 1482->1497, AI-only 1212->1227 (tests/test_v8_objects2.py). No layout change, incremental deploy."
+  },
+  {
+   "name": "v8 slice 7 \u2014 curves/text/metaballs round 2 (audit domain)",
+   "status": "built_on_branch_kilnz_v8_slice7_curves2",
+   "notes": "v8 audit-domain run slice 7: re-audit curves domain (14 strong+possible left) inspected against v7 slice 8 surface + v8 slice 4 loft/tube; particle conversion, pen/bezier gestures, spline_type_set, lattice make_regular, delete, sculptmode_toggle, radius_set struck as other families' state/gestures/absent storage (TODO.md); make_segment/tilt_clear deepen as measured close/frame. 14 native instruments: torsion/planarity, two-curve proximity/Hausdorff, frame holonomy, text wrap + depth-for-volume solve, metaball surface area/sphericity + negative-ball carve, cloud transmittance, split/simplify/close declared-parameter edits, centroid solve, round-2 audit/repair. 14 own-design ops, 1497->1511, AI-only 1227->1241 (tests/test_v8_curves2.py). No layout change, incremental deploy."
   }
  ],
  "created": "1789604765.3759632"

@@ -326,9 +326,13 @@ class KilnzToolsMixin:
                 "mesh_sharp_edge_split, mesh_domain_audit, "
                 "material_census_report, texture_sample_report, "
                 "texture_tileability_report, render_readiness_report, "
-                "material_domain_audit, object_type_census_report, "
+                "material_domain_audit, curve_torsion_report, "
+                "curve_proximity_report, curve_frame_report, "
+                "text_wrap_report, metaball_carve_report, "
+                "cloud_transmittance_report, curve_round2_audit, "
+                "object_type_census_report, "
                 "export_manifest_report, instance_realize_solve, "
-                "object_round2_audit, and the rest of the 128-op "
+                "object_round2_audit, and the rest of the 142-op "
                 "family) in the kiln engine. Deep verification and "
                 "deformation measured in numbers: posed-vs-rest "
                 "volume loss, candy-wrapper collapse, correctives "
@@ -1309,6 +1313,20 @@ class KilnzToolsMixin:
         "curve_endpoint_join",
         "metaball_threshold_solve",
         "curve_domain_repair_pass",
+        "curve_torsion_report",
+        "curve_proximity_report",
+        "curve_frame_report",
+        "text_wrap_report",
+        "metaball_surface_report",
+        "metaball_carve_report",
+        "cloud_transmittance_report",
+        "curve_round2_audit",
+        "text_depth_solve",
+        "curve_split_solve",
+        "curve_simplify_solve",
+        "curve_close_solve",
+        "metaball_centroid_solve",
+        "curve_round2_repair_pass",
         "loft_audit_report",
         "loft_repair_pass",
         "tube_sweep_solve",

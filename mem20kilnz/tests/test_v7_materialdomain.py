@@ -52,7 +52,7 @@ def _seed(kiln):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1497
+    assert kiln.ping()["ops"] == 1511
     names = kiln.op_names()
     for name in OPS:
         assert name in names

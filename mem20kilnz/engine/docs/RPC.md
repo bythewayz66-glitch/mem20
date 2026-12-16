@@ -2207,6 +2207,28 @@ agent can assert coverage rather than trusting this table.
 | `object_copy_transform_solve` | `target, source, location, rotation, scale` | `{"op":"object_copy_transform_solve"}` — copy selected transform channels source to target, before/after. Mutating. |
 | `object_round2_repair_pass` | `grid, snap_tolerance, realize_instances, bake_scale` | `{"op":"object_round2_repair_pass"}` — realize instances, snap near-grid roots, optional scale bake; before/after issues. Mutating. |
 
+
+**Curves/text/metaballs round 2 (v8 slice 7, agent-native)**
+
+14 own-design ops (1497 → 1511), second pass over the re-audit's curves domain (14 strong+possible left) against the v7 slice 8 surface: particle conversion, pen/bezier gestures, spline_type_set, lattice make_regular, delete, sculptmode_toggle and radius_set candidates struck as other families' state, gestures, selection/modal verbs or absent storage (TODO.md); make_segment/tilt_clear deepen as measured close/frame instruments. No new scene state.
+
+| op | arguments | example |
+|---|---|---|
+| `curve_torsion_report` | `curve, samples` | `{"op":"curve_torsion_report"}` — discrete torsion, total twist, sign changes, planarity (covariance spectrum). Read-only. |
+| `curve_proximity_report` | `curve, other, tolerance, samples` | `{"op":"curve_proximity_report"}` — two-curve min distance, closest points, Hausdorff both ways, touching verdict. Read-only. |
+| `curve_frame_report` | `curve, stations, declared_twist_deg` | `{"op":"curve_frame_report"}` — parallel-transport holonomy, closure mismatch, Frenet flips. Read-only. |
+| `text_wrap_report` | `text, box_width, size, depth, line_spacing` | `{"op":"text_wrap_report"}` — greedy word wrap, every line measured with the real font; over-wide word named overflow. Read-only. |
+| `metaball_surface_report` | `set, resolution` | `{"op":"metaball_surface_report"}` — grid volume, gradient-corrected surface area, sphericity, centroid, inside bbox. Read-only. |
+| `metaball_carve_report` | `set, resolution` | `{"op":"metaball_carve_report"}` — negative-ball carved volume/fraction and component change, measured with/without. Read-only. |
+| `cloud_transmittance_report` | `cloud, axis/direction, grid, steps` | `{"op":"cloud_transmittance_report"}` — ray optical depth grid, transmittance exp(-tau), opaque fraction. Read-only. |
+| `curve_round2_audit` | `near_tolerance, close_tolerance, holonomy_tolerance_deg` | `{"op":"curve_round2_audit"}` — composed near-touch pairs, unclosed gaps, holonomy, sphericity/carve, opaque cloud. Read-only. |
+| `text_depth_solve` | `text, target_volume, size` | `{"op":"text_depth_solve"}` — extrusion depth for a declared volume, verified by rebuild; nothing added. Read-only. |
+| `curve_split_solve` | `curve, fraction, points, name_out_a/b` | `{"op":"curve_split_solve"}` — split at a declared arc fraction; lengths, tangent angle, deviation measured. Mutating. |
+| `curve_simplify_solve` | `curve, tolerance, samples, name_out` | `{"op":"curve_simplify_solve"}` — Douglas-Peucker to a declared tolerance; deviation measured. Mutating. |
+| `curve_close_solve` | `curve, tolerance, points, name_out` | `{"op":"curve_close_solve"}` — close one curve across its measured endpoint gap; refused beyond tolerance. Mutating. |
+| `metaball_centroid_solve` | `set, centroid, resolution, apply` | `{"op":"metaball_centroid_solve"}` — translate set so grid-measured centroid lands on target; error/volume re-measured. Mutating. |
+| `curve_round2_repair_pass` | `close_tolerance, cloud_target_tau` | `{"op":"curve_round2_repair_pass"}` — close small gaps in place (deviation recorded); optional declared-tau cloud density scale. Mutating. |
+
 ## Render quality: `--samples`
 
 Supersampling is a *session setting*, not a scene op, so it has its own method —

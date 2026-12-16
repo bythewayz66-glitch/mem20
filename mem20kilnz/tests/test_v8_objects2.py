@@ -9,7 +9,7 @@ territory underneath ships: export manifest, light-probe coverage,
 instance realization, scale bake, transform reset, grid snap,
 copy-transform, census/inheritance/dependency/pivot/proximity/
 alignment audits, composed round-2 audit/repair.
-15 new own-design ops: 1497 -> 1497, AI-only 1212 -> 1227.
+15 new own-design ops: 1482 -> 1497, AI-only 1212 -> 1227.
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ def _cube(kiln, name, size=2.0, at=None):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1497
+    assert kiln.ping()["ops"] == 1511
     names = kiln.op_names()
     for n in OPS:
         assert n in names

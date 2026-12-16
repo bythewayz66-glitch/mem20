@@ -3787,6 +3787,15 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "metaball_blend_report" ||
         kind == "cloud_mass_report" ||
         kind == "curve_domain_audit" ||
+        kind == "curve_torsion_report" ||
+        kind == "curve_proximity_report" ||
+        kind == "curve_frame_report" ||
+        kind == "text_wrap_report" ||
+        kind == "metaball_surface_report" ||
+        kind == "metaball_carve_report" ||
+        kind == "cloud_transmittance_report" ||
+        kind == "curve_round2_audit" ||
+        kind == "text_depth_solve" ||
         kind == "loft_audit_report") {
         mutates = false;
     } else if (        kind == "curve_resample" ||
@@ -3794,6 +3803,11 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "curve_endpoint_join" ||
         kind == "metaball_threshold_solve" ||
         kind == "curve_domain_repair_pass" ||
+        kind == "curve_split_solve" ||
+        kind == "curve_simplify_solve" ||
+        kind == "curve_close_solve" ||
+        kind == "metaball_centroid_solve" ||
+        kind == "curve_round2_repair_pass" ||
         kind == "loft_repair_pass" ||
         kind == "tube_sweep_solve") {
         mutates = true;
@@ -3823,7 +3837,21 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "curve_fair" ||
         kind == "curve_endpoint_join" ||
         kind == "metaball_threshold_solve" ||
-        kind == "curve_domain_repair_pass") {
+        kind == "curve_domain_repair_pass" ||
+        kind == "curve_torsion_report" ||
+        kind == "curve_proximity_report" ||
+        kind == "curve_frame_report" ||
+        kind == "text_wrap_report" ||
+        kind == "metaball_surface_report" ||
+        kind == "metaball_carve_report" ||
+        kind == "cloud_transmittance_report" ||
+        kind == "curve_round2_audit" ||
+        kind == "text_depth_solve" ||
+        kind == "curve_split_solve" ||
+        kind == "curve_simplify_solve" ||
+        kind == "curve_close_solve" ||
+        kind == "metaball_centroid_solve" ||
+        kind == "curve_round2_repair_pass") {
         CurveDomainResult r;
         if (kind == "curve_curvature_report") r = curve_curvature_report_op(s, op);
         else if (kind == "curve_continuity_report") r = curve_continuity_report_op(s, op);
@@ -3841,6 +3869,20 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "curve_endpoint_join") r = curve_endpoint_join_op(s, op);
         else if (kind == "metaball_threshold_solve") r = metaball_threshold_solve_op(s, op);
         else if (kind == "curve_domain_repair_pass") r = curve_domain_repair_pass_op(s, op);
+        else if (kind == "curve_torsion_report") r = curve_torsion_report_op(s, op);
+        else if (kind == "curve_proximity_report") r = curve_proximity_report_op(s, op);
+        else if (kind == "curve_frame_report") r = curve_frame_report_op(s, op);
+        else if (kind == "text_wrap_report") r = text_wrap_report_op(s, op);
+        else if (kind == "metaball_surface_report") r = metaball_surface_report_op(s, op);
+        else if (kind == "metaball_carve_report") r = metaball_carve_report_op(s, op);
+        else if (kind == "cloud_transmittance_report") r = cloud_transmittance_report_op(s, op);
+        else if (kind == "curve_round2_audit") r = curve_round2_audit_op(s, op);
+        else if (kind == "text_depth_solve") r = text_depth_solve_op(s, op);
+        else if (kind == "curve_split_solve") r = curve_split_solve_op(s, op);
+        else if (kind == "curve_simplify_solve") r = curve_simplify_solve_op(s, op);
+        else if (kind == "curve_close_solve") r = curve_close_solve_op(s, op);
+        else if (kind == "metaball_centroid_solve") r = metaball_centroid_solve_op(s, op);
+        else if (kind == "curve_round2_repair_pass") r = curve_round2_repair_pass_op(s, op);
         return from_curvedomain(r);
     }
     // v7 slice 9 — objects & transforms domain.

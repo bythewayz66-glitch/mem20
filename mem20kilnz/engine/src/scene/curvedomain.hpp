@@ -83,4 +83,20 @@ CurveDomainResult curve_endpoint_join_op(Scene& s, const nlohmann::json& op);
 CurveDomainResult metaball_threshold_solve_op(Scene& s, const nlohmann::json& op);
 CurveDomainResult curve_domain_repair_pass_op(Scene& s, const nlohmann::json& op);
 
+// v8 slice 7 round 2 (see curvedomain.cpp banner for struck list).
+CurveDomainResult curve_torsion_report_op(const Scene& s, const nlohmann::json& op);
+CurveDomainResult curve_proximity_report_op(const Scene& s, const nlohmann::json& op);
+CurveDomainResult curve_frame_report_op(const Scene& s, const nlohmann::json& op);
+CurveDomainResult text_wrap_report_op(const Scene& s, const nlohmann::json& op);
+CurveDomainResult metaball_surface_report_op(const Scene& s, const nlohmann::json& op);
+CurveDomainResult metaball_carve_report_op(const Scene& s, const nlohmann::json& op);
+CurveDomainResult cloud_transmittance_report_op(const Scene& s, const nlohmann::json& op);
+CurveDomainResult curve_round2_audit_op(const Scene& s, const nlohmann::json& op);
+CurveDomainResult text_depth_solve_op(const Scene& s, const nlohmann::json& op);
+CurveDomainResult curve_split_solve_op(Scene& s, const nlohmann::json& op);
+CurveDomainResult curve_simplify_solve_op(Scene& s, const nlohmann::json& op);
+CurveDomainResult curve_close_solve_op(Scene& s, const nlohmann::json& op);
+CurveDomainResult metaball_centroid_solve_op(Scene& s, const nlohmann::json& op);
+CurveDomainResult curve_round2_repair_pass_op(Scene& s, const nlohmann::json& op);
+
 }  // namespace kiln

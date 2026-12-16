@@ -73,7 +73,7 @@ def _planted(kiln, name, z, shift=0, reversed_=False, radius=0.5):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1497
+    assert kiln.ping()["ops"] == 1511
     names = kiln.op_names()
     for name in LOFT_OPS:
         assert name in names

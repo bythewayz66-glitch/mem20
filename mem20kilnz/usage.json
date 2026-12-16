@@ -6588,6 +6588,243 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "goal": "curves round 2: torsion, proximity, frame, wrap, surface, carve, transmittance, split/simplify/close, centroid, audit/repair",
+   "id": "v8-slice7-curves2",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "nurbs_circle",
+      "name": "Ring",
+      "radius": 1.0,
+      "center": [
+       0,
+       0,
+       0
+      ],
+      "axis": "z"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "nurbs_curve",
+      "name": "Line",
+      "degree": 1,
+      "points": [
+       [
+        0,
+        3,
+        0
+       ],
+       [
+        4,
+        3,
+        0
+       ]
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "curve_torsion_report",
+      "curve": "Ring"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "planarity"
+     ]
+    },
+    {
+     "call": {
+      "op": "curve_proximity_report",
+      "curve": "Ring",
+      "other": "Line"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "curve_frame_report",
+      "curve": "Ring"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "text_wrap_report",
+      "text": "Kilnz curves round 2",
+      "box_width": 3.0
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "line_count"
+     ]
+    },
+    {
+     "call": {
+      "op": "text_depth_solve",
+      "text": "Kilnz",
+      "target_volume": 2.0
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "metaball_create",
+      "name": "Bitten",
+      "threshold": 0.5,
+      "balls": [
+       {
+        "center": [
+         0,
+         0,
+         0
+        ],
+        "radius": 2.0,
+        "strength": 1.0
+       },
+       {
+        "center": [
+         0.8,
+         0,
+         0
+        ],
+        "radius": 1.5,
+        "strength": -1.0
+       }
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "metaball_surface_report",
+      "set": "Bitten"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "metaball_carve_report",
+      "set": "Bitten"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "carved_volume"
+     ]
+    },
+    {
+     "call": {
+      "op": "cloud_create",
+      "name": "Box",
+      "center": [
+       0,
+       0,
+       0
+      ],
+      "size": [
+       2,
+       2,
+       2
+      ],
+      "density": 0.5,
+      "noise": 0,
+      "falloff": 0
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "cloud_transmittance_report",
+      "cloud": "Box"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "curve_simplify_solve",
+      "curve": "Ring",
+      "tolerance": 0.01,
+      "name_out": "RingSimple"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "curve_split_solve",
+      "curve": "Line",
+      "fraction": 0.25
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "nurbs_curve",
+      "name": "Arc",
+      "degree": 1,
+      "points": [
+       [
+        10,
+        0,
+        0
+       ],
+       [
+        11,
+        1,
+        0
+       ],
+       [
+        10.05,
+        0.05,
+        0
+       ]
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "curve_close_solve",
+      "curve": "Arc",
+      "tolerance": 0.5,
+      "name_out": "ArcClosed"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "metaball_centroid_solve",
+      "set": "Bitten",
+      "centroid": [
+       0,
+       0,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "curve_round2_audit"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "curve_round2_repair_pass"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

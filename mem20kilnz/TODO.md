@@ -11660,3 +11660,94 @@ Family I rigi ops); deepen/verify, never duplicate.
   surface_manifest --write 602/147 unchanged, --check-docs OK,
   docs/05 + tools.json regenerated (.venv symlink removed after).
   Machine docs regenerated last (basis 1227/1497).
+
+## v8 slice 7 — curves/text/metaballs round 2 (Dec 16, 2026)
+
+- [x] **Candidates inspected** (re-audit curves/text/metaballs, 14
+  strong+possible left, against the v7 slice 8 surface of 16 ops
+  and v8 slice 4 loft/tube; most were already struck in v7 and
+  stay struck): `curves.convert_to_particle_system`,
+  `curves.convert_from_particle_system` — groom family owns
+  strands, a conversion verb would be rebranding; struck.
+  `curve.radius_set` — no per-point radius storage on Kilnz
+  curves; tube-radius safety is measured by `curve_tube_audit` /
+  `tube_sweep_solve`; struck. `curves.add_bezier`, `curves.pen`,
+  `curve.pen` — human drawing gestures, `nurbs_curve` declares
+  curves; struck. `curve.spline_type_set` — Kilnz curves are
+  NURBS, continuity is measured at knots; struck.
+  `lattice.make_regular` — no lattice object; parameterization
+  uniformity and arc-length resampling already measured/built;
+  struck. `curve.delete`, `curves.delete` — CRUD on a selection
+  Kilnz does not have; struck, declared-parameter edits built
+  instead (split/simplify). `curves.sculptmode_toggle` — modal
+  UI state; struck. `curve.make_segment` — deepened, not
+  duplicated: `curve_endpoint_join` joins two curves,
+  `curve_close_solve` closes one curve across its own measured
+  gap/seam. `curve.tilt_clear`, `curves.tilt_clear` — no stored
+  tilt to clear; deepened as `curve_frame_report`
+  (parallel-transport holonomy + declared-twist closure mismatch).
+- [x] **14 own-design ops** in `engine/src/scene/curvedomain.{hpp,cpp}`
+  (extended, no new file), dispatch + DSL verbs + MCP
+  (`kilnz_deform` description, DEFORM_OPS 128 → 142, no new MCP
+  tool) + RPC.md rows + machine docs regenerated (basis
+  1241/1511) + usage workflow `v8-slice7-curves2` (+20 steps).
+  1497 → **1511 ops**, AI-only 1227 → **1241**, V1 no-verb stays
+  **42**. Opset `1:1511:fnv1a:b40c36d9882c4043`
+  (engine-measured). Read-only (9): `curve_torsion_report`,
+  `curve_proximity_report`, `curve_frame_report`,
+  `text_wrap_report`, `metaball_surface_report`,
+  `metaball_carve_report`, `cloud_transmittance_report`,
+  `curve_round2_audit`, `text_depth_solve` (probe solve, nothing
+  added). Mutating (5): `curve_split_solve`,
+  `curve_simplify_solve`, `curve_close_solve`,
+  `metaball_centroid_solve`, `curve_round2_repair_pass`.
+- [x] **Acceptance** (`tests/test_v8_curves2.py`, 8 tests):
+  planar circle torsion ~0 / planarity > 0.99, degree-1 helix
+  mean torsion ~0.278 vs analytic 0.275 (central-difference
+  window stated), sign changes 0; circle holonomy ~0, Frenet
+  flips 0. Parallel curves min/Hausdorff distance exactly 3,
+  crossing pair touching at 0, self-proximity refused. Wrap:
+  two lines inside 0.6x single-line width; planted lone
+  over-wide word named overflow, not split. Depth solve hits
+  declared volume 2.0 (rebuild-verified). Metaball ball:
+  volume/area vs analytic iso-radius within grid tolerance,
+  staircase area > gradient-corrected area, sphericity in
+  (0.7, 1.05]; planted negative ball carves measured volume,
+  clean set carves 0; centroid solve lands on origin, volume
+  invariant. Constant cloud centre tau = 1, transmittance e^-1.
+  Simplify circle at tolerance 0.01 stays within tolerance with
+  far fewer points; split at fraction 0.25 lengths 1+3 sum to
+  source; close refuses gap 4 at tolerance 0.5, closes gap ~0.1
+  arc (closed verified), already-closed refused. Round-2 audit
+  names planted near-touch pair + unclosed gap; repair closes
+  the gap in place, near-touch remains named. Refusals by name:
+  no curve/set/cloud, missing tolerance/box_width/target_volume,
+  bad axis/fraction.
+- [x] **Limits (truthful):** no new scene state, no layout
+  change. Torsion is a windowed central-difference estimate
+  (n/64-station smoothing stated), undefined on locally straight
+  spans and skipped there. Proximity/Hausdorff are dense-sample
+  measures. Frame holonomy is discrete parallel transport on
+  arc-length stations. Text wrap is greedy (not optimal line
+  breaking), words never split, and inherits the text builder's
+  named triangulation failures (pre-existing: "two" at size 1
+  fails in `text_layout_report` too). Metaball area is a grid
+  estimate with the staircase L1-normal bias divided out via the
+  analytic gradient (stated); volume/centroid/carve are grid
+  measurements at the reported resolution. Cloud transmittance
+  integrates the analytic extinction field along parallel rays;
+  no scattering phase function. Split/simplify/close produce
+  degree-1 curves through measured points — deviation measured,
+  never claimed zero; repair closes in place (degree loss stated
+  in the action). Incremental deploy, no clean rebuild needed.
+- [x] **Gates (Dec 16, 2026):** build 0 warnings in slice files
+  (fresh-worktree full build, TMPDIR on overlay; curvedomain
+  recompiled warning-free after the torsion fix), op sync green
+  at 1511 (DSL verbs 1504, advisory no-verb 42), vision gates
+  green (V1 42), doc sync green (1241/1511), P16 PASS 8/8,
+  usage 679 steps 0 failures, full pytest 1893 passed + 8 skipped with only the machine-docs drift test failing pre-regen, green after regen.
+  Surface: no new MCP tool (`kilnz_deform` description +
+  DEFORM_OPS extended to 142), surface_manifest --write 602/147
+  unchanged, --check-docs OK, docs/05 + tools.json regenerated
+  (.venv symlink removed after). Machine docs regenerated last
+  (basis 1241/1511).

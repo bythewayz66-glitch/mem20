@@ -41,7 +41,7 @@ def _giraffe(kiln):
 
 
 def test_op_surface_is_808(kiln):
-    assert kiln.ping()["ops"] == 1558
+    assert kiln.ping()["ops"] == 1574
     names = kiln.op_names()
     for name in DETAIL_OPS:
         assert name in names

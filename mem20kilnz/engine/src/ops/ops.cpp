@@ -4318,7 +4318,12 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "seq_render_plan_report" ||
         kind == "seq_domain_audit" ||
         kind == "stroke_census_report" ||
-        kind == "stroke_geometry_report") {
+        kind == "stroke_geometry_report" ||
+        kind == "seq_frame_stack_report" ||
+        kind == "seq_channel_load_report" ||
+        kind == "seq_audio_mix_report" ||
+        kind == "stroke_layer_timing_report" ||
+        kind == "stroke_pressure_profile_report") {
         mutates = false;
     } else if (        kind == "seq_retiming_solve" ||
         kind == "seq_transition_solve" ||
@@ -4329,7 +4334,11 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "stroke_declare" ||
         kind == "stroke_interpolate_synthesize" ||
         kind == "stroke_simplify_solve" ||
-        kind == "stroke_repair_pass") {
+        kind == "stroke_repair_pass" ||
+        kind == "seq_gap_fill_solve" ||
+        kind == "seq_rendersize_solve" ||
+        kind == "stroke_cap_solve" ||
+        kind == "stroke_bake_transform_solve") {
         mutates = true;
     }
     if (        kind == "seq_retiming_report" ||
@@ -4347,7 +4356,16 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "stroke_declare" ||
         kind == "stroke_interpolate_synthesize" ||
         kind == "stroke_simplify_solve" ||
-        kind == "stroke_repair_pass") {
+        kind == "stroke_repair_pass" ||
+        kind == "seq_frame_stack_report" ||
+        kind == "seq_channel_load_report" ||
+        kind == "seq_audio_mix_report" ||
+        kind == "stroke_layer_timing_report" ||
+        kind == "stroke_pressure_profile_report" ||
+        kind == "seq_gap_fill_solve" ||
+        kind == "seq_rendersize_solve" ||
+        kind == "stroke_cap_solve" ||
+        kind == "stroke_bake_transform_solve") {
         SeqDomainResult r;
         if (kind == "seq_retiming_report") r = seq_retiming_report_op(s, op);
         else if (kind == "seq_transition_report") r = seq_transition_report_op(s, op);
@@ -4365,6 +4383,15 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "stroke_interpolate_synthesize") r = stroke_interpolate_synthesize_op(s, op);
         else if (kind == "stroke_simplify_solve") r = stroke_simplify_solve_op(s, op);
         else if (kind == "stroke_repair_pass") r = stroke_repair_pass_op(s, op);
+        else if (kind == "seq_frame_stack_report") r = seq_frame_stack_report_op(s, op);
+        else if (kind == "seq_channel_load_report") r = seq_channel_load_report_op(s, op);
+        else if (kind == "seq_audio_mix_report") r = seq_audio_mix_report_op(s, op);
+        else if (kind == "stroke_layer_timing_report") r = stroke_layer_timing_report_op(s, op);
+        else if (kind == "stroke_pressure_profile_report") r = stroke_pressure_profile_report_op(s, op);
+        else if (kind == "seq_gap_fill_solve") r = seq_gap_fill_solve_op(s, op);
+        else if (kind == "seq_rendersize_solve") r = seq_rendersize_solve_op(s, op);
+        else if (kind == "stroke_cap_solve") r = stroke_cap_solve_op(s, op);
+        else if (kind == "stroke_bake_transform_solve") r = stroke_bake_transform_solve_op(s, op);
         return from_seqdomain(r);
     }
     // v7 slice 15 — final domains (sculpt/paint/script/manifest/table).
@@ -5091,7 +5118,11 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "groom_shell_report" ||
         kind == "groom_compare" ||
         kind == "groom_audit" ||
-        kind == "groom_gate") {
+        kind == "groom_gate" ||
+        kind == "strand_census_report" ||
+        kind == "strand_material_audit" ||
+        kind == "hair_card_readiness_report" ||
+        kind == "strand_density_report") {
         mutates = false;
     } else if (        kind == "groom_field_create" ||
         kind == "groom_field_remove" ||
@@ -5107,7 +5138,10 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "groom_copy" ||
         kind == "fur_shell_bake" ||
         kind == "fur_fin_bake" ||
-        kind == "groom_repair_pass") {
+        kind == "groom_repair_pass" ||
+        kind == "strand_material_share_solve" ||
+        kind == "hair_card_material_solve" ||
+        kind == "strand_detach_solve") {
         mutates = true;
     }
     // v5 slice 14 — hair, fur & grooming intelligence.
@@ -5138,7 +5172,14 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "groom_copy" ||
         kind == "fur_shell_bake" ||
         kind == "fur_fin_bake" ||
-        kind == "groom_repair_pass") {
+        kind == "groom_repair_pass" ||
+        kind == "strand_census_report" ||
+        kind == "strand_material_audit" ||
+        kind == "hair_card_readiness_report" ||
+        kind == "strand_density_report" ||
+        kind == "strand_material_share_solve" ||
+        kind == "hair_card_material_solve" ||
+        kind == "strand_detach_solve") {
         GroomResult r;
         if (kind == "groom_field_list") r = groom_field_list_op(s, op);
         else if (kind == "groom_field_inspect") r = groom_field_inspect_op(s, op);
@@ -5168,6 +5209,13 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "fur_shell_bake") r = fur_shell_bake_op(s, op);
         else if (kind == "fur_fin_bake") r = fur_fin_bake_op(s, op);
         else if (kind == "groom_repair_pass") r = groom_repair_pass_op(s, op);
+        else if (kind == "strand_census_report") r = strand_census_report_op(s, op);
+        else if (kind == "strand_material_audit") r = strand_material_audit_op(s, op);
+        else if (kind == "hair_card_readiness_report") r = hair_card_readiness_report_op(s, op);
+        else if (kind == "strand_density_report") r = strand_density_report_op(s, op);
+        else if (kind == "strand_material_share_solve") r = strand_material_share_solve_op(s, op);
+        else if (kind == "hair_card_material_solve") r = hair_card_material_solve_op(s, op);
+        else if (kind == "strand_detach_solve") r = strand_detach_solve_op(s, op);
         else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_groom(r);

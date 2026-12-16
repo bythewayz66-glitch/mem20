@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "b3d63561064b32d7c6fb19171dd2a222b7dd9af9a45e766290c37352ab7d7468",
-   "lines": 638,
+   "sha256": "56c21af29fe48c74b9948c4b9e002152bbb7173246638411362e31ac4ffdb6cb",
+   "lines": 644,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v8 slice 11 sequencer/grease-pencil round 2 + hair/grooming (Dec 16, 2026)"
     },
     {
      "level": 2,
@@ -581,8 +585,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "137dbf8c4480f626a97395af921b8557eb54ed33813662a80c40df95822b84bf",
-   "lines": 1512,
+   "sha256": "fa588d7a7aea7fbb873723de794deff167d831d8eceae55fe568ab892d33a11f",
+   "lines": 1532,
    "sections": [
     {
      "level": 1,
@@ -886,8 +890,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "7ec933497091078218730878a2bdafcbc839128b8cb8a48f225ab6fe88919eec",
-   "lines": 822,
+   "sha256": "b0c0101728eaf586909798fc2f041f3607bca11093b4cc09f470e3894921c74f",
+   "lines": 824,
    "sections": [
     {
      "level": 1,
@@ -945,8 +949,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "0eee4bc1e06a95fc60647d7c5fcc17b5ac4047bbcb41723161bda5cf1f364b85",
-   "lines": 12105,
+   "sha256": "004c219194d4fcb22785c27ea4fa1e23eb1cb93b70b2bb07b4ad7562008aa547",
+   "lines": 12202,
    "sections": [
     {
      "level": 1,
@@ -1571,6 +1575,10 @@
     {
      "level": 2,
      "title": "v8 slice 10 \u2014 tracking/masking + materials/rendering round 2 (Dec 16, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v8 slice 11 \u2014 sequencer/grease-pencil round 2 + hair/grooming (Dec 16, 2026)"
     }
    ]
   },
@@ -1756,8 +1764,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "f2990e894a01365c3022bca1e62688b1791fd6edc7d5594bee0a101d47465ddf",
-   "lines": 2467,
+   "sha256": "3bdf01d5d42291e0cc4df4671a25bd0a3a381d08dbfe2df4aa758b8fc734518b",
+   "lines": 2484,
    "sections": [
     {
      "level": 1,

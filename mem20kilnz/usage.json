@@ -7931,6 +7931,469 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "v8-slice11-seqgp2",
+   "goal": "sequencer/grease-pencil round 2 + hair/grooming: frame stack, channel load, audio mix, gap fill, rendersize solve, stroke timing/pressure/cap/bake, strand census/material audit/share, hair-card readiness/material, root density, batch detach",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "seq_config",
+      "fps": 24,
+      "width": 320,
+      "height": 180,
+      "sample_rate": 48000
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "seq_add",
+      "name": "A",
+      "kind": "color",
+      "color": [
+       1,
+       0,
+       0
+      ],
+      "start": 1,
+      "duration": 5,
+      "opacity": 0.5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "seq_add",
+      "name": "B",
+      "kind": "color",
+      "color": [
+       0,
+       0,
+       1
+      ],
+      "start": 9,
+      "duration": 4,
+      "channel": 1,
+      "opacity": 0.5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "seq_frame_stack_report",
+      "frame": 3
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "visual_layers",
+      "composite_alpha",
+      "top_strip"
+     ]
+    },
+    {
+     "call": {
+      "op": "seq_channel_load_report"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "channels",
+      "busiest_channel"
+     ]
+    },
+    {
+     "call": {
+      "op": "seq_audio_mix_report"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "peak_gain_sum",
+      "clip_risk_frames"
+     ]
+    },
+    {
+     "call": {
+      "op": "seq_gap_fill_solve",
+      "channel": 0,
+      "frame": 7,
+      "mode": "extend_previous"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "gap_frames_before",
+      "gap_frames_after",
+      "after"
+     ]
+    },
+    {
+     "call": {
+      "op": "texture_create",
+      "name": "Sq",
+      "kind": "gradient",
+      "size": 64,
+      "colors": [
+       [
+        1,
+        1,
+        1
+       ],
+       [
+        0,
+        0,
+        0
+       ]
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "seq_add",
+      "name": "Img",
+      "kind": "image",
+      "texture": "Sq",
+      "start": 14,
+      "duration": 4,
+      "channel": 2
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "seq_rendersize_solve",
+      "strip": "Img"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "before",
+      "after"
+     ]
+    },
+    {
+     "call": {
+      "op": "stroke_declare",
+      "name": "line",
+      "layer": "ink",
+      "frame": 1,
+      "cap": "round",
+      "width": 0.2,
+      "points": [
+       [
+        0,
+        0,
+        0,
+        1
+       ],
+       [
+        1,
+        0,
+        0.5,
+        1
+       ],
+       [
+        3,
+        0,
+        1,
+        1
+       ]
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "stroke_declare",
+      "name": "line9",
+      "layer": "ink",
+      "frame": 9,
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        2,
+        0
+       ]
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "stroke_layer_timing_report",
+      "layer": "ink"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "layers",
+      "layer_count"
+     ]
+    },
+    {
+     "call": {
+      "op": "stroke_pressure_profile_report",
+      "stroke": "line"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "pressure_arc_weighted_mean",
+      "taper_delta"
+     ]
+    },
+    {
+     "call": {
+      "op": "stroke_cap_solve",
+      "stroke": "line",
+      "cap": "flat"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "cap_area_each_before",
+      "cap_area_each_after"
+     ]
+    },
+    {
+     "call": {
+      "op": "stroke_bake_transform_solve",
+      "stroke": "line",
+      "into": "line2",
+      "frame": 5,
+      "scale": 2,
+      "dx": 1
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "length_before",
+      "length_after"
+     ]
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Hair1",
+      "size": [
+       0.02,
+       0.5,
+       0.1
+      ],
+      "translation": [
+       0.0,
+       1.5,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "set_material",
+      "target": "Hair1",
+      "albedo": [
+       0.2,
+       0.1,
+       0.05
+      ],
+      "roughness": 0.6
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Hair2",
+      "size": [
+       0.02,
+       0.5,
+       0.1
+      ],
+      "translation": [
+       0.1,
+       1.5,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "set_material",
+      "target": "Hair2",
+      "albedo": [
+       0.2,
+       0.1,
+       0.05
+      ],
+      "roughness": 0.6
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Hair3",
+      "size": [
+       0.02,
+       0.5,
+       0.1
+      ],
+      "translation": [
+       0.2,
+       1.5,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "set_material",
+      "target": "Hair3",
+      "albedo": [
+       0.2,
+       0.1,
+       0.05
+      ],
+      "roughness": 0.6
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "strand_census_report",
+      "prefix": "Hair"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "strand_count",
+      "distinct_materials"
+     ]
+    },
+    {
+     "call": {
+      "op": "strand_material_audit",
+      "prefix": "Hair"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "duplicate_groups",
+      "reclaimable_materials",
+      "issues"
+     ]
+    },
+    {
+     "call": {
+      "op": "hair_card_readiness_report",
+      "prefix": "Hair"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "ready_count",
+      "blockers"
+     ]
+    },
+    {
+     "call": {
+      "op": "strand_density_report",
+      "prefix": "Hair"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "nearest_neighbour_mean",
+      "strands_per_unit_area"
+     ]
+    },
+    {
+     "call": {
+      "op": "strand_material_share_solve",
+      "prefix": "Hair"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "distinct_materials_before",
+      "distinct_materials_after"
+     ]
+    },
+    {
+     "call": {
+      "op": "hair_card_material_solve",
+      "prefix": "Hair",
+      "alpha_cutoff": 0.4
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "alpha_mode_after",
+      "remaining_blockers"
+     ]
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Scalp",
+      "size": [
+       1,
+       0.2,
+       1
+      ],
+      "translation": [
+       0,
+       2,
+       0
+      ],
+      "rotation": [
+       0,
+       30,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "parent",
+      "target": "Hair1",
+      "parent": "Scalp"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "parent",
+      "target": "Hair2",
+      "parent": "Scalp"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "strand_detach_solve",
+      "prefix": "Hair"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "detached",
+      "max_residual"
+     ]
+    },
+    {
+     "call": {
+      "op": "strand_material_audit",
+      "prefix": "Ghost"
+     },
+     "expect_ok": false,
+     "expect_error_contains": "no strand nodes"
+    }
+   ]
   }
  ]
 }

@@ -1257,6 +1257,13 @@ with thresholds; repairs report before/after numbers.
 | `fur_shell_bake` | `field, layers` | `{"op":"fur_shell_bake"}` — bake shell geometry per target with alpha falloff; expansion measured. Mutating. |
 | `fur_fin_bake` | `field, max_fins` | `{"op":"fur_fin_bake"}` — bake fin quads along edges; expansion measured. Mutating. |
 | `groom_repair_pass` | `field, dry, thresholds` | `{"op":"groom_repair_pass"}` — flow align + bald repair + density/length equalize; findings before/after. Mutating. |
+| `strand_census_report` | `prefix` | `{"op":"strand_census_report","prefix":"Hair"}` — strand nodes/meshes/materials/triangles, length stats, draw-call proxy. Read-only. |
+| `strand_material_audit` | `prefix` | `{"op":"strand_material_audit","prefix":"Hair"}` — identical-parameter duplicate materials, reclaimable count, alpha readiness, issues named. Read-only. |
+| `hair_card_readiness_report` | `prefix` | `{"op":"hair_card_readiness_report","prefix":"Hair"}` — alpha-card ready count under stated criteria, blockers counted. Read-only. |
+| `strand_density_report` | `prefix` | `{"op":"strand_density_report","prefix":"Hair"}` — root nearest-neighbour spacing, footprint density, isolated strands named. Read-only. |
+| `strand_material_share_solve` | `prefix, material` | `{"op":"strand_material_share_solve","prefix":"Hair"}` — assign all strands one material, distinct before/after. Mutating. |
+| `hair_card_material_solve` | `prefix, material, alpha_cutoff` | `{"op":"hair_card_material_solve","prefix":"Hair"}` — shared alpha-mask double-sided card material on all strands; no texture invented. Mutating. |
+| `strand_detach_solve` | `prefix, tolerance` | `{"op":"strand_detach_solve","prefix":"Hair"}` — batch-detach strands from parents world-preserved; shear refused all-or-nothing. Mutating. |
 
 **Cloth & soft-body quality (v5 slice 15, agent-native)**
 
@@ -2149,6 +2156,16 @@ node, existing clip without overwrite). No new scene state.
 | `stroke_interpolate_synthesize` | `a, b, name, t, frame, points, replace` | `{"op":"stroke_interpolate_synthesize","a":"tri","b":"tri2","name":"tri_mid","t":0.5}` — breakdown by arc-length correspondence, deviation measured. Mutating. |
 | `stroke_simplify_solve` | `stroke, epsilon, out, replace` | `{"op":"stroke_simplify_solve","stroke":"line","epsilon":0.05}` — Douglas-Peucker, points/length/deviation measured. Mutating. |
 | `stroke_repair_pass` | `stroke, cap, uniform_opacity` | `{"op":"stroke_repair_pass","uniform_opacity":0.75}` — duplicates/clamps/closed gaps repaired, defects before/after. Mutating. |
+
+| `seq_frame_stack_report` | `frame` | `{"op":"seq_frame_stack_report","frame":7}` — visual layers bottom-up with alpha, composite alpha, top strip, audio gain sum at a frame. Read-only. |
+| `seq_channel_load_report` | `` | `{"op":"seq_channel_load_report"}` — per-channel occupied frames, utilization, overlap frames, longest gap. Read-only. |
+| `seq_audio_mix_report` | `` | `{"op":"seq_audio_mix_report"}` — peak gain-sum bound, clip-risk and silent frames, samples per frame. Read-only. |
+| `stroke_layer_timing_report` | `layer` | `{"op":"stroke_layer_timing_report","layer":"ink"}` — exposure sheet: holds, missing frames, longest hold, multi-stroke frames. Read-only. |
+| `stroke_pressure_profile_report` | `stroke` | `{"op":"stroke_pressure_profile_report","stroke":"ramp"}` — arc-weighted pressure/opacity, peak location, thirds, taper. Read-only. |
+| `seq_gap_fill_solve` | `channel, frame, mode` | `{"op":"seq_gap_fill_solve","channel":0,"frame":7,"mode":"extend_previous"}` — fill a channel gap by extending previous or pulling next strip, gap before/after. Mutating. |
+| `seq_rendersize_solve` | `strip` | `{"op":"seq_rendersize_solve","strip":"Img"}` — config width/height from the image strip's texture; stretch distortion to 1. Mutating. |
+| `stroke_cap_solve` | `stroke, cap` | `{"op":"stroke_cap_solve","stroke":"ramp","cap":"flat"}` — set one stroke's cap, cap/stroke area delta measured. Mutating. |
+| `stroke_bake_transform_solve` | `stroke, into, frame, dx, dy, scale, rotate_deg` | `{"op":"stroke_bake_transform_solve","stroke":"line","into":"line2","scale":2}` — bake declared transform into a stroke record, length/centroid measured. Mutating. |
 
 **Final domains: sculpting, painting, text & scripting, extensions, spreadsheet (v7 slice 15, agent-native)**
 

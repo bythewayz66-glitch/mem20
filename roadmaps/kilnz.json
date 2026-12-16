@@ -378,6 +378,11 @@
    "name": "v8 slice 10 \u2014 tracking/masking + materials/rendering round 2 (audit domain)",
    "status": "built_on_branch_kilnz_v8_slice10_trackmat2",
    "notes": "v8 audit-domain run slice 10: re-audit tracking/masking + materials/textures/rendering remainders inspected against v7 slice 12/13 surfaces; bundles_to_mesh, mask.new/primitive_square_add, stabilize_2d_add/remove, mask.delete, add_marker, material.copy/paste/new, texture.new, image.project_apply/edit struck as create/CRUD/toggle/gesture/clipboard/external-editor verbs or already-owned territory (TODO.md). 16 native instruments: track velocity/gap/drift/pair, mask overlap IoU + signed point distance, stabilization solve, mask simplify, material palette/slot, texture mipmap/contrast, render cost (stated model), texture blur/levels, material blend. 16 own-design ops, 1542->1558, AI-only 1272->1288 (tests/test_v8_trackmat2.py). No layout change, incremental deploy."
+  },
+  {
+   "name": "v8 slice 11 \u2014 sequencer/grease-pencil round 2 + hair/grooming (audit domain)",
+   "status": "built_on_branch_kilnz_v8_slice11_seqgp2",
+   "notes": "v8 audit-domain run slice 11: re-audit sequencer/grease-pencil + hair remainders inspected against v7 slice 14 and v5 slice 14 surfaces; particle dupliob_copy/refresh/remove, edited_clear, particle_system_remove_all struck as absent particle-instance/edit-history state or bare delete verb (TODO.md); rendersize/caps/bake deepen as measured solves. Hair instruments stand on real strand nodes (Dec 16 sculptor findings: material per strand, no alpha card material, node cost). 16 native instruments: frame stack, channel load, audio mix clip-risk, gap fill, rendersize solve, stroke layer timing, pressure profile, cap solve, baked stroke transform, strand census, material audit/share, hair-card readiness/material, root density, batch detach. 16 own-design ops, 1558->1574, AI-only 1288->1304 (tests/test_v8_seqgp2.py). No layout change, incremental deploy."
   }
  ],
  "created": "1789604765.3759632"

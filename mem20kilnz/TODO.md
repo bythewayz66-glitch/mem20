@@ -12102,3 +12102,100 @@ Family I rigi ops); deepen/verify, never duplicate.
   602/147 unchanged, --check-docs OK, docs/05 + tools.json
   regenerated. Machine docs regenerated last (basis
   1288/1558).
+
+## v8 slice 11 — sequencer/grease-pencil round 2 + hair/grooming (Dec 16, 2026)
+
+- [x] **Candidates inspected** (re-audit sequencer/grease-pencil +
+  hair remainders, against v7 slice 14 seq/stroke and v5 slice 14
+  groom fields; v7 struck verbs stay struck): `sequencer.rendersize`
+  — shipped in v7 as `seq_render_plan_report` measured distortion;
+  deepened as the mutating `seq_rendersize_solve`, not a resurrected
+  verb. `grease_pencil.caps_set` — cap state shipped declared and
+  measured in stroke geometry/repair; deepened as single-stroke
+  `stroke_cap_solve` with cap-area delta.
+  `grease_pencil.bake_grease_pencil_animation` — struck in v7 as a
+  transform bake; `stroke_bake_transform_solve` bakes a declared
+  2D transform into a stroke record with length/centroid measured
+  (breakdown territory), no modal bake. `particle.disconnect_hair`
+  — survives as batch `strand_detach_solve` (one op for N strands,
+  world-preserved, shear refused all-or-nothing;
+  `reparent_preserve_world` is the single-node op).
+  `particle.dupliob_copy`, `particle.dupliob_refresh`,
+  `particle.dupliob_remove` — struck: no particle-instance object
+  list exists to duplicate/refresh/remove; strand nodes are scene
+  nodes, censused by declared prefix. `particle.edited_clear` —
+  struck: no per-system edit-history state exists to clear.
+  `particle.particle_system_remove_all` — struck: bare delete verb;
+  `groom_field_remove` owns declared fields. Hair instruments stand
+  on real strand nodes per Dec 16 sculptor findings (350 tube
+  strands, material per strand failing the gate, no alpha
+  hair-card/strand material, per-op cost growing with node count).
+- [x] **16 own-design ops** in `engine/src/scene/seqdomain.{hpp,cpp}`
+  (+9) and `engine/src/scene/groom.{hpp,cpp}` (+7), extended, no new
+  files, dispatch + DSL verbs + MCP (`kilnz_motion` description,
+  MOTION_OPS 145 → 154; `kilnz_groom` description, GROOM_OPS
+  28 → 35, no new MCP tool) + RPC.md rows + machine docs
+  regenerated (basis 1304/1574) + usage workflow
+  `v8-slice11-seqgp2` (+34 steps). 1558 → **1574 ops**, AI-only
+  1288 → **1304**, V1 no-verb stays **42**. Opset
+  `1:1574:fnv1a:c42ba3eedd4f94cf` (engine-measured). Read-only (9):
+  `seq_frame_stack_report`, `seq_channel_load_report`,
+  `seq_audio_mix_report`, `stroke_layer_timing_report`,
+  `stroke_pressure_profile_report`, `strand_census_report`,
+  `strand_material_audit`, `hair_card_readiness_report`,
+  `strand_density_report`. Mutating (7): `seq_gap_fill_solve`,
+  `seq_rendersize_solve`, `stroke_cap_solve`,
+  `stroke_bake_transform_solve`, `strand_material_share_solve`,
+  `hair_card_material_solve`, `strand_detach_solve`.
+- [x] **Acceptance** (`tests/test_v8_seqgp2.py`, 8 tests): two
+  0.5-opacity strips composite alpha exactly 0.75, top strip named,
+  black frame at 99; channel utilization 10/14, longest gaps 4;
+  audio gains 0.8+0.5 peak 1.3 at frame 5, clip-risk 6 frames,
+  2000 samples/frame; planted 3-frame gap filled extend (end 5→8)
+  and pull (start 16→13, end kept 19), covered frame refused;
+  square texture stretch 16/9 → rendersize 64x64 distortion
+  exactly 1, repeat refused. Strokes: exposures at 1/3/9 (+second
+  at 9) missing 6, mean hold 4, longest 6 at frame 3; pressure
+  ramp arc-weighted mean 2.75/4.5, thirds 0/0.5/1, taper 1; round
+  cap area 0.5·π·0.01 → flat 0; baked line length 2→4, centroid
+  (1,0)→(2,0), width 0.1→0.2 at frame 5. Strands: 4 thin boxes,
+  4 distinct identical-parameter materials, reclaimable 3,
+  material-per-strand + opaque issues named; share distinct 4→1
+  (3 changed); card readiness 0/4 (opaque + no texture blockers)
+  → shared alpha-mask material (texture blocker remains, none
+  invented) → texture assigned, ready 4/4; root spacing mean 0.1,
+  CV 0, footprint density 125/unit²; 4 strands parented to a
+  30°-rotated scalp batch-detached, max residual <1e-4, length
+  preserved, repeat refused. Refusals by name: bad frame/mode/cap/
+  cutoff, unknown strip/stroke/layer, empty prefix population.
+  DSL verbs reach the ops.
+- [x] **Limits (truthful):** no new scene state, no layout change.
+  Frame-stack composite alpha is pre-mask (mask named per layer,
+  coverage not folded in); audio peak is a gain-sum upper bound,
+  not decoded samples — clip-risk, not proven clipping. Gap fill
+  extends/pulls whole strips (source extends with them, stated by
+  the strip model). Rendersize takes the texture's measured size
+  only. Stroke timing holds exclude the last exposure (open hold);
+  pressure thirds split by arc length. Strand = mesh node whose
+  name starts with the declared prefix (author convention, stated);
+  length is the longest world-bbox dimension, root is the node
+  world translation, density over the union xz footprint — stated
+  proxies, not scalp-surface measurement. Card-ready criteria are
+  stated (UV + alpha mask/blend + double-sided + base texture +
+  thinness <0.25); the card solve sets material state only and
+  never invents a texture. Material duplicates judged on stored
+  parameters within 1e-6; orphaned materials left in scene, named
+  by audit, not deleted. Detach decomposes world TRS (mirror folds
+  into x scale); shear over tolerance refuses the whole batch
+  before mutating. Incremental deploy, no clean rebuild needed.
+- [x] **Gates (Dec 16, 2026):** build 0 warnings in slice files
+  (fresh-worktree full build + incremental rebuild, TMPDIR on
+  overlay), op sync green at 1574 (DSL verbs 1567, advisory
+  no-verb 42), vision gates green (V1 42), doc sync green
+  (1304/1574), P16 PASS 8/8, usage 813 steps 0 failures, full
+  pytest 1930 passed + 8 skipped. Surface: no new MCP tool (`kilnz_motion`
+  description + MOTION_OPS extended to 154, `kilnz_groom`
+  description + GROOM_OPS extended to 35), surface_manifest
+  --write 602/147 unchanged, --check-docs OK, docs/05 + tools.json
+  regenerated (.venv symlink removed after). Machine docs
+  regenerated last (basis 1304/1574).

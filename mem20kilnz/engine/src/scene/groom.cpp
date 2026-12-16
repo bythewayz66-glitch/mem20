@@ -1547,4 +1547,632 @@ void groom_fields_from_json(const nlohmann::json& j,
     }
 }
 
+
+// ------------------------------------------------------------------
+// v8 slice 11 — hair/grooming round 2: strand-node instruments.
+// v5 slice 14 groom fields measure declared fields; the Dec 16
+// sculptor findings were about real strand NODES (350 tube strands,
+// a material per strand failing the gate, no alpha hair-card
+// material, per-op cost growing with node count). These ops stand
+// on live scene state: mesh nodes whose name starts with a declared
+// prefix (default "Hair"), their meshes and materials. Audit
+// candidates particle.disconnect_hair survives as the batch
+// strand_detach_solve (one op for N strands, world preserved,
+// shear refused by residual — reparent_preserve_world is the
+// single-node op); dupliob_copy/refresh/remove, edited_clear and
+// particle_system_remove_all are struck (no particle-instance or
+// edit-history state exists to audit; remove-all is a bare delete
+// verb) — recorded in TODO.md.
+
+namespace {
+
+GroomResult okm(const std::string& m, json data) {
+    return ok(std::move(data), m);
+}
+
+struct Strand {
+    int node = -1;
+    std::string name;
+    int mesh = -1;
+    int material = -1;
+    int parent = -1;
+    Vec3 translation{0, 0, 0};
+    Vec3 bbox_min{0, 0, 0}, bbox_max{0, 0, 0};
+    bool has_bbox = false;
+    long triangles = 0;
+    long vertices = 0;
+    bool has_uv = false;
+};
+
+std::string strand_prefix(const json& op) {
+    std::string p = str(op, "prefix", "Hair");
+    return p;
+}
+
+std::vector<Strand> strands_of(Scene& s, const std::string& prefix) {
+    std::vector<Strand> out;
+    for (size_t i = 0; i < s.nodes.size(); ++i) {
+        const Node& n = s.nodes[i];
+        if (n.type != NodeType::Mesh) continue;
+        if (n.name.rfind(prefix, 0) != 0) continue;
+        Strand st;
+        st.node = int(i);
+        st.name = n.name;
+        st.mesh = n.mesh;
+        st.material = n.material;
+        st.parent = n.parent;
+        st.translation = n.translation;
+        if (n.mesh >= 0 && n.mesh < int(s.meshes.size())) {
+            const Mesh& m = s.meshes[size_t(n.mesh)];
+            st.vertices = long(m.positions.size());
+            st.has_uv = m.has_uv;
+            if (!m.indices.empty())
+                st.triangles = long(m.indices.size() / 3);
+            else
+                for (const Face& f : m.faces)
+                    if (f.v.size() >= 3)
+                        st.triangles += long(f.v.size() - 2);
+            if (!m.positions.empty()) {
+                const Mat4 world = s.world_matrix(int(i));
+                bool first = true;
+                for (const Vec3& q : m.positions) {
+                    const Vec3 p = transform_point(world, q);
+                    if (first) {
+                        st.bbox_min = p;
+                        st.bbox_max = p;
+                        first = false;
+                    }
+                    st.bbox_min.x = std::min(st.bbox_min.x, p.x);
+                    st.bbox_min.y = std::min(st.bbox_min.y, p.y);
+                    st.bbox_min.z = std::min(st.bbox_min.z, p.z);
+                    st.bbox_max.x = std::max(st.bbox_max.x, p.x);
+                    st.bbox_max.y = std::max(st.bbox_max.y, p.y);
+                    st.bbox_max.z = std::max(st.bbox_max.z, p.z);
+                }
+                st.has_bbox = true;
+            }
+        }
+        out.push_back(st);
+    }
+    return out;
+}
+
+double strand_length(const Strand& st) {
+    if (!st.has_bbox) return 0;
+    const double dx = st.bbox_max.x - st.bbox_min.x;
+    const double dy = st.bbox_max.y - st.bbox_min.y;
+    const double dz = st.bbox_max.z - st.bbox_min.z;
+    return std::max(dx, std::max(dy, dz));
+}
+
+bool material_same_params(const Material& a, const Material& b) {
+    auto near = [](double x, double y) { return std::fabs(x - y) < 1e-6; };
+    return near(a.albedo.x, b.albedo.x) && near(a.albedo.y, b.albedo.y) &&
+           near(a.albedo.z, b.albedo.z) &&
+           a.albedo_space == b.albedo_space &&
+           near(a.roughness, b.roughness) &&
+           near(a.metallic, b.metallic) && near(a.emission, b.emission) &&
+           near(a.opacity, b.opacity) && a.alpha_mode == b.alpha_mode &&
+           near(a.alpha_cutoff, b.alpha_cutoff) &&
+           a.double_sided == b.double_sided &&
+           a.tex_base_color == b.tex_base_color &&
+           a.tex_metallic_roughness == b.tex_metallic_roughness &&
+           a.tex_normal == b.tex_normal &&
+           a.tex_occlusion == b.tex_occlusion &&
+           a.tex_emissive == b.tex_emissive;
+}
+
+const char* alpha_mode_name(Material::AlphaMode m) {
+    switch (m) {
+        case Material::AlphaMode::Mask: return "mask";
+        case Material::AlphaMode::Blend: return "blend";
+        default: return "opaque";
+    }
+}
+
+int most_used_material(const std::vector<Strand>& v) {
+    std::map<int, int> counts;
+    for (const Strand& st : v)
+        if (st.material >= 0) counts[st.material]++;
+    int best = -1, best_n = 0;
+    for (const auto& kv : counts)
+        if (kv.second > best_n) { best_n = kv.second; best = kv.first; }
+    return best;
+}
+
+}  // namespace
+
+GroomResult strand_census_report_op(Scene& s, const json& op) {
+    const std::string prefix = strand_prefix(op);
+    if (prefix.empty())
+        return fail("strand_census_report: 'prefix' must not be empty");
+    const auto v = strands_of(s, prefix);
+    std::set<int> meshes, materials;
+    long tris = 0, verts = 0;
+    int no_material = 0, parented = 0;
+    std::vector<double> lengths;
+    bool first = true;
+    Vec3 umin{0, 0, 0}, umax{0, 0, 0};
+    for (const Strand& st : v) {
+        if (st.mesh >= 0) meshes.insert(st.mesh);
+        if (st.material >= 0) materials.insert(st.material);
+        else ++no_material;
+        if (st.parent >= 0) ++parented;
+        tris += st.triangles;
+        verts += st.vertices;
+        lengths.push_back(strand_length(st));
+        if (st.has_bbox) {
+            if (first) { umin = st.bbox_min; umax = st.bbox_max; first = false; }
+            umin.x = std::min(umin.x, st.bbox_min.x);
+            umin.y = std::min(umin.y, st.bbox_min.y);
+            umin.z = std::min(umin.z, st.bbox_min.z);
+            umax.x = std::max(umax.x, st.bbox_max.x);
+            umax.y = std::max(umax.y, st.bbox_max.y);
+            umax.z = std::max(umax.z, st.bbox_max.z);
+        }
+    }
+    double mean = 0, mn = 0, mx = 0, sd = 0;
+    if (!lengths.empty()) {
+        for (double L : lengths) mean += L;
+        mean /= lengths.size();
+        mn = *std::min_element(lengths.begin(), lengths.end());
+        mx = *std::max_element(lengths.begin(), lengths.end());
+        double var = 0;
+        for (double L : lengths) var += (L - mean) * (L - mean);
+        sd = std::sqrt(var / lengths.size());
+    }
+    return okm(std::to_string(v.size()) + " strand nodes with prefix '" +
+                  prefix + "'",
+              {{"prefix", prefix},
+               {"strand_count", int(v.size())},
+               {"distinct_meshes", int(meshes.size())},
+               {"distinct_materials", int(materials.size())},
+               {"strands_without_material", no_material},
+               {"parented_strands", parented},
+               {"total_triangles", tris},
+               {"total_vertices", verts},
+               {"length_mean", mean}, {"length_min", mn},
+               {"length_max", mx},
+               {"length_cv", mean > 0 ? sd / mean : 0.0},
+               {"union_bbox_min", {umin.x, umin.y, umin.z}},
+               {"union_bbox_max", {umax.x, umax.y, umax.z}},
+               {"draw_call_proxy", int(v.size())},
+               {"model",
+                "strand = mesh node whose name starts with prefix; "
+                "length is the longest world bbox dimension (stated "
+                "proxy); draw_call_proxy = strand node count"}});
+}
+
+GroomResult strand_material_audit_op(Scene& s, const json& op) {
+    const std::string prefix = strand_prefix(op);
+    if (prefix.empty())
+        return fail("strand_material_audit: 'prefix' must not be empty");
+    const auto v = strands_of(s, prefix);
+    if (v.empty())
+        return fail("strand_material_audit: no strand nodes with "
+                    "prefix '" + prefix + "'");
+    std::map<int, int> use;
+    int no_material = 0;
+    for (const Strand& st : v) {
+        if (st.material >= 0 &&
+            st.material < int(s.materials.size()))
+            use[st.material]++;
+        else
+            ++no_material;
+    }
+    // Identical-parameter duplicate groups among used materials.
+    std::vector<std::vector<int>> groups;
+    for (const auto& kv : use) {
+        bool placed = false;
+        for (auto& g : groups)
+            if (material_same_params(s.materials[size_t(kv.first)],
+                                     s.materials[size_t(g[0])])) {
+                g.push_back(kv.first);
+                placed = true;
+                break;
+            }
+        if (!placed) groups.push_back({kv.first});
+    }
+    json dup_groups = json::array();
+    int reclaimable = 0;
+    for (const auto& g : groups)
+        if (g.size() > 1) {
+            reclaimable += int(g.size()) - 1;
+            json names = json::array();
+            for (int mi : g) names.push_back(s.materials[size_t(mi)].name);
+            dup_groups.push_back(
+                {{"materials", names}, {"count", int(g.size())}});
+        }
+    int alpha_ready = 0, opaque = 0, single_sided = 0, no_tex = 0;
+    for (const auto& kv : use) {
+        const Material& m = s.materials[size_t(kv.first)];
+        const bool alpha = m.alpha_mode != Material::AlphaMode::Opaque;
+        if (alpha && m.double_sided && m.tex_base_color >= 0)
+            ++alpha_ready;
+        if (!alpha) ++opaque;
+        if (!m.double_sided) ++single_sided;
+        if (m.tex_base_color < 0) ++no_tex;
+    }
+    json issues = json::array();
+    if (reclaimable > 0) issues.push_back("duplicate_material_params");
+    if (int(use.size()) > 1) issues.push_back("material_per_strand");
+    if (no_material > 0) issues.push_back("strands_without_material");
+    if (opaque > 0) issues.push_back("opaque_strand_materials");
+    return okm(std::to_string(use.size()) + " materials over " +
+                  std::to_string(v.size()) + " strands",
+              {{"prefix", prefix},
+               {"strand_count", int(v.size())},
+               {"distinct_materials", int(use.size())},
+               {"duplicate_groups", dup_groups},
+               {"reclaimable_materials", reclaimable},
+               {"strands_without_material", no_material},
+               {"alpha_ready_materials", alpha_ready},
+               {"opaque_materials", opaque},
+               {"single_sided_materials", single_sided},
+               {"materials_without_base_texture", no_tex},
+               {"issues", issues},
+               {"healthy", issues.empty()},
+               {"model",
+                "duplicate = identical stored parameters (albedo, "
+                "roughness, metallic, emission, opacity, alpha "
+                "mode/cutoff, double-sided, texture slots) within "
+                "1e-6; alpha-ready = mask/blend + double-sided + "
+                "base-colour texture"}});
+}
+
+GroomResult strand_material_share_solve_op(Scene& s, const json& op) {
+    const std::string prefix = strand_prefix(op);
+    const std::string wanted = str(op, "material", "");
+    if (prefix.empty())
+        return fail("strand_material_share_solve: 'prefix' must not "
+                    "be empty");
+    const auto v = strands_of(s, prefix);
+    if (v.empty())
+        return fail("strand_material_share_solve: no strand nodes "
+                    "with prefix '" + prefix + "'");
+    int target = -1;
+    if (!wanted.empty()) {
+        for (size_t i = 0; i < s.materials.size(); ++i)
+            if (s.materials[i].name == wanted) target = int(i);
+        if (target < 0)
+            return fail("strand_material_share_solve: no material "
+                        "named '" + wanted + "'");
+    } else {
+        target = most_used_material(v);
+        if (target < 0)
+            return fail("strand_material_share_solve: no strand has a "
+                        "material to share; name one with 'material'");
+    }
+    std::set<int> before_mats;
+    int changed = 0;
+    for (const Strand& st : v) {
+        if (st.material >= 0) before_mats.insert(st.material);
+        if (st.material != target) ++changed;
+    }
+    if (changed == 0)
+        return fail("strand_material_share_solve: all " +
+                    std::to_string(v.size()) +
+                    " strands already share material '" +
+                    s.materials[size_t(target)].name + "'");
+    for (const Strand& st : v)
+        s.nodes[size_t(st.node)].material = target;
+    return okm(std::to_string(changed) + " strands reassigned to '" +
+                  s.materials[size_t(target)].name + "'",
+              {{"prefix", prefix},
+               {"material", s.materials[size_t(target)].name},
+               {"strand_count", int(v.size())},
+               {"strands_changed", changed},
+               {"distinct_materials_before", int(before_mats.size())},
+               {"distinct_materials_after", 1},
+               {"note",
+                "orphaned materials are left in the scene (named "
+                "by strand_material_audit), not deleted"}});
+}
+
+GroomResult hair_card_readiness_report_op(Scene& s, const json& op) {
+    const std::string prefix = strand_prefix(op);
+    if (prefix.empty())
+        return fail("hair_card_readiness_report: 'prefix' must not "
+                    "be empty");
+    const auto v = strands_of(s, prefix);
+    if (v.empty())
+        return fail("hair_card_readiness_report: no strand nodes "
+                    "with prefix '" + prefix + "'");
+    int ready = 0;
+    std::map<std::string, int> blockers;
+    json cards = json::array();
+    for (const Strand& st : v) {
+        double dims[3] = {0, 0, 0};
+        if (st.has_bbox) {
+            dims[0] = st.bbox_max.x - st.bbox_min.x;
+            dims[1] = st.bbox_max.y - st.bbox_min.y;
+            dims[2] = st.bbox_max.z - st.bbox_min.z;
+        }
+        std::sort(dims, dims + 3);
+        const double thinness = dims[2] > 0 ? dims[0] / dims[2] : 1.0;
+        const double aspect = dims[1] > 0 ? dims[2] / dims[1] : 0.0;
+        const Material* m =
+            st.material >= 0 && st.material < int(s.materials.size())
+                ? &s.materials[size_t(st.material)]
+                : nullptr;
+        json mine = json::array();
+        if (!st.has_uv) mine.push_back("no_uv");
+        if (!m) mine.push_back("no_material");
+        else {
+            if (m->alpha_mode == Material::AlphaMode::Opaque)
+                mine.push_back("opaque_alpha_mode");
+            if (!m->double_sided) mine.push_back("single_sided");
+            if (m->tex_base_color < 0)
+                mine.push_back("no_base_texture");
+        }
+        if (thinness >= 0.25) mine.push_back("not_card_thin");
+        for (const auto& b : mine) blockers[b.get<std::string>()]++;
+        const bool is_ready = mine.empty();
+        if (is_ready) ++ready;
+        if (cards.size() < 50)
+            cards.push_back(
+                {{"strand", st.name}, {"triangles", st.triangles},
+                 {"has_uv", st.has_uv}, {"thinness", thinness},
+                 {"aspect", aspect},
+                 {"alpha_mode",
+                  m ? alpha_mode_name(m->alpha_mode) : "none"},
+                 {"double_sided", m ? m->double_sided : false},
+                 {"ready", is_ready}, {"blockers", mine}});
+    }
+    json blocker_json = json::object();
+    for (const auto& kv : blockers) blocker_json[kv.first] = kv.second;
+    return okm(std::to_string(ready) + "/" + std::to_string(v.size()) +
+                  " strands are alpha-card ready",
+              {{"prefix", prefix},
+               {"strand_count", int(v.size())},
+               {"ready_count", ready},
+               {"ready_fraction",
+                v.empty() ? 0.0 : double(ready) / v.size()},
+               {"blockers", blocker_json},
+               {"cards_sample", cards},
+               {"model",
+                "ready = has UVs + alpha mask/blend + double-sided "
+                "+ base-colour texture + world bbox thinness "
+                "(smallest/largest dimension) < 0.25; criteria "
+                "stated, blockers counted per strand"}});
+}
+
+GroomResult hair_card_material_solve_op(Scene& s, const json& op) {
+    const std::string prefix = strand_prefix(op);
+    const std::string name = str(op, "material", "HairCard");
+    const double cutoff = num(op, "alpha_cutoff", 0.5);
+    if (prefix.empty() || name.empty())
+        return fail("hair_card_material_solve: 'prefix' and "
+                    "'material' must not be empty");
+    if (!(cutoff > 0) || cutoff >= 1)
+        return fail("hair_card_material_solve: 'alpha_cutoff' must "
+                    "be in (0, 1)");
+    const auto v = strands_of(s, prefix);
+    if (v.empty())
+        return fail("hair_card_material_solve: no strand nodes with "
+                    "prefix '" + prefix + "'");
+    int target = -1;
+    for (size_t i = 0; i < s.materials.size(); ++i)
+        if (s.materials[i].name == name) target = int(i);
+    const int source = most_used_material(v);
+    bool created = false;
+    if (target < 0) {
+        Material m;
+        if (source >= 0) m = s.materials[size_t(source)];
+        m.name = name;
+        s.materials.push_back(m);
+        target = int(s.materials.size()) - 1;
+        created = true;
+    }
+    Material& m = s.materials[size_t(target)];
+    const std::string alpha_before = alpha_mode_name(m.alpha_mode);
+    const bool ds_before = m.double_sided;
+    m.alpha_mode = Material::AlphaMode::Mask;
+    m.alpha_cutoff = float(cutoff);
+    m.double_sided = true;
+    int changed = 0;
+    std::set<int> before_mats;
+    for (const Strand& st : v) {
+        if (st.material >= 0) before_mats.insert(st.material);
+        if (st.material != target) ++changed;
+        s.nodes[size_t(st.node)].material = target;
+    }
+    json remaining = json::array();
+    if (m.tex_base_color < 0)
+        remaining.push_back(
+            "no_base_texture: alpha mask has no texture to cut "
+            "against; assign one with set_texture");
+    return okm("hair-card material '" + name + "' on " +
+                  std::to_string(v.size()) + " strands",
+              {{"prefix", prefix}, {"material", name},
+               {"created", created},
+               {"strand_count", int(v.size())},
+               {"strands_changed", changed},
+               {"distinct_materials_before", int(before_mats.size())},
+               {"distinct_materials_after", 1},
+               {"alpha_mode_before", alpha_before},
+               {"alpha_mode_after", "mask"},
+               {"alpha_cutoff", cutoff},
+               {"double_sided_before", ds_before},
+               {"double_sided_after", true},
+               {"base_texture_slot", m.tex_base_color},
+               {"remaining_blockers", remaining},
+               {"model",
+                "shared material copied from the most-used strand "
+                "material when created (colour/roughness/texture "
+                "slots preserved), then alpha mask + cutoff + "
+                "double-sided set; no texture is invented"}});
+}
+
+GroomResult strand_density_report_op(Scene& s, const json& op) {
+    const std::string prefix = strand_prefix(op);
+    if (prefix.empty())
+        return fail("strand_density_report: 'prefix' must not be empty");
+    const auto v = strands_of(s, prefix);
+    if (v.size() < 2)
+        return fail("strand_density_report: need at least 2 strand "
+                    "nodes with prefix '" + prefix + "', found " +
+                    std::to_string(v.size()));
+    if (v.size() > 5000)
+        return fail("strand_density_report: " +
+                    std::to_string(v.size()) +
+                    " strands exceeds the 5000 nearest-neighbour cap");
+    // Roots: world bbox centre-xz at bbox top is a stated proxy;
+    // node world translation is the anchor the author placed.
+    std::vector<Vec3> roots;
+    bool first = true;
+    Vec3 umin{0, 0, 0}, umax{0, 0, 0};
+    for (const Strand& st : v) {
+        const Mat4 world = s.world_matrix(st.node);
+        roots.push_back({world.at(0, 3), world.at(1, 3), world.at(2, 3)});
+        if (st.has_bbox) {
+            if (first) { umin = st.bbox_min; umax = st.bbox_max; first = false; }
+            umin.x = std::min(umin.x, st.bbox_min.x);
+            umin.z = std::min(umin.z, st.bbox_min.z);
+            umax.x = std::max(umax.x, st.bbox_max.x);
+            umax.z = std::max(umax.z, st.bbox_max.z);
+        }
+    }
+    std::vector<double> nn;
+    for (size_t i = 0; i < roots.size(); ++i) {
+        double best = 1e30;
+        for (size_t k = 0; k < roots.size(); ++k) {
+            if (k == i) continue;
+            const double d = length(roots[i] - roots[k]);
+            best = std::min(best, d);
+        }
+        nn.push_back(best);
+    }
+    double mean = 0;
+    for (double d : nn) mean += d;
+    mean /= nn.size();
+    double var = 0;
+    for (double d : nn) var += (d - mean) * (d - mean);
+    const double sd = std::sqrt(var / nn.size());
+    json isolated = json::array();
+    int coincident = 0;
+    for (size_t i = 0; i < nn.size(); ++i) {
+        if (nn[i] < 1e-9) ++coincident;
+        if (mean > 0 && nn[i] > 2 * mean && isolated.size() < 20)
+            isolated.push_back({{"strand", v[i].name},
+                                {"nearest_neighbour", nn[i]}});
+    }
+    const double footprint =
+        double(umax.x - umin.x) * double(umax.z - umin.z);
+    return okm(std::to_string(v.size()) + " strands, mean root spacing " +
+                  std::to_string(mean),
+              {{"prefix", prefix},
+               {"strand_count", int(v.size())},
+               {"footprint_area_xz", footprint},
+               {"strands_per_unit_area",
+                footprint > 0 ? double(v.size()) / footprint : 0.0},
+               {"nearest_neighbour_mean", mean},
+               {"nearest_neighbour_min",
+                *std::min_element(nn.begin(), nn.end())},
+               {"nearest_neighbour_max",
+                *std::max_element(nn.begin(), nn.end())},
+               {"spacing_cv", mean > 0 ? sd / mean : 0.0},
+               {"coincident_roots", coincident},
+               {"isolated_strands", isolated},
+               {"model",
+                "root = node world translation (author anchor, "
+                "stated proxy); density over the union bbox xz "
+                "footprint; isolated = nearest neighbour > 2x "
+                "mean spacing"}});
+}
+
+GroomResult strand_detach_solve_op(Scene& s, const json& op) {
+    const std::string prefix = strand_prefix(op);
+    const double tol = num(op, "tolerance", 1e-4);
+    if (prefix.empty())
+        return fail("strand_detach_solve: 'prefix' must not be empty");
+    if (!(tol > 0))
+        return fail("strand_detach_solve: 'tolerance' must be > 0");
+    const auto v = strands_of(s, prefix);
+    if (v.empty())
+        return fail("strand_detach_solve: no strand nodes with "
+                    "prefix '" + prefix + "'");
+    struct Plan {
+        int node;
+        Vec3 t, rot, scale;
+        double residual;
+    };
+    std::vector<Plan> plans;
+    int already_free = 0;
+    double max_residual = 0;
+    for (const Strand& st : v) {
+        if (st.parent < 0) { ++already_free; continue; }
+        const Mat4 world = s.world_matrix(st.node);
+        Vec3 t{world.at(0, 3), world.at(1, 3), world.at(2, 3)};
+        Vec3 cols[3] = {mat_column(world, 0), mat_column(world, 1),
+                        mat_column(world, 2)};
+        Vec3 scale{length(cols[0]), length(cols[1]), length(cols[2])};
+        if (scale.x < 1e-12f || scale.y < 1e-12f || scale.z < 1e-12f)
+            return fail("strand_detach_solve: strand '" + st.name +
+                        "' has a degenerate world scale; nothing "
+                        "detached");
+        Mat4 rot_m = Mat4::identity();
+        const float sc[3] = {scale.x, scale.y, scale.z};
+        for (int c = 0; c < 3; ++c)
+            for (int r = 0; r < 3; ++r)
+                rot_m.at(r, c) = world.at(r, c) / sc[c];
+        // Negative determinant (mirror) folds into x scale.
+        const double det =
+            double(rot_m.at(0, 0)) *
+                (double(rot_m.at(1, 1)) * rot_m.at(2, 2) -
+                 double(rot_m.at(1, 2)) * rot_m.at(2, 1)) -
+            double(rot_m.at(0, 1)) *
+                (double(rot_m.at(1, 0)) * rot_m.at(2, 2) -
+                 double(rot_m.at(1, 2)) * rot_m.at(2, 0)) +
+            double(rot_m.at(0, 2)) *
+                (double(rot_m.at(1, 0)) * rot_m.at(2, 1) -
+                 double(rot_m.at(1, 1)) * rot_m.at(2, 0));
+        if (det < 0) {
+            scale.x = -scale.x;
+            for (int r = 0; r < 3; ++r)
+                rot_m.at(r, 0) = -rot_m.at(r, 0);
+        }
+        const Vec3 rot = mat_to_euler_xyz(rot_m);
+        const Mat4 rebuilt = trs(t, rot, scale);
+        double residual = 0;
+        for (int c = 0; c < 4; ++c)
+            for (int r = 0; r < 4; ++r)
+                residual = std::max(
+                    residual,
+                    double(std::fabs(rebuilt.at(r, c) - world.at(r, c))));
+        if (residual > tol)
+            return fail("strand_detach_solve: strand '" + st.name +
+                        "' world matrix has shear (residual " +
+                        std::to_string(residual) + " > tolerance " +
+                        std::to_string(tol) +
+                        "); nothing detached");
+        max_residual = std::max(max_residual, residual);
+        plans.push_back({st.node, t, rot, scale, residual});
+    }
+    if (plans.empty())
+        return fail("strand_detach_solve: all " +
+                    std::to_string(v.size()) +
+                    " strands are already unparented");
+    for (const Plan& p : plans) {
+        Node& n = s.nodes[size_t(p.node)];
+        n.parent = -1;
+        n.translation = p.t;
+        n.rotation_deg = p.rot;
+        n.scale = p.scale;
+    }
+    return okm(std::to_string(plans.size()) +
+                  " strands detached, world preserved",
+              {{"prefix", prefix},
+               {"strand_count", int(v.size())},
+               {"detached", int(plans.size())},
+               {"already_unparented", already_free},
+               {"max_residual", max_residual},
+               {"tolerance", tol},
+               {"model",
+                "batch disconnect from emitter parents: world "
+                "matrix decomposed to TRS per strand, all-or-"
+                "nothing — any shear residual over tolerance "
+                "refuses the whole batch before mutating"}});
+}
+
 }  // namespace kiln

@@ -122,5 +122,15 @@ SeqDomainResult stroke_declare_op(Scene& s, const nlohmann::json& op);
 SeqDomainResult stroke_interpolate_synthesize_op(Scene& s, const nlohmann::json& op);
 SeqDomainResult stroke_simplify_solve_op(Scene& s, const nlohmann::json& op);
 SeqDomainResult stroke_repair_pass_op(Scene& s, const nlohmann::json& op);
+// v8 slice 11 — sequencer / grease-pencil round 2.
+SeqDomainResult seq_frame_stack_report_op(const Scene& s, const nlohmann::json& op);
+SeqDomainResult seq_channel_load_report_op(const Scene& s, const nlohmann::json& op);
+SeqDomainResult seq_audio_mix_report_op(const Scene& s, const nlohmann::json& op);
+SeqDomainResult stroke_layer_timing_report_op(const Scene& s, const nlohmann::json& op);
+SeqDomainResult stroke_pressure_profile_report_op(const Scene& s, const nlohmann::json& op);
+SeqDomainResult seq_gap_fill_solve_op(Scene& s, const nlohmann::json& op);
+SeqDomainResult seq_rendersize_solve_op(Scene& s, const nlohmann::json& op);
+SeqDomainResult stroke_cap_solve_op(Scene& s, const nlohmann::json& op);
+SeqDomainResult stroke_bake_transform_solve_op(Scene& s, const nlohmann::json& op);
 
 }  // namespace kiln

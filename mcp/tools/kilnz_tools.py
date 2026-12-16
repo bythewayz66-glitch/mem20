@@ -508,11 +508,16 @@ class KilnzToolsMixin:
                 "Run one v5 slice 14 grooming op (groom_preset_apply, "
                 "groom_coverage_report, groom_bald_report, groom_gate, "
                 "fur_shell_bake, groom_repair_pass, and the rest of "
-                "the 28-op family) in the kiln engine. Hair direction/"
+                "the 35-op family) in the kiln engine. Hair direction/"
                 "length/density fields bound to parts; coverage, flow, "
                 "bald spots and direction breaks measured and named; "
                 "shell/fin fur baked with silhouette softness vs the "
-                "smooth control. setup_ops build the scene first; "
+                "smooth control; v8 slice 11 strand-node "
+                "instruments census real strand nodes by prefix, "
+                "audit/share their materials, judge and solve "
+                "alpha hair-card readiness, measure root density "
+                "and batch-detach strands world-preserved. "
+                "setup_ops build the scene first; "
                 "params are the op's arguments."
             ),
             inputSchema={
@@ -586,7 +591,9 @@ class KilnzToolsMixin:
                 "track_gap_report, track_drift_report, "
                 "track_pair_report, mask_overlap_report, "
                 "mask_point_report, stabilization_solve, "
-                "mask_simplify_solve, and the rest of the 145-op "
+                "mask_simplify_solve, seq_frame_stack_report, "
+                "seq_rendersize_solve, stroke_cap_solve, and the "
+                "rest of the 154-op "
                 "family) in the kiln engine. Motion quality "
                 "measured from sampled world positions: spacing "
                 "evenness, arcs, anticipation/follow-through, "
@@ -618,7 +625,12 @@ class KilnzToolsMixin:
                 "round 2 measures track velocity/gaps/drift/pairs, "
                 "mask overlap IoU and signed point distance, and "
                 "solves stabilization into a new record and mask "
-                "simplification measured; v7 slice 15 final-domain instruments declare cavity masks and paint layers, extract/filter/solve sculpt and paint, audit BVH acceleration against brute force, audit/normalize DSL scripts, audit/repair capability manifests, and query attribute tables. setup_ops build "
+                "simplification measured; v8 slice 11 "
+                "sequencer/grease-pencil round 2 measures the "
+                "per-frame layer stack, channel load, audio mix "
+                "peak, stroke layer timing and pressure profile, "
+                "and solves gap fill, render size from a strip, "
+                "stroke cap and baked stroke transforms; v7 slice 15 final-domain instruments declare cavity masks and paint layers, extract/filter/solve sculpt and paint, audit BVH acceleration against brute force, audit/normalize DSL scripts, audit/repair capability manifests, and query attribute tables. setup_ops build "
                 "the scene first; params are the op's arguments."
             ),
             inputSchema={
@@ -1712,6 +1724,13 @@ class KilnzToolsMixin:
         "fur_shell_bake",
         "fur_fin_bake",
         "groom_repair_pass",
+        "strand_census_report",
+        "strand_material_audit",
+        "hair_card_readiness_report",
+        "strand_density_report",
+        "strand_material_share_solve",
+        "hair_card_material_solve",
+        "strand_detach_solve",
     )
 
     async def _kilnz_groom(self, args: Dict[str, Any]) -> str:
@@ -1939,6 +1958,15 @@ class KilnzToolsMixin:
         "stroke_interpolate_synthesize",
         "stroke_simplify_solve",
         "stroke_repair_pass",
+        "seq_frame_stack_report",
+        "seq_channel_load_report",
+        "seq_audio_mix_report",
+        "stroke_layer_timing_report",
+        "stroke_pressure_profile_report",
+        "seq_gap_fill_solve",
+        "seq_rendersize_solve",
+        "stroke_cap_solve",
+        "stroke_bake_transform_solve",
         "sculpt_accel_audit",
         "paint_coverage_report",
         "script_audit",

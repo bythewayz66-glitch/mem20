@@ -1685,4 +1685,513 @@ SeqDomainResult stroke_repair_pass_op(Scene& s, const json& op) {
                 "not silently cut or snapped"}});
 }
 
+
+// ------------------------------------------------------------------
+// v8 slice 11 — sequencer / grease-pencil round 2. Deepens the v7
+// slice 14 surface; does not resurrect its struck verbs.
+// sequencer.rendersize shipped in v7 as seq_render_plan_report
+// (measured distortion); seq_rendersize_solve is the mutating
+// counterpart that applies the measured size. caps_set shipped as
+// declared cap state measured in stroke geometry/repair;
+// stroke_cap_solve changes one stroke's cap with cap-area delta.
+// bake_grease_pencil_animation was struck as a transform bake;
+// stroke_bake_transform_solve bakes a declared 2D transform into a
+// new stroke record with length/centroid measured before/after —
+// the breakdown territory, not a modal bake verb.
+
+SeqDomainResult seq_frame_stack_report_op(const Scene& s, const json& op) {
+    double frame_d = 0;
+    if (!num_param(op, "frame", frame_d, 1))
+        return fail("seq_frame_stack_report: 'frame' must be a number");
+    const int frame = int(std::llround(frame_d));
+    if (frame < 1)
+        return fail("seq_frame_stack_report: 'frame' must be >= 1");
+    const auto v = strips_of(s);
+    std::vector<const StripJ*> vis, aud;
+    for (const StripJ& st : v)
+        if (st.covers(frame))
+            (st.visual() ? vis : aud).push_back(&st);
+    std::sort(vis.begin(), vis.end(), [](const StripJ* a, const StripJ* b) {
+        return a->channel < b->channel;
+    });
+    json layers = json::array();
+    double uncovered = 1.0;
+    for (const StripJ* st : vis) {
+        const double a = st->alpha_at(frame);
+        layers.push_back({{"strip", st->name}, {"kind", st->kind},
+                          {"channel", st->channel}, {"alpha", a},
+                          {"opacity", st->opacity},
+                          {"fade_factor", st->fade_factor(frame)},
+                          {"mask", st->mask},
+                          {"scale", st->scale}});
+        uncovered *= (1.0 - a);
+    }
+    json audio = json::array();
+    double gain_sum = 0;
+    for (const StripJ* st : aud) {
+        const double g = st->gain * st->fade_factor(frame);
+        gain_sum += g;
+        audio.push_back({{"strip", st->name}, {"channel", st->channel},
+                         {"gain", st->gain}, {"effective_gain", g}});
+    }
+    return ok("frame " + std::to_string(frame) + ": " +
+                  std::to_string(vis.size()) + " visual, " +
+                  std::to_string(aud.size()) + " audio strips",
+              {{"frame", frame},
+               {"timeline_frames", timeline_frames(v)},
+               {"visual_layers", layers},
+               {"visual_count", int(vis.size())},
+               {"top_strip", vis.empty() ? json(nullptr)
+                                         : json(vis.back()->name)},
+               {"composite_alpha", 1.0 - uncovered},
+               {"black_frame", vis.empty()},
+               {"audio_strips", audio},
+               {"audio_gain_sum", gain_sum},
+               {"model",
+                "composite_alpha = 1 - prod(1 - alpha) over visual "
+                "strips bottom-up, alpha = opacity x fade ramp; "
+                "pre-mask (mask named per layer, coverage not "
+                "folded in); audio gain is gain x fade ramp"}});
+}
+
+SeqDomainResult seq_channel_load_report_op(const Scene& s, const json& op) {
+    (void)op;
+    const auto v = strips_of(s);
+    const int total = timeline_frames(v);
+    std::map<int, std::vector<const StripJ*>> by_ch;
+    for (const StripJ& st : v) by_ch[st.channel].push_back(&st);
+    json channels = json::array();
+    int busiest = -1;
+    double busiest_util = -1;
+    for (auto& kv : by_ch) {
+        auto& list = kv.second;
+        std::sort(list.begin(), list.end(),
+                  [](const StripJ* a, const StripJ* b) {
+                      return a->start < b->start;
+                  });
+        std::set<int> occupied;
+        int overlap_frames = 0;
+        std::map<int, int> cover_count;
+        for (const StripJ* st : list)
+            for (int f = st->start; f <= st->end(); ++f) {
+                occupied.insert(f);
+                if (++cover_count[f] == 2) ++overlap_frames;
+            }
+        int longest_gap = 0, gap_start = 0, run = 0, run_start = 0;
+        for (int f = 1; f <= total; ++f) {
+            if (!occupied.count(f)) {
+                if (run == 0) run_start = f;
+                if (++run > longest_gap) {
+                    longest_gap = run;
+                    gap_start = run_start;
+                }
+            } else
+                run = 0;
+        }
+        const double util =
+            total > 0 ? double(occupied.size()) / total : 0.0;
+        if (util > busiest_util) {
+            busiest_util = util;
+            busiest = kv.first;
+        }
+        channels.push_back(
+            {{"channel", kv.first},
+             {"strip_count", int(list.size())},
+             {"occupied_frames", int(occupied.size())},
+             {"utilization", util},
+             {"overlap_frames", overlap_frames},
+             {"longest_gap_frames", longest_gap},
+             {"longest_gap_start", longest_gap ? gap_start : 0}});
+    }
+    return ok(std::to_string(channels.size()) + " channels over " +
+                  std::to_string(total) + " frames",
+              {{"timeline_frames", total},
+               {"channels", channels},
+               {"channel_count", int(channels.size())},
+               {"busiest_channel", busiest},
+               {"model",
+                "utilization = distinct occupied frames / timeline "
+                "frames per channel; overlap_frames counts frames "
+                "covered by 2+ strips on the channel"}});
+}
+
+SeqDomainResult seq_audio_mix_report_op(const Scene& s, const json& op) {
+    (void)op;
+    const auto v = strips_of(s);
+    const int total = timeline_frames(v);
+    const int fps = int(std::llround(jnum(s.seq.config, "fps", 24)));
+    const int sample_rate =
+        int(std::llround(jnum(s.seq.config, "sample_rate", 48000)));
+    std::vector<const StripJ*> aud;
+    for (const StripJ& st : v)
+        if (st.kind == "audio") aud.push_back(&st);
+    double peak = 0;
+    int peak_frame = 0, clip_frames = 0, silent_frames = 0;
+    for (int f = 1; f <= total; ++f) {
+        double g = 0;
+        bool any = false;
+        for (const StripJ* st : aud)
+            if (st->covers(f)) {
+                any = true;
+                g += st->gain * st->fade_factor(f);
+            }
+        if (!any) ++silent_frames;
+        if (g > peak) { peak = g; peak_frame = f; }
+        if (g > 1.0) ++clip_frames;
+    }
+    json strips = json::array();
+    for (const StripJ* st : aud)
+        strips.push_back({{"strip", st->name},
+                          {"channel", st->channel},
+                          {"start", st->start}, {"end", st->end()},
+                          {"gain", st->gain},
+                          {"path", st->path}});
+    return ok(std::to_string(aud.size()) + " audio strips, peak gain " +
+                  std::to_string(peak),
+              {{"audio_strips", strips},
+               {"audio_strip_count", int(aud.size())},
+               {"timeline_frames", total},
+               {"peak_gain_sum", peak},
+               {"peak_frame", peak_frame},
+               {"clip_risk_frames", clip_frames},
+               {"silent_frames", silent_frames},
+               {"samples_per_frame",
+                fps > 0 ? double(sample_rate) / fps : 0.0},
+               {"healthy", clip_frames == 0},
+               {"model",
+                "peak_gain_sum is the worst-case sum of gain x fade "
+                "over audio strips per frame (an upper bound on "
+                "mixed amplitude, not decoded samples); frames "
+                "over 1.0 are clip risk, not proven clipping"}});
+}
+
+SeqDomainResult seq_gap_fill_solve_op(Scene& s, const json& op) {
+    double ch_d = 0, frame_d = 0;
+    std::string mode;
+    if (!num_param(op, "channel", ch_d, 0) ||
+        !num_param(op, "frame", frame_d, 0) ||
+        !str_param(op, "mode", mode, "extend_previous"))
+        return fail("seq_gap_fill_solve: 'channel'/'frame' must be "
+                    "numbers, 'mode' a string");
+    if (mode != "extend_previous" && mode != "pull_next")
+        return fail("seq_gap_fill_solve: mode '" + mode +
+                    "' is not extend_previous or pull_next");
+    const int channel = int(std::llround(ch_d));
+    const int frame = int(std::llround(frame_d));
+    if (frame < 1)
+        return fail("seq_gap_fill_solve: 'frame' must be >= 1");
+    const auto v = strips_of(s);
+    const StripJ* prev = nullptr;
+    const StripJ* next = nullptr;
+    for (const StripJ& st : v) {
+        if (st.channel != channel) continue;
+        if (st.covers(frame))
+            return fail("seq_gap_fill_solve: frame " +
+                        std::to_string(frame) + " on channel " +
+                        std::to_string(channel) + " is covered by '" +
+                        st.name + "'; no gap to fill");
+        if (st.end() < frame && (!prev || st.end() > prev->end()))
+            prev = &st;
+        if (st.start > frame && (!next || st.start < next->start))
+            next = &st;
+    }
+    if (!prev && !next)
+        return fail("seq_gap_fill_solve: channel " +
+                    std::to_string(channel) + " has no strips");
+    const int gap_start = prev ? prev->end() + 1 : 1;
+    const int gap_end = next ? next->start - 1 : frame;
+    const int gap = gap_end - gap_start + 1;
+    if (mode == "extend_previous" && !prev)
+        return fail("seq_gap_fill_solve: no previous strip on channel " +
+                    std::to_string(channel) + " to extend");
+    if (mode == "pull_next" && !next)
+        return fail("seq_gap_fill_solve: no next strip on channel " +
+                    std::to_string(channel) + " to pull");
+    const StripJ& target = mode == "extend_previous" ? *prev : *next;
+    json* sj = strip_json(s, target.name);
+    if (!sj)
+        return fail("seq_gap_fill_solve: strip '" + target.name +
+                    "' vanished");
+    json before = {{"strip", target.name}, {"start", target.start},
+                   {"duration", target.duration}, {"end", target.end()}};
+    if (mode == "extend_previous") {
+        (*sj)["duration"] = target.duration + gap;
+    } else {
+        (*sj)["start"] = gap_start;
+        (*sj)["duration"] = target.duration + gap;
+    }
+    const auto after_v = strips_of(s);
+    const int ai = find_strip(after_v, target.name);
+    const StripJ& a = after_v[size_t(ai)];
+    return ok("gap of " + std::to_string(gap) + " frames on channel " +
+                  std::to_string(channel) + " filled by '" + target.name +
+                  "' (" + mode + ")",
+              {{"channel", channel}, {"mode", mode},
+               {"gap_start", gap_start}, {"gap_end", gap_end},
+               {"gap_frames_before", gap}, {"gap_frames_after", 0},
+               {"before", before},
+               {"after", {{"strip", a.name}, {"start", a.start},
+                          {"duration", a.duration}, {"end", a.end()}}}});
+}
+
+SeqDomainResult seq_rendersize_solve_op(Scene& s, const json& op) {
+    std::string name;
+    if (!str_param(op, "strip", name) || name.empty())
+        return fail("seq_rendersize_solve: needs a strip 'strip' name");
+    const auto v = strips_of(s);
+    const int i = find_strip(v, name);
+    if (i < 0)
+        return fail("seq_rendersize_solve: no strip named '" + name + "'");
+    const StripJ& st = v[size_t(i)];
+    if (st.kind != "image")
+        return fail("seq_rendersize_solve: strip '" + name + "' is " +
+                    st.kind +
+                    "; render size comes from an image strip's texture");
+    const Texture* tex = nullptr;
+    for (const Texture& t : s.textures)
+        if (t.name == st.texture) tex = &t;
+    if (!tex)
+        return fail("seq_rendersize_solve: texture '" + st.texture +
+                    "' of strip '" + name + "' is not in the scene");
+    if (tex->width <= 0 || tex->height <= 0)
+        return fail("seq_rendersize_solve: texture '" + st.texture +
+                    "' has no measured size (" +
+                    std::to_string(tex->width) + "x" +
+                    std::to_string(tex->height) + ")");
+    const int bw = int(std::llround(jnum(s.seq.config, "width", 320)));
+    const int bh = int(std::llround(jnum(s.seq.config, "height", 180)));
+    const double tex_aspect = double(tex->width) / tex->height;
+    const double before_dist =
+        bh > 0 ? (double(bw) / bh) / tex_aspect : 0.0;
+    if (bw == tex->width && bh == tex->height)
+        return fail("seq_rendersize_solve: config already " +
+                    std::to_string(bw) + "x" + std::to_string(bh) +
+                    " (texture size); nothing to solve");
+    if (!s.seq.config.is_object()) s.seq.config = json::object();
+    s.seq.config["width"] = tex->width;
+    s.seq.config["height"] = tex->height;
+    return ok("render size set to " + std::to_string(tex->width) + "x" +
+                  std::to_string(tex->height) + " from strip '" + name +
+                  "'",
+              {{"strip", name}, {"texture", st.texture},
+               {"before", {{"width", bw}, {"height", bh},
+                           {"aspect", bh > 0 ? double(bw) / bh : 0.0},
+                           {"stretch_distortion", before_dist}}},
+               {"after", {{"width", tex->width}, {"height", tex->height},
+                          {"aspect", tex_aspect},
+                          {"stretch_distortion", 1.0}}},
+               {"model",
+                "config width/height become the texture's measured "
+                "size; stretch distortion for this strip is then "
+                "exactly 1 (other strips re-measure in "
+                "seq_render_plan_report)"}});
+}
+
+SeqDomainResult stroke_layer_timing_report_op(const Scene& s,
+                                              const json& op) {
+    std::string layer;
+    if (!str_param(op, "layer", layer))
+        return fail("stroke_layer_timing_report: 'layer' must be a string");
+    std::map<std::string, std::map<int, int>> by_layer;
+    for (const Stroke& st : strokes_of(s))
+        by_layer[st.layer][st.frame]++;
+    if (!layer.empty() && !by_layer.count(layer))
+        return fail("stroke_layer_timing_report: no strokes on layer '" +
+                    layer + "'");
+    json layers = json::array();
+    for (const auto& kv : by_layer) {
+        if (!layer.empty() && kv.first != layer) continue;
+        json exposures = json::array();
+        int prev_frame = 0, longest_hold = 0, longest_at = 0;
+        double hold_sum = 0;
+        int holds = 0, multi = 0;
+        for (const auto& fr : kv.second) {
+            if (fr.second > 1) ++multi;
+            if (prev_frame) {
+                const int hold = fr.first - prev_frame;
+                hold_sum += hold;
+                ++holds;
+                if (hold > longest_hold) {
+                    longest_hold = hold;
+                    longest_at = prev_frame;
+                }
+            }
+            exposures.push_back({{"frame", fr.first},
+                                 {"strokes", fr.second}});
+            prev_frame = fr.first;
+        }
+        const int first = kv.second.begin()->first;
+        const int last = kv.second.rbegin()->first;
+        layers.push_back(
+            {{"layer", kv.first},
+             {"exposures", exposures},
+             {"exposure_count", int(kv.second.size())},
+             {"first_frame", first}, {"last_frame", last},
+             {"span_frames", last - first + 1},
+             {"missing_frames", (last - first + 1) -
+                                    int(kv.second.size())},
+             {"mean_hold_frames", holds ? hold_sum / holds : 0.0},
+             {"longest_hold_frames", longest_hold},
+             {"longest_hold_at_frame", longest_at},
+             {"frames_with_multiple_strokes", multi}});
+    }
+    return ok(std::to_string(layers.size()) + " stroke layers timed",
+              {{"layers", layers}, {"layer_count", int(layers.size())},
+               {"model",
+                "exposure sheet: hold = frames until the layer's "
+                "next exposure; the last exposure's hold is open "
+                "and excluded from mean/longest"}});
+}
+
+SeqDomainResult stroke_pressure_profile_report_op(const Scene& s,
+                                                  const json& op) {
+    std::string name;
+    if (!str_param(op, "stroke", name) || name.empty())
+        return fail("stroke_pressure_profile_report: needs a stroke "
+                    "'stroke' name");
+    Stroke st;
+    if (!stroke_of(s, name, st))
+        return fail("stroke_pressure_profile_report: no stroke named '" +
+                    name + "'");
+    const size_t n = st.points.size();
+    std::vector<double> cum(n, 0.0);
+    for (size_t i = 1; i < n; ++i)
+        cum[i] = cum[i - 1] + dist2d(st.points[i - 1], st.points[i]);
+    const double length = cum.back();
+    double w_pressure = 0, w_opacity = 0, w_total = 0;
+    double peak = -1, peak_at = 0;
+    double third[3] = {0, 0, 0};
+    double third_w[3] = {0, 0, 0};
+    for (size_t i = 0; i < n; ++i) {
+        const double w = i == 0 ? (n > 1 ? cum[1] - cum[0] : 1.0)
+                         : i + 1 == n ? cum[i] - cum[i - 1]
+                                      : (cum[i + 1] - cum[i - 1]) / 2.0;
+        const double frac = length > 0 ? cum[i] / length : 0.0;
+        w_pressure += w * st.points[i][2];
+        w_opacity += w * st.points[i][3];
+        w_total += w;
+        if (st.points[i][2] > peak) {
+            peak = st.points[i][2];
+            peak_at = frac;
+        }
+        const int t = std::min(2, int(frac * 3));
+        third[t] += w * st.points[i][2];
+        third_w[t] += w;
+    }
+    auto third_mean = [&](int t) {
+        return third_w[t] > 0 ? third[t] / third_w[t] : 0.0;
+    };
+    return ok("pressure profile of '" + name + "' measured over " +
+                  std::to_string(length) + " units",
+              {{"stroke", name}, {"length", length},
+               {"point_count", int(n)},
+               {"pressure_arc_weighted_mean",
+                w_total > 0 ? w_pressure / w_total : 0.0},
+               {"opacity_arc_weighted_mean",
+                w_total > 0 ? w_opacity / w_total : 0.0},
+               {"pressure_peak", peak},
+               {"pressure_peak_at_fraction", peak_at},
+               {"pressure_first_third_mean", third_mean(0)},
+               {"pressure_middle_third_mean", third_mean(1)},
+               {"pressure_last_third_mean", third_mean(2)},
+               {"taper_delta", third_mean(2) - third_mean(0)},
+               {"model",
+                "arc-length-weighted means (trapezoid weights per "
+                "point); thirds split by normalized arc length, "
+                "not point index"}});
+}
+
+SeqDomainResult stroke_cap_solve_op(Scene& s, const json& op) {
+    std::string name, cap;
+    if (!str_param(op, "stroke", name) || name.empty() ||
+        !str_param(op, "cap", cap) || cap.empty())
+        return fail("stroke_cap_solve: needs 'stroke' and 'cap'");
+    if (cap != "round" && cap != "flat")
+        return fail("stroke_cap_solve: cap '" + cap +
+                    "' is not round or flat");
+    Stroke st;
+    if (!stroke_of(s, name, st))
+        return fail("stroke_cap_solve: no stroke named '" + name + "'");
+    if (st.cap == cap)
+        return fail("stroke_cap_solve: stroke '" + name +
+                    "' already has cap '" + cap + "'");
+    const json before = stroke_geometry(st);
+    st.cap = cap;
+    s.seq.strokes[name] = stroke_to_json(st);
+    const json after = stroke_geometry(st);
+    return ok("cap of '" + name + "' set to " + cap,
+              {{"stroke", name},
+               {"cap_before", before["cap"]},
+               {"cap_after", cap},
+               {"cap_area_each_before", before["cap_area_each"]},
+               {"cap_area_each_after", after["cap_area_each"]},
+               {"stroke_area_before", before["stroke_area_approx"]},
+               {"stroke_area_after", after["stroke_area_approx"]},
+               {"model",
+                "round cap area is a semicircle at declared width, "
+                "flat is zero extension (same model as "
+                "stroke_geometry_report)"}});
+}
+
+SeqDomainResult stroke_bake_transform_solve_op(Scene& s, const json& op) {
+    std::string name, into;
+    double dx = 0, dy = 0, scale = 1, rotate = 0, frame_d = 0;
+    if (!str_param(op, "stroke", name) || name.empty() ||
+        !str_param(op, "into", into) ||
+        !num_param(op, "dx", dx, 0) || !num_param(op, "dy", dy, 0) ||
+        !num_param(op, "scale", scale, 1) ||
+        !num_param(op, "rotate_deg", rotate, 0) ||
+        !num_param(op, "frame", frame_d, 0))
+        return fail("stroke_bake_transform_solve: needs 'stroke'; "
+                    "dx/dy/scale/rotate_deg/frame must be numbers");
+    if (!(scale > 0) || scale > 100)
+        return fail("stroke_bake_transform_solve: 'scale' must be in "
+                    "(0, 100]");
+    if (dx == 0 && dy == 0 && scale == 1 && rotate == 0 && into.empty())
+        return fail("stroke_bake_transform_solve: identity transform "
+                    "with no 'into' target changes nothing");
+    Stroke st;
+    if (!stroke_of(s, name, st))
+        return fail("stroke_bake_transform_solve: no stroke named '" +
+                    name + "'");
+    const std::string target = into.empty() ? name : into;
+    if (target != name) {
+        Stroke existing;
+        if (stroke_of(s, target, existing))
+            return fail("stroke_bake_transform_solve: stroke '" + target +
+                        "' already exists");
+    }
+    const json before = stroke_geometry(st);
+    const double cx = before["centroid"][0].get<double>();
+    const double cy = before["centroid"][1].get<double>();
+    const double rad = rotate * M_PI / 180.0;
+    const double cs = std::cos(rad), sn = std::sin(rad);
+    Stroke out = st;
+    out.name = target;
+    if (frame_d != 0) out.frame = int(std::llround(frame_d));
+    if (out.frame < 1)
+        return fail("stroke_bake_transform_solve: 'frame' must be >= 1");
+    for (auto& p : out.points) {
+        const double lx = (p[0] - cx) * scale;
+        const double ly = (p[1] - cy) * scale;
+        p[0] = cx + lx * cs - ly * sn + dx;
+        p[1] = cy + lx * sn + ly * cs + dy;
+    }
+    out.width = st.width * scale;
+    s.seq.strokes[target] = stroke_to_json(out);
+    const json after = stroke_geometry(out);
+    return ok("transform baked into stroke '" + target + "'",
+              {{"stroke", name}, {"into", target},
+               {"frame", out.frame},
+               {"length_before", before["length"]},
+               {"length_after", after["length"]},
+               {"centroid_before", before["centroid"]},
+               {"centroid_after", after["centroid"]},
+               {"width_before", st.width}, {"width_after", out.width},
+               {"model",
+                "scale/rotate about the point centroid, then "
+                "translate; width scales with the stroke; pressure/"
+                "opacity carried unchanged"}});
+}
+
 }  // namespace kiln

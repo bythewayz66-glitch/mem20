@@ -127,5 +127,15 @@ GroomResult groom_copy_op(Scene& s, const nlohmann::json& op);
 GroomResult fur_shell_bake_op(Scene& s, const nlohmann::json& op);
 GroomResult fur_fin_bake_op(Scene& s, const nlohmann::json& op);
 GroomResult groom_repair_pass_op(Scene& s, const nlohmann::json& op);
+// v8 slice 11 — hair/grooming round 2: strand-node instruments over
+// live mesh nodes named by prefix (census, material audit/share,
+// alpha hair-card readiness/material, root density, batch detach).
+GroomResult strand_census_report_op(Scene& s, const nlohmann::json& op);
+GroomResult strand_material_audit_op(Scene& s, const nlohmann::json& op);
+GroomResult strand_material_share_solve_op(Scene& s, const nlohmann::json& op);
+GroomResult hair_card_readiness_report_op(Scene& s, const nlohmann::json& op);
+GroomResult hair_card_material_solve_op(Scene& s, const nlohmann::json& op);
+GroomResult strand_density_report_op(Scene& s, const nlohmann::json& op);
+GroomResult strand_detach_solve_op(Scene& s, const nlohmann::json& op);
 
 }  // namespace kiln

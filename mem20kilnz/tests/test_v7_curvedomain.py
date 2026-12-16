@@ -40,7 +40,7 @@ def _circle(kiln, name="Ring", radius=2.0):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1558
+    assert kiln.ping()["ops"] == 1574
     names = kiln.op_names()
     for n in ("curve_curvature_report", "curve_continuity_report",
               "curve_self_intersection_report",

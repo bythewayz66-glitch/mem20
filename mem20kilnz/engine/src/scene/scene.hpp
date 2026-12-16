@@ -31,6 +31,7 @@
 #include "teamwork.hpp"
 #include "capstone.hpp"
 #include "delivery.hpp"
+#include "simcache.hpp"
 
 #include <nlohmann/json.hpp>
 #include <string>
@@ -795,6 +796,11 @@ struct Scene {
     /// license/attribution, alt text, manifest pins, tick.
     /// Serialized in scene JSON.
     DeliveryState delivery;
+
+    /// Simulation caches (v7 slice 6): hash-chained captured
+    /// solver state (debris/water/cloth) with source fingerprints
+    /// for measured staleness. Serialized in scene JSON.
+    std::vector<SimCache> sim_caches;
 
     Clip* active() {
         if (active_clip < 0 || active_clip >= static_cast<int>(clips.size())) return nullptr;

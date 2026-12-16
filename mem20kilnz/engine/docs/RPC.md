@@ -1870,6 +1870,29 @@ node, existing clip without overwrite). No new scene state.
 | `rig_domain_audit` | `` | `{"op":"rig_domain_audit"}` — composed stack+chains+stretch+coverage+calibration issues+score. Read-only. |
 | `rig_domain_repair_pass` | `` | `{"op":"rig_domain_repair_pass"}` — mechanically-safe repairs only; remaining issues named. Mutating. |
 
+**Physics & simulation caches domain (v7 slice 6, agent-native)**
+
+16 own-design ops (1295 → 1311), second audit-domain slice: the Blender gap audit's physics & simulation caches domain filled with native instruments, not Blender's tools. Hash-chained caches over the real solvers (debris piece origins, water heightfield, cloth vertices; FNV-1a over 1e-6-quantized values), source-fingerprint staleness, integrity/replay verification, frame diffing, memory budget, truncate-or-rebake repair; mass properties measured from the real mesh; momentum/energy with stated models. Scene layout changed (sim_caches).
+
+| op | arguments | example |
+|---|---|---|
+| `sim_cache_list` | `` | `{"op":"sim_cache_list"}` — all caches: frames/bytes/integrity/staleness. Read-only. |
+| `sim_cache_inspect` | `cache` | `{"op":"sim_cache_inspect"}` — one cache: span, energy ends, model. Read-only. |
+| `sim_cache_integrity_report` | `cache` | `{"op":"sim_cache_integrity_report"}` — hash-chain/width/time/NaN scan, first bad frame named. Read-only. |
+| `sim_cache_staleness_report` | `cache` | `{"op":"sim_cache_staleness_report"}` — live source fingerprint vs bake; stale measured. Read-only. |
+| `sim_cache_frame_report` | `cache, frame` | `{"op":"sim_cache_frame_report"}` — frame stats + delta vs previous frame. Read-only. |
+| `sim_cache_compare` | `cache, other, tolerance` | `{"op":"sim_cache_compare"}` — frame-aligned RMS/max, first divergent frame. Read-only. |
+| `sim_cache_replay_verify` | `cache` | `{"op":"sim_cache_replay_verify"}` — chain + fingerprint + live re-capture drift. Read-only. |
+| `solver_state_audit` | `` | `{"op":"solver_state_audit"}` — debris/water/cloth solver issues named. Read-only. |
+| `mass_property_report` | `target, density` | `{"op":"mass_property_report"}` — tetra volume/centroid x declared density; box inertia stated. Read-only. |
+| `momentum_energy_report` | `body` | `{"op":"momentum_energy_report"}` — debris KE/PE/momentum; settled PE-only named. Read-only. |
+| `sim_budget_report` | `budget_bytes` | `{"op":"sim_budget_report"}` — cache bytes by kind, largest, headroom. Read-only. |
+| `physics_domain_audit` | `` | `{"op":"physics_domain_audit"}` — caches + solver state composed issues. Read-only. |
+| `sim_cache_bake` | `kind, source, name, frames, dt` | `{"op":"sim_cache_bake"}` — capture solver state hash-chained; water steps, debris/cloth pre/post. Mutating. |
+| `sim_cache_repair` | `cache, mode` | `{"op":"sim_cache_repair"}` — auto|truncate|rebake with before/after. Mutating. |
+| `sim_cache_prune` | `budget_bytes` | `{"op":"sim_cache_prune"}` — evict oldest caches to fit budget. Mutating. |
+| `physics_domain_repair_pass` | `` | `{"op":"physics_domain_repair_pass"}` — resolve penetration, repair caches; before/after issues. Mutating. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot

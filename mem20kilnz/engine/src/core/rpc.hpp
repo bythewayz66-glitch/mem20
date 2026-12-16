@@ -1040,6 +1040,22 @@ inline const std::vector<std::string>& op_names() {
         "constraint_transfer",
         "pose_transfer",
         "rig_domain_repair_pass",
+        "sim_cache_list",
+        "sim_cache_inspect",
+        "sim_cache_integrity_report",
+        "sim_cache_staleness_report",
+        "sim_cache_frame_report",
+        "sim_cache_compare",
+        "sim_cache_replay_verify",
+        "solver_state_audit",
+        "mass_property_report",
+        "momentum_energy_report",
+        "sim_budget_report",
+        "physics_domain_audit",
+        "sim_cache_bake",
+        "sim_cache_repair",
+        "sim_cache_prune",
+        "physics_domain_repair_pass",
     };
     return kOps;
 }

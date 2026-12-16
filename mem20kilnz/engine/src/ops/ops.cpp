@@ -35,6 +35,7 @@
 #include "../scene/cloth.hpp"
 #include "../scene/motion.hpp"
 #include "../scene/rigdomain.hpp"
+#include "../scene/simcache.hpp"
 #include "../scene/world.hpp"
 #include "../scene/audio.hpp"
 #include "../scene/destruction.hpp"
@@ -370,6 +371,14 @@ OpResult from_motion(const MotionResult& r) {
     return out;
 }
 OpResult from_rigdomain(const RigDomainResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_simcache(const SimCacheResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -3573,6 +3582,26 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "rig_domain_repair_pass") {
         mutates = true;
     }
+    // v7 slice 6 — physics & simulation caches domain.
+    if (        kind == "sim_cache_list" ||
+        kind == "sim_cache_inspect" ||
+        kind == "sim_cache_integrity_report" ||
+        kind == "sim_cache_staleness_report" ||
+        kind == "sim_cache_frame_report" ||
+        kind == "sim_cache_compare" ||
+        kind == "sim_cache_replay_verify" ||
+        kind == "solver_state_audit" ||
+        kind == "mass_property_report" ||
+        kind == "momentum_energy_report" ||
+        kind == "sim_budget_report" ||
+        kind == "physics_domain_audit") {
+        mutates = false;
+    } else if (        kind == "sim_cache_bake" ||
+        kind == "sim_cache_repair" ||
+        kind == "sim_cache_prune" ||
+        kind == "physics_domain_repair_pass") {
+        mutates = true;
+    }
     // v6 slice 1 — animation depth.
     if (        kind == "motion_quality_report" ||
         kind == "motion_arc_report" ||
@@ -3974,6 +4003,42 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "pose_transfer") r = pose_transfer_op(s, op);
         else if (kind == "rig_domain_repair_pass") r = rig_domain_repair_pass_op(s, op);
         return from_rigdomain(r);
+    }
+    // v7 slice 6 — physics & simulation caches domain.
+    if (        kind == "sim_cache_list" ||
+        kind == "sim_cache_inspect" ||
+        kind == "sim_cache_integrity_report" ||
+        kind == "sim_cache_staleness_report" ||
+        kind == "sim_cache_frame_report" ||
+        kind == "sim_cache_compare" ||
+        kind == "sim_cache_replay_verify" ||
+        kind == "solver_state_audit" ||
+        kind == "mass_property_report" ||
+        kind == "momentum_energy_report" ||
+        kind == "sim_budget_report" ||
+        kind == "physics_domain_audit" ||
+        kind == "sim_cache_bake" ||
+        kind == "sim_cache_repair" ||
+        kind == "sim_cache_prune" ||
+        kind == "physics_domain_repair_pass") {
+        SimCacheResult r;
+        if (kind == "sim_cache_list") r = sim_cache_list_op(s, op);
+        else if (kind == "sim_cache_inspect") r = sim_cache_inspect_op(s, op);
+        else if (kind == "sim_cache_integrity_report") r = sim_cache_integrity_report_op(s, op);
+        else if (kind == "sim_cache_staleness_report") r = sim_cache_staleness_report_op(s, op);
+        else if (kind == "sim_cache_frame_report") r = sim_cache_frame_report_op(s, op);
+        else if (kind == "sim_cache_compare") r = sim_cache_compare_op(s, op);
+        else if (kind == "sim_cache_replay_verify") r = sim_cache_replay_verify_op(s, op);
+        else if (kind == "solver_state_audit") r = solver_state_audit_op(s, op);
+        else if (kind == "mass_property_report") r = mass_property_report_op(s, op);
+        else if (kind == "momentum_energy_report") r = momentum_energy_report_op(s, op);
+        else if (kind == "sim_budget_report") r = sim_budget_report_op(s, op);
+        else if (kind == "physics_domain_audit") r = physics_domain_audit_op(s, op);
+        else if (kind == "sim_cache_bake") r = sim_cache_bake_op(s, op);
+        else if (kind == "sim_cache_repair") r = sim_cache_repair_op(s, op);
+        else if (kind == "sim_cache_prune") r = sim_cache_prune_op(s, op);
+        else if (kind == "physics_domain_repair_pass") r = physics_domain_repair_pass_op(s, op);
+        return from_simcache(r);
     }
     // v6 slice 1 — animation depth.
     if (        kind == "motion_quality_report" ||

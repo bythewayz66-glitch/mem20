@@ -3571,6 +3571,144 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "physics_cache_domain",
+   "goal": "bake a hash-chained water sim cache and verify integrity, staleness and replay; measure mass properties; audit the physics domain",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Block",
+      "size": [
+       2,
+       1,
+       1
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mass_property_report",
+      "target": "Block",
+      "density": 2600
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "water_body_declare",
+      "name": "Lake1",
+      "kind": "lake",
+      "width": 20,
+      "depth": 14,
+      "seed": 7
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "water_surface_generate",
+      "water": "Lake1"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "splash_emit",
+      "water": "Lake1",
+      "speed": 4,
+      "x": 0,
+      "z": 0
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "sim_cache_bake",
+      "kind": "water",
+      "source": "Lake1",
+      "name": "LakeCache",
+      "frames": 8,
+      "dt": 0.033
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "sim_cache_list"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "sim_cache_inspect",
+      "cache": "LakeCache"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "sim_cache_integrity_report",
+      "cache": "LakeCache"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "sim_cache_staleness_report",
+      "cache": "LakeCache"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "sim_cache_frame_report",
+      "cache": "LakeCache",
+      "frame": 7
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "sim_cache_replay_verify",
+      "cache": "LakeCache"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "sim_budget_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "solver_state_audit"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "physics_domain_audit"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "physics_domain_repair_pass"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

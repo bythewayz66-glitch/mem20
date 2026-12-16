@@ -278,6 +278,11 @@
    "name": "v7 slice 5 \u2014 rigging domain (audit-domain)",
    "status": "built_on_branch_kilnz_v7_slice5_rigging",
    "notes": "First audit-domain slice: Blender gap audit rigging & animation domain filled with 17 native instruments, not Blender's tools. Constraint calibration/stack health, pose-vs-rest + pose commitment with drift proof, IK reachability/singularity, sampled bone paths, breakdown synthesis, coverage by measured use, constraint/pose transfer with measured deltas, stretch ratios, composed audit/repair. CRUD/collection/clipboard/toggle candidates struck as rebranding (TODO.md). 17 own-design ops, 1278->1295, AI-only 1008->1025 (tests/test_v7_rigdomain.py). No Scene layout change."
+  },
+  {
+   "name": "v7 slice 6 \u2014 physics & simulation caches domain (audit-domain)",
+   "status": "built_on_branch_kilnz_v7_slice6_physics",
+   "notes": "Second audit-domain slice: Blender gap audit physics & simulation caches domain filled with 16 native instruments, not Blender's tools. Hash-chained sim caches over real solvers (debris/water/cloth): bake stepping water / pre-post one-shot debris+cloth, integrity scan, source-fingerprint staleness, replay verification vs live state, frame diffing, budget/prune, truncate-or-rebake repair; mass properties from real mesh, momentum/energy, solver-state + composed domain audit/repair. Cache-CRUD/toggle candidates struck as rebranding (TODO.md). 16 own-design ops, 1295->1311, AI-only 1025->1041 (tests/test_v7_simcache.py). Scene layout changed (sim_caches) - clean rebuild on deploy."
   }
  ],
  "created": "1789604765.3759632"

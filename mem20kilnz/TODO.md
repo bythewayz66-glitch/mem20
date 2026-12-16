@@ -9992,3 +9992,91 @@ geometry, not cubes.
   surface_manifest --write 602/147 unchanged (docs/05 +
   tools.json regenerated; worktree needed .venv symlink for
   the live tools/list probe).
+
+## v7 slice 6 — physics & simulation caches domain (Dec 15, 2026)
+
+Second audit-domain slice (Jesse: slices 5-15 fill the Blender
+gap audit's domains with native AI-only tools, one quality op
+at a time, no padding). Domain: physics & simulation caches
+(25 of the audit top-200; 31 real gaps in domain).
+
+- [x] **Candidates inspected and struck:** `ptcache.add/remove`
+  and `fluid.free_all/free_data/free_guides/free_mesh/free_noise`
+  + `ptcache.free_bake/free_bake_all` (cache CRUD — deleting a
+  cache is bookkeeping, shipped instead as sim_budget_report/
+  sim_cache_prune governed by measured bytes);
+  `dpaint.output_toggle/type_toggle` (UI toggles, no Kilnz
+  dynamic-paint state); `rigidbody.object_add/object_remove`
+  (toggle verbs — Kilnz bodies are declared destruction bodies
+  already); `boid.rule_add` (weak, no boid state);
+  `fluid.pause_bake` (UI job control — Kilnz bakes are
+  synchronous and bounded, refused by name past caps);
+  `rigidbody.bake_to_keyframes` (transform-to-clip conversion
+  duplicates anim_bake/motion_bake_sampled territory).
+  Survived as measurable territory: the bake verbs
+  (`ptcache.bake/bake_all`, `fluid.bake_all/bake_data/
+  bake_mesh/bake_guides/bake_noise`, `dpaint.bake`) ship as
+  sim_cache_bake over Kilnz's real solvers with hash chain +
+  source fingerprint; `rigidbody.mass_calculate` ships as
+  mass_property_report measured from the real mesh.
+- [x] **16 new own-design ops; 1295 -> 1311, AI-only
+  1025 -> 1041, V1 stays 42.** Read-only: sim_cache_list,
+  sim_cache_inspect, sim_cache_integrity_report (hash chain,
+  frame width, time order, NaN scan; first bad frame named),
+  sim_cache_staleness_report (live source fingerprint vs
+  bake), sim_cache_frame_report (stats + delta vs previous),
+  sim_cache_compare (frame-aligned RMS/max, first divergent
+  frame), sim_cache_replay_verify (chain + fingerprint +
+  live re-capture drift; does not re-run solver, stated),
+  solver_state_audit (unsettled/interpenetrating debris,
+  water volume drift/NaN, cloth drape convergence),
+  mass_property_report (tetra signed volume/centroid x
+  declared density; solid-box inertia stated approximation;
+  non-watertight warning), momentum_energy_report (KE/PE/
+  momentum, settled PE-only named), sim_budget_report,
+  physics_domain_audit. Mutating: sim_cache_bake (water
+  steps the live sim per frame; debris/cloth pre/post
+  one-shot capture, frames>2 refused by name; caps 240
+  frames / 200k values per frame refused by name),
+  sim_cache_repair (auto|truncate|rebake, before/after),
+  sim_cache_prune (oldest-first eviction to byte budget),
+  physics_domain_repair_pass (contact resolve + cache
+  repair, before/after issue counts). Scene layout changed
+  (sim_caches, serialized in scene JSON) — clean rebuild
+  on deploy.
+- [x] **Limits (truthful):** frame state is flattened solver
+  state (debris origins, water heights, cloth vertices), not
+  full solver restart state — replay verify re-captures and
+  diffs, it does not re-run the solver from frame 0; energy
+  models differ per kind and are stated (cloth is squared-
+  displacement proxy, not joules); momentum debris-only,
+  null elsewhere; inertia is solid-box on measured bounds,
+  not a tensor integral; hash quantization 1e-6 means
+  sub-micron corruption is invisible by design; prune
+  evicts oldest-first with no pinning.
+- [x] **Acceptance (tests/test_v7_simcache.py, 8 tests):**
+  water bake 8 frames x 1189 values, 76961 bytes, integrity
+  ok, replay verified with live drift 0.0; stepping source
+  30 steps makes stale=true measured, repair auto rebakes
+  to stale=false/integrity ok; debris bake pre/post settle
+  values=pieces*3, settled KE/momentum 0, PE positive after
+  ground rest; compare identical self vs divergent bakes
+  first_divergent_frame=0; mass cube 2x1x1 density 2600:
+  volume 2.0, mass 5200, centroid origin, watertight;
+  budget/prune evicts oldest to fit; solver+domain audit
+  healthy after settle, repair pass 0 issues; refusals by
+  name (unknown source/kind/cache/target, frames past cap,
+  negative budget, frame out of range). Opset
+  `1:1311:fnv1a:2b2e0342e7fa44f7`.
+- [x] **Gates (Dec 15, 2026):** build 0 warnings (clean
+  rebuild, Scene layout changed), op sync green at 1311,
+  vision gates green (V1 no-verb 42), doc sync green
+  (1041/1311), P16 PASS 8/8, usage 361 steps 0 failures,
+  full pytest 1767 passed + 8 skipped with 1 machine-docs
+  drift failure from TODO edits after regen — regenerated,
+  test_machine_docs + test_v7_simcache 11 passed after.
+  Surface: no new MCP tool (kilnz_destruction description +
+  DESTRUCTION_OPS extended to 53), surface_manifest --write
+  602/147 unchanged, --check-docs OK. Host replacement
+  mid-run lost libassimp-dev; reinstalled via private apt
+  lists (archive.ubuntu.com), pytest rerun in full.

@@ -55,7 +55,7 @@ def _pinned(kiln):
 
 
 def test_op_surface_is_1270(kiln):
-    assert kiln.ping()["ops"] == 1295
+    assert kiln.ping()["ops"] == 1311
     names = kiln.op_names()
     for name in CAPSTONE_OPS:
         assert name in names

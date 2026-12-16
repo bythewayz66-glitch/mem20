@@ -608,8 +608,12 @@ class KilnzToolsMixin:
                 "debris_settle, debris_contact_report, "
                 "debris_contact_resolve, collapse_sequence_set, "
                 "collapse_step, destruction_gate, "
-                "destruction_repair_pass, and the rest of the "
-                "37-op family) in the kiln engine. Declared "
+                "destruction_repair_pass, sim_cache_bake, "
+                "sim_cache_integrity_report, "
+                "sim_cache_staleness_report, "
+                "sim_cache_replay_verify, mass_property_report, "
+                "physics_domain_audit, and the rest of the "
+                "53-op family) in the kiln engine. Declared "
                 "material bodies; fracture_generate cuts real "
                 "power-diagram shard meshes from the target "
                 "(v7 slice 2), debris is the shard geometry and "
@@ -617,7 +621,13 @@ class KilnzToolsMixin:
                 "stack without interpenetration (v7 slice 4); "
                 "volume conservation, support load paths, collapse "
                 "sequence validity and integrity are measured "
-                "and repaired with before/after numbers. "
+                "and repaired with before/after numbers; v7 "
+                "slice 6 physics/cache instruments bake "
+                "hash-chained solver caches (debris/water/cloth) "
+                "with measured staleness, integrity, replay "
+                "verification, frame diffing, mass properties "
+                "from the real mesh, momentum/energy and a "
+                "memory budget. "
                 "setup_ops build the scene first; params are "
                 "the op's arguments."
             ),
@@ -1793,6 +1803,22 @@ class KilnzToolsMixin:
         "destruction_reset",
         "destruction_repair_pass",
         "debris_contact_resolve",
+        "sim_cache_list",
+        "sim_cache_inspect",
+        "sim_cache_integrity_report",
+        "sim_cache_staleness_report",
+        "sim_cache_frame_report",
+        "sim_cache_compare",
+        "sim_cache_replay_verify",
+        "solver_state_audit",
+        "mass_property_report",
+        "momentum_energy_report",
+        "sim_budget_report",
+        "physics_domain_audit",
+        "sim_cache_bake",
+        "sim_cache_repair",
+        "sim_cache_prune",
+        "physics_domain_repair_pass",
     )
 
     async def _kilnz_destruction(self, args: Dict[str, Any]) -> str:

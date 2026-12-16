@@ -15,7 +15,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Fact | Value | Source |
 |---|---|---|
 | Kernel | C++17, `g++ -O2 -Wall -Wextra`, 0 warnings | `engine/Makefile`, TODO P0 |
-| Op surface | **1295 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
+| Op surface | **1311 ops**, one dispatcher (`apply_op`) | `engine/src/ops/ops.cpp` |
 | Entry points | 4: literal JSON, kiln DSL, English intent, LLM | `engine/src/agent/agent.cpp` |
 | Transport | JSON-RPC 2.0 over stdio | `engine/src/rpc/`, `docs/RPC.md` |
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
@@ -454,6 +454,8 @@ Scene layout change. Measured in `tests/test_v7_contact.py`. See the
 v7 slice 4 section in `TODO.md`.
 
 Rigging domain (v7 slice 5, first audit-domain slice): the Blender gap audit's rigging & animation domain filled with 17 native instruments, not Blender's tools — constraint calibration/stack health, pose-vs-rest and pose commitment with drift proof, IK reachability/singularity, sampled bone paths, breakdown synthesis, coverage by measured use, constraint/pose transfer with measured deltas, stretch ratios, composed audit/repair. Struck candidates (CRUD/collection/clipboard/toggle verbs) recorded in TODO.md. 17 new own-design ops; 1278 → 1295, AI-only 1008 → 1025, V1 stays 42. No Scene layout change. Measured in `tests/test_v7_rigdomain.py`. See the v7 slice 5 section in `TODO.md`.
+
+Physics & simulation caches domain (v7 slice 6, second audit-domain slice): the audit's physics domain filled with 16 native instruments, not Blender's tools — hash-chained sim caches over the real solvers (debris/water/cloth) with measured staleness (source fingerprint), integrity scan, replay verification, frame diffing, memory budget/prune, repair by truncate-or-rebake; mass properties measured from the real mesh, momentum/energy from declared density × measured volume, solver-state and composed domain audit/repair. Cache-CRUD/toggle candidates struck as rebranding (TODO.md). 16 new own-design ops; 1295 → 1311, AI-only 1025 → 1041, V1 stays 42. Scene layout changed (sim_caches) — clean rebuild on deploy. Measured in `tests/test_v7_simcache.py`. See the v7 slice 6 section in `TODO.md`.
 
 Daylight raycast (v7 slice 1, real solvers): daylight stops being a stated proxy — `daylight_report` (renamed from `daylight_proxy_report`) multiplies glazed/floor ratio by a raycast visible-sky fraction per opening (cosine-weighted hemisphere vs real scene triangles, own shell excluded, main blocker named in `sky_visibility_report`); `direct_sun_report` raycasts sun occlusion every 15 solar minutes; `sun_path_report` states the astronomical model (declination + hour angle, solar time). Ventilation remains a labelled proxy. 3 new own-design ops; 1270 → 1273, AI-only 1000 → 1003, V1 stays 42. No Scene layout change. Measured in `tests/test_v7_daylight.py`. See the v7 slice 1 section in `TODO.md`.
 

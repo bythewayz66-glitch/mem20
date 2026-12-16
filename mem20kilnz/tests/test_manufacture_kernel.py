@@ -87,7 +87,7 @@ def _l_bracket(kiln) -> None:
 
 
 def test_op_surface_is_808(kiln):
-    assert kiln.ping()["ops"] == 1295
+    assert kiln.ping()["ops"] == 1311
     assert "solid_manufacture_check" in kiln.op_names()
 
 

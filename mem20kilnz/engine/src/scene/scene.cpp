@@ -880,6 +880,7 @@ nlohmann::json scene_to_json(const Scene& s) {
     j["architecture_buildings"] =
         architecture_buildings_to_json(s.architecture_buildings);
     j["water_bodies"] = water_bodies_to_json(s.water_bodies);
+    j["sim_caches"] = sim_caches_to_json(s.sim_caches);
     j["teamwork"] = teamwork_to_json(s.teamwork);
     j["capstone"] = capstone_to_json(s.capstone);
     j["delivery"] = delivery_to_json(s.delivery);
@@ -1499,6 +1500,8 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
     // Declared water bodies (v6 slice 7). Same rule.
     if (j.contains("water_bodies") && j["water_bodies"].is_array())
         water_bodies_from_json(j["water_bodies"], s.water_bodies);
+    if (j.contains("sim_caches"))
+        sim_caches_from_json(j["sim_caches"], s.sim_caches);
     // Crew collaboration (v6 slice 8). Same rule.
     if (j.contains("teamwork") && j["teamwork"].is_object())
         teamwork_from_json(j["teamwork"], s.teamwork);

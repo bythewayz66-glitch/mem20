@@ -61,7 +61,7 @@ def _shell_with_pegs(kiln):
 
 
 def test_op_surface_is_808(kiln):
-    assert kiln.ping()["ops"] == 1295
+    assert kiln.ping()["ops"] == 1311
     names = kiln.op_names()
     for name in CAM_OPS:
         assert name in names

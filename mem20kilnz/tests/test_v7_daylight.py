@@ -40,7 +40,7 @@ def _south_sky(kiln):
 
 
 def test_op_surface_is_1273(kiln):
-    assert kiln.ping()["ops"] == 1295
+    assert kiln.ping()["ops"] == 1311
     names = kiln.op_names()
     for name in ("daylight_report", "sky_visibility_report",
                  "sun_path_report", "direct_sun_report"):

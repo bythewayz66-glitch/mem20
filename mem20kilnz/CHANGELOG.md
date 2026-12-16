@@ -1,5 +1,11 @@
 # Kilnz changelog
 
+## Unreleased — v7 slice 6 physics & simulation caches domain (Dec 15, 2026)
+
+Second audit-domain slice. Physics & simulation caches: 16 own-design instruments — sim_cache_bake/list/inspect/integrity_report/staleness_report/frame_report/compare/replay_verify/repair/prune (hash-chained captured solver state for debris/water/cloth, source-fingerprint staleness, truncate-or-rebake repair), solver_state_audit, mass_property_report (tetra volume/centroid × declared density), momentum_energy_report, sim_budget_report, physics_domain_audit/repair_pass. Cache-CRUD/toggle candidates struck as rebranding, recorded in TODO.md. Energy/momentum models stated per kind; inertia solid-box approximation stated.
+16 own-design ops, 1295 -> 1311, AI-only 1025 -> 1041.
+Scene layout changed (sim_caches) — clean rebuild on deploy.
+
 ## Unreleased — v7 slice 5 rigging domain (Dec 15, 2026)
 
 First audit-domain slice (Jesse: slices 5-15 fill the Blender gap audit's domains with native AI-only tools, one quality op at a time, no padding). Rigging & animation: 17 own-design instruments — constraint_offset_report/stack_report/stack_repair, pose_delta_report, pose_commit_rest (drift proof + inv-bind recompute), ik_reach_report, ik_chain_audit, bone_path_report/compare, breakdown_pose_synthesize, bone_coverage_report, constraint_transfer, pose_snapshot_compare, pose_transfer, bone_stretch_report, rig_domain_audit/repair_pass. CRUD/collection/clipboard/toggle candidates struck as rebranding, recorded in TODO.md. Euler interpolation linear in degrees, stated.

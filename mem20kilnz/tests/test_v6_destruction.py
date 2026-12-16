@@ -52,7 +52,7 @@ def _wall(kiln):
 
 
 def test_op_surface_is_1124(kiln):
-    assert kiln.ping()["ops"] == 1295
+    assert kiln.ping()["ops"] == 1311
     names = kiln.op_names()
     for name in DESTRUCTION_OPS:
         assert name in names

@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "41a409db3a3925add797529e4dc9dc67cb99f079b140e6a85ea1995fe6ac715c",
-   "lines": 517,
+   "sha256": "9934dc033740cf4af174a123ccf95d17505a6055f41fb06fcc46e5a78b37310d",
+   "lines": 523,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v7 slice 6 physics & simulation caches domain (Dec 15, 2026)"
     },
     {
      "level": 2,
@@ -501,7 +505,7 @@
   },
   {
    "path": "README.md",
-   "sha256": "581d409f9201710621888bdbba9708060847dc4065c742fd35c9cc1a51dbca30",
+   "sha256": "072a879b8cb5ac442ed9afd499cef5d0879bdd8142cc405459d639bc7e34c8d6",
    "lines": 1351,
    "sections": [
     {
@@ -806,8 +810,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "a24af752ffcc4e7ecde6f9a96b4f30bb0f1c30410b68fee1d41602e46660bfb9",
-   "lines": 783,
+   "sha256": "595b0bcd7b7e663c4850516fc1b6a5cafc74581d79d6fa12fe0b76128d4eb45f",
+   "lines": 785,
    "sections": [
     {
      "level": 1,
@@ -865,8 +869,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "c8634d423d2e5fc0bd74e5047834b55b8670a58c3b78e306c4e739d903fce24b",
-   "lines": 9995,
+   "sha256": "6c1d120b3c5f0d38acde21745c8cb3c2fb1153c0570807c4d8179da7bb8d9904",
+   "lines": 10083,
    "sections": [
     {
      "level": 1,
@@ -1411,6 +1415,10 @@
     {
      "level": 2,
      "title": "v7 slice 5 \u2014 rigging domain (Dec 15, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v7 slice 6 \u2014 physics & simulation caches domain (Dec 15, 2026)"
     }
    ]
   },
@@ -1596,8 +1604,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "8c6c03d7b51ada0766fc7be458a35f899c39b938c8aa8242b1fa610cf0452e2a",
-   "lines": 2097,
+   "sha256": "629b42d62014bb36e865fca5c7675ddf7d3cb7d7e93cf0c4db4118b6c6c10d81",
+   "lines": 2120,
    "sections": [
     {
      "level": 1,

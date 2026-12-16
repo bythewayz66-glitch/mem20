@@ -5050,6 +5050,185 @@
      "expect_ok": false
     }
    ]
+  },
+  {
+   "id": "materials_textures_rendering_domain",
+   "goal": "judge the stored material/texture stores (census, duplicates, sampling, histogram, tileability, energy, render readiness); repair by transfer, variant, budget resize, tile crossfade, reference plane and dedupe with measured before/after",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Box"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "set_material",
+      "target": "Box",
+      "albedo": [
+       0.8,
+       0.2,
+       0.2
+      ],
+      "roughness": 0.9
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "texture_create",
+      "name": "T_Grad",
+      "kind": "gradient",
+      "size": 64,
+      "colors": [
+       [
+        1,
+        1,
+        1
+       ],
+       [
+        0,
+        0,
+        0
+       ]
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "set_texture",
+      "target": "Box",
+      "slot": "base_color",
+      "texture": "T_Grad"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "material_census_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "texture_census_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "texture_sample_report",
+      "texture": "T_Grad",
+      "points": [
+       [
+        0.25,
+        0.5
+       ],
+       [
+        0.75,
+        0.5
+       ]
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "texture_histogram_report",
+      "texture": "T_Grad"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "texture_tileability_report",
+      "texture": "T_Grad"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "material_energy_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "render_readiness_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "material_variant_synthesize",
+      "material": "Material",
+      "name": "Rough",
+      "roughness": 0.1
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "material_compare_report",
+      "a": "Material",
+      "b": "Rough"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "material_transfer",
+      "from": "Rough",
+      "to": "Box"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "texture_tile_repair",
+      "texture": "T_Grad"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "texture_resize_solve",
+      "texture": "T_Grad",
+      "max_edge": 16
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "reference_plane_declare",
+      "texture": "T_Grad",
+      "name": "Ref",
+      "width": 2
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "material_domain_audit"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "material_domain_repair_pass"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

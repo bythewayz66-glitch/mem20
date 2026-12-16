@@ -313,6 +313,11 @@
    "name": "v7 slice 12 \u2014 motion tracking & masking domain (audit-domain)",
    "status": "built_on_branch_kilnz_v7_slice12_tracking",
    "notes": "Eighth audit-domain slice: Blender gap audit motion tracking & masking domain (26 gaps, 11 top-200) filled with 15 native instruments over stored track records and declared polygon masks, not Blender's tools. Record census, track quality/coverage/outlier judgement, stabilization common-mode measurement, bundle-cloud statistics, mask coverage; clean/gap-fill/smooth/average repairs, mask declare/transform with refusals, composed audit/repair. Tracking-object CRUD, stabilize toggles, marker gestures, clipboard/editor verbs struck as rebranding or already covered (TODO.md). 15 own-design ops, 1393->1408, AI-only 1123->1138 (tests/test_v7_trackingdomain.py). SeqState masks member \u2014 layout change, clean rebuild."
+  },
+  {
+   "name": "v7 slice 13 \u2014 materials, textures & rendering domain (audit-domain)",
+   "status": "built_on_branch_kilnz_v7_slice13_materials",
+   "notes": "Ninth audit-domain slice: Blender gap audit materials/textures/rendering domain (26 gaps, 8 top-200) filled with 15 native instruments over the stored material/texture stores, not Blender's tools. Census with users/duplicates/unreferenced, material compare, declared-UV sampling, histogram/tileability on decoded PNG (JPEG named undecodable), stated energy approximation, render readiness; transfer/variant synthesis, budget resize, tile crossfade repair, reference plane at real aspect, composed audit/repair with exact-duplicate dedupe and user remap. Clipboard/file-dialog/external-editor/bare-CRUD candidates struck as rebranding or already covered (TODO.md). 15 own-design ops, 1408->1423, AI-only 1138->1153 (tests/test_v7_materialdomain.py). No scene layout change."
   }
  ],
  "created": "1789604765.3759632"

@@ -10674,3 +10674,91 @@ any mask state.
   surface_manifest --write 602/147 unchanged, --check-docs OK,
   docs/05 + tools.json regenerated (needed .venv symlink to
   mem20-venv for the live tools/list probe, removed after).
+
+## v7 slice 13 — materials, textures & rendering domain (Dec 15, 2026)
+
+Ninth audit-domain slice (Jesse: slices 5-15 native AI-only tools
+in audit domains, one quality op at a time, no padding). Audit
+domain: materials, textures & rendering, 26 real gaps, 8 in the
+top-200 (3 strong, 5 possible). Kilnz already authored materials
+(set_material/color), textures (texture_create/import/set_texture,
+pattern_texture_create), UVs (uv_flow family), shader graphs
+(shader_* plus slice 10 graph audits), PBR judgement (pbr_check,
+verify_material_*, quality_material_repair) and renders
+(render_pathtrace/compose/denoise) — not rebuilt. What was
+missing: judgement over the stored material/texture stores.
+
+- [x] **15 new own-design ops; 1408 -> 1423, AI-only
+  1138 -> 1153, V1 stays 42.** Read-only:
+  material_census_report (users, slots, fingerprint, issues;
+  duplicate parameters/names, unreferenced named),
+  material_compare_report (field/slot diffs, stated unweighted
+  distance), texture_census_report (bytes/dimensions/users/hash;
+  duplicate bytes, unreferenced, undecodable named),
+  texture_sample_report (declared UVs, nearest + bilinear on
+  decoded PNG, wrap/clamp), texture_histogram_report (channel
+  stats, luminance percentiles, clipping/alpha fractions, unique
+  colours), texture_tileability_report (opposite-edge seam
+  mean/max vs declared threshold), material_energy_report
+  (linearized albedo, diffuse/F0 split, approx total; model
+  stated), render_readiness_report (structural; does not
+  render), material_domain_audit. Mutating: material_transfer
+  (parameters + slots to a material or node's material, target
+  name/users kept), material_variant_synthesize (declared fields
+  set/clamped, applied diff measured), texture_resize_solve
+  (area-average downscale to declared max_edge/budget role;
+  already-within named no-op), texture_tile_repair (symmetric
+  edge crossfade, seam before/after), reference_plane_declare
+  (ground UV plane at real aspect, base_color bound),
+  material_domain_repair_pass (clamps, dangling-slot clears,
+  exact-duplicate material/texture dedupe with users remapped;
+  unreferenced named, not deleted). Opset
+  `1:1423:fnv1a:46480c10990f47d0`.
+- [x] **Struck candidates:** image.clipboard_copy/paste,
+  image.file_browse/open/open_images/save/save_as/
+  save_all_modified/reload/replace (clipboard, file dialog and
+  disk state Kilnz does not own), material.copy/paste,
+  material.new, texture.new as bare CRUD verbs (territory ships
+  measured: transfer, variant synthesis, census),
+  image.project_edit/external_edit (external editor round-trip;
+  no editor state to audit), image.tile_add/remove (UDIM tile
+  CRUD, no tile state), cycles.use_shading_nodes (renderer
+  toggle), image.read_viewlayers (no view layers). Survived as
+  territory: image.sample -> texture_sample_report (declared
+  UVs, not a mouse), image.project_apply -> texture_tile_repair
+  + reference_plane_declare, image.resize ->
+  texture_resize_solve (declared budget, area-average),
+  image.convert_to_mesh_plane -> reference_plane_declare,
+  image.new/unpack -> texture_census_report (stored bytes
+  judged, not file verbs).
+- [x] **Acceptance (tests/test_v7_materialdomain.py, 7 tests):**
+  variant roughness 0.9 -> 0.1 compare distance exactly 0.8,
+  unreferenced variant named; gradient texture census users
+  [Material:base_color], clamp sample white/black ends, wrap
+  u=0/u=1 identical, histogram median ~0.5 opaque 1.0,
+  tileability false seam > 0.2; tile repair seam drops >80%
+  then tileable true; resize 64 -> 16 changed, second call
+  named no-op, 256 texels; transfer makes duplicate
+  fingerprints; reference plane aspect 1.0 depth 2.0 node
+  present; planted duplicate texture bytes + duplicate material
+  parameters named in audit, readiness names no_camera, repair
+  drops both duplicates, issues decrease; refusals by name.
+- [x] **Limits, truthful:** texel measurement decodes PNG only;
+  JPEG textures are named undecodable-by-design, never guessed.
+  Energy report is a stated approximation (linearized albedo
+  luminance, dielectric F0 0.04 x specular factor, metallic
+  F0 = albedo), not a BRDF integral. Resize is area-average
+  downscale only. Reference plane is a ground (XZ) plane.
+  Duplicate material = identical parameter fingerprint (name
+  excluded, 1e-6 quantization); duplicate texture = identical
+  encoded bytes. Unreferenced data is named, never deleted by
+  repair. No scene layout change; incremental build on deploy.
+- [x] **Gates (Dec 15, 2026):** build 0 warnings
+  (fresh-worktree full build), op sync green at 1423, vision
+  gates green (V1 no-verb 42), doc sync green (1153/1423),
+  P16 PASS 8/8, usage 531 steps 0 failures, full pytest 1821
+  passed + 8 skipped. Surface: no new MCP tool (kilnz_deform
+  description + DEFORM_OPS extended to 110),
+  surface_manifest --write 602/147 unchanged, --check-docs OK,
+  docs/05 + tools.json regenerated (needed .venv symlink to
+  mem20-venv for the live tools/list probe, removed after).

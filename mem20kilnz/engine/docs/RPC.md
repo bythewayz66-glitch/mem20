@@ -2025,6 +2025,28 @@ node, existing clip without overwrite). No new scene state.
 | `mask_transform` | `mask, dx, dy, scale` | `{"op":"mask_transform","mask":"hero","scale":0.5}` — translate/scale about centroid; leaving the frame refused. Mutating. |
 | `tracking_domain_repair_pass` | `` | `{"op":"tracking_domain_repair_pass"}` — clean + gap-fill every record; issues before/after. Mutating. |
 
+**Materials, textures & rendering domain (v7 slice 13, agent-native)**
+
+15 own-design ops (1408 → 1423), ninth audit-domain slice: the Blender gap audit's materials/textures/rendering domain (26 real gaps, 8 in the top-200) filled with native instruments, not Blender's tools. Kilnz already authored materials/textures/UVs/shader graphs and rendered; this slice judges the stored material and texture stores themselves — census with users, duplicates (parameter fingerprint / encoded-byte hash) and unreferenced named, material-to-material field diff, declared-UV texel sampling (nearest + bilinear on the real PNG decoder; JPEG named undecodable-by-design, never guessed), histogram/luminance/clipping measurement, opposite-edge tileability seam diff, an energy-plausibility report with its approximation stated, structural render readiness that does not render; repairs are measured material transfer and variant synthesis (no clipboard), area-average budget resize (downscale only), symmetric edge-crossfade tile repair with seam before/after, reference plane at the texture's real aspect, composed domain audit/repair (range clamps, dangling-slot clears, exact-duplicate material/texture dedupe with users remapped; unreferenced data named, not deleted). Clipboard, file-dialog, external-editor and bare CRUD verbs struck as rebranding, recorded in TODO.md. No scene layout change.
+
+| op | arguments | example |
+|---|---|---|
+| `material_census_report` | `` | `{"op":"material_census_report"}` — materials with users, slots, fingerprint, issues; duplicate parameters/names and unreferenced named. Read-only. |
+| `material_compare_report` | `a, b` | `{"op":"material_compare_report","a":"Hero","b":"Rough"}` — field diffs, slot diffs, unweighted parameter distance (stated). Read-only. |
+| `texture_census_report` | `` | `{"op":"texture_census_report"}` — bytes/dimensions/users/hash per texture; duplicate bytes, unreferenced, undecodable named. Read-only. |
+| `texture_sample_report` | `texture, points, mode` | `{"op":"texture_sample_report","texture":"T_Grad","points":[[0.5,0.5]]}` — nearest + bilinear RGBA at declared UVs, wrap/clamp. Read-only. |
+| `texture_histogram_report` | `texture` | `{"op":"texture_histogram_report","texture":"T_Grad"}` — channel stats, luminance percentiles, clipping/alpha fractions, unique colours. Read-only. |
+| `texture_tileability_report` | `texture, threshold` | `{"op":"texture_tileability_report","texture":"T_Grad"}` — opposite-edge seam mean/max diff, tileable verdict vs declared threshold. Read-only. |
+| `material_energy_report` | `material` | `{"op":"material_energy_report"}` — linearized albedo luminance, diffuse/F0 split, approx total reflectance; model stated, not a BRDF integral. Read-only. |
+| `render_readiness_report` | `` | `{"op":"render_readiness_report"}` — mesh nodes without material/mesh, lights/cameras, dangling/undecodable referenced textures; does not render. Read-only. |
+| `material_domain_audit` | `` | `{"op":"material_domain_audit"}` — range/dangling/duplicate/unreferenced issues composed, healthy verdict. Read-only. |
+| `material_transfer` | `from, to` | `{"op":"material_transfer","from":"Hero","to":"Ball"}` — parameters + slots copied to a material or node's material; target name/users kept. Mutating. |
+| `material_variant_synthesize` | `material, name, roughness, metallic, emission, opacity, transmission, sss, albedo, tint, replace` | `{"op":"material_variant_synthesize","material":"Hero","name":"Rough","roughness":0.1}` — declared fields set/clamped, rest inherited; applied diff measured. Mutating. |
+| `texture_resize_solve` | `texture, max_edge, role` | `{"op":"texture_resize_solve","texture":"T_Grad","max_edge":16}` — area-average downscale to declared budget; already-within is a named no-op. Mutating. |
+| `texture_tile_repair` | `texture, band` | `{"op":"texture_tile_repair","texture":"T_Grad"}` — symmetric edge crossfade over declared band; seam before/after. Mutating. |
+| `reference_plane_declare` | `texture, name, width, replace` | `{"op":"reference_plane_declare","texture":"T_Grad","name":"Ref","width":2}` — ground UV plane at the texture's real aspect, base_color bound. Mutating. |
+| `material_domain_repair_pass` | `` | `{"op":"material_domain_repair_pass"}` — clamps, dangling-slot clears, exact-duplicate dedupe with users remapped; issues before/after. Mutating. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot

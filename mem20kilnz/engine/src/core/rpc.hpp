@@ -1153,6 +1153,21 @@ inline const std::vector<std::string>& op_names() {
         "mask_declare",
         "mask_transform",
         "tracking_domain_repair_pass",
+        "material_census_report",
+        "material_compare_report",
+        "texture_census_report",
+        "texture_sample_report",
+        "texture_histogram_report",
+        "texture_tileability_report",
+        "material_energy_report",
+        "render_readiness_report",
+        "material_domain_audit",
+        "material_transfer",
+        "material_variant_synthesize",
+        "texture_resize_solve",
+        "texture_tile_repair",
+        "reference_plane_declare",
+        "material_domain_repair_pass",
     };
     return kOps;
 }

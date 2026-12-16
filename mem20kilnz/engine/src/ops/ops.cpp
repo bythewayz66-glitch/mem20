@@ -42,6 +42,7 @@
 #include "../scene/nodedomain.hpp"
 #include "../scene/animdomain.hpp"
 #include "../scene/trackingdomain.hpp"
+#include "../scene/materialdomain.hpp"
 #include "../scene/world.hpp"
 #include "../scene/audio.hpp"
 #include "../scene/destruction.hpp"
@@ -432,6 +433,14 @@ OpResult from_animdomain(const AnimDomainResult& r) {
 }
 
 OpResult from_trackingdomain(const TrackingDomainResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_materialdomain(const MaterialDomainResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -3953,6 +3962,58 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "mask_transform") r = mask_transform_op(s, op);
         else if (kind == "tracking_domain_repair_pass") r = tracking_domain_repair_pass_op(s, op);
         return from_trackingdomain(r);
+    }
+    // v7 slice 13 — materials, textures & rendering domain.
+    if (        kind == "material_census_report" ||
+        kind == "material_compare_report" ||
+        kind == "texture_census_report" ||
+        kind == "texture_sample_report" ||
+        kind == "texture_histogram_report" ||
+        kind == "texture_tileability_report" ||
+        kind == "material_energy_report" ||
+        kind == "render_readiness_report" ||
+        kind == "material_domain_audit") {
+        mutates = false;
+    } else if (        kind == "material_transfer" ||
+        kind == "material_variant_synthesize" ||
+        kind == "texture_resize_solve" ||
+        kind == "texture_tile_repair" ||
+        kind == "reference_plane_declare" ||
+        kind == "material_domain_repair_pass") {
+        mutates = true;
+    }
+    if (        kind == "material_census_report" ||
+        kind == "material_compare_report" ||
+        kind == "texture_census_report" ||
+        kind == "texture_sample_report" ||
+        kind == "texture_histogram_report" ||
+        kind == "texture_tileability_report" ||
+        kind == "material_energy_report" ||
+        kind == "render_readiness_report" ||
+        kind == "material_domain_audit" ||
+        kind == "material_transfer" ||
+        kind == "material_variant_synthesize" ||
+        kind == "texture_resize_solve" ||
+        kind == "texture_tile_repair" ||
+        kind == "reference_plane_declare" ||
+        kind == "material_domain_repair_pass") {
+        MaterialDomainResult r;
+        if (kind == "material_census_report") r = material_census_report_op(s, op);
+        else if (kind == "material_compare_report") r = material_compare_report_op(s, op);
+        else if (kind == "texture_census_report") r = texture_census_report_op(s, op);
+        else if (kind == "texture_sample_report") r = texture_sample_report_op(s, op);
+        else if (kind == "texture_histogram_report") r = texture_histogram_report_op(s, op);
+        else if (kind == "texture_tileability_report") r = texture_tileability_report_op(s, op);
+        else if (kind == "material_energy_report") r = material_energy_report_op(s, op);
+        else if (kind == "render_readiness_report") r = render_readiness_report_op(s, op);
+        else if (kind == "material_domain_audit") r = material_domain_audit_op(s, op);
+        else if (kind == "material_transfer") r = material_transfer_op(s, op);
+        else if (kind == "material_variant_synthesize") r = material_variant_synthesize_op(s, op);
+        else if (kind == "texture_resize_solve") r = texture_resize_solve_op(s, op);
+        else if (kind == "texture_tile_repair") r = texture_tile_repair_op(s, op);
+        else if (kind == "reference_plane_declare") r = reference_plane_declare_op(s, op);
+        else if (kind == "material_domain_repair_pass") r = material_domain_repair_pass_op(s, op);
+        return from_materialdomain(r);
     }
     // v6 slice 1 — animation depth.
     if (        kind == "motion_quality_report" ||

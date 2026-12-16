@@ -318,7 +318,9 @@ class KilnzToolsMixin:
                 "deform_repair_pass, mesh_attribute_declare, "
                 "mesh_topology_census, mesh_quad_reconstruct, "
                 "mesh_sharp_edge_split, mesh_domain_audit, "
-                "and the rest of the 95-op "
+                "material_census_report, texture_sample_report, "
+                "texture_tileability_report, render_readiness_report, "
+                "material_domain_audit, and the rest of the 110-op "
                 "family) in the kiln engine. Deep verification and "
                 "deformation measured in numbers: posed-vs-rest "
                 "volume loss, candy-wrapper collapse, correctives "
@@ -345,7 +347,14 @@ class KilnzToolsMixin:
                 "dead nodes/cycles, socket and parameter "
                 "audits, group dependencies, evaluation cost, "
                 "parameter sweeps and shader value ranges, "
-                "and repair by pruning and link repair. "
+                "and repair by pruning and link repair; v7 "
+                "slice 13 material-domain instruments census "
+                "materials/textures (users, duplicates, "
+                "unreferenced), sample/histogram/tileability-"
+                "measure decoded PNG texels, judge energy and "
+                "render readiness, and repair by transfer, "
+                "variant synthesis, budget resize, tile repair, "
+                "reference planes and dedupe. "
                 "setup_ops build the scene first; params are the "
                 "op's arguments."
             ),
@@ -1296,6 +1305,21 @@ class KilnzToolsMixin:
         "shader_dead_node_prune",
         "shader_link_repair",
         "graph_domain_repair_pass",
+        "material_census_report",
+        "material_compare_report",
+        "texture_census_report",
+        "texture_sample_report",
+        "texture_histogram_report",
+        "texture_tileability_report",
+        "material_energy_report",
+        "render_readiness_report",
+        "material_domain_audit",
+        "material_transfer",
+        "material_variant_synthesize",
+        "texture_resize_solve",
+        "texture_tile_repair",
+        "reference_plane_declare",
+        "material_domain_repair_pass",
     )
 
     async def _kilnz_deform(self, args: Dict[str, Any]) -> str:

@@ -2070,6 +2070,29 @@ node, existing clip without overwrite). No new scene state.
 | `stroke_simplify_solve` | `stroke, epsilon, out, replace` | `{"op":"stroke_simplify_solve","stroke":"line","epsilon":0.05}` — Douglas-Peucker, points/length/deviation measured. Mutating. |
 | `stroke_repair_pass` | `stroke, cap, uniform_opacity` | `{"op":"stroke_repair_pass","uniform_opacity":0.75}` — duplicates/clamps/closed gaps repaired, defects before/after. Mutating. |
 
+**Final domains: sculpting, painting, text & scripting, extensions, spreadsheet (v7 slice 15, agent-native)**
+
+16 own-design ops (1439 → 1455), FINAL audit-domain slice: the Blender gap audit's remaining new domains (sculpting 12 gaps, texture & vertex painting 8, text & scripting 26, extensions & add-ons 25, spreadsheet 4) filled with native instruments, not Blender's tools. Sculpt masks are declared from measured signed mean curvature (cotan Laplacian; cavity = concave), extracted to a real new mesh, filtered, and used to weight global mesh filtering with volume change measured; pivots are solved (centroid/bounds/mask/declared) and rotation displacement measured; BVH acceleration is audited ray-by-ray against brute force. Paint lives in a declared 3-component vertex attribute layer (Kilnz has no vertex colors; storage stated), with coverage audit, declared stencil projection and declared stroke solving. DSL scripts are audited (unknown verbs named by line) and normalized with idempotence proved, never executed from a text block. Capability manifests are audited/repaired against the live op surface — no storefront, nothing installed. Attribute tables are queried with declared filter/sort/limit. Gesture, clipboard, editor-CRUD and storefront verbs struck as rebranding or absent state, recorded in TODO.md. No layout change; incremental deploy. Domain run slices 5–15 total: +177 own-design ops of the honest ~188 candidates (200 was a ceiling, not a quota).
+
+| op | arguments | example |
+|---|---|---|
+| `sculpt_accel_audit` | `target, grid, rays` | `{"op":"sculpt_accel_audit","target":"Cube","grid":8}` — BVH built fresh, every probe ray verified against brute force; mismatches named. Read-only. |
+| `paint_coverage_report` | `target, layer, base, tolerance` | `{"op":"paint_coverage_report","target":"Cube"}` — painted/unpainted fraction, distinct colors, channel stats. Read-only. |
+| `script_audit` | `text` | `{"op":"script_audit","text":"create cube\nbogus x"}` — unknown verbs named by line, whitespace census. Read-only. |
+| `script_normalize_solve` | `text, spaces` | `{"op":"script_normalize_solve","text":"\tcreate cube  ","spaces":2}` — indent re-levelled, trailing trimmed, idempotence proved. Read-only. |
+| `capability_manifest_audit` | `manifest` | `{"op":"capability_manifest_audit","manifest":{"name":"demo","version":"1.2.3","ops":["paint_coverage_report"],"permissions":["read"]}}` — declared ops vs live surface, semver, permissions. Read-only. |
+| `capability_manifest_repair` | `manifest` | `{"op":"capability_manifest_repair","manifest":{"name":"demo","version":"v1.2.3","ops":["nope"],"permissions":[]}}` — unknown dropped named, dedupe/sort, write permission added when needed. Read-only. |
+| `attribute_table_query` | `target, columns, filter, sort, limit` | `{"op":"attribute_table_query","target":"Cube","columns":["sculpt_mask","y"],"filter":{"column":"y","op":">","value":0}}` — rows matched/returned measured. Read-only. |
+| `final_domain_audit` | `` | `{"op":"final_domain_audit"}` — mask/paint layers across mesh nodes, stale named. Read-only. |
+| `sculpt_mask_cavity_declare` | `target, layer, mode, scale` | `{"op":"sculpt_mask_cavity_declare","target":"Cube","mode":"convex"}` — mask from signed mean curvature; coverage measured. Mutating. |
+| `sculpt_mask_extract` | `target, layer, threshold, mode, new_name` | `{"op":"sculpt_mask_extract","target":"Cube","threshold":0.5}` — passing faces to a real new mesh; empty refused. Mutating. |
+| `sculpt_mask_filter_solve` | `target, layer, mode, iterations, strength` | `{"op":"sculpt_mask_filter_solve","target":"Cube","mode":"smooth"}` — smooth/sharpen/invert with before/after stats. Mutating. |
+| `sculpt_filter_solve` | `target, mode, iterations, strength, mask_layer` | `{"op":"sculpt_filter_solve","target":"Cube","mode":"taubin"}` — masked global filter; volume/area/displacement measured. Mutating. |
+| `sculpt_pivot_solve` | `target, pivot, pivot_point, mask_layer, angle_deg, axis` | `{"op":"sculpt_pivot_solve","target":"Cube","pivot":"mask","angle_deg":90}` — pivot solved, rotation displacement measured. Mutating. |
+| `paint_layer_declare` | `target, layer, source, low, high` | `{"op":"paint_layer_declare","target":"Cube","source":"height"}` — declared paint layer from measured source ramp. Mutating. |
+| `paint_stencil_solve` | `target, layer, center, normal, radius, color, base, strength` | `{"op":"paint_stencil_solve","target":"Cube","center":[0,0,1],"radius":0.6}` — declared stencil projected with falloff. Mutating. |
+| `paint_stroke_solve` | `target, layer, points, radius, color, base, strength` | `{"op":"paint_stroke_solve","target":"Cube","points":[[-1,1,-1],[1,1,-1]],"radius":0.3}` — declared stroke solved onto layer. Mutating. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot

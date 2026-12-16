@@ -44,6 +44,7 @@
 #include "../scene/trackingdomain.hpp"
 #include "../scene/materialdomain.hpp"
 #include "../scene/seqdomain.hpp"
+#include "../scene/finaldomain.hpp"
 #include "../scene/world.hpp"
 #include "../scene/audio.hpp"
 #include "../scene/destruction.hpp"
@@ -450,6 +451,14 @@ OpResult from_materialdomain(const MaterialDomainResult& r) {
 }
 
 OpResult from_seqdomain(const SeqDomainResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_finaldomain(const FinalDomainResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -4078,6 +4087,61 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "stroke_simplify_solve") r = stroke_simplify_solve_op(s, op);
         else if (kind == "stroke_repair_pass") r = stroke_repair_pass_op(s, op);
         return from_seqdomain(r);
+    }
+    // v7 slice 15 — final domains (sculpt/paint/script/manifest/table).
+    if (        kind == "sculpt_accel_audit" ||
+        kind == "paint_coverage_report" ||
+        kind == "script_audit" ||
+        kind == "script_normalize_solve" ||
+        kind == "capability_manifest_audit" ||
+        kind == "capability_manifest_repair" ||
+        kind == "attribute_table_query" ||
+        kind == "final_domain_audit") {
+        mutates = false;
+    } else if (        kind == "sculpt_mask_cavity_declare" ||
+        kind == "sculpt_mask_extract" ||
+        kind == "sculpt_mask_filter_solve" ||
+        kind == "sculpt_filter_solve" ||
+        kind == "sculpt_pivot_solve" ||
+        kind == "paint_layer_declare" ||
+        kind == "paint_stencil_solve" ||
+        kind == "paint_stroke_solve") {
+        mutates = true;
+    }
+    if (        kind == "sculpt_accel_audit" ||
+        kind == "paint_coverage_report" ||
+        kind == "script_audit" ||
+        kind == "script_normalize_solve" ||
+        kind == "capability_manifest_audit" ||
+        kind == "capability_manifest_repair" ||
+        kind == "attribute_table_query" ||
+        kind == "final_domain_audit" ||
+        kind == "sculpt_mask_cavity_declare" ||
+        kind == "sculpt_mask_extract" ||
+        kind == "sculpt_mask_filter_solve" ||
+        kind == "sculpt_filter_solve" ||
+        kind == "sculpt_pivot_solve" ||
+        kind == "paint_layer_declare" ||
+        kind == "paint_stencil_solve" ||
+        kind == "paint_stroke_solve") {
+        FinalDomainResult r;
+        if (kind == "sculpt_accel_audit") r = sculpt_accel_audit_op(s, op);
+        else if (kind == "paint_coverage_report") r = paint_coverage_report_op(s, op);
+        else if (kind == "script_audit") r = script_audit_op(s, op);
+        else if (kind == "script_normalize_solve") r = script_normalize_solve_op(s, op);
+        else if (kind == "capability_manifest_audit") r = capability_manifest_audit_op(s, op);
+        else if (kind == "capability_manifest_repair") r = capability_manifest_repair_op(s, op);
+        else if (kind == "attribute_table_query") r = attribute_table_query_op(s, op);
+        else if (kind == "final_domain_audit") r = final_domain_audit_op(s, op);
+        else if (kind == "sculpt_mask_cavity_declare") r = sculpt_mask_cavity_declare_op(s, op);
+        else if (kind == "sculpt_mask_extract") r = sculpt_mask_extract_op(s, op);
+        else if (kind == "sculpt_mask_filter_solve") r = sculpt_mask_filter_solve_op(s, op);
+        else if (kind == "sculpt_filter_solve") r = sculpt_filter_solve_op(s, op);
+        else if (kind == "sculpt_pivot_solve") r = sculpt_pivot_solve_op(s, op);
+        else if (kind == "paint_layer_declare") r = paint_layer_declare_op(s, op);
+        else if (kind == "paint_stencil_solve") r = paint_stencil_solve_op(s, op);
+        else if (kind == "paint_stroke_solve") r = paint_stroke_solve_op(s, op);
+        return from_finaldomain(r);
     }
     // v6 slice 1 — animation depth.
     if (        kind == "motion_quality_report" ||

@@ -10926,3 +10926,142 @@ no state at all; declared stroke records are the agent shape.
   surface_manifest --write 602/147 unchanged, --check-docs OK,
   docs/05 + tools.json regenerated (needed .venv symlink to
   mem20-venv for the live tools/list probe, removed after).
+
+## v7 slice 15 — final domains: sculpting, painting, text & scripting, extensions, spreadsheet (Dec 15, 2026)
+
+FINAL audit-domain slice, closing slices 5–15 (Jesse, Dec 15,
+2026: native AI-only meaningful tools in the audit's domains,
+one quality op at a time, no padding, 200 a ceiling not a
+quota). The audit's remaining NEW domains: sculpting (12 real
+gaps, 6 strong in the top-200), texture & vertex painting (8,
+3 possible), text & scripting (26, 1 possible), extensions &
+add-ons (25, 9 possible — mostly undocumented mark/show verbs),
+spreadsheet / attribute inspection (4, weak).
+
+- [x] **16 own-design ops** in `engine/src/scene/finaldomain.{hpp,cpp}`,
+  dispatch + DSL verbs + MCP (`kilnz_motion` description,
+  MOTION_OPS 97 → 113, no new MCP tool) + RPC.md family
+  "Final domains … (v7 slice 15, agent-native)" + machine docs
+  regenerated (basis 1185/1455) + usage workflow
+  `v7-slice15-finaldomain` (+18 steps). 1439 → **1455 ops**,
+  AI-only 1169 → **1185**, V1 no-verb stays **42**. Opset
+  `1:1455:fnv1a:cc538a46ceef69b0` (engine-measured).
+  Read-only: `sculpt_accel_audit` (BVH built fresh per audit,
+  every probe ray verified against brute force, mismatches
+  named), `paint_coverage_report`, `script_audit` (unknown DSL
+  verbs named by line, whitespace census), `script_normalize_solve`
+  (indent re-levelled, trailing trimmed, idempotence proved by
+  re-running), `capability_manifest_audit` /
+  `capability_manifest_repair` (declared ops/permissions/semver
+  vs the live surface; unknown dropped named; no storefront,
+  nothing installed), `attribute_table_query` (declared
+  columns/filter/sort/limit over vertex attribute layers + x/y/z),
+  `final_domain_audit` (mask/paint layers across mesh nodes,
+  stale named). Mutating: `sculpt_mask_cavity_declare` (mask
+  from measured signed mean curvature, cotan Laplacian;
+  cavity = concave h>0, convex/both modes, declared or measured
+  scale), `sculpt_mask_extract` (passing faces to a real new
+  mesh+node, empty refused), `sculpt_mask_filter_solve`
+  (smooth/sharpen/invert, before/after), `sculpt_filter_solve`
+  (masked Taubin/Laplacian global filter, volume/area/
+  displacement measured), `sculpt_pivot_solve`
+  (centroid/bounds/mask/declared pivot, rotation displacement
+  measured), `paint_layer_declare` (3-component vertex paint
+  layer from height/curvature/constant ramp), `paint_stencil_solve`
+  (declared stencil plane projection, (1-(d/r)^2)^2 falloff),
+  `paint_stroke_solve` (declared polyline stroke solved onto the
+  layer by segment distance).
+- [x] **Struck candidates, by name:** `sculpt.brush_stroke`,
+  `sculpt.trim_polyline_gesture`, `sculpt.trim_lasso_gesture`,
+  `sculpt.sculptmode_toggle` (human-modal gestures/mode toggle;
+  the `sculpt` brush op exists); `sculpt.set_persistent_base`
+  as a verb (no persistent-base state is kept — territory ships
+  as masked filtering + pivot solving); `sculpt.mask_init`
+  (bare layer creation is `mesh_attribute_declare` territory;
+  cavity declaration is the measured version);
+  `paint.add_simple_uvs` (`uv_box` exists); `paintcurve.new`,
+  `paintcurve.draw`, `palette.new` (editor data-block CRUD —
+  territory ships as declared stroke solving);
+  `brush.stencil_reset_transform` (no stencil state to reset —
+  declared stencil projection ships instead); `paint.grab_clone`,
+  `paint.mask_polyline_gesture`, `paint.mask_lasso_gesture`
+  (cursor gestures); `text.new/open/save/save_as/delete/insert/
+  copy/paste/indent/unindent/autocomplete/find/replace/comment_toggle/
+  overwrite_toggle/to_3d_object/make_internal/reload`,
+  `script.python_file_run`, `script.reload`, `text.run_script`
+  (text-editor CRUD and arbitrary code execution — Kilnz scripts
+  are DSL, audited and normalized, never executed from a text
+  block; `text.convert_whitespace` territory ships as
+  script_normalize_solve); the extensions family —
+  `package_install/uninstall/upgrade_all/install_files/install_marked/
+  uninstall_marked/uninstall_system/disable/theme_enable/theme_disable/
+  mark_set/mark_clear/mark_set_all/mark_clear_all/show_set/show_clear/
+  show_settings/obsolete_marked`, `repo_unlock/unlock_all/refresh_all`,
+  `userpref_*` (storefront, preference-panel and mark/show CRUD;
+  `package_obsolete_marked` territory survives as the
+  version-zero-obsolete manifest finding); `spreadsheet.reorder_columns`,
+  `spreadsheet.resize_column`, `spreadsheet.add_row_filter_rule`,
+  `spreadsheet.remove_row_filter_rule` (panel state — territory
+  ships as attribute_table_query). Each struck as rebranding,
+  padding, or absent state; surviving territory named.
+- [x] **Acceptance** (`tests/test_v7_finaldomain.py`, 7 tests):
+  cube convex mask saturates (max 1.0, coverage 1.0), cavity
+  mask ~0 on the same cube; extract keeps 6 faces/8 verts,
+  |volume| 8.0, empty extraction refused; mask invert mean
+  complements exactly and inverts back; mask-pivot 90° rotation
+  displacement > 0.5 with pivot inside bounds; masked Laplacian
+  filter moves 8 verts and shrinks |volume|; BVH audit 12 tris,
+  64 grid rays, hits > 0, mismatches 0, declared-ray pair
+  1 hit/0 mismatches, zero-direction ray refused; constant
+  paint layer coverage unpainted 1.0 → stencil touches exactly
+  the 2 planar-projected corners, painted 0.25; stroke length
+  2.0 measured, touches ≥2; unreachable stencil and bogus paint
+  source refused by name; planted `bogus_verb` named at line 3,
+  tab/trailing-whitespace census exact, normalize idempotent
+  (second pass 0 lines changed); defective manifest (unknown +
+  duplicate op, unknown permission, write op without write
+  permission, v-prefixed version) audited issue-by-issue and
+  repaired to healthy with drops/additions named; version
+  0.0.0 flagged obsolete; table query matched 4/8, sorted,
+  limited to 2, unknown column refused; final audit healthy,
+  surface 1455.
+- [x] **Truthful limits:** mask/paint layers ride MeshAttribute
+  (slice 7) and go stale under topology edits; audits measure
+  staleness, nothing auto-tracks. Signed mean curvature is the
+  cotan-Laplacian estimate with mixed area approximated as one
+  third of incident triangle area; boundary vertices use the
+  same formula and are counted. Cube mask values are not
+  uniform (fan triangulation asymmetry) — measured, not hidden.
+  Paint storage is a 3-component attribute layer because Kilnz
+  has no vertex colors; exporters do not write it as COLOR_0.
+  Stencil projection is planar (depth ignored, stated), stroke
+  distance is to the declared polyline segments. Script audit
+  checks the first token per line against advertised op names;
+  arguments are not parsed and nothing is executed. Manifest
+  read/write classification is a stated suffix heuristic
+  (_report/_audit/_query/… = read), not a permission proof;
+  repair returns a corrected manifest, it installs nothing.
+  BVH is built fresh per audit (no cached acceleration state);
+  probe rays are a stated deterministic grid or declared rays.
+  No Scene/Mesh layout change — incremental deploy.
+- [x] **Final domain-run tally (slices 5–15):** rigging +17,
+  physics/caches +16, mesh +18, curves/text/metaballs +16,
+  objects/transforms +18, node graphs +15, animation depth
+  +15, tracking/masking +15, materials/textures/rendering +15,
+  sequencer/grease-pencil +16, final domains +16 = **+177
+  own-design ops**, 1278 → 1455 total, AI-only 1008 → 1185.
+  The audit measured 188 honest strong+possible candidates of
+  645 real gaps; 177 landed, the remainder struck on inspection
+  as rebranding/padding/absent state or left unbuilt rather
+  than padded. 200 was a ceiling, not a quota — the honest
+  number stands at 177.
+- [x] **Gates (Dec 15, 2026):** build 0 warnings
+  (fresh-worktree full build), op sync green at 1455, vision
+  gates green (V1 no-verb 42), doc sync green (1185/1455), P16
+  PASS 8/8, usage 571 steps 0 failures, full pytest 1835
+  passed + 8 skipped. Opset `1:1455:fnv1a:cc538a46ceef69b0`.
+  Surface: no new MCP tool (kilnz_motion description +
+  MOTION_OPS extended to 113), surface_manifest --write
+  602/147 unchanged, --check-docs OK, docs/05 + tools.json
+  regenerated (needed .venv symlink to mem20-venv for the live
+  tools/list probe, removed after).

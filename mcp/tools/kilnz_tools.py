@@ -538,7 +538,7 @@ class KilnzToolsMixin:
                 "stabilization_report, mask_declare, "
                 "seq_retiming_solve, seq_transition_solve, "
                 "stroke_declare, stroke_geometry_report, and the "
-                "rest of the 97-op "
+                "rest of the 113-op "
                 "family) in the kiln engine. Motion quality "
                 "measured from sampled world positions: spacing "
                 "evenness, arcs, anticipation/follow-through, "
@@ -553,7 +553,7 @@ class KilnzToolsMixin:
                 "retiming transitions, transitions, mask attach, "
                 "strip transform, render plan and group shift, "
                 "and declare/measure/interpolate/simplify/repair "
-                "stroke records. setup_ops build "
+                "stroke records; v7 slice 15 final-domain instruments declare cavity masks and paint layers, extract/filter/solve sculpt and paint, audit BVH acceleration against brute force, audit/normalize DSL scripts, audit/repair capability manifests, and query attribute tables. setup_ops build "
                 "the scene first; params are the op's arguments."
             ),
             inputSchema={
@@ -1768,6 +1768,22 @@ class KilnzToolsMixin:
         "stroke_interpolate_synthesize",
         "stroke_simplify_solve",
         "stroke_repair_pass",
+        "sculpt_accel_audit",
+        "paint_coverage_report",
+        "script_audit",
+        "script_normalize_solve",
+        "capability_manifest_audit",
+        "capability_manifest_repair",
+        "attribute_table_query",
+        "final_domain_audit",
+        "sculpt_mask_cavity_declare",
+        "sculpt_mask_extract",
+        "sculpt_mask_filter_solve",
+        "sculpt_filter_solve",
+        "sculpt_pivot_solve",
+        "paint_layer_declare",
+        "paint_stencil_solve",
+        "paint_stroke_solve",
     )
 
     async def _kilnz_motion(self, args: Dict[str, Any]) -> str:

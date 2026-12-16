@@ -5230,7 +5230,7 @@
     }
    ]
   },
-{
+  {
    "id": "v7-slice14-seqdomain",
    "goal": "Retiming transition solved and measured, transition profile, mask attach, strip transform, render plan, group shift, domain audit/repair; declared strokes censused, geometry-measured, interpolated, simplified and repaired",
    "steps": [
@@ -5476,6 +5476,231 @@
     {
      "call": {
       "op": "stroke_repair_pass"
+     },
+     "expect_ok": true
+    }
+   ]
+  },
+  {
+   "id": "v7-slice15-finaldomain",
+   "goal": "Final domains: cavity mask declared/extracted/filtered, masked mesh filter, pivot solve, BVH audit verified, paint layer declared with stencil/stroke/coverage, script audit/normalize, manifest audit/repair, attribute table query, final audit",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Cube",
+      "size": [
+       2,
+       2,
+       2
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "sculpt_mask_cavity_declare",
+      "target": "Cube",
+      "mode": "convex"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "sculpt_mask_filter_solve",
+      "target": "Cube",
+      "mode": "smooth",
+      "iterations": 2
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "sculpt_mask_extract",
+      "target": "Cube",
+      "threshold": 0.1,
+      "new_name": "Extracted"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "sculpt_filter_solve",
+      "target": "Cube",
+      "mode": "taubin",
+      "iterations": 1,
+      "mask_layer": "sculpt_mask"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "sculpt_pivot_solve",
+      "target": "Cube",
+      "pivot": "centroid",
+      "angle_deg": 15,
+      "axis": [
+       0,
+       1,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "sculpt_accel_audit",
+      "target": "Cube",
+      "grid": 4
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "paint_layer_declare",
+      "target": "Cube",
+      "source": "height",
+      "low": [
+       0,
+       0,
+       0
+      ],
+      "high": [
+       0,
+       0,
+       1
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "paint_stencil_solve",
+      "target": "Cube",
+      "center": [
+       0,
+       0,
+       1
+      ],
+      "normal": [
+       0,
+       0,
+       1
+      ],
+      "radius": 1.5,
+      "color": [
+       1,
+       0,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "paint_stroke_solve",
+      "target": "Cube",
+      "points": [
+       [
+        -1,
+        1,
+        -1
+       ],
+       [
+        1,
+        1,
+        -1
+       ]
+      ],
+      "radius": 0.5,
+      "color": [
+       0,
+       1,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "paint_coverage_report",
+      "target": "Cube"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "script_audit",
+      "text": "create cube\nsculpt_mask_extract Cube\n"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "script_normalize_solve",
+      "text": "\tcreate cube  \n",
+      "spaces": 2
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "capability_manifest_audit",
+      "manifest": {
+       "name": "demo",
+       "version": "1.2.3",
+       "ops": [
+        "paint_coverage_report"
+       ],
+       "permissions": [
+        "read"
+       ]
+      }
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "capability_manifest_repair",
+      "manifest": {
+       "name": "demo",
+       "version": "v1.2.3",
+       "ops": [
+        "sculpt_mask_extract",
+        "sculpt_mask_extract"
+       ],
+       "permissions": []
+      }
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "attribute_table_query",
+      "target": "Cube",
+      "columns": [
+       "sculpt_mask",
+       "y"
+      ],
+      "filter": {
+       "column": "y",
+       "op": ">",
+       "value": 0
+      },
+      "limit": 4
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "final_domain_audit"
      },
      "expect_ok": true
     }

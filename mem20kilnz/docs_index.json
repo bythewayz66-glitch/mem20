@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "b76a0c2eb5823d7b49b8581b5f9ec38cc9645ede3a50f2667671884cc312f006",
-   "lines": 571,
+   "sha256": "63513259a5e045a438c7d56689925cac8d15bfece4634709b9b885939b60228c",
+   "lines": 578,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v7 slice 15 final domains: sculpting, painting, text & scripting, extensions, spreadsheet (Dec 15, 2026)"
     },
     {
      "level": 2,
@@ -537,7 +541,7 @@
   },
   {
    "path": "README.md",
-   "sha256": "2f95797b54d905b8a2cf4ca2cb4acb379d41b534bc5e92b277a8ecdde645f7cd",
+   "sha256": "fc90f94ffa58d6088460df74a22240ffab91da3ad2b8f2f9fadb2d875d36799c",
    "lines": 1351,
    "sections": [
     {
@@ -842,8 +846,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "3f86edb0d415a196189471a300c4832ac73d2bbdecba071bd7eb416ac6c38628",
-   "lines": 801,
+   "sha256": "e991acdba00b0658d8844ea7b9192a37d944117190c1630fe9c5454a1f85d549",
+   "lines": 803,
    "sections": [
     {
      "level": 1,
@@ -901,8 +905,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "46fc89a6877332f07bc13c3db574d6ac5a310d282286b1789b5f4d7262da91e9",
-   "lines": 10929,
+   "sha256": "187d5c9ca35641c183f1f76bbfdc174f9192516d8e02162f83f076e4058e1fcc",
+   "lines": 11068,
    "sections": [
     {
      "level": 1,
@@ -1483,6 +1487,10 @@
     {
      "level": 2,
      "title": "v7 slice 14 \u2014 video sequencer + grease pencil domains (Dec 15, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v7 slice 15 \u2014 final domains: sculpting, painting, text & scripting, extensions, spreadsheet (Dec 15, 2026)"
     }
    ]
   },
@@ -1668,8 +1676,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "0b3d089fd61653953991dc387f953ab536c61652f151eeeccc233c820fb5e54a",
-   "lines": 2297,
+   "sha256": "e1d5e2c4049adb12c43719cefb163e5e8e56711c361d4ac2b38b510f55eba3cd",
+   "lines": 2320,
    "sections": [
     {
      "level": 1,

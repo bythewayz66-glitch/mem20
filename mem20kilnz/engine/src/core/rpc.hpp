@@ -1184,6 +1184,22 @@ inline const std::vector<std::string>& op_names() {
         "stroke_interpolate_synthesize",
         "stroke_simplify_solve",
         "stroke_repair_pass",
+        "sculpt_accel_audit",
+        "paint_coverage_report",
+        "script_audit",
+        "script_normalize_solve",
+        "capability_manifest_audit",
+        "capability_manifest_repair",
+        "attribute_table_query",
+        "final_domain_audit",
+        "sculpt_mask_cavity_declare",
+        "sculpt_mask_extract",
+        "sculpt_mask_filter_solve",
+        "sculpt_filter_solve",
+        "sculpt_pivot_solve",
+        "paint_layer_declare",
+        "paint_stencil_solve",
+        "paint_stroke_solve",
     };
     return kOps;
 }

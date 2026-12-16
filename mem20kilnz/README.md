@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **1511 ops** on the C++ kernel, with an automated drift guard
+- **1526 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,7 +42,7 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (1000 of 1270 after v6 slice 10, Dec 14, 2026 — the mark, reached by gap audit, not padding; v7 real-solvers run adds depth, 1003 of 1273 after slice 1 daylight raycast, 1004 of 1274 after slice 2 fracture shards, 1006 of 1276 after slice 3 heightfield water, 1008 of 1278 after slice 4 debris contact, 1025 of 1295 after slice 5 rigging domain (first audit-domain slice), 1041 of 1311 after slice 6 physics & simulation caches domain, 1059 of 1329 after slice 7 mesh editing domain, 1075 of 1345 after slice 8 curves/text/metaballs domain, 1093 of 1363 after slice 9 objects & transforms domain, 1108 of 1378 after slice 10 node graphs domain, 1123 of 1393 after slice 11 animation depth domain, 1138 of 1408 after slice 12 motion tracking & masking domain, 1153 of 1423 after slice 13 materials/textures/rendering domain, 1169 of 1439 after slice 14 sequencer + grease pencil domains, 1185 of 1455 after slice 15 final domains — sculpting/painting/text & scripting/extensions/spreadsheet, closing the domain run at +177 of the honest ~188, Dec 15, 2026; v8 real-solvers run, 1187 of 1457 after slice 1 cloth self-collision, 1190 of 1460 after slice 2 vegetation feedback, 1193 of 1463 after slice 3 transmission optics, 1196 of 1466 after slice 4 loft repair + tube-sweep, 1212 of 1482 after slice 5 rigging round 2, 1227 of 1497 after slice 6 objects & transforms round 2, 1241 of 1511 after slice 7 curves/text/metaballs round 2). Version
+  (1000 of 1270 after v6 slice 10, Dec 14, 2026 — the mark, reached by gap audit, not padding; v7 real-solvers run adds depth, 1003 of 1273 after slice 1 daylight raycast, 1004 of 1274 after slice 2 fracture shards, 1006 of 1276 after slice 3 heightfield water, 1008 of 1278 after slice 4 debris contact, 1025 of 1295 after slice 5 rigging domain (first audit-domain slice), 1041 of 1311 after slice 6 physics & simulation caches domain, 1059 of 1329 after slice 7 mesh editing domain, 1075 of 1345 after slice 8 curves/text/metaballs domain, 1093 of 1363 after slice 9 objects & transforms domain, 1108 of 1378 after slice 10 node graphs domain, 1123 of 1393 after slice 11 animation depth domain, 1138 of 1408 after slice 12 motion tracking & masking domain, 1153 of 1423 after slice 13 materials/textures/rendering domain, 1169 of 1439 after slice 14 sequencer + grease pencil domains, 1185 of 1455 after slice 15 final domains — sculpting/painting/text & scripting/extensions/spreadsheet, closing the domain run at +177 of the honest ~188, Dec 15, 2026; v8 real-solvers run, 1187 of 1457 after slice 1 cloth self-collision, 1190 of 1460 after slice 2 vegetation feedback, 1193 of 1463 after slice 3 transmission optics, 1196 of 1466 after slice 4 loft repair + tube-sweep, 1212 of 1482 after slice 5 rigging round 2, 1227 of 1497 after slice 6 objects & transforms round 2, 1241 of 1511 after slice 7 curves/text/metaballs round 2, 1256 of 1526 after slice 8 animation + node graphs round 2). Version
   **6.0.0** (Jesse, Dec 14, 2026): v5 complete, v6 is the run to
   1,000 across 10 planned slices (animation depth,
   environment/world, audio-reactive, destruction, vegetation,
@@ -597,6 +597,23 @@ not a roadmap.
   `metaball_centroid_solve`, `curve_round2_audit`,
   `curve_round2_repair_pass`. 14 new own-design ops, 1497 → 1511
   (AI-only 1227 → 1241). Evidence in `tests/test_v8_curves2.py`.
+  Animation + node graphs round 2 (v8 slice 8, audit domain): the
+  re-audit's animation (6) and node-graphs (6) remainders inspected
+  against the v7 slice 10/11 surfaces — zone placement,
+  add_collection/add_zone/read_viewlayers, channels_ungroup,
+  fmodifier_copy, sound_to_samples and actionclip_add are editor
+  verbs or absent state (TODO.md); the territories deepen as
+  measured instruments: `clip_bake_deviation_report`,
+  `clip_adaptive_bake_solve` (declared tolerance, deviation
+  measured vs uniform), `clip_reference_audit`,
+  `clip_reference_replace_solve`, `track_overshoot_report`,
+  `nla_blend_sample_report`, `driver_sensitivity_report` (dead
+  named), `clip_time_reverse_solve`, `graph_output_sensitivity_report`
+  (inert named), `graph_equivalence_report`,
+  `graph_determinism_report`, `graph_scene_reference_audit`,
+  `graph_instance_census_report`, `shader_equivalence_report`,
+  `shader_sensitivity_report`. 15 new own-design ops, 1511 → 1526
+  (AI-only 1241 → 1256). Evidence in `tests/test_v8_animnodes2.py`.
 - **Surface detail fields (v5 slice 7):** procedural
   wrinkle/scale/feather/spot/fur/stripe fields bound to parts with a
   declared world feature size (`detail_field_create`,

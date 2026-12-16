@@ -332,7 +332,10 @@ class KilnzToolsMixin:
                 "cloud_transmittance_report, curve_round2_audit, "
                 "object_type_census_report, "
                 "export_manifest_report, instance_realize_solve, "
-                "object_round2_audit, and the rest of the 142-op "
+                "object_round2_audit, graph_output_sensitivity_report, "
+                "graph_equivalence_report, graph_determinism_report, "
+                "graph_scene_reference_audit, shader_sensitivity_report, "
+                "and the rest of the 149-op "
                 "family) in the kiln engine. Deep verification and "
                 "deformation measured in numbers: posed-vs-rest "
                 "volume loss, candy-wrapper collapse, correctives "
@@ -363,7 +366,13 @@ class KilnzToolsMixin:
                 "dead nodes/cycles, socket and parameter "
                 "audits, group dependencies, evaluation cost, "
                 "parameter sweeps and shader value ranges, "
-                "and repair by pruning and link repair; v7 "
+                "and repair by pruning and link repair; v8 "
+                "slice 8 node-graph round 2 measures exposed-"
+                "parameter output sensitivity (inert named), "
+                "graph equivalence/determinism on evaluated "
+                "copies, scene-reference and group-instance "
+                "censuses, and shader equivalence/literal "
+                "sensitivity; v7 "
                 "slice 13 material-domain instruments census "
                 "materials/textures (users, duplicates, "
                 "unreferenced), sample/histogram/tileability-"
@@ -557,7 +566,10 @@ class KilnzToolsMixin:
                 "stroke_declare, stroke_geometry_report, "
                 "constraint_residual_report, rest_bind_audit, "
                 "ik_solve_verify, pose_symmetry_repair, "
-                "rig_round2_audit, and the rest of the 129-op "
+                "rig_round2_audit, clip_bake_deviation_report, "
+                "clip_adaptive_bake_solve, clip_reference_audit, "
+                "track_overshoot_report, driver_sensitivity_report, "
+                "clip_time_reverse_solve, and the rest of the 137-op "
                 "family) in the kiln engine. Motion quality "
                 "measured from sampled world positions: spacing "
                 "evenness, arcs, anticipation/follow-through, "
@@ -573,7 +585,14 @@ class KilnzToolsMixin:
                 "motion census and pose ranges, control "
                 "staleness, with bake/bind/symmetry/stretch "
                 "repairs; "
-                "repairs report before/after; v7 slice 14 "
+                "repairs report before/after; v8 slice 8 "
+                "animation round 2 measures bake deviation and "
+                "solves adaptive bakes to a declared tolerance, "
+                "audits/replaces clip references, names track "
+                "overshoot segments, samples NLA blending per "
+                "frame, measures driver sensitivity (dead "
+                "named) and reverses clips with deviation "
+                "measured; v7 slice 14 "
                 "sequencer/grease-pencil instruments solve "
                 "retiming transitions, transitions, mask attach, "
                 "strip transform, render plan and group shift, "
@@ -1378,6 +1397,13 @@ class KilnzToolsMixin:
         "shader_dead_node_prune",
         "shader_link_repair",
         "graph_domain_repair_pass",
+        "graph_output_sensitivity_report",
+        "graph_equivalence_report",
+        "graph_determinism_report",
+        "graph_scene_reference_audit",
+        "graph_instance_census_report",
+        "shader_equivalence_report",
+        "shader_sensitivity_report",
         "material_census_report",
         "material_compare_report",
         "texture_census_report",
@@ -1821,6 +1847,14 @@ class KilnzToolsMixin:
         "nla_strip_repair",
         "driver_repair",
         "anim_domain_repair_pass",
+        "clip_bake_deviation_report",
+        "clip_adaptive_bake_solve",
+        "clip_reference_audit",
+        "clip_reference_replace_solve",
+        "track_overshoot_report",
+        "nla_blend_sample_report",
+        "driver_sensitivity_report",
+        "clip_time_reverse_solve",
         "track_record_list",
         "track_quality_report",
         "track_coverage_report",

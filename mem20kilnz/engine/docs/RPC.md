@@ -2229,6 +2229,29 @@ agent can assert coverage rather than trusting this table.
 | `metaball_centroid_solve` | `set, centroid, resolution, apply` | `{"op":"metaball_centroid_solve"}` — translate set so grid-measured centroid lands on target; error/volume re-measured. Mutating. |
 | `curve_round2_repair_pass` | `close_tolerance, cloud_target_tau` | `{"op":"curve_round2_repair_pass"}` — close small gaps in place (deviation recorded); optional declared-tau cloud density scale. Mutating. |
 
+
+**Animation + node graphs round 2 (v8 slice 8, agent-native)**
+
+15 own-design ops (1511 → 1526), second pass over the re-audit's animation (6 left) and node-graphs (6 left) remainders against the v7 slice 10/11 surfaces: simulation/repeat/closure zone placement, add_collection/add_zone/read_viewlayers, channels_ungroup, fmodifier_copy, sound_to_samples and actionclip_add candidates struck as editor verbs or absent state (TODO.md); the territories deepen as measured instruments. No new scene state.
+
+| op | arguments | example |
+|---|---|---|
+| `clip_bake_deviation_report` | `clip, step` | `{"op":"clip_bake_deviation_report"}` — uniform-step linear reconstruction vs true curve, max/RMS deviation per track. Read-only. |
+| `clip_adaptive_bake_solve` | `clip, into, tolerance, uniform_step, replace` | `{"op":"clip_adaptive_bake_solve"}` — new clip adaptively subdivided to the declared tolerance; measured deviation and key count vs uniform. Mutating. |
+| `clip_reference_audit` | `clip` | `{"op":"clip_reference_audit"}` — clip users (NLA strips, active clip), unreferenced/dangling/duplicate names. Read-only. |
+| `clip_reference_replace_solve` | `from, to, replace_active` | `{"op":"clip_reference_replace_solve"}` — swap NLA strip clip references old to new, count measured; missing/same refused. Mutating. |
+| `track_overshoot_report` | `clip` | `{"op":"track_overshoot_report"}` — sampled range vs key range per track; bezier/ease overshoot segments named. Read-only. |
+| `nla_blend_sample_report` | `start, end` | `{"op":"nla_blend_sample_report"}` — per-frame strip influences and blended channel values over the declared range. Read-only. |
+| `driver_sensitivity_report` | `driver, delta, start, end` | `{"op":"driver_sensitivity_report"}` — central-difference driver gain, clamp saturation, dead drivers named. Read-only. |
+| `clip_time_reverse_solve` | `clip, into, replace` | `{"op":"clip_time_reverse_solve"}` — reversed clip, tangents swapped/negated, eases mirrored, step holds inserted; deviation measured. Mutating. |
+| `graph_output_sensitivity_report` | `graph, delta` | `{"op":"graph_output_sensitivity_report"}` — perturb exposed numeric params +/-delta; output volume/bounds/centroid movement, inert named. Read-only. |
+| `graph_equivalence_report` | `graph, other, tolerance` | `{"op":"graph_equivalence_report"}` — two graphs evaluated on copies; counts/bounds/volume and sampled vertex Hausdorff measured. Read-only. |
+| `graph_determinism_report` | `graph, runs` | `{"op":"graph_determinism_report"}` — evaluate repeatedly; geometry hash/counts/bounds identity measured. Read-only. |
+| `graph_scene_reference_audit` | `graph` | `{"op":"graph_scene_reference_audit"}` — scene_mesh/group/shader-texture references naming missing targets, reachability labelled. Read-only. |
+| `graph_instance_census_report` | `` | `{"op":"graph_instance_census_report"}` — group instances across graphs, target usage, unused-as-group, depth, recursion. Read-only. |
+| `shader_equivalence_report` | `graph, other, tolerance` | `{"op":"shader_equivalence_report"}` — two shader graphs evaluated; material field diffs and differing fields measured. Read-only. |
+| `shader_sensitivity_report` | `graph, delta` | `{"op":"shader_sensitivity_report"}` — perturb declared literal inputs +/-delta; material movement measured, inert named. Read-only. |
+
 ## Render quality: `--samples`
 
 Supersampling is a *session setting*, not a scene op, so it has its own method —

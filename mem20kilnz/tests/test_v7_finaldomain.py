@@ -46,7 +46,7 @@ def _cube(kiln, name="Cube", size=2.0):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1511
+    assert kiln.ping()["ops"] == 1526
     names = kiln.op_names()
     for name in OPS:
         assert name in names
@@ -222,4 +222,4 @@ def test_attribute_table_query_and_final_audit(kiln):
     audit = op(kiln, {"op": "final_domain_audit"})
     assert audit["healthy"] is True
     assert audit["scalar_layers"] >= 1
-    assert audit["surface_ops"] == 1511
+    assert audit["surface_ops"] == 1526

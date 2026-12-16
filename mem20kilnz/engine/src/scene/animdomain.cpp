@@ -92,7 +92,6 @@ bool finite3(Vec3 v) {
 double len3(Vec3 v) {
     return std::sqrt(double(v.x) * v.x + double(v.y) * v.y + double(v.z) * v.z);
 }
-json vec_json(Vec3 v) { return json::array({v.x, v.y, v.z}); }
 
 // Structural defects of one clip, counted the same way by census,
 // audit and repair so before/after numbers are comparable.
@@ -877,6 +876,863 @@ AnimDomainResult anim_domain_repair_pass_op(Scene& s, const json& op) {
                 after["unreferenced_clips"]},
                {"model", kModel}},
               "animation domain repair pass complete");
+}
+
+
+// ---- v8 slice 8: animation round 2 ----------------------------------
+// Bake deviation/adaptive bake (channels_bake territory judged, not
+// rebranded: anim_bake/motion_bake_sampled already bake), clip
+// reference audit/replace (replace_action territory), track
+// overshoot, NLA blend sampling, driver sensitivity (the f-modifier
+// territory: drivers are the expression layer, measured), and clip
+// time reversal with tangents/eases mirrored and deviation measured.
+// All behaviour claims are sampled through sample_clip_full /
+// sample_animation / nla_strip_influence / driver_expression at
+// integer frames; weights tracks are named and excluded from value
+// sampling (sample_clip_full does not carry morph weights).
+namespace {
+
+const char* kModel2 =
+    "measured by sampling the real clip/NLA/driver evaluators at "
+    "integer frames (sample_clip_full, sample_animation, "
+    "nla_strip_influence, driver_expression); reconstruction is "
+    "piecewise-linear between declared/adaptive knots; weights "
+    "tracks are named and excluded from value sampling";
+
+Track sorted_track(const Track& t) {
+    Track out = t;
+    std::stable_sort(out.keys.begin(), out.keys.end(),
+                     [](const Keyframe& a, const Keyframe& b) {
+                         return a.frame < b.frame;
+                     });
+    std::vector<Keyframe> dedup;
+    for (const Keyframe& k : out.keys) {
+        if (!dedup.empty() && dedup.back().frame == k.frame)
+            dedup.back() = k;
+        else
+            dedup.push_back(k);
+    }
+    out.keys = std::move(dedup);
+    return out;
+}
+
+// True sampled values of one sorted non-weights track over its own
+// key range, one entry per integer frame.
+std::vector<Vec3> track_samples(const Track& t) {
+    std::vector<Vec3> out;
+    if (t.keys.empty()) return out;
+    Clip one;
+    one.name = "probe";
+    one.tracks.push_back(t);
+    const int a = t.keys.front().frame, b = t.keys.back().frame;
+    out.reserve(static_cast<size_t>(b - a + 1));
+    for (int f = a; f <= b; ++f) {
+        std::vector<std::pair<std::string, AnimSample>> s;
+        sample_clip_full(one, f, s);
+        Vec3 v{0, 0, 0};
+        if (!s.empty()) {
+            if (t.channel == Channel::Location) v = s[0].second.location;
+            else if (t.channel == Channel::Rotation) v = s[0].second.rotation_deg;
+            else v = s[0].second.scale;
+        }
+        out.push_back(v);
+    }
+    return out;
+}
+
+struct DevStats {
+    double max_err = 0.0;
+    double sum_sq = 0.0;
+    long long count = 0;
+    int worst_frame = 0;
+    double rms() const {
+        return count ? std::sqrt(sum_sq / static_cast<double>(count)) : 0.0;
+    }
+    void add(double e, int frame) {
+        if (e > max_err) { max_err = e; worst_frame = frame; }
+        sum_sq += e * e;
+        ++count;
+    }
+    void merge(const DevStats& o) {
+        if (o.max_err > max_err) { max_err = o.max_err; worst_frame = o.worst_frame; }
+        sum_sq += o.sum_sq;
+        count += o.count;
+    }
+};
+
+// Deviation of piecewise-linear reconstruction through `knots`
+// (frame offsets into samples, ascending, covering both ends).
+DevStats knot_deviation(const std::vector<Vec3>& samples, int first_frame,
+                        const std::vector<int>& knots) {
+    DevStats d;
+    if (samples.empty() || knots.size() < 2) {
+        if (samples.size() == 1) d.add(0.0, first_frame);
+        return d;
+    }
+    size_t k = 0;
+    for (size_t i = 0; i < samples.size(); ++i) {
+        while (k + 1 < knots.size() &&
+               static_cast<int>(i) > knots[k + 1])
+            ++k;
+        const int a = knots[k];
+        const int b = knots[std::min(k + 1, knots.size() - 1)];
+        Vec3 recon = samples[static_cast<size_t>(a)];
+        if (b > a && static_cast<int>(i) > a) {
+            const float u = static_cast<float>(static_cast<int>(i) - a) /
+                            static_cast<float>(b - a);
+            recon = lerp(samples[static_cast<size_t>(a)],
+                         samples[static_cast<size_t>(b)], u);
+        }
+        d.add(len3(samples[i] - recon), first_frame + static_cast<int>(i));
+    }
+    return d;
+}
+
+std::vector<int> uniform_knots(int span, int step) {
+    std::vector<int> knots;
+    for (int i = 0; i < span; i += step) knots.push_back(i);
+    if (knots.empty() || knots.back() != span) knots.push_back(span);
+    return knots;
+}
+
+}  // namespace
+
+AnimDomainResult clip_bake_deviation_report_op(const Scene& s, const json& op) {
+    std::string err;
+    const Clip* c = need_clip(s, op, err);
+    if (!c) return fail("clip_bake_deviation_report: " + err);
+    const int step = static_cast<int>(num(op, "step", num(op, "bake_step", 4)));
+    if (step < 1 || step > 10000)
+        return fail("clip_bake_deviation_report: step must be in [1,10000]");
+    json tracks = json::array();
+    DevStats total;
+    std::string worst_track;
+    int weights_skipped = 0, empty_skipped = 0;
+    long long sampled = 0;
+    for (const Track& raw : c->tracks) {
+        if (raw.keys.empty()) { ++empty_skipped; continue; }
+        if (raw.channel == Channel::Weights) { ++weights_skipped; continue; }
+        const Track t = sorted_track(raw);
+        const int span = t.keys.back().frame - t.keys.front().frame;
+        sampled += span + 1;
+        if (sampled > 200000)
+            return fail("clip_bake_deviation_report: clip spans too many "
+                        "sampled frames (cap 200000)");
+        const std::vector<Vec3> samples = track_samples(t);
+        const std::vector<int> knots = uniform_knots(span, step);
+        const DevStats d = knot_deviation(samples, t.keys.front().frame, knots);
+        if (d.max_err > total.max_err)
+            worst_track = t.node + ":" + channel_name(t.channel);
+        total.merge(d);
+        tracks.push_back({{"node", t.node},
+                          {"channel", channel_name(t.channel)},
+                          {"keys", static_cast<int>(t.keys.size())},
+                          {"bake_keys", static_cast<int>(knots.size())},
+                          {"start", t.keys.front().frame},
+                          {"end", t.keys.back().frame},
+                          {"max_deviation", d.max_err},
+                          {"rms_deviation", d.rms()},
+                          {"worst_frame", d.worst_frame}});
+    }
+    if (tracks.empty())
+        return fail("clip_bake_deviation_report: clip '" + c->name +
+                    "' has no usable (non-empty, non-weights) tracks");
+    return ok({{"clip", c->name},
+               {"step", step},
+               {"tracks", tracks},
+               {"max_deviation", total.max_err},
+               {"rms_deviation", total.rms()},
+               {"worst_track", worst_track},
+               {"worst_frame", total.worst_frame},
+               {"sampled_frames", sampled},
+               {"weights_tracks_skipped", weights_skipped},
+               {"empty_tracks_skipped", empty_skipped},
+               {"model", kModel2}},
+              "uniform bake deviation measured against the true curve");
+}
+
+AnimDomainResult clip_adaptive_bake_solve_op(Scene& s, const json& op) {
+    std::string err;
+    const Clip* src = need_clip(s, op, err);
+    if (!src) return fail("clip_adaptive_bake_solve: " + err);
+    const double tol = num(op, "tolerance", 0.01);
+    if (!std::isfinite(tol) || tol <= 0.0)
+        return fail("clip_adaptive_bake_solve: tolerance must be positive");
+    const int uniform_step = static_cast<int>(num(op, "uniform_step", 4));
+    if (uniform_step < 1 || uniform_step > 10000)
+        return fail("clip_adaptive_bake_solve: uniform_step must be in [1,10000]");
+    std::string into = str(op, "into", str(op, "to"));
+    if (into.empty()) into = src->name + "_adaptive";
+    if (into == src->name)
+        return fail("clip_adaptive_bake_solve: into names the source clip '" +
+                    into + "'; bake into a new clip");
+    const bool replace = boolean(op, "replace", false);
+    const int existing = s.find_clip(into);
+    if (existing >= 0 && !replace)
+        return fail("clip_adaptive_bake_solve: a clip named '" + into +
+                    "' exists; pass replace=true to overwrite it");
+    const std::string src_name = src->name;
+    Clip baked;
+    baked.name = into;
+    baked.fps = src->fps;
+    DevStats total, uniform_total;
+    int keys_before = 0, weights_copied = 0, empty_dropped = 0;
+    long long sampled = 0;
+    json track_rows = json::array();
+    for (const Track& raw : src->tracks) {
+        keys_before += static_cast<int>(raw.keys.size());
+        if (raw.keys.empty()) { ++empty_dropped; continue; }
+        if (raw.channel == Channel::Weights) {
+            baked.tracks.push_back(sorted_track(raw));
+            ++weights_copied;
+            continue;
+        }
+        const Track t = sorted_track(raw);
+        const int first = t.keys.front().frame;
+        const int span = t.keys.back().frame - first;
+        sampled += span + 1;
+        if (sampled > 200000)
+            return fail("clip_adaptive_bake_solve: clip spans too many "
+                        "sampled frames (cap 200000)");
+        const std::vector<Vec3> samples = track_samples(t);
+        // Adaptive subdivision: an interval is accepted when the
+        // linear chord stays within tolerance of the true curve at
+        // every integer frame inside it.
+        std::set<int> knot_set{0, span};
+        std::vector<std::pair<int, int>> stack{{0, span}};
+        while (!stack.empty()) {
+            const auto [a, b] = stack.back();
+            stack.pop_back();
+            if (b - a <= 1) continue;
+            double worst = 0.0;
+            for (int i = a + 1; i < b; ++i) {
+                const float u = static_cast<float>(i - a) /
+                                static_cast<float>(b - a);
+                const Vec3 recon = lerp(samples[static_cast<size_t>(a)],
+                                        samples[static_cast<size_t>(b)], u);
+                worst = std::max(worst, len3(samples[static_cast<size_t>(i)] - recon));
+            }
+            if (worst > tol) {
+                const int mid = a + (b - a) / 2;
+                knot_set.insert(mid);
+                stack.emplace_back(a, mid);
+                stack.emplace_back(mid, b);
+            }
+        }
+        const std::vector<int> knots(knot_set.begin(), knot_set.end());
+        const DevStats d = knot_deviation(samples, first, knots);
+        total.merge(d);
+        const std::vector<int> uknots = uniform_knots(span, uniform_step);
+        uniform_total.merge(knot_deviation(samples, first, uknots));
+        Track out;
+        out.node = t.node;
+        out.channel = t.channel;
+        for (int k : knots) {
+            Keyframe key;
+            key.frame = first + k;
+            key.value = samples[static_cast<size_t>(k)];
+            key.interp = Interp::Linear;
+            out.keys.push_back(key);
+        }
+        track_rows.push_back({{"node", t.node},
+                              {"channel", channel_name(t.channel)},
+                              {"keys_before", static_cast<int>(t.keys.size())},
+                              {"keys_after", static_cast<int>(out.keys.size())},
+                              {"uniform_keys", static_cast<int>(uknots.size())},
+                              {"max_deviation", d.max_err}});
+        baked.tracks.push_back(std::move(out));
+    }
+    if (baked.tracks.empty())
+        return fail("clip_adaptive_bake_solve: clip '" + src->name +
+                    "' has no usable tracks to bake");
+    const int keys_after = baked.key_count();
+    if (existing >= 0) s.clips[static_cast<size_t>(existing)] = baked;
+    else s.clips.push_back(baked);
+    return ok({{"clip", src_name},
+               {"into", into},
+               {"tolerance", tol},
+               {"tracks", track_rows},
+               {"keys_before", keys_before},
+               {"keys_after", keys_after},
+               {"max_deviation", total.max_err},
+               {"rms_deviation", total.rms()},
+               {"within_tolerance", total.max_err <= tol},
+               {"uniform_step", uniform_step},
+               {"uniform_max_deviation", uniform_total.max_err},
+               {"uniform_rms_deviation", uniform_total.rms()},
+               {"weights_tracks_copied_unbaked", weights_copied},
+               {"empty_tracks_dropped", empty_dropped},
+               {"replaced_existing", existing >= 0},
+               {"model", kModel2}},
+              "adaptive bake solved to the declared tolerance; "
+              "deviation measured at every integer frame");
+}
+
+AnimDomainResult clip_reference_audit_op(const Scene& s, const json& op) {
+    const std::string only = clip_name(op);
+    if (!only.empty() && !s.clip_named(only))
+        return fail("clip_reference_audit: no clip named '" + only + "'");
+    const Clip* active = s.active();
+    std::map<std::string, int> name_count;
+    for (const Clip& c : s.clips) ++name_count[c.name];
+    json duplicates = json::array(), rows = json::array(),
+         unreferenced = json::array(), dangling = json::array();
+    for (const auto& kv : name_count)
+        if (kv.second > 1) duplicates.push_back(kv.first);
+    for (const NlaStrip& st : s.nla_strips)
+        if (!s.clip_named(st.clip))
+            dangling.push_back({{"strip", st.name},
+                                {"clip", st.clip},
+                                {"enabled", st.enabled}});
+    for (const Clip& c : s.clips) {
+        json users = json::array();
+        for (const NlaStrip& st : s.nla_strips)
+            if (st.clip == c.name)
+                users.push_back({{"strip", st.name},
+                                 {"enabled", st.enabled},
+                                 {"additive", st.additive}});
+        const bool is_active = active && active->name == c.name;
+        const bool referenced = is_active || !users.empty();
+        if (!referenced) unreferenced.push_back(c.name);
+        if (!only.empty() && c.name != only) continue;
+        rows.push_back({{"clip", c.name},
+                        {"active", is_active},
+                        {"strip_users", users},
+                        {"user_count", static_cast<int>(users.size())},
+                        {"referenced", referenced},
+                        {"tracks", static_cast<int>(c.tracks.size())},
+                        {"keys", c.key_count()}});
+    }
+    return ok({{"clips", rows},
+               {"clip_count", static_cast<int>(s.clips.size())},
+               {"active_clip", active ? json(active->name) : json(nullptr)},
+               {"unreferenced_clips", unreferenced},
+               {"dangling_strips", dangling},
+               {"duplicate_clip_names", duplicates},
+               {"healthy", dangling.empty() && duplicates.empty()},
+               {"model", kModel2}},
+              "clip references audited; unreferenced named, not deleted");
+}
+
+AnimDomainResult clip_reference_replace_solve_op(Scene& s, const json& op) {
+    const std::string from =
+        str(op, "from", str(op, "old", str(op, "clip")));
+    const std::string to = str(op, "to", str(op, "new", str(op, "node")));
+    if (from.empty() || to.empty())
+        return fail("clip_reference_replace_solve: name from (old clip) "
+                    "and to (new clip)");
+    if (from == to)
+        return fail("clip_reference_replace_solve: from and to are the "
+                    "same clip '" + from + "'");
+    if (!s.clip_named(to))
+        return fail("clip_reference_replace_solve: no clip named '" + to +
+                    "' to replace with");
+    const bool replace_active = boolean(op, "replace_active", false);
+    int referencing = 0;
+    for (const NlaStrip& st : s.nla_strips)
+        if (st.clip == from) ++referencing;
+    const Clip* active = s.active();
+    const bool active_is_from = active && active->name == from;
+    if (referencing == 0 && !(replace_active && active_is_from))
+        return fail("clip_reference_replace_solve: no NLA strip "
+                    "references clip '" + from + "'" +
+                    (active_is_from
+                         ? " (it is the active clip; pass "
+                           "replace_active=true to swap that too)"
+                         : ""));
+    auto dangling_count = [&] {
+        int n = 0;
+        for (const NlaStrip& st : s.nla_strips)
+            if (!s.clip_named(st.clip)) ++n;
+        return n;
+    };
+    const int dangling_before = dangling_count();
+    json replaced = json::array();
+    for (NlaStrip& st : s.nla_strips)
+        if (st.clip == from) {
+            st.clip = to;
+            replaced.push_back(st.name);
+        }
+    bool active_replaced = false;
+    if (replace_active && active_is_from) {
+        s.active_clip = s.find_clip(to);
+        active_replaced = true;
+    }
+    return ok({{"from", from},
+               {"to", to},
+               {"strips_replaced", static_cast<int>(replaced.size())},
+               {"replaced_strips", replaced},
+               {"active_replaced", active_replaced},
+               {"active_clip",
+                s.active() ? json(s.active()->name) : json(nullptr)},
+               {"dangling_strips_before", dangling_before},
+               {"dangling_strips_after", dangling_count()},
+               {"model", kModel2}},
+              "clip references replaced and counted");
+}
+
+AnimDomainResult track_overshoot_report_op(const Scene& s, const json& op) {
+    std::string err;
+    const Clip* c = need_clip(s, op, err);
+    if (!c) return fail("track_overshoot_report: " + err);
+    json tracks = json::array(), segments = json::array();
+    double worst = 0.0;
+    std::string worst_track;
+    int weights_skipped = 0, segment_total = 0;
+    long long sampled = 0;
+    auto axis_of = [](Vec3 v, int a) { return a == 0 ? v.x : a == 1 ? v.y : v.z; };
+    for (const Track& raw : c->tracks) {
+        if (raw.keys.empty()) continue;
+        if (raw.channel == Channel::Weights) { ++weights_skipped; continue; }
+        const Track t = sorted_track(raw);
+        const int first = t.keys.front().frame;
+        const int span = t.keys.back().frame - first;
+        sampled += span + 1;
+        if (sampled > 200000)
+            return fail("track_overshoot_report: clip spans too many "
+                        "sampled frames (cap 200000)");
+        const std::vector<Vec3> samples = track_samples(t);
+        double key_min[3], key_max[3], samp_min[3], samp_max[3];
+        for (int a = 0; a < 3; ++a) {
+            key_min[a] = samp_min[a] = 1e300;
+            key_max[a] = samp_max[a] = -1e300;
+        }
+        for (const Keyframe& k : t.keys)
+            for (int a = 0; a < 3; ++a) {
+                key_min[a] = std::min(key_min[a], double(axis_of(k.value, a)));
+                key_max[a] = std::max(key_max[a], double(axis_of(k.value, a)));
+            }
+        for (Vec3 v : samples)
+            for (int a = 0; a < 3; ++a) {
+                samp_min[a] = std::min(samp_min[a], double(axis_of(v, a)));
+                samp_max[a] = std::max(samp_max[a], double(axis_of(v, a)));
+            }
+        double over = 0.0;
+        json over_axis = json::array();
+        for (int a = 0; a < 3; ++a) {
+            const double o = std::max({0.0, samp_max[a] - key_max[a],
+                                       key_min[a] - samp_min[a]});
+            over_axis.push_back(o);
+            over = std::max(over, o);
+        }
+        if (over > worst) {
+            worst = over;
+            worst_track = t.node + ":" + channel_name(t.channel);
+        }
+        tracks.push_back(
+            {{"node", t.node},
+             {"channel", channel_name(t.channel)},
+             {"key_min", json::array({key_min[0], key_min[1], key_min[2]})},
+             {"key_max", json::array({key_max[0], key_max[1], key_max[2]})},
+             {"sampled_min",
+              json::array({samp_min[0], samp_min[1], samp_min[2]})},
+             {"sampled_max",
+              json::array({samp_max[0], samp_max[1], samp_max[2]})},
+             {"overshoot_per_axis", over_axis},
+             {"max_overshoot", over}});
+        for (size_t i = 0; i + 1 < t.keys.size(); ++i) {
+            const Keyframe& ka = t.keys[i];
+            const Keyframe& kb = t.keys[i + 1];
+            double seg_over = 0.0;
+            int seg_axis = 0, seg_frame = ka.frame;
+            for (int f = ka.frame + 1; f < kb.frame; ++f) {
+                const Vec3 v = samples[static_cast<size_t>(f - first)];
+                for (int a = 0; a < 3; ++a) {
+                    const double lo = std::min(double(axis_of(ka.value, a)),
+                                               double(axis_of(kb.value, a)));
+                    const double hi = std::max(double(axis_of(ka.value, a)),
+                                               double(axis_of(kb.value, a)));
+                    const double o = std::max({0.0, double(axis_of(v, a)) - hi,
+                                               lo - double(axis_of(v, a))});
+                    if (o > seg_over) { seg_over = o; seg_axis = a; seg_frame = f; }
+                }
+            }
+            if (seg_over > 1e-9) {
+                ++segment_total;
+                if (segments.size() < 200)
+                    segments.push_back(
+                        {{"node", t.node},
+                         {"channel", channel_name(t.channel)},
+                         {"from_frame", ka.frame},
+                         {"to_frame", kb.frame},
+                         {"interp", ka.interp == Interp::Step ? "step"
+                                    : ka.interp == Interp::Linear ? "linear"
+                                                                  : "bezier"},
+                         {"ease", ease_name(ka.ease)},
+                         {"max_overshoot", seg_over},
+                         {"axis", seg_axis},
+                         {"worst_frame", seg_frame}});
+            }
+        }
+    }
+    if (tracks.empty())
+        return fail("track_overshoot_report: clip '" + c->name +
+                    "' has no usable (non-empty, non-weights) tracks");
+    return ok({{"clip", c->name},
+               {"tracks", tracks},
+               {"overshoot_segments", segments},
+               {"overshoot_segment_count", segment_total},
+               {"max_overshoot", worst},
+               {"worst_track", worst_track},
+               {"weights_tracks_skipped", weights_skipped},
+               {"model", kModel2}},
+              "sampled range judged against key range; overshoot "
+              "segments named");
+}
+
+AnimDomainResult nla_blend_sample_report_op(const Scene& s, const json& op) {
+    if (s.nla_strips.empty() && !s.active())
+        return fail("nla_blend_sample_report: no NLA strips and no "
+                    "active clip; nothing to blend");
+    int start = static_cast<int>(num(op, "start", 0));
+    int end = static_cast<int>(num(op, "end", 0));
+    if (!op.contains("start") || !op.contains("end")) {
+        int lo = 0, hi = 0;
+        bool have = false;
+        for (const NlaStrip& st : s.nla_strips) {
+            const int e = nla_strip_end(s, st);
+            if (!have) { lo = st.start; hi = std::max(st.start, e); have = true; }
+            lo = std::min(lo, st.start);
+            hi = std::max(hi, e);
+        }
+        if (!have && s.active()) {
+            lo = s.active()->start();
+            hi = s.active()->end();
+            have = true;
+        }
+        if (!op.contains("start")) start = lo;
+        if (!op.contains("end")) end = hi;
+    }
+    if (end < start || end - start > 511)
+        return fail("nla_blend_sample_report: frame range must span "
+                    "[0,511] frames; declare start/end for a window");
+    json rows = json::array();
+    std::map<std::string, double> max_influence;
+    std::map<std::string, int> active_frames;
+    std::map<std::string, std::pair<double, double>> channel_range;
+    for (int f = start; f <= end; ++f) {
+        json influences = json::object();
+        for (const NlaStrip& st : s.nla_strips) {
+            const double inf = nla_strip_influence(s, st, f, nullptr);
+            influences[st.name] = inf;
+            max_influence[st.name] = std::max(max_influence[st.name], inf);
+            if (inf > 0.0) ++active_frames[st.name];
+        }
+        std::vector<std::pair<std::string, AnimSample>> samples;
+        sample_animation(s, f, samples);
+        json blended = json::array();
+        for (const auto& kv : samples) {
+            json row = {{"node", kv.first}};
+            auto add_channel = [&](const char* name, Vec3 v, bool has) {
+                if (!has) return;
+                row[name] = json::array({v.x, v.y, v.z});
+                const std::string key = kv.first + ":" + name;
+                const double mag = len3(v);
+                auto it = channel_range.find(key);
+                if (it == channel_range.end())
+                    channel_range[key] = {mag, mag};
+                else {
+                    it->second.first = std::min(it->second.first, mag);
+                    it->second.second = std::max(it->second.second, mag);
+                }
+            };
+            add_channel("location", kv.second.location, kv.second.has_location);
+            add_channel("rotation", kv.second.rotation_deg, kv.second.has_rotation);
+            add_channel("scale", kv.second.scale, kv.second.has_scale);
+            blended.push_back(row);
+        }
+        rows.push_back({{"frame", f},
+                        {"influences", influences},
+                        {"blended", blended}});
+    }
+    json strips = json::array();
+    for (const NlaStrip& st : s.nla_strips)
+        strips.push_back({{"strip", st.name},
+                          {"clip", st.clip},
+                          {"enabled", st.enabled},
+                          {"additive", st.additive},
+                          {"max_influence", max_influence[st.name]},
+                          {"active_frames", active_frames[st.name]}});
+    json ranges = json::array();
+    for (const auto& kv : channel_range)
+        ranges.push_back({{"channel", kv.first},
+                          {"magnitude_min", kv.second.first},
+                          {"magnitude_max", kv.second.second},
+                          {"magnitude_range", kv.second.second - kv.second.first}});
+    return ok({{"start", start},
+               {"end", end},
+               {"frames", rows},
+               {"strips", strips},
+               {"blended_channel_ranges", ranges},
+               {"active_clip",
+                s.active() ? json(s.active()->name) : json(nullptr)},
+               {"model", kModel2}},
+              "per-frame strip influences and blended values measured "
+              "(active clip is the base layer)");
+}
+
+namespace {
+
+// Source values of one driver over a frame range, read exactly as
+// apply_drivers reads them: animation stack first, live node fallback.
+std::vector<double> driver_source_values(const Scene& s, const Driver& d,
+                                         int start, int end) {
+    std::vector<double> xs;
+    for (int f = start; f <= end; ++f) {
+        std::vector<std::pair<std::string, AnimSample>> samples;
+        sample_animation(s, f, samples);
+        double x = 0.0;
+        bool found = false;
+        for (const auto& kv : samples) {
+            if (kv.first != d.source_node) continue;
+            const AnimSample& a = kv.second;
+            Vec3 v;
+            bool has = false;
+            if (d.source_channel == Channel::Location) { v = a.location; has = a.has_location; }
+            else if (d.source_channel == Channel::Rotation) { v = a.rotation_deg; has = a.has_rotation; }
+            else if (d.source_channel == Channel::Scale) { v = a.scale; has = a.has_scale; }
+            if (has) {
+                x = d.source_axis == 0 ? v.x : d.source_axis == 1 ? v.y : v.z;
+                found = true;
+            }
+        }
+        if (!found) {
+            if (const Node* n = s.node_by_name(d.source_node)) {
+                const Vec3 v = d.source_channel == Channel::Location
+                                   ? n->translation
+                                   : d.source_channel == Channel::Rotation
+                                         ? n->rotation_deg
+                                         : n->scale;
+                x = d.source_axis == 0 ? v.x : d.source_axis == 1 ? v.y : v.z;
+                found = true;
+            }
+        }
+        if (found) xs.push_back(x);
+    }
+    return xs;
+}
+
+}  // namespace
+
+AnimDomainResult driver_sensitivity_report_op(const Scene& s, const json& op) {
+    const double delta = num(op, "delta", 0.1);
+    if (!std::isfinite(delta) || delta <= 0.0)
+        return fail("driver_sensitivity_report: delta must be positive");
+    const int start = static_cast<int>(num(op, "start", 1));
+    const int end = static_cast<int>(num(op, "end", 48));
+    if (end < start || end - start > 10000)
+        return fail("driver_sensitivity_report: frame range must span "
+                    "[0,10000] frames");
+    const std::string only = str(op, "driver", str(op, "name", str(op, "clip")));
+    if (!only.empty()) {
+        bool found = false;
+        for (const Driver& d : s.drivers) found = found || d.name == only;
+        if (!found)
+            return fail("driver_sensitivity_report: no driver named '" +
+                        only + "'");
+    }
+    json rows = json::array(), dead = json::array();
+    for (const Driver& d : s.drivers) {
+        if (!only.empty() && d.name != only) continue;
+        const bool missing_source = s.find_node(d.source_node) < 0;
+        const bool missing_target = s.find_node(d.target_node) < 0;
+        const std::vector<double> xs =
+            missing_source ? std::vector<double>{}
+                           : driver_source_values(s, d, start, end);
+        double gain_sum = 0.0, abs_sum = 0.0, max_abs = 0.0;
+        double out_min = 0.0, out_max = 0.0;
+        int saturated = 0, sign_changes = 0, prev_sign = 0;
+        Driver unclamped = d;
+        unclamped.clamp = false;
+        for (size_t i = 0; i < xs.size(); ++i) {
+            const double x = xs[i];
+            const double gain =
+                (driver_expression(d, x + delta) -
+                 driver_expression(d, x - delta)) /
+                (2.0 * delta);
+            gain_sum += gain;
+            abs_sum += std::fabs(gain);
+            max_abs = std::max(max_abs, std::fabs(gain));
+            const int sign = gain > 1e-12 ? 1 : gain < -1e-12 ? -1 : 0;
+            if (sign && prev_sign && sign != prev_sign) ++sign_changes;
+            if (sign) prev_sign = sign;
+            const double y = driver_expression(d, x);
+            if (i == 0) out_min = out_max = y;
+            out_min = std::min(out_min, y);
+            out_max = std::max(out_max, y);
+            if (d.clamp) {
+                const double raw = driver_expression(unclamped, x);
+                if (raw < d.min_value || raw > d.max_value) ++saturated;
+            }
+        }
+        const bool is_dead = !xs.empty() && max_abs <= 1e-12;
+        if (is_dead) dead.push_back(d.name);
+        const double n = xs.empty() ? 1.0 : static_cast<double>(xs.size());
+        rows.push_back({{"name", d.name},
+                        {"enabled", d.enabled},
+                        {"source", d.source_node},
+                        {"target", d.target_node},
+                        {"mode", d.mode},
+                        {"missing_source", missing_source},
+                        {"missing_target", missing_target},
+                        {"sampled_frames", static_cast<int>(xs.size())},
+                        {"mean_gain", gain_sum / n},
+                        {"mean_abs_gain", abs_sum / n},
+                        {"max_abs_gain", max_abs},
+                        {"gain_sign_changes", sign_changes},
+                        {"output_min", out_min},
+                        {"output_max", out_max},
+                        {"clamp", d.clamp},
+                        {"clamp_saturated_frac",
+                         xs.empty() ? 0.0 : saturated / n},
+                        {"dead", is_dead}});
+    }
+    return ok({{"delta", delta},
+               {"start", start},
+               {"end", end},
+               {"drivers", rows},
+               {"driver_count", static_cast<int>(rows.size())},
+               {"dead_drivers", dead},
+               {"model", kModel2}},
+              "driver gain measured by central difference at the "
+              "declared delta; dead drivers named");
+}
+
+namespace {
+
+Ease reversed_ease(Ease e) {
+    switch (e) {
+        case Ease::SineIn: return Ease::SineOut;
+        case Ease::SineOut: return Ease::SineIn;
+        case Ease::QuadIn: return Ease::QuadOut;
+        case Ease::QuadOut: return Ease::QuadIn;
+        case Ease::CubicIn: return Ease::CubicOut;
+        case Ease::CubicOut: return Ease::CubicIn;
+        case Ease::QuartIn: return Ease::QuartOut;
+        case Ease::QuartOut: return Ease::QuartIn;
+        case Ease::ExpoIn: return Ease::ExpoOut;
+        case Ease::ExpoOut: return Ease::ExpoIn;
+        case Ease::CircIn: return Ease::CircOut;
+        case Ease::CircOut: return Ease::CircIn;
+        case Ease::BackIn: return Ease::BackOut;
+        case Ease::BackOut: return Ease::BackIn;
+        case Ease::BounceIn: return Ease::BounceOut;
+        case Ease::BounceOut: return Ease::BounceIn;
+        case Ease::ElasticIn: return Ease::ElasticOut;
+        case Ease::ElasticOut: return Ease::ElasticIn;
+        default: return e;  // None and every *InOut are self-reverse
+    }
+}
+
+}  // namespace
+
+AnimDomainResult clip_time_reverse_solve_op(Scene& s, const json& op) {
+    std::string err;
+    const Clip* src = need_clip(s, op, err);
+    if (!src) return fail("clip_time_reverse_solve: " + err);
+    if (src->key_count() == 0)
+        return fail("clip_time_reverse_solve: clip '" + src->name +
+                    "' has no keys to reverse");
+    std::string into = str(op, "into", str(op, "to", str(op, "node")));
+    if (into.empty()) into = src->name + "_reversed";
+    if (into == src->name)
+        return fail("clip_time_reverse_solve: into names the source "
+                    "clip '" + into + "'; reverse into a new clip");
+    const bool replace = boolean(op, "replace", false);
+    const int existing = s.find_clip(into);
+    if (existing >= 0 && !replace)
+        return fail("clip_time_reverse_solve: a clip named '" + into +
+                    "' exists; pass replace=true to overwrite it");
+    const int start = src->start(), end = src->end();
+    if (end - start > 20000)
+        return fail("clip_time_reverse_solve: clip span exceeds 20000 frames");
+    Clip reversed;
+    reversed.name = into;
+    reversed.fps = src->fps;
+    int step_inserted = 0, weights_tracks = 0;
+    for (const Track& raw : src->tracks) {
+        const Track t = sorted_track(raw);
+        if (t.channel == Channel::Weights) ++weights_tracks;
+        Track out;
+        out.node = t.node;
+        out.channel = t.channel;
+        const int n = static_cast<int>(t.keys.size());
+        for (int i = n - 1; i >= 0; --i) {
+            const Keyframe& k = t.keys[static_cast<size_t>(i)];
+            Keyframe rk;
+            rk.frame = start + end - k.frame;
+            rk.value = k.value;
+            rk.weights = k.weights;
+            // Segment leaving rk mirrors the original segment that
+            // arrived at k; tangents swap sides and negate. A zero
+            // (auto) tangent stays zero and the evaluator's
+            // Catmull-Rom slope mirrors itself.
+            rk.in_tan = -k.out_tan;
+            rk.out_tan = -k.in_tan;
+            if (i > 0) {
+                rk.interp = t.keys[static_cast<size_t>(i - 1)].interp;
+                rk.ease = reversed_ease(t.keys[static_cast<size_t>(i - 1)].ease);
+            } else {
+                rk.interp = Interp::Linear;
+                rk.ease = Ease::None;
+            }
+            out.keys.push_back(rk);
+            // A reversed step segment holds the earlier value from
+            // one frame after rk; without the inserted key the
+            // reversed clip would hold the later value instead.
+            if (i > 0 &&
+                t.keys[static_cast<size_t>(i - 1)].interp == Interp::Step &&
+                k.frame - t.keys[static_cast<size_t>(i - 1)].frame > 1) {
+                Keyframe hold;
+                hold.frame = rk.frame + 1;
+                hold.value = t.keys[static_cast<size_t>(i - 1)].value;
+                hold.weights = t.keys[static_cast<size_t>(i - 1)].weights;
+                hold.interp = Interp::Step;
+                out.keys.push_back(hold);
+                ++step_inserted;
+            }
+        }
+        reversed.tracks.push_back(std::move(out));
+    }
+    // Measured deviation: reversed(f) against original(start+end-f)
+    // at every integer frame, matched by node and channel presence.
+    DevStats dev;
+    for (int f = start; f <= end; ++f) {
+        std::vector<std::pair<std::string, AnimSample>> a, b;
+        sample_clip_full(*src, start + end - f, a);
+        sample_clip_full(reversed, f, b);
+        for (const auto& kv : a) {
+            const AnimSample* match = nullptr;
+            for (const auto& other : b)
+                if (other.first == kv.first) match = &other.second;
+            if (!match) continue;
+            if (kv.second.has_location && match->has_location)
+                dev.add(len3(kv.second.location - match->location), f);
+            if (kv.second.has_rotation && match->has_rotation)
+                dev.add(len3(kv.second.rotation_deg - match->rotation_deg), f);
+            if (kv.second.has_scale && match->has_scale)
+                dev.add(len3(kv.second.scale - match->scale), f);
+        }
+    }
+    const std::string src_name = src->name;
+    const int keys_before = src->key_count();
+    const int keys_after = reversed.key_count();
+    if (existing >= 0) s.clips[static_cast<size_t>(existing)] = reversed;
+    else s.clips.push_back(reversed);
+    return ok({{"clip", src_name},
+               {"into", into},
+               {"start", start},
+               {"end", end},
+               {"keys_before", keys_before},
+               {"keys_after", keys_after},
+               {"step_keys_inserted", step_inserted},
+               {"weights_tracks_reversed_unmeasured", weights_tracks},
+               {"max_deviation", dev.max_err},
+               {"rms_deviation", dev.rms()},
+               {"replaced_existing", existing >= 0},
+               {"model", kModel2}},
+              "clip reversed with mirrored tangents/eases; deviation "
+              "against reversed sampling measured");
 }
 
 }  // namespace kiln

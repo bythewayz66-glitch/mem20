@@ -71,6 +71,27 @@
 // Mutating: clip_key_clean, clip_track_transfer, clip_merge,
 //   clip_envelope_key, nla_strip_repair, driver_repair,
 //   anim_domain_repair_pass.
+//
+// v8 slice 8 — animation round 2 (re-audit remainder: graph.
+// sound_to_samples, graph.fmodifier_copy, nla.actionclip_add,
+// anim.channels_bake, anim.channels_ungroup, anim.replace_action,
+// against the v7 slice 11 surface; struck list in TODO.md). The
+// territories deepen as measured instruments, not editor verbs:
+// clip_bake_deviation_report / clip_adaptive_bake_solve judge and
+// solve bake fidelity (channels_bake), clip_reference_audit /
+// clip_reference_replace_solve judge and swap clip users
+// (replace_action), track_overshoot_report names bezier/ease
+// overshoot segments, nla_blend_sample_report samples strip
+// influences and blended values per frame (actionclip_add
+// territory: nla_add already places strips), driver_sensitivity_
+// report measures expression gain/clamp saturation/dead drivers
+// (fmodifier_copy territory: no modifier state exists; drivers are
+// the expression layer), clip_time_reverse_solve mirrors a clip
+// with tangents/eases handled and deviation measured. Struck:
+// sound_to_samples (clip_envelope_key + audio family own it),
+// channels_ungroup (no channel-group state), fmodifier_copy and
+// actionclip_add as verbs. Sampling is integer-frame through the
+// real evaluators; weights tracks are named, not value-sampled.
 
 #include <nlohmann/json.hpp>
 #include <string>
@@ -100,5 +121,14 @@ AnimDomainResult clip_envelope_key_op(Scene& s, const nlohmann::json& op);
 AnimDomainResult nla_strip_repair_op(Scene& s, const nlohmann::json& op);
 AnimDomainResult driver_repair_op(Scene& s, const nlohmann::json& op);
 AnimDomainResult anim_domain_repair_pass_op(Scene& s, const nlohmann::json& op);
+
+AnimDomainResult clip_bake_deviation_report_op(const Scene& s, const nlohmann::json& op);
+AnimDomainResult clip_adaptive_bake_solve_op(Scene& s, const nlohmann::json& op);
+AnimDomainResult clip_reference_audit_op(const Scene& s, const nlohmann::json& op);
+AnimDomainResult clip_reference_replace_solve_op(Scene& s, const nlohmann::json& op);
+AnimDomainResult track_overshoot_report_op(const Scene& s, const nlohmann::json& op);
+AnimDomainResult nla_blend_sample_report_op(const Scene& s, const nlohmann::json& op);
+AnimDomainResult driver_sensitivity_report_op(const Scene& s, const nlohmann::json& op);
+AnimDomainResult clip_time_reverse_solve_op(Scene& s, const nlohmann::json& op);
 
 }  // namespace kiln

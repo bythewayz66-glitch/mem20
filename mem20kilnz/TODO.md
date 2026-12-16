@@ -11751,3 +11751,109 @@ Family I rigi ops); deepen/verify, never duplicate.
   unchanged, --check-docs OK, docs/05 + tools.json regenerated
   (.venv symlink removed after). Machine docs regenerated last
   (basis 1241/1511).
+
+## v8 slice 8 — animation + node graphs round 2 (Dec 16, 2026)
+
+- [x] **Candidates inspected** (re-audit animation 6 +
+  node-graphs 6 strong+possible left, against the v7 slice 10/11
+  surfaces; most were already struck in v7 and stay struck):
+  `node.add_simulation_zone`, `node.add_repeat_zone`,
+  `node.add_closure_zone`, `node.add_zone` — zone input/output
+  placement is editor state; Kilnz has no simulation/repeat/
+  closure zone state to audit and inventing one to host the verb
+  would be padding; the measurable territory underneath
+  (repeated/parameterised evaluation, output movement, agreement,
+  determinism) ships as sensitivity/equivalence/determinism
+  reports; struck. `node.add_collection` — collection-info node
+  placement; `scene_mesh` already reads scene geometry by declared
+  name, and what was missing (references naming missing targets)
+  ships as `graph_scene_reference_audit`; struck as a verb.
+  `node.read_viewlayers` — no view layers in this scene model;
+  struck. `anim.channels_ungroup` — no channel-group state exists;
+  struck. `graph.fmodifier_copy` — no f-curve modifier state;
+  drivers are the measured expression layer and ship sensitivity-
+  judged; struck. `graph.sound_to_samples` — `clip_envelope_key`
+  plus the audio family already own declared-envelope/audio
+  keying; struck. `nla.actionclip_add` — `nla_add` already places
+  strips by declared name; what was missing (blend judgement,
+  clip-reference swapping) ships; struck as a verb.
+  `anim.channels_bake` and `anim.replace_action` deepen, not
+  duplicate: bake fidelity is judged/solved
+  (`clip_bake_deviation_report`/`clip_adaptive_bake_solve`;
+  `anim_bake`/`motion_bake_sampled` already bake) and clip users
+  are audited/swapped (`clip_reference_audit`/
+  `clip_reference_replace_solve`).
+- [x] **15 own-design ops** in `engine/src/scene/animdomain.{hpp,cpp}`
+  (+8) and `engine/src/scene/nodedomain.{hpp,cpp}` (+7), extended,
+  no new files, dispatch + DSL verbs + MCP (`kilnz_motion`
+  description, MOTION_OPS 129 → 137; `kilnz_deform` description,
+  DEFORM_OPS 142 → 149, no new MCP tool) + RPC.md rows + machine
+  docs regenerated (basis 1256/1526) + usage workflow
+  `v8-slice8-animnodes2` (+39 steps). 1511 → **1526 ops**, AI-only
+  1241 → **1256**, V1 no-verb stays **42**. Opset
+  `1:1526:fnv1a:84ead7c8c1b76dc6` (engine-measured). Read-only
+  (12): `clip_bake_deviation_report`, `clip_reference_audit`,
+  `track_overshoot_report`, `nla_blend_sample_report`,
+  `driver_sensitivity_report`, `graph_output_sensitivity_report`,
+  `graph_equivalence_report`, `graph_determinism_report`,
+  `graph_scene_reference_audit`, `graph_instance_census_report`,
+  `shader_equivalence_report`, `shader_sensitivity_report`.
+  Mutating (3): `clip_adaptive_bake_solve`,
+  `clip_reference_replace_solve`, `clip_time_reverse_solve`.
+  Also removed the pre-existing unused `vec_json` helper in
+  animdomain.cpp (broke clean-build 0-warning).
+- [x] **Acceptance** (`tests/test_v8_animnodes2.py`, 11 tests):
+  cubic-ease rise endpoint-only bake deviation 0.768 measured,
+  step-1 deviation 0; adaptive bake at tolerance 0.01 lands
+  15 keys, max deviation 0.00825, vs uniform step-4 deviation
+  0.054. back_out overshoot 0.0994 named with its segment
+  (sampled max y 1.0994 vs key max 1.0); linear track overshoot 0.
+  Unreferenced clip named; two strip references swapped to the
+  replacement clip with counts, dangling target refused by name.
+  NLA fade: frame-6 influence 0.5 and blended y 5.0, frame-11
+  influence 1.0 / y 10.0, hand-computed. Driver gear gain 2.0
+  with clamp saturation > 0.5 of frames; scale-0 driver dead and
+  named. Time reversal (cubic ease + step segment) max deviation
+  1.2e-7, one step-hold key inserted, double reversal returns.
+  Graph count sensitivity volume gain exactly 8/unit, dead-node
+  param inert named, scene untouched. Identical cube graphs
+  Hausdorff 0 / hash identical; size-3 cube volume diff 19,
+  not equivalent. Determinism hash stable over 3 runs. Missing
+  scene_mesh and shader-texture targets named, group references
+  resolve; instance census parts instances_in 2, main depth 1.
+  Shader roughness diff 0.5 is the only differing field; dead
+  literal inert named, live roughness gain 1.0/unit. Refusals by
+  name: bad tolerance/step/delta/runs, existing into, same-clip
+  replace, missing replace target, no-reference replace, missing
+  graph/shader/driver, no numeric params. DSL verbs reach the ops.
+- [x] **Limits (truthful):** no new scene state, no layout
+  change. Animation sampling is integer-frame through the real
+  evaluators; sub-frame behaviour is not claimed. Weights
+  (morph) tracks are named and excluded from value sampling
+  (`sample_clip_full` does not carry them); adaptive bake copies
+  them unbaked, reversal reverses their keys unmeasured.
+  Adaptive bake keys are linear at integer frames; tolerance is
+  judged at integer frames only. NLA blend rows cap at 512
+  frames per report. Driver sensitivity is a central difference
+  at the declared delta over the declared frame range, not an
+  analytic derivative. Graph vertex distance is a capped sampled
+  measure (≤512 source vertices against ≤2048 targets, stated in
+  the report); equivalence also requires volume/centroid within
+  tolerance. Sensitivity perturbs exposed graph params / declared
+  shader literals only — unexposed sockets are not probed.
+  Reference audit is static over stored names; a linked
+  scene_mesh name is reported unresolved rather than guessed.
+  Incremental deploy, no clean rebuild needed.
+- [x] **Gates (Dec 16, 2026):** build 0 warnings in slice files
+  (fresh-worktree full build, TMPDIR on overlay; libassimp-dev
+  reinstalled via archive.ubuntu.com private apt lists after host
+  replacement mid-build; pre-existing animdomain.cpp unused
+  vec_json warning removed), op sync green at 1526 (DSL verbs
+  1519, advisory no-verb 42), vision gates green (V1 42), doc
+  sync green (1256/1526), P16 PASS 8/8, usage 718 steps 0
+  failures, full pytest 1905 passed + 8 skipped. Surface: no new
+  MCP tool (`kilnz_motion` description + MOTION_OPS extended to
+  137, `kilnz_deform` description + DEFORM_OPS extended to 149),
+  surface_manifest --write 602/147 unchanged, --check-docs OK,
+  docs/05 + tools.json regenerated (.venv symlink removed after).
+  Machine docs regenerated last (basis 1256/1526).

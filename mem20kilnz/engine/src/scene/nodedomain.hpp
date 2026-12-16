@@ -71,6 +71,24 @@
 // Mutating: graph_dead_node_prune, graph_link_repair,
 //   shader_dead_node_prune, shader_link_repair,
 //   graph_domain_repair_pass.
+//
+// v8 slice 8 — node graphs round 2 (re-audit remainder:
+// node.add_simulation_zone, node.add_repeat_zone,
+// node.add_collection, node.add_closure_zone, node.add_zone,
+// node.read_viewlayers, against the v7 slice 10 surface; struck
+// list in TODO.md). Zone placement stays struck — no simulation/
+// repeat/closure zone state exists to audit, and inventing it to
+// host the verb would be padding; the measurable territory
+// (repeated/parameterised evaluation, output movement, whether
+// two graphs agree, whether evaluation is deterministic) ships as
+// graph_output_sensitivity_report, graph_equivalence_report and
+// graph_determinism_report. add_collection/read_viewlayers deepen
+// as graph_scene_reference_audit (scene_mesh/group/shader-texture
+// references naming missing targets, reachability labelled) and
+// graph_instance_census_report (group usage across every graph).
+// shader_equivalence_report / shader_sensitivity_report judge the
+// material graph the same way. All read-only; evaluation happens
+// on copies, the scene is untouched.
 
 #include <nlohmann/json.hpp>
 #include <string>
@@ -100,5 +118,13 @@ NodeDomainResult graph_link_repair_op(Scene& s, const nlohmann::json& op);
 NodeDomainResult shader_dead_node_prune_op(Scene& s, const nlohmann::json& op);
 NodeDomainResult shader_link_repair_op(Scene& s, const nlohmann::json& op);
 NodeDomainResult graph_domain_repair_pass_op(Scene& s, const nlohmann::json& op);
+
+NodeDomainResult graph_output_sensitivity_report_op(const Scene& s, const nlohmann::json& op);
+NodeDomainResult graph_equivalence_report_op(const Scene& s, const nlohmann::json& op);
+NodeDomainResult graph_determinism_report_op(const Scene& s, const nlohmann::json& op);
+NodeDomainResult graph_scene_reference_audit_op(const Scene& s, const nlohmann::json& op);
+NodeDomainResult graph_instance_census_report_op(const Scene& s, const nlohmann::json& op);
+NodeDomainResult shader_equivalence_report_op(const Scene& s, const nlohmann::json& op);
+NodeDomainResult shader_sensitivity_report_op(const Scene& s, const nlohmann::json& op);
 
 }  // namespace kiln

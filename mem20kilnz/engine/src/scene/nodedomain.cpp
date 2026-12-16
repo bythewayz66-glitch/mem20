@@ -4,6 +4,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
 #include <functional>
 #include <map>
 #include <set>
@@ -1028,6 +1031,720 @@ NodeDomainResult graph_domain_repair_pass_op(Scene& s, const json& op) {
                {"links_repaired", links_repaired}, {"nodes_pruned", nodes_pruned},
                {"healthy", after.value("healthy", false)}},
               "node-graph domain repair pass complete");
+}
+
+
+// ---- v8 slice 8: node graphs round 2 --------------------------------
+// Output sensitivity, equivalence and determinism judged by really
+// evaluating copies; scene-reference audit (add_collection /
+// read_viewlayers territory: scene_mesh, group and shader-texture
+// references naming missing targets); group instance census;
+// shader equivalence/sensitivity. Zone placement verbs stay struck
+// (v7 header): repeat/closure territory is measured as parameter
+// sensitivity and equivalence of evaluated output, not editor state.
+namespace {
+
+const char* kModel2 =
+    "measured by really evaluating graph/shader copies through "
+    "evaluate_graph_in / shader_evaluate (scene untouched); vertex "
+    "distance is a capped sampled measure, stated per report; "
+    "reference audit is static over stored names";
+
+double num2(const json& op, const char* k, double d) {
+    return op.contains(k) && op[k].is_number() ? op[k].get<double>() : d;
+}
+
+struct MeshMeasure {
+    bool ok = false;
+    std::string error, failed_node;
+    int faces = 0, verts = 0, nodes_evaluated = 0;
+    double volume = 0.0, area = 0.0, diag = 0.0;
+    Vec3 bmin{0, 0, 0}, bmax{0, 0, 0}, centroid{0, 0, 0};
+    std::string hash;
+};
+
+std::string mesh_hash(const Mesh& m) {
+    uint64_t h = 1469598103934665603ull;
+    auto mix = [&](uint64_t v) {
+        for (int i = 0; i < 8; ++i) {
+            h ^= (v >> (i * 8)) & 0xffu;
+            h *= 1099511628211ull;
+        }
+    };
+    for (Vec3 p : m.positions) {
+        uint32_t bx, by, bz;
+        std::memcpy(&bx, &p.x, 4);
+        std::memcpy(&by, &p.y, 4);
+        std::memcpy(&bz, &p.z, 4);
+        mix(bx); mix(by); mix(bz);
+    }
+    for (const Face& f : m.faces) {
+        mix(f.v.size());
+        for (uint32_t v : f.v) mix(v);
+    }
+    char buf[17];
+    std::snprintf(buf, sizeof(buf), "%016llx",
+                  static_cast<unsigned long long>(h));
+    return buf;
+}
+
+MeshMeasure measure_result(const GraphResult& r) {
+    MeshMeasure m;
+    m.ok = r.ok;
+    m.error = r.error;
+    m.failed_node = r.failed_node;
+    m.nodes_evaluated = r.nodes_evaluated;
+    if (!r.ok) return m;
+    m.faces = r.stats.faces;
+    m.verts = r.stats.verts;
+    m.volume = std::fabs(r.stats.signed_volume);
+    m.area = r.stats.surface_area;
+    m.hash = mesh_hash(r.mesh);
+    if (!r.mesh.positions.empty()) {
+        m.bmin = m.bmax = r.mesh.positions[0];
+        double sx = 0, sy = 0, sz = 0;
+        for (Vec3 p : r.mesh.positions) {
+            m.bmin.x = std::min(m.bmin.x, p.x);
+            m.bmin.y = std::min(m.bmin.y, p.y);
+            m.bmin.z = std::min(m.bmin.z, p.z);
+            m.bmax.x = std::max(m.bmax.x, p.x);
+            m.bmax.y = std::max(m.bmax.y, p.y);
+            m.bmax.z = std::max(m.bmax.z, p.z);
+            sx += p.x; sy += p.y; sz += p.z;
+        }
+        const double n = static_cast<double>(r.mesh.positions.size());
+        m.centroid = {static_cast<float>(sx / n), static_cast<float>(sy / n),
+                      static_cast<float>(sz / n)};
+        const Vec3 d = m.bmax - m.bmin;
+        m.diag = std::sqrt(double(d.x) * d.x + double(d.y) * d.y +
+                           double(d.z) * d.z);
+    }
+    return m;
+}
+
+json measure_json(const MeshMeasure& m) {
+    json d = {{"evaluated", m.ok},
+              {"error", m.error},
+              {"failed_node", m.failed_node},
+              {"nodes_evaluated", m.nodes_evaluated}};
+    if (m.ok) {
+        d["faces"] = m.faces;
+        d["verts"] = m.verts;
+        d["volume"] = m.volume;
+        d["surface_area"] = m.area;
+        d["bounds_min"] = json::array({m.bmin.x, m.bmin.y, m.bmin.z});
+        d["bounds_max"] = json::array({m.bmax.x, m.bmax.y, m.bmax.z});
+        d["bounds_diag"] = m.diag;
+        d["centroid"] = json::array({m.centroid.x, m.centroid.y, m.centroid.z});
+        d["geometry_hash"] = m.hash;
+    }
+    return d;
+}
+
+GraphResult eval_copy(const Scene& s, const NodeGraph& copy) {
+    std::vector<NodeGraph> all = s.graphs;
+    for (NodeGraph& a : all)
+        if (a.name == copy.name) a = copy;
+    return evaluate_graph_in(all, copy, -1, &s);
+}
+
+bool apply_param(NodeGraph& copy, const GraphParam& p, const SockValue& v) {
+    GraphNode* tn = copy.node_at(copy.find_node(p.node));
+    if (!tn) return false;
+    for (SockIn& in : tn->inputs)
+        if (in.name == p.socket) {
+            in.literal = v;
+            in.literal_set = true;
+            return true;
+        }
+    return false;
+}
+
+double vec_dist(Vec3 a, Vec3 b) {
+    const Vec3 d = a - b;
+    return std::sqrt(double(d.x) * d.x + double(d.y) * d.y + double(d.z) * d.z);
+}
+
+json material_json2(const Scene& s, const Material& m) {
+    auto tex_name = [&](int idx) {
+        return idx >= 0 && idx < static_cast<int>(s.textures.size())
+                   ? json(s.textures[static_cast<size_t>(idx)].name)
+                   : json(nullptr);
+    };
+    return {{"base_color", json::array({m.albedo.x, m.albedo.y, m.albedo.z})},
+            {"metallic", m.metallic},
+            {"roughness", m.roughness},
+            {"emissive", m.emission},
+            {"opacity", m.opacity},
+            {"sss", m.sss},
+            {"transmission", m.transmission},
+            {"ior", m.ior},
+            {"normal_scale", m.normal_scale},
+            {"occlusion_strength", m.occlusion_strength},
+            {"tex_base_color", tex_name(m.tex_base_color)},
+            {"tex_metallic_roughness", tex_name(m.tex_metallic_roughness)},
+            {"tex_normal", tex_name(m.tex_normal)},
+            {"tex_occlusion", tex_name(m.tex_occlusion)},
+            {"tex_emissive", tex_name(m.tex_emissive)}};
+}
+
+// Max scalar-field movement between two materials (albedo as a
+// vector distance); texture-slot changes are reported separately.
+double material_movement(const Material& a, const Material& b) {
+    double m = vec_dist(a.albedo, b.albedo);
+    m = std::max(m, double(std::fabs(a.metallic - b.metallic)));
+    m = std::max(m, double(std::fabs(a.roughness - b.roughness)));
+    m = std::max(m, double(std::fabs(a.emission - b.emission)));
+    m = std::max(m, double(std::fabs(a.opacity - b.opacity)));
+    m = std::max(m, double(std::fabs(a.sss - b.sss)));
+    m = std::max(m, double(std::fabs(a.transmission - b.transmission)));
+    m = std::max(m, double(std::fabs(a.ior - b.ior)));
+    m = std::max(m, double(std::fabs(a.normal_scale - b.normal_scale)));
+    m = std::max(m, double(std::fabs(a.occlusion_strength -
+                                     b.occlusion_strength)));
+    return m;
+}
+
+}  // namespace
+
+NodeDomainResult graph_output_sensitivity_report_op(const Scene& s,
+                                                    const json& op) {
+    std::string err;
+    const NodeGraph* g = need_graph(s, op, err);
+    if (!g) return fail("graph_output_sensitivity_report: " + err);
+    const double delta = num2(op, "delta", 0.1);
+    if (!std::isfinite(delta) || delta <= 0.0)
+        return fail("graph_output_sensitivity_report: delta must be positive");
+    struct Probe { const GraphParam* p; int axis; };
+    std::vector<Probe> probes;
+    json skipped = json::array();
+    for (const GraphParam& p : g->params) {
+        if (p.type == SockValue::Type::Float || p.type == SockValue::Type::Int)
+            probes.push_back({&p, -1});
+        else if (p.type == SockValue::Type::Vec3)
+            for (int a = 0; a < 3; ++a) probes.push_back({&p, a});
+        else
+            skipped.push_back({{"param", p.name}, {"type", type_name(p.type)}});
+    }
+    if (probes.empty())
+        return fail("graph_output_sensitivity_report: graph '" + g->name +
+                    "' exposes no numeric parameters to perturb; expose "
+                    "one with graph_param");
+    if (probes.size() > 64)
+        return fail("graph_output_sensitivity_report: at most 64 numeric "
+                    "parameter probes per report");
+    const MeshMeasure base = measure_result(eval_copy(s, *g));
+    json rows = json::array(), inert = json::array();
+    for (const Probe& probe : probes) {
+        const GraphParam& p = *probe.p;
+        const double step =
+            p.type == SockValue::Type::Int
+                ? std::max(1.0, std::round(delta))
+                : delta;
+        auto perturbed = [&](double sign) {
+            NodeGraph copy = *g;
+            SockValue v = p.def;
+            if (p.type == SockValue::Type::Int)
+                v = SockValue::of_int(p.def.i +
+                                      static_cast<int>(sign * step));
+            else if (p.type == SockValue::Type::Float)
+                v = SockValue::of_float(
+                    static_cast<float>(p.def.f + sign * step));
+            else {
+                Vec3 vec = p.def.v;
+                if (probe.axis == 0) vec.x += static_cast<float>(sign * step);
+                else if (probe.axis == 1) vec.y += static_cast<float>(sign * step);
+                else vec.z += static_cast<float>(sign * step);
+                v = SockValue::of_vec3(vec);
+            }
+            if (!apply_param(copy, p, v)) {
+                GraphResult r;
+                r.ok = false;
+                r.error = "parameter binds a socket that does not exist";
+                return measure_result(r);
+            }
+            return measure_result(eval_copy(s, copy));
+        };
+        const MeshMeasure plus = perturbed(1.0);
+        const MeshMeasure minus = perturbed(-1.0);
+        json row = {{"param", p.name},
+                    {"type", type_name(p.type)},
+                    {"axis", probe.axis},
+                    {"delta", step},
+                    {"plus", measure_json(plus)},
+                    {"minus", measure_json(minus)}};
+        bool is_inert = false;
+        if (plus.ok && minus.ok) {
+            const double vol_gain = (plus.volume - minus.volume) / (2.0 * step);
+            const double centroid_move = vec_dist(plus.centroid, minus.centroid);
+            const double diag_move = std::fabs(plus.diag - minus.diag);
+            row["volume_gain_per_unit"] = vol_gain;
+            row["volume_range"] = std::fabs(plus.volume - minus.volume);
+            row["centroid_movement"] = centroid_move;
+            row["bounds_diag_movement"] = diag_move;
+            row["faces_plus"] = plus.faces;
+            row["faces_minus"] = minus.faces;
+            is_inert = std::fabs(plus.volume - minus.volume) <= 1e-12 &&
+                       centroid_move <= 1e-12 && diag_move <= 1e-12 &&
+                       plus.faces == minus.faces && plus.verts == minus.verts;
+        }
+        row["inert"] = is_inert;
+        if (is_inert)
+            inert.push_back(probe.axis >= 0
+                                ? p.name + "[" + std::to_string(probe.axis) + "]"
+                                : p.name);
+        rows.push_back(row);
+    }
+    return ok({{"graph", g->name},
+               {"delta", delta},
+               {"baseline", measure_json(base)},
+               {"probes", rows},
+               {"inert_params", inert},
+               {"skipped_non_numeric_params", skipped},
+               {"model", kModel2}},
+              "exposed-parameter sensitivity measured; inert named; "
+              "scene untouched");
+}
+
+NodeDomainResult graph_equivalence_report_op(const Scene& s, const json& op) {
+    std::string err;
+    const NodeGraph* a = need_graph(s, op, err);
+    if (!a) return fail("graph_equivalence_report: " + err);
+    const std::string other =
+        str(op, "other", str(op, "b", str(op, "param")));
+    if (other.empty())
+        return fail("graph_equivalence_report: name the other graph");
+    const NodeGraph* b = s.graph_named(other);
+    if (!b)
+        return fail("graph_equivalence_report: no graph named '" + other + "'");
+    const double tol = num2(op, "tolerance", 1e-6);
+    if (!std::isfinite(tol) || tol < 0.0)
+        return fail("graph_equivalence_report: tolerance must be >= 0");
+    const GraphResult ra = eval_copy(s, *a);
+    const GraphResult rb = eval_copy(s, *b);
+    const MeshMeasure ma = measure_result(ra);
+    const MeshMeasure mb = measure_result(rb);
+    json d = {{"graph", a->name},
+              {"other", b->name},
+              {"same_graph", a->name == b->name},
+              {"tolerance", tol},
+              {"a", measure_json(ma)},
+              {"b", measure_json(mb)},
+              {"model", kModel2}};
+    if (!ma.ok || !mb.ok) {
+        d["equivalent"] = false;
+        d["identical_topology"] = false;
+        return ok(d, "a graph does not evaluate; failure named, "
+                     "equivalence not claimed");
+    }
+    // Sampled symmetric vertex distance (capped strides, stated).
+    auto sampled_distance = [](const std::vector<Vec3>& from,
+                               const std::vector<Vec3>& to,
+                               double& mean_out, int& sampled_out) {
+        mean_out = 0.0;
+        sampled_out = 0;
+        if (from.empty() || to.empty()) return 0.0;
+        const size_t stride_from =
+            std::max<size_t>(1, from.size() / 512);
+        const size_t stride_to = std::max<size_t>(1, to.size() / 2048);
+        double worst = 0.0, sum = 0.0;
+        for (size_t i = 0; i < from.size(); i += stride_from) {
+            double best = 1e300;
+            for (size_t j = 0; j < to.size(); j += stride_to)
+                best = std::min(best, vec_dist(from[i], to[j]));
+            worst = std::max(worst, best);
+            sum += best;
+            ++sampled_out;
+        }
+        mean_out = sampled_out ? sum / sampled_out : 0.0;
+        return worst;
+    };
+    double mean_ab = 0, mean_ba = 0;
+    int sampled_ab = 0, sampled_ba = 0;
+    const double haus_ab = sampled_distance(ra.mesh.positions, rb.mesh.positions,
+                                            mean_ab, sampled_ab);
+    const double haus_ba = sampled_distance(rb.mesh.positions, ra.mesh.positions,
+                                            mean_ba, sampled_ba);
+    const double hausdorff = std::max(haus_ab, haus_ba);
+    const double vol_diff = std::fabs(ma.volume - mb.volume);
+    const double area_diff = std::fabs(ma.area - mb.area);
+    const double centroid_dist = vec_dist(ma.centroid, mb.centroid);
+    d["faces_diff"] = std::abs(ma.faces - mb.faces);
+    d["verts_diff"] = std::abs(ma.verts - mb.verts);
+    d["volume_diff"] = vol_diff;
+    d["surface_area_diff"] = area_diff;
+    d["bounds_diag_diff"] = std::fabs(ma.diag - mb.diag);
+    d["centroid_distance"] = centroid_dist;
+    d["sampled_hausdorff"] = hausdorff;
+    d["sampled_mean_distance"] = std::max(mean_ab, mean_ba);
+    d["sampled_vertices"] = sampled_ab + sampled_ba;
+    d["identical_geometry_hash"] = ma.hash == mb.hash;
+    d["identical_topology"] = ma.faces == mb.faces && ma.verts == mb.verts;
+    d["equivalent"] = hausdorff <= tol && vol_diff <= tol &&
+                      centroid_dist <= tol;
+    return ok(d, "graph equivalence measured on evaluated copies");
+}
+
+NodeDomainResult graph_determinism_report_op(const Scene& s, const json& op) {
+    std::string err;
+    const NodeGraph* g = need_graph(s, op, err);
+    if (!g) return fail("graph_determinism_report: " + err);
+    const int runs = static_cast<int>(num2(op, "runs", 2));
+    if (runs < 2 || runs > 8)
+        return fail("graph_determinism_report: runs must be in [2,8]");
+    json rows = json::array();
+    std::string first_hash;
+    bool identical = true, all_ok = true;
+    int divergence = -1;
+    for (int i = 0; i < runs; ++i) {
+        const MeshMeasure m = measure_result(eval_copy(s, *g));
+        json row = measure_json(m);
+        row["run"] = i;
+        rows.push_back(row);
+        if (!m.ok) { all_ok = false; identical = false; continue; }
+        if (i == 0) first_hash = m.hash;
+        else if (m.hash != first_hash) {
+            identical = false;
+            if (divergence < 0) divergence = i;
+        }
+    }
+    return ok({{"graph", g->name},
+               {"runs", rows},
+               {"run_count", runs},
+               {"all_evaluated", all_ok},
+               {"identical", identical && all_ok},
+               {"geometry_hash", first_hash},
+               {"first_divergence_run",
+                divergence >= 0 ? json(divergence) : json(nullptr)},
+               {"model", kModel2}},
+              identical && all_ok
+                  ? "graph evaluation is deterministic across runs"
+                  : "graph evaluation diverged or failed; run named");
+}
+
+NodeDomainResult graph_scene_reference_audit_op(const Scene& s,
+                                                const json& op) {
+    const std::string only = graph_name(op);
+    if (!only.empty() && !s.graph_named(only) && !s.shader_named(only))
+        return fail("graph_scene_reference_audit: no graph or shader "
+                    "graph named '" + only + "'");
+    json refs = json::array(), missing = json::array();
+    auto add_ref = [&](const std::string& kind, const std::string& graph,
+                       const std::string& node, const std::string& socket,
+                       const std::string& target, bool exists,
+                       bool reachable) {
+        json row = {{"kind", kind},
+                    {"graph", graph},
+                    {"node", node},
+                    {"socket", socket},
+                    {"target", target},
+                    {"exists", exists},
+                    {"reachable_from_output", reachable}};
+        refs.push_back(row);
+        if (!exists) missing.push_back(row);
+    };
+    for (const NodeGraph& g : s.graphs) {
+        if (!only.empty() && g.name != only) continue;
+        const auto reach = reachable_from_output(g);
+        for (size_t i = 0; i < g.nodes.size(); ++i) {
+            const GraphNode& n = g.nodes[i];
+            const bool reachable = reach.count(static_cast<int>(i)) > 0;
+            if (n.type == "group") {
+                add_ref("group_target", g.name, n.name, "", n.target_graph,
+                        s.graph_named(n.target_graph) != nullptr, reachable);
+            } else if (graph_canonical_node_type(n.type) == "scene_mesh") {
+                std::string target;
+                bool linked = false;
+                for (const SockIn& in : n.inputs)
+                    if (in.name == "name") {
+                        target = in.literal.s;
+                        linked = in.linked();
+                    }
+                bool exists = false;
+                for (const Mesh& m : s.meshes) exists = exists || m.name == target;
+                for (const Node& nd : s.nodes)
+                    exists = exists || (nd.name == target &&
+                                        nd.type == NodeType::Mesh &&
+                                        nd.mesh >= 0 &&
+                                        nd.mesh < static_cast<int>(s.meshes.size()));
+                add_ref(linked ? "scene_mesh_linked_name" : "scene_mesh",
+                        g.name, n.name, "name", target, exists && !linked,
+                        reachable);
+            }
+        }
+    }
+    for (const ShaderGraph& g : s.shaders) {
+        if (!only.empty() && g.name != only) continue;
+        const auto reach = shader_reachable(g);
+        for (size_t i = 0; i < g.nodes.size(); ++i) {
+            const ShaderNode& n = g.nodes[i];
+            const bool reachable = reach.count(static_cast<int>(i)) > 0;
+            for (const SockIn& in : n.inputs) {
+                const bool texture_socket =
+                    (n.type == "texture" && in.name == "texture") ||
+                    (n.type == "normal_map" && in.name == "texture") ||
+                    (n.type == "output" &&
+                     (in.name == "normal" ||
+                      (in.name.size() > 4 &&
+                       in.name.substr(in.name.size() - 4) == "_tex")));
+                if (!texture_socket || in.linked() || in.literal.s.empty())
+                    continue;
+                bool exists = false;
+                for (const Texture& t : s.textures)
+                    exists = exists || t.name == in.literal.s;
+                add_ref("shader_texture", g.name, n.name, in.name,
+                        in.literal.s, exists, reachable);
+            }
+        }
+    }
+    return ok({{"references", refs},
+               {"reference_count", static_cast<int>(refs.size())},
+               {"missing", missing},
+               {"missing_count", static_cast<int>(missing.size())},
+               {"healthy", missing.empty()},
+               {"model", kModel2}},
+              missing.empty()
+                  ? "every scene reference resolves"
+                  : "scene references naming missing targets are named");
+}
+
+NodeDomainResult graph_instance_census_report_op(const Scene& s,
+                                                 const json& op) {
+    (void)op;
+    // Longest group-instantiation chain starting at a graph,
+    // cycle-safe; recursion is named, never looped on.
+    std::function<std::pair<int, bool>(const std::string&, std::set<std::string>&)>
+        depth = [&](const std::string& name,
+                    std::set<std::string>& visiting) -> std::pair<int, bool> {
+        const NodeGraph* g = s.graph_named(name);
+        if (!g) return {0, false};
+        if (!visiting.insert(name).second) return {0, true};
+        int best = 0;
+        bool recursive = false;
+        for (const GraphNode& n : g->nodes) {
+            if (n.type != "group") continue;
+            if (!s.graph_named(n.target_graph)) continue;
+            const auto sub = depth(n.target_graph, visiting);
+            best = std::max(best, 1 + sub.first);
+            recursive = recursive || sub.second;
+        }
+        visiting.erase(name);
+        return {best, recursive};
+    };
+    json rows = json::array(), unused = json::array(),
+         recursive_graphs = json::array(), missing = json::array();
+    int total_group_nodes = 0, max_depth = 0;
+    for (const NodeGraph& g : s.graphs) {
+        json users = json::array();
+        int out_count = 0;
+        for (const NodeGraph& other : s.graphs)
+            for (const GraphNode& n : other.nodes) {
+                if (n.type != "group") continue;
+                if (other.name == g.name) {
+                    ++out_count;
+                    if (!s.graph_named(n.target_graph))
+                        missing.push_back({{"from_graph", g.name},
+                                           {"node", n.name},
+                                           {"target", n.target_graph}});
+                }
+                if (n.target_graph == g.name)
+                    users.push_back({{"from_graph", other.name},
+                                     {"node", n.name}});
+            }
+        total_group_nodes += out_count;
+        std::set<std::string> visiting;
+        const auto [d, recursive] = depth(g.name, visiting);
+        max_depth = std::max(max_depth, d);
+        if (recursive) recursive_graphs.push_back(g.name);
+        const bool unused_as_group = users.empty();
+        if (unused_as_group) unused.push_back(g.name);
+        rows.push_back({{"graph", g.name},
+                        {"nodes", static_cast<int>(g.nodes.size())},
+                        {"params", static_cast<int>(g.params.size())},
+                        {"instances_in", static_cast<int>(users.size())},
+                        {"users", users},
+                        {"instances_out", out_count},
+                        {"group_depth", d},
+                        {"recursive", recursive},
+                        {"unused_as_group", unused_as_group}});
+    }
+    return ok({{"graphs", rows},
+               {"graph_count", static_cast<int>(s.graphs.size())},
+               {"total_group_nodes", total_group_nodes},
+               {"max_group_depth", max_depth},
+               {"unused_as_group", unused},
+               {"recursive_graphs", recursive_graphs},
+               {"missing_targets", missing},
+               {"healthy", missing.empty() && recursive_graphs.empty()},
+               {"model", kModel2}},
+              "group instances censused across every graph; unused "
+              "means unused as a group, not dead");
+}
+
+NodeDomainResult shader_equivalence_report_op(const Scene& s, const json& op) {
+    std::string err;
+    const ShaderGraph* a = need_shader(s, op, err);
+    if (!a) return fail("shader_equivalence_report: " + err);
+    const std::string other =
+        str(op, "other", str(op, "b", str(op, "param")));
+    if (other.empty())
+        return fail("shader_equivalence_report: name the other shader graph");
+    const ShaderGraph* b = s.shader_named(other);
+    if (!b)
+        return fail("shader_equivalence_report: no shader graph named '" +
+                    other + "'");
+    const double tol = num2(op, "tolerance", 1e-6);
+    if (!std::isfinite(tol) || tol < 0.0)
+        return fail("shader_equivalence_report: tolerance must be >= 0");
+    const ShaderEvalResult ra = shader_evaluate(s, *a, Material{});
+    const ShaderEvalResult rb = shader_evaluate(s, *b, Material{});
+    json d = {{"graph", a->name},
+              {"other", b->name},
+              {"same_graph", a->name == b->name},
+              {"tolerance", tol},
+              {"a_evaluated", ra.ok},
+              {"a_error", ra.error},
+              {"b_evaluated", rb.ok},
+              {"b_error", rb.error},
+              {"model", kModel2}};
+    if (!ra.ok || !rb.ok) {
+        d["equivalent"] = false;
+        return ok(d, "a shader graph does not evaluate; failure named, "
+                     "equivalence not claimed");
+    }
+    d["a_material"] = material_json2(s, ra.material);
+    d["b_material"] = material_json2(s, rb.material);
+    json diffs = json::object(), differing = json::array();
+    auto field = [&](const char* name, double diff) {
+        diffs[name] = diff;
+        if (diff > tol) differing.push_back(name);
+    };
+    field("base_color", vec_dist(ra.material.albedo, rb.material.albedo));
+    field("metallic", std::fabs(ra.material.metallic - rb.material.metallic));
+    field("roughness", std::fabs(ra.material.roughness - rb.material.roughness));
+    field("emissive", std::fabs(ra.material.emission - rb.material.emission));
+    field("opacity", std::fabs(ra.material.opacity - rb.material.opacity));
+    field("sss", std::fabs(ra.material.sss - rb.material.sss));
+    field("transmission",
+          std::fabs(ra.material.transmission - rb.material.transmission));
+    field("ior", std::fabs(ra.material.ior - rb.material.ior));
+    field("normal_scale",
+          std::fabs(ra.material.normal_scale - rb.material.normal_scale));
+    field("occlusion_strength",
+          std::fabs(ra.material.occlusion_strength -
+                    rb.material.occlusion_strength));
+    auto tex_field = [&](const char* name, int x, int y) {
+        diffs[name] = x == y ? 0 : 1;
+        if (x != y) differing.push_back(name);
+    };
+    tex_field("tex_base_color", ra.material.tex_base_color,
+              rb.material.tex_base_color);
+    tex_field("tex_metallic_roughness", ra.material.tex_metallic_roughness,
+              rb.material.tex_metallic_roughness);
+    tex_field("tex_normal", ra.material.tex_normal, rb.material.tex_normal);
+    tex_field("tex_occlusion", ra.material.tex_occlusion,
+              rb.material.tex_occlusion);
+    tex_field("tex_emissive", ra.material.tex_emissive,
+              rb.material.tex_emissive);
+    d["field_diffs"] = diffs;
+    d["differing_fields"] = differing;
+    d["max_movement"] = material_movement(ra.material, rb.material);
+    d["equivalent"] = differing.empty();
+    return ok(d, "shader equivalence measured on evaluated materials");
+}
+
+NodeDomainResult shader_sensitivity_report_op(const Scene& s, const json& op) {
+    std::string err;
+    const ShaderGraph* g = need_shader(s, op, err);
+    if (!g) return fail("shader_sensitivity_report: " + err);
+    const double delta = num2(op, "delta", 0.05);
+    if (!std::isfinite(delta) || delta <= 0.0)
+        return fail("shader_sensitivity_report: delta must be positive");
+    struct Probe { int node; std::string socket; int axis; };
+    std::vector<Probe> probes;
+    for (size_t i = 0; i < g->nodes.size(); ++i)
+        for (const SockIn& in : g->nodes[i].inputs) {
+            if (in.linked() || !in.literal_set) continue;
+            if (in.literal.type == SockValue::Type::Float ||
+                in.literal.type == SockValue::Type::Int)
+                probes.push_back({static_cast<int>(i), in.name, -1});
+            else if (in.literal.type == SockValue::Type::Vec3)
+                for (int a = 0; a < 3; ++a)
+                    probes.push_back({static_cast<int>(i), in.name, a});
+        }
+    if (probes.empty())
+        return fail("shader_sensitivity_report: shader graph '" + g->name +
+                    "' has no declared numeric literal inputs to perturb");
+    if (probes.size() > 128)
+        return fail("shader_sensitivity_report: at most 128 literal "
+                    "probes per report");
+    const auto reach = shader_reachable(*g);
+    const ShaderEvalResult base = shader_evaluate(s, *g, Material{});
+    json rows = json::array(), inert = json::array();
+    for (const Probe& probe : probes) {
+        const ShaderNode& node = g->nodes[static_cast<size_t>(probe.node)];
+        auto perturbed = [&](double sign) {
+            ShaderGraph copy = *g;
+            for (SockIn& in : copy.nodes[static_cast<size_t>(probe.node)].inputs) {
+                if (in.name != probe.socket) continue;
+                if (in.literal.type == SockValue::Type::Vec3) {
+                    Vec3 v = in.literal.v;
+                    if (probe.axis == 0) v.x += static_cast<float>(sign * delta);
+                    else if (probe.axis == 1) v.y += static_cast<float>(sign * delta);
+                    else v.z += static_cast<float>(sign * delta);
+                    in.literal = SockValue::of_vec3(v);
+                } else if (in.literal.type == SockValue::Type::Int) {
+                    in.literal = SockValue::of_int(
+                        in.literal.i + static_cast<int>(sign *
+                            std::max(1.0, std::round(delta))));
+                } else {
+                    in.literal = SockValue::of_float(
+                        static_cast<float>(in.literal.f + sign * delta));
+                }
+            }
+            return shader_evaluate(s, copy, Material{});
+        };
+        const ShaderEvalResult plus = perturbed(1.0);
+        const ShaderEvalResult minus = perturbed(-1.0);
+        json row = {{"node", node.name},
+                    {"socket", probe.socket},
+                    {"axis", probe.axis},
+                    {"reachable_from_output", reach.count(probe.node) > 0},
+                    {"plus_evaluated", plus.ok},
+                    {"plus_error", plus.error},
+                    {"minus_evaluated", minus.ok},
+                    {"minus_error", minus.error}};
+        bool is_inert = false;
+        if (base.ok && plus.ok && minus.ok) {
+            const double move_plus =
+                material_movement(base.material, plus.material);
+            const double move_minus =
+                material_movement(base.material, minus.material);
+            row["movement_plus"] = move_plus;
+            row["movement_minus"] = move_minus;
+            row["gain_per_unit"] =
+                material_movement(plus.material, minus.material) /
+                (2.0 * delta);
+            is_inert = move_plus <= 1e-12 && move_minus <= 1e-12;
+        }
+        row["inert"] = is_inert;
+        if (is_inert)
+            inert.push_back(node.name + "." + probe.socket +
+                            (probe.axis >= 0
+                                 ? "[" + std::to_string(probe.axis) + "]"
+                                 : ""));
+        rows.push_back(row);
+    }
+    json d = {{"graph", g->name},
+              {"delta", delta},
+              {"baseline_evaluated", base.ok},
+              {"baseline_error", base.error},
+              {"probes", rows},
+              {"inert_literals", inert},
+              {"model", kModel2}};
+    if (base.ok) d["baseline_material"] = material_json2(s, base.material);
+    return ok(d, "declared shader literal sensitivity measured; inert "
+                 "named; scene untouched");
 }
 
 }  // namespace kiln

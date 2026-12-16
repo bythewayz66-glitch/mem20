@@ -6825,6 +6825,416 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "goal": "animation + node graphs round 2: bake deviation/adaptive bake, clip references, overshoot, NLA blend, driver sensitivity, time reverse, graph sensitivity/equivalence/determinism, scene references, instance census, shader equivalence/sensitivity",
+   "id": "v8-slice8-animnodes2",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Box",
+      "size": [
+       0.2,
+       0.2,
+       0.2
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "clip_create",
+      "name": "Rise",
+      "fps": 24
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "key",
+      "target": "Box",
+      "frame": 1,
+      "translation": [
+       0,
+       0,
+       0
+      ],
+      "ease": "cubic_in"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "key",
+      "target": "Box",
+      "frame": 21,
+      "translation": [
+       0,
+       2,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "clip_bake_deviation_report",
+      "clip": "Rise",
+      "step": 4
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "max_deviation"
+     ]
+    },
+    {
+     "call": {
+      "op": "clip_adaptive_bake_solve",
+      "clip": "Rise",
+      "into": "RiseBaked",
+      "tolerance": 0.01
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "within_tolerance"
+     ]
+    },
+    {
+     "call": {
+      "op": "clip_reference_audit"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "unreferenced_clips"
+     ]
+    },
+    {
+     "call": {
+      "op": "track_overshoot_report",
+      "clip": "Rise"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "max_overshoot"
+     ]
+    },
+    {
+     "call": {
+      "op": "clip_create",
+      "name": "Base",
+      "fps": 24
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "key",
+      "target": "Box",
+      "frame": 1,
+      "translation": [
+       0,
+       0,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "key",
+      "target": "Box",
+      "frame": 21,
+      "translation": [
+       0,
+       0,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "clip_set",
+      "name": "Base"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "nla_add",
+      "name": "s",
+      "clip": "Rise",
+      "start": 1,
+      "weight": 0.5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "nla_blend_sample_report",
+      "start": 1,
+      "end": 21
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "frames"
+     ]
+    },
+    {
+     "call": {
+      "op": "clip_reference_replace_solve",
+      "from": "Rise",
+      "to": "RiseBaked"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "strips_replaced"
+     ]
+    },
+    {
+     "call": {
+      "op": "driver_add",
+      "name": "follow",
+      "source": "Box",
+      "source_axis": "y",
+      "target": "Box",
+      "target_axis": "x",
+      "scale": 0.5
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "driver_sensitivity_report",
+      "delta": 0.1
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "dead_drivers"
+     ]
+    },
+    {
+     "call": {
+      "op": "clip_time_reverse_solve",
+      "clip": "Rise",
+      "into": "RiseRev"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "max_deviation"
+     ]
+    },
+    {
+     "call": {
+      "op": "graph_create",
+      "name": "parts"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "graph_node",
+      "graph": "parts",
+      "type": "primitive",
+      "name": "A"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "graph_set",
+      "graph": "parts",
+      "node": "A",
+      "socket": "size",
+      "value": [
+       2,
+       2,
+       2
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "graph_node",
+      "graph": "parts",
+      "type": "op",
+      "name": "arr"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "graph_set",
+      "graph": "parts",
+      "node": "arr",
+      "socket": "op",
+      "value": "array"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "graph_set",
+      "graph": "parts",
+      "node": "arr",
+      "socket": "offset",
+      "value": [
+       3,
+       0,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "graph_link",
+      "graph": "parts",
+      "node": "arr",
+      "socket": "mesh",
+      "from": "A"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "graph_node",
+      "graph": "parts",
+      "type": "output",
+      "name": "o"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "graph_link",
+      "graph": "parts",
+      "node": "o",
+      "socket": "mesh",
+      "from": "arr"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "graph_param",
+      "graph": "parts",
+      "name": "count",
+      "node": "arr",
+      "socket": "count",
+      "value": 3
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "graph_output_sensitivity_report",
+      "graph": "parts",
+      "delta": 1
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "inert_params"
+     ]
+    },
+    {
+     "call": {
+      "op": "graph_equivalence_report",
+      "graph": "parts",
+      "other": "parts"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "equivalent"
+     ]
+    },
+    {
+     "call": {
+      "op": "graph_determinism_report",
+      "graph": "parts",
+      "runs": 2
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "identical"
+     ]
+    },
+    {
+     "call": {
+      "op": "graph_scene_reference_audit"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "missing_count"
+     ]
+    },
+    {
+     "call": {
+      "op": "graph_instance_census_report"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "max_group_depth"
+     ]
+    },
+    {
+     "call": {
+      "op": "shader_create",
+      "name": "Brass"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "shader_node",
+      "graph": "Brass",
+      "type": "output",
+      "name": "Out"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "shader_set",
+      "graph": "Brass",
+      "node": "Out",
+      "socket": "roughness",
+      "value": 0.25
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "shader_equivalence_report",
+      "graph": "Brass",
+      "other": "Brass"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "equivalent"
+     ]
+    },
+    {
+     "call": {
+      "op": "shader_sensitivity_report",
+      "graph": "Brass",
+      "delta": 0.05
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "inert_literals"
+     ]
+    }
+   ]
   }
  ]
 }

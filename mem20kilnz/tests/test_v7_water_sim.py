@@ -37,7 +37,7 @@ def _lake(kiln, **extra):
 
 
 def test_op_surface_and_sim_ops_present(kiln):
-    assert kiln.ping()["ops"] == 1511
+    assert kiln.ping()["ops"] == 1526
     names = kiln.op_names()
     assert "water_sim_step" in names
     assert "water_sim_report" in names

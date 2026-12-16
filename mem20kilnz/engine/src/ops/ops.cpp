@@ -4002,7 +4002,14 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "shader_topology_report" ||
         kind == "shader_socket_audit" ||
         kind == "shader_value_range_report" ||
-        kind == "graph_domain_audit") {
+        kind == "graph_domain_audit" ||
+        kind == "graph_output_sensitivity_report" ||
+        kind == "graph_equivalence_report" ||
+        kind == "graph_determinism_report" ||
+        kind == "graph_scene_reference_audit" ||
+        kind == "graph_instance_census_report" ||
+        kind == "shader_equivalence_report" ||
+        kind == "shader_sensitivity_report") {
         mutates = false;
     } else if (        kind == "graph_dead_node_prune" ||
         kind == "graph_link_repair" ||
@@ -4026,7 +4033,14 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "graph_link_repair" ||
         kind == "shader_dead_node_prune" ||
         kind == "shader_link_repair" ||
-        kind == "graph_domain_repair_pass") {
+        kind == "graph_domain_repair_pass" ||
+        kind == "graph_output_sensitivity_report" ||
+        kind == "graph_equivalence_report" ||
+        kind == "graph_determinism_report" ||
+        kind == "graph_scene_reference_audit" ||
+        kind == "graph_instance_census_report" ||
+        kind == "shader_equivalence_report" ||
+        kind == "shader_sensitivity_report") {
         NodeDomainResult r;
         if (kind == "graph_topology_report") r = graph_topology_report_op(s, op);
         else if (kind == "graph_socket_audit") r = graph_socket_audit_op(s, op);
@@ -4043,6 +4057,13 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "shader_dead_node_prune") r = shader_dead_node_prune_op(s, op);
         else if (kind == "shader_link_repair") r = shader_link_repair_op(s, op);
         else if (kind == "graph_domain_repair_pass") r = graph_domain_repair_pass_op(s, op);
+        else if (kind == "graph_output_sensitivity_report") r = graph_output_sensitivity_report_op(s, op);
+        else if (kind == "graph_equivalence_report") r = graph_equivalence_report_op(s, op);
+        else if (kind == "graph_determinism_report") r = graph_determinism_report_op(s, op);
+        else if (kind == "graph_scene_reference_audit") r = graph_scene_reference_audit_op(s, op);
+        else if (kind == "graph_instance_census_report") r = graph_instance_census_report_op(s, op);
+        else if (kind == "shader_equivalence_report") r = shader_equivalence_report_op(s, op);
+        else if (kind == "shader_sensitivity_report") r = shader_sensitivity_report_op(s, op);
         return from_nodedomain(r);
     }
     // v7 slice 11 — animation depth domain.
@@ -4053,7 +4074,12 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "driver_graph_audit" ||
         kind == "nla_stack_audit" ||
         kind == "clip_coverage_report" ||
-        kind == "anim_domain_audit") {
+        kind == "anim_domain_audit" ||
+        kind == "clip_bake_deviation_report" ||
+        kind == "clip_reference_audit" ||
+        kind == "track_overshoot_report" ||
+        kind == "nla_blend_sample_report" ||
+        kind == "driver_sensitivity_report") {
         mutates = false;
     } else if (        kind == "clip_key_clean" ||
         kind == "clip_track_transfer" ||
@@ -4061,7 +4087,10 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "clip_envelope_key" ||
         kind == "nla_strip_repair" ||
         kind == "driver_repair" ||
-        kind == "anim_domain_repair_pass") {
+        kind == "anim_domain_repair_pass" ||
+        kind == "clip_adaptive_bake_solve" ||
+        kind == "clip_reference_replace_solve" ||
+        kind == "clip_time_reverse_solve") {
         mutates = true;
     }
     // v7 slice 11 — animation depth domain.
@@ -4079,7 +4108,15 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "clip_envelope_key" ||
         kind == "nla_strip_repair" ||
         kind == "driver_repair" ||
-        kind == "anim_domain_repair_pass") {
+        kind == "anim_domain_repair_pass" ||
+        kind == "clip_bake_deviation_report" ||
+        kind == "clip_reference_audit" ||
+        kind == "track_overshoot_report" ||
+        kind == "nla_blend_sample_report" ||
+        kind == "driver_sensitivity_report" ||
+        kind == "clip_adaptive_bake_solve" ||
+        kind == "clip_reference_replace_solve" ||
+        kind == "clip_time_reverse_solve") {
         AnimDomainResult r;
         if (kind == "clip_census_report") r = clip_census_report_op(s, op);
         else if (kind == "track_key_audit") r = track_key_audit_op(s, op);
@@ -4096,6 +4133,14 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "nla_strip_repair") r = nla_strip_repair_op(s, op);
         else if (kind == "driver_repair") r = driver_repair_op(s, op);
         else if (kind == "anim_domain_repair_pass") r = anim_domain_repair_pass_op(s, op);
+        else if (kind == "clip_bake_deviation_report") r = clip_bake_deviation_report_op(s, op);
+        else if (kind == "clip_reference_audit") r = clip_reference_audit_op(s, op);
+        else if (kind == "track_overshoot_report") r = track_overshoot_report_op(s, op);
+        else if (kind == "nla_blend_sample_report") r = nla_blend_sample_report_op(s, op);
+        else if (kind == "driver_sensitivity_report") r = driver_sensitivity_report_op(s, op);
+        else if (kind == "clip_adaptive_bake_solve") r = clip_adaptive_bake_solve_op(s, op);
+        else if (kind == "clip_reference_replace_solve") r = clip_reference_replace_solve_op(s, op);
+        else if (kind == "clip_time_reverse_solve") r = clip_time_reverse_solve_op(s, op);
         return from_animdomain(r);
     }
     // v7 slice 12 — motion tracking & masking domain.

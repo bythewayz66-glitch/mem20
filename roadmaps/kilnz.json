@@ -363,6 +363,11 @@
    "name": "v8 slice 7 \u2014 curves/text/metaballs round 2 (audit domain)",
    "status": "built_on_branch_kilnz_v8_slice7_curves2",
    "notes": "v8 audit-domain run slice 7: re-audit curves domain (14 strong+possible left) inspected against v7 slice 8 surface + v8 slice 4 loft/tube; particle conversion, pen/bezier gestures, spline_type_set, lattice make_regular, delete, sculptmode_toggle, radius_set struck as other families' state/gestures/absent storage (TODO.md); make_segment/tilt_clear deepen as measured close/frame. 14 native instruments: torsion/planarity, two-curve proximity/Hausdorff, frame holonomy, text wrap + depth-for-volume solve, metaball surface area/sphericity + negative-ball carve, cloud transmittance, split/simplify/close declared-parameter edits, centroid solve, round-2 audit/repair. 14 own-design ops, 1497->1511, AI-only 1227->1241 (tests/test_v8_curves2.py). No layout change, incremental deploy."
+  },
+  {
+   "name": "v8 slice 8 \u2014 animation + node graphs round 2 (audit domain)",
+   "status": "built_on_branch_kilnz_v8_slice8_animnodes2",
+   "notes": "v8 audit-domain run slice 8: re-audit animation (6 strong+possible left) and node-graphs (6 left) remainders inspected against v7 slice 10/11 surfaces; simulation/repeat/closure zone placement, add_collection/add_zone/read_viewlayers, channels_ungroup, fmodifier_copy, sound_to_samples, actionclip_add struck as editor verbs/absent state (TODO.md). 15 native instruments: bake deviation + adaptive bake to declared tolerance, clip reference audit/replace, track overshoot, NLA blend sampling, driver sensitivity (dead named), clip time reverse (deviation measured), graph output sensitivity (inert named), graph equivalence/determinism, scene-reference audit, group instance census, shader equivalence/sensitivity. 15 own-design ops, 1511->1526, AI-only 1241->1256 (tests/test_v8_animnodes2.py). No layout change, incremental deploy."
   }
  ],
  "created": "1789604765.3759632"

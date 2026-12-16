@@ -56,7 +56,7 @@ def _wing_scene(kiln):
 
 def test_op_surface_is_808(kiln):
     # 640 + 28 v5 slice 6 transmission ops + 28 v5 slice 7 detail ops.
-    assert kiln.ping()["ops"] == 1311
+    assert kiln.ping()["ops"] == 1329
     for name in ("membrane_make", "transmission_probe", "see_through_check"):
         assert name in kiln.op_names()
 

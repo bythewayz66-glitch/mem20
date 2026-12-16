@@ -1893,6 +1893,31 @@ node, existing clip without overwrite). No new scene state.
 | `sim_cache_prune` | `budget_bytes` | `{"op":"sim_cache_prune"}` — evict oldest caches to fit budget. Mutating. |
 | `physics_domain_repair_pass` | `` | `{"op":"physics_domain_repair_pass"}` — resolve penetration, repair caches; before/after issues. Mutating. |
 
+**Mesh editing domain (v7 slice 7, agent-native)**
+
+18 own-design ops (1311 → 1329), third audit-domain slice: the Blender gap audit's mesh editing domain filled with native instruments, not Blender's tools. A named measured attribute layer (vertex/face/corner domains, serialized) declared from measured sources, converted between domains with measured roundtrip loss, audited for staleness/non-finite values and repaired; topology census (Euler characteristic, components, boundary/nonmanifold/winding, genus only when honestly computable); valence, face quality, edge length, island, symmetry, dihedral and normal-deviation measurement; quad pairing measured and reconstructed only above a quality gate; vertices split only across measured sharp edges; composed domain audit/repair. Primitives, modal edit verbs and mascot meshes struck as rebranding/padding (TODO.md). Mesh layout changed (Mesh::attributes).
+
+| op | arguments | example |
+|---|---|---|
+| `mesh_attribute_list` | `target` | `{"op":"mesh_attribute_list","target":"Cube"}` — named layers + built-in corner/skin/shape data with staleness. Read-only. |
+| `mesh_attribute_report` | `target, attribute` | `{"op":"mesh_attribute_report","target":"Cube","attribute":"curv"}` — stats per component, stale/nonfinite/constant, healthy verdict. Read-only. |
+| `mesh_topology_census` | `target` | `{"op":"mesh_topology_census","target":"Cube"}` — V/E/F, Euler characteristic, components, boundary/nonmanifold/winding, genus or named refusal. Read-only. |
+| `mesh_valence_report` | `target` | `{"op":"mesh_valence_report","target":"Cube"}` — valence histogram, extraordinary counts vs stated quad/tri ideals. Read-only. |
+| `mesh_face_quality_report` | `target` | `{"op":"mesh_face_quality_report","target":"Cube"}` — area/aspect/min-angle/planarity distributions, worst face named. Read-only. |
+| `mesh_edge_length_report` | `target` | `{"op":"mesh_edge_length_report","target":"Cube"}` — edge length stats, shortest/longest edges named. Read-only. |
+| `mesh_island_report` | `target` | `{"op":"mesh_island_report","target":"Cube"}` — per-component verts/faces/area/signed volume/bounds. Read-only. |
+| `mesh_symmetry_report` | `target, axis, plane, tolerance` | `{"op":"mesh_symmetry_report","target":"Cube","axis":"x"}` — matched fraction and mirror deviation within declared tolerance. Read-only. |
+| `mesh_dihedral_report` | `target` | `{"op":"mesh_dihedral_report","target":"Cube"}` — dihedral angle distribution, convex/concave/flat counts, sharpest edge. Read-only. |
+| `mesh_normal_deviation_report` | `target` | `{"op":"mesh_normal_deviation_report","target":"Cube"}` — authored corner normals vs face/vertex normals, split-normal vertices. Read-only. |
+| `mesh_quad_pairing_report` | `target` | `{"op":"mesh_quad_pairing_report","target":"Cube"}` — convex tri-pair candidates, disjoint count, stated quality formula. Read-only. |
+| `mesh_domain_audit` | `target` | `{"op":"mesh_domain_audit","target":"Cube"}` — composed issues over census/quality/dihedral/normals/quads/attributes. Read-only. |
+| `mesh_attribute_declare` | `target, attribute, source, value, values, domain, components, replace` | `{"op":"mesh_attribute_declare","target":"Cube","attribute":"curv","source":"curvature"}` — declare a measured layer (height/radius/valence/curvature/constant/position/face_area/face_aspect/values). Mutating. |
+| `mesh_attribute_convert_domain` | `target, attribute, to` | `{"op":"mesh_attribute_convert_domain","target":"Cube","attribute":"curv","to":"face"}` — convert vertex/face/corner with measured roundtrip loss. Mutating. |
+| `mesh_attribute_repair` | `target, attribute, normalize` | `{"op":"mesh_attribute_repair","target":"Cube"}` — resize stale layers (finite-mean fill), fix non-finite, optional normalize. Mutating. |
+| `mesh_quad_reconstruct` | `target, min_quality` | `{"op":"mesh_quad_reconstruct","target":"Cube","min_quality":0.7}` — merge disjoint convex pairs above the gate; refuses to force bad quads. Mutating. |
+| `mesh_sharp_edge_split` | `target, angle_deg` | `{"op":"mesh_sharp_edge_split","target":"Cube","angle_deg":30}` — duplicate vertices only across measured sharp edges. Mutating. |
+| `mesh_domain_repair_pass` | `target` | `{"op":"mesh_domain_repair_pass","target":"Cube"}` — attribute repair, isolated-vertex removal, degenerate-face drop; before/after issues. Mutating. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot

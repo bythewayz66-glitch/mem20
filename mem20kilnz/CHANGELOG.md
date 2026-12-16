@@ -1,5 +1,11 @@
 # Kilnz changelog
 
+## Unreleased — v7 slice 7 mesh editing domain (Dec 15, 2026)
+
+Third audit-domain slice. Mesh editing: 18 own-design instruments — mesh_attribute_declare/list/report/convert_domain/repair (named measured layers on vertex/face/corner domains, conversion with measured roundtrip loss, staleness/non-finite audit and repair), mesh_topology_census (Euler characteristic, components, boundary/nonmanifold/winding, genus only when honestly computable), mesh_valence_report, mesh_face_quality_report, mesh_edge_length_report, mesh_island_report, mesh_symmetry_report, mesh_dihedral_report, mesh_normal_deviation_report, mesh_quad_pairing_report, mesh_quad_reconstruct (quality-gated, refuses bad quads), mesh_sharp_edge_split (vertices duplicate only across measured sharp edges), mesh_domain_audit/repair_pass. Primitive/modal-verb/mascot candidates struck as rebranding or already covered, recorded in TODO.md. Curvature is angle defect (pi boundary reference, stated); symmetry is nearest-mirror deviation, not a proof.
+18 own-design ops, 1311 -> 1329, AI-only 1041 -> 1059.
+Mesh layout changed (Mesh::attributes) — clean rebuild on deploy.
+
 ## Unreleased — v7 slice 6 physics & simulation caches domain (Dec 15, 2026)
 
 Second audit-domain slice. Physics & simulation caches: 16 own-design instruments — sim_cache_bake/list/inspect/integrity_report/staleness_report/frame_report/compare/replay_verify/repair/prune (hash-chained captured solver state for debris/water/cloth, source-fingerprint staleness, truncate-or-rebake repair), solver_state_audit, mass_property_report (tetra volume/centroid × declared density), momentum_energy_report, sim_budget_report, physics_domain_audit/repair_pass. Cache-CRUD/toggle candidates struck as rebranding, recorded in TODO.md. Energy/momentum models stated per kind; inertia solid-box approximation stated.

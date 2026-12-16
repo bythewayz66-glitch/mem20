@@ -123,6 +123,22 @@ struct LodLevel {
     bool smooth = false;
 };
 
+/// A named measured attribute layer (v7 slice 7, mesh editing
+/// domain). One value row per element of `domain`
+/// (vertex|face|corner), `components` doubles per row (1 or 3),
+/// flat in `values`. `source` records what measured it
+/// (curvature, valence, height, converted_from:vertex, ...).
+/// Topology edits that change element counts make a layer stale;
+/// mesh_attribute_report measures that, mesh_attribute_repair
+/// fixes it — staleness is never silently trusted.
+struct MeshAttribute {
+    std::string name;
+    std::string domain = "vertex";
+    int components = 1;
+    std::string source;
+    std::vector<double> values;
+};
+
 struct Mesh {
     std::string name;
     std::vector<Vec3> positions;
@@ -157,6 +173,10 @@ struct Mesh {
     /// True only when at least one corner carried a real UV. The exporter omits
     /// TEXCOORD_0 when this is false rather than writing placeholder coordinates.
     bool has_uv = false;
+    /// Named attribute layers (v7 slice 7). Serialized in scene
+    /// JSON; a duplicate name or malformed entry is dropped on
+    /// load, never silently repaired.
+    std::vector<MeshAttribute> attributes;
 };
 
 /// How a keyframe interpolates towards the next one.

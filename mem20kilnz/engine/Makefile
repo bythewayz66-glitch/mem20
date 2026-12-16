@@ -70,6 +70,7 @@ SRCS = \
   src/scene/motion.cpp \
   src/scene/rigdomain.cpp \
   src/scene/simcache.cpp \
+  src/scene/meshdomain.cpp \
   src/scene/world.cpp \
   src/scene/audio.cpp \
   src/scene/destruction.cpp \

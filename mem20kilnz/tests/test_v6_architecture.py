@@ -55,7 +55,7 @@ def _cottage(kiln, **extra):
 
 
 def test_op_surface_is_1124(kiln):
-    assert kiln.ping()["ops"] == 1311
+    assert kiln.ping()["ops"] == 1329
     names = kiln.op_names()
     for name in ARCHITECTURE_OPS:
         assert name in names

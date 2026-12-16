@@ -36,6 +36,7 @@
 #include "../scene/motion.hpp"
 #include "../scene/rigdomain.hpp"
 #include "../scene/simcache.hpp"
+#include "../scene/meshdomain.hpp"
 #include "../scene/world.hpp"
 #include "../scene/audio.hpp"
 #include "../scene/destruction.hpp"
@@ -379,6 +380,14 @@ OpResult from_rigdomain(const RigDomainResult& r) {
 }
 
 OpResult from_simcache(const SimCacheResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+
+OpResult from_meshdomain(const MeshDomainResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -3602,6 +3611,28 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "physics_domain_repair_pass") {
         mutates = true;
     }
+    // v7 slice 7 — mesh editing domain.
+    if (        kind == "mesh_attribute_list" ||
+        kind == "mesh_attribute_report" ||
+        kind == "mesh_topology_census" ||
+        kind == "mesh_valence_report" ||
+        kind == "mesh_face_quality_report" ||
+        kind == "mesh_edge_length_report" ||
+        kind == "mesh_island_report" ||
+        kind == "mesh_symmetry_report" ||
+        kind == "mesh_dihedral_report" ||
+        kind == "mesh_normal_deviation_report" ||
+        kind == "mesh_quad_pairing_report" ||
+        kind == "mesh_domain_audit") {
+        mutates = false;
+    } else if (        kind == "mesh_attribute_declare" ||
+        kind == "mesh_attribute_convert_domain" ||
+        kind == "mesh_attribute_repair" ||
+        kind == "mesh_quad_reconstruct" ||
+        kind == "mesh_sharp_edge_split" ||
+        kind == "mesh_domain_repair_pass") {
+        mutates = true;
+    }
     // v6 slice 1 — animation depth.
     if (        kind == "motion_quality_report" ||
         kind == "motion_arc_report" ||
@@ -4039,6 +4070,46 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "sim_cache_prune") r = sim_cache_prune_op(s, op);
         else if (kind == "physics_domain_repair_pass") r = physics_domain_repair_pass_op(s, op);
         return from_simcache(r);
+    }
+    // v7 slice 7 — mesh editing domain.
+    if (        kind == "mesh_attribute_list" ||
+        kind == "mesh_attribute_report" ||
+        kind == "mesh_topology_census" ||
+        kind == "mesh_valence_report" ||
+        kind == "mesh_face_quality_report" ||
+        kind == "mesh_edge_length_report" ||
+        kind == "mesh_island_report" ||
+        kind == "mesh_symmetry_report" ||
+        kind == "mesh_dihedral_report" ||
+        kind == "mesh_normal_deviation_report" ||
+        kind == "mesh_quad_pairing_report" ||
+        kind == "mesh_domain_audit" ||
+        kind == "mesh_attribute_declare" ||
+        kind == "mesh_attribute_convert_domain" ||
+        kind == "mesh_attribute_repair" ||
+        kind == "mesh_quad_reconstruct" ||
+        kind == "mesh_sharp_edge_split" ||
+        kind == "mesh_domain_repair_pass") {
+        MeshDomainResult r;
+        if (kind == "mesh_attribute_list") r = mesh_attribute_list_op(s, op);
+        else if (kind == "mesh_attribute_report") r = mesh_attribute_report_op(s, op);
+        else if (kind == "mesh_topology_census") r = mesh_topology_census_op(s, op);
+        else if (kind == "mesh_valence_report") r = mesh_valence_report_op(s, op);
+        else if (kind == "mesh_face_quality_report") r = mesh_face_quality_report_op(s, op);
+        else if (kind == "mesh_edge_length_report") r = mesh_edge_length_report_op(s, op);
+        else if (kind == "mesh_island_report") r = mesh_island_report_op(s, op);
+        else if (kind == "mesh_symmetry_report") r = mesh_symmetry_report_op(s, op);
+        else if (kind == "mesh_dihedral_report") r = mesh_dihedral_report_op(s, op);
+        else if (kind == "mesh_normal_deviation_report") r = mesh_normal_deviation_report_op(s, op);
+        else if (kind == "mesh_quad_pairing_report") r = mesh_quad_pairing_report_op(s, op);
+        else if (kind == "mesh_domain_audit") r = mesh_domain_audit_op(s, op);
+        else if (kind == "mesh_attribute_declare") r = mesh_attribute_declare_op(s, op);
+        else if (kind == "mesh_attribute_convert_domain") r = mesh_attribute_convert_domain_op(s, op);
+        else if (kind == "mesh_attribute_repair") r = mesh_attribute_repair_op(s, op);
+        else if (kind == "mesh_quad_reconstruct") r = mesh_quad_reconstruct_op(s, op);
+        else if (kind == "mesh_sharp_edge_split") r = mesh_sharp_edge_split_op(s, op);
+        else if (kind == "mesh_domain_repair_pass") r = mesh_domain_repair_pass_op(s, op);
+        return from_meshdomain(r);
     }
     // v6 slice 1 — animation depth.
     if (        kind == "motion_quality_report" ||

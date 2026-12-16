@@ -10080,3 +10080,136 @@ at a time, no padding). Domain: physics & simulation caches
   602/147 unchanged, --check-docs OK. Host replacement
   mid-run lost libassimp-dev; reinstalled via private apt
   lists (archive.ubuntu.com), pytest rerun in full.
+
+## v7 slice 7 — mesh editing domain (Dec 15, 2026)
+
+Third audit-domain slice (Jesse: slices 5-15 fill the Blender
+gap audit's domains with native AI-only tools, one quality op
+at a time, no padding). Domain: mesh editing (20 of the
+audit top-200; 30 real gaps in domain). Kilnz already had
+deep mesh verbs (extrude/bevel/loop_cut/weld/decimate/
+retopo/sculpt/boolean/remesh...), so this slice deepens
+measurement, attributes and audit/repair rather than
+duplicating verbs.
+
+- [x] **Candidates inspected and struck:**
+  `mesh.primitive_plane/cube/cone/cylinder/torus_add`
+  (already covered: `create` makes plane/cube/sphere/
+  cylinder/cone/torus — the audit classifier could not see
+  the primitive parameter); `mesh.primitive_monkey_add`
+  (a mascot mesh is not an instrument);
+  `mesh.quads_convert_to_tris` (`triangulate` exists);
+  `mesh.remove_doubles` (`weld`/`weld_distance` exist);
+  `mesh.customdata_mask_clear`, `mesh.colors_reverse`,
+  `mesh.uvs_reverse` (no such layer exists to clear or
+  flip — inventing one to flip it would be padding);
+  `mesh.knife_project`, `mesh.rip` (human-modal cut/tear
+  gestures); `mesh.circularize` (`sphere`/`to_sphere`
+  territory); `mesh.delete/delete_edgeloop/loopcut/
+  mark_sharp` (selection-modal verbs; `delete_faces`/
+  `loop_cut` exist, sharpness survives as measured
+  dihedral + split); `mesh.screw` (viewport gesture;
+  `spin` exists); `mesh.unsubdivide` (no inverse record
+  is kept, so a real one cannot be honest);
+  `mesh.convex_hull` as a verb (survives as dihedral/
+  convexity measurement, not a hull generator);
+  `mesh.intersect` (boolean territory, already covered).
+  Survived as measurable territory:
+  `geometry.attribute_add/remove/convert`,
+  `mesh.attribute_set` ship as a real named attribute
+  layer declared from measured sources, converted with
+  measured loss, audited/repaired;
+  `mesh.customdata_custom_splitnormals_add/clear` ship
+  as normal-deviation measurement + sharp-edge split;
+  `mesh.tris_convert_to_quads` ships as quad-pairing
+  measurement + quality-gated reconstruction.
+- [x] **18 new own-design ops; 1311 -> 1329, AI-only
+  1041 -> 1059, V1 stays 42.** Read-only:
+  mesh_attribute_list (named layers + built-in corner/
+  skin/shape data, staleness), mesh_attribute_report
+  (per-component stats, stale/nonfinite/constant,
+  healthy), mesh_topology_census (V/E/F, Euler
+  characteristic, components, boundary/nonmanifold/
+  inconsistent-winding, degenerate/isolated/invalid,
+  genus only for one closed orientable manifold
+  component, else null with named reason),
+  mesh_valence_report (histogram, extraordinary vs
+  stated quad-4/tri-6 ideals), mesh_face_quality_report
+  (area/aspect/min-angle/planarity distributions, worst
+  face), mesh_edge_length_report, mesh_island_report
+  (per-component area/signed volume/bounds),
+  mesh_symmetry_report (nearest-mirror matched fraction
+  + deviation within declared tolerance, spatial hash),
+  mesh_dihedral_report (angle distribution, convex/
+  concave/flat signed by neighbour centroid),
+  mesh_normal_deviation_report (authored corner normals
+  vs face/vertex normals, split-normal vertices, stale
+  corner layer named), mesh_quad_pairing_report
+  (convex candidates, disjoint count, stated quality
+  formula), mesh_domain_audit (composed issues).
+  Mutating: mesh_attribute_declare (height/radius/
+  valence/curvature angle-defect/constant/position/
+  face_area/face_aspect/explicit values; duplicate
+  refused without replace), mesh_attribute_convert_domain
+  (vertex/face/corner, expansion exact, reduction
+  averages, measured max roundtrip loss; stale refused),
+  mesh_attribute_repair (resize stale with finite-mean
+  fill named in before/after, non-finite to layer mean,
+  optional normalize), mesh_quad_reconstruct (greedy
+  disjoint convex pairs above min_quality gate, corner
+  attributes dropped and named), mesh_sharp_edge_split
+  (face-group union across sub-angle edges; vertices
+  duplicate only across sharp separations; skin/shape/
+  vertex-attribute rows copy; corner attributes and UV
+  seams dropped and named), mesh_domain_repair_pass
+  (attribute repair + isolated-vertex removal with
+  remap + degenerate-face drop, before/after issues;
+  nonmanifold/winding named, not guessed). Mesh layout
+  changed (Mesh::attributes, serialized in scene JSON;
+  malformed/duplicate entries dropped on load, stale
+  layers kept for the audit to measure) — clean rebuild
+  on deploy.
+- [x] **Limits (truthful):** genus only where honestly
+  computable, null otherwise; symmetry is position-only
+  nearest-mirror deviation capped at 10x tolerance, not
+  a topology symmetry proof; curvature boundary vertices
+  use the pi half-disc reference, stated; attribute
+  conversion loss is corner-weighted implied-back
+  deviation; quad quality weights (0.6 coplanarity /
+  0.4 corner regularity) are stated, not derived;
+  attribute layers go stale under topology edits by
+  other ops and are measured/repaired, not auto-tracked;
+  sharp split and quad reconstruct drop corner
+  attributes (fan order changes) and say so; repair
+  pass does not fix nonmanifold or winding defects.
+- [x] **Acceptance (tests/test_v7_meshdomain.py, 9
+  tests):** cube census V8/E12/F6, chi=2, genus 0,
+  closed, valence histogram {3:8}, dihedral 12 convex
+  at 90deg, symmetry matched_fraction 1.0, island
+  signed volume 8.0, edge mean 2.0, face area mean 4.0;
+  curvature layer sums to 4pi (Gauss-Bonnet, mean pi/2
+  x 8), height [-1,1], height->face conversion measured
+  loss 0.75, curvature->corner exact loss 0.0 over 36
+  rows; triangulated cube pairing disjoint 6 at quality
+  1.0, reconstruct merges 6 back to 6 quads, census
+  chi=2/genus 0 again; sharp split cube 8 -> 24 verts
+  at 30deg, 0 splits at 120deg; plane boundary 4,
+  genus null with named basis; face_area layer goes
+  stale after triangulate, audit names attribute_stale,
+  repair pass healthy_after with rows resized 6 -> 12;
+  clean cube audit healthy, 0 issues; refusals by name
+  (unknown target/source/attribute, duplicate layer,
+  same-domain conversion, bad axis, angle 0,
+  min_quality 2, wrong-length values). Opset
+  `1:1329:fnv1a:99da1386b8b551dd`.
+- [x] **Gates (Dec 15, 2026):** build 0 warnings (Mesh
+  layout changed), op sync green at 1329, vision gates
+  green (V1 no-verb 42), doc sync green (1059/1329),
+  P16 PASS 8/8, usage 383 steps 0 failures, full pytest
+  1776 passed + 8 skipped with 1 stale op-count pin in
+  test_v7_simcache (1311 -> 1329) — fixed, simcache +
+  meshdomain 17 passed after. Surface: no new MCP tool
+  (kilnz_deform description + DEFORM_OPS extended to
+  46), surface_manifest --write 602/147 unchanged
+  (needed aiohttp restored to a scratch PYTHONPATH after
+  host replacement), --check-docs OK.

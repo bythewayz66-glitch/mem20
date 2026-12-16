@@ -315,11 +315,21 @@ class KilnzToolsMixin:
                 "verify_physics_deep, skin_weight_audit, "
                 "deform_twist_report, pose_stress_test, "
                 "deform_correct, deform_gate, deform_audit, "
-                "deform_repair_pass, and the rest of the 28-op "
+                "deform_repair_pass, mesh_attribute_declare, "
+                "mesh_topology_census, mesh_quad_reconstruct, "
+                "mesh_sharp_edge_split, mesh_domain_audit, "
+                "and the rest of the 46-op "
                 "family) in the kiln engine. Deep verification and "
                 "deformation measured in numbers: posed-vs-rest "
                 "volume loss, candy-wrapper collapse, correctives "
-                "with gain searched against measured volume. "
+                "with gain searched against measured volume; v7 "
+                "slice 7 mesh-domain instruments declare named "
+                "measured attribute layers, convert domains with "
+                "measured loss, census topology (Euler/genus), "
+                "measure valence/face quality/symmetry/dihedral/"
+                "normal deviation, reconstruct quads only above "
+                "a quality gate and split vertices only across "
+                "measured sharp edges. "
                 "setup_ops build the scene first; params are the "
                 "op's arguments."
             ),
@@ -1201,6 +1211,24 @@ class KilnzToolsMixin:
         "corrective_remove",
         "pose_stress_repair",
         "deform_repair_pass",
+        "mesh_attribute_list",
+        "mesh_attribute_report",
+        "mesh_topology_census",
+        "mesh_valence_report",
+        "mesh_face_quality_report",
+        "mesh_edge_length_report",
+        "mesh_island_report",
+        "mesh_symmetry_report",
+        "mesh_dihedral_report",
+        "mesh_normal_deviation_report",
+        "mesh_quad_pairing_report",
+        "mesh_domain_audit",
+        "mesh_attribute_declare",
+        "mesh_attribute_convert_domain",
+        "mesh_attribute_repair",
+        "mesh_quad_reconstruct",
+        "mesh_sharp_edge_split",
+        "mesh_domain_repair_pass",
     )
 
     async def _kilnz_deform(self, args: Dict[str, Any]) -> str:

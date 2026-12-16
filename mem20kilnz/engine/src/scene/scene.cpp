@@ -706,6 +706,18 @@ nlohmann::json scene_to_json(const Scene& s) {
             for (const Edge& e : mesh.uv_seams)
                 jm["uv_seams"].push_back(nlohmann::json::array({e.a, e.b}));
         }
+        if (!mesh.attributes.empty()) {
+            jm["attributes"] = nlohmann::json::array();
+            for (const auto& at : mesh.attributes) {
+                jm["attributes"].push_back({
+                    {"name", at.name},
+                    {"domain", at.domain},
+                    {"components", at.components},
+                    {"source", at.source},
+                    {"values", at.values}
+                });
+            }
+        }
         j["meshes"].push_back(std::move(jm));
     }
     // B-Rep solids (v2.0 P7 slice 1). Vertices and face loops only;
@@ -1107,6 +1119,35 @@ bool scene_from_json(const nlohmann::json& j, Scene& s) {
                     for (const Edge& have : mesh.uv_seams)
                         if (have == e) dupe = true;
                     if (!dupe) mesh.uv_seams.push_back(e);
+                }
+            }
+            // Named attribute layers (v7 slice 7). A malformed or
+            // duplicate entry is dropped, never silently repaired;
+            // a size-stale layer is kept so the audit can measure it.
+            if (jm.contains("attributes") && jm["attributes"].is_array()) {
+                for (const auto& ja : jm["attributes"]) {
+                    if (!ja.is_object()) continue;
+                    MeshAttribute at;
+                    at.name = ja.value("name", "");
+                    at.domain = ja.value("domain", "");
+                    at.components = ja.value("components", 0);
+                    at.source = ja.value("source", "");
+                    if (at.name.empty()) continue;
+                    if (at.domain != "vertex" && at.domain != "face" &&
+                        at.domain != "corner") continue;
+                    if (at.components != 1 && at.components != 3) continue;
+                    if (!ja.contains("values") || !ja["values"].is_array())
+                        continue;
+                    bool bad = false;
+                    for (const auto& jv : ja["values"]) {
+                        if (!jv.is_number()) { bad = true; break; }
+                        at.values.push_back(jv.get<double>());
+                    }
+                    if (bad) continue;
+                    bool dupe = false;
+                    for (const auto& have : mesh.attributes)
+                        if (have.name == at.name) dupe = true;
+                    if (!dupe) mesh.attributes.push_back(std::move(at));
                 }
             }
             mesh_ensure_faces(mesh);

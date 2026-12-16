@@ -3709,6 +3709,181 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "mesh_editing_domain",
+   "goal": "declare measured attribute layers, census topology, measure structure, reconstruct quads above a quality gate, split sharp edges, audit and repair the mesh domain",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Block",
+      "size": [
+       2,
+       2,
+       2
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mesh_topology_census",
+      "target": "Block"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mesh_attribute_declare",
+      "target": "Block",
+      "attribute": "curv",
+      "source": "curvature"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mesh_attribute_declare",
+      "target": "Block",
+      "attribute": "h",
+      "source": "height"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mesh_attribute_list",
+      "target": "Block"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mesh_attribute_report",
+      "target": "Block",
+      "attribute": "curv"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mesh_attribute_convert_domain",
+      "target": "Block",
+      "attribute": "h",
+      "to": "face"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mesh_valence_report",
+      "target": "Block"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mesh_face_quality_report",
+      "target": "Block"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mesh_edge_length_report",
+      "target": "Block"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mesh_island_report",
+      "target": "Block"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mesh_symmetry_report",
+      "target": "Block",
+      "axis": "x"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mesh_dihedral_report",
+      "target": "Block"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mesh_normal_deviation_report",
+      "target": "Block"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "triangulate",
+      "target": "Block"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mesh_quad_pairing_report",
+      "target": "Block"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mesh_quad_reconstruct",
+      "target": "Block",
+      "min_quality": 0.7
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mesh_sharp_edge_split",
+      "target": "Block",
+      "angle_deg": 30
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mesh_attribute_repair",
+      "target": "Block"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mesh_domain_audit",
+      "target": "Block"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "mesh_domain_repair_pass",
+      "target": "Block"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

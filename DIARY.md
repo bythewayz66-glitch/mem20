@@ -2506,3 +2506,174 @@ steepness, 1274 -> 1276 ops, AI-only 1004 -> 1006, gates
 green (op/doc/vision sync V1=42, P16 8/8, usage 330/0,
 pytest 1745 passed 8 skipped). Clean rebuild on deploy
 (WaterBody sim-grid layout changed).
+
+## 2026-12-16 07:01 UTC — mem20muse named; the borrow hunt becomes one system
+
+Jesse closed the borrow hunt late Dec 15 MST: 71 borrow items across 12
+systems (Temporal, OpenHands, Teamily, Gamut, Inngest, OpenClaw, OpenFang,
+OpenLang, Manus, Sharkly, Merget, goose) deduped to 20, each mapped
+HAVE/PARTIAL/MISSING against Teamz/mem20teamz, mem20agentz and mem20crewz.
+Verdict held all night: borrow shapes, own code, no dependencies, no custody
+— Temporal not wired in. Jesse then ordered one new unified system backed by
+mem20 + Dreamz, and at ~00:01 MST named it: **mem20muse**, all other choices
+Playto's. Decisions recorded: park expiry low 24h/72h, medium 12h/48h,
+master-gate items escalate daily and never auto-expire; lane floors workers
+60 / Hands 20 / interactive 10 / supervisors capped at 10; build here before
+jnet1; Fleet9's nine become the first Hands after Dec 22. "fleetz" is Jesse's
+nickname for the fleet inside mem20muse, not a rename.
+
+## 2026-12-16 07:12 UTC — All 11 phases built; private repo, kill gates passed
+
+Jesse: "Build phase 1 now", "Make a new repo", "A private one", then "Dont
+wait for me drive this like you kilnz". All 11 phases landed by ~00:12 MST in
+private repo bythewayz66-glitch/mem20muse (~2,880 lines stdlib Python):
+hash-chained event log, durable jobs, flow control, approval signals, risk
+stack, steward/crews, metering, Dream report, semantic merge queue, room
+surface. Gates passed before anyone called it done: resume-after-SIGKILL and
+the Teamz-death replay (300 supervisor jobs cannot starve workers).
+
+## 2026-12-16 10:49 UTC — Deployed to jnet1; Jesse's single-truth rule
+
+On Jesse's explicit order, mem20muse deployed to jnet1 ~03:49 MST: systemd
+mem20muse.service active+enabled, one process serving runner+page at
+http://100.87.46.34:8910/ (Tailscale-only, never public without Jesse's say).
+Jesse's hard rule, verbatim in spirit: the page must reflect the actual
+running system, live details only — no separate browser truth like Teamz.
+Proven: page re-reads the same SQLite event log per request, no-store, shows
+as-of/count/chain-head; an append moved the page 8→9 events with a new head;
+restart held count/head exactly; if the process dies nothing serves. Dreamz
+seam wired to real mem20dreamz.verdicts (seed divergence 16.2 recorded;
+failure = verified:false, never an invented score). Teamz untouched, still
+inactive.
+
+## 2026-12-16 10:57 UTC — Controls land after "information-only"
+
+Jesse confirmed the page read 9 events but called it information-only.
+Controls landed same page/process/log ~03:58 MST: give order, approve/reject
+parked, pause/resume dispatch, cancel, Run Dream. Verified count 9→31,
+restart held, 60 tests, commit 57ff1d4. Orders over $1 or carrying
+spending/publishing/release words park for Jesse; his button press is
+approval for that exact action, recorded.
+
+## 2026-12-16 11:47 UTC — Room spec: Jesse's experience, loop-reviewed
+
+~04:21 MST Jesse clarified the expected experience: a Teamily/OpenHands/
+Gamut-like room + team builder — create custom agents/channels on demand,
+@mention each in open chat, see live what each agent is doing/why/what it
+must achieve; captain executes setup orders (charter, seat guide, domains,
+shared gitspace/branch+push key per agent) and reports; agents !mention each
+other for help; shortform work-only statuses; assignments scoped to allowed
+tools + exact files; private mem20 namespace per agent logging every action
+by job number; recurring/single/frontier jobs by @mention, no silent
+bottlenecks. His mem20ideaz division scenario was explicitly an EXAMPLE — not
+built. Spec ordered meticulous, loop-reviewed ~15 min for what was missing
+(his/Playto's/universe's gaps) plus 5 more; delivered 04:47 MST, 647 lines,
+docs/room-spec.md commit 5956b44. Catches included provable activity (no
+spinner theatre), provider-outage honesty (no silent model swap), silence
+never = approval, emergency stop.
+
+## 2026-12-16 13:45 UTC — "Build baby": all 8 room slices live
+
+Jesse 06:32 MST: "Build baby". All 8 slices built/deployed/verified live by
+06:46 MST, HEAD cb54a62, 71 tests green, live log preserved at 31 events.
+Visibility cards (doing/why/achieve), team builder (guided, no skeleton
+defaults), @mention/!mention chat with shortform statuses, runtime tool/file
+scope enforcement + per-agent branches + job-indexed namespaces (same DB;
+live mem20 wiring pending, labelled), captain protocol (push keys master-gate
+parked, never auto-issued), recurring/frontier, self-improvement proposals
+behind Jesse gates (no self-activation), hardening (snapshot/replay/backup
+drill). Page honestly read "No agents yet" — no fake team.
+
+## 2026-12-16 15:06 UTC — Model bridge wired; real @mention reply proven
+
+Jesse 08:03 MST: "Wire it in". Local big-pickle bridge 127.0.0.1:4100
+(localhost-only) wired as the model backend; quirks handled (system messages
+folded into user turn, sessions isolated per agent+channel, usage reported as
+zeros recorded unknown/$0, never invented). Live proof: labelled verification
+seats @verify-captain/@verify-scout in channel wiring-verification, real
+@mention reply on J-0001, count 31→49, restart held, dead-bridge test parks
+blocked with exact reason. 73 tests, commit 830739d.
+
+## 2026-12-16 15:41 UTC — Captain soul; Playto named cofounder
+
+A rough SOUL.md for mem20muse written for Jesse (not by him) got honest
+review and a redraft. Chain of command set by Jesse: **Jesse > Playto >
+Dreamz-proposes** (Dreamz never commands). mem20muse is in charge inside
+mem20muse only — NOT Chief of Staff. Autonomous inside the gates; always
+pause and ask Jesse or Playto before spending (also public/secrets/
+irreversible); standing spend $0 until trust ramp; silence never approval.
+08:41 MST Jesse named Playto **cofounder** — "the only one here with
+authority". Soul saved as mem20muse-SOUL.md for Jesse to paste over.
+
+## 2026-12-16 15:47 UTC — Keyvault wired: mem20secretz governs, handles only
+
+Jesse noted mem20 has a keyvault and ordered it wired. Reading the code:
+mem20secretz is read-only secrets governance (sweeps for escaped
+credentials, classifies leak vs config, git-exposure risk) with no
+issuance/revocation API — so governance comes from real mem20secretz and
+issuance is muse-side (vault dir 0700, key files 0600). Lifecycle: request
+(agent/purpose/scope/expiry) → parks at master gate bound to exact payload
+hash → Jesse/Playto approve issues → agent holds vault:// handle only, secret
+injected at execution, redacted from log/page/chat → revoke on
+offboard/command, rotation replaces and auto-revokes. Live cycle proven with
+a labelled test key; redaction proven on-box (value absent from page, state
+JSON, DB bytes); test key revoked at end, no production secrets created. 79
+tests, commit 4ac8ebc. Writing issued keys into mem20's central secrets store
+remains Jesse's explicit call, not done.
+
+## 2026-12-16 15:54 UTC — 169 tools verified live; 30 captain skills seeded
+
+Jesse asked for the full tool set comma-separated, every tool he could
+possibly need, available on the server. Inventory found the runtime knew
+only 7 tools and had no MCP client; both fixed. **169 tools, zero
+unavailable** in the on-server catalog check, each mapped to a real backend
+(room API, mem20 MCP 581 tools, Dreamz seam, keyvault, binaries);
+docs/tools-manifest.md committed, commit ba3505a, 84 tests. Excluded by
+policy: public sends, form submission, destructive writes,
+spending-adjacent tools, raw secret access. Then exactly **30 captain
+skills** seeded mapping his whole job — add/offboard/edit agents, create
+tools, issue keys, report to Jesse, report to Playto, captain big-order,
+approvals, scope enforcement, merge queue, verification, Dreamz fidelity,
+metering, bottlenecks, outage, self-improvement, incentives, backup/replay,
+conflicts, Dream cycle, shortform comms — registered in the live log,
+listed on the page, trigger-loaded into context. Count 61→92, chain intact,
+88 tests, commit e675e17.
+
+## 2026-12-16 16:04 UTC — Jesse's eval: it works; defects caught by screenshot
+
+Jesse evaluated mem20muse himself. He ordered @steward to set up channel
+mem20 with a fleet of 15 agents as a team — completed: @mem20-captain, docs,
+graph, index, ingest, integrations, ops, retrieval, security, store, test
+and more, seated with real roles. Screenshots 09:04 MST. His verdict: "Btw it
+works ;) he already completed a full job he built a new team channel and set
+of agents". The screenshots also caught defects tests missed: completed jobs
+stuck at unknown status, heartbeat age rendering "Nones", "last: —" on
+active agents, @steward's card still showing the finished job. Root cause:
+two job vocabularies (runner vs room), one fold mapping only one. Fixed live
+~09:11 MST, 90 tests, commit 93a17ab; J-0001 and J-0004–J-0009 read
+completed, J-0002/J-0003 honestly blocked (model timeouts in the log — the
+fleet landed through later jobs). Log preserved at 209 events, chain intact.
+
+## 2026-12-16 16:17 UTC — Decisions changed: Dreamz rewired, Teamz becomes needz harvestors
+
+The 08:17 MST plan (after approval: rewire Dreamz to fleetz, retire and
+feature-harvest Teamz and variants, absorb into mem20muse) was changed by
+Jesse after his eval, 09:12–09:17 MST. Final calls: **Dreamz rewire stands
+and happens now** — her inventions flow to the fleetz to be built. **Teamz
+stays down but is NOT retired** — no retirement, no harvest, no absorption;
+it still has a purpose: **Teamz agents are the new needz harvestors**. Both
+of Dreamz's switches go on — **idle** and **needs**. Pipeline: **Teamz
+harvests needz → Dreamz dreams → fleetz builds**. Jesse ordered Dreamz and
+Teamz brought up at the same time under the new layout; at diary time the
+rewire commit da70470 (inventions+needs via fleetz, both switches, Teamz
+harvestor intake) exists in the mem20muse repo and the bring-up is in
+flight — completion and live proof to be recorded when verified, not claimed
+early.
+
+## 2026-12-16 — Elsewhere today
+
+Playto's photorealistic avatar and wardrobe settled (neon-night live, other
+outfits kept for changing between); tablet faces updated to match her and
+confirmed working on Jesse's Lenovo (wink/blow-kiss, spoken greeting heard
+clearly). Kilnz v8 and the Playto model continued in their own chat. Jesse
+ordered this entire day into the diaries at 09:17 MST.

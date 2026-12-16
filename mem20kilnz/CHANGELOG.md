@@ -1,5 +1,11 @@
 # Kilnz changelog
 
+## Unreleased — v7 slice 8 curves/text/metaballs domain (Dec 15, 2026)
+
+Fourth audit-domain slice. Curves/text/metaballs/volumes/clouds: 16 own-design instruments — curve_curvature_report, curve_continuity_report, curve_self_intersection_report, curve_parameterization_report, curve_tube_audit (radius vs measured radius of curvature), curve_resample, curve_fair, curve_endpoint_join (gap/tangent measured, bad joins refused), text_layout_report, text_fit_report, metaball_topology_report, metaball_blend_report (saddle-field bridging), metaball_threshold_solve (bisect to declared volume), cloud_mass_report, curve_domain_audit/repair_pass. Drawing/selection/CRUD candidates struck as rebranding or already covered, recorded in TODO.md. Curve quantities measured on dense samples of the exact evaluation; resample/join deviation measured, not claimed zero; metaball volume grid-measured at reported resolution.
+16 own-design ops, 1329 -> 1345, AI-only 1059 -> 1075.
+No scene layout change.
+
 ## Unreleased — v7 slice 7 mesh editing domain (Dec 15, 2026)
 
 Third audit-domain slice. Mesh editing: 18 own-design instruments — mesh_attribute_declare/list/report/convert_domain/repair (named measured layers on vertex/face/corner domains, conversion with measured roundtrip loss, staleness/non-finite audit and repair), mesh_topology_census (Euler characteristic, components, boundary/nonmanifold/winding, genus only when honestly computable), mesh_valence_report, mesh_face_quality_report, mesh_edge_length_report, mesh_island_report, mesh_symmetry_report, mesh_dihedral_report, mesh_normal_deviation_report, mesh_quad_pairing_report, mesh_quad_reconstruct (quality-gated, refuses bad quads), mesh_sharp_edge_split (vertices duplicate only across measured sharp edges), mesh_domain_audit/repair_pass. Primitive/modal-verb/mascot candidates struck as rebranding or already covered, recorded in TODO.md. Curvature is angle defect (pi boundary reference, stated); symmetry is nearest-mirror deviation, not a proof.

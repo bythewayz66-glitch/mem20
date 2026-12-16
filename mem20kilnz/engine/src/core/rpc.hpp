@@ -1074,6 +1074,22 @@ inline const std::vector<std::string>& op_names() {
         "mesh_quad_reconstruct",
         "mesh_sharp_edge_split",
         "mesh_domain_repair_pass",
+        "curve_curvature_report",
+        "curve_continuity_report",
+        "curve_self_intersection_report",
+        "curve_parameterization_report",
+        "curve_tube_audit",
+        "text_layout_report",
+        "text_fit_report",
+        "metaball_topology_report",
+        "metaball_blend_report",
+        "cloud_mass_report",
+        "curve_domain_audit",
+        "curve_resample",
+        "curve_fair",
+        "curve_endpoint_join",
+        "metaball_threshold_solve",
+        "curve_domain_repair_pass",
     };
     return kOps;
 }

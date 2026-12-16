@@ -1918,6 +1918,29 @@ node, existing clip without overwrite). No new scene state.
 | `mesh_sharp_edge_split` | `target, angle_deg` | `{"op":"mesh_sharp_edge_split","target":"Cube","angle_deg":30}` — duplicate vertices only across measured sharp edges. Mutating. |
 | `mesh_domain_repair_pass` | `target` | `{"op":"mesh_domain_repair_pass","target":"Cube"}` — attribute repair, isolated-vertex removal, degenerate-face drop; before/after issues. Mutating. |
 
+**Curves/text/metaballs domain (v7 slice 8, agent-native)**
+
+16 own-design ops (1329 → 1345), fourth audit-domain slice: the Blender gap audit's curves/text/metaballs/volumes/clouds domain filled with native instruments, not Blender's tools. Curvature/cusp, knot continuity, self-intersection and parameterization measured on dense samples of the exact NURBS evaluation; tube radius audited against measured radius of curvature; resample/fair/join with measured deviation and gap (bad joins refused); text layout/fit probed from the real font without adding a node; metaball topology/blend measured on the analytic field, threshold solved to a declared volume; cloud extinction integrated; composed domain audit/repair. Drawing gestures, selection/modal verbs and CRUD struck as rebranding/padding (TODO.md). No scene layout change.
+
+| op | arguments | example |
+|---|---|---|
+| `curve_curvature_report` | `curve, samples` | `{"op":"curve_curvature_report"}` — circumcircle curvature/cusps/turn on dense samples. Read-only. |
+| `curve_continuity_report` | `curve` | `{"op":"curve_continuity_report"}` — knot multiplicity continuity bound + measured tangent jumps, seam jump. Read-only. |
+| `curve_self_intersection_report` | `curve, samples, tolerance` | `{"op":"curve_self_intersection_report"}` — nonadjacent segment distance, crossings at declared tolerance. Read-only. |
+| `curve_parameterization_report` | `curve, samples` | `{"op":"curve_parameterization_report"}` — equal-parameter step uniformity, control-polygon overstatement. Read-only. |
+| `curve_tube_audit` | `curve, radius, samples` | `{"op":"curve_tube_audit"}` — tube radius vs measured min radius of curvature, predicted volume/area. Read-only. |
+| `text_layout_report` | `text, font, size, depth` | `{"op":"text_layout_report"}` — real font layout probe: advance/cap/missing/watertight, nothing added. Read-only. |
+| `text_fit_report` | `text, font, size, box_width, box_height` | `{"op":"text_fit_report"}` — fit scale/size and overflow against a declared box. Read-only. |
+| `metaball_topology_report` | `set, resolution` | `{"op":"metaball_topology_report"}` — grid volume/components/centroid of the threshold surface. Read-only. |
+| `metaball_blend_report` | `set` | `{"op":"metaball_blend_report"}` — pairwise saddle field along centre segments; bridges vs separate. Read-only. |
+| `cloud_mass_report` | `cloud, grid` | `{"op":"cloud_mass_report"}` — grid-integrated extinction, peak, extinction-weighted centroid, coverage. Read-only. |
+| `curve_domain_audit` | `` | `{"op":"curve_domain_audit"}` — composed issues: curve cusps/validity, metaball components, empty clouds. Read-only. |
+| `curve_resample` | `curve, points, name_out` | `{"op":"curve_resample"}` — degree-1 curve through arc-length-uniform points, deviation measured. Mutating. |
+| `curve_fair` | `curve, iterations, strength` | `{"op":"curve_fair"}` — Laplacian control-point fairing, curvature/deviation before-after. Mutating. |
+| `curve_endpoint_join` | `curve, other, tolerance, points, name_out` | `{"op":"curve_endpoint_join"}` — gap/tangent-measured join; refused beyond declared tolerance. Mutating. |
+| `metaball_threshold_solve` | `set, target_volume, resolution, apply` | `{"op":"metaball_threshold_solve"}` — bisect threshold to a declared grid-measured volume. Mutating. |
+| `curve_domain_repair_pass` | `` | `{"op":"curve_domain_repair_pass"}` — fair cusped curves, lower empty-surface thresholds; before/after issues. Mutating. |
+
 **Agent protocol depth + domain verification (v5 slice 3)**
 
 31 own-design ops (562 → 593). Family D already had one-shot

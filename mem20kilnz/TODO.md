@@ -10201,7 +10201,7 @@ duplicating verbs.
   (unknown target/source/attribute, duplicate layer,
   same-domain conversion, bad axis, angle 0,
   min_quality 2, wrong-length values). Opset
-  `1:1329:fnv1a:99da1386b8b551dd`.
+  `1:1329:fnv1a:1399ded37f4a313c`.
 - [x] **Gates (Dec 15, 2026):** build 0 warnings (Mesh
   layout changed), op sync green at 1329, vision gates
   green (V1 no-verb 42), doc sync green (1059/1329),
@@ -10213,3 +10213,109 @@ duplicating verbs.
   46), surface_manifest --write 602/147 unchanged
   (needed aiohttp restored to a scratch PYTHONPATH after
   host replacement), --check-docs OK.
+
+## v7 slice 8 — curves/text/metaballs domain (Dec 15, 2026)
+
+Fourth audit-domain slice (Jesse: slices 5-15 fill the Blender
+gap audit's domains with native AI-only tools, one quality op
+at a time, no padding). Domain: curves, text, metaballs,
+volumes, clouds (18 of the audit top-200; 30 real gaps).
+Kilnz already had nurbs_curve/circle/surface, curve_measure,
+curve_mesh, text_create, metaball_create/add/field/polygonize,
+cloud_create/density/report, so this slice deepens shape
+measurement, audit/repair and declared-target solving rather
+than duplicating creation verbs.
+
+- [x] **Candidates inspected and struck:**
+  `curves.convert_to_particle_system` /
+  `convert_from_particle_system` (hair territory; the groom
+  family owns strands, a conversion verb would be
+  rebranding); `curves.set_selection_domain`,
+  `curves.sculptmode_toggle`, `curve.de_select_last`
+  (selection/modal UI state, no geometry);
+  `curves.add_bezier`, `curves.pen`, `curve.pen`,
+  `curve.draw`, `curves.draw` (human drawing gestures;
+  `nurbs_curve`/`nurbs_circle` already declare curves);
+  `curve.delete`, `curves.delete`, `mball.delete_metaelems`,
+  `font.delete`, `font.textbox_add/remove`,
+  `font.case_set/toggle`, `font.open` (CRUD on a selection,
+  cursor or file dialog Kilnz does not have);
+  `curve.cyclic_toggle`, `curves.cyclic_toggle` (toggle
+  verbs; closedness is measured and reported instead);
+  `curve.handle_type_set`, `curves.handle_type_set`
+  (Bezier handle UI; Kilnz curves are NURBS, continuity is
+  measured at knots instead); `curves.attribute_set`
+  (slice 7's measured attribute layer owns that idea);
+  `curve.spline_type_set` (type is declared at creation;
+  continuity measurement survives); `curve.tilt_clear`,
+  `curves.tilt_clear` (no tilt state is stored; clearing
+  invented state would be padding). Survived as measurable
+  territory: `curve.radius_set` ships as tube-radius safety
+  against measured radius of curvature;
+  `curve.make_segment` ships as a gap/tangent-measured
+  endpoint join that refuses a bad join;
+  `lattice.make_regular` ships as parameterization
+  uniformity measurement plus arc-length resampling.
+- [x] **16 new own-design ops; 1329 -> 1345, AI-only
+  1059 -> 1075, V1 stays 42.** Read-only:
+  curve_curvature_report (circumcircle curvature, cusps,
+  turn on dense samples), curve_continuity_report (knot
+  multiplicity bound + measured tangent jumps + seam),
+  curve_self_intersection_report (nonadjacent segment
+  distance, crossings at declared tolerance),
+  curve_parameterization_report (step uniformity,
+  control-polygon overstatement), curve_tube_audit (radius
+  vs min radius of curvature, predicted volume/area),
+  text_layout_report / text_fit_report (real font probe,
+  nothing added; fit scale + overflow vs declared box),
+  metaball_topology_report (grid volume/components/
+  centroid), metaball_blend_report (saddle field along
+  centre segments, bridges vs separate), cloud_mass_report
+  (grid-integrated extinction, peak, weighted centroid,
+  coverage), curve_domain_audit (composed issues).
+  Mutating: curve_resample (degree-1 through arc-length
+  points, deviation measured), curve_fair (Laplacian
+  control-point fairing, before/after), curve_endpoint_join
+  (refused beyond declared gap tolerance),
+  metaball_threshold_solve (bisect threshold to declared
+  grid-measured volume), curve_domain_repair_pass (fair
+  cusped curves, lower empty-surface thresholds;
+  disconnected surfaces named, not merged).
+- [x] **Acceptance (tests/test_v7_curvedomain.py, 9 tests):**
+  rational circle r=2 measures max curvature 0.5, min
+  radius 2.0, 0 cusps, seam jump <1deg, step ratio 1.17
+  (rational weights, measured not assumed uniform);
+  planted kink reports turn >30deg, tube radius 0.5 flags
+  self-intersection risk, fairing reduces max curvature
+  with deviation >0; figure-eight crosses itself, circle
+  crossings 0, resample 128 points deviation <0.01;
+  join refuses gap 2.0 at tolerance 0.1, accepts gap
+  ~0.054 with tangent <30deg; text "Kilnz" 5 glyphs 0
+  missing watertight, half-width box fit_scale 0.5;
+  metaball pair 1 component bridging, apart pair 2
+  components separate, threshold solve halves volume
+  within 15%; constant cloud integrates to density*volume
+  = 4.0; empty-surface audit named and repaired;
+  refusals by name. Opset
+  `1:1345:fnv1a:1399ded37f4a313c`.
+- [x] **Limits (truthful):** curve quantities are dense-
+  sample measurements (sample count reported), not analytic
+  derivatives; resample/join output is degree-1, deviation
+  measured against the source, never claimed zero;
+  self-intersection is segment distance at declared
+  tolerance, so near-tangencies below sample resolution
+  can be missed; metaball volume/components are grid
+  measurements at reported resolution; threshold solve
+  targets that grid volume; text probes inherit
+  text_create's font limits (kern table only, no GPOS).
+  No scene layout change — incremental rebuild on deploy.
+- [x] **Gates (Dec 15, 2026):** build 0 warnings (no layout
+  change), op sync green at 1345, vision gates green (V1
+  no-verb 42), doc sync green (1075/1345), P16 PASS 8/8,
+  usage 401 steps 0 failures, full pytest 1784 passed +
+  8 skipped with 2 stale pins (machine-docs drift from the
+  TODO edit itself, proto ops_generic 1281 -> 1297) — both
+  fixed and re-run green. Surface: no new MCP tool
+  (kilnz_deform description + DEFORM_OPS extended to 62),
+  surface_manifest --write 602/147 unchanged, docs/05 +
+  tools.json regenerated.

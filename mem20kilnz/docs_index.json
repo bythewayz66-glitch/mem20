@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "3e7336c777b21dd4603a5026aff2563d3453b705d12401b33cc54f896112198d",
-   "lines": 529,
+   "sha256": "9831ed458b15d88340eb3608853a972a7d831cefcadbbb9e4ee0d1d28ae1ac4f",
+   "lines": 535,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v7 slice 8 curves/text/metaballs domain (Dec 15, 2026)"
     },
     {
      "level": 2,
@@ -509,7 +513,7 @@
   },
   {
    "path": "README.md",
-   "sha256": "52f6146ac3ae470be4043d091f3e15c3799de24343f9a46ed93a235d979bfd61",
+   "sha256": "e9703c7af3a2d7b6f221404c1afa312dba8d790af23ecace87c77175bb727703",
    "lines": 1351,
    "sections": [
     {
@@ -814,8 +818,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "6d5a7cbeac2abcf71b61d956af4411e6cf631959d4b7e9801c4a00c946561f06",
-   "lines": 787,
+   "sha256": "93ca59e825b39d4421b34480f2343b0ec74dba2f9f5ef6cdb299a774035b42bf",
+   "lines": 789,
    "sections": [
     {
      "level": 1,
@@ -873,8 +877,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "8f2a829ad2ba643971e41c153d161fb2394841d2363d811d920bbade1d025b9d",
-   "lines": 10216,
+   "sha256": "9ff4f5f7f4a63d0e69541b47b40b7cfe877cb525db1967750652e5b7b6288841",
+   "lines": 10322,
    "sections": [
     {
      "level": 1,
@@ -1427,6 +1431,10 @@
     {
      "level": 2,
      "title": "v7 slice 7 \u2014 mesh editing domain (Dec 15, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v7 slice 8 \u2014 curves/text/metaballs domain (Dec 15, 2026)"
     }
    ]
   },
@@ -1612,8 +1620,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "ca5deb1d93edb88d1440d58fcadc5e560763a3e32100a5788d0fef2f65c97628",
-   "lines": 2145,
+   "sha256": "d097dd287e259fe4e9960eaea4ea4ecad191335c2f0bcfaf31d3240d01a2acca",
+   "lines": 2168,
    "sections": [
     {
      "level": 1,

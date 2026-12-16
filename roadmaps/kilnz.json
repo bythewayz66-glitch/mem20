@@ -288,6 +288,11 @@
    "name": "v7 slice 7 \u2014 mesh editing domain (audit-domain)",
    "status": "built_on_branch_kilnz_v7_slice7_mesh",
    "notes": "Third audit-domain slice: Blender gap audit mesh editing domain filled with 18 native instruments, not Blender's tools. Named measured attribute layers (vertex/face/corner, serialized) declared from measured sources, domain conversion with measured roundtrip loss, staleness/non-finite audit+repair; topology census (Euler/components/boundary/nonmanifold/winding, genus only when honestly computable); valence/face-quality/edge-length/island/symmetry/dihedral/normal-deviation measurement; quality-gated quad reconstruction; sharp-edge vertex splitting; composed audit/repair. Primitive/modal-verb/mascot candidates struck as rebranding or already covered (TODO.md). 18 own-design ops, 1311->1329, AI-only 1041->1059 (tests/test_v7_meshdomain.py). Mesh layout changed (Mesh::attributes) - clean rebuild on deploy."
+  },
+  {
+   "name": "v7 slice 8 \u2014 curves/text/metaballs domain (audit-domain)",
+   "status": "built_on_branch_kilnz_v7_slice8_curves",
+   "notes": "Fourth audit-domain slice: Blender gap audit curves/text/metaballs/volumes/clouds domain filled with 16 native instruments, not Blender's tools. Curvature/cusp, knot continuity, self-intersection, parameterization on dense samples; tube-radius safety vs measured curvature; resample/fair/endpoint-join with measured deviation/gap and refusal; text layout/fit probes; metaball topology/blend/threshold-solving; cloud integrated extinction; composed audit/repair. Drawing/selection/CRUD candidates struck as rebranding or already covered (TODO.md). 16 own-design ops, 1329->1345, AI-only 1059->1075 (tests/test_v7_curvedomain.py). No scene layout change."
   }
  ],
  "created": "1789604765.3759632"

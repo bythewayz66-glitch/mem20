@@ -37,6 +37,7 @@
 #include "../scene/rigdomain.hpp"
 #include "../scene/simcache.hpp"
 #include "../scene/meshdomain.hpp"
+#include "../scene/curvedomain.hpp"
 #include "../scene/world.hpp"
 #include "../scene/audio.hpp"
 #include "../scene/destruction.hpp"
@@ -388,6 +389,13 @@ OpResult from_simcache(const SimCacheResult& r) {
 }
 
 OpResult from_meshdomain(const MeshDomainResult& r) {
+    OpResult out;
+    out.ok = r.ok;
+    out.message = r.message;
+    out.data = r.data;
+    return out;
+}
+OpResult from_curvedomain(const CurveDomainResult& r) {
     OpResult out;
     out.ok = r.ok;
     out.message = r.message;
@@ -3632,6 +3640,62 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "mesh_sharp_edge_split" ||
         kind == "mesh_domain_repair_pass") {
         mutates = true;
+    }
+    // v7 slice 8 — curves/text/metaballs domain.
+    if (        kind == "curve_curvature_report" ||
+        kind == "curve_continuity_report" ||
+        kind == "curve_self_intersection_report" ||
+        kind == "curve_parameterization_report" ||
+        kind == "curve_tube_audit" ||
+        kind == "text_layout_report" ||
+        kind == "text_fit_report" ||
+        kind == "metaball_topology_report" ||
+        kind == "metaball_blend_report" ||
+        kind == "cloud_mass_report" ||
+        kind == "curve_domain_audit") {
+        mutates = false;
+    } else if (        kind == "curve_resample" ||
+        kind == "curve_fair" ||
+        kind == "curve_endpoint_join" ||
+        kind == "metaball_threshold_solve" ||
+        kind == "curve_domain_repair_pass") {
+        mutates = true;
+    }
+    // v7 slice 8 — curves/text/metaballs domain.
+    if (        kind == "curve_curvature_report" ||
+        kind == "curve_continuity_report" ||
+        kind == "curve_self_intersection_report" ||
+        kind == "curve_parameterization_report" ||
+        kind == "curve_tube_audit" ||
+        kind == "text_layout_report" ||
+        kind == "text_fit_report" ||
+        kind == "metaball_topology_report" ||
+        kind == "metaball_blend_report" ||
+        kind == "cloud_mass_report" ||
+        kind == "curve_domain_audit" ||
+        kind == "curve_resample" ||
+        kind == "curve_fair" ||
+        kind == "curve_endpoint_join" ||
+        kind == "metaball_threshold_solve" ||
+        kind == "curve_domain_repair_pass") {
+        CurveDomainResult r;
+        if (kind == "curve_curvature_report") r = curve_curvature_report_op(s, op);
+        else if (kind == "curve_continuity_report") r = curve_continuity_report_op(s, op);
+        else if (kind == "curve_self_intersection_report") r = curve_self_intersection_report_op(s, op);
+        else if (kind == "curve_parameterization_report") r = curve_parameterization_report_op(s, op);
+        else if (kind == "curve_tube_audit") r = curve_tube_audit_op(s, op);
+        else if (kind == "text_layout_report") r = text_layout_report_op(s, op);
+        else if (kind == "text_fit_report") r = text_fit_report_op(s, op);
+        else if (kind == "metaball_topology_report") r = metaball_topology_report_op(s, op);
+        else if (kind == "metaball_blend_report") r = metaball_blend_report_op(s, op);
+        else if (kind == "cloud_mass_report") r = cloud_mass_report_op(s, op);
+        else if (kind == "curve_domain_audit") r = curve_domain_audit_op(s, op);
+        else if (kind == "curve_resample") r = curve_resample_op(s, op);
+        else if (kind == "curve_fair") r = curve_fair_op(s, op);
+        else if (kind == "curve_endpoint_join") r = curve_endpoint_join_op(s, op);
+        else if (kind == "metaball_threshold_solve") r = metaball_threshold_solve_op(s, op);
+        else if (kind == "curve_domain_repair_pass") r = curve_domain_repair_pass_op(s, op);
+        return from_curvedomain(r);
     }
     // v6 slice 1 — animation depth.
     if (        kind == "motion_quality_report" ||

@@ -3884,6 +3884,174 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "id": "curves_text_metaballs_domain",
+   "goal": "measure curve shape quality, audit tube radius, resample/fair/join curves, probe text layout and fit, measure metaball topology and solve threshold to a declared volume, integrate cloud extinction, audit and repair the domain",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "nurbs_circle",
+      "name": "Ring",
+      "radius": 2,
+      "center": [
+       0,
+       0,
+       0
+      ],
+      "axis": "z"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "curve_curvature_report",
+      "curve": "Ring"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "curve_continuity_report",
+      "curve": "Ring"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "curve_self_intersection_report",
+      "curve": "Ring",
+      "tolerance": 0.001
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "curve_parameterization_report",
+      "curve": "Ring"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "curve_tube_audit",
+      "curve": "Ring",
+      "radius": 0.1
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "curve_resample",
+      "curve": "Ring",
+      "points": 64,
+      "name_out": "RingFlat"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "text_layout_report",
+      "text": "Kilnz",
+      "size": 1
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "text_fit_report",
+      "text": "Kilnz",
+      "size": 1,
+      "box_width": 2
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "metaball_create",
+      "name": "Blob",
+      "threshold": 0.5,
+      "balls": [
+       {
+        "center": [
+         0,
+         0,
+         0
+        ],
+        "radius": 1
+       }
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "metaball_topology_report",
+      "set": "Blob"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "metaball_blend_report",
+      "set": "Blob"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "metaball_threshold_solve",
+      "set": "Blob",
+      "target_volume": 0.3
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "cloud_create",
+      "name": "Puff",
+      "center": [
+       0,
+       0,
+       0
+      ],
+      "size": [
+       2,
+       2,
+       2
+      ],
+      "density": 0.5,
+      "noise": 0,
+      "falloff": 0
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "cloud_mass_report",
+      "cloud": "Puff"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "curve_domain_audit"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "curve_domain_repair_pass"
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

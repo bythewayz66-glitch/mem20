@@ -318,7 +318,7 @@ class KilnzToolsMixin:
                 "deform_repair_pass, mesh_attribute_declare, "
                 "mesh_topology_census, mesh_quad_reconstruct, "
                 "mesh_sharp_edge_split, mesh_domain_audit, "
-                "and the rest of the 46-op "
+                "and the rest of the 62-op "
                 "family) in the kiln engine. Deep verification and "
                 "deformation measured in numbers: posed-vs-rest "
                 "volume loss, candy-wrapper collapse, correctives "
@@ -329,7 +329,11 @@ class KilnzToolsMixin:
                 "measure valence/face quality/symmetry/dihedral/"
                 "normal deviation, reconstruct quads only above "
                 "a quality gate and split vertices only across "
-                "measured sharp edges. "
+                "measured sharp edges; v7 slice 8 curve-domain "
+                "instruments measure curvature/cusps, knot "
+                "continuity, self-intersection, parameterization, "
+                "tube-radius safety, text layout/fit, metaball "
+                "topology/blend/threshold-solving and cloud mass. "
                 "setup_ops build the scene first; params are the "
                 "op's arguments."
             ),
@@ -1229,6 +1233,22 @@ class KilnzToolsMixin:
         "mesh_quad_reconstruct",
         "mesh_sharp_edge_split",
         "mesh_domain_repair_pass",
+        "curve_curvature_report",
+        "curve_continuity_report",
+        "curve_self_intersection_report",
+        "curve_parameterization_report",
+        "curve_tube_audit",
+        "text_layout_report",
+        "text_fit_report",
+        "metaball_topology_report",
+        "metaball_blend_report",
+        "cloud_mass_report",
+        "curve_domain_audit",
+        "curve_resample",
+        "curve_fair",
+        "curve_endpoint_join",
+        "metaball_threshold_solve",
+        "curve_domain_repair_pass",
     )
 
     async def _kilnz_deform(self, args: Dict[str, Any]) -> str:

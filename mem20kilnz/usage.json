@@ -6405,6 +6405,189 @@
      "expect_ok": true
     }
    ]
+  },
+  {
+   "goal": "objects round 2: census, inheritance, dependency, manifest, realize, bake, snap, repair",
+   "id": "v8-slice6-objects2",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "A",
+      "size": [
+       2,
+       2,
+       2
+      ],
+      "translation": [
+       0.03,
+       1,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "duplicate",
+      "target": "A",
+      "name": "B"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "set_translation",
+      "target": "B",
+      "translation": [
+       5,
+       1,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "C",
+      "size": [
+       1,
+       1,
+       1
+      ],
+      "translation": [
+       10,
+       0.5,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "object_type_census_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "transform_inheritance_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "object_dependency_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "object_proximity_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "object_alignment_audit"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "export_manifest_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "light_probe_coverage_report"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "object_round2_audit"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "pivot_orientation_report",
+      "target": "A"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "instance_realize_solve"
+     },
+     "expect_data_keys": [
+      "realized_count"
+     ],
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "set_scale",
+      "target": "A",
+      "scale": [
+       2,
+       1,
+       1
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "object_scale_bake_solve",
+      "target": "A"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "transform_reset_solve",
+      "target": "B",
+      "dry_run": true
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "object_grid_snap_solve",
+      "target": "A",
+      "grid": 1.0
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "object_copy_transform_solve",
+      "target": "A",
+      "source": "B"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "object_round2_repair_pass",
+      "grid": 1.0,
+      "snap_tolerance": 0.05
+     },
+     "expect_ok": true
+    }
+   ]
   }
  ]
 }

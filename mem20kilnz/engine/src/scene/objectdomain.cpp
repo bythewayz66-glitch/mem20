@@ -1336,4 +1336,782 @@ ObjectDomainResult object_domain_repair_pass_op(Scene& s, const json& op) {
                   " actions");
 }
 
+
+// ---- v8 slice 6: objects & transforms round 2 ----
+// Re-audit strong/possible candidates inspected: collection exporter/
+// importer add/remove, ocean_bake, curves hair/random add, paths update,
+// shaderfx add/copy/remove, subdivision_set, holdout clear, forcefield
+// toggle, lightprobe add. Most are CRUD/toggles/gestures already struck
+// in v7 slice 9; the measurable territory underneath ships here:
+// export manifest (exporter), light-probe coverage (lightprobe),
+// instance realization (duplicates), scale bake / transform reset /
+// grid snap / copy-transform (transform territory), census, inheritance,
+// dependency, pivot orientation, proximity and alignment audits.
+namespace {
+const char* kModel2 =
+    "round-2 object instruments: world matrices composed iteratively "
+    "with cycle detection; bounds are world AABBs of real vertices; "
+    "light falloff is a stated inverse-square/cone model, not a render";
+std::string type_name(NodeType t) {
+    switch (t) {
+        case NodeType::Mesh: return "mesh";
+        case NodeType::Camera: return "camera";
+        case NodeType::Light: return "light";
+        case NodeType::Empty: return "empty";
+        case NodeType::Bone: return "bone";
+    }
+    return "empty";
+}
+D3 world_origin(const Scene& s, int i) {
+    bool c = false;
+    Mat4 w = world_mat(s, i, c);
+    return {w.at(0, 3), w.at(1, 3), w.at(2, 3)};
+}
+std::vector<int> mesh_nodes(const Scene& s) {
+    std::vector<int> out;
+    for (int i = 0; i < (int)s.nodes.size(); ++i) {
+        const Node& n = s.nodes[(size_t)i];
+        if (n.mesh >= 0 && n.mesh < (int)s.meshes.size() &&
+            !s.meshes[(size_t)n.mesh].positions.empty())
+            out.push_back(i);
+    }
+    return out;
+}
+double aabb_gap(const Bounds& a, const Bounds& b) {
+    double d2 = 0;
+    for (int i = 0; i < 3; ++i) {
+        double g = std::max({a.lo[i] - b.hi[i], b.lo[i] - a.hi[i], 0.0});
+        d2 += g * g;
+    }
+    return std::sqrt(d2);
+}
+}  // namespace
+
+ObjectDomainResult object_type_census_report_op(const Scene& s, const json& op) {
+    (void)op;
+    std::map<std::string, int> by_type;
+    json rows = json::array(), issues = json::array();
+    long long verts = 0, faces = 0;
+    for (const Node& n : s.nodes) {
+        by_type[type_name(n.type)]++;
+        bool has_mesh = n.mesh >= 0 && n.mesh < (int)s.meshes.size();
+        long long v = 0, f = 0;
+        if (has_mesh) {
+            v = (long long)s.meshes[(size_t)n.mesh].positions.size();
+            f = (long long)s.meshes[(size_t)n.mesh].faces.size();
+            verts += v; faces += f;
+        }
+        if (n.type == NodeType::Mesh && !has_mesh)
+            issues.push_back({{"node", n.name}, {"issue", "mesh_node_without_mesh"}});
+        if (n.type == NodeType::Mesh && has_mesh && v == 0)
+            issues.push_back({{"node", n.name}, {"issue", "empty_mesh"}});
+        if (n.type != NodeType::Mesh && has_mesh)
+            issues.push_back({{"node", n.name}, {"issue", "non_mesh_node_with_mesh"}});
+        rows.push_back({{"name", n.name}, {"type", type_name(n.type)},
+                        {"has_mesh", has_mesh}, {"vertices", v}, {"faces", f},
+                        {"has_material", n.material >= 0 &&
+                                             n.material < (int)s.materials.size()}});
+    }
+    json counts = json::object();
+    for (auto& kv : by_type) counts[kv.first] = kv.second;
+    return ok({{"node_count", (int)s.nodes.size()}, {"by_type", counts},
+               {"mesh_count", (int)s.meshes.size()},
+               {"material_count", (int)s.materials.size()},
+               {"total_node_vertices", verts}, {"total_node_faces", faces},
+               {"nodes", rows}, {"issues", issues},
+               {"issue_count", (int)issues.size()}, {"model", kModel2}},
+              "object_type_census_report");
+}
+
+ObjectDomainResult transform_inheritance_report_op(const Scene& s, const json& op) {
+    std::string err; int root = -1;
+    auto idxs = scope_nodes(s, op, root, err);
+    if (!err.empty()) return fail("transform_inheritance_report: " + err);
+    json rows = json::array();
+    int inherited_mirror = 0, inherited_shear = 0;
+    for (int i : idxs) {
+        const Node& n = s.nodes[(size_t)i];
+        bool cyc = false;
+        Mat4 w = world_mat(s, i, cyc);
+        double local_det = (double)n.scale.x * n.scale.y * n.scale.z;
+        double world_det = det3(w);
+        double shear = shear_of(w);
+        bool mirror_inherited = (local_det > 0 && world_det < 0);
+        // Shear source: first ancestor whose world shear exceeds tol.
+        std::string shear_source;
+        bool c2 = false;
+        for (int a : chain_up(s, i, c2)) {
+            bool cc = false;
+            if (shear_of(world_mat(s, a, cc)) > 1e-4)
+                shear_source = s.nodes[(size_t)a].name;
+        }
+        if (mirror_inherited) ++inherited_mirror;
+        if (shear > 1e-4 && shear_source != n.name) ++inherited_shear;
+        rows.push_back({{"name", n.name},
+                        {"depth", (int)chain_up(s, i, c2).size() - 1},
+                        {"local_scale", j3(D3(n.scale))},
+                        {"world_axis_lengths",
+                         j3({len(col(w, 0)), len(col(w, 1)), len(col(w, 2))})},
+                        {"local_determinant", local_det},
+                        {"world_determinant", world_det},
+                        {"mirrored_world", world_det < 0},
+                        {"mirror_inherited", mirror_inherited},
+                        {"world_shear", shear},
+                        {"shear_source", shear_source},
+                        {"cycle", cyc}});
+    }
+    return ok({{"nodes", rows}, {"inherited_mirror_nodes", inherited_mirror},
+               {"inherited_shear_nodes", inherited_shear}, {"model", kModel2}},
+              "transform_inheritance_report");
+}
+
+ObjectDomainResult object_dependency_report_op(const Scene& s, const json& op) {
+    std::string t = target_name(op);
+    json rows = json::array(), dangling = json::array();
+    for (int i = 0; i < (int)s.nodes.size(); ++i) {
+        const Node& n = s.nodes[(size_t)i];
+        if (!t.empty() && n.name != t) continue;
+        json deps = json::array();
+        if (n.parent >= 0) {
+            bool valid = n.parent < (int)s.nodes.size();
+            deps.push_back({{"kind", "parent"},
+                            {"name", valid ? s.nodes[(size_t)n.parent].name : ""},
+                            {"valid", valid}});
+            if (!valid) dangling.push_back({{"node", n.name}, {"kind", "parent"}});
+        }
+        if (n.mesh >= 0) {
+            bool valid = n.mesh < (int)s.meshes.size();
+            deps.push_back({{"kind", "mesh"},
+                            {"name", valid ? s.meshes[(size_t)n.mesh].name : ""},
+                            {"valid", valid}});
+            if (!valid) dangling.push_back({{"node", n.name}, {"kind", "mesh"}});
+        }
+        if (n.material >= 0) {
+            bool valid = n.material < (int)s.materials.size();
+            deps.push_back({{"kind", "material"},
+                            {"name", valid ? s.materials[(size_t)n.material].name : ""},
+                            {"valid", valid}});
+            if (!valid) dangling.push_back({{"node", n.name}, {"kind", "material"}});
+        }
+        int clip_tracks = 0, drivers = 0, constraints = 0, children = 0;
+        for (const Clip& c : s.clips)
+            for (const Track& tr : c.tracks) if (tr.node == n.name) ++clip_tracks;
+        for (const Driver& d : s.drivers)
+            if (d.source_node == n.name || d.target_node == n.name) ++drivers;
+        for (const Constraint& c : s.constraints)
+            if (c.source == n.name || c.target == n.name) ++constraints;
+        for (const Node& o : s.nodes) if (o.parent == i) ++children;
+        rows.push_back({{"name", n.name}, {"dependencies", deps},
+                        {"children", children}, {"clip_tracks", clip_tracks},
+                        {"drivers", drivers}, {"constraints", constraints}});
+    }
+    if (!t.empty() && rows.empty())
+        return fail("object_dependency_report: no node '" + t + "'");
+    // References naming nodes that do not exist.
+    json orphan_refs = json::array();
+    auto known = [&](const std::string& nm) { return s.find_node(nm) >= 0; };
+    for (const Clip& c : s.clips)
+        for (const Track& tr : c.tracks)
+            if (!known(tr.node))
+                orphan_refs.push_back({{"kind", "clip_track"}, {"clip", c.name},
+                                       {"node", tr.node}});
+    for (const Driver& d : s.drivers) {
+        if (!known(d.source_node))
+            orphan_refs.push_back({{"kind", "driver_source"}, {"driver", d.name},
+                                   {"node", d.source_node}});
+        if (!known(d.target_node))
+            orphan_refs.push_back({{"kind", "driver_target"}, {"driver", d.name},
+                                   {"node", d.target_node}});
+    }
+    for (const Constraint& c : s.constraints) {
+        if (!known(c.source))
+            orphan_refs.push_back({{"kind", "constraint_source"},
+                                   {"constraint", c.name}, {"node", c.source}});
+        if (!known(c.target))
+            orphan_refs.push_back({{"kind", "constraint_target"},
+                                   {"constraint", c.name}, {"node", c.target}});
+    }
+    return ok({{"nodes", rows}, {"dangling", dangling},
+               {"dangling_count", (int)dangling.size()},
+               {"orphan_references", orphan_refs},
+               {"orphan_count", (int)orphan_refs.size()}, {"model", kModel2}},
+              "object_dependency_report");
+}
+
+ObjectDomainResult pivot_orientation_report_op(const Scene& s, const json& op) {
+    std::string t = target_name(op);
+    int i = node_index(s, t);
+    if (i < 0) return fail("pivot_orientation_report: no node '" + t + "'");
+    const Node& n = s.nodes[(size_t)i];
+    if (n.mesh < 0 || n.mesh >= (int)s.meshes.size() ||
+        s.meshes[(size_t)n.mesh].positions.size() < 4)
+        return fail("pivot_orientation_report: '" + t + "' needs a mesh with >=4 vertices");
+    bool cyc = false;
+    Mat4 w = world_mat(s, i, cyc);
+    std::vector<D3> pts;
+    D3 mean;
+    for (Vec3 p : s.meshes[(size_t)n.mesh].positions) {
+        D3 q = D3(transform_point(w, p));
+        pts.push_back(q); mean = mean + q;
+    }
+    mean = mean * (1.0 / (double)pts.size());
+    double cov[3][3] = {};
+    for (D3 q : pts) {
+        D3 d = q - mean;
+        for (int a = 0; a < 3; ++a)
+            for (int b = 0; b < 3; ++b) cov[a][b] += d[a] * d[b];
+    }
+    // Power iteration for principal axis (deterministic seed).
+    D3 v{1, 0.3, 0.1};
+    for (int it = 0; it < 200; ++it) {
+        D3 nv{cov[0][0] * v.x + cov[0][1] * v.y + cov[0][2] * v.z,
+              cov[1][0] * v.x + cov[1][1] * v.y + cov[1][2] * v.z,
+              cov[2][0] * v.x + cov[2][1] * v.y + cov[2][2] * v.z};
+        double l = len(nv);
+        if (l < 1e-18) break;
+        v = nv * (1.0 / l);
+    }
+    double var_total = cov[0][0] + cov[1][1] + cov[2][2];
+    double var_principal = dot(v, {cov[0][0] * v.x + cov[0][1] * v.y + cov[0][2] * v.z,
+                                   cov[1][0] * v.x + cov[1][1] * v.y + cov[1][2] * v.z,
+                                   cov[2][0] * v.x + cov[2][1] * v.y + cov[2][2] * v.z});
+    json angles = json::array();
+    double best = 180;
+    std::string best_axis;
+    const char* names[3] = {"x", "y", "z"};
+    for (int a = 0; a < 3; ++a) {
+        D3 axis = col(w, a);
+        double la = len(axis);
+        double ang = 90;
+        if (la > 1e-12) {
+            double cs = std::min(1.0, std::abs(dot(v, axis)) / la);
+            ang = std::acos(cs) * 180.0 / kPi;
+        }
+        angles.push_back({{"axis", names[a]}, {"angle_deg", ang}});
+        if (ang < best) { best = ang; best_axis = names[a]; }
+    }
+    D3 origin = world_origin(s, i);
+    return ok({{"target", t}, {"centroid_world", j3(mean)},
+               {"origin_world", j3(origin)},
+               {"origin_offset", len(mean - origin)},
+               {"principal_axis_world", j3(v)},
+               {"principal_variance_fraction",
+                var_total > 0 ? var_principal / var_total : 0.0},
+               {"axis_angles", angles}, {"closest_axis", best_axis},
+               {"closest_axis_angle_deg", best},
+               {"aligned", best <= num(op, "tolerance_deg", 5.0)},
+               {"model", kModel2}},
+              "pivot_orientation_report: " + t);
+}
+
+ObjectDomainResult object_proximity_report_op(const Scene& s, const json& op) {
+    double near_gap = num(op, "near_gap", 0.5);
+    double isolated_gap = num(op, "isolated_gap", 10.0);
+    if (near_gap < 0 || isolated_gap <= 0)
+        return fail("object_proximity_report: gaps must be near>=0, isolated>0");
+    auto idxs = mesh_nodes(s);
+    std::vector<Bounds> bs;
+    for (int i : idxs) bs.push_back(geometry_bounds(s, {i}));
+    json rows = json::array(), near_pairs = json::array();
+    int isolated = 0;
+    for (size_t a = 0; a < idxs.size(); ++a) {
+        double best = 1e300; std::string best_name;
+        for (size_t b = 0; b < idxs.size(); ++b) {
+            if (a == b) continue;
+            double g = aabb_gap(bs[a], bs[b]);
+            if (g < best) { best = g; best_name = s.nodes[(size_t)idxs[b]].name; }
+            if (a < b && g <= near_gap)
+                near_pairs.push_back({{"a", s.nodes[(size_t)idxs[a]].name},
+                                      {"b", s.nodes[(size_t)idxs[b]].name},
+                                      {"aabb_gap", g}});
+        }
+        bool iso = idxs.size() > 1 && best > isolated_gap;
+        if (iso) ++isolated;
+        rows.push_back({{"name", s.nodes[(size_t)idxs[a]].name},
+                        {"nearest", best_name},
+                        {"nearest_aabb_gap", idxs.size() > 1 ? best : 0.0},
+                        {"isolated", iso}});
+    }
+    return ok({{"mesh_nodes", (int)idxs.size()}, {"nodes", rows},
+               {"near_pairs", near_pairs},
+               {"near_pair_count", (int)near_pairs.size()},
+               {"isolated_count", isolated}, {"model", kModel2}},
+              "object_proximity_report");
+}
+
+ObjectDomainResult object_alignment_audit_op(const Scene& s, const json& op) {
+    std::string err; int root = -1;
+    auto idxs = scope_nodes(s, op, root, err);
+    if (!err.empty()) return fail("object_alignment_audit: " + err);
+    std::vector<D3> pts;
+    json names = json::array();
+    for (int i : idxs) {
+        pts.push_back(world_origin(s, i));
+        names.push_back(s.nodes[(size_t)i].name);
+    }
+    if (pts.size() < 3)
+        return fail("object_alignment_audit: needs >=3 nodes in scope");
+    D3 mean;
+    for (D3 p : pts) mean = mean + p;
+    mean = mean * (1.0 / (double)pts.size());
+    double cov[3][3] = {};
+    for (D3 p : pts) {
+        D3 d = p - mean;
+        for (int a = 0; a < 3; ++a)
+            for (int b = 0; b < 3; ++b) cov[a][b] += d[a] * d[b];
+    }
+    // Jacobi eigenvalue iteration for symmetric 3x3 (deterministic).
+    double a[3][3]; double vec[3][3] = {{1,0,0},{0,1,0},{0,0,1}};
+    for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) a[i][j] = cov[i][j];
+    for (int sweep = 0; sweep < 50; ++sweep) {
+        int p = 0, q = 1;
+        double mx = std::abs(a[0][1]);
+        if (std::abs(a[0][2]) > mx) { mx = std::abs(a[0][2]); p = 0; q = 2; }
+        if (std::abs(a[1][2]) > mx) { mx = std::abs(a[1][2]); p = 1; q = 2; }
+        if (mx < 1e-18) break;
+        double theta = 0.5 * std::atan2(2 * a[p][q], a[q][q] - a[p][p]);
+        double c = std::cos(theta), sn = std::sin(theta);
+        for (int k = 0; k < 3; ++k) {
+            double akp = a[k][p], akq = a[k][q];
+            a[k][p] = c * akp - sn * akq;
+            a[k][q] = sn * akp + c * akq;
+        }
+        for (int k = 0; k < 3; ++k) {
+            double apk = a[p][k], aqk = a[q][k];
+            a[p][k] = c * apk - sn * aqk;
+            a[q][k] = sn * apk + c * aqk;
+            double vkp = vec[k][p], vkq = vec[k][q];
+            vec[k][p] = c * vkp - sn * vkq;
+            vec[k][q] = sn * vkp + c * vkq;
+        }
+    }
+    std::array<double, 3> eval{a[0][0], a[1][1], a[2][2]};
+    std::array<int, 3> order{0, 1, 2};
+    std::sort(order.begin(), order.end(),
+              [&](int x, int y) { return eval[(size_t)x] > eval[(size_t)y]; });
+    double total = eval[0] + eval[1] + eval[2];
+    D3 principal{vec[0][order[0]], vec[1][order[0]], vec[2][order[0]]};
+    double pl = len(principal);
+    if (pl > 0) principal = principal * (1.0 / pl);
+    // Spacing along principal axis.
+    std::vector<double> proj;
+    for (D3 p : pts) proj.push_back(dot(p - mean, principal));
+    std::sort(proj.begin(), proj.end());
+    std::vector<double> gaps;
+    for (size_t i = 1; i < proj.size(); ++i) gaps.push_back(proj[i] - proj[i - 1]);
+    double gap_mean = 0, gap_std = 0;
+    if (!gaps.empty()) {
+        for (double g : gaps) gap_mean += g;
+        gap_mean /= (double)gaps.size();
+        for (double g : gaps) gap_std += (g - gap_mean) * (g - gap_mean);
+        gap_std = std::sqrt(gap_std / (double)gaps.size());
+    }
+    double tol = num(op, "tolerance", 0.01);
+    double frac1 = total > 0 ? eval[(size_t)order[0]] / total : 0;
+    double frac2 = total > 0 ? eval[(size_t)order[1]] / total : 0;
+    return ok({{"node_count", (int)pts.size()}, {"nodes", names},
+               {"centroid_world", j3(mean)},
+               {"principal_axis_world", j3(principal)},
+               {"variance_fractions",
+                json::array({frac1, frac2, total > 0 ? eval[(size_t)order[2]] / total : 0.0})},
+               {"collinear", frac1 >= 1.0 - tol},
+               {"coplanar", frac1 + frac2 >= 1.0 - tol},
+               {"spacing_mean", gap_mean}, {"spacing_std", gap_std},
+               {"spacing_cv", gap_mean > 0 ? gap_std / gap_mean : 0.0},
+               {"evenly_spaced", gap_mean > 0 && gap_std / gap_mean <= tol},
+               {"model", kModel2}},
+              "object_alignment_audit");
+}
+
+ObjectDomainResult export_manifest_report_op(const Scene& s, const json& op) {
+    std::string err; int root = -1;
+    auto idxs = scope_nodes(s, op, root, err);
+    if (!err.empty()) return fail("export_manifest_report: " + err);
+    std::set<int> meshes, materials, textures;
+    json issues = json::array();
+    long long verts = 0, faces = 0;
+    int mesh_node_count = 0, cameras = 0, lights = 0, bones = 0;
+    for (int i : idxs) {
+        const Node& n = s.nodes[(size_t)i];
+        if (n.type == NodeType::Camera) ++cameras;
+        if (n.type == NodeType::Light) ++lights;
+        if (n.type == NodeType::Bone) ++bones;
+        if (n.mesh >= 0) {
+            if (n.mesh < (int)s.meshes.size()) {
+                meshes.insert(n.mesh); ++mesh_node_count;
+                verts += (long long)s.meshes[(size_t)n.mesh].positions.size();
+                faces += (long long)s.meshes[(size_t)n.mesh].faces.size();
+            } else
+                issues.push_back({{"node", n.name}, {"issue", "invalid_mesh_ref"}});
+        }
+        if (n.material >= 0) {
+            if (n.material < (int)s.materials.size()) {
+                materials.insert(n.material);
+                const Material& m = s.materials[(size_t)n.material];
+                for (int t : {m.tex_base_color, m.tex_metallic_roughness,
+                              m.tex_normal, m.tex_occlusion, m.tex_emissive})
+                    if (t >= 0) {
+                        if (t < (int)s.textures.size()) textures.insert(t);
+                        else issues.push_back({{"node", n.name},
+                                               {"issue", "invalid_texture_ref"}});
+                    }
+            } else
+                issues.push_back({{"node", n.name}, {"issue", "invalid_material_ref"}});
+        }
+        if (n.type == NodeType::Mesh && n.material < 0)
+            issues.push_back({{"node", n.name}, {"issue", "mesh_without_material"}});
+    }
+    long long tex_bytes = 0;
+    for (int t : textures) tex_bytes += (long long)s.textures[(size_t)t].bytes.size();
+    Bounds b = geometry_bounds(s, idxs);
+    // Stated estimate: 32 B/vertex + 12 B/face + texture bytes.
+    long long estimate = verts * 32 + faces * 12 + tex_bytes;
+    return ok({{"scope_nodes", (int)idxs.size()}, {"mesh_nodes", mesh_node_count},
+               {"unique_meshes", (int)meshes.size()},
+               {"unique_materials", (int)materials.size()},
+               {"unique_textures", (int)textures.size()},
+               {"cameras", cameras}, {"lights", lights}, {"bones", bones},
+               {"vertices", verts}, {"faces", faces},
+               {"texture_bytes", tex_bytes},
+               {"estimated_payload_bytes", estimate},
+               {"bounds", bounds_json(b)}, {"issues", issues},
+               {"ready", issues.empty()}, {"model", kModel2}},
+              "export_manifest_report");
+}
+
+ObjectDomainResult light_probe_coverage_report_op(const Scene& s, const json& op) {
+    // Declared probe points: op.points [[x,y,z],...] or grid over bounds.
+    std::vector<D3> probes;
+    if (op.contains("points") && op["points"].is_array()) {
+        for (auto& p : op["points"])
+            if (p.is_array() && p.size() == 3)
+                probes.push_back({p[0].get<double>(), p[1].get<double>(),
+                                  p[2].get<double>()});
+    }
+    if (probes.empty()) {
+        Bounds b = geometry_bounds(s, mesh_nodes(s));
+        if (!b.any) return fail("light_probe_coverage_report: no points and no geometry");
+        int n = (int)num(op, "grid", 3);
+        if (n < 2 || n > 16) return fail("light_probe_coverage_report: grid 2..16");
+        for (int i = 0; i < n; ++i)
+            for (int j = 0; j < n; ++j)
+                for (int k = 0; k < n; ++k)
+                    probes.push_back({b.lo.x + b.size().x * i / (n - 1),
+                                      b.lo.y + b.size().y * j / (n - 1),
+                                      b.lo.z + b.size().z * k / (n - 1)});
+    }
+    double threshold = num(op, "threshold", 0.01);
+    json rows = json::array();
+    int covered = 0, light_count = 0;
+    double sum = 0, mn = 1e300, mx = 0;
+    for (D3 p : probes) {
+        double total = 0;
+        std::string dominant; double dom = -1;
+        for (int i = 0; i < (int)s.nodes.size(); ++i) {
+            const Node& n = s.nodes[(size_t)i];
+            if (n.type != NodeType::Light) continue;
+            double contrib = 0;
+            D3 lp = world_origin(s, i);
+            if (n.light == LightType::Sun) {
+                contrib = n.light_intensity;
+            } else {
+                double d = len(p - lp);
+                if (n.light_range > 0 && d > n.light_range) continue;
+                contrib = n.light_intensity / std::max(1e-6, d * d);
+                if (n.light == LightType::Spot) {
+                    bool cyc = false;
+                    Mat4 w = world_mat(s, i, cyc);
+                    D3 axis = col(w, 2) * -1.0;
+                    double la = len(axis);
+                    double cs = (la > 0 && d > 0)
+                                    ? dot(axis, p - lp) / (la * d) : 1.0;
+                    double half = n.light_angle_deg * 0.5 * kPi / 180.0;
+                    if (cs < std::cos(half)) contrib = 0;
+                }
+            }
+            total += contrib;
+            if (contrib > dom) { dom = contrib; dominant = n.name; }
+        }
+        bool cov = total >= threshold;
+        if (cov) ++covered;
+        sum += total; mn = std::min(mn, total); mx = std::max(mx, total);
+        rows.push_back({{"point", j3(p)}, {"irradiance_estimate", total},
+                        {"dominant_light", dominant}, {"covered", cov}});
+    }
+    for (const Node& n : s.nodes) if (n.type == NodeType::Light) ++light_count;
+    return ok({{"lights", light_count}, {"probes", rows},
+               {"probe_count", (int)probes.size()},
+               {"covered_count", covered},
+               {"coverage_fraction",
+                probes.empty() ? 0.0 : (double)covered / (double)probes.size()},
+               {"mean_irradiance", probes.empty() ? 0.0 : sum / (double)probes.size()},
+               {"min_irradiance", probes.empty() ? 0.0 : mn},
+               {"max_irradiance", mx}, {"model", kModel2}},
+              "light_probe_coverage_report");
+}
+
+ObjectDomainResult instance_realize_solve_op(Scene& s, const json& op) {
+    (void)op;
+    std::map<int, std::vector<int>> users;
+    for (int i = 0; i < (int)s.nodes.size(); ++i) {
+        int m = s.nodes[(size_t)i].mesh;
+        if (m >= 0 && m < (int)s.meshes.size()) users[m].push_back(i);
+    }
+    Bounds before = geometry_bounds(s, mesh_nodes(s));
+    json realized = json::array();
+    long long copied = 0;
+    for (auto& kv : users) {
+        if (kv.second.size() < 2) continue;
+        // First user keeps the original; the rest get copies.
+        for (size_t k = 1; k < kv.second.size(); ++k) {
+            int i = kv.second[k];
+            Mesh copy = s.meshes[(size_t)kv.first];
+            copy.name = copy.name + " (" + s.nodes[(size_t)i].name + ")";
+            copied += (long long)copy.positions.size();
+            s.meshes.push_back(std::move(copy));
+            s.nodes[(size_t)i].mesh = (int)s.meshes.size() - 1;
+            realized.push_back(s.nodes[(size_t)i].name);
+        }
+    }
+    Bounds after = geometry_bounds(s, mesh_nodes(s));
+    double deviation = 0;
+    if (before.any && after.any)
+        deviation = std::max(len(before.lo - after.lo), len(before.hi - after.hi));
+    return ok({{"realized_nodes", realized},
+               {"realized_count", (int)realized.size()},
+               {"vertices_copied", copied},
+               {"bounds_deviation", deviation}, {"model", kModel2}},
+              "instance_realize_solve: " + std::to_string(realized.size()));
+}
+
+ObjectDomainResult object_scale_bake_solve_op(Scene& s, const json& op) {
+    std::string t = target_name(op);
+    int i = node_index(s, t);
+    if (i < 0) return fail("object_scale_bake_solve: no node '" + t + "'");
+    Node& n = s.nodes[(size_t)i];
+    if (n.mesh < 0 || n.mesh >= (int)s.meshes.size())
+        return fail("object_scale_bake_solve: '" + t + "' has no mesh");
+    int users = 0;
+    for (const Node& o : s.nodes) if (o.mesh == n.mesh) ++users;
+    if (users > 1)
+        return fail("object_scale_bake_solve: mesh shared by " +
+                    std::to_string(users) + " nodes; realize/unshare first");
+    if (std::abs(n.scale.x) < 1e-9f || std::abs(n.scale.y) < 1e-9f ||
+        std::abs(n.scale.z) < 1e-9f)
+        return fail("object_scale_bake_solve: zero scale cannot be baked");
+    Bounds before = geometry_bounds(s, {i});
+    D3 sc(n.scale);
+    Mesh& m = s.meshes[(size_t)n.mesh];
+    for (Vec3& p : m.positions)
+        p = {(float)(p.x * sc.x), (float)(p.y * sc.y), (float)(p.z * sc.z)};
+    for (ShapeKey& sk : m.shapes)
+        for (Vec3& p : sk.delta)
+            p = {(float)(p.x * sc.x), (float)(p.y * sc.y), (float)(p.z * sc.z)};
+    bool winding = (sc.x * sc.y * sc.z) < 0;
+    if (winding)
+        for (Face& f : m.faces) std::reverse(f.v.begin(), f.v.end());
+    for (CornerAttr& ca : m.corner_attr) {
+        D3 nn{ca.n.x / sc.x, ca.n.y / sc.y, ca.n.z / sc.z};
+        double l = len(nn);
+        if (l > 1e-12) ca.n = (nn * (1.0 / l)).to_vec3();
+    }
+    m.lods.clear(); m.lod = 0;
+    mesh_sync_render(m);
+    n.scale = {1, 1, 1};
+    Bounds after = geometry_bounds(s, {i});
+    double deviation = 0;
+    if (before.any && after.any)
+        deviation = std::max(len(before.lo - after.lo), len(before.hi - after.hi));
+    return ok({{"target", t}, {"baked_scale", j3(sc)},
+               {"winding_reversed", winding},
+               {"bounds_deviation", deviation}, {"model", kModel2}},
+              "object_scale_bake_solve: " + t);
+}
+
+ObjectDomainResult transform_reset_solve_op(Scene& s, const json& op) {
+    std::string t = target_name(op);
+    int i = node_index(s, t);
+    if (i < 0) return fail("transform_reset_solve: no node '" + t + "'");
+    bool loc = boolean(op, "location", true);
+    bool rot = boolean(op, "rotation", true);
+    bool scl = boolean(op, "scale", true);
+    bool dry = boolean(op, "dry_run", false);
+    if (!loc && !rot && !scl)
+        return fail("transform_reset_solve: nothing selected to reset");
+    Node& n = s.nodes[(size_t)i];
+    D3 before_origin = world_origin(s, i);
+    Bounds before = geometry_bounds(s, subtree(s, i));
+    Node saved = n;
+    if (loc) n.translation = {0, 0, 0};
+    if (rot) n.rotation_deg = {0, 0, 0};
+    if (scl) n.scale = {1, 1, 1};
+    D3 after_origin = world_origin(s, i);
+    Bounds after = geometry_bounds(s, subtree(s, i));
+    double bounds_shift = 0;
+    if (before.any && after.any)
+        bounds_shift = len(after.center() - before.center());
+    json data = {{"target", t}, {"dry_run", dry},
+                 {"reset", {{"location", loc}, {"rotation", rot}, {"scale", scl}}},
+                 {"origin_before", j3(before_origin)},
+                 {"origin_after", j3(after_origin)},
+                 {"origin_displacement", len(after_origin - before_origin)},
+                 {"bounds_center_shift", bounds_shift}, {"model", kModel2}};
+    if (dry) n = saved;
+    return ok(data, std::string("transform_reset_solve: ") + t +
+                        (dry ? " (dry run)" : ""));
+}
+
+ObjectDomainResult object_grid_snap_solve_op(Scene& s, const json& op) {
+    double grid = num(op, "grid", 1.0);
+    if (grid <= 0) return fail("object_grid_snap_solve: grid must be > 0");
+    std::string err; int root = -1;
+    auto idxs = scope_nodes(s, op, root, err);
+    if (!err.empty()) return fail("object_grid_snap_solve: " + err);
+    if (root < 0 && !boolean(op, "all", false))
+        return fail("object_grid_snap_solve: name a target or pass all=true");
+    json rows = json::array();
+    double max_move = 0;
+    int moved = 0;
+    for (int i : idxs) {
+        if (root >= 0 && i != root && !boolean(op, "subtree", false)) continue;
+        D3 origin = world_origin(s, i);
+        D3 snapped{std::round(origin.x / grid) * grid,
+                   std::round(origin.y / grid) * grid,
+                   std::round(origin.z / grid) * grid};
+        D3 delta = snapped - origin;
+        double dist = len(delta);
+        if (dist > 1e-9) {
+            std::string merr;
+            if (!move_world(s, i, delta, merr))
+                return fail("object_grid_snap_solve: " +
+                            s.nodes[(size_t)i].name + ": " + merr);
+            ++moved;
+            max_move = std::max(max_move, dist);
+        }
+        rows.push_back({{"name", s.nodes[(size_t)i].name},
+                        {"origin_before", j3(origin)},
+                        {"origin_after", j3(world_origin(s, i))},
+                        {"moved", dist}});
+    }
+    return ok({{"grid", grid}, {"nodes", rows}, {"moved_count", moved},
+               {"max_move", max_move}, {"model", kModel2}},
+              "object_grid_snap_solve");
+}
+
+ObjectDomainResult object_copy_transform_solve_op(Scene& s, const json& op) {
+    std::string src_name = str(op, "source");
+    if (src_name.empty()) src_name = str(op, "other");
+    std::string t = target_name(op);
+    int src = node_index(s, src_name);
+    int dst = node_index(s, t);
+    if (src < 0) return fail("object_copy_transform_solve: no source '" + src_name + "'");
+    if (dst < 0) return fail("object_copy_transform_solve: no target '" + t + "'");
+    if (src == dst) return fail("object_copy_transform_solve: source == target");
+    bool loc = boolean(op, "location", true);
+    bool rot = boolean(op, "rotation", true);
+    bool scl = boolean(op, "scale", true);
+    const Node& sn = s.nodes[(size_t)src];
+    Node& dn = s.nodes[(size_t)dst];
+    json before = {{"translation", j3(D3(dn.translation))},
+                   {"rotation_deg", j3(D3(dn.rotation_deg))},
+                   {"scale", j3(D3(dn.scale))}};
+    if (loc) dn.translation = sn.translation;
+    if (rot) dn.rotation_deg = sn.rotation_deg;
+    if (scl) dn.scale = sn.scale;
+    return ok({{"target", t}, {"source", src_name},
+               {"copied", {{"location", loc}, {"rotation", rot}, {"scale", scl}}},
+               {"before", before},
+               {"after", {{"translation", j3(D3(dn.translation))},
+                          {"rotation_deg", j3(D3(dn.rotation_deg))},
+                          {"scale", j3(D3(dn.scale))}}},
+               {"world_origin_after", j3(world_origin(s, dst))},
+               {"model", kModel2}},
+              "object_copy_transform_solve: " + src_name + " -> " + t);
+}
+
+ObjectDomainResult object_round2_audit_op(const Scene& s, const json& op) {
+    json issues = json::array();
+    auto census = object_type_census_report_op(s, op);
+    for (auto& x : census.data["issues"]) issues.push_back(x);
+    auto dep = object_dependency_report_op(s, json::object());
+    for (auto& x : dep.data["dangling"])
+        issues.push_back({{"node", x["node"]}, {"issue", "dangling_" + x["kind"].get<std::string>()}});
+    for (auto& x : dep.data["orphan_references"])
+        issues.push_back({{"node", x["node"]}, {"issue", "orphan_" + x["kind"].get<std::string>()}});
+    auto manifest = export_manifest_report_op(s, json::object());
+    for (auto& x : manifest.data["issues"]) issues.push_back(x);
+    auto prox = object_proximity_report_op(s, op);
+    auto inherit = transform_inheritance_report_op(s, json::object());
+    return ok({{"issues", issues}, {"issue_count", (int)issues.size()},
+               {"clean", issues.empty()},
+               {"inherited_mirror_nodes", inherit.data["inherited_mirror_nodes"]},
+               {"inherited_shear_nodes", inherit.data["inherited_shear_nodes"]},
+               {"near_pair_count", prox.data["near_pair_count"]},
+               {"isolated_count", prox.data["isolated_count"]},
+               {"export_ready", manifest.data["ready"]},
+               {"model", kModel2}},
+              "object_round2_audit: " + std::to_string(issues.size()) + " issues");
+}
+
+ObjectDomainResult object_round2_repair_pass_op(Scene& s, const json& op) {
+    double grid = num(op, "grid", 1.0);
+    double snap_tol = num(op, "snap_tolerance", 0.05);
+    if (grid <= 0 || snap_tol < 0)
+        return fail("object_round2_repair_pass: grid>0, snap_tolerance>=0");
+    auto before = object_round2_audit_op(s, op);
+    json actions = json::array(), unrepaired = json::array();
+    // 1. Realize shared meshes so later per-object repairs are safe.
+    if (boolean(op, "realize_instances", true)) {
+        auto r = instance_realize_solve_op(s, json::object());
+        if (r.data.value("realized_count", 0) > 0)
+            actions.push_back({{"action", "realize_instances"},
+                               {"count", r.data["realized_count"]},
+                               {"bounds_deviation", r.data["bounds_deviation"]}});
+    }
+    // 2. Snap near-grid origins (only within declared tolerance).
+    for (int i = 0; i < (int)s.nodes.size(); ++i) {
+        if (s.nodes[(size_t)i].parent >= 0) continue;  // roots only, stated
+        D3 origin = world_origin(s, i);
+        D3 snapped{std::round(origin.x / grid) * grid,
+                   std::round(origin.y / grid) * grid,
+                   std::round(origin.z / grid) * grid};
+        double dist = len(snapped - origin);
+        if (dist > 1e-9 && dist <= snap_tol) {
+            std::string merr;
+            if (move_world(s, i, snapped - origin, merr))
+                actions.push_back({{"node", s.nodes[(size_t)i].name},
+                                   {"action", "grid_snap"}, {"moved", dist}});
+            else
+                unrepaired.push_back({{"node", s.nodes[(size_t)i].name},
+                                      {"issue", "grid_snap"}, {"reason", merr}});
+        }
+    }
+    // 3. Bake non-unit scale on single-user mesh roots when asked.
+    if (boolean(op, "bake_scale", false)) {
+        for (int i = 0; i < (int)s.nodes.size(); ++i) {
+            const Node& n = s.nodes[(size_t)i];
+            if (n.mesh < 0) continue;
+            if (std::abs(n.scale.x - 1) < 1e-6f &&
+                std::abs(n.scale.y - 1) < 1e-6f &&
+                std::abs(n.scale.z - 1) < 1e-6f) continue;
+            auto r = object_scale_bake_solve_op(s, json{{"target", n.name}});
+            if (r.ok)
+                actions.push_back({{"node", n.name}, {"action", "bake_scale"},
+                                   {"bounds_deviation", r.data["bounds_deviation"]}});
+            else
+                unrepaired.push_back({{"node", n.name}, {"issue", "bake_scale"},
+                                      {"reason", r.message}});
+        }
+    }
+    auto after = object_round2_audit_op(s, op);
+    return ok({{"actions", actions}, {"action_count", (int)actions.size()},
+               {"unrepaired", unrepaired},
+               {"issues_before", before.data["issue_count"]},
+               {"issues_after", after.data["issue_count"]},
+               {"model", kModel2}},
+              "object_round2_repair_pass: " + std::to_string(actions.size()) +
+                  " actions");
+}
+
+
 }  // namespace kiln

@@ -11582,3 +11582,81 @@ Family I rigi ops); deepen/verify, never duplicate.
   docs/05 + tools.json regenerated (needed .venv symlink to
   mem20-venv for the live tools/list probe, removed after).
   Machine docs regenerated last (basis 1212/1482).
+
+## v8 slice 6 — objects & transforms round 2 (Dec 16, 2026)
+
+- [x] **Candidates inspected** (re-audit objects & transforms, 15
+  strong+possible left, against the v7 slice 9 surface):
+  `collection.exporter_add/remove`, `collection.importer_add/remove`
+  — CRUD on collections Kilnz does not carry; struck, exporter
+  territory built measured as `export_manifest_report`.
+  `object.ocean_bake` — water domain owns ocean state (v7 slice 3
+  sim + slice 6 caches); struck. `object.curves_empty_hair_add`,
+  `object.curves_random_add` — add-a-thing verbs, groom/curve
+  domains own strands; struck. `object.paths_update_visible` — no
+  stored path state; struck. `object.shaderfx_add/copy/remove` —
+  Grease Pencil effect stack, not this scene model; struck.
+  `object.subdivision_set` — modifier stack owns levels; struck.
+  `outliner.collection_holdout_clear` — view-layer state Kilnz does
+  not carry; struck. `object.forcefield_toggle` — a toggle; struck.
+  `object.lightprobe_add` — add-a-thing verb; territory built
+  measured as `light_probe_coverage_report` (declared probes).
+- [x] **15 own-design ops** in `engine/src/scene/objectdomain.{hpp,cpp}`
+  (extended, no new file), dispatch + DSL verbs + MCP
+  (`kilnz_deform` description, DEFORM_OPS 113 → 128, no new MCP
+  tool) + RPC.md rows + machine docs regenerated (basis
+  1227/1497) + usage workflow `v8-slice6-objects2` (+20 steps).
+  1482 → **1497 ops**, AI-only 1212 → **1227**, V1 no-verb stays
+  **42**. Opset `1:1497:fnv1a:e8641a4c291a037a`
+  (engine-measured). Read-only (9): `object_type_census_report`,
+  `transform_inheritance_report` (inherited mirror/shear + source),
+  `object_dependency_report` (dangling/orphan refs),
+  `pivot_orientation_report` (PCA principal axis vs pivot axes),
+  `object_proximity_report`, `object_alignment_audit` (eigen
+  collinear/coplanar, spacing CV), `export_manifest_report`,
+  `light_probe_coverage_report`, `object_round2_audit`.
+  Mutating (6): `instance_realize_solve`,
+  `object_scale_bake_solve`, `transform_reset_solve`,
+  `object_grid_snap_solve`, `object_copy_transform_solve`,
+  `object_round2_repair_pass`.
+- [x] **Acceptance** (`tests/test_v8_objects2.py`, 7 tests): census
+  2 mesh nodes/12 faces; dependency mesh kind named, dangling 0;
+  manifest 2 mesh nodes/16 vertices, payload estimate > 0.
+  Planted parent mirror (-1,1,1): child mirrored_world and
+  mirror_inherited both true. Elongated bar 6x1x1: principal axis
+  closest x, angle ~0°, variance fraction > 0.8, aligned.
+  Proximity: 3 cubes spaced 3 + 1 far — 2 near pairs at gap<=2.5,
+  1 isolated. Alignment: collinear + coplanar true. Light probe:
+  point light intensity 100 at y=5 — near probe irradiance exceeds
+  far probe, coverage >= 0.5 at threshold 0.001. Realize: shared
+  duplicate realized_count 1, bounds deviation 0. Scale bake
+  (2,1,1): bounds deviation ~0, size preserved. Grid snap:
+  x=0.03 -> 0.0 exactly. Reset dry-run: displacement measured,
+  bounds centre unmoved at 5.0. Copy transform B->A lands x=5.
+  Round-2 repair: realize + grid_snap actions both fire, A centre
+  x ~0 after. Refusals by name: unknown dependency target,
+  isolated_gap 0, copy source==target, grid 0.
+- [x] **Limits (truthful):** no new scene state, no layout change.
+  Bounds/proximity are world AABBs, labelled — not mesh-mesh
+  distance. Pivot PCA is vertex-distribution principal axis (power
+  iteration, deterministic seed), not a fitted OBB. Alignment eigen
+  fractions are origin-distribution measures. Export payload is a
+  stated estimate (32 B/vertex + 12 B/face + texture bytes), not a
+  written file. Light-probe irradiance is a stated
+  inverse-square/cone model with no occlusion, not a render.
+  Scale bake clears LODs and renormalizes corner normals by
+  inverse scale; shared meshes refused. Repair snaps root nodes
+  only (stated), within declared tolerance; scale bake in repair
+  is opt-in. Incremental deploy, no clean rebuild needed.
+- [x] **Gates (Dec 16, 2026):** build 0 warnings in slice files
+  (fresh-worktree full build; one pre-existing unused-function
+  warning in animdomain.cpp, untouched by this slice; libassimp-dev
+  reinstalled via archive.ubuntu.com private apt lists after host
+  replacement), op sync green at 1497 (DSL verbs 1490, advisory
+  no-verb 42), vision gates green (V1 42), doc sync green
+  (1227/1497), P16 PASS 8/8, usage 659 steps 0 failures, full
+  pytest 1886 passed + 8 skipped. Surface: no new MCP tool
+  (`kilnz_deform` description + DEFORM_OPS extended to 128),
+  surface_manifest --write 602/147 unchanged, --check-docs OK,
+  docs/05 + tools.json regenerated (.venv symlink removed after).
+  Machine docs regenerated last (basis 1227/1497).

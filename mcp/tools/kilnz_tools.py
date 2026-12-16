@@ -326,7 +326,9 @@ class KilnzToolsMixin:
                 "mesh_sharp_edge_split, mesh_domain_audit, "
                 "material_census_report, texture_sample_report, "
                 "texture_tileability_report, render_readiness_report, "
-                "material_domain_audit, and the rest of the 113-op "
+                "material_domain_audit, object_type_census_report, "
+                "export_manifest_report, instance_realize_solve, "
+                "object_round2_audit, and the rest of the 128-op "
                 "family) in the kiln engine. Deep verification and "
                 "deformation measured in numbers: posed-vs-rest "
                 "volume loss, candy-wrapper collapse, correctives "
@@ -1328,6 +1330,21 @@ class KilnzToolsMixin:
         "object_distribute",
         "mesh_unshare",
         "object_domain_repair_pass",
+        "object_type_census_report",
+        "transform_inheritance_report",
+        "object_dependency_report",
+        "pivot_orientation_report",
+        "object_proximity_report",
+        "object_alignment_audit",
+        "export_manifest_report",
+        "light_probe_coverage_report",
+        "object_round2_audit",
+        "instance_realize_solve",
+        "object_scale_bake_solve",
+        "transform_reset_solve",
+        "object_grid_snap_solve",
+        "object_copy_transform_solve",
+        "object_round2_repair_pass",
         "graph_topology_report",
         "graph_socket_audit",
         "graph_parameter_audit",

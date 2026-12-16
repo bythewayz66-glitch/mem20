@@ -90,7 +90,7 @@ def _seed(kiln, tmp_path):
 
 
 def test_op_surface_is_1423(kiln):
-    assert kiln.ping()["ops"] == 1482
+    assert kiln.ping()["ops"] == 1497
     names = kiln.op_names()
     for name in OPS:
         assert name in names

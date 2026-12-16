@@ -12,7 +12,7 @@ native instruments: constraint residual/influence/dependency/bake,
 rest-bind staleness audit/repair, IK solver verification, bone axis
 and hierarchy measurement, pose symmetry report/repair, whole-rig
 motion census, pose ranges over a clip, control-rig staleness, bone
-stretch repair, composed round-2 audit. 1466 -> 1482, AI-only
+stretch repair, composed round-2 audit. 1466 -> 1497, AI-only
 1196 -> 1212.
 
 Acceptance: planted feedback/mutual constraints named with their
@@ -50,7 +50,7 @@ def _rig(kiln):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1482
+    assert kiln.ping()["ops"] == 1497
     names = kiln.op_names()
     for name in OPS:
         assert name in names

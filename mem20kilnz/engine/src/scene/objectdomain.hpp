@@ -96,4 +96,21 @@ ObjectDomainResult object_distribute_op(Scene& s, const nlohmann::json& op);
 ObjectDomainResult mesh_unshare_op(Scene& s, const nlohmann::json& op);
 ObjectDomainResult object_domain_repair_pass_op(Scene& s, const nlohmann::json& op);
 
+// v8 slice 6 round 2
+ObjectDomainResult object_type_census_report_op(const Scene& s, const nlohmann::json& op);
+ObjectDomainResult transform_inheritance_report_op(const Scene& s, const nlohmann::json& op);
+ObjectDomainResult object_dependency_report_op(const Scene& s, const nlohmann::json& op);
+ObjectDomainResult pivot_orientation_report_op(const Scene& s, const nlohmann::json& op);
+ObjectDomainResult object_proximity_report_op(const Scene& s, const nlohmann::json& op);
+ObjectDomainResult object_alignment_audit_op(const Scene& s, const nlohmann::json& op);
+ObjectDomainResult export_manifest_report_op(const Scene& s, const nlohmann::json& op);
+ObjectDomainResult light_probe_coverage_report_op(const Scene& s, const nlohmann::json& op);
+ObjectDomainResult object_round2_audit_op(const Scene& s, const nlohmann::json& op);
+ObjectDomainResult instance_realize_solve_op(Scene& s, const nlohmann::json& op);
+ObjectDomainResult object_scale_bake_solve_op(Scene& s, const nlohmann::json& op);
+ObjectDomainResult transform_reset_solve_op(Scene& s, const nlohmann::json& op);
+ObjectDomainResult object_grid_snap_solve_op(Scene& s, const nlohmann::json& op);
+ObjectDomainResult object_copy_transform_solve_op(Scene& s, const nlohmann::json& op);
+ObjectDomainResult object_round2_repair_pass_op(Scene& s, const nlohmann::json& op);
+
 }  // namespace kiln

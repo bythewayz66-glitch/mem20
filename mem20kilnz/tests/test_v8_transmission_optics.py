@@ -52,7 +52,7 @@ def _glass(kiln, name, size, translation=(0, 0, 0), ior=1.5, **extra):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1482
+    assert kiln.ping()["ops"] == 1497
     names = kiln.op_names()
     for name in OPTICS_OPS:
         assert name in names

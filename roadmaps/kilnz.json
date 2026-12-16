@@ -353,6 +353,11 @@
    "name": "v8 slice 5 \u2014 rigging round 2 (audit domain)",
    "status": "built_on_branch_kilnz_v8_slice5_rigging2",
    "notes": "v8 audit-domain run slice 5: re-audit rigging domain (23 strong+possible left, largest pool) inspected against v7 slice 5 surface; inverse-correction/IK-toggle/motion-path-state/stretch-reset/copy-paste-clear/collection-CRUD candidates struck as absent state or rebranding (TODO.md). 16 native instruments: constraint residual/influence/dependency/bake (real evaluator on copies, inert/feedback/cycle named, removal drift 0), rest-bind staleness audit/repair (19/19 joints stale at 0.1 after rest move, repair to ~0; bind joint_positions empty measured+filled), IK solve verification (tip error 1.4e-7, segment deviation 0, scene untouched), bone axis/hierarchy, pose symmetry report/repair (40deg planted to ~0), motion census (total path 3.8), pose ranges, control audit, stretch repair, composed round-2 audit. 16 own-design ops, 1466->1482, AI-only 1196->1212 (tests/test_v8_rigging2.py). No layout change, incremental deploy."
+  },
+  {
+   "name": "v8 slice 6 \u2014 objects & transforms round 2 (audit domain)",
+   "status": "built_on_branch_kilnz_v8_slice6_objects2",
+   "notes": "v8 audit-domain run slice 6: re-audit objects domain (15 strong+possible left) inspected against v7 slice 9 surface; collection exporter/importer CRUD, ocean_bake, hair adds, paths_update, shaderfx, subdivision_set, holdout, forcefield toggle struck as CRUD/toggles/other domains' state (TODO.md). 15 native instruments: type census, transform inheritance (inherited mirror/shear source named), dependency (dangling/orphan refs), pivot orientation (PCA), proximity, alignment (eigen collinear/coplanar), export manifest, light-probe coverage (stated falloff), instance realize, scale bake, transform reset (dry-run), grid snap, copy-transform, round-2 audit/repair. 15 own-design ops, 1482->1497, AI-only 1212->1227 (tests/test_v8_objects2.py). No layout change, incremental deploy."
   }
  ],
  "created": "1789604765.3759632"

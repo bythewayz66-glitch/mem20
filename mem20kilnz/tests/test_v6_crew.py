@@ -54,7 +54,7 @@ def _plan(kiln):
 
 
 def test_op_surface_is_1192(kiln):
-    assert kiln.ping()["ops"] == 1482
+    assert kiln.ping()["ops"] == 1497
     names = kiln.op_names()
     for name in CREW_OPS:
         assert name in names

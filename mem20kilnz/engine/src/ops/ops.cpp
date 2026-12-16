@@ -3854,7 +3854,16 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "placement_audit" ||
         kind == "subtree_mass_report" ||
         kind == "naming_audit" ||
-        kind == "object_domain_audit") {
+        kind == "object_domain_audit" ||
+        kind == "object_type_census_report" ||
+        kind == "transform_inheritance_report" ||
+        kind == "object_dependency_report" ||
+        kind == "pivot_orientation_report" ||
+        kind == "object_proximity_report" ||
+        kind == "object_alignment_audit" ||
+        kind == "export_manifest_report" ||
+        kind == "light_probe_coverage_report" ||
+        kind == "object_round2_audit") {
         mutates = false;
     } else if (        kind == "reparent_preserve_world" ||
         kind == "transform_mirror_normalize" ||
@@ -3862,7 +3871,13 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "object_align_bounds" ||
         kind == "object_distribute" ||
         kind == "mesh_unshare" ||
-        kind == "object_domain_repair_pass") {
+        kind == "object_domain_repair_pass" ||
+        kind == "instance_realize_solve" ||
+        kind == "object_scale_bake_solve" ||
+        kind == "transform_reset_solve" ||
+        kind == "object_grid_snap_solve" ||
+        kind == "object_copy_transform_solve" ||
+        kind == "object_round2_repair_pass") {
         mutates = true;
     }
     // v7 slice 9 — objects & transforms domain.
@@ -3883,7 +3898,22 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "object_align_bounds" ||
         kind == "object_distribute" ||
         kind == "mesh_unshare" ||
-        kind == "object_domain_repair_pass") {
+        kind == "object_domain_repair_pass" ||
+        kind == "object_type_census_report" ||
+        kind == "transform_inheritance_report" ||
+        kind == "object_dependency_report" ||
+        kind == "pivot_orientation_report" ||
+        kind == "object_proximity_report" ||
+        kind == "object_alignment_audit" ||
+        kind == "export_manifest_report" ||
+        kind == "light_probe_coverage_report" ||
+        kind == "object_round2_audit" ||
+        kind == "instance_realize_solve" ||
+        kind == "object_scale_bake_solve" ||
+        kind == "transform_reset_solve" ||
+        kind == "object_grid_snap_solve" ||
+        kind == "object_copy_transform_solve" ||
+        kind == "object_round2_repair_pass") {
         ObjectDomainResult r;
         if (kind == "transform_health_report") r = transform_health_report_op(s, op);
         else if (kind == "hierarchy_report") r = hierarchy_report_op(s, op);
@@ -3903,6 +3933,21 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "object_distribute") r = object_distribute_op(s, op);
         else if (kind == "mesh_unshare") r = mesh_unshare_op(s, op);
         else if (kind == "object_domain_repair_pass") r = object_domain_repair_pass_op(s, op);
+        else if (kind == "object_type_census_report") r = object_type_census_report_op(s, op);
+        else if (kind == "transform_inheritance_report") r = transform_inheritance_report_op(s, op);
+        else if (kind == "object_dependency_report") r = object_dependency_report_op(s, op);
+        else if (kind == "pivot_orientation_report") r = pivot_orientation_report_op(s, op);
+        else if (kind == "object_proximity_report") r = object_proximity_report_op(s, op);
+        else if (kind == "object_alignment_audit") r = object_alignment_audit_op(s, op);
+        else if (kind == "export_manifest_report") r = export_manifest_report_op(s, op);
+        else if (kind == "light_probe_coverage_report") r = light_probe_coverage_report_op(s, op);
+        else if (kind == "object_round2_audit") r = object_round2_audit_op(s, op);
+        else if (kind == "instance_realize_solve") r = instance_realize_solve_op(s, op);
+        else if (kind == "object_scale_bake_solve") r = object_scale_bake_solve_op(s, op);
+        else if (kind == "transform_reset_solve") r = transform_reset_solve_op(s, op);
+        else if (kind == "object_grid_snap_solve") r = object_grid_snap_solve_op(s, op);
+        else if (kind == "object_copy_transform_solve") r = object_copy_transform_solve_op(s, op);
+        else if (kind == "object_round2_repair_pass") r = object_round2_repair_pass_op(s, op);
         return from_objectdomain(r);
     }
     // v7 slice 10 — node graphs domain.

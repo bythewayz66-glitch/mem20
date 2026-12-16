@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **1482 ops** on the C++ kernel, with an automated drift guard
+- **1497 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,7 +42,7 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (1000 of 1270 after v6 slice 10, Dec 14, 2026 — the mark, reached by gap audit, not padding; v7 real-solvers run adds depth, 1003 of 1273 after slice 1 daylight raycast, 1004 of 1274 after slice 2 fracture shards, 1006 of 1276 after slice 3 heightfield water, 1008 of 1278 after slice 4 debris contact, 1025 of 1295 after slice 5 rigging domain (first audit-domain slice), 1041 of 1311 after slice 6 physics & simulation caches domain, 1059 of 1329 after slice 7 mesh editing domain, 1075 of 1345 after slice 8 curves/text/metaballs domain, 1093 of 1363 after slice 9 objects & transforms domain, 1108 of 1378 after slice 10 node graphs domain, 1123 of 1393 after slice 11 animation depth domain, 1138 of 1408 after slice 12 motion tracking & masking domain, 1153 of 1423 after slice 13 materials/textures/rendering domain, 1169 of 1439 after slice 14 sequencer + grease pencil domains, 1185 of 1455 after slice 15 final domains — sculpting/painting/text & scripting/extensions/spreadsheet, closing the domain run at +177 of the honest ~188, Dec 15, 2026; v8 real-solvers run, 1187 of 1457 after slice 1 cloth self-collision, 1190 of 1460 after slice 2 vegetation feedback, 1193 of 1463 after slice 3 transmission optics, 1196 of 1466 after slice 4 loft repair + tube-sweep, 1212 of 1482 after slice 5 rigging round 2). Version
+  (1000 of 1270 after v6 slice 10, Dec 14, 2026 — the mark, reached by gap audit, not padding; v7 real-solvers run adds depth, 1003 of 1273 after slice 1 daylight raycast, 1004 of 1274 after slice 2 fracture shards, 1006 of 1276 after slice 3 heightfield water, 1008 of 1278 after slice 4 debris contact, 1025 of 1295 after slice 5 rigging domain (first audit-domain slice), 1041 of 1311 after slice 6 physics & simulation caches domain, 1059 of 1329 after slice 7 mesh editing domain, 1075 of 1345 after slice 8 curves/text/metaballs domain, 1093 of 1363 after slice 9 objects & transforms domain, 1108 of 1378 after slice 10 node graphs domain, 1123 of 1393 after slice 11 animation depth domain, 1138 of 1408 after slice 12 motion tracking & masking domain, 1153 of 1423 after slice 13 materials/textures/rendering domain, 1169 of 1439 after slice 14 sequencer + grease pencil domains, 1185 of 1455 after slice 15 final domains — sculpting/painting/text & scripting/extensions/spreadsheet, closing the domain run at +177 of the honest ~188, Dec 15, 2026; v8 real-solvers run, 1187 of 1457 after slice 1 cloth self-collision, 1190 of 1460 after slice 2 vegetation feedback, 1193 of 1463 after slice 3 transmission optics, 1196 of 1466 after slice 4 loft repair + tube-sweep, 1212 of 1482 after slice 5 rigging round 2, 1227 of 1497 after slice 6 objects & transforms round 2). Version
   **6.0.0** (Jesse, Dec 14, 2026): v5 complete, v6 is the run to
   1,000 across 10 planned slices (animation depth,
   environment/world, audio-reactive, destruction, vegetation,
@@ -561,6 +561,25 @@ not a roadmap.
   controls, `bone_stretch_repair` clears over-limit stretch,
   `rig_round2_audit` composes. 16 new own-design ops, 1466 → 1482
   (AI-only 1196 → 1212). Evidence in `tests/test_v8_rigging2.py`.
+  Objects & transforms round 2 (v8 slice 6, audit domain): the
+  re-audit's 15 remaining candidates inspected against the v7
+  slice 9 surface — collection exporter/importer CRUD, ocean bake,
+  hair-curve adds, paths update, shaderfx stack, subdivision_set,
+  holdout clear and forcefield toggle are CRUD/toggles/other
+  domains' state (TODO.md); 15 native instruments deepen the
+  territory: `object_type_census_report`,
+  `transform_inheritance_report` (inherited mirror/shear named with
+  source), `object_dependency_report` (dangling/orphan refs),
+  `pivot_orientation_report` (PCA principal axis vs pivot axes),
+  `object_proximity_report`, `object_alignment_audit`
+  (collinear/coplanar/spacing), `export_manifest_report`
+  (exporter territory measured), `light_probe_coverage_report`
+  (declared probes, stated falloff model), `instance_realize_solve`,
+  `object_scale_bake_solve`, `transform_reset_solve` (dry-run
+  displacement), `object_grid_snap_solve`,
+  `object_copy_transform_solve`, `object_round2_audit`,
+  `object_round2_repair_pass`. 15 new own-design ops, 1482 → 1497
+  (AI-only 1212 → 1227). Evidence in `tests/test_v8_objects2.py`.
 - **Surface detail fields (v5 slice 7):** procedural
   wrinkle/scale/feather/spot/fur/stripe fields bound to parts with a
   declared world feature size (`detail_field_create`,

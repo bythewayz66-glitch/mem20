@@ -2185,6 +2185,28 @@ The registry lists the 255 AI-native features by family (A–L), each with a sta
 That is **668 op names**. `ping` and `initialize` report the live count, so an
 agent can assert coverage rather than trusting this table.
 
+**Objects & transforms round 2 (v8 slice 6, agent-native)**
+
+15 own-design ops (1482 → 1497), second pass over the re-audit's objects domain (15 strong+possible left): collection exporter/importer CRUD, ocean bake, hair adds, paths update, shaderfx, subdivision_set, holdout and forcefield toggle candidates struck as CRUD/toggles/other domains' state (TODO.md); the measurable territory is census, inheritance, dependency, pivot orientation, proximity, alignment, export manifest, light-probe coverage, instance realization, scale bake, transform reset, grid snap, copy-transform, composed audit/repair. No new scene state.
+
+| op | arguments | example |
+|---|---|---|
+| `object_type_census_report` | `` | `{"op":"object_type_census_report"}` — counts by node type, mesh/material presence, totals, mesh-node defects named. Read-only. |
+| `transform_inheritance_report` | `target, scope` | `{"op":"transform_inheritance_report"}` — local vs world scale/determinant/shear per node; inherited mirror/shear named with source ancestor. Read-only. |
+| `object_dependency_report` | `target` | `{"op":"object_dependency_report"}` — parent/mesh/material dependencies + children/clip/driver/constraint counts; dangling and orphan references named. Read-only. |
+| `pivot_orientation_report` | `target, tolerance_deg` | `{"op":"pivot_orientation_report"}` — PCA principal axis of world vertices vs pivot axes, centroid/origin offset, alignment verdict. Read-only. |
+| `object_proximity_report` | `near_gap, isolated_gap` | `{"op":"object_proximity_report"}` — nearest AABB gap per mesh node, near pairs, isolated named. Read-only. |
+| `object_alignment_audit` | `target, scope, tolerance` | `{"op":"object_alignment_audit"}` — eigen collinearity/coplanarity of origins, principal-axis spacing mean/std/CV. Read-only. |
+| `export_manifest_report` | `target, scope` | `{"op":"export_manifest_report"}` — unique meshes/materials/textures, counts, bounds, stated payload estimate, readiness issues. Read-only. |
+| `light_probe_coverage_report` | `points, grid, threshold` | `{"op":"light_probe_coverage_report"}` — declared probe irradiance under stated inverse-square/cone falloff, coverage fraction. Read-only. |
+| `object_round2_audit` | `` | `{"op":"object_round2_audit"}` — composed census/dependency/manifest/proximity/inheritance issues. Read-only. |
+| `instance_realize_solve` | `` | `{"op":"instance_realize_solve"}` — shared meshes copied to single-user (first user keeps original), bounds deviation measured. Mutating. |
+| `object_scale_bake_solve` | `target` | `{"op":"object_scale_bake_solve"}` — bake local scale into geometry/shape deltas/corner normals, winding fixed, shared refused. Mutating. |
+| `transform_reset_solve` | `target, location, rotation, scale, dry_run` | `{"op":"transform_reset_solve"}` — reset selected channels; origin/bounds displacement measured, dry-run restores. Mutating. |
+| `object_grid_snap_solve` | `target, grid, all, subtree` | `{"op":"object_grid_snap_solve"}` — snap world origins to declared grid, move measured. Mutating. |
+| `object_copy_transform_solve` | `target, source, location, rotation, scale` | `{"op":"object_copy_transform_solve"}` — copy selected transform channels source to target, before/after. Mutating. |
+| `object_round2_repair_pass` | `grid, snap_tolerance, realize_instances, bake_scale` | `{"op":"object_round2_repair_pass"}` — realize instances, snap near-grid roots, optional scale bake; before/after issues. Mutating. |
+
 ## Render quality: `--samples`
 
 Supersampling is a *session setting*, not a scene op, so it has its own method —

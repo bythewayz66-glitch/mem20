@@ -112,7 +112,7 @@ CONTENT = {
     # ---------------- store: developers ----------------
     "mcp-starter": {
         "how": [
-            "mem20 speaks MCP: the Model Context Protocol. The MCP server (<code>mcp/mcp_server.py</code>) exposes the whole tool catalog — 546 tools across 138 domains — over stdio JSON-RPC 2.0, with an HTTP health endpoint. Any agent or editor that speaks MCP can call it.",
+            "mem20 speaks MCP: the Model Context Protocol. The MCP server (<code>mcp/mcp_server.py</code>) exposes the whole tool catalog — 602 tools across 147 domains — over stdio JSON-RPC 2.0, with an HTTP health endpoint. Any agent or editor that speaks MCP can call it.",
             "The server runs as a systemd unit with <code>MEM20_STORE_PATH</code> pointing at the memory store, so it starts on boot and restarts on failure. The kit is the server config for your tools, a guided setup, and working example calls across the catalog.",
         ],
         "use": [
@@ -123,7 +123,7 @@ CONTENT = {
         ],
         "limits": [
             "The server is local-first: it runs on your machine and your tools connect to it there. Exposing it to the internet is your own setup, not part of the kit.",
-            "Tool availability follows the server version you run: the 546-tool count is the v4.0.0 surface, and older or newer checkouts differ.",
+            "Tool availability follows the server version you run: the 602-tool count is the v4.0.0 surface, and older or newer checkouts differ.",
         ],
         "tools": ["memory_engine_health"],
     },

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MCP Starter Kit — mem20 docs</title>
-<meta name="description" content="Connect mem20 to your agent or editor over MCP — the same 546-tool catalog our own agents use, reachable from the tools you already work in. Config, guided setup and working examples, so the first call works the first time.">
+<meta name="description" content="Connect mem20 to your agent or editor over MCP — the same 602-tool catalog our own agents use, reachable from the tools you already work in. Config, guided setup and working examples, so the first call works the first time.">
 <link rel="canonical" href="https://docs.mem20.com/mcp-starter/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,7 +28,7 @@
 <header class="hero"><div class="wrap hero-grid"><div class="hero-copy">
 <p class="eyebrow badge">Store &middot; For developers</p>
 <h1>MCP Starter Kit</h1>
-<p class="lede">Connect mem20 to your agent or editor over MCP — the same 546-tool catalog our own agents use, reachable from the tools you already work in. Config, guided setup and working examples, so the first call works the first time.</p>
+<p class="lede">Connect mem20 to your agent or editor over MCP — the same 602-tool catalog our own agents use, reachable from the tools you already work in. Config, guided setup and working examples, so the first call works the first time.</p>
 <div class="cta">
 <a class="btn btn-primary" href="https://store.mem20.com">Buy — $49</a>
 </div>
@@ -42,7 +42,7 @@
 <section><div class="wrap">
 <p class="fig">How it works</p>
 <h2 class="sec">How it works</h2>
-<p>mem20 speaks MCP: the Model Context Protocol. The MCP server (<code>mcp/mcp_server.py</code>) exposes the whole tool catalog — 546 tools across 138 domains — over stdio JSON-RPC 2.0, with an HTTP health endpoint. Any agent or editor that speaks MCP can call it.</p><p>The server runs as a systemd unit with <code>MEM20_STORE_PATH</code> pointing at the memory store, so it starts on boot and restarts on failure. The kit is the server config for your tools, a guided setup, and working example calls across the catalog.</p>
+<p>mem20 speaks MCP: the Model Context Protocol. The MCP server (<code>mcp/mcp_server.py</code>) exposes the whole tool catalog — 602 tools across 147 domains — over stdio JSON-RPC 2.0, with an HTTP health endpoint. Any agent or editor that speaks MCP can call it.</p><p>The server runs as a systemd unit with <code>MEM20_STORE_PATH</code> pointing at the memory store, so it starts on boot and restarts on failure. The kit is the server config for your tools, a guided setup, and working example calls across the catalog.</p>
 </div></section>
 <section><div class="wrap">
 <p class="fig">Using it</p>
@@ -53,7 +53,7 @@
 <p class="fig">Limits</p>
 <h2 class="sec">Limits, stated plainly</h2>
 <p class="sec-lede">Every product has edges. These are this one's, as they stand in the code today.</p>
-<ul><li>The server is local-first: it runs on your machine and your tools connect to it there. Exposing it to the internet is your own setup, not part of the kit.</li><li>Tool availability follows the server version you run: the 546-tool count is the v4.0.0 surface, and older or newer checkouts differ.</li></ul>
+<ul><li>The server is local-first: it runs on your machine and your tools connect to it there. Exposing it to the internet is your own setup, not part of the kit.</li><li>Tool availability follows the server version you run: the 602-tool count is the v4.0.0 surface, and older or newer checkouts differ.</li></ul>
 </div></section>
 <section><div class="wrap"><p class="fig">Built on</p><h2 class="sec">The tools underneath</h2><p class="sec-lede">Real MCP tools on the mem20 v4.0.0 surface. Every one of these is a tool the live server registers — see the <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/docs/05-complete-tools-reference.md">complete tools reference</a>.</p><div class="chips"><span class="chip">memory_engine_health</span></div></div></section>
 

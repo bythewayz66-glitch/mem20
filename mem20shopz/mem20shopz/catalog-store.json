@@ -130,7 +130,7 @@
     },
     {
       "amount_cents": 4900,
-      "description": "Connect mem20 to your agent or editor over MCP \u2014 the same 546-tool catalog our own agents use, reachable from the tools you already work in. Config, guided setup and working examples, so the first call works the first time.",
+      "description": "Connect mem20 to your agent or editor over MCP \u2014 the same 602-tool catalog our own agents use, reachable from the tools you already work in. Config, guided setup and working examples, so the first call works the first time.",
       "features": [
         "MCP server config for your tools",
         "guided setup, step by step",

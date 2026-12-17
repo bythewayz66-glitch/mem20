@@ -233,7 +233,7 @@ mem20/
 ├── mcp/                  # MCP server — a SCRIPT DIR, not a package
 │   ├── mcp_server.py     # entry point (from server import main)
 │   ├── server.py         # JSON-RPC dispatch, health endpoint
-│   └── tools/            # 148 modules; 602 tools across 147 domains
+│   └── tools/            # 147 modules; 602 tools across 146 domains
 ├── mem20*/               # 80 top-level directories, 74 with a pyproject.toml
 ├── benchmarks/
 │   └── corpora/          # v2 (2,000 records) and v3 (122,178 records)

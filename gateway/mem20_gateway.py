@@ -38,7 +38,7 @@ DEFAULT_STORE_ROOT = Path.home() / ".mem20" / "fleet"
 # ---------------------------------------------------------------------------
 # Which mem20 subsystems are reachable from the gateway surface, and what each
 # one is for. A subsystem that is not listed here is not callable by any client.
-# This registry contains the 57 canonical subsystems after absorption.
+# This registry contains the canonical subsystems after absorption.
 SUBSYSTEMS = {
     "mem20accountz": {
         "purpose": "Customer accounts and entitlements for the shared hosted mem20 (scrypt passwords, signed sessions, SKU-derived entitlements)",
@@ -172,9 +172,9 @@ SUBSYSTEMS = {
         "owner": "mem20-renovation",
         "wave": 4,
     },
-    "mem20judyz": {
-        "purpose": "Judy / FSMER attestation — mandatory pre-Patricia compliance gate; checksum-bound, per-candidate, never reused",
-        "entry": "python -m mem20judyz status",
+    "fleetz-gates": {
+        "purpose": "Fleetz native governance gates (mem20muse): Judy / FSMER attestation — mandatory pre-Patricia compliance gate, checksum-bound, never reused — then Patricia / RCR Gate A, Gate B, repair-to-100%, certification, sole roadmap-registry authority",
+        "entry": "python -m mem20muse.gates_cli judy status",
         "owner": "mem20-renovation",
         "wave": 4,
     },
@@ -271,12 +271,6 @@ SUBSYSTEMS = {
     "mem20owebz": {
         "purpose": "Chat front-end + model gateway (Open WebUI + LiteLLM re-home)",
         "entry": "python -m mem20owebz --help",
-        "owner": "mem20-renovation",
-        "wave": 4,
-    },
-    "mem20patriciaz": {
-        "purpose": "Patricia / RCR — Gate A, Gate B, repair-to-100%, certification, sole roadmap-registry authority",
-        "entry": "python -m mem20patriciaz status",
         "owner": "mem20-renovation",
         "wave": 4,
     },

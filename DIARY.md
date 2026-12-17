@@ -2796,3 +2796,26 @@ mem20muse carries owner=ags, home=AGS/mem20gamez,
 superseding Dec 16 access-only append-only. Captain/fleet
 notified: game-lane mem20gamez work routes through AGS;
 mem20CP creative runtimes are a different animal.
+
+## 2026-12-17 — Judy + Patricia inline-merged into fleetz (item 4 of 12)
+
+Jesse, Dec 17, 2026 11:27 MST: full 100% treatment, all refs
+updated, no shims, cleanup behind. Judy FSMER attestation and
+Patricia Gate A/B + repair-to-100% + sole roadmap-registry
+authority now live natively in fleetz (mem20muse:
+judy_attest.py, patricia_gates.py, patricia_repair.py,
+patricia_registry.py, gates_model.py, gates_cli.py, docs/gates.md),
+beside the already-live 600-item Judy checklist (verified live
+FSMER-00..09, 60 each = 600/600) and Sandy's fail-closed Patricia
+registration. The two standalone subsystem directories and their
+MCP tool modules are removed from this repo; the 11 MCP tools keep
+their names/handlers in mcp/tools/gates_tools.py, backed by fleetz.
+Gateway registry collapsed to one fleetz-gates entry. Surface
+regenerated from live tools/list: 602 tools, domains 147 -> 146
+(the two gate domains collapse to one: gates); surface check OK.
+Estate data unmoved: .governance/ attestation/registry formats and
+roadmaps/ keep exact paths (live counts Dec 17: 0 attestations,
+0 certifications, 55 roadmap files). Migrated tests 39/39
+(34 gate + 5 MCP) plus new fleetz edge/integration tests.
+Historical mentions above and in docs/app/narrative/ stay as
+history; zero live references to the old locations.

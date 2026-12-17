@@ -3,7 +3,7 @@
 > mem20 agent platform — all known agent features, built directly into mem20
 
 The agent platform: a conversational tool-calling loop (`AgentCore`), profiles,
-sessions, skills, bridges, cron, kanban, and a **grounded-turn pipeline** that
+sessions, skills, bridges, cron, fleetz room state, and a **grounded-turn pipeline** that
 wires the platform into the rest of the estate.
 
 ## At a glance

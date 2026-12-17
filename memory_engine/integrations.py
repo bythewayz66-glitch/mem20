@@ -9,7 +9,6 @@ nothing is stubbed, and nothing is imported only to satisfy a checker.
 
 Wired subsystems (each import is used by a function below):
 
-* ``mem20kanbanz.migrate``  -- content hash of the ledger, for tamper checks
 * ``mem20ops.clicheck``     -- naming classification of a topic key
 * ``mem20corez.mlp``        -- real parameter count, recorded as a fact
 * ``mem20cliz``             -- the shared CLI JSON envelope
@@ -116,14 +115,6 @@ ensure_estate_path()
 # IntegrationUnavailable with the real reason. Nothing is faked.
 # ---------------------------------------------------------------------------
 try:
-    from mem20kanbanz.migrate import sha256 as kanban_sha256
-except Exception as _exc:  # noqa: BLE001
-    kanban_sha256 = None
-    _KANBANZ_ERROR = f"{type(_exc).__name__}: {_exc}"
-else:
-    _KANBANZ_ERROR = ""
-
-try:
     from mem20ops import clicheck as ops_clicheck
 except Exception as _exc:  # noqa: BLE001
     ops_clicheck = None
@@ -173,7 +164,6 @@ def _require(value: Any, error: str, subsystem: str) -> Any:
 def available() -> Dict[str, bool]:
     """Which wired subsystems imported successfully in this environment."""
     return {
-        "mem20kanbanz": kanban_sha256 is not None,
         "mem20ops": ops_clicheck is not None,
         "mem20corez": CharMLP is not None,
         "mem20cliz": build_envelope is not None,
@@ -185,14 +175,22 @@ def available() -> Dict[str, bool]:
 # ---------------------------------------------------------------------------
 # The wiring itself. Each function calls a real API and returns a real value.
 # ---------------------------------------------------------------------------
+
+def _file_sha256(path: Path) -> str:
+    """SHA-256 of a file's exact bytes (hashlib, chunked)."""
+    import hashlib
+    h = hashlib.sha256()
+    with Path(path).open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
 def ledger_digest(path: Optional[str] = None) -> str:
-    """SHA-256 of the grounded ledger file, via mem20kanbanz's hasher.
+    """SHA-256 of the grounded ledger file, via hashlib.
 
     Used to detect a ledger that changed underneath a reader. The hash is
-    computed by mem20kanbanz rather than hashlib so the estate has exactly one
-    definition of "the digest of a file".
-    """
-    sha = _require(kanban_sha256, _KANBANZ_ERROR, "mem20kanbanz")
+        """
+    sha = _file_sha256
     from memory_engine import memory as _memory
 
     target = Path(path) if path else Path(_memory.LEDGER)
@@ -302,7 +300,7 @@ def wiring_report(record: bool = False) -> Dict[str, Any]:
     if record:
         edge("memory_engine.record_estate_snapshot", record_estate_snapshot)
 
-    edge("mem20kanbanz.ledger_digest", ledger_digest)
+    edge("hashlib.ledger_digest", ledger_digest)
     edge("mem20ops.classify_topic_key", classify_topic_key, "wave1_memory_engine")
     edge("mem20corez.model_parameter_count", model_parameter_count)
     edge("mem20cliz.cli_envelope", cli_envelope, "wiring", ["wiring"])

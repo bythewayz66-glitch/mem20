@@ -9,7 +9,6 @@ Wired subsystems (each import is used by a function below):
 
 * ``toolchest.catalog``     -- the tool registry: which model-serving tools exist
 * ``memory_engine.memory``  -- pin an evaluation result as a grounded block
-* ``mem20kanbanz.migrate``  -- content hash of a model artifact
 * ``mem20ops.clicheck``     -- declared console scripts across the estate
 * ``mem20cliz``             -- the shared CLI JSON envelope
 * ``mem20verify.testrun``   -- which packages actually carry tests
@@ -126,14 +125,6 @@ else:
     _MEMORY_ENGINE_ERROR = ""
 
 try:
-    from mem20kanbanz.migrate import sha256 as kanban_sha256
-except Exception as _exc:  # noqa: BLE001
-    kanban_sha256 = None
-    _KANBANZ_ERROR = f"{type(_exc).__name__}: {_exc}"
-else:
-    _KANBANZ_ERROR = ""
-
-try:
     from mem20ops import clicheck as ops_clicheck
 except Exception as _exc:  # noqa: BLE001
     ops_clicheck = None
@@ -170,7 +161,6 @@ def available() -> Dict[str, bool]:
     return {
         "toolchest": toolchest_catalog is not None,
         "memory_engine": pin_block is not None,
-        "mem20kanbanz": kanban_sha256 is not None,
         "mem20ops": ops_clicheck is not None,
         "mem20cliz": build_envelope is not None,
         "mem20verify": discover_packages is not None,
@@ -212,17 +202,25 @@ def model_serving_tools(root: Optional[Path] = None) -> List[Dict[str, Any]]:
 
 
 # ---------------------------------------------------------------------------
-# mem20kanbanz.migrate -- content hash of a model artifact
+# content hash -- content hash of a model artifact
 # ---------------------------------------------------------------------------
+
+def _file_sha256(path: Path) -> str:
+    """SHA-256 of a file's exact bytes (hashlib, chunked)."""
+    import hashlib
+    h = hashlib.sha256()
+    with Path(path).open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
 def artifact_digest(path: Path) -> str:
-    """SHA-256 of a model artifact, computed by mem20kanbanz's hasher.
+    """SHA-256 of a model artifact, computed with hashlib.
 
     A served model is only reproducible if you can name the exact bytes you
-    served. Reusing the kanban hasher keeps one definition of content identity
-    across the estate.
+    served.     across the estate.
     """
-    hasher = _require(kanban_sha256, "mem20kanbanz.sha256", _KANBANZ_ERROR)
-    return hasher(Path(path))
+    return _file_sha256(Path(path))
 
 
 # ---------------------------------------------------------------------------
@@ -314,7 +312,7 @@ def wiring_report(root: Optional[Path] = None) -> Dict[str, Any]:
          lambda: len(model_serving_tools(root)))
     edge("memory_engine.pin_block",
          lambda: pin_evaluation("wiring-probe", {"accuracy": 0.0})["pinned"])
-    edge("mem20kanbanz.sha256",
+    edge("hashlib.sha256",
          lambda: artifact_digest(Path(__file__)))
     edge("mem20ops.declared_scripts",
          lambda: len(declared_console_scripts(root)))
@@ -398,7 +396,7 @@ def _core_peers():
     for name, fn_name, args in [
         ('mem20toolchest', 'toolchest_catalog', ()),
         ('memory_engine', 'pin_inventory_summary', ({'probe': True},)),
-        ('mem20kanbanz', 'artifact_digest', (b'probe',)),
+        ('hashlib', 'artifact_digest', (b'probe',)),
         ('mem20ops', 'declared_console_scripts', ('/opt/mem20/mem20corez',)),
         ('mem20cliz', 'build_envelope', (True, 'probe', 'ok', None, {})),
         ('mem20verify', 'discover_packages', ('/opt/mem20',)),

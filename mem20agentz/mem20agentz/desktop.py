@@ -52,7 +52,7 @@ _FALLBACK_HTML = """<!doctype html>
 <p>frontend template missing at
 <code>mem20agentz/frontend/index.html</code> — reinstall the package.</p>
 <div id="office"></div>
-<div id="t-office"></div><div id="t-kanban"></div>
+<div id="t-office"></div><div id="t-fleetz"></div>
 <div id="t-production"></div><div id="t-settings"></div><div id="t-chat"></div>
 <script>window.MEM20_READY = "mem20 client ready.";/* /office */</script>
 </body></html>
@@ -106,20 +106,8 @@ class _Handler(http.server.BaseHTTPRequestHandler):
             out = frontend.save_settings(payload)
             self._json(out, 200 if out.get("ok") else 400)
             return
-        if self.path.rstrip("/") == "/kanban/move":
-            out = frontend.kanban_move(payload)
-            self._json(out, 200 if out.get("ok") else 400)
-            return
-        if self.path.rstrip("/") == "/kanban/boards":
-            out = frontend.kanban_board_create(payload)
-            self._json(out, 200 if out.get("ok") else 400)
-            return
-        if self.path.rstrip("/") == "/kanban/tasks":
-            out = frontend.kanban_task_add(payload)
-            self._json(out, 200 if out.get("ok") else 400)
-            return
-        if self.path.rstrip("/") == "/kanban/boards/delete":
-            out = frontend.kanban_board_delete(payload)
+        if self.path.rstrip("/") == "/fleetz/need":
+            out = frontend.fleetz_need(payload)
             self._json(out, 200 if out.get("ok") else 400)
             return
         if self.path.rstrip("/") == "/crewz/run":
@@ -162,8 +150,8 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         if route == "/status":
             self._json(frontend.status())
             return
-        if route == "/kanban":
-            self._json(frontend.kanban_view())
+        if route == "/fleetz":
+            self._json(frontend.fleetz_view())
             return
         if route == "/production":
             self._json(frontend.production_view(query))
@@ -305,45 +293,24 @@ class Frontend:
     def ledger_tail(self, k: int = 20) -> list[dict]:
         return self._gateway().ledger_tail(k)
 
-    # ------------------------------------------------------------ kanban
-    def kanban_view(self) -> dict:
-        from .kanban import Kanban, KanbanDoorError
+    # ------------------------------------------------------------ fleetz
+    def fleetz_view(self) -> dict:
+        """Fleetz room state: jobs/needs/channels/chain (no boards)."""
+        from .fleetz import Fleetz, FleetzError
         try:
-            kanban = Kanban()
-            boards = []
-            for b in kanban.board_names():
-                try:
-                    board = kanban.board(b)
-                except Exception:  # noqa: BLE001
-                    continue
-                cards = []
-                for c in (board.cards if board else []):
-                    cards.append({
-                        "id": c.get("id", ""),
-                        "title": c.get("title", ""),
-                        "status": c.get("status", ""),
-                        "assignee": c.get("assignee", ""),
-                        "tags": c.get("tags", []),
-                    })
-                boards.append({"name": b, "cards": cards})
-            return {"ok": True, "boards": boards}
-        except KanbanDoorError as exc:
-            return {"ok": False, "error": f"door unavailable: {exc}",
-                    "boards": []}
+            return Fleetz().view()
+        except FleetzError as exc:
+            return {"ok": False, "error": f"fleetz unavailable: {exc}"}
 
-    def kanban_move(self, payload: dict) -> dict:
-        from .kanban import Kanban, KanbanDoorError
-        board = payload.get("board")
-        task_id = payload.get("task_id")
-        target = payload.get("target") or payload.get("status")
-        if not board or not task_id or not target:
-            return {"ok": False, "error": "board, task_id, target required"}
+    def fleetz_need(self, payload: dict) -> dict:
+        from .fleetz import Fleetz, FleetzError
+        text = str(payload.get("text") or "").strip()
+        if not text:
+            return {"ok": False, "error": "text required"}
         try:
-            kanban = Kanban()
-            kanban.move_card(board, task_id, target)
-            return {"ok": True, "board": board, "task_id": task_id,
-                    "target": target}
-        except (KanbanDoorError, Exception) as exc:  # noqa: BLE001
+            result = Fleetz().file_need(text, source="agentz-desktop")
+            return {"ok": True, "need": result}
+        except FleetzError as exc:
             return {"ok": False, "error": str(exc)}
 
     # --------------------------------------------------------- production
@@ -531,7 +498,7 @@ class Frontend:
             fleet = []
         services = []
         for unit in ["mem20-agentz-desktop", "mem20-agentz-web",
-                     "mem20-agentz-gateway", "mem20-kanban", "mem20-chat",
+                     "mem20-agentz-gateway", "mem20muse", "mem20-chat",
                      "mem20-gateway", "mem20-messenger", "mcp-server"]:
             state = "?"
             try:
@@ -545,23 +512,24 @@ class Frontend:
             {"name": "chat web ui", "url": "http://127.0.0.1:3000", "port": 3000},
             {"name": "native model gateway", "url": "http://127.0.0.1:4000", "port": 4000},
             {"name": "platform mcp", "url": "http://127.0.0.1:8080/health", "port": 8080},
-            {"name": "kanban door", "url": "http://127.0.0.1:8221", "port": 8221},
+            {"name": "fleetz room", "url": "http://100.87.46.34:8910", "port": 8910},
             {"name": "messenger", "url": "http://127.0.0.1:8000", "port": 8000},
             {"name": "webgateway", "url": "http://127.0.0.1:18779", "port": 18779},
             {"name": "dashboard", "url": "http://127.0.0.1:18778", "port": 18778},
         ]
         for c in companions:
-            c["up"] = self._port_open(c["port"])
+            host = "100.87.46.34" if c["port"] == 8910 else "127.0.0.1"
+            c["up"] = self._port_open(c["port"], host)
         return {"ok": True, "fleet": fleet, "services": services,
                 "companions": companions}
 
     @staticmethod
-    def _port_open(port: int) -> bool:
+    def _port_open(port: int, host: str = "127.0.0.1") -> bool:
         import socket
         s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         s.settimeout(0.4)
         try:
-            return s.connect_ex(("127.0.0.1", port)) == 0
+            return s.connect_ex((host, port)) == 0
         finally:
             s.close()
 
@@ -816,47 +784,6 @@ class Frontend:
                 "route": route, "error": out.get("error", ""),
                 "out": out.get("out", "")}
 
-    # ------------------------------------------------------- kanban write
-    def kanban_board_create(self, payload: dict) -> dict:
-        name = str(payload.get("name") or "").strip()
-        columns = payload.get("columns") or None
-        if not name:
-            return {"ok": False, "error": "name required"}
-        try:
-            from .kanban import Kanban, KanbanDoorError
-            kanban = Kanban()
-            board = kanban.create_board(name, columns=columns)
-            return {"ok": True, "board": getattr(board, "name", name)}
-        except (KanbanDoorError, Exception) as exc:  # noqa: BLE001
-            return {"ok": False, "error": str(exc)}
-
-    def kanban_task_add(self, payload: dict) -> dict:
-        board = str(payload.get("board") or "").strip()
-        title = str(payload.get("title") or "").strip()
-        assignee = str(payload.get("assignee") or "").strip()
-        if not board or not title:
-            return {"ok": False, "error": "board and title required"}
-        try:
-            from .kanban import Kanban, KanbanDoorError
-            kanban = Kanban()
-            card = kanban.add_card(board, title, assignee=assignee)
-            return {"ok": True, "board": board,
-                    "card": getattr(card, "to_dict", lambda: card)()
-                    if hasattr(card, "to_dict") else {"title": title}}
-        except (KanbanDoorError, Exception) as exc:  # noqa: BLE001
-            return {"ok": False, "error": str(exc)}
-
-    def kanban_board_delete(self, payload: dict) -> dict:
-        name = str(payload.get("name") or "").strip()
-        if not name:
-            return {"ok": False, "error": "name required"}
-        try:
-            from .kanban import Kanban, KanbanDoorError
-            Kanban().delete_board(name)
-            return {"ok": True, "board": name}
-        except (KanbanDoorError, Exception) as exc:  # noqa: BLE001
-            return {"ok": False, "error": str(exc)}
-
     # ------------------------------------------------------------- pause
     def set_paused(self, payload: dict) -> dict:
         try:
@@ -908,12 +835,7 @@ class Frontend:
     def dashboard(self) -> dict:
         """Compact status bundle for the :18778 dashboard surface."""
         view = self.production_view("")
-        b = {}
-        try:
-            from .kanban import Kanban
-            b = self.kanban_view()
-        except Exception:  # noqa: BLE001
-            b = {}
+        b = self.fleetz_view()
         return {
             "service": "mem20",
             "version": __version__,
@@ -928,9 +850,8 @@ class Frontend:
                                 "gate": p.get("gate", "")}
                                for p in view.get("phases", [])],
                 },
-                "kanban": {
-                    "boards": b.get("boards") if b.get("ok") else [],
-                },
+                "fleetz": b if b.get("ok") else {"ok": False,
+                                                 "error": b.get("error", "")},
                 "settings": self.settings(),
             },
         }
@@ -1006,7 +927,7 @@ class Frontend:
 <header><h1>mem20 dashboard</h1><span id="meta">…</span></header>
 <div id="app">
   <div class="card"><h2>production</h2><div id="prod">…</div></div>
-  <div class="card"><h2>kanban board</h2><div id="kanban">…</div></div>
+  <div class="card"><h2>fleetz room</h2><div id="fleetz">…</div></div>
   <div class="card"><h2>subsystems</h2><div id="subs">…</div></div>
 </div>
 <script>
@@ -1026,11 +947,15 @@ async function refresh(){
       (p.phases||[]).map(x=>'<tr><td>'+esc(x.id)+'</td><td>'+esc(x.name)+
       '</td><td>'+esc(x.status)+'</td><td class="statusline">'+
       esc(x.gate||'')+'</td></tr>').join('')+'</table>';
-    const boards=d.status.kanban.boards||[];
-    el('kanban').innerHTML=boards.length?boards.map(b=>
-      '<b>'+esc(b.name)+'</b><br>'+(b.cards||[]).map(c=>
-      '<span class="pill">'+esc(c.title)+'</span>').join('')).join('<br>')
-      :'<span class="statusline">no boards</span>';
+    const f=d.status.fleetz||{};
+    el('fleetz').innerHTML=f.ok?
+      '<span class="statusline">chain '+(f.chain?f.chain.events:'?')+
+      ' events · jobs '+(f.jobs?f.jobs.total:0)+
+      ' · needs filed '+(f.needs?f.needs.filed:0)+
+      ' · agents '+f.agents+'</span><br>'+
+      ((f.jobs&&f.jobs.recent)||[]).slice(-8).map(j=>
+      '<span class="pill">'+esc(j.job_number)+' '+esc(j.status)+'</span>').join('')
+      :'<span class="statusline">fleetz unavailable</span>';
     const s=d.status.settings||{};
     const rows=Object.entries(s.subsystems||{}).filter(([n])=>
       (s.fleet||[]).includes(n)).slice(0,16);

@@ -87,7 +87,7 @@ AGENT_PLATFORM = {
     "mem20orcaz", "mem20googlez", "mem20messenger",
     # The crew chat the agents meet in, and the one board their work is
     # tracked on. Both are agent-platform surfaces, not utilities.
-    "mem20botz", "mem20kanbanz",
+    "mem20botz",
 }
 GAMES_3D = {
     "mem20gamez", "mem20unitiz", "mem20factoryz", "mem20autouez", "mem20yetiz",

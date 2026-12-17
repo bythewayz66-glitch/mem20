@@ -53,8 +53,8 @@ def test_all_wired_subsystems_import():
     assert not missing, f"subsystems failed to import: {missing}"
 
 
-def test_ledger_digest_matches_kanbanz_hasher(store):
-    """The digest edge returns mem20kanbanz's hash of the real ledger file."""
+def test_ledger_digest_matches_hashlib(store):
+    """The digest edge returns the hashlib hash of the real ledger file."""
     store.remember(topic="digest_probe", content="a grounded fact",
                    epistemic_status="observed")
     digest = integrations.ledger_digest()

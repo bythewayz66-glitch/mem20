@@ -1,7 +1,7 @@
 """mem20agentz CLI (sub-phase 2.1 slice).
 
 Commands so far: version, config, profiles, sessions, status, pause, resume,
-doctor, logs. Later slices add chat (agent loop), bridges, cron, kanban, etc.
+doctor, logs. Later slices add chat (agent loop), bridges, cron, fleetz, etc.
 """
 
 from __future__ import annotations
@@ -224,15 +224,11 @@ def build_parser() -> argparse.ArgumentParser:
     cr_x.add_argument("name")
     cr_s = crs.add_parser("serve", help="run the scheduler loop")
 
-    kb = sub.add_parser("kanban", help="boards and cards")
-    kbs = kb.add_subparsers(dest="kanban_cmd", required=True)
-    kb_boards = kbs.add_parser("boards")
-    kbb = kb_boards.add_subparsers(dest="kb_boards_cmd", required=True)
-    kbb.add_parser("list")
-    kb_bs = kbb.add_parser("create")
-    kb_bs.add_argument("name")
-    kbb_d = kbb.add_parser("delete")
-    kbb_d.add_argument("name")
+    fz = sub.add_parser("fleetz", help="fleetz room jobs/needs/channels")
+    fzs = fz.add_subparsers(dest="fleetz_cmd", required=True)
+    fzs.add_parser("status")
+    fz_n = fzs.add_parser("need")
+    fz_n.add_argument("text")
 
     pp = sub.add_parser("pipeline", help="mem20 *z production pipelines")
     pps = pp.add_subparsers(dest="pipeline_cmd", required=True)
@@ -244,21 +240,6 @@ def build_parser() -> argparse.ArgumentParser:
     pk.add_argument("build_id", nargs="?")
     pk.add_argument("--phase", default=None)
     pk.add_argument("--tail", type=int, default=40)
-    kb_cs = kbs.add_parser("cards")
-    kbc = kb_cs.add_subparsers(dest="kb_cards_cmd", required=True)
-    kbc_l = kbc.add_parser("list")
-    kbc_l.add_argument("board")
-    kbc_l.add_argument("--status", default="")
-    kbc_a = kbc.add_parser("add")
-    kbc_a.add_argument("board")
-    kbc_a.add_argument("title")
-    kbc_a.add_argument("--assignee", default="")
-    kbc_a.add_argument("--tag", action="append", default=[])
-    kbc_m = kbc.add_parser("move")
-    kbc_m.add_argument("board")
-    kbc_m.add_argument("card")
-    kbc_m.add_argument("column")
-
     wh = sub.add_parser("webhooks", help="webhook listener")
     whs = wh.add_subparsers(dest="webhook_cmd", required=True)
     wh_r = whs.add_parser("register", help="register a route")
@@ -526,8 +507,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         _cmd_projects(args)
     elif args.cmd == "cron":
         return _cmd_cron(b, args)
-    elif args.cmd == "kanban":
-        _cmd_kanban(b, args)
+    elif args.cmd == "fleetz":
+        return _cmd_fleetz(args)
     elif args.cmd == "pipeline":
         return _cmd_pipeline(args)
     elif args.cmd == "webhooks":
@@ -812,29 +793,17 @@ def _cmd_cron(b, args) -> int:
     return 0
 
 
-def _cmd_kanban(b, args) -> None:
-    from .kanban import Kanban
-    kanban = Kanban()
-    if args.kanban_cmd == "boards":
-        if args.kb_boards_cmd == "list":
-            _out({"boards": kanban.board_names()})
-        elif args.kb_boards_cmd == "create":
-            board = kanban.create_board(args.name)
-            _out({"board": board.name, "columns": board.columns})
-        elif args.kb_boards_cmd == "delete":
-            _out({"deleted": kanban.delete_board(args.name)})
-    elif args.kanban_cmd == "cards":
-        if args.kb_cards_cmd == "list":
-            _out({"cards": kanban.list_cards(args.board, args.status)})
-        elif args.kb_cards_cmd == "add":
-            card = kanban.add_card(args.board, args.title,
-                                   assignee=args.assignee,
-                                   tags=tuple(args.tag))
-            _out(card if card else {"error": "no such board"})
-        elif args.kb_cards_cmd == "move":
-            card = kanban.move_card(args.board, args.card, args.column)
-            _out({"moved": args.card, "to": args.column} if card
-                 else {"error": "no such board/card/column"})
+def _cmd_fleetz(args) -> int:
+    from .fleetz import Fleetz, FleetzError
+    try:
+        if args.fleetz_cmd == "status":
+            _out(Fleetz().view())
+        elif args.fleetz_cmd == "need":
+            _out(Fleetz().file_need(args.text, source="agentz-cli"))
+    except FleetzError as exc:
+        _out({"ok": False, "error": str(exc)})
+        return 1
+    return 0
 
 
 def _cmd_pipeline(args) -> int:
@@ -996,8 +965,8 @@ def _cmd_desktop(b, args) -> int:
         _out({"service": "mem20", "desktop_port": default_office_port(),
               "dashboard_port": default_dashboard_port(),
               "endpoints": [
-                  "GET / (unified tabs: office/kanban/production/settings/chat)",
-                  "GET /office", "GET /kanban", "GET /production",
+                  "GET / (unified tabs: office/fleetz/production/settings/chat)",
+                  "GET /office", "GET /fleetz", "GET /production",
                   "GET /settings", "GET /dashboard", "GET /status",
                   "GET /health", "POST /chat",
                   "POST /production/run", "POST /settings"]})

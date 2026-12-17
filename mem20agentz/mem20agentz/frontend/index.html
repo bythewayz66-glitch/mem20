@@ -138,7 +138,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .tbl td{padding:7px 8px;border-bottom:1px solid var(--ui-border);vertical-align:top}
 .tbl tr:last-child td{border-bottom:0}
 
-/* ---------- kanban ---------- */
+/* ---------- fleetz ---------- */
 .boards{display:flex;flex-direction:column;gap:16px}
 .board-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
@@ -194,7 +194,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
     </div>
     <nav class="nav" id="nav">
       <button type="button" data-nav="office" id="t-office"><span class="dot"></span>Overview</button>
-      <button type="button" data-nav="kanban" id="t-kanban"><span class="dot"></span>Kanban</button>
+      <button type="button" data-nav="fleetz" id="t-fleetz"><span class="dot"></span>Fleetz</button>
       <button type="button" data-nav="production" id="t-production"><span class="dot"></span>Production</button>
       <div class="sep"></div>
       <button type="button" data-nav="crewz" id="t-crewz"><span class="dot"></span>Crews</button>
@@ -306,7 +306,7 @@ function logLines(lines) {
 /* ============================================================ nav ====== */
 var NAV = [
   { id: "office", label: "Overview", crumb: "/office" },
-  { id: "kanban", label: "Kanban", crumb: "/kanban" },
+  { id: "fleetz", label: "Fleetz", crumb: "/fleetz" },
   { id: "production", label: "Production", crumb: "/production" },
   { id: "crewz", label: "Crews", crumb: "/crewz" },
   { id: "gamez", label: "Gamez", crumb: "/gamez" },
@@ -320,7 +320,7 @@ var NAV = [
 ];
 var PAGES = {
   office:    { title: "Overview",   render: renderOffice,    poll: 15000 },
-  kanban:    { title: "Kanban",     render: renderKanban,    poll: 20000 },
+  fleetz:    { title: "Fleetz",     render: renderFleetz,    poll: 20000 },
   production:{ title: "Production", render: renderProduction,poll: 20000 },
   crewz:     { title: "Crews",      render: renderCrewz,     poll: 5000 },
   gamez:     { title: "Gamez",      render: renderGamez,     poll: 6000 },
@@ -392,20 +392,19 @@ function busy(fn) {
 
 /* ====================================================== overview ======= */
 function renderOffice() {
-  busy(Promise.all([api("/office"), api("/kanban"), api("/sessions")]).then(function (rs) {
+  busy(Promise.all([api("/office"), api("/fleetz"), api("/sessions")]).then(function (rs) {
     var b = rs[0], k = rs[1], s = rs[2];
     var st = b.status || {};
     var prod = st.production;
-    var boards = (k.boards && k.boards.length) ? k.boards.length : 0;
-    var cards = 0;
-    (k.boards || []).forEach(function (bo) { cards += (bo.cards || []).length; });
+    var boards = k.ok ? k.jobs.total : 0;
+    var cards = k.ok ? k.needs.filed : 0;
     var sess = (s.sessions && s.sessions.length) ? s.sessions.length : 0;
     var cronJobs = (b.cron || []).length;
     var ledgerN = (b.ledger || []).length;
     $("#page").innerHTML =
       '<div class="grid g4">' +
       '  <div class="card kpi"><div class="v" style="color:var(--ui-text)">' + (prod ? "LIVE" : "off") + "</div><div class=\"l\">production " + statusDot(prod) + "</div></div>" +
-      '  <div class="card kpi"><div class="v">' + boards + "</div><div class=\"l\">boards / " + cards + " cards</div></div>" +
+      '  <div class="card kpi"><div class="v">' + boards + "</div><div class=\"l\">fleetz jobs / " + cards + " needs filed</div></div>" +
       '  <div class="card kpi"><div class="v">' + sess + "</div><div class=\"l\">sessions</div></div>" +
       '  <div class="card kpi"><div class="v">' + cronJobs + "</div><div class=\"l\">cron jobs /" + ledgerN + " ledger</div></div>" +
       "</div>" +
@@ -440,96 +439,46 @@ function renderOffice() {
   })).catch(flashErr);
 }
 
-/* ======================================================== kanban ======= */
-var KANBAN_ORDER = ["backlog", "in-progress", "review", "done", "Queue", "In Progress", "Review", "Done"];
-function kanbanCols(board) {
-  var statuses = [];
-  (board.cards || []).forEach(function (c) { if (statuses.indexOf(c.status) < 0) statuses.push(c.status); });
-  statuses.sort(function (a, b) {
-    var ia = KANBAN_ORDER.indexOf(a), ib = KANBAN_ORDER.indexOf(b);
-    if (ia < 0) ia = 99; if (ib < 0) ib = 99;
-    return ia - ib;
-  });
-  return statuses.length ? statuses : ["backlog"];
-}
-function renderKanban() {
-  busy(api("/kanban").then(function (k) {
-    if (!k.ok) throw new Error(k.error || "ledger down");
+/* ======================================================== fleetz ======= */
+function renderFleetz() {
+  busy(api("/fleetz").then(function (f) {
+    if (!f.ok) throw new Error(f.error || "fleetz down");
+    var jobs = (f.jobs && f.jobs.recent) || [];
+    var needs = (f.needs && f.needs.recent) || [];
     $("#page").innerHTML =
       '<div class="row wrap" style="margin-bottom:14px">' +
-      '  <div class="card grow"><h3>create board</h3><div class="row wrap">' +
-      '    <input id="nbName" placeholder="board name" style="max-width:200px">' +
-      '    <input id="nbCols" placeholder="columns (comma separated, optional)" style="max-width:280px">' +
-      '    <button class="btn primary" id="kCreate">create</button>' +
+      '  <div class="card grow"><h3>file a need</h3><div class="row wrap">' +
+      '    <input id="needText" placeholder="work fleetz should pick up" style="max-width:360px">' +
+      '    <button class="btn primary" id="needAdd">file need</button>' +
       "  </div></div>" +
-      '  <div class="card grow"><h3>add card</h3><div class="row wrap">' +
-      '    <select id="kcBoard" style="max-width:160px"></select>' +
-      '    <input id="kcTitle" placeholder="card title" style="max-width:240px">' +
-      '    <input id="kcAsg" placeholder="assignee" style="max-width:120px">' +
-      '    <button class="btn primary" id="kAdd">add</button>' +
-      "  </div></div>" +
-      "</div>" +
-      '<div id="kanbanBoards"></div>';
-    var sel = $("#kcBoard");
-    (k.boards || []).forEach(function (b) {
-      var o = document.createElement("option");
-      o.value = b.name; o.textContent = b.name; sel.appendChild(o);
-    });
-    if (!k.boards.length) $("#kanbanBoards").outerHTML = '<div class="empty">no boards yet — create one above</div>';
-    else $("#kanbanBoards").innerHTML = k.boards.map(function (b) {
-      var cols = kanbanCols(b);
-      var colsHtml = cols.map(function (col) {
-        var cs = (b.cards || []).filter(function (c) { return c.status === col; });
-        return '<div class="column" data-col="' + ESC(col) + '"><h4>' + ESC(col) + ' <span>(' + cs.length + ")</span></h4>" +
-          cs.map(function (c) {
-            return '<div class="ccard"><div class="row wrap" style="gap:6px"><b class="grow">' + ESC(c.title) + "</b>" +
-              (c.assignee ? '<span class="tag">' + ESC(c.assignee) + "</span>" : "") +
-              "</div><div class=\"row\"><span class=\"cid grow\">" + ESC(c.id || "") + "</span>" +
-              '<select class="mv" data-mv data-board="' + ESC(b.name) + '" data-id="' + ESC(c.id) + '" style="width:auto;font-size:10px;padding:2px 6px">' +
-              cols.map(function (cc) { return '<option' + (cc === col ? " selected" : "") + ">" + ESC(cc) + "</option>"; }).join("") +
-              "</select></div></div>";
-          }).join("") || '<div class="empty" style="border:none;padding:12px;font-size:11px">empty</div>' +
-          "</div>";
-      }).join("");
-      return '<div class="board-h"><h2 style="margin:0;font-size:15px">' + ESC(b.name) + "</h2>" +
-             '<button class="btn danger sm" data-del data-board="' + ESC(b.name) + '">delete</button></div>' +
-             '<div class="columns">' + colsHtml + "</div>";
-    }).join("");
-  })).then(bindKanban).catch(flashErr);
-}
-function bindKanban() {
-  var create = $("#kCreate");
-  if (create) create.addEventListener("click", function () {
-    var name = $("#nbName").value.trim();
-    var cols = $("#nbCols").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
-    if (!name) return toast("board name required", "err");
-    api("/kanban/boards", { body: { name: name, columns: cols.length ? cols : undefined } })
-      .then(function (r) { toast(r.ok ? "board created" : r.error, r.ok ? "ok" : "err"); renderKanban(); })
-      .catch(flashErr);
-  });
-  var add = $("#kAdd");
-  if (add) add.addEventListener("click", function () {
-    var board = $("#kcBoard").value, title = $("#kcTitle").value.trim(), asg = $("#kcAsg").value.trim();
-    if (!board || !title) return toast("board and title required", "err");
-    api("/kanban/tasks", { body: { board: board, title: title, assignee: asg } })
-      .then(function (r) { toast(r.ok ? "card added" : r.error, r.ok ? "ok" : "err"); renderKanban(); })
-      .catch(flashErr);
-  });
-  $$("#page .mv").forEach(function (sel) {
-    sel.addEventListener("change", function () {
-      api("/kanban/move", { body: { board: sel.dataset.board, task_id: sel.dataset.id, target: sel.value } })
-        .then(function (r) { if (r.ok) renderKanban(); else flashErr(r); })
+      '  <div class="card grow"><h3>room</h3><div class="statusline">' +
+      "chain " + ESC(String(f.chain.events)) + " events · agents " + f.agents +
+      " · jobs " + f.jobs.total + " · needs filed " + f.needs.filed +
+      " · channels " + (f.channels || []).map(function (c) { return ESC(c.name); }).join(" ") +
+      "</div></div></div>" +
+      '<div class="card"><h3>recent jobs</h3>' +
+      (jobs.length ? jobs.slice().reverse().map(function (j) {
+        return '<div class="ccard"><b>' + ESC(j.job_number || "") + "</b> " +
+          '<span class="tag">' + ESC(j.status || "") + "</span> " +
+          '<span class="who">' + ESC(j.owner || "") + " " + ESC(j.channel || "") + "</span>" +
+          '<div>' + ESC(j.goal || "") + "</div></div>";
+      }).join("") : '<div class="empty">no jobs</div>') + "</div>" +
+      '<div class="card"><h3>recent needs</h3>' +
+      (needs.length ? needs.slice().reverse().map(function (n) {
+        return '<div class="ccard"><b>' + ESC(n.need_id || "") + "</b> " +
+          '<span class="tag">' + ESC(n.status || "") + "</span> " +
+          '<span class="who">' + ESC(n.source || "") + "</span>" +
+          '<div>' + ESC(n.text || "") + "</div></div>";
+      }).join("") : '<div class="empty">no needs</div>') + "</div>";
+    var add = $("#needAdd");
+    if (add) add.addEventListener("click", function () {
+      var text = $("#needText").value.trim();
+      if (!text) return toast("need text required", "err");
+      api("/fleetz/need", { body: { text: text } })
+        .then(function (r) { toast(r.ok ? "need filed" : r.error, r.ok ? "ok" : "err"); renderFleetz(); })
         .catch(flashErr);
     });
-  });
-  $$("#page [data-del]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      if (!confirm("delete board " + b.dataset.board + "?")) return;
-      api("/kanban/boards/delete", { body: { name: b.dataset.board } })
-        .then(function (r) { toast(r.ok ? "deleted" : r.error, r.ok ? "ok" : "err"); renderKanban(); })
-        .catch(flashErr);
-    });
-  });
+  })).catch(flashErr);
 }
 
 /* ====================================================== production ===== */

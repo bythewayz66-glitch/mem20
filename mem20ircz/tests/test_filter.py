@@ -88,7 +88,7 @@ class TestSwallowServerNoise:
         assert not v(":muse!u@h PRIVMSG mem20agents :\x01VERSION\x01").keep
 
     def test_privmsg_to_someone_else_is_swallowed(self):
-        verdict = v(":muse!u@h PRIVMSG kanban :not for you")
+        verdict = v(":muse!u@h PRIVMSG agentz :not for you")
         assert not verdict.keep
         assert verdict.reason == "not-for-us"
 

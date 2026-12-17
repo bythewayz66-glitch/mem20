@@ -148,7 +148,7 @@ def test_every_theme_pattern_compiles():
 def test_audit_counts_and_classifies(tmp_path):
     db = build_db(
         tmp_path / "opencode.db",
-        sessions=[("ses_a", "Accessing kanban board", "/root")],
+        sessions=[("ses_a", "Accessing fleetz room", "/root")],
         prompts=[
             ("ses_a", "msg_1", "does opencode have tts and stt", "user"),
             ("ses_a", "msg_2", "run the tests", "user"),
@@ -239,14 +239,14 @@ def test_quote_collapses_whitespace(tmp_path):
 def test_render_index_is_traceable(tmp_path):
     db = build_db(
         tmp_path / "opencode.db",
-        sessions=[("ses_abc123", "Accessing kanban board", "/root")],
+        sessions=[("ses_abc123", "Accessing fleetz room", "/root")],
         prompts=[("ses_abc123", "msg_1", "does opencode have tts and stt", "user")],
     )
     text = A.render_index(A.audit(db))
     assert "ses_abc123" in text
     assert "does opencode have tts and stt" in text
     assert "voice-tts-stt" in text
-    assert "Accessing kanban board" in text
+    assert "Accessing fleetz room" in text
     assert "Database unchanged by this audit: **True**" in text
 
 

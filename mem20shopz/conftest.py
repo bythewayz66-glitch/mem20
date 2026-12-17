@@ -32,7 +32,6 @@ _ESTATE_ROOT = os.path.dirname(_PROJECT_ROOT)
 _SIBLING_ROOTS = (
     "mem20accountz",
     "mem20famz",
-    "mem20kanbanz",
     "mem20teamz",
     "mem20cliz",
     "memory_engine",

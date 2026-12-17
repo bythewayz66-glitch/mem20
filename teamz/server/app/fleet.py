@@ -1,4 +1,4 @@
-"""Fleet integration for teamz: namespaces, kanban, A2A, rules enforcement."""
+"""Fleet integration for teamz: namespaces, A2A, rules enforcement."""
 
 from __future__ import annotations
 
@@ -27,22 +27,6 @@ class FleetNamespace:
 
 
 @dataclass
-class KanbanCard:
-    """Kanban card synced from teamz goal/channel."""
-    id: str
-    title: str
-    column: str  # backlog, todo, in_progress, review, done
-    conversation_id: Optional[str] = None
-    agent_id: Optional[str] = None
-    goal_text: Optional[str] = None
-    priority: int = 0
-    created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
-    updated_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
-    tags: List[str] = field(default_factory=list)
-    metadata: Dict[str, Any] = field(default_factory=dict)
-
-
-@dataclass
 class A2APeer:
     """A2A peer agent configuration."""
     name: str
@@ -67,13 +51,12 @@ class FleetDecision:
 
 
 class FleetClient:
-    """Client for fleet-wide services (gateway, kanban, A2A)."""
+    """Client for fleet-wide services (gateway, A2A)."""
 
     def __init__(self, gateway_url: str = None):
         self.gateway_url = gateway_url or settings.fleet_gateway_url
         self._client: Optional[httpx.AsyncClient] = None
         self._namespace_cache: Dict[str, FleetNamespace] = {}
-        self._kanban_cache: Dict[str, KanbanCard] = {}
         self._a2a_peers: Dict[str, A2APeer] = {}
         self._decisions: List[FleetDecision] = []
 
@@ -157,45 +140,6 @@ class FleetClient:
         if ns:
             return ns.store_path
         return f"~/.mem20/fleet/{agent_name}"
-
-    # ========================================================================
-    # Kanban Integration (Step 7)
-    # ========================================================================
-
-    async def sync_goal_to_kanban(self, conversation_id: str, goal_text: str, agent_id: str = None) -> KanbanCard:
-        """Sync a teamz goal to kanban as a card."""
-        card = KanbanCard(
-            id=f"goal-{conversation_id}",
-            title=goal_text[:100],
-            column="backlog",
-            conversation_id=conversation_id,
-            agent_id=agent_id,
-            goal_text=goal_text,
-            tags=["teamz", "goal", f"conv:{conversation_id}"],
-        )
-        self._kanban_cache[card.id] = card
-        # In production, would POST to kanban MCP
-        return card
-
-    async def update_kanban_card(self, card_id: str, column: str = None, **updates) -> Optional[KanbanCard]:
-        """Update kanban card (move column, update fields)."""
-        card = self._kanban_cache.get(card_id)
-        if not card:
-            return None
-        if column:
-            card.column = column
-        for key, value in updates.items():
-            if hasattr(card, key):
-                setattr(card, key, value)
-        card.updated_at = datetime.now(timezone.utc).isoformat()
-        return card
-
-    async def get_kanban_cards(self, conversation_id: str = None) -> List[KanbanCard]:
-        """Get all kanban cards, optionally filtered by conversation."""
-        cards = list(self._kanban_cache.values())
-        if conversation_id:
-            cards = [c for c in cards if c.conversation_id == conversation_id]
-        return cards
 
     # ========================================================================
     # A2A Setup (Step 8)

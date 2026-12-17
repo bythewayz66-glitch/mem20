@@ -280,7 +280,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_stats.set_defaults(func=cmd_stats)
 
     p_wiring = sub.add_parser(
-        "wiring", help="prove the cross-subsystem edges (memory, kanban, ops, corez, cliz, verify)")
+        "wiring", help="prove the cross-subsystem edges (memory, ops, corez, cliz, verify)")
     p_wiring.add_argument("--root", default=None,
                           help="estate root (default: the checkout containing toolchest)")
     p_wiring.add_argument("--json", action="store_true",

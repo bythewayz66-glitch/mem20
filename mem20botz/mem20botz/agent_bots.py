@@ -140,7 +140,7 @@ class AgentzBot(Bot):
         if not parts:
             return "agentz: !run <command> — e.g. !run status"
         safe = {"status", "doctor", "config", "logs", "profiles", "sessions",
-                "skills", "projects", "cron", "kanban"}
+                "skills", "projects", "cron", "fleetz"}
         if parts[0] not in safe:
             return (f"agentz: !run {parts[0]!r} is not allowed. "
                     f"Allowed: {', '.join(sorted(safe))}")

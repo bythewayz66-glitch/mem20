@@ -115,7 +115,7 @@ class VerifyToolsMixin:
             title="Verify Wiring",
             description=(
                 "Prove mem20verify's cross-subsystem edges by calling each one: "
-                "toolchest catalog, memory_engine pin_block, mem20kanbanz sha256, "
+                "toolchest catalog, memory_engine pin_block, hashlib sha256, "
                 "mem20ops declared_scripts, mem20corez CharMLP, mem20cliz "
                 "build_envelope. Returns per-edge ok/result."
             ),

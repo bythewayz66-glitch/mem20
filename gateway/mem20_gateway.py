@@ -202,12 +202,6 @@ SUBSYSTEMS = {
         "owner": "mem20-renovation",
         "wave": 4,
     },
-    "mem20kanbanz": {
-        "purpose": "The one true kanban door: typed client, migration, read-only inspection",
-        "entry": "python -m mem20kanbanz health",
-        "owner": "mem20-webdev",
-        "wave": 2,
-    },
     "mem20kilnz": {
         "purpose": "Native mem20 3D subsystem: AI-first cleanroom mesh and geometry modeler with 103-op agent surface",
         "entry": "python -m mem20kilnz --help",

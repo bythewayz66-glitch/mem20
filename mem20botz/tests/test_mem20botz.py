@@ -5,10 +5,8 @@ are all exercised without a server: the client is fed literal protocol lines,
 which is the only way to test a parser honestly. A fake that "behaves like IRC"
 can only prove it agrees with the author's idea of IRC.
 
-The kanban bot is tested against a real in-process HTTP door, because the thing
-most worth protecting is that a claim is really recorded and a completion is
-really refused when it should be. No test can reach the live door on :8221 or
-the IRC daemon on :6667.
+Work state lives in fleetz; no test can reach the live room or the IRC
+daemon on :6667.
 """
 
 from __future__ import annotations
@@ -20,182 +18,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from mem20botz import (  # noqa: E402
-    AgentzBot, CrewBot, Identity, KanbanBot, Message, RelayBot,
+    AgentzBot, CrewBot, Identity, Message, RelayBot,
     identify, mask_secrets, operator_card, parse_command, parse_line,
 )
 
-DOOR_PORT = 8221
-
-
-# --------------------------------------------------------------------------
-# a real in-process door, reused from the same approach mem20kanbanz tests
-# --------------------------------------------------------------------------
-import json  # noqa: E402
-import threading  # noqa: E402
-from http.server import BaseHTTPRequestHandler, HTTPServer  # noqa: E402
-from urllib.parse import urlparse  # noqa: E402
-
-
-class _State:
-    def __init__(self):
-        self.boards, self.columns, self.tasks = {}, {}, {}
-        self.n = 0
-
-    def nid(self, p):
-        self.n += 1
-        return f"{p}{self.n}"
-
-
-class _Handler(BaseHTTPRequestHandler):
-    state = _State()
-
-    def log_message(self, format, *a):
-        pass
-
-    def _send(self, code, payload=None):
-        body = json.dumps(payload).encode() if payload is not None else b""
-        self.send_response(code)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def _body(self):
-        n = int(self.headers.get("Content-Length") or 0)
-        return json.loads(self.rfile.read(n)) if n else {}
-
-    def _p(self):
-        return urlparse(self.path).path
-
-    def do_GET(self):
-        s = self.state
-        p = self._p()
-        if p == "/api/boards":
-            return self._send(200, [{"id": b["id"], "name": b["name"],
-                                     "goal": b["goal"]}
-                                    for b in s.boards.values()])
-        if p.startswith("/api/boards/"):
-            bid = p.rsplit("/", 1)[1]
-            b = s.boards.get(bid)
-            if not b:
-                return self._send(404, {"error": "Board not found"})
-            cols = []
-            for c in sorted((c for c in s.columns.values()
-                             if c["board_id"] == bid),
-                            key=lambda c: c["position"]):
-                tasks = [{"id": t["id"], "title": t["title"],
-                          "position": 0, "metadata": t["metadata"]}
-                         for t in s.tasks.values() if t["column_id"] == c["id"]]
-                cols.append({**c, "tasks": tasks})
-            return self._send(200, {"board": b, "columns": cols})
-        if p.startswith("/api/tasks/"):
-            tid = p.rsplit("/", 1)[1]
-            t = s.tasks.get(tid)
-            return self._send(200, t) if t else self._send(404, {"error": "no"})
-        return self._send(404, {"error": "no"})
-
-    def do_POST(self):
-        s = self.state
-        p = self._p()
-        body = self._body()
-        if p == "/api/boards":
-            name = body["name"]
-            for b in s.boards.values():
-                if b["name"] == name:
-                    return self._send(201, {"boardId": b["id"]})
-            bid = s.nid("b")
-            cols = body.get("columns") or [
-                {"name": "todo", "wipLimit": 0},
-                {"name": "in_progress", "wipLimit": 0},
-                {"name": "done", "wipLimit": 0, "isDoneColumn": True}]
-            landing = body.get("landingColumnPosition", 0)
-            made = []
-            for i, c in enumerate(cols):
-                cid = s.nid("c")
-                col = {"id": cid, "board_id": bid, "name": c["name"],
-                       "position": i, "wipLimit": c.get("wipLimit", 0),
-                       "isDoneColumn": bool(c.get("isDoneColumn")),
-                       "isLanding": i == landing}
-                s.columns[cid] = col
-                made.append(col)
-            s.boards[bid] = {"id": bid, "name": name,
-                             "goal": body.get("projectGoal", ""),
-                             "landing_column_id": made[landing]["id"]}
-            return self._send(201, {"boardId": bid})
-        if p == "/api/tasks":
-            bid = body["boardId"]
-            b = s.boards.get(bid)
-            if not b:
-                return self._send(404, {"error": "Board not found"})
-            cid = body.get("columnId") or b["landing_column_id"]
-            meta = body.get("metadata")
-            tid = s.nid("t")
-            t = {"id": tid, "column_id": cid, "title": body["title"],
-                 "content": body.get("content", ""), "position": 0,
-                 "metadata": json.dumps(meta) if isinstance(meta, dict) else meta}
-            s.tasks[tid] = t
-            return self._send(201, {"success": True, "task": t})
-        if p.endswith("/done-column"):
-            bid = p.split("/")[3]
-            cols = [c for c in s.columns.values() if c["board_id"] == bid]
-            name = body.get("column") or ""
-            if not any(c["name"] == name for c in cols):
-                return self._send(404, {"error": "Column not found"})
-            for c in cols:
-                c["isDoneColumn"] = c["name"] == name
-            return self._send(200, {"success": True})
-        if p.endswith("/move"):
-            tid = p.split("/")[3]
-            t = s.tasks.get(tid)
-            if not t:
-                return self._send(404, {"error": "Task not found"})
-            tgt = s.columns.get(body.get("targetColumnId") or "")
-            if not tgt:
-                return self._send(404, {"error": "Target column not found"})
-            t["column_id"] = tgt["id"]
-            if body.get("reason"):
-                t["update_reason"] = body["reason"]
-            return self._send(200, {"success": True})
-        return self._send(404, {"error": "no"})
-
-    def do_PATCH(self):
-        s = self.state
-        p = self._p()
-        body = self._body()
-        if not p.endswith("/metadata"):
-            return self._send(404, {"error": "no"})
-        tid = p.split("/")[3]
-        t = s.tasks.get(tid)
-        if not t:
-            return self._send(404, {"error": "Task not found"})
-        patch = body.get("patch")
-        if not isinstance(patch, dict):
-            return self._send(400, {"error": "patch must be a JSON object"})
-        cur = json.loads(t.get("metadata") or "{}")
-        for k, v in patch.items():
-            cur.pop(k, None) if v is None else cur.update({k: v})
-        t["metadata"] = json.dumps(cur)
-        return self._send(200, {"success": True, "task": t})
-
-
-class DoorServer:
-    def __init__(self):
-        self.state = _State()
-        h = type("H", (_Handler,), {"state": self.state})
-        self.httpd = HTTPServer(("127.0.0.1", 0), h)
-        self.url = f"http://127.0.0.1:{self.httpd.server_port}"
-        self.t = threading.Thread(target=self.httpd.serve_forever, daemon=True)
-
-    def __enter__(self):
-        self.t.start()
-        return self
-
-    def __exit__(self, *a):
-        self.httpd.shutdown()
-        self.httpd.server_close()
-
-
-# --------------------------------------------------------------------------
 class TestPackaging(unittest.TestCase):
     def test_version(self):
         import mem20botz
@@ -265,7 +91,7 @@ class TestIdentity(unittest.TestCase):
         self.assertTrue(identify("JAYSON").is_operator)
 
     def test_crew_is_recognised(self):
-        for nick in ("kanban", "agentz", "crewbot", "relay", "muse",
+        for nick in ("agentz", "crewbot", "relay", "muse",
                      "bigpickle", "nemotron3ultra", "opencode"):
             self.assertTrue(identify(nick).is_crew, nick)
             self.assertFalse(identify(nick).is_operator, nick)
@@ -356,7 +182,7 @@ class TestSelfDescription(unittest.TestCase):
     """Every bot must be able to say what it is and where it reads from."""
 
     def _bots(self):
-        return [KanbanBot(), AgentzBot(), CrewBot(),
+        return [AgentzBot(), CrewBot(),
                 RelayBot(store=lambda **k: None)]
 
     def test_every_bot_describes_itself(self):
@@ -380,14 +206,6 @@ class TestSelfDescription(unittest.TestCase):
             self.assertIn("!about", bot.describe())
             self.assertIn("!whoami", bot.describe())
 
-    def test_kanban_names_the_door(self):
-        d = KanbanBot().describe()
-        self.assertIn(str(DOOR_PORT), d)
-
-    def test_kanban_says_it_does_not_open_the_database(self):
-        self.assertIn("never opens the database",
-                      KanbanBot().source_of_truth)
-
     def test_agentz_names_its_cli(self):
         self.assertIn("mem20agentz", AgentzBot().source_of_truth)
 
@@ -402,7 +220,7 @@ class TestSelfDescription(unittest.TestCase):
     def test_commands_are_sorted_for_readability(self):
         # Assert the invariant, not the formatting: the listed commands must
         # appear in sorted order in the rendered text.
-        bot = KanbanBot()
+        bot = AgentzBot()
         text = bot.describe()
         line = text.split("commands: ")[1].splitlines()[0]
         listed = [c.strip() for c in line.split(",") if c.strip()]
@@ -534,256 +352,9 @@ class TestRelay(unittest.TestCase):
         self.assertEqual(self._lines(), [])
 
 
-class TestKanbanBotCommands(unittest.TestCase):
-    def _bot(self, url, board="Fleet HQ"):
-        from mem20kanbanz import Door
-        b = KanbanBot(door=Door(url, timeout=5), board=board)
-        b.say = lambda text, target="": None
-        b.pm = lambda nick, text: None
-        return b
-
-    def _msg(self, nick="nemotron3ultra", channel="#mem20"):
-        return parse_line(f":{nick}!~{nick}@127.0.0.1 PRIVMSG {channel} :x")
-
-    def test_jobs_lists_open_work(self):
-        with DoorServer() as s:
-            from mem20kanbanz import Door
-            d = Door(s.url, timeout=5)
-            d.create_board("Fleet HQ", goal="ship")
-            d.add_card("Fleet HQ", "fix the flaky test")
-            out = self._bot(s.url).cmd_jobs(None, self._msg(), "")
-            self.assertIn("fix the flaky test", out)
-            self.assertIn("1 open", out)
-
-    def test_jobs_on_an_empty_board_says_so(self):
-        with DoorServer() as s:
-            from mem20kanbanz import Door
-            Door(s.url, timeout=5).create_board("Fleet HQ")
-            self.assertIn("no open work",
-                          self._bot(s.url).cmd_jobs(None, self._msg(), ""))
-
-    def test_jobs_on_an_unknown_board_names_the_real_ones(self):
-        with DoorServer() as s:
-            from mem20kanbanz import Door
-            Door(s.url, timeout=5).create_board("Fleet HQ")
-            out = self._bot(s.url).cmd_jobs(None, self._msg(), "nope")
-            self.assertIn("no board", out)
-            self.assertIn("Fleet HQ", out)
-
-    def test_accept_records_the_claim(self):
-        with DoorServer() as s:
-            from mem20kanbanz import Door
-            d = Door(s.url, timeout=5)
-            d.create_board("Fleet HQ")
-            card = d.add_card("Fleet HQ", "a job")
-            out = self._bot(s.url).cmd_accept(None, self._msg(), card.id[:8])
-            self.assertIn("took", out)
-            # The board must actually show the claim, not just the reply.
-            self.assertEqual(d.card(card.id).assignee, "nemotron3ultra")
-
-    def test_accept_without_an_id_asks_which(self):
-        with DoorServer() as s:
-            self.assertIn("which job",
-                          self._bot(s.url).cmd_accept(None, self._msg(), ""))
-
-    def test_accept_of_an_unknown_job_says_so(self):
-        with DoorServer() as s:
-            from mem20kanbanz import Door
-            Door(s.url, timeout=5).create_board("Fleet HQ")
-            self.assertIn("no job matching",
-                          self._bot(s.url).cmd_accept(
-                              None, self._msg(), "zzzzzzzz"))
-
-    def test_a_second_agent_cannot_steal_a_claim(self):
-        with DoorServer() as s:
-            from mem20kanbanz import Door
-            d = Door(s.url, timeout=5)
-            d.create_board("Fleet HQ")
-            card = d.add_card("Fleet HQ", "a job")
-            self._bot(s.url).cmd_accept(None, self._msg("crew1"), card.id[:8])
-            out = self._bot(s.url).cmd_accept(
-                None, self._msg("crew2"), card.id[:8])
-            self.assertIn("already claimed", out)
-            self.assertEqual(d.card(card.id).assignee, "crew1")
-
-    def test_done_moves_the_card_into_the_done_column(self):
-        with DoorServer() as s:
-            from mem20kanbanz import Door
-            d = Door(s.url, timeout=5)
-            d.create_board("Fleet HQ")
-            card = d.add_card("Fleet HQ", "a job")
-            self._bot(s.url).cmd_accept(None, self._msg(), card.id[:8])
-            out = self._bot(s.url).cmd_done(
-                None, self._msg(), f"{card.id[:8]} tests green")
-            self.assertIn("done", out)
-            self.assertEqual(d.card(card.id).status, "done")
-
-    def test_done_refuses_on_a_board_with_no_done_column(self):
-        """Better a refusal than a job marked done in the wrong place."""
-        with DoorServer() as s:
-            from mem20kanbanz import Door
-            d = Door(s.url, timeout=5)
-            d.create_board("Fleet HQ", columns=[
-                {"name": "todo", "wipLimit": 0},
-                {"name": "doing", "wipLimit": 0}])
-            card = d.add_card("Fleet HQ", "a job")
-            out = self._bot(s.url).cmd_done(None, self._msg(), card.id[:8])
-            self.assertIn("cannot mark done", out)
-            self.assertEqual(d.card(card.id).status, "todo")
-
-    def test_release_returns_the_job_to_the_queue(self):
-        with DoorServer() as s:
-            from mem20kanbanz import Door
-            d = Door(s.url, timeout=5)
-            d.create_board("Fleet HQ")
-            card = d.add_card("Fleet HQ", "a job")
-            self._bot(s.url).cmd_accept(None, self._msg(), card.id[:8])
-            out = self._bot(s.url).cmd_release(
-                None, self._msg(), card.id[:8])
-            self.assertIn("released", out)
-            self.assertEqual(d.card(card.id).status, "todo")
-            self.assertEqual(d.card(card.id).assignee, "")
-
-    def test_who_lists_who_holds_work(self):
-        with DoorServer() as s:
-            from mem20kanbanz import Door
-            d = Door(s.url, timeout=5)
-            d.create_board("Fleet HQ")
-            card = d.add_card("Fleet HQ", "a job")
-            self._bot(s.url).cmd_accept(None, self._msg("muse"), card.id[:8])
-            out = self._bot(s.url).cmd_who(None, self._msg(), "")
-            self.assertIn("muse", out)
-            self.assertIn("a job", out)
-
-    def test_accept_by_exact_title(self):
-        with DoorServer() as s:
-            from mem20kanbanz import Door
-            d = Door(s.url, timeout=5)
-            d.create_board("Fleet HQ")
-            d.add_card("Fleet HQ", "fix the flaky test")
-            out = self._bot(s.url).cmd_accept(
-                None, self._msg(), "fix the flaky test")
-            self.assertIn("took", out)
-
-    def test_claiming_twice_says_you_already_hold_it(self):
-        """A repeat claim must not be re-announced as if it were fresh."""
-        with DoorServer() as s:
-            from mem20kanbanz import Door
-            d = Door(s.url, timeout=5)
-            d.create_board("Fleet HQ")
-            card = d.add_card("Fleet HQ", "a job")
-            b = self._bot(s.url)
-            first = b.cmd_accept(None, self._msg("muse"), card.id[:8])
-            second = b.cmd_accept(None, self._msg("muse"), card.id[:8])
-            self.assertIn("took", first)
-            self.assertIn("already holds", second)
-
-    def test_status_reports_the_door(self):
-        with DoorServer() as s:
-            self.assertIn("door up", self._bot(s.url).cmd_status(
-                None, self._msg(), ""))
-
-    def test_claim_works_on_a_board_named_with_spaces(self):
-        """Fleet HQ uses 'In Progress', not 'in_progress'.
-
-        A hardcoded column name made every claim fail on that board, and only
-        a live run against the real board found it.
-        """
-        with DoorServer() as s:
-            from mem20kanbanz import Door
-            d = Door(s.url, timeout=5)
-            d.create_board("Fleet HQ", columns=[
-                {"name": "Backlog", "wipLimit": 0},
-                {"name": "In Progress", "wipLimit": 0},
-                {"name": "Review", "wipLimit": 0},
-                {"name": "Done", "wipLimit": 0, "isDoneColumn": True}])
-            card = d.add_card("Fleet HQ", "a job", column="Backlog")
-            out = self._bot(s.url).cmd_accept(None, self._msg(), card.id[:8])
-            self.assertIn("took", out)
-            self.assertIn("In Progress", out)
-            self.assertEqual(d.card(card.id).status, "In Progress")
-
-    def test_claim_falls_back_to_the_landing_column(self):
-        with DoorServer() as s:
-            from mem20kanbanz import Door
-            d = Door(s.url, timeout=5)
-            d.create_board("B", columns=[
-                {"name": "Backlog", "wipLimit": 0},
-                {"name": "Shipped", "wipLimit": 0, "isDoneColumn": True}])
-            card = d.add_card("B", "a job")
-            out = self._bot(s.url, board="B").cmd_accept(
-                None, self._msg(), card.id[:8])
-            self.assertIn("took", out)
-            self.assertEqual(d.card(card.id).status, "Backlog")
-
-    def test_claim_refuses_when_there_is_nowhere_to_work(self):
-        with DoorServer() as s:
-            from mem20kanbanz import Door
-            d = Door(s.url, timeout=5)
-            d.create_board("B", columns=[
-                {"name": "Shipped", "wipLimit": 0, "isDoneColumn": True}])
-            card = d.add_card("B", "a job")
-            out = self._bot(s.url, board="B").cmd_accept(
-                None, self._msg(), card.id[:8])
-            self.assertIn("no working column", out)
-
-    def test_claim_prefers_the_exact_column_when_it_exists(self):
-        with DoorServer() as s:
-            from mem20kanbanz import Door
-            d = Door(s.url, timeout=5)
-            d.create_board("B")
-            card = d.add_card("B", "a job")
-            out = self._bot(s.url, board="B").cmd_accept(
-                None, self._msg(), card.id[:8])
-            self.assertIn("in_progress", out)
-
-    def test_status_says_down_when_the_door_is_gone(self):
-        from mem20kanbanz import Door
-        b = KanbanBot(door=Door("http://127.0.0.1:1", timeout=2))
-        self.assertIn("DOWN", b.cmd_status(None, self._msg(), ""))
-
-    def test_advertise_mentions_a_new_job(self):
-        with DoorServer() as s:
-            from mem20kanbanz import Door
-            d = Door(s.url, timeout=5)
-            d.create_board("Fleet HQ")
-            d.add_card("Fleet HQ", "brand new work")
-            line = self._bot(s.url).advertise()
-            self.assertIn("brand new work", line)
-            self.assertIn("!accept", line)
-
-    def test_advertise_is_quiet_when_nothing_is_new(self):
-        with DoorServer() as s:
-            from mem20kanbanz import Door
-            Door(s.url, timeout=5).create_board("Fleet HQ")
-            self.assertIsNone(self._bot(s.url).advertise())
-
-    def test_advertise_does_not_repeat_itself(self):
-        with DoorServer() as s:
-            from mem20kanbanz import Door
-            d = Door(s.url, timeout=5)
-            d.create_board("Fleet HQ")
-            d.add_card("Fleet HQ", "brand new work")
-            b = self._bot(s.url)
-            self.assertIsNotNone(b.advertise())
-            # Second pass must stay quiet, or the channel gets spam.
-            self.assertIsNone(b.advertise())
-
-    def test_a_claimed_job_stops_being_advertised(self):
-        with DoorServer() as s:
-            from mem20kanbanz import Door
-            d = Door(s.url, timeout=5)
-            d.create_board("Fleet HQ")
-            card = d.add_card("Fleet HQ", "work")
-            b = self._bot(s.url)
-            b.advertise()
-            b.cmd_accept(None, self._msg(), card.id[:8])
-            self.assertIsNone(b.advertise())
-
-
 class TestCommandRouting(unittest.TestCase):
     def _bot(self):
-        b = KanbanBot()
+        b = AgentzBot()
         b.said = []
         b.pmmed = []
         b.say = lambda text, target="": b.said.append(text)
@@ -806,17 +377,15 @@ class TestCommandRouting(unittest.TestCase):
     def test_a_mention_without_a_command_gets_a_pointer(self):
         b = self._bot()
         b.on_message(parse_line(
-            ":nemotron3ultra!~n@1 PRIVMSG #mem20 :kanban are you there?"))
+            ":nemotron3ultra!~n@1 PRIVMSG #mem20 :agentz are you there?"))
         self.assertTrue(any("!help" in s for s in b.said))
         self.assertEqual(b.mentions, 1)
 
     def test_a_guest_cannot_take_work(self):
         b = self._bot()
         b.on_message(parse_line(
-            ":stranger!~s@1 PRIVMSG #mem20 :!accept abc12345"))
-        self.assertTrue(any("crew identity" in s for s in b.said))
-        # And crucially the door was never called.
-        self.assertTrue(any("!accept" in s for s in b.said))
+            ":stranger!~s@1 PRIVMSG agentz :!run status"))
+        self.assertTrue(any("operator-only" in s for s in b.pmmed + b.said))
 
     def test_a_guest_asking_whoami_is_told_truthfully(self):
         b = self._bot()
@@ -856,18 +425,6 @@ class TestCommandRouting(unittest.TestCase):
         # Allowed through to the handler: it must not be refused for identity.
         self.assertFalse(any("operator-only" in s for s in said))
 
-    def test_crew_may_take_work(self):
-        b = self._bot()
-        with DoorServer() as s:
-            from mem20kanbanz import Door
-            d = Door(s.url, timeout=5)
-            d.create_board("Fleet HQ")
-            card = d.add_card("Fleet HQ", "a job")
-            b.door = d
-            b.on_message(parse_line(
-                f":nemotron3ultra!~n@1 PRIVMSG #mem20 :!accept {card.id[:8]}"))
-            self.assertEqual(d.card(card.id).assignee, "nemotron3ultra")
-
     def test_a_failing_handler_is_reported_not_fatal(self):
         b = self._bot()
 
@@ -894,7 +451,7 @@ class TestCommandRouting(unittest.TestCase):
         b = self._bot()
         b.on_message(parse_line(
             ":nemotron3ultra!~n@1 PRIVMSG #mem20 :!help"))
-        self.assertTrue(any("!accept" in s for s in b.said))
+        self.assertTrue(any("!profiles" in s for s in b.said))
 
 
 class TestBoundedSubprocesses(unittest.TestCase):
@@ -945,7 +502,7 @@ class TestCrew(unittest.TestCase):
         from mem20botz.crew import Crew
         c = Crew(start_relay=True)
         self.assertEqual([b.nick for b in c.bots],
-                         ["kanban", "agentz", "crewbot",
+                         ["agentz", "crewbot",
                           "orca", "graph", "swarm", "adk", "sdk", "relay"])
 
     def test_relay_can_be_left_out(self):
@@ -957,12 +514,6 @@ class TestCrew(unittest.TestCase):
         from mem20botz.crew import Crew
         for bot in Crew().bots:
             self.assertIn("reads:", bot.describe(), bot.nick)
-
-    def test_advertise_interval_has_a_floor(self):
-        from mem20botz.crew import Crew
-        # A 1-second advertise would flood the channel.
-        self.assertGreaterEqual(Crew(advertise_every=1).advertise_every, 15)
-
 
 class TestCli(unittest.TestCase):
     def _run(self, argv):

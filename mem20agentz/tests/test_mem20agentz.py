@@ -631,45 +631,66 @@ class TestCron(_Sealed):
         self.assertEqual(cron.tick(now=float(0)), [])
 
 
-class TestKanban(_Sealed):
-    def setUp(self):
-        super().setUp()
-        self.tmp = tempfile.TemporaryDirectory()
-        self.fired = []
+class TestFleetz(_Sealed):
+    """Agentz backend is fleetz-native: room jobs/needs/channels."""
 
-    def tearDown(self):
-        super().tearDown()
-        self.tmp.cleanup()
+    def _stub(self):
+        import http.server, json as _json, threading
+        state = {"event_count": 3, "chain_ok": True, "chain_head": "abc123",
+                 "room": {"agents": [{"handle": "captain"}],
+                          "channels": [{"name": "#mem20",
+                                        "members": ["captain"]}],
+                          "jobs": [{"job_number": "J-1", "owner": "captain",
+                                    "channel": "#mem20", "status": "queued",
+                                    "goal": "build"}],
+                          "needs": [{"need_id": "need-1", "source": "jesse",
+                                     "status": "filed", "text": "thing"}],
+                          "throughput": {"jobs_done": 0, "jobs_total": 1}}}
+        filed = []
 
-    def _reg(self):
-        from mem20agentz.hooks import HookRegistry
-        reg = HookRegistry(root=pathlib.Path(self.tmp.name) / "hooks")
-        reg.set("card_added", "log", "echo added")
-        self.fired = []
-        return reg
+        class H(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
 
-    def test_board_card_flow(self):
-        from mem20agentz.kanban import Kanban
-        kanban = Kanban(root=pathlib.Path(self.tmp.name) / "kanban")
-        board = kanban.create_board("dev", ["todo", "doing", "done"])
-        self.assertEqual(board.columns, ["todo", "doing", "done"])
-        card = kanban.add_card("dev", "fix login", assignee="jayson",
-                               tags=("bug",))
-        self.assertEqual(card["status"], "todo")
-        moved = kanban.move_card("dev", card["id"], "doing")
-        self.assertEqual(moved["status"], "doing")
-        self.assertEqual(len(kanban.list_cards("dev")), 1)
-        self.assertEqual(len(kanban.list_cards("dev", "done")), 0)
-        self.assertIsNone(kanban.add_card("missing", "x"))
-        self.assertIsNone(kanban.move_card("dev", card["id"], "nope"))
+            def do_GET(self):
+                body = _json.dumps(state).encode()
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers(); self.wfile.write(body)
 
-    def test_hook_on_card_added(self):
-        from mem20agentz.kanban import Kanban
-        kanban = Kanban(root=pathlib.Path(self.tmp.name) / "kanban",
-                        hook_registry=self._reg())
-        kanban.create_board("b")
-        kanban.add_card("b", "hello")
-        self.assertEqual(len(kanban.board("b").cards), 1)
+            def do_POST(self):
+                filed.append(_json.loads(
+                    self.rfile.read(int(self.headers["Content-Length"]))))
+                body = b'{"need_id": "need-2", "status": "filed"}'
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers(); self.wfile.write(body)
+
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.shutdown)
+        return f"http://127.0.0.1:{srv.server_address[1]}", filed
+
+    def test_view_jobs_needs_channels(self):
+        from mem20agentz.fleetz import Fleetz
+        base, _ = self._stub()
+        view = Fleetz(base=base).view()
+        self.assertTrue(view["ok"])
+        self.assertEqual(view["jobs"]["by_status"], {"queued": 1})
+        self.assertEqual(view["needs"]["filed"], 1)
+        self.assertEqual(view["channels"][0]["name"], "#mem20")
+        self.assertEqual(view["chain"]["events"], 3)
+
+    def test_file_need_and_refusals(self):
+        from mem20agentz.fleetz import Fleetz, FleetzError
+        base, filed = self._stub()
+        out = Fleetz(base=base).file_need("do the thing")
+        self.assertEqual(out["need_id"], "need-2")
+        self.assertEqual(filed[0]["text"], "do the thing")
+        with self.assertRaises(FleetzError):
+            Fleetz(base=base).file_need("  ")
+        with self.assertRaises(FleetzError):
+            Fleetz(base="http://127.0.0.1:1", timeout=1).view()
 
 
 class TestWebhooks(_Sealed):
@@ -1933,21 +1954,30 @@ class TestDesktop(_Sealed):
         base = fe.serve()
         try:
             page = httpx.get(base + "/").text
-            for tab in ("t-office", "t-kanban", "t-production",
+            for tab in ("t-office", "t-fleetz", "t-production",
                         "t-settings", "t-chat"):
                 self.assertIn(f'id="{tab}"', page)
         finally:
             fe.stop()
 
-    def test_kanban_endpoint(self):
-        import httpx
+    def test_fleetz_endpoint_and_old_route_gone(self):
+        import httpx, os
         fe = self._fe()
         base = fe.serve()
+        old = os.environ.get("MEM20AGENTZ_FLEETZ_URL")
+        os.environ["MEM20AGENTZ_FLEETZ_URL"] = "http://127.0.0.1:1"
         try:
-            k = httpx.get(base + "/kanban").json()
-            self.assertIn(k["ok"], (True, False))
-            self.assertIsInstance(k.get("boards"), list)
+            f = httpx.get(base + "/fleetz").json()
+            self.assertIn(f["ok"], (True, False))
+            if not f["ok"]:
+                self.assertIn("fleetz unavailable", f["error"])
+            gone = httpx.get(base + "/kanban")
+            self.assertEqual(gone.status_code, 404)
         finally:
+            if old is None:
+                os.environ.pop("MEM20AGENTZ_FLEETZ_URL", None)
+            else:
+                os.environ["MEM20AGENTZ_FLEETZ_URL"] = old
             fe.stop()
 
     def test_production_endpoint(self):

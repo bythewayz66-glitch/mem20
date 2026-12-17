@@ -331,7 +331,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_cov.set_defaults(func=_cli_coverage)
 
     p_wiring = sub.add_parser(
-        "wiring", help="prove the cross-subsystem edges (toolchest, memory, kanban, corez, cliz, verify)"
+        "wiring", help="prove the cross-subsystem edges (toolchest, memory, corez, cliz, verify)"
     )
     p_wiring.add_argument("--root", default=None,
                           help="estate root (default: the checkout containing mem20ops)")

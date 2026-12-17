@@ -519,7 +519,7 @@ def _absorbed_member_peers():
             if isinstance(c, int):
                 return c, bool(r.get('ok', c>0))
             # estate_context style: count known integration keys as peer integrations
-            integration_keys = {'path_scripts','toolchest_total','dedup_probe_seen','focus_probe','engine_status_checked','memory','toolchest','sitemapz','webhook','cliz','verify','ops','corez','kanban'}
+            integration_keys = {'path_scripts','toolchest_total','dedup_probe_seen','focus_probe','engine_status_checked','memory','toolchest','sitemapz','webhook','cliz','verify','ops','corez'}
             found = [k for k in r.keys() if k in integration_keys]
             if found:
                 return len(found), True

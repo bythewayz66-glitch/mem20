@@ -30,7 +30,7 @@ def test_estate_root_contains_corez():
 
 def test_available_reports_every_wired_subsystem():
     assert set(integrations.available()) == {
-        "toolchest", "memory_engine", "mem20kanbanz",
+        "toolchest", "memory_engine",
         "mem20ops", "mem20cliz", "mem20verify",
     }
 
@@ -50,7 +50,6 @@ def test_toolchest_catalog_returns_real_model_serving_entries():
 
 
 def test_artifact_digest_matches_hashlib():
-    _require("mem20kanbanz")
     target = Path(__file__).resolve()
     assert integrations.artifact_digest(target) == hashlib.sha256(
         target.read_bytes()).hexdigest()

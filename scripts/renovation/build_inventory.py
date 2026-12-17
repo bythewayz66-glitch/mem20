@@ -46,7 +46,7 @@ AGENTS = [
     ("GitHub Repo Assistant", ["versioncontrol", "reversible", "deterministic", "configuration", "migration", "recovery"]),
     ("Server Builder", ["gateway", "mcp", "runtime", "kernel", "microkernel", "fabric", "transport", "protocol", "webhook", "integration"]),
     ("Webpage Developer", ["oweb", "studio", "canvas", "visual", "dataflow", "instantapp"]),
-    ("mem20-webdev", ["sitemap", "office", "shop", "kanban", "team", "fam", "box", "biz"]),
+    ("mem20-webdev", ["sitemap", "office", "shop", "team", "fam", "box", "biz"]),
     ("mem20-frontends", ["controlz", "face", "frontend", "ambient", "presence"]),
     ("AI Engineer", ["agent", "model", "inference", "prompt", "lora", "rag", "cognitive", "memory", "recall", "episodic", "counterfactual", "skillmemory", "sensory"]),
     ("Mem20 C++ Expert", ["wasm", "hardware", "device", "energy", "battery", "edge", "locality", "compute"]),
@@ -170,7 +170,6 @@ OVERRIDES = {
     "mem20sitemapz": "mem20-webdev",
     "mem20officez": "mem20-webdev",
     "mem20shopz": "mem20-webdev",
-    "mem20kanbanz": "mem20-webdev",
     "mem20teamz": "mem20-webdev",
     # language / compiler
     "mem20langz": "Mem20-Perl-Expert",

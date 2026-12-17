@@ -83,7 +83,7 @@ ABSOLUTE_RULES: list[Rule] = [
         "New subsystems are a crosscheck, not a first instinct",
         "Before building anything, search the tool registry and the sitemap for a "
         "subsystem that already does it. `mem20<name>z` is the dominant naming convention, "
-        "but un-prefixed names like cog, memory_engine, chroma, kanban, toolchest, braid "
+        "but un-prefixed names like cog, memory_engine, chroma, toolchest, braid "
         "and gateway are deliberate exceptions - engines and services, not organs. Do not "
         "'fix' them by renaming.",
         "Two tools that disagree about the same job is drift you created.",

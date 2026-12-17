@@ -105,17 +105,17 @@ def test_binary_asset_is_not_shippable():
     assert result["shippable"] is False
 
 
-# --- mem20kanbanz ----------------------------------------------------------
+# --- fleetz ----------------------------------------------------------------
 
 
-def test_missing_kanban_door_is_reported_unavailable_never_success():
-    """An unreachable door must not look like a created card."""
-    outcome = wiring.open_fulfilment_card(
-        "ord-1", "Fulfil x", door_url="http://127.0.0.1:1", timeout=0.5
+def test_missing_fleetz_is_reported_unavailable_never_success():
+    """Unreachable fleetz must not look like a filed need."""
+    outcome = wiring.file_fulfilment_need(
+        "ord-1", "Fulfil x", fleetz_url="http://127.0.0.1:1", timeout=0.5
     )
-    assert outcome.status in {"door-unavailable", "refused"}
+    assert outcome.status in {"fleetz-unavailable", "refused"}
     assert outcome.status != "created"
-    assert outcome.card_id == ""
+    assert outcome.need_id == ""
 
 
 # --- mem20teamz ------------------------------------------------------------
@@ -159,19 +159,19 @@ def test_hand_off_records_every_step_even_when_a_neighbour_is_down(tmp_path):
         group="foundations",
         customer="buyer@example.com",
         raw_payload='{"id": "evt_42"}',
-        door_url="http://127.0.0.1:1",
+        fleetz_url="http://127.0.0.1:1",
         home=str(tmp_path),
     )
     data = report.as_dict()
     assert data["order_ref"] == "ord-42"
     assert data["family"]["family"] == "platform"
     assert data["secret_scan"]["clean"] is True
-    assert data["kanban"]["status"] != "created"
+    assert data["fleetz"]["status"] != "created"
     assert data["room"]["ok"] is True
     # One line per subsystem, so the audit record names what was reached.
     assert len(data["steps"]) == 4
     assert any(s.startswith("famz:") for s in data["steps"])
-    assert any(s.startswith("kanbanz:") for s in data["steps"])
+    assert any(s.startswith("fleetz:") for s in data["steps"])
     assert any(s.startswith("teamz:") for s in data["steps"])
 
 
@@ -181,7 +181,7 @@ def test_hand_off_flags_a_secret_in_the_payload(tmp_path):
         sku_id="foundation-single",
         group="foundations",
         raw_payload="ghp_" + "c" * 36,
-        door_url="http://127.0.0.1:1",
+        fleetz_url="http://127.0.0.1:1",
         home=str(tmp_path),
     )
     assert report.secret_scan["clean"] is False

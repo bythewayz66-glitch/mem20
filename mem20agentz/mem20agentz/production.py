@@ -5,7 +5,7 @@ provided via MEM20_SPEC_SOURCES (comma-separated paths) or the --source flag.
 It runs REAL phase workers as
 subprocesses, streams their output, enforces phase gates (incl. an adversary
 on the stress phase), writes handoff reports, and syncs phase state to the
-unified kanban door and the mem20 ledger. Everything is visible while running:
+mem20 ledger. Everything is visible while running:
 
     mem20 pipeline run vr-office          # start a build
     mem20 pipeline peek                   # live state of the latest build
@@ -276,17 +276,6 @@ def run(name: str) -> str:
     build.event("build_start", spec=spec["name"], build_id=build_id)
     _ledger("pipeline_start", spec["name"], f"build {build_id}")
 
-    try:
-        from .kanban import Kanban, KanbanDoorError
-        kanban = Kanban()
-        try:
-            pip = kanban.create_board("pipelines", ["pending", "active", "done"])
-            pip_board = pip
-        except KanbanDoorError:
-            pip_board = None
-    except Exception:  # noqa: BLE001
-        pip_board = None
-
     for phase in spec["phases"]:
         phase_id = str(phase["id"])
         state["current_phase"] = phase_id
@@ -326,21 +315,6 @@ def run(name: str) -> str:
 
         # handoff
         write_handoff(build, phase_id, gate_ok, note)
-
-        # sync to unified kanban
-        if pip_board is not None:
-            try:
-                card = kanban.add_card(
-                    "pipelines", f"{build_id} phase {phase_id} {phase['name']}",
-                    assignee="mem20 production",
-                    tags=["pipeline", spec["name"], phase["name"]],
-                    column="pending")
-                if gate_ok:
-                    kanban.move_card("pipelines", card["id"], "done")
-                else:
-                    kanban.move_card("pipelines", card["id"], "active")
-            except KanbanDoorError:
-                pip_board = None
 
         _ledger("pipeline_phase", spec["name"],
                 f"phase {phase_id} {phase['name']} -> "

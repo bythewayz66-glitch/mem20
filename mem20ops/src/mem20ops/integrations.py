@@ -9,7 +9,6 @@ Wired subsystems (each import is used by a function below):
 
 * ``toolchest.catalog``     -- the registry: what the box claims to offer
 * ``memory_engine.memory``  -- pin an operational snapshot as a grounded block
-* ``mem20kanbanz.migrate``  -- content hash of an ops report
 * ``mem20corez.mlp``        -- a real model to health-check
 * ``mem20cliz``             -- the shared CLI JSON envelope
 * ``mem20verify.testrun``   -- which packages actually carry a suite
@@ -129,14 +128,6 @@ else:
     _MEMORY_ENGINE_ERROR = ""
 
 try:
-    from mem20kanbanz.migrate import sha256 as kanban_sha256
-except Exception as _exc:  # noqa: BLE001
-    kanban_sha256 = None
-    _KANBANZ_ERROR = f"{type(_exc).__name__}: {_exc}"
-else:
-    _KANBANZ_ERROR = ""
-
-try:
     from mem20corez.mlp import CharMLP
 except Exception as _exc:  # noqa: BLE001
     CharMLP = None
@@ -188,7 +179,6 @@ def available() -> Dict[str, bool]:
     return {
         "toolchest": toolchest_catalog is not None,
         "memory_engine": pin_block is not None,
-        "mem20kanbanz": kanban_sha256 is not None,
         "mem20corez": CharMLP is not None,
         "mem20cliz": build_envelope is not None,
         "mem20verify": discover_packages is not None,
@@ -243,16 +233,24 @@ def pin_ops_snapshot(
 
 
 # ---------------------------------------------------------------------------
-# mem20kanbanz.migrate -- content hash of an ops report
+# content hash -- content hash of an ops report
 # ---------------------------------------------------------------------------
-def report_digest(path: Path) -> str:
-    """SHA-256 of an ops report, computed by mem20kanbanz's hasher.
 
-    Reusing the kanban hasher keeps one definition of content identity across
-    the estate instead of a second, subtly different one.
+def _file_sha256(path: Path) -> str:
+    """SHA-256 of a file's exact bytes (hashlib, chunked)."""
+    import hashlib
+    h = hashlib.sha256()
+    with Path(path).open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+def report_digest(path: Path) -> str:
+    """SHA-256 of an ops report, computed with hashlib.
+
+        the estate instead of a second, subtly different one.
     """
-    hasher = _require(kanban_sha256, "mem20kanbanz.sha256", _KANBANZ_ERROR)
-    return hasher(Path(path))
+    return _file_sha256(Path(path))
 
 
 # ---------------------------------------------------------------------------
@@ -322,7 +320,7 @@ def wiring_report(root: Optional[Path] = None) -> Dict[str, Any]:
          lambda: registry_summary(root)["entries"])
     edge("memory_engine.pin_block",
          lambda: pin_ops_snapshot({"healthy": True})["pinned"])
-    edge("mem20kanbanz.sha256",
+    edge("hashlib.sha256",
          lambda: report_digest(Path(__file__)))
     edge("mem20corez.CharMLP",
          lambda: model_health()["params"])

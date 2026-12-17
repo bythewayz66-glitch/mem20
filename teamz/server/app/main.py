@@ -1332,20 +1332,6 @@ class NamespaceCreateRequest(BaseModel):
     agent_name: str
 
 
-class KanbanSyncRequest(BaseModel):
-    conversation_id: str
-    goal_text: str
-    agent_id: Optional[str] = None
-
-
-class KanbanUpdateRequest(BaseModel):
-    card_id: str
-    column: Optional[str] = None
-    title: Optional[str] = None
-    priority: Optional[int] = None
-    tags: Optional[List[str]] = None
-
-
 class A2APeerRequest(BaseModel):
     name: str
     url: str
@@ -1394,7 +1380,6 @@ async def fleet_status() -> Dict[str, Any]:
             for p in a2a_peers
         ],
         "a2a_health": health,
-        "kanban_cards": len(client._kanban_cache),
         "decisions_recorded": len(client._decisions),
         "fleet_rules": {
             "decision_persistence": settings.fleet_decision_persistence,
@@ -1454,40 +1439,6 @@ async def fleet_namespaces_list() -> Dict[str, Any]:
             for ns in namespaces
         ],
     }
-
-
-# --- Kanban Integration (Step 7) ---
-
-@app.post("/v1/fleet/kanban/sync-goal")
-async def fleet_kanban_sync_goal(req: KanbanSyncRequest) -> Dict[str, Any]:
-    """Sync a teamz goal to kanban as a card (Step 7)."""
-    if not settings.kanban_enabled:
-        raise HTTPException(status_code=503, detail="kanban integration disabled")
-    client = get_fleet_client()
-    card = await client.sync_goal_to_kanban(req.conversation_id, req.goal_text, req.agent_id)
-    return {"ok": True, "card": card.__dict__}
-
-
-@app.post("/v1/fleet/kanban/update")
-async def fleet_kanban_update(req: KanbanUpdateRequest) -> Dict[str, Any]:
-    """Update kanban card (move column, etc.)."""
-    if not settings.kanban_enabled:
-        raise HTTPException(status_code=503, detail="kanban integration disabled")
-    client = get_fleet_client()
-    card = await client.update_kanban_card(req.card_id, req.column, title=req.title, priority=req.priority, tags=req.tags)
-    if not card:
-        raise HTTPException(status_code=404, detail="card not found")
-    return {"ok": True, "card": card.__dict__}
-
-
-@app.get("/v1/fleet/kanban/cards")
-async def fleet_kanban_list(conversation_id: Optional[str] = None) -> Dict[str, Any]:
-    """List kanban cards, optionally filtered by conversation."""
-    if not settings.kanban_enabled:
-        raise HTTPException(status_code=503, detail="kanban integration disabled")
-    client = get_fleet_client()
-    cards = await client.get_kanban_cards(conversation_id)
-    return {"ok": True, "cards": [c.__dict__ for c in cards]}
 
 
 # --- A2A Setup (Step 8) ---

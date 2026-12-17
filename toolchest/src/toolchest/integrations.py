@@ -9,7 +9,6 @@ is imported only to satisfy a checker.
 Wired subsystems (each import is used by a function below):
 
 * ``memory_engine.memory``  -- pin a registry snapshot as a grounded block
-* ``mem20kanbanz.migrate``  -- content hash of the generated inventory
 * ``mem20ops.clicheck``     -- declared console scripts across the estate
 * ``mem20corez.mlp``        -- real parameter count for the model entries
 * ``mem20cliz``             -- the shared CLI JSON envelope
@@ -123,14 +122,6 @@ else:
     _MEMORY_ENGINE_ERROR = ""
 
 try:
-    from mem20kanbanz.migrate import sha256 as kanban_sha256
-except Exception as _exc:  # noqa: BLE001
-    kanban_sha256 = None
-    _KANBANZ_ERROR = f"{type(_exc).__name__}: {_exc}"
-else:
-    _KANBANZ_ERROR = ""
-
-try:
     from mem20ops import clicheck as ops_clicheck
 except Exception as _exc:  # noqa: BLE001
     ops_clicheck = None
@@ -174,7 +165,6 @@ def available() -> Dict[str, bool]:
     """Which wired subsystems imported cleanly here (used by the CLI + tests)."""
     return {
         "memory_engine": pin_block is not None,
-        "mem20kanbanz": kanban_sha256 is not None,
         "mem20ops": ops_clicheck is not None,
         "mem20corez": CharMLP is not None,
         "mem20cliz": build_envelope is not None,
@@ -215,16 +205,24 @@ def pin_inventory_snapshot(
 
 
 # ---------------------------------------------------------------------------
-# mem20kanbanz.migrate -- content hash of the inventory file
+# content hash -- content hash of the inventory file
 # ---------------------------------------------------------------------------
-def inventory_digest(path: Path) -> str:
-    """SHA-256 of the inventory file, computed by mem20kanbanz's hasher.
 
-    Reusing the kanban migration hasher keeps one definition of "content
-    identity" across the estate instead of a second, subtly different one.
+def _file_sha256(path: Path) -> str:
+    """SHA-256 of a file's exact bytes (hashlib, chunked)."""
+    import hashlib
+    h = hashlib.sha256()
+    with Path(path).open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+def inventory_digest(path: Path) -> str:
+    """SHA-256 of the inventory file, computed with hashlib.
+
+        identity" across the estate instead of a second, subtly different one.
     """
-    hasher = _require(kanban_sha256, "mem20kanbanz.sha256", _KANBANZ_ERROR)
-    return hasher(Path(path))
+    return _file_sha256(Path(path))
 
 
 # ---------------------------------------------------------------------------
@@ -311,7 +309,7 @@ def wiring_report(root: Optional[Path] = None) -> Dict[str, Any]:
     edge("memory_engine.pin_block",
          lambda: pin_inventory_snapshot({"counts": {"total": 0},
                                          "generated_at": "wiring-probe"}))
-    edge("mem20kanbanz.sha256",
+    edge("hashlib.sha256",
          lambda: inventory_digest(Path(__file__)))
     edge("mem20ops.declared_scripts",
          lambda: len(declared_console_scripts(root)))

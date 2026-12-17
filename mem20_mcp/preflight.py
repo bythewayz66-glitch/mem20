@@ -106,7 +106,7 @@ class WireLine:
     """One log line, in the shape ``mem20ircz.filter`` expects.
 
     The filter is duck-typed against ``mem20botz.irc.Message``. Importing that
-    class would drag in the whole bot package (and its kanban dependency) just
+    class would drag in the whole bot package just
     to hand the filter four attributes, so the four attributes are carried here
     instead. The filter's contract is the attributes, not the class.
     """

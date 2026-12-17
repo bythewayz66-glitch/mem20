@@ -2388,3 +2388,21 @@ No user messages until ~12:54 MST; every watch ran no-hit. Teamz and Dreamz stay
 ## 2026-12-05 21:03 UTC — Wrong-person funding email: removal reply sent
 
 A funding-marketing email arrived addressed to the wrong first name; Jesse confirmed he did not start it. A short wrong-person reply was sent asking for the address to be removed. Details kept out of the public diary.
+
+## 2026-12-17 — Kanban preserved into fleetz memory, then dumped (Jesse)
+
+Jesse 11:17 MST: "I don't want kanban at all. Remove it." 11:18 MST:
+"Preserve the memory then dump kanban." Preservation first: the orphan
+Fleet HQ board (1 board / 4 columns / 16 tasks, Sep 3) was filed into
+fleetz as 16 `need/filed` events on the mem20muse chain (seq
+44251–44266, counts in = out, chain verified intact at 44,266), with
+the full archive record (contract, lessons, unrecoverable door-era
+store evidence) in mem20muse `hidden_files/agentz-fleetz-merge/
+kanban-memory-archive.md`. Then removal: `mem20kanbanz` deleted (not
+moved), agentz desktop/CLI repointed to a fleetz-native surface
+(room jobs/needs/channels/ledger, `/fleetz`), botz kanban bot removed
+from the crew, shopz fulfilment cards became fleetz needs, teamz fake
+in-memory board endpoints removed, integrations hasher inlined to
+hashlib, ecosystem/gateway/catalog references swept. A fleetz-backed
+door clone built earlier the same morning was reverted before it
+became the answer. Agentz backend is fleetz now; there is no board.

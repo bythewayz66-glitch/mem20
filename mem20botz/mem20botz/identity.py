@@ -17,7 +17,7 @@ A bot is a *view* of state, so identity here is about **authority over
 commands**, not about pretending to authenticate a human. IRC on loopback is
 trusted transport, not proof of identity: the nick is a claim, and the
 authority it grants is scoped accordingly. A bot that treated an IRC nick as
-proof would be repeating the mistake that made the four-kanban drift possible
+proof would be repeating the mistake that made board drift possible
 in the first place — trusting a label over the thing the label points at.
 
 `PRIVMSG`-only escalation is deliberate. A command typed in the channel is
@@ -36,7 +36,7 @@ OPERATOR = "jayson"
 
 #: Nicks that are the estate's own agents. A crew member, not a guest.
 CREW = frozenset({
-    "kanban", "agentz", "crewbot", "relay",
+    "agentz", "crewbot", "relay",
     "orca", "graph", "swarm", "adk", "sdk",
     "muse", "bigpickle", "spacebunny", "nemotron3ultra", "opencode",
 })
@@ -56,8 +56,8 @@ PRIVILEGED = frozenset({
 #: where it reads from. Locking that behind crew status would leave a stranger
 #: unable to find out what the crew even does.
 READ_ONLY = frozenset({
-    "about", "whoami", "operator", "help", "status", "jobs", "boards",
-    "board", "who", "peers", "crewhelp", "relaystatus", "profiles", "sessions",
+    "about", "whoami", "operator", "help", "status", "jobs",
+    "peers", "crewhelp", "relaystatus", "profiles", "sessions",
     "skills", "model",
 })
 
@@ -104,7 +104,7 @@ OPERATOR_PROFILE = {
     "works": [
         "the mem20 control plane and the estate of mem20*z organs",
         "agent crews: Muse, Nemotron 3 Ultra, Big Pickle, Space Bunny",
-        "the JAYSONai network this board tracks",
+        "the JAYSONai network fleetz tracks",
     ],
     "how_to_address": "Jayson",
     "not": "not a bot; a person, addressed directly, never as @jayson-bot",

@@ -94,7 +94,7 @@ class ToolchestToolsMixin:
             title="Toolchest Wiring",
             description=(
                 "Prove the tool registry's cross-subsystem edges by calling each one: "
-                "memory_engine pin_block, mem20kanbanz sha256, mem20ops declared_scripts, "
+                "memory_engine pin_block, hashlib sha256, mem20ops declared_scripts, "
                 "mem20corez CharMLP, mem20cliz build_envelope, mem20verify discover_packages. "
                 "Returns per-edge ok/result so a broken edge is visible, not assumed."
             ),

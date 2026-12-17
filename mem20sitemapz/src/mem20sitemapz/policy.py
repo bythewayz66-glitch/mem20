@@ -183,7 +183,6 @@ UNPREFIXED_SERVICES = (
     "cog",
     "memory_engine",
     "chroma",
-    "kanban",
     "mcp",
     "gateway",
     "dashboard",

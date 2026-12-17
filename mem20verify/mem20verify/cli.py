@@ -343,7 +343,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_all)
 
     p = sub.add_parser(
-        "wiring", help="prove the cross-subsystem edges (toolchest, memory, kanban, ops, corez, cliz)")
+        "wiring", help="prove the cross-subsystem edges (toolchest, memory, ops, corez, cliz)")
     p.add_argument("--root", default=None,
                    help="estate root (default: the checkout containing mem20verify)")
     p.add_argument("--json", dest="as_json", action="store_true")

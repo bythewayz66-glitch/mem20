@@ -31,7 +31,7 @@ def test_estate_root_contains_toolchest():
 def test_available_reports_every_wired_subsystem():
     avail = integrations.available()
     assert set(avail) == {
-        "memory_engine", "mem20kanbanz", "mem20ops",
+        "memory_engine", "mem20ops",
         "mem20corez", "mem20cliz", "mem20verify",
     }
 
@@ -64,8 +64,7 @@ def test_memory_engine_repin_replaces_previous_snapshot():
     assert "total=2" in get_pinned_block("toolchest:test-repin")["content"]
 
 
-def test_kanbanz_sha256_matches_hashlib():
-    _require("mem20kanbanz")
+def test_inventory_digest_matches_hashlib():
     import hashlib
     target = Path(__file__).resolve()
     expected = hashlib.sha256(target.read_bytes()).hexdigest()

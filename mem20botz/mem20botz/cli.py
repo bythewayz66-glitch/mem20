@@ -4,11 +4,11 @@
     mem20botz serve-dreamer  run only dreamer, on #dreamz
     mem20botz bots           list the bots and what each one is for
     mem20botz whoami         show who Jayson is, as a bot would report it
-    mem20botz jobs [board]   open work, without joining IRC
+    mem20botz jobs           fleetz jobs/needs, without joining IRC
     mem20botz watch          tail the channel as a plain client
     mem20botz version
 
-``jobs`` and ``watch`` exist because "what is on the board" and "what did they
+``jobs`` and ``watch`` exist because "what is fleetz working on" and "what did they
 say" are questions you will ask from a shell, and forcing yourself into an IRC
 client to answer them is a good way to never ask.
 """
@@ -24,7 +24,6 @@ from . import __version__
 from .crew import Crew
 from .identity import operator_card
 from .irc import IRCClient
-from .kanban_bot import KanbanBot
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -40,9 +39,6 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--channel", default="#mem20")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=6667)
-    s.add_argument("--board", default="Fleet HQ")
-    s.add_argument("--advertise-every", type=int, default=60,
-                   help="seconds between new-job notices (min 15)")
     s.add_argument("--no-relay", action="store_true",
                    help="run without the memory relay")
 
@@ -57,8 +53,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("whoami", help="who Jayson is")
     s.add_argument("--json", action="store_true", dest="as_json")
 
-    s = sub.add_parser("jobs", help="open work on a board")
-    s.add_argument("board", nargs="?", default="Fleet HQ")
+    sub.add_parser("jobs", help="fleetz jobs and filed needs")
 
     s = sub.add_parser("watch", help="tail the channel")
     s.add_argument("--host", default="127.0.0.1")
@@ -68,6 +63,35 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--seconds", type=int, default=60,
                    help="how long to watch (bounded on purpose)")
     return p
+
+
+def _cmd_jobs() -> int:
+    """Fleetz room jobs + filed needs, straight from the room API."""
+    import json
+    import os
+    import urllib.error
+    import urllib.request
+    base = os.environ.get("MEM20BOTZ_FLEETZ_URL",
+                          "http://100.87.46.34:8910").rstrip("/")
+    try:
+        with urllib.request.urlopen(base + "/api/state", timeout=15) as resp:
+            state = json.loads(resp.read())
+    except (urllib.error.URLError, ValueError) as exc:
+        print(f"error: fleetz unreachable at {base}: {exc}", file=sys.stderr)
+        return 1
+    room = state.get("room") or {}
+    jobs = room.get("jobs") or []
+    needs = [n for n in room.get("needs") or [] if n.get("status") == "filed"]
+    print(f"fleetz: {len(jobs)} jobs, {len(needs)} needs filed, "
+          f"chain {state.get('event_count')} events")
+    for job in jobs[-15:]:
+        print(f"  {job.get('job_number')} [{job.get('status')}] "
+              f"{job.get('owner')} {job.get('channel')} "
+              f"{(job.get('goal') or '')[:80]}")
+    for need in needs[-15:]:
+        print(f"  {need.get('need_id')} [need/{need.get('source')}] "
+              f"{(need.get('text') or '').splitlines()[0][:80]}")
+    return 0
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -81,7 +105,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     if args.cmd == "serve-dreamer":
         # Dreamer has her own channel and her own unit. She is not part of the
-        # board crew, so she is served alone rather than added to Crew, which
+        # crew, so she is served alone rather than added to Crew, which
         # would put her in #mem20 as well.
         from .dreamer_bot import DreamerBot
 
@@ -95,7 +119,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     if args.cmd == "serve":
         crew = Crew(channel=args.channel, host=args.host, port=args.port,
-                    board=args.board, advertise_every=args.advertise_every,
                     start_relay=not args.no_relay)
         try:
             crew.run()
@@ -127,13 +150,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 0
 
     if args.cmd == "jobs":
-        bot = KanbanBot()
-        try:
-            print(bot.cmd_jobs(bot, None, args.board))  # type: ignore[arg-type]
-        except Exception as exc:  # noqa: BLE001
-            print(f"error: {exc}", file=sys.stderr)
-            return 1
-        return 0
+        return _cmd_jobs()
 
     if args.cmd == "watch":
         # Bounded on purpose: a watch that never returns is a hang, and the

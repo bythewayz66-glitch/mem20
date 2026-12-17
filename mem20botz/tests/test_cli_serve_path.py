@@ -47,7 +47,7 @@ class TestServePathIsCallable(unittest.TestCase):
         finally:
             sys.argv = old
         out = buf.getvalue()
-        for nick in ("kanban", "agentz", "crewbot", "orca", "graph",
+        for nick in ("agentz", "crewbot", "orca", "graph",
                      "swarm", "adk", "sdk", "relay"):
             self.assertIn(f"{nick} ({nick})", out, nick)
 

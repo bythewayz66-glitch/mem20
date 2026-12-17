@@ -367,32 +367,6 @@ add_skill({
 })
 
 add_skill({
-    "id": "mem20.teamz.kanban.sync_goal.v1",
-    "ns": "mem20.teamz.kanban",
-    "cat": "kanban",
-    "intent": "sync_goal_to_kanban",
-    "desc": "sync teamz goal to kanban board as a card",
-    "caps": ["kanban", "sync", "goal"],
-    "req_tools": ["POST /v1/fleet/kanban/sync-goal"],
-    "req_subsys": ["teamz"],
-    "pre": ["kanban_enabled"],
-    "proc": [
-        {"op": "call", "tool": "POST /v1/fleet/kanban/sync-goal", "args": {"conversation_id": "$cid", "goal_text": "$goal", "agent_id": "$aid"}, "ret": "card"}
-    ],
-    "in": {"schema": {"conversation_id": {"t": "str", "req": True}, "goal_text": {"t": "str", "req": True}, "agent_id": {"t": "str", "req": False}}, "req": ["conversation_id", "goal_text"]},
-    "out": {"schema": {"card_id": {"t": "str"}, "column": {"t": "str"}}},
-    "ver": [{"chk": "card_created"}],
-    "fail": [{"e": "kanban_disabled", "rec": "enable_kanban"}],
-    "deps": [],
-    "comp": ["mem20.teamz.kanban.update.v1"],
-    "tags": ["teamz", "kanban", "sync", "goal"],
-    "cx": 0.2,
-    "eff": 0.95,
-    "side": ["kanban_write"],
-    "inv": []
-})
-
-add_skill({
     "id": "mem20.teamz.a2a.register_peer.v1",
     "ns": "mem20.teamz.a2a",
     "cat": "a2a",

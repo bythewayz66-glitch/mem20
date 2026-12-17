@@ -120,9 +120,6 @@ class Settings:
     fleet_agent_name: str = field(default_factory=lambda: os.getenv("TEAMZ_FLEET_AGENT_NAME", "teamz-orchestrator"))
     fleet_namespace_auto_create: bool = field(default_factory=lambda: _env_bool("TEAMZ_FLEET_NS_AUTO_CREATE", True))
 
-    # Kanban integration (Step 7)
-    kanban_enabled: bool = field(default_factory=lambda: _env_bool("TEAMZ_KANBAN_ENABLED", False))
-    kanban_mcp_url: str = field(default_factory=lambda: os.getenv("TEAMZ_KANBAN_MCP_URL", "http://localhost:8789"))
 
     # A2A setup (Step 8)
     a2a_enabled: bool = field(default_factory=lambda: _env_bool("TEAMZ_A2A_ENABLED", True))

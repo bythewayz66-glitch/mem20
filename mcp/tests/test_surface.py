@@ -43,8 +43,7 @@ def _load_surface():
 def _load_irc():
     """Load mem20botz's irc module by path.
 
-    ``mem20botz/__init__.py`` pulls in the crew, which pulls in the kanban bot,
-    which needs a fully installed ``mem20kanbanz``. The IRC ``Message`` dataclass
+    ``mem20botz/__init__.py`` pulls in the crew. The IRC ``Message`` dataclass
     has no such dependency, and it is the only thing the wire check needs.
     """
     path = REPO_ROOT / "mem20botz" / "mem20botz" / "irc.py"

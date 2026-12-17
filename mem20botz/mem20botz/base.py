@@ -1,10 +1,10 @@
 """Shared bot scaffolding: a bot is an IRC client plus a command table.
 
 The design rule here is that **a bot is a view, not a writer.** Every bot
-talks to the mem20 systems it reports on (the kanban door, the agentz CLI,
-the crewz runtime) through a real client, so a bot cannot invent state. If the
-kanban door is down, the kanban bot says so in the channel; it does not answer
-from a cache and pretend the board is fine.
+talks to the mem20 systems it reports on (fleetz, the agentz CLI,
+the crewz runtime) through a real client, so a bot cannot invent state. If a
+backend is down, the bot says so in the channel; it does not answer
+from a cache and pretend the state is fine.
 """
 
 from __future__ import annotations

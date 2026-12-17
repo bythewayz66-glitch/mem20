@@ -249,7 +249,7 @@ def main(argv=None) -> int:
     sub.add_parser("test", help="Real self-test").set_defaults(func=_cmd_test)
 
     w = sub.add_parser(
-        "wiring", help="Prove the cross-subsystem edges (toolchest, memory, kanban, ops, cliz, verify)")
+        "wiring", help="Prove the cross-subsystem edges (toolchest, memory, ops, cliz, verify)")
     w.add_argument("--root", default=None,
                    help="estate root (default: the checkout containing mem20corez)")
     w.add_argument("--json", action="store_true", help="emit the wiring report as JSON")

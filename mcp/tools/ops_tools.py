@@ -91,7 +91,7 @@ class OpsToolsMixin:
             title="Ops Wiring",
             description=(
                 "Prove mem20ops's cross-subsystem edges by calling each one: "
-                "toolchest catalog, memory_engine pin_block, mem20kanbanz sha256, "
+                "toolchest catalog, memory_engine pin_block, hashlib sha256, "
                 "mem20corez CharMLP, mem20cliz build_envelope, mem20verify "
                 "discover_packages. Returns per-edge ok/result."
             ),

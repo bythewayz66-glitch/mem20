@@ -30,7 +30,7 @@ def test_estate_root_contains_ops():
 
 def test_available_reports_every_wired_subsystem():
     assert set(integrations.available()) == {
-        "toolchest", "memory_engine", "mem20kanbanz",
+        "toolchest", "memory_engine",
         "mem20corez", "mem20cliz", "mem20verify",
     }
 
@@ -72,7 +72,6 @@ def test_pin_ops_snapshot_replaces_previous_reading():
 
 
 def test_report_digest_matches_hashlib():
-    _require("mem20kanbanz")
     target = Path(__file__).resolve()
     assert integrations.report_digest(target) == hashlib.sha256(
         target.read_bytes()).hexdigest()

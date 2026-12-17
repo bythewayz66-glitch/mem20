@@ -10,7 +10,6 @@ Wired subsystems (each import is used by a function below):
 
 * ``toolchest.catalog``     -- the registry: the claimed state of the estate
 * ``memory_engine.memory``  -- pin a verification verdict as a grounded block
-* ``mem20kanbanz.migrate``  -- content hash of the verified report
 * ``mem20ops.clicheck``     -- declared console scripts across the estate
 * ``mem20corez.mlp``        -- a real model to verify against
 * ``mem20cliz``             -- the shared CLI JSON envelope
@@ -136,14 +135,6 @@ else:
     _MEMORY_ENGINE_ERROR = ""
 
 try:
-    from mem20kanbanz.migrate import sha256 as kanban_sha256
-except Exception as _exc:  # noqa: BLE001
-    kanban_sha256 = None
-    _KANBANZ_ERROR = f"{type(_exc).__name__}: {_exc}"
-else:
-    _KANBANZ_ERROR = ""
-
-try:
     from mem20ops import clicheck as ops_clicheck
 except Exception as _exc:  # noqa: BLE001
     ops_clicheck = None
@@ -195,7 +186,6 @@ def available() -> Dict[str, bool]:
     return {
         "toolchest": toolchest_catalog is not None,
         "memory_engine": pin_block is not None,
-        "mem20kanbanz": kanban_sha256 is not None,
         "mem20ops": ops_clicheck is not None,
         "mem20corez": CharMLP is not None,
         "mem20cliz": build_envelope is not None,
@@ -247,17 +237,25 @@ def registry_drift(root: Optional[Path] = None) -> Dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# mem20kanbanz.migrate -- content hash of the verified report
+# content hash -- content hash of the verified report
 # ---------------------------------------------------------------------------
+
+def _file_sha256(path: Path) -> str:
+    """SHA-256 of a file's exact bytes (hashlib, chunked)."""
+    import hashlib
+    h = hashlib.sha256()
+    with Path(path).open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
 def report_digest(path: Path) -> str:
-    """SHA-256 of a verification report, computed by mem20kanbanz's hasher.
+    """SHA-256 of a verification report, computed with hashlib.
 
     A verdict is only auditable if you can name the exact report bytes it came
-    from. Reusing the kanban hasher keeps one definition of content identity
-    across the estate.
+    from.     across the estate.
     """
-    hasher = _require(kanban_sha256, "mem20kanbanz.sha256", _KANBANZ_ERROR)
-    return hasher(Path(path))
+    return _file_sha256(Path(path))
 
 
 # ---------------------------------------------------------------------------
@@ -362,7 +360,7 @@ def wiring_report(root: Optional[Path] = None) -> Dict[str, Any]:
          lambda: registry_claims(root).get("total"))
     edge("memory_engine.pin_block",
          lambda: pin_verdict("wiring-probe", {"passed": True})["pinned"])
-    edge("mem20kanbanz.sha256",
+    edge("hashlib.sha256",
          lambda: report_digest(Path(__file__)))
     edge("mem20ops.declared_scripts",
          lambda: len(declared_console_scripts(root)))

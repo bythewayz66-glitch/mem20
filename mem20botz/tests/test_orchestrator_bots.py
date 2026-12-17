@@ -5,7 +5,7 @@ The properties that matter:
 * **Command words are unique across the whole crew.** Every bot sees every
   message and dispatches on its own table, so two bots sharing a command word
   means typing it produces two contradictory answers. That is not hypothetical:
-  ``!status`` was defined by both agentz and kanban until this suite existed.
+  ``!status`` collisions between bots are what this suite exists to catch.
 * **Execution is operator-only.** Anything that runs a workflow lives under a
   ``<domain>_run`` word that must appear in ``PRIVILEGED``.
 * **Nothing that blocks forever is ever run.** ``serve`` would wedge the bot's

@@ -13,10 +13,10 @@ Six mem20 subsystems are used here, each for a job it already owns:
     actually delivers it, so a receipt can say *which* part of mem20 the
     customer bought rather than only a price.
 
-``mem20kanbanz``
-    The one true kanban door. A paid order becomes a fulfilment card on the
-    ``fulfilment`` board. The door is the only writer; this module never opens
-    a database.
+fleetz (mem20muse)
+    A paid order becomes a fulfilment need filed into the fleetz room,
+    where the fleet picks it up as a job. This module never opens a
+    database.
 
 ``mem20teamz``
     The room router. The provisioning notice is parsed into a plan and posted
@@ -36,7 +36,7 @@ Six mem20 subsystems are used here, each for a job it already owns:
     envelope as every other fleet CLI.
 
 Every integration is *optional at runtime and loud when it fails*: a missing
-kanban door must not lose a paid order, but it must also never look like it
+unreachable fleetz must not lose a paid order, but it must also never look like it
 succeeded. Each helper returns an explicit status string, and the caller
 records it.
 """
@@ -154,61 +154,71 @@ def validate_catalog_asset(path: str) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# mem20kanbanz — a paid order becomes a fulfilment card
+# fleetz — a paid order becomes a fulfilment need
 # ---------------------------------------------------------------------------
+
+DEFAULT_FLEETZ = "http://100.87.46.34:8910"
 
 
 @dataclass
 class FulfilmentOutcome:
-    """What happened when the order was handed to the kanban door."""
+    """What happened when the order was handed to fleetz."""
 
-    status: str  # "created" | "door-unavailable" | "refused"
+    status: str  # "created" | "fleetz-unavailable" | "refused"
     detail: str = ""
-    card_id: str = ""
-    board: str = ""
+    need_id: str = ""
 
     def as_dict(self) -> dict[str, Any]:
         return {
             "status": self.status,
             "detail": self.detail,
-            "card_id": self.card_id,
-            "board": self.board,
+            "need_id": self.need_id,
         }
 
 
-def open_fulfilment_card(
+def file_fulfilment_need(
     order_ref: str,
     title: str,
     detail: str = "",
-    board: str = "fulfilment",
-    door_url: str | None = None,
+    fleetz_url: str | None = None,
     timeout: float = 5.0,
 ) -> FulfilmentOutcome:
-    """Create a fulfilment card for a paid order.
+    """File a fulfilment need for a paid order into fleetz.
 
-    A missing door is reported as ``door-unavailable`` and never as success: an
-    order that silently produced no card is exactly the drift this wiring
-    exists to prevent. The caller decides whether to retry or to page a human.
+    Unreachable fleetz is reported as ``fleetz-unavailable`` and never as
+    success: an order that silently produced no need is exactly the drift
+    this wiring exists to prevent. The caller decides whether to retry or
+    to page a human.
     """
-    from mem20kanbanz.door import DEFAULT_DOOR, Door, DoorError
+    import json
+    import os
+    import urllib.error
+    import urllib.request
 
-    door = Door(door_url or DEFAULT_DOOR, timeout=timeout)
+    base = (fleetz_url or os.environ.get("MEM20SHOPZ_FLEETZ_URL")
+            or DEFAULT_FLEETZ).rstrip("/")
+    text = title + (f"\n{detail}" if detail else "") + f"\norder_ref: {order_ref}"
+    body = json.dumps({"source": "mem20shopz", "text": text,
+                       "origin": f"shop-order:{order_ref}"}).encode()
+    req = urllib.request.Request(
+        base + "/api/needs", data=body, method="POST",
+        headers={"Content-Type": "application/json"})
     try:
-        if not door.healthy():
-            return FulfilmentOutcome(
-                status="door-unavailable",
-                detail=f"kanban door at {door.base} did not answer",
-                board=board,
-            )
-        card = door.add_card(board, title, content=detail, metadata={"order_ref": order_ref})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            result = json.loads(resp.read() or b"{}")
+    except urllib.error.HTTPError as exc:
         return FulfilmentOutcome(
-            status="created",
-            detail=f"card {card.id} on {board}",
-            card_id=str(card.id),
-            board=board,
-        )
-    except DoorError as exc:
-        return FulfilmentOutcome(status="refused", detail=str(exc), board=board)
+            status="refused", detail=f"fleetz HTTP {exc.code}")
+    except (urllib.error.URLError, ValueError) as exc:
+        return FulfilmentOutcome(
+            status="fleetz-unavailable",
+            detail=f"fleetz at {base} did not answer: {exc}")
+    need_id = str(result.get("need_id") or "")
+    return FulfilmentOutcome(
+        status="created",
+        detail=f"need {need_id or 'filed'} in fleetz",
+        need_id=need_id,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -263,7 +273,7 @@ class HandoffReport:
     order_ref: str
     family: dict[str, Any] = field(default_factory=dict)
     secret_scan: dict[str, Any] = field(default_factory=dict)
-    kanban: dict[str, Any] = field(default_factory=dict)
+    fleetz: dict[str, Any] = field(default_factory=dict)
     room: dict[str, Any] = field(default_factory=dict)
     steps: list[str] = field(default_factory=list)
 
@@ -272,7 +282,7 @@ class HandoffReport:
             "order_ref": self.order_ref,
             "family": self.family,
             "secret_scan": self.secret_scan,
-            "kanban": self.kanban,
+            "fleetz": self.fleetz,
             "room": self.room,
             "steps": self.steps,
         }
@@ -284,7 +294,7 @@ def hand_off_order(
     group: str,
     customer: str = "",
     raw_payload: str = "",
-    door_url: str | None = None,
+    fleetz_url: str | None = None,
     room: str = "fulfilment",
     home: str | None = None,
 ) -> HandoffReport:
@@ -308,18 +318,18 @@ def hand_off_order(
             f"memory_engine: {'clean' if report.secret_scan['clean'] else str(report.secret_scan['count']) + ' finding(s)'}"
         )
 
-    outcome = open_fulfilment_card(
+    outcome = file_fulfilment_need(
         order_ref=order_ref,
         title=f"Fulfil {sku_id} for {customer or 'unknown customer'}",
         detail=f"order {order_ref} · sku {sku_id} · group {group}",
-        door_url=door_url,
+        fleetz_url=fleetz_url,
     )
-    report.kanban = outcome.as_dict()
-    report.steps.append(f"kanbanz: {outcome.status} — {outcome.detail}")
+    report.fleetz = outcome.as_dict()
+    report.steps.append(f"fleetz: {outcome.status} — {outcome.detail}")
 
     notice = (
         f"Paid order {order_ref} for {sku_id} ({group}). "
-        f"Fulfilment card: {outcome.card_id or 'not created'}."
+        f"Fulfilment need: {outcome.need_id or 'not created'}."
     )
     report.room = announce_in_room(room, "mem20shopz", notice, home=home)
     report.steps.append(

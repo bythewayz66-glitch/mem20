@@ -54,7 +54,6 @@ Descriptions extracted from each subsystem’s `pyproject.toml` / `README` (or p
 - **mem20simz** [README / pyproject / tests] — mem20 simulator runtime with 6 peers, HTTP cockpit, MCP
 - **mem20sitemapz** [README / pyproject / tests] — Machine-readable sitemap of the mem20 monorepo for AI agents, plus a quiescence poller and source-only snapshotter.
 - **mem20studioz** [README / pyproject / tests] — mem20 studio runtime with 6 peers, HTTP cockpit, MCP
-- **mem20teamz** [README / pyproject / tests] — Mem20Teamz — humans and AI agents side by side in group chat rooms with memory, routed orchestration, and transcript-to-deliverable studio.
 - **mem20twinz** [README / pyproject / tests] — mem20 twin runtime with 6 peers, HTTP cockpit, MCP
 - **mem20ucgz** [README / pyproject / tests] — mem20 RM-001 Universal Capability Graph (absorbed from FreeStack RM-001) — typed capability graph, composition planner, mesh, event plane
 - **mem20unikitz** [README / pyproject / tests] — Native mem20 UniKit AI absorption — Behavior trees, GOAP, utility AI, navigation, perception, blackboard

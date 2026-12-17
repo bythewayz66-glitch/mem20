@@ -6,7 +6,7 @@ workspace (mirror or clone), an original cleanroom baseline is written
 from the concept — never a literal copy of code, markup, or assets — and
 only verified baselines promote to the estate.
 
-First project: Mem20Teamz (from Teamily).
+First project: Teamz group rooms (from Teamily), now native Teamz.
 """
 
 from __future__ import annotations

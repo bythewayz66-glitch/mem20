@@ -79,7 +79,6 @@ A machine-readable map of this monorepo so an agent can find the right subsystem
 | `mem20boxz` | 639 | 3 | `mem20boxz` | mem20 sandbox runtime — crew runtime grouping reviewed packages for joint integration. |
 | `mem20greenz` | 603 | 1 | `mem20greenz` | mem20 greenroom — stage clones of external software and websites, build original cleanroom baselines from observed behavior, verify, then promote. |
 | `mem20messenger` | 558 | 1 | - | mem20 native messenger: FastAPI accounts, WebSocket bot proxy, 24-bot roster on :8000 |
-| `mem20teamz` | 524 | 1 | `mem20teamz` | Mem20Teamz — humans and AI agents side by side in group chat rooms with memory, routed orchestration, and transcript-to-deliverable studio. |
 | `mem20autoz` | 469 | 1 | `mem20autoz` | mem20 autonomous systems runtime — crew runtime grouping reviewed packages for joint integration. |
 | `mem20wasmz` | 454 | 1 | `mem20wasmz` | WebAssembly component lab: language-neutral component compatibility analysis behind a shared zero-dependency runtime. mem30 Phase 4 incubator. |
 | `mem20-sdk-typescript` | 375 | 0 | - | @mem20/sdk (TypeScript) |
@@ -281,7 +280,6 @@ mem20-shop = mem20shopz.__main__:main
 mem20simz = mem20simz.runtime:main
 sitemap = mem20sitemapz.cli:main
 mem20studioz = mem20studioz.runtime:main
-mem20teamz = mem20teamz.cli:main
 mem20twinz = mem20twinz.runtime:main
 mem20ucgz = mem20ucgz.cli:main
 mem20unikitz = mem20unikitz.cli:main

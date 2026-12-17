@@ -171,7 +171,6 @@ OVERRIDES = {
     "mem20officez": "mem20-webdev",
     "mem20shopz": "mem20-webdev",
     "mem20kanbanz": "mem20-webdev",
-    "mem20teamz": "mem20-webdev",
     # language / compiler
     "mem20langz": "Mem20-Perl-Expert",
     "mem20modalitybridgez": "Mem20-Perl-Expert",

@@ -352,9 +352,9 @@ SUBSYSTEMS = {
         "owner": "mem20-webdev",
         "wave": 2,
     },
-    "mem20teamz": {
-        "purpose": "Rooms where humans and agents share a transcript; @mentions wake profiles",
-        "entry": "python -m mem20teamz rooms",
+    "teamz-rooms": {
+        "purpose": "Teamz group rooms where humans and agents share a transcript; @mentions wake profiles (native Teamz, teamz repo server/teamz_server/group_rooms.py)",
+        "entry": "teamz-rooms rooms",
         "owner": "mem20-webdev",
         "wave": 2,
     },

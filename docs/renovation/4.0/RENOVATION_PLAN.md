@@ -163,7 +163,7 @@ Every remaining subsystem owned by a wave-1 or wave-2 agent. Focus areas:
 | Owner | Focus |
 |---|---|
 | Webpage Developer | `mem20owebz`, `mem20studioz`, `mem20visualdataflowcomposerz`, `mem20instantappsynthesisz` |
-| mem20-webdev | `mem20sitemapz`, `mem20officez`, `mem20shopz`, `mem20kanbanz`, `mem20teamz` |
+| mem20-webdev | `mem20sitemapz`, `mem20officez`, `mem20shopz`, `mem20kanbanz` (rooms moved native to Teamz Dec 17 2026) |
 | mem20-frontends | `mem20controlz`, `mem20facez`, `mem20realtimeteampresencez`, `mem20ambient*` |
 | Mem20-Perl-Expert | `mem20langz`, `mem20modalitybridgez`, `mem20intentcompilerz`, `mem20intenttomissioncompilerz` |
 | Mem20-Ruby-Expert | `mem20agentz_sdk`, SDK packaging |

@@ -12,8 +12,8 @@
   "counts": {
     "mcp": 546,
     "cli": 26,
-    "subsystem": 69,
-    "total": 641
+    "subsystem": 68,
+    "total": 640
   },
   "categories": {
     "agent-platform": {
@@ -23600,70 +23600,6 @@
         "importable": [
           {
             "name": "mem20studioz",
-            "importable": false
-          }
-        ],
-        "categories_from": "auto-discovered (not in AGENTS.md table)"
-      }
-    },
-    {
-      "id": "subsystem:mem20teamz",
-      "kind": "subsystem",
-      "name": "mem20teamz",
-      "category": "other",
-      "subcategory": "native-subsystem",
-      "description": "Mem20Teamz \u2014 humans and AI agents side by side in group chat rooms with memory, routed orchestration, and transcript-to-deliverable studio.",
-      "source": "/home/hatch/workspace/mem20/mem20teamz/pyproject.toml",
-      "runtime_status": "degraded",
-      "runtime_detail": "pkg=mem20teamz v0.1.0; not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter; importable=False (1 modules checked); scripts=1 declared, 0 on PATH",
-      "checks": [
-        {
-          "check": "pyproject present",
-          "ok": true,
-          "detail": "/home/hatch/workspace/mem20/mem20teamz/pyproject.toml"
-        },
-        {
-          "check": "name declared",
-          "ok": true,
-          "detail": "mem20teamz"
-        },
-        {
-          "check": "description present",
-          "ok": true,
-          "detail": "139 chars"
-        },
-        {
-          "check": "installed",
-          "ok": false,
-          "detail": "not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter"
-        },
-        {
-          "check": "distribution",
-          "ok": false,
-          "detail": "not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter"
-        },
-        {
-          "check": "import",
-          "ok": false,
-          "detail": "mem20teamz=n"
-        }
-      ],
-      "meta": {
-        "pkg_name": "mem20teamz",
-        "version": "0.1.0",
-        "pyproject": "/home/hatch/workspace/mem20/mem20teamz/pyproject.toml",
-        "entry_points": [
-          {
-            "console": "mem20teamz",
-            "target": "mem20teamz.cli:main",
-            "on_path": false
-          }
-        ],
-        "dependencies": [],
-        "installed": null,
-        "importable": [
-          {
-            "name": "mem20teamz",
             "importable": false
           }
         ],

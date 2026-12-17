@@ -83,8 +83,8 @@ SUBSYSTEMS = {
         "wave": 2,
     },
     "mem20botz": {
-        "purpose": "Bot orchestration runtime",
-        "entry": "python -m mem20botz --help",
+        "purpose": "Bot orchestration runtime (source moved to fleetz/mem20muse Dec 17 2026 slice 4; IRC retired, Slack relay is the crew surface)",
+        "entry": "python -m mem20botz --help  # from /opt/mem20muse",
         "owner": "mem20-renovation",
         "wave": 4,
     },
@@ -119,8 +119,8 @@ SUBSYSTEMS = {
         "wave": 4,
     },
     "mem20crewz": {
-        "purpose": "Crew orchestration runtime (guardrails, A2A)",
-        "entry": "python -m mem20crewz --help",
+        "purpose": "Crew orchestration runtime (guardrails, A2A; source moved to fleetz/mem20muse Dec 17 2026 slice 4, seated #crewz)",
+        "entry": "python -m mem20crewz --help  # from /opt/mem20muse",
         "owner": "mem20-renovation",
         "wave": 4,
     },

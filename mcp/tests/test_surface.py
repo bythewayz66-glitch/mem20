@@ -46,7 +46,13 @@ def _load_irc():
     ``mem20botz/__init__.py`` pulls in the crew. The IRC ``Message`` dataclass
     has no such dependency, and it is the only thing the wire check needs.
     """
-    path = REPO_ROOT / "mem20botz" / "mem20botz" / "irc.py"
+    # Botz source moved to fleetz (mem20muse) Dec 17 2026 slice 4.
+    import os
+    muse = os.environ.get("MEM20MUSE_ROOT")
+    if not muse:
+        sibling = REPO_ROOT.parent / "mem20muse"
+        muse = str(sibling) if sibling.is_dir() else "/opt/mem20muse"
+    path = Path(muse) / "mem20botz" / "mem20botz" / "irc.py"
     spec = importlib.util.spec_from_file_location("mem20botz_irc_standalone", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)

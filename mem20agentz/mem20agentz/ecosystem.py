@@ -56,7 +56,7 @@ from typing import Optional
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 #: Project directories that must be importable for the adapters below.
-_PROJECTS = ("memory_engine", "mem20crewz", "mem20dreamz", "mem20verify",
+_PROJECTS = ("memory_engine", "mem20dreamz", "mem20verify",
              "mem20kilnz", "mem20corez", "mem20cliz", "mem20gapz")
 
 
@@ -71,6 +71,15 @@ def _bootstrap() -> None:
         path = str(_REPO_ROOT / name)
         if path not in sys.path:
             sys.path.insert(0, path)
+    # Crewz moved to fleetz (mem20muse) Dec 17 2026 slice 4: its
+    # package resolves from the mem20muse root, not this repo.
+    import os as _os
+    _muse = _os.environ.get("MEM20MUSE_ROOT") or (
+        str(_REPO_ROOT.parent / "mem20muse")
+        if (_REPO_ROOT.parent / "mem20muse").is_dir()
+        else "/opt/mem20muse")
+    if _muse not in sys.path:
+        sys.path.insert(0, _muse)
     root = str(_REPO_ROOT)
     if root not in sys.path:
         sys.path.insert(0, root)

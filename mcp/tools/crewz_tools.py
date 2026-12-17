@@ -49,14 +49,27 @@ CREWZ_SUBSYSTEMS = (
 )
 
 
-def _ecosystem():
-    """Import mem20crewz.ecosystem, preferring the project directory.
+def _crewz_project() -> str:
+    """Crewz project dir in its fleetz home (moved Dec 17 2026,
+    agentz-on-fleetz merge slice 4): MEM20_CREWZ_ROOT, else
+    MEM20MUSE_ROOT/mem20crewz, else sibling mem20muse checkout,
+    else /opt/mem20muse/mem20crewz."""
+    if os.environ.get("MEM20_CREWZ_ROOT"):
+        return os.environ["MEM20_CREWZ_ROOT"]
+    muse = os.environ.get("MEM20MUSE_ROOT")
+    if not muse:
+        sibling = os.path.join(os.path.dirname(_REPO_ROOT), "mem20muse")
+        muse = sibling if os.path.isdir(sibling) else "/opt/mem20muse"
+    return os.path.join(muse, "mem20crewz")
 
-    The estate layout is ``<repo>/mem20crewz/ecosystem.py`` (flat), but the repo
-    root alone lets ``import mem20crewz`` resolve the outer directory first. Put
-    the project directory first so the module under it wins.
+
+def _ecosystem():
+    """Import mem20crewz.ecosystem from its fleetz home.
+
+    The layout is ``<mem20muse>/mem20crewz/ecosystem.py`` (flat).
+    Put the project directory first so the module under it wins.
     """
-    project = os.path.join(_REPO_ROOT, "mem20crewz")
+    project = _crewz_project()
     if project not in sys.path:
         sys.path.insert(0, project)
     import ecosystem  # type: ignore[import-not-found]
@@ -164,9 +177,9 @@ class CrewzToolsMixin:
         return json.dumps(out, indent=2)
 
     async def _crewz_guard(self, args: Dict[str, Any]) -> str:
-        project = os.path.join(_REPO_ROOT, "mem20crewz")
-        if project not in sys.path:
-            sys.path.insert(0, project)
+        muse_root = os.path.dirname(_crewz_project())
+        if muse_root not in sys.path:
+            sys.path.insert(0, muse_root)
         from mem20crewz import guardrails  # type: ignore[import-not-found]
 
         guards = guardrails.Guards(actor=args.get("actor", "mcp"),

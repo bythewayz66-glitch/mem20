@@ -89,7 +89,10 @@ def test_subsystem_categories_match_agend_md_table(inventory):
     subs = {e["name"]: e for e in inventory["entries"]
             if e["kind"] == "subsystem"}
     assert subs["mem20agentz"]["category"] == "agent-platform"
-    assert subs["mem20crewz"]["category"] == "agent-platform"
+    # mem20crewz + mem20botz moved to fleetz (mem20muse) Dec 17 2026
+    # slice 4: no longer mem20 subsystems in this catalogue.
+    assert "mem20crewz" not in subs
+    assert "mem20botz" not in subs
     assert subs["mem20yetiz"]["category"] == "games-3d"
     assert subs["mem20gamez"]["category"] == "games-3d"
     assert subs["mem20corez"]["category"] == "infra-model-ui"
@@ -102,21 +105,6 @@ def test_subsystem_runtime_truthfulness(inventory):
             if e["kind"] == "subsystem"}
     # mem20corez is installed in the root venv → ok
     assert subs["mem20corez"]["runtime_status"] == "ok"
-    # An installed subsystem must be reported as installed. This used to assert
-    # the opposite for mem20crewz, which was written when crewz was not
-    # installed; it now is, so asserting "not installed" would enshrine a lie
-    # about the host. Cross-check the real environment rather than a snapshot.
-    from importlib.metadata import PackageNotFoundError, version
-
-    crewz = subs["mem20crewz"]
-    try:
-        installed_version = version("mem20crewz")
-    except PackageNotFoundError:
-        installed_version = None
-    assert bool(crewz["meta"]["installed"]) is (installed_version is not None)
-    if installed_version is not None:
-        assert crewz["meta"]["installed"]["version"] == installed_version
-    assert crewz["meta"]["version"]  # declared version still present
 
 
 def test_import_probe_is_not_shadowed_by_source_directories(inventory):

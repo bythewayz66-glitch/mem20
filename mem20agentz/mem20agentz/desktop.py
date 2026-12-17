@@ -36,7 +36,21 @@ FRONTEND_DIR = pathlib.Path(__file__).parent / "frontend"
 # is <repo>. Hardcoding /opt/mem20 made the desktop client unusable anywhere but
 # one host (and wrong on every dev checkout). See #32.
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
-CREWZ_ROOT = os.environ.get("MEM20_CREWZ_ROOT") or str(_REPO_ROOT / "mem20crewz")
+# Crewz source moved to fleetz (mem20muse) Dec 17 2026, slice 4 of
+# the agentz-on-fleetz merge. Resolve its home: MEM20_CREWZ_ROOT,
+# else MEM20MUSE_ROOT/mem20crewz, else a sibling mem20muse checkout,
+# else the jnet1 deploy home /opt/mem20muse/mem20crewz.
+def _crewz_root() -> str:
+    if os.environ.get("MEM20_CREWZ_ROOT"):
+        return os.environ["MEM20_CREWZ_ROOT"]
+    muse = os.environ.get("MEM20MUSE_ROOT")
+    if not muse:
+        sibling = _REPO_ROOT.parent / "mem20muse"
+        muse = str(sibling) if sibling.is_dir() else "/opt/mem20muse"
+    return str(pathlib.Path(muse) / "mem20crewz")
+
+
+CREWZ_ROOT = _crewz_root()
 GAMEZ_ROOT = os.environ.get("MEM20_GAMEZ_ROOT") or str(_REPO_ROOT / "mem20gamez")
 RUNTIME_ROOT = pathlib.Path(os.path.expanduser(
     os.environ.get("MEM20_RUNTIME", "~/.mem20agentz")))
@@ -406,7 +420,7 @@ class Frontend:
         peers = []
         try:
             import sys
-            sys.path.insert(0, CREWZ_ROOT)
+            sys.path.insert(0, str(pathlib.Path(CREWZ_ROOT).parent))
             from mem20crewz.a2a import A2AClient  # type: ignore[import-not-found]
             client = A2AClient()
             for name in client.peer_names():
@@ -436,7 +450,12 @@ class Frontend:
         if real:
             cmd.append("--real")
         cmd += ["--topic", topic]
-        run_id = self._spawn("crewz", cmd, cwd=str(_REPO_ROOT))
+        muse_root = str(pathlib.Path(CREWZ_ROOT).parent)
+        env_extra = {"PYTHONPATH": os.pathsep.join(
+            [muse_root, str(_REPO_ROOT),
+             os.environ.get("PYTHONPATH", "")]).strip(os.pathsep)}
+        run_id = self._spawn("crewz", cmd, cwd=muse_root,
+                             env_extra=env_extra)
         return {"ok": True, "run_id": run_id}
 
     # -------------------------------------------------------------- gamez

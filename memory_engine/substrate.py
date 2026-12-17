@@ -87,14 +87,22 @@ def _ensure_paths() -> None:
     on ``sys.path``. Adding the repo root and the src-layout packages here keeps
     ``import memory_engine.substrate`` working from a clean clone.
     """
-    # "" and "toolchest/src" hold top-level packages; "mem20agentz" and
-    # "mem20crewz" are the *outer* project dirs of nested packages
-    # (mem20agentz/mem20agentz/), so the outer dir is what goes on sys.path.
-    for rel in ("", "toolchest/src", "mem20cliz", "mem20agentz", "mem20crewz",
+    # "" and "toolchest/src" hold top-level packages; "mem20agentz" is
+    # the *outer* project dir of a nested package
+    # (mem20agentz/mem20agentz/), so the outer dir is what goes on
+    # sys.path. Crewz moved to fleetz (mem20muse) Dec 17 2026 slice 4;
+    # its package resolves from the mem20muse root.
+    for rel in ("", "toolchest/src", "mem20cliz", "mem20agentz",
                 "mem20dreamz", "mem20kilnz"):
         p = os.path.join(_REPO_ROOT, rel) if rel else _REPO_ROOT
         if os.path.isdir(p) and p not in sys.path:
             sys.path.insert(0, p)
+    muse = os.environ.get("MEM20MUSE_ROOT")
+    if not muse:
+        sibling = os.path.join(os.path.dirname(_REPO_ROOT), "mem20muse")
+        muse = sibling if os.path.isdir(sibling) else "/opt/mem20muse"
+    if os.path.isdir(muse) and muse not in sys.path:
+        sys.path.insert(0, muse)
 
 
 def _engine():

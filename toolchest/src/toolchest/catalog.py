@@ -90,7 +90,7 @@ AGENT_PLATFORM = {
     "mem20botz", "mem20kanbanz",
 }
 GAMES_3D = {
-    "mem20gamez", "mem20unitiz", "mem20factoryz", "mem20autouez", "mem20yetiz",
+    "ags-gamez", "mem20unitiz", "mem20factoryz", "mem20autouez", "mem20yetiz",
     "mem20rpgz", "mem20unikitz", "mem20officez",
 }
 INFRA_MODEL_UI = {"mem20corez", "mem20owebz", "mem20oreo"}

@@ -77,7 +77,7 @@ def _ensure_absorbed_finder():
 def _bootstrap():
     _ensure_absorbed_finder()
     # The estate root goes FIRST. Project roots must not precede it: the
-    # hosts this module imports (mem20labz, mem20enginez,
+    # hosts this module imports (mem20labz, ags-enginez,
     # mem20dreamz) all have hollow inner packages that shadow the real outer
     # package whenever a project root comes first, so `import mem20labz`
     # would resolve to an inner package with no domain.py. With the estate
@@ -106,23 +106,23 @@ def _fail(subsystem: str, exc: Exception) -> dict:
 def studio_host() -> dict:
     _bootstrap()
     try:
-        from mem20studioz.domain import studio_report
+        from mem20muse.ags.studioz.domain import studio_report
         r = studio_report()
-        return {"ok": bool(r.get("ok")), "subsystem": "mem20studioz",
+        return {"ok": bool(r.get("ok")), "subsystem": "ags-studioz",
                 "peers": len(r.get("peers", {}))}
     except Exception as exc:
-        return _fail("mem20studioz", exc)
+        return _fail("ags-studioz", exc)
 
 
 def sim_host() -> dict:
     _bootstrap()
     try:
-        from mem20simz.domain import sim_report
+        from mem20muse.ags.simz.domain import sim_report
         r = sim_report()
-        return {"ok": bool(r.get("ok")), "subsystem": "mem20simz",
+        return {"ok": bool(r.get("ok")), "subsystem": "ags-simz",
                 "peers": len(r.get("peers", {}))}
     except Exception as exc:
-        return _fail("mem20simz", exc)
+        return _fail("ags-simz", exc)
 
 
 def pipe_host() -> dict:
@@ -151,12 +151,12 @@ def lab_host() -> dict:
 def engine_host() -> dict:
     _bootstrap()
     try:
-        from mem20enginez.mem20enginez.domain import compatibility
+        from mem20muse.ags.enginez.domain import compatibility
         r = compatibility()
-        return {"ok": bool(r.get("ok")), "subsystem": "mem20enginez",
+        return {"ok": bool(r.get("ok")), "subsystem": "ags-enginez",
                 "members": r.get("members")}
     except Exception as exc:
-        return _fail("mem20enginez", exc)
+        return _fail("ags-enginez", exc)
 
 
 def dream_host() -> dict:

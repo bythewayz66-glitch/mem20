@@ -3,7 +3,7 @@
 candy/ is quarantine for long-name mem20*z subsystems: the estate must
 not import, discover, test, or register MCP tools from here
 (candy/README.md). This module therefore registers nothing and refuses
-explicitly instead of pretending to work. The domain lives in the estate host at mem20studioz/mem20studioz/studios/mem20aigamestudiobuilderz/domain.py; no MCP tools are registered for it.
+explicitly instead of pretending to work. The domain lives in the estate host at mem20muse.ags.studioz.studios.mem20aigamestudiobuilderz.domain (fleetz); no MCP tools are registered for it.
 
 Implementing real MCP tools for this package means doing it in its
 estate host (or removing this file by product decision) -- tracked in

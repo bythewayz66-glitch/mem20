@@ -317,10 +317,10 @@ jobs:
         run: |
           set -euo pipefail
           GREEN="mem20adaptz mem20assistz mem20autoz mem20betaz mem20biz
-                 mem20boxz mem20enginez mem20executablegameconceptandscopepipelinez
+                 mem20boxz mem20executablegameconceptandscopepipelinez
                  mem20fabricz mem20facez mem20graphz mem20greenz mem20labz
-                 mem20orcaz mem20selfz mem20sensorz mem20simz
-                 mem20sitemapz mem20studioz mem20twinz mem20zimr"
+                 mem20orcaz mem20selfz mem20sensorz
+                 mem20sitemapz mem20twinz mem20zimr"
           ROOTS=""
           PP=""
           COUNT=0
@@ -371,10 +371,10 @@ jobs:
         run: |
           set -euo pipefail
           GREEN="mem20adaptz mem20assistz mem20autoz mem20betaz mem20biz
-                 mem20boxz mem20enginez mem20executablegameconceptandscopepipelinez
+                 mem20boxz mem20executablegameconceptandscopepipelinez
                  mem20fabricz mem20facez mem20graphz mem20greenz mem20labz
-                 mem20orcaz mem20selfz mem20sensorz mem20simz
-                 mem20sitemapz mem20studioz mem20twinz mem20zimr"
+                 mem20orcaz mem20selfz mem20sensorz
+                 mem20sitemapz mem20twinz mem20zimr"
           ROOTS=""
           PP=""
           for pkg in $GREEN; do

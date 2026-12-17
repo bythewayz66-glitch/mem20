@@ -231,7 +231,7 @@ Preserves legacy domain API and CAPABILITY Engine/CLI/10-scenario simulator. `ma
 | `mem20instantappsynthesisz` | `validate_spec`,`scaffold` | synthesizes instant-trial scaffolds |
 | `mem20securecomputecapsulesz` | `create_capsule`,`capsule_health` | validates secure trial execution |
 | `mem20runtimepromptoptimizerz` | `tokenize`,`compress`,`optimize` | optimizes listing discovery queries |
-| `mem20studioz` | `remix_variants`,`transform_asset` | produces capability/asset variants |
+| `ags-studioz` | `remix_variants`,`transform_asset` | produces capability/asset variants |
 
 ## Runnable example (verified)
 ```bash
@@ -290,7 +290,7 @@ PYTHONPATH=/opt/mem20 .venv/bin/python scripts/renovation/conformance.py mem20ha
 First-class mem20 subsystem for offer assembly (create_offer/add_component/price_offer/publish/offer_health) with **6 peers**, SQLite WAL runtime, CLI, JSON HTTP API, served web cockpit, docs/app monitor, and real MCP tools. Core API preserved.
 
 ## Peers (6)
-`mem20autonomousdealdeskz`, `mem20servicebundlingenginez`, `mem20simz`, `mem20revenueleakhunterz`, `mem20eventstreamsuperhighwayz`, `mem20capabilitymarketplacez`.
+`mem20autonomousdealdeskz`, `mem20servicebundlingenginez`, `ags-simz`, `mem20revenueleakhunterz`, `mem20eventstreamsuperhighwayz`, `mem20capabilitymarketplacez`.
 
 ## CLI (runnable)
 ```bash
@@ -307,7 +307,7 @@ PYTHONPATH=/opt/mem20 /opt/mem20/.venv/bin/python -m mem20offerassemblyfabricz s
 First-class mem20 subsystem for resource exchange markets (list/buy/price history/market health) with **6 peers**, SQLite WAL runtime, CLI, JSON HTTP API, served web cockpit, docs/app monitor, and real MCP tools. Core API preserved.
 
 ## Peers (6)
-`mem20capabilitymarketplacez`, `mem20eventstreamsuperhighwayz`, `mem20faultcontainmentcellsz`, `mem20causalroutingbrainz`, `mem20simz`, `mem20crossproductloyaltygraphz`.
+`mem20capabilitymarketplacez`, `mem20eventstreamsuperhighwayz`, `mem20faultcontainmentcellsz`, `mem20causalroutingbrainz`, `ags-simz`, `mem20crossproductloyaltygraphz`.
 
 ## Python API (runnable)
 ```python
@@ -357,7 +357,7 @@ First-class mem20 subsystem for autonomous deal operations: price deals, score t
 
 | peer | real functions | role |
 |---|---|---|
-| `mem20simz` | `revenue`, `profit`, `margin`, `scenario_sim` | deal economics/margin/scenarios |
+| `ags-simz` | `revenue`, `profit`, `margin`, `scenario_sim` | deal economics/margin/scenarios |
 | `mem20causalroutingbrainz` | `DemandForecastAndCapacityBrain` (observe/forecast/capacity_for) | demand signal & capacity headroom |
 | `mem20acquisitionandpartnershipscoutz` | `target_score`, `strategic_fit`, `rank_targets`, `synergy_estimate` | partnership/strategic fit & synergy |
 | `mem20antiexploitationrewardshieldz` | `RewardShield.evaluate`/`exploit_ratio` | approval guardrail/corroboration |

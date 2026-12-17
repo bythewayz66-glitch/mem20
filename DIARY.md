@@ -2796,3 +2796,17 @@ mem20muse carries owner=ags, home=AGS/mem20gamez,
 superseding Dec 16 access-only append-only. Captain/fleet
 notified: game-lane mem20gamez work routes through AGS;
 mem20CP creative runtimes are a different animal.
+
+## 2026-12-17 — Item 8: gamez/studioz/enginez/simz native in AGS
+
+Inline merge item 8 (Jesse, Dec 17, 2026): mem20gamez,
+mem20studioz, mem20enginez and mem20simz rebuilt natively as
+AGS siblings in mem20muse (mem20muse.ags.gamez|studioz|
+enginez|simz) and removed from this repo, no shims. Live
+references updated (gateway ags-* entries, MCP tools to
+mem20muse.ags.*, CI green set, sitemap/inventories, candy
+absorbed parents renamed ags-<sibling>__*, 55 dirs). External
+members registered native:false with homes stated. Live
+gamez/harness cutover after coordinator merge + deploy
+(deploy units in mem20muse). Historical records keep old
+names.

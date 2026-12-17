@@ -23,7 +23,7 @@ def _discover_absorbed_members():
 MEMBERS = _discover_absorbed_members()
 if not MEMBERS:
     MEMBERS = (
-    "mem20simz",
+    "ags-simz",
     "mem20multiworldsandboxz",
     "mem20scopemutationsandboxz",
     "mem20spatialcomputingsandboxz",

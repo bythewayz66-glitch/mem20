@@ -16,7 +16,7 @@ package-review rulings:
 - `mem20labz`
 - `mem20labz`
 - `mem20labz`
-- `mem20simz`
+- `ags-simz`
 - `mem20labz`
 - `mem20labz`
 
@@ -177,7 +177,7 @@ First-class mem20 subsystem for autonomous deal operations: price deals, score t
 
 | peer | real functions | role |
 |---|---|---|
-| `mem20simz` | `revenue`, `profit`, `margin`, `scenario_sim` | deal economics/margin/scenarios |
+| `ags-simz` | `revenue`, `profit`, `margin`, `scenario_sim` | deal economics/margin/scenarios |
 | `mem20causalroutingbrainz` | `DemandForecastAndCapacityBrain` (observe/forecast/capacity_for) | demand signal & capacity headroom |
 | `mem20acquisitionandpartnershipscoutz` | `target_score`, `strategic_fit`, `rank_targets`, `synergy_estimate` | partnership/strategic fit & synergy |
 | `mem20antiexploitationrewardshieldz` | `RewardShield.evaluate`/`exploit_ratio` | approval guardrail/corroboration |
@@ -326,7 +326,7 @@ PYTHONPATH=/opt/mem20 python -m pytest mem20loreragcontentgeneratorz/mem20lorera
 First-class mem20 subsystem for self-optimizing kernels (parameter optimization, scoring, search) with **6 peers**, SQLite WAL runtime, CLI, JSON HTTP API, served web cockpit, docs/app monitor, and real MCP tools. Core API preserved.
 
 ## Peers (6)
-`mem20causalroutingbrainz`, `mem20causalroutingbrainz`, `mem20simz`, `mem20eventstreamsuperhighwayz`, `mem20capabilitymarketplacez`, `mem20faultcontainmentcellsz`.
+`mem20causalroutingbrainz`, `mem20causalroutingbrainz`, `ags-simz`, `mem20eventstreamsuperhighwayz`, `mem20capabilitymarketplacez`, `mem20faultcontainmentcellsz`.
 
 ## Python API (runnable)
 ```python
@@ -366,7 +366,7 @@ Target **7/7**.
 First-class mem20 subsystem for synthetic evaluation arena (create_arena/evaluate/leaderboard/arena_health) with **6 peers**, SQLite WAL runtime, CLI, JSON HTTP API, served web cockpit, docs/app monitor, and real MCP tools. Core API preserved.
 
 ## Peers (6)
-`mem20collectivemodelintelligencez`, `mem20simz`, `mem20agentoutputcompilerz`, `mem20eventstreamsuperhighwayz`, `mem20capabilitymarketplacez`, `mem20faultcontainmentcellsz`.
+`mem20collectivemodelintelligencez`, `ags-simz`, `mem20agentoutputcompilerz`, `mem20eventstreamsuperhighwayz`, `mem20capabilitymarketplacez`, `mem20faultcontainmentcellsz`.
 
 ## CLI (runnable)
 ```bash

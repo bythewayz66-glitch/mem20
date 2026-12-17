@@ -5,7 +5,7 @@ deterministic seeded Monte Carlo scenario/agent simulation with
 sensitivity analysis and balance guardrails.
 
 Absorbed into the Creative Corps (`mem20ccorpz`) in Wave 1, Dec 2 2026.
-The original at `mem20simz/mem20simz/sims/mem20gamebalancesimulatorz/`
+The original at `ags-simz/ags-simz/sims/mem20gamebalancesimulatorz/`
 was removed; this directory is the one copy.
 
 ## What it does
@@ -77,10 +77,10 @@ integration"`).
   runtime default now points at the member's own `CAPABILITY.json`.
 - The tests now import the member's own domain
   (`mem20ccorpz.members.mem20gamebalancesimulatorz.domain`). Before
-  the move they imported the host `mem20simz.domain`, which only
+  the move they imported the host `ags-simz.domain`, which only
   re-exported these same functions — the member's domain was never
   tested directly. It is now.
-- The host `mem20simz` domain still re-exports `dps`, `ttk`,
+- The host `ags-simz` domain still re-exports `dps`, `ttk`,
   `economy_balance`, `difficulty_curve`, `win_rate`, now from the
   member's new home, so existing host callers keep working.
 - The `log_message` no-op in `runtime.py` is removed, not justified:

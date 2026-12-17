@@ -124,7 +124,7 @@ ENTITLEMENT_DOMAINS: dict[str, tuple[str, ...]] = {
         "mem20audiovoiceandmusicpipelinez",
         "mem20dynamicnarrativeenginez",
         "mem20rigginganimationandmotionpipelinez",
-        "mem20studioz",
+        "ags-studioz",
     ),
     # --- store: packages (unions of the members the catalog names) -----
     # pack-solo: Personal Memory Vault + Journal Memory + Reading Memory.
@@ -233,7 +233,7 @@ ENTITLEMENT_DOMAINS: dict[str, tuple[str, ...]] = {
         "design",
         "kilnz",
         "mem20assetremixstudioz",
-        "mem20studioz",
+        "ags-studioz",
     ),
     # game-vertical: "the game harness, the agents that play it, and the
     # memory that lets them learn" — Unity, the world model the game
@@ -247,7 +247,7 @@ ENTITLEMENT_DOMAINS: dict[str, tuple[str, ...]] = {
         "design",
         "mem20audiovoiceandmusicpipelinez",
         "mem20dynamicnarrativeenginez",
-        "mem20studioz",
+        "ags-studioz",
     ),
     # --- shop: support --------------------------------------------------
     # migration: "Your memory, moved ... using the ingest and verify
@@ -309,7 +309,7 @@ ENTITLEMENT_DOMAINS: dict[str, tuple[str, ...]] = {
         "mem20audiovoiceandmusicpipelinez",
         "mem20dynamicnarrativeenginez",
         "mem20realtimeteampresencez",
-        "mem20studioz",
+        "ags-studioz",
         "mem20syntheticevaluatorarenaz",
         "mem20universalhealthnervoussystemz",
         "memory",

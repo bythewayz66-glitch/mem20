@@ -91,7 +91,7 @@ def test_subsystem_categories_match_agend_md_table(inventory):
     assert subs["mem20agentz"]["category"] == "agent-platform"
     assert subs["mem20crewz"]["category"] == "agent-platform"
     assert subs["mem20yetiz"]["category"] == "games-3d"
-    assert subs["mem20gamez"]["category"] == "games-3d"
+    assert subs["ags-gamez"]["category"] == "games-3d"
     assert subs["mem20corez"]["category"] == "infra-model-ui"
     if "mem20oreo" in subs:  # absent from some checkouts
         assert subs["mem20oreo"]["category"] == "infra-model-ui"

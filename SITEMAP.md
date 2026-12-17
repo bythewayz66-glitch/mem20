@@ -25,17 +25,13 @@ A machine-readable map of this monorepo so an agent can find the right subsystem
 | `mem20owebz` | 20432 | 1 | `mem20owebz` | mem20 chat front-end + model gateway — native re-home of the Open WebUI + LiteLLM bridge stack |
 | `mem20selfz` | 16375 | 55 | `mem20selfz` | mem20 self-healing, self-tuning, forecasting and optimization runtime — crew runtime grouping reviewed packages for joint integration. |
 | `mem20agentz` | 15006 | 8 | `mem20`, `mem20agentz` | mem20 agent platform — all known agent features, built directly into mem20 |
-| `mem20simz` | 13438 | 44 | `mem20simz` | mem20 simulator runtime with 6 peers, HTTP cockpit, MCP |
-| `mem20gamez` | 13340 | 25 | `mem20gamez` | **AGS lane (owner: Autonomous Game Studio, Jesse Dec 17, 2026)** — Native mem20 OpenGame absorption — Game agents, environments, reward shaping, curriculum, multi-agent, replay; mem20dynamicquestrewardcomposerz home AGS/mem20gamez |
 | `mem20controlz` | 12711 | 4 | `mem20-control` | Unified control plane for the mem20 fleet: per-subsystem panels (REST-first, CLI fallback) plus the Websites manager for deploys, health, logs and ... |
 | `mem20twinz` | 12587 | 37 | `mem20twinz` | mem20 twin runtime with 6 peers, HTTP cockpit, MCP |
 | `mem20mktz` | 11133 | 45 | `fs-mkt` | mem30 Phase 2 marketplace organs: inference market, capability market, service bundling, adaptive pricing, resource trades |
-| `mem20enginez` | 8445 | 40 | `mem20enginez` | mem20 crew runtime: member registry, probing, compatibility/dispatch planning, durable state, CLI/HTTP API for 30 engine members |
 | `mem20facez` | 7219 | 38 | `mem20facez` | mem20 interface/workspace crew runtime: 8-member registry/composition with 6-peer capture, dataflow, mission, canvas, sandbox, and blackboard signals. |
 | `mem20famz` | 6927 | 31 | `mem20famz` | Family registry for the mem20*z packages: which family each package belongs to, what that family is for, and what would prove it. |
 | `mem20dreamz` | 6183 | 9 | `mem20-dream` | Dream engine for mem20: iteration that improves rather than condenses, judged by a panel where every member is a different model. |
 | `mem20labz` | 6061 | 24 | `mem20labz` | mem20 laboratory runtime — crew runtime grouping reviewed packages for joint integration. |
-| `mem20studioz` | 5639 | 19 | `mem20studioz` | mem20 studio runtime with 6 peers, HTTP cockpit, MCP |
 | `mem20orcaz` | 5577 | 1 | `mem20orcaz` | mem20orcaz — native, pure-stdlib port of OrKa's deterministic workflow orchestrator (sequential/parallel fork-join, routers, loops, failover, RAG n... |
 | `mem20crewz` | 4173 | 3 | `mem20crewz` | cleanroom mem20 crews on mem20 |
 | `mem20secretz` | 4045 | 5 | `mem20secretz` | mem20 secrets governance — detect floating credentials that have escaped the central store, classify leak vs config duplication, and report git-exp... |
@@ -243,12 +239,10 @@ mem20corez = mem20corez.cli:main
 mem20crewz = mem20crewz.cli:main
 fs-cv = mem20cviz.cli:main
 mem20-dream = mem20dreamz.__main__:main
-mem20enginez = mem20enginez.runtime:main
 mem20fabricz = mem20fabricz.cli:main
 mem20facez = mem20facez.cli:main
 mem20factoryz = mem20factoryz.cli:main
 mem20famz = mem20famz.__main__:main
-mem20gamez = mem20gamez.cli:main
 mem20googlez = mem20googlez.cli:main
 mem20graphz = mem20graphz.cli:main
 mem20greenz = mem20greenz.cli:main
@@ -275,9 +269,7 @@ mem20secretz = mem20secretz.cli:main
 mem20selfz = mem20selfz.cli:main
 fs-sense = mem20sensez.cli:main
 mem20-shop = mem20shopz.__main__:main
-mem20simz = mem20simz.runtime:main
 sitemap = mem20sitemapz.cli:main
-mem20studioz = mem20studioz.runtime:main
 mem20twinz = mem20twinz.runtime:main
 mem20ucgz = mem20ucgz.cli:main
 mem20unikitz = mem20unikitz.cli:main

@@ -44,7 +44,7 @@ ROLE_TO_FLEET = {
     "bootstrap": "mem20orcaz",
     "dialogue": "mem20corez",
     "office": "mem20officez",
-    "characters": "mem20gamez",
+    "characters": "ags-gamez",
     "npcs": "mem20unikitz",
     "behavior": "mem20unikitz",
     "game_flow": "mem20unitiz",
@@ -52,11 +52,11 @@ ROLE_TO_FLEET = {
     "assets": "mem20factoryz",
     "audio": "mem20yetiz",
     "polish": "mem20factoryz",
-    "stress": "mem20gamez",
+    "stress": "ags-gamez",
     "builder": "mem20unitiz",
     "rpg": "mem20rpgz",
-    "world": "mem20gamez",
-    "beta_test": "mem20gamez",
+    "world": "ags-gamez",
+    "beta_test": "ags-gamez",
 }
 
 DEFAULT_ROLE = "generate"

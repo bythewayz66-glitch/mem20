@@ -136,9 +136,9 @@ SUBSYSTEMS = {
         "owner": "mem20-renovation",
         "wave": 4,
     },
-    "mem20enginez": {
+    "ags-enginez": {
         "purpose": "Crew runtime for 30 engine members: registry/probing, compatibility and dispatch planning, durable state, CLI/HTTP cockpit",
-        "entry": "python -m mem20enginez status",
+        "entry": "python3 -m mem20muse.ags.enginez status",
         "owner": "mem20-webdev",
         "wave": 2,
     },
@@ -166,9 +166,9 @@ SUBSYSTEMS = {
         "owner": "mem20-webdev",
         "wave": 2,
     },
-    "mem20gamez": {
+    "ags-gamez": {
         "purpose": "OpenGame absorption (game agents, environments, reward shaping)",
-        "entry": "python -m mem20gamez --help",
+        "entry": "python3 -m mem20muse.ags.gamez --help",
         "owner": "mem20-renovation",
         "wave": 4,
     },
@@ -328,9 +328,9 @@ SUBSYSTEMS = {
         "owner": "mem20-webdev",
         "wave": 2,
     },
-    "mem20simz": {
-        "purpose": "Unified simulation subsystem with all simulator runtimes (ethical incentive, game balance, business model, counterfactual memory, architecture sandbox, product-led growth, roadmap twin, user acceptance, outcomes lab, audience reaction, life scenario, operations replay) as modules under mem20simz/sims/",
-        "entry": "python -m mem20simz status",
+    "ags-simz": {
+        "purpose": "Unified simulation subsystem with all simulator runtimes (ethical incentive, game balance, business model, counterfactual memory, architecture sandbox, product-led growth, roadmap twin, user acceptance, outcomes lab, audience reaction, life scenario, operations replay) native in fleetz (mem20muse.ags.simz)",
+        "entry": "python3 -m mem20muse.ags.simz status",
         "owner": "mem20-webdev",
         "wave": 2,
     },
@@ -340,9 +340,9 @@ SUBSYSTEMS = {
         "owner": "mem20-webdev",
         "wave": 2,
     },
-    "mem20studioz": {
-        "purpose": "Unified studio subsystem with all studio runtimes (AI game studio builder, AI production studio OS, asset remix studio, protocol invention studio, WebGPU compute studio) as modules under mem20studioz/studios/",
-        "entry": "python -m mem20studioz --members",
+    "ags-studioz": {
+        "purpose": "Unified studio subsystem with all studio runtimes (AI game studio builder, AI production studio OS, asset remix studio, protocol invention studio, WebGPU compute studio) native in fleetz (mem20muse.ags.studioz)",
+        "entry": "python3 -m mem20muse.ags.studioz --members",
         "owner": "mem20-webdev",
         "wave": 2,
     },

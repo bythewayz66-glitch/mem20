@@ -4,13 +4,13 @@ import pathlib,sys
 from typing import Mapping,Sequence
 __all__=["execution_twin","business_twin","counterfactual_sim","twin_events","twin_routing","causal_routing","probe"]
 _REPO_ROOT=pathlib.Path(__file__).resolve().parents[2]
-_PROJECTS=("mem20twinz","mem20twinz","mem20simz","mem20eventstreamsuperhighwayz","mem20capabilitymarketplacez","mem20causalroutingbrainz")
+_PROJECTS=("mem20twinz","mem20twinz","ags-simz","mem20eventstreamsuperhighwayz","mem20capabilitymarketplacez","mem20causalroutingbrainz")
 def _bootstrap():
     for name in reversed(_PROJECTS):
         p=str(_REPO_ROOT/name)
         if p in sys.path: sys.path.remove(p); sys.path.insert(0,p)
     # Add absorbed directories for peer subsystems (parent dirs so packages are importable)
-    for parent in (_REPO_ROOT / "mem20simz", _REPO_ROOT / "mem20twinz", _REPO_ROOT / "mem20selfz", _REPO_ROOT / "mem20fabricz", _REPO_ROOT / "mem20enginez"):
+    for parent in (_REPO_ROOT / "ags-simz", _REPO_ROOT / "mem20twinz", _REPO_ROOT / "mem20selfz", _REPO_ROOT / "mem20fabricz", _REPO_ROOT / "ags-enginez"):
         adir = parent / "absorbed"
         if adir.is_dir():
             for sub in adir.iterdir():
@@ -51,11 +51,11 @@ def business_twin()->dict:
 def counterfactual_sim()->dict:
     try:
         try:
-            from mem20simz.sims.mem20counterfactualmemorysimulatorz.domain import counterfactual, compare
+            from mem20muse.ags.simz.sims.mem20counterfactualmemorysimulatorz.domain import counterfactual, compare
         except Exception:
-            from mem20simz.domain import counterfactual, compare
-        o={"x":1}; cf=counterfactual(o,{"change":{"x":2}}); return {"ok":True,"subsystem":"mem20simz","diff":len(compare(o,cf))}
-    except Exception as exc: return {"ok":False,"subsystem":"mem20simz","error":f"{type(exc).__name__}: {exc}"}
+            from mem20muse.ags.simz.domain import counterfactual, compare
+        o={"x":1}; cf=counterfactual(o,{"change":{"x":2}}); return {"ok":True,"subsystem":"ags-simz","diff":len(compare(o,cf))}
+    except Exception as exc: return {"ok":False,"subsystem":"ags-simz","error":f"{type(exc).__name__}: {exc}"}
 def twin_events(name:str,payload:Mapping)->dict:
     try:
         from mem20eventstreamsuperhighwayz.domain import create_stream,publish,throughput

@@ -56,12 +56,12 @@ def test_ecosystem_asset_intake_real_values():
 def test_ecosystem_production_schedule_real_values():
     # Honest red (Wave 2 audit correction): the adapter imports
     # resource_allocation / schedule_projects / studio_health from
-    # mem20studioz.domain, but that module only defines studio_report /
+    # ags-studioz.domain, but that module only defines studio_report /
     # probe / estate_context. The adapter reports the upstream failure.
     eco = _eco()
     r = eco.production_schedule([{"id": "mix", "effort": 1}, {"id": "master", "effort": 1}], capacity=2)
     assert r["ok"] is False
-    assert r["subsystem"] == "mem20studioz"
+    assert r["subsystem"] == "ags-studioz"
     assert "resource_allocation" in r["error"]
 
 

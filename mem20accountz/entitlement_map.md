@@ -71,9 +71,9 @@ than mapping narrowly:
 |---|---|---|---|---|
 | `agent-fleet-build` | Agent Fleet Build | 4 | 16 | `agentz`, `crewz`, `mem20realtimeteampresencez`, `procedural` |
 | `agent-template-pack` | Agent Template Pack | 2 | 10 | `agentz`, `procedural` |
-| `asset-pipeline` | Asset Pipeline | 5 | 22 | `blender`, `design`, `kilnz`, `mem20assetremixstudioz`, `mem20studioz` |
+| `asset-pipeline` | Asset Pipeline | 5 | 22 | `blender`, `design`, `kilnz`, `mem20assetremixstudioz`, `ags-studioz` |
 | `business` | Business | 12 | 114 | `agentz`, `cognitive`, `crewz`, `mem20assistz`, `mem20realtimeteampresencez`, `mem20syntheticevaluatorarenaz`, `memory`, `memory_engine`, `ops`, `procedural`, `thought-process`, `toolchest` |
-| `cartoon-starter` | Cartoon Episode Starter | 5 | 17 | `blender`, `mem20audiovoiceandmusicpipelinez`, `mem20dynamicnarrativeenginez`, `mem20rigginganimationandmotionpipelinez`, `mem20studioz` |
+| `cartoon-starter` | Cartoon Episode Starter | 5 | 17 | `blender`, `mem20audiovoiceandmusicpipelinez`, `mem20dynamicnarrativeenginez`, `mem20rigginganimationandmotionpipelinez`, `ags-studioz` |
 | `code-memory` | Code Memory | 4 | 82 | `dev`, `memory`, `search`, `version-control` |
 | `control-plane-setup` | Control Plane Setup | 4 | 11 | `mem20universalhealthnervoussystemz`, `ops`, `toolchest`, `verify` |
 | `enterprise` | Enterprise | 138 | 546 | every domain on the surface |
@@ -101,10 +101,10 @@ than mapping narrowly:
 | `priority-support-monthly` | Priority Support | 1 | 2 | `mem20assistz` |
 | `prompt-pack` | Prompt Pack | 2 | 6 | `agentz`, `mem20runtimepromptoptimizerz` |
 | `reading-memory` | Reading Memory | 1 | 55 | `memory` |
-| `scale` | Scale | 20 | 158 | `agentz`, `blender`, `cognitive`, `crewz`, `design`, `mem20assistz`, `mem20audiovoiceandmusicpipelinez`, `mem20dynamicnarrativeenginez`, `mem20realtimeteampresencez`, `mem20studioz`, `mem20syntheticevaluatorarenaz`, `mem20universalhealthnervoussystemz`, `memory`, `memory_engine`, `ops`, `procedural`, `thought-process`, `toolchest`, `unity`, `world-model` |
+| `scale` | Scale | 20 | 158 | `agentz`, `blender`, `cognitive`, `crewz`, `design`, `mem20assistz`, `mem20audiovoiceandmusicpipelinez`, `mem20dynamicnarrativeenginez`, `mem20realtimeteampresencez`, `ags-studioz`, `mem20syntheticevaluatorarenaz`, `mem20universalhealthnervoussystemz`, `memory`, `memory_engine`, `ops`, `procedural`, `thought-process`, `toolchest`, `unity`, `world-model` |
 | `skill-transfer` | Skill Transfer | 2 | 13 | `mem20skillmemorytransferz`, `procedural` |
 | `standup-memory` | Standup Memory | 2 | 65 | `memory`, `productivity` |
-| `studio-monthly` | Studio Retainer | 5 | 23 | `blender`, `design`, `mem20audiovoiceandmusicpipelinez`, `mem20dynamicnarrativeenginez`, `mem20studioz` |
+| `studio-monthly` | Studio Retainer | 5 | 23 | `blender`, `design`, `mem20audiovoiceandmusicpipelinez`, `mem20dynamicnarrativeenginez`, `ags-studioz` |
 | `team` | Team | 8 | 82 | `agentz`, `crewz`, `mem20realtimeteampresencez`, `memory`, `memory_engine`, `ops`, `procedural`, `toolchest` |
 | `team-agent` | Team Agent, monthly | 2 | 8 | `agentz`, `crewz` |
 | `team-audit` | Team Memory Audit | 2 | 59 | `memory`, `verify` |

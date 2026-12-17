@@ -30,7 +30,7 @@ if not MEMBERS:
     "mem20labz",
     "mem20labz",
     "mem20labz",
-    "mem20simz",
+    "ags-simz",
     "mem20labz",
     "mem20labz",
 )

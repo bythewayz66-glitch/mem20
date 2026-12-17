@@ -3,7 +3,7 @@
 ```
 mem20oreo/IDE/
 ├── spec/
-│   └── OREO_LANGUAGE_SPEC.md          # Language specification (this file)
+│   └── (spec canonical: ../../docs/01-language-spec.md)
 ├── parser/
 │   ├── README.md                       # Parser module documentation
 │   ├── nl_parser/                      # Natural language semantic parser

@@ -88,7 +88,7 @@ python3 -m parser.architecture.visual
 
 | Document | Description |
 |----------|-------------|
-| [spec/OREO_LANGUAGE_SPEC.md](spec/OREO_LANGUAGE_SPEC.md) | Complete language specification |
+| [../docs/01-language-spec.md](../docs/01-language-spec.md) | Complete language specification |
 | [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) | Detailed project structure |
 | [ALL AGENTS READ FIRST.md](../ALL%20AGENTS%20READ%20FIRST.md) | Agent onboarding guide |
 

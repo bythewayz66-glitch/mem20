@@ -335,7 +335,7 @@ Test Harness (test_harness/)
 ### Phase 2: Spec — COMPLETED
 
 - **Date:** August 2026
-- **Deliverables:** `spec/OREO_LANGUAGE_SPEC.md`, `spec/NL_CYPHER_SPEC.md`
+- **Deliverables:** `docs/01-language-spec.md`, `docs/09-nl-cypher-spec.md`
 - **Coverage:** GIR, type system, NL syntax, visual editor architecture
 
 ### Phase 3: Parser — COMPLETED

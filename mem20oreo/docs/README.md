@@ -13,6 +13,8 @@
 | [03-nl-syntax-parser.md](03-nl-syntax-parser.md) | Natural language syntax & parser architecture — computational NL, architecture NL (GraphLang), two-pipeline design, ambiguity resolution |
 | [04-runtime-compiler.md](04-runtime-compiler.md) | Runtime & compiler — graph interpreter, effect system, memory model, concurrency, bytecode compiler, VM spec, Rust core |
 | [05-visual-editor.md](05-visual-editor.md) | Visual editor — canvas renderer, interaction system, node registry, GraphLang bridge, web frontend, live visualization |
+| [09-nl-cypher-spec.md](09-nl-cypher-spec.md) | Architecture NL + Cypher patterns (canonical, moved from IDE/spec slice A) |
+| [08-implementation-status.md](08-implementation-status.md) | Verified live implementation status vs spec |
 | [06-ai-testing.md](06-ai-testing.md) | AI integration & test harness — GIR generation, hybrid parser, explanation engine, property tests, fuzzing, model checking, integration tests |
 
 ---
@@ -65,10 +67,10 @@ cargo run --bin oreo-editor
 ## 🏗️ Project Structure
 
 ```
-OREO/IDE/
-├── spec/                      # Language specification
-│   ├── OREO_LANGUAGE_SPEC.md  # Complete language spec
-│   └── NL_CYPHER_SPEC.md      # Architecture NL + Cypher patterns
+mem20oreo/docs/               # Canonical specification (slice A, Dec 17 2026)
+├── 01-language-spec.md       # Complete language spec (canonical)
+├── 09-nl-cypher-spec.md      # Architecture NL + Cypher patterns
+├── 08-implementation-status.md # Verified live status vs this spec
 ├── parser/                    # NL parser + text parser + GIR + architecture
 │   ├── gir/                   # Computational GIR
 │   │   ├── nodes.py           # Node definitions (719 lines)

@@ -27,11 +27,11 @@ modeling application architecture. Its docs are under [docs/architecture/](archi
 | [microservices-and-state.md](architecture/microservices-and-state.md) | State, handshakes, service mesh |
 | [neo4j-vs-memgraph-gql.md](architecture/neo4j-vs-memgraph-gql.md) | Store comparison and Bolt adapter |
 | [voice-interface.md](architecture/voice-interface.md) | Ears + voice UI in the editor |
-| [../spec/NL_CYPHER_SPEC.md](../spec/NL_CYPHER_SPEC.md) | NL layer + Cypher specification |
+| [../../docs/09-nl-cypher-spec.md](../../docs/09-nl-cypher-spec.md) | NL layer + Cypher specification |
 
 ## Quick Links
 
-- [Language Specification](../spec/OREO_LANGUAGE_SPEC.md)
+- [Language Specification](../../docs/01-language-spec.md)
 - [Project Structure](../PROJECT_STRUCTURE.md)
 - [Agent Onboarding](../ALL%20AGENTS%20READ%20FIRST.md)
 

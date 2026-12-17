@@ -178,7 +178,7 @@ def infer_intent(speech: str) -> Intent:
 
 # 2. Intent → Cypher (template-based)
 def intent_to_cypher(intent: Intent) -> str:
-    # Uses predefined Cypher templates (from NL_CYPHER_SPEC.md)
+    # Uses predefined Cypher templates (from 09-nl-cypher-spec.md)
     # Returns parameterized Cypher query
 
 # 3. Cypher → Graph (execution)
@@ -200,7 +200,7 @@ class Intent:
     properties: Dict[str, Any] = field(default_factory=dict)
 ```
 
-### 4.4 Cypher Templates (from NL_CYPHER_SPEC.md)
+### 4.4 Cypher Templates (from 09-nl-cypher-spec.md)
 
 **Key Patterns:**
 1. **Upsert Page** — `MERGE (p:Page {id: $id}) ...`
@@ -375,7 +375,7 @@ The visual editor accepts NL input via:
 | `mem20oreo/IDE/parser/architecture/runtime.py` | ~600 | Handshake runtime |
 | `mem20oreo/IDE/parser/architecture/emit.py` | ~500 | Emit web app |
 | `mem20oreo/IDE/parser/architecture/visual.py` | ~1900 | Talk+draw web editor |
-| `mem20oreo/IDE/spec/NL_CYPHER_SPEC.md` | 328 | Cypher templates reference |
+| `mem20oreo/docs/09-nl-cypher-spec.md` | 328 | Cypher templates reference |
 
 ---
 

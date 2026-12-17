@@ -76,7 +76,7 @@ Interactive 3D Nissan Altima service bay web app (React + TanStack Router + thre
 | Phase | Status | Notes |
 |-------|--------|-------|
 | 1: Research | completed | Neo4j, Graph-Native Programming sources |
-| 2: Spec | completed | `/opt/mem20/OREO/IDE/spec/OREO_LANGUAGE_SPEC.md` |
+| 2: Spec | completed | `mem20oreo/docs/01-language-spec.md` |
 | 3: Parser | completed | 20+ modules, GraphLang-based |
 | 4: Runtime | in_progress | Compiler, interpreter, memory |
 | 5: Visual editor | in_progress | Talk+draw web editor |

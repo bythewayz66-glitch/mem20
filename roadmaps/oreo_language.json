@@ -10,7 +10,7 @@
     {
       "name": "spec",
       "status": "completed",
-      "notes": "Spec at /opt/mem20/OREO/IDE/spec/OREO_LANGUAGE_SPEC.md. Defines GIR (Graph Intermediate Representation), type system, NL syntax, visual editor architecture. NL_CYPHER_SPEC.md extends with Cypher/Neo4j integration details."
+      "notes": "Canonical spec at mem20oreo/docs/01-language-spec.md. Defines GIR (Graph Intermediate Representation), type system, NL syntax, visual editor architecture. docs/09-nl-cypher-spec.md extends with Cypher/Neo4j integration details."
     },
     {
       "name": "parser",
@@ -40,7 +40,7 @@
     {
       "name": "docs",
       "status": "completed",
-      "notes": "Implementation status guide at mem20oreo/docs/08-implementation-status.md (Dec 17 2026) with verified pipeline, install path, grammar notes and honest limits. Specs remain IDE/spec/."
+      "notes": "Implementation status guide at mem20oreo/docs/08-implementation-status.md (Dec 17 2026) with verified pipeline, install path, grammar notes and honest limits. Canonical specs in mem20oreo/docs/ (01 + 09), slice A Dec 17 2026."
     }
   ],
   "created": "1787804714.2874022",

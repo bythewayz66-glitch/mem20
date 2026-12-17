@@ -1,5 +1,10 @@
 # OREO Language Specification
 
+**Version:** 0.1.0  **Status:** Canonical (slice A, Dec 17, 2026 — supersedes the
+2026-08-27 IDE/spec draft, collapsed into this document; no duplicate surface)
+**Live status:** [08-implementation-status.md](08-implementation-status.md) —
+where this spec and live code differ, the status doc states the verified truth.
+
 > Complete language specification for OREO — a visual-first, natural-language-first programming language where **code IS a graph**, not text parsed into a graph.
 
 ---
@@ -188,7 +193,7 @@ The architecture subsystem (merged from GraphLang) provides a separate NL layer 
 - `mem20oreo/IDE/parser/architecture/emit.py` — Emit runnable web apps from graph
 - `mem20oreo/IDE/parser/architecture/visual.py` — Talk+draw web editor with voice
 
-**NL → Cypher patterns (from NL_CYPHER_SPEC.md):**
+**NL → Cypher patterns (from 09-nl-cypher-spec.md):**
 
 | NL Command | Intent | Graph Operation |
 |------------|--------|-----------------|
@@ -452,10 +457,10 @@ Merges LLM-based intent parsing with deterministic rule-based parser for:
 ## 12. Project Structure
 
 ```
-OREO/IDE/
-├── spec/                      # Language specification
-│   ├── OREO_LANGUAGE_SPEC.md  # Complete language spec (this doc source)
-│   └── NL_CYPHER_SPEC.md      # Architecture NL + Cypher patterns
+mem20oreo/docs/               # Canonical specification (slice A, Dec 17 2026)
+├── 01-language-spec.md       # Complete language spec (canonical, this doc)
+├── 09-nl-cypher-spec.md      # Architecture NL + Cypher patterns
+├── 08-implementation-status.md # Verified live status vs this spec
 ├── parser/                    # NL parser + text parser + GIR + architecture
 │   ├── gir/                   # Computational GIR
 │   │   ├── nodes.py           # Node definitions (719 lines)
@@ -610,3 +615,47 @@ memory_recall(query="graph native programming", category="Graph-Native Programmi
 ## 16. License
 
 MIT OR Apache-2.0
+
+---
+
+## 17. Per-Agent Integration (fleetz, Dec 17, 2026)
+
+Every fleetz agent holds Oreo tools scoped by name=job: `oreo_parse`,
+`oreo_advise`, `oreo_explain`, graph read/write in its own namespace, and
+editor access. Shared-graph write is lead-only; cross-namespace write is a
+master gate. Verified Dec 17, 2026: 96/96 fleetz agents round-tripped
+(parse → graph write → readback, sha-matched). Teamz agents are not room
+agents and do not yet receive Oreo grants — filed as a remainder to Dreamz
+(suggestion `sug-f57c84b8`), never claimed as integrated.
+
+## 18. Capability Baselines (measured, not promised)
+
+Baselines are measured by use under load, per estate law: maximum sustained
+capability and minimum-speed floor per surface, recorded with date and
+conditions. Verified Dec 17, 2026: test suite 79 passed / 0 xfailed
+(baseline 40 passed, 2 xfailed, 1 failed); interpreter and Python backend
+agree on integration cases including factorial(5) = 120; oreo-editor live
+on jnet1 (`/editor`, `/react`, `/healthz`, NRestarts=0, start-limit
+protection after the 282k crash-loop). Reply-latency ceiling for fleet
+surfaces is 30s; a surface that cannot hold its minimum floor moves to the
+frontage bus (async lane) instead of blocking the highway.
+
+## 19. Lossless Work and Resuming
+
+Oreo work obeys the estate lossless bylaw: no acknowledgement before
+durable write, graph mutations checkpointed with idempotency keys,
+crash/restart resumes without duplicate side effects, drafts autosaved
+with a resume point. The standalone editor's in-memory graph store is
+explicitly non-durable (`/healthz` reports `"store": "in-memory"`);
+durable storage requires an attached mem20 substrate backend — stated
+plainly, never implied.
+
+## 20. Rollback and Self-Healing
+
+Bad changes trigger estate rollback to the last health-green snapshot
+(Dreamz-designed Drowned Bell System): quarantine with evidence, history
+preserved, agent pasts never rewritten. Oreo surfaces participate via
+health gates (`/healthz`, test suite, editor restart count); a failing
+gate rolls back the change, not the work — quarantined work remains
+resumable. Honest remainders (Rust IDE unbuilt, bytecode/LLVM text
+emitters, in-memory store) are filed to Dreamz until closed.

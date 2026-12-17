@@ -1,6 +1,6 @@
 {
   "cross_check": {
-    "ast_domains": 147,
+    "ast_domains": 146,
     "ast_tools": 602,
     "only_ast": [],
     "only_live": []
@@ -24,10 +24,10 @@
     "eventstream": 5,
     "filesystem": 10,
     "finance": 8,
+    "gates": 11,
     "integration": 3,
     "irc": 5,
     "job": 2,
-    "judyz": 3,
     "kilnz": 25,
     "lattice": 5,
     "lie": 10,
@@ -135,7 +135,6 @@
     "memory_engine": 6,
     "ops": 3,
     "orphan_runner_detector": 1,
-    "patriciaz": 8,
     "port_authority": 4,
     "procedural": 6,
     "productivity": 10,
@@ -173,10 +172,10 @@
     "eventstream",
     "filesystem",
     "finance",
+    "gates",
     "integration",
     "irc",
     "job",
-    "judyz",
     "kilnz",
     "lattice",
     "lie",
@@ -284,7 +283,6 @@
     "memory_engine",
     "ops",
     "orphan_runner_detector",
-    "patriciaz",
     "port_authority",
     "procedural",
     "productivity",
@@ -303,7 +301,7 @@
     "webscraping",
     "world"
   ],
-  "domains": 147,
+  "domains": 146,
   "domains_detail": [
     {
       "domain": "memory",
@@ -360,6 +358,18 @@
         "world_*"
       ],
       "tools": 14
+    },
+    {
+      "domain": "gates",
+      "modules": [
+        "mcp/tools/gates_tools.py"
+      ],
+      "prefixes": [
+        "judy_*",
+        "mem20_*",
+        "patricia_*"
+      ],
+      "tools": 11
     },
     {
       "domain": "versioncontrol",
@@ -514,17 +524,6 @@
       ],
       "prefixes": [
         "fin_*"
-      ],
-      "tools": 8
-    },
-    {
-      "domain": "patriciaz",
-      "modules": [
-        "mcp/tools/patriciaz_tools.py"
-      ],
-      "prefixes": [
-        "mem20_*",
-        "patricia_*"
       ],
       "tools": 8
     },
@@ -785,16 +784,6 @@
       ],
       "prefixes": [
         "fs_*"
-      ],
-      "tools": 3
-    },
-    {
-      "domain": "judyz",
-      "modules": [
-        "mcp/tools/judyz_tools.py"
-      ],
-      "prefixes": [
-        "judy_*"
       ],
       "tools": 3
     },

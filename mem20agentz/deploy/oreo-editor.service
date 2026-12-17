@@ -11,7 +11,7 @@ Type=simple
 WorkingDirectory=/opt/oreo-editor
 Environment=OREO_EDITOR_HOST=127.0.0.1
 Environment=OREO_EDITOR_PORT=8765
-ExecStart=/opt/oreo-editor/venv/bin/mem20agentz oreo editor --forever --host ${OREO_EDITOR_HOST} --port ${OREO_EDITOR_PORT} --build editor-default
+ExecStart=/bin/sh -c 'exec /opt/oreo-editor/venv/bin/mem20agentz oreo editor --forever --host "$OREO_EDITOR_HOST" --port "$OREO_EDITOR_PORT" --build editor-default --standalone' 
 Restart=on-failure
 RestartSec=10
 

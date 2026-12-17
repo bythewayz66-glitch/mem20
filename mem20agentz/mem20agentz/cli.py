@@ -354,6 +354,9 @@ def build_parser() -> argparse.ArgumentParser:
     or_e.add_argument("--port", type=int, default=0)
     or_e.add_argument("--forever", action="store_true",
                       help="serve_forever (blocking)")
+    or_e.add_argument("--standalone", action="store_true",
+                      help="in-memory graph store; no mem20 substrate "
+                           "(bare-host service mode)")
 
     bu = sub.add_parser("backup", help="archive/restore ledger + config")
     bus = bu.add_subparsers(dest="backup_cmd", required=True)
@@ -1165,7 +1168,8 @@ def _cmd_oreo(b, args) -> int:
         _out(oreo_status(backend=b))
     elif args.oreo_cmd == "editor":
         from .oreditor import OreoEditor
-        ed = OreoEditor(backend=b, build=args.build,
+        ed = OreoEditor(backend=None if args.standalone else b,
+                        build=args.build,
                         host=args.host, port=args.port)
         if args.forever:
             ed.serve_forever(port=args.port, host=args.host)

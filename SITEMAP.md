@@ -26,7 +26,7 @@ A machine-readable map of this monorepo so an agent can find the right subsystem
 | `mem20selfz` | 16375 | 55 | `mem20selfz` | mem20 self-healing, self-tuning, forecasting and optimization runtime — crew runtime grouping reviewed packages for joint integration. |
 | `mem20agentz` | 15006 | 8 | `mem20`, `mem20agentz` | mem20 agent platform — all known agent features, built directly into mem20 |
 | `mem20simz` | 13438 | 44 | `mem20simz` | mem20 simulator runtime with 6 peers, HTTP cockpit, MCP |
-| `mem20gamez` | 13340 | 25 | `mem20gamez` | Native mem20 OpenGame absorption — Game agents, environments, reward shaping, curriculum, multi-agent, replay |
+| `mem20gamez` | 13340 | 25 | `mem20gamez` | **AGS lane (owner: Autonomous Game Studio, Jesse Dec 17, 2026)** — Native mem20 OpenGame absorption — Game agents, environments, reward shaping, curriculum, multi-agent, replay; mem20dynamicquestrewardcomposerz home AGS/mem20gamez |
 | `mem20controlz` | 12711 | 4 | `mem20-control` | Unified control plane for the mem20 fleet: per-subsystem panels (REST-first, CLI fallback) plus the Websites manager for deploys, health, logs and ... |
 | `mem20twinz` | 12587 | 37 | `mem20twinz` | mem20 twin runtime with 6 peers, HTTP cockpit, MCP |
 | `mem20pipez` | 12038 | 40 | `mem20pipez` | mem20pipez — unified pipeline system aggregating all pipe runtimes |

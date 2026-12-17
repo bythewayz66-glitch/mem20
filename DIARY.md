@@ -2770,3 +2770,16 @@ from Teamz completely; fleetz on DeepInfra 6 slots with
 Pollinations fallback. Bridge-slow fixed at the root: provider
 limits classify provider-limited, circuit breaker, attempts never
 burn in backoff, 25 old blocked jobs revived and completed.
+
+## 2026-12-17 — mem20gamez belongs under AGS
+
+Jesse, Dec 17, 2026 04:07 MST: "mem20gamez belongs under
+AGS" (Autonomous Game Studio). Ownership/lane recorded in
+mem20gamez/README.md, SITEMAP.md, and
+docs/renovation/4.0/subsystem-assignments.csv (owner
+Mem20-naration -> AGS; mem20dynamicquestrewardcomposerz
+owner -> AGS/mem20gamez, its home). Sandy's registry in
+mem20muse carries owner=ags, home=AGS/mem20gamez,
+superseding Dec 16 access-only append-only. Captain/fleet
+notified: game-lane mem20gamez work routes through AGS;
+mem20CP creative runtimes are a different animal.

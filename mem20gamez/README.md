@@ -1,5 +1,13 @@
 # mem20gamez
 
+**Owner / lane: AGS (Autonomous Game Studio)** — Jesse, Dec 17, 2026:
+"mem20gamez belongs under AGS." Ownership/lane, not mere access;
+recorded in Sandy's registry in mem20muse (`owner=ags`,
+`home=AGS/mem20gamez`). Game-lane mem20gamez work routes through
+AGS; mem20CP creative runtimes are a different animal. Managed
+members ride with it, incl. `mem20dynamicquestrewardcomposerz`
+(home: AGS/mem20gamez).
+
 `mem20gamez` is mem20's native OpenGame-style reinforcement-learning package. It
 contains executable torch agents, a deterministic in-package environment,
 potential-based reward shaping, performance-gated curriculum, prioritized
@@ -120,7 +128,8 @@ Current result: `29 passed`, and Ruff reports `All checks passed!`.
 ## Managed members (package-review integration)
 
 Single-purpose game organs grouped here by reference; they live in their
-own top-level directories and are smoke-verified there:
+own top-level directories and are smoke-verified there. Lane home for
+all of them: **AGS/mem20gamez** (Jesse, Dec 17, 2026).
 
 - `mem20ailevelarchitectz`
 - `mem20alternativedatabaseplaygroundz`

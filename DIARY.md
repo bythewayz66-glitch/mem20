@@ -2677,3 +2677,65 @@ outfits kept for changing between); tablet faces updated to match her and
 confirmed working on Jesse's Lenovo (wink/blow-kiss, spoken greeting heard
 clearly). Kilnz v8 and the Playto model continued in their own chat. Jesse
 ordered this entire day into the diaries at 09:17 MST.
+
+## 2026-12-16 night — Fleetz harmony, the bridge-slow war, borrowing Teamz's LLMs
+
+The day Jesse approved mem20muse "with flying colors" ended with
+the fleet running itself. Fresh start first: Dreamz purged to idle
+(1,156 inventions), Teamz backlog purged to the same reserve (673
+needs), 48 queued room jobs purged — a 1,877-item idle reserve,
+nothing deleted, master-gate flags preserved. All three systems
+came up at once at zero open work, in Jesse's layout: Teamz
+harvests needz, Dreamz dreams with both switches on, fleetz builds,
+captain pulls from the reserve only when idle. Jesse ordered
+autonomous running rest of the day, Playto judging routine
+approvals as cofounder and bugging him only for spending, public,
+secrets, irreversible, or genuine master decisions.
+
+Harmony stalled three times and was fixed three times, verified
+live each time: blocked jobs counted as open work, making idle
+pull mathematically impossible, and no dispatcher existed for
+API/Dreamz-assigned jobs; deploy restarts orphaned running jobs
+and burned their model retries (40 orphan blocks); idle pull
+required zero open jobs while the retry queue never emptied.
+Fixes: blocked is parked, not active; a 60-second harmony tick
+imports needs, dispatches oldest-first, pulls batch 3 on spare
+capacity; orphans requeue in ~2 seconds with attempts restored.
+
+Then the bridge-slow war. Jobs blocked on 300-second model
+timeouts while bridge health read 1ms. Every lever was real and
+none was sufficient: bridge event-loop threading, timeout
+180→300s, parallel dispatch cap 4 (6 tested, worse, reverted),
+timeout recovery with backoff, generation bound enforced
+bridge-side after max_tokens proved silently dropped, session
+leak fixed (98 open sessions → 0), prompt context cut 73%.
+Throughput held at 7–8 jobs/hour. Root cause, finally proven:
+all 128 provider sessions in retry, reason `free_tier_limit`,
+"Free usage exceeded, subscribe to Go" — the OpenCode free tier
+was exhausted, and every lever had been optimizing around a rate
+limit. Playto paused dispatch to preserve retries and gave Jesse
+the call: subscribe, wait, or bind a different model.
+
+Jesse, 17:36 MST: "Borow teamz llms". Teamz's sixteen agents run
+DeepInfra DeepSeek-V4-Flash; fleetz borrowed the binding by
+reference — same env file Teamz reads, key never copied or shown.
+Steward prompts answered in ~2 seconds. Done 76 → 112 in eleven
+minutes, zero new blocked, sustained ~150 jobs/hour for pennies
+(~$0.01/hour metered). By 23:20: 997 jobs done, reserve 898 of
+1,879 left, chain intact past 15,800 events. Jesse ordered fleetz
+to run overnight and drain the reserve, morning report Dec 17.
+
+Late night, Jesse designed the next layer in five bursts —
+ordered and building at diary time, not claimed landed: fix
+bridge-slow properly (revive the 25 old blocked jobs,
+provider-limit detection and failover, no retry burn in backoff);
+more work slots so jobs never timeout queued; NVIDIA key as
+fallback provider; the standing rule, in his words, "No job can
+ever be parked for more then 10 seconds" — at 10 seconds a parked
+job sends itself back to its channel as a bounty for any agent to
+claim; decompose once, then escalate. If NVIDIA works, double the
+slots split evenly between DeepInfra and NVIDIA, Pollinations as
+fallback: "That should put us around 320 jph." From 7 jobs an
+hour in the afternoon to a shot at 320 by midnight — same fleet,
+fed properly, never allowed to park. Diary moment called by
+Jesse 23:51 MST.

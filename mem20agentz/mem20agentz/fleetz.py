@@ -23,7 +23,7 @@ class FleetzError(RuntimeError):
 
 
 def _request(base: str, path: str, method: str = "GET",
-             payload: Optional[dict] = None, timeout: float = 15.0):
+             payload: Optional[dict] = None, timeout: float = 60.0):
     body = json.dumps(payload).encode("utf-8") if payload is not None else None
     req = urllib.request.Request(
         f"{base}{path}", data=body, method=method,
@@ -48,7 +48,7 @@ def _request(base: str, path: str, method: str = "GET",
 class Fleetz:
     """Thin client over the mem20muse room API (tailnet surface)."""
 
-    def __init__(self, base: Optional[str] = None, timeout: float = 15.0):
+    def __init__(self, base: Optional[str] = None, timeout: float = 60.0):
         self.base = (base or os.environ.get("MEM20AGENTZ_FLEETZ_URL")
                      or DEFAULT_FLEETZ).rstrip("/")
         self.timeout = timeout

@@ -2020,6 +2020,57 @@
      "title": "When Kilnz refuses"
     }
    ]
+  },
+  {
+   "path": "skills/kilnz-comic-ink/SKILL.md",
+   "sha256": "f9a20a63a60abaff00c3ede8da13880cdcc06c32a5ef61e19acf7550db13d9bc",
+   "lines": 141,
+   "sections": [
+    {
+     "level": 1,
+     "title": "Kilnz Comic Ink \u2014 3D-to-ink art direction, Kilnz-native"
+    },
+    {
+     "level": 2,
+     "title": "Honest surface check (verified Dec 17, 2026, features.json)"
+    },
+    {
+     "level": 2,
+     "title": "The five tenets, converted"
+    },
+    {
+     "level": 3,
+     "title": "1. High-contrast lighting for ink read"
+    },
+    {
+     "level": 3,
+     "title": "2. Strong contour / crease support"
+    },
+    {
+     "level": 3,
+     "title": "3. Limited screentone / hatch language"
+    },
+    {
+     "level": 3,
+     "title": "4. Hero poses and panel staging"
+    },
+    {
+     "level": 3,
+     "title": "5. Speed lines / impacts as FX geometry"
+    },
+    {
+     "level": 2,
+     "title": "Proposed op set (future slice candidates \u2014 honest count: 0 landed)"
+    },
+    {
+     "level": 2,
+     "title": "Pipeline: Kilnz model \u2192 mem20cpz panel"
+    },
+    {
+     "level": 2,
+     "title": "Rules"
+    }
+   ]
   }
  ]
 }

@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
 from .context import interpolate
+from .guardrails import Guards
 from .roadmap import ROADMAP_DIR, Roadmap
 
 START_STATE = "__start__"
@@ -211,8 +212,8 @@ class Flow:
                                   emitted=",".join(emitted) if emitted else "")
                     self._once.add(fn_name)
 
-        if self.guards:
-            self.guards.sweep()
+        # Default flow sweeps too (audit Dec 17).
+        (self.guards or Guards(actor=self.name)).sweep()
         return result
 
     def _invoke(self, fn_name: str, state: str, inputs: dict) -> list[str]:

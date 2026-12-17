@@ -62,6 +62,7 @@ class Task:
     callback: Any = None           # task_callback(step, outcome) after the run
     step_callback: Any = None      # step_callback(step) per loop iteration
     guardrails: bool = True
+    fact_ids: list = field(default_factory=list)  # premises cited
     persist_output: bool = True
     notes: str = ""
 
@@ -106,7 +107,8 @@ class Task:
         if agent is not None and self.guardrails:
             g = g or Guards(actor=agent.namespace, enforce_plan=self.guardrails)
         try:
-            result = agent.kickoff(ctx, guards=g, step_callback=self.step_callback)
+            result = agent.kickoff(ctx, guards=g, step_callback=self.step_callback,
+                                   fact_ids=list(ctx.fact_ids))
         except GuardrailBlocked as exc:
             return TaskOutcome(task_name=self.name, agent=agent.role if agent else "",
                                ok=False, output="", blocked=True,

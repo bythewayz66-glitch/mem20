@@ -138,7 +138,8 @@ class Agent:
     # ------------------------------------------------------------- execution
     def kickoff(self, task_context: Any, *, guards: Optional[Guards] = None,
                 max_iter: Optional[int] = None,
-                step_callback: Optional[Any] = None) -> LoopResult:
+                step_callback: Optional[Any] = None,
+                fact_ids: Optional[list] = None) -> LoopResult:
         """Run the tool loop for this agent against a TaskContext.
 
         The goal handed to the brain is the assembled task prompt; the tool
@@ -171,6 +172,11 @@ class Agent:
                     rows = []
                 snippets = [r.get("content", r.get("fact", ""))[:300]
                             for r in rows if isinstance(r, dict)]
+                for r in rows:
+                    if isinstance(r, dict) and r.get("id"):
+                        fact_ids = list(fact_ids or [])
+                        if str(r["id"]) not in fact_ids:
+                            fact_ids.append(str(r["id"]))
                 if snippets:
                     initial.append(f"[knowledge:{topic}] " + " | ".join(snippets))
 
@@ -195,7 +201,8 @@ class Agent:
                         verbose=self.verbose,
                         step_callback=step_callback)
         return loop.run(goal=goal, initial_observations=initial,
-                        available_tools=skills.inventory())
+                        available_tools=skills.inventory(),
+                        fact_ids=list(fact_ids or []))
 
     def _resolve_brain(self):
         """brain for propose() comes from function_calling_llm if provided,

@@ -23,7 +23,8 @@ class TaskContext:
 
     def __init__(self, *, task_name: str, description: str, expected_output: str,
                  inputs: dict, upstream: dict, agent_identity: dict,
-                 memory_recall: str, tools: str, notes: str = "") -> None:
+                 memory_recall: str, tools: str, notes: str = "",
+                 fact_ids: list | None = None) -> None:
         self.task_name = task_name
         self.description = description
         self.expected_output = expected_output
@@ -33,6 +34,10 @@ class TaskContext:
         self.memory_recall = memory_recall
         self.tools = tools
         self.notes = notes
+        # Premises this task rests on, threaded to the guardrail
+        # gate (audit Dec 17: fact_ids were never populated, so
+        # the per-step gate always checked zero facts).
+        self.fact_ids = list(fact_ids or [])
 
     def prompt(self) -> str:
         blocks = [
@@ -66,6 +71,7 @@ class TaskContext:
             "memory_recall": self.memory_recall,
             "tools": self.tools,
             "notes": self.notes,
+            "fact_ids": list(self.fact_ids),
         }
 
 
@@ -105,12 +111,17 @@ def assemble(task, agent, upstream: dict, inputs: dict, memory_k: int = 5) -> Ta
     identity = agent.identity() if agent is not None else {}
     ns = agent.namespace if agent is not None else None
     recall_text = ""
+    fact_ids = [str(f) for f in (getattr(task, "fact_ids", None) or [])]
     if ns:
         try:
             records = sub.recall(topic=ns, tags=["mem20crewz"] + [ns], k=memory_k)
             recall_text = "\n".join(
                 f"- [{r.get('ts', '')[:19]}] {r.get('content', '')[:300]}"
                 for r in records) if records else ""
+            for r in records or []:
+                fid = r.get("id") if isinstance(r, dict) else None
+                if fid and str(fid) not in fact_ids:
+                    fact_ids.append(str(fid))
         except Exception:
             recall_text = ""
     tools = task.tools if isinstance(getattr(task, "tools", None), str) else \
@@ -126,4 +137,5 @@ def assemble(task, agent, upstream: dict, inputs: dict, memory_k: int = 5) -> Ta
         memory_recall=recall_text,
         tools=tools or "",
         notes=getattr(task, "notes", ""),
+        fact_ids=fact_ids,
     )

@@ -47,6 +47,8 @@ class StubSubstrate:
                      "steps": ["echo the argument"]},
         }
         self.remembered = []
+        self.plan_guard_calls = []
+        self.quarantine_calls = 0
 
     def recall(self, topic, tags=None, k=5):
         return self.recall_results
@@ -67,18 +69,40 @@ class StubSubstrate:
             return {"ok": True, "output": "echo:" + str((context or {}).get("arg", ""))}
         return {"ok": False, "output": "unknown", "error": "no skill"}
 
+    # Real substrate shapes (memory_engine/memory.py):
+    # epistemic_veto -> {"veto", "offenders", "unresolved",
+    # "message"}; run_plan_execution_guard RAISES
+    # PermissionError on veto; quarantine -> {"quarantined",
+    # "count"}. The old {"vetoed"/"blocked"} stub shapes masked
+    # illusory enforcement (audit Dec 17, 2026).
     def plan_guard(self, fact_ids, actor=None):
+        self.plan_guard_calls.append(list(fact_ids or []))
         if self.planned_blocks:
-            return {"blocked": True, "reason": "plan blocked (stub)"}
-        return {"blocked": False}
+            raise PermissionError(
+                "Epistemic clearance denied: VETO: plan relies "
+                "on unvalidated simulated/imagined beliefs.")
+        return {"veto": False, "offenders": [], "unresolved": [],
+                "message": "OK: plan rests on validated "
+                           "grounded memory."}
 
     def veto(self, fact_ids, actor=None):
         if self.vetoed:
-            return {"vetoed": True, "reason": "rests on simulated beliefs (stub)"}
-        return {"vetoed": False, "reason": ""}
+            entry = {"fact_id": (fact_ids or ["?"])[0],
+                     "kind": "simulated",
+                     "reason": "relies on unvalidated "
+                               "simulated content"}
+            return {"veto": True, "offenders": [entry],
+                    "unresolved": [],
+                    "message": "VETO: plan relies on "
+                               "unvalidated simulated/"
+                               "imagined beliefs."}
+        return {"veto": False, "offenders": [], "unresolved": [],
+                "message": "OK: plan rests on validated "
+                           "grounded memory."}
 
     def quarantine(self, actor=None):
-        return {"quarantined": []}
+        self.quarantine_calls += 1
+        return {"quarantined": [], "count": 0}
 
 
 class BackendTestCase(unittest.TestCase):
@@ -233,7 +257,61 @@ class GuardrailsTest(unittest.TestCase):
         try:
             g = Guards()
             r = g.sweep()
-            self.assertEqual(r, {"quarantined": []})
+            self.assertEqual(r, {"quarantined": [], "count": 0})
+        finally:
+            restore_backend()
+
+
+class GuardrailSeamTest(unittest.TestCase):
+    """Dec 17 seam fixes vs real substrate shapes."""
+
+    def test_permission_error_is_blocked_not_crash(self) -> None:
+        stub = StubSubstrate(); stub.planned_blocks = True
+        set_stub(stub)
+        try:
+            with self.assertRaises(GuardrailBlocked):
+                Guards(actor="x").gate(["fact-1"])
+        finally:
+            restore_backend()
+
+    def test_real_veto_key_enforced(self) -> None:
+        stub = StubSubstrate(); stub.vetoed = True
+        set_stub(stub)
+        try:
+            g = Guards()
+            advisory = g.check_clearance(["sim-1"])
+            self.assertTrue(advisory["veto"])
+            self.assertTrue(advisory["vetoed"])
+            with self.assertRaises(GuardrailBlocked):
+                g.require_clearance(["sim-1"])
+        finally:
+            restore_backend()
+
+    def test_fact_ids_threaded_task_to_gate(self) -> None:
+        stub = StubSubstrate()
+        stub.recall_results = [{"id": "fact-recalled-1",
+                                "content": "grounded note",
+                                "ts": "2026-12-17T00:00:00"}]
+        set_stub(stub)
+        try:
+            agent = Agent(role="Researcher", goal="g",
+                          brain=FakeBrain(steps=[{"action": "final",
+                                          "final": "done"}]))
+            task = Task(name="t", description="d",
+                        expected_output="e", agent="Researcher",
+                        fact_ids=["fact-declared-1"],
+                        persist_output=False)
+            crew = Crew(name="seam-crew", agents=[agent],
+                        tasks=[task], roadmap=False,
+                        persist_memory=False)
+            result = crew.kickoff()
+            self.assertTrue(result.outcomes[0].ok)
+            gated = [c for c in stub.plan_guard_calls if c]
+            self.assertTrue(gated, "gate never saw fact_ids")
+            self.assertIn("fact-declared-1", gated[0])
+            self.assertIn("fact-recalled-1", gated[0])
+            # default crew (no explicit guards) sweeps
+            self.assertGreaterEqual(stub.quarantine_calls, 1)
         finally:
             restore_backend()
 

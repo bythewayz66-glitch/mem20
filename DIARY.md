@@ -2406,3 +2406,14 @@ in-memory board endpoints removed, integrations hasher inlined to
 hashlib, ecosystem/gateway/catalog references swept. A fleetz-backed
 door clone built earlier the same morning was reverted before it
 became the answer. Agentz backend is fleetz now; there is no board.
+
+Dec 17, 2026 (agentz-on-fleetz merge slice 2): crewz guardrail seam
+bugs fixed in place (source move is slice 4): require_clearance now
+reads the real `veto` key (was `vetoed`, never raised against the
+real substrate), plan gate catches PermissionError into a blocked
+outcome (was checking a `blocked` dict and crashing), fact_ids
+thread task declaration + recall ids through context/agent into the
+loop gate (was gate([]) forever), default Crew/Flow quarantine
+sweep runs (was explicit-guards-only), sweep failure recorded not
+crashing. Test stub now returns real substrate shapes. Fleetz-native
+gate + #crewz seating landed in mem20muse.

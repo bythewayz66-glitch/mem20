@@ -165,8 +165,10 @@ class Crew:
         executor.shutdown(wait=True)
 
         self._invoke_task_callback(result)
-        if self.guards and self.guards.sweep_after:
-            self.guards.sweep()
+        # Default crew sweeps too (audit Dec 17: sweep ran
+        # only when guards were explicitly supplied).
+        if guards.sweep_after:
+            guards.sweep()
         return result
 
     # -------------------------------------------------------------- planning
@@ -244,8 +246,10 @@ class Crew:
         result.outcomes = [o for o in result.outcomes if o.ok] + \
                           [o for o in result.outcomes if not o.ok]
         self._invoke_task_callback(result)
-        if self.guards and self.guards.sweep_after:
-            self.guards.sweep()
+        # Default crew sweeps too (audit Dec 17: sweep ran
+        # only when guards were explicitly supplied).
+        if guards.sweep_after:
+            guards.sweep()
         return result
 
     # ------------------------------------------------------------- async join

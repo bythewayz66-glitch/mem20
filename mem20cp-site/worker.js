@@ -13,6 +13,10 @@ const RAW = "https://raw.githubusercontent.com/bythewayz66-glitch/mem20/main/mem
 const ROUTES = {
   "/": [`${RAW}/index.html`, "text/html; charset=utf-8"],
   "/index.html": [`${RAW}/index.html`, "text/html; charset=utf-8"],
+  "/the-private-three/issue-01.pdf": [`${RAW}/the-private-three/issue-01.pdf`, "application/pdf"],
+  "/the-private-three/issue-01.cbz": [`${RAW}/the-private-three/issue-01.cbz`, "application/vnd.comicbook+zip"],
+  "/the-private-three/issue-01-audiobook.mp3": [`${RAW}/the-private-three/issue-01-audiobook.mp3`, "audio/mpeg"],
+  "/the-private-three/cover.jpg": [`${RAW}/the-private-three/cover.jpg`, "image/jpeg"],
 };
 
 export default {

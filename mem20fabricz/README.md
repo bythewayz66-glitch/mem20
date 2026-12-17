@@ -791,7 +791,7 @@ Unified forge subsystem consolidating forge/modelforge/reward/character/compress
 First-class mem20 subsystem for reward forging (linear rewards, shaping, normalization, reward health) with **6 peers**, SQLite WAL runtime, CLI, JSON HTTP API, served web cockpit, docs/app monitor, and real MCP tools. Core API preserved.
 
 ## Peers (6)
-`mem20dynamicquestrewardcomposerz`, `mem20realworldimpactrewardsz`, `mem20simz`, `mem20eventstreamsuperhighwayz`, `mem20capabilitymarketplacez`, `mem20causalroutingbrainz`.
+`mem20dynamicquestrewardcomposerz`, `mem20realworldimpactrewardsz`, `ags-simz`, `mem20eventstreamsuperhighwayz`, `mem20capabilitymarketplacez`, `mem20causalroutingbrainz`.
 
 ## Python API (runnable)
 ```python
@@ -1097,7 +1097,7 @@ First-class mem20 subsystem for autonomous deal operations: price deals, score t
 
 | peer | real functions | role |
 |---|---|---|
-| `mem20simz` | `revenue`, `profit`, `margin`, `scenario_sim` | deal economics/margin/scenarios |
+| `ags-simz` | `revenue`, `profit`, `margin`, `scenario_sim` | deal economics/margin/scenarios |
 | `mem20causalroutingbrainz` | `DemandForecastAndCapacityBrain` (observe/forecast/capacity_for) | demand signal & capacity headroom |
 | `mem20acquisitionandpartnershipscoutz` | `target_score`, `strategic_fit`, `rank_targets`, `synergy_estimate` | partnership/strategic fit & synergy |
 | `mem20antiexploitationrewardshieldz` | `RewardShield.evaluate`/`exploit_ratio` | approval guardrail/corroboration |
@@ -1280,7 +1280,7 @@ These peers were chosen for the *software foundry* job (build/tooling, versioned
 | `mem20eventstreamsuperhighwayz` | `create_stream`, `publish`, `throughput` | publish build/foundry events to a stream and report throughput |
 | `mem20faultcontainmentcellsz` | `FaultContainmentCells`, `CircuitOpen`, `call` | contain deploy execution behind a circuit breaker; open-circuit is reported, not fatal |
 | `mem20loreragcontentgeneratorz` | `generate`, `rank_adapters`, `quality_score` | assess/spec-generate quality for a build prompt and select/rank adapters |
-| `mem20simz` | `revenue`, `profit`, `margin`, `scenario_sim` | model effort economics (profit/margin/scenario periods) for the estimated build |
+| `ags-simz` | `revenue`, `profit`, `margin`, `scenario_sim` | model effort economics (profit/margin/scenario periods) for the estimated build |
 
 ## Python API (runnable)
 

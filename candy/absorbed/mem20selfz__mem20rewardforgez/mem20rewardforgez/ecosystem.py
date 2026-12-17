@@ -5,7 +5,7 @@ from typing import Mapping,Sequence
 from .forges.mem20contextcompressionforgez.ecosystem import stream_compressed, summary_quality, focus_retention, strategy_routing, budget_forecast, keep_routing
 __all__=["quest_reward_shapes","impact_rewards","counterfactual_shaping","reward_events","reward_routing","causal_weighting","probe","stream_compressed","summary_quality","focus_retention","strategy_routing","budget_forecast","keep_routing"]
 _REPO_ROOT=pathlib.Path(__file__).resolve().parents[2]
-_PROJECTS=("mem20dynamicquestrewardcomposerz","mem20realworldimpactrewardsz","mem20simz","mem20eventstreamsuperhighwayz","mem20capabilitymarketplacez","mem20causalroutingbrainz")
+_PROJECTS=("mem20dynamicquestrewardcomposerz","mem20realworldimpactrewardsz","ags-simz","mem20eventstreamsuperhighwayz","mem20capabilitymarketplacez","mem20causalroutingbrainz")
 def _ensure_absorbed_finder():
     """Install the estate absorbed-package finder so peer subsystems resolve.
 
@@ -57,9 +57,9 @@ def impact_rewards()->dict:
     except Exception as exc: return {"ok":False,"subsystem":"mem20realworldimpactrewardsz","error":f"{type(exc).__name__}: {exc}"}
 def counterfactual_shaping(state:Mapping)->dict:
     try:
-        from mem20simz.domain import counterfactual,compare
-        o={"state":dict(state)}; cf=counterfactual(o,{"change":{"bonus":1}}); return {"ok":True,"subsystem":"mem20simz","diff_keys":len(compare(o,cf))}
-    except Exception as exc: return {"ok":False,"subsystem":"mem20simz","error":f"{type(exc).__name__}: {exc}"}
+        from mem20muse.ags.simz.domain import counterfactual,compare
+        o={"state":dict(state)}; cf=counterfactual(o,{"change":{"bonus":1}}); return {"ok":True,"subsystem":"ags-simz","diff_keys":len(compare(o,cf))}
+    except Exception as exc: return {"ok":False,"subsystem":"ags-simz","error":f"{type(exc).__name__}: {exc}"}
 def reward_events(name:str,payload:Mapping)->dict:
     try:
         from mem20eventstreamsuperhighwayz.domain import create_stream,publish,throughput

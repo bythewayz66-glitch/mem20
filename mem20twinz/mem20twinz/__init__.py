@@ -21,7 +21,7 @@ def _discover_absorbed_members():
     return ()
 
 _ABSORBED_MEMBERS = _discover_absorbed_members()
-_ORIGINAL_MEMBERS = ("mem20twinz", "mem20simz")
+_ORIGINAL_MEMBERS = ("mem20twinz", "ags-simz")
 _seen = set()
 MEMBERS = tuple(m for m in list(_ORIGINAL_MEMBERS) + list(_ABSORBED_MEMBERS) if not (m in _seen or _seen.add(m)))
 # prefer real absorbed members; keep originals only if meaningful

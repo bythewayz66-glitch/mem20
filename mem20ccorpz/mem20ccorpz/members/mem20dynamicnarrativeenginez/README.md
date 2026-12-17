@@ -9,7 +9,7 @@ resolves via the absorbed finder + `.mem20-absorbed-map.json`, which
 now points at this home.
 
 ## Peers (6)
-`mem20eventstreamsuperhighwayz`, `mem20communitychallengeenginez`, `mem20rewardforgez`, `mem20mixedinitiativefocusenginez`, `mem20capabilitymarketplacez`, `mem20simz`.
+`mem20eventstreamsuperhighwayz`, `mem20communitychallengeenginez`, `mem20rewardforgez`, `mem20mixedinitiativefocusenginez`, `mem20capabilitymarketplacez`, `ags-simz`.
 
 ## Python API (runnable)
 ```python

@@ -25,7 +25,7 @@ def test_service_status_members_lint(tmp_path):
     lint = svc.lint(str(tmp_path))
     assert lint["ok"] is True
     assert lint["checked"] == 0
-    surface = svc.surface("mem20simz")
+    surface = svc.surface("ags-simz")
     assert surface["gateway_registered"] is True
     checklist = svc.checklist("mem20dynamicnarrativeenginez")
     assert checklist["items"]["code_present"] is True

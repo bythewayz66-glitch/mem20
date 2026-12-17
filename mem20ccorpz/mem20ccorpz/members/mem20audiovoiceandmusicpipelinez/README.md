@@ -20,7 +20,7 @@ was removed; this directory is the one copy.
   limit — applied in order), `pipeline_report(tracks, samples,
   prompt)` (mix + normalize + export + six peer signals).
 - **Peers (`ecosystem.py`, 6).** Asset intake (`AGS pipelinez`),
-  production schedule (`mem20studioz`), content binding
+  production schedule (`ags-studioz`), content binding
   (`mem20loreragz`), model fusion (`mem20livemodelfusionz`),
   pipeline optimization (`AGS pipelinez`), publish events
   (`mem20eventstreamsuperhighwayz`). Each peer is wrapped so an
@@ -81,7 +81,7 @@ the CI-style invocation (venv python, `PYTHONPATH` incl.
   host's domain lives in `pipes/*/domain.py`, not in a host
   `domain.py`), and the production-schedule adapter imports
   `resource_allocation` / `schedule_projects` / `studio_health` from
-  `mem20studioz.domain`, which defines none of them. Writing a new
+  `ags-studioz.domain`, which defines none of them. Writing a new
   host `domain.py` or remapping the adapters would invent wiring the
   hosts never had, so the adapters keep reporting the real
   `ModuleNotFoundError` / `ImportError` and `pipeline_report` /

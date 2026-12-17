@@ -6,7 +6,7 @@ generate remix variants — with real computed values (checksums,
 rotations, blended coordinates) and no peers to hide behind.
 
 Absorbed into the Creative Corps (`mem20ccorpz`) in Wave 2, Dec 2 2026.
-The original at `mem20studioz/mem20studioz/studios/mem20assetremixstudioz/`
+The original at `ags-studioz/ags-studioz/studios/mem20assetremixstudioz/`
 was removed; this directory is the one copy.
 
 ## What it does
@@ -68,5 +68,5 @@ integration"`).
   own domain, not a peer report (this member has no peers).
 - The tests now import the member's own domain
   (`mem20ccorpz.members.mem20assetremixstudioz.domain`). Before the
-  move they imported the host `mem20studioz.domain`, which has no
+  move they imported the host `ags-studioz.domain`, which has no
   `remix` — the member's domain was never tested directly. It is now.

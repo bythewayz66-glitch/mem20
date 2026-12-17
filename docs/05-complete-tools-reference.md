@@ -5051,7 +5051,7 @@ a tool with no declared description is shown by its declared title.
 
 | Tool | Description | Parameters | Declaring module |
 |---|---|---|---|
-| `architecturesimulationsandboxz_status` | Real status/health from mem20simz domain. | — | `mcp/tools/mem20architecturesimulationsandboxz_tools.py` |
+| `architecturesimulationsandboxz_status` | Real status/health from AGS simz domain. | — | `mcp/tools/mem20architecturesimulationsandboxz_tools.py` |
 
 ### Domain `mem20assetremixstudioz` (1 tools)
 

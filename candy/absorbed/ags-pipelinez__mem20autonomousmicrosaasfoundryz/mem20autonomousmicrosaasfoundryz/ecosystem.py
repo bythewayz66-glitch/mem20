@@ -9,7 +9,7 @@ from typing import Mapping, Sequence
 
 __all__ = ["economics", "demand_signal", "build_schedule", "launch_pipeline", "content_quality", "capability_routing", "probe"]
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
-_PROJECTS = ("mem20simz","mem20causalroutingbrainz","mem20studioz","mem20autonomoussaleslaboratoryz","mem20loreragcontentgeneratorz","mem20capabilitymarketplacez")
+_PROJECTS = ("ags-simz","mem20causalroutingbrainz","ags-studioz","mem20autonomoussaleslaboratoryz","mem20loreragcontentgeneratorz","mem20capabilitymarketplacez")
 
 def _bootstrap():
     for name in reversed(_PROJECTS):
@@ -22,12 +22,12 @@ _bootstrap()
 
 def economics(users:int, price:float, fixed:float=200.0, variable:float=1.0) -> dict:
     try:
-        from mem20simz.domain import margin, profit, revenue, scenario_sim
+        from mem20muse.ags.simz.domain import margin, profit, revenue, scenario_sim
         rev=revenue(users,price); cst=fixed+variable*users; prof=profit(rev,cst); mar=margin(rev,cst)
         scen=scenario_sim(max(1,users),price,fixed,variable,growth=0.1,periods=3)
-        return {"ok":True,"subsystem":"mem20simz","revenue":rev,"profit":prof,"margin":mar,"scenario_periods":len(scen)}
+        return {"ok":True,"subsystem":"ags-simz","revenue":rev,"profit":prof,"margin":mar,"scenario_periods":len(scen)}
     except Exception as exc:  # noqa: BLE001
-        return {"ok":False,"subsystem":"mem20simz","error":f"{type(exc).__name__}: {exc}"}
+        return {"ok":False,"subsystem":"ags-simz","error":f"{type(exc).__name__}: {exc}"}
 
 def demand_signal(observations: Sequence[float]) -> dict:
     try:
@@ -41,15 +41,15 @@ def demand_signal(observations: Sequence[float]) -> dict:
 
 def build_schedule(features: Sequence[str], capacity:int=3) -> dict:
     try:
-        from mem20studioz.domain import resource_allocation, schedule_projects, studio_health
+        from mem20muse.ags.studioz.domain import resource_allocation, schedule_projects, studio_health
         projects=[{"id":f,"effort":1} for f in (features or ["core","auth","billing"])]
         sched=schedule_projects(projects, capacity)
         alloc=resource_allocation({f"slot-{i}":1 for i in range(max(1,capacity))}, [{"id":p["id"],"resource":"slot-0","amount":1,"priority":0} for p in projects])
         health=studio_health(projects, capacity)
         amap=alloc.get("allocations",alloc) if isinstance(alloc,dict) else {}
-        return {"ok":True,"subsystem":"mem20studioz","scheduled":len(sched) if isinstance(sched,list) else 0,"allocated":sum(1 for v in (amap.values() if isinstance(amap,dict) else []) if v),"health":float(health) if isinstance(health,(int,float)) else health}
+        return {"ok":True,"subsystem":"ags-studioz","scheduled":len(sched) if isinstance(sched,list) else 0,"allocated":sum(1 for v in (amap.values() if isinstance(amap,dict) else []) if v),"health":float(health) if isinstance(health,(int,float)) else health}
     except Exception as exc:  # noqa: BLE001
-        return {"ok":False,"subsystem":"mem20studioz","error":f"{type(exc).__name__}: {exc}"}
+        return {"ok":False,"subsystem":"ags-studioz","error":f"{type(exc).__name__}: {exc}"}
 
 def launch_pipeline(leads: Sequence[Mapping]) -> dict:
     try:

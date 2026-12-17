@@ -89,7 +89,7 @@ directory is gone (one copy only, proven by the duplicate lint).
 Wave 2 fixes worth knowing: the audio member's three red peers are
 honest, not fake — its adapters import `mem20muse.ags.pipelinez.domain` (a host
 module that was never written) and `resource_allocation` et al. from
-`mem20studioz.domain` (which defines none of them), so the report and
+`ags-studioz.domain` (which defines none of them), so the report and
 probe say `ok: false` with the real import errors; the three working
 peers stay green. The rigging and planning members had a real crash
 bug — `except CircuitOpen:` raised `NameError` when the peer import
@@ -111,7 +111,7 @@ Wave 1 fixes worth knowing: neither member's `python -m` entry point
 ever ran before the move (the runtime default pointed at a host
 `CAPABILITY.json` that never existed); each member now carries its own
 `CAPABILITY.json` and the runtime default points at it. The sim
-member's tests used to import the host `mem20simz` domain (which only
+member's tests used to import the host `ags-simz` domain (which only
 re-exported the member's functions); they now import the member's
 domain directly. The `log_message` no-op stub is removed from both
 members' runtimes — the stdlib default logs requests to stderr.
@@ -135,7 +135,7 @@ separate cleanup, not this wave.)
   stub.
 
 ## Peers (6)
-`mem20studioz`, `mem20simz`, `AGS pipelinez`, `mem20labz`, `mem20enginez`, `mem20dreamz` (dreamz as an invention source, not a member).
+`ags-studioz`, `ags-simz`, `AGS pipelinez`, `mem20labz`, `ags-enginez`, `mem20dreamz` (dreamz as an invention source, not a member).
 
 ## Python API (runnable)
 ```python
@@ -143,7 +143,7 @@ from mem20ccorpz.domain import corps_report, probe, estate_context, lint_duplica
 r = corps_report(); print(r["ok"], len(r["peers"]))  # 6 peers; ok is False while studioz/pipez peers are red upstream
 print(probe()["ok"])
 print(lint_duplicates()["ok"])  # False while the estate still carries duplicate copies
-print(surface_map("mem20simz")["gateway_registered"])  # True
+print(surface_map("ags-simz")["gateway_registered"])  # True
 print(absorb_checklist("mem20dynamicnarrativeenginez")["items"]["single_copy"])  # True
 ```
 
@@ -155,7 +155,7 @@ PYTHONPATH=/opt/mem20 /root/.venv/bin/python -m mem20ccorpz status
 PYTHONPATH=/opt/mem20 /root/.venv/bin/python -m mem20ccorpz doctor
 PYTHONPATH=/opt/mem20 /root/.venv/bin/python -m mem20ccorpz members
 PYTHONPATH=/opt/mem20 /root/.venv/bin/python -m mem20ccorpz lint
-PYTHONPATH=/opt/mem20 /root/.venv/bin/python -m mem20ccorpz surface mem20simz
+PYTHONPATH=/opt/mem20 /root/.venv/bin/python -m mem20ccorpz surface ags-simz
 PYTHONPATH=/opt/mem20 /root/.venv/bin/python -m mem20ccorpz checklist mem20dynamicnarrativeenginez
 PYTHONPATH=/opt/mem20 /root/.venv/bin/python -m mem20ccorpz serve --port 8841
 ```

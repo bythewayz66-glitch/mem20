@@ -9,7 +9,7 @@
 - **[Invention register](https://github.com/bythewayz66-glitch/teamz/blob/main/docs/INVENTIONS.md)** — the definitive list of every Dreamz invention, its source doc, what it does and the build order. Lives in the teamz repo (`teamz/docs/INVENTIONS.md`).
 - [Dream engine 4.0](../mem20dreamz/README.md) — the 8-model panel, the invention register (`lineage.py` `class Inventions`), and the promotion gate.
 - [Braid final dream](../roadmaps/braid-final-dream.md) — the "one consciousness, three manifestations" target state.
-- [Protocol Invention Studio](../mem20studioz/mem20studioz/studios/mem20protocolinventionstudioz/roadmap.json) — roadmap global_id 109.
+- Protocol Invention Studio — roadmap global_id 109; native in AGS studioz (mem20muse.ags.studioz) since item 8 (Dec 17, 2026), no longer a mem20 tree path.
 
 ## Finance
 - **[Financial model (reconciled)](finance/README.md)** — canonical home of the model. House numbers

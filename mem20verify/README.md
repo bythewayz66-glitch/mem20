@@ -38,7 +38,7 @@ mem20verify systemd --unit my.service --restart
 systemd sweep: 5/5 compliant
   OK    mem20corez-serve.service   pid=684  ppid=1 port=8006 restart=on-failure
   OK    mem20mktz-serve.service    pid=686  ppid=1 port=8004 restart=on-failure
-  OK    mem20gamez.service         pid=685  ppid=1 port=8007 restart=on-failure
+  OK    ags-gamez.service         pid=685  ppid=1 port=8007 restart=on-failure
   OK    mem20yetiz.service         pid=688  ppid=1 port=8005 restart=on-failure
   OK    mem20googlez-serve.service pid=1161 ppid=1 port=8002 restart=on-failure
 ```
@@ -79,7 +79,7 @@ Runs each package's suite **from its own root**, which is required: the outer
 with their own `.venv` are run with that interpreter.
 
 ```bash
-mem20verify tests --package mem20gamez
+mem20verify tests --package ags-gamez
 mem20verify tests --json > /tmp/results.json
 ```
 

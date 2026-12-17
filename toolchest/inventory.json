@@ -13515,7 +13515,7 @@
       "name": "architecturesimulationsandboxz_status",
       "category": "mcp",
       "subcategory": "mcp-other",
-      "description": "Real status/health from mem20simz domain.",
+      "description": "Real status/health from ags-simz (mem20muse.ags.simz) domain.",
       "source": "mcp/mem20architecturesimulationsandboxz_tools.py",
       "runtime_status": "ok",
       "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20architecturesimulationsandboxz_tools.py",
@@ -13547,7 +13547,7 @@
       "name": "assetremixstudioz_status",
       "category": "mcp",
       "subcategory": "mcp-other",
-      "description": "Real status/health from mem20studioz domain.",
+      "description": "Real status/health from ags-studioz (mem20muse.ags.studioz) domain.",
       "source": "mcp/mem20assetremixstudioz_tools.py",
       "runtime_status": "ok",
       "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20assetremixstudioz_tools.py",
@@ -15058,14 +15058,14 @@
       "category": "mcp",
       "subcategory": "mcp-other",
       "description": "Report with 6 peer judgements.",
-      "source": "mcp/mem20studioz_tools.py",
+      "source": "mcp/ags-studioz (mem20muse.ags.studioz)_tools.py",
       "runtime_status": "ok",
-      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20studioz_tools.py",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/ags-studioz (mem20muse.ags.studioz)_tools.py",
       "checks": [
         {
           "check": "server import",
           "ok": true,
-          "detail": "mem20studioz_tools.py registered"
+          "detail": "ags-studioz (mem20muse.ags.studioz)_tools.py registered"
         },
         {
           "check": "description non-empty",
@@ -15080,7 +15080,7 @@
       ],
       "meta": {
         "input_schema_props": [],
-        "registering_module": "mem20studioz_tools.py"
+        "registering_module": "ags-studioz (mem20muse.ags.studioz)_tools.py"
       }
     },
     {
@@ -15090,14 +15090,14 @@
       "category": "mcp",
       "subcategory": "mcp-other",
       "description": "Probe 6 peers.",
-      "source": "mcp/mem20studioz_tools.py",
+      "source": "mcp/ags-studioz (mem20muse.ags.studioz)_tools.py",
       "runtime_status": "ok",
-      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20studioz_tools.py",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/ags-studioz (mem20muse.ags.studioz)_tools.py",
       "checks": [
         {
           "check": "server import",
           "ok": true,
-          "detail": "mem20studioz_tools.py registered"
+          "detail": "ags-studioz (mem20muse.ags.studioz)_tools.py registered"
         },
         {
           "check": "description non-empty",
@@ -15112,7 +15112,7 @@
       ],
       "meta": {
         "input_schema_props": [],
-        "registering_module": "mem20studioz_tools.py"
+        "registering_module": "ags-studioz (mem20muse.ags.studioz)_tools.py"
       }
     },
     {
@@ -15614,14 +15614,14 @@
       "category": "mcp",
       "subcategory": "mcp-other",
       "description": "Report with 6 peer judgements.",
-      "source": "mcp/mem20simz_tools.py",
+      "source": "mcp/ags-simz (mem20muse.ags.simz)_tools.py",
       "runtime_status": "ok",
-      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20simz_tools.py",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/ags-simz (mem20muse.ags.simz)_tools.py",
       "checks": [
         {
           "check": "server import",
           "ok": true,
-          "detail": "mem20simz_tools.py registered"
+          "detail": "ags-simz (mem20muse.ags.simz)_tools.py registered"
         },
         {
           "check": "description non-empty",
@@ -15636,7 +15636,7 @@
       ],
       "meta": {
         "input_schema_props": [],
-        "registering_module": "mem20simz_tools.py"
+        "registering_module": "ags-simz (mem20muse.ags.simz)_tools.py"
       }
     },
     {
@@ -15646,14 +15646,14 @@
       "category": "mcp",
       "subcategory": "mcp-other",
       "description": "Probe 6 peers.",
-      "source": "mcp/mem20simz_tools.py",
+      "source": "mcp/ags-simz (mem20muse.ags.simz)_tools.py",
       "runtime_status": "ok",
-      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/mem20simz_tools.py",
+      "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/ags-simz (mem20muse.ags.simz)_tools.py",
       "checks": [
         {
           "check": "server import",
           "ok": true,
-          "detail": "mem20simz_tools.py registered"
+          "detail": "ags-simz (mem20muse.ags.simz)_tools.py registered"
         },
         {
           "check": "description non-empty",
@@ -15668,7 +15668,7 @@
       ],
       "meta": {
         "input_schema_props": [],
-        "registering_module": "mem20simz_tools.py"
+        "registering_module": "ags-simz (mem20muse.ags.simz)_tools.py"
       }
     },
     {
@@ -21319,25 +21319,23 @@
       }
     },
     {
-      "id": "subsystem:mem20enginez",
+      "id": "subsystem:ags-enginez (mem20muse.ags.enginez)",
       "kind": "subsystem",
-      "name": "mem20enginez",
       "category": "other",
       "subcategory": "native-subsystem",
       "description": "mem20 crew runtime: member registry, probing, compatibility/dispatch planning, durable state, CLI/HTTP API for 30 engine members",
-      "source": "/home/hatch/workspace/mem20/mem20enginez/pyproject.toml",
+      "source": "/home/hatch/workspace/mem20/ags-enginez (mem20muse.ags.enginez)/pyproject.toml",
       "runtime_status": "degraded",
-      "runtime_detail": "pkg=mem20enginez v1.0.0; not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter; importable=False (2 modules checked); scripts=1 declared, 0 on PATH",
+      "runtime_detail": "pkg=ags-enginez (mem20muse.ags.enginez) v1.0.0; not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter; importable=False (2 modules checked); scripts=1 declared, 0 on PATH",
       "checks": [
         {
           "check": "pyproject present",
           "ok": true,
-          "detail": "/home/hatch/workspace/mem20/mem20enginez/pyproject.toml"
+          "detail": "/home/hatch/workspace/mem20/ags-enginez (mem20muse.ags.enginez)/pyproject.toml"
         },
         {
           "check": "name declared",
-          "ok": true,
-          "detail": "mem20enginez"
+          "ok": true
         },
         {
           "check": "description present",
@@ -21357,17 +21355,15 @@
         {
           "check": "import",
           "ok": false,
-          "detail": "mem20enginez=n, mem20enginez.mem20enginez=n"
+          "detail": "ags-enginez (mem20muse.ags.enginez)=n, ags-enginez (mem20muse.ags.enginez).ags-enginez (mem20muse.ags.enginez)=n"
         }
       ],
       "meta": {
-        "pkg_name": "mem20enginez",
         "version": "1.0.0",
-        "pyproject": "/home/hatch/workspace/mem20/mem20enginez/pyproject.toml",
+        "pyproject": "/home/hatch/workspace/mem20/ags-enginez (mem20muse.ags.enginez)/pyproject.toml",
         "entry_points": [
           {
-            "console": "mem20enginez",
-            "target": "mem20enginez.runtime:main",
+            "target": "ags-enginez (mem20muse.ags.enginez).runtime:main",
             "on_path": false
           }
         ],
@@ -21375,11 +21371,10 @@
         "installed": null,
         "importable": [
           {
-            "name": "mem20enginez",
             "importable": false
           },
           {
-            "name": "mem20enginez.mem20enginez",
+            "name": "ags-enginez (mem20muse.ags.enginez).ags-enginez (mem20muse.ags.enginez)",
             "importable": false
           }
         ],
@@ -21645,25 +21640,23 @@
       }
     },
     {
-      "id": "subsystem:mem20gamez",
+      "id": "subsystem:ags-gamez (mem20muse.ags.gamez)",
       "kind": "subsystem",
-      "name": "mem20gamez",
       "category": "games-3d",
       "subcategory": "native-subsystem",
       "description": "Native mem20 OpenGame absorption \u2014 Game agents, environments, reward shaping, curriculum, multi-agent, replay",
-      "source": "/home/hatch/workspace/mem20/mem20gamez/pyproject.toml",
+      "source": "/home/hatch/workspace/mem20/ags-gamez (mem20muse.ags.gamez)/pyproject.toml",
       "runtime_status": "degraded",
-      "runtime_detail": "pkg=mem20gamez v0.1.0; not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter; importable=False (1 modules checked); scripts=1 declared, 0 on PATH",
+      "runtime_detail": "pkg=ags-gamez (mem20muse.ags.gamez) v0.1.0; not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter; importable=False (1 modules checked); scripts=1 declared, 0 on PATH",
       "checks": [
         {
           "check": "pyproject present",
           "ok": true,
-          "detail": "/home/hatch/workspace/mem20/mem20gamez/pyproject.toml"
+          "detail": "/home/hatch/workspace/mem20/ags-gamez (mem20muse.ags.gamez)/pyproject.toml"
         },
         {
           "check": "name declared",
-          "ok": true,
-          "detail": "mem20gamez"
+          "ok": true
         },
         {
           "check": "description present",
@@ -21683,17 +21676,15 @@
         {
           "check": "import",
           "ok": false,
-          "detail": "mem20gamez=n"
+          "detail": "ags-gamez (mem20muse.ags.gamez)=n"
         }
       ],
       "meta": {
-        "pkg_name": "mem20gamez",
         "version": "0.1.0",
-        "pyproject": "/home/hatch/workspace/mem20/mem20gamez/pyproject.toml",
+        "pyproject": "/home/hatch/workspace/mem20/ags-gamez (mem20muse.ags.gamez)/pyproject.toml",
         "entry_points": [
           {
-            "console": "mem20gamez",
-            "target": "mem20gamez.cli:main",
+            "target": "ags-gamez (mem20muse.ags.gamez).cli:main",
             "on_path": false
           }
         ],
@@ -21706,7 +21697,6 @@
         "installed": null,
         "importable": [
           {
-            "name": "mem20gamez",
             "importable": false
           }
         ],
@@ -23351,25 +23341,23 @@
       }
     },
     {
-      "id": "subsystem:mem20simz",
+      "id": "subsystem:ags-simz (mem20muse.ags.simz)",
       "kind": "subsystem",
-      "name": "mem20simz",
       "category": "other",
       "subcategory": "native-subsystem",
       "description": "mem20 simulator runtime with 6 peers, HTTP cockpit, MCP",
-      "source": "/home/hatch/workspace/mem20/mem20simz/pyproject.toml",
+      "source": "/home/hatch/workspace/mem20/ags-simz (mem20muse.ags.simz)/pyproject.toml",
       "runtime_status": "degraded",
-      "runtime_detail": "pkg=mem20simz v1.0.0; not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter; importable=False (1 modules checked); scripts=1 declared, 0 on PATH",
+      "runtime_detail": "pkg=ags-simz (mem20muse.ags.simz) v1.0.0; not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter; importable=False (1 modules checked); scripts=1 declared, 0 on PATH",
       "checks": [
         {
           "check": "pyproject present",
           "ok": true,
-          "detail": "/home/hatch/workspace/mem20/mem20simz/pyproject.toml"
+          "detail": "/home/hatch/workspace/mem20/ags-simz (mem20muse.ags.simz)/pyproject.toml"
         },
         {
           "check": "name declared",
-          "ok": true,
-          "detail": "mem20simz"
+          "ok": true
         },
         {
           "check": "description present",
@@ -23389,17 +23377,15 @@
         {
           "check": "import",
           "ok": false,
-          "detail": "mem20simz=n"
+          "detail": "ags-simz (mem20muse.ags.simz)=n"
         }
       ],
       "meta": {
-        "pkg_name": "mem20simz",
         "version": "1.0.0",
-        "pyproject": "/home/hatch/workspace/mem20/mem20simz/pyproject.toml",
+        "pyproject": "/home/hatch/workspace/mem20/ags-simz (mem20muse.ags.simz)/pyproject.toml",
         "entry_points": [
           {
-            "console": "mem20simz",
-            "target": "mem20simz.runtime:main",
+            "target": "ags-simz (mem20muse.ags.simz).runtime:main",
             "on_path": false
           }
         ],
@@ -23407,7 +23393,6 @@
         "installed": null,
         "importable": [
           {
-            "name": "mem20simz",
             "importable": false
           }
         ],
@@ -23479,25 +23464,23 @@
       }
     },
     {
-      "id": "subsystem:mem20studioz",
+      "id": "subsystem:ags-studioz (mem20muse.ags.studioz)",
       "kind": "subsystem",
-      "name": "mem20studioz",
       "category": "other",
       "subcategory": "native-subsystem",
       "description": "mem20 studio runtime with 6 peers, HTTP cockpit, MCP",
-      "source": "/home/hatch/workspace/mem20/mem20studioz/pyproject.toml",
+      "source": "/home/hatch/workspace/mem20/ags-studioz (mem20muse.ags.studioz)/pyproject.toml",
       "runtime_status": "degraded",
-      "runtime_detail": "pkg=mem20studioz v1.0.0; not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter; importable=False (1 modules checked); scripts=1 declared, 0 on PATH",
+      "runtime_detail": "pkg=ags-studioz (mem20muse.ags.studioz) v1.0.0; not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter; importable=False (1 modules checked); scripts=1 declared, 0 on PATH",
       "checks": [
         {
           "check": "pyproject present",
           "ok": true,
-          "detail": "/home/hatch/workspace/mem20/mem20studioz/pyproject.toml"
+          "detail": "/home/hatch/workspace/mem20/ags-studioz (mem20muse.ags.studioz)/pyproject.toml"
         },
         {
           "check": "name declared",
-          "ok": true,
-          "detail": "mem20studioz"
+          "ok": true
         },
         {
           "check": "description present",
@@ -23517,17 +23500,15 @@
         {
           "check": "import",
           "ok": false,
-          "detail": "mem20studioz=n"
+          "detail": "ags-studioz (mem20muse.ags.studioz)=n"
         }
       ],
       "meta": {
-        "pkg_name": "mem20studioz",
         "version": "1.0.0",
-        "pyproject": "/home/hatch/workspace/mem20/mem20studioz/pyproject.toml",
+        "pyproject": "/home/hatch/workspace/mem20/ags-studioz (mem20muse.ags.studioz)/pyproject.toml",
         "entry_points": [
           {
-            "console": "mem20studioz",
-            "target": "mem20studioz.runtime:main",
+            "target": "ags-studioz (mem20muse.ags.studioz).runtime:main",
             "on_path": false
           }
         ],
@@ -23535,7 +23516,6 @@
         "installed": null,
         "importable": [
           {
-            "name": "mem20studioz",
             "importable": false
           }
         ],

@@ -212,7 +212,7 @@ Open `http://127.0.0.1:8765/` for the live command surface.
 First-class mem20 subsystem for compounding product ecosystems (synergies, network value, compound growth, ecosystem health, cross-sell matrix) with **6 product-ecosystem peers**, SQLite WAL runtime, CLI, JSON HTTP API, served cockpit, docs/app, and real MCP tools.
 
 ## Peers (6)
-`mem20crossproductloyaltygraphz`, `mem20customerlifecycleenginez`, `mem20simz`, `mem20autonomoussaleslaboratoryz`, `mem20causalroutingbrainz`, `mem20acquisitionandpartnershipscoutz`.
+`mem20crossproductloyaltygraphz`, `mem20customerlifecycleenginez`, `ags-simz`, `mem20autonomoussaleslaboratoryz`, `mem20causalroutingbrainz`, `mem20acquisitionandpartnershipscoutz`.
 
 ## Python API (runnable)
 ```python
@@ -779,7 +779,7 @@ Open `http://127.0.0.1:8765/` for the live command surface.
 ## 1st-class implementation
 - **Domain:** `create_swarm/add_agent/launch_campaign/cross_promote/swarm_health` (legacy) plus `analyze_swarm` producing brand isolation (distinct audiences/products), shared infrastructure, and portfolio/health.
 - **Runtime:** `analyze` wired to domain + 6 peer signals.
-- **Ecosystem (6 peers, unique set):** `mem20offerassemblyfabricz`, `mem20compoundingproductecosystemz`, `mem20simz`, `mem20goaleconomyschedulerz`, `mem20eventstreamsuperhighwayz`, `mem20capabilitymarketplacez`.
+- **Ecosystem (6 peers, unique set):** `mem20offerassemblyfabricz`, `mem20compoundingproductecosystemz`, `ags-simz`, `mem20goaleconomyschedulerz`, `mem20eventstreamsuperhighwayz`, `mem20capabilitymarketplacez`.
 
 ## Runnable example (verified)
 ```bash
@@ -940,7 +940,7 @@ Open `http://127.0.0.1:8765/` for the live command surface.
 First-class mem20 subsystem for opportunity radar (scan/score_opportunity/rank/alert/radar_health) with **6 peers**, SQLite WAL runtime, CLI, JSON HTTP API, served web cockpit, docs/app monitor, and real MCP tools. Core API preserved.
 
 ## Peers (6)
-`mem20autonomoussaleslaboratoryz`, `mem20simz`, `mem20causalroutingbrainz`, `mem20revenueleakhunterz`, `mem20eventstreamsuperhighwayz`, `mem20capabilitymarketplacez`.
+`mem20autonomoussaleslaboratoryz`, `ags-simz`, `mem20causalroutingbrainz`, `mem20revenueleakhunterz`, `mem20eventstreamsuperhighwayz`, `mem20capabilitymarketplacez`.
 
 ## CLI (runnable)
 ```bash

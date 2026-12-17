@@ -79,7 +79,7 @@ def test_lint_ignores_init_only_shim_dirs(tmp_path):
 
 
 def test_surface_map_counts_real_registrations():
-    sm = d.surface_map("mem20simz")
+    sm = d.surface_map("ags-simz")
     assert sm["toolchest_mentions"] > 0
     assert sm["sitemap_mentions"] > 0
     assert sm["gateway_registered"] is True
@@ -208,7 +208,7 @@ def test_corps_report_has_six_peers():
     # studio_host and pipe_host report the pre-existing estate state
     # (studioz audio peer broken, pipez probe red); the Corps reports it
     # honestly instead of hiding it, so only structure is asserted here.
-    assert rep["peers"]["studio_host"]["subsystem"] == "mem20studioz"
+    assert rep["peers"]["studio_host"]["subsystem"] == "ags-studioz"
     assert rep["peers"]["pipe_host"]["subsystem"] == "ags-pipelinez"
 
 

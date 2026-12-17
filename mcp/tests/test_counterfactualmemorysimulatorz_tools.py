@@ -1,7 +1,7 @@
 """Counterfactual memory simulator MCP tools: pure what-if operations.
 
 These tools wrap the sim's own domain functions
-(mem20simz/mem20simz/sims/mem20counterfactualmemorysimulatorz/domain.py),
+(mem20muse.ags.simz.sims.mem20counterfactualmemorysimulatorz.domain, fleetz),
 which are pure functions on caller-supplied dicts: no store, no I/O, nothing
 persists. Tests exercise the handlers directly: no MCP SDK transport, no live
 server, and no store is involved.

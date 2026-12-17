@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 DEFAULT_UNITS = (
     "mem20corez-serve.service",
     "mem20mktz-serve.service",
-    "mem20gamez.service",
+    "ags-gamez.service",
     "mem20yetiz.service",
     "mem20googlez-serve.service",
 )

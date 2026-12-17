@@ -3,7 +3,7 @@
 candy/ is quarantine for long-name mem20*z subsystems: the estate must
 not import, discover, test, or register MCP tools from here
 (candy/README.md). This module therefore registers nothing and refuses
-explicitly instead of pretending to work. The domain is quarantined at candy/absorbed/mem20enginez__mem20liveprojectdemonstrationenginez/mem20liveprojectdemonstrationenginez/domain.py.
+explicitly instead of pretending to work. The domain is quarantined at candy/absorbed/ags-enginez__mem20liveprojectdemonstrationenginez/mem20liveprojectdemonstrationenginez/domain.py.
 
 Implementing real MCP tools for this package means doing it in its
 estate host (or removing this file by product decision) -- tracked in

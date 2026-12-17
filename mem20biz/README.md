@@ -104,7 +104,7 @@ PYTHONPATH=/opt/mem20 python -m pytest mem20livingagenteconomyz/mem20livingagent
 First-class mem20 subsystem for revenue leak hunting (detect leaks, anomaly scoring, recoverable amounts) with **6 peers**, SQLite WAL runtime, CLI, JSON HTTP API, served web cockpit, docs/app monitor, and real MCP tools. Core API preserved.
 
 ## Peers (6)
-`mem20simz`, `mem20autonomousdealdeskz`, `mem20eventstreamsuperhighwayz`, `mem20faultcontainmentcellsz`, `mem20causalroutingbrainz`, `mem20capabilitymarketplacez`.
+`ags-simz`, `mem20autonomousdealdeskz`, `mem20eventstreamsuperhighwayz`, `mem20faultcontainmentcellsz`, `mem20causalroutingbrainz`, `mem20capabilitymarketplacez`.
 
 ## Python API (runnable)
 ```python
@@ -155,7 +155,7 @@ First-class mem20 subsystem for autonomous deal operations: price deals, score t
 
 | peer | real functions | role |
 |---|---|---|
-| `mem20simz` | `revenue`, `profit`, `margin`, `scenario_sim` | deal economics/margin/scenarios |
+| `ags-simz` | `revenue`, `profit`, `margin`, `scenario_sim` | deal economics/margin/scenarios |
 | `mem20causalroutingbrainz` | `DemandForecastAndCapacityBrain` (observe/forecast/capacity_for) | demand signal & capacity headroom |
 | `mem20acquisitionandpartnershipscoutz` | `target_score`, `strategic_fit`, `rank_targets`, `synergy_estimate` | partnership/strategic fit & synergy |
 | `mem20antiexploitationrewardshieldz` | `RewardShield.evaluate`/`exploit_ratio` | approval guardrail/corroboration |

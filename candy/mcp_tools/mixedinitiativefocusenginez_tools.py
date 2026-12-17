@@ -6,7 +6,7 @@ not import, discover, test, or register MCP tools from here
 refuses explicitly instead of pretending to work.
 
 The plain helper functions below are real delegations to the domain at
-candy/absorbed/mem20enginez__mem20mixedinitiativefocusenginez/
+candy/absorbed/ags-enginez__mem20mixedinitiativefocusenginez/
 mem20mixedinitiativefocusenginez/domain.py, kept from the original
 module. Because the package is quarantined (not on the estate path),
 the import is lazy: if the domain is not importable, each helper

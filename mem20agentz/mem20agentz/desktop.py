@@ -37,7 +37,9 @@ FRONTEND_DIR = pathlib.Path(__file__).parent / "frontend"
 # one host (and wrong on every dev checkout). See #32.
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 CREWZ_ROOT = os.environ.get("MEM20_CREWZ_ROOT") or str(_REPO_ROOT / "mem20crewz")
-GAMEZ_ROOT = os.environ.get("MEM20_GAMEZ_ROOT") or str(_REPO_ROOT / "mem20gamez")
+# AGS gamez is native in mem20muse (fleetz); cwd is the
+# mem20muse checkout when MEM20_GAMEZ_ROOT names it.
+GAMEZ_ROOT = os.environ.get("MEM20_GAMEZ_ROOT") or str(_REPO_ROOT)
 RUNTIME_ROOT = pathlib.Path(os.path.expanduser(
     os.environ.get("MEM20_RUNTIME", "~/.mem20agentz")))
 
@@ -515,7 +517,7 @@ class Frontend:
         except (TypeError, ValueError):
             episodes, max_steps, batch_size = 20, 1000, 64
         python = _sys_python()
-        cmd = [python, "-m", "mem20gamez", "train", "--env", env,
+        cmd = [python, "-m", "mem20muse.ags.gamez", "train", "--env", env,
                "--agent", agent, "--episodes", str(episodes),
                "--max-steps", str(max_steps), "--batch-size", str(batch_size)]
         run_id = self._spawn("gamez", cmd, cwd=GAMEZ_ROOT)

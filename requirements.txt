@@ -20,7 +20,7 @@ sentence-transformers>=2.2.0
 
 # Test-suite / integration deps imported at module scope by several subsystems.
 # Missing from this file until now, which made 20+ test modules uncollectable
-# on a clean clone (httpx: mem20agentz, mem20corez, mem20googlez, mem20gamez;
+# on a clean clone (httpx: mem20agentz, mem20corez, mem20googlez, ags-gamez;
 # PyYAML: mem20crewz, mem20mktz, mem20owebz, mem20rpgz, mem20unitiz, mem20yetiz;
 # stripe: mem20shopz).
 httpx>=0.29.0

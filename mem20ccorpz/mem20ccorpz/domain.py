@@ -158,14 +158,27 @@ def surface_map(name: str, root: Path | None = None) -> dict:
         except OSError:
             return False
 
+    # AGS siblings (items 7/8) keep their pre-merge MCP tool module names
+    # (ags-simz -> mcp/tools/mem20simz_tools.py); identity preserved, no shims.
+    tool_stems = [name]
+    if name.startswith("ags-"):
+        tool_stems.append("mem20" + name[len("ags-"):])
     return {
         "name": name,
         "toolchest_mentions": _count(base / "toolchest" / "inventory.json"),
         "sitemap_mentions": _count(base / ".sitemap" / "sitemap.json"),
         "sitemap_md_mentions": _count(base / "SITEMAP.md"),
         "gateway_registered": _contains(base / "gateway" / "mem20_gateway.py"),
-        "mcp_tools_present": (base / "mcp" / "tools" / f"{name}_tools.py").is_file(),
-        "mcp_admitted": _contains(base / "mcp" / "server.py"),
+        "mcp_tools_present": any(
+            (base / "mcp" / "tools" / f"{stem}_tools.py").is_file()
+            for stem in tool_stems
+        ),
+        "mcp_admitted": any(
+            stem in (base / "mcp" / "server.py").read_text(
+                encoding="utf-8", errors="ignore")
+            if (base / "mcp" / "server.py").is_file() else False
+            for stem in tool_stems
+        ),
     }
 
 
@@ -216,7 +229,7 @@ def absorb_checklist(member: str, root: Path | None = None) -> dict:
         if len(parts) >= 2 and parts[-2] == "members":
             return "mem20ccorpz"
         for part in parts:
-            if "__" in part and part.startswith("mem20"):
+            if "__" in part and (part.startswith("mem20") or part.startswith("ags-")):
                 return part.split("__", 1)[0]
         return member_name
 

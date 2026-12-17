@@ -11,9 +11,9 @@ First-class mem20 subsystem for micro-SaaS founding: score ideas, generate MVP s
 ## Peers (6, subsystem-specific)
 | peer | real functions | role |
 |---|---|---|
-| `mem20simz` | `revenue,profit,margin,scenario_sim` | economics/margin/scenarios |
+| `ags-simz` | `revenue,profit,margin,scenario_sim` | economics/margin/scenarios |
 | `mem20causalroutingbrainz` | `DemandForecastAndCapacityBrain` | demand forecast signal |
-| `mem20studioz` | `schedule_projects,resource_allocation,studio_health` | MVP build scheduling |
+| `ags-studioz` | `schedule_projects,resource_allocation,studio_health` | MVP build scheduling |
 | `mem20autonomoussaleslaboratoryz` | `pipeline_value,conversion_probability,segment_leads` | launch pipeline/leads |
 | `mem20loreragcontentgeneratorz` | `generate,rank_adapters,quality_score` | landing/content quality |
 | `mem20capabilitymarketplacez` | `CapabilityMarketplace` add/locate/distribution | capability/stack routing |

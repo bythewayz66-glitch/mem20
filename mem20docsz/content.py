@@ -616,7 +616,7 @@ CONTENT.update({
     },
     "game-vertical": {
         "how": [
-            "A game vertical, built on mem20: the game harness, the agents that play it, and the memory that lets them learn from every session. The harness is mem20gamez — real reinforcement learning (DQN, PPO, SAC) over a Gymnasium wrapper for your game, with an HTTP server for health, reset, act, step and learn — and the simulator is mem20simz, a six-peer simulation runtime with a cockpit and a simulate endpoint.",
+            "A game vertical, built on mem20: the game harness, the agents that play it, and the memory that lets them learn from every session. The harness is ags-gamez — real reinforcement learning (DQN, PPO, SAC) over a Gymnasium wrapper for your game, with an HTTP server for health, reset, act, step and learn — and the simulator is ags-simz, a six-peer simulation runtime with a cockpit and a simulate endpoint.",
             "Memory is the engine's recall: the game agents recall from mem20 as they play, so what happened in one session is available in the next.",
         ],
         "use": [

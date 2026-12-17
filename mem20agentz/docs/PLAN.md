@@ -797,22 +797,22 @@ Roadmap `hypo-map-1.json` phase 13 → `completed`.
 
 ---
 
-## 13. Phase 14 — mem20gamez: native OpenGame absorption (2026-09-10)
+## 13. Phase 14 — ags-gamez: native OpenGame absorption (2026-09-10)
 
-**Completed 2026-09-10.** The OpenGame game AI framework fully absorbed into native mem20 at `/opt/mem20/mem20gamez`.
+**Completed 2026-09-10.** The OpenGame game AI framework fully absorbed into native mem20 at `/opt/mem20/ags-gamez`.
 
 ### 13.1 Absorption summary
 - Full feature hunt: enumerated all primitives — GameAgent, Environment, RewardShaper, Curriculum, ReplayBuffer.
 - Extracted core primitives for native reimplementation.
 
 ### 13.2 Native package built
-- `pip install -e .` at `/opt/mem20/mem20gamez` (name `mem20gamez` v0.1.0, deps: PyYAML, httpx, aiohttp, pydantic, numpy, gymnasium).
+- `pip install -e .` at `/opt/mem20/ags-gamez` (name `ags-gamez` v0.1.0, deps: PyYAML, httpx, aiohttp, pydantic, numpy, gymnasium).
 - **agent.py**: `GameAgent` (base), `RandomAgent`, `DQNAgent`, `create_agent()` factory. AgentConfig with type, obs/action shapes, hyperparams.
 - **environment.py**: `Environment` (base), `MockEnvironment`, `GymnasiumEnvironment`, `create_environment()`. EnvConfig with id, max_steps, seed.
 - **reward_shaper.py**: `RewardShaper` (base), `PotentialBasedShaper`, `CurriculumShaper`, `IntrinsicRewardShaper`, `ShapedRewardShaper`, `create_shaper()`.
 - **curriculum.py**: `Curriculum` (base), `LinearCurriculum`, `ExponentialCurriculum`, `StepCurriculum`, `AdaptiveCurriculum`, `SelfPacedCurriculum`, `create_curriculum()`.
 - **replay_buffer.py**: `ReplayBuffer` with prioritized sampling (alpha/beta), `EpisodeBuffer` for episode storage.
-- **CLI**: `mem20gamez {serve, train, test, demo}`.
+- **CLI**: `ags-gamez {serve, train, test, demo}`.
 - **Hermetic tests**: 23/23 passing (config, agent, environment, reward_shaper, curriculum, replay_buffer).
 
 ### 13.3 Live verification
@@ -820,7 +820,7 @@ Roadmap `hypo-map-1.json` phase 13 → `completed`.
 - Keys from `/opt/mem20/secrets/.env` via mem20 gateway.
 
 ### 13.4 End-state
-Native package self-contained at `/opt/mem20/mem20gamez`. No external OpenGame dependency at runtime.
+Native package self-contained at `/opt/mem20/ags-gamez`. No external OpenGame dependency at runtime.
 
 Roadmap `hypo-map-1.json` phase 14 → `completed`.
 
@@ -859,9 +859,9 @@ Roadmap `hypo-map-1.json` phases 13, 14, 15 → `completed`.
 
 ---
 
-## 15. Phase 14 — mem20gamez: native OpenGame absorption (2026-09-10)
+## 15. Phase 14 — ags-gamez: native OpenGame absorption (2026-09-10)
 
-**Completed 2026-09-10.** Native mem20gamez package at `/opt/mem20/mem20gamez` (pip install -e .). Absorbs OpenGame (game AI framework) primitives: agents, environments, reward shaping, curriculum, replay buffers. Modules: `agent.py` (GameAgent/RandomAgent/DQNAgent), `environment.py` (Mock/Gymnasium), `reward_shaper.py` (potential/curriculum/intrinsic/shaped), `curriculum.py` (linear/exponential/step/adaptive/self-paced), `replay_buffer.py` (prioritized/episode). Hermetic tests: 23/23. CLI: `mem20gamez {serve, train, test, demo}`.
+**Completed 2026-09-10.** Native ags-gamez package at `/opt/mem20/ags-gamez` (pip install -e .). Absorbs OpenGame (game AI framework) primitives: agents, environments, reward shaping, curriculum, replay buffers. Modules: `agent.py` (GameAgent/RandomAgent/DQNAgent), `environment.py` (Mock/Gymnasium), `reward_shaper.py` (potential/curriculum/intrinsic/shaped), `curriculum.py` (linear/exponential/step/adaptive/self-paced), `replay_buffer.py` (prioritized/episode). Hermetic tests: 23/23. CLI: `ags-gamez {serve, train, test, demo}`.
 
 ---
 

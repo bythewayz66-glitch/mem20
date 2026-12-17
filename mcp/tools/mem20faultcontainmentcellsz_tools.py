@@ -7,7 +7,7 @@ except ImportError: MCP_SDK_AVAILABLE=False; mt=None  # type: ignore
 _REPO_ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 def _load():
     # The only copy of this subsystem lives under
-    # candy/absorbed/mem20simz__mem20faultcontainmentcellsz/; there is no
+    # candy/absorbed/ags-simz__mem20faultcontainmentcellsz/; there is no
     # top-level mem20faultcontainmentcellsz directory in this checkout, so
     # resolve it through the absorbed-package finder, the same helper
     # mcp/server.py uses at import time.

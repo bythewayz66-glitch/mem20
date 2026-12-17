@@ -243,11 +243,17 @@ def build_inventory() -> List[Service]:
             meta={"path": str(path)},
         ))
 
-    # mem20controlz
+    # fleetz-native control plane (item 3: mem20muse.controlz)
+    muse_root = Path(os.environ.get(
+        "MEM20MUSE_ROOT",
+        "/opt/mem20muse" if Path("/opt/mem20muse").is_dir()
+        else str(ROOT.parent / "mem20muse")))
     services.append(Service(
-        id="mem20controlz", name="mem20controlz (control plane)", kind="controlz", cwd=str(ROOT),
-        cmd=[PYTHON, "-m", "mem20controlz", "--host", "127.0.0.1", "--port", "{port}"],
-        env={"PYTHONPATH": str(ROOT)}, desired_port=8890, port=None,
+        id="mem20muse-control", name="mem20muse control plane", kind="controlz",
+        cwd=str(muse_root),
+        cmd=[PYTHON, "-m", "mem20muse.controlz", "--host", "127.0.0.1", "--port", "{port}"],
+        env={"PYTHONPATH": f"{muse_root}:{ROOT / 'mem20ops' / 'src'}"},
+        desired_port=8890, port=None,
         test_urls=["http://127.0.0.1:{port}/api/health", "http://127.0.0.1:{port}/api/auth/status", "http://127.0.0.1:{port}/"],
     ))
 

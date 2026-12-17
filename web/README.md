@@ -7,7 +7,7 @@ Built on the `teamz` base and extended into the full product surface:
 | surface | state |
 |---|---|
 | Kanban | **wired to the real door** — `mem20-kanban` REST on `127.0.0.1:8221` |
-| Dreams | wired to the `mem20controlz` routes (`/api/dreams`, `/chain`, `/promote`) |
+| Dreams | wired to the `mem20muse control plane` routes (`/api/dreams`, `/chain`, `/promote`) |
 | Agent Builder | five fields (identity · prompt · tools · memory scope · lifecycle) over the **real tool catalog** |
 | Teamily | roles/groups from the estate's enforced model; live roster pending a route |
 | Docs / FAQ | searchable FAQ + full tool reference |
@@ -22,7 +22,7 @@ Built on the `teamz` base and extended into the full product surface:
   `src/lib/api.ts` from `mem20kanbanz/mem20kanbanz/door.py`. WIP violations are
   `HTTP 422` and surface as `CapacityFull`. Done is the column flag
   `isDoneColumn`, never a column name.
-* **Control plane** — `mem20controlz` (FastAPI). Served same-origin, so the base
+* **Control plane** — `mem20muse control plane` (FastAPI). Served same-origin, so the base
   is "wherever this page was loaded from" unless set in Connection.
 
 The shell never opens SQLite. A second writer on the kanban database is a second

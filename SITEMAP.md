@@ -27,7 +27,6 @@ A machine-readable map of this monorepo so an agent can find the right subsystem
 | `mem20agentz` | 15006 | 8 | `mem20`, `mem20agentz` | mem20 agent platform — all known agent features, built directly into mem20 |
 | `mem20simz` | 13438 | 44 | `mem20simz` | mem20 simulator runtime with 6 peers, HTTP cockpit, MCP |
 | `mem20gamez` | 13340 | 25 | `mem20gamez` | **AGS lane (owner: Autonomous Game Studio, Jesse Dec 17, 2026)** — Native mem20 OpenGame absorption — Game agents, environments, reward shaping, curriculum, multi-agent, replay; mem20dynamicquestrewardcomposerz home AGS/mem20gamez |
-| `mem20controlz` | 12711 | 4 | `mem20-control` | Unified control plane for the mem20 fleet: per-subsystem panels (REST-first, CLI fallback) plus the Websites manager for deploys, health, logs and ... |
 | `mem20twinz` | 12587 | 37 | `mem20twinz` | mem20 twin runtime with 6 peers, HTTP cockpit, MCP |
 | `mem20mktz` | 11133 | 45 | `fs-mkt` | mem30 Phase 2 marketplace organs: inference market, capability market, service bundling, adaptive pricing, resource trades |
 | `mem20enginez` | 8445 | 40 | `mem20enginez` | mem20 crew runtime: member registry, probing, compatibility/dispatch planning, durable state, CLI/HTTP API for 30 engine members |
@@ -238,7 +237,6 @@ mem20biz = mem20biz.cli:main
 mem20botz = mem20botz.cli:main
 mem20boxz = mem20boxz.cli:main
 mem20-cli = mem20cliz:main
-mem20-control = mem20controlz.__main__:main
 mem20corez = mem20corez.cli:main
 mem20crewz = mem20crewz.cli:main
 fs-cv = mem20cviz.cli:main

@@ -4,7 +4,7 @@ SubState=running
 Result=success
 NRestarts=0
 ExecMainStatus=0
-== mem20controlz
+== mem20muse-control
 ActiveState=active
 SubState=running
 Result=success

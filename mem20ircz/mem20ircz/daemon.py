@@ -73,7 +73,7 @@ def main(argv=None) -> int:  # noqa: ANN001
     """Entry point for ``mem20ircz-daemon``.
 
     Argument parsing is not decoration here. The fleet control plane
-    (mem20controlz) discovers every console script in the venv and health-probes
+    (mem20muse control plane) discovers every console script in the venv and health-probes
     it with ``<binary> --json health``. An entry point that ignored argv and
     started a server unconditionally turned that routine probe into a second hub
     fighting the first one for the socket. So: ``health`` reports and exits,

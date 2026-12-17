@@ -47,7 +47,7 @@ CANONICAL = {
     # --- mem20 estate: the governed surface (Jesse's named services) ---
     ("tcp", 8082): "mcp-server",
     ("tcp", 8080): "mcp-server-health",
-    ("tcp", 8890): "mem20controlz",
+    ("tcp", 8890): "mem20muse-control",
     ("tcp", 8891): "mem20shopz",
     ("tcp", 8892): "scoreboard",
     ("tcp", 8893): "mem20storez",
@@ -97,7 +97,7 @@ AD_HOC = {
 # Each entry is (protocol, port, service_code).
 REQUIRED = {
     ("tcp", 8082, "mcp-server"),
-    ("tcp", 8890, "mem20controlz"),
+    ("tcp", 8890, "mem20muse-control"),
     ("tcp", 8891, "mem20shopz"),
     ("tcp", 8892, "scoreboard"),
     ("tcp", 8893, "mem20storez"),
@@ -113,7 +113,7 @@ REQUIRED = {
 # way block 47 blocked when jmcp-gateway was not healthy.
 REQUIRED_UNITS = {
     "mcp-server": "mcp-server.service",
-    "mem20controlz": "mem20controlz.service",
+    "mem20muse-control": "mem20muse-control.service",
     "mem20shopz": "mem20shopz.service",
     "scoreboard": "scoreboard.service",
     "mem20storez": "mem20storez.service",

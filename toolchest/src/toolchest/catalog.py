@@ -74,7 +74,7 @@ MCP_DIR = MEM20_ROOT / "mcp"
 ROOT_VENV = Path(sys.prefix)
 CLI_DIRS = [ROOT_VENV / "bin", Path("/usr/local/bin")]
 # Import probes must not run from a directory that is the parent of a
-# subsystem's source tree. From /opt/mem20, `mem20controlz` resolves to the
+# subsystem's source tree. From /opt/mem20, a subsystem name resolves to the
 # source *directory* as a namespace package whose origin is None, which reads as
 # "not importable" for every installed subsystem that lives here.
 _PROBE_CWD = Path(tempfile.gettempdir())

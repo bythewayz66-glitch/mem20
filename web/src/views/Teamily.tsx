@@ -1,6 +1,6 @@
 /* Teamily / Gamut Lime — members, roles, groups, activity.
  *
- * No member/role read route exists in mem20controlz today (app.py exposes
+ * No member/role read route exists in mem20muse control plane today (app.py exposes
  * dreams, websites, registry, cli/coverage and auth only). The role model below
  * is the one the estate actually enforces in mem20botz/identity.py, so the
  * shapes are real even though the roster is not yet live.
@@ -45,7 +45,7 @@ export default function Teamily() {
             would be the exact failure the kanban merge was done to kill, so the table stays empty until a real route exists.
           </Notice>
           <div className="empty" style={{ paddingTop: 24 }}>
-            waiting on a <span className="mono">&nbsp;GET /api/teamily/members&nbsp;</span> route on mem20controlz
+            waiting on a <span className="mono">&nbsp;GET /api/teamily/members&nbsp;</span> route on mem20muse control plane
           </div>
         </Panel>
       )}

@@ -20,4 +20,4 @@ Track remaining count with:
 git grep -nE '^[[:space:]]*except[[:space:]]*:' -- '*.py' | grep -v __pycache__ | wc -l
 ```
 
-Priority order: `mcp/`, `mem20agentz/`, `mem20controlz/`, then the rest of the estate.
+Priority order: `mcp/`, `mem20agentz/`, then the rest of the estate.

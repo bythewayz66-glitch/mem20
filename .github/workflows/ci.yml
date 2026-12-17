@@ -456,25 +456,6 @@ jobs:
           PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
         run: python3 -m pytest -q mem20agentz/tests/test_oreo.py mem20agentz/tests/test_oreditor.py mem20agentz/tests/test_graphstore.py
 
-  controlz-desktop:
-    name: controlz desktop wiring
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Validate Tauri configuration and backend contract
-        run: python3 scripts/validate_controlz_desktop.py
-
-      - name: Build the web bundle used by FastAPI and Tauri
-        working-directory: mem20controlz/mem20controlz/web
-        run: |
-          npm ci
-          npm run build
-
   mem20api-http:
     name: mem20api HTTP service
     runs-on: ubuntu-latest

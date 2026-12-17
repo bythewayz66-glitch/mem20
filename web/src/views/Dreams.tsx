@@ -1,6 +1,6 @@
 /* Dreams — promotion and provenance.
  *
- * Backed by mem20controlz (FastAPI) routes read out of app.py:
+ * Backed by mem20muse control plane (FastAPI) routes read out of app.py:
  *   GET  /api/dreams                         list
  *   GET  /api/dreams/{id}                    one dream
  *   GET  /api/dreams/{id}/chain              provenance chain
@@ -41,7 +41,7 @@ export default function Dreams() {
         <Notice tone="warn" title="Control plane not reachable from this page">
           The shell read <span className="mono">GET /api/dreams</span> from the control plane origin and got:{' '}
           <span className="mono">{err}</span>. A statically hosted shell has no FastAPI behind it — run{' '}
-          <span className="mono">mem20controlz</span> and serve the shell from it, or point{' '}
+          <span className="mono">mem20muse control plane</span> and serve the shell from it, or point{' '}
           <span className="mono">Connection</span> at a reachable origin. No dream rows are shown rather than inventing them.
         </Notice>
       )}

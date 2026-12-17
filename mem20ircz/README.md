@@ -115,7 +115,7 @@ when every connection is `ready`.
 | `mem20ircz-daemon` | the systemd unit; also answers `--json health` |
 | MCP tools | agents, natively: `irc_status`, `irc_join`, `irc_read`, `irc_say`, `irc_who` |
 
-`mem20controlz` discovers every console script in the venv and health-probes it
+`mem20muse control plane` discovers every console script in the venv and health-probes it
 with `<binary> --json health`. That probe is why both entry points parse their
 arguments: an early `daemon:main` ignored argv and started a *second* hub on
 every probe, and because binding unlinked the existing socket, the live daemon

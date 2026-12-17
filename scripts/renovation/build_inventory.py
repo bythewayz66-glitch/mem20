@@ -162,7 +162,6 @@ OVERRIDES = {
     "mem20studioz": "Webpage Developer",
     "mem20visualdataflowcomposerz": "Webpage Developer",
     "mem20instantappsynthesisz": "Webpage Developer",
-    "mem20controlz": "mem20-frontends",
     "mem20facez": "mem20-frontends",
     "mem20realtimeteampresencez": "mem20-frontends",
     "mem20sitemapz": "mem20-webdev",

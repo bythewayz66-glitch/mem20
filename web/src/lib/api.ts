@@ -4,7 +4,7 @@
  *
  *   1. the kanban DOOR  — mem20-kanban, REST on 127.0.0.1:8221
  *      contract read from mem20kanbanz/mem20kanbanz/door.py
- *   2. the CONTROL PLANE — mem20controlz (FastAPI). Its own frontend is served
+ *   2. the CONTROL PLANE — mem20muse control plane (FastAPI). Its own frontend is served
  *      "same-origin API", so there is no third base URL to invent: it is the
  *      origin this page was loaded from.
  *
@@ -352,7 +352,7 @@ export const DOOR_ROUTES: Array<{
 
 /* ------------------------------------------------- control plane (FastAPI) */
 
-/** Every route below was read out of mem20controlz/mem20controlz/app.py. */
+/** Every route below was read out of mem20muse/controlz/app.py. */
 export const CONTROL_ROUTES = [
   { method: 'GET', path: '/api/health', auth: false },
   { method: 'GET', path: '/api/auth/status', auth: false },

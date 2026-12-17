@@ -205,7 +205,7 @@ class TestSocketTransport:
             srv.server_close()
 
     def test_a_second_server_cannot_steal_a_live_socket(self, server, sock_path):
-        # This is not hypothetical: mem20controlz health-probes every console
+        # This is not hypothetical: mem20muse control plane health-probes every console
         # script it finds with `<binary> --json health`, and a daemon entry
         # point that ignored argv turned that routine probe into a second hub
         # unlinking the live one's socket. The first hub kept running while every
@@ -284,7 +284,7 @@ class TestCli:
 
     def test_health_verb_answers_the_control_plane_probe(self, cli_server,
                                                           capsys):
-        # mem20controlz probes every console script with `<binary> --json
+        # mem20muse control plane probes every console script with `<binary> --json
         # health`, so this verb has to exist and return real state.
         assert self._run(["--json", "health"], cli_server) == 0
         payload = json.loads(capsys.readouterr().out)

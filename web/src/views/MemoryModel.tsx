@@ -135,7 +135,7 @@ export default function MemoryModel() {
             system reports <span className="mono">0.0</span>.
           </p>
           <Notice tone="warn" title="Not run from the browser">
-            The audit is a store-layer function; there is no HTTP route for it in mem20controlz yet, and this shell will not display
+            The audit is a store-layer function; there is no HTTP route for it in mem20muse control plane yet, and this shell will not display
             a rate it did not measure. Green here must mean measured, never assumed.
           </Notice>
         </Panel>

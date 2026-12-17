@@ -100,9 +100,9 @@ SUBSYSTEMS = {
         "owner": "mem20-renovation",
         "wave": 4,
     },
-    "mem20controlz": {
+    "fleetz-control": {
         "purpose": "Unified control plane for the mem20 fleet (per-subsystem panels)",
-        "entry": "python -m mem20controlz --help",
+        "entry": "python -m mem20muse.controlz --help",
         "owner": "mem20-renovation",
         "wave": 4,
     },

@@ -1,7 +1,7 @@
 /* Connection — where this shell reads from.
  *
  * One auth model: the shell has none of its own. Access is whatever the origin
- * enforces (mem20controlz' own login gate) and whatever the door enforces on
+ * enforces (mem20muse control plane' own login gate) and whatever the door enforces on
  * loopback. This page only decides WHERE the two upstreams live.
  */
 import React, { useEffect, useState } from 'react';
@@ -93,7 +93,7 @@ export default function Connection({ onProbe }: { onProbe: () => Promise<boolean
               spellCheck={false}
             />
             <div style={{ fontSize: 11.5, color: 'var(--ink-3)' }}>
-              mem20controlz serves its own frontend same-origin, so empty means “wherever this page was loaded from”. Set it only
+              mem20muse control plane serves its own frontend same-origin, so empty means “wherever this page was loaded from”. Set it only
               if the API lives elsewhere.
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -158,7 +158,7 @@ export default function Connection({ onProbe }: { onProbe: () => Promise<boolean
             <dt>door client</dt>
             <dd>src/lib/api.ts — transcribed from mem20kanbanz/door.py</dd>
             <dt>control routes</dt>
-            <dd>26 routes from mem20controlz/mem20controlz/app.py</dd>
+            <dd>26 routes from mem20muse/controlz/app.py</dd>
           </dl>
         </Panel>
       </div>

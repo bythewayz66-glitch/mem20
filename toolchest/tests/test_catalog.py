@@ -128,7 +128,7 @@ def test_import_probe_is_not_shadowed_by_source_directories(inventory):
     """
     subs = {e["name"]: e for e in inventory["entries"]
             if e["kind"] == "subsystem"}
-    for name in ("mem20ops", "mem20controlz"):
+    for name in ("mem20ops",):
         entry = subs.get(name)
         if entry is None:
             continue

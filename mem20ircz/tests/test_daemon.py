@@ -1,7 +1,7 @@
 """The daemon entry point.
 
 The behaviour that matters here is not "it runs a server" -- it is that a
-routine health probe cannot turn into a second one. mem20controlz discovers
+routine health probe cannot turn into a second one. mem20muse control plane discovers
 console scripts and runs ``<binary> --json health`` against each, so the daemon
 entry point has to answer that sanely instead of binding a socket.
 """

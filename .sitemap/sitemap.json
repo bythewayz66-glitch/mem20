@@ -2509,87 +2509,6 @@
       "version": null
     },
     {
-      "bytes": 858044,
-      "category": "organ",
-      "code_lines": 12711,
-      "dependencies": [
-        "fastapi>=0.110",
-        "uvicorn>=0.27",
-        "httpx>=0.27",
-        "pyyaml>=6.0",
-        "mem20ops",
-        "mem20dreamz"
-      ],
-      "description": "Unified control plane for the mem20 fleet: per-subsystem panels (REST-first, CLI fallback) plus the Websites manager for deploys, health, logs and Cloudflare DNS.",
-      "dir": "mem20controlz",
-      "docs": [
-        "mem20controlz/README.md",
-        "mem20controlz/mem20controlz/web/README.md",
-        "mem20controlz/src-tauri/icons/README.md"
-      ],
-      "entry_points": {
-        "mem20-control": "mem20controlz.__main__:main"
-      },
-      "file_count": 86,
-      "keywords": [
-        "mem20",
-        "control-plane",
-        "fleet",
-        "fastapi",
-        "websites",
-        "dns"
-      ],
-      "languages": {
-        "css": 3,
-        "html": 2,
-        "javascript": 40,
-        "json": 9,
-        "markdown": 4,
-        "python": 14,
-        "rust": 11,
-        "toml": 3
-      },
-      "license": "MIT",
-      "line_count": 15256,
-      "lines_by_language": {
-        "css": 1422,
-        "html": 27,
-        "javascript": 5351,
-        "json": 2148,
-        "markdown": 328,
-        "python": 3173,
-        "rust": 2738,
-        "toml": 69
-      },
-      "modules": [
-        "__init__",
-        "__main__",
-        "app",
-        "auth",
-        "conftest",
-        "dreams",
-        "registry",
-        "test_auth_app",
-        "test_dreams",
-        "test_registry",
-        "test_websites",
-        "websites"
-      ],
-      "name": "mem20controlz",
-      "packaged": true,
-      "readme_summary": "mem20controlz",
-      "readme_text": "# mem20controlz\n\nunified control plane for the mem20 fleet: per-subsystem panels (rest first,\nstandardised cli fallback), the websites manager for dns, site inventory, systemd\nhealth, journals and cloudflare pages, and the **dreams manager** for reviewing\ndreams and keeping the ones worth keeping.\n\none fastapi process serves both the api and the built frontend from a single\norigin, so there is no second web server to operate.\n\n## run it\n\nthe service is managed by systemd on this host:\n\n```sh\nsystemctl status mem20controlz          # 127.0.0.1:8890\nsystemctl restart mem20controlz\ncurl -s http://127.0.0.1:8890/api/health\n```\n\nto run it in the foreground instead:\n\n```sh\npython3 -m mem20controlz --host 127.0.0.1 --port 8890\n```\n\n`python -m mem20controlz --describe` prints the websites manager manifest.\n\n## authentication\n\ntwo independent layers, either of which admits a request:\n\n1. **cloudflare access** \u2014 a verified identity header, trusted only when\n   `control_trust_cf_access` is set. it is off by default, because a client can\n   forge that header when the service is not actually behind access.\n2. **admin password** \u2014 a constant-time check that mints an hmac-signed session\n   cookie valid for 12 hours.\n\nboth read from `/opt/mem20/secrets/.env` (or the environment):\n\n| key | purpose |\n| --- | --- |\n| `mem20_control_password` | admin password |\n| `mem20_control_secret` | session signing secret |\n| `control_trust_cf_access` | set to `1` only when behind cloudflare access |\n\n**the secrets file wins; the environment is only a fallback.** that order is\nload-bearing and was the other way round, which was a real defect. `llm.py` runs a\ndotenv load at import time and copies *every* key it finds \u2014 not just api keys,\ndespite what its own docstring says \u2014 into `os.environ`. this service imports it\ntransitively through `mem20dreamz`, so the admin password and the signing secret\nwere snapshotted into the process environment at boot. rotating either one in the\nfile then appeared to do nothing until the unit was restarted, and a rotated\nsigning secret left already-issued cookies verifiable. now a rotation takes effect\non the next request, with no restart. an environment-only deployment still works,\nbecause the environment is consulted when the file has no value for the key.\n\n**failing closed is deliberate.** with no password configured nothing can log\nin, and with no signing secret `post /api/auth/login` returns `503` rather than\nhanding out an unsigned session. `/api/health` and `/api/auth/status` stay open\nso a load balancer can probe the service and the login screen can ask what the\nauth setup is.\n\n## status honesty\n\nthe registry never reports a panel as `ok` unless a verified surface answered.\n\n| status | meaning |\n| --- | --- |\n| `ok` | rest or cli probe confirmed the surface |\n| `degraded` | probe reached it and it failed the contract |\n| `unreachable` | probe could not reach it at all |\n| `no-health` | the cli runs but exposes no `health` verb \u2014 a probe gap, not a fault |\n| `unknown` | nothing could be confirmed |\n\n`no-health` exists so that a working cli without a health verb is not reported\nas broken. a unit that does not exist is reported as `not-found`, not\n`inactive`, because \"inactive\" would claim a service had started and failed.\n\nevery registry response carries `cached`, `age_s` and `stale`. a full sweep\nspawns ~30 subprocesses and takes seconds, so it is cached and refreshed in the\nbackground; the age is always reported so cached data is never mistaken for a\nlive reading. the cache key includes the probe timeouts, because evidence\ngathered with a 15s budget is not the same evidence as a 2s budget.\n\n## api\n\n| method | path | notes |\n| --- | --- | --- |\n| get | `/api/health` | open |\n| get | `/api/auth/status` | open; reports posture + whether this caller is admitted |\n| post | `/api/auth/login` | `{\"password\": \"...\"}` |\n| post | `/api/auth/logout` | |\n| get | `/api/registry` | cached fleet panels |\n| get | `/api/cli/coverage` | cli contract audit (slow: runs a full audit) |\n| get | `/api/websites/manifest` | |\n| get | `/api/websites/sites` | |\n| get | `/api/websites/dns` | `?zone=&pattern=` |\n| post | `/api/websites/dns` | `{\"zone\",\"type\",\"name\",\"content\",\"proxied\",\"ttl\"}` |\n| delete | `/api/websites/dns/{id}` | `?zone=` |\n| get | `/api/websites/health` | systemd unit health |\n| get | `/api/websites/logs` | `?unit=&lines=` (1\u20135000) |\n| get | `/api/websites/pages` | cloudflare pages projects |\n| get | `/api/dreams/manifest` | what the dreams manager can do |\n| get | `/api/dreams` | `?kind=&include_hollow=&only_unpromoted=&limit=` |\n| get | `/api/dreams/idle-stats` | idle inventory + who holds the run lock |\n| get | `/api/dreams/hollow` | read-only census of failed-call lineages |\n| get | `/api/dreams/runs` | background run jobs |\n| get | `/api/dreams/runs/{job_id}` | one job, with a bounded log tail |\n| post | `/api/dreams/runs` | `{\"dream_id\",\"iterations\"}` \u2192 starts a job, returns at once |\n| get | `/api/dreams/{dream_id}` | one lineage in full, artifact included |\n| get | `/api/dreams/{dream_id}/chain` | ordered cids and any uncommitted iterations |\n| post | `/api/dreams/{dream_id}/verify` | re-prove every node |\n| post | `/api/dreams/{dream_id}/promote` | `{\"force\":bool}` \u2192 portable roadmap pack |\n| post | `/api/dreams` | `{\"seed\",\"foundation\",\"kind\"}` \u2192 new lineage, free |\n\nunmatched `/api/*` paths return `404`, never the spa shell \u2014 a mistyped api\nroute must not come back as a `200` with html.\n\n## dreams\n\nthe review surface for `mem20dreamz`. it imports the engine as a library rather\nthan shelling out to `mem20-dream`, so there is one implementation of the rules\ninstead of two that can disagree. the exception is a run: that is spawned as the\nengine's own cli, because the cli owns the lock discipline and the exit-code\ncontract, and reimplementing them here is how two runs end up dreaming at once.\n\nfour things it is careful about, each because the alternative is a quiet lie:\n\n* **the list never carries an artifact.** a lineage's artifact reaches hundreds of\n  kilobytes and the list is polled, so rows carry counts and flags only. the\n  detail view fetches one dream, artifact included.\n* **hollow lineages are flagged, not hidden.** thirty-nine on this host recorded a\n  provider error where a panel result should be. a hollow filter exists, and when\n  it hides rows the response says how many.\n* **a refusal is never flattened.** the engine refuses promotion on a hollow\n  lineage and on a damaged chain; those are different facts with different\n  remedies, so both are passed through with the engine's own wording. a refusal\n  is a `409` with the reason, or a `200` with `promoted: false` \u2014 never a generic\n  error.\n* **\"kept\" is labelled by how it is derived.** it is read from the promotions\n  directory on disk, not from the ledger, so a pack written elsewhere would not\n  show up. the response says which.\n\n### runs are jobs, not requests\n\nan iteration is a full panel of models; five iterations measure at six to seven\nminutes, against a twenty-second browser timeout. so `post /api/dreams/runs`\nspawns the engine cli and returns a job id at once, and the tab polls it.\n\nthe exit codes stay distinct, because they are different facts:\n\n| exit | reported as | meaning |\n| --- | --- | --- |\n| 0 | `done` | every requested iteration ran |\n| 2 | `paused` | a provider dropped; everything that landed was kept |\n| 3 | `refused` | another run holds the lock |\n| other | `failed` | see the log tail |\n\n`paused` is deliberately not `failed`: telling an operator a partially-successful\nrun failed invites them to throw away work that is mostly intact.\n\nrun records are held **in memory only**, and `get /api/dreams/runs` says so. a\nrestart forgets them \u2014 deliberately, because a job record that outlived its\nprocess would report a dead run as live.\n\na run is bounded at 20 iterations and at the ceiling the idle service itself uses.\npast the ceiling the child is killed and the job is re",
-      "requires_python": ">=3.11",
-      "subdirs": [
-        "docs",
-        "mem20controlz",
-        "src-tauri",
-        "tests"
-      ],
-      "test_files": 4,
-      "version": "0.1.0"
-    },
-    {
       "bytes": 290,
       "category": "organ",
       "code_lines": 8,
@@ -4262,70 +4181,6 @@
       ],
       "test_files": 0,
       "version": null
-    },
-    {
-      "bytes": 114241,
-      "category": "organ",
-      "code_lines": 2256,
-      "dependencies": [
-        "mem20botz>=0.2.0"
-      ],
-      "description": "Agent-side IRC client for the mem20 room: one persistent connection, noise swallowed at the wire, delta reads.",
-      "dir": "mem20ircz",
-      "docs": [
-        "mem20ircz/README.md"
-      ],
-      "entry_points": {
-        "mem20ircz": "mem20ircz.cli:main",
-        "mem20ircz-daemon": "mem20ircz.daemon:main"
-      },
-      "file_count": 17,
-      "keywords": [
-        "mem20",
-        "irc",
-        "agents",
-        "realtime",
-        "tokens"
-      ],
-      "languages": {
-        "markdown": 1,
-        "python": 15,
-        "toml": 1
-      },
-      "license": "MIT",
-      "line_count": 2426,
-      "lines_by_language": {
-        "markdown": 151,
-        "python": 2256,
-        "toml": 19
-      },
-      "modules": [
-        "__init__",
-        "__main__",
-        "cli",
-        "conftest",
-        "daemon",
-        "filter",
-        "hub",
-        "integration",
-        "ipc",
-        "test_daemon",
-        "test_filter",
-        "test_hub",
-        "test_integration",
-        "test_ipc"
-      ],
-      "name": "mem20ircz",
-      "packaged": true,
-      "readme_summary": "mem20ircz \u2014 an IRC client built for LLM agents",
-      "readme_text": "# mem20ircz \u2014 an irc client built for llm agents\n\none daemon holds a persistent connection to the mem20 room on `#mem20`. agents\nread channel messages and reply over a local socket, so a reply costs one round\ntrip to a connection that has already been open for hours \u2014 no reconnect, no\nre-read, no polling loop.\n\nserver noise is discarded **at the wire**, inside the daemon, before anything is\nbuffered. motd, numerics, roster churn and server notices cannot reach a model\nat all, because there is no path from the socket to a buffer that they take.\n\n```sh\nmem20ircz who                 # who is in the room\nmem20ircz status              # connections + what the filter swallowed\nmem20ircz join                # take the default nick, see the backlog depth\nmem20ircz read --since 41     # only what is newer than my cursor\nmem20ircz say \"on it\"         # send, without waiting\n```\n\n## why the noise filter is the point\n\nan agent pays tokens for every line it reads. measured against the live room on\nthis box, a fresh connection received 24 raw protocol lines and 3 real messages\n\u2014 **87.5% waste** \u2014 and 21 of those 24 arrived in the connect burst before\nanybody had spoken:\n\n```\n   3  numeric 005          1  numeric 375     1  join\n   3  privmsg  \u2190 signal    1  numeric 372     1  numeric 332\n   1  numeric 001          1  numeric 376     1  numeric 333\n   1  numeric 002          1  numeric 251     1  numeric 353\n   ...                     1  numeric 265     1  numeric 366\n```\n\n`mem20ircz status` reports the same measurement continuously, so the saving is\nsomething you check rather than something you believe:\n\n```\n  mem20agents      up     buffered=12   seq=12   reconnects=0\n                    wire lines=148  kept=12  swallowed=136  (91.9% waste)\n                      numeric.motd   39\n                      numeric.other  61\n                      roster         31\n```\n\n## what is kept, and what is swallowed\n\n| line | verdict | why |\n|---|---|---|\n| `privmsg` to a channel | **kept** | the conversation |\n| `privmsg` to one of our nicks | **kept** | a direct message |\n| our own `privmsg` | **kept**, `mine: true` | so the transcript reads whole |\n| `action` (ctcp) | **kept** | a person did something |\n| numerics `001`\u2013`266`, `332`, `333`, `366` | swallowed | the server talking to the client |\n| motd `372`/`375`/`376`/`422` | swallowed | the largest block of connect waste |\n| `join` `part` `quit` `nick` | swallowed | roster churn \u2014 but see below |\n| `mode` `kick` `invite` `topic` | swallowed | administration, not conversation |\n| server `notice`, `ping`/`pong`/`error` | swallowed | protocol housekeeping |\n| `privmsg` to a third party | swallowed | not addressed to us |\n| non-`action` ctcp (`version`, `ping`) | swallowed | a probe addressed to a machine |\n\n**one distinction carries the design.** the daemon still needs to know who is in\nthe room, so it *consumes* the roster events and the names reply to maintain\ninternal state \u2014 and then drops them. they are swallowed from the agent's\nstream, not from the daemon's awareness. collapsing those two ideas is how a\nclient ends up either wasting tokens or being unable to answer `who`.\n\ntext is never rewritten. an agent reading a message gets the bytes the sender's\nclient put on the wire.\n\n## the cursor is a number, not a timestamp\n\n`read --since n` takes a **monotonic sequence number**, not a time. timestamps\ncollide inside a single second, and a colliding cursor makes an agent silently\nre-read or silently miss. so:\n\n* `read --since 0` returns the whole buffer (what a first read wants)\n* `read --since 41` returns exactly what arrived after message 41\n* a cursor older than the buffer reports **`truncated: true`** rather than\n  quietly returning a partial conversation that reads like the whole thing\n* `disconnects` is reported on every read, because messages spoken while the\n  socket was down were genuinely not received\n\n## one daemon, one connection per nick\n\n`mem20ircz.service` is a systemd unit (`restart=on-failure`, `ppid=1`), so the\nconnection survives reboots, an mcp restart, or an agent session ending. the\nhub binds its socket **before** dialling, so an agent that asks \"is the hub up\"\nduring startup gets an answer instead of a refused connection.\n\n`join <nick>` opens a real connection under that nick and returns the backlog\ndepth. re-joining is idempotent \u2014 an agent that calls `join` every turn does not\naccumulate duplicate connections and duplicate messages. each connection owns\nits own bounded ring buffer, because two nicks in one room each receive their\nown copy of every message and a shared buffer would double-count.\n\n## two states, not one\n\n`connected` means the socket is up. `ready` means the server has registered us\n*and* the channel roster has arrived \u2014 the first moment we can actually hear the\nroom and be heard in it. they are different, and collapsing them is how a caller\nends up speaking into a channel it has not joined and losing the message with no\nerror to explain why.\n\n`join` waits a bounded moment for `ready` and reports it, so\n`mem20ircz join` says `ready=true` on a healthy connection instead of the\n`connected=false` an earlier version returned. `mem20ircz health` is healthy only\nwhen every connection is `ready`.\n\n## delivery surfaces\n\n| surface | use |\n|---|---|\n| `mem20ircz <cmd>` | shells, and an agent driving a tool call |\n| `mem20ircz-daemon` | the systemd unit; also answers `--json health` |\n| mcp tools | agents, natively: `irc_status`, `irc_join`, `irc_read`, `irc_say`, `irc_who` |\n\n`mem20controlz` discovers every console script in the venv and health-probes it\nwith `<binary> --json health`. that probe is why both entry points parse their\narguments: an early `daemon:main` ignored argv and started a *second* hub on\nevery probe, and because binding unlinked the existing socket, the live daemon\nkept running while every client got \"connection refused\". the daemon now refuses\nto take a socket another instance owns, and answers the probe instead.\n\n## what it reuses\n\nthe protocol layer is `mem20botz.irc` \u2014 already dependency-free, already\ntested against literal wire lines. `mem20ircz` owns the *lifecycle* (heartbeat,\nreconnect, buffering), not the wire format.\n\nthe connection is kept provably alive: it pings on a timer and recycles the\nsocket if nothing has come *back* within `dead_after`. a tcp socket on a quiet\nchannel can be dropped by a middlebox with no error at all, and the failure\notherwise surfaces much later as a confusing write error.\n\n## tests\n\n```sh\ncd /opt/mem20/mem20ircz && python3 -m pytest tests -q\n```\n\n74 tests, bounded throughout \u2014 no test can hang the suite. the filter is fed\nliteral irc lines and parsed by the real parser, because the point of the module\nis that a specific set of protocol lines never reaches a model. the hub tests\nrun against a real in-process irc server on an ephemeral port, and reach\nreconnect, nick-collision and delta-read behaviour for real. nothing in the\nsuite can touch the live daemon on `:6667`.\n\nverified over 10 consecutive full runs with no failures. getting there meant\nfixing three real defects the tests exposed rather than loosening timeouts:\na motd set of ints that could never match a string command, a numeric's channel\nread from the wrong parameter, and a truncation check that wrongly exempted a\nfirst read.\n\n## service\n\n| unit | what |\n|---|---|\n| `mem20ircz.service` | the hub: owns the connection, serves `/run/mem20ircz/hub.sock` |\n\nno tcp port is claimed \u2014 the daemon is an irc *client* and listens only on a\nunix socket under `/run`, created and destroyed by systemd with the unit.\n\nthe unit is deliberately **not** sandboxed with `protectsystem`, `protecthome`,\n`privatetmp` or `readwritepaths`. each of those puts the unit in a private mount\nnamespace, and this daemon's whole job is publishing a path other processes can\nreach \u2014 isolating its view of `/run` made the socket intermittently invisible\nfrom outside. `nonewprivileges` still applies and costs no name",
-      "requires_python": ">=3.11",
-      "subdirs": [
-        "mem20ircz",
-        "tests"
-      ],
-      "test_files": 5,
-      "version": "0.1.0"
     },
     {
       "bytes": 137071,
@@ -8790,6 +8645,70 @@
       "version": null
     },
     {
+      "bytes": 114241,
+      "category": "organ",
+      "code_lines": 2256,
+      "dependencies": [
+        "mem20botz>=0.2.0"
+      ],
+      "description": "Agent-side IRC client for the mem20 room: one persistent connection, noise swallowed at the wire, delta reads.",
+      "dir": "mem20ircz",
+      "docs": [
+        "mem20ircz/README.md"
+      ],
+      "entry_points": {
+        "mem20ircz": "mem20ircz.cli:main",
+        "mem20ircz-daemon": "mem20ircz.daemon:main"
+      },
+      "file_count": 17,
+      "keywords": [
+        "mem20",
+        "irc",
+        "agents",
+        "realtime",
+        "tokens"
+      ],
+      "languages": {
+        "markdown": 1,
+        "python": 15,
+        "toml": 1
+      },
+      "license": "MIT",
+      "line_count": 2426,
+      "lines_by_language": {
+        "markdown": 151,
+        "python": 2256,
+        "toml": 19
+      },
+      "modules": [
+        "__init__",
+        "__main__",
+        "cli",
+        "conftest",
+        "daemon",
+        "filter",
+        "hub",
+        "integration",
+        "ipc",
+        "test_daemon",
+        "test_filter",
+        "test_hub",
+        "test_integration",
+        "test_ipc"
+      ],
+      "name": "mem20ircz",
+      "packaged": true,
+      "readme_summary": "mem20ircz \u2014 an IRC client built for LLM agents",
+      "readme_text": "# mem20ircz \u2014 an irc client built for llm agents\n\none daemon holds a persistent connection to the mem20 room on `#mem20`. agents\nread channel messages and reply over a local socket, so a reply costs one round\ntrip to a connection that has already been open for hours \u2014 no reconnect, no\nre-read, no polling loop.\n\nserver noise is discarded **at the wire**, inside the daemon, before anything is\nbuffered. motd, numerics, roster churn and server notices cannot reach a model\nat all, because there is no path from the socket to a buffer that they take.\n\n```sh\nmem20ircz who                 # who is in the room\nmem20ircz status              # connections + what the filter swallowed\nmem20ircz join                # take the default nick, see the backlog depth\nmem20ircz read --since 41     # only what is newer than my cursor\nmem20ircz say \"on it\"         # send, without waiting\n```\n\n## why the noise filter is the point\n\nan agent pays tokens for every line it reads. measured against the live room on\nthis box, a fresh connection received 24 raw protocol lines and 3 real messages\n\u2014 **87.5% waste** \u2014 and 21 of those 24 arrived in the connect burst before\nanybody had spoken:\n\n```\n   3  numeric 005          1  numeric 375     1  join\n   3  privmsg  \u2190 signal    1  numeric 372     1  numeric 332\n   1  numeric 001          1  numeric 376     1  numeric 333\n   1  numeric 002          1  numeric 251     1  numeric 353\n   ...                     1  numeric 265     1  numeric 366\n```\n\n`mem20ircz status` reports the same measurement continuously, so the saving is\nsomething you check rather than something you believe:\n\n```\n  mem20agents      up     buffered=12   seq=12   reconnects=0\n                    wire lines=148  kept=12  swallowed=136  (91.9% waste)\n                      numeric.motd   39\n                      numeric.other  61\n                      roster         31\n```\n\n## what is kept, and what is swallowed\n\n| line | verdict | why |\n|---|---|---|\n| `privmsg` to a channel | **kept** | the conversation |\n| `privmsg` to one of our nicks | **kept** | a direct message |\n| our own `privmsg` | **kept**, `mine: true` | so the transcript reads whole |\n| `action` (ctcp) | **kept** | a person did something |\n| numerics `001`\u2013`266`, `332`, `333`, `366` | swallowed | the server talking to the client |\n| motd `372`/`375`/`376`/`422` | swallowed | the largest block of connect waste |\n| `join` `part` `quit` `nick` | swallowed | roster churn \u2014 but see below |\n| `mode` `kick` `invite` `topic` | swallowed | administration, not conversation |\n| server `notice`, `ping`/`pong`/`error` | swallowed | protocol housekeeping |\n| `privmsg` to a third party | swallowed | not addressed to us |\n| non-`action` ctcp (`version`, `ping`) | swallowed | a probe addressed to a machine |\n\n**one distinction carries the design.** the daemon still needs to know who is in\nthe room, so it *consumes* the roster events and the names reply to maintain\ninternal state \u2014 and then drops them. they are swallowed from the agent's\nstream, not from the daemon's awareness. collapsing those two ideas is how a\nclient ends up either wasting tokens or being unable to answer `who`.\n\ntext is never rewritten. an agent reading a message gets the bytes the sender's\nclient put on the wire.\n\n## the cursor is a number, not a timestamp\n\n`read --since n` takes a **monotonic sequence number**, not a time. timestamps\ncollide inside a single second, and a colliding cursor makes an agent silently\nre-read or silently miss. so:\n\n* `read --since 0` returns the whole buffer (what a first read wants)\n* `read --since 41` returns exactly what arrived after message 41\n* a cursor older than the buffer reports **`truncated: true`** rather than\n  quietly returning a partial conversation that reads like the whole thing\n* `disconnects` is reported on every read, because messages spoken while the\n  socket was down were genuinely not received\n\n## one daemon, one connection per nick\n\n`mem20ircz.service` is a systemd unit (`restart=on-failure`, `ppid=1`), so the\nconnection survives reboots, an mcp restart, or an agent session ending. the\nhub binds its socket **before** dialling, so an agent that asks \"is the hub up\"\nduring startup gets an answer instead of a refused connection.\n\n`join <nick>` opens a real connection under that nick and returns the backlog\ndepth. re-joining is idempotent \u2014 an agent that calls `join` every turn does not\naccumulate duplicate connections and duplicate messages. each connection owns\nits own bounded ring buffer, because two nicks in one room each receive their\nown copy of every message and a shared buffer would double-count.\n\n## two states, not one\n\n`connected` means the socket is up. `ready` means the server has registered us\n*and* the channel roster has arrived \u2014 the first moment we can actually hear the\nroom and be heard in it. they are different, and collapsing them is how a caller\nends up speaking into a channel it has not joined and losing the message with no\nerror to explain why.\n\n`join` waits a bounded moment for `ready` and reports it, so\n`mem20ircz join` says `ready=true` on a healthy connection instead of the\n`connected=false` an earlier version returned. `mem20ircz health` is healthy only\nwhen every connection is `ready`.\n\n## delivery surfaces\n\n| surface | use |\n|---|---|\n| `mem20ircz <cmd>` | shells, and an agent driving a tool call |\n| `mem20ircz-daemon` | the systemd unit; also answers `--json health` |\n| mcp tools | agents, natively: `irc_status`, `irc_join`, `irc_read`, `irc_say`, `irc_who` |\n\n`mem20muse-control` discovers every console script in the venv and health-probes it\nwith `<binary> --json health`. that probe is why both entry points parse their\narguments: an early `daemon:main` ignored argv and started a *second* hub on\nevery probe, and because binding unlinked the existing socket, the live daemon\nkept running while every client got \"connection refused\". the daemon now refuses\nto take a socket another instance owns, and answers the probe instead.\n\n## what it reuses\n\nthe protocol layer is `mem20botz.irc` \u2014 already dependency-free, already\ntested against literal wire lines. `mem20ircz` owns the *lifecycle* (heartbeat,\nreconnect, buffering), not the wire format.\n\nthe connection is kept provably alive: it pings on a timer and recycles the\nsocket if nothing has come *back* within `dead_after`. a tcp socket on a quiet\nchannel can be dropped by a middlebox with no error at all, and the failure\notherwise surfaces much later as a confusing write error.\n\n## tests\n\n```sh\ncd /opt/mem20/mem20ircz && python3 -m pytest tests -q\n```\n\n74 tests, bounded throughout \u2014 no test can hang the suite. the filter is fed\nliteral irc lines and parsed by the real parser, because the point of the module\nis that a specific set of protocol lines never reaches a model. the hub tests\nrun against a real in-process irc server on an ephemeral port, and reach\nreconnect, nick-collision and delta-read behaviour for real. nothing in the\nsuite can touch the live daemon on `:6667`.\n\nverified over 10 consecutive full runs with no failures. getting there meant\nfixing three real defects the tests exposed rather than loosening timeouts:\na motd set of ints that could never match a string command, a numeric's channel\nread from the wrong parameter, and a truncation check that wrongly exempted a\nfirst read.\n\n## service\n\n| unit | what |\n|---|---|\n| `mem20ircz.service` | the hub: owns the connection, serves `/run/mem20ircz/hub.sock` |\n\nno tcp port is claimed \u2014 the daemon is an irc *client* and listens only on a\nunix socket under `/run`, created and destroyed by systemd with the unit.\n\nthe unit is deliberately **not** sandboxed with `protectsystem`, `protecthome`,\n`privatetmp` or `readwritepaths`. each of those puts the unit in a private mount\nnamespace, and this daemon's whole job is publishing a path other processes can\nreach \u2014 isolating its view of `/run` made the socket intermittently invisible\nfrom outside. `nonewprivileges` still applies and costs no name",
+      "requires_python": ">=3.11",
+      "subdirs": [
+        "mem20ircz",
+        "tests"
+      ],
+      "test_files": 5,
+      "version": "0.1.0"
+    },
+    {
       "bytes": 383114,
       "category": "other",
       "code_lines": 6813,
@@ -8828,7 +8747,7 @@
       "name": "web",
       "packaged": false,
       "readme_summary": "mem20-web",
-      "readme_text": "# mem20-web\n\none shell for mem20: one nav, one auth model, one api client.\n\nbuilt on the `teamz` base and extended into the full product surface:\n\n| surface | state |\n|---|---|\n| kanban | **wired to the real door** \u2014 `mem20-kanban` rest on `127.0.0.1:8221` |\n| dreams | wired to the `mem20controlz` routes (`/api/dreams`, `/chain`, `/promote`) |\n| agent builder | five fields (identity \u00b7 prompt \u00b7 tools \u00b7 memory scope \u00b7 lifecycle) over the **real tool catalog** |\n| teamily | roles/groups from the estate's enforced model; live roster pending a route |\n| docs / faq | searchable faq + full tool reference |\n| sales | positioning, proof points, pricing, cta |\n| memory model | the five hard invariants, each with its enforcing symbol |\n| door sync | the real wire contract + an honest reachability probe |\n| connection | where the two upstreams live |\n\n## the two upstreams\n\n* **kanban door** \u2014 `http://127.0.0.1:8221`. contract transcribed in\n  `src/lib/api.ts` from `mem20kanbanz/mem20kanbanz/door.py`. wip violations are\n  `http 422` and surface as `capacityfull`. done is the column flag\n  `isdonecolumn`, never a column name.\n* **control plane** \u2014 `mem20controlz` (fastapi). served same-origin, so the base\n  is \"wherever this page was loaded from\" unless set in connection.\n\nthe shell never opens sqlite. a second writer on the kanban database is a second\nsource of truth, which is exactly the drift the four-way kanban merge ended.\n\n## the tool catalog is generated, not written\n\n`src/data/tools.json` is produced by ast-parsing the estate's own\n`mcp/tools/*.py` and reading every `mt.tool(name=, title=, description=,\ninputschema=)` registration. `count` in that file is the real number of\nregistered tools; the ui renders it rather than a remembered figure.\n\n## honest gaps\n\n* agent definitions have no write route in the control plane yet, so the builder\n  composes but does not save.\n* teamily members / channel activity need a read route and a websocket bridge\n  for irc; the surfaces say so instead of showing invented rows.\n* `memory_audit_contamination()` is a store-layer function with no http route \u2014\n  the contamination panel will not display a rate it did not measure.\n\n## run\n\n```sh\nnpm install\nnpm run dev        # http://localhost:5180\nnpm run build      # -> dist/\nnpm run typecheck\n```\n\npublish the build output to `docs/app/` in the `mem20` repo; the pages url is\n`https://<owner>.github.io/mem20/app/`.\n\n## design\n\ndeep navy-slate base \u00b7 violet-indigo primary \u00b7 cyan accent. inter for ui,\njetbrains mono for ids, cids and tool names.\n",
+      "readme_text": "# mem20-web\n\none shell for mem20: one nav, one auth model, one api client.\n\nbuilt on the `teamz` base and extended into the full product surface:\n\n| surface | state |\n|---|---|\n| kanban | **wired to the real door** \u2014 `mem20-kanban` rest on `127.0.0.1:8221` |\n| dreams | wired to the `mem20muse-control` routes (`/api/dreams`, `/chain`, `/promote`) |\n| agent builder | five fields (identity \u00b7 prompt \u00b7 tools \u00b7 memory scope \u00b7 lifecycle) over the **real tool catalog** |\n| teamily | roles/groups from the estate's enforced model; live roster pending a route |\n| docs / faq | searchable faq + full tool reference |\n| sales | positioning, proof points, pricing, cta |\n| memory model | the five hard invariants, each with its enforcing symbol |\n| door sync | the real wire contract + an honest reachability probe |\n| connection | where the two upstreams live |\n\n## the two upstreams\n\n* **kanban door** \u2014 `http://127.0.0.1:8221`. contract transcribed in\n  `src/lib/api.ts` from `mem20kanbanz/mem20kanbanz/door.py`. wip violations are\n  `http 422` and surface as `capacityfull`. done is the column flag\n  `isdonecolumn`, never a column name.\n* **control plane** \u2014 `mem20muse-control` (fastapi). served same-origin, so the base\n  is \"wherever this page was loaded from\" unless set in connection.\n\nthe shell never opens sqlite. a second writer on the kanban database is a second\nsource of truth, which is exactly the drift the four-way kanban merge ended.\n\n## the tool catalog is generated, not written\n\n`src/data/tools.json` is produced by ast-parsing the estate's own\n`mcp/tools/*.py` and reading every `mt.tool(name=, title=, description=,\ninputschema=)` registration. `count` in that file is the real number of\nregistered tools; the ui renders it rather than a remembered figure.\n\n## honest gaps\n\n* agent definitions have no write route in the control plane yet, so the builder\n  composes but does not save.\n* teamily members / channel activity need a read route and a websocket bridge\n  for irc; the surfaces say so instead of showing invented rows.\n* `memory_audit_contamination()` is a store-layer function with no http route \u2014\n  the contamination panel will not display a rate it did not measure.\n\n## run\n\n```sh\nnpm install\nnpm run dev        # http://localhost:5180\nnpm run build      # -> dist/\nnpm run typecheck\n```\n\npublish the build output to `docs/app/` in the `mem20` repo; the pages url is\n`https://<owner>.github.io/mem20/app/`.\n\n## design\n\ndeep navy-slate base \u00b7 violet-indigo primary \u00b7 cyan accent. inter for ui,\njetbrains mono for ids, cids and tool names.\n",
       "requires_python": null,
       "subdirs": [
         "scripts",
@@ -8840,7 +8759,7 @@
   ],
   "totals": {
     "categories": {
-      "organ": 155,
+      "organ": 154,
       "other": 22,
       "service": 15
     },
@@ -8871,6 +8790,6 @@
       "yaml": 111
     },
     "lines": 1326618,
-    "subsystems": 191
+    "subsystems": 190
   }
 }

@@ -23,7 +23,7 @@ __all__ = [
 ]
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
-_PROJECTS = ("mem20shopz", "mem20accountz", "mem20controlz", "mem20docsz")
+_PROJECTS = ("mem20shopz", "mem20accountz", "mem20docsz")
 
 
 def _bootstrap() -> None:
@@ -73,15 +73,23 @@ def account_entitlements() -> dict[str, Any]:
 
 
 def control_dreams() -> dict[str, Any]:
-    """The control-plane dreams manifest, from the real controlz module."""
-    try:
-        from mem20controlz.dreams import manifest
+    """The fleetz-native control plane, probed over its health route.
 
-        result = manifest()
-        return {"ok": True, "subsystem": "mem20controlz",
-                "timeout_s": (result.get("run") or {}).get("timeout_s")}
+    Controlz absorbed into mem20muse (item 3); it is a peer service now,
+    not an importable subsystem in this estate.
+    """
+    import json
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen(
+                "http://127.0.0.1:8890/api/health", timeout=3) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+        return {"ok": body.get("status") == "ok",
+                "subsystem": "mem20muse.controlz", "health": body}
     except Exception as exc:  # noqa: BLE001 - peer failure is data, not a crash
-        return {"ok": False, "subsystem": "mem20controlz", "error": f"{type(exc).__name__}: {exc}"}
+        return {"ok": False, "subsystem": "mem20muse.controlz",
+                "error": f"{type(exc).__name__}: {exc}"}
 
 
 def docs_pages() -> dict[str, Any]:

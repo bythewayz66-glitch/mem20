@@ -2200,7 +2200,7 @@ entry is flagged in `UNCLASSIFIED.json` and blocks the run.
 ## Canonical port map (verified live on jnet1, 2026-12-04)
 
 Required listeners (missing any one BLOCKS): `mcp-server` 8082,
-`mem20controlz` 8890, `mem20shopz` 8891, `scoreboard` 8892, `mem20storez`
+`mem20muse-control` 8890, `mem20shopz` 8891, `scoreboard` 8892, `mem20storez`
 8893, `mem20docsz` 8894, `teamz-ui` 8895, `cueliez-web` 8896, `teamz-agent`
 8897, `llama-server` 11434. The full map (32 entries + runtime-managed
 process rules for `containerd`, `tailscaled`, `cloudflared`,

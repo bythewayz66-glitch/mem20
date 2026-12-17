@@ -12,8 +12,8 @@
   "counts": {
     "mcp": 546,
     "cli": 26,
-    "subsystem": 68,
-    "total": 640
+    "subsystem": 67,
+    "total": 639
   },
   "categories": {
     "agent-platform": {
@@ -20907,77 +20907,6 @@
         "importable": [
           {
             "name": "mem20cliz",
-            "importable": false
-          }
-        ],
-        "categories_from": "auto-discovered (not in AGENTS.md table)"
-      }
-    },
-    {
-      "id": "subsystem:mem20controlz",
-      "kind": "subsystem",
-      "name": "mem20controlz",
-      "category": "other",
-      "subcategory": "native-subsystem",
-      "description": "Unified control plane for the mem20 fleet: per-subsystem panels (REST-first, CLI fallback) plus the Websites manager for deploys, health, logs and Cloudflare DNS.",
-      "source": "/home/hatch/workspace/mem20/mem20controlz/pyproject.toml",
-      "runtime_status": "degraded",
-      "runtime_detail": "pkg=mem20controlz v0.1.0; not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter; importable=False (1 modules checked); scripts=1 declared, 0 on PATH",
-      "checks": [
-        {
-          "check": "pyproject present",
-          "ok": true,
-          "detail": "/home/hatch/workspace/mem20/mem20controlz/pyproject.toml"
-        },
-        {
-          "check": "name declared",
-          "ok": true,
-          "detail": "mem20controlz"
-        },
-        {
-          "check": "description present",
-          "ok": true,
-          "detail": "162 chars"
-        },
-        {
-          "check": "installed",
-          "ok": false,
-          "detail": "not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter"
-        },
-        {
-          "check": "distribution",
-          "ok": false,
-          "detail": "not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter"
-        },
-        {
-          "check": "import",
-          "ok": false,
-          "detail": "mem20controlz=n"
-        }
-      ],
-      "meta": {
-        "pkg_name": "mem20controlz",
-        "version": "0.1.0",
-        "pyproject": "/home/hatch/workspace/mem20/mem20controlz/pyproject.toml",
-        "entry_points": [
-          {
-            "console": "mem20-control",
-            "target": "mem20controlz.__main__:main",
-            "on_path": false
-          }
-        ],
-        "dependencies": [
-          "fastapi>=0.110",
-          "uvicorn>=0.27",
-          "httpx>=0.27",
-          "pyyaml>=6.0",
-          "mem20ops",
-          "mem20dreamz"
-        ],
-        "installed": null,
-        "importable": [
-          {
-            "name": "mem20controlz",
             "importable": false
           }
         ],

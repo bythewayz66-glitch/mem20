@@ -209,7 +209,7 @@ def test_corps_report_has_six_peers():
     # (studioz audio peer broken, pipez probe red); the Corps reports it
     # honestly instead of hiding it, so only structure is asserted here.
     assert rep["peers"]["studio_host"]["subsystem"] == "mem20studioz"
-    assert rep["peers"]["pipe_host"]["subsystem"] == "mem20pipez"
+    assert rep["peers"]["pipe_host"]["subsystem"] == "ags-pipelinez"
 
 
 def test_probe_matches_report():

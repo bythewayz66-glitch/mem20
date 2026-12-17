@@ -5,7 +5,7 @@ tracks, with a pipeline report that probes six peer subsystems and an
 honest red where an upstream host was never written.
 
 Absorbed into the Creative Corps (`mem20ccorpz`) in Wave 2, Dec 2 2026.
-The original at `mem20pipez/mem20pipez/pipes/mem20audiovoiceandmusicpipelinez/`
+The original at `mem20ccorpz/mem20ccorpz/members/mem20audiovoiceandmusicpipelinez/`
 was removed; this directory is the one copy.
 
 ## What it does
@@ -19,10 +19,10 @@ was removed; this directory is the one copy.
   `mastering_chain(stages, audio)` (the named stages — eq, compress,
   limit — applied in order), `pipeline_report(tracks, samples,
   prompt)` (mix + normalize + export + six peer signals).
-- **Peers (`ecosystem.py`, 6).** Asset intake (`mem20pipez`),
+- **Peers (`ecosystem.py`, 6).** Asset intake (`AGS pipelinez`),
   production schedule (`mem20studioz`), content binding
   (`mem20loreragz`), model fusion (`mem20livemodelfusionz`),
-  pipeline optimization (`mem20pipez`), publish events
+  pipeline optimization (`AGS pipelinez`), publish events
   (`mem20eventstreamsuperhighwayz`). Each peer is wrapped so an
   upstream failure reports `ok: false` with the real error instead of
   crashing — see the honest reds below.
@@ -77,7 +77,7 @@ the CI-style invocation (venv python, `PYTHONPATH` incl.
 - **Honest reds, not fake greens.** Three of the six peers cannot be
   green and the tests now say so instead of asserting green: the
   asset-intake and pipeline-optimization adapters import
-  `mem20pipez.domain`, a host module that was never written (the
+  `mem20muse.ags.pipelinez.domain`, a host module that was never written (the
   host's domain lives in `pipes/*/domain.py`, not in a host
   `domain.py`), and the production-schedule adapter imports
   `resource_allocation` / `schedule_projects` / `studio_health` from
@@ -89,13 +89,13 @@ the CI-style invocation (venv python, `PYTHONPATH` incl.
   (content_binding, model_fusion, publish_events) are still asserted
   green. This is an upstream host defect, not a member defect.
 - The runtime's docstring, `server_version`, argparse `prog`, and
-  `/api/health` subsystem said `mem20pipez`; they now say the member
+  `/api/health` subsystem said `AGS pipelinez`; they now say the member
   name.
 - The `log_message` no-op in `runtime.py` is removed, not justified:
   the stdlib default logs each request to stderr, which is the real
   access log for a live service.
 - The tests now import the member's own domain
   (`mem20ccorpz.members.mem20audiovoiceandmusicpipelinez.domain`).
-  Before the move they imported the host `mem20pipez.domain`, which
+  Before the move they imported the host `mem20muse.ags.pipelinez.domain`, which
   never existed — the member's domain was never tested directly. It
   is now.

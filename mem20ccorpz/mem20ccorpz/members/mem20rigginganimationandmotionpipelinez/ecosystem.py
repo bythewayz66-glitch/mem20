@@ -1,4 +1,4 @@
-"""Cross-subsystem wiring for mem20pipez (6 peers)."""
+"""Cross-subsystem wiring for AGS pipelinez (6 peers)."""
 from __future__ import annotations
 import pathlib,sys
 from typing import Mapping,Sequence

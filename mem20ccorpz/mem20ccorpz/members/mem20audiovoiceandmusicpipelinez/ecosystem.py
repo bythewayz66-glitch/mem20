@@ -1,4 +1,4 @@
-"""Cross-subsystem wiring for mem20pipez.
+"""Cross-subsystem wiring for the audio pipe (AGS pipelinez charter pipe, ccorpz member).
 
 Six peers chosen for the audio/voice/music production pipeline job (not a
 generic memory/focus/catalog/webhook template). Each adapter is called on the
@@ -24,11 +24,9 @@ __all__ = [
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 _PROJECTS = (
-    "mem20pipez",
     "mem20studioz",
     "mem20loreragcontentgeneratorz",
     "mem20livemodelfusionz",
-    "mem20pipez",
     "mem20eventstreamsuperhighwayz",
 )
 
@@ -50,11 +48,7 @@ _bootstrap()
 def asset_intake_plan(assets: Sequence[Mapping]) -> dict:
     """Validate and catalog audio/voice assets for pipeline ingest."""
     try:
-        from mem20pipez.domain import (
-            catalog_asset,
-            intake_pipeline,
-            validate_asset,
-        )
+        from mem20muse.ags.pipelinez.domain import catalog_asset, intake_pipeline, validate_asset
 
         items = [dict(a) for a in assets]
         validations = [validate_asset(a) for a in items]
@@ -63,7 +57,7 @@ def asset_intake_plan(assets: Sequence[Mapping]) -> dict:
         cataloged = catalog_asset(items[0]) if items else {}
         return {
             "ok": True,
-            "subsystem": "mem20pipez",
+            "subsystem": "ags-pipelinez",
             "validated": len(validations),
             "valid_count": valid_count,
             "intake": intake,
@@ -72,7 +66,7 @@ def asset_intake_plan(assets: Sequence[Mapping]) -> dict:
     except Exception as exc:  # noqa: BLE001
         return {
             "ok": False,
-            "subsystem": "mem20pipez",
+            "subsystem": "ags-pipelinez",
             "error": f"{type(exc).__name__}: {exc}",
         }
 
@@ -163,11 +157,7 @@ def model_fusion(model_outputs: Sequence[Mapping]) -> dict:
 def pipeline_optimization(assets: Sequence[Mapping]) -> dict:
     """Optimize production pipeline budgets and batching for rendered/export assets."""
     try:
-        from mem20pipez.domain import (
-            batch_efficiency,
-            frame_budget,
-            optimize_pipeline,
-        )
+        from mem20muse.ags.pipelinez.domain import batch_efficiency, frame_budget, optimize_pipeline
 
         items = [dict(a) for a in assets] or [{"id": "audio-export", "size": 1024}]
         optimized = optimize_pipeline(items)
@@ -175,7 +165,7 @@ def pipeline_optimization(assets: Sequence[Mapping]) -> dict:
         batching = batch_efficiency(len(items), batch_size=32)
         return {
             "ok": True,
-            "subsystem": "mem20pipez",
+            "subsystem": "ags-pipelinez",
             "optimized": optimized,
             "frame_budget_ms": budget.get("budget_ms") if isinstance(budget, dict) else budget,
             "batch_efficiency": batching,
@@ -183,7 +173,7 @@ def pipeline_optimization(assets: Sequence[Mapping]) -> dict:
     except Exception as exc:  # noqa: BLE001
         return {
             "ok": False,
-            "subsystem": "mem20pipez",
+            "subsystem": "ags-pipelinez",
             "error": f"{type(exc).__name__}: {exc}",
         }
 

@@ -5886,7 +5886,7 @@ a tool with no declared description is shown by its declared title.
 
 | Tool | Description | Parameters | Declaring module |
 |---|---|---|---|
-| `vcs_asset_release_audit` | Version a large asset (scene/model/media) and audit the release: credential screening, asset budget, grounded ledger write + read-back, store integrity, and estate registration. Backed by mem20pipez (RM-239). | `asset_id`, `content`, `family`, `triangles`, `metadata` | `mcp/tools/rm239_tools.py` |
+| `vcs_asset_release_audit` | Version a large asset (scene/model/media) and audit the release: credential screening, asset budget, grounded ledger write + read-back, store integrity, and estate registration. Backed by AGS pipelinez (RM-239). | `asset_id`, `content`, `family`, `triangles`, `metadata` | `mcp/tools/rm239_tools.py` |
 
 ### Domain `roadmap` (4 tools)
 

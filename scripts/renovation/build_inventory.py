@@ -90,7 +90,6 @@ WAVE_1_SUBSYSTEMS = {
     "mcp", "mem20_mcp", "gateway", "memory_engine", "toolchest", "braid",
     "mem20corez", "mem20agentz", "mem20orcaz", "mem20meshz", "mem20verify",
     "mem20ops", "mem20dreamz", "mem20crewz", "mem20kilnz",
-    "mem20pipez",
     "mem20reversibleexecutiongraphz",
     "mem20selfhealingruntimecivilizationz",
     "mem20universalhealthnervoussystemz",
@@ -139,7 +138,6 @@ OVERRIDES = {
     "mem20prioritycollisionresolverz": "mem20 Orchestrator",
     "mem20dynamicphasereplannerz": "mem20 Orchestrator",
     # git / reversibility
-    "mem20pipez": "GitHub Repo Assistant",
     "mem20reversibleexecutiongraphz": "GitHub Repo Assistant",
     "mem20deterministicconfigurationgraphz": "GitHub Repo Assistant",
     "mem20causalroutingbrainz": "GitHub Repo Assistant",
@@ -202,11 +200,7 @@ OVERRIDES = {
     "mem20acquisitionandpartnershipscoutz": "Market Research",
     # content / media
     "mem20dynamicnarrativeenginez": "Mem20 Content Creator",
-    "mem20pipez": "Mem20 Content Creator",
     "mem20styleguideagentz": "Mem20 Content Creator",
-    "mem20pipez": "Slides Assistant",
-    "mem20pipez": "Slides Assistant",
-    "mem20pipez": "Slides Assistant",
     "mem20humanagentcoworkcanvasz": "UX Researcher",
     "mem20twinz": "UX Researcher",
     "mem20twinz": "UX Researcher",

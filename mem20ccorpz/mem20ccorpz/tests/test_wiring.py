@@ -10,33 +10,33 @@ import sys
 
 def test_bootstrap_purges_cached_inner_shadow():
     """Regression: a peer host's own bootstrap reorders sys.path and can
-    put a project root first, so `import mem20pipez` resolves to the hollow
+    put a project root first, so `import mem20labz` resolves to the hollow
     inner copy and stays cached; the next adapter must purge that cache
     and re-resolve through the estate root, or its peer import keeps
     failing with ModuleNotFoundError for the rest of the process."""
     from mem20ccorpz import ecosystem as eco
 
     estate = pathlib.Path(eco.__file__).resolve().parents[2]
-    project_root = str(estate / "mem20pipez")
+    project_root = str(estate / "mem20labz")
     saved_path = list(sys.path)
     saved = {k: v for k, v in list(sys.modules.items())
-             if k == "mem20pipez" or k.startswith("mem20pipez.")}
+             if k == "mem20labz" or k.startswith("mem20labz.")}
     try:
         for k in [k for k in sys.modules
-                  if k == "mem20pipez" or k.startswith("mem20pipez.")]:
+                  if k == "mem20labz" or k.startswith("mem20labz.")]:
             del sys.modules[k]
         sys.path.insert(0, project_root)
-        import mem20pipez
-        assert mem20pipez.__file__.endswith(
-            "mem20pipez/mem20pipez/__init__.py"), mem20pipez.__file__
-        r = eco.pipe_host()
-        assert r.get("count") == 5, r
-        assert sys.modules["mem20pipez"].__file__.endswith(
-            "mem20pipez/__init__.py"), sys.modules["mem20pipez"].__file__
+        import mem20labz
+        assert mem20labz.__file__.endswith(
+            "mem20labz/mem20labz/__init__.py"), mem20labz.__file__
+        r = eco.lab_host()
+        assert r.get("ok") is True, r
+        assert sys.modules["mem20labz"].__file__.endswith(
+            "mem20labz/__init__.py"), sys.modules["mem20labz"].__file__
     finally:
         sys.path[:] = saved_path
         for k in [k for k in sys.modules
-                  if k == "mem20pipez" or k.startswith("mem20pipez.")]:
+                  if k == "mem20labz" or k.startswith("mem20labz.")]:
             del sys.modules[k]
         sys.modules.update(saved)
 

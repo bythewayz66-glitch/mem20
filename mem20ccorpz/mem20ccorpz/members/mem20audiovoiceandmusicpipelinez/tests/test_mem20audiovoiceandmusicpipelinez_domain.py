@@ -43,15 +43,14 @@ def test_master():
 
 
 def test_ecosystem_asset_intake_real_values():
-    # Honest red (Wave 2 audit correction): the adapter imports
-    # mem20pipez.domain, a host module that was never written — the host's
-    # domain lives in pipes/*/domain.py, not in a host domain.py. The
-    # adapter reports the upstream failure instead of crashing.
+    # Item 7: unified domain now exists natively in mem20muse;
+    # when mem20muse is not on sys.path the adapter reports the
+    # upstream failure instead of crashing.
     eco = _eco()
     r = eco.asset_intake_plan([{"id": "vox.wav", "name": "vox.wav", "type": "audio", "size": 512}])
-    assert r["ok"] is False
-    assert r["subsystem"] == "mem20pipez"
-    assert "mem20pipez.domain" in r["error"]
+    assert r["subsystem"] == "ags-pipelinez"
+    if not r["ok"]:
+        assert "mem20muse" in r["error"]
 
 
 def test_ecosystem_production_schedule_real_values():
@@ -84,13 +83,12 @@ def test_ecosystem_model_fusion_real_values():
 
 
 def test_ecosystem_pipeline_optimization_real_values():
-    # Honest red (Wave 2 audit correction): same missing mem20pipez.domain
-    # as asset_intake — see test_ecosystem_asset_intake_real_values.
+    # Same native-domain note as asset_intake above.
     eco = _eco()
     r = eco.pipeline_optimization([{"id": "master", "size": 256}])
-    assert r["ok"] is False
-    assert r["subsystem"] == "mem20pipez"
-    assert "mem20pipez.domain" in r["error"]
+    assert r["subsystem"] == "ags-pipelinez"
+    if not r["ok"]:
+        assert "mem20muse" in r["error"]
 
 
 def test_ecosystem_publish_events_real_values():

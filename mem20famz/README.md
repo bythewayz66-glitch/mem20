@@ -454,8 +454,8 @@ Power monitoring, thresholds, budgets, and optimization actions with durable sta
 | `mem20selftuningresourcegovernorz` | `govern`,`adjust_quota`,`governor_health` | power/budget quota governance |
 | `mem20twinz` | `create_twin`,`update_kpi`,`check_alerts`,`twin_health` | KPI threshold alerts/twin health |
 | `mem20freestackambientcomputingfabricz` | `pool_resources`,`allocate`,`fabric_health` | resource pool/allocation view |
-| `mem20pipez` | `collect_telemetry`,`aggregate_metrics`,`pipeline_report` | telemetry aggregation/reporting |
-| `mem20pipez` | `create_plan`,`orchestrate`,`pipeline_health` | optimization action orchestration |
+| `AGS pipelinez` | `collect_telemetry`,`aggregate_metrics`,`pipeline_report` | telemetry aggregation/reporting |
+| `AGS pipelinez` | `create_plan`,`orchestrate`,`pipeline_health` | optimization action orchestration |
 | `mem20autonomousworkcellsz` | `create_cell`,`enqueue`,`assign_workers`,`process_next`,`cell_health`,`throughput` | action execution work cells |
 
 ## Runnable example (verified)
@@ -582,7 +582,7 @@ Preserves legacy domain API (**#320 peer dependency**) and CAPABILITY Engine/CLI
 |---|---|---|
 | `mem20realtimeteampresencez` | `set_presence`,`online_users`,`away_users` | participant presence/availability |
 | `mem20asynccollaborationcapsulesz` | `create_capsule`,`apply_change`,`merge_capsules`,`capsule_checksum` | async change capture and merge |
-| `mem20pipez` | `version_asset`,`diff_versions`,`recover` | live artifact versioning/recovery |
+| `AGS pipelinez` | `version_asset`,`diff_versions`,`recover` | live artifact versioning/recovery |
 | `mem20deterministicconfigurationgraphz` | `add_node`,`add_edge`,`resolve` | deterministic workspace config |
 | `mem20semanticobjectgraphz` | `canonical`,`stable_hash`,`words` | artifact/decision identity |
 | `mem20relationshipcontextgraphz` | `canonical`,`similarity` | human-agent teammate context |

@@ -43,7 +43,7 @@ Descriptions extracted from each subsystem’s `pyproject.toml` / `README` (or p
 - **mem20officez** [README / pyproject / tests] — Native mem20 office — 3D workspace, agent fleet, Phaser scenes, wellness checkin, mem20 dashboard
 - **mem20orcaz** [README / pyproject / tests] — mem20orcaz — native, pure-stdlib port of OrKa's deterministic workflow orchestrator (sequential/parallel fork-join, routers, loops, failover, RAG nodes, YAML workflows).
 - **mem20owebz** [README / pyproject / tests] — mem20 chat front-end + model gateway — native re-home of the Open WebUI + LiteLLM bridge stack
-- **mem20pipez** [README / pyproject / tests] — mem20pipez — unified pipeline system aggregating all pipe runtimes
+- **AGS pipelinez** [README / pyproject / tests] — AGS pipelinez — unified pipeline system aggregating all pipe runtimes
 - **mem20portalz** [README / pyproject / tests] — Customer-facing web portal for authenticated access to a customer's saved mem20 memories.
 - **mem20rpgz** [README / pyproject / tests] — Native mem20 RPGAgent absorption — stats, combat, inventory, quests, world, multi-agent story-to-play
 - **mem20schoolz** [README / pyproject] — mem20 school: unified training, certification, and apprenticeship system

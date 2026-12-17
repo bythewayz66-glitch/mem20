@@ -5,7 +5,7 @@ and report rig health, with a pipeline report that probes six peer
 subsystems.
 
 Absorbed into the Creative Corps (`mem20ccorpz`) in Wave 2, Dec 2 2026.
-The original at `mem20pipez/mem20pipez/pipes/mem20rigginganimationandmotionpipelinez/`
+The original at `mem20ccorpz/mem20ccorpz/members/mem20rigginganimationandmotionpipelinez/`
 was removed; this directory is the one copy.
 
 ## What it does
@@ -31,7 +31,7 @@ was removed; this directory is the one copy.
   `/api/events`, `/api/health`, `/`). Serve default port 8819. The
   default state path is the member's own
   `~/.mem20/mem20rigginganimationandmotionpipelinez/state.sqlite3`
-  (it used to share the host's single `mem20pipez` state file with
+  (it used to share the host's single `AGS pipelinez` state file with
   the other pipes).
 
 ## CLI
@@ -86,12 +86,12 @@ run under the CI-style invocation (venv python, `PYTHONPATH` incl.
   import succeeds (open breaker still reports `ok: true`,
   `open: true`).
 - The runtime's docstring, `server_version`, and argparse `prog`
-  said `mem20pipez`; they now say the member name.
+  said `AGS pipelinez`; they now say the member name.
 - The `log_message` no-op in `runtime.py` is removed, not justified:
   the stdlib default logs each request to stderr, which is the real
   access log for a live service.
 - The tests now import the member's own domain
   (`mem20ccorpz.members.mem20rigginganimationandmotionpipelinez.domain`).
-  Before the move they imported the host `mem20pipez.domain`, which
+  Before the move they imported the host `mem20muse.ags.pipelinez.domain`, which
   never existed — the member's domain was never tested directly. It
   is now.

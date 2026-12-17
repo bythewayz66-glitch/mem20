@@ -15,7 +15,7 @@ printed to stdout::
 
     {
       "ok": true,
-      "command": "mem20secretz",
+      "command": "mem20muse.secretz",
       "argv": ["sweep"],
       "exit_code": 0,
       "stdout": "...",

@@ -7,7 +7,7 @@ rather than re-implemented:
 ================  ==========================================================
 mem20 project      symbol used
 ================  ==========================================================
-``mem20secretz``   ``sweep.classify``        is this payload safe to persist
+``mem20muse.secretz``   ``sweep.classify``        is this payload safe to persist
 ``mem20liez``      ``gates.check_prohibited_uses``  may this route exist
 ``mem20verify``    ``dataintegrity.check``   can the store replay faithfully
 ``mem20ops``       ``memchecks.identity_check``  which store is this
@@ -38,9 +38,9 @@ __all__ = [
 # <repo>/mem20webhooksupernetworkz/mem20webhooksupernetworkz/estate.py
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-_FLAT = ("memory_engine", "gateway", "mem20liez", "mem20ircz", "mem20dreamz")
+_FLAT = ("memory_engine", "gateway", "mem20liez", "mem20muse.ircz", "mem20dreamz")
 _NESTED = ("mem20verify",)
-_SRC = ("mem20ops", "mem20secretz", "toolchest")
+_SRC = ("mem20ops", "mem20muse.secretz", "toolchest")
 
 UNAVAILABLE: dict[str, str] = {}
 _PATHS_READY = False
@@ -179,16 +179,16 @@ def resync_engine_store(store_path: str | None = None) -> bool:
     return alias_installed or previous != desired
 
 # -- static, symbol-level imports -------------------------------------------
-# Symbol-level, not ``import mem20secretz``: packages in the estate re-export
-# functions under submodule names (``mem20secretz/__init__.py`` does
+# Symbol-level, not ``import mem20muse.secretz``: packages in the estate re-export
+# functions under submodule names (``mem20muse.secretz/__init__.py`` does
 # ``from .sweep import ... sweep ...``), so attribute-style access on the package
 # resolves to a function on one checkout and a module on another.
 
 try:
-    from mem20secretz.sweep import classify as _classify_secret
+    from mem20muse.secretz.sweep import classify as _classify_secret
 except ImportError as _exc:  # pragma: no cover - only on a broken checkout
     _classify_secret = None
-    UNAVAILABLE["mem20secretz.sweep"] = f"{type(_exc).__name__}: {_exc}"
+    UNAVAILABLE["mem20muse.secretz.sweep"] = f"{type(_exc).__name__}: {_exc}"
 
 try:
     from mem20liez.gates import check_prohibited_uses as _check_prohibited_uses
@@ -249,7 +249,7 @@ def validate_event_time(timestamp, now: float | None = None) -> str:
     return validate(stamp)
 
 
-# -- 2. mem20secretz: is this payload safe to persist, log or replay? -------
+# -- 2. mem20muse.secretz: is this payload safe to persist, log or replay? -------
 
 def classify_payload(payload, header_names=()) -> dict:
     """Classify what a webhook carries before it reaches the event log.
@@ -268,7 +268,7 @@ def classify_payload(payload, header_names=()) -> dict:
     admit an unsafe payload to its event log, because that log is a durable
     replayable record.
     """
-    classify = need(_classify_secret, "sweep.classify", "mem20secretz")
+    classify = need(_classify_secret, "sweep.classify", "mem20muse.secretz")
     order = {"critical": 0, "high": 1, "info": 2}
 
     worst = ("info", "none", None)
@@ -292,7 +292,7 @@ def classify_payload(payload, header_names=()) -> dict:
         "kind": kind,
         "field": field,
         "header_state": header_state,
-        "classifier": "mem20secretz.sweep.classify",
+        "classifier": "mem20muse.secretz.sweep.classify",
         "policy": "a critical (credential-named) payload is refused entry to "
                   "the durable event log; it can be verified and routed, but "
                   "not stored verbatim",
@@ -399,7 +399,7 @@ def tool_inventory(limit: int = 5) -> dict:
 def estate_status() -> dict:
     """One call answering 'is this receiver's estate reachable?', per project."""
     symbols = {
-        "mem20secretz": _classify_secret,
+        "mem20muse.secretz": _classify_secret,
         "mem20liez": _check_prohibited_uses,
         "mem20verify": _integrity_check,
         "mem20ops": _identity_check,

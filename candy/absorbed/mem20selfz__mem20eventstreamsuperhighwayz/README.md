@@ -120,7 +120,7 @@ Every one of these is a real call on a tested path — see
 | `mem20verify` | `dataintegrity.check` | `integration.verify_memory_integrity` |
 | `mem20ops` | `memchecks.identity_check` | `integration.identity_report` |
 | `mem20corez` | `quantizer.quantize_tensor` | `integration.compact_payload` |
-| `mem20secretz` | `sweep.classify` | `integration.screen_payload` |
+| `mem20muse.secretz` | `sweep.classify` | `integration.screen_payload` |
 
 ### Three estate traps this subsystem has to handle
 
@@ -138,10 +138,10 @@ papered over:
    shim wins, the rebinding lands on the shim and the check reports 0
    round-trips while looking like a data-integrity failure.
    `verify_memory_integrity()` binds the real engine module first.
-3. **`sweep` name collision.** `mem20secretz/__init__.py` re-exports the
+3. **`sweep` name collision.** `mem20muse.secretz/__init__.py` re-exports the
    *function* `sweep`, which shadows the submodule of the same name on the
-   package object — so `from mem20secretz import sweep` hands back a function
-   with no `.classify`. The seam imports `from mem20secretz.sweep import
+   package object — so `from mem20muse.secretz import sweep` hands back a function
+   with no `.classify`. The seam imports `from mem20muse.secretz.sweep import
    classify` instead.
 
 ## Tests

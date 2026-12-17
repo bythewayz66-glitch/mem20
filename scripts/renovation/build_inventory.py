@@ -88,7 +88,7 @@ WAVE_3 = [
 # satisfy criterion 6, plus the MCP/gateway registration surface (criterion 7).
 WAVE_1_SUBSYSTEMS = {
     "mcp", "mem20_mcp", "gateway", "memory_engine", "toolchest", "braid",
-    "mem20corez", "mem20agentz", "mem20orcaz", "mem20meshz", "mem20verify",
+    "mem20corez", "mem20agentz", "mem20orcaz", "mem20muse.meshz", "mem20verify",
     "mem20ops", "mem20dreamz", "mem20crewz", "mem20kilnz",
     "mem20reversibleexecutiongraphz",
     "mem20selfhealingruntimecivilizationz",
@@ -107,9 +107,9 @@ OVERRIDES = {
     "mcp": "Server Builder",
     "mem20_mcp": "Server Builder",
     "gateway": "Server Builder",
-    "mem20meshz": "Server Builder",
+    "mem20muse.meshz": "Server Builder",
     "mem20apishapeshiftinggatewayz": "Server Builder",
-    "mem20fabricz": "Server Builder",
+    "mem20muse.fabricz": "Server Builder",
     "mem20temporaldatabasefabricz": "Server Builder",
     # memory + agent core
     "memory_engine": "AI Engineer",
@@ -128,7 +128,7 @@ OVERRIDES = {
     "mem20corez": "Super Agent",
     "mem20verify": "Super Agent",
     "mem20ops": "Super Agent",
-    "mem20secretz": "Super Agent",
+    "mem20muse.secretz": "Super Agent",
     "mem20greenz": "Super Agent",
     "mem20unikitz": "Super Agent",
     "mem20adversarialqacrewz": "Super Agent",
@@ -163,7 +163,7 @@ OVERRIDES = {
     "mem20visualdataflowcomposerz": "Webpage Developer",
     "mem20instantappsynthesisz": "Webpage Developer",
     "mem20controlz": "mem20-frontends",
-    "mem20facez": "mem20-frontends",
+    "mem20muse.facez": "mem20-frontends",
     "mem20realtimeteampresencez": "mem20-frontends",
     "mem20sitemapz": "mem20-webdev",
     "mem20officez": "mem20-webdev",

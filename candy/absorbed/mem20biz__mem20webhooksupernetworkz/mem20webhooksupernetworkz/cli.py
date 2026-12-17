@@ -133,7 +133,7 @@ def cmd_doctor(args, _none=None):
         except Exception as exc:  # noqa: BLE001 - the report is the point
             checks[name] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
 
-    probe("mem20secretz.sweep.classify",
+    probe("mem20muse.secretz.sweep.classify",
           lambda: estate.classify_payload({"deploy": "staging"}))
     probe("mem20liez.gates.check_prohibited_uses",
           lambda: estate.check_route_legality(["webhook_routing"]))

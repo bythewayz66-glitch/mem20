@@ -1,7 +1,7 @@
 """mem20 Gateway package.
 
 The gateway composes relay policy from the sibling subsystems that own each
-rule: mem20secretz classifies secrets, memory_engine detects them, mem20kilnz
+rule: mem20muse.secretz classifies secrets, memory_engine detects them, mem20kilnz
 owns asset budgets, mem20verify owns store integrity, and toolchest owns the
 estate inventory.
 """

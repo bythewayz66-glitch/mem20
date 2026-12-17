@@ -23,7 +23,7 @@ consulted, and each answers a question a loader cannot answer for itself:
     is the estate's ruling on what may be exposed at all, and it is checked
     against the declared exposure before the tree is loaded.
 
-``mem20ircz.filter.classify`` / ``NoiseMeter``
+``mem20muse.ircz.filter.classify`` / ``NoiseMeter``
     The canonical server's log is the only evidence of what it did. MOTD-style
     banner noise and roster churn are filtered out of it, and the meter reports
     how much was swallowed so the signal is measurable.
@@ -63,7 +63,6 @@ for _project in (
     "mem20ops",
     "mem20verify",
     "mem20liez",
-    "mem20ircz",
     "mem20temporaldatabasefabricz",
     "mem20dreamz",
 ):
@@ -74,7 +73,10 @@ for _project in (
 from mem20liez.gates import GateError, check_prohibited_uses
 from mem20ops.clicheck import classify_naming
 from mem20verify.linters import noop_bodies
-from mem20ircz.filter import NoiseMeter, classify as classify_wire_line
+_muse_root = __import__("os").environ.get("MEM20MUSE_ROOT", "/opt/mem20muse")
+if _muse_root not in __import__("sys").path:
+    __import__("sys").path.insert(0, _muse_root)  # ircz native in fleetz (item 2)
+from mem20muse.ircz.filter import NoiseMeter, classify as classify_wire_line
 from mem20temporaldatabasefabricz.temporal.interval import (
     contains as interval_contains,
 )
@@ -103,7 +105,7 @@ class PreflightRefused(RuntimeError):
 
 @dataclass(frozen=True)
 class WireLine:
-    """One log line, in the shape ``mem20ircz.filter`` expects.
+    """One log line, in the shape ``mem20muse.ircz.filter`` expects.
 
     The filter is duck-typed against ``mem20botz.irc.Message``. Importing that
     class would drag in the whole bot package (and its kanban dependency) just

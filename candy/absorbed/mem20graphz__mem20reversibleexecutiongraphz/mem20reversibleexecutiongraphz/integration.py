@@ -8,7 +8,7 @@ reversible.
 Modules used (six, all real mem20 code, each called on a tested path):
 
   memory_engine.memory.remember / recall   per-step ledger write + read-back
-  mem20secretz.sweep.classify              credential screening of step payloads
+  mem20muse.secretz.sweep.classify              credential screening of step payloads
   mem20kilnz.budgets.check_triangles       per-step resource budget
   mem20verify.dataintegrity.check          store round-trip integrity
   toolchest.catalog.load_inventory         estate registration of this subsystem
@@ -32,7 +32,7 @@ _DEPENDENCY_PATHS = {
     "toolchest": "toolchest/src",
     "mem20kilnz": "mem20kilnz",
     "mem20verify": "mem20verify",
-    "mem20secretz": "mem20secretz/src",
+    "mem20muse.secretz": "mem20muse.secretz/src",
 }
 
 
@@ -66,7 +66,7 @@ from gateway.hermes_gateway import load_names  # noqa: E402
 from toolchest.catalog import load_inventory  # noqa: E402
 from mem20kilnz.budgets import check_triangles  # noqa: E402
 from mem20verify.dataintegrity import check as integrity_check  # noqa: E402
-from mem20secretz.sweep import classify as classify_secret  # noqa: E402
+from mem20muse.secretz.sweep import classify as classify_secret  # noqa: E402
 
 SUBSYSTEM = "mem20reversibleexecutiongraphz"
 INVENTORY_PATH = _REPO_ROOT / "toolchest" / "inventory.json"
@@ -132,7 +132,7 @@ def execute_reversible_plan(
     Steps, in order:
 
     1. ``domain.add_node`` records each step on the graph (undoable).
-    2. ``mem20secretz.sweep.classify`` screens each step payload.
+    2. ``mem20muse.secretz.sweep.classify`` screens each step payload.
     3. ``mem20kilnz.budgets.check_triangles`` checks each step's budget.
     4. ``memory_engine.memory.remember`` writes each step to the ledger and
        ``recall`` reads the plan back to prove it landed.

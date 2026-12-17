@@ -21,7 +21,6 @@ A machine-readable map of this monorepo so an agent can find the right subsystem
 |---|---:|---:|---|---|
 | `mem20officez` | 120598 | 1 | `mem20officez` | Native mem20 office — 3D workspace, agent fleet, Phaser scenes, wellness checkin, mem20 dashboard |
 | `mem20kilnz` | 46985 | 18 | `kiln`, `mem20kilnz` | Native mem20 3D subsystem (KilNZ): AI-first cleanroom mesh and geometry modeler with a 103-op agent surface, procedural generation, glTF/OBJ import... |
-| `mem20fabricz` | 23232 | 104 | `mem20fabricz` | mem20 integration fabric runtime — crew runtime grouping reviewed packages for joint integration. |
 | `mem20owebz` | 20432 | 1 | `mem20owebz` | mem20 chat front-end + model gateway — native re-home of the Open WebUI + LiteLLM bridge stack |
 | `mem20selfz` | 16375 | 55 | `mem20selfz` | mem20 self-healing, self-tuning, forecasting and optimization runtime — crew runtime grouping reviewed packages for joint integration. |
 | `mem20agentz` | 15006 | 8 | `mem20`, `mem20agentz` | mem20 agent platform — all known agent features, built directly into mem20 |
@@ -31,20 +30,19 @@ A machine-readable map of this monorepo so an agent can find the right subsystem
 | `mem20twinz` | 12587 | 37 | `mem20twinz` | mem20 twin runtime with 6 peers, HTTP cockpit, MCP |
 | `mem20mktz` | 11133 | 45 | `fs-mkt` | mem30 Phase 2 marketplace organs: inference market, capability market, service bundling, adaptive pricing, resource trades |
 | `mem20enginez` | 8445 | 40 | `mem20enginez` | mem20 crew runtime: member registry, probing, compatibility/dispatch planning, durable state, CLI/HTTP API for 30 engine members |
-| `mem20facez` | 7219 | 38 | `mem20facez` | mem20 interface/workspace crew runtime: 8-member registry/composition with 6-peer capture, dataflow, mission, canvas, sandbox, and blackboard signals. |
 | `mem20famz` | 6927 | 31 | `mem20famz` | Family registry for the mem20*z packages: which family each package belongs to, what that family is for, and what would prove it. |
 | `mem20dreamz` | 6183 | 9 | `mem20-dream` | Dream engine for mem20: iteration that improves rather than condenses, judged by a panel where every member is a different model. |
 | `mem20labz` | 6061 | 24 | `mem20labz` | mem20 laboratory runtime — crew runtime grouping reviewed packages for joint integration. |
 | `mem20studioz` | 5639 | 19 | `mem20studioz` | mem20 studio runtime with 6 peers, HTTP cockpit, MCP |
 | `mem20orcaz` | 5577 | 1 | `mem20orcaz` | mem20orcaz — native, pure-stdlib port of OrKa's deterministic workflow orchestrator (sequential/parallel fork-join, routers, loops, failover, RAG n... |
 | `mem20crewz` | 4173 | 3 | `mem20crewz` | cleanroom mem20 crews on mem20 |
-| `mem20secretz` | 4045 | 5 | `mem20secretz` | mem20 secrets governance — detect floating credentials that have escaped the central store, classify leak vs config duplication, and report git-exp... |
+| `mem20muse.secretz` | 4045 | 5 | `mem20muse.secretz` | mem20 secrets governance — detect floating credentials that have escaped the central store, classify leak vs config duplication, and report git-exp... |
 | `mem20unitiz` | 3989 | 2 | `mem20unitiz` | A real reinforcement-learning toolkit with grid environments, PPO, DQN, SAC, and cooperative PPO |
 | `mem20assistz` | 3936 | 17 | `mem20assistz` | mem20 companion, coach and assistant runtime — crew runtime grouping reviewed packages for joint integration. |
 | `mem20biz` | 3818 | 13 | `mem20biz` | mem20 autonomous company and revenue runtime — crew runtime grouping reviewed packages for joint integration. |
 | `mem20googlez` | 3662 | 2 | `mem20googlez` | Real local Google ADK-style agents, tools, runners, sessions, memory, flows, and serving |
 | `mem20yetiz` | 3636 | 2 | `mem20yetiz` | Native mem20 Yeti Claw absorption — real 3D rigging, animation, BVH mocap, glTF and OBJ export |
-| `mem20meshz` | 3395 | 8 | `mem20meshz` | mem20 Mesh Gold Runtime — orchestrates all six mesh runtimes |
+| `mem20muse.meshz` | 3395 | 8 | `mem20muse.meshz` | mem20 Mesh Gold Runtime — orchestrates all six mesh runtimes |
 | `mem20botz` | 3221 | 5 | `mem20botz` | mem20 IRC crew chat — an IRC channel where agents talk to each other in the open, working jobs on the one true mem20 kanban board. |
 | `mem20kanbanz` | 2751 | 3 | `mem20-sarge`, `mem20kanbanz` | The one true mem20 kanban: typed client, read-only inspector and non-destructive migrator for the mem20-kanban door. |
 | `mem20liez` | 2669 | 4 | `fs-lie` | Real-time micro-expression, voice-stress, emotion, manipulation and deception detection for mem20 |
@@ -54,7 +52,7 @@ A machine-readable map of this monorepo so an agent can find the right subsystem
 | `mem20ops` | 2413 | 7 | `fs`, `fs-ops` | Reusable mem20 operational workflows: Cloudflare zone/Pages audits, stale-code detection, bounded verification, identity and namespace ACL inspecti... |
 | `mem20sitemapz` | 2280 | 2 | `sitemap` | Machine-readable sitemap of the mem20 monorepo for AI agents, plus a quiescence poller and source-only snapshotter. |
 | `mem20shopz` | 2260 | 3 | `mem20-shop` | mem20 storefront: catalog, Stripe Checkout, signature-verified webhooks and once-only auto-provisioning. |
-| `mem20ircz` | 2256 | 5 | `mem20ircz`, `mem20ircz-daemon` | Agent-side IRC client for the mem20 room: one persistent connection, noise swallowed at the wire, delta reads. |
+| `mem20muse.ircz` | 2256 | 5 | `mem20muse.ircz`, `mem20muse.ircz-daemon` | Agent-side IRC client for the mem20 room: one persistent connection, noise swallowed at the wire, delta reads. |
 | `mem20benchmarkz` | 2041 | 1 | `mem20benchmarkz` | mem20 retrieval benchmarks — quality, latency, and trustworthiness metrics, with an explicit statement of what the numbers are and are not comparab... |
 | `mem20-sdk-ruby` | 1871 | 0 | - | An idiomatic Ruby (3.1+) client for the **mem20** MCP server. mem20 separates |
 | `mem20sensez` | 1772 | 1 | `fs-sense` | mem30 Phase 1 sense-organs: Capability Gap Mapper (RM-200), Dynamic Phase Replanner (RM-199), Personal Workflow Twin, Execution Digital Twin |
@@ -244,23 +242,21 @@ mem20crewz = mem20crewz.cli:main
 fs-cv = mem20cviz.cli:main
 mem20-dream = mem20dreamz.__main__:main
 mem20enginez = mem20enginez.runtime:main
-mem20fabricz = mem20fabricz.cli:main
-mem20facez = mem20facez.cli:main
 mem20factoryz = mem20factoryz.cli:main
 mem20famz = mem20famz.__main__:main
 mem20gamez = mem20gamez.cli:main
 mem20googlez = mem20googlez.cli:main
 mem20graphz = mem20graphz.cli:main
 mem20greenz = mem20greenz.cli:main
-mem20ircz = mem20ircz.cli:main
-mem20ircz-daemon = mem20ircz.daemon:main
+mem20muse.ircz = mem20muse.ircz.cli:main
+mem20muse.ircz-daemon = mem20muse.ircz.daemon:main
 mem20-sarge = mem20kanbanz.sarge:main
 mem20kanbanz = mem20kanbanz.cli:main
 kiln = mem20kilnz.cli:main
 mem20kilnz = mem20kilnz.cli:main
 mem20labz = mem20labz.cli:main
 fs-lie = mem20liez.cli:main
-mem20meshz = mem20meshz.runtime:main
+mem20muse.meshz = mem20muse.meshz.runtime:main
 fs-mkt = mem20mktz.cli:main
 mem20ocaskz = mem20ocaskz.cli:main
 mem20officez = mem20officez.cli:main
@@ -271,7 +267,7 @@ mem20owebz = mem20owebz.cli:main
 mem20portalz = mem20portalz.cli:main
 mem20rpgz = mem20rpgz.cli:main
 mem20schoolz = mem20schoolz.runtime:main
-mem20secretz = mem20secretz.cli:main
+mem20muse.secretz = mem20muse.secretz.cli:main
 mem20selfz = mem20selfz.cli:main
 fs-sense = mem20sensez.cli:main
 mem20-shop = mem20shopz.__main__:main

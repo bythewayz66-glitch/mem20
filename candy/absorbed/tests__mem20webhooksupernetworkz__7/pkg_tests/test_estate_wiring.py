@@ -52,7 +52,7 @@ class TestEstateReachability:
 
     def test_the_six_wired_projects_are_named(self):
         assert set(estate.estate_status()["wired"]) == {
-            "mem20secretz", "mem20liez", "mem20verify", "mem20ops",
+            "mem20muse.secretz", "mem20liez", "mem20verify", "mem20ops",
             "memory_engine", "toolchest"}
 
     def test_estate_path_is_idempotent(self):
@@ -128,7 +128,7 @@ class TestEventTime:
         assert outcome["event_time"] == "2026-03-01T00:00:00+00:00"
 
 
-# -- 2. mem20secretz: may this payload be persisted? ----------------------
+# -- 2. mem20muse.secretz: may this payload be persisted? ----------------------
 
 class TestPayloadAdmission:
     def test_a_credential_key_is_unsafe(self):

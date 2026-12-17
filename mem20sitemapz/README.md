@@ -101,7 +101,7 @@ names for secret paths.
 
 Exclusion is **path and filename based only**. This tool does not scan file
 *contents* for hardcoded credentials. Before sending the archive anywhere
-sensitive, run `mem20secretz` against the extracted tree.
+sensitive, run `mem20muse.secretz` against the extracted tree.
 
 ## Files
 

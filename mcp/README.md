@@ -42,7 +42,7 @@ of them is delegated to the module that already owns that rule:
 | `body` | `mem20verify.linters.noop_bodies` | the handler body is only `pass`, or no source was supplied |
 | `uses` | `mem20liez.gates.check_prohibited_uses` | a declared use is on the prohibited list |
 | `validity` | `mem20temporaldatabasefabricz.temporal.interval.contains` | the instant is outside the declared window |
-| `signal` | `mem20ircz.filter.classify` | every declared wire line is protocol noise |
+| `signal` | `mem20muse.ircz.filter.classify` | every declared wire line is protocol noise |
 
 All five checks run, so a refusal reports every reason at once.
 

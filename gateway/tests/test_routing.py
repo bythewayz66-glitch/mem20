@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-for p in (REPO_ROOT, REPO_ROOT / "mem20secretz" / "src", REPO_ROOT / "toolchest" / "src",
+for p in (REPO_ROOT, REPO_ROOT / "toolchest" / "src",
           REPO_ROOT / "mem20kilnz", REPO_ROOT / "mem20verify"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))

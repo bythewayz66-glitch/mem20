@@ -39,7 +39,7 @@ def test_governance_imports_six_estate_modules():
     from mem20liez.gates import check_prohibited_uses
     from mem20ops.clicheck import classify_naming
     from mem20verify.linters import noop_bodies
-    from mem20ircz.filter import NoiseMeter, classify
+    from mem20muse.ircz.filter import NoiseMeter, classify
     from mem20temporaldatabasefabricz.temporal.interval import contains
     from mem20dreamz import ledger
 
@@ -207,7 +207,7 @@ def test_execute_refuses_a_retired_version(engine):
 
 
 # ---------------------------------------------------------------------------
-# Upstream filter: mem20ircz.filter.classify + NoiseMeter
+# Upstream filter: mem20muse.ircz.filter.classify + NoiseMeter
 # ---------------------------------------------------------------------------
 
 

@@ -18,7 +18,7 @@ mem20 project                API used
 ``mem20verify``              ``dataintegrity.check``
 ``mem20ops``                 ``memchecks.identity_check``
 ``mem20corez``               ``quantizer.quantize_tensor``
-``mem20secretz``             ``sweep.classify``
+``mem20muse.secretz``             ``sweep.classify``
 ===========================  ==========================================
 
 The imports are static and module-level on purpose: a reader (and the
@@ -94,15 +94,15 @@ except ImportError as _exc:  # pragma: no cover
     _IMPORT_ERRORS["mem20corez.quantizer"] = str(_exc)
 
 try:
-    # ``mem20secretz/__init__.py`` re-exports the *function* ``sweep``, which
+    # ``mem20muse.secretz/__init__.py`` re-exports the *function* ``sweep``, which
     # shadows the submodule of the same name on the package object. Import the
     # submodule explicitly so ``classify`` is reachable.
-    from mem20secretz import sweep as _sweep_mod
-    from mem20secretz.sweep import classify as _classify
+    from mem20muse.secretz import sweep as _sweep_mod
+    from mem20muse.secretz.sweep import classify as _classify
 except ImportError as _exc:  # pragma: no cover
     _sweep_mod = None
     _classify = None
-    _IMPORT_ERRORS["mem20secretz.sweep"] = str(_exc)
+    _IMPORT_ERRORS["mem20muse.secretz.sweep"] = str(_exc)
 
 
 def _need(module, name: str, project: str):
@@ -355,7 +355,7 @@ def compact_payload(values: list[float], bits: int = 8) -> dict:
 
 
 # --------------------------------------------------------------------------
-# mem20secretz — credential screening of the event payload
+# mem20muse.secretz — credential screening of the event payload
 # --------------------------------------------------------------------------
 
 
@@ -364,14 +364,14 @@ def screen_payload(payload: dict) -> dict:
 
     An event that crosses a runtime boundary is the last place a leaked
     credential can be caught cheaply, so every key/value pair is classified by
-    ``mem20secretz.sweep.classify`` — the estate's own leak-versus-config
+    ``mem20muse.secretz.sweep.classify`` — the estate's own leak-versus-config
     classifier — and anything it calls a credential refuses the publish.
 
     ``classify`` returns ``(severity, kind)``. Only ``critical`` blocks: an
     endpoint URL is configuration duplication and is reported, not refused, so
     a legitimate payload is never dropped for looking like a URL.
     """
-    sweep = _need(_classify, "mem20secretz.sweep", "mem20secretz")
+    sweep = _need(_classify, "mem20muse.secretz.sweep", "mem20muse.secretz")
 
     findings = []
     for name, value in payload.items():

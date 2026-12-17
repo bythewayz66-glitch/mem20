@@ -2,7 +2,7 @@
 
 Thin by design: the socket census, the SHA-256 evidence chain, the
 deny-by-default audit and the SQLite recording all live in
-``mem20fabricz.mem20fabricz.port_authority`` (harvested from ChatGPT
+``mem20muse.fabricz.port_authority`` (harvested from ChatGPT
 export block 47, Aug 7 2026). These tools are a door onto that code so an
 agent can collect the live port census, re-audit captured evidence, verify
 an evidence dir's integrity, or read the canonical port map without
@@ -110,13 +110,17 @@ class PortAuthorityToolsMixin:
     # ------------------------------------------------------------- handlers
     def _port_authority(self):
         # Single-level import, the repo's established spelling for this
-        # package (cf. ``from mem20fabricz.domain import ...`` in the
-        # absorbed ecosystem): in the server runtime ``mem20fabricz``
+        # package (cf. ``from mem20muse.fabricz.domain import ...`` in the
+        # absorbed ecosystem): in the server runtime ``mem20muse.fabricz``
         # resolves to the inner package, and ``port_authority`` is its
         # module. The double-level spelling only works where the repo root
         # outranks the project root on sys.path, which the server does not
         # guarantee.
-        from mem20fabricz import port_authority
+        import os as _os, sys as _sys
+        _muse = _os.environ.get("MEM20MUSE_ROOT", "/opt/mem20muse")
+        if _muse not in _sys.path:
+            _sys.path.insert(0, _muse)  # fabricz native in fleetz (item 12)
+        from mem20muse.fabricz import port_authority
 
         return port_authority
 

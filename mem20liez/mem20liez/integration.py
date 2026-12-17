@@ -5,7 +5,7 @@ one in the estate where an unlabeled or unaudited write is least acceptable, so
 this module is where a detection meets the rest of the estate:
 
   memory_engine.memory.remember / recall   persist a detection with its basis
-  mem20secretz.sweep.classify              screen raw features for leaked PII
+  mem20muse.secretz.sweep.classify              screen raw features for leaked PII
   mem20ops.memchecks.identity_check        who the session belongs to
   mem20verify.dataintegrity.check          store round-trip integrity
   toolchest.catalog.load_inventory         estate registration of this subsystem
@@ -43,7 +43,6 @@ _DEPENDENCY_PATHS = {
     "toolchest": "toolchest/src",
     "mem20ops": "mem20ops/src",
     "mem20verify": "mem20verify",
-    "mem20secretz": "mem20secretz/src",
 }
 
 
@@ -64,6 +63,10 @@ def _bootstrap_paths(repo_root: Path | None = None) -> list[str]:
 
 
 _bootstrap_paths()
+# secretz native in fleetz (item 5)
+_muse = os.environ.get('MEM20MUSE_ROOT', '/opt/mem20muse')
+if os.path.isdir(_muse) and _muse not in sys.path:
+    sys.path.insert(0, _muse)
 
 # memory_engine resolves its store at import time.
 if not os.environ.get("MEM20_STORE_PATH"):
@@ -77,7 +80,7 @@ from gateway.hermes_gateway import load_names  # noqa: E402
 from toolchest.catalog import load_inventory  # noqa: E402
 from mem20ops.memchecks import identity_check  # noqa: E402
 from mem20verify.dataintegrity import check as integrity_check  # noqa: E402
-from mem20secretz.sweep import classify as classify_secret  # noqa: E402
+from mem20muse.secretz.sweep import classify as classify_secret  # noqa: E402
 
 SUBSYSTEM = "mem20liez"
 INVENTORY_PATH = _REPO_ROOT / "toolchest" / "inventory.json"

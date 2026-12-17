@@ -19,6 +19,7 @@ which is what makes the wiring real rather than decorative.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -27,7 +28,7 @@ from typing import Any
 # ---------------------------------------------------------------------------
 # Sibling subsystem imports.
 #
-# The estate uses two layouts: src-layout packages (mem20secretz, toolchest)
+# secretz is native in fleetz (mem20muse.secretz, item 5); toolchest is src-layout.
 # and flat packages (mem20kilnz, mem20verify, memory_engine). Both are put on
 # the path here so the gateway can be run from a checkout without an install
 # step, which is how the CLI is invoked in the README and in the tests.
@@ -35,7 +36,7 @@ from typing import Any
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 for _p in (
     _REPO_ROOT,
-    _REPO_ROOT / "mem20secretz" / "src",
+    Path(os.environ.get("MEM20MUSE_ROOT", "/opt/mem20muse")),
     _REPO_ROOT / "toolchest" / "src",
     _REPO_ROOT / "mem20kilnz",
     _REPO_ROOT / "mem20verify",
@@ -44,7 +45,7 @@ for _p in (
     if _s not in sys.path:
         sys.path.insert(0, _s)
 
-from mem20secretz.sweep import classify as classify_secret          # noqa: E402
+from mem20muse.secretz.sweep import classify as classify_secret          # noqa: E402
 from mem20kilnz.budgets import check_triangles                      # noqa: E402
 from mem20verify.dataintegrity import check as check_integrity      # noqa: E402
 from toolchest.catalog import load_inventory                        # noqa: E402
@@ -92,7 +93,7 @@ class RouteDecision:
 
 
 # ---------------------------------------------------------------------------
-# Screening — memory_engine detects, mem20secretz classifies.
+# Screening — memory_engine detects, mem20muse.secretz classifies.
 # ---------------------------------------------------------------------------
 def screen_payload(text: str, min_confidence: str = "low") -> ScreenVerdict:
     """Decide whether `text` may be relayed.
@@ -101,7 +102,7 @@ def screen_payload(text: str, min_confidence: str = "low") -> ScreenVerdict:
 
       * ``memory_engine.detect_secrets`` finds candidate spans by pattern and
         returns them with a confidence band and an offset.
-      * ``mem20secretz.sweep.classify`` decides what a finding *means* — a
+      * ``mem20muse.secretz.sweep.classify`` decides what a finding *means* — a
         credential-shaped name holding a high-entropy value is a real leak,
         while an endpoint-shaped value is configuration duplication and must
         not mask a genuine credential.

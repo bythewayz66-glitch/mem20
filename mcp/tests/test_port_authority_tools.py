@@ -17,6 +17,7 @@ import importlib.util
 import json
 import sys
 from pathlib import Path
+import pathlib
 
 import pytest
 
@@ -25,7 +26,9 @@ pytest.importorskip("mcp.server", reason="mcp SDK not installed")
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MCP_ROOT = Path(__file__).resolve().parents[1]
 MODULE_PATH = MCP_ROOT / "tools" / "port_authority_tools.py"
-FIXTURES = REPO_ROOT / "mem20fabricz" / "tests" / "fixtures"
+import os
+FIXTURES = (pathlib.Path(os.environ.get("MEM20MUSE_ROOT", "/opt/mem20muse"))
+            / "tests" / "fabricz" / "fixtures")
 
 EXPECTED_TOOLS = {
     "port_authority_collect",
@@ -72,7 +75,9 @@ def _out(server, handler, args):
 
 def _replay_evidence(tmp_path):
     """A PASSED evidence dir, replay-collected from the live jnet1 census."""
-    from mem20fabricz import port_authority
+    import os, sys
+    sys.path.insert(0, os.environ.get("MEM20MUSE_ROOT", "/opt/mem20muse"))
+    from mem20muse.fabricz import port_authority
 
     tcp = (FIXTURES / "jnet1-ss-tcp.txt").read_text(encoding="utf-8")
     udp = (FIXTURES / "jnet1-ss-udp.txt").read_text(encoding="utf-8")
@@ -115,7 +120,9 @@ class TestHandlers:
         assert out["canonical"]["tcp/8082"] == "mcp-server"
         assert out["canonical"]["tcp/11434"] == "llama-server"
         assert len(out["required"]) == 10
-        from mem20fabricz import port_registry
+        import os, sys
+        sys.path.insert(0, os.environ.get("MEM20MUSE_ROOT", "/opt/mem20muse"))
+        from mem20muse.fabricz import port_registry
 
         assert out["allocation_policy_sha256"] == port_registry.allocation_policy_sha256()
 

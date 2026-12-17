@@ -7,7 +7,7 @@ fleet: if a linter tightens, admission tightens with it.
 * naming        -> ``mem20ops.clicheck.classify_naming``
 * body          -> ``mem20verify.linters.noop_bodies`` / ``identical_branches``
 * intended use  -> ``mem20liez.gates.check_prohibited_uses``
-* notification  -> ``mem20ircz.filter.classify``
+* notification  -> ``mem20muse.ircz.filter.classify``
 * temporal      -> ``mem20temporaldatabasefabricz.temporal.interval.contains``
 """
 
@@ -22,7 +22,11 @@ from estate import Check
 # Imported at module scope on purpose: a missing subsystem must fail loudly at
 # import rather than degrade a check to a silent pass. A surface that admits
 # tools because a linter could not be found is worse than one that will not start.
-from mem20ircz.filter import classify as classify_irc_line
+import os as _os, sys as _sys
+_muse_root = _os.environ.get("MEM20MUSE_ROOT", "/opt/mem20muse")
+if _muse_root not in _sys.path:
+    _sys.path.insert(0, _muse_root)  # ircz native in fleetz (item 2)
+from mem20muse.ircz.filter import classify as classify_irc_line
 from mem20liez.gates import check_prohibited_uses
 from mem20ops.clicheck import classify_naming
 from mem20verify.linters import identical_branches, noop_bodies
@@ -103,7 +107,7 @@ def check_intended_uses(uses: Optional[Iterable[str]]) -> Check:
 
 
 class _WireLine:
-    """The slice of a parsed IRC line that ``mem20ircz.filter.classify`` reads.
+    """The slice of a parsed IRC line that ``mem20muse.ircz.filter.classify`` reads.
 
     The filter is written against the daemon's parsed ``Message``; admission only
     needs the attributes it actually touches, so this stands in for a full parse

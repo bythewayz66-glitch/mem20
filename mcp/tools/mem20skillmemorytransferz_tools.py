@@ -7,7 +7,7 @@ except ImportError: MCP_SDK_AVAILABLE=False; mt=None  # type: ignore
 _REPO_ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 def _load():
     # The only copy of this subsystem lives under
-    # candy/absorbed/mem20fabricz__mem20skillmemorytransferz/; there is no
+    # candy/absorbed/fleetz-fabricz__mem20skillmemorytransferz/; there is no
     # top-level mem20skillmemorytransferz directory in this checkout, so the
     # old _load() (which inserted that nonexistent dir) always failed with
     # ModuleNotFoundError. Resolve it through the absorbed-package finder,

@@ -10,7 +10,7 @@ rules already exists as a module in this repository:
   source and refuses a handler whose body is only ``pass``.
 * **prohibited behavioural uses** -- ``mem20liez.gates.check_prohibited_uses``
   raises for a tool that declares a use the estate has ruled out.
-* **wire noise** -- ``mem20ircz.filter.classify`` decides whether a line is
+* **wire noise** -- ``mem20muse.ircz.filter.classify`` decides whether a line is
   something a person said or protocol chatter; a tool that only ever sees
   chatter is not worth a slot on the surface.
 * **time-boxed validity** -- ``mem20temporaldatabasefabricz``'s
@@ -39,7 +39,7 @@ from typing import Any, Iterable, Sequence
 #
 # The estate uses two layouts. ``mem20ops`` and ``mem20temporaldatabasefabricz``
 # are src-layout (``<project>/src/<package>/``); ``mem20verify``, ``mem20liez``
-# and ``mem20ircz`` are flat (``<project>/<package>/``). Neither is installed in
+# and ``mem20muse.ircz`` are flat (``<project>/<package>/``). Neither is installed in
 # this environment, so the project roots are put on sys.path here and the
 # packages are imported by their real names. That keeps the import identical
 # whether the caller is pytest, the CLI, or a plain ``python3`` from the repo
@@ -49,7 +49,7 @@ from pathlib import Path as _Path
 
 _REPO_ROOT = _Path(__file__).resolve().parents[1]
 for _project in (
-    "mem20ops", "mem20verify", "mem20liez", "mem20ircz",
+    "mem20ops", "mem20verify", "mem20liez",
     ):
     # Some estates keep their packages nested under <parent>/absorbed/<name>.
     # Check those layouts too, otherwise a clean CI checkout cannot import the
@@ -57,10 +57,10 @@ for _project in (
     for _candidate in (
         _REPO_ROOT / _project / "src",
         _REPO_ROOT / _project,
-        _REPO_ROOT / "mem20fabricz" / "absorbed" / _project / "src",
-        _REPO_ROOT / "mem20fabricz" / "absorbed" / _project,
-        _REPO_ROOT / "mem20secretz" / "absorbed" / _project / "src",
-        _REPO_ROOT / "mem20secretz" / "absorbed" / _project,
+        _REPO_ROOT / "candy" / "absorbed" / _project / "src",
+        _REPO_ROOT / "candy" / "absorbed" / _project,
+        _REPO_ROOT / "candy" / "absorbed" / _project / "src",
+        _REPO_ROOT / "candy" / "absorbed" / _project,
     ):
         if _candidate.is_dir() and str(_candidate) not in _sys.path:
             _sys.path.insert(0, str(_candidate))
@@ -112,7 +112,10 @@ def interval_contains(start, end, point) -> bool:
     return True
 
 from mem20liez.gates import GateError, check_prohibited_uses
-from mem20ircz.filter import classify as classify_wire_line
+_muse_root = __import__("os").environ.get("MEM20MUSE_ROOT", "/opt/mem20muse")
+if _muse_root not in __import__("sys").path:
+    __import__("sys").path.insert(0, _muse_root)  # ircz native in fleetz (item 2)
+from mem20muse.ircz.filter import classify as classify_wire_line
 
 #: Names that are structurally valid but carry no domain meaning. A tool called
 #: ``helper`` is a sign the surface is being used as a scratchpad.
@@ -238,7 +241,7 @@ def check_validity(valid_from: str | None, valid_to: str | None, at: str | None)
 
 
 def check_wire_noise(lines: Iterable[Any], my_nicks: Iterable[str] = ()) -> Check:
-    """Signal check, delegated to ``mem20ircz.filter.classify``.
+    """Signal check, delegated to ``mem20muse.ircz.filter.classify``.
 
     A tool that declares the wire lines it consumes must consume at least one
     line a person actually said. A tool fed only numerics, NOTICEs and roster

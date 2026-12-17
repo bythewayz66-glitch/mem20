@@ -752,7 +752,7 @@ Breakthrough: webhook chaos becomes a dependable programmable event layer.
 | A captured delivery cannot be replayed later | the timestamp is *inside* the signed material, and a tolerance window rejects anything stale |
 | A redelivery does not double-process | a stable idempotency key per delivery, deduplicated through a bounded, optionally durable ledger |
 | A replay cannot quietly re-deliver a subset | `mem20verify.dataintegrity.check` must prove the store round-trips a write first |
-| A credential never enters the event log | `mem20secretz.sweep.classify` classifies field names *and* values, and the payload is refused rather than stored |
+| A credential never enters the event log | `mem20muse.secretz.sweep.classify` classifies field names *and* values, and the payload is refused rather than stored |
 | A route cannot exist for a prohibited use | `mem20liez.gates.check_prohibited_uses` is consulted at construction |
 | The sender's clock cannot poison the event time | `memory_engine.memory.validate_event_time` decides what a legal event time is |
 
@@ -820,7 +820,7 @@ this receiver cannot answer alone.
 
 | Project | Symbol | Question |
 |---|---|---|
-| `mem20secretz` | `sweep.classify` | may this payload be persisted |
+| `mem20muse.secretz` | `sweep.classify` | may this payload be persisted |
 | `mem20liez` | `gates.check_prohibited_uses` | may this route exist |
 | `mem20verify` | `dataintegrity.check` | can the store be replayed from |
 | `mem20ops` | `memchecks.identity_check` | which store is this |

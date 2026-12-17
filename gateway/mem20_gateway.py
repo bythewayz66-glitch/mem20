@@ -142,15 +142,15 @@ SUBSYSTEMS = {
         "owner": "mem20-webdev",
         "wave": 2,
     },
-    "mem20fabricz": {
+    "mem20muse.fabricz": {
         "purpose": "Integration Fabric crew runtime: 23-member registry/probing/dispatch with 6-peer API/integration/episode/event/radio/deal signals",
-        "entry": "python -m mem20fabricz doctor",
+        "entry": "python -m mem20muse.fabricz doctor",
         "owner": "mem20-webdev",
         "wave": 2,
     },
-    "mem20facez": {
+    "mem20muse.facez": {
         "purpose": "Interface/Workspace crew runtime: 8-member composition with 6-peer capture, dataflow, mission, canvas, sandbox, and blackboard signals",
-        "entry": "python -m mem20facez doctor",
+        "entry": "python -m mem20muse.facez doctor",
         "owner": "mem20-webdev",
         "wave": 2,
     },
@@ -196,9 +196,9 @@ SUBSYSTEMS = {
         "owner": "mem20-renovation",
         "wave": 4,
     },
-    "mem20ircz": {
+    "mem20muse.ircz": {
         "purpose": "IRC bridge subsystem",
-        "entry": "python -m mem20ircz --help",
+        "entry": "python -m mem20muse.ircz --help",
         "owner": "mem20-renovation",
         "wave": 4,
     },
@@ -238,9 +238,9 @@ SUBSYSTEMS = {
         "owner": "mem20-renovation",
         "wave": 4,
     },
-    "mem20meshz": {
+    "mem20muse.meshz": {
         "purpose": "Mesh Gold Runtime: orchestrates 6 vendored meshes (crisis/crossdevice/federated/nearby/offline/selfhealing) with 6 external ecosystem integrations, lazy aggregation/failover",
-        "entry": "python -m mem20meshz status",
+        "entry": "python -m mem20muse.meshz status",
         "owner": "mem20-webdev",
         "wave": 2,
     },
@@ -304,9 +304,9 @@ SUBSYSTEMS = {
         "owner": "mem20-renovation",
         "wave": 4,
     },
-    "mem20secretz": {
+    "mem20muse.secretz": {
         "purpose": "Secrets management subsystem",
-        "entry": "python -m mem20secretz --help",
+        "entry": "python -m mem20muse.secretz --help",
         "owner": "mem20-renovation",
         "wave": 4,
     },

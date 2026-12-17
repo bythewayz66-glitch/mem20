@@ -13,7 +13,7 @@ whoever holds the URL arrive here and are persisted, retried and replayed. The
 judgements that boundary needs already exist in sibling projects, so they are
 called rather than re-derived (see :mod:`._estate_seam`):
 
-* ``mem20secretz.sweep.classify`` decides whether a payload may enter the
+* ``mem20muse.secretz.sweep.classify`` decides whether a payload may enter the
   durable event log at all.
 * ``mem20liez.gates.check_prohibited_uses`` decides whether a route may exist,
   consulted where the route is registered.
@@ -194,7 +194,7 @@ class WebhookSuperNetwork:
         A webhook log is a durable, replayable record of untrusted input. If the
         input contains a credential - by key name or by shape - persisting it
         verbatim turns the log into a credential archive that gets re-read on
-        every replay. ``mem20secretz.sweep.classify`` decides; this refuses.
+        every replay. ``mem20muse.secretz.sweep.classify`` decides; this refuses.
         """
         verdict = estate.classify_payload(payload, header_names)
         if not verdict["safe"]:

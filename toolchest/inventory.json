@@ -21387,25 +21387,25 @@
       }
     },
     {
-      "id": "subsystem:mem20fabricz",
+      "id": "subsystem:mem20muse.fabricz",
       "kind": "subsystem",
-      "name": "mem20fabricz",
+      "name": "mem20muse.fabricz",
       "category": "other",
       "subcategory": "native-subsystem",
       "description": "mem20 integration fabric runtime \u2014 crew runtime grouping reviewed packages for joint integration.",
-      "source": "/home/hatch/workspace/mem20/mem20fabricz/pyproject.toml",
+      "source": "/home/hatch/workspace/mem20/mem20muse.fabricz/pyproject.toml",
       "runtime_status": "degraded",
-      "runtime_detail": "pkg=mem20fabricz v0.1.0; not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter; importable=False (1 modules checked); scripts=1 declared, 0 on PATH",
+      "runtime_detail": "pkg=mem20muse.fabricz v0.1.0; not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter; importable=False (1 modules checked); scripts=1 declared, 0 on PATH",
       "checks": [
         {
           "check": "pyproject present",
           "ok": true,
-          "detail": "/home/hatch/workspace/mem20/mem20fabricz/pyproject.toml"
+          "detail": "/home/hatch/workspace/mem20/mem20muse.fabricz/pyproject.toml"
         },
         {
           "check": "name declared",
           "ok": true,
-          "detail": "mem20fabricz"
+          "detail": "mem20muse.fabricz"
         },
         {
           "check": "description present",
@@ -21425,17 +21425,17 @@
         {
           "check": "import",
           "ok": false,
-          "detail": "mem20fabricz=n"
+          "detail": "mem20muse.fabricz=n"
         }
       ],
       "meta": {
-        "pkg_name": "mem20fabricz",
+        "pkg_name": "mem20muse.fabricz",
         "version": "0.1.0",
-        "pyproject": "/home/hatch/workspace/mem20/mem20fabricz/pyproject.toml",
+        "pyproject": "/home/hatch/workspace/mem20/mem20muse.fabricz/pyproject.toml",
         "entry_points": [
           {
-            "console": "mem20fabricz",
-            "target": "mem20fabricz.cli:main",
+            "console": "mem20muse.fabricz",
+            "target": "mem20muse.fabricz.cli:main",
             "on_path": false
           }
         ],
@@ -21443,7 +21443,7 @@
         "installed": null,
         "importable": [
           {
-            "name": "mem20fabricz",
+            "name": "mem20muse.fabricz",
             "importable": false
           }
         ],
@@ -21451,25 +21451,25 @@
       }
     },
     {
-      "id": "subsystem:mem20facez",
+      "id": "subsystem:mem20muse.facez",
       "kind": "subsystem",
-      "name": "mem20facez",
+      "name": "mem20muse.facez",
       "category": "other",
       "subcategory": "native-subsystem",
       "description": "mem20 interface/workspace crew runtime: 8-member registry/composition with 6-peer capture, dataflow, mission, canvas, sandbox, and blackboard signals.",
-      "source": "/home/hatch/workspace/mem20/mem20facez/pyproject.toml",
+      "source": "/home/hatch/workspace/mem20/mem20muse.facez/pyproject.toml",
       "runtime_status": "degraded",
-      "runtime_detail": "pkg=mem20facez v1.0.0; not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter; importable=False (1 modules checked); scripts=1 declared, 0 on PATH",
+      "runtime_detail": "pkg=mem20muse.facez v1.0.0; not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter; importable=False (1 modules checked); scripts=1 declared, 0 on PATH",
       "checks": [
         {
           "check": "pyproject present",
           "ok": true,
-          "detail": "/home/hatch/workspace/mem20/mem20facez/pyproject.toml"
+          "detail": "/home/hatch/workspace/mem20/mem20muse.facez/pyproject.toml"
         },
         {
           "check": "name declared",
           "ok": true,
-          "detail": "mem20facez"
+          "detail": "mem20muse.facez"
         },
         {
           "check": "description present",
@@ -21489,17 +21489,17 @@
         {
           "check": "import",
           "ok": false,
-          "detail": "mem20facez=n"
+          "detail": "mem20muse.facez=n"
         }
       ],
       "meta": {
-        "pkg_name": "mem20facez",
+        "pkg_name": "mem20muse.facez",
         "version": "1.0.0",
-        "pyproject": "/home/hatch/workspace/mem20/mem20facez/pyproject.toml",
+        "pyproject": "/home/hatch/workspace/mem20/mem20muse.facez/pyproject.toml",
         "entry_points": [
           {
-            "console": "mem20facez",
-            "target": "mem20facez.cli:main",
+            "console": "mem20muse.facez",
+            "target": "mem20muse.facez.cli:main",
             "on_path": false
           }
         ],
@@ -21507,7 +21507,7 @@
         "installed": null,
         "importable": [
           {
-            "name": "mem20facez",
+            "name": "mem20muse.facez",
             "importable": false
           }
         ],
@@ -21912,25 +21912,25 @@
       }
     },
     {
-      "id": "subsystem:mem20ircz",
+      "id": "subsystem:mem20muse.ircz",
       "kind": "subsystem",
-      "name": "mem20ircz",
+      "name": "mem20muse.ircz",
       "category": "other",
       "subcategory": "native-subsystem",
       "description": "Agent-side IRC client for the mem20 room: one persistent connection, noise swallowed at the wire, delta reads.",
-      "source": "/home/hatch/workspace/mem20/mem20ircz/pyproject.toml",
+      "source": "/home/hatch/workspace/mem20/mem20muse.ircz/pyproject.toml",
       "runtime_status": "degraded",
-      "runtime_detail": "pkg=mem20ircz v0.1.0; not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter; importable=False (1 modules checked); scripts=2 declared, 0 on PATH",
+      "runtime_detail": "pkg=mem20muse.ircz v0.1.0; not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter; importable=False (1 modules checked); scripts=2 declared, 0 on PATH",
       "checks": [
         {
           "check": "pyproject present",
           "ok": true,
-          "detail": "/home/hatch/workspace/mem20/mem20ircz/pyproject.toml"
+          "detail": "/home/hatch/workspace/mem20/mem20muse.ircz/pyproject.toml"
         },
         {
           "check": "name declared",
           "ok": true,
-          "detail": "mem20ircz"
+          "detail": "mem20muse.ircz"
         },
         {
           "check": "description present",
@@ -21950,22 +21950,22 @@
         {
           "check": "import",
           "ok": false,
-          "detail": "mem20ircz=n"
+          "detail": "mem20muse.ircz=n"
         }
       ],
       "meta": {
-        "pkg_name": "mem20ircz",
+        "pkg_name": "mem20muse.ircz",
         "version": "0.1.0",
-        "pyproject": "/home/hatch/workspace/mem20/mem20ircz/pyproject.toml",
+        "pyproject": "/home/hatch/workspace/mem20/mem20muse.ircz/pyproject.toml",
         "entry_points": [
           {
-            "console": "mem20ircz",
-            "target": "mem20ircz.cli:main",
+            "console": "mem20muse.ircz",
+            "target": "mem20muse.ircz.cli:main",
             "on_path": false
           },
           {
-            "console": "mem20ircz-daemon",
-            "target": "mem20ircz.daemon:main",
+            "console": "mem20muse.ircz-daemon",
+            "target": "mem20muse.ircz.daemon:main",
             "on_path": false
           }
         ],
@@ -21975,7 +21975,7 @@
         "installed": null,
         "importable": [
           {
-            "name": "mem20ircz",
+            "name": "mem20muse.ircz",
             "importable": false
           }
         ],
@@ -22368,25 +22368,25 @@
       }
     },
     {
-      "id": "subsystem:mem20meshz",
+      "id": "subsystem:mem20muse.meshz",
       "kind": "subsystem",
-      "name": "mem20meshz",
+      "name": "mem20muse.meshz",
       "category": "other",
       "subcategory": "native-subsystem",
       "description": "mem20 Mesh Gold Runtime \u2014 orchestrates all six mesh runtimes",
-      "source": "/home/hatch/workspace/mem20/mem20meshz/pyproject.toml",
+      "source": "/home/hatch/workspace/mem20/mem20muse.meshz/pyproject.toml",
       "runtime_status": "degraded",
-      "runtime_detail": "pkg=mem20meshz v1.0.0; not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter; importable=False (1 modules checked); scripts=1 declared, 0 on PATH",
+      "runtime_detail": "pkg=mem20muse.meshz v1.0.0; not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter; importable=False (1 modules checked); scripts=1 declared, 0 on PATH",
       "checks": [
         {
           "check": "pyproject present",
           "ok": true,
-          "detail": "/home/hatch/workspace/mem20/mem20meshz/pyproject.toml"
+          "detail": "/home/hatch/workspace/mem20/mem20muse.meshz/pyproject.toml"
         },
         {
           "check": "name declared",
           "ok": true,
-          "detail": "mem20meshz"
+          "detail": "mem20muse.meshz"
         },
         {
           "check": "description present",
@@ -22406,17 +22406,17 @@
         {
           "check": "import",
           "ok": false,
-          "detail": "mem20meshz=n"
+          "detail": "mem20muse.meshz=n"
         }
       ],
       "meta": {
-        "pkg_name": "mem20meshz",
+        "pkg_name": "mem20muse.meshz",
         "version": "1.0.0",
-        "pyproject": "/home/hatch/workspace/mem20/mem20meshz/pyproject.toml",
+        "pyproject": "/home/hatch/workspace/mem20/mem20muse.meshz/pyproject.toml",
         "entry_points": [
           {
-            "console": "mem20meshz",
-            "target": "mem20meshz.runtime:main",
+            "console": "mem20muse.meshz",
+            "target": "mem20muse.meshz.runtime:main",
             "on_path": false
           }
         ],
@@ -22424,7 +22424,7 @@
         "installed": null,
         "importable": [
           {
-            "name": "mem20meshz",
+            "name": "mem20muse.meshz",
             "importable": false
           }
         ],
@@ -23089,25 +23089,25 @@
       }
     },
     {
-      "id": "subsystem:mem20secretz",
+      "id": "subsystem:mem20muse.secretz",
       "kind": "subsystem",
-      "name": "mem20secretz",
+      "name": "mem20muse.secretz",
       "category": "other",
       "subcategory": "native-subsystem",
       "description": "mem20 secrets governance \u2014 detect floating credentials that have escaped the central store, classify leak vs config duplication, and report git-exposure risk. Read-only: never mutates stored data.",
-      "source": "/home/hatch/workspace/mem20/mem20secretz/pyproject.toml",
+      "source": "/home/hatch/workspace/mem20/mem20muse.secretz/pyproject.toml",
       "runtime_status": "degraded",
-      "runtime_detail": "pkg=mem20secretz v0.1.0; not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter; importable=False (1 modules checked); scripts=1 declared, 0 on PATH",
+      "runtime_detail": "pkg=mem20muse.secretz v0.1.0; not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter; importable=False (1 modules checked); scripts=1 declared, 0 on PATH",
       "checks": [
         {
           "check": "pyproject present",
           "ok": true,
-          "detail": "/home/hatch/workspace/mem20/mem20secretz/pyproject.toml"
+          "detail": "/home/hatch/workspace/mem20/mem20muse.secretz/pyproject.toml"
         },
         {
           "check": "name declared",
           "ok": true,
-          "detail": "mem20secretz"
+          "detail": "mem20muse.secretz"
         },
         {
           "check": "description present",
@@ -23127,17 +23127,17 @@
         {
           "check": "import",
           "ok": false,
-          "detail": "mem20secretz=n"
+          "detail": "mem20muse.secretz=n"
         }
       ],
       "meta": {
-        "pkg_name": "mem20secretz",
+        "pkg_name": "mem20muse.secretz",
         "version": "0.1.0",
-        "pyproject": "/home/hatch/workspace/mem20/mem20secretz/pyproject.toml",
+        "pyproject": "/home/hatch/workspace/mem20/mem20muse.secretz/pyproject.toml",
         "entry_points": [
           {
-            "console": "mem20secretz",
-            "target": "mem20secretz.cli:main",
+            "console": "mem20muse.secretz",
+            "target": "mem20muse.secretz.cli:main",
             "on_path": false
           }
         ],
@@ -23145,7 +23145,7 @@
         "installed": null,
         "importable": [
           {
-            "name": "mem20secretz",
+            "name": "mem20muse.secretz",
             "importable": false
           }
         ],

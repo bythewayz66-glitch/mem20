@@ -4,6 +4,17 @@ Traceability log: what changed, when, and the evidence for it.
 
 Scope note (backfill 2026-11-29): this repo's git history starts 2026-11-24 (first commit 9ede331). Everything before that comes from CHANGELOG.md (dated releases back to 2026-08-28) and docs/controlfiles/failures.md, not from git. v1.0.0 (initial release) and v2.0.0 (hardening baseline: Phase 7 hardening, modular MCP decomposition, 97 tools across 13 domains, health endpoint, audit response) are listed in CHANGELOG.md without dates and are recorded here without one. Times are UTC; MST is UTC-7. Entries that name their source chat or agent are outsourced work Jesse asked to have included; where provenance is unknown, only the work itself is recorded.
 
+## 2026-12-17 — inline merges 2/5/11/12 move to fleetz
+
+Jesse confirmed Dec 17 12:02 MST. botz+ircz (2), secretz (5,
+handle-only, central store unchanged), facez (11), and
+fabricz+meshz (12) rebuilt natively in mem20muse as
+`mem20muse.{botz,ircz,secretz,facez,fabricz,meshz}` and old
+locations removed here. Live references updated (imports,
+gateway, MCP tools, CI green set 21->19, registries,
+inventories, candy absorbed parents renamed `fleetz-*__`) —
+no shims. Historical records keep old names as history.
+
 ## 2026-12-17 — unified pipelines move to AGS pipelinez (fleetz)
 
 Inline merge item 7 (Jesse): the unified pipeline package was

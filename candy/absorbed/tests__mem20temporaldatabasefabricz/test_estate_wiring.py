@@ -4,7 +4,7 @@ These tests exist to make the wiring load-bearing rather than decorative. Each
 one exercises a code path in this package that cannot complete without calling
 into a sibling mem20 project, and then asserts on that project's real result.
 
-The distinction that matters: ``import mem20secretz.sweep`` in a module nobody
+The distinction that matters: ``import mem20muse.secretz.sweep`` in a module nobody
 calls proves nothing. Here, if any one of the seven estate calls is removed,
 stubbed or made a no-op, a test below fails - which is the only version of
 criterion 6 that means anything.
@@ -72,7 +72,7 @@ class TestEstateReachability:
     def test_the_seven_wired_projects_are_named(self):
         wired = set(estate.estate_status()["wired"])
         assert wired == {"memory_engine", "mem20verify", "mem20ops",
-                         "mem20secretz", "mem20liez", "mem20ircz", "toolchest"}
+                         "mem20muse.secretz", "mem20liez", "mem20muse.ircz", "toolchest"}
 
     def test_estate_path_is_idempotent(self):
         assert estate.estate_path() == []
@@ -191,7 +191,7 @@ class TestIdentity:
         assert len(calls) == 1
 
 
-# -- 4. mem20secretz: never archive a credential -------------------------
+# -- 4. mem20muse.secretz: never archive a credential -------------------------
 
 class TestSecretRefusal:
     def test_a_credential_is_classified_unsafe(self):
@@ -247,7 +247,7 @@ class TestLegalityGate:
             store.close()
 
 
-# -- 6. mem20ircz: wire noise stays off the valid axis -------------------
+# -- 6. mem20muse.ircz: wire noise stays off the valid axis -------------------
 
 class TestWireNoise:
     def test_the_classifier_separates_a_person_from_a_protocol_line(self):

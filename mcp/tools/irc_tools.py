@@ -1,7 +1,7 @@
 """IRC room tools for agents — join the #mem20 channel, read it, speak in it.
 
 Thin by design. The persistent connection, the reconnect supervision and the
-noise filtering all live in the mem20ircz daemon; these tools are a door onto
+noise filtering all live in the mem20muse.ircz daemon; these tools are a door onto
 that daemon's unix socket and nothing more. Reimplementing any of it here would
 give an agent two sources of truth about who is in the room.
 
@@ -133,7 +133,11 @@ class IRCToolsMixin:
 
     # ------------------------------------------------------------- handlers
     def _hub(self):
-        from mem20ircz.ipc import HubClient
+        import os as _os, sys as _sys
+        _muse = _os.environ.get("MEM20MUSE_ROOT", "/opt/mem20muse")
+        if _muse not in _sys.path:
+            _sys.path.insert(0, _muse)  # ircz native in fleetz (item 2)
+        from mem20muse.ircz.ipc import HubClient
         return HubClient(SOCKET_PATH)
 
     async def _irc_status(self, args: Dict) -> str:

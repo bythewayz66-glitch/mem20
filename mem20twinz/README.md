@@ -223,7 +223,7 @@ Every one of these is a real call on a tested path — see
 | `mem20verify` | `dataintegrity.check` | `integration.verify_memory_integrity` |
 | `mem20ops` | `memchecks.identity_check` | `integration.identity_report` |
 | `mem20corez` | `quantizer.quantize_tensor` | `integration.compact_payload` |
-| `mem20secretz` | `sweep.classify` | `integration.screen_payload` |
+| `mem20muse.secretz` | `sweep.classify` | `integration.screen_payload` |
 
 ### Three estate traps this subsystem has to handle
 
@@ -241,10 +241,10 @@ papered over:
    shim wins, the rebinding lands on the shim and the check reports 0
    round-trips while looking like a data-integrity failure.
    `verify_memory_integrity()` binds the real engine module first.
-3. **`sweep` name collision.** `mem20secretz/__init__.py` re-exports the
+3. **`sweep` name collision.** `mem20muse.secretz/__init__.py` re-exports the
    *function* `sweep`, which shadows the submodule of the same name on the
-   package object — so `from mem20secretz import sweep` hands back a function
-   with no `.classify`. The seam imports `from mem20secretz.sweep import
+   package object — so `from mem20muse.secretz import sweep` hands back a function
+   with no `.classify`. The seam imports `from mem20muse.secretz.sweep import
    classify` instead.
 
 ## Tests
@@ -539,7 +539,7 @@ Breakthrough: webhook chaos becomes a dependable programmable event layer.
 | A captured delivery cannot be replayed later | the timestamp is *inside* the signed material, and a tolerance window rejects anything stale |
 | A redelivery does not double-process | a stable idempotency key per delivery, deduplicated through a bounded, optionally durable ledger |
 | A replay cannot quietly re-deliver a subset | `mem20verify.dataintegrity.check` must prove the store round-trips a write first |
-| A credential never enters the event log | `mem20secretz.sweep.classify` classifies field names *and* values, and the payload is refused rather than stored |
+| A credential never enters the event log | `mem20muse.secretz.sweep.classify` classifies field names *and* values, and the payload is refused rather than stored |
 | A route cannot exist for a prohibited use | `mem20liez.gates.check_prohibited_uses` is consulted at construction |
 | The sender's clock cannot poison the event time | `memory_engine.memory.validate_event_time` decides what a legal event time is |
 
@@ -607,7 +607,7 @@ this receiver cannot answer alone.
 
 | Project | Symbol | Question |
 |---|---|---|
-| `mem20secretz` | `sweep.classify` | may this payload be persisted |
+| `mem20muse.secretz` | `sweep.classify` | may this payload be persisted |
 | `mem20liez` | `gates.check_prohibited_uses` | may this route exist |
 | `mem20verify` | `dataintegrity.check` | can the store be replayed from |
 | `mem20ops` | `memchecks.identity_check` | which store is this |

@@ -34,7 +34,7 @@ So the audit asks the estate's own modules, rather than re-deriving the rules:
     estate's one convention for that, and re-deriving it here is the off-by-one
     bug it exists to prevent.
 
-``mem20ircz.filter.classify``
+``mem20muse.ircz.filter.classify``
     The server's log is mostly protocol chatter. The audit reports how much of
     it was noise, as evidence rather than a claim.
 
@@ -65,7 +65,6 @@ for _project in (
     "mem20ops",
     "mem20verify",
     "mem20liez",
-    "mem20ircz",
     "mem20temporaldatabasefabricz",
     "mem20dreamz",
 ):
@@ -76,7 +75,10 @@ for _project in (
 from mem20liez.gates import GateError, check_prohibited_uses
 from mem20ops.clicheck import classify_naming
 from mem20verify.linters import noop_bodies
-from mem20ircz.filter import NoiseMeter, classify as classify_wire_line
+_muse_root = __import__("os").environ.get("MEM20MUSE_ROOT", "/opt/mem20muse")
+if _muse_root not in __import__("sys").path:
+    __import__("sys").path.insert(0, _muse_root)  # ircz native in fleetz (item 2)
+from mem20muse.ircz.filter import NoiseMeter, classify as classify_wire_line
 from mem20temporaldatabasefabricz.temporal.interval import (
     contains as interval_contains,
 )
@@ -117,7 +119,7 @@ class AuditRefused(RuntimeError):
 
 @dataclass(frozen=True)
 class WireLine:
-    """One log line, in the shape ``mem20ircz.filter`` expects.
+    """One log line, in the shape ``mem20muse.ircz.filter`` expects.
 
     The filter is duck-typed against ``mem20botz.irc.Message``. Importing that
     class would drag in the whole bot package just to hand the filter four

@@ -236,7 +236,7 @@ def test_stream_report_combines_domain_and_substrate(store):
     assert report["inventory"]["total"] > 0
 
 
-# ------------------------------------------------------- mem20secretz (8)
+# ------------------------------------------------------- mem20muse.secretz (8)
 
 
 def test_screen_payload_flags_a_credential_as_blocking():

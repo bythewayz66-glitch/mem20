@@ -154,10 +154,10 @@ for _project in _project_roots():
 # starts walking. Under `--import-mode=importlib` pytest then inserts the
 # rootdir at sys.path[1] for each collected module, so the repo root is back on
 # the path by the time a test module is imported. The outer project directory
-# <root>/mem20ircz/ (no __init__.py) then matches `import mem20ircz` as a
+# <root>/mem20muse.ircz/ (no __init__.py) then matches `import mem20muse.ircz` as a
 # namespace package and wins over the real package, producing
 #
-#     ImportError: cannot import name 'daemon' from 'mem20ircz' (unknown location)
+#     ImportError: cannot import name 'daemon' from 'mem20muse.ircz' (unknown location)
 #
 # The import-time purge in step 3 cannot help: the bad entry is created after
 # this module has already been imported. Re-running the same invariant inside
@@ -167,7 +167,7 @@ def _reassert_import_paths():
     root = os.path.abspath(ROOT)
     # Drop the root from wherever pytest put it, then re-append it LAST.
     # Order is the whole fix: a real project root earlier in sys.path wins the
-    # `import mem20ircz` lookup, so the outer <root>/mem20ircz/ directory can
+    # `import mem20muse.ircz` lookup, so the outer <root>/mem20muse.ircz/ directory can
     # never be selected as a namespace package. Keeping the root on the path at
     # all is what lets repo-root modules (`llm`, `memory`, `procedural`) import
     # from inside a test module - issue #175.

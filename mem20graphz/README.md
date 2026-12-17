@@ -240,7 +240,7 @@ python3 -m mem20reversibleexecutiongraphz simulate
 ## Runnable example: execute a reversible plan
 
 `execute_reversible_plan()` records each step on the graph and audits the run
-against the rest of the estate — credential screening (`mem20secretz`), per-step
+against the rest of the estate — credential screening (`mem20muse.secretz`), per-step
 budget (`mem20kilnz`), grounded ledger write + read-back (`memory_engine`),
 store round-trip (`mem20verify`), estate registration (`toolchest`), and the
 fleet registry (`gateway`). `reversible` is True only when every step was

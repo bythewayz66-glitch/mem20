@@ -43,11 +43,13 @@ def _load_surface():
 def _load_irc():
     """Load mem20botz's irc module by path.
 
-    ``mem20botz/__init__.py`` pulls in the crew, which pulls in the kanban bot,
+    ``mem20muse/botz/__init__.py`` pulls in the crew, which pulls in the kanban bot,
     which needs a fully installed ``mem20kanbanz``. The IRC ``Message`` dataclass
     has no such dependency, and it is the only thing the wire check needs.
     """
-    path = REPO_ROOT / "mem20botz" / "mem20botz" / "irc.py"
+    import os
+    _muse = Path(os.environ.get("MEM20MUSE_ROOT", "/opt/mem20muse"))
+    path = _muse / "mem20muse" / "botz" / "irc.py"
     spec = importlib.util.spec_from_file_location("mem20botz_irc_standalone", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -94,7 +96,7 @@ def test_each_estate_function_is_reachable_from_surface():
     from mem20ops.clicheck import classify_naming
     from mem20verify.linters import noop_bodies
     from mem20liez.gates import check_prohibited_uses
-    from mem20ircz.filter import classify as classify_wire_line
+    from mem20muse.ircz.filter import classify as classify_wire_line
 
     assert surface.classify_naming is classify_naming
     assert surface.noop_bodies is noop_bodies
@@ -198,7 +200,7 @@ def test_unparseable_window_is_refused():
     assert "unparseable" in check.reason
 
 
-# --- wire signal (mem20ircz.filter) -----------------------------------------
+# --- wire signal (mem20muse.ircz.filter) -----------------------------------------
 
 def test_human_channel_message_carries_signal():
     check = surface.check_wire_noise([_msg("PRIVMSG", "hello")])

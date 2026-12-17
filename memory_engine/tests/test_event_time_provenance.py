@@ -24,7 +24,7 @@ _REPO_ROOT = os.path.dirname(
 # the package, so the src dir (not the package dir) goes on sys.path.
 _TEMPORAL_SRC = os.path.join(
     _REPO_ROOT, "candy", "absorbed",
-    "mem20fabricz__mem20temporaldatabasefabricz", "src",
+    "fleetz-fabricz__mem20temporaldatabasefabricz", "src",
 )
 
 

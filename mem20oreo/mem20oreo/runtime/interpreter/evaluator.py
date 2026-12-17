@@ -21,6 +21,22 @@ from mem20oreo.parser.gir import (
 )
 
 
+class _Break(Exception):
+    """Internal control-flow signal for BreakNode."""
+
+
+class _Continue(Exception):
+    """Internal control-flow signal for ContinueNode."""
+
+
+class _Return(Exception):
+    """Internal control-flow signal carrying a ReturnNode value."""
+
+    def __init__(self, value):
+        super().__init__()
+        self.value = value
+
+
 class Value:
     """Runtime value representation."""
     
@@ -125,6 +141,17 @@ class Interpreter:
             NodeKind.ARITHMETIC: self._eval_arithmetic,
             NodeKind.LOGIC: self._eval_logic,
             NodeKind.COMPARISON: self._eval_comparison,
+            NodeKind.CONSTANT: self._eval_constant,
+            NodeKind.CAST: self._eval_cast,
+            NodeKind.INDEX: self._eval_index,
+            NodeKind.FIELD_ACCESS: self._eval_field_access,
+            NodeKind.BREAK: self._eval_break,
+            NodeKind.CONTINUE: self._eval_continue,
+            NodeKind.MATCH: self._eval_match,
+            NodeKind.TRY: self._eval_try,
+            NodeKind.IO: self._eval_io,
+            NodeKind.STATE: self._eval_state,
+            NodeKind.EXCEPTION: self._eval_exception,
         }
     
     def run(self, entry_point: str = "main", args: List[Value] = None) -> Value:
@@ -134,28 +161,24 @@ class Interpreter:
         if result.has_errors():
             raise RuntimeError(f"Graph validation failed: {result}")
         
-        # Find entry function
         entry_func = None
         for node in self.graph.nodes.values():
-            if node.kind == NodeKind.FUNCTION and node.name == entry_point:
+            if node.kind == NodeKind.FUNCTION and entry_point in (
+                    node.name, getattr(node, "func_name", "")):
                 entry_func = node
                 break
-        
         if not entry_func:
-            # Try to find any function named main or the first function
-            for node in self.graph.nodes.values():
-                if node.kind == NodeKind.FUNCTION:
-                    entry_func = node
-                    break
-        
-        if not entry_func:
-            raise RuntimeError("No entry function found")
+            raise RuntimeError(f"No entry function {entry_point!r} found")
         
         # Call entry function
         return self._call_function(entry_func, args or [])
     
     def _call_function(self, func: FunctionNode, args: List[Value]) -> Value:
-        """Call a function."""
+        """Call a function (or a registered builtin)."""
+        builtin = getattr(func, "_builtin", None)
+        if builtin is not None:
+            result = builtin(*args)
+            return result if isinstance(result, Value) else Value(result, UNIT)
         # Create new stack frame
         frame = StackFrame(function=func)
         
@@ -171,17 +194,15 @@ class Interpreter:
         self.state.call_stack.append(frame)
         
         try:
-            # Execute function body
             if func.body:
                 result = self._eval_node(func.body)
             else:
                 result = Value(None, UNIT)
-            
-            # Check for explicit return
             if frame.return_value is not None:
                 result = frame.return_value
-            
             return result
+        except _Return as ret:
+            return ret.value
         finally:
             self.state.call_stack.pop()
     
@@ -193,10 +214,15 @@ class Interpreter:
         handler = self._node_handlers.get(node.kind)
         if handler:
             return handler(node)
-        else:
-            if self.debug:
-                print(f"  No handler for {node.kind}")
+        if node.kind in (NodeKind.MODULE, NodeKind.SCOPE,
+                         NodeKind.PRIMITIVE_TYPE, NodeKind.COMPOSITE_TYPE,
+                         NodeKind.FUNCTION_TYPE, NodeKind.EFFECT_TYPE,
+                         NodeKind.GENERIC_TYPE, NodeKind.CONTRACT,
+                         NodeKind.ANNOTATION, NodeKind.DOCUMENTATION,
+                         NodeKind.SOURCE_MAP, NodeKind.ASYNC,
+                         NodeKind.RESOURCE):
             return Value(None, UNIT)
+        raise RuntimeError(f"No interpreter handler for node kind {node.kind.value}")
     
     def _get_input_values(self, node: Node) -> Dict[str, Value]:
         """Get values from incoming data edges."""
@@ -235,21 +261,134 @@ class Interpreter:
     def _eval_variable(self, node: Node) -> Value:
         from mem20oreo.parser.gir import VariableNode
         if isinstance(node, VariableNode):
-            # Check local scope first
+            bound = self._get_input(node, "value")
+            if bound is not None:
+                self.state.set_local(node.var_name, bound)
+                return bound
             local = self.state.get_local(node.var_name)
-            if local:
+            if local is not None:
                 return local
-            # Check globals
             global_val = self.state.get_global(node.var_name)
-            if global_val:
+            if global_val is not None:
                 return global_val
-            # Return default/zero value
-            return Value(None)
+            raise RuntimeError(f"Undefined variable {node.var_name!r}")
         return Value(None)
     
     def _eval_parameter(self, node: Node) -> Value:
-        # Parameters are handled in _call_function
-        return Value(None)
+        name = getattr(node, "param_name", "") or node.name
+        local = self.state.get_local(name)
+        if local is not None:
+            return local
+        if getattr(node, "default_value", None) is not None:
+            return Value(node.default_value)
+        raise RuntimeError(f"Unbound parameter {name!r}")
+
+    def _eval_constant(self, node: Node) -> Value:
+        return Value(getattr(node, "value", None),
+                     getattr(node, "const_type", None))
+
+    def _eval_cast(self, node: Node) -> Value:
+        value = self._get_input(node, "value")
+        if value is None:
+            raise RuntimeError("Cast node has no value input")
+        target = getattr(getattr(node, "target_type", None), "name", "")
+        converters = {"Int": int, "Float": float, "String": str,
+                      "Bool": lambda v: Value(v).is_truthy()}
+        if target not in converters:
+            raise RuntimeError(f"Unsupported cast target {target!r}")
+        return Value(converters[target](value.value),
+                     getattr(node, "target_type", None))
+
+    def _eval_index(self, node: Node) -> Value:
+        collection = self._get_input(node, "collection")
+        index = self._get_input(node, "index")
+        if collection is None or index is None:
+            raise RuntimeError("Index node needs collection and index inputs")
+        return Value(collection.value[index.value])
+
+    def _eval_field_access(self, node: Node) -> Value:
+        obj = self._get_input(node, "object")
+        if obj is None:
+            raise RuntimeError("Field access node has no object input")
+        field_name = getattr(node, "field_name", "")
+        if isinstance(obj.value, dict):
+            return Value(obj.value[field_name])
+        return Value(getattr(obj.value, field_name))
+
+    def _eval_break(self, node: Node) -> Value:
+        raise _Break()
+
+    def _eval_continue(self, node: Node) -> Value:
+        raise _Continue()
+
+    def _control_target(self, node: Node, port: str):
+        for edge in self.graph.edges:
+            if (edge.kind == EdgeKind.CONTROL and edge.source == node.id
+                    and port in (edge.source_port, edge.target_port)):
+                return self.graph.nodes.get(edge.target)
+        return None
+
+    def _eval_match(self, node: Node) -> Value:
+        scrutinee = self._get_input(node, "scrutinee")
+        if scrutinee is None:
+            raise RuntimeError("Match node has no scrutinee input")
+        for edge in self.graph.edges:
+            if edge.kind != EdgeKind.CONTROL or edge.source != node.id:
+                continue
+            port = edge.source_port or edge.target_port
+            if port == "default" or port == f"case_{scrutinee.value}":
+                target = self.graph.nodes.get(edge.target)
+                if target is not None:
+                    return self._eval_node(target)
+        return Value(None, UNIT)
+
+    def _eval_try(self, node: Node) -> Value:
+        try_node = self._control_target(node, "try")
+        if try_node is None:
+            raise RuntimeError("Try node has no try branch")
+        try:
+            return self._eval_node(try_node)
+        except (_Break, _Continue, _Return):
+            raise
+        except Exception:
+            catch = self._control_target(node, "catch")
+            if catch is None:
+                raise
+            return self._eval_node(catch)
+        finally:
+            finally_node = self._control_target(node, "finally")
+            if finally_node is not None:
+                self._eval_node(finally_node)
+
+    def _eval_io(self, node: Node) -> Value:
+        operation = getattr(node, "operation", "")
+        value = self._get_input(node, "value")
+        if operation in ("print", "println", "write"):
+            print("" if value is None else value.value)
+            return Value(None, UNIT)
+        if operation in ("read", "read_line"):
+            return Value(input(), STRING)
+        raise RuntimeError(f"Unsupported IO operation {operation!r}")
+
+    def _eval_state(self, node: Node) -> Value:
+        location = getattr(node, "location", "") or node.name
+        if getattr(node, "is_read", True):
+            value = self.state.get_global(location)
+            if value is None:
+                raise RuntimeError(f"State location {location!r} is unset")
+            return value
+        value = self._get_input(node, "value")
+        if value is None:
+            raise RuntimeError("State write node has no value input")
+        self.state.set_global(location, value)
+        return value
+
+    def _eval_exception(self, node: Node) -> Value:
+        if getattr(node, "is_throw", False):
+            value = self._get_input(node, "value")
+            raise RuntimeError(
+                f"OREO exception: {value.value if value else node.name}")
+        return Value(None, UNIT)
     
     def _eval_function_def(self, node: Node) -> Value:
         # Function definitions are registered, not executed inline
@@ -257,110 +396,110 @@ class Interpreter:
     
     def _eval_call(self, node: Node) -> Value:
         from mem20oreo.parser.gir import CallNode
-        if isinstance(node, CallNode):
-            # Get function to call
-            func_value = self._get_output_value(node, "function")
-            if func_value and isinstance(func_value.value, FunctionNode):
-                func = func_value.value
-            else:
-                # Look up by name in current scope
-                func = None
-                # Try to get from inputs
-                for edge in self.graph.edges:
-                    if edge.kind == EdgeKind.DATA and edge.target == node.id and edge.target_port == "function":
-                        source = self.graph.nodes.get(edge.source)
-                        if source and source.kind == NodeKind.FUNCTION:
-                            func = source
-                            break
-            
-            if not func:
-                raise RuntimeError(f"Function not found for call")
-            
-            # Collect arguments
-            args = []
+        if not isinstance(node, CallNode):
+            return Value(None)
+        func = None
+        if isinstance(getattr(node, "function", None), FunctionNode):
+            func = node.function
+        if func is None:
             for edge in self.graph.edges:
-                if edge.kind == EdgeKind.DATA and edge.target == node.id and edge.target_port.startswith("arg"):
+                if (edge.kind == EdgeKind.DATA and edge.target == node.id
+                        and edge.target_port == "function"):
                     source = self.graph.nodes.get(edge.source)
-                    if source:
-                        args.append(self._eval_node(source))
-            
-            return self._call_function(func, args)
-        return Value(None)
+                    if source is not None and source.kind == NodeKind.FUNCTION:
+                        func = source
+                        break
+                    if source is not None:
+                        name = getattr(source, "var_name", "") or source.name
+                        func = self._lookup_function(name)
+                        break
+        if func is None and node.name:
+            func = self._lookup_function(node.name)
+        if func is None:
+            raise RuntimeError("Function not found for call")
+        arg_edges = [e for e in self.graph.edges
+                     if e.kind == EdgeKind.DATA and e.target == node.id
+                     and e.target_port.startswith("arg")]
+        def _arg_index(edge):
+            suffix = edge.target_port[3:]
+            return int(suffix) if suffix.isdigit() else 0
+        args = []
+        for edge in sorted(arg_edges, key=_arg_index):
+            source = self.graph.nodes.get(edge.source)
+            if source is not None:
+                args.append(self._eval_node(source))
+        return self._call_function(func, args)
+
+    def _lookup_function(self, name: str):
+        for candidate in self.graph.nodes.values():
+            if candidate.kind == NodeKind.FUNCTION and name in (
+                    candidate.name, getattr(candidate, "func_name", "")):
+                return candidate
+        global_val = self.state.get_global(name)
+        if global_val is not None and isinstance(global_val.value, FunctionNode):
+            return global_val.value
+        return None
     
     def _eval_if(self, node: Node) -> Value:
         from mem20oreo.parser.gir import IfNode
-        if isinstance(node, IfNode):
-            # Evaluate condition
-            condition_value = None
+        if not isinstance(node, IfNode):
+            return Value(None)
+        condition_value = self._get_input(node, "condition")
+        if condition_value is None:
+            raise RuntimeError("If node has no condition input")
+        branch = "then" if condition_value.is_truthy() else "else"
+        target = self._control_target(node, branch)
+        if target is None:  # legacy graphs: branch -> if edges
             for edge in self.graph.edges:
-                if edge.kind == EdgeKind.DATA and edge.target == node.id and edge.target_port == "condition":
-                    source = self.graph.nodes.get(edge.source)
-                    if source:
-                        condition_value = self._eval_node(source)
-                        break
-            
-            if condition_value and condition_value.is_truthy():
-                # Execute then branch
-                for edge in self.graph.edges:
-                    if edge.kind == EdgeKind.CONTROL and edge.source == node.id and edge.target_port == "then":
-                        then_node = self.graph.nodes.get(edge.target)
-                        if then_node:
-                            return self._eval_node(then_node)
-            else:
-                # Execute else branch
-                for edge in self.graph.edges:
-                    if edge.kind == EdgeKind.CONTROL and edge.source == node.id and edge.target_port == "else":
-                        else_node = self.graph.nodes.get(edge.target)
-                        if else_node:
-                            return self._eval_node(else_node)
-            
-            return Value(None, UNIT)
-        return Value(None)
+                if (edge.kind == EdgeKind.CONTROL and edge.target == node.id
+                        and edge.target_port == branch):
+                    target = self.graph.nodes.get(edge.source)
+                    break
+        if target is not None:
+            return self._eval_node(target)
+        return Value(None, UNIT)
     
     def _eval_loop(self, node: Node) -> Value:
         from mem20oreo.parser.gir import LoopNode
-        if isinstance(node, LoopNode):
-            # Get iterator if present
-            collection = None
-            for edge in self.graph.edges:
-                if edge.kind == EdgeKind.DATA and edge.target == node.id and edge.target_port == "collection":
-                    source = self.graph.nodes.get(edge.source)
-                    if source:
-                        collection = self._eval_node(source)
-                        break
-            
-            # Get body
-            body_node = None
-            for edge in self.graph.edges:
-                if edge.kind == EdgeKind.CONTROL and edge.source == node.id and edge.target_port == "body":
-                    body_node = self.graph.nodes.get(edge.target)
-                    break
-            
-            if not body_node:
-                return Value(None, UNIT)
-            
-            if collection and isinstance(collection.value, (list, tuple)):
-                # For-each loop
-                for item in collection.value:
-                    # Create new frame for iteration
-                    old_locals = self.state.call_stack[-1].locals.copy() if self.state.call_stack else {}
-                    if node.iterator_var:
-                        self.state.set_local(node.iterator_var, Value(item))
-                    
+        if not isinstance(node, LoopNode):
+            return Value(None)
+        body_node = self._control_target(node, "body")
+        if body_node is None:
+            children = self.graph.get_children(node.id)
+            body_node = children[0] if children else None
+        if body_node is None:
+            raise RuntimeError("Loop node has no body")
+        collection = self._get_input(node, "collection")
+        result = Value(None, UNIT)
+        if collection is not None:
+            if not isinstance(collection.value, (list, tuple, str)):
+                raise RuntimeError("Loop collection is not iterable")
+            for item in collection.value:
+                if node.iterator_var:
+                    self.state.set_local(node.iterator_var, Value(item))
+                try:
                     result = self._eval_node(body_node)
-                    
-                    # Check for break/continue
-                    # Restore locals
-                    if self.state.call_stack:
-                        self.state.call_stack[-1].locals = old_locals
-                    
-                    # TODO: handle break/continue
-            else:
-                # While-like loop - execute once for now
-                self._eval_node(body_node)
-            
-            return Value(None, UNIT)
-        return Value(None)
+                except _Continue:
+                    continue
+                except _Break:
+                    break
+            return result
+        # While loop: re-evaluate the condition input each iteration.
+        # A loop with no condition is an infinite loop by construction;
+        # cap iterations so a runaway graph fails loud instead of hanging.
+        for _ in range(1_000_000):
+            condition = self._get_input(node, "condition")
+            if condition is not None and not condition.is_truthy():
+                break
+            try:
+                result = self._eval_node(body_node)
+            except _Continue:
+                continue
+            except _Break:
+                break
+        else:
+            raise RuntimeError("Loop exceeded 1000000 iterations")
+        return result
     
     def _eval_sequence(self, node: Node) -> Value:
         from mem20oreo.parser.gir import SequenceNode
@@ -370,9 +509,6 @@ class Interpreter:
             children = self.graph.get_children(node.id)
             for child in children:
                 result = self._eval_node(child)
-                # Check for return
-                if self.state.call_stack and self.state.call_stack[-1].return_value is not None:
-                    break
             return result
         return Value(None)
     
@@ -389,30 +525,24 @@ class Interpreter:
     
     def _eval_return(self, node: Node) -> Value:
         from mem20oreo.parser.gir import ReturnNode
-        if isinstance(node, ReturnNode):
-            # Get return value
-            ret_value = None
-            for edge in self.graph.edges:
-                if edge.kind == EdgeKind.DATA and edge.source == node.id and edge.source_port == "value":
-                    source = self.graph.nodes.get(edge.target)
-                    if source:
-                        ret_value = self._eval_node(source)
-                        break
-            
-            if self.state.call_stack:
-                self.state.call_stack[-1].return_value = ret_value or Value(None, UNIT)
-            
-            return ret_value or Value(None, UNIT)
-        return Value(None)
+        if not isinstance(node, ReturnNode):
+            return Value(None)
+        ret_value = self._get_input(node, "value") or Value(None, UNIT)
+        if self.state.call_stack:
+            self.state.call_stack[-1].return_value = ret_value
+        raise _Return(ret_value)
     
     def _eval_arithmetic(self, node: Node) -> Value:
         from mem20oreo.parser.gir import ArithmeticNode
         if isinstance(node, ArithmeticNode):
             lhs = self._get_input(node, "lhs")
+            if lhs is None:
+                raise RuntimeError("Arithmetic node has no lhs input")
+            if node.op == ArithmeticOp.NEG:
+                return Value(-lhs.value, INT)
             rhs = self._get_input(node, "rhs")
-            
-            if lhs is None or rhs is None:
-                return Value(None)
+            if rhs is None:
+                raise RuntimeError("Arithmetic node has no rhs input")
             
             if node.op == ArithmeticOp.ADD:
                 result = lhs.value + rhs.value
@@ -421,34 +551,44 @@ class Interpreter:
             elif node.op == ArithmeticOp.MUL:
                 result = lhs.value * rhs.value
             elif node.op == ArithmeticOp.DIV:
-                result = lhs.value / rhs.value if rhs.value != 0 else 0
+                if rhs.value == 0:
+                    raise ZeroDivisionError("OREO division by zero")
+                result = lhs.value / rhs.value
             elif node.op == ArithmeticOp.MOD:
-                result = lhs.value % rhs.value if rhs.value != 0 else 0
-            elif node.op == ArithmeticOp.NEG:
-                result = -lhs.value
+                if rhs.value == 0:
+                    raise ZeroDivisionError("OREO modulo by zero")
+                result = lhs.value % rhs.value
+            elif node.op == ArithmeticOp.POW:
+                result = lhs.value ** rhs.value
             else:
-                result = 0
+                raise RuntimeError(f"Unsupported arithmetic op {node.op}")
             
             return Value(result, INT)
         return Value(None)
     
     def _eval_logic(self, node: Node) -> Value:
         from mem20oreo.parser.gir import LogicNode
-        if isinstance(node, LogicNode):
-            lhs = self._get_input(node, "lhs")
-            rhs = self._get_input(node, "rhs") if node.op != LogicOp.NOT else None
-            
-            if node.op == LogicOp.AND:
-                result = (lhs.value if lhs else False) and (rhs.value if rhs else False)
-            elif node.op == LogicOp.OR:
-                result = (lhs.value if lhs else False) or (rhs.value if rhs else False)
-            elif node.op == LogicOp.NOT:
-                result = not (lhs.value if lhs else False)
-            else:
-                result = False
-            
-            return Value(result, BOOL)
-        return Value(None)
+        if not isinstance(node, LogicNode):
+            return Value(None)
+        lhs = self._get_input(node, "lhs")
+        lhs_truthy = lhs.is_truthy() if lhs is not None else False
+        if node.op == LogicOp.NOT:
+            return Value(not lhs_truthy, BOOL)
+        if node.op == LogicOp.AND and not lhs_truthy:
+            return Value(False, BOOL)
+        if node.op == LogicOp.OR and lhs_truthy:
+            return Value(True, BOOL)
+        rhs = self._get_input(node, "rhs")
+        rhs_truthy = rhs.is_truthy() if rhs is not None else False
+        if node.op == LogicOp.AND:
+            result = lhs_truthy and rhs_truthy
+        elif node.op == LogicOp.OR:
+            result = lhs_truthy or rhs_truthy
+        elif node.op == LogicOp.XOR:
+            result = lhs_truthy != rhs_truthy
+        else:
+            raise RuntimeError(f"Unsupported logic op {node.op}")
+        return Value(result, BOOL)
     
     def _eval_comparison(self, node: Node) -> Value:
         from mem20oreo.parser.gir import ComparisonNode
@@ -457,7 +597,7 @@ class Interpreter:
             rhs = self._get_input(node, "rhs")
             
             if lhs is None or rhs is None:
-                return Value(False, BOOL)
+                raise RuntimeError("Comparison node needs lhs and rhs inputs")
             
             if node.op == ComparisonOp.EQ:
                 result = lhs.value == rhs.value

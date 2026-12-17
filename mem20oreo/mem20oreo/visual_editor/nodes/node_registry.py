@@ -12,6 +12,14 @@ from mem20oreo.parser.gir import (
     LiteralNode, VariableNode, ParameterNode, FunctionNode,
     IfNode, CallNode, ArithmeticNode, LogicNode, ComparisonNode,
     SequenceNode, ParallelNode, ReturnNode,
+)
+from mem20oreo.parser.gir.nodes import (
+    AnnotationNode, AsyncNode, CastNode, CompositeTypeNode, ConstantNode,
+    ContractNode, DocumentationNode, ExceptionNode, FieldAccessNode,
+    FunctionTypeNode, IONode, IndexNode, LoopNode, MatchNode, ModuleNode,
+    PrimitiveTypeNode, ScopeNode, StateNode, TryNode,
+)
+from mem20oreo.parser.gir import (
     INT, BOOL, STRING, UNIT, make_function,
     create_literal, create_variable, create_parameter, create_call,
     create_if, create_function,
@@ -229,8 +237,8 @@ class NodeRegistry:
             description="Conditional branch (if-then-else)",
             default_ports=[
                 Port("condition", TypeRef("Bool"), is_input=True),
-                Port("then", TypeRef("Unit"), is_input=True),
-                Port("else", TypeRef("Unit"), is_input=True, is_required=False),
+                Port("then", TypeRef("Unit"), is_input=False),
+                Port("else", TypeRef("Unit"), is_input=False, is_required=False),
                 Port("result", TypeRef("Any"), is_input=False),
             ],
             factory=self._create_if_node,
@@ -245,7 +253,7 @@ class NodeRegistry:
             description="Loop with optional iterator",
             default_ports=[
                 Port("collection", TypeRef("Array"), is_input=True),
-                Port("body", TypeRef("Unit"), is_input=True),
+                Port("body", TypeRef("Unit"), is_input=False),
                 Port("result", TypeRef("Unit"), is_input=False),
             ],
             default_properties={"iterator_var": "", "iterator_type": None},
@@ -274,9 +282,9 @@ class NodeRegistry:
             name="Try",
             description="Try-catch-finally error handling",
             default_ports=[
-                Port("try", TypeRef("Unit"), is_input=True),
-                Port("catch", TypeRef("Unit"), is_input=True, is_required=False),
-                Port("finally", TypeRef("Unit"), is_input=True, is_required=False),
+                Port("try", TypeRef("Unit"), is_input=False),
+                Port("catch", TypeRef("Unit"), is_input=False, is_required=False),
+                Port("finally", TypeRef("Unit"), is_input=False, is_required=False),
                 Port("result", TypeRef("Any"), is_input=False),
             ],
             factory=self._create_try_node,

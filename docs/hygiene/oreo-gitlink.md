@@ -16,13 +16,22 @@ owner sign-in). The `mem20oreo` package is at the vendored root's
 - From a checkout, `import mem20oreo` also resolves via the vendored copy:
   the root `conftest.py` puts each project root (including `mem20oreo/`)
   on `sys.path`.
-- Install: `pip install "./mem20agentz[dev,oreo]"` (or `mem20agentz[oreo]`).
+- Install from a bare checkout (vendored code, what CI tests):
+  `pip install ./mem20oreo ./mem20agentz`. The `oreo` extra remains
+  for installs outside this repo and pins the external snapshot.
 - No submodule / gitlink is used, so the gitlink guard and Pages stay clean.
 - `test_oreo.py`, `test_oreditor.py`, `test_graphstore.py` import `mem20oreo`
   directly - no `importorskip`. A missing OREO install is a real failure.
 - `test_react_editor_build_served` needs the React bundle:
-  `cd mem20agentz/web && npm ci && npm run build` (output is gitignored).
-- CI: a `mem20agentz` job (clean install with `[dev,oreo]`, React build, pytest) is proposed in PR for #30.
+  `cd mem20agentz/web && npm ci && npm run build` (output:
+  `mem20agentz/mem20agentz/react_editor/`, gitignored, shipped in the
+  wheel via package-data).
+- CI: the `mem20agentz-oreo` job installs the vendored `mem20oreo` +
+  `mem20agentz[dev]`, builds React, and runs `mem20oreo/tests` plus the
+  agentz OREO slice.
+- Service: `mem20agentz/deploy/oreo-editor.service` +
+  `mem20agentz/scripts/install_oreo_editor.sh` (start-limit protected;
+  standalone in-memory store when no substrate backend is attached).
 
 ## Bumping OREO
 Update the commit SHA in `mem20agentz/pyproject.toml` (`oreo` extra) and rerun

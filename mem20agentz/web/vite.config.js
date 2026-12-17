@@ -7,7 +7,7 @@ export default defineConfig({
   // and from a local file server.
   base: "./",
   build: {
-    outDir: "../built/react_editor",
+    outDir: "../mem20agentz/react_editor",
     emptyOutDir: true,
     target: "es2020",
   },

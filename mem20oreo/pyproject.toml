@@ -49,4 +49,7 @@ where = ["."]
 include = ["mem20oreo*"]
 
 [tool.setuptools.package-data]
-"*" = ["*.mp3"]
+"mem20oreo" = ["**/*.html", "**/*.mp3", "**/*.oreo", "**/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

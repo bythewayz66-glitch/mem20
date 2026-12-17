@@ -161,14 +161,6 @@ def test_equality_follows_the_id_not_the_field_values():
     assert graph.remove_edge(again.id) is True
 
 
-@pytest.mark.xfail(
-    strict=False,
-    reason="KNOWN INCONSISTENCY: Edge defines __hash__ and __eq__ for use in sets "
-    "and dicts, but the concrete subclasses are @dataclass, which regenerates "
-    "__eq__ and sets __hash__ to None. So Edge is hashable while DataEdge is not. "
-    "Fix: @dataclass(eq=False) on the subclasses, or functools.total_ordering-style "
-    "explicit __hash__.",
-)
 def test_concrete_edge_subclasses_should_be_hashable_like_their_base():
     edge = DataEdge(source="x", target="y")
     assert hash(edge) == hash(edge)
@@ -315,14 +307,6 @@ def test_validation_is_repeatable():
     )
 
 
-@pytest.mark.xfail(
-    strict=False,
-    reason="KNOWN GAP: Graph.add_edge refuses to create a dangling edge, but no "
-    "validation pass re-checks edge endpoints. Mutating graph.nodes directly "
-    "leaves an edge pointing at a missing node and validate_graph() reports a "
-    "clean result. Fix: add a well-formedness pass asserting every edge's "
-    "source and target resolve, mirroring BraidLog::verify_whole_log.",
-)
 def test_a_graph_whose_edge_dangles_should_be_rejected_by_the_validator():
     graph = _graph_with_module()
     a, b = LiteralNode(name="a"), LiteralNode(name="b")
@@ -338,24 +322,17 @@ def test_a_graph_whose_edge_dangles_should_be_rejected_by_the_validator():
     )
 
 
-def test_no_validation_pass_looks_for_dangling_edges_today():
-    """Documents the current gap explicitly, so removing the xfail is deliberate."""
-    import inspect
-
-    source = inspect.getsource(GraphValidator)
-    assert "DANGLING" not in source.upper()
+def test_dangling_edge_is_reported_with_machine_readable_code():
     graph = _graph_with_module()
     a, b = LiteralNode(name="a"), LiteralNode(name="b")
     graph.add_node(a)
     graph.add_node(b)
-    edge = DataEdge(source=a.id, target=b.id)
-    graph.add_edge(edge)
+    edge = graph.add_edge(DataEdge(source=a.id, target=b.id))
     graph.nodes.pop(b.id)
-    assert validate_graph(graph).has_errors() is False, (
-        "if this now fails, the gap was fixed - update the xfail above to a "
-        "real assertion and add the DANGLING_EDGE code to the expected set"
-    )
-
+    result = validate_graph(graph)
+    dangling = [i for i in result.errors() if i.code == "DANGLING_EDGE"]
+    assert len(dangling) == 1
+    assert dangling[0].edge_id == edge.id
 
 def test_validate_graph_and_the_class_agree():
     graph = _graph_with_module()
@@ -364,3 +341,33 @@ def test_validate_graph_and_the_class_agree():
     via_class = GraphValidator(graph).validate()
     assert via_function.has_errors() == via_class.has_errors()
     assert len(via_function.issues) == len(via_class.issues)
+
+
+def test_edge_type_mismatch_is_reported_by_graph_validate():
+    from mem20oreo.parser.gir.nodes import ArithmeticNode, TypeRef
+
+    graph = _graph_with_module()
+    text = LiteralNode(name="s", value="hi", literal_type=TypeRef("String"))
+    arith = ArithmeticNode(name="add")
+    graph.add_node(text)
+    graph.add_node(arith)
+    graph.add_edge(DataEdge(source=text.id, target=arith.id,
+                            source_port="result", target_port="lhs"))
+    errors = graph.validate()
+    assert any("type mismatch" in e for e in errors), errors
+
+
+def test_trait_bounds_unknown_trait_is_an_error_not_a_pass():
+    from mem20oreo.parser.gir.types import (
+        INT, AliasType, Trait, TypeEnvironment, check_trait_bounds,
+        resolve_trait,
+    )
+
+    env = TypeEnvironment()
+    env.traits["Show"] = Trait(name="Show")
+    assert resolve_trait("Show", [INT], env) is not None
+    assert resolve_trait("Nope", [INT], env) is None
+    assert check_trait_bounds(INT, [AliasType(name="Show")], env) == []
+    errors = check_trait_bounds(INT, [AliasType(name="Nope")], env)
+    assert len(errors) == 1
+    assert "Nope" in errors[0].message

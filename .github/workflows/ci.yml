@@ -427,8 +427,10 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install mem20agentz with the pinned OREO engine
-        run: python3 -m pip install --upgrade "./mem20agentz[dev,oreo]"
+      - name: Install vendored OREO + mem20agentz from this checkout
+        # The oreo extra pins an external repo snapshot; CI must test
+        # the vendored code in this tree, not a stale pin.
+        run: python3 -m pip install --upgrade ./mem20oreo "./mem20agentz[dev]"
 
       - name: Build the OREO React editor
         working-directory: mem20agentz/web
@@ -454,7 +456,7 @@ jobs:
       - name: Run the OREO integration slice
         env:
           PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
-        run: python3 -m pytest -q mem20agentz/tests/test_oreo.py mem20agentz/tests/test_oreditor.py mem20agentz/tests/test_graphstore.py
+        run: python3 -m pytest -q mem20oreo/tests mem20agentz/tests/test_oreo.py mem20agentz/tests/test_oreditor.py mem20agentz/tests/test_graphstore.py
 
   controlz-desktop:
     name: controlz desktop wiring

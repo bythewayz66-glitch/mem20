@@ -182,3 +182,21 @@ def test_react_editor_build_served():
             assert res.status == 200
     finally:
         server.stop()
+
+def test_editor_without_backend_serves_standalone():
+    """Bare-host service path: no substrate backend must not crash
+    bootstrap (the oreo-editor crash-loop class)."""
+    server = OreoEditor(build="ed-standalone")
+    url = server.serve(port=0)
+    base = url.rsplit("/editor", 1)[0]
+    try:
+        with urllib.request.urlopen(f"{base}/healthz", timeout=5) as res:
+            assert res.status == 200
+            import json as _json
+            payload = _json.loads(res.read().decode("utf-8"))
+            assert payload["ok"] is True
+            assert payload["store"] == "in-memory"
+        with urllib.request.urlopen(f"{base}/api/graph", timeout=5) as res:
+            assert res.status == 200
+    finally:
+        server.stop()

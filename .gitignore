@@ -94,6 +94,8 @@ CACHEDIR.TAG
 entries/*.json
 
 mem20agentz/built/
+mem20agentz/mem20agentz/react_editor/
+mem20agentz/web/node_modules/
 mem20messenger/.test-home/
 mem20owebz/data/cache/
 mem20owebz/data/vector_db/

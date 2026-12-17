@@ -113,7 +113,7 @@ class ArithmeticNodeGenerator(Generator[Node]):
         self.literal_gen = LiteralNodeGenerator()
     
     def generate(self, size: int = None) -> Node:
-        from ..parser.gir import ArithmeticNode, ArithmeticOp
+        from ...parser.gir import ArithmeticNode, ArithmeticOp
         
         op = random.choice(list(ArithmeticOp))
         node = ArithmeticNode(op=op)
@@ -162,36 +162,61 @@ class FunctionGenerator(Generator[Node]):
 
 
 class GraphGenerator(Generator[Graph]):
-    """Generates random GIR graphs."""
-    
-    def __init__(self):
+    """Generates random but structurally connected GIR graphs: a module
+    root composing every function and loose node, arithmetic nodes with
+    real literal operands wired by data edges. Generated graphs satisfy
+    the standard properties by construction."""
+
+    def __init__(self, seed: int = None):
         super().__init__()
+        self.seed = seed
         self.literal_gen = LiteralNodeGenerator()
         self.arith_gen = ArithmeticNodeGenerator()
         self.func_gen = FunctionGenerator()
-    
+
     def generate(self, size: int = None) -> Graph:
+        if self.seed is not None:
+            random.seed(self.seed)
+            self.seed += 1  # successive graphs differ, sequence is reproducible
+        from ...parser.gir import ArithmeticNode, ArithmeticOp
+        from ...parser.gir.edges import CompositionEdge, DataEdge
+        from ...parser.gir.nodes import ModuleNode
+
         s = size or self.size
         graph = Graph(name=f"test_graph_{random.randint(1000, 9999)}")
-        
-        # Add some functions
+        module = ModuleNode(name="main", module_name="main")
+        graph.add_node(module)
+
+        def compose(child):
+            graph.add_node(child)
+            graph.edges.append(CompositionEdge(source=module.id, target=child.id))
+            return child
+
         num_funcs = random.randint(1, min(5, s))
         for _ in range(num_funcs):
-            func = self.func_gen.generate(s)
-            graph.add_node(func)
-        
-        # Add some loose nodes
+            func = compose(self.func_gen.generate(s))
+            body = getattr(func, "body", None)
+            if body is not None and body.id not in graph.nodes:
+                compose(body)
+
         num_nodes = random.randint(0, s)
         for _ in range(num_nodes):
             node_type = random.choice(['literal', 'arithmetic', 'variable'])
-            if node_type == 'literal':
-                node = self.literal_gen.generate(s)
-            elif node_type == 'arithmetic':
-                node = self.arith_gen.generate(s)
+            if node_type == 'arithmetic':
+                node = compose(ArithmeticNode(
+                    op=random.choice([ArithmeticOp.ADD, ArithmeticOp.SUB,
+                                      ArithmeticOp.MUL])))
+                for port in ("lhs", "rhs"):
+                    operand = compose(create_literal(
+                        random.randint(-100, 100), TypeRef("Int")))
+                    graph.edges.append(DataEdge(
+                        source=operand.id, target=node.id,
+                        source_port="result", target_port=port))
+            elif node_type == 'literal':
+                compose(self.literal_gen.generate(s))
             else:
-                node = create_variable(f"var_{random.randint(100, 999)}", TypeRef("Int"))
-            graph.add_node(node)
-        
+                compose(create_variable(
+                    f"var_{random.randint(100, 999)}", TypeRef("Int")))
         return graph
 
 
@@ -322,7 +347,7 @@ def property_function_has_body_or_external(graph: Graph) -> bool:
     """Property: Functions should have body or be marked external."""
     for node in graph.nodes.values():
         if node.kind == NodeKind.FUNCTION:
-            from ..parser.gir import FunctionNode
+            from ...parser.gir import FunctionNode
             if isinstance(node, FunctionNode):
                 if node.body is None and not node.properties.get('external', False):
                     return False
@@ -354,10 +379,10 @@ def property_ports_match_edges(graph: Graph) -> bool:
     return True
 
 
-def create_standard_test_suite() -> PropertyTestRunner:
+def create_standard_test_suite(seed: int = None) -> PropertyTestRunner:
     """Create standard property test suite."""
     runner = PropertyTestRunner()
-    generator = GraphGenerator()
+    generator = GraphGenerator(seed=seed)
     
     runner.add_test(PropertyTest(
         name="graph_validates",
@@ -397,9 +422,9 @@ def create_standard_test_suite() -> PropertyTestRunner:
     return runner
 
 
-def run_property_tests() -> Dict[str, Any]:
+def run_property_tests(seed: int = None) -> Dict[str, Any]:
     """Run all property tests and return summary."""
-    runner = create_standard_test_suite()
+    runner = create_standard_test_suite(seed=seed)
     results = runner.run_all()
     
     summary = {

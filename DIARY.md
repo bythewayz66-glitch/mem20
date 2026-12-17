@@ -2796,3 +2796,20 @@ mem20muse carries owner=ags, home=AGS/mem20gamez,
 superseding Dec 16 access-only append-only. Captain/fleet
 notified: game-lane mem20gamez work routes through AGS;
 mem20CP creative runtimes are a different animal.
+
+## 2026-12-17 — Oreo slice B implementation completion
+
+Jesse ordered Oreo finished. Baseline (origin/main): 40 passed,
+2 xfailed, 1 failed (React build absent); interpreter returned None
+for every program (return edge read backwards, entry lookup by wrong
+name field, if-branch edges reversed, else swallowed, recursion
+unresolved). Fixed GIR identity hash/eq (edges+nodes), dangling-edge
+validation, interpreter control/value propagation, Python backend
+real codegen, all AI generation modes with validation-gated LLM
+enhancement and honest contract verification, test harness
+(property/fuzz/integration/model-check), visual editor renderer
+metadata crash + auto-layout, React bundle built into the package,
+editor standalone in-memory store (no-backend crash-loop class),
+oreo-editor systemd unit with start limits + installer, bare-checkout
+install verified in a fresh venv. Suite after: 79 passed.
+Branch feat/oreo-slice-b-completion; QA table owns merge.

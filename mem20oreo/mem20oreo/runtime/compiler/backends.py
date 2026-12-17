@@ -252,7 +252,7 @@ class BytecodeCompiler(CompilerBackend):
                 
                 # Then branch
                 then_edge = next((e for e in graph.edges 
-                                 if e.kind == EdgeKind.CONTROL and e.source == node.id and e.target_port == "then"), None)
+                                 if e.kind == EdgeKind.CONTROL and e.source == node.id and e.source_port == "then"), None)
                 if then_edge:
                     then_node = graph.nodes.get(then_edge.target)
                     if then_node:
@@ -263,7 +263,7 @@ class BytecodeCompiler(CompilerBackend):
                 
                 # Else branch
                 else_edge = next((e for e in graph.edges 
-                                 if e.kind == EdgeKind.CONTROL and e.source == node.id and e.target_port == "else"), None)
+                                 if e.kind == EdgeKind.CONTROL and e.source == node.id and e.source_port == "else"), None)
                 if else_edge:
                     else_node = graph.nodes.get(else_edge.target)
                     if else_node:
@@ -417,11 +417,11 @@ class PythonCompiler(CompilerBackend):
         
         # Compile functions
         functions = [n for n in unit.graph.nodes.values() if n.kind == NodeKind.FUNCTION]
+        # Emit every function: helpers/recursion must exist at runtime.
         for func in functions:
-            if func.name == unit.entry_function or unit.entry_function is None:
-                func_code = self._compile_function(func, unit.graph)
-                lines.extend(func_code)
-                lines.append("")
+            func_code = self._compile_function(func, unit.graph)
+            lines.extend(func_code)
+            lines.append("")
         
         # Main entry point
         if unit.entry_function:
@@ -450,80 +450,154 @@ class PythonCompiler(CompilerBackend):
         
         return lines
     
+    def _input_node(self, node: Node, graph: Graph, port: str):
+        edge = next((e for e in graph.edges
+                     if e.kind == EdgeKind.DATA and e.target == node.id
+                     and e.target_port == port), None)
+        return graph.nodes.get(edge.source) if edge else None
+
+    def _branch_node(self, node: Node, graph: Graph, port: str):
+        edge = next((e for e in graph.edges
+                     if e.kind == EdgeKind.CONTROL and e.source == node.id
+                     and port in (e.source_port, e.target_port)), None)
+        return graph.nodes.get(edge.target) if edge else None
+
+    def _compile_expr(self, node: Node, graph: Graph) -> str:
+        """Compile an expression node to a Python expression string."""
+        kind = node.kind
+        if kind == NodeKind.LITERAL:
+            return repr(getattr(node, "value", None))
+        if kind == NodeKind.CONSTANT:
+            return repr(getattr(node, "value", None))
+        if kind == NodeKind.VARIABLE:
+            return getattr(node, "var_name", "") or node.name
+        if kind == NodeKind.PARAMETER:
+            return getattr(node, "param_name", "") or node.name
+        if kind in (NodeKind.ARITHMETIC, NodeKind.LOGIC, NodeKind.COMPARISON):
+            lhs_node = self._input_node(node, graph, "lhs")
+            if lhs_node is None:
+                raise ValueError(f"{kind.value} node has no lhs input")
+            lhs = self._compile_expr(lhs_node, graph)
+            op = node.op.value
+            if op == "neg":
+                return f"(-{lhs})"
+            if op == "not":
+                return f"(not {lhs})"
+            rhs_node = self._input_node(node, graph, "rhs")
+            if rhs_node is None:
+                raise ValueError(f"{kind.value} node has no rhs input")
+            rhs = self._compile_expr(rhs_node, graph)
+            symbol = {"add": "+", "sub": "-", "mul": "*", "div": "/",
+                      "mod": "%", "pow": "**", "and": "and", "or": "or",
+                      "xor": "^", "eq": "==", "ne": "!=", "lt": "<",
+                      "le": "<=", "gt": ">", "ge": ">="}[op]
+            return f"({lhs} {symbol} {rhs})"
+        if kind == NodeKind.CALL:
+            func_edge = next((e for e in graph.edges
+                              if e.kind == EdgeKind.DATA and e.target == node.id
+                              and e.target_port == "function"), None)
+            func_name = node.name
+            if func_edge:
+                func_node = graph.nodes.get(func_edge.source)
+                if func_node is not None:
+                    func_name = (getattr(func_node, "func_name", "")
+                                 or func_node.name
+                                 or getattr(func_node, "var_name", ""))
+            if not func_name:
+                raise ValueError("Call node has no resolvable function")
+            arg_edges = [e for e in graph.edges
+                         if e.kind == EdgeKind.DATA and e.target == node.id
+                         and e.target_port.startswith("arg")]
+            arg_edges.sort(key=lambda e: int(e.target_port[3:])
+                           if e.target_port[3:].isdigit() else 0)
+            args = [self._compile_expr(graph.nodes[e.source], graph)
+                    for e in arg_edges if e.source in graph.nodes]
+            return f"{func_name}({', '.join(args)})"
+        if kind == NodeKind.INDEX:
+            collection = self._input_node(node, graph, "collection")
+            index = self._input_node(node, graph, "index")
+            return (f"{self._compile_expr(collection, graph)}"
+                    f"[{self._compile_expr(index, graph)}]")
+        if kind == NodeKind.FIELD_ACCESS:
+            obj = self._input_node(node, graph, "object")
+            return f"{self._compile_expr(obj, graph)}.{node.field_name}"
+        if kind == NodeKind.CAST:
+            value = self._input_node(node, graph, "value")
+            target = getattr(getattr(node, "target_type", None), "name", "")
+            converter = {"Int": "int", "Float": "float",
+                         "String": "str", "Bool": "bool"}.get(target)
+            if converter is None:
+                raise ValueError(f"Unsupported cast target {target!r}")
+            return f"{converter}({self._compile_expr(value, graph)})"
+        raise ValueError(f"Cannot compile {kind.value} node as expression")
+
     def _compile_node(self, node: Node, graph: Graph, indent: str = "    ") -> List[str]:
-        lines = []
-        
-        if node.kind == NodeKind.LITERAL:
-            from mem20oreo.parser.gir import LiteralNode
-            if isinstance(node, LiteralNode):
-                val = node.value
-                if isinstance(val, str):
-                    lines.append(f'{indent}# literal: "{val}"')
-                else:
-                    lines.append(f'{indent}# literal: {val}')
-        
-        elif node.kind == NodeKind.CALL:
-            from mem20oreo.parser.gir import CallNode
-            if isinstance(node, CallNode):
-                # Get function name
-                func_edge = next((e for e in graph.edges 
-                                 if e.kind == EdgeKind.DATA and e.target == node.id and e.target_port == "function"), None)
-                if func_edge:
-                    func_node = graph.nodes.get(func_edge.source)
-                    if func_node and func_node.kind == NodeKind.FUNCTION:
-                        func_name = func_node.name
-                        
-                        # Get arguments
-                        arg_edges = [e for e in graph.edges 
-                                    if e.kind == EdgeKind.DATA and e.target == node.id and e.target_port.startswith("arg")]
-                        arg_edges.sort(key=lambda e: e.target_port)
-                        
-                        args = []
-                        for edge in arg_edges:
-                            source = graph.nodes.get(edge.source)
-                            if source and source.kind == NodeKind.LITERAL:
-                                from mem20oreo.parser.gir import LiteralNode
-                                if isinstance(source, LiteralNode):
-                                    val = source.value
-                                    if isinstance(val, str):
-                                        args.append(f'"{val}"')
-                                    else:
-                                        args.append(str(val))
-                        
-                        args_str = ", ".join(args)
-                        lines.append(f'{indent}{func_name}({args_str})')
-        
-        elif node.kind == NodeKind.RETURN:
-            from mem20oreo.parser.gir import ReturnNode
-            if isinstance(node, ReturnNode):
-                lines.append(f"{indent}return")
-        
-        elif node.kind == NodeKind.SEQUENCE:
-            children = graph.get_children(node.id)
-            for child in children:
+        """Compile a statement node to Python source lines."""
+        kind = node.kind
+        if kind == NodeKind.SEQUENCE:
+            lines: List[str] = []
+            for child in graph.get_children(node.id):
                 lines.extend(self._compile_node(child, graph, indent))
-        
-        elif node.kind == NodeKind.IF:
-            from mem20oreo.parser.gir import IfNode
-            if isinstance(node, IfNode):
-                lines.append(f"{indent}if True:  # condition")
-                
-                then_edge = next((e for e in graph.edges 
-                                 if e.kind == EdgeKind.CONTROL and e.source == node.id and e.target_port == "then"), None)
-                if then_edge:
-                    then_node = graph.nodes.get(then_edge.target)
-                    if then_node:
-                        lines.extend(self._compile_node(then_node, graph, indent + "    "))
-                
-                else_edge = next((e for e in graph.edges 
-                                 if e.kind == EdgeKind.CONTROL and e.source == node.id and e.target_port == "else"), None)
-                if else_edge:
-                    lines.append(f"{indent}else:")
-                    else_node = graph.nodes.get(else_edge.target)
-                    if else_node:
-                        lines.extend(self._compile_node(else_node, graph, indent + "    "))
-        
-        return lines
+            return lines or [f"{indent}pass"]
+        if kind == NodeKind.RETURN:
+            value = self._input_node(node, graph, "value")
+            if value is None:
+                return [f"{indent}return"]
+            return [f"{indent}return {self._compile_expr(value, graph)}"]
+        if kind == NodeKind.IF:
+            condition = self._input_node(node, graph, "condition")
+            if condition is None:
+                raise ValueError("If node has no condition input")
+            lines = [f"{indent}if {self._compile_expr(condition, graph)}:"]
+            then_node = self._branch_node(node, graph, "then")
+            lines.extend(self._compile_node(then_node, graph, indent + "    ")
+                         if then_node else [f"{indent}    pass"])
+            else_node = self._branch_node(node, graph, "else")
+            if else_node is not None:
+                lines.append(f"{indent}else:")
+                lines.extend(self._compile_node(else_node, graph, indent + "    "))
+            return lines
+        if kind == NodeKind.LOOP:
+            body = self._branch_node(node, graph, "body")
+            collection = self._input_node(node, graph, "collection")
+            condition = self._input_node(node, graph, "condition")
+            if collection is not None:
+                var = getattr(node, "iterator_var", None) or "_item"
+                lines = [f"{indent}for {var} in "
+                         f"{self._compile_expr(collection, graph)}:"]
+            elif condition is not None:
+                lines = [f"{indent}while {self._compile_expr(condition, graph)}:"]
+            else:
+                lines = [f"{indent}while True:"]
+            lines.extend(self._compile_node(body, graph, indent + "    ")
+                         if body else [f"{indent}    pass"])
+            return lines
+        if kind == NodeKind.BREAK:
+            return [f"{indent}break"]
+        if kind == NodeKind.CONTINUE:
+            return [f"{indent}continue"]
+        if kind == NodeKind.VARIABLE:
+            value = self._input_node(node, graph, "value")
+            if value is not None:
+                name = getattr(node, "var_name", "") or node.name
+                return [f"{indent}{name} = {self._compile_expr(value, graph)}"]
+            return [f"{indent}{self._compile_expr(node, graph)}"]
+        if kind == NodeKind.TRY:
+            lines = [f"{indent}try:"]
+            try_node = self._branch_node(node, graph, "try")
+            lines.extend(self._compile_node(try_node, graph, indent + "    ")
+                         if try_node else [f"{indent}    pass"])
+            catch = self._branch_node(node, graph, "catch")
+            if catch is not None:
+                lines.append(f"{indent}except Exception:")
+                lines.extend(self._compile_node(catch, graph, indent + "    "))
+            finally_node = self._branch_node(node, graph, "finally")
+            if finally_node is not None:
+                lines.append(f"{indent}finally:")
+                lines.extend(self._compile_node(finally_node, graph, indent + "    "))
+            return lines
+        # Expression statement (call, arithmetic, literal, ...)
+        return [f"{indent}{self._compile_expr(node, graph)}"]
 
 
 class Compiler:

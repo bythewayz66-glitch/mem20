@@ -693,18 +693,46 @@ def check_type(expected: Type, actual: Type, context: str = "") -> List[TypeErro
 # --- Trait Resolution ---
 
 def resolve_trait(trait_name: str, type_args: List[Type], env: TypeEnvironment) -> Optional[Trait]:
-    """Resolve a trait implementation for given type arguments."""
+    """Resolve a trait by name through the environment chain, checking
+    arity against the trait's type parameters. Returns None when the
+    trait is unknown or the arity does not match."""
     trait = env.traits.get(trait_name)
-    if not trait:
+    if trait is None and env.parent is not None:
+        return resolve_trait(trait_name, type_args, env.parent)
+    if trait is None:
         return None
-    # TODO: implement trait resolution with impl blocks
+    if trait.type_params and len(type_args) != len(trait.type_params):
+        return None
     return trait
 
 
 def check_trait_bounds(type_: Type, bounds: List[Type], env: TypeEnvironment) -> List[TypeError]:
-    """Check that a type satisfies all trait bounds."""
+    """Check that a type satisfies all trait bounds.
+
+    A bound is satisfied when it names a trait known to the environment
+    (directly, or as a supertrait of a known trait) whose arity matches
+    a single type argument, or when the bound unifies with the type.
+    Unknown traits are reported, never silently passed.
+    """
     errors = []
     for bound in bounds:
-        # TODO: implement trait bound checking
-        pass
+        bound_name = getattr(bound, "name", None) or str(bound)
+        trait = resolve_trait(bound_name, [type_], env)
+        if trait is not None:
+            continue
+        # Supertrait of a known trait counts as satisfied.
+        if any(str(super_) == bound_name
+               for known in env.traits.values()
+               for super_ in known.supertraits):
+            continue
+        try:
+            unify(bound, type_)
+            continue
+        except Exception:
+            pass
+        errors.append(TypeError(
+            message=f"type {type_} does not satisfy trait bound {bound_name}",
+            expected=bound,
+            actual=type_,
+        ))
     return errors

@@ -650,6 +650,17 @@ class CanvasRenderer:
         self.grid_renderer = GridRenderer(self.ctx)
         # Attach graph to viewport for edge renderer
         self.ctx.viewport.graph = graph
+        self.auto_layout()
+
+    def auto_layout(self, columns: int = 4, dx: float = 260, dy: float = 180):
+        """Assign grid positions to nodes that have none, so a freshly
+        parsed graph does not render as a stack at the origin. Existing
+        positions are never moved."""
+        unplaced = [n for n in self.graph.nodes.values()
+                    if 'x' not in n.metadata or 'y' not in n.metadata]
+        for i, node in enumerate(unplaced):
+            node.metadata['x'] = (i % columns) * dx
+            node.metadata['y'] = (i // columns) * dy
     
     def render(self) -> List[Dict[str, Any]]:
         """Render full frame, returns layered draw commands."""

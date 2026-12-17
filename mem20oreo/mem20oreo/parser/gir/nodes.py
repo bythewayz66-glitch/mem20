@@ -118,7 +118,7 @@ class TypeRef:
         return f"{mut}{self.name}{args}{eff}"
 
 
-@dataclass
+@dataclass(eq=False)
 class Node:
     """Base node in the GIR."""
     # Defaulted so concrete subclasses (which set their own kind in
@@ -132,6 +132,15 @@ class Node:
     source_location: Optional[Dict[str, Any]] = None  # file, line, col, nl_text
     parent: Optional["Node"] = None  # for hierarchical graphs
     
+    @property
+    def metadata(self) -> Dict[str, Any]:
+        """Editor metadata (canvas position etc.) lives in properties."""
+        return self.properties
+
+    @metadata.setter
+    def metadata(self, value: Dict[str, Any]) -> None:
+        self.properties = value
+
     def add_port(self, port: Port) -> "Node":
         self.ports[port.name] = port
         return self
@@ -151,19 +160,19 @@ class Node:
 
 # --- Value Nodes ---
 
-@dataclass
+@dataclass(eq=False)
 class LiteralNode(Node):
     value: Any = None
     literal_type: Optional[TypeRef] = None
     
     def __post_init__(self):
         self.kind = NodeKind.LITERAL
-        if self.literal_type:
-            self.add_port(Port("value", self.literal_type, is_input=False))
-            self.add_port(Port("result", self.literal_type, is_input=False))
+        port_type = self.literal_type or TypeRef("Any")
+        self.add_port(Port("value", port_type, is_input=False))
+        self.add_port(Port("result", port_type, is_input=False))
 
 
-@dataclass
+@dataclass(eq=False)
 class VariableNode(Node):
     var_name: str = ""
     var_type: Optional[TypeRef] = None
@@ -171,13 +180,13 @@ class VariableNode(Node):
     
     def __post_init__(self):
         self.kind = NodeKind.VARIABLE
-        if self.var_type:
-            self.add_port(Port("output", self.var_type, is_input=False))
-            self.add_port(Port("value", self.var_type, is_input=True))  # for assignment
-            self.add_port(Port("result", self.var_type, is_input=False))
+        port_type = self.var_type or TypeRef("Any")
+        self.add_port(Port("output", port_type, is_input=False))
+        self.add_port(Port("value", port_type, is_input=True))  # for assignment
+        self.add_port(Port("result", port_type, is_input=False))
 
 
-@dataclass
+@dataclass(eq=False)
 class ParameterNode(Node):
     param_name: str = ""
     param_type: Optional[TypeRef] = None
@@ -185,12 +194,12 @@ class ParameterNode(Node):
     
     def __post_init__(self):
         self.kind = NodeKind.PARAMETER
-        if self.param_type:
-            self.add_port(Port("value", self.param_type, is_input=False))
-            self.add_port(Port("result", self.param_type, is_input=False))
+        port_type = self.param_type or TypeRef("Any")
+        self.add_port(Port("value", port_type, is_input=False))
+        self.add_port(Port("result", port_type, is_input=False))
 
 
-@dataclass
+@dataclass(eq=False)
 class ConstantNode(Node):
     const_name: str = ""
     const_type: Optional[TypeRef] = None
@@ -205,7 +214,7 @@ class ConstantNode(Node):
 
 # --- Operation Nodes ---
 
-@dataclass
+@dataclass(eq=False)
 class ArithmeticNode(Node):
     op: ArithmeticOp = ArithmeticOp.ADD
     result_type: Optional[TypeRef] = None
@@ -217,7 +226,7 @@ class ArithmeticNode(Node):
         self.add_port(Port("result", self.result_type or TypeRef("Any"), is_input=False))
 
 
-@dataclass
+@dataclass(eq=False)
 class LogicNode(Node):
     op: LogicOp = LogicOp.AND
     result_type: Optional[TypeRef] = None
@@ -230,7 +239,7 @@ class LogicNode(Node):
         self.add_port(Port("result", self.result_type or TypeRef("Any"), is_input=False))
 
 
-@dataclass
+@dataclass(eq=False)
 class ComparisonNode(Node):
     op: ComparisonOp = ComparisonOp.EQ
     result_type: Optional[TypeRef] = None
@@ -242,7 +251,7 @@ class ComparisonNode(Node):
         self.add_port(Port("result", self.result_type or TypeRef("Any"), is_input=False))
 
 
-@dataclass
+@dataclass(eq=False)
 class CastNode(Node):
     target_type: Optional[TypeRef] = None
     
@@ -252,7 +261,7 @@ class CastNode(Node):
         self.add_port(Port("result", self.target_type or TypeRef("Any"), is_input=False))
 
 
-@dataclass
+@dataclass(eq=False)
 class CallNode(Node):
     function: Optional[Node] = None  # FunctionNode or VariableNode
     type_args: List[TypeRef] = field(default_factory=list)
@@ -266,7 +275,7 @@ class CallNode(Node):
         # Arguments added dynamically based on function signature
 
 
-@dataclass
+@dataclass(eq=False)
 class IndexNode(Node):
     """Array/map indexing."""
     result_type: Optional[TypeRef] = None
@@ -278,7 +287,7 @@ class IndexNode(Node):
         self.add_port(Port("result", self.result_type or TypeRef("Any"), is_input=False))
 
 
-@dataclass
+@dataclass(eq=False)
 class FieldAccessNode(Node):
     field_name: str = ""
     result_type: Optional[TypeRef] = None
@@ -291,19 +300,19 @@ class FieldAccessNode(Node):
 
 # --- Control Flow Nodes ---
 
-@dataclass
+@dataclass(eq=False)
 class IfNode(Node):
     """If-then-else with optional else branch."""
     
     def __post_init__(self):
         self.kind = NodeKind.IF
         self.add_port(Port("condition", TypeRef("Bool"), is_input=True))
-        self.add_port(Port("then", TypeRef("Unit"), is_input=True))
-        self.add_port(Port("else", TypeRef("Unit"), is_input=True, is_required=False))
+        self.add_port(Port("then", TypeRef("Unit"), is_input=False))
+        self.add_port(Port("else", TypeRef("Unit"), is_input=False, is_required=False))
         self.add_port(Port("result", TypeRef("Any"), is_input=False))
 
 
-@dataclass
+@dataclass(eq=False)
 class LoopNode(Node):
     """Loop with optional iterator."""
     iterator_var: Optional[str] = None
@@ -311,13 +320,15 @@ class LoopNode(Node):
     
     def __post_init__(self):
         self.kind = NodeKind.LOOP
-        if self.iterator_var and self.iterator_type:
-            self.add_port(Port("collection", TypeRef("Array"), is_input=True))
-        self.add_port(Port("body", TypeRef("Unit"), is_input=True))
+        self.add_port(Port("collection", TypeRef("Array"), is_input=True,
+                           is_required=False))
+        self.add_port(Port("condition", TypeRef("Bool"), is_input=True,
+                           is_required=False))
+        self.add_port(Port("body", TypeRef("Unit"), is_input=False))
         self.add_port(Port("result", TypeRef("Unit"), is_input=False))
 
 
-@dataclass
+@dataclass(eq=False)
 class MatchNode(Node):
     """Pattern matching."""
     
@@ -328,19 +339,19 @@ class MatchNode(Node):
         self.add_port(Port("result", TypeRef("Any"), is_input=False))
 
 
-@dataclass
+@dataclass(eq=False)
 class TryNode(Node):
     """Try-catch-finally."""
     
     def __post_init__(self):
         self.kind = NodeKind.TRY
-        self.add_port(Port("try", TypeRef("Any"), is_input=True))
-        self.add_port(Port("catch", TypeRef("Any"), is_input=True, is_required=False))
-        self.add_port(Port("finally", TypeRef("Unit"), is_input=True, is_required=False))
+        self.add_port(Port("try", TypeRef("Any"), is_input=False))
+        self.add_port(Port("catch", TypeRef("Any"), is_input=False, is_required=False))
+        self.add_port(Port("finally", TypeRef("Unit"), is_input=False, is_required=False))
         self.add_port(Port("result", TypeRef("Any"), is_input=False))
 
 
-@dataclass
+@dataclass(eq=False)
 class SequenceNode(Node):
     """Sequential execution."""
     
@@ -350,7 +361,7 @@ class SequenceNode(Node):
         self.add_port(Port("result", TypeRef("Any"), is_input=False))
 
 
-@dataclass
+@dataclass(eq=False)
 class ParallelNode(Node):
     """Parallel execution."""
     
@@ -360,19 +371,19 @@ class ParallelNode(Node):
         self.add_port(Port("results", TypeRef("Array"), is_input=False))
 
 
-@dataclass
+@dataclass(eq=False)
 class BreakNode(Node):
     def __post_init__(self):
         self.kind = NodeKind.BREAK
 
 
-@dataclass
+@dataclass(eq=False)
 class ContinueNode(Node):
     def __post_init__(self):
         self.kind = NodeKind.CONTINUE
 
 
-@dataclass
+@dataclass(eq=False)
 class ReturnNode(Node):
     def __post_init__(self):
         self.kind = NodeKind.RETURN
@@ -381,7 +392,7 @@ class ReturnNode(Node):
 
 # --- Type Nodes ---
 
-@dataclass
+@dataclass(eq=False)
 class PrimitiveTypeNode(Node):
     primitive_kind: str = ""  # Int, Bool, Float, Char, String, Bytes
     bit_width: Optional[int] = None
@@ -390,7 +401,7 @@ class PrimitiveTypeNode(Node):
         self.kind = NodeKind.PRIMITIVE_TYPE
 
 
-@dataclass
+@dataclass(eq=False)
 class CompositeTypeNode(Node):
     """Tuple, Record, Sum, Array, Map, Option, Result."""
     composite_kind: str = ""  # tuple, record, sum, array, map, option, result
@@ -401,7 +412,7 @@ class CompositeTypeNode(Node):
         self.kind = NodeKind.COMPOSITE_TYPE
 
 
-@dataclass
+@dataclass(eq=False)
 class FunctionTypeNode(Node):
     params: List[Port] = field(default_factory=list)
     return_type: Optional[TypeRef] = None
@@ -412,7 +423,7 @@ class FunctionTypeNode(Node):
         self.kind = NodeKind.FUNCTION_TYPE
 
 
-@dataclass
+@dataclass(eq=False)
 class EffectTypeNode(Node):
     effect_name: str = ""
     type_args: List[TypeRef] = field(default_factory=list)
@@ -421,7 +432,7 @@ class EffectTypeNode(Node):
         self.kind = NodeKind.EFFECT_TYPE
 
 
-@dataclass
+@dataclass(eq=False)
 class GenericTypeNode(Node):
     name: str = ""
     constraints: List[str] = field(default_factory=list)
@@ -433,7 +444,7 @@ class GenericTypeNode(Node):
 
 # --- Effect Nodes ---
 
-@dataclass
+@dataclass(eq=False)
 class IONode(Node):
     operation: str = ""  # read, write, print, etc.
     resource_type: Optional[TypeRef] = None
@@ -442,7 +453,7 @@ class IONode(Node):
         self.kind = NodeKind.IO
 
 
-@dataclass
+@dataclass(eq=False)
 class StateNode(Node):
     location: str = ""
     state_type: Optional[TypeRef] = None
@@ -452,7 +463,7 @@ class StateNode(Node):
         self.kind = NodeKind.STATE
 
 
-@dataclass
+@dataclass(eq=False)
 class ExceptionNode(Node):
     exception_type: Optional[TypeRef] = None
     is_throw: bool = False
@@ -461,7 +472,7 @@ class ExceptionNode(Node):
         self.kind = NodeKind.EXCEPTION
 
 
-@dataclass
+@dataclass(eq=False)
 class AsyncNode(Node):
     async_kind: str = ""  # spawn, await, channel_send, channel_recv
     
@@ -469,7 +480,7 @@ class AsyncNode(Node):
         self.kind = NodeKind.ASYNC
 
 
-@dataclass
+@dataclass(eq=False)
 class ResourceNode(Node):
     resource_kind: str = ""  # acquire, release, use
     resource_type: Optional[TypeRef] = None
@@ -480,7 +491,7 @@ class ResourceNode(Node):
 
 # --- Meta Nodes ---
 
-@dataclass
+@dataclass(eq=False)
 class ContractNode(Node):
     """Preconditions, postconditions, invariants."""
     contract_kind: str = ""  # pre, post, invariant
@@ -490,7 +501,7 @@ class ContractNode(Node):
         self.kind = NodeKind.CONTRACT
 
 
-@dataclass
+@dataclass(eq=False)
 class AnnotationNode(Node):
     key: str = ""
     value: Any = None
@@ -499,7 +510,7 @@ class AnnotationNode(Node):
         self.kind = NodeKind.ANNOTATION
 
 
-@dataclass
+@dataclass(eq=False)
 class DocumentationNode(Node):
     text: str = ""
     format: str = "markdown"  # markdown, plain
@@ -508,7 +519,7 @@ class DocumentationNode(Node):
         self.kind = NodeKind.DOCUMENTATION
 
 
-@dataclass
+@dataclass(eq=False)
 class SourceMapNode(Node):
     """Maps graph nodes to natural language source."""
     nl_text: str = ""
@@ -522,7 +533,7 @@ class SourceMapNode(Node):
 
 # --- Module/Scope Nodes ---
 
-@dataclass
+@dataclass(eq=False)
 class ModuleNode(Node):
     module_name: str = ""
     exports: List[str] = field(default_factory=list)
@@ -532,7 +543,7 @@ class ModuleNode(Node):
         self.kind = NodeKind.MODULE
 
 
-@dataclass
+@dataclass(eq=False)
 class FunctionNode(Node):
     """Function definition with body."""
     func_name: str = ""
@@ -546,13 +557,18 @@ class FunctionNode(Node):
     
     def __post_init__(self):
         self.kind = NodeKind.FUNCTION
+        # name/func_name are the same identity; consumers use both.
+        if self.func_name and not self.name:
+            self.name = self.func_name
+        elif self.name and not self.func_name:
+            self.func_name = self.name
         for param in self.params:
             self.add_port(Port(param.param_name, param.param_type, is_input=True))
         if self.return_type:
             self.add_port(Port("return", self.return_type, is_input=False))
 
 
-@dataclass
+@dataclass(eq=False)
 class ScopeNode(Node):
     """Lexical scope for variable bindings."""
     scope_name: str = ""

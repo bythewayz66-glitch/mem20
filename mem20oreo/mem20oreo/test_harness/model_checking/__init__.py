@@ -1,1 +1,5 @@
-"""OREO model_checking (absorbed as mem20oreo)."""
+"""OREO model checking over the GIR graph."""
+
+from .checker import ModelCheckReport, check_graph
+
+__all__ = ["ModelCheckReport", "check_graph"]

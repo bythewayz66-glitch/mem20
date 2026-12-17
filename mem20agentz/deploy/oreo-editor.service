@@ -1,0 +1,19 @@
+[Unit]
+Description=OREO talk+draw editor (mem20agentz)
+After=network.target
+# A missing install dir must fail once and stay down, not crash-loop:
+# the Dec 2026 unit restarted 282k times against a missing directory.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/oreo-editor
+Environment=OREO_EDITOR_HOST=127.0.0.1
+Environment=OREO_EDITOR_PORT=8765
+ExecStart=/opt/oreo-editor/venv/bin/mem20agentz oreo editor --forever --host ${OREO_EDITOR_HOST} --port ${OREO_EDITOR_PORT} --build editor-default
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

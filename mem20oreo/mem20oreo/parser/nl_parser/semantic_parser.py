@@ -404,6 +404,9 @@ class NLParser:
         for param in params:
             self.context.variables[param.param_name] = param.param_type
         
+        # Register before parsing the body so recursive calls resolve.
+        self.context.functions[func_name] = func_node
+
         # Parse body
         body = self._parse_block()
         func_node.body = body
@@ -512,23 +515,33 @@ class NLParser:
         condition = self._parse_expression()
         self._expect(TokenType.THEN)
         
-        then_branch = self._parse_block()
-        
+        then_branch = self._parse_braced_block()
+
         else_branch = None
         if self._match(TokenType.ELSE):
             self._advance()
-            else_branch = self._parse_block()
+            else_branch = self._parse_braced_block()
         
         if_node = IfNode()
         self.graph.add_node(if_node)
         
         connect_data(self.graph, condition, "result", if_node, "condition")
-        connect_control(self.graph, then_branch, if_node, "", "then")
+        connect_control(self.graph, if_node, then_branch, "then", "")
         if else_branch:
-            connect_control(self.graph, else_branch, if_node, "", "else")
+            connect_control(self.graph, if_node, else_branch, "else", "")
         
         return if_node
     
+    def _parse_braced_block(self) -> Node:
+        """Parse a block, consuming its braces when present."""
+        braced = self._match(TokenType.LBRACE)
+        if braced:
+            self._advance()
+        block = self._parse_block()
+        if braced:
+            self._expect(TokenType.RBRACE)
+        return block
+
     def _parse_return_statement(self) -> Node:
         """Parse return statement."""
         self._expect(TokenType.RETURN)
@@ -663,7 +676,7 @@ class NLParser:
                         self._advance()
                 self._expect(TokenType.RPAREN)
                 
-                call_node = CallNode()
+                call_node = CallNode(name=name)
                 self.graph.add_node(call_node)
                 
                 # Resolve function

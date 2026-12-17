@@ -17,17 +17,47 @@ TOPIC_PREFIX = "oreo:graph:"
 TAGS = ["mem20agentz", "oreo_graph"]
 
 
+class InMemoryBackend:
+    """Standalone remember/recall backend for when no mem20 substrate
+    is attached (e.g. the oreo-editor service on a bare host). Graphs
+    persist for the life of the process; attach a substrate backend
+    for durable storage. Without this, OreoEditor() with no backend
+    crashed on bootstrap -- the service crash-loop class."""
+
+    def __init__(self) -> None:
+        self._facts: dict[str, list[dict]] = {}
+
+    def remember(self, topic, content, tags=None, actor="agent",
+                 epistemic_status="observed"):
+        self._facts.setdefault(topic, []).insert(0, {
+            "topic": topic, "content": content,
+            "tags": tags or [], "actor": actor,
+        })
+        return {"ok": True, "topic": topic}
+
+    def recall(self, topic=None, tags=None, k=10, **kw):
+        hits = []
+        for topic_key in sorted(self._facts, reverse=True):
+            if topic and not topic_key.startswith(topic):
+                continue
+            for hit in self._facts[topic_key]:
+                if tags and not all(t in (hit["tags"] or []) for t in tags):
+                    continue
+                hits.append(hit)
+        return hits[:k]
+
+
 class GraphStore:
     def __init__(self, backend=None) -> None:
-        self.backend = backend
+        self.backend = backend if backend is not None else InMemoryBackend()
+        self.backend_kind = ("substrate" if backend is not None
+                             else "in-memory")
 
     # ------------------------------------------------------------ helpers
     def _topic(self, name: str) -> str:
         return f"{TOPIC_PREFIX}{name}"
 
     def _require_backend(self):
-        if self.backend is None:
-            raise RuntimeError("no substrate backend (GraphStore.backend)")
         return self.backend
 
     def _payload_for(self, graph, kind: str, meta: Optional[dict] = None) -> str:

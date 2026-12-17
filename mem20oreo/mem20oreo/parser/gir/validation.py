@@ -92,7 +92,9 @@ class GraphValidator:
         self._node_types: Dict[str, Type] = {}  # node_id -> inferred type
     
     def validate(self) -> ValidationResult:
-        """Run all validation passes."""
+        """Run all validation passes (idempotent: fresh result each run)."""
+        self.result = ValidationResult()
+        self._validate_dangling_edges()
         self._validate_structure()
         self._validate_port_connections()
         self._validate_control_flow()
@@ -104,6 +106,24 @@ class GraphValidator:
         return self.result
     
     # --- Structure Validation ---
+
+    def _validate_dangling_edges(self):
+        """Every edge endpoint must resolve to a node in the graph.
+
+        Graph.add_edge refuses dangling edges at insertion, but direct
+        mutation of graph.nodes can orphan an edge afterwards; re-check
+        here so validation never passes a broken graph.
+        """
+        for edge in self.graph.edges:
+            for endpoint, node_id in (("source", edge.source),
+                                      ("target", edge.target)):
+                if node_id not in self.graph.nodes:
+                    self.result.add_error(
+                        f"Dangling edge: {endpoint} node {node_id} "
+                        f"is not in the graph",
+                        edge_id=edge.id,
+                        code="DANGLING_EDGE",
+                    )
     
     def _validate_structure(self):
         """Basic graph structure checks."""
@@ -184,6 +204,10 @@ class GraphValidator:
             # Check target port exists and is input
             if edge.target_port:
                 target_port = target_node.ports.get(edge.target_port)
+                if (not target_port and target_node.kind == NodeKind.CALL
+                        and edge.target_port.startswith("arg")
+                        and edge.target_port[3:].isdigit()):
+                    target_port = Port(edge.target_port, is_input=True)
                 if not target_port:
                     self.result.add_error(
                         f"Target port '{edge.target_port}' not found on node '{target_node.name}'",
@@ -247,7 +271,7 @@ class GraphValidator:
         
         # Check then/else ports have control edges
         then_edges = [e for e in self.graph.edges 
-                     if e.source == node.id and e.target_port == "then" and e.kind == EdgeKind.CONTROL]
+                     if e.source == node.id and e.source_port == "then" and e.kind == EdgeKind.CONTROL]
         if not then_edges:
             self.result.add_warning(
                 f"If node '{node.name}' has no 'then' branch",
@@ -258,7 +282,7 @@ class GraphValidator:
     def _validate_loop_node(self, node: Node):
         """Validate loop structure."""
         body_edges = [e for e in self.graph.edges 
-                     if e.source == node.id and e.target_port == "body" and e.kind == EdgeKind.CONTROL]
+                     if e.source == node.id and e.source_port == "body" and e.kind == EdgeKind.CONTROL]
         if not body_edges:
             self.result.add_warning(
                 f"Loop node '{node.name}' has no body",

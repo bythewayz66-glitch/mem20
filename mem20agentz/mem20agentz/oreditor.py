@@ -15,6 +15,7 @@ from __future__ import annotations
 import http.server
 import json
 import socket
+import tempfile
 import threading
 from pathlib import Path
 from typing import Optional
@@ -194,12 +195,17 @@ class _Editor:
         snap, g = self._load_state()
         runtime = self._runtime
         runtime.graph = g  # render what mem20 holds, not an empty runtime
-        out = Path(__file__).resolve().parents[1] / "built" / "oreo_editor.html"
-        out.parent.mkdir(parents=True, exist_ok=True)
-        return render_editor(runtime, out).read_text(encoding="utf-8")
+        # Render into a temp file: the installed package directory may
+        # be read-only (the old built/ path crash-looped the service
+        # when its directory was missing/unwritable).
+        with tempfile.TemporaryDirectory(prefix="oreo-editor-") as tmp:
+            out = Path(tmp) / "oreo_editor.html"
+            return render_editor(runtime, out).read_text(encoding="utf-8")
 
 
-REACT_DIR = Path(__file__).resolve().parents[1] / "built" / "react_editor"
+# Inside the package so a wheel built after `npm run build` carries the
+# bundle; vite writes here (mem20agentz/web/vite.config.js).
+REACT_DIR = Path(__file__).resolve().parent / "react_editor"
 
 
 class _Handler(http.server.BaseHTTPRequestHandler):
@@ -226,8 +232,11 @@ class _Handler(http.server.BaseHTTPRequestHandler):
 
     def _serve_react(self, route: str) -> None:
         rel = route[len("/react"):].lstrip("/")
-        target = REACT_DIR / rel if rel else REACT_DIR / "index.html"
-        if not rel or (REACT_DIR / rel).is_dir():
+        target = (REACT_DIR / rel).resolve() if rel else REACT_DIR / "index.html"
+        if not target.is_relative_to(REACT_DIR.resolve()):
+            self.send_error(404)
+            return
+        if not rel or target.is_dir():
             target = REACT_DIR / "index.html"
         ctypes = {
             ".html": "text/html; charset=utf-8",
@@ -256,6 +265,11 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         if route in {"/voice/intro.mp3", "/intro.mp3"}:
             from mem20oreo.parser.architecture.visual import VOICE_INTRO
             self._file(VOICE_INTRO, "audio/mpeg")
+            return
+        if route == "/healthz":
+            self._json({"ok": True, "surface": BASE,
+                        "store": editor.store.backend_kind,
+                        "react_built": (REACT_DIR / "index.html").exists()})
             return
         if route == "/api/graph":
             self._json(editor.graph())

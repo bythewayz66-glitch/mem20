@@ -73,8 +73,8 @@ These were wrong in the old README and are corrected here:
 | Corpus version | v1 | **v2** (and a v3 exists) |
 | Corpus entries | 14 | **2,000** (v2) / **122,178** (v3) |
 | Degraded tools | 101 | **66** of 641 in the committed toolchest inventory (2026-11-29 snapshot; 575 `ok`) — refresh before quoting as current |
-| Unpackaged `mem20*` directories | 142 | **6 of 80** lack a depth-1 `pyproject.toml`: the 3 non-Python SDKs, `mem20_runtime`, `mem20cp-site`, `mem20docsz` |
-| Subsystems | 327 | **192** (sitemap snapshot, 2026-11-21) / **80** `mem20*` directories |
+| Unpackaged `mem20*` directories | 142 | **5 of 79** lack a depth-1 `pyproject.toml`: the 3 non-Python SDKs, `mem20_runtime`, `mem20cp-site` |
+| Subsystems | 327 | **192** (sitemap snapshot, 2026-11-21) / **79** `mem20*` directories |
 | Source files | 8,497 | **11,149** (sitemap snapshot, 2026-11-21) |
 | Code lines | 384,249 | **598,360** (sitemap snapshot, 2026-11-21) |
 

@@ -23,7 +23,7 @@ __all__ = [
 ]
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
-_PROJECTS = ("mem20shopz", "mem20accountz", "mem20controlz", "mem20docsz")
+_PROJECTS = ("mem20shopz", "mem20accountz", "mem20controlz")
 
 
 def _bootstrap() -> None:
@@ -87,13 +87,13 @@ def control_dreams() -> dict[str, Any]:
 def docs_pages() -> dict[str, Any]:
     """The generated docs site, counted from the real site directory."""
     try:
-        site = _REPO_ROOT / "mem20docsz" / "site"
+        site = _REPO_ROOT / "docs" / "product" / "site"
         pages = sorted(p for p in site.iterdir() if p.is_dir() and (p / "index.html").is_file()) if site.is_dir() else []
         index = site / "index.html"
-        return {"ok": bool(index.is_file()), "subsystem": "mem20docsz",
+        return {"ok": bool(index.is_file()), "subsystem": "docs/product",
                 "pages": len(pages), "index_present": index.is_file()}
     except Exception as exc:  # noqa: BLE001 - peer failure is data, not a crash
-        return {"ok": False, "subsystem": "mem20docsz", "error": f"{type(exc).__name__}: {exc}"}
+        return {"ok": False, "subsystem": "docs/product", "error": f"{type(exc).__name__}: {exc}"}
 
 
 def sitemap_policy() -> dict[str, Any]:

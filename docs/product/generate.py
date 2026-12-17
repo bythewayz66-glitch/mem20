@@ -25,7 +25,7 @@ import shutil
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.dirname(HERE)
+REPO = os.path.dirname(os.path.dirname(HERE))  # docs/product -> repo root
 sys.path.insert(0, HERE)
 
 from content import CONTENT  # noqa: E402

@@ -125,7 +125,7 @@ def test_classify_live_jnet1_census_is_clean():
     assert by_port[("tcp", 8891)]["service_code"] == "mem20shopz"
     assert by_port[("tcp", 8892)]["service_code"] == "scoreboard"
     assert by_port[("tcp", 8893)]["service_code"] == "mem20storez"
-    assert by_port[("tcp", 8894)]["service_code"] == "mem20docsz"
+    assert by_port[("tcp", 8894)]["service_code"] == "mem20-docs"
     assert by_port[("tcp", 8895)]["service_code"] == "teamz-ui"
     assert by_port[("tcp", 8896)]["service_code"] == "cueliez-web"
     assert by_port[("tcp", 8897)]["service_code"] == "teamz-agent"

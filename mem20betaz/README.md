@@ -54,7 +54,7 @@ probes are skipped with a reason instead of being signed with a guess.
 ## Peers (6)
 
 `mem20shopz` (catalog), `mem20accountz` (entitlements),
-`mem20controlz` (dreams manifest), `mem20docsz` (generated pages),
+`mem20controlz` (dreams manifest), `docs/product` (generated pages),
 `mem20sitemapz` (skip policy), `toolchest` (inventory).
 
 ## State

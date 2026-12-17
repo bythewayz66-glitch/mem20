@@ -28,7 +28,7 @@ SubState=running
 Result=success
 NRestarts=0
 ExecMainStatus=0
-== mem20docsz
+== mem20-docs
 ActiveState=active
 SubState=running
 Result=success

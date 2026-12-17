@@ -7,7 +7,7 @@ take no actions at all (no purchases, no account changes, no deploys) and
 it can never see anything private: its system prompt and its retrieval
 source are public-only by construction. The only knowledge it has is the
 live catalog (the source of truth for prices) and the public docs content
-(mem20docsz CONTENT). It never imports the memory engine, never reads the
+(docs/product/content.py CONTENT). It never imports the memory engine, never reads the
 store, and never stores a conversation.
 
 Honesty rules, enforced in the prompt and in the fallback: it answers
@@ -202,25 +202,46 @@ def _catalog_lines() -> list[str]:
     return lines
 
 
+def _load_docs_content():
+    """Load docs/product/content.py from the estate checkout, or None.
+
+    The product docs live native in docs/product (item 9 inline merge);
+    content.py is a plain data module, loaded by path so no package
+    install is required. Estate root candidates: MEM20_ESTATE_ROOT,
+    then ancestors of this file.
+    """
+    import importlib.util
+    import os
+    from pathlib import Path
+
+    roots = []
+    env = os.environ.get("MEM20_ESTATE_ROOT")
+    if env:
+        roots.append(Path(env))
+    roots.extend(Path(__file__).resolve().parents)
+    for root in roots:
+        candidate = root / "docs" / "product" / "content.py"
+        if candidate.is_file():
+            spec = importlib.util.spec_from_file_location(
+                "mem20_docs_product_content", candidate)
+            if spec is None or spec.loader is None:
+                return None
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+    return None
+
+
 def _docs_entries() -> list[dict[str, str]]:
     """The public docs content: one entry per product page.
 
-    Imported lazily: if the docs package cannot be reached, the chat
-    still answers from the catalog and says the docs text is unavailable.
-    The docs package has no installed entry point, so the first import can
-    fail in a process whose sys.path does not yet hold the estate root -
-    importing the dream panel first puts it there (its ESTATE_ROOT insert),
-    exactly like the LLM loader above.
+    Loaded lazily by path: if docs/product/content.py cannot be reached,
+    the chat still answers from the catalog and says the docs text is
+    unavailable.
     """
-    try:
-        from mem20docsz import content as docs_content
-    except ImportError:
-        try:
-            from mem20dreamz import panel as _panel  # noqa: F401 - path side effect
-
-            from mem20docsz import content as docs_content
-        except ImportError:
-            return []
+    docs_content = _load_docs_content()
+    if docs_content is None:
+        return []
     entries: list[dict[str, str]] = []
     for slug, body in (getattr(docs_content, "CONTENT", {}) or {}).items():
         text = " ".join(

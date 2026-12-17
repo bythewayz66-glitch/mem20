@@ -7,9 +7,9 @@ Wants=network-online.target
 Type=simple
 User=teamz
 Group=teamz
-WorkingDirectory=/opt/mem20/mem20docsz
-Environment=MEM20DOCS_DIR=/opt/mem20/mem20docsz/site
-ExecStart=/usr/bin/python3 /opt/mem20/mem20docsz/serve_docsz.py
+WorkingDirectory=/opt/mem20/docs/product
+Environment=MEM20DOCS_DIR=/opt/mem20/docs/product/site
+ExecStart=/usr/bin/python3 /opt/mem20/docs/product/serve.py
 Restart=on-failure
 RestartSec=5
 StandardOutput=journal

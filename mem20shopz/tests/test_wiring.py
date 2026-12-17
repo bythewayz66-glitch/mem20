@@ -118,41 +118,113 @@ def test_missing_kanban_door_is_reported_unavailable_never_success():
     assert outcome.card_id == ""
 
 
-# --- mem20teamz ------------------------------------------------------------
+# --- Teamz group rooms (native Teamz, rooms HTTP API) ----------------------
+#
+# Routing itself (@mention wakes, else broadcast plan) is Teamz's and is
+# tested in the teamz repo (server/tests/test_group_rooms.py +
+# test_rooms_api.py). Here a contract stub records exactly what the shop
+# sends and returns Teamz's documented response shape, so these tests
+# prove the shop's side of the wire — and that a down Teamz is loud.
 
 
-def test_room_announcement_is_routed_and_recorded(tmp_path):
-    result = wiring.announce_in_room(
-        "fulfilment",
-        "mem20shopz",
-        "Paid order ord-9 for foundation-single.",
-        home=str(tmp_path),
-    )
+class _RoomsStub:
+    """Minimal Teamz rooms-API contract double (records every request)."""
+
+    def __init__(self):
+        import http.server
+        import json
+        import threading
+
+        self.requests = []
+        stub = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length", 0) or 0)
+                payload = json.loads(self.rfile.read(length) or b"{}")
+                stub.requests.append((self.path, payload))
+                if self.path == "/rooms":
+                    body, status = {"ok": True, "room": payload}, 200
+                elif self.path.endswith("/messages"):
+                    text = payload.get("text", "")
+                    if "@ops-bot" in text:
+                        body = {"ok": True, "room": "fulfilment", "kind": "direct",
+                                "woken": ["ops-bot"], "plan": None}
+                    else:
+                        body = {"ok": True, "room": "fulfilment", "kind": "broadcast",
+                                "woken": [], "plan": {"actions": [], "steps": ["acknowledge request"]}}
+                    status = 200
+                else:
+                    body, status = {"detail": "unknown"}, 404
+                data = json.dumps(body).encode()
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+        self.httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.url = f"http://127.0.0.1:{self.httpd.server_address[1]}"
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+    def close(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+
+def test_room_announcement_is_routed_and_recorded():
+    stub = _RoomsStub()
+    try:
+        result = wiring.announce_in_room(
+            "fulfilment",
+            "mem20shopz",
+            "Paid order ord-9 for foundation-single.",
+            rooms_url=stub.url,
+        )
+    finally:
+        stub.close()
     assert result["ok"] is True
     assert result["room"] == "fulfilment"
     assert result["kind"] in {"direct", "broadcast"}
-
-
-def test_room_announcement_with_a_mention_wakes_that_profile(tmp_path):
-    from mem20teamz.store import Store
-
-    home = tmp_path
-    store = Store(home / "teamz.sqlite")
-    store.create_room("fulfilment", "paid orders")
-    store.join("fulfilment", "ops-bot", "agent")
-
-    result = wiring.announce_in_room(
-        "fulfilment", "mem20shopz", "@ops-bot please fulfil ord-10.", home=str(home)
+    # room ensured first, then the notice posted to Teamz's messages route
+    assert stub.requests[0][0] == "/rooms"
+    assert stub.requests[1] == (
+        "/rooms/fulfilment/messages",
+        {"sender": "mem20shopz", "text": "Paid order ord-9 for foundation-single."},
     )
+
+
+def test_room_announcement_with_a_mention_wakes_that_profile():
+    stub = _RoomsStub()
+    try:
+        result = wiring.announce_in_room(
+            "fulfilment", "mem20shopz", "@ops-bot please fulfil ord-10.",
+            rooms_url=stub.url,
+        )
+    finally:
+        stub.close()
     assert result["ok"] is True
     assert result["kind"] == "direct"
     assert "ops-bot" in result["woken"]
 
 
+def test_room_announcement_when_teamz_is_down_is_loud_never_success():
+    result = wiring.announce_in_room(
+        "fulfilment", "mem20shopz", "Paid order ord-11.",
+        rooms_url="http://127.0.0.1:1", timeout=0.5,
+    )
+    assert result["ok"] is False
+    assert "unreachable" in result["error"]
+
+
 # --- the whole hand-off ----------------------------------------------------
 
 
-def test_hand_off_records_every_step_even_when_a_neighbour_is_down(tmp_path):
+def test_hand_off_records_every_step_even_when_a_neighbour_is_down():
+    stub = _RoomsStub()
     report = wiring.hand_off_order(
         order_ref="ord-42",
         sku_id="foundation-single",
@@ -160,8 +232,9 @@ def test_hand_off_records_every_step_even_when_a_neighbour_is_down(tmp_path):
         customer="buyer@example.com",
         raw_payload='{"id": "evt_42"}',
         door_url="http://127.0.0.1:1",
-        home=str(tmp_path),
+        rooms_url=stub.url,
     )
+    stub.close()
     data = report.as_dict()
     assert data["order_ref"] == "ord-42"
     assert data["family"]["family"] == "platform"
@@ -175,14 +248,14 @@ def test_hand_off_records_every_step_even_when_a_neighbour_is_down(tmp_path):
     assert any(s.startswith("teamz:") for s in data["steps"])
 
 
-def test_hand_off_flags_a_secret_in_the_payload(tmp_path):
+def test_hand_off_flags_a_secret_in_the_payload():
     report = wiring.hand_off_order(
         order_ref="ord-43",
         sku_id="foundation-single",
         group="foundations",
         raw_payload="ghp_" + "c" * 36,
         door_url="http://127.0.0.1:1",
-        home=str(tmp_path),
+        rooms_url="http://127.0.0.1:1",
     )
     assert report.secret_scan["clean"] is False
     assert report.secret_scan["count"] >= 1

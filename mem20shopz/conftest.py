@@ -33,7 +33,6 @@ _SIBLING_ROOTS = (
     "mem20accountz",
     "mem20famz",
     "mem20kanbanz",
-    "mem20teamz",
     "mem20cliz",
     "memory_engine",
     os.path.join("mem20sitemapz", "src"),

@@ -24,4 +24,4 @@ python -m pytest mem20greenz  # from /opt/mem20
 
 ## First project
 
-Mem20Teamz (from Teamily) — registered once its concept baseline lands.
+Teamz group rooms (from Teamily) — cleanroom baseline promoted; native Teamz since Dec 17 2026 (`server/teamz_server/group_rooms.py` in the teamz repo).

@@ -18,9 +18,10 @@ Six mem20 subsystems are used here, each for a job it already owns:
     ``fulfilment`` board. The door is the only writer; this module never opens
     a database.
 
-``mem20teamz``
+Teamz group rooms (native Teamz, ``server/teamz_server/group_rooms.py``)
     The room router. The provisioning notice is parsed into a plan and posted
-    into the ``fulfilment`` room, so humans and agents see the same record.
+    into the ``fulfilment`` room over Teamz's rooms HTTP API, so humans and
+    agents see the same record. No mem20 package is imported for this.
 
 ``memory_engine``
     Secret detection. A webhook body is attacker-controlled input; before any
@@ -212,42 +213,72 @@ def open_fulfilment_card(
 
 
 # ---------------------------------------------------------------------------
-# mem20teamz — post the provisioning notice into the fulfilment room
+# Teamz group rooms — post the provisioning notice into the fulfilment room
 # ---------------------------------------------------------------------------
+
+#: Teamz rooms API base URL. The rooms subsystem is native Teamz
+#: (teamz repo ``server/teamz_server/group_rooms.py``, inline merge
+#: Item 1 Dec 17 2026); consumers call it over HTTP, never by import.
+DEFAULT_TEAMZ_ROOMS_URL = "http://127.0.0.1:8000"
 
 
 def announce_in_room(
     room: str,
     sender: str,
     text: str,
-    home: str | None = None,
+    rooms_url: str | None = None,
+    timeout: float = 5.0,
 ) -> dict[str, Any]:
-    """Post a provisioning notice and let mem20teamz route it.
+    """Post a provisioning notice and let Teamz route it.
 
-    ``mem20teamz.router.route`` decides whether the message wakes a named
-    profile or becomes a broadcast plan. The shop does not re-implement that
-    decision; it hands the text over and records what the router did.
+    Teamz's ``POST /rooms/{room}/messages`` decides whether the message
+    wakes a named profile (@mention) or becomes a broadcast plan. The
+    shop does not re-implement that decision; it hands the text over
+    and records what the router did. The room is created first if it
+    does not exist yet (a duplicate-room refusal is fine). An
+    unreachable Teamz is reported ``ok: False``, never as success.
     """
-    from pathlib import Path
+    import json
+    import os
+    import urllib.error
+    import urllib.request
 
-    from mem20teamz.router import route
-    from mem20teamz.store import Store, StoreError
+    base = (rooms_url or os.environ.get("TEAMZ_ROOMS_URL")
+            or DEFAULT_TEAMZ_ROOMS_URL).rstrip("/")
 
-    root = Path(home) if home else Path.home() / ".mem20teamz"
-    root.mkdir(parents=True, exist_ok=True)
-    store = Store(root / "teamz.sqlite")
+    def _post(path: str, payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        req = urllib.request.Request(
+            base + path,
+            data=json.dumps(payload).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return resp.status, json.loads(resp.read() or b"{}")
+        except urllib.error.HTTPError as exc:
+            try:
+                return exc.code, json.loads(exc.read() or b"{}")
+            except ValueError:
+                return exc.code, {}
+
     try:
-        if room not in {r["name"] for r in store.rooms()}:
-            store.create_room(room, "paid orders awaiting fulfilment")
-        record = route(store, room, sender, text)
-    except StoreError as exc:
-        return {"ok": False, "error": str(exc), "room": room}
+        _post("/rooms", {"name": room, "topic": "paid orders awaiting fulfilment"})
+        status, record = _post(
+            f"/rooms/{room}/messages", {"sender": sender, "text": text}
+        )
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        return {"ok": False, "error": f"teamz rooms unreachable at {base}: {exc}",
+                "room": room}
+    if status != 200 or not record.get("ok"):
+        return {"ok": False, "error": str(record.get("detail") or record),
+                "room": room}
     return {
         "ok": True,
         "room": room,
         "kind": record["kind"],
-        "woken": [w["profile"] for w in record["woken"]],
-        "plan": record["plan"],
+        "woken": list(record.get("woken") or []),
+        "plan": record.get("plan"),
     }
 
 
@@ -286,7 +317,7 @@ def hand_off_order(
     raw_payload: str = "",
     door_url: str | None = None,
     room: str = "fulfilment",
-    home: str | None = None,
+    rooms_url: str | None = None,
 ) -> HandoffReport:
     """Run the full post-payment hand-off across the estate.
 
@@ -321,7 +352,7 @@ def hand_off_order(
         f"Paid order {order_ref} for {sku_id} ({group}). "
         f"Fulfilment card: {outcome.card_id or 'not created'}."
     )
-    report.room = announce_in_room(room, "mem20shopz", notice, home=home)
+    report.room = announce_in_room(room, "mem20shopz", notice, rooms_url=rooms_url)
     report.steps.append(
         f"teamz: {'posted as ' + str(report.room.get('kind')) if report.room.get('ok') else 'failed — ' + str(report.room.get('error'))}"
     )

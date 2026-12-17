@@ -47,7 +47,6 @@ mem20_mcp,python,33,780,1,True,False,0,0,Server Builder,1,feat/4.0-server-builde
 mem20greenz,python,9,696,2,True,True,0,0,Super Agent,2,feat/4.0-super-agent-mem20greenz
 mem20famz,python,5,675,2,True,True,0,0,mem20-webdev,2,feat/4.0-mem20-webdev-mem20famz
 mem20secretz,python,5,612,1,True,True,1,0,Super Agent,2,feat/4.0-super-agent-mem20secretz
-mem20teamz,python,9,612,2,True,True,0,0,mem20-webdev,2,feat/4.0-mem20-webdev-mem20teamz
 mem20wasmz,python,5,599,1,True,False,1,0,Mem20 C++ Expert,1,feat/4.0-mem20-cpp-expert-mem20wasmz
 mem20officez,python,6,517,1,True,True,1,0,mem20-webdev,2,feat/4.0-mem20-webdev-mem20officez
 mem20antiexploitationrewardshieldz,python,7,514,2,True,False,0,0,Mem20 Content Creator,3,feat/4.0-mem20-content-creator-mem20antiexploitationrewardshieldz

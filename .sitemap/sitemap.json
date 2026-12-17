@@ -4122,7 +4122,7 @@
       "name": "mem20greenz",
       "packaged": true,
       "readme_summary": "mem20greenz \u2014 greenroom for clones",
-      "readme_text": "# mem20greenz \u2014 greenroom for clones\n\nstage clones of external software and websites, build original\ncleanroom baselines from observed behavior, verify, then promote.\n\n## status\n\nworking slice: sqlite registry (`staged \u2192 captured \u2192 baselined \u2192\nverified \u2192 promoted`, `dropped` terminal), same-origin website mirror,\ngit clone helper, concept-baseline writer, full cli, hermetic tests.\n\n## rules (cleanroom)\n\n- never copy code, markup, assets, or trademarks from a source.\n- capture only the concept and observable behavior.\n- every baseline states what we keep versus what we add.\n\n## tests\n\n```bash\npython -m pytest tests -v   # from this directory\npython -m pytest mem20greenz  # from /opt/mem20\n```\n\n## first project\n\nmem20teamz (from teamily) \u2014 registered once its concept baseline lands.\n",
+      "readme_text": "# mem20greenz \u2014 greenroom for clones\n\nstage clones of external software and websites, build original\ncleanroom baselines from observed behavior, verify, then promote.\n\n## status\n\nworking slice: sqlite registry (`staged \u2192 captured \u2192 baselined \u2192\nverified \u2192 promoted`, `dropped` terminal), same-origin website mirror,\ngit clone helper, concept-baseline writer, full cli, hermetic tests.\n\n## rules (cleanroom)\n\n- never copy code, markup, assets, or trademarks from a source.\n- capture only the concept and observable behavior.\n- every baseline states what we keep versus what we add.\n\n## tests\n\n```bash\npython -m pytest tests -v   # from this directory\npython -m pytest mem20greenz  # from /opt/mem20\n```\n\n## first project\n\nteamz group rooms (from teamily) \u2014 native teamz since dec 17 2026.\n",
       "requires_python": ">=3.11",
       "subdirs": [
         "mem20greenz",
@@ -7398,62 +7398,6 @@
       ],
       "test_files": 0,
       "version": null
-    },
-    {
-      "bytes": 24098,
-      "category": "organ",
-      "code_lines": 524,
-      "dependencies": [],
-      "description": "Mem20Teamz \u2014 humans and AI agents side by side in group chat rooms with memory, routed orchestration, and transcript-to-deliverable studio.",
-      "dir": "mem20teamz",
-      "docs": [
-        "mem20teamz/README.md"
-      ],
-      "entry_points": {
-        "mem20teamz": "mem20teamz.cli:main"
-      },
-      "file_count": 12,
-      "keywords": [
-        "mem20",
-        "chat",
-        "agents",
-        "orchestration",
-        "memory"
-      ],
-      "languages": {
-        "markdown": 1,
-        "python": 10,
-        "toml": 1
-      },
-      "license": "MIT",
-      "line_count": 552,
-      "lines_by_language": {
-        "markdown": 10,
-        "python": 524,
-        "toml": 18
-      },
-      "modules": [
-        "__init__",
-        "__main__",
-        "cli",
-        "conftest",
-        "memory",
-        "router",
-        "store",
-        "studio",
-        "test_mem20teamz"
-      ],
-      "name": "mem20teamz",
-      "packaged": true,
-      "readme_summary": "mem20teamz \u2014 humans and AI agents side by side",
-      "readme_text": "# mem20teamz \u2014 humans and ai agents side by side\n\ngroup chat rooms with a shared transcript. `@mentions` wake named\nprofiles; unnamed requests parse into plans and route. memory persists\nper room. the studio exports transcripts to deliverables. cleanroom\noriginal: no teamily code, markup, assets, or marks.\n\n## tests\n\n```bash\npython -m pytest tests -v   # from this directory\npython -m pytest mem20teamz  # from /opt/mem20\n```\n",
-      "requires_python": ">=3.11",
-      "subdirs": [
-        "mem20teamz",
-        "tests"
-      ],
-      "test_files": 1,
-      "version": "0.1.0"
     },
     {
       "bytes": 954131,

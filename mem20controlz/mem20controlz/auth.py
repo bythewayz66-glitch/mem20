@@ -41,7 +41,7 @@ def _from_file_then_env(env_file: str | None, file_key: str, env_keys: tuple[str
     finds - not just API keys, despite what its own docstring says - into
     ``os.environ``. Anything that imports it therefore snapshots
     ``/opt/mem20/secrets/.env`` into its process environment, once, at startup.
-    This module imports it transitively through ``mem20dreamz``, so preferring
+    This module imports it transitively through ``mem20muse.dreamz``, so preferring
     the environment meant the admin password and the session signing secret were
     frozen at boot: rotating either one in the secrets file appeared to do
     nothing until the unit was restarted, and a rotated secret left old cookies

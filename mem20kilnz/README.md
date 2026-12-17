@@ -1442,7 +1442,7 @@ build gate is that seam, and it is wired into six other mem20 subsystems.
 | `memory_engine` | `memory.recall`, `memory.remember` | what the estate knows about this asset family; the build outcome is written back as `agent_generated` |
 | `mem20crewz` | `guardrails.Guards.check_clearance` | may this build rest on these facts, or is it a guess with a manifest |
 | `mem20verify` | `linters.ALL_CHECKS` (every check invoked) | is the emitted code structurally sound |
-| `mem20dreamz` | `verdicts.fidelity_verdict`, `verdicts.divergence` | does the result still serve the brief, and how far did it move |
+| `mem20muse.dreamz` | `verdicts.fidelity_verdict`, `verdicts.divergence` | does the result still serve the brief, and how far did it move |
 | `mem20corez` | `mlp.CharMLP.perplexity` | how far the result sits from the model's corpus |
 | `mem20cliz` | `build_envelope`, `split_json_flag` | the fleet's shared `--json` envelope |
 
@@ -1478,7 +1478,7 @@ Real output from that call:
     "memory_engine",
     "mem20crewz",
     "mem20verify",
-    "mem20dreamz",
+    "mem20muse.dreamz",
     "mem20corez"
   ],
   "context": {
@@ -1507,7 +1507,7 @@ Real output from that call:
   },
   "fidelity": {
     "ok": true,
-    "subsystem": "mem20dreamz",
+    "subsystem": "mem20muse.dreamz",
     "fidelity": 50,
     "summary": "lexical overlap with the brief",
     "divergence": 54.0,

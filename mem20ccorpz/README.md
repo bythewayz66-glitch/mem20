@@ -135,7 +135,7 @@ separate cleanup, not this wave.)
   stub.
 
 ## Peers (6)
-`mem20studioz`, `mem20simz`, `mem20pipez`, `mem20labz`, `mem20enginez`, `mem20dreamz` (dreamz as an invention source, not a member).
+`mem20studioz`, `mem20simz`, `mem20pipez`, `mem20labz`, `mem20enginez`, `mem20muse.dreamz` (dreamz as an invention source, not a member).
 
 ## Python API (runnable)
 ```python

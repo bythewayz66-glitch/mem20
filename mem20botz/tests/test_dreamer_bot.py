@@ -1,4 +1,4 @@
-"""Tests for Dreamer, the mem20dreamz bot in #dreamz.
+"""Tests for Dreamer, the mem20muse.dreamz bot in #dreamz.
 
 The properties worth protecting:
 
@@ -49,7 +49,15 @@ def real_subcommands() -> set[str]:
     """
     import subprocess
 
-    usage = subprocess.run(["mem20-dream", "--help"], capture_output=True,
+    import os as _os, sys as _sys
+    _env = dict(_os.environ)
+    for _cand in (_os.environ.get("MEM20MUSE_PATH"), "/opt/mem20muse",
+                  _os.path.expanduser("~/workspace/mem20muse")):
+        if _cand and _os.path.isdir(_os.path.join(_cand, "mem20muse", "dreamz")):
+            _env["PYTHONPATH"] = _cand + _os.pathsep + _env.get("PYTHONPATH", "")
+            break
+    usage = subprocess.run([_sys.executable, "-m", "mem20muse.dreamz", "--help"],
+                           capture_output=True, env=_env,
                            text=True, timeout=60).stdout
     import re
 
@@ -127,7 +135,8 @@ class TestSheDoesNotOverclaim(unittest.TestCase):
             if target == "--help":
                 self.assertIn("--help",
                               __import__("subprocess").run(
-                                  ["mem20-dream", "--help"],
+                                  [__import__("sys").executable, "-m",
+                                   "mem20muse.dreamz", "--help"],
                                   capture_output=True, text=True,
                                   timeout=60).stdout)
                 continue
@@ -142,12 +151,12 @@ class TestSheRefusesTheWriters(unittest.TestCase):
         # No read-only command may put audit-hollow in the *subcommand* slot.
         # (It may appear later as an argument -- show/chain take a dream id.)
         for name, (_help, build) in bot.read_only.items():
-            argv = [*bot.argv, *build("x")][1:]
+            argv = [*bot.argv, *build("x")][len(bot.argv):]
             self.assertNotEqual(argv[0], "audit-hollow", name)
 
     def test_audit_hollow_is_reachable_only_on_the_execute_path(self):
         argv = dreamer().build_run_argv(["audit-hollow"])
-        self.assertEqual(argv, ["mem20-dream", "audit-hollow"])
+        self.assertEqual(argv, [*dreamer().argv, "audit-hollow"])
 
     def test_idle_and_nap_are_refused_with_a_reason(self):
         for word in ("idle", "nap"):
@@ -182,7 +191,7 @@ class TestChannelSafety(unittest.TestCase):
 
 
 class TestAgainstTheRealRuntime(unittest.TestCase):
-    """Bounded and read-only. She answers from mem20-dream, not from memory."""
+    """Bounded and read-only. She answers from mem20muse.dreamz, not from memory."""
 
     def test_panel_answers(self):
         out = recorded(dreamer(), "!dream panel")
@@ -206,8 +215,10 @@ class TestConstruction(unittest.TestCase):
         self.assertEqual(dreamer().nick, "dreamer")
         self.assertLessEqual(len(dreamer().nick), 31)
 
-    def test_argv_is_the_real_console_script(self):
-        self.assertEqual(dreamer().argv, ("mem20-dream",))
+    def test_argv_is_the_fleetz_native_module(self):
+        import sys
+        self.assertEqual(dreamer().argv,
+                         (sys.executable, "-m", "mem20muse.dreamz"))
 
     def test_shlex_is_imported_for_the_run_override(self):
         """cmd_run parses args itself; a missing import would surface only in a DM."""

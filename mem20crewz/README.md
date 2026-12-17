@@ -45,7 +45,7 @@ crew's own pre-flight/post-flight path.
 |---|---|---|
 | `memory_engine` | `memory.recall` / `memory.remember` | what is grounded before the crew starts |
 | `mem20verify` | `linters.ALL_CHECKS` (each invoked) | is the code the crew produced structurally sound |
-| `mem20dreamz` | `verdicts.fidelity_verdict` / `divergence` | does the output still serve the brief |
+| `mem20muse.dreamz` | `verdicts.fidelity_verdict` / `divergence` | does the output still serve the brief |
 | `mem20kilnz` | `budgets.check_triangles` | is the claimed asset within its authored budget |
 | `mem20corez` | `mlp.CharMLP.perplexity` | how unlike the corpus is the output |
 | `mem20cliz` | `build_envelope` / `split_json_flag` | the fleet's shared `--json` envelope |
@@ -86,7 +86,7 @@ Real output of the block above, run on this branch:
 
 ```
 clear: True
-subsystems: ['memory_engine', 'mem20verify', 'mem20dreamz', 'mem20kilnz', 'mem20corez']
+subsystems: ['memory_engine', 'mem20verify', 'mem20muse.dreamz', 'mem20kilnz', 'mem20corez']
 lint clean: True | budget ok: True | fidelity: 50 | perplexity: 59.17
 ```
 

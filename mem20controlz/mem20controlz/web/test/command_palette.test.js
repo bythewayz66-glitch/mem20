@@ -40,7 +40,7 @@ const COVERAGE = {
   data: {
     results: [
       { name: "mem20ops", naming: "python", gaps: ["--json", "--dry-run"] },
-      { name: "mem20dreamz", naming: "python", gaps: [] },
+      { name: "mem20muse.dreamz", naming: "python", gaps: [] },
     ],
   },
 };
@@ -73,7 +73,7 @@ test("CLI rows surface their gap count in the subtitle", () => {
   const cli = cliCommands(COVERAGE);
   const ops = cli.find((c) => c.title === "mem20ops");
   assert.match(ops.subtitle, /2 gaps/);
-  const dreamz = cli.find((c) => c.title === "mem20dreamz");
+  const dreamz = cli.find((c) => c.title === "mem20muse.dreamz");
   assert.match(dreamz.subtitle, /no gaps/);
   assert.equal(ops.action.select, "mem20ops");
 });

@@ -78,7 +78,7 @@ def _bootstrap():
     _ensure_absorbed_finder()
     # The estate root goes FIRST. Project roots must not precede it: the
     # hosts this module imports (mem20labz, mem20pipez, mem20enginez,
-    # mem20dreamz) all have hollow inner packages that shadow the real outer
+    # mem20muse.dreamz) all have hollow inner packages that shadow the real outer
     # package whenever a project root comes first, so `import mem20labz`
     # would resolve to an inner package with no domain.py. With the estate
     # root first, the outer real/shim package wins. The old project-root
@@ -161,13 +161,19 @@ def engine_host() -> dict:
 def dream_host() -> dict:
     _bootstrap()
     try:
-        from mem20dreamz.mem20dreamz.estate import estate_report
+        for _cand in (os.environ.get("MEM20MUSE_PATH"), "/opt/mem20muse",
+                      os.path.expanduser("~/workspace/mem20muse")):
+            if _cand and os.path.isdir(os.path.join(_cand, "mem20muse", "dreamz")):
+                if _cand not in sys.path:
+                    sys.path.insert(0, _cand)
+                break
+        from mem20muse.dreamz.estate import estate_report
         r = estate_report()
         installed = r.get("installed_count", 0)
-        return {"ok": installed > 0, "subsystem": "mem20dreamz",
+        return {"ok": installed > 0, "subsystem": "mem20muse.dreamz",
                 "installed": installed}
     except Exception as exc:
-        return _fail("mem20dreamz", exc)
+        return _fail("mem20muse.dreamz", exc)
 
 
 def probe() -> dict:

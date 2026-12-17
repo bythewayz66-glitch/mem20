@@ -12,7 +12,7 @@ subsystem                    function actually called
 ===========================  ==========================================
 ``memory_engine``            ``memory.recall`` / ``memory.remember``
 ``mem20crewz``               ``guardrails.Guards.check_clearance``
-``mem20dreamz``              ``verdicts.fidelity_verdict`` / ``divergence``
+``mem20muse.dreamz``              ``verdicts.fidelity_verdict`` / ``divergence``
 ``mem20verify``              ``linters.ALL_CHECKS`` (each check invoked)
 ``mem20kilnz``               ``budgets.check_triangles``
 ``mem20corez``               ``mlp.CharMLP.perplexity``
@@ -56,7 +56,7 @@ from typing import Optional
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 #: Project directories that must be importable for the adapters below.
-_PROJECTS = ("memory_engine", "mem20crewz", "mem20dreamz", "mem20verify",
+_PROJECTS = ("memory_engine", "mem20crewz", "mem20verify",
              "mem20kilnz", "mem20corez", "mem20cliz", "mem20gapz")
 
 
@@ -77,6 +77,18 @@ def _bootstrap() -> None:
 
 
 _bootstrap()
+
+def _fleetz_path():
+    """Put the fleetz home (mem20muse, dream engine native) on sys.path."""
+    import os
+    for cand in (os.environ.get("MEM20MUSE_PATH"), "/opt/mem20muse",
+                 os.path.expanduser("~/workspace/mem20muse")):
+        if cand and pathlib.Path(cand, "mem20muse", "dreamz").is_dir():
+            if cand not in sys.path:
+                sys.path.insert(0, cand)
+            return cand
+    return None
+
 
 
 # --------------------------------------------------------------------------
@@ -196,24 +208,25 @@ def veto_facts(fact_ids: list, actor: str = "mem20agentz") -> dict:
 
 
 def score_fidelity(seed: str, artifact: str) -> dict:
-    """Score an answer against the brief with ``mem20dreamz``'s verdicts.
+    """Score an answer against the brief with ``mem20muse.dreamz``'s verdicts.
 
     Two independent numbers, never blended: ``fidelity`` (does it still serve
     the brief) and ``divergence`` (how far it moved from the reference).
     """
     try:
-        from mem20dreamz import verdicts
+        _fleetz_path()
+        from mem20muse.dreamz import verdicts
 
         payload = ('{"score": %d, "summary": "%s", "dropped": []}'
                    % (_overlap_score(seed, artifact),
                       "lexical overlap with the brief"))
         verdict = verdicts.fidelity_verdict(payload)
         div = verdicts.divergence(artifact, seed)
-        return {"ok": True, "subsystem": "mem20dreamz",
+        return {"ok": True, "subsystem": "mem20muse.dreamz",
                 "fidelity": verdict.score, "summary": verdict.summary,
                 "divergence": div.get("score"), "novelty": div.get("novelty")}
     except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "subsystem": "mem20dreamz",
+        return {"ok": False, "subsystem": "mem20muse.dreamz",
                 "error": f"{type(exc).__name__}: {exc}"}
 
 
@@ -420,7 +433,7 @@ class GroundingPipeline:
         report.subsystems.append("mem20crewz")
 
         report.fidelity = score_fidelity(prompt, answer)
-        report.subsystems.append("mem20dreamz")
+        report.subsystems.append("mem20muse.dreamz")
 
         blocks = _CODE_BLOCK.findall(answer)
         if blocks:
@@ -599,7 +612,7 @@ def probe(include_member_ecosystems: bool = True) -> dict:
     core_checks = {
         'memory_engine': _safe_peer('memory_engine', lambda: grounded_context(topic='mem20agentz-probe', k=1)),
         'mem20crewz': _safe_peer('mem20crewz', lambda: veto_facts([], actor='mem20agentz-probe')),
-        'mem20dreamz': _safe_peer('mem20dreamz', lambda: score_fidelity('probe', 'probe answer')),
+        'mem20muse.dreamz': _safe_peer('mem20muse.dreamz', lambda: score_fidelity('probe', 'probe answer')),
         'mem20verify': _safe_peer('mem20verify', lambda: lint_source('x = 1\n')),
         'mem20kilnz': _safe_peer('mem20kilnz', lambda: check_asset_budget('probe', 100)),
         'mem20corez': _safe_peer('mem20corez', lambda: model_confidence('probe confidence text')),

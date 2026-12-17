@@ -11,7 +11,7 @@ set -uo pipefail
 REF="${1:-HEAD}"
 # Identifier forms of the retired infrastructure only (issue #449). The bare
 # case-insensitive words also match proper nouns that are not infrastructure:
-# "Gabe" the comic/live-action character (comics/, docs/series/, mem20dreamz
+# "Gabe" the comic/live-action character (comics/, docs/series/, mem20muse.dreamz
 # canon strings) and "Sidney" the chat room. The retired host/gate were
 # lowercase identifiers, so match those, their path/command compounds
 # (sidney-mem20-deploy, deploy_to_sidney.sh, gabe-bundle/, ~/.ssh/sidney*),

@@ -42,7 +42,7 @@
 
 ## 2026-11-11 — keyless LLM rewire
 - [x] Root llm.py keyless (pollinations default, ollama fallback, local moondream/MiniLM/espeak/faster-whisper) — evidence: 174 tests, 7 live paths
-- [x] mem20dreamz keyless panel + judge — evidence: 157 tests, live dream smoke log
+- [x] mem20muse.dreamz keyless panel + judge — evidence: 157 tests, live dream smoke log
 - [x] mem20agentz keyless-first providers — evidence: 164P/1S, 8 pre-existing F only
 - [x] mem20kilnz keyless provider candidates — evidence: baseline unchanged (19F/83P/184E), zero regressions
 - [x] mem20owebz keyless routes + bridge yaml — evidence: 23 tests, live gateway fast → gemma3:1b
@@ -52,4 +52,4 @@
 - [x] Services restarted on keyless config (mcp-server, mem20-chat, mem20-gateway, mem20-dreamer) — evidence: active, PPID=1, ports 8080/8082/3000/4000 healthy
 - [ ] 5 keyless providers as requested — only 3 chat entries verified (pollinations, ollama-qwen, ollama-gemma) + local vision/embed/TTS/ASR; more requires pulling bigger Ollama models (owner decision)
 - [ ] mem20kilnz live engine verification — engine source dir missing from disk (pre-existing, like mem20oreo)
-- [ ] mem20dreamz idle loop saturates the box (4×180s concurrent calls) — consider a throttle/cadence limit (design decision, not done)
+- [ ] mem20muse.dreamz idle loop saturates the box (4×180s concurrent calls) — consider a throttle/cadence limit (design decision, not done)

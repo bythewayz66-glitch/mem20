@@ -751,7 +751,7 @@ class CognitiveToolsMixin:
     async def _imagination_dream(self, args: Dict) -> str:
         """Free-form creative exploration: memory -> cognitive -> visualize -> prototype loop.
 
-        Routes to the mem20dreamz engine: creates an active lineage from the seed,
+        Routes to the mem20muse.dreamz engine (fleetz native): creates an active lineage from the seed,
         claims the idle run lock, and runs up to `iterations` real iteration cycles
         (critique, verdict, invent, forecast, accept/reject). Output is a summary
         of the lineage; the full artifact lives in the dream store and its braid.
@@ -764,11 +764,16 @@ class CognitiveToolsMixin:
         if not prompt:
             return "Error: prompt is required"
         try:
-            sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-            from mem20dreamz import engine as dreamz_engine
-            from mem20dreamz import idle as dreamz_idle
-            from mem20dreamz import ledger as dreamz_ledger
-            from mem20dreamz.lineage import Lineage
+            for _cand in (os.environ.get("MEM20MUSE_PATH"), "/opt/mem20muse",
+                          os.path.expanduser("~/workspace/mem20muse")):
+                if _cand and os.path.isdir(os.path.join(_cand, "mem20muse", "dreamz")):
+                    if _cand not in sys.path:
+                        sys.path.insert(0, _cand)
+                    break
+            from mem20muse.dreamz import engine as dreamz_engine
+            from mem20muse.dreamz import idle as dreamz_idle
+            from mem20muse.dreamz import ledger as dreamz_ledger
+            from mem20muse.dreamz.lineage import Lineage
 
             foundation = ", ".join(memory_topics) or ""
             lineage = dreamz_engine.new_dream(prompt, kind="active", foundation=foundation)

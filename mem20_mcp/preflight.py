@@ -33,7 +33,7 @@ consulted, and each answers a question a loader cannot answer for itself:
     algebra is the estate's one convention for "was this true at that instant",
     and re-deriving it here would be the off-by-one bug it exists to prevent.
 
-``mem20dreamz.ledger.commit_raw``
+``mem20muse.dreamz.ledger.commit_raw``
     Every boot is recorded as a content-addressed provenance node, so "which
     canonical tree did this process actually load" is answerable afterwards.
     The ledger reports honestly when braid is unreachable -- ``committed:
@@ -46,6 +46,7 @@ canonical tree is not loaded.
 from __future__ import annotations
 
 import ast
+import os
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -65,7 +66,6 @@ for _project in (
     "mem20liez",
     "mem20ircz",
     "mem20temporaldatabasefabricz",
-    "mem20dreamz",
 ):
     for _candidate in (_REPO_ROOT / _project / "src", _REPO_ROOT / _project):
         if _candidate.is_dir() and str(_candidate) not in sys.path:
@@ -78,7 +78,13 @@ from mem20ircz.filter import NoiseMeter, classify as classify_wire_line
 from mem20temporaldatabasefabricz.temporal.interval import (
     contains as interval_contains,
 )
-from mem20dreamz import ledger as dreamz_ledger
+for _cand in (os.environ.get("MEM20MUSE_PATH"), "/opt/mem20muse",
+              os.path.expanduser("~/workspace/mem20muse")):
+    if _cand and os.path.isdir(os.path.join(_cand, "mem20muse", "dreamz")):
+        if _cand not in sys.path:
+            sys.path.insert(0, _cand)
+        break
+from mem20muse.dreamz import ledger as dreamz_ledger
 
 #: A tool name is an MCP address, so it must be an estate name. ``fs-*`` is
 #: accepted too: the estate has both conventions and neither is wrong.
@@ -253,7 +259,7 @@ def filter_log(
 def record_boot(root: str, report: Report) -> dict[str, Any]:
     """Record one boot as a content-addressed provenance node.
 
-    ``mem20dreamz.ledger`` reports durability honestly: when braid is not
+    ``mem20muse.dreamz.ledger`` reports durability honestly: when braid is not
     reachable the node is recorded as NOT committed, with the reason, rather
     than silently skipped.
     """

@@ -88,7 +88,7 @@ from a sibling shim (`mcp_server.py` gets `main` from the `server` shim, which i
 itself a forwarder). A module that reaches neither is reported as drift.
 
 The audit also records its result as a content-addressed provenance node through
-`mem20dreamz.ledger`, and reports honestly when braid is unreachable
+`mem20muse.dreamz.ledger`, and reports honestly when braid is unreachable
 (`committed: false` with the reason) rather than pretending the node was written.
 
 ```bash

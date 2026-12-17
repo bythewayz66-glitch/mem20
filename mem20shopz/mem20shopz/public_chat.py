@@ -27,7 +27,9 @@ only the free tiers the estate already holds.
 
 from __future__ import annotations
 
+import os
 import re
+import sys
 import threading
 import time
 from collections import deque
@@ -165,11 +167,22 @@ def cors_headers(origin: str) -> dict[str, str]:
 # --- public knowledge -------------------------------------------------------
 
 
+def _fleetz_path():
+    for cand in (os.environ.get("MEM20MUSE_PATH"), "/opt/mem20muse",
+                 os.path.expanduser("~/workspace/mem20muse")):
+        if cand and os.path.isdir(os.path.join(cand, "mem20muse", "dreamz")):
+            if cand not in sys.path:
+                sys.path.insert(0, cand)
+            return cand
+    return None
+
+
 def _llm_module():
+    _fleetz_path()
     try:
         import llm as llm_mod
     except ImportError:
-        from mem20dreamz import panel as _panel  # noqa: F401 - path side effect
+        from mem20muse.dreamz import panel as _panel  # noqa: F401 - path side effect
 
         import llm as llm_mod
     return llm_mod
@@ -212,11 +225,12 @@ def _docs_entries() -> list[dict[str, str]]:
     importing the dream panel first puts it there (its ESTATE_ROOT insert),
     exactly like the LLM loader above.
     """
+    _fleetz_path()
     try:
         from mem20docsz import content as docs_content
     except ImportError:
         try:
-            from mem20dreamz import panel as _panel  # noqa: F401 - path side effect
+            from mem20muse.dreamz import panel as _panel  # noqa: F401 - path side effect
 
             from mem20docsz import content as docs_content
         except ImportError:

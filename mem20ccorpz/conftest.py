@@ -101,7 +101,7 @@ def _fix_paths():
             sys.path.append(_extra)
 
     # The estate root goes FIRST, last. The hosts this package imports
-    # (mem20labz, mem20pipez, mem20enginez, mem20dreamz) all have hollow
+    # (mem20labz, mem20pipez, mem20enginez, mem20muse.dreamz) all have hollow
     # inner packages that shadow the real outer package whenever a project
     # root precedes the estate root on sys.path: `import mem20labz` then
     # resolves to an inner package with no domain.py. With the estate root

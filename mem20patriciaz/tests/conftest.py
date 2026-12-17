@@ -1,6 +1,6 @@
 """Package conftest: make ``import mem20patriciaz`` resolve to the real package.
 
-Same namespace-shadow repair as ``mem20dreamz/conftest.py``: lead with
+Same namespace-shadow repair as ``mem20muse.dreamz/conftest.py``: lead with
 this project root and drop the repository root so the outer project
 directory cannot contribute a namespace portion. The sibling package
 ``mem20judyz`` (which Patricia imports) resolves via its own project

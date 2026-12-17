@@ -20,6 +20,13 @@ import pytest
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
+# Dream engine is fleetz native (mem20muse.dreamz, merge item 6).
+for _cand in (os.environ.get("MEM20MUSE_PATH"), "/opt/mem20muse",
+              os.path.expanduser("~/workspace/mem20muse")):
+    if _cand and os.path.isdir(os.path.join(_cand, "mem20muse", "dreamz")):
+        if _cand not in sys.path:
+            sys.path.insert(0, _cand)
+        break
 
 
 @pytest.fixture()
@@ -182,10 +189,10 @@ class TestArtifacts:
         monkeypatch.setenv("MEM20DREAM_STORE", str(tmp_path / "dreams"))
         import importlib
 
-        from mem20dreamz import lineage as dream_lineage_mod
+        from mem20muse.dreamz import lineage as dream_lineage_mod
 
         importlib.reload(dream_lineage_mod)
-        from mem20dreamz import engine as dream_engine
+        from mem20muse.dreamz import engine as dream_engine
 
         importlib.reload(dream_engine)
 
@@ -274,14 +281,14 @@ class TestCrossModuleUseIsReal:
         ids = [r.get("id") for r in sub._engine()._load_ledger()]
         assert rec["id"] in ids
 
-    def test_mem20dreamz_is_used(self, sub, tmp_path, monkeypatch):
+    def test_dreamz_native_is_used(self, sub, tmp_path, monkeypatch):
         monkeypatch.setenv("MEM20DREAM_STORE", str(tmp_path / "dreams"))
         import importlib
 
-        from mem20dreamz import lineage as dream_lineage_mod
+        from mem20muse.dreamz import lineage as dream_lineage_mod
 
         importlib.reload(dream_lineage_mod)
-        from mem20dreamz import engine as dream_engine
+        from mem20muse.dreamz import engine as dream_engine
 
         importlib.reload(dream_engine)
         out = sub.dream_lineage("a seed")

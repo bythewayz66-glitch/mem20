@@ -48,7 +48,7 @@ Both read from `/opt/mem20/secrets/.env` (or the environment):
 load-bearing and was the other way round, which was a real defect. `llm.py` runs a
 dotenv load at import time and copies *every* key it finds — not just API keys,
 despite what its own docstring says — into `os.environ`. This service imports it
-transitively through `mem20dreamz`, so the admin password and the signing secret
+transitively through `mem20muse.dreamz`, so the admin password and the signing secret
 were snapshotted into the process environment at boot. Rotating either one in the
 file then appeared to do nothing until the unit was restarted, and a rotated
 signing secret left already-issued cookies verifiable. Now a rotation takes effect
@@ -119,8 +119,8 @@ route must not come back as a `200` with HTML.
 
 ## Dreams
 
-The review surface for `mem20dreamz`. It imports the engine as a library rather
-than shelling out to `mem20-dream`, so there is one implementation of the rules
+The review surface for `mem20muse.dreamz`. It imports the engine as a library rather
+than shelling out to `python -m mem20muse.dreamz`, so there is one implementation of the rules
 instead of two that can disagree. The exception is a run: that is spawned as the
 engine's own CLI, because the CLI owns the lock discipline and the exit-code
 contract, and reimplementing them here is how two runs end up dreaming at once.
@@ -222,5 +222,5 @@ to the configured credential are made by rewriting that file.
 `service-status`) and the same `clicheck` discovery the coverage harness uses,
 so the panel list cannot drift from the CLI audit.
 
-`mem20dreamz` — the dream engine, as a library. The manager reads and writes
+`mem20muse.dreamz` — the dream engine, as a library. The manager reads and writes
 through it rather than reimplementing lineage, promotion or the run lock.

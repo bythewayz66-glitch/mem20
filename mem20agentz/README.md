@@ -31,7 +31,7 @@ mem20. Every adapter imports a sibling subsystem **and calls it**:
 |---|---|---|
 | `memory_engine` | `memory.recall` / `memory.remember` | what is grounded, before the agent reasons |
 | `mem20crewz` | `guardrails.Guards.check_clearance` | may this plan proceed, epistemically |
-| `mem20dreamz` | `verdicts.fidelity_verdict` / `divergence` | did the answer still serve the brief |
+| `mem20muse.dreamz` | `verdicts.fidelity_verdict` / `divergence` | did the answer still serve the brief |
 | `mem20verify` | `linters.ALL_CHECKS` (each invoked) | is the generated source structurally sound |
 | `mem20kilnz` | `budgets.check_triangles` | is the asset within its authored budget |
 | `mem20corez` | `mlp.CharMLP.perplexity` | how unlike the corpus is the answer |
@@ -73,7 +73,7 @@ Real output of the block above, run on this branch:
 
 ```
 verified: True
-subsystems: ['memory_engine', 'mem20crewz', 'mem20dreamz', 'mem20verify', 'mem20kilnz', 'mem20corez']
+subsystems: ['memory_engine', 'mem20crewz', 'mem20muse.dreamz', 'mem20verify', 'mem20kilnz', 'mem20corez']
 fidelity: 50 | lint clean: True | budget ok: True | perplexity: 59.17
 ```
 

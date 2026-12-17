@@ -7,7 +7,7 @@ value the *other* subsystem computed, so a broken or removed call fails here:
   engine's own ``recall``.
 * ``mem20crewz`` — the epistemic veto is asked about a real fact id and its
   verdict is surfaced (including the veto case).
-* ``mem20dreamz`` — fidelity/divergence numbers come from the verdict module.
+* ``mem20muse.dreamz`` — fidelity/divergence numbers come from the verdict module.
 * ``mem20verify`` — every AST check in ``ALL_CHECKS`` runs over real source and
   a known-bad snippet is caught.
 * ``mem20kilnz`` — a triangle count is judged against the authored budget table.
@@ -99,7 +99,7 @@ def test_veto_passes_on_user_stated_facts(store):
     assert out["vetoed"] is False
 
 
-# ------------------------------------------------------------------- mem20dreamz
+# ------------------------------------------------------------------- mem20muse.dreamz
 def test_fidelity_and_divergence_come_from_verdicts():
     seed = "summarise the hero mesh triangle budget for the prop family"
     faithful = "the prop family triangle budget is the hero mesh budget"
@@ -109,7 +109,7 @@ def test_fidelity_and_divergence_come_from_verdicts():
     bad = ecosystem.score_fidelity(seed, off_brief)
 
     assert good["ok"] is True and bad["ok"] is True
-    assert good["subsystem"] == "mem20dreamz"
+    assert good["subsystem"] == "mem20muse.dreamz"
     assert good["fidelity"] > bad["fidelity"]
     assert 0 <= good["fidelity"] <= 100
     # divergence is the verdict module's own number, not a local recomputation
@@ -198,7 +198,7 @@ def test_pipeline_prepare_then_review_wires_six_subsystems(store):
 
     assert report.verified is True
     assert set(report.subsystems) >= {
-        "memory_engine", "mem20crewz", "mem20dreamz",
+        "memory_engine", "mem20crewz", "mem20muse.dreamz",
         "mem20verify", "mem20kilnz", "mem20corez",
     }
     assert report.lint["clean"] is True

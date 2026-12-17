@@ -28,21 +28,21 @@ from mem20controlz import dreams
 def _isolated_store(tmp_path, monkeypatch):
     """Point the engine's store and the manager's roots at temp dirs.
 
-    ``mem20dreamz.lineage.STORE`` is read at call time by ``Lineage.dir``, so
+    ``mem20muse.dreamz.lineage.STORE`` is read at call time by ``Lineage.dir``, so
     patching the module attribute is enough to redirect every read and write.
     """
-    monkeypatch.setattr("mem20dreamz.lineage.STORE", str(tmp_path / "dreams"))
+    monkeypatch.setattr("mem20muse.dreamz.lineage.STORE", str(tmp_path / "dreams"))
     monkeypatch.setattr(dreams, "PROMOTIONS_ROOT", str(tmp_path / "promotions"))
     monkeypatch.setattr(dreams, "RUN_LOG_DIR", str(tmp_path / "run-logs"))
-    monkeypatch.setattr("mem20dreamz.idle.LOCK", str(tmp_path / "active.lock"))
-    monkeypatch.setattr("mem20dreamz.idle.STATE", str(tmp_path / "idle-state.json"))
+    monkeypatch.setattr("mem20muse.dreamz.idle.LOCK", str(tmp_path / "active.lock"))
+    monkeypatch.setattr("mem20muse.dreamz.idle.STATE", str(tmp_path / "idle-state.json"))
     with dreams._jobs_lock:
         dreams._jobs.clear()
     yield
 
 
 def _lineage(dream_id="dream-test-a", kind="active", artifact="a real thing", hollow=False):
-    from mem20dreamz.lineage import Iteration, Lineage
+    from mem20muse.dreamz.lineage import Iteration, Lineage
 
     lineage = Lineage(
         dream_id=dream_id,
@@ -309,7 +309,7 @@ class _FakeProc:
 
     def wait(self, timeout=None):
         if self._code is None:
-            raise subprocess.TimeoutExpired("mem20-dream", timeout or 0)
+            raise subprocess.TimeoutExpired("python -m mem20muse.dreamz", timeout or 0)
         return self._code
 
     def kill(self):
@@ -362,7 +362,7 @@ def test_a_second_run_for_the_same_dream_is_refused_before_spawning(monkeypatch,
 
 
 def test_a_run_is_refused_while_another_holds_the_engine_lock(monkeypatch, no_threads):
-    from mem20dreamz import idle
+    from mem20muse.dreamz import idle
 
     _lineage("dream-test-a")
     idle.claim_active("dream-someone-else")
@@ -485,7 +485,7 @@ def test_the_hollow_census_reads_and_says_so(monkeypatch):
     # `find_hollow` re-derives hollowness from the critiques rather than trusting
     # the stored flag, so the fixture has to be a genuine failed call: an
     # iteration carrying only provider errors and no critique at all.
-    from mem20dreamz.lineage import Iteration, Lineage
+    from mem20muse.dreamz.lineage import Iteration, Lineage
 
     lineage = Lineage(dream_id="dream-failed-call", seed="s", kind="idle_idea", artifact="")
     lineage.iterations.append(

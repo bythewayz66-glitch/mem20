@@ -130,9 +130,9 @@ SUBSYSTEMS = {
         "owner": "mem20-renovation",
         "wave": 4,
     },
-    "mem20dreamz": {
+    "mem20muse.dreamz": {
         "purpose": "Dream engine (fidelity verdicts, divergence)",
-        "entry": "python -m mem20dreamz --help",
+        "entry": "python -m mem20muse.dreamz --help",
         "owner": "mem20-renovation",
         "wave": 4,
     },

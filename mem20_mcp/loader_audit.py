@@ -38,7 +38,7 @@ So the audit asks the estate's own modules, rather than re-deriving the rules:
     The server's log is mostly protocol chatter. The audit reports how much of
     it was noise, as evidence rather than a claim.
 
-``mem20dreamz.ledger.commit_raw``
+``mem20muse.dreamz.ledger.commit_raw``
     The audit result is recorded as a content-addressed provenance node, and
     reports honestly when braid is unreachable.
 
@@ -48,6 +48,7 @@ Nothing here imports the MCP SDK, so the audit runs in a bare clone.
 from __future__ import annotations
 
 import ast
+import os
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -67,7 +68,6 @@ for _project in (
     "mem20liez",
     "mem20ircz",
     "mem20temporaldatabasefabricz",
-    "mem20dreamz",
 ):
     for _candidate in (_REPO_ROOT / _project / "src", _REPO_ROOT / _project):
         if _candidate.is_dir() and str(_candidate) not in sys.path:
@@ -80,7 +80,13 @@ from mem20ircz.filter import NoiseMeter, classify as classify_wire_line
 from mem20temporaldatabasefabricz.temporal.interval import (
     contains as interval_contains,
 )
-from mem20dreamz import ledger as dreamz_ledger
+for _cand in (os.environ.get("MEM20MUSE_PATH"), "/opt/mem20muse",
+              os.path.expanduser("~/workspace/mem20muse")):
+    if _cand and os.path.isdir(os.path.join(_cand, "mem20muse", "dreamz")):
+        if _cand not in sys.path:
+            sys.path.insert(0, _cand)
+        break
+from mem20muse.dreamz import ledger as dreamz_ledger
 
 #: The estate-facing name of this package. The naming rule applies here.
 PACKAGE_NAME = "mem20_mcp"
@@ -355,7 +361,7 @@ def filter_wire(
 def record_provenance(root: str, audit: Audit) -> dict[str, Any]:
     """Record the audit as a content-addressed provenance node.
 
-    ``mem20dreamz.ledger`` reports durability honestly: when braid is not
+    ``mem20muse.dreamz.ledger`` reports durability honestly: when braid is not
     reachable the node is recorded as NOT committed, with the reason, rather
     than silently skipped.
     """

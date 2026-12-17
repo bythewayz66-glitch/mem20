@@ -1,7 +1,7 @@
 """Dreams manager: read the dream store, review a dream, keep the ones worth keeping.
 
-This is the review surface for ``mem20dreamz``. It imports the engine as a library
-rather than shelling out to ``mem20-dream``, for two reasons: structured data
+This is the review surface for ``mem20muse.dreamz``. It imports the engine as a library
+rather than shelling out to ``python -m mem20muse.dreamz``, for two reasons: structured data
 instead of parsed stdout, and one implementation of the rules rather than two that
 can disagree. The one thing that *is* spawned is a run, because a run is a
 multi-minute job with its own locking and exit-code contract - reimplementing that
@@ -31,11 +31,17 @@ import time
 import uuid
 from typing import Any
 
-from mem20dreamz import audit as audit_mod
-from mem20dreamz import engine as engine_mod
-from mem20dreamz import idle as idle_mod
-from mem20dreamz import promote as promote_mod
-from mem20dreamz.lineage import Lineage, list_lineages
+for _cand in (os.environ.get("MEM20MUSE_PATH"), "/opt/mem20muse",
+              os.path.expanduser("~/workspace/mem20muse")):
+    if _cand and os.path.isdir(os.path.join(_cand, "mem20muse", "dreamz")):
+        if _cand not in sys.path:
+            sys.path.insert(0, _cand)
+        break
+from mem20muse.dreamz import audit as audit_mod
+from mem20muse.dreamz import engine as engine_mod
+from mem20muse.dreamz import idle as idle_mod
+from mem20muse.dreamz import promote as promote_mod
+from mem20muse.dreamz.lineage import Lineage, list_lineages
 
 #: Where promotion packs are written. Matches the engine's own default so the
 #: panel and the CLI cannot disagree about what "promoted" means.
@@ -242,7 +248,7 @@ def dream_chain(dream_id: str) -> dict[str, Any]:
 
 def dream_verify(dream_id: str) -> dict[str, Any]:
     """Re-prove every node. This is the only thing that reports ``verified: true``."""
-    from mem20dreamz import ledger as ledger_mod
+    from mem20muse.dreamz import ledger as ledger_mod
 
     lineage = Lineage.load(dream_id)
     if lineage is None:
@@ -470,14 +476,15 @@ def start_run(dream_id: str, iterations: int = DEFAULT_RUN_ITERATIONS) -> dict[s
     argv = [
         sys.executable,
         "-m",
-        "mem20dreamz",
+        "mem20muse.dreamz",
         "run",
         "--dream-id",
         dream_id,
         "--iterations",
         str(count),
     ]
-    env = {**os.environ, "PYTHONUNBUFFERED": "1"}
+    env = {**os.environ, "PYTHONUNBUFFERED": "1",
+           "MEM20DREAM_ESTATE_ROOT": os.environ.get("MEM20DREAM_ESTATE_ROOT", "/opt/mem20")}
     # The child inherits the descriptor; the parent must drop its own copy or the
     # log can never be read as "finished" by anything watching the file.
     with open(log_path, "w", encoding="utf-8") as handle:
@@ -486,7 +493,7 @@ def start_run(dream_id: str, iterations: int = DEFAULT_RUN_ITERATIONS) -> dict[s
                 argv,
                 stdout=handle,
                 stderr=subprocess.STDOUT,
-                cwd="/opt/mem20",
+                cwd=os.environ.get("MEM20MUSE_PATH", "/opt/mem20muse"),
                 env=env,
                 start_new_session=True,
             )

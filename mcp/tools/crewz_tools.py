@@ -4,7 +4,7 @@ Exposes the crew runtime's pre-flight/post-flight governor to any MCP host.
 Every tool routes through ``mem20crewz.ecosystem``, so a call from a client
 exercises the same cross-subsystem wiring the tests do: grounded recall from
 ``memory_engine``, AST checks from ``mem20verify``, fidelity from
-``mem20dreamz``, asset budgets from ``mem20kilnz`` and the char-MLP perplexity
+``mem20muse.dreamz``, asset budgets from ``mem20kilnz`` and the char-MLP perplexity
 from ``mem20corez``.
 
 Tools:
@@ -44,7 +44,7 @@ if _REPO_ROOT not in sys.path:
 
 #: The subsystems this surface depends on, in the order a crew run uses them.
 CREWZ_SUBSYSTEMS = (
-    "memory_engine", "mem20verify", "mem20dreamz", "mem20kilnz", "mem20corez",
+    "memory_engine", "mem20verify", "mem20muse.dreamz", "mem20kilnz", "mem20corez",
     "mem20cliz",
 )
 
@@ -96,7 +96,7 @@ class CrewzToolsMixin:
             title="Govern a Crew Output",
             description=(
                 "Judge a crew output before it ships: AST lint (mem20verify), "
-                "fidelity/divergence (mem20dreamz), asset budget (mem20kilnz) "
+                "fidelity/divergence (mem20muse.dreamz), asset budget (mem20kilnz) "
                 "and corpus distance (mem20corez), grounded against "
                 "memory_engine. Returns a per-subsystem report and a clear "
                 "verdict."

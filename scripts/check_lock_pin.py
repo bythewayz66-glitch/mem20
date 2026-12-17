@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Fail when a ``requirements.lock`` editable pin is behind HEAD.
 
-``requirements.lock`` pins the four editable installs (mem20agentz,
-mem20controlz, mem20dreamz, mem20ops) to a commit SHA of this same repository:
+``requirements.lock`` pins the three editable installs (mem20agentz,
+mem20controlz, mem20ops) to a commit SHA of this same repository:
 
     -e git+https://github.com/bythewayz66-glitch/mem20.git@<sha>#egg=...&subdirectory=...
 
 Nothing compared that SHA against the tree it ships with, so the pins silently
 fell behind. Issue #447 was exactly that: the lock still pointed at a commit
 from before the 4.0.0 surface work, so a fresh ``pip install -r
-requirements.lock`` installed a stale copy of those four packages while the
+requirements.lock`` installed a stale copy of those packages while the
 checkout said 4.0.0. Every other gate passed, because none of them read the
 lock.
 

@@ -21,7 +21,7 @@ end to end. Humans may observe and may file requests; they are not a gate.
 | Interchange | glTF 2.0 / GLB (import+export), OBJ (import+export), FBX (import+export) via assimp 5.3 — export drops metallic, maps roughness to Phong shininess, no EmissiveFactor; full PBR parity needs a cleanroom writer (v1.5 Pillar 2 follow-on) | `engine/src/io/` |
 | Python package | `mem20kilnz` — pipeline, refine, replay, validate, catalogue, budgets, describe, ingest, ecosystem, rpc, secrets, cli, beauty | `mem20kilnz/mem20kilnz/` |
 | MCP surface | `kilnz_status`, `kilnz_ground`, `kilnz_gate`, `kilnz_budget` | `mcp/tools/kilnz_tools.py` |
-| Build gate | wires 6 subsystems: memory_engine, mem20crewz, mem20verify, mem20dreamz, mem20corez, mem20cliz | `mem20kilnz/ecosystem.py` |
+| Build gate | wires 6 subsystems: memory_engine, mem20crewz, mem20verify, mem20muse.dreamz, mem20corez, mem20cliz | `mem20kilnz/ecosystem.py` |
 | Roadmap | 18 phases, P0–P17 | `roadmaps/kilnz.json` |
 | Tests | 68 test files under `mem20kilnz/tests/` | `tests/` |
 | Packaging | Prebuilt platform wheel (engine binary + bundled native libs + agent skill), curl installer, Kilnz CI — built and clean-machine tested in CI, **not yet published** (PyPI + install domain await Jesse's go-ahead) | `tools/build_wheel.py`, `install.sh`, `.github/workflows/kilnz.yml`, `docs/INSTALL.md` |
@@ -792,7 +792,7 @@ features are explicitly **not** on the critical path and must not be allowed to 
 | `memory_engine` | `memory.recall`, `memory.remember` | what the estate knows about an asset family |
 | `mem20crewz` | `guardrails.Guards.check_clearance` | may this build rest on these facts |
 | `mem20verify` | `linters.ALL_CHECKS` | is the emitted code structurally sound |
-| `mem20dreamz` | `verdicts.fidelity_verdict`, `verdicts.divergence` | does the result still serve the brief |
+| `mem20muse.dreamz` | `verdicts.fidelity_verdict`, `verdicts.divergence` | does the result still serve the brief |
 | `mem20corez` | `mlp.CharMLP.perplexity` | how far the result sits from the corpus |
 | `mem20cliz` | `build_envelope`, `split_json_flag` | the fleet's shared `--json` envelope |
 

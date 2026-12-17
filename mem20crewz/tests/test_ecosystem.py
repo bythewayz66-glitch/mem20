@@ -7,7 +7,7 @@ computed, so a broken or removed call fails here:
   by the engine's own ``recall`` and labelled ``agent_generated``.
 * ``mem20verify`` — every AST check in ``ALL_CHECKS`` runs over crew code and a
   known-bad snippet is caught.
-* ``mem20dreamz`` — fidelity/divergence come from the verdict module.
+* ``mem20muse.dreamz`` — fidelity/divergence come from the verdict module.
 * ``mem20kilnz`` — a claimed triangle count is judged against the budget table.
 * ``mem20corez`` — perplexity is a finite number from the real char-MLP.
 * ``mem20cliz`` — the CLI envelope is the fleet's shared one.
@@ -93,7 +93,7 @@ def test_lint_clean_output_is_clean():
     assert out["issues"] == []
 
 
-# ----------------------------------------------------------------- mem20dreamz
+# ----------------------------------------------------------------- mem20muse.dreamz
 def test_fidelity_separates_on_brief_from_off_brief_output():
     brief = "build the prop family triangle budget check"
     on_brief = "the prop family triangle budget check returns 4000"
@@ -103,7 +103,7 @@ def test_fidelity_separates_on_brief_from_off_brief_output():
     bad = ecosystem.score_fidelity(brief, off_brief)
 
     assert good["ok"] is True and bad["ok"] is True
-    assert good["subsystem"] == "mem20dreamz"
+    assert good["subsystem"] == "mem20muse.dreamz"
     assert good["fidelity"] > bad["fidelity"]
     assert isinstance(good["divergence"], float)
 
@@ -158,7 +158,7 @@ def test_governor_prepare_then_judge_wires_five_subsystems(store):
 
     assert report.clear is True
     assert set(report.subsystems) >= {
-        "memory_engine", "mem20verify", "mem20dreamz", "mem20kilnz",
+        "memory_engine", "mem20verify", "mem20muse.dreamz", "mem20kilnz",
         "mem20corez",
     }
     assert report.lint["clean"] is True

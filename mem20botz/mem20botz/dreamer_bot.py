@@ -1,11 +1,11 @@
-"""Dreamer — the mem20dreamz runtime, in her own channel.
+"""Dreamer — the mem20muse.dreamz runtime, in her own channel.
 
 She lives in ``#dreamz`` rather than ``#mem20`` because the dream engine is a
 different kind of conversation: iteration, lineage and provenance rather than
 board work. She has her own systemd unit for the same reason — a bot on her own
 channel is not part of the board crew.
 
-**She is a view, not a writer.** Every answer is the real ``mem20-dream``
+**She is a view, not a writer.** Every answer is the real ``python -m mem20muse.dreamz``
 runtime's output, shelled out live, including its errors. When the runtime is
 down she says so rather than reciting something she remembers. Her personality
 is in how she speaks, never in what she claims: if she says a lineage verified,
@@ -36,9 +36,9 @@ PYTHON = sys.executable
 class DreamerBot(RuntimeBot):
     """The dream engine, in her own voice."""
 
-    runtime = "mem20dreamz"
+    runtime = "mem20muse.dreamz"
     domain = "dream"
-    argv = ("mem20-dream",)
+    argv = (PYTHON, "-m", "mem20muse.dreamz")
     summary = "the dream engine — lineages, panels and braid provenance"
 
     read_only = {

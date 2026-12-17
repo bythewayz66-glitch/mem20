@@ -20,7 +20,7 @@ The modules this file imports AND calls on a tested path
 ``mem20crewz``            the guardrail bundle (plan gate + epistemic clearance)
 ``mem20agentz``           namespace naming for per-agent memory partitions
 ``toolchest``             the installed-subsystem catalogue (is this real?)
-``mem20dreamz``           dream lineages (a fact is only as good as its artifact)
+``mem20muse.dreamz``           dream lineages (a fact is only as good as its artifact)
 ``mem20kilnz``            glTF/GLB validation before an artifact is trusted
 
 Public API (stable for 4.0 — see docs/renovation/4.0/SUBSTRATE.md)
@@ -91,10 +91,17 @@ def _ensure_paths() -> None:
     # "mem20crewz" are the *outer* project dirs of nested packages
     # (mem20agentz/mem20agentz/), so the outer dir is what goes on sys.path.
     for rel in ("", "toolchest/src", "mem20cliz", "mem20agentz", "mem20crewz",
-                "mem20dreamz", "mem20kilnz"):
+                "mem20kilnz"):
         p = os.path.join(_REPO_ROOT, rel) if rel else _REPO_ROOT
         if os.path.isdir(p) and p not in sys.path:
             sys.path.insert(0, p)
+    # Dream engine is fleetz native (mem20muse.dreamz, merge item 6).
+    for cand in (os.environ.get("MEM20MUSE_PATH"), "/opt/mem20muse",
+                 os.path.expanduser("~/workspace/mem20muse")):
+        if cand and os.path.isdir(os.path.join(cand, "mem20muse", "dreamz")):
+            if cand not in sys.path:
+                sys.path.insert(0, cand)
+            break
 
 
 def _engine():
@@ -301,15 +308,15 @@ def envelope(command: str, argv: list[str], exit_code: int,
 def dream_lineage(seed: str, *, kind: str = "active") -> dict:
     """Open a dream lineage for ``seed`` and report where it actually is.
 
-    mem20dreamz owns the lineage; this returns its identity and current
+    mem20muse.dreamz owns the lineage; this returns its identity and current
     artifact so a caller can attach a fact to a real, resumable artifact
     instead of a string it made up.
     """
     _ensure_paths()
     try:
-        from mem20dreamz import engine as dream_engine
+        from mem20muse.dreamz import engine as dream_engine
     except ImportError as exc:  # pragma: no cover
-        raise SubstrateError(f"mem20dreamz is not importable: {exc}") from exc
+        raise SubstrateError(f"mem20muse.dreamz is not importable: {exc}") from exc
     if not seed or not seed.strip():
         raise SubstrateError("dream_lineage needs a non-empty seed")
     lineage = dream_engine.new_dream(seed, kind=kind)

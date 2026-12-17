@@ -3,7 +3,7 @@
 Exposes the agent platform to any MCP host. Every tool here routes through
 ``mem20agentz.ecosystem``, so a call from a client exercises the same
 cross-subsystem wiring the tests do: grounded recall from ``memory_engine``,
-the epistemic veto from ``mem20crewz``, fidelity from ``mem20dreamz``, AST
+the epistemic veto from ``mem20crewz``, fidelity from ``mem20muse.dreamz``, AST
 checks from ``mem20verify``, asset budgets from ``mem20kilnz`` and the
 char-MLP perplexity from ``mem20corez``.
 
@@ -44,7 +44,7 @@ if _REPO_ROOT not in sys.path:
 
 #: The subsystems this surface depends on, in the order a turn uses them.
 AGENTZ_SUBSYSTEMS = (
-    "memory_engine", "mem20crewz", "mem20dreamz",
+    "memory_engine", "mem20crewz", "mem20muse.dreamz",
     "mem20verify", "mem20kilnz", "mem20corez", "mem20cliz",
 )
 
@@ -98,7 +98,7 @@ class AgentzToolsMixin:
             title="Review an Answer",
             description=(
                 "Review an answer against its brief using the wider estate: "
-                "epistemic veto (mem20crewz), fidelity/divergence (mem20dreamz), "
+                "epistemic veto (mem20crewz), fidelity/divergence (mem20muse.dreamz), "
                 "AST lint (mem20verify), asset budget (mem20kilnz) and char-MLP "
                 "perplexity (mem20corez). Returns a per-subsystem report."
             ),

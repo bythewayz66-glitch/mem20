@@ -2,7 +2,7 @@
 
 The account store is estate state, not code: password hashes and entitlement
 grants live under the estate store directory and must never be committed to
-git. Resolution order, mirroring mem20dreamz:
+git. Resolution order, mirroring mem20muse.dreamz:
 
 1. ``MEM20ACCOUNTZ_STORE_DIR`` — explicit override, used by tests and by any
    host that keeps its store somewhere unusual.

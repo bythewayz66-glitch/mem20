@@ -57,7 +57,7 @@ def test_preflight_imports_six_estate_modules():
     from mem20verify.linters import noop_bodies
     from mem20ircz.filter import NoiseMeter, classify
     from mem20temporaldatabasefabricz.temporal.interval import contains
-    from mem20dreamz import ledger
+    from mem20muse.dreamz import ledger
 
     assert preflight.check_prohibited_uses is check_prohibited_uses
     assert preflight.classify_naming is classify_naming
@@ -222,7 +222,7 @@ def test_preflight_reports_log_savings(tree):
 
 
 # ---------------------------------------------------------------------------
-# Provenance: mem20dreamz.ledger.commit_raw
+# Provenance: mem20muse.dreamz.ledger.commit_raw
 # ---------------------------------------------------------------------------
 
 

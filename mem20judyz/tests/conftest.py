@@ -5,7 +5,7 @@ The repository root holds the outer project directory ``mem20judyz/`` (no
 the outer directory as a namespace package and the real package is never
 found. Lead with this project root and drop the repository root so it
 cannot contribute a namespace portion (same repair as the repo-root
-conftest and ``mem20dreamz/conftest.py``).
+conftest and ``mem20muse.dreamz/conftest.py``).
 """
 
 import os

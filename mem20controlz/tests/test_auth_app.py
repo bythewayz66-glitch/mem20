@@ -125,7 +125,7 @@ def test_a_password_change_takes_effect_without_a_restart(tmp_path, monkeypatch)
     `llm.py` runs a dotenv load at import time and copies *every* key from the
     secrets file into `os.environ` - including the admin password, despite its
     docstring promising API keys only. The control plane imports it transitively
-    via mem20dreamz, so the password got snapshotted into the process
+    via mem20muse.dreamz, so the password got snapshotted into the process
     environment at boot, and `_password()` preferred the environment over the
     file. The file is the documented single home for these secrets, so it has to
     win, or a rotated password is silently ignored for the life of the process.

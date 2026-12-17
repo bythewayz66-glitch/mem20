@@ -26,6 +26,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 import threading
 import time
 import uuid
@@ -77,33 +78,46 @@ class ChatError(Exception):
 #
 # The engine modules are imported lazily, inside functions, for two reasons.
 # The control plane's import layout differs between the live service (repo
-# root on sys.path) and the test suite (only the mem20dreamz project root),
+# root on sys.path) and the test suite (only the mem20muse.dreamz project root),
 # and importing panel has the side effect of putting the estate root on
 # sys.path, which is what makes the bare ``llm`` and ``memory_engine``
 # imports resolve at all. Tests monkeypatch these loaders with fakes.
 
 
+def _fleetz_path():
+    for cand in (os.environ.get("MEM20MUSE_PATH"), "/opt/mem20muse",
+                 os.path.expanduser("~/workspace/mem20muse")):
+        if cand and os.path.isdir(os.path.join(cand, "mem20muse", "dreamz")):
+            if cand not in sys.path:
+                sys.path.insert(0, cand)
+            return cand
+    return None
+
+
 def _llm_module():
+    _fleetz_path()
     try:
         import llm as llm_mod
     except ImportError:
-        from mem20dreamz import panel as _panel  # noqa: F401 - path side effect
+        from mem20muse.dreamz import panel as _panel  # noqa: F401 - path side effect
 
         import llm as llm_mod
     return llm_mod
 
 
 def _panel_module():
-    from mem20dreamz import panel as panel_mod
+    _fleetz_path()
+    from mem20muse.dreamz import panel as panel_mod
 
     return panel_mod
 
 
 def _memory_module():
+    _fleetz_path()
     try:
         from memory_engine import memory as memory_mod
     except ImportError:
-        from mem20dreamz import panel as _panel  # noqa: F401 - path side effect
+        from mem20muse.dreamz import panel as _panel  # noqa: F401 - path side effect
 
         from memory_engine import memory as memory_mod
     return memory_mod

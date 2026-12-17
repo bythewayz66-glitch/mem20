@@ -2783,3 +2783,20 @@ mem20muse carries owner=ags, home=AGS/mem20gamez,
 superseding Dec 16 access-only append-only. Captain/fleet
 notified: game-lane mem20gamez work routes through AGS;
 mem20CP creative runtimes are a different animal.
+
+## 2026-12-17 — inline merge item 6: dream engine fleetz native, old removed
+
+Jesse ordered all 12 inline merges full 100% + cleanup, all refs
+updated, no shims. The standalone dream-engine subsystem is removed
+from mem20; the engine lives fleetz native as `mem20muse.dreamz`
+(mem20muse branch merge6/dreamz-fleetz-native, completeness map in
+its docs/dreamz-engine.md). Every live consumer in mem20 now imports
+the native engine via the fleetz home (`MEM20MUSE_PATH`, else
+`/opt/mem20muse`, else `~/workspace/mem20muse`): MCP dreamz/cognitive
+tools, mem20_mcp ledger provenance, controlz dreams/chat, botz
+dreamer argv, shopz panel loader, memory_engine substrate, and the
+agentz/crewz/kilnz/ccorpz ecosystem verdict adapters. Lineage store
+stays at `store/dreams`; idle reserve untouched. Generated catalogs
+(SITEMAP/.sitemap, toolchest, teamz skills, web tools, docs
+analytics) still name the old subsystem until the coordinator
+regenerates them after all 12 merges land.

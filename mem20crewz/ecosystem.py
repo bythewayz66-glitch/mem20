@@ -15,7 +15,7 @@ subsystem                    function actually called
 ===========================  ==========================================
 ``memory_engine``            ``memory.recall`` / ``memory.remember``
 ``mem20verify``              ``linters.ALL_CHECKS`` (each check invoked)
-``mem20dreamz``              ``verdicts.fidelity_verdict`` / ``divergence``
+``mem20muse.dreamz``              ``verdicts.fidelity_verdict`` / ``divergence``
 ``mem20kilnz``               ``budgets.check_triangles``
 ``mem20corez``               ``mlp.CharMLP.perplexity``
 ``mem20cliz``                ``build_envelope`` / ``split_json_flag``
@@ -50,7 +50,7 @@ from typing import Optional
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 
-_PROJECTS = ("memory_engine", "mem20verify", "mem20dreamz", "mem20kilnz",
+_PROJECTS = ("memory_engine", "mem20verify", "mem20kilnz",
              "mem20corez", "mem20cliz", "mem20gapz")
 
 
@@ -69,6 +69,18 @@ def _bootstrap() -> None:
 
 _bootstrap()
 
+
+
+def _fleetz_path():
+    """Put the fleetz home (mem20muse, dream engine native) on sys.path."""
+    import os
+    for cand in (os.environ.get("MEM20MUSE_PATH"), "/opt/mem20muse",
+                 os.path.expanduser("~/workspace/mem20muse")):
+        if cand and pathlib.Path(cand, "mem20muse", "dreamz").is_dir():
+            if cand not in sys.path:
+                sys.path.insert(0, cand)
+            return cand
+    return None
 
 class _Deps:
     """The sibling subsystems, imported once and held.
@@ -99,11 +111,9 @@ class _Deps:
             from mem20verify.mem20verify import linters
         self.linters = linters
 
-        # mem20dreamz — nested layout
-        try:
-            from mem20dreamz import verdicts
-        except ImportError:
-            from mem20dreamz.mem20dreamz import verdicts
+        # mem20muse.dreamz — fleetz native
+        _fleetz_path()
+        from mem20muse.dreamz import verdicts
         self.verdicts = verdicts
 
         # mem20kilnz — nested layout
@@ -205,7 +215,7 @@ def lint_output(source: str, path: str = "<crew-output>") -> dict:
 
 
 def score_fidelity(brief: str, output: str) -> dict:
-    """Score a crew's output against its brief with ``mem20dreamz``.
+    """Score a crew's output against its brief with ``mem20muse.dreamz``.
 
     ``fidelity`` says whether the output still serves the brief; ``divergence``
     says how far it moved. Two numbers, never blended.
@@ -216,11 +226,11 @@ def score_fidelity(brief: str, output: str) -> dict:
                    % (_overlap(brief, output), "lexical overlap with the brief"))
         verdict = verdicts.fidelity_verdict(payload)
         div = verdicts.divergence(output, brief)
-        return {"ok": True, "subsystem": "mem20dreamz",
+        return {"ok": True, "subsystem": "mem20muse.dreamz",
                 "fidelity": verdict.score, "summary": verdict.summary,
                 "divergence": div.get("score"), "novelty": div.get("novelty")}
     except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "subsystem": "mem20dreamz",
+        return {"ok": False, "subsystem": "mem20muse.dreamz",
                 "error": f"{type(exc).__name__}: {exc}"}
 
 
@@ -388,7 +398,7 @@ class CrewGovernor:
         report.subsystems.append("mem20verify")
 
         report.fidelity = score_fidelity(brief, output)
-        report.subsystems.append("mem20dreamz")
+        report.subsystems.append("mem20muse.dreamz")
 
         tri = _TRIANGLES.search(output)
         if triangles is not None or tri:
@@ -483,7 +493,7 @@ def _safe(name, fn):
 def _core_peers():
     checks = {}
     checks['memory_engine'] = _safe('memory_engine', lambda: grounded_context(topic='crewz-probe', k=1))
-    checks['mem20dreamz'] = _safe('mem20dreamz', lambda: output_surprise('probe prompt', 'probe answer'))
+    checks['mem20muse.dreamz'] = _safe('mem20muse.dreamz', lambda: output_surprise('probe prompt', 'probe answer'))
     checks['mem20verify'] = _safe('mem20verify', lambda: lint_output('x = 1'))
     checks['mem20kilnz'] = _safe('mem20kilnz', lambda: check_asset_budget('probe', 100))
     checks['mem20corez'] = _safe('mem20corez', lambda: model_confidence('probe confidence text'))

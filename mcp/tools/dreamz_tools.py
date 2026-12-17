@@ -1,7 +1,7 @@
-"""mem20dreamz MCP tools — the dream promotion gate.
+"""mem20muse.dreamz MCP tools — the dream promotion gate.
 
 Exposes the dream engine's gate to any MCP host. Every tool routes through
-``mem20dreamz.ecosystem``, so a call from a client exercises the same
+``mem20muse.dreamz.ecosystem``, so a call from a client exercises the same
 cross-subsystem wiring the tests do: grounded recall from ``memory_engine``, the
 epistemic veto from ``mem20crewz``, AST checks from ``mem20verify``, asset
 budgets from ``mem20kilnz`` and the char-MLP perplexity from ``mem20corez``.
@@ -48,29 +48,33 @@ DREAMZ_SUBSYSTEMS = (
 )
 
 
-def _ecosystem():
-    """Import mem20dreamz.ecosystem, preferring the project directory.
 
-    The estate layout is ``<repo>/mem20dreamz/mem20dreamz/``, so the repo root
-    alone resolves the *outer* directory as a namespace package. Put the project
-    directory first so the real package wins.
-    """
-    project = os.path.join(_REPO_ROOT, "mem20dreamz")
-    if project not in sys.path:
-        sys.path.insert(0, project)
-    from mem20dreamz import ecosystem  # type: ignore[import-not-found]
+def _fleetz_path():
+    """Put the fleetz home (mem20muse, dream engine native) on sys.path."""
+    for cand in (os.environ.get("MEM20MUSE_PATH"), "/opt/mem20muse",
+                 os.path.expanduser("~/workspace/mem20muse")):
+        if cand and os.path.isdir(os.path.join(cand, "mem20muse", "dreamz")):
+            if cand not in sys.path:
+                sys.path.insert(0, cand)
+            return cand
+    return None
+
+def _ecosystem():
+    """Import the fleetz-native dream engine ecosystem (mem20muse.dreamz)."""
+    _fleetz_path()
+    from mem20muse.dreamz import ecosystem  # type: ignore[import-not-found]
     return ecosystem
 
 
 class DreamzToolsMixin:
-    """mem20dreamz tools for the mem20 MCP server."""
+    """mem20muse.dreamz tools for the mem20 MCP server."""
 
     def register_dreamz_tools(self):
         self.tools["dreamz_status"] = mt.Tool(
             name="dreamz_status",
             title="Dream Engine Status",
             description=(
-                "Report whether the mem20dreamz dream engine is importable and "
+                "Report whether the mem20muse.dreamz dream engine is importable and "
                 "which mem20 subsystems its promotion gate wires to."
             ),
             inputSchema={"type": "object", "properties": {}},
@@ -152,9 +156,7 @@ class DreamzToolsMixin:
         return json.dumps(out, indent=2)
 
     async def _dreamz_estate(self, args: Dict[str, Any]) -> str:
-        project = os.path.join(_REPO_ROOT, "mem20dreamz")
-        if project not in sys.path:
-            sys.path.insert(0, project)
-        from mem20dreamz import estate  # type: ignore[import-not-found]
+        _fleetz_path()
+        from mem20muse.dreamz import estate  # type: ignore[import-not-found]
 
         return json.dumps(estate.estate_report(root=_REPO_ROOT), indent=2)

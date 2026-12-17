@@ -89,7 +89,7 @@ WAVE_3 = [
 WAVE_1_SUBSYSTEMS = {
     "mcp", "mem20_mcp", "gateway", "memory_engine", "toolchest", "braid",
     "mem20corez", "mem20agentz", "mem20orcaz", "mem20meshz", "mem20verify",
-    "mem20ops", "mem20dreamz", "mem20crewz", "mem20kilnz",
+    "mem20ops", "mem20crewz", "mem20kilnz",
     "mem20pipez",
     "mem20reversibleexecutiongraphz",
     "mem20selfhealingruntimecivilizationz",
@@ -115,7 +115,6 @@ OVERRIDES = {
     # memory + agent core
     "memory_engine": "AI Engineer",
     "mem20agentz": "AI Engineer",
-    "mem20dreamz": "AI Engineer",
     "mem20crewz": "AI Engineer",
     "mem20kilnz": "AI Engineer",
     "mem20episodicmemorygraphz": "AI Engineer",

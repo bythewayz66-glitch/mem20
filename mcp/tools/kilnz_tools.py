@@ -4,7 +4,7 @@ Exposes the kiln's pre-build/post-build gate to any MCP host. Every tool routes
 through ``mem20kilnz.ecosystem``, so a call from a client exercises the same
 cross-subsystem wiring the tests do: grounded recall from ``memory_engine``, the
 epistemic veto from ``mem20crewz``, AST checks from ``mem20verify``, fidelity
-from ``mem20dreamz`` and the char-MLP perplexity from ``mem20corez``.
+from ``mem20muse.dreamz`` and the char-MLP perplexity from ``mem20corez``.
 
 Tools:
 
@@ -64,7 +64,7 @@ if _REPO_ROOT not in sys.path:
 
 #: The subsystems this surface depends on, in the order a build uses them.
 KILNZ_SUBSYSTEMS = (
-    "memory_engine", "mem20crewz", "mem20verify", "mem20dreamz", "mem20corez",
+    "memory_engine", "mem20crewz", "mem20verify", "mem20muse.dreamz", "mem20corez",
     "mem20cliz",
 )
 
@@ -117,7 +117,7 @@ class KilnzToolsMixin:
             description=(
                 "Judge a build result before the asset ships: epistemic veto "
                 "(mem20crewz), AST lint (mem20verify), fidelity/divergence "
-                "(mem20dreamz) and corpus distance (mem20corez), grounded "
+                "(mem20muse.dreamz) and corpus distance (mem20corez), grounded "
                 "against memory_engine. Returns a per-subsystem report and a "
                 "shippable verdict."
             ),

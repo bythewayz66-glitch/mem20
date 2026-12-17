@@ -9,7 +9,7 @@ computed, so a broken or removed call fails here:
   agent output and passes one resting on user-stated facts.
 * ``mem20verify`` — every AST check in ``ALL_CHECKS`` runs over emitted code and
   a known-bad snippet is caught.
-* ``mem20dreamz`` — fidelity/divergence come from the verdict module.
+* ``mem20muse.dreamz`` — fidelity/divergence come from the verdict module.
 * ``mem20corez`` — perplexity is a finite number from the real char-MLP.
 * ``mem20cliz`` — the CLI envelope is the fleet's shared one.
 
@@ -113,7 +113,7 @@ def test_lint_clean_source_is_clean():
     assert out["issues"] == []
 
 
-# ----------------------------------------------------------------- mem20dreamz
+# ----------------------------------------------------------------- mem20muse.dreamz
 def test_fidelity_separates_on_brief_from_off_brief_result():
     brief = "build the prop family mesh at the standard budget"
     on_brief = "the prop family mesh is built at the standard budget"
@@ -123,7 +123,7 @@ def test_fidelity_separates_on_brief_from_off_brief_result():
     bad = ecosystem.score_fidelity(brief, off_brief)
 
     assert good["ok"] is True and bad["ok"] is True
-    assert good["subsystem"] == "mem20dreamz"
+    assert good["subsystem"] == "mem20muse.dreamz"
     assert good["fidelity"] > bad["fidelity"]
     assert isinstance(good["divergence"], float)
 
@@ -165,7 +165,7 @@ def test_gate_prepare_then_judge_wires_five_subsystems(store):
 
     assert report.shippable is True
     assert set(report.subsystems) >= {
-        "memory_engine", "mem20crewz", "mem20verify", "mem20dreamz",
+        "memory_engine", "mem20crewz", "mem20verify", "mem20muse.dreamz",
         "mem20corez",
     }
     assert report.veto["vetoed"] is False

@@ -12,7 +12,7 @@ subsystem                    function actually called
 ===========================  ==========================================
 ``memory_engine``            ``memory.recall`` / ``memory.remember``
 ``mem20verify``              ``linters.ALL_CHECKS`` (each check invoked)
-``mem20dreamz``              ``verdicts.fidelity_verdict`` / ``divergence``
+``mem20muse.dreamz``              ``verdicts.fidelity_verdict`` / ``divergence``
 ``mem20crewz``               ``guardrails.Guards.check_clearance``
 ``mem20corez``               ``mlp.CharMLP.perplexity``
 ``mem20cliz``                ``build_envelope`` / ``split_json_flag``
@@ -49,7 +49,7 @@ from typing import Optional
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 
-_PROJECTS = ("memory_engine", "mem20verify", "mem20dreamz", "mem20crewz",
+_PROJECTS = ("memory_engine", "mem20verify", "mem20crewz",
              "mem20corez", "mem20cliz")
 
 
@@ -68,6 +68,18 @@ def _bootstrap() -> None:
 
 _bootstrap()
 
+
+
+def _fleetz_path():
+    """Put the fleetz home (mem20muse, dream engine native) on sys.path."""
+    import os
+    for cand in (os.environ.get("MEM20MUSE_PATH"), "/opt/mem20muse",
+                 os.path.expanduser("~/workspace/mem20muse")):
+        if cand and pathlib.Path(cand, "mem20muse", "dreamz").is_dir():
+            if cand not in sys.path:
+                sys.path.insert(0, cand)
+            return cand
+    return None
 
 class _Deps:
     """The sibling subsystems, imported once and held.
@@ -98,11 +110,9 @@ class _Deps:
             from mem20verify.mem20verify import linters
         self.linters = linters
 
-        # mem20dreamz — nested layout
-        try:
-            from mem20dreamz import verdicts
-        except ImportError:
-            from mem20dreamz.mem20dreamz import verdicts
+        # mem20muse.dreamz — fleetz native
+        _fleetz_path()
+        from mem20muse.dreamz import verdicts
         self.verdicts = verdicts
 
         # mem20crewz — flat layout
@@ -204,7 +214,7 @@ def lint_source(source: str, path: str = "<kiln-output>") -> dict:
 
 
 def score_fidelity(brief: str, result: str) -> dict:
-    """Score a build result against its brief with ``mem20dreamz``.
+    """Score a build result against its brief with ``mem20muse.dreamz``.
 
     ``fidelity`` says whether the asset still serves the brief; ``divergence``
     says how far it moved. Two numbers, never blended.
@@ -215,11 +225,11 @@ def score_fidelity(brief: str, result: str) -> dict:
                    % (_overlap(brief, result), "lexical overlap with the brief"))
         verdict = verdicts.fidelity_verdict(payload)
         div = verdicts.divergence(result, brief)
-        return {"ok": True, "subsystem": "mem20dreamz",
+        return {"ok": True, "subsystem": "mem20muse.dreamz",
                 "fidelity": verdict.score, "summary": verdict.summary,
                 "divergence": div.get("score"), "novelty": div.get("novelty")}
     except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "subsystem": "mem20dreamz",
+        return {"ok": False, "subsystem": "mem20muse.dreamz",
                 "error": f"{type(exc).__name__}: {exc}"}
 
 
@@ -364,7 +374,7 @@ class BuildGate:
         report.subsystems.append("mem20verify")
 
         report.fidelity = score_fidelity(brief, result)
-        report.subsystems.append("mem20dreamz")
+        report.subsystems.append("mem20muse.dreamz")
 
         report.surprise = result_surprise(result)
         report.subsystems.append("mem20corez")
@@ -476,11 +486,11 @@ def _core_peers():
         checks['mem20cliz'] = _safe('mem20cliz', lambda: __import__('mem20cliz'))
     def dreamz_peer():
         try:
-            from mem20dreamz.ecosystem import score_fidelity
+            from mem20muse.dreamz.ecosystem import score_fidelity
             return score_fidelity('probe','probe')
         except Exception as e:
             return {'ok': False, 'error': f"{type(e).__name__}: {e}"}
-    checks['mem20dreamz'] = _safe('mem20dreamz', dreamz_peer)
+    checks['mem20muse.dreamz'] = _safe('mem20muse.dreamz', dreamz_peer)
     return checks
 
 

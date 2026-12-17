@@ -417,49 +417,6 @@ jobs:
           set -euo pipefail
           prove -Isdk/perl/lib sdk/perl/t/*.t
 
-  mem20agentz-oreo:
-    name: mem20agentz OREO integration
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Install mem20agentz with the pinned OREO engine
-        run: python3 -m pip install --upgrade "./mem20agentz[dev,oreo]"
-
-      - name: Build the OREO React editor
-        working-directory: mem20agentz/web
-        run: |
-          set -euo pipefail
-          # `npm ci` is the right default: it installs exactly the lockfile and
-          # fails loudly if package.json drifted from it. That failure is the
-          # signal we want - but only when the lockfile is present and current.
-          # This tree gained vitest + typescript without the lockfile being
-          # regenerated, so `npm ci` refuses (EUSAGE: "Missing: vitest@2.1.9
-          # from lock file"). Fall back to `npm install`, which resolves and
-          # writes the lockfile, then say so in the log so the drift is visible
-          # rather than silent. Regenerating and committing the lockfile is the
-          # real fix and is tracked separately.
-          if npm ci --no-audit --no-fund; then
-            echo "installed from lockfile (npm ci)"
-          else
-            echo "::warning::package-lock.json is out of sync with package.json; falling back to npm install"
-            npm install --no-audit --no-fund
-          fi
-          npm run build
-
-      - name: Run the OREO integration slice
-        env:
-          PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
-        run: python3 -m pytest -q mem20agentz/tests/test_oreo.py mem20agentz/tests/test_oreditor.py mem20agentz/tests/test_graphstore.py
-
   controlz-desktop:
     name: controlz desktop wiring
     runs-on: ubuntu-latest

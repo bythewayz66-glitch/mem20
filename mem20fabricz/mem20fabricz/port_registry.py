@@ -61,7 +61,7 @@ CANONICAL = {
     ("tcp", 4000): "mem20owebz-gateway",
     ("tcp", 4096): "opencode-webgateway",
     ("tcp", 4100): "mem20agentz-bridge",
-    ("tcp", 4210): "mem20agentz-webgateway-bigpickle",
+    ("tcp", 4210): "bigpickle-webgateway",
     ("tcp", 6667): "mem20-ircd-ngircd",
     ("tcp", 8000): "mem20messenger",
     ("tcp", 8002): "mem20googlez-serve",
@@ -72,9 +72,9 @@ CANONICAL = {
     ("tcp", 8783): "mem20cviz-api",
     ("tcp", 8784): "fs-sense",
     ("tcp", 9110): "cueliez-training-gui",
-    ("tcp", 18778): "mem20agentz-desktop",
-    ("tcp", 18779): "mem20agentz-webgateway",
-    ("tcp", 18785): "mem20agentz-desktop",
+    ("tcp", 18778): "teamz-agentz-desktop",
+    ("tcp", 18779): "teamz-agentz-web",
+    ("tcp", 18785): "teamz-agentz-desktop",
     # --- ad-hoc: registered with its true identity, surfaced in audits ---
     ("tcp", 4200): "ad-hoc-http-server-interstice",
     # --- host / system services ---

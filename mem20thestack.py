@@ -260,8 +260,13 @@ def build_inventory() -> List[Service]:
         test_urls=["http://127.0.0.1:{port}/", "http://127.0.0.1:{port}/api/status"],
     ))
 
-    # mem20agentz web (Vite dev)
-    agentz_web = ROOT / "mem20agentz" / "web"
+    # mem20agentz web (Vite dev) — agentz merged into Teamz Dec 17 2026
+    import os as _os
+    agentz_web = Path(
+        _os.environ.get("TEAMZ_AGENTZ_ROOT")
+        or (ROOT.parent / "teamz" / "mem20agentz"
+            if (ROOT.parent / "teamz" / "mem20agentz").is_dir()
+            else "/opt/teamz-agentz/mem20agentz")) / "web"
     if agentz_web.exists() and (agentz_web / "package.json").exists() and shutil.which("npx"):
         services.append(Service(
             id="mem20agentz-web",

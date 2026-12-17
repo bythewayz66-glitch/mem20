@@ -17,7 +17,6 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
-      - 'mem20agentz/web/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -49,18 +48,8 @@ jobs:
         with:
           node-version: '20'
 
-      # The OREO editor (agentZ) is a Vite SPA, so it cannot be published as
-      # source. Rebuild it into docs/agentz/ on every deploy so the committed
-      # bundle can never drift from the source it claims to be.
-      - name: Build the OREO editor (agentZ)
-        working-directory: mem20agentz/web
-        run: |
-          set -euo pipefail
-          npm install --no-audit --no-fund
-          npm run typecheck
-          npm test
-          npx vite build --outDir ../../docs/agentz --emptyOutDir
-
+      # The OREO editor (agentZ) source merged into Teamz Dec 17 2026;
+      # docs/agentz/ is the committed bundle, verified present below.
       - name: Verify the published root
         run: |
           test -f docs/index.html || {

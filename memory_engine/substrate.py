@@ -87,12 +87,11 @@ def _ensure_paths() -> None:
     on ``sys.path``. Adding the repo root and the src-layout packages here keeps
     ``import memory_engine.substrate`` working from a clean clone.
     """
-    # "" and "toolchest/src" hold top-level packages; "mem20agentz" is
-    # the *outer* project dir of a nested package
-    # (mem20agentz/mem20agentz/), so the outer dir is what goes on
-    # sys.path. Crewz moved to fleetz (mem20muse) Dec 17 2026 slice 4;
-    # its package resolves from the mem20muse root.
-    for rel in ("", "toolchest/src", "mem20cliz", "mem20agentz",
+    # "" and "toolchest/src" hold top-level packages. Crewz moved to
+    # fleetz (mem20muse) Dec 17 2026 slice 4; agentz merged into
+    # Teamz Dec 17 2026 final phase — both resolve from their new
+    # homes below, not this repo.
+    for rel in ("", "toolchest/src", "mem20cliz",
                 "mem20dreamz", "mem20kilnz"):
         p = os.path.join(_REPO_ROOT, rel) if rel else _REPO_ROOT
         if os.path.isdir(p) and p not in sys.path:
@@ -103,6 +102,14 @@ def _ensure_paths() -> None:
         muse = sibling if os.path.isdir(sibling) else "/opt/mem20muse"
     if os.path.isdir(muse) and muse not in sys.path:
         sys.path.insert(0, muse)
+    agentz = os.environ.get("TEAMZ_AGENTZ_ROOT")
+    if not agentz:
+        sibling = os.path.join(os.path.dirname(_REPO_ROOT), "teamz",
+                               "mem20agentz")
+        agentz = sibling if os.path.isdir(sibling) \
+            else "/opt/teamz-agentz/mem20agentz"
+    if os.path.isdir(agentz) and agentz not in sys.path:
+        sys.path.insert(0, agentz)
 
 
 def _engine():

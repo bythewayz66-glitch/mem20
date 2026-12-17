@@ -49,14 +49,25 @@ AGENTZ_SUBSYSTEMS = (
 )
 
 
+def _agentz_project():
+    """Agentz merged into Teamz Dec 17 2026: TEAMZ_AGENTZ_ROOT, else a
+    sibling teamz checkout, else the jnet1 deploy home."""
+    env = os.environ.get("TEAMZ_AGENTZ_ROOT")
+    if env:
+        return env
+    sibling = os.path.join(os.path.dirname(_REPO_ROOT), "teamz",
+                           "mem20agentz")
+    return sibling if os.path.isdir(sibling) else "/opt/teamz-agentz/mem20agentz"
+
+
 def _ecosystem():
     """Import mem20agentz.ecosystem, preferring the project directory.
 
-    The estate layout is ``<repo>/mem20agentz/mem20agentz/``, so the repo root
-    alone resolves the *outer* directory as a namespace package. Put the
-    project directory first so the real package wins.
+    Agentz lives in Teamz (``<teamz>/mem20agentz/mem20agentz/``); put
+    the project directory first so the real package wins over any
+    namespace portion.
     """
-    project = os.path.join(_REPO_ROOT, "mem20agentz")
+    project = _agentz_project()
     if project not in sys.path:
         sys.path.insert(0, project)
     from mem20agentz import ecosystem  # type: ignore[import-not-found]
@@ -167,7 +178,7 @@ class AgentzToolsMixin:
 
     async def _agentz_run(self, args: Dict[str, Any]) -> str:
         eco = _ecosystem()
-        project = os.path.join(_REPO_ROOT, "mem20agentz")
+        project = _agentz_project()
         if project not in sys.path:
             sys.path.insert(0, project)
         from mem20agentz.agentz import AgentCore  # type: ignore[import-not-found]

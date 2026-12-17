@@ -4,6 +4,19 @@ Traceability log: what changed, when, and the evidence for it.
 
 Scope note (backfill 2026-11-29): this repo's git history starts 2026-11-24 (first commit 9ede331). Everything before that comes from CHANGELOG.md (dated releases back to 2026-08-28) and docs/controlfiles/failures.md, not from git. v1.0.0 (initial release) and v2.0.0 (hardening baseline: Phase 7 hardening, modular MCP decomposition, 97 tools across 13 domains, health endpoint, audit response) are listed in CHANGELOG.md without dates and are recorded here without one. Times are UTC; MST is UTC-7. Entries that name their source chat or agent are outsourced work Jesse asked to have included; where provenance is unknown, only the work itself is recorded.
 
+## 2026-12-17 — unified pipelines move to AGS pipelinez (fleetz)
+
+Inline merge item 7 (Jesse): the unified pipeline package was
+rebuilt natively in mem20muse as `mem20muse.ags.pipelinez`
+(AGS, Sandy's child; 9 pipes native, 4 charter pipes remain
+mem20ccorpz members with homes stated) and the old location
+removed from this repo. All live references updated to the
+native home — imports, gateway, MCP tools, CI green set,
+registries, inventories, candy absorbed parents renamed
+`ags-pipelinez__*` — no shims. Historical records (changelog,
+diary, published reports, narrative serials, audit snapshots)
+keep the old name as history.
+
 ## 2026-12-03 — BEAM v7: superseded facts excluded from hybrid recall outright
 
 Jesse approved Dec 3 ~15:30 MST (yes to all three open decisions; this one

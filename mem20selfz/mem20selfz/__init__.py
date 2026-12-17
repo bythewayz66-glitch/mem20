@@ -23,8 +23,7 @@ def _discover_absorbed_members():
 MEMBERS = _discover_absorbed_members()
 if not MEMBERS:
     MEMBERS = (
-    "mem20pipez",
-    "mem20pipez",
+    "ags-pipelinez",
     "mem20buildsequenceoptimizerz",
     "mem20datalocalityoptimizerz",
     "mem20causalroutingbrainz",

@@ -263,7 +263,7 @@ Preserves legacy domain API and CAPABILITY Engine/CLI/10-scenario simulator. `si
 | `mem20hotswappableservicefoundationz` | `register_service`,`swap`,`health` | assesses build/release service readiness |
 | `mem20rewardforgez` | `forge_health` | reports production capability/model readiness |
 | `mem20labz` | `resilience_score`,`recovery_time` | adjusts risk via resilience and recovery estimates |
-| `mem20pipez` | `create_rig`,`set_pose`,`animate` | reports asset/animation pipeline readiness |
+| `AGS pipelinez` | `create_rig`,`set_pose`,`animate` | reports asset/animation pipeline readiness |
 
 ## Runnable example (verified)
 ```bash
@@ -294,7 +294,7 @@ Preserves legacy domain API (**#317 peer dependency**) and CAPABILITY Engine/CLI
 ## Meaningful cross-subsystem wiring (criterion 6)
 | Peer | Real calls | Hot-swap role (feeds analysis outcome) |
 |---|---|---|
-| `mem20pipez` | `version_asset`,`diff_versions`,`recover`,`vc_health` | impl versioning and recovery readiness |
+| `AGS pipelinez` | `version_asset`,`diff_versions`,`recover`,`vc_health` | impl versioning and recovery readiness |
 | `mem20deterministicconfigurationgraphz` | `add_node`,`add_edge`,`resolve` | deterministic service/config resolution |
 | `mem20reversibleexecutiongraphz` | `create_graph`,`add_node`,`undo` | reversible swap/rollback safety model |
 | `mem20semanticobjectgraphz` | `words`,`stable_hash`,`canonical` | service identity and semantic hashing |

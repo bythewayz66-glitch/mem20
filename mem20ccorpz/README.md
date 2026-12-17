@@ -87,7 +87,7 @@ directory is gone (one copy only, proven by the duplicate lint).
   `dynamicquestrewardcomposerz_doctor`.
 
 Wave 2 fixes worth knowing: the audio member's three red peers are
-honest, not fake — its adapters import `mem20pipez.domain` (a host
+honest, not fake — its adapters import `mem20muse.ags.pipelinez.domain` (a host
 module that was never written) and `resource_allocation` et al. from
 `mem20studioz.domain` (which defines none of them), so the report and
 probe say `ok: false` with the real import errors; the three working
@@ -101,7 +101,7 @@ installer files (`capability.py`, `installer.py`, `pyproject.toml`)
 are removed; their real entry files moved with them, and
 `.mem20-absorbed-map.json` now points both plain names at the Corps
 homes so the finder keeps resolving them. The three pipe runtimes'
-host naming (`mem20pipez` docstring / server_version / prog) now says
+host naming (`AGS pipelinez` docstring / server_version / prog) now says
 the member name, and rigging + planning no longer share the host's
 single state file. All six members' tests now import their own domain
 from the Corps home; the `log_message` no-op stub is removed from all
@@ -135,7 +135,7 @@ separate cleanup, not this wave.)
   stub.
 
 ## Peers (6)
-`mem20studioz`, `mem20simz`, `mem20pipez`, `mem20labz`, `mem20enginez`, `mem20dreamz` (dreamz as an invention source, not a member).
+`mem20studioz`, `mem20simz`, `AGS pipelinez`, `mem20labz`, `mem20enginez`, `mem20dreamz` (dreamz as an invention source, not a member).
 
 ## Python API (runnable)
 ```python
@@ -179,15 +179,15 @@ and mirrors the estate-root sibling scan (src/ parents first). Proven by
 (`mem20dynamicnarrativeenginez.domain`) imports and runs under plain pytest.
 
 The second half of the same defect: a peer host's own bootstrap reorders
-sys.path mid-report and can put a project root first, so `import mem20pipez`
+sys.path mid-report and can put a project root first, so `import AGS pipelinez`
 resolves to the hollow inner copy and stays cached in sys.modules — the
 next peer import in the process then keeps failing even after sys.path is
 fixed (studioz does exactly this to itself: its audio peer reports
-`No module named 'mem20pipez.domain'`). Every adapter therefore calls
+`No module named 'mem20muse.ags.pipelinez.domain'`). Every adapter therefore calls
 `ecosystem._bootstrap()` first: estate root first again, plus purge any
 cached top-level mem20* module that resolved to an inner copy
 (`<estate>/<name>/<name>/__init__.py`). Regression test:
-`test_bootstrap_purges_cached_inner_shadow`. Note `mem20pipez` genuinely
+`test_bootstrap_purges_cached_inner_shadow`. Note `AGS pipelinez` genuinely
 has no top-level domain.py (its domain lives in `pipes/*/domain.py`), so
 the studioz audio peer stays red upstream — that is a studioz/pipez
 defect, not a wiring defect, and the adapter reports it honestly.

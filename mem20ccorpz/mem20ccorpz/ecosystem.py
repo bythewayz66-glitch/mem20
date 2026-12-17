@@ -21,7 +21,7 @@ def _purge_inner_shadows():
     package (``<estate>/<name>/__init__.py``) exists.
 
     A peer host's own bootstrap reorders sys.path and can put a project
-    root first; the next ``import mem20pipez`` then resolves to the hollow
+    root first; the next peer import then resolves to the hollow
     inner package and the bad module stays cached in sys.modules, so a
     later import in this process keeps failing even after sys.path is
     fixed. Purging the cache entry makes the next import re-resolve
@@ -77,7 +77,7 @@ def _ensure_absorbed_finder():
 def _bootstrap():
     _ensure_absorbed_finder()
     # The estate root goes FIRST. Project roots must not precede it: the
-    # hosts this module imports (mem20labz, mem20pipez, mem20enginez,
+    # hosts this module imports (mem20labz, mem20enginez,
     # mem20dreamz) all have hollow inner packages that shadow the real outer
     # package whenever a project root comes first, so `import mem20labz`
     # would resolve to an inner package with no domain.py. With the estate
@@ -126,14 +126,15 @@ def sim_host() -> dict:
 
 
 def pipe_host() -> dict:
+    """AGS pipelinez peer (native in mem20muse since item 7)."""
     _bootstrap()
     try:
-        from mem20pipez.mem20pipez.ecosystem import probe as pipe_probe
-        r = pipe_probe(include_member_ecosystems=False)
-        return {"ok": bool(r.get("ok")), "subsystem": "mem20pipez",
-                "count": r.get("count"), "core_count": r.get("core_count")}
+        from mem20muse.ags.pipelinez.ecosystem import probe as pipe_probe
+        r = pipe_probe()
+        return {"ok": bool(r.get("ok")), "subsystem": "ags-pipelinez",
+                "count": r.get("count")}
     except Exception as exc:
-        return _fail("mem20pipez", exc)
+        return _fail("ags-pipelinez", exc)
 
 
 def lab_host() -> dict:

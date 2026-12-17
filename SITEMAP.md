@@ -29,7 +29,6 @@ A machine-readable map of this monorepo so an agent can find the right subsystem
 | `mem20gamez` | 13340 | 25 | `mem20gamez` | **AGS lane (owner: Autonomous Game Studio, Jesse Dec 17, 2026)** — Native mem20 OpenGame absorption — Game agents, environments, reward shaping, curriculum, multi-agent, replay; mem20dynamicquestrewardcomposerz home AGS/mem20gamez |
 | `mem20controlz` | 12711 | 4 | `mem20-control` | Unified control plane for the mem20 fleet: per-subsystem panels (REST-first, CLI fallback) plus the Websites manager for deploys, health, logs and ... |
 | `mem20twinz` | 12587 | 37 | `mem20twinz` | mem20 twin runtime with 6 peers, HTTP cockpit, MCP |
-| `mem20pipez` | 12038 | 40 | `mem20pipez` | mem20pipez — unified pipeline system aggregating all pipe runtimes |
 | `mem20mktz` | 11133 | 45 | `fs-mkt` | mem30 Phase 2 marketplace organs: inference market, capability market, service bundling, adaptive pricing, resource trades |
 | `mem20enginez` | 8445 | 40 | `mem20enginez` | mem20 crew runtime: member registry, probing, compatibility/dispatch planning, durable state, CLI/HTTP API for 30 engine members |
 | `mem20facez` | 7219 | 38 | `mem20facez` | mem20 interface/workspace crew runtime: 8-member registry/composition with 6-peer capture, dataflow, mission, canvas, sandbox, and blackboard signals. |
@@ -269,7 +268,6 @@ fs = mem20ops.fleet:main
 fs-ops = mem20ops.cli:main
 mem20orcaz = mem20orcaz.cli:main
 mem20owebz = mem20owebz.cli:main
-mem20pipez = mem20pipez.runtime:main
 mem20portalz = mem20portalz.cli:main
 mem20rpgz = mem20rpgz.cli:main
 mem20schoolz = mem20schoolz.runtime:main

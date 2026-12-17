@@ -663,7 +663,7 @@ that is a documentation gap in the repo, not a gap in this manual.
 
 ### `mem20pipelinez` — 2 tools
 
-- **What it does:** Domain for mem20pipez crew runtime (6 peers).
+- **What it does:** Domain for AGS pipelinez crew runtime (6 peers).
 - **Module(s):** `mcp/tools/mem20pipelinez_tools.py`
 - **Access:** MCP `tools/call` on the mem20 MCP server — call by exact tool name.
 - **Tools (2):** `pipelinez_doctor`, `pipelinez_status`
@@ -1140,12 +1140,11 @@ These are first-class repo directories. Their absence from the surface is the
 most likely to surprise a new hire — the code is right there, but no MCP tool
 reaches it.
 
-`mem20adaptz`, `mem20agentz`, `mem20aionbordz`, `mem20autouez`, `mem20autoz`, `mem20benchmarkz`, `mem20biz`, `mem20botz`, `mem20boxz`, `mem20cliz`, `mem20controlz`, `mem20corez`, `mem20crewz`, `mem20cviz`, `mem20dreamz`, `mem20enginez`, `mem20fabricz`, `mem20facez`, `mem20factoryz`, `mem20famz`, `mem20gamez`, `mem20googlez`, `mem20graphz`, `mem20greenz`, `mem20ircz`, `mem20kanbanz`, `mem20kilnz`, `mem20kimiz`, `mem20labz`, `mem20langz`, `mem20liez`, `mem20meshz`, `mem20mktz`, `mem20ocaskz`, `mem20officez`, `mem20orcaz`, `mem20owebz`, `mem20pipez`, `mem20portalz`, `mem20rpgz`, `mem20secretz`, `mem20sensorz`, `mem20shopz`, `mem20sitemapz`, `mem20ucgz`, `mem20unikitz`, `mem20unitiz`, `mem20wasmz`, `mem20webgpuz`, `mem20yetiz`
-
+`mem20adaptz`, `mem20agentz`, `mem20aionbordz`, `mem20autouez`, `mem20autoz`, `mem20benchmarkz`, `mem20biz`, `mem20botz`, `mem20boxz`, `mem20cliz`, `mem20controlz`, `mem20corez`, `mem20crewz`, `mem20cviz`, `mem20dreamz`, `mem20enginez`, `mem20fabricz`, `mem20facez`, `mem20factoryz`, `mem20famz`, `mem20gamez`, `mem20googlez`, `mem20graphz`, `mem20greenz`, `mem20ircz`, `mem20kanbanz`, `mem20kilnz`, `mem20kimiz`, `mem20labz`, `mem20langz`, `mem20liez`, `mem20meshz`, `mem20mktz`, `mem20ocaskz`, `mem20officez`, `mem20orcaz`, `mem20owebz`, `mem20portalz`, `mem20rpgz`, `mem20secretz`, `mem20sensorz`, `mem20shopz`, `mem20sitemapz`, `mem20ucgz`, `mem20unikitz`, `mem20unitiz`, `mem20wasmz`, `mem20webgpuz`, `mem20yetiz`
 ### Nested subsystems with no live tools (31)
 
 Children of a parent subsystem — sims, pipes, twins, studios, labs and meshes
-(e.g. inside `mem20simz`, `mem20pipez`, `mem20twinz`, `mem20studioz`,
+(e.g. inside `mem20simz`, `AGS pipelinez`, `mem20twinz`, `mem20studioz`,
 `mem20labz`). They exist as code under their parent; they have no tools of
 their own on the surface.
 

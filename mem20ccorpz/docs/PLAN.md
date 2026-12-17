@@ -29,7 +29,7 @@ import its own domain directly instead of the host re-export; the
 Audio/voice/music, rigging/animation/motion, production planning, asset
 remix, dynamic narrative engine, dynamic quest reward composer.
 All six landed: the audio member's three red peers are honest upstream
-failures (`mem20pipez.domain` was never written; `mem20studioz.domain`
+failures (`mem20muse.ags.pipelinez.domain` was never written; `mem20studioz.domain`
 lacks the imported names) and its tests now assert the reds; the
 rigging and planning members' `except CircuitOpen` NameError crash is
 fixed; the asset remix studio's dead `core.py` re-export is deleted and

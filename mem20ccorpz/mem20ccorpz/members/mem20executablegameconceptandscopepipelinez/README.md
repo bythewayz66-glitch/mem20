@@ -6,7 +6,7 @@ arguing with itself before production starts.
 
 Homeless no more: absorbed into the Creative Corps (`mem20ccorpz`) in
 Wave 1, Dec 2 2026. The original at
-`mem20pipez/mem20pipez/pipes/mem20executablegameconceptandscopepipelinez/`
+`mem20ccorpz/mem20ccorpz/members/mem20executablegameconceptandscopepipelinez/`
 was removed; this directory is the one copy.
 
 ## What it does
@@ -82,7 +82,7 @@ integration"`).
   `python -m <member>` always failed with `FileNotFoundError`. The
   runtime default now points at the member's own `CAPABILITY.json`.
 - `cli.py` direct-script fallback fixed: it imported
-  `mem20pipez.concept` from the host, which never existed, so `python
+  `AGS pipelinez.concept` from the host, which never existed, so `python
   cli.py` always failed. It now imports the member's own `concept.py`.
   The docstring invocation is corrected to the real module path.
 - The `log_message` no-op in `runtime.py` is removed, not justified:

@@ -8631,7 +8631,7 @@
       "name": "vcs_asset_release_audit",
       "category": "mcp",
       "subcategory": "mcp-other",
-      "description": "Version a large asset (scene/model/media) and audit the release: credential screening, asset budget, grounded ledger write + read-back, store integrity, and estate registration. Backed by mem20pipez (RM-239).",
+      "description": "Version a large asset (scene/model/media) and audit the release: credential screening, asset budget, grounded ledger write + read-back, store integrity, and estate registration. Backed by AGS pipelinez (RM-239).",
       "source": "mcp/rm239_tools.py",
       "runtime_status": "ok",
       "runtime_detail": "registered by Mem20MCPServer._setup_tools in mcp/rm239_tools.py",
@@ -22890,70 +22890,6 @@
           }
         ],
         "categories_from": "AGENTS.md crosscheck table"
-      }
-    },
-    {
-      "id": "subsystem:mem20pipez",
-      "kind": "subsystem",
-      "name": "mem20pipez",
-      "category": "other",
-      "subcategory": "native-subsystem",
-      "description": "mem20pipez \u2014 unified pipeline system aggregating all pipe runtimes",
-      "source": "/home/hatch/workspace/mem20/mem20pipez/pyproject.toml",
-      "runtime_status": "degraded",
-      "runtime_detail": "pkg=mem20pipez v1.0.0; not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter; importable=False (1 modules checked); scripts=1 declared, 0 on PATH",
-      "checks": [
-        {
-          "check": "pyproject present",
-          "ok": true,
-          "detail": "/home/hatch/workspace/mem20/mem20pipez/pyproject.toml"
-        },
-        {
-          "check": "name declared",
-          "ok": true,
-          "detail": "mem20pipez"
-        },
-        {
-          "check": "description present",
-          "ok": true,
-          "detail": "66 chars"
-        },
-        {
-          "check": "installed",
-          "ok": false,
-          "detail": "not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter"
-        },
-        {
-          "check": "distribution",
-          "ok": false,
-          "detail": "not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter"
-        },
-        {
-          "check": "import",
-          "ok": false,
-          "detail": "mem20pipez=n"
-        }
-      ],
-      "meta": {
-        "pkg_name": "mem20pipez",
-        "version": "1.0.0",
-        "pyproject": "/home/hatch/workspace/mem20/mem20pipez/pyproject.toml",
-        "entry_points": [
-          {
-            "console": "mem20pipez",
-            "target": "mem20pipez.runtime:main",
-            "on_path": false
-          }
-        ],
-        "dependencies": [],
-        "installed": null,
-        "importable": [
-          {
-            "name": "mem20pipez",
-            "importable": false
-          }
-        ],
-        "categories_from": "auto-discovered (not in AGENTS.md table)"
       }
     },
     {

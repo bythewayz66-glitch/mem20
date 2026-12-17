@@ -280,10 +280,10 @@ SUBSYSTEMS = {
         "owner": "mem20-renovation",
         "wave": 4,
     },
-    "mem20pipez": {
-        "purpose": "Unified pipeline subsystem with all pipe runtimes (gameplay, narrative, level design, production, rigging, audio, secure build, version control) as modules under mem20pipez/pipes/",
-        "entry": "python -m mem20pipez status",
-        "owner": "mem20-webdev",
+    "ags-pipelinez": {
+        "purpose": "AGS pipelinez — unified pipelines native in fleetz (mem20muse.ags.pipelinez; 9 pipes native, 4 charter pipes mem20ccorpz members)",
+        "entry": "python3 -m mem20muse.ags.pipelinez status",
+        "owner": "ags",
         "wave": 2,
     },
     "mem20portalz": {

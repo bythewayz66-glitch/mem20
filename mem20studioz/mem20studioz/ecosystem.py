@@ -4,7 +4,7 @@ import pathlib,sys
 from typing import Mapping,Sequence
 __all__=["audio_pipeline","rig_pipeline","production_pipeline","studio_events","studio_routing","workcell_dispatch","probe"]
 _REPO_ROOT=pathlib.Path(__file__).resolve().parents[2]
-_PROJECTS=("mem20pipez","mem20pipez","mem20pipez","mem20eventstreamsuperhighwayz","mem20capabilitymarketplacez","mem20autonomousworkcellsz")
+_PROJECTS=("ags-pipelinez","ags-pipelinez","ags-pipelinez","mem20eventstreamsuperhighwayz","mem20capabilitymarketplacez","mem20autonomousworkcellsz")
 def _bootstrap():
     for name in reversed(_PROJECTS):
         p=str(_REPO_ROOT/name)
@@ -14,23 +14,22 @@ def _bootstrap():
 _bootstrap()
 def audio_pipeline()->dict:
     try:
-        from mem20pipez.domain import pipeline_report, probe as p
-        r=pipeline_report(); return {"ok":bool(r.get("ok",True)),"subsystem":"mem20pipez","report":r is not None}
-    except Exception:
-        try:
-            from mem20pipez.domain import probe as p
-            r=p(); return {"ok":bool(r.get("ok",True)),"subsystem":"mem20pipez","probe":r is not None}
-        except Exception as exc: return {"ok":False,"subsystem":"mem20pipez","error":f"{type(exc).__name__}: {exc}"}
+        from mem20ccorpz.mem20ccorpz.members.mem20audiovoiceandmusicpipelinez.domain import mix_tracks, normalize
+        mixed=mix_tracks([{"id":"main","samples":[0.2,-0.1,0.4]}])
+        return {"ok":bool(mixed),"subsystem":"mem20audiovoiceandmusicpipelinez","mixed":mixed,"normalized":normalize([0.2,-0.1,0.4])}
+    except Exception as exc: return {"ok":False,"subsystem":"mem20audiovoiceandmusicpipelinez","error":f"{type(exc).__name__}: {exc}"}
 def rig_pipeline()->dict:
     try:
-        from mem20pipez.domain import probe as p
-        r=p(); return {"ok":bool(r.get("ok",True)),"subsystem":"mem20pipez","probe":r is not None}
-    except Exception as exc: return {"ok":False,"subsystem":"mem20pipez","error":f"{type(exc).__name__}: {exc}"}
+        from mem20ccorpz.mem20ccorpz.members.mem20rigginganimationandmotionpipelinez.domain import create_rig, rig_health
+        rig=create_rig(["root","spine"]); h=rig_health(rig)
+        return {"ok":bool(h.get("ok",True)) if isinstance(h,dict) else True,"subsystem":"mem20rigginganimationandmotionpipelinez","health":h}
+    except Exception as exc: return {"ok":False,"subsystem":"mem20rigginganimationandmotionpipelinez","error":f"{type(exc).__name__}: {exc}"}
 def production_pipeline()->dict:
     try:
-        from mem20pipez.domain import probe as p
-        r=p(); return {"ok":bool(r.get("ok",True)),"subsystem":"mem20pipez","probe":r is not None}
-    except Exception as exc: return {"ok":False,"subsystem":"mem20pipez","error":f"{type(exc).__name__}: {exc}"}
+        from mem20ccorpz.mem20ccorpz.members.mem20productionplanningandtaskorchestrationpipelinez.domain import pipeline_health
+        h=pipeline_health([{"id":"probe","status":"done"}])
+        return {"ok":True,"subsystem":"mem20productionplanningandtaskorchestrationpipelinez","health":h}
+    except Exception as exc: return {"ok":False,"subsystem":"mem20productionplanningandtaskorchestrationpipelinez","error":f"{type(exc).__name__}: {exc}"}
 def studio_events(name:str,payload:Mapping)->dict:
     try:
         from mem20eventstreamsuperhighwayz.domain import create_stream,publish,throughput

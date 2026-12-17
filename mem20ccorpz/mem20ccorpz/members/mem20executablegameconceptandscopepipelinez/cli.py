@@ -18,7 +18,7 @@ from pathlib import Path
 if __package__ in (None, ""):  # direct-script execution (python cli.py)
     # The member's own concept.py, reached as a top-level package: the
     # members/ directory goes on sys.path. (Wave 1: the old fallback
-    # imported mem20pipez.concept from the host, which never existed, so
+    # imported AGS pipelinez.concept from the host, which never existed, so
     # direct-script execution always failed with ModuleNotFoundError.)
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     from mem20executablegameconceptandscopepipelinez.concept import (  # noqa: E402
@@ -93,7 +93,7 @@ SCHEMA = {
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
-        prog="mem20pipez",
+        prog="ags-pipelinez",
         description="Pipeline 1 — Game Concept, GDD & Scope")
     sub = ap.add_subparsers(dest="cmd", required=True)
 

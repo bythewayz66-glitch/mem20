@@ -2739,3 +2739,34 @@ fallback: "That should put us around 320 jph." From 7 jobs an
 hour in the afternoon to a shot at 320 by midnight — same fleet,
 fed properly, never allowed to park. Diary moment called by
 Jesse 23:51 MST.
+
+Dec 17, 00:17 MST — Jesse: "Sweet diary". Opportunity hounds
+milestone, landed and proven. Jesse turned half of Teamz's
+harvestors into opportunity hounds, corrected same minute: code
+opportunities — "Improvements upgrades mew features". Eight
+hounds seated with named lanes: Backend Architect (API surfaces &
+integration points), Bug Analysis Agent (dead code & defect
+patterns), QA Tester (test gaps), Test Automation Engineer
+(performance wins), Minimal Change Engineer (reusable patterns &
+refactors), Technical Writer (docs & API-surface gaps), Atlas
+(cross-project borrowable designs), Growth Supervisor (missing
+features). The other eight remain needz harvestors. Charter:
+estate code only, evidence file+symbol verified by the hound or
+file nothing — never invent; dedupe; max 3 per hunt; hounds file,
+Dreamz dreams, fleetz builds, Jesse gates. First seed opportunity
+filed by the Test Automation lane and consumed by the pipeline —
+proof they work. Jesse: "Another milestone and goal met" / "If
+they work thatbis" — they work.
+
+State at diary time: mem20muse chain 19,277 events, approaching
+the 20k milestone (20k/50k/100k/1M set by Jesse); 604 jobs/hour
+measured (151 done in 15 minutes, past Jesse's 320 jph estimate);
+blocked 0; reserve 670 draining. The 10-second bounty rule is
+live: no job parked more than 10 seconds — at 10s it sends itself
+back to its channel as a bounty, decompose once, then escalate;
+29 bounties posted/claimed, parked 0. Provider layout final:
+Teamz on NVIDIA only with Pollinations fallback, DeepInfra removed
+from Teamz completely; fleetz on DeepInfra 6 slots with
+Pollinations fallback. Bridge-slow fixed at the root: provider
+limits classify provider-limited, circuit breaker, attempts never
+burn in backoff, 25 old blocked jobs revived and completed.

@@ -177,7 +177,7 @@ OVERRIDES = {
     # sdk
     "mem20agentz_sdk": "Mem20-Ruby-Expert",
     # benchmark / experiment
-    "mem20benchmarkz": "Mem20 Benchmark Dataset Builder",
+    
     "mem20syntheticevaluatorarenaz": "Mem20 Benchmark Dataset Builder",
     "mem20labz": "Mem20 Benchmark Dataset Builder",
     "mem20twinz": "Experiment Tracker",

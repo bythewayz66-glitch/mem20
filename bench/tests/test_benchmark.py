@@ -18,16 +18,16 @@ from pathlib import Path
 import pytest
 
 # The root conftest puts each project root on sys.path, so the packages resolve
-# as top-level `mem20benchmarkz` / `mem20api` rather than as
-# `mem20benchmarkz.mem20benchmarkz`. Import them the same way the CLI does.
+# `bench.retrieval` is the native home (item 10 inline merge); `mem20api`
+# resolves from its sibling root. Import them the same way the CLI does.
 _ROOT = Path(__file__).resolve().parent.parent.parent
 for _p in (str(_ROOT / "mem20api"), str(_ROOT)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
 from mem20api import open_store  # noqa: E402
-from mem20benchmarkz import bench  # noqa: E402
-from mem20benchmarkz.corpus import load  # noqa: E402
+from bench.retrieval import bench  # noqa: E402
+from bench.retrieval.corpus import load  # noqa: E402
 
 _distinctive = bench._distinctive
 _hit = bench._hit

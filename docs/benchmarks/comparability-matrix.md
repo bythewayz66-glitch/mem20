@@ -133,7 +133,7 @@ From `docs/benchmarks/results-v1.json` (the retired `mem20-agent-kb-v1` run).
 multi-hop 0.533 / adversarial 0.167.
 
 - **Corpus:** `mem20-agent-kb-v1` — 14 grounded facts, 3 simulated facts, 13 queries. Per-kind `n` is 2–5.
-- **Metric:** retrieval only. Per `mem20benchmarkz/mem20benchmarkz/bench.py`: `hit@k` is "fraction of answerable queries whose top-k results contain the expected evidence"; `mrr` is mean reciprocal rank; `leak@k` is "for adversarial queries, the fraction that returned any grounded support at all." Default `k=5`.
+- **Metric:** retrieval only. Per `bench/retrieval/bench.py`: `hit@k` is "fraction of answerable queries whose top-k results contain the expected evidence"; `mrr` is mean reciprocal rank; `leak@k` is "for adversarial queries, the fraction that returned any grounded support at all." Default `k=5`.
 - **Measured:** `hybrid` direct 1.000 / multi-hop 0.800 / adversarial 0.000; leak rate 0.000; `semantic` and `keyword` comparable; `graph` on `n=2`.
 
 Three consequences that follow directly:
@@ -196,7 +196,7 @@ This matters practically: "we can't compare because the corpus is private" invit
 5. `github.com/snap-research/locomo` — release notes: ten conversations; 50-conversation initial release; subset rationale.
 6. `arxiv.org/abs/2410.10813` — *LongMemEval*: 500 questions, five core abilities.
 7. `github.com/getzep/zep-papers` issue #5 — Zep's revised LoCoMo 75.14 ± 0.17; 58.44 replication figure.
-8. Repository files: `benchmarks/results/latest.md`, `benchmarks/results/latest.json`, `mem20benchmarkz/mem20benchmarkz/bench.py` (metric definitions, `k` default), `docs/benchmarks/README.md` §6.
+8. Repository files: `benchmarks/results/latest.md`, `benchmarks/results/latest.json`, `bench/retrieval/bench.py` (metric definitions, `k` default), `docs/benchmarks/README.md` §6.
 9. `data/locomo10.json` from the public LoCoMo repository — conversation count and per-category QA tally.
 
 **Not verified here:** the 49.0 LongMemEval reproduction's configuration (recorded as `unknown`); Mem0's own paper table (the 66.9 figure in §4.1 is second-hand, flagged inline); Zep's current research page (reports higher figures under conditions not covered by the arXiv paper read); any competitor's trustworthiness or contamination metric — **no competitor in this document publishes one**, which is the whole reason mem20's trust block has no column to sit in.

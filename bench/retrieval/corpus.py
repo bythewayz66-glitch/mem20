@@ -15,8 +15,8 @@ comparable to anyone's published numbers.
 
 For a larger synthetic set, see `scale_corpus.py` and:
 
-    mem20benchmarkz generate-scale
-    mem20benchmarkz run-scale
+    mem20-bench generate-scale
+    mem20-bench run-scale
 """
 from __future__ import annotations
 

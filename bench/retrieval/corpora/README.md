@@ -12,8 +12,8 @@
 Nothing large is committed. Generate deterministically (seed `20261027`):
 
 ```bash
-mem20benchmarkz generate-scale --out /tmp/mem20-scale-corpus-v2
-mem20benchmarkz validate-scale /tmp/mem20-scale-corpus-v2
+mem20-bench generate-scale --out /tmp/mem20-scale-corpus-v2
+mem20-bench validate-scale /tmp/mem20-scale-corpus-v2
 ```
 
 Reference data lives under `reference/v2/` (offline cache).
@@ -27,7 +27,7 @@ Produces:
 ## Ingest + run
 
 ```bash
-mem20benchmarkz run-scale --corpus /tmp/mem20-scale-corpus-v2 --bulk \
+mem20-bench run-scale --corpus /tmp/mem20-scale-corpus-v2 --bulk \
     --modes bm25,vector,hybrid,hybrid-rerank-off,graph,keyword,constant \
     --out benchmarks/results
 ```

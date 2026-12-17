@@ -1875,65 +1875,6 @@
       "version": null
     },
     {
-      "bytes": 98860,
-      "category": "organ",
-      "code_lines": 2041,
-      "dependencies": [
-        "mem20api>=0.1.0"
-      ],
-      "description": "mem20 retrieval benchmarks \u2014 quality, latency, and trustworthiness metrics, with an explicit statement of what the numbers are and are not comparable to.",
-      "dir": "mem20benchmarkz",
-      "docs": [
-        "mem20benchmarkz/README.md",
-        "mem20benchmarkz/benchmarks/corpora/README.md"
-      ],
-      "entry_points": {
-        "mem20benchmarkz": "mem20benchmarkz.cli:main"
-      },
-      "file_count": 12,
-      "keywords": [
-        "mem20",
-        "benchmark",
-        "retrieval",
-        "memory",
-        "trustworthiness"
-      ],
-      "languages": {
-        "markdown": 2,
-        "python": 9,
-        "toml": 1
-      },
-      "license": "MIT",
-      "line_count": 2132,
-      "lines_by_language": {
-        "markdown": 65,
-        "python": 2041,
-        "toml": 26
-      },
-      "modules": [
-        "__init__",
-        "__main__",
-        "bench",
-        "bulk_ingest",
-        "cli",
-        "corpus",
-        "scale_corpus",
-        "test_benchmark"
-      ],
-      "name": "mem20benchmarkz",
-      "packaged": true,
-      "readme_summary": "mem20benchmarkz",
-      "readme_text": "# mem20benchmarkz\n\nretrieval benchmarks for the mem20 memory engine.\n\n## corpora\n\n| name | size | command |\n|------|------|---------|\n| `mem20-agent-kb-v1` | 14 facts / 13 queries | `mem20benchmarkz run` (ci regression) |\n| **`mem20-scale-corpus-v2`** (current) | **2,000 records** (700 grounded / 650 ungrounded / 650 false) + 250 probes | `generate-scale` + `run-scale` |\n| `mem20-scale-corpus-v3` | **122,178 records** (40,726 each) / 101,090,449 bytes + 600 probes | `benchmarks/v3/build_corpus_v3.py` |\n| `mem20-scale-corpus-v1` | 2000 facts / 40 simulated / 140 queries (superseded) | \u2014 |\n\ncontamination rate must stay **0.0**. index drift is a defect to repair, not a product feature.\n\nlatest measured graph (from `benchmarks/results/latest.md`): **654 entities / 3,601 edges**.\n\n## regression (small)\n\n```bash\nmem20benchmarkz run --out benchmarks/results\nmem20benchmarkz drift\nmem20benchmarkz render benchmarks/results\n```\n\n## scale corpus v2 (2000 entries)\n\nreference data is cached under `reference/v2/` so generation is offline and deterministic (seed `20261027`).\n\n```bash\n# generate (reproducible bytes)\nmem20benchmarkz generate-scale --out /tmp/mem20-scale-corpus-v2\n\n# validate invariants\nmem20benchmarkz validate-scale /tmp/mem20-scale-corpus-v2\n\n# run (isolated store, never touches live data)\nmem20benchmarkz run-scale --corpus /tmp/mem20-scale-corpus-v2 --bulk \\\n    --modes bm25,vector,hybrid,hybrid-rerank-off,graph,keyword,constant \\\n    --out benchmarks/results\n```\n\nresults land in `benchmarks/results/latest.md` and `docs/benchmarks/results-v2.md`.\n`benchmarks/results/latest.md` is rendered from `latest.json` by\n`benchmarks/render_latest_md.py`; run it with `--check` as a drift gate.\n\n## trust checks\n\n`run` / `run-scale` exit non-zero if:\n\n- `contamination_rate != 0.0`\n- adversarial `leak_rate != 0.0`\n- (when reported) `stale_pointer_rate != 0.0`\n\n## license\n\nmit \u2014 same as the monorepo.\n",
-      "requires_python": ">=3.10",
-      "subdirs": [
-        "benchmarks",
-        "mem20benchmarkz",
-        "tests"
-      ],
-      "test_files": 1,
-      "version": "0.1.0"
-    },
-    {
       "bytes": 311678,
       "category": "organ",
       "code_lines": 3818,
@@ -8840,7 +8781,7 @@
   ],
   "totals": {
     "categories": {
-      "organ": 155,
+      "organ": 154,
       "other": 22,
       "service": 15
     },
@@ -8871,6 +8812,6 @@
       "yaml": 111
     },
     "lines": 1326618,
-    "subsystems": 191
+    "subsystems": 190
   }
 }

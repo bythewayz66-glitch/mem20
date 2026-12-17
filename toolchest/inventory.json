@@ -12,8 +12,8 @@
   "counts": {
     "mcp": 546,
     "cli": 26,
-    "subsystem": 68,
-    "total": 640
+    "subsystem": 67,
+    "total": 639
   },
   "categories": {
     "agent-platform": {
@@ -20583,72 +20583,6 @@
         "importable": [
           {
             "name": "mem20autoz",
-            "importable": false
-          }
-        ],
-        "categories_from": "auto-discovered (not in AGENTS.md table)"
-      }
-    },
-    {
-      "id": "subsystem:mem20benchmarkz",
-      "kind": "subsystem",
-      "name": "mem20benchmarkz",
-      "category": "other",
-      "subcategory": "native-subsystem",
-      "description": "mem20 retrieval benchmarks \u2014 quality, latency, and trustworthiness metrics, with an explicit statement of what the numbers are and are not comparable to.",
-      "source": "/home/hatch/workspace/mem20/mem20benchmarkz/pyproject.toml",
-      "runtime_status": "degraded",
-      "runtime_detail": "pkg=mem20benchmarkz v0.1.0; not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter; importable=False (1 modules checked); scripts=1 declared, 0 on PATH",
-      "checks": [
-        {
-          "check": "pyproject present",
-          "ok": true,
-          "detail": "/home/hatch/workspace/mem20/mem20benchmarkz/pyproject.toml"
-        },
-        {
-          "check": "name declared",
-          "ok": true,
-          "detail": "mem20benchmarkz"
-        },
-        {
-          "check": "description present",
-          "ok": true,
-          "detail": "153 chars"
-        },
-        {
-          "check": "installed",
-          "ok": false,
-          "detail": "not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter"
-        },
-        {
-          "check": "distribution",
-          "ok": false,
-          "detail": "not pip-installed in /home/hatch/workspace/mem20-venv (no matching local .venv dist); run scripts/install_estate.py with this interpreter"
-        },
-        {
-          "check": "import",
-          "ok": false,
-          "detail": "mem20benchmarkz=n"
-        }
-      ],
-      "meta": {
-        "pkg_name": "mem20benchmarkz",
-        "version": "0.1.0",
-        "pyproject": "/home/hatch/workspace/mem20/mem20benchmarkz/pyproject.toml",
-        "entry_points": [
-          {
-            "console": "mem20benchmarkz",
-            "target": "mem20benchmarkz.cli:main",
-            "on_path": false
-          }
-        ],
-        "dependencies": [
-          "mem20api>=0.1.0"
-        ],
-        "installed": null,
-        "importable": [
-          {
-            "name": "mem20benchmarkz",
             "importable": false
           }
         ],

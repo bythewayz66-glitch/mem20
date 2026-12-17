@@ -103,7 +103,7 @@ def render(report: dict) -> str:
     a("")
     a(f"- Dataset: `{corpus}` (`{digest_name}` sha256 `{short}\u2026`, "
       f"{facts + simulated} records, {queries} probes)")
-    a(f"- Run command: `mem20benchmarkz run-scale --corpus /tmp/{corpus} "
+    a(f"- Run command: `mem20-bench run-scale --corpus /tmp/{corpus} "
       f"--bulk --k {manifest['k']} --modes {','.join(modes)} "
       f"--out benchmarks/results`")
     a("- Canonical script: `benchmarks/run-7modes.sh` (the command above, "
@@ -202,8 +202,8 @@ def render(report: dict) -> str:
     a("## Reproduce")
     a("")
     a("```bash")
-    a(f"mem20benchmarkz generate-scale --out /tmp/{corpus}")
-    a(f"mem20benchmarkz run-scale --corpus /tmp/{corpus} --bulk \\")
+    a(f"mem20-bench generate-scale --out /tmp/{corpus}")
+    a(f"mem20-bench run-scale --corpus /tmp/{corpus} --bulk \\")
     a(f"    --modes {','.join(modes)} \\")
     a("    --out benchmarks/results")
     a("```")

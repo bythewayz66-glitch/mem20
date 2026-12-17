@@ -13,11 +13,11 @@ import pytest
 pytestmark = pytest.mark.unit
 
 _ROOT = Path(__file__).resolve().parent.parent.parent
-for _p in (str(_ROOT / "mem20benchmarkz"), str(_ROOT)):
+for _p in (str(_ROOT),):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from mem20benchmarkz.bulk_ingest import _grounded_row, ingest  # noqa: E402
+from bench.retrieval.bulk_ingest import _grounded_row, ingest  # noqa: E402
 
 TS = "2026-12-11T00:00:00+00:00"
 REC = {"key": "k1", "topic": "t", "content": "a fact", "tags": []}

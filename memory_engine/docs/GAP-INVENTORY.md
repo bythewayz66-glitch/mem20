@@ -88,7 +88,7 @@ FAILED test_fact_fiction_labeling.py::...::test_recall_hybrid_returns_the_label
 20 direct imports of `memory_engine.memory` / `memory_engine.retrieval_v2`:
 
 ```
-mem20benchmarkz/mem20benchmarkz/bulk_ingest.py:138,173
+bench/retrieval/bulk_ingest.py:138,173
 mem20crossruntimeeventlatticez/.../integration.py:47,53
 mem20eventstreamsuperhighwayz/.../integration.py:55,61
 mem20ops/src/mem20ops/memchecks.py:31

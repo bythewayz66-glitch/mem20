@@ -12,8 +12,8 @@ import sys
 import time
 
 from mem20api import open_store
-from mem20benchmarkz.bench import run
-from mem20benchmarkz.scale_corpus import load_jsonl_corpus
+from bench.retrieval.bench import run
+from bench.retrieval.scale_corpus import load_jsonl_corpus
 
 store_path, corpus_dir, mode, out = sys.argv[1:5]
 corpus = load_jsonl_corpus(corpus_dir)

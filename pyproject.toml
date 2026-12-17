@@ -57,6 +57,8 @@ mem20-metrics = "metrics_collector:main"
 mem20-path = "mem20path:main"
 # Boot, port-deconflict, and health-test the full mem20 web stack.
 mem20-thestack = "mem20thestack:main"
+# Retrieval benchmark suite, native in bench/retrieval (item 10 inline merge).
+mem20-bench = "bench.retrieval.cli:main"
 
 [tool.setuptools]
 # `mem20_runtime` is the installed bundle for the MCP server: setuptools maps
@@ -67,6 +69,8 @@ mem20-thestack = "mem20thestack:main"
 # importlib.resources and runs `mcp_server.py` as a script. `mcp/tests` is
 # deliberately not shipped.
 packages = [
+    "bench",
+    "bench.retrieval",
     "memory_engine",
     "mem20_runtime",
     "mem20_runtime.mcp",

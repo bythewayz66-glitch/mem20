@@ -1,4 +1,4 @@
-"""mem20benchmarkz — retrieval benchmarks for the mem20 memory engine.
+"""bench.retrieval (mem20-bench) — retrieval benchmarks for the mem20 memory engine.
 
 Measures three things, in this order of importance to mem20:
 
@@ -22,9 +22,9 @@ otherwise would be the exact failure the trust metrics are designed to catch.
 ## Usage
 
 ```bash
-mem20benchmarkz run --out benchmarks/results   # full suite, isolated store
-mem20benchmarkz drift                         # prove drift diagnostics fire
-mem20benchmarkz render benchmarks/results      # re-render from latest.json
+mem20-bench run --out benchmarks/results   # full suite, isolated store
+mem20-bench drift                         # prove drift diagnostics fire
+mem20-bench render benchmarks/results      # re-render from latest.json
 ```
 
 `run` and `drift` seed a temporary store, so neither touches live data.

@@ -40,7 +40,7 @@ would be measuring something users cannot call.
 
 ### Why the gaps are real, not an oversight to paper over
 
-`mem20benchmarkz/mem20benchmarkz/bench.py` implements exactly four branches in
+`bench/retrieval/bench.py` implements exactly four branches in
 `_run_mode()` — `semantic`, `hybrid`, `graph`, `keyword`. There is no call to
 `store.recall()`, `store.recall_at()`, `store.entities()` or `store.ledger()`
 anywhere in the harness. So the four unscored modes are not "missing data we
@@ -207,13 +207,13 @@ _Rerank on/off comparison not yet measured in this artifact._
 
 ```bash
 # small regression corpus
-mem20benchmarkz run --out benchmarks/results
+mem20-bench run --out benchmarks/results
 python docs/benchmarks/render.py
 python docs/benchmarks/render.py --check
 
 # scale corpus v2
-mem20benchmarkz generate-scale --out /tmp/mem20-scale-corpus-v2
-mem20benchmarkz run-scale --corpus /tmp/mem20-scale-corpus-v2 --bulk \
+mem20-bench generate-scale --out /tmp/mem20-scale-corpus-v2
+mem20-bench run-scale --corpus /tmp/mem20-scale-corpus-v2 --bulk \
     --modes bm25,vector,hybrid,hybrid-rerank-off,graph,keyword,constant \
     --out benchmarks/results
 ```

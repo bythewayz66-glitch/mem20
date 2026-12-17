@@ -357,7 +357,7 @@ def main(argv: list[str] | None = None) -> int:
     if not ARTIFACT.exists():
         print(f"missing artifact: {ARTIFACT.relative_to(REPO_ROOT)}", file=sys.stderr)
         print(
-            "Refusing to render. Run `mem20benchmarkz run --out benchmarks/results` "
+            "Refusing to render. Run `mem20-bench run --out benchmarks/results` "
             "on the commit being reported, then re-run this script.",
             file=sys.stderr,
         )

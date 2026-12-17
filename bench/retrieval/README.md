@@ -1,4 +1,4 @@
-# mem20benchmarkz
+# bench/retrieval — mem20-bench
 
 Retrieval benchmarks for the mem20 memory engine.
 
@@ -6,7 +6,7 @@ Retrieval benchmarks for the mem20 memory engine.
 
 | Name | Size | Command |
 |------|------|---------|
-| `mem20-agent-kb-v1` | 14 facts / 13 queries | `mem20benchmarkz run` (CI regression) |
+| `mem20-agent-kb-v1` | 14 facts / 13 queries | `mem20-bench run` (CI regression) |
 | **`mem20-scale-corpus-v2`** (current) | **2,000 records** (700 grounded / 650 ungrounded / 650 false) + 250 probes | `generate-scale` + `run-scale` |
 | `mem20-scale-corpus-v3` | **122,178 records** (40,726 each) / 101,090,449 bytes + 600 probes | `benchmarks/v3/build_corpus_v3.py` |
 | `mem20-scale-corpus-v1` | 2000 facts / 40 simulated / 140 queries (superseded) | — |
@@ -18,9 +18,9 @@ Latest measured graph (from `benchmarks/results/latest.md`): **654 entities / 3,
 ## Regression (small)
 
 ```bash
-mem20benchmarkz run --out benchmarks/results
-mem20benchmarkz drift
-mem20benchmarkz render benchmarks/results
+mem20-bench run --out benchmarks/results
+mem20-bench drift
+mem20-bench render benchmarks/results
 ```
 
 ## Scale corpus v2 (2000 entries)
@@ -29,13 +29,13 @@ Reference data is cached under `reference/v2/` so generation is offline and dete
 
 ```bash
 # Generate (reproducible bytes)
-mem20benchmarkz generate-scale --out /tmp/mem20-scale-corpus-v2
+mem20-bench generate-scale --out /tmp/mem20-scale-corpus-v2
 
 # Validate invariants
-mem20benchmarkz validate-scale /tmp/mem20-scale-corpus-v2
+mem20-bench validate-scale /tmp/mem20-scale-corpus-v2
 
 # Run (isolated store, never touches live data)
-mem20benchmarkz run-scale --corpus /tmp/mem20-scale-corpus-v2 --bulk \
+mem20-bench run-scale --corpus /tmp/mem20-scale-corpus-v2 --bulk \
     --modes bm25,vector,hybrid,hybrid-rerank-off,graph,keyword,constant \
     --out benchmarks/results
 ```

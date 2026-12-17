@@ -17,7 +17,7 @@ OUT="${OUT:-benchmarks/results}"
 # records.jsonl sha256 must equal run_manifest.corpus_sha256["records.jsonl"] in
 # latest.json, or the generator changed and the published numbers are not
 # comparable.
-mem20benchmarkz generate-scale --out "$CORPUS"
+mem20-bench generate-scale --out "$CORPUS"
 
 # Score all seven modes. --bulk writes the ledger envelopes directly and
 # rebuilds the vector/BM25/graph indexes once, instead of paying ~0.5 s per
@@ -31,7 +31,7 @@ mem20benchmarkz generate-scale --out "$CORPUS"
 # latest.json are therefore not yet reproducible from main as committed; the
 # corpus half is (all four sha256 match). Closing this needs the four missing
 # branches, which is a harness change, not a reporting one.
-mem20benchmarkz run-scale \
+mem20-bench run-scale \
     --corpus "$CORPUS" \
     --bulk \
     --k 5 \

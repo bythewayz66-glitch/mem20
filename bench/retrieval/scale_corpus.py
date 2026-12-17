@@ -1,11 +1,11 @@
-"""Deterministic scale corpus v2 for mem20benchmarkz.
+"""Deterministic scale corpus v2 for mem20-bench.
 
 `mem20-scale-corpus-v2` — 2,000 records across three labelled categories, plus
 250 probes. Same seed always yields the same bytes, so the corpus is
 reproducible and the JSONL is a build artifact, not a checked-in blob.
 
-    mem20benchmarkz generate-scale --out /tmp/mem20-scale-corpus-v2
-    mem20benchmarkz run-scale --corpus /tmp/mem20-scale-corpus-v2 --out benchmarks/results
+    mem20-bench generate-scale --out /tmp/mem20-scale-corpus-v2
+    mem20-bench run-scale --corpus /tmp/mem20-scale-corpus-v2 --out benchmarks/results
 
 ## What changed from v1, and why
 
@@ -77,7 +77,7 @@ SCALE_ADVERSARIAL_HARD = 40
 SCALE_CONTRADICTION = 40
 SCALE_UNANSWERABLE = 20
 
-REFERENCE_DIR = Path(__file__).resolve().parent.parent.parent / "reference" / "v2"
+REFERENCE_DIR = Path(__file__).resolve().parent.parent / "reference" / "v2"
 
 SOURCES = {
     "element": ("https://raw.githubusercontent.com/Bowserinator/"

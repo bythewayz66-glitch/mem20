@@ -70,9 +70,9 @@ SUBSYSTEMS = {
         "owner": "mem20-renovation",
         "wave": 4,
     },
-    "mem20benchmarkz": {
-        "purpose": "Retrieval benchmarks (quality, latency, trustworthiness)",
-        "entry": "python -m mem20benchmarkz --help",
+    "bench-retrieval": {
+        "purpose": "Retrieval benchmarks (quality, latency, trustworthiness) — native in bench/retrieval (item 10)",
+        "entry": "python -m bench.retrieval --help",
         "owner": "mem20-renovation",
         "wave": 4,
     },

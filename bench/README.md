@@ -3,7 +3,7 @@
 Offline harness that builds the retrieval corpus, generates queries, and scores
 reranking. Produces the evidence files consumed by `benchmarks/`.
 
-**24 tracked file(s).**
+**Tracked files: see `git ls-files bench | wc -l`.**
 
 ## Contents
 
@@ -11,6 +11,8 @@ reranking. Produces the evidence files consumed by `benchmarks/`.
 - `extract_corpus.py` — pull grounded facts out of the store
 - `make_queries.py` — generate the query set
 - `eval_rerank.py` — score reranking against labels
+- `retrieval/` — retrieval benchmark suite (quality/latency/trust), CLI `mem20-bench` / `python -m bench.retrieval`; see `retrieval/README.md`
+- `tests/` — benchmark suite tests
 - `label_plan*.json` / `label_applied*.json` — labelling plans and applied labels
 - `ce_trace_evidence.json`, `clone_audit.json`, `clone_check.json` — captured evidence
 

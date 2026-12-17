@@ -1,15 +1,15 @@
-"""CLI for mem20benchmarkz.
+"""CLI for mem20-bench.
 
-    mem20benchmarkz run --out benchmarks/results
-    mem20benchmarkz drift --out benchmarks/results
-    mem20benchmarkz render benchmarks/results
+    mem20-bench run --out benchmarks/results
+    mem20-bench drift --out benchmarks/results
+    mem20-bench render benchmarks/results
 
     # Scale corpus (mem20-scale-corpus-v2: 2000 records, 250 probes)
-    mem20benchmarkz generate-scale --out /tmp/mem20-scale-corpus-v2
-    mem20benchmarkz validate-scale /tmp/mem20-scale-corpus-v2
-    mem20benchmarkz ingest-scale --corpus /tmp/mem20-scale-corpus-v2 \\
+    mem20-bench generate-scale --out /tmp/mem20-scale-corpus-v2
+    mem20-bench validate-scale /tmp/mem20-scale-corpus-v2
+    mem20-bench ingest-scale --corpus /tmp/mem20-scale-corpus-v2 \\
         --store /tmp/mem20-scale-store --bulk
-    mem20benchmarkz run-scale --corpus /tmp/mem20-scale-corpus-v2 --bulk \\
+    mem20-bench run-scale --corpus /tmp/mem20-scale-corpus-v2 --bulk \\
         --modes bm25,vector,hybrid,hybrid-rerank-off,graph,keyword,constant \\
         --out benchmarks/results
 """
@@ -21,7 +21,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-_REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+_REPO_ROOT = Path(__file__).resolve().parent.parent
 for _p in (str(_REPO_ROOT / "mem20api"), str(_REPO_ROOT)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
@@ -149,12 +149,12 @@ def cmd_drift(args) -> int:
 def cmd_render(args) -> int:
     src = Path(args.dir) / "latest.json"
     if not src.is_file():
-        print(f"no results at {src}; run mem20benchmarkz run first", file=sys.stderr)
+        print(f"no results at {src}; run mem20-bench run first", file=sys.stderr)
         return 2
     # Delegate to the canonical renderer so there is exactly ONE markdown
     # renderer. bench.render_markdown() was a second, divergent implementation:
     # it emitted a 7-column table with no dataset/run-command columns and a
-    # 2-mode reproduce block, so `mem20benchmarkz render` and
+    # 2-mode reproduce block, so `mem20-bench render` and
     # `benchmarks/render_latest_md.py` produced different files from the same
     # JSON. That is how latest.md drifted from latest.json in the first place.
     import importlib.util
@@ -315,7 +315,7 @@ def cmd_run_scale(args) -> int:
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(
-        prog="mem20benchmarkz",
+        prog="mem20-bench",
         description="mem20 retrieval benchmarks: quality, latency, trustworthiness.",
     )
     sub = p.add_subparsers(dest="cmd", required=True)

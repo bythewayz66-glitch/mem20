@@ -2,7 +2,7 @@
 
 Run against an isolated store so a benchmark run can never touch real data:
 
-    mem20benchmarkz run --out benchmarks/results
+    mem20-bench run --out benchmarks/results
 
 ## What each metric means
 
@@ -48,6 +48,7 @@ that looks like a retrieval finding and is not one. See ADVERSARIAL_KINDS.
 from __future__ import annotations
 
 import json
+import re
 import statistics
 import time
 from dataclasses import asdict, dataclass, field
@@ -238,7 +239,13 @@ def _leak(hits: list[dict], forbidden: tuple[str, ...]) -> bool:
             continue
         for f in forbidden:
             needle = " ".join(f.lower().split())
-            if needle and len(needle.split()) > 1 and needle in blob:
+            # Single-word markers are what _distinctive() returns; requiring
+            # multi-word needles made this fallback unable to ever fire.
+            # Word boundaries keep a marker from matching inside a longer
+            # unrelated word.
+            if needle and re.search(
+                r"(?<!\w)" + re.escape(needle) + r"(?!\w)", blob
+            ):
                 return True
     return False
 
@@ -263,6 +270,22 @@ def _recall_block(corpus: Corpus, results: list[QueryResult]) -> dict:
                 "leak_rate": round(sum(leaks) / len(rs), 4) if rs else 0.0,
                 "median_latency_ms": round(
                     statistics.median(r.latency_ms for r in rs), 2) if rs else 0.0,
+            }
+        # Adversarial rollup: the corpus kinds are adversarial /
+        # adversarial_hard / contradiction, but leak visibility must not
+        # depend on which of those names a corpus uses. Aggregate them
+        # under "adversarial" (additive row; per-kind rows unchanged).
+        adv = [r for r in results
+               if r.mode == mode and r.kind in ADVERSARIAL_KINDS]
+        if adv and "adversarial" not in mode_block:
+            mode_block["adversarial"] = {
+                "n": len(adv),
+                "hit_rate": round(sum(r.hit for r in adv) / len(adv), 4),
+                "mrr": round(
+                    sum(1 / r.rank for r in adv if r.rank) / len(adv), 4),
+                "leak_rate": round(sum(r.leaked for r in adv) / len(adv), 4),
+                "median_latency_ms": round(
+                    statistics.median(r.latency_ms for r in adv), 2),
             }
         out[mode] = mode_block
     return out
@@ -571,8 +594,8 @@ def render_markdown(report: Report) -> str:
     a("## Reproduce")
     a("")
     a("```bash")
-    a("mem20benchmarkz generate-scale --out /tmp/mem20-scale-corpus-v2")
-    a("mem20benchmarkz run-scale --corpus /tmp/mem20-scale-corpus-v2 --bulk \\")
+    a("mem20-bench generate-scale --out /tmp/mem20-scale-corpus-v2")
+    a("mem20-bench run-scale --corpus /tmp/mem20-scale-corpus-v2 --bulk \\")
     a("    --modes keyword,semantic --out benchmarks/results")
     a("```")
     a("")

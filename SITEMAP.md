@@ -55,7 +55,6 @@ A machine-readable map of this monorepo so an agent can find the right subsystem
 | `mem20sitemapz` | 2280 | 2 | `sitemap` | Machine-readable sitemap of the mem20 monorepo for AI agents, plus a quiescence poller and source-only snapshotter. |
 | `mem20shopz` | 2260 | 3 | `mem20-shop` | mem20 storefront: catalog, Stripe Checkout, signature-verified webhooks and once-only auto-provisioning. |
 | `mem20ircz` | 2256 | 5 | `mem20ircz`, `mem20ircz-daemon` | Agent-side IRC client for the mem20 room: one persistent connection, noise swallowed at the wire, delta reads. |
-| `mem20benchmarkz` | 2041 | 1 | `mem20benchmarkz` | mem20 retrieval benchmarks — quality, latency, and trustworthiness metrics, with an explicit statement of what the numbers are and are not comparab... |
 | `mem20-sdk-ruby` | 1871 | 0 | - | An idiomatic Ruby (3.1+) client for the **mem20** MCP server. mem20 separates |
 | `mem20sensez` | 1772 | 1 | `fs-sense` | mem30 Phase 1 sense-organs: Capability Gap Mapper (RM-200), Dynamic Phase Replanner (RM-199), Personal Workflow Twin, Execution Digital Twin |
 | `mem20portalz` | 1613 | 0 | `mem20portalz` | Customer-facing web portal for authenticated access to a customer's saved mem20 memories. |
@@ -233,7 +232,6 @@ mem20-api-health = mem20api.cli:main
 mem20assistz = mem20assistz.cli:main
 mem20autouez = mem20autouez.cli:main
 mem20autoz = mem20autoz.cli:main
-mem20benchmarkz = mem20benchmarkz.cli:main
 mem20biz = mem20biz.cli:main
 mem20botz = mem20botz.cli:main
 mem20boxz = mem20boxz.cli:main

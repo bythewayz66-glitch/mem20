@@ -9,6 +9,10 @@ a Kali Linux host against the mem20 server; nothing here is estimated.
 - Canonical repo: `github.com/bythewayz66-glitch/mem20` @ `main` (MIT)
 - Server: mem20-mcp, release `v4.0.0`, protocol `2025-06-18`
 
+> **Surface re-verified 2026-12-17: the live surface is 602 tools across 147
+> domains** (`docs/surface.json`, runtime registry). The 2026-11-16 capture
+> below (487/129) is retained as dated evidence.
+>
 > **Surface re-verified 2026-11-16: the live surface is 487 tools across 129
 > domains.** The 0.3.0 capture below is verbatim from this checkout; the
 > historical 0.2.0 run follows it from section 1 on. The current count and its

@@ -70,8 +70,9 @@ from pathlib import Path
 # The retired bands. These are the numbers that have been the live surface at
 # some earlier HEAD and must never be presented as current again.
 # --------------------------------------------------------------------------
-RETIRED_TOOLS = ("257", "258", "259", "260", "265", "268", "270", "306")
-RETIRED_DOMAINS = ("26", "27", "38")
+RETIRED_TOOLS = ("257", "258", "259", "260", "265", "268", "270", "306",
+                 "487", "527", "546", "559", "566", "577", "581", "601")
+RETIRED_DOMAINS = ("26", "27", "38", "129", "135", "138", "142", "144", "146")
 
 # A retired band is legal on a line that names it as history. Line-local, so
 # every exemption is auditable by eye.
@@ -117,6 +118,7 @@ EXCLUDE_FILES = {
     "failures.md",         # dated failure log
     "AbsoluteTruth113.md", # dated audit narrative
     "toolchest/inventory.json",  # generated snapshot
+    "docs/EMPLOYEE-MANUAL.md",  # dated 2026-11-29 assembly snapshot; banner carries live pin
 }
 DATE_STAMP = re.compile(r"(19|20)\d{2}-\d{2}")  # YYYY-MM in the filename
 

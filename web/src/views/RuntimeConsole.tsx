@@ -1,7 +1,7 @@
 /* Surface 5 — Agent runtime & observability console.
  *
  * For: operators. Shows: live runs, steps, budgets, traces.
- * Why: 601 tools with no window into them.
+ * Why: 602 tools with no window into them.
  *
  * The console reads the bridge's real status and metrics endpoints, and shows
  * a labelled sample run so the step/budget/trace rendering is demonstrable

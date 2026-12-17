@@ -12,7 +12,8 @@ module Mem20
   # `scripts/surface_manifest.py` generates from a live `tools/list` response
   # and cross-checks against the AST catalog in `web/src/data/tools.json` --
   # the two collections must be identical or the generator refuses to emit.
-  # Both land on 487 tools across 129 domains.
+  # Both land on 602 tools across 147 domains (verified Dec 17, 2026;
+  # regenerate this table from `docs/surface.json` when the surface moves).
   #
   # Earlier revisions published five different values (257 / 268 / 270 / 311 /
   # 487) for the same surface because the domain half and the total were
@@ -23,7 +24,7 @@ module Mem20
   #
   # `job_status` / `job_wait` used to be counted as transport "infra" outside
   # any domain. In the current taxonomy `job` is a domain of its own, so every
-  # tool belongs to exactly one of the 129 domains and {INFRA_TOOLS} is
+  # tool belongs to exactly one of the 147 domains and {INFRA_TOOLS} is
   # empty. The per-domain table below is what makes that checkable: the values
   # sum to {TOOL_COUNT}, and the spec pins that sum.
   module Surface
@@ -46,12 +47,15 @@ module Mem20
       "dev" => 9,
       "dreamz" => 4,
       "edgefleet" => 8,
+      "eventstream" => 5,
       "filesystem" => 10,
       "finance" => 8,
       "integration" => 3,
       "irc" => 5,
       "job" => 2,
-      "kilnz" => 4,
+      "judyz" => 3,
+      "kilnz" => 25,
+      "lattice" => 5,
       "lie" => 10,
       "marketing" => 9,
       "mem20alternativedatabaseplaygroundz" => 1,
@@ -59,6 +63,7 @@ module Mem20
       "mem20ambientteamradioz" => 1,
       "mem20architecturesimulationsandboxz" => 1,
       "mem20assetremixstudioz" => 1,
+      "mem20assistz" => 2,
       "mem20asynccollaborationcapsulesz" => 1,
       "mem20audiovoiceandmusicpipelinez" => 4,
       "mem20autonomousdealdeskz" => 3,
@@ -69,13 +74,15 @@ module Mem20
       "mem20autonomoustrafficcontrollerz" => 1,
       "mem20autonomousworkcellsz" => 2,
       "mem20batteryawareagentschedulerz" => 1,
+      "mem20betaz" => 4,
       "mem20businessmodelsimulatorz" => 2,
       "mem20causalroutingbrainz" => 2,
+      "mem20ccorpz" => 3,
       "mem20collectivemodelintelligencez" => 2,
       "mem20communitychallengeenginez" => 2,
       "mem20compoundingproductecosystemz" => 2,
       "mem20contextcompressionforgez" => 2,
-      "mem20counterfactualmemorysimulatorz" => 2,
+      "mem20counterfactualmemorysimulatorz" => 7,
       "mem20crdtcollaborationenginez" => 1,
       "mem20crossplatformmicrokernelz" => 2,
       "mem20crossproductloyaltygraphz" => 2,
@@ -88,13 +95,18 @@ module Mem20
       "mem20dynamicphasereplannerz" => 1,
       "mem20dynamicquestrewardcomposerz" => 2,
       "mem20dynamicskillgraphz" => 2,
+      "mem20episodicmemorygraphz" => 2,
+      "mem20executablegameconceptandscopepipelinez" => 3,
+      "mem20faultcontainmentcellsz" => 2,
+      "mem20gamebalancesimulatorz" => 3,
+      "mem20memorytimemachinez" => 3,
       "mem20milestoneriskpredictorz" => 1,
       "mem20offerassemblyfabricz" => 2,
       "mem20offergenomeenginez" => 2,
       "mem20opportunityradarz" => 2,
       "mem20outcomesimulationlabz" => 2,
       "mem20personalautomationcanvasz" => 2,
-      "mem20personalcognitivesearchz" => 2,
+      "mem20personalcognitivesearchz" => 4,
       "mem20personalmodelevolutionz" => 2,
       "mem20personalworkflowtwinz" => 2,
       "mem20pipelinez" => 2,
@@ -112,12 +124,14 @@ module Mem20
       "mem20realworldimpactrewardsz" => 2,
       "mem20remoteexperimentlabz" => 2,
       "mem20resourceexchangemarketz" => 2,
+      "mem20retrycircuitbreakerz" => 6,
       "mem20revenueleakhunterz" => 2,
       "mem20rewardforgez" => 2,
       "mem20rigginganimationandmotionpipelinez" => 2,
       "mem20roamingworkloadschedulerz" => 2,
       "mem20runtimecompatibilityenginez" => 2,
       "mem20runtimepromptoptimizerz" => 2,
+      "mem20schoolz" => 19,
       "mem20secretslessworkloadidentityz" => 2,
       "mem20securecomputecapsulesz" => 2,
       "mem20selfhealingplansz" => 2,
@@ -128,7 +142,7 @@ module Mem20
       "mem20servicebundlingenginez" => 2,
       "mem20simz" => 2,
       "mem20skillbasedprogressionbrainz" => 2,
-      "mem20skillmemorytransferz" => 2,
+      "mem20skillmemorytransferz" => 7,
       "mem20spatialcommanduniversez" => 2,
       "mem20specialistmodelforgez" => 2,
       "mem20speculativeworkflowenginez" => 2,
@@ -144,13 +158,18 @@ module Mem20
       "mem20zerodowntimemigrationbrainz" => 1,
       "mem20zerotouchnodeswarmz" => 2,
       "memory" => 55,
+      "memory_engine" => 6,
       "ops" => 3,
+      "orphan_runner_detector" => 1,
+      "patriciaz" => 8,
+      "port_authority" => 4,
       "procedural" => 6,
       "productivity" => 10,
       "rm052" => 1,
       "rm239" => 1,
       "roadmap" => 4,
       "search" => 7,
+      "shapeshift" => 3,
       "temporal" => 5,
       "thought_process" => 9,
       "toolchest" => 2,
@@ -184,8 +203,8 @@ module Mem20
     # The invariants this release pins. `spec/mem20/surface_spec.rb` calls this
     # and also asserts the individual values, so a partial edit fails a test.
     def self.consistent?
-      TOOL_COUNT == 487 &&
-        DOMAIN_COUNT == 129 &&
+      TOOL_COUNT == 602 &&
+        DOMAIN_COUNT == 147 &&
         DOMAIN_TOOLS == TOOL_COUNT &&
         INFRA_TOOLS.empty? &&
         DOMAINS.length == DOMAIN_COUNT &&

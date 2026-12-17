@@ -3,7 +3,7 @@
 **Owner:** mem20-docuguard · **Gate:** `scripts/ops/check-doc-counts.py` · **CI:** `.github/workflows/doc-counts.yml`
 
 The tool surface has moved several times — **257 → 258-260 → 265 → 268 → 270 →
-306 → 487 tools** and **26 → 27 → 38 → 129 domains**. Every move left prose
+306 → 487 → 527 → 546 → 581 → 602 tools** and **26 → 27 → 38 → 129 → 138 → 147 domains**. Every move left prose
 behind that still presents the old number as *current*. This gate is the
 mechanical backstop: it scans the live-doc surface for a retired band and fails
 the run.
@@ -23,11 +23,11 @@ the run.
 
 | kind | retired values |
 |---|---|
-| tools | `257`, `258`, `259`, `260`, `265`, `268`, `270`, `306` |
-| domains | `26`, `27`, `38` |
+| tools | `257`, `258`, `259`, `260`, `265`, `268`, `270`, `306`, `487`, `527`, `546`, `559`, `566`, `577`, `581`, `601` |
+| domains | `26`, `27`, `38`, `129`, `135`, `138`, `142`, `144`, `146` |
 
-The live pin is whatever `docs/surface.json` says (currently **487 tools / 39
-domains**). A retired band is a violation **only** when it is attached to
+The live pin is whatever `docs/surface.json` says (currently **602 tools / 147
+domains**, verified Dec 17, 2026). A retired band is a violation **only** when it is attached to
 *tools* / *domains* (or a `tools/domains` pair), so a bare number in geometry,
 a version string or a line number is never a false positive.
 
@@ -44,6 +44,7 @@ Only docs that describe the surface *as it is today* are in scope:
 delivery archive, `MANIFEST`-pinned), `docs/audit/`, `docs/recon/`, `docs/ops/`,
 `docs/app/narrative/`, `docs/app/deck/`, `docs/renovation/`, `ops/`,
 `.sitemap/`, `CHANGELOG.md`, `DIARY.md`, `failures.md`, `AbsoluteTruth113.md`,
+`docs/EMPLOYEE-MANUAL.md` (dated 2026-11-29 assembly; its banner carries the live pin),
 `toolchest/inventory.json`, and any file whose name carries a `YYYY-MM` date
 stamp.
 
@@ -64,7 +65,7 @@ every exemption is auditable by eye:
 Example — both lines pass:
 
 ```text
-The server exposes 487 tools across 129 domains.      # live pin
+The server exposes 602 tools across 147 domains.      # live pin
 The retired 270 / 27 pair is history.                # marker on the line
 ```
 

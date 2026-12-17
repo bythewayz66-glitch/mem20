@@ -44,7 +44,7 @@ documentation. Where an older number was wrong, the correction is noted.
 | Metric | Verified value | How measured |
 |---|---|---|
 | MCP tools | **602** | live JSON-RPC `tools/list` (generated in `docs/surface.json`) |
-| MCP tool modules | **139** | `ls mcp/tools/*.py \| wc -l` |
+| MCP tool modules | **148** | `ls mcp/tools/*.py \| wc -l` |
 | Subsystems (sitemap) | **104** | `.sitemap/sitemap.json` → `totals.subsystems` |
 | Subsystem directories | **300** | `ls -d mem20*/` |
 | Source files | **11,214** | `.sitemap/sitemap.json` → `totals.files` |

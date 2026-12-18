@@ -213,7 +213,15 @@ struct DecodedTex {
     bool ok = false;
 };
 
-Vec3 sample_base_tex(const DecodedTex& t, Vec2 uv) {
+// v9 slice 1: the sampler returns alpha with colour. Before this the
+// preview read RGB only, so an alpha-mask hair card rendered as a
+// solid strip and its transparent gaps did not exist in any render.
+struct TexSample {
+    Vec3 rgb;
+    float alpha = 1.0f;
+};
+
+TexSample sample_base_tex(const DecodedTex& t, Vec2 uv) {
     auto wrap = [](float x) {
         float f = std::fmod(x, 1.0f);
         return f < 0.0f ? f + 1.0f : f;
@@ -222,8 +230,9 @@ Vec3 sample_base_tex(const DecodedTex& t, Vec2 uv) {
         x = ((x % t.w) + t.w) % t.w;
         y = ((y % t.h) + t.h) % t.h;
         const size_t i = (static_cast<size_t>(y) * t.w + x) * 4;
-        return Vec3{t.rgba[i] / 255.0f, t.rgba[i + 1] / 255.0f,
-                    t.rgba[i + 2] / 255.0f};
+        return TexSample{{t.rgba[i] / 255.0f, t.rgba[i + 1] / 255.0f,
+                          t.rgba[i + 2] / 255.0f},
+                         t.rgba[i + 3] / 255.0f};
     };
     const float fx = wrap(uv.x) * t.w - 0.5f;
     const float fy = wrap(uv.y) * t.h - 0.5f;
@@ -231,9 +240,15 @@ Vec3 sample_base_tex(const DecodedTex& t, Vec2 uv) {
     const int y0 = int(std::floor(fy));
     const float tx = fx - x0;
     const float ty = fy - y0;
-    const Vec3 c00 = texel(x0, y0), c10 = texel(x0 + 1, y0);
-    const Vec3 c01 = texel(x0, y0 + 1), c11 = texel(x0 + 1, y0 + 1);
-    return lerp(lerp(c00, c10, tx), lerp(c01, c11, tx), ty);
+    const TexSample c00 = texel(x0, y0), c10 = texel(x0 + 1, y0);
+    const TexSample c01 = texel(x0, y0 + 1), c11 = texel(x0 + 1, y0 + 1);
+    TexSample out;
+    out.rgb = lerp(lerp(c00.rgb, c10.rgb, tx),
+                   lerp(c01.rgb, c11.rgb, tx), ty);
+    auto lerpf = [](float a, float b, float f) { return a + (b - a) * f; };
+    out.alpha = lerpf(lerpf(c00.alpha, c10.alpha, tx),
+                      lerpf(c01.alpha, c11.alpha, tx), ty);
+    return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -538,6 +553,9 @@ static Preview render_preview_raw(const Scene& scene, int w, int h, GBuffer* gb)
         float attenuation_distance = 0;
         bool double_sided = false;
         float depth = 0;  // centroid NDC z, larger = farther
+        Material::AlphaMode alpha_mode = Material::AlphaMode::Opaque;
+        float alpha_cutoff = 0.5f;
+        float opacity = 1.0f;
     };
     std::vector<TransTri> trans_tris;
     const std::vector<uint8_t>* trans_bg = nullptr;
@@ -545,7 +563,10 @@ static Preview render_preview_raw(const Scene& scene, int w, int h, GBuffer* gb)
     auto raster = [&](Vec3 p0, Vec3 p1, Vec3 p2, Vec3 n0, Vec3 n1, Vec3 n2,
                       Vec3 albedo, float metallic, Vec2 uv0, Vec2 uv1,
                       Vec2 uv2, const DecodedTex* tex,
-                      const TransTri* trans = nullptr) {
+                      const TransTri* trans = nullptr,
+                      Material::AlphaMode alpha_mode =
+                          Material::AlphaMode::Opaque,
+                      float alpha_cutoff = 0.5f, float opacity = 1.0f) {
         Vec3 q0, q1, q2;
         float w0, w1, w2;
         if (!project(p0, q0, w0) || !project(p1, q1, w1) || !project(p2, q2, w2)) return;
@@ -580,15 +601,9 @@ static Preview render_preview_raw(const Scene& scene, int w, int h, GBuffer* gb)
                 float z = a * s0.z + b * s1.z + c * s2.z;
                 size_t id = size_t(y) * w + x;
                 if (z >= zbuf[id]) continue;
-                if (!trans) zbuf[id] = z;
-                Vec3 n = normalize(n0 * a + n1 * b + n2 * c);
-                if (gb) {
-                    gb->depth[id] = z;
-                    gb->nrm[id] = n;
-                    gb->hit[id] = 1;
-                }
                 const Vec3 wp = p0 * a + p1 * b + p2 * c;
                 Vec3 alb = albedo;
+                float frag_alpha = opacity;
                 if (tex && tex->ok) {
                     // Perspective-correct UV: interpolate uv/w and
                     // 1/w in screen space, divide per pixel. Screen-
@@ -602,7 +617,26 @@ static Preview render_preview_raw(const Scene& scene, int w, int h, GBuffer* gb)
                                   (uv0.y * a / w0 + uv1.y * b / w1 +
                                    uv2.y * c / w2) /
                                       iw};
-                    alb = albedo * sample_base_tex(*tex, uv);
+                    const TexSample ts = sample_base_tex(*tex, uv);
+                    alb = albedo * ts.rgb;
+                    frag_alpha = opacity * ts.alpha;
+                }
+                // Alpha mask (hair cards): below cutoff the fragment
+                // does not exist — no colour, no depth, no gbuffer.
+                // Sorting-free by construction.
+                if (alpha_mode == Material::AlphaMode::Mask &&
+                    frag_alpha < alpha_cutoff)
+                    continue;
+                const bool blending =
+                    alpha_mode == Material::AlphaMode::Blend &&
+                    frag_alpha < 0.999f;
+                if (blending && frag_alpha <= 0.0f) continue;
+                if (!trans && !blending) zbuf[id] = z;
+                Vec3 n = normalize(n0 * a + n1 * b + n2 * c);
+                if (gb && !blending) {
+                    gb->depth[id] = z;
+                    gb->nrm[id] = n;
+                    gb->hit[id] = 1;
                 }
                 Vec3 surf = shade(n, alb, wp, cam.lights, metallic);
                 if (trans && trans_bg) {
@@ -637,6 +671,19 @@ static Preview render_preview_raw(const Scene& scene, int w, int h, GBuffer* gb)
                                        std::pow(trans->attenuation_color.z, e)};
                     }
                     surf = surf * (1.0f - eff) + bg * eff;
+                }
+                if (blending) {
+                    // Composite over what is already there. Blend
+                    // sorting is scene order (stated limit); mask
+                    // cards above need no sorting at all.
+                    const size_t bi = id * 4;
+                    auto dec = [](uint8_t c) {
+                        return std::pow(c / 255.0f, 2.2f);
+                    };
+                    const Vec3 bg{dec(img.rgba[bi]),
+                                  dec(img.rgba[bi + 1]),
+                                  dec(img.rgba[bi + 2])};
+                    surf = surf * frag_alpha + bg * (1.0f - frag_alpha);
                 }
                 put(img, x, y, surf);
             }
@@ -709,6 +756,9 @@ static Preview render_preview_raw(const Scene& scene, int w, int h, GBuffer* gb)
                     tt.attenuation_color = node_mat->attenuation_color;
                     tt.attenuation_distance = node_mat->attenuation_distance;
                     tt.double_sided = node_mat->double_sided;
+                    tt.alpha_mode = node_mat->alpha_mode;
+                    tt.alpha_cutoff = node_mat->alpha_cutoff;
+                    tt.opacity = node_mat->opacity;
                     Vec3 ndc;
                     float wz;
                     tt.depth = project(centroid, ndc, wz) ? ndc.z : 0.0f;
@@ -717,7 +767,11 @@ static Preview render_preview_raw(const Scene& scene, int w, int h, GBuffer* gb)
                 continue;
             }
             raster(p0, p1, p2, n0, n1, n2, alb, metallic, a.uv, b.uv, c.uv,
-                   tex);
+                   tex, nullptr,
+                   node_mat ? node_mat->alpha_mode
+                            : Material::AlphaMode::Opaque,
+                   node_mat ? node_mat->alpha_cutoff : 0.5f,
+                   node_mat ? node_mat->opacity : 1.0f);
         }
         if (ni == scene.selection && scene.edit_mode == EditMode::Vert) {
             Vec3 vcol{0.95f, 0.48f, 0.16f};
@@ -775,7 +829,8 @@ static Preview render_preview_raw(const Scene& scene, int w, int h, GBuffer* gb)
                   });
         for (const TransTri& tt : trans_tris)
             raster(tt.p0, tt.p1, tt.p2, tt.n0, tt.n1, tt.n2, tt.albedo,
-                   tt.metallic, tt.uv0, tt.uv1, tt.uv2, tt.tex, &tt);
+                   tt.metallic, tt.uv0, tt.uv1, tt.uv2, tt.tex, &tt,
+                   tt.alpha_mode, tt.alpha_cutoff, tt.opacity);
         trans_bg = nullptr;
     }
     auto draw_seg = [&](Vec3 a, Vec3 b, Vec3 col) {

@@ -72,7 +72,7 @@ def _cube(kiln, name="Cube", size=2.0):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1590
+    assert kiln.ping()["ops"] == 1593
     names = kiln.op_names()
     for n in NEW_OPS:
         assert n in names

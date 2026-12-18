@@ -46,6 +46,11 @@ def test_mcp_other_tools_map_to_their_mixin_module():
     assert domains.tool_domain("dreamz_status") == "dreamz"
     assert domains.tool_domain("mem20schoolz_create_course") == "mem20schoolz"
     assert domains.tool_domain("toolchest_inventory") == "toolchest"
+    # Native AGS inventory sources carry a parenthetical home
+    # ('mcp/ags-studioz (mem20muse.ags.studioz)_tools.py'); the domain is
+    # the stem before it, matching the entitlement mapping.
+    assert domains.tool_domain("studioz_status") == "ags-studioz"
+    assert domains.tool_domain("simz_status") == "ags-simz"
 
 
 def test_named_subcategories_map_to_themselves():

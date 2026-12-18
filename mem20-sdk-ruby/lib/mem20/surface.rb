@@ -12,7 +12,7 @@ module Mem20
   # `scripts/surface_manifest.py` generates from a live `tools/list` response
   # and cross-checks against the AST catalog in `web/src/data/tools.json` --
   # the two collections must be identical or the generator refuses to emit.
-  # Both land on 602 tools across 147 domains (verified Dec 17, 2026;
+  # Both land on 602 tools across 146 domains (verified Dec 18, 2026;
   # regenerate this table from `docs/surface.json` when the surface moves).
   #
   # Earlier revisions published five different values (257 / 268 / 270 / 311 /
@@ -24,7 +24,7 @@ module Mem20
   #
   # `job_status` / `job_wait` used to be counted as transport "infra" outside
   # any domain. In the current taxonomy `job` is a domain of its own, so every
-  # tool belongs to exactly one of the 147 domains and {INFRA_TOOLS} is
+  # tool belongs to exactly one of the 146 domains and {INFRA_TOOLS} is
   # empty. The per-domain table below is what makes that checkable: the values
   # sum to {TOOL_COUNT}, and the spec pins that sum.
   module Surface
@@ -50,10 +50,10 @@ module Mem20
       "eventstream" => 5,
       "filesystem" => 10,
       "finance" => 8,
+      "gates" => 11,
       "integration" => 3,
       "irc" => 5,
       "job" => 2,
-      "judyz" => 3,
       "kilnz" => 25,
       "lattice" => 5,
       "lie" => 10,
@@ -140,13 +140,13 @@ module Mem20
       "mem20selfz" => 2,
       "mem20sensorymemoryingestz" => 2,
       "mem20servicebundlingenginez" => 2,
-      "ags-simz" => 2,
+      "mem20simz" => 2,
       "mem20skillbasedprogressionbrainz" => 2,
       "mem20skillmemorytransferz" => 7,
       "mem20spatialcommanduniversez" => 2,
       "mem20specialistmodelforgez" => 2,
       "mem20speculativeworkflowenginez" => 2,
-      "ags-studioz" => 2,
+      "mem20studioz" => 2,
       "mem20styleguideagentz" => 2,
       "mem20syntheticevaluatorarenaz" => 2,
       "mem20twinz" => 2,
@@ -161,7 +161,6 @@ module Mem20
       "memory_engine" => 6,
       "ops" => 3,
       "orphan_runner_detector" => 1,
-      "patriciaz" => 8,
       "port_authority" => 4,
       "procedural" => 6,
       "productivity" => 10,
@@ -204,7 +203,7 @@ module Mem20
     # and also asserts the individual values, so a partial edit fails a test.
     def self.consistent?
       TOOL_COUNT == 602 &&
-        DOMAIN_COUNT == 147 &&
+        DOMAIN_COUNT == 146 &&
         DOMAIN_TOOLS == TOOL_COUNT &&
         INFRA_TOOLS.empty? &&
         DOMAINS.length == DOMAIN_COUNT &&

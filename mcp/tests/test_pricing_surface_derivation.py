@@ -30,7 +30,8 @@ def test_derivation_reproduces_live_surface_manifest():
     tools, domains, errs = mod.derive_surface(ROOT)
     assert errs == []
     live = json.loads((ROOT / "docs/surface.json").read_text())
-    assert (tools, domains) == (live["tools"], live["domains"]) == (602, 147)
+    # 146 since judyz/patriciaz merged into the gates domain (602 tools unchanged).
+    assert (tools, domains) == (live["tools"], live["domains"]) == (602, 146)
 
 
 def test_derivation_counts_alias_tools_list_and_installer_modules(tmp_path):

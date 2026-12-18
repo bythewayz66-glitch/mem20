@@ -24,10 +24,10 @@ the run.
 | kind | retired values |
 |---|---|
 | tools | `257`, `258`, `259`, `260`, `265`, `268`, `270`, `306`, `487`, `527`, `546`, `559`, `566`, `577`, `581`, `601` |
-| domains | `26`, `27`, `38`, `129`, `135`, `138`, `142`, `144`, `146` |
+| domains | `26`, `27`, `38`, `129`, `135`, `138`, `142`, `144`, `146`, `147` |
 
-The live pin is whatever `docs/surface.json` says (currently **602 tools / 147
-domains**, verified Dec 17, 2026). A retired band is a violation **only** when it is attached to
+The live pin is whatever `docs/surface.json` says (currently **602 tools / 146
+domains**, verified Dec 18, 2026). A retired band is a violation **only** when it is attached to
 *tools* / *domains* (or a `tools/domains` pair), so a bare number in geometry,
 a version string or a line number is never a false positive.
 

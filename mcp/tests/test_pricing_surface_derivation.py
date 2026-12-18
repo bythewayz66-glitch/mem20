@@ -1,7 +1,7 @@
 """#461: finance-model surface derivation must reproduce the live surface.
 
 The old derivation counted ``self.tools["..."]`` assignments per
-``register_*_tools`` group and undercounted (539/145 vs live 602/147):
+``register_*_tools`` group and undercounted (539/145 vs live 602/146):
 installer wrappers shadowed the real module, ``t = self.tools`` aliases and
 ``TOOLS``-list modules were invisible, server-owned job tools were missed,
 and A2A was subtracted as "transport" though it is a real domain.

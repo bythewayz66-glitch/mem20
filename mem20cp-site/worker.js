@@ -24,6 +24,10 @@ const ROUTES = {
   "/muse-cartoon/frame-01.webp": [`${RAW}/muse-cartoon/frame-01.webp`, "image/webp"],
   "/muse-cartoon/frame-02.webp": [`${RAW}/muse-cartoon/frame-02.webp`, "image/webp"],
   "/muse-cartoon/frame-03.webp": [`${RAW}/muse-cartoon/frame-03.webp`, "image/webp"],
+  "/gabes-night-out/issue-01.pdf": [`${RAW}/gabes-night-out/issue-01.pdf`, "application/pdf"],
+  "/gabes-night-out/issue-01.cbz": [`${RAW}/gabes-night-out/issue-01.cbz`, "application/vnd.comicbook+zip"],
+  "/gabes-night-out/cover.jpg": [`${RAW}/gabes-night-out/cover.jpg`, "image/jpeg"],
+  "/gabes-night-out/barcode.png": [`${RAW}/gabes-night-out/barcode.png`, "image/png"],
 };
 
 export default {

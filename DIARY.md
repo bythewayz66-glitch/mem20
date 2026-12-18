@@ -4,6 +4,26 @@ Traceability log: what changed, when, and the evidence for it.
 
 Scope note (backfill 2026-11-29): this repo's git history starts 2026-11-24 (first commit 9ede331). Everything before that comes from CHANGELOG.md (dated releases back to 2026-08-28) and docs/controlfiles/failures.md, not from git. v1.0.0 (initial release) and v2.0.0 (hardening baseline: Phase 7 hardening, modular MCP decomposition, 97 tools across 13 domains, health endpoint, audit response) are listed in CHANGELOG.md without dates and are recorded here without one. Times are UTC; MST is UTC-7. Entries that name their source chat or agent are outsourced work Jesse asked to have included; where provenance is unknown, only the work itself is recorded.
 
+## 2026-12-18 — pricing/finance docs regenerated at 602/146
+
+Jesse ordered the messed-up docs regenerated. The pricing derivation
+(tier_price_derivation.py) derives the surface from code and emits
+602 tools / 146 domains / 603 declaration sites; tier-price-derivation.csv
+was regenerated from it (was 596/147), both pricing docs updated to the
+emitted figures, and audit_pricing_docs.py hardened: its bare-number
+needles false-passed ("147" matched $147,920 in model output), so surface
+and stale counts are now parsed from the model and checked exactly, with
+602/147 added to the retired-surface patterns. The finance model was
+broken against its own inputs (inputs.json said 146, compute_model.py
+hard-asserted 147); it now reads the expected surface from
+docs/surface.json and its artefacts were regenerated (model_output.json
+602/146, two reconciliation rows appended). tier_sensitivity_model.py
+now writes LF so regeneration does not churn its CSV. No price, tier, or
+house figure changed. Base commit
+7a8875c047cb3f95d3096a8e649754c21aff69ee. Evidence: audit_pricing_docs.py
+PASS (46 figures, exact surface 602/146), compute_model.py --check OK,
+check-doc-counts.py OK at live pin 602/146.
+
 ## 2026-12-18 — main CI red after Kilnz v9 slice 1 merge, fixed
 
 Kilnz, CI and Doc counts went red on c46a763. Root causes, all

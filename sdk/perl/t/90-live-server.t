@@ -144,16 +144,18 @@ subtest 'an unknown tool raises instead of looking like success' => sub {
     ok( $err->is_error, 'flagged as a hard error' );
 };
 
-subtest 'a rejected epistemic_status raises as a soft error' => sub {
-    # isError=false, text starts "Error". Treating this as success is how a
-    # dropped write becomes a believed fact.
+subtest 'a rejected epistemic_status raises as a hard error' => sub {
+    # The server now answers isError=true for a rejected epistemic_status
+    # (it used to be isError=false with an "Error" text payload, the soft
+    # error shape). Either way it must raise: treating this as success is
+    # how a dropped write becomes a believed fact.
     my $err = Mem20::Errors::caught(
         sub { $client->tool( 'memory_store', content => 'x', epistemic_status => 'not_a_status' ) }
     );
 
     ok( ref $err && $err->isa('Mem20::ToolError'), 'ToolError raised' );
-    ok( $err->soft_error, 'flagged soft_error' );
-    ok( !$err->is_error,  'envelope said isError=false' );
+    ok( $err->is_error,    'flagged as a hard error' );
+    ok( !$err->soft_error, 'not a soft error' );
 };
 
 subtest 'a long-running tool returns a pollable job that resolves' => sub {

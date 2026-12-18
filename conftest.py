@@ -107,9 +107,12 @@ def _importable(project):
 
 
 def _preimport_with_timeout(mod, timeout_s=None):
-    # Pre-importing every package can hang or be very slow in large estates.
-    # Default to off for collectability; enable explicitly when needed.
-    if os.environ.get("MEM20_PYTEST_PREIMPORT", "0").strip().lower() not in ("1", "true", "yes"):
+    # Pre-importing every package can hang or be very slow in large estates,
+    # so each import is time-boxed. Default ON: with it off, namespace
+    # shadowing collection-errors whole packages (mem20ops, mem20verify,
+    # mem20AIonbordz -- 13 files) under the estate importlib mode.
+    # Opt out with MEM20_PYTEST_PREIMPORT=0 / MEM20_PYTEST_NO_PREIMPORT=1.
+    if os.environ.get("MEM20_PYTEST_PREIMPORT", "1").strip().lower() in ("0", "false", "no"):
         return
     if os.environ.get("MEM20_PYTEST_NO_PREIMPORT"):
         return

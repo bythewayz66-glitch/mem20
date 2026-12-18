@@ -22,6 +22,15 @@ warnings (-Wstringop-overflow on keep.front()/back() in
 curve_simplify_solve / mask_simplify_solve under CI's gcc) fixed with
 explicit size guards and index assignment.
 
+Follow-ups the first push exposed: CI green-set count 21 -> 18 (item 8
+removed mem20enginez/mem20simz/mem20studioz from the set), Ruby SDK
+gemspec/docs still quoting 487/129, published Ruby bundle regenerated
+with manifest, homepage largest-domains table gains the gates row, and
+the mem20selfz branding test now admits native ags-* members
+(ags-pipelinez). Evidence: fix commits
+1d667581c77b5ca582c07640472beee6961d24f0 and
+4b50966c77483ebab8b90484b275b40018df74cc on main.
+
 ## 2026-12-17 — unified pipelines move to AGS pipelinez (fleetz)
 
 Inline merge item 7 (Jesse): the unified pipeline package was

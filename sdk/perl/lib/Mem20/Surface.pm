@@ -24,7 +24,7 @@ our $VERSION = '0.3.0';
 
 # The surface this SDK release was generated against.
 our $TOOL_COUNT   = 602;
-our $DOMAIN_COUNT = 147;
+our $DOMAIN_COUNT = 146;
 
 # Every tool name the server advertises, sorted. Sorted so a diff of this file
 # shows additions and removals rather than reshuffling.
@@ -478,9 +478,9 @@ our %TOOL_DOMAIN = (
     'irc_who'                                    => 'irc',
     'job_status'                                 => 'job',
     'job_wait'                                   => 'job',
-    'judy_attest'                                => 'judyz',
-    'judy_status'                                => 'judyz',
-    'judy_verify_attestation'                    => 'judyz',
+    'judy_attest'                                => 'gates',
+    'judy_status'                                => 'gates',
+    'judy_verify_attestation'                    => 'gates',
     'kilnz_architecture'                         => 'kilnz',
     'kilnz_audio'                                => 'kilnz',
     'kilnz_budget'                               => 'kilnz',
@@ -522,7 +522,7 @@ our %TOOL_DOMAIN = (
     'lie_set_baseline'                           => 'lie',
     'lie_start_session'                          => 'lie',
     'lie_status'                                 => 'lie',
-    'mem20_patricia_status'                      => 'patriciaz',
+    'mem20_patricia_status'                      => 'gates',
     'mem20assistz_doctor'                        => 'mem20assistz',
     'mem20assistz_status'                        => 'mem20assistz',
     'mem20schoolz_create_course'                 => 'mem20schoolz',
@@ -626,13 +626,13 @@ our %TOOL_DOMAIN = (
     'ops_wiring'                                 => 'ops',
     'outcomesimulationlabz_doctor'               => 'mem20outcomesimulationlabz',
     'outcomesimulationlabz_status'               => 'mem20outcomesimulationlabz',
-    'patricia_certify'                           => 'patriciaz',
-    'patricia_gate_a'                            => 'patriciaz',
-    'patricia_gate_b'                            => 'patriciaz',
-    'patricia_register'                          => 'patriciaz',
-    'patricia_registry_verify'                   => 'patriciaz',
-    'patricia_repair'                            => 'patriciaz',
-    'patricia_revalidate_deployed'               => 'patriciaz',
+    'patricia_certify'                           => 'gates',
+    'patricia_gate_a'                            => 'gates',
+    'patricia_gate_b'                            => 'gates',
+    'patricia_register'                          => 'gates',
+    'patricia_registry_verify'                   => 'gates',
+    'patricia_repair'                            => 'gates',
+    'patricia_revalidate_deployed'               => 'gates',
     'personalautomationcanvasz_doctor'           => 'mem20personalautomationcanvasz',
     'personalautomationcanvasz_status'           => 'mem20personalautomationcanvasz',
     'personalcognitivesearchz_doctor'            => 'mem20personalcognitivesearchz',
@@ -750,8 +750,8 @@ our %TOOL_DOMAIN = (
     'sensorymemoryingestz_status'                => 'mem20sensorymemoryingestz',
     'servicebundlingenginez_doctor'              => 'mem20servicebundlingenginez',
     'servicebundlingenginez_status'              => 'mem20servicebundlingenginez',
-    'simz_doctor'                                => 'ags-simz',
-    'simz_status'                                => 'ags-simz',
+    'simz_doctor'                                => 'mem20simz',
+    'simz_status'                                => 'mem20simz',
     'skillbasedprogressionbrainz_doctor'         => 'mem20skillbasedprogressionbrainz',
     'skillbasedprogressionbrainz_status'         => 'mem20skillbasedprogressionbrainz',
     'skillmemorytransferz_doctor'                => 'mem20skillmemorytransferz',
@@ -772,8 +772,8 @@ our %TOOL_DOMAIN = (
     'stream_report'                              => 'eventstream',
     'stream_search'                              => 'eventstream',
     'stream_verify'                              => 'eventstream',
-    'studioz_doctor'                             => 'ags-studioz',
-    'studioz_status'                             => 'ags-studioz',
+    'studioz_doctor'                             => 'mem20studioz',
+    'studioz_status'                             => 'mem20studioz',
     'styleguideagentz_doctor'                    => 'mem20styleguideagentz',
     'styleguideagentz_status'                    => 'mem20styleguideagentz',
     'syntheticevaluatorarenaz_doctor'            => 'mem20syntheticevaluatorarenaz',
@@ -912,7 +912,7 @@ Mem20::Surface - the mem20 tool surface this SDK was generated against
 B<Generated file.> Do not edit by hand; run C<perl xt/gen-surface.pl>.
 
 Holds the full tool-name list (602 names) and the tool-to-domain map
-(147 domains) that C<Mem20::Client/verify_surface> compares a live
+(146 domains) that C<Mem20::Client/verify_surface> compares a live
 C<tools/list> against. A count alone cannot say I<which> tool moved; this
 module can.
 

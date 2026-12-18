@@ -4,6 +4,24 @@ Traceability log: what changed, when, and the evidence for it.
 
 Scope note (backfill 2026-11-29): this repo's git history starts 2026-11-24 (first commit 9ede331). Everything before that comes from CHANGELOG.md (dated releases back to 2026-08-28) and docs/controlfiles/failures.md, not from git. v1.0.0 (initial release) and v2.0.0 (hardening baseline: Phase 7 hardening, modular MCP decomposition, 97 tools across 13 domains, health endpoint, audit response) are listed in CHANGELOG.md without dates and are recorded here without one. Times are UTC; MST is UTC-7. Entries that name their source chat or agent are outsourced work Jesse asked to have included; where provenance is unknown, only the work itself is recorded.
 
+## 2026-12-18 — main CI red after Kilnz v9 slice 1 merge, fixed
+
+Kilnz, CI and Doc counts went red on c46a763. Root causes, all
+pre-existing drift the merge exposed rather than caused: judyz/patriciaz
+merged into the gates domain (e6ae9d5) moved the surface 147 -> 146
+domains with tools unchanged at 602, but the pricing derivation pin,
+SDK surface tables (Ruby/Perl) and several docs still said 147, and the
+doc-count gate flagged the now-live 146 because its retired-band list
+still contained it — the gate now exempts a band equal to the live pin
+and treats 147 as retired. Entitlement domains derived
+'ags-studioz (mem20muse.ags.studioz)' from inventory source stems, so
+grant-all resolved to 139 domains against the 138 pin; stems now strip
+the parenthetical home. requirements.lock editable pins re-pinned to
+c46a763 (mem20agentz had moved since the old pin). Kilnz engine build
+warnings (-Wstringop-overflow on keep.front()/back() in
+curve_simplify_solve / mask_simplify_solve under CI's gcc) fixed with
+explicit size guards and index assignment.
+
 ## 2026-12-17 — unified pipelines move to AGS pipelinez (fleetz)
 
 Inline merge item 7 (Jesse): the unified pipeline package was

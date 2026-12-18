@@ -61,7 +61,7 @@ against (602), used by C<< Mem20::Client->verify_surface >>. Re-exported from
 C<$Mem20::Surface::TOOL_COUNT>.
 
 =item C<$Mem20::Version::SURFACE_DOMAIN_COUNT> - domain modules the server
-registers (147). This is a registration count, B<not> a count of tool-name
+registers (146). This is a registration count, B<not> a count of tool-name
 prefixes; those are two different numbers. Re-exported from
 C<$Mem20::Surface::DOMAIN_COUNT>.
 

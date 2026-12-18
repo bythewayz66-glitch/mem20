@@ -28,6 +28,9 @@ const ROUTES = {
   "/gabes-night-out/issue-01.cbz": [`${RAW}/gabes-night-out/issue-01.cbz`, "application/vnd.comicbook+zip"],
   "/gabes-night-out/cover.jpg": [`${RAW}/gabes-night-out/cover.jpg`, "image/jpeg"],
   "/gabes-night-out/barcode.png": [`${RAW}/gabes-night-out/barcode.png`, "image/png"],
+  "/the-water-shack-war/the-water-shack-war.pdf": [`${RAW}/the-water-shack-war/the-water-shack-war.pdf`, "application/pdf"],
+  "/the-water-shack-war/the-water-shack-war-audiobook-aria.mp3": [`${RAW}/the-water-shack-war/the-water-shack-war-audiobook-aria.mp3`, "audio/mpeg"],
+  "/the-water-shack-war/cover.webp": [`${RAW}/the-water-shack-war/cover.webp`, "image/webp"],
 };
 
 export default {

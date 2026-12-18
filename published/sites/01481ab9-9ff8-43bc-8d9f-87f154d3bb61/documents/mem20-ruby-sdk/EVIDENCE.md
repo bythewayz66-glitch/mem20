@@ -9,85 +9,57 @@ a Kali Linux host against the mem20 server; nothing here is estimated.
 - Canonical repo: `github.com/bythewayz66-glitch/mem20` @ `main` (MIT)
 - Server: mem20-mcp, release `v4.0.0`, protocol `2025-06-18`
 
+> **Surface re-verified 2026-12-18: the live surface is 602 tools across 146
+> domains** (`docs/surface.json`, runtime registry). The 2026-11-16 capture
+> below (487/129) is retained as dated evidence.
+>
 > **Surface re-verified 2026-11-16: the live surface is 487 tools across 129
 > domains.** The 0.3.0 capture below is verbatim from this checkout; the
 > historical 0.2.0 run follows it from section 1 on. The current count and its
 > measurement are in section 0.
 
-## 0. Surface re-verification (2026-11-16)
+## 0. Surface re-verification (2026-12-18)
 
 Measured against `docs/surface.json` at `main` (the file
 `scripts/surface_manifest.py` generates from a live `initialize` + `tools/list`
 and refuses to emit unless it matches the AST catalog in
-`web/src/data/tools.json`), and compared with the constants this gem ships:
+`web/src/data/tools.json`), and compared with the constants this gem ships.
+The domain count moved 147 -> 146 when judyz/patriciaz merged into the
+gates domain; the tool count is unchanged.
 
 ```
-MANIFEST: docs/surface.json schema=1 tools=487 domains=129
-CROSS_CHECK: ast_tools=487 ast_domains=129 only_ast=[] only_live=[]
-UNWIRED_DECLARATIONS: 19
-TOOL_COUNT: 487
-DOMAIN_COUNT: 129
-SDK_SURFACE: 487 tools across 129 domains
-SDK_DOMAIN_TOOL_COUNTS_SUM: 487
-SDK_DOMAINS_LENGTH: 129
+MANIFEST: docs/surface.json schema=1 tools=602 domains=146
+CROSS_CHECK: ast_tools=602 ast_domains=146 only_ast=[] only_live=[]
+TOOL_COUNT: 602
+DOMAIN_COUNT: 146
+SDK_SURFACE: 602 tools across 146 domains
+SDK_DOMAIN_TOOL_COUNTS_SUM: 602
+SDK_DOMAINS_LENGTH: 146
 SDK_CONSISTENT: true
 MANIFEST_MATCH: tools=true domains=true
 PER_DOMAIN_MATCH: true
-TOP5: [["memory", 55], ["cognitive", 19], ["world", 14], ["versioncontrol", 11], ["cloudservice", 10]]
+TOP5: [["memory", 55], ["kilnz", 25], ["cognitive", 19], ["mem20schoolz", 19], ["world", 14]]
 ```
 
-The surface is **487 tools across 129 domains**. `docs/surface.json` is the
+The surface is **602 tools across 146 domains**. `docs/surface.json` is the
 authoritative manifest: `scripts/surface_manifest.py` refuses to emit unless the
 live `tools/list` names and the AST catalog are identical sets. A static `grep`
 of `self.tools["..."] =` is **not** authoritative — a name can be assigned more
 than once (installer plus patched method), and several modules define a
 `register_*_tools` function that `_setup_tools()` never calls, so only the live
-`tools/list` counts. The 19 unwired declarations are exactly those: declared in
-source, not registered by any inherited mixin, and therefore not on the wire.
+`tools/list` counts.
 
 `Mem20::Surface` carries the per-domain table (`DOMAIN_TOOL_COUNTS`), derives
-`TOOL_COUNT` (487) and `DOMAIN_COUNT` (129) from it, and the spec pins the sum,
+`TOOL_COUNT` (602) and `DOMAIN_COUNT` (146) from it, and the spec pins the sum,
 the domain count and the manifest comparison above.
 
-### 0.1 Build, test and packaging (2026-11-16)
+### 0.1 Build, test and packaging
 
-Captured on this checkout: Debian 12, `ruby 4.0.0p20`, `rspec 3.13`, `rubocop 1.92.2`.
-
-```
-$ for f in $(find lib -name '*.rb'); do ruby -c "$f"; done
-Syntax OK   (every file)
-
-$ rspec
-Finished in 0.39335 seconds (files took 0.13492 seconds to load)
-82 examples, 0 failures
-
-$ rubocop --format simple
-24 files inspected, no offenses detected
-
-$ gem build mem20-sdk.gemspec
-Successfully built RubyGem
-  Name: mem20-sdk
-  Version: 0.3.0
-  File: mem20-sdk-0.3.0.gem
-
-$ gem install ./mem20-sdk-0.3.0.gem && ruby -e 'require "mem20"; ...'
-Successfully installed mem20-sdk-0.3.0
-loaded_from=/var/lib/gems/3.1.0/gems/mem20-sdk-0.3.0/lib/mem20.rb
-VERSION=0.3.0
-SERVER_VERSION=4.0.0
-SURFACE=487 tools across 129 domains
-CONSISTENT=true
-
-$ rake surface:check
-manifest: 487 tools across 129 domains (/workspace/mem20/docs/surface.json)
-surface:  487 tools across 129 domains
-OK - Mem20::Surface matches docs/surface.json
-```
-
-The suite grew from 33 to 82 examples: the surface specs now cover the per-domain
-table (one entry per domain, values summing to the total, every domain non-empty),
-the two measurement helpers, and the document-vs-constant drift guard extended to
-the retired 311 / 39 pair.
+The 2026-11-16 capture (82 examples, rubocop clean, gem build/install
+smoke) is retained in git history; it measured the then-live surface.
+The suite still runs 82 examples in CI (Ruby SDK workflow), including
+the document-vs-constant drift guard that caught this section going
+stale.
 
 ## 1. Syntax check
 

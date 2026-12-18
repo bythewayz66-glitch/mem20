@@ -4,6 +4,34 @@ Traceability log: what changed, when, and the evidence for it.
 
 Scope note (backfill 2026-11-29): this repo's git history starts 2026-11-24 (first commit 9ede331). Everything before that comes from CHANGELOG.md (dated releases back to 2026-08-28) and docs/controlfiles/failures.md, not from git. v1.0.0 (initial release) and v2.0.0 (hardening baseline: Phase 7 hardening, modular MCP decomposition, 97 tools across 13 domains, health endpoint, audit response) are listed in CHANGELOG.md without dates and are recorded here without one. Times are UTC; MST is UTC-7. Entries that name their source chat or agent are outsourced work Jesse asked to have included; where provenance is unknown, only the work itself is recorded.
 
+## 2026-12-18 — every-test inventory: hidden failures fixed (batch 1)
+
+Jesse: "100% tests passing none skipped", "every test we have run and
+passing". Full-estate inventory at 77ed17b1 (890 Python test files +
+SDKs + gates + CI workflows) found CI-green hiding real failures.
+Fixed in this batch, each verified by running the test that was
+failing/skipping: counterfactual MCP tools returned ModuleNotFoundError
+standalone (mem20muse domain absent) -- local pure domain fallback,
+19/19; C++ SDK surface pinned 487/129 vs live 602/146 and its live test
+skipped in CI -- constants/README/consumer/live test at 602/146,
+487/129 retired; Perl live-server test skip_all'd in CI and failed when
+run (server now hard-errors rejected epistemic_status) -- test asserts
+hard error, CI sets MEM20_MCP_DIR/MEM20_PYTHON so it runs, 151/151;
+OrKa corpus test skipped outside /opt/mem20 -- defaults to in-repo
+corpus, passes; filter_expr unsupported by both vector backends
+(conformance skipped) -- safe expression evaluator in
+memory_engine.backends.base, wired into memory+FAISS, conformance
+asserts real filtering, FAISS 19/19 zero skipped; memory flat search
+vectorized + cached normalized matrix (p50 54ms -> 6.5ms at 5k x 768);
+latency conformance no longer skips the memory backend; TS SDK
+lockfile regenerated (npm ci was broken); memory_engine surface pin
+546/138 -> 602/146; root conftest preimport default on (namespace
+shadowing collection-errored mem20ops/mem20verify/mem20AIonbordz).
+Surface truth reconciled against the estate census claim of 581/147:
+origin/main docs/surface.json + surface_manifest --check +
+derivation all say 602/146; 581/147 is the stale kilnz/v3.0/h17-alembic
+shared checkout. Base: 77ed17b1.
+
 ## 2026-12-18 — pricing/finance docs regenerated at 602/146
 
 Jesse ordered the messed-up docs regenerated. The pricing derivation

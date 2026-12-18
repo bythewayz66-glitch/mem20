@@ -411,7 +411,11 @@ jobs:
       - name: Verify the Perl SDK
         run: |
           set -euo pipefail
-          prove -Isdk/perl/lib sdk/perl/t/*.t
+          # Env set so t/90-live-server.t actually runs against the live
+          # server instead of skip_all-ing (it caught a real soft/hard
+          # error-shape drift once run).
+          MEM20_MCP_DIR="$PWD/mcp" MEM20_PYTHON="$(command -v python3)" \
+            prove -Isdk/perl/lib sdk/perl/t/*.t
 
   mem20agentz-oreo:
     name: mem20agentz OREO integration

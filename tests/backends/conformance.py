@@ -181,16 +181,18 @@ class TestBackendConformance:
         ]
         await backend.add(records)
 
-        # Filter-expression syntax is backend-specific (SQL WHERE,
-        # Lucene, ...), so this suite defines no generic expression.
-        # A backend claiming supports_filter_expr must therefore not
-        # pass here vacuously: fail until a conformance expression for
-        # it is defined and asserted.
-        pytest.fail(
-            f"Backend '{backend.name}' claims supports_filter_expr but no "
-            "conformance filter expression is defined for it; refusing a "
-            "vacuous pass"
+        # The shared filter_expr grammar (memory_engine.backends.base):
+        # comparisons over metadata with AND/OR/NOT. Category A is the
+        # even ids; value >= 50 keeps 25 of them, so k=10 fills entirely
+        # with matching records.
+        query = SearchQuery(
+            vector=rand_vec(768), k=10,
+            filter_expr="category = 'A' AND value >= 50",
         )
+        results = await backend.search(query)
+        assert len(results) == 10
+        assert all(r.record.metadata.get("category") == "A" for r in results)
+        assert all(r.record.metadata.get("value", 0) >= 50 for r in results)
 
     @pytest.mark.asyncio
     async def test_payload_storage(self, backend: VectorBackend) -> None:
@@ -364,11 +366,9 @@ class TestBackendConformance:
         Query vectors are generated before timing so generation cost
         is not billed to the backend.
         """
-        # Memory backend in flat mode is exact search, not ANN; the
-        # latency target is an ANN/HNSW property.
-        ann_backends = ("faiss", "qdrant", "milvus", "lancedb")
-        if backend.name not in ann_backends:
-            pytest.skip("Latency test only for ANN backends")
+        # Every backend runs this: ANN backends against the HNSW target,
+        # the memory backend's flat exact search against the same budget
+        # at CI scale (5k vectors). No capability skip.
 
         n = _env_positive_int("MEM20_CONFORMANCE_LATENCY_VECTORS", 5000)
         n_queries = _env_positive_int("MEM20_CONFORMANCE_LATENCY_QUERIES", 200)

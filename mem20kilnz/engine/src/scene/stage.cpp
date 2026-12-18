@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdint>
+#include <cstdlib>
 #include <map>
 #include <set>
 #include <utility>
@@ -17,6 +18,15 @@ namespace kiln {
 namespace {
 
 using nlohmann::json;
+
+// Scratch files honour TMPDIR (the host /tmp can be a small tmpfs;
+// a full one truncates exports and reads as a format failure).
+std::string scratch_dir() {
+    const char* tmp = std::getenv("TMPDIR");
+    std::string dir = tmp && *tmp ? tmp : "/tmp";
+    while (dir.size() > 1 && dir.back() == '/') dir.pop_back();
+    return dir;
+}
 
 constexpr double kPi = 3.14159265358979323846;
 
@@ -630,7 +640,7 @@ Roundtrip run_roundtrip(const Scene& scene, const std::string& fmt,
     Roundtrip rt;
     const std::string ext = fmt == "glb" ? ".glb" : (fmt == "fbx" ? ".fbx" : ".obj");
     const std::string path =
-        std::string("/tmp/kilnz-roundtrip-") +
+        scratch_dir() + "/kilnz-roundtrip-" +
         std::to_string(reinterpret_cast<uintptr_t>(&scene) % 100000) + ext;
     std::string err;
     json exporter_notes = json::array();

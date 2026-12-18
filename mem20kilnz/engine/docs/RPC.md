@@ -1264,6 +1264,9 @@ with thresholds; repairs report before/after numbers.
 | `strand_material_share_solve` | `prefix, material` | `{"op":"strand_material_share_solve","prefix":"Hair"}` — assign all strands one material, distinct before/after. Mutating. |
 | `hair_card_material_solve` | `prefix, material, alpha_cutoff` | `{"op":"hair_card_material_solve","prefix":"Hair"}` — shared alpha-mask double-sided card material on all strands; no texture invented. Mutating. |
 | `strand_detach_solve` | `prefix, tolerance` | `{"op":"strand_detach_solve","prefix":"Hair"}` — batch-detach strands from parents world-preserved; shear refused all-or-nothing. Mutating. |
+| `hair_card_generate_solve` | `name`, `guides`, `width`, `taper`, `facing`, `material`, `alpha_cutoff` | `{"op":"hair_card_generate_solve","name":"HairCards","guides":[[[0,1,0],[0,0,0]]],"width":0.2,"taper":0.5}` — v9 slice 1: one flat tapered strip per declared guide strand in a single mesh node, UV u across / v root(0)->tip(1), shared alpha-mask material, card count/area measured, no texture invented. Mutating. |
+| `hair_card_uv_report` | `prefix` | `{"op":"hair_card_uv_report","prefix":"HairCards"}` — v-flow alignment vs strand direction, UV bounds/area, degenerate/flipped triangles, seam positions and max UV jump. Read-only. |
+| `hair_card_render_verify` | `prefix`, `width`, `height`, `declared_coverage`, `tolerance` | `{"op":"hair_card_render_verify","prefix":"HairCards"}` — alpha coverage counted in isolated software renders (authored vs forced-opaque footprint vs backdrop), transparent gaps measured, deviation vs declared. Read-only. |
 
 **Cloth & soft-body quality (v5 slice 15, agent-native)**
 

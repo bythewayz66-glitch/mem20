@@ -17,12 +17,24 @@ const ROUTES = {
   "/the-private-three/issue-01.cbz": [`${RAW}/the-private-three/issue-01.cbz`, "application/vnd.comicbook+zip"],
   "/the-private-three/issue-01-audiobook.mp3": [`${RAW}/the-private-three/issue-01-audiobook.mp3`, "audio/mpeg"],
   "/the-private-three/cover.jpg": [`${RAW}/the-private-three/cover.jpg`, "image/jpeg"],
+  "/clauds-curser/issue-01-proof.pdf": [`${RAW}/clauds-curser/issue-01-proof.pdf`, "application/pdf"],
+  "/clauds-curser/cover.webp": [`${RAW}/clauds-curser/cover.webp`, "image/webp"],
+  "/muse-cartoon/episode-01-animatic.mp4": [`${RAW}/muse-cartoon/episode-01-animatic.mp4`, "video/mp4"],
+  "/muse-cartoon/episode-01-narration-aria.mp3": [`${RAW}/muse-cartoon/episode-01-narration-aria.mp3`, "audio/mpeg"],
+  "/muse-cartoon/frame-01.webp": [`${RAW}/muse-cartoon/frame-01.webp`, "image/webp"],
+  "/muse-cartoon/frame-02.webp": [`${RAW}/muse-cartoon/frame-02.webp`, "image/webp"],
+  "/muse-cartoon/frame-03.webp": [`${RAW}/muse-cartoon/frame-03.webp`, "image/webp"],
 };
 
 export default {
   async fetch(request) {
     const url = new URL(request.url);
-    const route = ROUTES[url.pathname];
+    let route = ROUTES[url.pathname];
+    // Separate page per property/department: /properties/<slug>/ and /teams/<slug>/
+    const pageMatch = url.pathname.match(/^\/(properties|teams)\/([a-z0-9-]+)\/?$/);
+    if (!route && pageMatch) {
+      route = [`${RAW}/${pageMatch[1]}/${pageMatch[2]}/index.html`, "text/html; charset=utf-8"];
+    }
     if (!route) {
       return new Response("creative.mem20.com — try /\n", {
         status: 404,

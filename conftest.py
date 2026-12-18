@@ -149,6 +149,11 @@ for _project in _project_roots():
     _mod, _parent = _found
     if _parent not in sys.path:
         sys.path.insert(0, _parent)
+    # Packages with a project-root conftest.py manage their own imports;
+    # pre-binding the inner package breaks pytest loading that conftest
+    # as <pkg>.conftest (mem20assistz in CI green set).
+    if os.path.isfile(os.path.join(_project, "conftest.py")):
+        continue
     _preimport_with_timeout(_mod)
 
 # 4b. Re-assert the path invariant at COLLECTION time (issue #224).

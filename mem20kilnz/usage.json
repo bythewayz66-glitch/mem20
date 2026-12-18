@@ -8769,6 +8769,163 @@
      ]
     }
    ]
+  },
+  {
+   "goal": "v9 slice 1 hair cards: generate tapered card strips from declared guides, audit strand-direction UVs, assign an RGBA alpha texture, verify alpha coverage and transparent gaps in isolated renders",
+   "id": "v9-slice1-hair-cards",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "hair_card_generate_solve",
+      "name": "HairCards",
+      "guides": [
+       [
+        [
+         -0.3,
+         1.0,
+         0.0
+        ],
+        [
+         -0.32,
+         0.5,
+         0.05
+        ],
+        [
+         -0.3,
+         0.0,
+         0.1
+        ]
+       ],
+       [
+        [
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.02,
+         0.5,
+         0.05
+        ],
+        [
+         0.0,
+         0.0,
+         0.1
+        ]
+       ],
+       [
+        [
+         0.3,
+         1.0,
+         0.0
+        ],
+        [
+         0.32,
+         0.5,
+         0.05
+        ],
+        [
+         0.3,
+         0.0,
+         0.1
+        ]
+       ]
+      ],
+      "width": 0.2,
+      "taper": 0.5
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "card_count",
+      "total_area",
+      "remaining_blockers"
+     ]
+    },
+    {
+     "call": {
+      "op": "hair_card_uv_report",
+      "prefix": "HairCards"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "v_flow_alignment",
+      "seam_max_uv_jump",
+      "healthy"
+     ]
+    },
+    {
+     "call": {
+      "op": "hair_card_render_verify",
+      "prefix": "HairCards"
+     },
+     "expect_ok": false,
+     "expect_error_contains": "no base-colour texture"
+    },
+    {
+     "call": {
+      "op": "texture_create",
+      "name": "HairAlpha",
+      "kind": "checker",
+      "size": 64,
+      "cells": 2,
+      "colors": [
+       [
+        0.2,
+        0.1,
+        0.05,
+        1.0
+       ],
+       [
+        0.2,
+        0.1,
+        0.05,
+        0.0
+       ]
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "set_texture",
+      "target": "HairCards",
+      "slot": "base_color",
+      "texture": "HairAlpha"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "hair_card_readiness_report",
+      "prefix": "HairCards"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "ready_count",
+      "blockers"
+     ]
+    },
+    {
+     "call": {
+      "op": "hair_card_render_verify",
+      "prefix": "HairCards",
+      "width": 256,
+      "height": 256
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "alpha_coverage",
+      "transparent_gap_pixels",
+      "within_tolerance"
+     ]
+    }
+   ]
   }
  ]
 }

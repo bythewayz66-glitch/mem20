@@ -636,6 +636,10 @@ inline const std::vector<std::string>& op_names() {
         "strand_material_share_solve",
         "hair_card_material_solve",
         "strand_detach_solve",
+        // v9 slice 1: hair cards.
+        "hair_card_generate_solve",
+        "hair_card_uv_report",
+        "hair_card_render_verify",
         // v5 slice 15: cloth & soft-body quality.
         "cloth_body_list",
         "cloth_body_inspect",

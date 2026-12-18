@@ -12356,3 +12356,51 @@ Family I rigi ops); deepen/verify, never duplicate.
   instruments and overstates the remainder (see re-audit);
   Blender enumeration is Dec 15 vintage; capstone adds no ops,
   so counts are slice 12's, verified not grown.
+
+## v9 slice 1 — hair cards: generation + alpha rendering (Dec 17, 2026)
+
+- [x] **Jesse approved v9 start slice 1 (Dec 17, 2026).** Plan:
+  `kilnz-v9-plan.md` (goal files) — depth not breadth, ceiling
+  ~55-80, hair/likeness first for the Playto sculpt gate.
+- [x] **hair_card_generate_solve:** declared guide strands (JSON
+  points root->tip, per-guide width override) -> flat tapered
+  strips in ONE mesh node (card count measured, node cost not
+  recreated); width interpolates root->tip by arc length
+  (tip = width*taper), side = tangent x facing with
+  least-aligned-axis fallback counted; UV u across, v root(0) ->
+  tip(1); shared alpha-mask double-sided material (v8s11
+  contract), no texture invented, missing texture stays a named
+  blocker. Refusals by name: no guides, <2 points, duplicate
+  points, width/taper/cutoff ranges, existing node name.
+- [x] **hair_card_uv_report:** v-flow alignment (area-weighted
+  |cos| of v gradient vs longest edge), UV bounds/area,
+  degenerate/flipped UV triangles, seam positions + max UV jump
+  (shared position, differing UV), issues named, healthy flag.
+- [x] **hair_card_render_verify:** alpha coverage counted in
+  isolated software renders (authored vs forced-opaque footprint
+  vs cards-hidden backdrop); transparent gap pixels/fraction
+  measured; declared coverage defaults to texture texel fraction
+  passing cutoff; deviation vs tolerance reported, mismatch named
+  not passed. Refuses opaque material / missing or undecodable
+  texture by name.
+- [x] **Renderer alpha:** software preview sampler returns alpha;
+  mask fragments below cutoff discard before colour/depth/gbuffer
+  writes; blend fragments composite over existing pixels.
+  texture_create checker/gradient colours accept RGBA so a card
+  mask is authorable in-engine (defaults opaque, existing callers
+  unchanged).
+- [x] **Scratch-dir fix (found by full suite):** market/stage/
+  interop round-trip exports hardcoded `/tmp`; with the host
+  tmpfs full they truncated and read as format failures (12
+  tests). Scratch paths now honour `TMPDIR` like snapshot spill.
+- [x] **Counts:** 3 own-design ops, 1590 -> **1593**, AI-only
+  1320 -> **1323**, V1 no-verb stays 42. Usage workflow
+  `v9-slice1-hair-cards` (+8 steps, 844 total).
+- [ ] **Limits (stated):** cards are flat strips facing a declared
+  direction — no billboarding, no per-strand shadow; blend alpha
+  sorting is scene order (mask discard is sorting-free); path
+  tracer does not discard on alpha yet, so render verification
+  stands on the software preview renderer, named in results;
+  guide strands are declared JSON, deriving guides from strand
+  tube nodes is not claimed. Next slices per plan: strand density
+  cost/batching, hair material realism, likeness instruments.

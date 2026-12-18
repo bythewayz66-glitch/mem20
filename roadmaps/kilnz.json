@@ -388,6 +388,11 @@
    "name": "v8 slice 12 \u2014 remainder domains (audit domain)",
    "status": "built_on_branch_kilnz_v8_slice12_remainder",
    "notes": "v8 audit-domain run slice 12: re-audit remainders outside slices 5-11 (UV, sculpting, painting, spreadsheet, text & scripting, extensions, asset library, audio, file/scene) inspected against v7 slice 15; sculpt.optimize/set_persistent_base, paint.add_simple_uvs, paintcurve.new, extensions.package_* mark/show/obsolete, text.convert_whitespace, file.unpack_*, asset.tag_add/remove, sound.bake_animation/unpack, uv.*_project/reset/custom_region_set, scene.freestyle_linestyle_new struck as absent stored state, create/CRUD/storefront verbs, or already-owned measured territory (TODO.md). 16 native instruments: UV projection deviation + region fit, sculpt base drift + symmetry report/solve, paint palette/quantize/blend, attribute column stats/outliers/clamp, script dependency census, manifest diff with escalation, declared asset-tag audit, audio frame cache, remainder census. 16 own-design ops, 1574->1590, AI-only 1304->1320 (tests/test_v8_remainder.py). No layout change, incremental deploy."
+  },
+  {
+   "name": "v9 slice 1 \u2014 hair cards: generation + alpha rendering (depth run)",
+   "status": "built",
+   "notes": "v9 depth run slice 1 (Jesse approved start Dec 17, 2026; kilnz-v9-plan.md): hair-card generation + alpha rendering deepening v8 slice 11 readiness/material. 3 native instruments: hair_card_generate_solve (declared guides -> tapered strips in one mesh node, count/area/width/taper measured, u-across/v-root-to-tip UVs), hair_card_uv_report (v-flow alignment, seam phase), hair_card_render_verify (alpha coverage + transparent gaps counted in isolated renders vs forced-opaque footprint). Software renderer samples texture alpha (mask discard, blend composite stated); texture_create colours accept RGBA. Limits: flat strips, declared facing, no billboarding/per-strand shadow, path-tracer alpha discard not yet. 3 own-design ops, 1590->1593, AI-only 1320->1323 (tests/test_v9_haircards.py). No layout change, incremental deploy."
   }
  ],
  "created": "1789604765.3759632"

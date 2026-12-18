@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "48a5a04634cc90ba99910d7244f2fd0a3a51c070a76408f147b75ce6cd15135f",
-   "lines": 654,
+   "sha256": "7ed04bf88b25187c81447c434e9b645fc23a83b3463c1f3df4affeecfff4da66",
+   "lines": 661,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v9 slice 1 hair cards (Dec 17, 2026)"
     },
     {
      "level": 2,
@@ -593,8 +597,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "bd456f6920a93dfbe8dcbb02005f36049275eaf5db0d9de34d31eaff04bb1e34",
-   "lines": 1553,
+   "sha256": "f0c1ea77c8c77181a676725325eec0c3e98836fcb78552a96145308f9ad64b9a",
+   "lines": 1565,
    "sections": [
     {
      "level": 1,
@@ -898,8 +902,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "53c9353b45aee6384416edb13137fb066f606f99fd7c23daeaf6cd33c610fadf",
-   "lines": 828,
+   "sha256": "70638e5af5495cfaf2fe436b6113bd9823e44f9b9847848d0e023c3e35f7fe86",
+   "lines": 830,
    "sections": [
     {
      "level": 1,
@@ -957,8 +961,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "e42f6495f3fdaae89a910579b365be0dc950af9a4161f214b0d7ecafbcfe3582",
-   "lines": 12359,
+   "sha256": "d5a915e95508c5b5d1bdd0869c2e1eba074207adb7af2e5ea99522553b018b5b",
+   "lines": 12407,
    "sections": [
     {
      "level": 1,
@@ -1595,6 +1599,10 @@
     {
      "level": 2,
      "title": "v8 slice 13 \u2014 capstone (Dec 16, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v9 slice 1 \u2014 hair cards: generation + alpha rendering (Dec 17, 2026)"
     }
    ]
   },
@@ -1780,8 +1788,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "ebf8c7b414be50f9b89183ad833eac7097c2703d36f6c2a51c3a08959cac987e",
-   "lines": 2507,
+   "sha256": "7ce6ee0de2ca5cb22d9d3fe2ed7c3557197d22a7dfcf44a0db4e76b281422648",
+   "lines": 2510,
    "sections": [
     {
      "level": 1,

@@ -7,6 +7,19 @@ name: Native/live provisioned tests
 # real tests. Verified locally Dec 18 2026 (remainder-to-green slice C):
 # unitiz 58 passed, mktz 42 passed, dreamz prove-gate + signer gate 8
 # passed, braid_python cargo test 5 passed.
+#
+# Slice D additions: botz against installed mem20-dream/mem20orcaz (the
+# dream ledger needs the compiled braid_python, hence the braid job),
+# ops memchecks/cli/integrations in the console-scripts job (ruff comes
+# in as a declared mem20ops dependency), and a live-ollama job for the
+# corez + googlez ollama tests that previously skipped everywhere.
+#
+# Named remaining gap: mem20ocaskz test_real_database_is_readable_and_stable
+# reads the real opencode session database (~/.local/share/opencode/
+# opencode.db, 3.47 GB of private session history). It cannot be
+# provisioned in CI honestly -- seeding a fixture DB would only re-prove
+# the fixture tests. Closer: run mem20ocaskz/tests on a host with a real
+# opencode install (Jesse's box / jnet1), where it executes for real.
 on:
   push:
     branches: [main]
@@ -24,6 +37,12 @@ on:
       - "mem20wasmz/**"
       - "mem20webgpuz/**"
       - "mem20core/**"
+      - "mem20botz/**"
+      - "mem20corez/**"
+      - "mem20googlez/**"
+      - "mem20kanbanz/**"
+      - "mem20verify/**"
+      - "conftest.py"
       - ".github/workflows/native-live.yml"
   pull_request:
     branches: [main]
@@ -41,6 +60,12 @@ on:
       - "mem20wasmz/**"
       - "mem20webgpuz/**"
       - "mem20core/**"
+      - "mem20botz/**"
+      - "mem20corez/**"
+      - "mem20googlez/**"
+      - "mem20kanbanz/**"
+      - "mem20verify/**"
+      - "conftest.py"
       - ".github/workflows/native-live.yml"
   workflow_dispatch:
 
@@ -96,6 +121,13 @@ jobs:
           MEM20_BRAID_DIR=/tmp/braid-live PYTHONPATH=mem20mktz/src:. \
             python3 -m pytest mem20mktz/tests -q -o addopts='' -rs
 
+      - name: mem20botz against installed mem20-dream + mem20orcaz
+        run: |
+          python3 -m pip install -e ./mem20botz -e ./mem20dreamz \
+            -e ./mem20orcaz -e ./mem20kanbanz
+          MEM20_BRAID_DIR=/tmp/braid-live \
+            python3 -m pytest mem20botz/tests -q -o addopts='' -rs
+
   torch-cross-encoder:
     name: torch unitiz + cross-encoder rerank
     runs-on: ubuntu-latest
@@ -142,9 +174,48 @@ jobs:
           python3 -m pip install -e ./mem20ops -e ./mem20corez \
             -e ./mem20wasmz -e ./mem20webgpuz
 
-      - name: mem20ops fleet/clicheck + incubator console-script acceptance
+      - name: mem20ops fleet/clicheck/memchecks + incubator acceptance
         run: |
           python3 -m pytest mem20ops/tests/test_fleet.py \
             mem20ops/tests/test_clicheck.py \
+            mem20ops/tests/test_memchecks.py \
+            mem20ops/tests/test_cli.py \
+            mem20ops/tests/test_integrations.py \
             mem20webgpuz/tests/test_incubator_drift.py \
             -q -o addopts='' -rs
+
+  ollama:
+    name: live ollama (corez backend + googlez tool loop)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ollama and pull the default model
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          nohup ollama serve > /tmp/ollama.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:11434/api/version && break || sleep 1
+          done
+          ollama pull qwen2.5-coder:0.5b
+          ollama list
+
+      - name: Python test deps
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install pytest pytest-asyncio numpy httpx \
+            fastapi uvicorn pydantic PyYAML
+
+      - name: corez ollama backend + googlez real tool loop (no skip)
+        run: |
+          set -o pipefail
+          MEM20GOOGLEZ_REAL_TESTS=1 python3 -m pytest \
+            mem20corez/tests/test_mem20corez.py::test_server_llm_backend_when_ollama_up \
+            mem20googlez/mem20googlez/tests/test_real_paths.py::test_real_ollama_agent_tool_loop \
+            -q -o addopts='' -rs 2>&1 | tee /tmp/ollama-tests.log
+          # A skip here means provisioning silently failed; that is the
+          # exact "green means never ran" failure this workflow exists for.
+          ! grep -q "^SKIPPED" /tmp/ollama-tests.log

@@ -4,6 +4,63 @@ Traceability log: what changed, when, and the evidence for it.
 
 Scope note (backfill 2026-11-29): this repo's git history starts 2026-11-24 (first commit 9ede331). Everything before that comes from CHANGELOG.md (dated releases back to 2026-08-28) and docs/controlfiles/failures.md, not from git. v1.0.0 (initial release) and v2.0.0 (hardening baseline: Phase 7 hardening, modular MCP decomposition, 97 tools across 13 domains, health endpoint, audit response) are listed in CHANGELOG.md without dates and are recorded here without one. Times are UTC; MST is UTC-7. Entries that name their source chat or agent are outsourced work Jesse asked to have included; where provenance is unknown, only the work itself is recorded.
 
+## 2026-12-18 — remainder slice D (non-absorbed failures + skips)
+
+Partition at ea7736cd: agentz 31F, botz 7F, ops 21F, officez 3F,
+kanbanz 1F, AIonbordz 1F, verify 2F/2S, teamz 6 collection errors.
+Root causes, all fixed without weakening a test:
+
+- Sandbox NO_PROXY bracketed IPv6 entries ("[::1]") make httpx raise
+  InvalidURL on client construction: agentz telegram 31F and officez
+  routes 2F in whole-estate runs, green with clean env. Root + officez
+  conftest drop bracketed entries; teamz suite drops proxy vars.
+- teamz/server was a namespace package; mcp/server.py (regular module)
+  beats a namespace portion at any path order, so server.app errored
+  at collection in estate runs. Added teamz/server/__init__.py and
+  bind the package in its conftest. 67 passed alone and combined.
+- mem20kanbanz outer shim re-exported through the inner name, loading
+  door.py twice: two DoorError classes, migrate's uncatchable by
+  callers. Outer package now aliases the inner name to itself.
+- mem20AIonbordz discover_subsystems recorded no fact when /opt/mem20
+  is absent; survey self-consistency failed on a checkout. Fact now
+  always recorded (0 is the honest answer).
+- mem20verify: toolchest inventory AGS entries lacked the required
+  name field and counts read 68/640 against 67/639 entries; both
+  fixed in inventory.json, registry_drift also derives name from id.
+  shadow/dataintegrity default roots were hardcoded /opt/mem20, so
+  live-estate and real-engine tests skipped on every checkout; they
+  now derive from the checkout (MEM20_ROOT override) and execute.
+- mem20ops memchecks REPO hardcoded /opt/mem20 and bare `import
+  memory` (no such top-level module in a checkout): 21F off the
+  deployed box. REPO derives like clicheck; engine aliased as memory.
+  ruff declared as a dependency (lint_delta shells out to it).
+  fleet/clicheck tests provision fs-ops/mem20corez wrappers execing
+  the real CLIs when not pip-installed; CI console-scripts job keeps
+  the installed path and now also runs memchecks/cli/integrations.
+- mem20botz real-runtime tests provision mem20-dream/mem20orcaz
+  wrappers execing the real CLIs when absent from PATH; native-live
+  braid job installs them for real (dream ledger needs braid_python)
+  and runs the botz suite there.
+- officez Next build / agentz React build tests: build output is
+  gitignored, CI jobs (officez, mem20agentz-oreo) build first and
+  execute the assertions; locally a named skip instead of a failure
+  that says nothing about the code. Partial builds still fail.
+
+Skips audit: unitiz torch 31, benchmarkz cross-encoder 1, webgpuz
+console 2 already execute in native-live (torch/cross-encoder and
+console-scripts jobs; webgpuz verified locally in a throwaway venv
+with editable installs). corez + googlez ollama tests skipped
+everywhere: new native-live ollama job installs ollama, pulls
+qwen2.5-coder:0.5b, runs both, and fails if either skips.
+Remaining named gap: mem20ocaskz real opencode DB test -- private
+3.47 GB session history cannot be provisioned in CI honestly;
+closer is running mem20ocaskz/tests on a host with real opencode.
+
+Evidence (venv, ambient proxy env): agentz+botz+ops 449 passed /
+1 named skip; kanbanz+AIonbordz+verify 242 passed / 0 skipped;
+teamz 67 passed combined with kanbanz; officez 11 passed / 1 named
+skip. Commits 2c7d406f, ca5a5938, plus this entry's commit.
+
 ## 2026-12-18 — candy relocated and deleted (Jesse decision)
 
 Jesse Dec 18, 2026 17:35 MST: "Relocate the live packages out of candy,

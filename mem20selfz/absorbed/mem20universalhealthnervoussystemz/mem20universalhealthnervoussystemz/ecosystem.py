@@ -3,7 +3,7 @@ from __future__ import annotations
 import pathlib,sys
 from typing import Mapping,Sequence
 __all__=["fault_containment","recovery_director","self_healing","health_events","health_routing","causal_routing","probe"]
-_REPO_ROOT=pathlib.Path(__file__).resolve().parents[2]
+_REPO_ROOT=next((a for a in pathlib.Path(__file__).resolve().parents if (a/'toolchest'/'inventory.json').exists()), pathlib.Path(__file__).resolve().parents[2])
 _PROJECTS=("mem20faultcontainmentcellsz","mem20autonomousrecoverydirectorz","mem20selfhealingplansz","mem20eventstreamsuperhighwayz","mem20capabilitymarketplacez","mem20causalroutingbrainz")
 def _bootstrap():
     for name in reversed(_PROJECTS):
@@ -23,8 +23,10 @@ def fault_containment(op:str)->dict:
         return {"ok":False,"subsystem":"mem20faultcontainmentcellsz","error":f"{type(exc).__name__}: {exc}"}
 def recovery_director()->dict:
     try:
-        from mem20autonomousrecoverydirectorz.domain import probe as p
-        r=p(); return {"ok":bool(r.get("ok",True)),"subsystem":"mem20autonomousrecoverydirectorz","probe":r is not None}
+        from mem20autonomousrecoverydirectorz.domain import health_after, remediate, triage
+        incident={"id":"health-probe","severity":"high","component":"health"}
+        plan=triage(incident); result=remediate(incident,[{"name":"restart","safe":True},{"name":"verify","safe":True}])
+        return {"ok":bool(plan) and health_after(result) is not None,"subsystem":"mem20autonomousrecoverydirectorz","triage":plan,"health_after":health_after(result)}
     except Exception as exc: return {"ok":False,"subsystem":"mem20autonomousrecoverydirectorz","error":f"{type(exc).__name__}: {exc}"}
 def self_healing()->dict:
     try:

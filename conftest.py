@@ -181,6 +181,34 @@ if _ESTATE_PACKAGES and not any(
             del sys.modules[_name]
 
 
+# 4c. Install the absorbed-package finder for every suite run from the root.
+#
+# The 175 relocated packages under <host>/absorbed/<pkg>/ are importable by
+# their bare mem20<name>z names only through _mem20_absorbed_finder, which
+# until now was installed only when a host package happened to import it
+# (mem20ccorpz/conftest.py does this for its own suites). Absorbed suites
+# run from the repo root therefore failed their ecosystem peer probes with
+# ModuleNotFoundError for peers that exist in this checkout. Load the
+# finder by file location (the root is deliberately off sys.path above);
+# it is idempotent and map-driven (.mem20-absorbed-map.json).
+def _activate_absorbed_finder():
+    if any(type(_f).__name__ == "AbsorbedFinder" for _f in sys.meta_path):
+        return
+    _candidate = os.path.join(ROOT, "_mem20_absorbed_finder.py")
+    if not os.path.isfile(_candidate):
+        return
+    _spec = _importlib_util.spec_from_file_location(
+        "_mem20_absorbed_finder", _candidate
+    )
+    if _spec and _spec.loader:
+        _mod = _importlib_util.module_from_spec(_spec)
+        sys.modules.setdefault("_mem20_absorbed_finder", _mod)
+        _spec.loader.exec_module(_mod)
+
+
+_activate_absorbed_finder()
+
+
 def _preimport_with_timeout(mod, timeout_s=None):
     # Pre-importing every package can hang or be very slow in large estates,
     # so each import is time-boxed. Default ON: with it off, namespace

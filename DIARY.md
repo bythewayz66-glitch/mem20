@@ -4,6 +4,27 @@ Traceability log: what changed, when, and the evidence for it.
 
 Scope note (backfill 2026-11-29): this repo's git history starts 2026-11-24 (first commit 9ede331). Everything before that comes from CHANGELOG.md (dated releases back to 2026-08-28) and docs/controlfiles/failures.md, not from git. v1.0.0 (initial release) and v2.0.0 (hardening baseline: Phase 7 hardening, modular MCP decomposition, 97 tools across 13 domains, health endpoint, audit response) are listed in CHANGELOG.md without dates and are recorded here without one. Times are UTC; MST is UTC-7. Entries that name their source chat or agent are outsourced work Jesse asked to have included; where provenance is unknown, only the work itself is recorded.
 
+## 2026-12-18 — absorbed suites slice F batch 1 (import bootstrap)
+
+Jesse's bar: 100% tests passing, none skipped, every test run.
+Absorbed partition enumerated exactly once: 145 test files under
+<host>/absorbed/** across 17 hosts. Baseline at aa69ca2b (per-host
+pytest, importlib mode, continue-on-collection-errors): 777 passed /
+398 failed / 12 skipped, collection errors in most hosts. Root
+cause of the bulk: pytest never loads the estate-root conftest for
+absorbed suites (collected paths share a deeper common ancestor), so
+the absorbed-package finder, namespace-shadow resolution and
+NO_PROXY sanitisation the root conftest installs were all absent.
+Fix: shared _mem20_pytest_bootstrap.py (absorbed finder +
+estate-package finder + project package parents + estate root last
++ NO_PROXY sanitisation), loaded by a new conftest.py in each
+<host>/absorbed/; root conftest also activates the absorbed finder.
+Plus 12 absorbed domain.py _toolchest_inventory_path() fixed
+parents[2] guesses replaced with the walk-up-to-inventory pattern
+already used by sibling packages. After: 1156 passed / 165 failed /
+12 skipped / 0 errors. Remaining failures are peer-ecosystem and
+domain-attribute defects, next batches. Surface unchanged 602/146.
+
 ## 2026-12-18 — remainder slice E (agentz/botz/ops/officez leftovers)
 
 Verified at fc7740da, per-package rootdir runs (venv

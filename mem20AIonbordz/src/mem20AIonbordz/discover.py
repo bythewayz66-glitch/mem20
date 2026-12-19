@@ -288,12 +288,15 @@ def discover_subsystems(facts: FactSet, sitemap: Path = SITEMAP_JSON) -> list[Su
                     line_count=0,
                 )
             )
-        facts.add(
-            "subsystems",
-            len(rows),
-            "subsystem",
-            f"filesystem scan of {MEM20_ROOT} (sitemap unavailable)",
-        )
+    # Record the fact even when the estate root is absent (a checkout that
+    # is not /opt/mem20): survey() promises a fact for every row it returns,
+    # and "0 subsystems found here" is the honest answer, not silence.
+    facts.add(
+        "subsystems",
+        len(rows),
+        "subsystem",
+        f"filesystem scan of {MEM20_ROOT} (sitemap unavailable)",
+    )
     return rows
 
 

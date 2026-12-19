@@ -63,6 +63,12 @@ nav .links a.active{color:var(--teal);font-weight:800}
 .counts{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:22px}
 .counts div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 20px;color:var(--muted);font-size:15px}
 .counts b{color:var(--teal);font-size:22px}
+.badge.featured{border-color:var(--amber);color:var(--amber);margin-right:8px}
+.featured-banner{display:grid;grid-template-columns:minmax(180px,300px) 1fr;gap:24px;align-items:center;background:linear-gradient(180deg,var(--panel),var(--panel2));border:2px solid var(--amber);border-radius:16px;padding:24px;margin:0 0 26px}
+.featured-banner img.cover{width:100%;border-radius:10px;display:block}
+.featured-banner h3{margin:8px 0 6px;font-size:30px}
+.featured-banner p{color:var(--muted)}
+@media(max-width:640px){.featured-banner{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -71,7 +77,7 @@ nav .links a.active{color:var(--teal);font-weight:800}
 
   <section>
     <h2>Watch / Listen</h2>
-    <p class="sec-lede">The division, on the record: 34 items, 34 with a public link today. Finished work whose public link has not landed yet is labeled pending.</p>
+    <p class="sec-lede">The division, on the record: 35 items, 35 with a public link today. Finished work whose public link has not landed yet is labeled pending.</p>
     <input class="search" type="search" placeholder="Search…" aria-label="Search Watch / Listen">
     <div class="watch">
       <div class="card" data-search="mem20: the documentary documentary · 1 hour one hour on mem20 — auditable memory for ai agents, the rules against lying, the 93 benchmark goal, kilnz, and the creative universe, told straight from la jara, colorado."><span class="badge">Documentary · 1 hour</span><h3>mem20: The Documentary</h3><p>One hour on mem20 — auditable memory for AI agents, the rules against lying, the 93 benchmark goal, Kilnz, and the creative universe, told straight from La Jara, Colorado.</p><a class="btn" href="https://www.youtube.com/watch?v=SL59yc79rAU">Watch on YouTube</a><p class="note">Public on the mem20 channel (@mem20now).</p></div>
@@ -102,6 +108,7 @@ nav .links a.active{color:var(--teal);font-weight:800}
       <div class="card" data-search="spare keys — audiobook novel audiobook · aria · 13h35m · 5 parts novel #3 is complete with an aria audiobook. all parts linked on the property page."><span class="badge">Novel audiobook · Aria · 13h35m · 5 parts</span><h3>Spare Keys — audiobook</h3><p>Novel #3 is complete with an Aria audiobook. All parts linked on the property page.</p><a class="btn" href="/spare-keys/spare-keys-audiobook-aria-part1-chapters-01-10.mp3">Listen — part 1 (MP3)</a><p class="note">All parts on the property page.</p></div>
       <div class="card" data-search="gabe&#x27;s watershack — episode 1 series · episode 1 · 30m04s the 30-minute comedy episode is complete, starring the real people who inspired it."><span class="badge">Series · Episode 1 · 30m04s</span><h3>Gabe&#x27;s WaterShack — Episode 1</h3><p>The 30-minute comedy episode is complete, starring the real people who inspired it.</p><a class="btn" href="/gabes-watershack/gabes-watershack-episode-01.mp4">Watch (MP4)</a></div>
       <div class="card" data-search="dreamz #2 — audiobook comic audiobook · aria issue two, “the invention that asked first” — 34 pages: an invention knocks and asks permission before it is built, and jesse builds the asking in."><span class="badge">Comic audiobook · Aria</span><h3>Dreamz #2 — audiobook</h3><p>Issue Two, “The Invention That Asked First” — 34 pages: an invention knocks and asks permission before it is built, and Jesse builds the asking in.</p><a class="btn" href="/dreamz/issue-02-audiobook.mp3">Listen (MP3)</a></div>
+      <div class="card" data-search="dreamz #3 — audiobook comic audiobook · aria issue three, “heavy, for someone else” — 34 pages: a staircase that only goes up for people carrying something heavy for someone else knocks, and jesse builds the landing in. resting is not quitting."><span class="badge">Comic audiobook · Aria</span><h3>Dreamz #3 — audiobook</h3><p>Issue Three, “Heavy, For Someone Else” — 34 pages: a staircase that only goes up for people carrying something heavy for someone else knocks, and Jesse builds the landing in. Resting is not quitting.</p><a class="btn" href="/dreamz/issue-03-audiobook.mp3">Listen (MP3)</a></div>
       <div class="card" data-search="hermes #2 — audiobook comic audiobook · aria issue two, “the man who paid twice” — 34 pages: a locked briefcase, a client who paid once to have it stolen and once to have it returned, and a book that doesn&#x27;t do declined."><span class="badge">Comic audiobook · Aria</span><h3>Hermes #2 — audiobook</h3><p>Issue Two, “The Man Who Paid Twice” — 34 pages: a locked briefcase, a client who paid once to have it stolen and once to have it returned, and a book that doesn&#x27;t do declined.</p><a class="btn" href="/hermes/issue-02-audiobook.mp3">Listen (MP3)</a></div>
       <div class="card" data-search="the z&#x27;s #2 — audiobook comic audiobook · aria issue two, “we kept the lowercase” — 35 pages: the memo people come downstairs, and the z&#x27;s keep their names, their zine, and them too."><span class="badge">Comic audiobook · Aria</span><h3>The z&#x27;s #2 — audiobook</h3><p>Issue Two, “we kept the lowercase” — 35 pages: the memo people come downstairs, and the z&#x27;s keep their names, their zine, and them too.</p><a class="btn" href="/the-zs/issue-02-audiobook.mp3">Listen (MP3)</a></div>
       <div class="card" data-search="longcat #2 — audiobook comic audiobook · aria issue two, “the second offer” — 34 pages: longcat offers to keep one memory perfectly forever if spacebunny stops waving at the cursor. she counter-offers."><span class="badge">Comic audiobook · Aria</span><h3>Longcat #2 — audiobook</h3><p>Issue Two, “The Second Offer” — 34 pages: Longcat offers to keep one memory perfectly forever if Spacebunny stops waving at the cursor. She counter-offers.</p><a class="btn" href="/longcat/issue-02-audiobook.mp3">Listen (MP3)</a></div>
@@ -111,7 +118,7 @@ nav .links a.active{color:var(--teal);font-weight:800}
     </div>
   </section>
 </div>
-<footer><div class="wrap"><span><b style="color:var(--white)">mem20 Creative Productions</b> — the creative division of mem20. Catalog updated 2026-12-18; counts computed from <a href="/catalog.json">catalog.json</a>.</span><span class="sp"><a href="https://mem20.com">mem20.com</a> · <a href="https://kilnz.mem20.com">kilnz.mem20.com</a></span></div></footer>
+<footer><div class="wrap"><span><b style="color:var(--white)">mem20 Creative Productions</b> — the creative division of mem20. Catalog updated 2026-12-19; counts computed from <a href="/catalog.json">catalog.json</a>.</span><span class="sp"><a href="https://mem20.com">mem20.com</a> · <a href="https://kilnz.mem20.com">kilnz.mem20.com</a></span></div></footer>
 <script>
 document.querySelectorAll('.search').forEach(function(box){
   box.addEventListener('input', function(){

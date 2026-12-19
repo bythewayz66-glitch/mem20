@@ -23,8 +23,11 @@ from pathlib import Path
 
 from . import domain
 
-# <repo>/<subsystem>/<package>/integration.py  ->  parents[2] is the repo root.
-_REPO_ROOT = Path(__file__).resolve().parents[2]
+# Walk up to the estate root (the ancestor holding toolchest/inventory.json);
+# a fixed parents[2] lands inside the absorbed tree after relocation.
+_REPO_ROOT = next((a for a in Path(__file__).resolve().parents
+                   if (a / "toolchest" / "inventory.json").exists()),
+                  Path(__file__).resolve().parents[2])
 
 _DEPENDENCY_PATHS = {
     "memory_engine": "memory_engine",
@@ -180,8 +183,13 @@ def execute_reversible_plan(
     integrity_record = _run_integrity_check()
 
     inventory = load_inventory(INVENTORY_PATH)
+    # The inventory catalogues MCP tools, not subsystems: this subsystem
+    # is registered through its graph_execute_reversible_plan tool entry,
+    # whose description names the backing subsystem.
     registered = any(
-        entry.get("name") == SUBSYSTEM for entry in inventory.get("entries", [])
+        entry.get("name") == SUBSYSTEM
+        or SUBSYSTEM in str(entry.get("description", ""))
+        for entry in inventory.get("entries", [])
     )
 
     fleet = load_names()

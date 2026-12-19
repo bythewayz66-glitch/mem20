@@ -5,8 +5,10 @@
 # Three jobs, matching the slice 7 acceptance bar:
 #   test      — build the real engine, run op-sync / vision / doc-sync
 #               gates, the P16 agent floor, and the full pytest suite.
-#               Neural generation tests skip with the reason named (no
-#               weights in CI); the refusal tests still run.
+#               Only-green (Jesse, Dec 18 2026): every test executes,
+#               none skipped. The job provisions the assimp FBX corpus,
+#               Blender 5.2.0 headless, and the neural backend + weights
+#               (cached), and fails if pytest reports any skip.
 #   wheel     — build the prebuilt platform wheel (engine binary + bundled
 #               native libraries + ONNX Runtime), install it into a clean
 #               venv, and prove doctor / build / gate / neural-refusal
@@ -81,7 +83,57 @@ jobs:
           sudo apt-get update
           # tesseract-ocr: v5 slice 2 OCR ingestion test runs the
           # real backend in CI instead of the named-refusal branch.
-          sudo apt-get install -y libassimp-dev tesseract-ocr
+          sudo apt-get install -y libassimp-dev tesseract-ocr xz-utils
+      - name: Cache assimp FBX corpus + Blender + neural weights
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/kilnz-ci/assimp-models
+            ~/workspace/.tmp-blender-test
+            ~/.cache/kilnz/neural
+            mem20kilnz/engine/third_party/onnxruntime
+          key: kilnz-ci-provision-v1-${{ hashFiles('mem20kilnz/tools/fetch_neural.py') }}
+      - name: Provision assimp FBX corpus (test_fbx.py)
+        run: |
+          # test_fbx.py reads /usr/share/assimp/models/FBX (assimp's
+          # own test-data corpus). Ubuntu's libassimp-dev does not
+          # ship it, so fetch the corpus from the assimp v5.2.5 tag
+          # (sparse, test/models/FBX only) and install it there.
+          if [ ! -d "$HOME/.cache/kilnz-ci/assimp-models/FBX" ]; then
+            mkdir -p "$HOME/.cache/kilnz-ci"
+            git clone --depth 1 --branch v5.2.5 --filter=blob:none \
+              --sparse https://github.com/assimp/assimp.git /tmp/assimp-src
+            git -C /tmp/assimp-src sparse-checkout set test/models/FBX
+            cp -r /tmp/assimp-src/test/models "$HOME/.cache/kilnz-ci/assimp-models"
+          fi
+          sudo mkdir -p /usr/share/assimp
+          sudo cp -r "$HOME/.cache/kilnz-ci/assimp-models" /usr/share/assimp/models
+          ls /usr/share/assimp/models/FBX | head
+          test "$(find /usr/share/assimp/models/FBX -iname '*.fbx' | wc -l)" -ge 15
+      - name: Provision Blender 5.2.0 headless (repose/interop tests)
+        run: |
+          # Tests hardcode ~/workspace/.tmp-blender-test/
+          # blender-5.2.0-linux-x64/blender. Mirror serves the
+          # official tarball (download.blender.org 403s CI);
+          # sha256 pinned from the verified local copy.
+          BLENDER_DIR="$HOME/workspace/.tmp-blender-test"
+          if [ ! -x "$BLENDER_DIR/blender-5.2.0-linux-x64/blender" ]; then
+            mkdir -p "$BLENDER_DIR"
+            curl -fsSL -o /tmp/blender.tar.xz \
+              "https://mirrors.ocf.berkeley.edu/blender/release/Blender5.2/blender-5.2.0-linux-x64.tar.xz"
+            echo "96f6c181a30f4950607839dc84d42a354b250d8a0231b098b59b7bc69c351c48  /tmp/blender.tar.xz" | sha256sum -c -
+            tar xJf /tmp/blender.tar.xz -C "$BLENDER_DIR"
+          fi
+          "$BLENDER_DIR/blender-5.2.0-linux-x64/blender" --version | head -1
+      - name: Provision neural backend + weights (fetch_neural.py)
+        run: |
+          # ONNX Runtime into engine/third_party (Makefile links it
+          # when present, so this must precede the build) + LCM
+          # weights (~4.1 GB) into ~/.cache/kilnz/neural. Every file
+          # hash-verified by fetch_neural.py; cache above makes
+          # reruns resume instead of re-downloading.
+          python3 mem20kilnz/tools/fetch_neural.py
+          python3 mem20kilnz/tools/fetch_neural.py --check
       - name: Build engine (warnings fail the job)
         run: |
           make -C mem20kilnz/engine -j"$(nproc)" 2>&1 | tee /tmp/kilnz-make.log
@@ -95,13 +147,38 @@ jobs:
           python3 mem20kilnz/tests/check_vision_gates.py
           python3 mem20kilnz/tests/check_doc_sync.py
           python3 mem20kilnz/tools/p16_acceptance.py
-      - name: Full Kilnz pytest suite
+      - name: Importer fixture suite (run_import_tests.py)
+        run: |
+          # Orphan no longer: the fixture importer check runs in CI
+          # against the freshly built engine. Fixtures generate on
+          # first use (make_fixtures) into a temp dir.
+          python3 mem20kilnz/tests/run_import_tests.py \
+            "$PWD/mem20kilnz/engine/kiln" /tmp/kilnz-import-fixtures
+      - name: "Full Kilnz pytest suite (only-green: zero skips)"
         run: |
           # pyyaml + numpy + pillow: ecosystem/factory tests import
           # mem20 subsystems that need them (CI runs 48944771458 /
           # 48945370965: failures all ModuleNotFoundError).
           python3 -m pip install --quiet pytest pyyaml numpy pillow
-          PYTHONPATH="$PWD/mem20kilnz" python3 -m pytest mem20kilnz/tests/ -q
+          set -o pipefail
+          PYTHONPATH="$PWD/mem20kilnz" python3 -m pytest mem20kilnz/tests/ -q -rs \
+            --junitxml=/tmp/kilnz-pytest.xml 2>&1 | tee /tmp/kilnz-pytest.log
+          python3 - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          root = ET.parse("/tmp/kilnz-pytest.xml").getroot()
+          suites = root.findall("testsuite") or [root]
+          total = sum(int(s.get("tests", 0)) for s in suites)
+          skipped = sum(int(s.get("skipped", 0)) for s in suites)
+          failed = sum(int(s.get("failures", 0)) + int(s.get("errors", 0))
+                       for s in suites)
+          print(f"pytest: {total} tests, {failed} failed, {skipped} skipped")
+          if skipped:
+              print("::error::only-green violated: skipped tests present "
+                    "(see -rs reasons above); provision the dependency "
+                    "instead of skipping")
+              sys.exit(1)
+          PY
 
   wheel:
     name: Wheel build + clean-venv install smoke

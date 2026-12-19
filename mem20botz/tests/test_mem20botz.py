@@ -208,10 +208,20 @@ class TestPackaging(unittest.TestCase):
             self.assertTrue(hasattr(mem20botz, name), name)
 
     def test_module_entry(self):
+        import os
         import subprocess
+        # cwd=/tmp proves the entry point does not depend on the checkout
+        # being the working directory; PYTHONPATH points at the project
+        # root so the test also passes before pip-install (CI/bare clone).
+        env = dict(os.environ)
+        root = Path(__file__).resolve().parents[1]
+        # mem20kanbanz is the declared dependency; include its checkout
+        # root for the same bare-clone reason.
+        paths = [str(root), str(root.parent / "mem20kanbanz")]
+        env["PYTHONPATH"] = os.pathsep.join(paths + [env.get("PYTHONPATH", "")])
         r = subprocess.run([sys.executable, "-m", "mem20botz", "--version"],
                            capture_output=True, text=True, cwd="/tmp",
-                           timeout=60)
+                           env=env, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("mem20botz", r.stdout)
 

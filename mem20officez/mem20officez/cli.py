@@ -57,8 +57,8 @@ def _cmd_build(args) -> int:
         # Use existing node_modules if present, otherwise install
         if not (HARVEST / "node_modules").exists():
             print("Installing dependencies...")
-            subprocess.run(["npm", "install"], cwd=HARVEST, check=True)
-        subprocess.run(["npm", "run", "build"], cwd=HARVEST, check=True)
+            subprocess.run(["yarn", "install", "--non-interactive", "--frozen-lockfile"], cwd=HARVEST, check=True)
+        subprocess.run(["yarn", "build"], cwd=HARVEST, check=True)
         # Copy build output to build_dir
         build_dir = DEFAULT_CONFIG.build_dir
         build_dir.mkdir(parents=True, exist_ok=True)
@@ -80,7 +80,7 @@ def _cmd_build(args) -> int:
         print(f"Build failed: {e}")
         return 1
     except FileNotFoundError:
-        print("npm not found. Install Node.js to build the frontend.")
+        print("yarn not found. Install Node.js + yarn to build the frontend.")
         return 1
 
 
@@ -88,9 +88,9 @@ def _cmd_dev(args) -> int:
     """Run Next.js dev server (for development)."""
     print(f"Starting Next.js dev server in {HARVEST}...")
     try:
-        os.execvpe("npm", ["npm", "run", "dev"], os.environ)
+        os.execvpe("yarn", ["yarn", "dev"], os.environ)
     except FileNotFoundError:
-        print("npm not found. Install Node.js.")
+        print("yarn not found. Install Node.js + yarn.")
         return 1
 
 
@@ -122,15 +122,15 @@ def _cmd_test(args) -> int:
     """Run tests (vitest + playwright)."""
     print("Running vitest...")
     try:
-        subprocess.run(["npm", "run", "test"], cwd=HARVEST, check=True)
+        subprocess.run(["yarn", "test"], cwd=HARVEST, check=True)
     except subprocess.CalledProcessError:
         return 1
     except FileNotFoundError:
-        print("npm not found")
+        print("yarn not found")
         return 1
     print("Running playwright...")
     try:
-        subprocess.run(["npm", "run", "test:e2e"], cwd=HARVEST, check=True)
+        subprocess.run(["yarn", "e2e"], cwd=HARVEST, check=True)
     except subprocess.CalledProcessError:
         return 1
     return 0

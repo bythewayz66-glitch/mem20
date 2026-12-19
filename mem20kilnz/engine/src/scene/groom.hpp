@@ -137,5 +137,11 @@ GroomResult hair_card_readiness_report_op(Scene& s, const nlohmann::json& op);
 GroomResult hair_card_material_solve_op(Scene& s, const nlohmann::json& op);
 GroomResult strand_density_report_op(Scene& s, const nlohmann::json& op);
 GroomResult strand_detach_solve_op(Scene& s, const nlohmann::json& op);
+// v9 slice 1 — hair cards: generation from declared guide strands,
+// strand-direction UV audit, alpha coverage verified in the software
+// render (mask discard / blend composite in the preview rasteriser).
+GroomResult hair_card_generate_solve_op(Scene& s, const nlohmann::json& op);
+GroomResult hair_card_uv_report_op(Scene& s, const nlohmann::json& op);
+GroomResult hair_card_render_verify_op(Scene& s, const nlohmann::json& op);
 
 }  // namespace kiln

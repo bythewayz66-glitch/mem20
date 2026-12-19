@@ -32,7 +32,23 @@ import re
 import subprocess
 from dataclasses import dataclass, field
 
-DEFAULT_ROOT = "/opt/mem20"
+def _default_root() -> str:
+    """Estate root: MEM20_ROOT, else the checkout containing this package.
+
+    Hardcoding /opt/mem20 made the live-estate test skip on every checkout
+    that is not the deployed box, so it never ran in CI or a fresh clone.
+    """
+    override = os.environ.get("MEM20_ROOT")
+    if override:
+        return override
+    here = os.path.dirname(os.path.abspath(__file__))
+    candidate = os.path.dirname(os.path.dirname(here))
+    if os.path.isdir(os.path.join(candidate, "mem20verify")):
+        return candidate
+    return "/opt/mem20"
+
+
+DEFAULT_ROOT = _default_root()
 DEFAULT_PYTHON = sys.executable
 # A neutral cwd that cannot contain a package directory of the same name.
 CONTROL_ROOT = "/"

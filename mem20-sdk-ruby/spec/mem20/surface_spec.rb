@@ -5,7 +5,7 @@ RSpec.describe Mem20::Surface do
   # is the authority; these are the same numbers, spelled out so a silent
   # revert of `surface.rb` fails here rather than shipping.
   let(:live_tool_count) { 602 }
-  let(:live_domain_count) { 147 }
+  let(:live_domain_count) { 146 }
 
   it "states the surface the server actually exposes" do
     expect(described_class::TOOL_COUNT).to eq(live_tool_count)
@@ -20,7 +20,7 @@ RSpec.describe Mem20::Surface do
 
   it "counts the job tools as a domain, not as infra" do
     # `job_status` / `job_wait` used to be transport "infra" outside any domain;
-    # in the current taxonomy `job` is one of the 147 domains, so nothing is
+    # in the current taxonomy `job` is one of the 146 domains, so nothing is
     # registered outside a domain.
     expect(described_class::INFRA_TOOLS).to eq([])
     expect(described_class::DOMAIN_TOOL_COUNTS).to include("job" => 2)
@@ -31,7 +31,7 @@ RSpec.describe Mem20::Surface do
   end
 
   it "summarises the surface so a reader cannot mistake a subtotal for the total" do
-    expect(described_class.summary).to eq("602 tools across 147 domains")
+    expect(described_class.summary).to eq("602 tools across 146 domains")
   end
 
   describe "the per-domain table" do

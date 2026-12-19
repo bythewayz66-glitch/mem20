@@ -545,7 +545,7 @@ describe("useGatewayConnection", () => {
     };
     expect(firstPatch.gateway?.token).toBeUndefined();
     expect(firstPatch.gateway?.adapterType).toBe("mem20");
-    expect(firstPatch.gateway?.profiles?.mem20 claw plugin?.token).toBe("");
+    expect(firstPatch.gateway?.profiles?.["mem20 claw plugin"]?.token).toBe("");
     expect(firstPatch.gateway?.profiles?.mem20?.token).toBeUndefined();
     expect(firstPatch.gateway?.profiles?.demo?.token).toBe("");
     expect(firstPatch.gateway?.profiles?.local?.token).toBe("");

@@ -1,8 +1,11 @@
 #include "groom.hpp"
 
+#include "../render/software.hpp"
 #include "scene.hpp"
+#include "texture.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <map>
 #include <set>
@@ -2173,6 +2176,578 @@ GroomResult strand_detach_solve_op(Scene& s, const json& op) {
                 "matrix decomposed to TRS per strand, all-or-"
                 "nothing — any shear residual over tolerance "
                 "refuses the whole batch before mutating"}});
+}
+
+
+// ------------------------------------------------------------------
+// v9 slice 1 — hair cards: generation + alpha rendering.
+//
+// v8 slice 11 judged card readiness and solved the shared alpha-mask
+// material, but nothing generated card geometry and the preview
+// rasteriser never sampled texture alpha, so a card could not be
+// made or proven. This slice closes that: declared guide strands
+// become flat tapered strips in ONE mesh node (card count is a
+// measured property of the mesh, not a node count — the 350-node
+// cost from the Dec 16 sculptor findings is not recreated), UVs run
+// u across the card and v root(0) -> tip(1) along the strand, and
+// the software renderer now discards mask fragments below cutoff
+// and composites blend fragments, so transparent gaps are real
+// pixels the verify op can count.
+//
+// Stated limits: cards are flat strips facing a declared direction
+// (no billboarding, no per-strand shadow); alpha sorting for blend
+// materials is scene order, mask cards are sorting-free by discard;
+// the path tracer still shades card colour without alpha discard,
+// so render verification stands on the software preview renderer,
+// named in every result.
+
+namespace {
+
+struct CardTri {
+    Vec3 p[3];
+    Vec2 uv[3];
+    bool has_uv = false;
+    int material = -1;
+    double area = 0;
+};
+
+std::vector<CardTri> card_triangles(Scene& s,
+                                    const std::vector<Strand>& v) {
+    std::vector<CardTri> out;
+    for (const Strand& st : v) {
+        if (st.mesh < 0 || st.mesh >= int(s.meshes.size())) continue;
+        Mesh mesh = s.meshes[size_t(st.mesh)];
+        mesh_sync_render(mesh);
+        const Mat4 world = s.world_matrix(st.node);
+        for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
+            CardTri t;
+            t.material = st.material;
+            for (int k = 0; k < 3; ++k) {
+                const Vertex& vtx = mesh.vertices[mesh.indices[i + k]];
+                t.p[k] = transform_point(world, vtx.p);
+                t.uv[k] = vtx.uv;
+            }
+            t.has_uv = mesh.has_uv;
+            t.area = 0.5 * length(cross(t.p[1] - t.p[0],
+                                        t.p[2] - t.p[0]));
+            out.push_back(t);
+        }
+    }
+    return out;
+}
+
+bool parse_vec3(const json& j, Vec3& out) {
+    if (!j.is_array() || j.size() != 3) return false;
+    for (int k = 0; k < 3; ++k)
+        if (!j[k].is_number()) return false;
+    out = {j[0].get<float>(), j[1].get<float>(), j[2].get<float>()};
+    return std::isfinite(out.x) && std::isfinite(out.y) &&
+           std::isfinite(out.z);
+}
+
+}  // namespace
+
+GroomResult hair_card_generate_solve_op(Scene& s, const json& op) {
+    const std::string name = str(op, "name", "HairCards");
+    const std::string mat_name = str(op, "material", "HairCard");
+    const double width = num(op, "width", 0.05);
+    const double taper = num(op, "taper", 0.35);
+    const double cutoff = num(op, "alpha_cutoff", 0.5);
+    Vec3 facing{0, 0, 1};
+    if (op.contains("facing") && !parse_vec3(op["facing"], facing))
+        return fail("hair_card_generate_solve: 'facing' must be "
+                    "[x, y, z] of finite numbers");
+    if (name.empty() || mat_name.empty())
+        return fail("hair_card_generate_solve: 'name' and 'material' "
+                    "must not be empty");
+    if (!(width > 0) || !std::isfinite(width))
+        return fail("hair_card_generate_solve: 'width' must be > 0");
+    if (!(taper >= 0) || taper > 1)
+        return fail("hair_card_generate_solve: 'taper' must be in "
+                    "[0, 1] (tip width as a fraction of root width)");
+    if (!(cutoff > 0) || cutoff >= 1)
+        return fail("hair_card_generate_solve: 'alpha_cutoff' must "
+                    "be in (0, 1)");
+    if (length(facing) < 1e-9f)
+        return fail("hair_card_generate_solve: 'facing' must not be "
+                    "the zero vector");
+    facing = normalize(facing);
+    if (s.find_node(name) >= 0)
+        return fail("hair_card_generate_solve: node '" + name +
+                    "' already exists (remove it first; generation "
+                    "never overwrites)");
+    if (!op.contains("guides") || !op["guides"].is_array() ||
+        op["guides"].empty())
+        return fail("hair_card_generate_solve: 'guides' must be a "
+                    "non-empty array of guide strands, each an array "
+                    "of [x, y, z] points root to tip (declared "
+                    "guides arrive via JSON; the DSL verb names the "
+                    "card node)");
+    // Parse + validate every guide before mutating anything.
+    struct Guide {
+        std::vector<Vec3> pts;
+        double width = 0;
+        double length = 0;
+    };
+    std::vector<Guide> guides;
+    for (size_t gi = 0; gi < op["guides"].size(); ++gi) {
+        const json& gj = op["guides"][gi];
+        const json* pts = &gj;
+        double gw = width;
+        if (gj.is_object()) {
+            if (!gj.contains("points"))
+                return fail("hair_card_generate_solve: guide " +
+                            std::to_string(gi) +
+                            " object has no 'points' array");
+            pts = &gj["points"];
+            gw = num(gj, "width", width);
+            if (!(gw > 0) || !std::isfinite(gw))
+                return fail("hair_card_generate_solve: guide " +
+                            std::to_string(gi) +
+                            " 'width' must be > 0");
+        }
+        if (!pts->is_array() || pts->size() < 2)
+            return fail("hair_card_generate_solve: guide " +
+                        std::to_string(gi) +
+                        " needs at least 2 points (root and tip)");
+        Guide g;
+        g.width = gw;
+        for (size_t pi = 0; pi < pts->size(); ++pi) {
+            Vec3 p;
+            if (!parse_vec3((*pts)[pi], p))
+                return fail("hair_card_generate_solve: guide " +
+                            std::to_string(gi) + " point " +
+                            std::to_string(pi) +
+                            " must be [x, y, z] of finite numbers");
+            if (!g.pts.empty() && length(p - g.pts.back()) < 1e-9f)
+                return fail("hair_card_generate_solve: guide " +
+                            std::to_string(gi) + " point " +
+                            std::to_string(pi) +
+                            " duplicates the previous point "
+                            "(zero-length segment)");
+            if (!g.pts.empty())
+                g.length += length(p - g.pts.back());
+            g.pts.push_back(p);
+        }
+        guides.push_back(std::move(g));
+    }
+    // Material: reuse/create the shared alpha-mask card material,
+    // exactly the hair_card_material_solve contract. No texture is
+    // invented; a missing base texture stays a named blocker.
+    int target = -1;
+    for (size_t i = 0; i < s.materials.size(); ++i)
+        if (s.materials[i].name == mat_name) target = int(i);
+    const bool created = target < 0;
+    if (created) {
+        Material m;
+        m.name = mat_name;
+        s.materials.push_back(m);
+        target = int(s.materials.size()) - 1;
+    }
+    Material& mat = s.materials[size_t(target)];
+    const std::string alpha_before = alpha_mode_name(mat.alpha_mode);
+    mat.alpha_mode = Material::AlphaMode::Mask;
+    mat.alpha_cutoff = float(cutoff);
+    mat.double_sided = true;
+    const int base_tex = mat.tex_base_color;
+
+    Mesh mesh;
+    mesh.name = name;
+    double total_area = 0, total_length = 0;
+    long segments = 0;
+    int facing_fallbacks = 0;
+    for (const Guide& g : guides) {
+        total_length += g.length;
+        const uint32_t base = uint32_t(mesh.positions.size());
+        double arc = 0;
+        for (size_t i = 0; i < g.pts.size(); ++i) {
+            if (i > 0) arc += length(g.pts[i] - g.pts[i - 1]);
+            const double t = g.length > 0 ? arc / g.length : 0;
+            const double w_i = g.width * (1.0 - (1.0 - taper) * t);
+            Vec3 tangent;
+            if (i == 0)
+                tangent = g.pts[1] - g.pts[0];
+            else if (i + 1 == g.pts.size())
+                tangent = g.pts[i] - g.pts[i - 1];
+            else
+                tangent = g.pts[i + 1] - g.pts[i - 1];
+            tangent = normalize(tangent);
+            Vec3 side = cross(tangent, facing);
+            if (length(side) < 1e-6f) {
+                // Guide runs parallel to facing: pick the world axis
+                // least aligned with the tangent, counted, not hidden.
+                ++facing_fallbacks;
+                const Vec3 axes[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+                int best = 0;
+                for (int a = 1; a < 3; ++a)
+                    if (std::fabs(dot(tangent, axes[a])) <
+                        std::fabs(dot(tangent, axes[best])))
+                        best = a;
+                side = cross(tangent, axes[best]);
+            }
+            side = normalize(side) * float(w_i * 0.5);
+            mesh.positions.push_back(g.pts[i] - side);
+            mesh.positions.push_back(g.pts[i] + side);
+        }
+        for (size_t i = 0; i + 1 < g.pts.size(); ++i) {
+            const uint32_t l0 = base + uint32_t(2 * i);
+            const uint32_t r0 = l0 + 1, l1 = l0 + 2, r1 = l0 + 3;
+            Face face;
+            face.v = {l0, r0, r1, l1};
+            mesh.faces.push_back(face);
+            ++segments;
+            const Vec3& a = mesh.positions[l0];
+            const Vec3& b = mesh.positions[r0];
+            const Vec3& c = mesh.positions[r1];
+            const Vec3& d = mesh.positions[l1];
+            total_area += 0.5 * length(cross(b - a, c - a)) +
+                          0.5 * length(cross(c - a, d - a));
+        }
+        // Corner UVs in fan order per quad: (l0,r0,r1), (l0,r1,l1).
+        // u across the card, v root(0) -> tip(1) by arc length.
+        arc = 0;
+        std::vector<double> vs;
+        for (size_t i = 0; i < g.pts.size(); ++i) {
+            if (i > 0) arc += length(g.pts[i] - g.pts[i - 1]);
+            vs.push_back(g.length > 0 ? arc / g.length : 0);
+        }
+        for (size_t i = 0; i + 1 < g.pts.size(); ++i) {
+            const float v0 = float(vs[i]), v1 = float(vs[i + 1]);
+            const Vec2 corners[6] = {{0, v0}, {1, v0}, {1, v1},
+                                     {0, v0}, {1, v1}, {0, v1}};
+            for (const Vec2& uv : corners) {
+                CornerAttr ca;
+                ca.uv = uv;
+                ca.has_uv = true;
+                ca.has_normal = false;  // computed from the strip
+                mesh.corner_attr.push_back(ca);
+            }
+        }
+    }
+    mesh.has_uv = true;
+    mesh_sync_render(mesh);
+    s.meshes.push_back(std::move(mesh));
+    Node node;
+    node.name = name;
+    node.type = NodeType::Mesh;
+    node.mesh = int(s.meshes.size()) - 1;
+    node.material = target;
+    s.add_node(node);
+    json remaining = json::array();
+    if (base_tex < 0)
+        remaining.push_back(
+            "no_base_texture: alpha mask has no texture to cut "
+            "against; assign one with set_texture");
+    const double mean_len =
+        guides.empty() ? 0 : total_length / guides.size();
+    return okm(std::to_string(guides.size()) + " hair cards generated "
+                  "as '" + name + "'",
+              {{"name", name},
+               {"card_count", int(guides.size())},
+               {"segment_count", segments},
+               {"triangle_count", segments * 2},
+               {"vertex_count", int(s.meshes.back().positions.size())},
+               {"node_count", 1},
+               {"total_area", total_area},
+               {"mean_card_area",
+                guides.empty() ? 0.0 : total_area / guides.size()},
+               {"guide_length_total", total_length},
+               {"guide_length_mean", mean_len},
+               {"root_width", width},
+               {"tip_width", width * taper},
+               {"taper", taper},
+               {"facing", {facing.x, facing.y, facing.z}},
+               {"facing_fallback_stations", facing_fallbacks},
+               {"material", mat_name},
+               {"material_created", created},
+               {"alpha_mode_before", alpha_before},
+               {"alpha_mode_after", "mask"},
+               {"alpha_cutoff", cutoff},
+               {"double_sided_after", true},
+               {"base_texture_slot", base_tex},
+               {"remaining_blockers", remaining},
+               {"model",
+                "one flat tapered strip per declared guide in a "
+                "single mesh node; width interpolates root->tip by "
+                "arc length (tip = width*taper), side direction is "
+                "tangent x facing (least-aligned axis fallback "
+                "counted), UV u across / v root(0)->tip(1); area "
+                "is the summed triangle area; cards are flat, no "
+                "billboarding, no per-strand shadow"}});
+}
+
+GroomResult hair_card_uv_report_op(Scene& s, const json& op) {
+    const std::string prefix = strand_prefix(op);
+    if (prefix.empty())
+        return fail("hair_card_uv_report: 'prefix' must not be empty");
+    const auto v = strands_of(s, prefix);
+    if (v.empty())
+        return fail("hair_card_uv_report: no card nodes with prefix '" +
+                    prefix + "'");
+    const auto tris = card_triangles(s, v);
+    if (tris.empty())
+        return fail("hair_card_uv_report: card nodes with prefix '" +
+                    prefix + "' have no triangles");
+    long with_uv = 0, degenerate_uv = 0, flipped_uv = 0;
+    double u_min = 1e30, u_max = -1e30, v_min = 1e30, v_max = -1e30;
+    double uv_area = 0, flow_weight = 0, flow_sum = 0;
+    double flow_min = 1.0;
+    // Seam phase: corners sharing a world position but carrying
+    // different UVs are a seam; the largest jump is the phase error
+    // a repeating strand texture would show there.
+    std::map<std::array<long long, 3>, std::vector<Vec2>> by_pos;
+    for (const CardTri& t : tris) {
+        if (!t.has_uv) continue;
+        ++with_uv;
+        for (int k = 0; k < 3; ++k) {
+            u_min = std::min(u_min, double(t.uv[k].x));
+            u_max = std::max(u_max, double(t.uv[k].x));
+            v_min = std::min(v_min, double(t.uv[k].y));
+            v_max = std::max(v_max, double(t.uv[k].y));
+            const std::array<long long, 3> key = {
+                llround(t.p[k].x * 1e6), llround(t.p[k].y * 1e6),
+                llround(t.p[k].z * 1e6)};
+            by_pos[key].push_back(t.uv[k]);
+        }
+        const double signed_uv =
+            0.5 * ((t.uv[1].x - t.uv[0].x) * (t.uv[2].y - t.uv[0].y) -
+                   (t.uv[2].x - t.uv[0].x) * (t.uv[1].y - t.uv[0].y));
+        uv_area += std::fabs(signed_uv);
+        if (std::fabs(signed_uv) < 1e-12) ++degenerate_uv;
+        else if (signed_uv < 0) ++flipped_uv;
+        // Strand-direction flow: gradient of v over the triangle
+        // plane should run along the triangle's longest edge (the
+        // strand direction on a card strip). |cos| near 1 = v flows
+        // root->tip; near 0 = UVs rotated across the strand.
+        if (t.area > 1e-12) {
+            const Vec3 n = normalize(cross(t.p[1] - t.p[0],
+                                           t.p[2] - t.p[0]));
+            const double denom = 2.0 * t.area;
+            const Vec3 grad_v =
+                (cross(n, t.p[2] - t.p[1]) * t.uv[0].y +
+                 cross(n, t.p[0] - t.p[2]) * t.uv[1].y +
+                 cross(n, t.p[1] - t.p[0]) * t.uv[2].y) *
+                float(1.0 / denom);
+            if (length(grad_v) > 1e-9f) {
+                Vec3 longest = t.p[1] - t.p[0];
+                if (length(t.p[2] - t.p[1]) > length(longest))
+                    longest = t.p[2] - t.p[1];
+                if (length(t.p[0] - t.p[2]) > length(longest))
+                    longest = t.p[0] - t.p[2];
+                const double align = std::fabs(
+                    dot(normalize(grad_v), normalize(longest)));
+                flow_sum += align * t.area;
+                flow_weight += t.area;
+                flow_min = std::min(flow_min, align);
+            }
+        }
+    }
+    if (with_uv == 0)
+        return fail("hair_card_uv_report: card nodes with prefix '" +
+                    prefix + "' have no UVs (generate cards or run "
+                    "uv_unwrap first)");
+    long seam_positions = 0;
+    double max_jump = 0;
+    for (const auto& kv : by_pos) {
+        bool seam = false;
+        for (size_t i = 0; i < kv.second.size(); ++i)
+            for (size_t k = i + 1; k < kv.second.size(); ++k) {
+                const double jump = length(Vec3{
+                    kv.second[i].x - kv.second[k].x,
+                    kv.second[i].y - kv.second[k].y, 0});
+                if (jump > 1e-6) seam = true;
+                max_jump = std::max(max_jump, jump);
+            }
+        if (seam) ++seam_positions;
+    }
+    const double flow = flow_weight > 0 ? flow_sum / flow_weight : 0;
+    json issues = json::array();
+    if (with_uv < long(tris.size())) issues.push_back("triangles_without_uv");
+    if (degenerate_uv > 0) issues.push_back("degenerate_uv_triangles");
+    if (flipped_uv > 0) issues.push_back("flipped_uv_triangles");
+    if (flow < 0.9) issues.push_back("v_not_along_strand");
+    if (v_min > 0.01) issues.push_back("v_root_not_zero");
+    if (v_max < 0.99) issues.push_back("v_tip_not_one");
+    return okm("hair-card UVs on '" + prefix + "': v-flow alignment " +
+                  std::to_string(flow),
+              {{"prefix", prefix},
+               {"card_nodes", int(v.size())},
+               {"triangles", long(tris.size())},
+               {"triangles_with_uv", with_uv},
+               {"u_min", u_min}, {"u_max", u_max},
+               {"v_min", v_min}, {"v_max", v_max},
+               {"uv_area", uv_area},
+               {"uv_area_fraction", uv_area},
+               {"degenerate_uv_triangles", degenerate_uv},
+               {"flipped_uv_triangles", flipped_uv},
+               {"v_flow_alignment", flow},
+               {"v_flow_alignment_min", flow_weight > 0 ? flow_min : 0.0},
+               {"seam_positions", seam_positions},
+               {"seam_max_uv_jump", max_jump},
+               {"issues", issues},
+               {"healthy", issues.empty()},
+               {"model",
+                "v-flow alignment is the area-weighted |cos| between "
+                "the v gradient over each triangle and its longest "
+                "edge (1 = v runs root->tip along the strand); "
+                "seam = shared world position carrying differing "
+                "UVs, jump is the largest UV distance there; "
+                "uv_area_fraction is summed |UV triangle area| "
+                "against the unit square"}});
+}
+
+GroomResult hair_card_render_verify_op(Scene& s, const json& op) {
+    const std::string prefix = strand_prefix(op);
+    const int w = int(num(op, "width", 256));
+    const int h = int(num(op, "height", 256));
+    const double tolerance = num(op, "tolerance", 0.05);
+    if (prefix.empty())
+        return fail("hair_card_render_verify: 'prefix' must not be "
+                    "empty");
+    if (w < 32 || w > 1024 || h < 32 || h > 1024)
+        return fail("hair_card_render_verify: 'width'/'height' must "
+                    "be in [32, 1024]");
+    if (!(tolerance >= 0) || tolerance > 1)
+        return fail("hair_card_render_verify: 'tolerance' must be "
+                    "in [0, 1]");
+    const auto v = strands_of(s, prefix);
+    if (v.empty())
+        return fail("hair_card_render_verify: no card nodes with "
+                    "prefix '" + prefix + "'");
+    // Every card material must be able to cut: alpha mask/blend with
+    // a decodable base texture. Anything else is named, not assumed.
+    std::set<int> mats;
+    for (const Strand& st : v) {
+        if (st.material < 0 ||
+            st.material >= int(s.materials.size()))
+            return fail("hair_card_render_verify: card '" + st.name +
+                        "' has no material (run "
+                        "hair_card_material_solve first)");
+        mats.insert(st.material);
+    }
+    double declared_texel = 0;
+    int declared_mats = 0;
+    for (int mi : mats) {
+        const Material& m = s.materials[size_t(mi)];
+        if (m.alpha_mode == Material::AlphaMode::Opaque)
+            return fail("hair_card_render_verify: material '" +
+                        m.name + "' is opaque; alpha coverage cannot "
+                        "be verified (run hair_card_material_solve)");
+        if (m.tex_base_color < 0 ||
+            m.tex_base_color >= int(s.textures.size()))
+            return fail("hair_card_render_verify: material '" +
+                        m.name + "' has no base-colour texture; the "
+                        "alpha mask has nothing to cut against "
+                        "(assign one with set_texture)");
+        const Texture& tex = s.textures[size_t(m.tex_base_color)];
+        int tw = 0, th = 0;
+        std::vector<uint8_t> rgba;
+        std::string err;
+        if (tex.mime_type != "image/png" ||
+            !decode_png_rgba(tex.bytes, tw, th, rgba, err))
+            return fail("hair_card_render_verify: base texture '" +
+                        tex.name + "' does not decode as PNG (" +
+                        err + "); alpha cannot be sampled");
+        long kept = 0;
+        const long texels = long(tw) * th;
+        for (long i = 0; i < texels; ++i) {
+            const double a = rgba[size_t(i) * 4 + 3] / 255.0 *
+                             m.opacity;
+            if (m.alpha_mode == Material::AlphaMode::Mask
+                    ? a >= m.alpha_cutoff
+                    : a > 0)
+                ++kept;
+        }
+        declared_texel += texels ? double(kept) / texels : 0;
+        ++declared_mats;
+    }
+    if (declared_mats) declared_texel /= declared_mats;
+    const double declared = num(op, "declared_coverage",
+                                declared_texel);
+    if (!(declared >= 0) || declared > 1)
+        return fail("hair_card_render_verify: 'declared_coverage' "
+                    "must be in [0, 1]");
+    // Three isolated renders of the same scene: cards as authored,
+    // cards forced opaque (the footprint alpha would fill), and
+    // cards hidden (the backdrop). Kept/gap pixels are counted
+    // against the backdrop, never assumed from the texture.
+    auto isolated = [&](int mode) {
+        Scene work = s;
+        std::set<int> card_nodes;
+        for (const Strand& st : v) card_nodes.insert(st.node);
+        for (size_t i = 0; i < work.nodes.size(); ++i)
+            if (work.nodes[i].type == NodeType::Mesh &&
+                !card_nodes.count(int(i)))
+                work.nodes[i].type = NodeType::Empty;
+        if (mode == 1)
+            for (int mi : mats)
+                work.materials[size_t(mi)].alpha_mode =
+                    Material::AlphaMode::Opaque;
+        if (mode == 2)
+            // Backdrop: cards stay in the scene (same bounds, same
+            // auto-framed camera) but discard every fragment, so
+            // the only pixel differences are the cards themselves.
+            // Hiding the nodes instead would reframe the camera
+            // and count grid/gradient shift as card coverage.
+            for (int mi : mats) {
+                work.materials[size_t(mi)].alpha_mode =
+                    Material::AlphaMode::Mask;
+                work.materials[size_t(mi)].opacity = 0.0f;
+            }
+        return render_preview(work, w, h, 1);
+    };
+    const Preview authored = isolated(0);
+    const Preview opaque = isolated(1);
+    const Preview backdrop = isolated(2);
+    auto differs = [](const Preview& a, const Preview& b, size_t i) {
+        for (int c = 0; c < 3; ++c)
+            if (std::abs(int(a.rgba[i + c]) - int(b.rgba[i + c])) > 4)
+                return true;
+        return false;
+    };
+    long footprint = 0, kept_px = 0;
+    const size_t pixels = size_t(w) * h;
+    for (size_t px = 0; px < pixels; ++px) {
+        const size_t i = px * 4;
+        if (differs(opaque, backdrop, i)) ++footprint;
+        if (differs(authored, backdrop, i)) ++kept_px;
+    }
+    if (footprint == 0)
+        return fail("hair_card_render_verify: cards with prefix '" +
+                    prefix + "' cover no pixels at " +
+                    std::to_string(w) + "x" + std::to_string(h) +
+                    " (check camera framing / card size)");
+    const double coverage = double(kept_px) / footprint;
+    const double deviation = std::fabs(coverage - declared);
+    const bool within = deviation <= tolerance;
+    return okm("hair-card alpha coverage " + std::to_string(coverage) +
+                  " vs declared " + std::to_string(declared) +
+                  (within ? " (within tolerance)"
+                          : " (OUTSIDE tolerance)"),
+              {{"prefix", prefix},
+               {"card_nodes", int(v.size())},
+               {"width", w}, {"height", h},
+               {"footprint_pixels", footprint},
+               {"kept_pixels", kept_px},
+               {"transparent_gap_pixels", footprint - kept_px},
+               {"alpha_coverage", coverage},
+               {"transparent_gap_fraction", 1.0 - coverage},
+               {"declared_coverage", declared},
+               {"declared_texel_coverage", declared_texel},
+               {"deviation", deviation},
+               {"tolerance", tolerance},
+               {"within_tolerance", within},
+               {"renderer",
+                "software preview rasteriser (alpha-mask discard, "
+                "blend composite); path tracer does not discard "
+                "on alpha yet, stated"},
+               {"model",
+                "isolated renders at the scene camera: authored vs "
+                "forced-opaque footprint vs discard-all backdrop "
+                "(same bounds/camera); "
+                "coverage = kept/footprint pixels, gaps counted "
+                "not assumed; declared defaults to the texture "
+                "texel fraction passing the material cutoff"}});
 }
 
 }  // namespace kiln

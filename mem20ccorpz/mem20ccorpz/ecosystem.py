@@ -44,7 +44,7 @@ def _purge_inner_shadows():
 def _ensure_absorbed_finder():
     """Install the estate absorbed-package finder so peer subsystems resolve.
 
-    Peers live in candy/absorbed and are only importable through the finder
+    Peers live in <host>/absorbed and are only importable through the finder
     (see _mem20_absorbed_finder.py at the repo root). Without this, every
     peer call that touches an absorbed package returns ok=False.
     """
@@ -143,7 +143,9 @@ def lab_host() -> dict:
         from mem20labz.domain import probe_all
         r = probe_all()
         return {"ok": bool(r.get("ok")), "subsystem": "mem20labz",
-                "members": r.get("total"), "healthy": r.get("healthy")}
+                "members": r.get("total"), "healthy": r.get("healthy"),
+                "unhealthy": [m.get("name") for m in r.get("members", [])
+                              if not m.get("ok")]}
     except Exception as exc:
         return _fail("mem20labz", exc)
 

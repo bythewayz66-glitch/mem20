@@ -45,7 +45,7 @@ def op(kiln, payload):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1590
+    assert kiln.ping()["ops"] == 1593
     names = kiln.op_names()
     for n in OPS:
         assert n in names

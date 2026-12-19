@@ -30,7 +30,7 @@ describe("claw3doctor core", () => {
           token: "",
           profiles: {
             mem20: { url: "ws://localhost:18790", token: "" },
-            mem20 claw plugin: { url: "ws://localhost:18789", token: "file-token" },
+            "mem20 claw plugin": { url: "ws://localhost:18789", token: "file-token" },
           },
         },
       },
@@ -51,7 +51,7 @@ describe("claw3doctor core", () => {
       string,
       { url: string; token: string }
     >;
-    expect(profiles.mem20 claw plugin?.url).toBe("ws://localhost:18789");
+    expect(profiles["mem20 claw plugin"]?.url).toBe("ws://localhost:18789");
   });
 
   it("warns on insecure remote websocket and public studio without access token", () => {
@@ -142,7 +142,7 @@ describe("claw3doctor core", () => {
       buildProfileWarnings({
         runtimeContext: {
           profiles: {
-            mem20 claw plugin: { url: "ws://localhost:18789", token: "a" },
+            "mem20 claw plugin": { url: "ws://localhost:18789", token: "a" },
             mem20: { url: "ws://localhost:18789", token: "" },
             demo: { url: "ws://localhost:28789", token: "" },
           },
@@ -324,7 +324,7 @@ describe("claw3doctor core", () => {
         tokenConfigured: false,
         profiles: {
           mem20: { url: "ws://localhost:18789", token: "" },
-          mem20 claw plugin: { url: "ws://localhost:28789", token: "secret" },
+          "mem20 claw plugin": { url: "ws://localhost:28789", token: "secret" },
         },
       },
       paths: {

@@ -10,7 +10,23 @@ import sys
 import tempfile
 from typing import Any
 
-REPO = os.environ.get("MEM20_ROOT", "/opt/mem20")
+def _resolve_repo() -> str:
+    """Estate checkout root (same resolution as clicheck._resolve_repo).
+
+    Hardcoding /opt/mem20 made identity/ACL checks fail with
+    ModuleNotFoundError on every checkout that is not the deployed box.
+    """
+    env = os.environ.get("MEM20_ROOT")
+    if env and os.path.isdir(env):
+        return env
+    if os.path.isdir("/opt/mem20"):
+        return "/opt/mem20"
+    # src/mem20ops/memchecks.py -> src/mem20ops -> src -> mem20ops -> root
+    here = os.path.abspath(__file__)
+    return os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(here))))
+
+
+REPO = _resolve_repo()
 PINNED_BLOCKS_FILE = "pinned_blocks.json"
 
 
@@ -31,13 +47,15 @@ def _load_engine(store_path: str | None = None):
     import memory_engine.memory as engine
 
     if desired and getattr(engine, "STORE_DIR", None) != desired:
-        importlib.reload(engine)
+        engine = importlib.reload(engine)
 
-    import memory
-
-    if desired and getattr(memory, "STORE_DIR", None) != desired:
-        memory = importlib.reload(memory)
-    return memory
+    # The engine's historical top-level name is ``memory`` (the file is
+    # memory_engine/memory.py); there is no top-level memory.py on the
+    # estate path in a checkout, so a bare ``import memory`` raised
+    # ModuleNotFoundError. Alias the already-loaded engine under that
+    # name so both spellings are the same module object.
+    sys.modules["memory"] = engine
+    return engine
 
 
 def identity_check(store_path: str | None = None) -> dict[str, Any]:

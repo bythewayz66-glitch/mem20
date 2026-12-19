@@ -217,11 +217,12 @@
       "kind": "comic",
       "section": "comics",
       "status": "published",
-      "badge": "Comic · Issue 1 published",
-      "blurb": "Five more minutes, every issue, forever. Issue One, “Five More Minutes” — 34 borderless, iridescent, painterly pages.",
+      "badge": "Comic · Issues 1–2 published",
+      "blurb": "Five more minutes, every issue, forever. Issue One, “Five More Minutes” — 34 borderless, iridescent, painterly pages. Issue Two, “The Invention That Asked First” — 34 pages: an invention knocks and asks permission before it is built, and Jesse builds the asking in.",
       "body": [
         "Dreamz dreams the inventions, both switches on, and everything left over goes to her. No hard ink: painterly dissolving edges, iridescent pastel, borderless floating panels, whisper lettering.",
-        "Issue One, “Five More Minutes” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook."
+        "Issue One, “Five More Minutes” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook.",
+        "Issue Two, “The Invention That Asked First” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Five more minutes. Then we decide together.”"
       ],
       "cover": "/dreamz/cover.jpg",
       "links": [
@@ -236,6 +237,18 @@
         {
           "label": "Audiobook (Aria)",
           "url": "/dreamz/issue-01-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue Two (PDF)",
+          "url": "/dreamz/issue-02.pdf"
+        },
+        {
+          "label": "Issue Two CBZ",
+          "url": "/dreamz/issue-02.cbz"
+        },
+        {
+          "label": "Issue Two Audiobook (Aria)",
+          "url": "/dreamz/issue-02-audiobook.mp3"
         }
       ]
     },
@@ -956,6 +969,13 @@
       "blurb": "The 30-minute comedy episode is complete, starring the real people who inspired it. The public watch link is pending — it lands here when it is posted.",
       "label": null,
       "url": null
+    },
+    {
+      "title": "Dreamz #2 — audiobook",
+      "badge": "Comic audiobook · Aria",
+      "blurb": "Issue Two, “The Invention That Asked First” — 34 pages: an invention knocks and asks permission before it is built, and Jesse builds the asking in.",
+      "label": "Listen (MP3)",
+      "url": "/dreamz/issue-02-audiobook.mp3"
     }
   ]
 }

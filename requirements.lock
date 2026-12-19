@@ -19,10 +19,10 @@ httpx==0.28.1
 httpx2==2.16.0
 idna==3.20
 iniconfig==2.3.1
--e git+https://github.com/bythewayz66-glitch/mem20.git@5d8f1338d24353b62727e63142bac9d60fc0b769#egg=mem20agentz&subdirectory=mem20agentz
--e git+https://github.com/bythewayz66-glitch/mem20.git@5d8f1338d24353b62727e63142bac9d60fc0b769#egg=mem20controlz&subdirectory=mem20controlz
--e git+https://github.com/bythewayz66-glitch/mem20.git@5d8f1338d24353b62727e63142bac9d60fc0b769#egg=mem20dreamz&subdirectory=mem20dreamz
--e git+https://github.com/bythewayz66-glitch/mem20.git@5d8f1338d24353b62727e63142bac9d60fc0b769#egg=mem20ops&subdirectory=mem20ops
+-e git+https://github.com/bythewayz66-glitch/mem20.git@ea7736cd0eece2d57d493a1b7f3d32c3d2667132#egg=mem20agentz&subdirectory=mem20agentz
+-e git+https://github.com/bythewayz66-glitch/mem20.git@ea7736cd0eece2d57d493a1b7f3d32c3d2667132#egg=mem20controlz&subdirectory=mem20controlz
+-e git+https://github.com/bythewayz66-glitch/mem20.git@ea7736cd0eece2d57d493a1b7f3d32c3d2667132#egg=mem20dreamz&subdirectory=mem20dreamz
+-e git+https://github.com/bythewayz66-glitch/mem20.git@ea7736cd0eece2d57d493a1b7f3d32c3d2667132#egg=mem20ops&subdirectory=mem20ops
 multidict==7.1.0
 opentelemetry-api==1.45.1
 packaging==26.3

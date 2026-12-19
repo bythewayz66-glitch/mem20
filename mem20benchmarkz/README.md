@@ -6,7 +6,7 @@ Retrieval benchmarks for the mem20 memory engine.
 
 | Name | Size | Command |
 |------|------|---------|
-| `mem20-agent-kb-v1` | 14 facts / 13 queries | `mem20benchmarkz run` (CI regression) |
+| `mem20-agent-kb-v1` | 14 facts / 15 queries | `mem20benchmarkz run` (CI regression) |
 | **`mem20-scale-corpus-v2`** (current) | **2,000 records** (700 grounded / 650 ungrounded / 650 false) + 250 probes | `generate-scale` + `run-scale` |
 | `mem20-scale-corpus-v3` | **122,178 records** (40,726 each) / 101,090,449 bytes + 600 probes | `benchmarks/v3/build_corpus_v3.py` |
 | `mem20-scale-corpus-v1` | 2000 facts / 40 simulated / 140 queries (superseded) | — |

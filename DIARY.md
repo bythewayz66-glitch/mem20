@@ -2942,3 +2942,36 @@ studioz domain. labz ags-* members resolve to mem20muse.ags.*. toolchest
 discovers ags-* dirs; category/runtime tests cross-check reality instead
 of host snapshots. CI provisions iproute2 (fabricz ss), MCP deps (C++
 live_surface), and a mem20officez Next build job (yarn, per AGENTS.md).
+names.
+
+## 2026-12-18 — Remainder slice A: missing/renamed module collection errors
+
+Per-file pytest collection over 266 non-candy, non-Kilnz test files
+(importlib mode, continue-on-collection-errors): 25 files errored,
+all "module does not exist" for modules that do exist. Three causes,
+fixed at the root, no shims, no test weakened or removed:
+
+1. Own-rootdir packages (mem20_orchestration, mem20AIonbordz,
+   mem20api.http_server, mem20corez.mlp, mem20ops.*, mem20secretz.sweep,
+   mem20verify.*, teamz server.app): each declares its own pytest
+   rootdir, so the estate root conftest never loaded and the outer
+   project directory shadowed the real flat/src-layout package as a
+   namespace portion. Added the established per-package conftest
+   correction to the eight projects.
+2. mem20temporaldatabasefabricz was assimilated (8dbfa937) and has no
+   top-level project; loader_audit, preflight and temporal_tools still
+   put the deleted directory on sys.path, and one test hard-coded the
+   absorbed candy path. All now resolve through the absorbed import
+   finder recorded in .mem20-absorbed-map.json.
+3. mem20ucgz.graph / mem20oreo.parser / mem20agentz_sdk.agent flaked
+   under load: root-conftest pre-import is time-boxed at 1s. The 17
+   namespace-shadowed packages now resolve deterministically via a
+   meta-path finder plus collectstart binding; outer-__init__ shim
+   projects untouched.
+
+After: the 25 erroring files plus oreo/ucgz/agentz_sdk recollect
+28/28 clean. Surface check OK: 602 tools / 146 domains. Remaining
+non-collection failures in the touched suites are named in the slice
+report (host/venv-dependent mem20ops + AIonbordz survey, toolchest
+inventory drift in mem20verify integrations, sandbox proxy env for
+teamz routing/streaming, which passes with proxy vars unset).

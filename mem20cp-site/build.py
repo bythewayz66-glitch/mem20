@@ -79,6 +79,12 @@ nav .links a.active{color:var(--teal);font-weight:800}
 .counts{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:22px}
 .counts div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 20px;color:var(--muted);font-size:15px}
 .counts b{color:var(--teal);font-size:22px}
+.badge.featured{border-color:var(--amber);color:var(--amber);margin-right:8px}
+.featured-banner{display:grid;grid-template-columns:minmax(180px,300px) 1fr;gap:24px;align-items:center;background:linear-gradient(180deg,var(--panel),var(--panel2));border:2px solid var(--amber);border-radius:16px;padding:24px;margin:0 0 26px}
+.featured-banner img.cover{width:100%;border-radius:10px;display:block}
+.featured-banner h3{margin:8px 0 6px;font-size:30px}
+.featured-banner p{color:var(--muted)}
+@media(max-width:640px){.featured-banner{grid-template-columns:1fr}}
 """
 
 
@@ -128,13 +134,33 @@ def card(p):
     if p.get("cover"):
         cover = f'<img class="cover" src="{esc(p["cover"])}" alt="{esc(p["title"])} cover">'
     search = esc((p["title"] + " " + p["badge"] + " " + p["blurb"]).lower())
+    feat = (f'<span class="badge featured">{esc(p.get("featured_label", "★ Featured"))}</span>'
+            if p.get("featured") else "")
     return (
-        f'      <div class="card" data-search="{search}">{cover}'
+        f'      <div class="card" data-search="{search}">{cover}{feat}'
         f'<span class="{badge_class(p["status"])}">{esc(p["badge"])}</span>'
         f'<h3><a href="/properties/{p["slug"]}/">{esc(p["title"])}</a></h3>'
         f'<p>{esc(p["blurb"])}</p>{links_html(p.get("links", []))}</div>'
     )
 
+
+def featured_banner(p):
+    """Wide featured/winner placement (homepage + comics page)."""
+    cover = ""
+    if p.get("cover"):
+        cover = f'<img class="cover" src="{esc(p["cover"])}" alt="{esc(p["title"])} cover">'
+    label = esc(p.get("featured_label", "★ Featured"))
+    return (
+        f'    <div class="featured-banner">{cover}<div>'
+        f'<span class="badge featured">{label}</span>'
+        f'<span class="{badge_class(p["status"])}">{esc(p["badge"])}</span>'
+        f'<h3><a href="/properties/{p["slug"]}/">{esc(p["title"])}</a></h3>'
+        f'<p>{esc(p["blurb"])}</p>{links_html(p.get("links", []))}</div></div>'
+    )
+
+
+def featured_props(cat):
+    return [p for p in cat["properties"] if p.get("featured")]
 
 
 NAV = [("/", "Home"), ("/comics/", "Comics"), ("/novels/", "Novels"),
@@ -216,13 +242,13 @@ def team_card(t):
             f'<p>{esc(t["blurb"])}</p></div>')
 
 
-def listing(cat, title, active, heading, lede, cards_html, grid_class="grid"):
+def listing(cat, title, active, heading, lede, cards_html, grid_class="grid", banner_html=""):
     body = f"""
   <section>
     <h2>{esc(heading)}</h2>
     <p class="sec-lede">{esc(lede)}</p>
     <input class="search" type="search" placeholder="Search…" aria-label="Search {esc(heading)}">
-    <div class="{grid_class}">
+{banner_html}    <div class="{grid_class}">
 {cards_html}
     </div>
   </section>"""
@@ -232,7 +258,10 @@ def listing(cat, title, active, heading, lede, cards_html, grid_class="grid"):
 def render_index(cat):
     c = counts(cat)
     meta = cat["meta"]
-    featured = [p for p in cat["properties"] if p.get("cover")][:6]
+    winners = featured_props(cat)
+    featured = winners + [p for p in cat["properties"]
+                          if p.get("cover") and p not in winners][:max(0, 6 - len(winners))]
+    banner = chr(10).join(featured_banner(p) for p in winners)
     body = f"""
   <div class="hero">
     <div class="eyebrow">mem20CP · The Creative Division</div>
@@ -262,6 +291,7 @@ def render_index(cat):
   <section>
     <h2>Featured</h2>
     <p class="sec-lede">Start here — then explore the full catalog by section above.</p>
+{banner}
     <div class="grid">
 {chr(10).join(card(p) for p in featured)}
     </div>
@@ -271,7 +301,11 @@ def render_index(cat):
 
 def render_sections(cat):
     c = counts(cat)
-    comics = [p for p in cat["properties"] if p["section"] == "comics"]
+    comics = sorted((p for p in cat["properties"] if p["section"] == "comics"),
+                    key=lambda p: not p.get("featured"))
+    comics_banner = chr(10).join(featured_banner(p) for p in comics if p.get("featured"))
+    if comics_banner:
+        comics_banner += chr(10)
     novels = [p for p in cat["properties"]
               if p["kind"] == "novel" and p["status"] == "complete"]
     current_other = [p for p in cat["properties"]
@@ -283,7 +317,7 @@ def render_sections(cat):
             f'{c["comics_published"]} of {c["comics"]} comic series published, '
             "each in its own locked visual style, each built as a future "
             "cartoon or sitcom: recurring cast, ritual, closing beat.",
-            chr(10).join(card(p) for p in comics)),
+            chr(10).join(card(p) for p in comics), banner_html=comics_banner),
         "novels/index.html": listing(
             cat, "Novels", "/novels/", "The novels",
             f'{c["novels_complete"]} complete novels, each with its PDF and '

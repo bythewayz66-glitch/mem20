@@ -13,8 +13,22 @@ from pathlib import Path
 
 __all__ = ["REPO_ROOT", "UNAVAILABLE", "estate_path", "require", "need"]
 
-# src/ layout: <repo>/mem20temporaldatabasefabricz/src/<pkg>/temporal/estate.py
-REPO_ROOT = Path(__file__).resolve().parents[4]
+def _estate_root() -> Path:
+    """Walk up to the estate root (the ancestor holding mcp/ + toolchest/).
+
+    Standalone layout was <repo>/<pkg>/src/<pkg>/temporal/estate.py
+    (parents[4]); absorbed under <host>/absorbed/ it is two levels deeper,
+    so a fixed depth lands inside absorbed/ and every estate path misses.
+    """
+    here = Path(__file__).resolve()
+    for ancestor in here.parents:
+        if (ancestor / "mcp" / "tools" / "temporal_tools.py").is_file() and \
+                (ancestor / "toolchest" / "inventory.json").is_file():
+            return ancestor
+    return here.parents[4]
+
+
+REPO_ROOT = _estate_root()
 
 # Projects laid out as a package directly at the repo root.
 _FLAT = ("memory_engine", "gateway", "mem20liez", "mem20ircz", "mem20dreamz",

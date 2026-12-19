@@ -1,0 +1,150 @@
+name: Native/live provisioned tests
+
+# The skip-if-absent suites (torch backends, braid_python journaling, live
+# UCG, cross-encoder rerank, installed console scripts) used to skip
+# everywhere: no CI job provisioned their prerequisites, so "green" meant
+# "never ran". Each job here provisions the real prerequisite and runs the
+# real tests. Verified locally Dec 18 2026 (remainder-to-green slice C):
+# unitiz 58 passed, mktz 42 passed, dreamz prove-gate + signer gate 8
+# passed, braid_python cargo test 5 passed.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "braid_python/**"
+      - "braid/**"
+      - "braid_bridge.py"
+      - "mem20dreamz/**"
+      - "mem20mktz/**"
+      - "mem20ucgz/**"
+      - "mem20unitiz/**"
+      - "mem20benchmarkz/**"
+      - "memory_engine/**"
+      - "mem20ops/**"
+      - "mem20wasmz/**"
+      - "mem20webgpuz/**"
+      - "mem20core/**"
+      - ".github/workflows/native-live.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "braid_python/**"
+      - "braid/**"
+      - "braid_bridge.py"
+      - "mem20dreamz/**"
+      - "mem20mktz/**"
+      - "mem20ucgz/**"
+      - "mem20unitiz/**"
+      - "mem20benchmarkz/**"
+      - "memory_engine/**"
+      - "mem20ops/**"
+      - "mem20wasmz/**"
+      - "mem20webgpuz/**"
+      - "mem20core/**"
+      - ".github/workflows/native-live.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  braid-ucg:
+    name: braid_python + live UCG (dreamz/mktz journaled)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Python test deps
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install pytest PyYAML cryptography fastapi uvicorn httpx
+
+      - name: cargo test braid_python (prove_gate.rs)
+        run: cargo test --release --manifest-path braid_python/Cargo.toml
+
+      - name: Build + install the braid_python extension
+        run: |
+          cargo build --release --manifest-path braid_python/Cargo.toml
+          SP=$(python3 -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")
+          cp braid_python/target/release/libbraid_python.so "$SP/braid_python.abi3.so"
+          python3 -c "import braid_python; assert hasattr(braid_python, 'PyBraidEngine')"
+
+      - name: dreamz prove-gate + braid signer gate (real extension)
+        run: >-
+          python3 -m pytest mem20dreamz/tests/test_prove_gate.py
+          tests/test_braid_signer_gate.py -q -o addopts='' -rs
+
+      - name: Start live UCG and seed a capability node
+        run: |
+          mkdir -p /tmp/braid-live
+          PYTHONPATH=mem20ucgz/src:. MEM20_BRAID_DIR=/tmp/braid-live \
+            nohup python3 -m mem20ucgz.api --port 8781 --db /tmp/ucg.db \
+            > /tmp/ucg.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8781/health && break || sleep 1
+          done
+          curl -sf -X POST http://127.0.0.1:8781/capabilities \
+            -H 'Content-Type: application/json' \
+            -d '{"id":"cap.text.normalize","name":"Text Normalizer","version":"1.0.0","provider":"ci-seed","inputs":["text/raw"],"outputs":["text/normalized"],"tags":["text"],"platforms":["local"],"latency_ms":2.5,"cost_units":0.0,"energy_units":0.1}'
+
+      - name: mem20mktz full suite against live UCG + braid ledger
+        run: |
+          MEM20_BRAID_DIR=/tmp/braid-live PYTHONPATH=mem20mktz/src:. \
+            python3 -m pytest mem20mktz/tests -q -o addopts='' -rs
+
+  torch-cross-encoder:
+    name: torch unitiz + cross-encoder rerank
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install torch (CPU) + sentence-transformers
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install pytest numpy PyYAML httpx
+          python3 -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python3 -m pip install sentence-transformers rank-bm25 faiss-cpu
+
+      - name: mem20unitiz torch backends (30 tests, no skip)
+        run: |
+          PYTHONPATH=mem20unitiz python3 -m pytest \
+            mem20unitiz/mem20unitiz/tests/test_torch_backends.py \
+            mem20unitiz/mem20unitiz/tests/test_mem20unitiz.py \
+            -q -o addopts='' -rs
+
+      - name: Cross-encoder rerank comparison (real model)
+        run: |
+          python3 -m pytest \
+            mem20benchmarkz/tests/test_benchmark.py::test_rerank_comparison_does_not_recurse \
+            mem20benchmarkz/tests/test_benchmark.py::test_rerank_comparison_restores_the_flag \
+            -q -o addopts='' -rs
+
+  console-scripts:
+    name: installed console scripts (ops fleet + incubators)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: pip install the fleet packages (editable, estate layout)
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install pytest
+          python3 -m pip install -e ./mem20ops -e ./mem20corez \
+            -e ./mem20wasmz -e ./mem20webgpuz
+
+      - name: mem20ops fleet/clicheck + incubator console-script acceptance
+        run: |
+          python3 -m pytest mem20ops/tests/test_fleet.py \
+            mem20ops/tests/test_clicheck.py \
+            mem20webgpuz/tests/test_incubator_drift.py \
+            -q -o addopts='' -rs

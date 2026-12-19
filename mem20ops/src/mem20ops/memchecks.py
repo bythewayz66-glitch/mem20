@@ -40,14 +40,27 @@ def _load_engine(store_path: str | None = None):
     desired = store_path or os.environ.get("MEM20_STORE_PATH")
     if desired:
         os.environ["MEM20_STORE_PATH"] = desired
-    if REPO not in sys.path:
+    # REPO goes on sys.path only long enough to bind the import, then
+    # comes back off -- the same rule integrations.py states for its
+    # estate bootstrap. Leaving it there permanently changed what later
+    # code resolved (test_cli's identity-check left the estate root on
+    # sys.path, failing test_import_does_not_leave_estate_paths_on_sys_path
+    # in full-suite runs while it passed alone). Once bound, the engine
+    # is a sys.modules hit and reload works off its spec, not sys.path.
+    _added = REPO not in sys.path
+    if _added:
         sys.path.insert(0, REPO)
-    import importlib
+    try:
+        import importlib
 
-    import memory_engine.memory as engine
+        import memory_engine.memory as engine
 
-    if desired and getattr(engine, "STORE_DIR", None) != desired:
-        engine = importlib.reload(engine)
+        if desired and getattr(engine, "STORE_DIR", None) != desired:
+            engine = importlib.reload(engine)
+    finally:
+        if _added:
+            while REPO in sys.path:
+                sys.path.remove(REPO)
 
     # The engine's historical top-level name is ``memory`` (the file is
     # memory_engine/memory.py); there is no top-level memory.py on the

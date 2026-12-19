@@ -38,9 +38,13 @@ def estate_context(store_path: str | None = None):
     from mem20sitemapz.policy import is_skipped_dir
     from mem20webhooksupernetworkz.domain import DeliveryLedger
     from toolchest.catalog import load_inventory
-    root = Path(__file__).resolve().parents[2]
-    inventory_path = root / "toolchest" / "inventory.json"
-    if not inventory_path.exists(): inventory_path = root / "toolchest" / "src" / "toolchest" / "inventory.json"
+    # Walk up to the estate root: absorbed packages sit deeper than the
+    # standalone layout, so a fixed parents[N] lands inside absorbed/.
+    inventory_path = next(
+        (p / "toolchest" / "inventory.json"
+         for p in Path(__file__).resolve().parents
+         if (p / "toolchest" / "inventory.json").is_file()),
+        Path(__file__).resolve().parents[2] / "toolchest" / "inventory.json")
     inventory = load_inventory(inventory_path)
     ledger = DeliveryLedger(max_entries=4); ledger.add("mem20rewardforgez-work")
     ctx = {"path_scripts": len(mem20path.discover_scripts()), "inventory_keys": len(inventory) if isinstance(inventory, dict) else 0,

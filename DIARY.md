@@ -2927,3 +2927,8 @@ studioz domain. labz ags-* members resolve to mem20muse.ags.*. toolchest
 discovers ags-* dirs; category/runtime tests cross-check reality instead
 of host snapshots. CI provisions iproute2 (fabricz ss), MCP deps (C++
 live_surface), and a mem20officez Next build job (yarn, per AGENTS.md).
+mem20officez Next build: the openclaw -> "mem20 claw plugin" rename sweep
+broke import specifiers (dirs are still openclaw/) and unquoted object
+keys/member access; repaired those only, branding strings untouched.
+yarn.lock committed. Local full build compiled successfully; final
+completion blocked by workspace disk quota, CI officez job builds it.

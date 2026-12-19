@@ -24,7 +24,7 @@ describe("loadLocalGatewayDefaults with CLAW3D_GATEWAY_URL", () => {
       token: "my-token",
       adapterType: "mem20 claw plugin",
       profiles: {
-        mem20 claw plugin: { url: "ws://my-gateway:18789", token: "my-token" },
+        "mem20 claw plugin": { url: "ws://my-gateway:18789", token: "my-token" },
       },
     });
   });
@@ -42,7 +42,7 @@ describe("loadLocalGatewayDefaults with CLAW3D_GATEWAY_URL", () => {
       token: "",
       adapterType: "mem20 claw plugin",
       profiles: {
-        mem20 claw plugin: { url: "ws://my-gateway:18789", token: "" },
+        "mem20 claw plugin": { url: "ws://my-gateway:18789", token: "" },
       },
     });
   });
@@ -87,7 +87,7 @@ describe("loadLocalGatewayDefaults with CLAW3D_GATEWAY_URL", () => {
       adapterType: "mem20",
       profiles: {
         mem20: { url: "ws://env-gateway:18789", token: "env-token" },
-        mem20 claw plugin: { url: "ws://localhost:18791", token: "file-token" },
+        "mem20 claw plugin": { url: "ws://localhost:18791", token: "file-token" },
       },
     });
   });
@@ -160,7 +160,7 @@ describe("loadLocalGatewayDefaults with CLAW3D_GATEWAY_URL", () => {
       adapterType: "mem20",
       profiles: {
         mem20: { url: "ws://localhost:19444", token: "" },
-        mem20 claw plugin: { url: "ws://localhost:18789", token: "file-token" },
+        "mem20 claw plugin": { url: "ws://localhost:18789", token: "file-token" },
       },
     });
   });
@@ -193,7 +193,7 @@ describe("loadLocalGatewayDefaults with CLAW3D_GATEWAY_URL", () => {
       token: "env-token",
       adapterType: "mem20",
       profiles: {
-        mem20 claw plugin: { url: "ws://localhost:18789", token: "file-token" },
+        "mem20 claw plugin": { url: "ws://localhost:18789", token: "file-token" },
         mem20: { url: "ws://env-gateway:19999", token: "env-token" },
       },
     });

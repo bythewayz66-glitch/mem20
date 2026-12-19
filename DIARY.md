@@ -4,6 +4,28 @@ Traceability log: what changed, when, and the evidence for it.
 
 Scope note (backfill 2026-11-29): this repo's git history starts 2026-11-24 (first commit 9ede331). Everything before that comes from CHANGELOG.md (dated releases back to 2026-08-28) and docs/controlfiles/failures.md, not from git. v1.0.0 (initial release) and v2.0.0 (hardening baseline: Phase 7 hardening, modular MCP decomposition, 97 tools across 13 domains, health endpoint, audit response) are listed in CHANGELOG.md without dates and are recorded here without one. Times are UTC; MST is UTC-7. Entries that name their source chat or agent are outsourced work Jesse asked to have included; where provenance is unknown, only the work itself is recorded.
 
+## 2026-12-18 — absorbed suites slice F complete (only-green)
+
+All 145 absorbed test files / 17 hosts green: 1333 passed / 0
+failed / 0 skipped / 0 errors, per-host importlib runs re-verified
+at 5f3c9898 (enginez 215, gamez 43, pipelinez 32, simz 7,
+studioz 11, assistz 27, biz 19, boxz 5, fabricz 498, facez 75,
+famz 81, graphz 48, labz 61, meshz 12, mktz 103, selfz 58,
+twinz 38). Baseline was 777/398/12 plus collection errors.
+Root causes beyond batch 1 bootstrap: toolchest/repo-root
+parents[2] paths stale after relocation (walk-up fixes),
+mem20muse.ags peer imports absent in CI (real local fallback
+computation, mem20muse tried first), twinz brain re-exports and
+merged estate_context, facez outer-package shadowing, selfz
+recursive probe and hardcoded /opt path, graphz inventory
+registration via its MCP tool entry, estate-wiring tests'
+stale estate-root detection (the 12 skips, now run). Commits:
+1d55404a bootstrap, d530a6d3..ebe3f6a7 host batches,
+62214b69+4b6fc1bc fabricz, 5f3c9898 ags/famz/mktz. CI now runs
+the whole absorbed partition in the absorbed-suites job,
+enumerated from git ls-files, failing on any SKIPPED line.
+Surface unchanged 602/146; Kilnz/claim/prices untouched.
+
 ## 2026-12-18 — absorbed suites slice F batch 1 (import bootstrap)
 
 Jesse's bar: 100% tests passing, none skipped, every test run.

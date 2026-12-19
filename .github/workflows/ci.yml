@@ -471,6 +471,52 @@ jobs:
           MEM20_MCP_DIR="$PWD/mcp" MEM20_PYTHON="$(command -v python3)" \
             prove -Isdk/perl/lib sdk/perl/t/*.t
 
+  absorbed-suites:
+    name: Absorbed package suites (only-green)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install test deps
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install \
+            pytest \
+            "mcp>=1.0" \
+            cryptography \
+            httpx \
+            aiohttp \
+            PyYAML \
+            "pydantic>=2" \
+            numpy \
+            rank-bm25 \
+            faiss-cpu
+          sudo apt-get update -qq && sudo apt-get install -y -qq iproute2
+
+      - name: Run every absorbed test file, fail on skip
+        run: |
+          set -euo pipefail
+          # Every test file under <host>/absorbed/** exactly once,
+          # enumerated from the tracked tree so a new absorbed suite
+          # cannot silently stay unrun. Per-host runs: duplicate
+          # test_domain.py basenames across hosts are distinct modules
+          # under importlib mode within one host partition.
+          git ls-files | grep -E '^[^/]+/absorbed/.*(test_[^/]*[.]py|[^/]*_test[.]py)$' > /tmp/absorbed-tests.txt
+          echo "absorbed test files: $(wc -l < /tmp/absorbed-tests.txt)"
+          test -s /tmp/absorbed-tests.txt
+          : > /tmp/absorbed-tests.log
+          for host in $(cut -d/ -f1 /tmp/absorbed-tests.txt | sort -u); do
+            echo "=== $host"
+            python3 -m pytest -q -rs -o addopts='' -p no:cacheprovider \
+              --import-mode=importlib --continue-on-collection-errors \
+              $(grep "^$host/" /tmp/absorbed-tests.txt) 2>&1 | tee -a /tmp/absorbed-tests.log
+          done
+          # Only-green: a skipped absorbed test is a failure, not a pass.
+          ! grep -q "^SKIPPED" /tmp/absorbed-tests.log
+
   mem20agentz-oreo:
     name: mem20agentz OREO integration
     runs-on: ubuntu-latest

@@ -203,7 +203,7 @@ function skuCard(sku, canSell) {
   // what it is, what you get, how it works, and its limits.
   const docs = document.createElement("a");
   docs.className = "docs-link";
-  docs.href = `https://docs.mem20.com/${sku.id}/`;
+  docs.href = sku.docs_url || "#catalog";
   docs.textContent = "Documentation ↗";
   card.append(docs);
 
@@ -225,9 +225,9 @@ function skuCard(sku, canSell) {
 
   const price = document.createElement("span");
   if (buyable) {
-    const amount = money(sku.amount_cents, sku.currency);
     price.className = "price";
-    price.textContent = amount || sku.price_label || "See checkout";
+    price.textContent =
+      sku.price_label || money(sku.amount_cents, sku.currency) || "See checkout";
   } else {
     price.className = "price none";
     price.textContent = sku.configured ? "checkout unavailable right now" : "price not set";
@@ -299,9 +299,19 @@ function renderCatalog(catalog) {
   const configured = skus.filter((s) => s.configured).length;
   const canSell = Boolean(lastReadiness && lastReadiness.can_sell);
 
+  const buyableCount = canSell ? configured : 0;
+  const surface = catalog.surface;
+  const surfaceNote =
+    surface && surface.tools
+      ? ` · mem20 surface: ${surface.tools} tools across ${surface.domains} domains`
+      : "";
   el.catalogNote.textContent = skus.length
-    ? `${skus.length} products across ${groups.length} groups · ${configured} priced and buyable`
+    ? `${skus.length} products across ${groups.length} groups · ${configured} priced · ${buyableCount} buyable now${surfaceNote}`
     : "No products are published yet.";
+  const operatorLine = document.getElementById("operator-line");
+  if (operatorLine && catalog.operator && catalog.operator.line) {
+    operatorLine.textContent = catalog.operator.line;
+  }
 
   const root = el.groups;
   root.replaceChildren();

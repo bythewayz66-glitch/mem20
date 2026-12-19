@@ -1,81 +1,110 @@
 // creative.mem20.com — Cloudflare Worker front door for mem20 Creative Productions.
 //
 // Serves the mem20CP site straight from the mem20 repo (main branch), so
-// pushing the repo updates the site. No build step, no stored copies to drift.
-// Same pattern as kilnz.mem20.com (mem20kilnz/site + kilnz-site worker).
+// pushing the repo updates the site. The site is dynamic from catalog.json:
+// build.py renders every page from the catalog, and this worker serves any
+// allowlisted asset generically — publishing a new property, comic, or
+// watch/listen item never needs a worker redeploy or a hand-edited route.
 //
-// Deploy (see README.md in this directory):
+// Deploy (see README.md in this directory) only when this file changes:
 //   PUT /accounts/<account>/workers/scripts/mem20cp-site
 //   PUT /accounts/<account>/workers/domains  {hostname: creative.mem20.com}
 
 const RAW = "https://raw.githubusercontent.com/bythewayz66-glitch/mem20/main/mem20cp-site";
 
-const ROUTES = {
-  "/": [`${RAW}/index.html`, "text/html; charset=utf-8"],
-  "/index.html": [`${RAW}/index.html`, "text/html; charset=utf-8"],
-  "/the-private-three/issue-01.pdf": [`${RAW}/the-private-three/issue-01.pdf`, "application/pdf"],
-  "/the-private-three/issue-01.cbz": [`${RAW}/the-private-three/issue-01.cbz`, "application/vnd.comicbook+zip"],
-  "/the-private-three/issue-01-audiobook.mp3": [`${RAW}/the-private-three/issue-01-audiobook.mp3`, "audio/mpeg"],
-  "/the-private-three/cover.jpg": [`${RAW}/the-private-three/cover.jpg`, "image/jpeg"],
-  "/clauds-curser/issue-01-proof.pdf": [`${RAW}/clauds-curser/issue-01-proof.pdf`, "application/pdf"],
-  "/clauds-curser/issue-01.pdf": [`${RAW}/clauds-curser/issue-01.pdf`, "application/pdf"],
-  "/clauds-curser/issue-01.cbz": [`${RAW}/clauds-curser/issue-01.cbz`, "application/vnd.comicbook+zip"],
-  "/clauds-curser/issue-01-audiobook.mp3": [`${RAW}/clauds-curser/issue-01-audiobook.mp3`, "audio/mpeg"],
-  "/clauds-curser/cover.jpg": [`${RAW}/clauds-curser/cover.jpg`, "image/jpeg"],
-  "/clauds-curser/cover.webp": [`${RAW}/clauds-curser/cover.webp`, "image/webp"],
-  "/muse-cartoon/episode-01-animatic.mp4": [`${RAW}/muse-cartoon/episode-01-animatic.mp4`, "video/mp4"],
-  "/muse-cartoon/episode-01-narration-aria.mp3": [`${RAW}/muse-cartoon/episode-01-narration-aria.mp3`, "audio/mpeg"],
-  "/muse-cartoon/frame-01.webp": [`${RAW}/muse-cartoon/frame-01.webp`, "image/webp"],
-  "/muse-cartoon/frame-02.webp": [`${RAW}/muse-cartoon/frame-02.webp`, "image/webp"],
-  "/muse-cartoon/frame-03.webp": [`${RAW}/muse-cartoon/frame-03.webp`, "image/webp"],
-  "/muse-cartoon/episode-01-full.mp4": [`${RAW}/muse-cartoon/episode-01-full.mp4`, "video/mp4"],
-  "/muse-cartoon/episode-01-full-audio.mp3": [`${RAW}/muse-cartoon/episode-01-full-audio.mp3`, "audio/mpeg"],
-  "/muse-cartoon/episode-01.srt": [`${RAW}/muse-cartoon/episode-01.srt`, "text/plain; charset=utf-8"],
-  "/muse-cartoon/scene-01.webp": [`${RAW}/muse-cartoon/scene-01.webp`, "image/webp"],
-  "/muse-cartoon/scene-02.webp": [`${RAW}/muse-cartoon/scene-02.webp`, "image/webp"],
-  "/muse-cartoon/scene-03.webp": [`${RAW}/muse-cartoon/scene-03.webp`, "image/webp"],
-  "/muse-cartoon/scene-04.webp": [`${RAW}/muse-cartoon/scene-04.webp`, "image/webp"],
-  "/muse-cartoon/scene-05.webp": [`${RAW}/muse-cartoon/scene-05.webp`, "image/webp"],
-  "/muse-cartoon/scene-06.webp": [`${RAW}/muse-cartoon/scene-06.webp`, "image/webp"],
-  "/gabes-night-out/issue-01.pdf": [`${RAW}/gabes-night-out/issue-01.pdf`, "application/pdf"],
-  "/gabes-night-out/issue-01.cbz": [`${RAW}/gabes-night-out/issue-01.cbz`, "application/vnd.comicbook+zip"],
-  "/gabes-night-out/cover.jpg": [`${RAW}/gabes-night-out/cover.jpg`, "image/jpeg"],
-  "/gabes-night-out/barcode.png": [`${RAW}/gabes-night-out/barcode.png`, "image/png"],
-  "/the-water-shack-war/the-water-shack-war.pdf": [`${RAW}/the-water-shack-war/the-water-shack-war.pdf`, "application/pdf"],
-  "/the-water-shack-war/the-water-shack-war-audiobook-aria.mp3": [`${RAW}/the-water-shack-war/the-water-shack-war-audiobook-aria.mp3`, "audio/mpeg"],
-  "/the-water-shack-war/cover.webp": [`${RAW}/the-water-shack-war/cover.webp`, "image/webp"],
+// Extension allowlist: anything else (build.py, worker.js, README.md, ...)
+// is not public and returns 404.
+const TYPES = {
+  html: "text/html; charset=utf-8",
+  json: "application/json; charset=utf-8",
+  xml: "application/xml; charset=utf-8",
+  txt: "text/plain; charset=utf-8",
+  srt: "text/plain; charset=utf-8",
+  css: "text/css; charset=utf-8",
+  pdf: "application/pdf",
+  cbz: "application/vnd.comicbook+zip",
+  mp3: "audio/mpeg",
+  mp4: "video/mp4",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+  svg: "image/svg+xml",
+  ico: "image/x-icon",
 };
+
+function notFound() {
+  return new Response("creative.mem20.com — try /\n", {
+    status: 404,
+    headers: { "content-type": "text/plain; charset=utf-8" },
+  });
+}
+
+// Map a request path to a repo-relative file path, or null if not servable.
+function resolvePath(pathname) {
+  let path;
+  try {
+    path = decodeURIComponent(pathname);
+  } catch {
+    return null;
+  }
+  if (path.includes("\\") || path.includes("\0")) return null;
+  const segments = path.split("/").filter((s) => s !== "" && s !== ".");
+  if (segments.some((s) => s === "..")) return null;
+  if (segments.length === 0) return "index.html";
+  const last = segments[segments.length - 1];
+  if (!last.includes(".")) {
+    // Directory-style URL (/properties/<slug>/, /teams/<slug>/, ...):
+    // serve its index.html. Unknown slugs 404 upstream, not 502.
+    segments.push("index.html");
+  }
+  const ext = segments[segments.length - 1].split(".").pop().toLowerCase();
+  if (!(ext in TYPES)) return null;
+  return segments.join("/");
+}
 
 export default {
   async fetch(request) {
-    const url = new URL(request.url);
-    let route = ROUTES[url.pathname];
-    // Separate page per property/department: /properties/<slug>/ and /teams/<slug>/
-    const pageMatch = url.pathname.match(/^\/(properties|teams)\/([a-z0-9-]+)\/?$/);
-    if (!route && pageMatch) {
-      route = [`${RAW}/${pageMatch[1]}/${pageMatch[2]}/index.html`, "text/html; charset=utf-8"];
-    }
-    if (!route) {
-      return new Response("creative.mem20.com — try /\n", {
-        status: 404,
-        headers: { "content-type": "text/plain; charset=utf-8" },
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return new Response("method not allowed\n", {
+        status: 405,
+        headers: { "content-type": "text/plain; charset=utf-8", allow: "GET, HEAD" },
       });
     }
-    const [upstream, contentType] = route;
-    const res = await fetch(upstream, { cf: { cacheTtl: 300, cacheEverything: true } });
-    if (!res.ok) {
-      return new Response(`upstream fetch failed: ${res.status} ${upstream}\n`, {
+    const url = new URL(request.url);
+    const rel = resolvePath(url.pathname);
+    if (!rel) return notFound();
+    const ext = rel.split(".").pop().toLowerCase();
+    const upstream = `${RAW}/${rel.split("/").map(encodeURIComponent).join("/")}`;
+    const headers = {};
+    const range = request.headers.get("range");
+    if (range) headers.range = range;
+    const res = await fetch(upstream, {
+      method: request.method,
+      headers,
+      cf: { cacheTtl: 300, cacheEverything: true },
+    });
+    if (res.status === 404) return notFound();
+    if (!res.ok && res.status !== 206) {
+      return new Response(`upstream fetch failed: ${res.status}\n`, {
         status: 502,
         headers: { "content-type": "text/plain; charset=utf-8" },
       });
     }
-    return new Response(res.body, {
-      status: 200,
-      headers: {
-        "content-type": contentType,
-        "cache-control": "public, max-age=300",
-        "x-mem20cp-source": upstream,
-      },
+    const out = new Headers({
+      "content-type": TYPES[ext],
+      "cache-control": "public, max-age=300",
+      "x-mem20cp-source": upstream,
+      "accept-ranges": "bytes",
+    });
+    for (const h of ["content-length", "content-range", "etag"]) {
+      const v = res.headers.get(h);
+      if (v) out.set(h, v);
+    }
+    return new Response(request.method === "HEAD" ? null : res.body, {
+      status: res.status,
+      headers: out,
     });
   },
 };

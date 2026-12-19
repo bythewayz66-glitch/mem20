@@ -4,6 +4,24 @@ Traceability log: what changed, when, and the evidence for it.
 
 Scope note (backfill 2026-11-29): this repo's git history starts 2026-11-24 (first commit 9ede331). Everything before that comes from CHANGELOG.md (dated releases back to 2026-08-28) and docs/controlfiles/failures.md, not from git. v1.0.0 (initial release) and v2.0.0 (hardening baseline: Phase 7 hardening, modular MCP decomposition, 97 tools across 13 domains, health endpoint, audit response) are listed in CHANGELOG.md without dates and are recorded here without one. Times are UTC; MST is UTC-7. Entries that name their source chat or agent are outsourced work Jesse asked to have included; where provenance is unknown, only the work itself is recorded.
 
+## 2026-12-18 — shop/store dynamic-fresh conversion (Jesse order 23:02 MST)
+
+shop.mem20.com + store.mem20.com audited route-by-route (/, /login,
+/checkout/success|cancel, sitemap, robots, catalog/readiness/health/
+webhooks-status/accounts APIs; 19 shop + 27 store SKUs). Prices unchanged
+(v3 ladder $6k/$18k/$36k/$80k; no Stripe writes, no checkout test).
+Counts/prices/status/links now render at request time from source data
+(mem20shopz/fresh.py): tool/domain counts from docs/surface.json
+(602/146 at audit), bundle arithmetic from catalog amounts via
+{{price}}/{{sum}}/{{saves}} tokens, docs_url from the API, login policy
+numbers from /api/accounts/policy, operator line from operator.json
+(Sandy runs shopz/storez; price/publish/spend/secrets stay Jesse's).
+can_sell now also requires the webhook secret. Subscription cards show
+the /mo price label again; catalog note no longer calls priced products
+buyable while checkout is paused; sitemap lists /login. Entitlement
+catalog cache keyed on file mtime/size. Tests: mem20shopz 137 passed,
+mem20accountz 66 passed, 0 skipped. creative.mem20.com untouched.
+
 ## 2026-12-18 — absorbed suites slice F complete (only-green)
 
 All 145 absorbed test files / 17 hosts green: 1333 passed / 0
@@ -3224,3 +3242,32 @@ Kilnz test job provisions assimp FBX corpus, Blender 5.2.0 headless,
 and neural backend+weights (cached), fails on any pytest skip, and
 runs run_import_tests.py. Evidence commit:
 edfadf1ee89065293d30a518af2414ad8dbb9efd
+
+## 2026-12-18 — Sydney clean-install fixes (estate argv + requirements pins)
+
+First real clean-machine install (Sydney, main 25f618b, v4.0.0) found two
+bugs jnet1's built-up venv never hit: (1) scripts/install_estate.py built
+`pip install --editable --no-deps <project>`; current pip parses --no-deps
+as the editable requirement and rejects it — estate installed 0/66. Fixed
+argv order to --no-deps before --editable; tests updated, 4 passed/0 skipped.
+(2) requirements.txt fastapi<0.163 / starlette<0.47 upper caps made a clean
+install unresolvable once mcp/mcp-types moved to 2.4 (ResolutionImpossible).
+Dropped the upper bounds; verified full requirements resolution in a scratch
+venv (101 packages: mcp 2.4.0, fastapi 0.168.3, starlette 1.11.1).
+
+## 2026-12-18 — mem20.com dynamic site data (Jesse go-ahead)
+
+Homepage/dashboard numbers now render from docs/site-data.json, generated
+by scripts/build_site_data.py from docs/surface.json, the mem20shopz
+shop/store catalogs, docs/site-families.json (all 146 domains; 11 were
+missing from the homepage chips), docs/site-products.json (status/port),
+docs/benchmarks/site-tables.json, and the dated audit record
+docs/audit/estate-health-2026-12-18.json (363 agents, 55% health — no
+undated estimate published). Static HTML keeps the same values as a
+no-JS fallback; tests/test_site_data.py and the doc-counts workflow fail
+on drift. Fixed: dashboard 559/142 tiles and 602/147 finance row, stale
+candy/161 package wording (now 67 packaged dirs of 117 top-level),
+launch/Product Hunt framing (no launch has happened; conditional),
+Dec 4 Dreamer counts labelled a dated snapshot, deck 487/129 counts,
+sitemap regenerated (9 real public pages; /agentz/ dropped — no such
+page in the tree). Tier prices unchanged: $6k/$18k/$36k/$80k.

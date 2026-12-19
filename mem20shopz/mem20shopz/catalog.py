@@ -17,11 +17,20 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from . import fresh
+
 CURRENCY = "usd"
 # The storefront reads its catalog from here, unless MEM20SHOP_CATALOG_PATH
 # points at another file. That is how the second shop (store.mem20.com) runs
 # the same code with its own catalog: same package, different catalog file.
-CATALOG_PATH = Path(os.environ.get("MEM20SHOP_CATALOG_PATH") or Path(__file__).with_name("catalog.json"))
+CATALOG_PATH = Path(__file__).with_name("catalog.json")
+
+
+def catalog_path() -> Path:
+    """The catalog file, resolved per call so a changed environment or a
+    regenerated catalog is picked up without a restart."""
+    override = (os.environ.get("MEM20SHOP_CATALOG_PATH") or "").strip()
+    return Path(override) if override else CATALOG_PATH
 
 ONE_TIME = "one_time"
 SUBSCRIPTION = "subscription"
@@ -81,13 +90,19 @@ class Sku:
             return "no price amount is configured for this SKU"
         return ""
 
-    def as_dict(self) -> dict[str, Any]:
+    def as_dict(
+        self, amounts: dict[str, int | None] | None = None
+    ) -> dict[str, Any]:
+        # Copy is rendered fresh: counts from docs/surface.json, bundle
+        # arithmetic from the catalog amounts themselves (see fresh.py).
+        amounts = amounts if amounts is not None else {self.id: self.amount_cents}
         return {
             "id": self.id,
             "group": self.group,
             "tier": self.tier,
             "name": self.name,
-            "description": self.description,
+            "description": fresh.render(self.description, amounts),
+            "docs_url": fresh.docs_url(self.id),
             "kind": self.kind,
             "price_id": self.price_id,
             "amount_cents": self.amount_cents,
@@ -95,19 +110,20 @@ class Sku:
             "configured": self.configured,
             "price_label": self.price_label(),
             "unconfigured_reason": self.unconfigured_reason(),
-            "features": list(self.features),
+            "features": [fresh.render(f, amounts) for f in self.features],
         }
 
 
 def _load_raw() -> dict[str, Any]:
-    if not CATALOG_PATH.exists():
+    path = catalog_path()
+    if not path.exists():
         return {}
     try:
-        raw = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+        raw = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
-        raise CatalogError(f"{CATALOG_PATH} is not valid JSON: {exc}") from exc
+        raise CatalogError(f"{path} is not valid JSON: {exc}") from exc
     if not isinstance(raw, dict):
-        raise CatalogError(f"{CATALOG_PATH} must hold a JSON object")
+        raise CatalogError(f"{path} must hold a JSON object")
     return raw
 
 
@@ -193,13 +209,14 @@ def get_sku_by_price(price_id: str) -> Sku | None:
 def groups() -> list[dict[str, Any]]:
     """The catalog's groups, each with its SKUs and how many are actually sellable."""
     skus = all_skus()
+    amounts = {s.id: s.amount_cents for s in skus}
     out: list[dict[str, Any]] = []
     for group in load_groups():
         members = [s for s in skus if s.group == group["id"]]
         out.append(
             {
                 **group,
-                "skus": [s.as_dict() for s in members],
+                "skus": [s.as_dict(amounts) for s in members],
                 "count": len(members),
                 "configured_count": sum(1 for s in members if s.configured),
             }

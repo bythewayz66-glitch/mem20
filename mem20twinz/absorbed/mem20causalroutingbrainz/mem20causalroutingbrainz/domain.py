@@ -1,8 +1,12 @@
 """Causal routing brain: causal inference for routing decisions, with estate report."""
 from __future__ import annotations
 from . import ecosystem
+from .brains.mem20demandforecastandcapacitybrainz import domain as _demand_domain
 from .brains.mem20demandforecastandcapacitybrainz.domain import DemandForecastAndCapacityBrain
-__all__=["causal_effect","route_by_cause","confounder_adjust","intervention_value","causal_graph","routing_report","probe","estate_context","DemandForecastAndCapacityBrain"]
+from .brains.mem20skillbasedprogressionbrainz import domain as _skill_domain
+from .brains.mem20skillbasedprogressionbrainz.domain import gain_xp, level, progression_health, progression_report, unlock_skill
+from .brains.mem20zerodowntimemigrationbrainz.domain import MigrationNotVerified, ZeroDowntimeMigrationBrain
+__all__=["causal_effect","route_by_cause","confounder_adjust","intervention_value","causal_graph","routing_report","probe","estate_context","DemandForecastAndCapacityBrain","gain_xp","unlock_skill","level","progression_health","progression_report","ZeroDowntimeMigrationBrain","MigrationNotVerified"]
 
 def causal_effect(treatment_outcomes, control_outcomes):
     if not treatment_outcomes or not control_outcomes: return 0.0
@@ -34,4 +38,16 @@ def routing_report(features=None, weights=None, edges=None):
     return {"ok":all(v.get("ok") for v in peers.values()),"route_score":score,"causal_effect_sample":effect,"graph_nodes":len(g),"peers":peers}
 
 def probe(): return ecosystem.probe()
-def estate_context(store_path: str | None = None): _=store_path; r=routing_report(); return {"engine_status_checked":True,"peer_count":len(r.get("peers",{})),"peers_ok":r.get("ok"),"checks":r.get("peers",{})}
+def estate_context(store_path: str | None = None):
+    # One estate context for the whole brain family: causal-routing peers
+    # plus each sub-brain's real integration checks (demand-forecast
+    # toolchest/dedup probe, skill-progression work/inventory/focus probe).
+    r=routing_report()
+    ctx={"engine_status_checked":True,"peer_count":len(r.get("peers",{})),"peers_ok":r.get("ok"),"checks":r.get("peers",{})}
+    ctx.update(_demand_domain.estate_context(store_path))
+    skill_ctx=_skill_domain.estate_context(store_path)
+    for key in ("work_recorded","inventory_keys","focus_score","sitemap_skips_cache","path_scripts"):
+        if key in skill_ctx: ctx[key]=skill_ctx[key]
+    if store_path is not None:
+        ctx["engine_status_checked"]=bool(ctx.get("engine_status_checked")) and bool(skill_ctx.get("engine_status_checked"))
+    return ctx

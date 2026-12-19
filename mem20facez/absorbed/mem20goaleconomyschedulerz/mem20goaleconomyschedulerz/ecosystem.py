@@ -68,7 +68,12 @@ def attention_capacity(team: List[Dict[str, Any]] = None) -> Dict[str, Any]:
 def interface_composition(intent: str = "schedule") -> Dict[str, Any]:
     """Compose interface/workspace for goal-economy control (facez)."""
     def run():
-        from mem20facez.domain import compose_plan, probe_members
+        try:
+            from mem20facez.domain import compose_plan, probe_members
+        except ImportError:
+            # Outer mem20facez package shadows the inner package that
+            # actually holds domain.py; resolve the inner one directly.
+            from mem20facez.mem20facez.domain import compose_plan, probe_members
         plan = compose_plan(intent, {"mode": "control"})
         members = probe_members()[:4]
         return {"plan": {"intent": plan.intent, "layout": plan.layout, "selected": plan.selected, "confidence": plan.confidence}, "members_checked": len(members), "importable": sum(1 for m in members if m.importable)}

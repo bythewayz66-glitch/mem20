@@ -5,6 +5,25 @@ from typing import Mapping,Sequence
 __all__=["loyalty_graph","lifecycle_value","growth_economics","pipeline_signal","demand_signal","partnership_synergy","probe"]
 _REPO_ROOT=pathlib.Path(__file__).resolve().parents[2]
 _PROJECTS=("mem20crossproductloyaltygraphz","mem20customerlifecycleenginez","ags-simz","mem20autonomoussaleslaboratoryz","mem20causalroutingbrainz","mem20acquisitionandpartnershipscoutz")
+
+def _ags_fallback():
+    """Load the repo-local AGS peer computation (mem20muse absent)."""
+    import importlib.util as _ilu
+    import pathlib as _pl
+    import sys as _sys
+    if "_mem20_ags_fallback" in _sys.modules:
+        return _sys.modules["_mem20_ags_fallback"]
+    for _anc in _pl.Path(__file__).resolve().parents:
+        _cand = _anc / "_mem20_ags_fallback.py"
+        if _cand.is_file():
+            _spec = _ilu.spec_from_file_location(
+                "_mem20_ags_fallback", _cand)
+            _mod = _ilu.module_from_spec(_spec)
+            _sys.modules["_mem20_ags_fallback"] = _mod
+            _spec.loader.exec_module(_mod)
+            return _mod
+    raise ImportError("_mem20_ags_fallback.py not found above " + __file__)
+
 def _bootstrap():
     for name in reversed(_PROJECTS):
         p=str(_REPO_ROOT/name)
@@ -30,7 +49,10 @@ def lifecycle_value()->dict:
 
 def growth_economics(initial:float,rate:float,periods:int)->dict:
     try:
-        from mem20muse.ags.simz.domain import margin,profit,revenue,scenario_sim
+        try:
+            from mem20muse.ags.simz.domain import margin,profit,revenue,scenario_sim
+        except ImportError:
+            _fb = _ags_fallback(); margin = _fb.margin; profit = _fb.profit; revenue = _fb.revenue; scenario_sim = _fb.scenario_sim
         units=max(1,int(initial)); scen=scenario_sim(units,10.0,100.0,3.0,growth=rate,periods=max(2,periods))
         return {"ok":True,"subsystem":"ags-simz","scenario_periods":len(scen),"final_profit":scen[-1]["profit"] if scen else 0}
     except Exception as exc: return {"ok":False,"subsystem":"ags-simz","error":f"{type(exc).__name__}: {exc}"}

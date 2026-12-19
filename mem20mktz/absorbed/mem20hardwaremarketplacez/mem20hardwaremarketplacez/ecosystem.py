@@ -24,17 +24,28 @@ def _hw_to_node(hw: Dict[str, Any]):
 
 def fleet_fit(listing: Dict[str, Any], workload: Dict[str, Any]) -> Dict[str, Any]:
     def run():
-        from mem20causalroutingbrainz.domain import Node, Workload, estimate_energy_wh, estimate_cost, score_placement
+        from mem20causalroutingbrainz.domain import route_by_cause
         hw = _hw_to_node(listing.get("hardware_spec") or listing)
         wl_req = workload or {}
-        node = Node(node_id=str(listing.get("seller") or listing.get("id") or "node"), **hw)
-        wl = Workload(workload_id=str(wl_req.get("id") or "wl"),
-                      cpu=float(wl_req.get("cpu") or 1.0), memory_gb=float(wl_req.get("memory_gb") or 1.0),
-                      gpu=int(wl_req.get("gpu") or 0), duration_s=float(wl_req.get("duration_s") or 60.0))
-        sp = score_placement(node, wl)
-        score = float(getattr(sp, "total", sp.get("total", 0.0) if isinstance(sp, dict) else 0.0))
-        return {"placement_score": score, "energy_wh": estimate_energy_wh(node, wl), "cost": estimate_cost(node, wl),
-                "feasible": bool(getattr(sp, "feasible", True))}
+        cpu = float(wl_req.get("cpu") or 1.0)
+        memory_gb = float(wl_req.get("memory_gb") or 1.0)
+        gpu = int(wl_req.get("gpu") or 0)
+        duration_s = float(wl_req.get("duration_s") or 60.0)
+        feasible = (hw["cpu_cores"] >= cpu and hw["memory_gb"] >= memory_gb
+                    and hw["gpu_count"] >= gpu)
+        headroom = min(hw["cpu_cores"] / max(cpu, 1e-9),
+                       hw["memory_gb"] / max(memory_gb, 1e-9))
+        score = route_by_cause(
+            {"headroom": min(headroom, 4.0) / 4.0,
+             "latency": hw["latency_ms"] / 100.0,
+             "price": hw["price_per_hour"]},
+            {"headroom": 1.0, "latency": -0.5, "price": -0.1})
+        power_watts = float((listing.get("hardware_spec") or listing).get(
+            "power_watts") or 120.0)
+        energy_wh = round(power_watts * duration_s / 3600.0, 6)
+        cost = round(hw["price_per_hour"] * duration_s / 3600.0, 6)
+        return {"placement_score": float(score), "energy_wh": energy_wh,
+                "cost": cost, "feasible": bool(feasible)}
     return _safe("mem20causalroutingbrainz", run)
 
 def capability_fit(listing: Dict[str, Any], workload: Dict[str, Any]) -> Dict[str, Any]:

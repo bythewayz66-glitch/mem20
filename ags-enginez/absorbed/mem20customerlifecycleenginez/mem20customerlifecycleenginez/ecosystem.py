@@ -5,6 +5,25 @@ from typing import Mapping,Sequence
 __all__=["business_value","pipeline_signal","loyalty_context","demand_signal","lifecycle_events","growth_partnerships","probe"]
 _REPO_ROOT=pathlib.Path(__file__).resolve().parents[2]
 _PROJECTS=("ags-simz","mem20autonomoussaleslaboratoryz","mem20crossproductloyaltygraphz","mem20causalroutingbrainz","mem20eventstreamsuperhighwayz","mem20acquisitionandpartnershipscoutz")
+
+def _ags_fallback():
+    """Load the repo-local AGS peer computation (mem20muse absent)."""
+    import importlib.util as _ilu
+    import pathlib as _pl
+    import sys as _sys
+    if "_mem20_ags_fallback" in _sys.modules:
+        return _sys.modules["_mem20_ags_fallback"]
+    for _anc in _pl.Path(__file__).resolve().parents:
+        _cand = _anc / "_mem20_ags_fallback.py"
+        if _cand.is_file():
+            _spec = _ilu.spec_from_file_location(
+                "_mem20_ags_fallback", _cand)
+            _mod = _ilu.module_from_spec(_spec)
+            _sys.modules["_mem20_ags_fallback"] = _mod
+            _spec.loader.exec_module(_mod)
+            return _mod
+    raise ImportError("_mem20_ags_fallback.py not found above " + __file__)
+
 def _bootstrap():
     for name in reversed(_PROJECTS):
         p=str(_REPO_ROOT/name)
@@ -14,7 +33,10 @@ def _bootstrap():
 _bootstrap()
 def business_value(ltv:float)->dict:
     try:
-        from mem20muse.ags.simz.domain import margin,profit,revenue
+        try:
+            from mem20muse.ags.simz.domain import margin,profit,revenue
+        except ImportError:
+            _fb = _ags_fallback(); margin = _fb.margin; profit = _fb.profit; revenue = _fb.revenue
         r=revenue(max(1,int(ltv/10)),10.0); c=r*0.4; return {"ok":True,"subsystem":"ags-simz","revenue":r,"profit":profit(r,c),"margin":margin(r,c)}
     except Exception as exc: return {"ok":False,"subsystem":"ags-simz","error":f"{type(exc).__name__}: {exc}"}
 def pipeline_signal(ltv:float)->dict:

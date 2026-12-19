@@ -32,6 +32,25 @@ _PROJECTS = (
 )
 
 
+
+def _ags_fallback():
+    """Load the repo-local AGS peer computation (mem20muse absent)."""
+    import importlib.util as _ilu
+    import pathlib as _pl
+    import sys as _sys
+    if "_mem20_ags_fallback" in _sys.modules:
+        return _sys.modules["_mem20_ags_fallback"]
+    for _anc in _pl.Path(__file__).resolve().parents:
+        _cand = _anc / "_mem20_ags_fallback.py"
+        if _cand.is_file():
+            _spec = _ilu.spec_from_file_location(
+                "_mem20_ags_fallback", _cand)
+            _mod = _ilu.module_from_spec(_spec)
+            _sys.modules["_mem20_ags_fallback"] = _mod
+            _spec.loader.exec_module(_mod)
+            return _mod
+    raise ImportError("_mem20_ags_fallback.py not found above " + __file__)
+
 def _bootstrap() -> None:
     for name in reversed(_PROJECTS):
         path = str(_REPO_ROOT / name)
@@ -49,7 +68,10 @@ _bootstrap()
 def economics_model(units: int, price: float, fixed: float, variable: float) -> dict:
     """Model deal economics (margin/profit/scenario)."""
     try:
-        from mem20muse.ags.simz.domain import margin, profit, revenue, scenario_sim
+        try:
+            from mem20muse.ags.simz.domain import margin, profit, revenue, scenario_sim
+        except ImportError:
+            _fb = _ags_fallback(); margin = _fb.margin; profit = _fb.profit; revenue = _fb.revenue; scenario_sim = _fb.scenario_sim
 
         rev = revenue(units, price)
         cst = fixed + variable * units

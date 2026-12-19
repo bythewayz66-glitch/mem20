@@ -19,13 +19,11 @@ def workload_scheduler()->dict:
     except Exception as exc: return {"ok":False,"subsystem":"mem20roamingworkloadschedulerz","error":f"{type(exc).__name__}: {exc}"}
 def edge_fleet()->dict:
     try:
-        from mem20causalroutingbrainz.ecosystem import probe as p
-        r=p(); return {"ok":bool(r.get("ok",True)),"subsystem":"mem20causalroutingbrainz","probe":r is not None}
-    except Exception:
-        try:
-            from mem20causalroutingbrainz.domain import fleet_health
-            r=fleet_health([],[]); return {"ok":True,"subsystem":"mem20causalroutingbrainz","health":r is not None}
-        except Exception as exc: return {"ok":False,"subsystem":"mem20causalroutingbrainz","error":f"{type(exc).__name__}: {exc}"}
+        from mem20causalroutingbrainz.domain import causal_graph,route_by_cause
+        score=route_by_cause({"load":0.5,"latency":0.2},{"load":-1.0,"latency":-0.5})
+        graph=causal_graph([("load","route"),("latency","route")])
+        return {"ok":True,"subsystem":"mem20causalroutingbrainz","route_score":score,"graph_nodes":len(graph.get("nodes",graph)) if isinstance(graph,dict) else len(graph)}
+    except Exception as exc: return {"ok":False,"subsystem":"mem20causalroutingbrainz","error":f"{type(exc).__name__}: {exc}"}
 def swarm_routing(key:str,caps:Sequence[str])->dict:
     try:
         from mem20capabilitymarketplacez.domain import CapabilityMarketplace
@@ -49,8 +47,9 @@ def swarm_containment(op:str)->dict:
         return {"ok":False,"subsystem":"mem20faultcontainmentcellsz","error":f"{type(exc).__name__}: {exc}"}
 def recovery_director()->dict:
     try:
-        from mem20autonomousrecoverydirectorz.domain import probe as p
-        r=p(); return {"ok":bool(r.get("ok",True)),"subsystem":"mem20autonomousrecoverydirectorz","probe":r is not None}
+        from mem20autonomousrecoverydirectorz.domain import recovery_time,triage
+        incident={"severity":"high","component":"node"}
+        return {"ok":True,"subsystem":"mem20autonomousrecoverydirectorz","triage":triage(incident),"recovery_time":recovery_time(incident)}
     except Exception as exc: return {"ok":False,"subsystem":"mem20autonomousrecoverydirectorz","error":f"{type(exc).__name__}: {exc}"}
 def probe()->dict:
     checks={"workload_scheduler":workload_scheduler(),"edge_fleet":edge_fleet(),"swarm_routing":swarm_routing("k",["s"]),"swarm_events":swarm_events("s",{}),"swarm_containment":swarm_containment("s"),"recovery_director":recovery_director()}

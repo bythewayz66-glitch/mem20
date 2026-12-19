@@ -5,6 +5,25 @@ from typing import Mapping,Sequence
 __all__=["market_routing","trade_events","trade_containment","demand_pricing","trade_economics","participant_loyalty","probe"]
 _REPO_ROOT=pathlib.Path(__file__).resolve().parents[2]
 _PROJECTS=("mem20capabilitymarketplacez","mem20eventstreamsuperhighwayz","mem20faultcontainmentcellsz","mem20causalroutingbrainz","ags-simz","mem20crossproductloyaltygraphz")
+
+def _ags_fallback():
+    """Load the repo-local AGS peer computation (mem20muse absent)."""
+    import importlib.util as _ilu
+    import pathlib as _pl
+    import sys as _sys
+    if "_mem20_ags_fallback" in _sys.modules:
+        return _sys.modules["_mem20_ags_fallback"]
+    for _anc in _pl.Path(__file__).resolve().parents:
+        _cand = _anc / "_mem20_ags_fallback.py"
+        if _cand.is_file():
+            _spec = _ilu.spec_from_file_location(
+                "_mem20_ags_fallback", _cand)
+            _mod = _ilu.module_from_spec(_spec)
+            _sys.modules["_mem20_ags_fallback"] = _mod
+            _spec.loader.exec_module(_mod)
+            return _mod
+    raise ImportError("_mem20_ags_fallback.py not found above " + __file__)
+
 def _bootstrap():
     for name in reversed(_PROJECTS):
         p=str(_REPO_ROOT/name)
@@ -42,7 +61,10 @@ def demand_pricing(obs:Sequence[float])->dict:
     except Exception as exc: return {"ok":False,"subsystem":"mem20causalroutingbrainz","error":f"{type(exc).__name__}: {exc}"}
 def trade_economics(revenue:float,cost:float)->dict:
     try:
-        from mem20muse.ags.simz.domain import margin,profit
+        try:
+            from mem20muse.ags.simz.domain import margin,profit
+        except ImportError:
+            _fb = _ags_fallback(); margin = _fb.margin; profit = _fb.profit
         return {"ok":True,"subsystem":"ags-simz","profit":profit(revenue,cost),"margin":margin(revenue,cost)}
     except Exception as exc: return {"ok":False,"subsystem":"ags-simz","error":f"{type(exc).__name__}: {exc}"}
 def participant_loyalty(users:Sequence[str])->dict:

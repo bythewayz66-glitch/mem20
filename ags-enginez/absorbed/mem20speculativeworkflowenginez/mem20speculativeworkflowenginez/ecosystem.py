@@ -5,6 +5,25 @@ from typing import Mapping,Sequence
 __all__=["counterfactual_branch","causal_routing","workflow_events","workflow_routing","branch_containment","self_healing","probe"]
 _REPO_ROOT=pathlib.Path(__file__).resolve().parents[2]
 _PROJECTS=("ags-simz","mem20causalroutingbrainz","mem20eventstreamsuperhighwayz","mem20capabilitymarketplacez","mem20faultcontainmentcellsz","mem20selfhealingplansz")
+
+def _ags_fallback():
+    """Load the repo-local AGS peer computation (mem20muse absent)."""
+    import importlib.util as _ilu
+    import pathlib as _pl
+    import sys as _sys
+    if "_mem20_ags_fallback" in _sys.modules:
+        return _sys.modules["_mem20_ags_fallback"]
+    for _anc in _pl.Path(__file__).resolve().parents:
+        _cand = _anc / "_mem20_ags_fallback.py"
+        if _cand.is_file():
+            _spec = _ilu.spec_from_file_location(
+                "_mem20_ags_fallback", _cand)
+            _mod = _ilu.module_from_spec(_spec)
+            _sys.modules["_mem20_ags_fallback"] = _mod
+            _spec.loader.exec_module(_mod)
+            return _mod
+    raise ImportError("_mem20_ags_fallback.py not found above " + __file__)
+
 def _bootstrap():
     for name in reversed(_PROJECTS):
         p=str(_REPO_ROOT/name)
@@ -14,7 +33,10 @@ def _bootstrap():
 _bootstrap()
 def counterfactual_branch()->dict:
     try:
-        from mem20muse.ags.simz.domain import counterfactual,compare
+        try:
+            from mem20muse.ags.simz.domain import counterfactual,compare
+        except ImportError:
+            _fb = _ags_fallback(); counterfactual = _fb.counterfactual; compare = _fb.compare
         o={"w":1}; cf=counterfactual(o,{"change":{"w":2}}); return {"ok":True,"subsystem":"ags-simz","diff":len(compare(o,cf))}
     except Exception as exc: return {"ok":False,"subsystem":"ags-simz","error":f"{type(exc).__name__}: {exc}"}
 def causal_routing(features:Mapping,weights:Mapping)->dict:

@@ -64,6 +64,12 @@ def main() -> int:
 
     client = stripe.StripeClient(key)
     catalog = json.loads(args.catalog.read_text(encoding="utf-8"))
+    # Render fresh tokens (counts, bundle arithmetic) before syncing, so
+    # Stripe checkout copy matches what the shop serves today.
+    sys.path.insert(0, str(REPO_SHOP))
+    from mem20shopz import fresh
+
+    amounts = {s["id"]: s.get("amount_cents") for s in catalog["skus"]}
     updated = 0
     checked = 0
     for sku in catalog["skus"]:
@@ -73,8 +79,9 @@ def main() -> int:
         price = client.v1.prices.retrieve(price_id)
         product = client.v1.products.retrieve(price.product)
         checked += 1
-        if (product.description or "") != sku["description"]:
-            client.v1.products.update(product.id, {"description": sku["description"]})
+        rendered = fresh.render(sku["description"], amounts)
+        if (product.description or "") != rendered:
+            client.v1.products.update(product.id, {"description": rendered})
             print(f"updated {sku['id']}: {product.id}")
             updated += 1
     print(f"checked {checked} priced SKUs, updated {updated} descriptions")

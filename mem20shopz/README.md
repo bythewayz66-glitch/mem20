@@ -3,6 +3,11 @@
 The mem20 storefront: catalog, Stripe Checkout, signature-verified webhooks, and
 once-only auto-provisioning.
 
+Sandy runs shopz/storez. Prices, publishing, spending and secrets stay with
+Jesse — nothing in this package changes a price, publishes, spends, or reads a
+secret value into a page or a log. The operator line the shops publish is
+rendered from `mem20shopz/operator.json`, not copied into HTML.
+
 ## Run it
 
 ```sh
@@ -134,10 +139,33 @@ subscription. Four tier SKUs (`team`, `business`, `scale`, `enterprise`) are
 priced from the v3 house ladder — Team $6,000, Business $18,000, Scale
 $36,000, Enterprise $80,000 per year, each with a real live-mode Stripe Price
 (see `docs/pricing/PRICING_DECISION_2026-11-25.md`). The fifteen a-la-carte
-SKUs ship **unset**: no documented price exists for any of them, and a SKU is
-sellable only once both `price_id` and `amount_cents` are filled in. Until
-then the storefront shows "price not set" with the reason, and checkout
-returns 409. Nothing is guessed.
+SKUs are priced live too. A SKU is sellable only once both `price_id` and
+`amount_cents` are filled in; until then the storefront shows "price not
+set" with the reason, and checkout returns 409. Nothing is guessed.
+`can_sell` also requires the webhook secret: selling without it would take
+money the service cannot verify or provision from.
+
+## Fresh rendering (no copied counts, prices or links)
+
+Every count, price, status and link the shops publish is rendered at request
+time from its source of truth (`mem20shopz/fresh.py`), re-read on every call
+so a changed source is live without a restart:
+
+- Tool/domain counts come from `docs/surface.json`, generated from the live
+  MCP `tools/list` response. Catalog copy uses `{{tools}}` / `{{domains}}`
+  tokens; if the pin is unavailable they render as "live-counted", never a
+  remembered number. `/api/catalog` and `/api/readiness` carry the counts
+  and their source.
+- Bundle arithmetic uses `{{price:<sku>}}`, `{{sum:<sku>+...}}` and
+  `{{saves:<bundle>:<sku>+...}}`, computed from the catalog amounts, so a
+  component price change rewrites every bundle claim. The Stripe sync
+  scripts render the same tokens before updating Stripe product copy.
+- Documentation links are `docs_url` per SKU (`MEM20SHOP_DOCS_BASE` + id),
+  rendered by the API; the pages hardcode no docs host.
+- The login page's lockout/token numbers come from `GET /api/accounts/policy`,
+  which reads the constants the server enforces.
+- The entitlement catalog cache is keyed on the catalog files' mtime/size,
+  so a regenerated catalog is picked up without a restart.
 
 ## Customer accounts
 
@@ -156,10 +184,10 @@ path into the hosted version. The use path is the hosted mem20 MCP surface
 with the account's session token as a Bearer token: the page shows the MCP
 endpoint, the token (masked until revealed, copyable), and a Claude
 Desktop config snippet built from the live endpoint and the real token.
-There is no public MCP endpoint yet — `https://mcp.mem20.com` is registered
-in DNS but does not answer — so the page says so plainly and gives the
-address that does answer (the jnet1 Tailscale address), rather than
-pointing at a URL that does not work. The token lives in `sessionStorage`
+Both shops configure `MEM20SHOP_MCP_PUBLIC_URL=https://mcp.mem20.com`, and
+that endpoint answers MCP protocol requests; when no public address is
+configured the API says so plainly instead of pointing at a URL that does
+not work. The token lives in `sessionStorage`
 (this tab only, gone when the tab closes); the password is never stored.
 The page also has a small claim form for guest buyers, and a log out that
 clears the tab's token.
@@ -201,7 +229,7 @@ python3 -m pytest tests -q
 ruff check mem20shopz tests
 ```
 
-115 tests. Webhook signatures are produced by the Stripe SDK's own
+Webhook signatures are produced by the Stripe SDK's own
 `generate_signature_header`, so the tests exercise the same HMAC construction
 Stripe uses rather than a hand-rolled approximation. Coverage includes: valid
 signature, missing header, wrong secret, tampered body, garbage signature, stale

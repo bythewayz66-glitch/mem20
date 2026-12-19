@@ -27,8 +27,11 @@ from mem20accountz import domains as domains_mod
 from mem20accountz import entitlements as entitlements_mod
 from mem20accountz import mapping as mapping_mod
 from mem20accountz import sessions
+from mem20accountz import accounts as accounts_mod
 from mem20accountz.accounts import AccountError, AccountStore, validate_email
 from mem20accountz.grants import PendingGrantStore
+
+from . import fresh
 
 router = APIRouter(prefix="/api/accounts", tags=["accounts"])
 
@@ -172,6 +175,17 @@ def claim(payload: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any
     }
 
 
+@router.get("/policy")
+def policy() -> dict[str, Any]:
+    """The account numbers the login page prints, from the constants the
+    server actually enforces — never copied into the page."""
+    return {
+        "max_failed_attempts": accounts_mod.MAX_FAILED_ATTEMPTS,
+        "lockout_seconds": accounts_mod.LOCKOUT_SECONDS,
+        "session_ttl_seconds": sessions.SESSION_TTL_SECONDS,
+    }
+
+
 @router.get("/entitlements")
 def list_entitlements() -> dict[str, Any]:
     """The public entitlement catalog, with what each product unlocks.
@@ -182,9 +196,13 @@ def list_entitlements() -> dict[str, Any]:
     (``mem20accountz/mapping.py``) — never copied into this file, so the
     page cannot drift from what the server actually allows.
     """
+    entries = entitlements_mod.load_catalog()
+    amounts = {entry.id: entry.amount_cents for entry in entries}
     items: list[dict[str, Any]] = []
-    for entry in entitlements_mod.load_catalog():
+    for entry in entries:
         record = entry.as_dict()
+        record["description"] = fresh.render(entry.description, amounts)
+        record["docs_url"] = fresh.docs_url(entry.id)
         entry_domains = mapping_mod.domains_for_entitlement(entry.id)
         record["domains"] = entry_domains
         record["tool_count"] = sum(
@@ -216,8 +234,7 @@ def mcp_endpoint() -> dict[str, Any]:
         "path": "/",
         "note": (
             "The hosted MCP server answers on the Tailscale network at this "
-            "address. There is no public MCP endpoint yet — "
-            "https://mcp.mem20.com is registered in DNS but does not answer."
+            "address. No public MCP endpoint is configured for this shop."
             if public is None
             else "The hosted MCP server answers at the public address."
         ),

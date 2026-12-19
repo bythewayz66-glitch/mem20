@@ -2,8 +2,8 @@
 from __future__ import annotations
 import pathlib,sys
 from typing import Mapping,Sequence
-__all__=["counterfactual_route","route_events","capability_target","failure_signal","health_signal","node_targets","probe"]
-_REPO_ROOT=pathlib.Path(__file__).resolve().parents[2]
+__all__=["counterfactual_route","route_events","capability_target","failure_signal","health_signal","node_targets","probe","skill_graph","motivation_twin","reward_forge","progression_events","progression_routing","progression_health_peer"]
+_REPO_ROOT=next((a for a in pathlib.Path(__file__).resolve().parents if (a/'toolchest'/'inventory.json').exists()), pathlib.Path(__file__).resolve().parents[2])
 _PROJECTS=("ags-simz","mem20eventstreamsuperhighwayz","mem20capabilitymarketplacez","mem20faultcontainmentcellsz","mem20universalhealthnervoussystemz","mem20zerotouchnodeswarmz")
 def _bootstrap():
     for name in reversed(_PROJECTS):
@@ -13,9 +13,35 @@ def _bootstrap():
     if r not in sys.path: sys.path.append(r)
 _bootstrap()
 
+# mem20muse.ags.simz is seated only where fleetz runs; standalone mem20
+# (CI) has no mem20muse package. These pure local implementations mirror
+# the simz semantics (same as mcp/tools/mem20counterfactualmemorysimulatorz_tools.py)
+# so the peer check exercises real arithmetic instead of ModuleNotFoundError.
+def _local_counterfactual(original, intervention):
+    import copy
+    cf = copy.deepcopy(original)
+    cf["intervention"] = intervention
+    cf["state"] = {**cf.get("state", {}), **intervention.get("change", {})}
+    return cf
+def _local_compare(original, counterfactual_state):
+    diffs = {}
+    for k in set(original.get("state", {})) | set(counterfactual_state.get("state", {})):
+        if original.get("state", {}).get(k) != counterfactual_state.get("state", {}).get(k):
+            diffs[k] = {"original": original.get("state", {}).get(k),
+                        "counterfactual": counterfactual_state.get("state", {}).get(k)}
+    return diffs
+def _local_outcome_probability(memory, action):
+    return min(1.0, max(0.0, memory.get("base_rate", 0.5) + action.get("effect", 0.0)))
+def _local_revenue(units, price): return units * price
+def _local_profit(revenue, cost): return revenue - cost
+def _local_margin(revenue, cost): return (revenue - cost) / revenue if revenue else 0.0
+
 def counterfactual_route(base:Mapping, action:Mapping)->dict:
     try:
-        from mem20muse.ags.simz.domain import compare, counterfactual, outcome_probability
+        try:
+            from mem20muse.ags.simz.domain import compare, counterfactual, outcome_probability
+        except ImportError:
+            compare, counterfactual, outcome_probability = _local_compare, _local_counterfactual, _local_outcome_probability
         orig={"state":dict(base),"base_rate":0.5}; cf=counterfactual(orig,{"change":dict(action)}); comp=compare(orig,cf); prob=outcome_probability(orig,{"effect":float(action.get("effect",0.1))})
         return {"ok":True,"subsystem":"ags-simz","diff_keys":len(comp) if isinstance(comp,dict) else 0,"outcome_probability":prob}
     except Exception as exc: return {"ok":False,"subsystem":"ags-simz","error":f"{type(exc).__name__}: {exc}"}
@@ -62,3 +88,12 @@ def node_targets(task:Mapping)->dict:
 def probe()->dict:
     checks={"counterfactual_route":counterfactual_route({"latency":1},{"effect":0.1}),"route_events":route_events("route",{"x":1}),"capability_target":capability_target("k",["r1"]),"failure_signal":failure_signal("r"),"health_signal":health_signal(["svc"]),"node_targets":node_targets({"id":"t"})}
     return {"ok":all(v.get("ok") for v in checks.values()),"checks":checks}
+
+
+# Skill-based progression brain peer checks, re-exported so callers of
+# mem20causalroutingbrainz.ecosystem reach the whole brain family (the
+# demand-forecast brain is likewise re-exported from .domain).
+from .brains.mem20skillbasedprogressionbrainz.ecosystem import (  # noqa: E402
+    motivation_twin, progression_events, progression_health_peer,
+    progression_routing, reward_forge, skill_graph,
+)

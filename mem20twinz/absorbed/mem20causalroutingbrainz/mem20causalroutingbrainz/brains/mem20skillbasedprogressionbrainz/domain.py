@@ -38,9 +38,9 @@ def estate_context(store_path: str | None = None):
     from mem20sitemapz.policy import is_skipped_dir
     from mem20webhooksupernetworkz.domain import DeliveryLedger
     from toolchest.catalog import load_inventory
-    root = Path(__file__).resolve().parents[2]
-    inventory_path = root / "toolchest" / "inventory.json"
-    if not inventory_path.exists(): inventory_path = root / "toolchest" / "src" / "toolchest" / "inventory.json"
+    # Walk up to the ancestor holding toolchest/inventory.json;
+    # fixed parents[2] lands inside the absorbed tree after relocation.
+    inventory_path = next((a / "toolchest" / "inventory.json" for a in Path(__file__).resolve().parents if (a / "toolchest" / "inventory.json").exists()), Path(__file__).resolve().parents[2] / "toolchest" / "inventory.json")
     inventory = load_inventory(inventory_path)
     ledger = DeliveryLedger(max_entries=4); ledger.add("mem20causalroutingbrainz-work")
     ctx = {"path_scripts": len(mem20path.discover_scripts()), "inventory_keys": len(inventory) if isinstance(inventory, dict) else 0,

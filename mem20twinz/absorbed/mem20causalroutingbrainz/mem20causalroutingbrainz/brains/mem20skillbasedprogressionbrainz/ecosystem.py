@@ -3,7 +3,7 @@ from __future__ import annotations
 import pathlib,sys
 from typing import Mapping,Sequence
 __all__=["skill_graph","motivation_twin","reward_forge","progression_events","progression_routing","progression_health_peer","probe"]
-_REPO_ROOT=pathlib.Path(__file__).resolve().parents[2]
+_REPO_ROOT=next((a for a in pathlib.Path(__file__).resolve().parents if (a/'toolchest'/'inventory.json').exists()), pathlib.Path(__file__).resolve().parents[2])
 _PROJECTS=("mem20dynamicskillgraphz","mem20twinz","mem20rewardforgez","mem20eventstreamsuperhighwayz","mem20capabilitymarketplacez","mem20universalhealthnervoussystemz")
 def _bootstrap():
     for name in reversed(_PROJECTS):
@@ -19,7 +19,12 @@ def skill_graph()->dict:
     except Exception as exc: return {"ok":False,"subsystem":"mem20dynamicskillgraphz","error":f"{type(exc).__name__}: {exc}"}
 def motivation_twin()->dict:
     try:
-        from mem20twinz.domain import create_twin, twin_health
+        try:
+            from mem20twinz.domain import create_twin, twin_health
+        except ImportError:
+            # create_twin/twin_health live in the player-motivation twin
+            # under mem20twinz.twins, not in the host domain module.
+            from mem20twinz.mem20twinz.twins.mem20playermotivationtwinz.domain import create_twin, twin_health
         t=create_twin("p1"); h=twin_health(t); return {"ok":True,"subsystem":"mem20twinz","healthy":h is not None}
     except Exception as exc: return {"ok":False,"subsystem":"mem20twinz","error":f"{type(exc).__name__}: {exc}"}
 def reward_forge()->dict:

@@ -25,9 +25,16 @@ __all__ = ["TOOLS", "install", "handle"]
 
 # <repo>/mcp/tools/temporal_tools.py -> <repo>
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-_SRC = _REPO_ROOT / "mem20temporaldatabasefabricz" / "src"
-if str(_SRC) not in sys.path:
-    sys.path.insert(0, str(_SRC))
+# ``mem20temporaldatabasefabricz`` has no top-level project any more: it was
+# assimilated into a short runtime and its canonical home is recorded in
+# ``.mem20-absorbed-map.json``. Install the absorbed import finder (via
+# ``mem20_absorbed``) so the real package resolves from that recorded home
+# instead of a project directory that no longer exists.
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.append(str(_REPO_ROOT))
+import mem20_absorbed as _mem20_absorbed
+
+_mem20_absorbed.ensure_import_paths(_REPO_ROOT)
 
 
 def _store():

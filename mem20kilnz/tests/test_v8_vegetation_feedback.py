@@ -61,7 +61,7 @@ def _shaded_scene(kiln):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1590
+    assert kiln.ping()["ops"] == 1593
     names = kiln.op_names()
     for name in FEEDBACK_OPS:
         assert name in names

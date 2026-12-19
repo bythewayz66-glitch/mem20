@@ -1,0 +1,205 @@
+{
+  "_comment": "Editorial family grouping for docs/index.html. Generator validates union == docs/surface.json domain_names; add new domains here when surface grows.",
+  "families": [
+    {
+      "name": "Memory & cognition",
+      "blurb": "The core thesis: grounded facts and simulated hypotheses, kept apart at the storage layer, plus the world-model, reasoning and verification around them.",
+      "domains": [
+        "memory",
+        "memory_engine",
+        "cognitive",
+        "thought_process",
+        "world",
+        "lie",
+        "dreamz",
+        "lattice",
+        "temporal",
+        "verify",
+        "procedural",
+        "mem20predictiverecallenginez",
+        "mem20counterfactualmemorysimulatorz",
+        "mem20contextcompressionforgez",
+        "mem20personalcognitivesearchz",
+        "mem20sensorymemoryingestz",
+        "mem20skillmemorytransferz",
+        "mem20episodicmemorygraphz",
+        "mem20memorytimemachinez"
+      ]
+    },
+    {
+      "name": "Agents & crews",
+      "blurb": "The agents themselves: single agents, crews, agent-to-agent protocol, and the assistants that work alongside them.",
+      "domains": [
+        "agentz",
+        "crewz",
+        "a2a",
+        "corez",
+        "mem20assistz",
+        "mem20selfz",
+        "mem20twinz",
+        "toolchest",
+        "mem20styleguideagentz",
+        "mem20visualagentblackboardz",
+        "mem20collectivemodelintelligencez",
+        "mem20specialistmodelforgez",
+        "mem20autonomousworkcellsz",
+        "mem20personalmodelevolutionz",
+        "mem20betaz"
+      ]
+    },
+    {
+      "name": "3D & creative",
+      "blurb": "The native AI 3D modeler Kiln, Blender and Unity bridges, design tooling, and the audio, studio and animation pipelines.",
+      "domains": [
+        "kilnz",
+        "blender",
+        "unity",
+        "design",
+        "mem20audiovoiceandmusicpipelinez",
+        "mem20assetremixstudioz",
+        "mem20studioz",
+        "mem20rigginganimationandmotionpipelinez",
+        "mem20dynamicnarrativeenginez",
+        "mem20realitytosoftwarecompilerz",
+        "mem20spatialcommanduniversez",
+        "mem20visualdataflowcomposerz"
+      ]
+    },
+    {
+      "name": "Learning",
+      "blurb": "Courses, exams, hash-verified credentials, mentors, skill levels and progression \u2014 the schoolz training and certification surface.",
+      "domains": [
+        "mem20schoolz",
+        "mem20skillbasedprogressionbrainz",
+        "mem20dynamicskillgraphz",
+        "mem20communitychallengeenginez",
+        "mem20remoteexperimentlabz",
+        "mem20syntheticevaluatorarenaz",
+        "mem20playermotivationtwinz"
+      ]
+    },
+    {
+      "name": "Commerce & finance",
+      "blurb": "Selling, pricing and money: deal desks, sales labs, business-model simulators, revenue hunting, and the customer lifecycle.",
+      "domains": [
+        "finance",
+        "marketing",
+        "mem20autonomousdealdeskz",
+        "mem20autonomousmicrosaasfoundryz",
+        "mem20autonomoussaleslaboratoryz",
+        "mem20autonomoussoftwarefoundryz",
+        "mem20businessmodelsimulatorz",
+        "mem20productledgrowthsimulatorz",
+        "mem20revenueleakhunterz",
+        "mem20uniteconomicsautopilotz",
+        "mem20offerassemblyfabricz",
+        "mem20offergenomeenginez",
+        "mem20opportunityradarz",
+        "mem20servicebundlingenginez",
+        "mem20customerlifecycleenginez",
+        "mem20customerdigitaltwinlabz",
+        "mem20crossproductloyaltygraphz",
+        "mem20realtimebusinesstwinz",
+        "mem20compoundingproductecosystemz",
+        "mem20resourceexchangemarketz",
+        "mem20realworldimpactrewardsz",
+        "mem20rewardforgez",
+        "mem20ccorpz"
+      ]
+    },
+    {
+      "name": "Control & ops",
+      "blurb": "Keeping the estate running: scheduling, recovery, self-tuning, identity, secure compute, and the planners that orchestrate it all.",
+      "domains": [
+        "ops",
+        "roadmap",
+        "job",
+        "productivity",
+        "mem20autonomousrecoverydirectorz",
+        "mem20autonomoustrafficcontrollerz",
+        "mem20batteryawareagentschedulerz",
+        "mem20roamingworkloadschedulerz",
+        "mem20selfoptimizingkernelz",
+        "mem20selftuningresourcegovernorz",
+        "mem20runtimecompatibilityenginez",
+        "mem20runtimepromptoptimizerz",
+        "mem20secretslessworkloadidentityz",
+        "mem20securecomputecapsulesz",
+        "mem20zerotouchnodeswarmz",
+        "mem20zerodowntimemigrationbrainz",
+        "mem20deterministicconfigurationgraphz",
+        "mem20dynamicphasereplannerz",
+        "mem20milestoneriskpredictorz",
+        "mem20prioritycollisionresolverz",
+        "mem20speculativeworkflowenginez",
+        "mem20productionplanningandtaskorchestrationpipelinez",
+        "mem20personalautomationcanvasz",
+        "mem20personalworkflowtwinz",
+        "mem20selfhealingplansz",
+        "mem20datalocalityoptimizerz",
+        "mem20devicecapabilitycompilerz",
+        "mem20universalhealthnervoussystemz",
+        "mem20planetarybatchfabricz",
+        "mem20realtimeeventautopilotz",
+        "mem20causalroutingbrainz",
+        "mem20protocolautodiscoveryenginez",
+        "mem20universalintegrationcompilerz",
+        "gates",
+        "mem20faultcontainmentcellsz",
+        "mem20retrycircuitbreakerz",
+        "orphan_runner_detector"
+      ]
+    },
+    {
+      "name": "Communication",
+      "blurb": "Talking to people and to other systems: chat primitives, IRC, webhooks, event streams, and collaboration capsules.",
+      "domains": [
+        "communication",
+        "irc",
+        "webhook",
+        "eventstream",
+        "mem20ambientteamradioz",
+        "mem20asynccollaborationcapsulesz",
+        "mem20crdtcollaborationenginez",
+        "mem20realtimeteampresencez"
+      ]
+    },
+    {
+      "name": "Games & simulation",
+      "blurb": "Quests, rewards, player models, and the simulators used to try a world before committing to it.",
+      "domains": [
+        "mem20dynamicquestrewardcomposerz",
+        "mem20simz",
+        "mem20outcomesimulationlabz",
+        "mem20architecturesimulationsandboxz",
+        "mem20executablegameconceptandscopepipelinez",
+        "mem20gamebalancesimulatorz"
+      ]
+    },
+    {
+      "name": "Infrastructure",
+      "blurb": "The substrate everything else stands on: storage, version control, cloud, search, scraping, and the protocol surface.",
+      "domains": [
+        "cloudservice",
+        "cloudstorage",
+        "database",
+        "filesystem",
+        "versioncontrol",
+        "dev",
+        "edgefleet",
+        "search",
+        "webscraping",
+        "braid",
+        "integration",
+        "shapeshift",
+        "mem20alternativedatabaseplaygroundz",
+        "mem20crossplatformmicrokernelz",
+        "mem20pipelinez",
+        "mem20ambientdevicecompanionz",
+        "rm052",
+        "rm239",
+        "port_authority"
+      ]
+    }
+  ]
+}

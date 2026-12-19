@@ -61,11 +61,19 @@ int texture_budget_cap(const std::string& role);
 /// Checkerboard: `cells` squares per edge, alternating `a` and `b`.
 /// `size` is the edge in pixels; `cells` must divide the work sensibly
 /// (1..size). Empty + `err` on a bad argument.
+/// `alpha_a`/`alpha_b` (v9 slice 1) carry per-colour alpha so an
+/// alpha-mask hair-card texture can be authored in-engine; defaults
+/// keep every existing caller opaque exactly as before.
 std::vector<uint8_t> make_checker_png(int size, Vec3 a, Vec3 b, int cells,
-                                      std::string& err);
+                                      std::string& err,
+                                      float alpha_a = 1.0f,
+                                      float alpha_b = 1.0f);
 
-/// Left-to-right linear gradient from `a` to `b`.
-std::vector<uint8_t> make_gradient_png(int size, Vec3 a, Vec3 b, std::string& err);
+/// Left-to-right linear gradient from `a` to `b` (alpha lerps too).
+std::vector<uint8_t> make_gradient_png(int size, Vec3 a, Vec3 b,
+                                       std::string& err,
+                                       float alpha_a = 1.0f,
+                                       float alpha_b = 1.0f);
 
 /// Value-noise texture: fBm octaves of 2D lattice noise, mapped through
 /// the `a` → `b` colour ramp. `mode` is "fbm" (signed sum, normalised to

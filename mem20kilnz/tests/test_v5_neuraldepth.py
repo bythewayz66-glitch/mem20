@@ -99,9 +99,9 @@ def _brief(kiln):
 
 def test_op_surface_is_864(kiln):
     kiln.op({"op": "new"})
-    assert kiln.ping()["ops"] == 1590
+    assert kiln.ping()["ops"] == 1593
     names = kiln.op_names()
-    assert len(names) == 1590
+    assert len(names) == 1593
     for name in NEURAL_OPS:
         assert name in names
 
@@ -288,18 +288,25 @@ def test_repair_pass_improves(kiln, tmp_path):
 
 
 def test_generation_refuses_honestly_without_backend(kiln, tmp_path):
-    """No fake generation: if the backend cannot run, named refusal.
+    """No fake generation: backend ready means real generation runs;
+    backend absent means named refusal, nothing faked to disk.
 
-    If backend+weights ARE present, generation is real but slow CPU
-    inference — covered by v4.5 neural tests; skip rather than burn
-    minutes here.
+    Only-green CI (Jesse, Dec 18 2026): no skip when provisioned —
+    the generation actually executes and its output is checked.
     """
     _brief(kiln)
     status = kiln.op({"op": "gen_neural_status"})["data"]
     backend_ready = status.get("weights_ready")
     if backend_ready:
-        pytest.skip("backend+weights present; real generation covered "
-                    "by v4.5 neural tests, not rerun here")
+        out = tmp_path / "gen.png"
+        data = kiln.op({"op": "neural_texture_direct",
+                        "brief": "ember_scales",
+                        "out": str(out)})["data"]
+        assert out.exists() and out.stat().st_size > 0
+        with Image.open(out) as img:
+            assert img.size[0] > 0 and img.size[1] > 0
+        assert data
+        return
     with pytest.raises(OpFailed) as exc:
         kiln.op({"op": "neural_texture_direct", "brief": "ember_scales",
                  "out": str(tmp_path / "gen.png")})

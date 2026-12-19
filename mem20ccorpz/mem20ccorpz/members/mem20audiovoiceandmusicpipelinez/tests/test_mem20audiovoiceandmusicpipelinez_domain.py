@@ -54,15 +54,19 @@ def test_ecosystem_asset_intake_real_values():
 
 
 def test_ecosystem_production_schedule_real_values():
-    # Honest red (Wave 2 audit correction): the adapter imports
-    # resource_allocation / schedule_projects / studio_health from
-    # ags-studioz.domain, but that module only defines studio_report /
-    # probe / estate_context. The adapter reports the upstream failure.
+    # The Wave 2 honest red is obsolete: mem20muse.ags.studioz.domain now
+    # defines resource_allocation / schedule_projects / studio_health, so
+    # where mem20muse is seated the adapter returns real scheduled values.
+    # Where it is not on sys.path the adapter reports that by name instead
+    # of crashing (same contract as asset_intake above).
     eco = _eco()
     r = eco.production_schedule([{"id": "mix", "effort": 1}, {"id": "master", "effort": 1}], capacity=2)
-    assert r["ok"] is False
     assert r["subsystem"] == "ags-studioz"
-    assert "resource_allocation" in r["error"]
+    if r["ok"]:
+        assert r["scheduled"] == 2
+        assert "health" in r
+    else:
+        assert "mem20muse" in r["error"]
 
 
 def test_ecosystem_content_binding_real_values():
@@ -100,10 +104,10 @@ def test_ecosystem_publish_events_real_values():
 
 
 def test_pipeline_report_and_probe_real_integrations():
-    # Three peers are live (content_binding, model_fusion, publish_events);
-    # three are honest reds (asset_intake, production_schedule,
-    # pipeline_optimization — see the ecosystem tests above). The report
-    # still computes real values and the probe still reports all six.
+    # Three peers are in-repo (content_binding, model_fusion,
+    # publish_events) and must be live. Three call mem20muse.ags.*: live
+    # where mem20muse is seated, otherwise an honest named failure. The
+    # report/probe ok flags must agree with the peers either way.
     m = _m()
     report = m.pipeline_report(tracks=[{"id": "vox", "samples": [0.1, 0.2]}], samples=[0.5, 1.0], prompt="bind")
     assert report["export"]["format"] == "wav"
@@ -111,12 +115,13 @@ def test_pipeline_report_and_probe_real_integrations():
     assert len(peers) == 6
     for ok_name in ("content_binding", "model_fusion", "publish_events"):
         assert peers[ok_name]["ok"] is True, (ok_name, peers[ok_name])
-    for red_name in ("asset_intake", "production_schedule", "pipeline_optimization"):
-        assert peers[red_name]["ok"] is False, (red_name, peers[red_name])
-        assert "error" in peers[red_name]
-    assert report["ok"] is False
+    for ags_name in ("asset_intake", "production_schedule", "pipeline_optimization"):
+        peer = peers[ags_name]
+        if not peer["ok"]:
+            assert "mem20muse" in peer["error"], (ags_name, peer)
+    assert report["ok"] is all(v["ok"] for v in peers.values())
     probe = m.probe()
-    assert probe["ok"] is False
+    assert probe["ok"] is all(v["ok"] for v in probe["checks"].values())
     assert len(probe["checks"]) == 6
 
 

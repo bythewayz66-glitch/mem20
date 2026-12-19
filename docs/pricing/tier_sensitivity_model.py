@@ -251,7 +251,7 @@ def main() -> int:
     if args.write:
         out = root / "docs/pricing/tier-sensitivity.csv"
         with out.open("w", newline="") as fh:
-            w = csv.writer(fh)
+            w = csv.writer(fh, lineterminator="\n")  # LF only: CRLF churns the whole file on regen
             w.writerow(["kind", "label", "k", "mix", "blended_acv_usd",
                         "delta_vs_house_usd", "som_revenue_usd", "som_gross_profit_usd"])
             for mix_row, label in ((lr, "declared largest-remainder"),

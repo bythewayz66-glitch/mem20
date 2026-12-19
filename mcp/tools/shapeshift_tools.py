@@ -16,7 +16,7 @@ from pathlib import Path
 from mem20apishapeshiftinggatewayz import governance  # noqa: E402
 from mem20apishapeshiftinggatewayz.runtime import Engine, load_config  # noqa: E402
 
-# The gateway project moved with the estate (absorbed under candy/), so its
+# The gateway project moved with the estate (absorbed under its host), so its
 # project dir is resolved from the imported package, not a repo-root path.
 _GATEWAY = Path(governance.__file__).resolve().parent.parent
 

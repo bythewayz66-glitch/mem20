@@ -16,7 +16,7 @@
 
   var TOKEN_KEY = "mem20-session-token";
   var USER_KEY = "mem20-session-user";
-  var DOCS_BASE = "https://docs.mem20.com/";
+  var policy = null;
 
   function $(id) { return document.getElementById(id); }
 
@@ -180,7 +180,9 @@
       esc(unlocks) +
       (domains ? "<br><span class=\"muted\">" + esc(domains) + "</span>" : "") +
       "</li></ul></div>" +
-      '<a class="docs-link" href="' + DOCS_BASE + encodeURIComponent(item.id) + '/" target="_blank" rel="noopener">Read the docs ↗</a>' +
+      (item.docs_url
+        ? '<a class="docs-link" href="' + esc(item.docs_url) + '" target="_blank" rel="noopener">Read the docs ↗</a>'
+        : "") +
       '<div class="card-foot">' +
       (price
         ? '<span class="price">' + esc(price) + "</span>"
@@ -261,7 +263,8 @@
     }).then(function (res) {
       if (res.status === 401) { setError("Invalid username or password."); return null; }
       if (res.status === 423) {
-        setError("This account is locked after too many wrong passwords. Wait 15 minutes, then try again.");
+        setError("This account is locked after too many wrong passwords." +
+          (policy ? " Wait " + Math.round(policy.lockout_seconds / 60) + " minutes, then try again." : " Wait a while, then try again."));
         return null;
       }
       if (res.status === 400) { setError("Enter a username and password."); return null; }
@@ -406,6 +409,19 @@
       btn.textContent = "Claim my purchases";
     });
   });
+
+  /* --- policy: the numbers on this page come from the server constants --- */
+  api("/api/accounts/policy").then(function (res) {
+    return res.ok ? res.json() : null;
+  }).then(function (body) {
+    if (!body) return;
+    policy = body;
+    $("lockout-note").textContent =
+      body.max_failed_attempts + " wrong passwords lock the account for " +
+      Math.round(body.lockout_seconds / 60) + " minutes.";
+    $("token-ttl-note").textContent =
+      " (" + Math.round(body.session_ttl_seconds / 86400) + " days)";
+  }).catch(function () {});
 
   /* --- boot: a stored token means try the account, else show the form --- */
   if (session().token) {

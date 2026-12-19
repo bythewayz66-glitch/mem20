@@ -91,7 +91,13 @@ def test_subsystem_categories_match_agend_md_table(inventory):
     assert subs["mem20agentz"]["category"] == "agent-platform"
     assert subs["mem20crewz"]["category"] == "agent-platform"
     assert subs["mem20yetiz"]["category"] == "games-3d"
-    assert subs["ags-gamez"]["category"] == "games-3d"
+    # ags-gamez has no top-level directory in this checkout (the AGS gamez
+    # domain lives in mem20muse), so discovery cannot list it; the category
+    # mapping must still classify it, and if a checkout does carry the
+    # directory the inventory entry must agree.
+    assert catalog._subsystem_category("ags-gamez") == "games-3d"
+    if "ags-gamez" in subs:
+        assert subs["ags-gamez"]["category"] == "games-3d"
     assert subs["mem20corez"]["category"] == "infra-model-ui"
     if "mem20oreo" in subs:  # absent from some checkouts
         assert subs["mem20oreo"]["category"] == "infra-model-ui"
@@ -100,8 +106,25 @@ def test_subsystem_categories_match_agend_md_table(inventory):
 def test_subsystem_runtime_truthfulness(inventory):
     subs = {e["name"]: e for e in inventory["entries"]
             if e["kind"] == "subsystem"}
-    # mem20corez is installed in the root venv → ok
-    assert subs["mem20corez"]["runtime_status"] == "ok"
+    # mem20corez runtime status must match its real install state: ok only
+    # when pip-installed in this environment, degraded (with the install
+    # step named in the detail) when it is not. Asserting "ok"
+    # unconditionally enshrined one host's venv as truth.
+    from importlib.metadata import PackageNotFoundError as _PNF
+    from importlib.metadata import version as _version
+
+    try:
+        _corez_version = _version("mem20corez")
+    except _PNF:
+        _corez_version = None
+    corez = subs["mem20corez"]
+    assert bool(corez["meta"]["installed"]) is (_corez_version is not None)
+    if _corez_version is not None:
+        assert corez["runtime_status"] == "ok"
+        assert corez["meta"]["installed"]["version"] == _corez_version
+    else:
+        assert corez["runtime_status"] == "degraded"
+        assert "not pip-installed" in corez["runtime_detail"]
     # An installed subsystem must be reported as installed. This used to assert
     # the opposite for mem20crewz, which was written when crewz was not
     # installed; it now is, so asserting "not installed" would enshrine a lie

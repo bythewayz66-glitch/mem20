@@ -49,7 +49,7 @@ def _keys(kiln, clip, target, keys):
 
 
 def test_op_surface_is_954(kiln):
-    assert kiln.ping()["ops"] == 1590
+    assert kiln.ping()["ops"] == 1593
     names = kiln.op_names()
     for name in MOTION_OPS:
         assert name in names

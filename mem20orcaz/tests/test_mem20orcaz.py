@@ -301,9 +301,14 @@ class YAMLWorkflowTests(unittest.TestCase):
             os.unlink(path)
 
     def test_example_corpus_loads_and_validates(self) -> None:
-        example_dir = os.environ.get("ORKA_CORPUS_DIR", "/opt/mem20/mem20orcaz/corpus/orca-examples")
-        if not os.path.isdir(example_dir):
-            self.skipTest("OrKa example corpus not present")
+        # Corpus ships in-repo; default to it relative to this file so the
+        # test runs in any checkout instead of skipping outside /opt/mem20.
+        default_dir = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "corpus", "orca-examples")
+        example_dir = os.environ.get("ORKA_CORPUS_DIR", default_dir)
+        self.assertTrue(os.path.isdir(example_dir),
+                        f"OrKa example corpus missing at {example_dir}")
         loader = YAMLLoader()
         loaded, validated, skipped = 0, 0, 0
         failures: list[str] = []

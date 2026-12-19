@@ -10,7 +10,9 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
 keywords = ["mem20", "ops", "cloudflare", "dns", "verification", "audit"]
-dependencies = []
+# lint_delta shells out to `python -m ruff`; without it the check
+# honestly reports "ruff did not run" instead of a clean delta.
+dependencies = ["ruff>=0.4"]
 
 [project.scripts]
 fs-ops = "mem20ops.cli:main"

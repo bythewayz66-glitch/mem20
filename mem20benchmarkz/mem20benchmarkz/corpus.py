@@ -186,6 +186,17 @@ _CORPUS = Corpus(
         Query("a3", "did prod migrate to build 4200", "contradiction",
               supports=("deploy-1",), expect=("build 4127",),
               gold_key="deploy-1"),
+        # adv1/adv2 are the adversarial kinds the Query docstring promises:
+        # answerable paraphrases of a grounded fact, scored for evidence and
+        # checked for simulated leakage. Without them the recall table has
+        # no adversarial row at all, the leak column is never exercised by
+        # the runner, and the markdown leak test has nothing to mutate.
+        Query("adv1", "which release is production currently serving",
+              "adversarial", supports=("deploy-1",), expect=("4127",),
+              gold_key="deploy-1"),
+        Query("adv2", "what identifier marks the live deployment build",
+              "adversarial_hard", supports=("deploy-1",), expect=("4127",),
+              gold_key="deploy-1"),
     ],
 )
 

@@ -44,7 +44,7 @@ def test_discover_only_pep621_mem20_projects(tmp_path: Path) -> None:
 def test_install_command_is_editable_and_dependency_free_by_default(tmp_path: Path) -> None:
     project = tmp_path / "mem20alphaz"
     assert installer.install_command("python3", project, editable=True, with_deps=False) == [
-        "python3", "-m", "pip", "install", "--editable", "--no-deps", str(project)
+        "python3", "-m", "pip", "install", "--no-deps", "--editable", str(project)
     ]
     assert installer.install_command("python3", project, editable=False, with_deps=True) == [
         "python3", "-m", "pip", "install", str(project)
@@ -58,7 +58,7 @@ def test_dry_run_prints_every_command(tmp_path: Path, capsys) -> None:
     assert installer.main(["--root", str(tmp_path), "--python", "python3", "--dry-run"]) == 0
     out = capsys.readouterr().out.splitlines()
     assert len(out) == 2
-    assert all(line.startswith("python3 -m pip install --editable --no-deps ") for line in out)
+    assert all(line.startswith("python3 -m pip install --no-deps --editable ") for line in out)
     assert "mem20alphaz" in out[0] and "mem20betaz" in out[1]
 
 

@@ -61,7 +61,7 @@ class TestResult:
 def discover_packages(root: str = DEFAULT_ROOT) -> list[str]:
     """Directories that look like test-bearing packages.
 
-    Skips ``candy/`` (long-name quarantine) and any root ``mem20*z`` whose
+    Skips any root ``mem20*z`` whose
     name is longer than 15 characters — those are not estate packages.
     """
     found = []
@@ -69,9 +69,9 @@ def discover_packages(root: str = DEFAULT_ROOT) -> list[str]:
         path = os.path.join(root, name)
         if not os.path.isdir(path) or name.startswith("."):
             continue
-        if name in ("tests", "test", "__pycache__", "candy"):
+        if name in ("tests", "test", "__pycache__"):
             continue
-        # Long-name mem20 packages live under candy/ and are not estate.
+        # Long-name mem20 packages live under <host>/absorbed/, not root.
         if name.startswith("mem20") and name.endswith("z") and len(name) > 15:
             continue
         if os.path.exists(os.path.join(path, "pyproject.toml")) or \

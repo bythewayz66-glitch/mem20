@@ -79,7 +79,7 @@ def test_capability_flags_and_registry_resolution(tmp_path):
     backend = make(tmp_path)
     assert backend.name == "faiss"
     assert backend.supports_filter is True
-    assert backend.supports_filter_expr is False
+    assert backend.supports_filter_expr is True
     assert backend.supports_payload is True
     assert backend.supports_delete is True
     assert backend.supports_update is True
@@ -243,8 +243,12 @@ def test_filtered_search_finds_matches_beyond_oversample(tmp_path):
             SearchQuery(vector=vec(0), k=1, filter={"tag": "wanted"})
         )
         assert [r.record.id for r in results] == ["match"]
+        expr_results = await backend.search(
+            SearchQuery(vector=vec(0), k=1, filter_expr="tag = 'wanted'")
+        )
+        assert [r.record.id for r in expr_results] == ["match"]
         with pytest.raises(ValueError, match="filter_expr"):
-            await backend.search(SearchQuery(vector=vec(0), k=1, filter_expr="tag='x'"))
+            await backend.search(SearchQuery(vector=vec(0), k=1, filter_expr="tag =="))
 
     run(scenario())
     run(backend.close())

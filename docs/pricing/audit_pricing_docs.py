@@ -33,6 +33,9 @@ DOCS = ["docs/pricing/RECONCILIATION_NOTE.md", "docs/pricing/tier-sensitivity.md
 MODEL = "docs/pricing/tier_price_derivation.py"
 
 # Figures the docs are REQUIRED to carry, as exact strings the model emits.
+# Surface/stale counts are NOT here: as bare needles ("147") they false-pass
+# against unrelated model figures ($147,920). They are parsed from the model
+# output and checked exactly in section A3 below.
 # Each entry is (label, string). A missing one is a failure, not a warning:
 # these are the load-bearing numbers of the argument.
 REQUIRED = [
@@ -64,14 +67,6 @@ REQUIRED = [
     ("drift_scale",      "0.56 accounts"),
     ("drift_enterprise", "0.23 accounts"),
     ("leverage",         "18×"),
-    ("surface_tools",    "602"),
-    ("surface_domains",  "147"),
-    ("surface_sites",    "602"),
-    ("surface_groups",   "143"),
-    ("stale_total",      "373"),
-    ("stale_marked",     "133"),
-    ("stale_live",       "240"),
-    ("stale_docs",       "77"),
     ("band_20",          "$11,200"),
     ("band_10",          "$12,600"),
     ("band_p10",         "$15,400"),
@@ -97,8 +92,8 @@ REQUIRED = [
 
 # Retired surfaces. A doc may mention these only with a retirement marker on
 # the same line or within one line above.
-RETIRED = re.compile(r"\b(?:257|268|272)\s*(?:-|\s)?tools?\b|\b(?:26|27)\s*(?:-|\s)?domains?\b"
-                     r"|\b(?:257|268)\s*/\s*26\b|\b272\s*/\s*27\b", re.I)
+RETIRED = re.compile(r"\b(?:257|268|272)\s*(?:-|\s)?tools?\b|\b(?:26|27|147)\s*(?:-|\s)?domains?\b"
+                     r"|\b(?:257|268)\s*/\s*26\b|\b272\s*/\s*27\b|\b602\s*/\s*147\b", re.I)
 MARKER = re.compile(r"retir|supersed|legacy|histor|no\s+longer|previously|stale|drift"
                     r"|banned|was\s+(?:25|26)\b|not\s+current|old\b", re.I)
 
@@ -244,14 +239,54 @@ def main() -> int:
                             f"tense: {line.strip()[:90]}")
     print(f"  present-tense retired-surface lines: {n_hits}")
 
+    # ------------------------------------------------- A3. surface, exact
+    # Parse the model's D5 derivation and require the docs to state exactly
+    # those values. This replaces the old bare-needle pins, under which
+    # "147" matched $147,920 and the audit passed with stale docs.
+    print("\n== A3. SURFACE - docs must state the model-derived surface exactly ==")
+    def _grab(pat, name):
+        m = re.search(pat, out)
+        if not m:
+            failures.append(f"model output missing {name} - cannot audit surface")
+            return None
+        return int(m.group(1))
+    sites = _grab(r"declaration sites\s*:\s*(\d+)", "declaration sites")
+    distinct = _grab(r"distinct tool names\s*:\s*(\d+)", "distinct tool names")
+    groups = _grab(r"wired mixin bases\s*:\s*(\d+)", "wired mixin bases")
+    domains = _grab(r"domains\s*:\s*(\d+)", "domains")
+    live = re.search(r"LIVE SURFACE\s*:\s*(\d+) tools / (\d+) domains", out)
+    if not live:
+        failures.append("model output missing LIVE SURFACE line")
+    elif (int(live.group(1)), int(live.group(2))) != (distinct, domains):
+        failures.append("model LIVE SURFACE disagrees with its own distinct/domains")
+    stale = {k: _grab(pat, k) for k, pat in [
+        ("stale_total", r"retired-surface mentions on disk\s*:\s*(\d+)"),
+        ("stale_marked", r"carrying a retirement marker\s*:\s*(\d+)"),
+        ("stale_live", r"present tense \(unmarked\)\s*:\s*(\d+)"),
+        ("stale_docs", r"canonical docs/ tree:\s*(\d+)")]}
+    surface = f"{distinct} tools / {domains} domains"
+    compact = f"{distinct}/{domains}"
+    for rel, text in texts.items():
+        for needle, what in [(surface, "live surface"), (compact, "compact surface"),
+                             (f"| {sites} |", "declaration sites"),
+                             (f"**{domains}**", "domain count"),
+                             (str(groups), "wired mixin bases")]:
+            if needle not in text:
+                failures.append(f"{rel} does not state model-derived {what} '{needle}'")
+        for k, v in stale.items():
+            if v is not None and str(v) not in text:
+                failures.append(f"{rel} does not state model-derived {k} '{v}'")
+    print(f"  model-derived surface {surface} (sites {sites}, bases {groups}); "
+          f"stale {stale}")
+
     # ---------------------------------------------------------- C. identity
     print("\n== C. IDENTITY - the docs must not contradict the model's core claim ==")
     for rel, text in texts.items():
-        if "602 tools / 147 domains" not in text and "602/147" not in text:
-            failures.append(f"{rel} does not state the live surface 602/147")
+        if surface not in text and compact not in text:
+            failures.append(f"{rel} does not state the live surface {compact}")
         if "$14,000" not in text:
             failures.append(f"{rel} does not state the $14,000 house ACV")
-    print("  both docs state 602/147 and $14,000")
+    print(f"  both docs state {compact} and $14,000")
 
     if failures:
         print("\nAUDIT FAIL")
@@ -260,7 +295,7 @@ def main() -> int:
         return 1
 
     print("\nAUDIT PASS - every quoted figure is emitted by the model, no doc states a")
-    print("retired surface in the present tense, and both docs carry 602/147 and $14,000.")
+    print(f"retired surface in the present tense, and both docs carry {compact} and $14,000.")
     return 0
 
 

@@ -191,9 +191,16 @@ class Doctor:
     def _c_selftest(self):
         import importlib.util
         import mem20agentz as pkg
+        pkg_dir = pathlib.Path(pkg.__file__).parent
         candidates = [
-            pathlib.Path(pkg.__file__).parent.parent
-            / "tests" / "test_mem20agentz.py",
+            # Inner layout: mem20agentz/mem20agentz/__init__.py, tests beside
+            # the project root one level up.
+            pkg_dir.parent / "tests" / "test_mem20agentz.py",
+            # Outer root package: mem20agentz/__init__.py (the estate shim
+            # that extends __path__ to the inner package), tests inside the
+            # project directory itself. Which one pkg.__file__ names depends
+            # on sys.path order, so check both.
+            pkg_dir / "tests" / "test_mem20agentz.py",
         ]
         if self.package_root is not None:
             candidates.insert(0, pathlib.Path(self.package_root)

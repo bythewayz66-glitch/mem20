@@ -1,17 +1,17 @@
 # Perl SDK surface audit — mem20 4.0.0 @ main (2026-11-16)
 
-Scope: `sdk/perl/` only. Target surface **602 tools across 147 domains**.
+Scope: `sdk/perl/` only. Target surface **602 tools across 146 domains**.
 
 Everything below was observed by running the server, not by reading its docs.
 Reproduce with the commands quoted in each section.
 
-## 1. The surface: 602 tools, 147 domains
+## 1. The surface: 602 tools, 146 domains
 
 The surface figure is read from `docs/surface.json`, which
 `scripts/surface_manifest.py` generates from a live `tools/list` response and
 cross-checks against the AST catalog in `web/src/data/tools.json` -- the two
 collections must be identical or the generator refuses to emit. Both land on
-**602 tools across 147 domains**.
+**602 tools across 146 domains**.
 
 ```
 initialize -> {"protocolVersion":"2025-06-18","serverInfo":{"name":"mem20-mcp","version":""}}

@@ -8,8 +8,9 @@ world needs its own home" — built at creative.mem20.com.
 
 The site is rendered, not hand-written. `catalog.json` holds every property,
 team, and watch/listen item; `build.py` (Python stdlib only) renders
-`index.html`, `properties/<slug>/index.html`, `teams/<slug>/index.html`, and
-`sitemap.xml` from it. Every count on the site — properties, comics
+`index.html` (hero, dynamic counts, featured only), section pages
+`comics/`, `novels/`, `watch/`, `planned/`, `teams/` (each with search/filter),
+`properties/<slug>/index.html`, `teams/<slug>/index.html`, and `sitemap.xml` from it. Every count on the site — properties, comics
 published, planned novels, team seats, watch/listen items — is computed from
 the catalog at render time. There are no hand-maintained counts anywhere.
 

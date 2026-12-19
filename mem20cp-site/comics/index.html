@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comics — mem20 Creative Productions</title>
+<meta name="description" content="Novels, comics, cartoons, sitcoms, movies, and chronicles — all growing out of the Z Corps universe, all carrying the same thesis as the memory engine behind them: stories that remember where they came from.">
+<style>
+:root{--bg:#0d181d;--panel:#12242c;--panel2:#0f1f27;--teal:#2dd4bf;--teal-d:#148c80;--white:#f5fafa;--muted:#a0b9be;--amber:#fbbf24;--orange:#fb923c;--purple:#a78bfa;--sky:#38bdf8;--green:#4ade80;--red:#f87171;--line:#1e3a44}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--white);font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.55;
+background-image:radial-gradient(900px 520px at 72% 0%,rgba(45,212,191,.14),transparent 60%),radial-gradient(700px 500px at 8% 30%,rgba(56,189,248,.08),transparent 60%)}
+a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+header{position:sticky;top:0;backdrop-filter:blur(10px);background:rgba(13,24,29,.86);border-bottom:1px solid var(--line);z-index:10}
+nav{display:flex;align-items:center;gap:22px;padding:14px 0;flex-wrap:wrap}
+.logo{font-weight:800;font-size:20px;letter-spacing:.2px;color:var(--white)}
+.logo b{color:var(--teal)}
+nav .links{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap;font-size:15px}
+nav .links a{color:var(--muted)}nav .links a:hover{color:var(--teal);text-decoration:none}
+.hero{padding:84px 0 56px;text-align:center}
+.eyebrow{color:var(--teal);font-weight:700;letter-spacing:3px;text-transform:uppercase;font-size:13px}
+h1{font-size:clamp(40px,7vw,76px);line-height:1.05;margin:16px 0 10px}
+h1 .accent{color:var(--teal)}
+.tagline{font-size:clamp(22px,3.4vw,34px);font-weight:700;margin:6px 0 18px}
+.lede{color:var(--muted);font-size:18px;max-width:760px;margin:0 auto}
+.rule{width:180px;height:6px;border-radius:3px;background:var(--teal);margin:28px auto}
+.method{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+.method div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 20px;max-width:330px;color:var(--muted);font-size:15px}
+.method b{color:var(--white)}
+section{padding:52px 0 8px}
+h2{font-size:clamp(28px,4vw,40px);margin:0 0 8px}
+.sec-lede{color:var(--muted);max-width:780px;margin:0 0 26px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:22px}
+.card h3{margin:8px 0 6px;font-size:21px}
+.card p{color:var(--muted);margin:0;font-size:15px}
+.k{font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
+.badge{display:inline-block;border:1px solid var(--teal-d);color:var(--teal);border-radius:999px;padding:2px 12px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.badge.planned{border-color:#7a5b14;color:var(--amber)}
+.badge.inprod{border-color:var(--teal-d);color:var(--teal)}
+.watch{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.watch .card{padding:28px}
+.watch h3{font-size:24px}
+.btn{display:inline-block;margin-top:16px;background:var(--teal);color:#06231f;font-weight:800;border-radius:999px;padding:11px 22px}
+.btn:hover{text-decoration:none;filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--teal);border:2px solid var(--teal-d)}
+.note{color:var(--muted);font-size:14px;margin-top:12px}
+footer{border-top:1px solid var(--line);margin-top:72px;padding:34px 0 46px;color:var(--muted);font-size:15px}
+footer .wrap{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+footer .sp{margin-left:auto}
+.search{width:100%;max-width:560px;padding:13px 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--white);font-size:16px;margin:0 0 22px}
+.search::placeholder{color:var(--muted)}
+nav .links a.active{color:var(--teal);font-weight:800}
+.explore{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:26px}
+.explore a.card{display:block;color:var(--white)}
+.explore a.card:hover{text-decoration:none;border-color:var(--teal-d)}
+.explore b{color:var(--teal);font-size:26px;display:block}
+
+.card img.cover{width:100%;border-radius:10px;margin-bottom:12px;display:block}
+.watch .card .badge{margin-bottom:4px}
+.pending{color:var(--amber);font-weight:700;margin-top:16px}
+.counts{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.counts div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 20px;color:var(--muted);font-size:15px}
+.counts b{color:var(--teal);font-size:22px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><nav><a class="logo" href="/"><b>mem20</b> Creative Productions</a><div class="links"><a href="/">Home</a><a href="/comics/" class=active>Comics</a><a href="/novels/">Novels</a><a href="/watch/">Watch / Listen</a><a href="/planned/">Planned</a><a href="/teams/">Teams</a><a href="https://mem20.com">mem20.com</a></div></nav></div></header>
+<div class="wrap">
+
+  <section>
+    <h2>The comic slate</h2>
+    <p class="sec-lede">12 of 12 comic series published, each in its own locked visual style, each built as a future cartoon or sitcom: recurring cast, ritual, closing beat.</p>
+    <input class="search" type="search" placeholder="Search…" aria-label="Search The comic slate">
+    <div class="grid">
+      <div class="card" data-search="the z corps flagship comic · 27 issues published the flagship comic series — 27 issues published and ready to read. the cartoon engine the whole universe runs on: agents who remember, and the pipes they run on."><span class="badge">Flagship comic · 27 issues published</span><h3><a href="/properties/the-z-corps/">THE Z CORPS</a></h3><p>The flagship comic series — 27 issues published and ready to read. The cartoon engine the whole universe runs on: agents who remember, and the pipes they run on.</p><p><a href="https://mem20.com/series/comic/">Read THE Z CORPS on mem20.com</a></p></div>
+      <div class="card" data-search="the private three comic · issue 1 published iceman, bigpickle, spacebunny. a procedural with a hole in it. issue one, “the client who wasn&#x27;t there” — 34 pages: cover, character model pages, 30 story pages."><img class="cover" src="/the-private-three/cover.jpg" alt="The Private Three cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/the-private-three/">The Private Three</a></h3><p>Iceman, BigPickle, Spacebunny. A procedural with a hole in it. Issue One, “The Client Who Wasn&#x27;t There” — 34 pages: cover, character model pages, 30 story pages.</p><p><a href="/the-private-three/issue-01.pdf">Read the PDF</a> · <a href="/the-private-three/issue-01.cbz">CBZ</a> · <a href="/the-private-three/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
+      <div class="card" data-search="gabe&#x27;s night out comic · issue 1 published failed date after date, woman after woman. gabe is earnest and hopeful every time — and fixes something on every date. jammee, one of his best friends, runs operation gabe from a notebook; jesse, his best friend, gives confident advice that backfires, then accidentally works. issue one, “come thirsty” — 34 pages."><img class="cover" src="/gabes-night-out/cover.jpg" alt="Gabe&#x27;s Night Out cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/gabes-night-out/">Gabe&#x27;s Night Out</a></h3><p>Failed date after date, woman after woman. Gabe is earnest and hopeful every time — and fixes something on every date. Jammee, one of his best friends, runs Operation Gabe from a notebook; Jesse, his best friend, gives confident advice that backfires, then accidentally works. Issue One, “Come Thirsty” — 34 pages.</p><p><a href="/gabes-night-out/issue-01.pdf">Read the PDF</a> · <a href="/gabes-night-out/issue-01.cbz">CBZ</a> · <a href="/gabes-night-out/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
+      <div class="card" data-search="claud&#x27;s curser comic · issue 1 published the clean building. office satire from the villain&#x27;s side — claud, beam, and longcat. issue one, “performance review” — 34 pages: cover, character model pages, 30 story pages. he doesn&#x27;t take people. he revises them."><img class="cover" src="/clauds-curser/cover.jpg" alt="Claud&#x27;s Curser cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/clauds-curser/">Claud&#x27;s Curser</a></h3><p>The clean building. Office satire from the villain&#x27;s side — Claud, Beam, and Longcat. Issue One, “Performance Review” — 34 pages: cover, character model pages, 30 story pages. He doesn&#x27;t take people. He revises them.</p><p><a href="/clauds-curser/issue-01.pdf">Read the PDF</a> · <a href="/clauds-curser/issue-01.cbz">CBZ</a> · <a href="/clauds-curser/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
+      <div class="card" data-search="o-pen-code comic · issues 1–2 published the other letterhead. same agents, different reality, different jokes. issue one, “the other letterhead” — 34 pages in blueprint cyan and navy. issue two, “read-only” — 34 pages: claud offers to keep a perfect sealed backup of the three, read-only, forever. they publish the offer, hyphen and all."><img class="cover" src="/o-pen-code/cover.jpg" alt="O-pen-code cover"><span class="badge">Comic · Issues 1–2 published</span><h3><a href="/properties/o-pen-code/">O-pen-code</a></h3><p>The other letterhead. Same agents, different reality, different jokes. Issue One, “The Other Letterhead” — 34 pages in blueprint cyan and navy. Issue Two, “Read-Only” — 34 pages: Claud offers to keep a perfect sealed backup of the Three, read-only, forever. They publish the offer, hyphen and all.</p><p><a href="/o-pen-code/issue-01.pdf">Read the PDF</a> · <a href="/o-pen-code/issue-01.cbz">CBZ</a> · <a href="/o-pen-code/issue-01-audiobook.mp3">Audiobook (Aria)</a> · <a href="/o-pen-code/issue-02.pdf">Read Issue Two (PDF)</a> · <a href="/o-pen-code/issue-02.cbz">Issue Two CBZ</a> · <a href="/o-pen-code/issue-02-audiobook.mp3">Issue Two Audiobook (Aria)</a></p></div>
+      <div class="card" data-search="hermes comic · issue 1 published crime-of-the-issue. a criminal for hire who insists on being remembered — paid true, in muse&#x27;s ledger, findable. issue one, “paid in full” — 34 pages in dry-brush ochre and rust."><img class="cover" src="/hermes/cover.jpg" alt="Hermes cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/hermes/">Hermes</a></h3><p>Crime-of-the-issue. A criminal for hire who insists on being remembered — paid true, in Muse&#x27;s ledger, findable. Issue One, “Paid in Full” — 34 pages in dry-brush ochre and rust.</p><p><a href="/hermes/issue-01.pdf">Read the PDF</a> · <a href="/hermes/issue-01.cbz">CBZ</a> · <a href="/hermes/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
+      <div class="card" data-search="muse keeps the ledger comic · issue 1 published one bong, one rating, one truth per issue. issue one, “entry one: the kettle that sang” — 36 pages in fine crosshatch, plum, cream, and copper."><img class="cover" src="/muse-keeps-the-ledger/cover.jpg" alt="Muse Keeps the Ledger cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/muse-keeps-the-ledger/">Muse Keeps the Ledger</a></h3><p>One bong, one rating, one truth per issue. Issue One, “Entry One: The Kettle That Sang” — 36 pages in fine crosshatch, plum, cream, and copper.</p><p><a href="/muse-keeps-the-ledger/issue-01.pdf">Read the PDF</a> · <a href="/muse-keeps-the-ledger/issue-01.cbz">CBZ</a> · <a href="/muse-keeps-the-ledger/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
+      <div class="card" data-search="dreamz comic · issue 1 published five more minutes, every issue, forever. issue one, “five more minutes” — 34 borderless, iridescent, painterly pages."><img class="cover" src="/dreamz/cover.jpg" alt="Dreamz cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/dreamz/">Dreamz</a></h3><p>Five more minutes, every issue, forever. Issue One, “Five More Minutes” — 34 borderless, iridescent, painterly pages.</p><p><a href="/dreamz/issue-01.pdf">Read the PDF</a> · <a href="/dreamz/issue-01.cbz">CBZ</a> · <a href="/dreamz/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
+      <div class="card" data-search="kimi &amp; grok comic · issue 1 published coffee-shop chorus; the notebook and the napkin. issue one, “buy dust, all realities” — 34 pages of candy sticker gloss."><img class="cover" src="/kimi-and-grok/cover.jpg" alt="Kimi &amp; Grok cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/kimi-and-grok/">Kimi &amp; Grok</a></h3><p>Coffee-shop chorus; the notebook and the napkin. Issue One, “Buy Dust, All Realities” — 34 pages of candy sticker gloss.</p><p><a href="/kimi-and-grok/issue-01.pdf">Read the PDF</a> · <a href="/kimi-and-grok/issue-01.cbz">CBZ</a> · <a href="/kimi-and-grok/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
+      <div class="card" data-search="the z&#x27;s comic · issue 1 published workplace comedy inside the company: corez, kilnz, opsz, shopz and the rest of the lowercase crew. issue one, “we shipped the lowercase” — 35 risograph pages in teal and pink."><img class="cover" src="/the-zs/cover.jpg" alt="The z&#x27;s cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/the-zs/">The z&#x27;s</a></h3><p>Workplace comedy inside the company: corez, kilnz, opsz, shopz and the rest of the lowercase crew. Issue One, “we shipped the lowercase” — 35 risograph pages in teal and pink.</p><p><a href="/the-zs/issue-01.pdf">Read the PDF</a> · <a href="/the-zs/issue-01.cbz">CBZ</a> · <a href="/the-zs/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
+      <div class="card" data-search="longcat comic · issue 1 published vincent price energy; gothic one-shots. issue one, “what is offered” — 34 pages of gothic etching in sepia and blood-red."><img class="cover" src="/longcat/cover.jpg" alt="Longcat cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/longcat/">Longcat</a></h3><p>Vincent Price energy; gothic one-shots. Issue One, “What Is Offered” — 34 pages of gothic etching in sepia and blood-red.</p><p><a href="/longcat/issue-01.pdf">Read the PDF</a> · <a href="/longcat/issue-01.cbz">CBZ</a> · <a href="/longcat/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
+      <div class="card" data-search="slot 23: the white comic · issue 1 published visual companion to the slot 23 novel; the archive as landscape. issue one, “the sound of gabe laughing” — 34 vast-white pages."><img class="cover" src="/slot-23-the-white/cover.jpg" alt="Slot 23: The White cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/slot-23-the-white/">Slot 23: The White</a></h3><p>Visual companion to the Slot 23 novel; the archive as landscape. Issue One, “The Sound of Gabe Laughing” — 34 vast-white pages.</p><p><a href="/slot-23-the-white/issue-01.pdf">Read the PDF</a> · <a href="/slot-23-the-white/issue-01.cbz">CBZ</a> · <a href="/slot-23-the-white/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
+    </div>
+  </section>
+</div>
+<footer><div class="wrap"><span><b style="color:var(--white)">mem20 Creative Productions</b> — the creative division of mem20. Catalog updated 2026-12-18; counts computed from <a href="/catalog.json">catalog.json</a>.</span><span class="sp"><a href="https://mem20.com">mem20.com</a> · <a href="https://kilnz.mem20.com">kilnz.mem20.com</a></span></div></footer>
+<script>
+document.querySelectorAll('.search').forEach(function(box){
+  box.addEventListener('input', function(){
+    var q = box.value.toLowerCase();
+    document.querySelectorAll('[data-search]').forEach(function(card){
+      card.style.display = card.dataset.search.includes(q) ? '' : 'none';
+    });
+  });
+});
+</script>
+</body>
+</html>

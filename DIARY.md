@@ -3224,3 +3224,15 @@ Kilnz test job provisions assimp FBX corpus, Blender 5.2.0 headless,
 and neural backend+weights (cached), fails on any pytest skip, and
 runs run_import_tests.py. Evidence commit:
 edfadf1ee89065293d30a518af2414ad8dbb9efd
+
+## 2026-12-18 — Sydney clean-install fixes (estate argv + requirements pins)
+
+First real clean-machine install (Sydney, main 25f618b, v4.0.0) found two
+bugs jnet1's built-up venv never hit: (1) scripts/install_estate.py built
+`pip install --editable --no-deps <project>`; current pip parses --no-deps
+as the editable requirement and rejects it — estate installed 0/66. Fixed
+argv order to --no-deps before --editable; tests updated, 4 passed/0 skipped.
+(2) requirements.txt fastapi<0.163 / starlette<0.47 upper caps made a clean
+install unresolvable once mcp/mcp-types moved to 2.4 (ResolutionImpossible).
+Dropped the upper bounds; verified full requirements resolution in a scratch
+venv (101 packages: mcp 2.4.0, fastapi 0.168.3, starlette 1.11.1).

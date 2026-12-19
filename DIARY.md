@@ -4,6 +4,43 @@ Traceability log: what changed, when, and the evidence for it.
 
 Scope note (backfill 2026-11-29): this repo's git history starts 2026-11-24 (first commit 9ede331). Everything before that comes from CHANGELOG.md (dated releases back to 2026-08-28) and docs/controlfiles/failures.md, not from git. v1.0.0 (initial release) and v2.0.0 (hardening baseline: Phase 7 hardening, modular MCP decomposition, 97 tools across 13 domains, health endpoint, audit response) are listed in CHANGELOG.md without dates and are recorded here without one. Times are UTC; MST is UTC-7. Entries that name their source chat or agent are outsourced work Jesse asked to have included; where provenance is unknown, only the work itself is recorded.
 
+## 2026-12-18 — remainder slice E (agentz/botz/ops/officez leftovers)
+
+Verified at fc7740da, per-package rootdir runs (venv
+.venv-mem20-test, NO_PROXY=localhost,127.0.0.1): agentz 30F/150P/1S,
+botz 1F/159P, ops 1F/108P, officez 11P/1S. All 32 failures, two
+root causes, no test weakened:
+
+- Agentz 30F + botz 1F are the slice-D proxy bug one level down:
+  sandbox no_proxy carries bracketed IPv6 entries ("[::1]") httpx
+  misparses, raising InvalidURL: Invalid port ':1]' on client
+  construction (27 direct + 3 OSV-scan wrappers in agentz: telegram
+  turnstile 6, desktop 9, LLM router 5, auth proxy 3, security 3,
+  web gateway/MCP/MoA/telegram-dry-run 1 each). Slice D sanitized
+  the estate-root and officez conftests, but agentz/botz declare
+  their own pytest rootdir so the root conftest never loads for
+  package runs; botz's failure was the same crash inside the real
+  mem20googlez child process inheriting the env. Both package
+  conftests now apply the identical correction (drop bracketed
+  entries, keep the rest, guarantee loopback).
+- Ops 1F (test_import_does_not_leave_estate_paths_on_sys_path,
+  passed alone): memchecks._load_engine inserted the estate root
+  into sys.path permanently; test_cli's identity-check runs first
+  in suite order, so integrations' bootstrap paths were back on
+  sys.path when the assertion ran. _load_engine now removes REPO
+  after the import binds, the rule integrations.py already states.
+- The two remaining skips are gitignored build output: officez
+  TestBuildOutput (no Next build) and agentz
+  test_react_editor_build_served (no React built/). No yarn on
+  this box (AGENTS.md: yarn, no npm), so they cannot build
+  locally; the CI officez and mem20agentz-oreo jobs already build
+  first and now also fail on any SKIPPED line, so a silently
+  unbuilt frontend cannot stay green there.
+
+After: agentz 180P/1S, botz 160P, ops 109P, officez 11P/1S;
+combined under the raw ambient proxy env 460P/2S, 0F. The 2S
+close in CI as above.
+
 ## 2026-12-18 — remainder slice D (non-absorbed failures + skips)
 
 Partition at ea7736cd: agentz 31F, botz 7F, ops 21F, officez 3F,

@@ -130,7 +130,7 @@
     },
     {
       "amount_cents": 4900,
-      "description": "Connect mem20 to your agent or editor over MCP \u2014 the same 602-tool catalog our own agents use, reachable from the tools you already work in. Config, guided setup and working examples, so the first call works the first time.",
+      "description": "Connect mem20 to your agent or editor over MCP \u2014 the same {{tools}}-tool catalog across {{domains}} domains our own agents use, reachable from the tools you already work in. Config, guided setup and working examples, so the first call works the first time.",
       "features": [
         "MCP server config for your tools",
         "guided setup, step by step",
@@ -370,12 +370,12 @@
     },
     {
       "amount_cents": 4900,
-      "description": "Personal Memory Vault, Journal Memory and Reading Memory together: $59.97 of memory for $49. One person, three kinds of memory \u2014 your own namespace, your notes, and everything you have read.",
+      "description": "Personal Memory Vault, Journal Memory and Reading Memory together: {{sum:personal-vault+journal-memory+reading-memory}} of memory for {{price:pack-solo}}. One person, three kinds of memory \u2014 your own namespace, your notes, and everything you have read.",
       "features": [
         "Personal Memory Vault",
         "Journal Memory",
         "Reading Memory",
-        "saves $10.97 against buying apart"
+        "saves {{saves:pack-solo:personal-vault+journal-memory+reading-memory}} against buying apart"
       ],
       "group": "packages",
       "id": "pack-solo",
@@ -385,13 +385,13 @@
     },
     {
       "amount_cents": 12900,
-      "description": "MCP Starter Kit, Code Memory, Agent Template Pack and Prompt Pack together: $162.98 of tools for $129. Everything a developer needs to give their code and their agents memory.",
+      "description": "MCP Starter Kit, Code Memory, Agent Template Pack and Prompt Pack together: {{sum:mcp-starter+code-memory+agent-template-pack+prompt-pack}} of tools for {{price:pack-developer}}. Everything a developer needs to give their code and their agents memory.",
       "features": [
         "MCP Starter Kit",
         "Code Memory",
         "Agent Template Pack",
         "Prompt Pack",
-        "saves $33.98 against buying apart"
+        "saves {{saves:pack-developer:mcp-starter+code-memory+agent-template-pack+prompt-pack}} against buying apart"
       ],
       "group": "packages",
       "id": "pack-developer",
@@ -401,12 +401,12 @@
     },
     {
       "amount_cents": 19900,
-      "description": "Team Memory Namespace, Team Onboarding Pack and Team Knowledge Graph together: $267 of team memory for $199. A small team, fully remembered \u2014 shared memory, verified onboarding, and the graph that connects it.",
+      "description": "Team Memory Namespace, Team Onboarding Pack and Team Knowledge Graph together: {{sum:team-namespace+team-onboarding+team-graph}} of team memory for {{price:pack-team}}. A small team, fully remembered \u2014 shared memory, verified onboarding, and the graph that connects it.",
       "features": [
         "Team Memory Namespace",
         "Team Onboarding Pack",
         "Team Knowledge Graph",
-        "saves $68.00 against buying apart"
+        "saves {{saves:pack-team:team-namespace+team-onboarding+team-graph}} against buying apart"
       ],
       "group": "packages",
       "id": "pack-team",
@@ -416,12 +416,12 @@
     },
     {
       "amount_cents": 7499,
-      "description": "Kiln 3D Starter, Z Corps Comic Bundle and Photo Memory together: $93.98 of creative memory for $74.99. Make things, remember things, and keep the pictures that started it.",
+      "description": "Kiln 3D Starter, Z Corps Comic Bundle and Photo Memory together: {{sum:kiln-starter+zcorps-comics+photo-memory}} of creative memory for {{price:pack-creator}}. Make things, remember things, and keep the pictures that started it.",
       "features": [
         "Kiln 3D Starter",
         "Z Corps Comic Bundle",
         "Photo Memory",
-        "saves $18.99 against buying apart"
+        "saves {{saves:pack-creator:kiln-starter+zcorps-comics+photo-memory}} against buying apart"
       ],
       "group": "packages",
       "id": "pack-creator",

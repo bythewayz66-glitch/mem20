@@ -4,6 +4,24 @@ Traceability log: what changed, when, and the evidence for it.
 
 Scope note (backfill 2026-11-29): this repo's git history starts 2026-11-24 (first commit 9ede331). Everything before that comes from CHANGELOG.md (dated releases back to 2026-08-28) and docs/controlfiles/failures.md, not from git. v1.0.0 (initial release) and v2.0.0 (hardening baseline: Phase 7 hardening, modular MCP decomposition, 97 tools across 13 domains, health endpoint, audit response) are listed in CHANGELOG.md without dates and are recorded here without one. Times are UTC; MST is UTC-7. Entries that name their source chat or agent are outsourced work Jesse asked to have included; where provenance is unknown, only the work itself is recorded.
 
+## 2026-12-18 — shop/store dynamic-fresh conversion (Jesse order 23:02 MST)
+
+shop.mem20.com + store.mem20.com audited route-by-route (/, /login,
+/checkout/success|cancel, sitemap, robots, catalog/readiness/health/
+webhooks-status/accounts APIs; 19 shop + 27 store SKUs). Prices unchanged
+(v3 ladder $6k/$18k/$36k/$80k; no Stripe writes, no checkout test).
+Counts/prices/status/links now render at request time from source data
+(mem20shopz/fresh.py): tool/domain counts from docs/surface.json
+(602/146 at audit), bundle arithmetic from catalog amounts via
+{{price}}/{{sum}}/{{saves}} tokens, docs_url from the API, login policy
+numbers from /api/accounts/policy, operator line from operator.json
+(Sandy runs shopz/storez; price/publish/spend/secrets stay Jesse's).
+can_sell now also requires the webhook secret. Subscription cards show
+the /mo price label again; catalog note no longer calls priced products
+buyable while checkout is paused; sitemap lists /login. Entitlement
+catalog cache keyed on file mtime/size. Tests: mem20shopz 137 passed,
+mem20accountz 66 passed, 0 skipped. creative.mem20.com untouched.
+
 ## 2026-12-18 — absorbed suites slice F complete (only-green)
 
 All 145 absorbed test files / 17 hosts green: 1333 passed / 0

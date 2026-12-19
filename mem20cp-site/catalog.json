@@ -247,16 +247,17 @@
       "kind": "comic",
       "section": "comics",
       "status": "published",
-      "badge": "Comic · Issues 1–3 + Issue 4 Special Edition 300pp",
+      "badge": "Comic · Issues 1–3, 5 + Issue 4 Special Edition 300pp",
       "featured": true,
       "featured_label": "★ Featured Winner — Special Edition",
-      "blurb": "Five more minutes, every issue, forever. Issue One, “Five More Minutes” — 34 borderless, iridescent, painterly pages. Issue Two, “The Invention That Asked First” — 34 pages: an invention knocks and asks permission before it is built, and Jesse builds the asking in. Issue Three, “Heavy, For Someone Else” — 34 pages: a staircase that only goes up for people carrying something heavy for someone else knocks, and Jesse builds the landing in. Resting is not quitting. Issue Four, “The Window That Knocked” — SPECIAL EDITION GRAPHIC NOVEL, 300 pages, ten chapters: a window that only opens for people holding their breath too long knocks, and the rain that hasn't fallen yet is allowed to finish. Five more minutes. Then we breathe out together.",
+      "blurb": "Five more minutes, every issue, forever. Issue One, “Five More Minutes” — 34 borderless, iridescent, painterly pages. Issue Two, “The Invention That Asked First” — 34 pages: an invention knocks and asks permission before it is built, and Jesse builds the asking in. Issue Three, “Heavy, For Someone Else” — 34 pages: a staircase that only goes up for people carrying something heavy for someone else knocks, and Jesse builds the landing in. Resting is not quitting. Issue Four, “The Window That Knocked” — SPECIAL EDITION GRAPHIC NOVEL, 300 pages, ten chapters: a window that only opens for people holding their breath too long knocks, and the rain that hasn't fallen yet is allowed to finish. Five more minutes. Then we breathe out together. Issue Five, “The Key That Asked” — 34 pages: the key-shape with no lock yet learns to ask first, and Jesse builds the pause in. Every lock gets to say yes, no, or not yet. Five more minutes. Then we ask together.",
       "body": [
         "Dreamz dreams the inventions, both switches on, and everything left over goes to her. No hard ink: painterly dissolving edges, iridescent pastel, borderless floating panels, whisper lettering.",
         "Issue One, “Five More Minutes” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook.",
         "Issue Two, “The Invention That Asked First” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Five more minutes. Then we decide together.”",
         "Issue Three, “Heavy, For Someone Else” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Five more minutes. Then we carry it together.”",
-        "Issue Four, “The Window That Knocked” — SPECIAL EDITION GRAPHIC NOVEL, 300 pages: cover, character model pages, title and contents, ten chapters with dividers and 280 story pages, a three-page epilogue, and back cover. Published with PDF, CBZ, and an Aria audiobook. Character locks held across every chapter; style lock #8 throughout."
+        "Issue Four, “The Window That Knocked” — SPECIAL EDITION GRAPHIC NOVEL, 300 pages: cover, character model pages, title and contents, ten chapters with dividers and 280 story pages, a three-page epilogue, and back cover. Published with PDF, CBZ, and an Aria audiobook. Character locks held across every chapter; style lock #8 throughout.",
+        "Issue Five, “The Key That Asked” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Five more minutes. Then we ask together.”"
       ],
       "cover": "/dreamz/cover.jpg",
       "links": [
@@ -307,6 +308,18 @@
         {
           "label": "Issue Four Special Edition Audiobook (Aria)",
           "url": "/dreamz/issue-04-special-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue Five (PDF)",
+          "url": "/dreamz/issue-05.pdf"
+        },
+        {
+          "label": "Issue Five CBZ",
+          "url": "/dreamz/issue-05.cbz"
+        },
+        {
+          "label": "Issue Five Audiobook (Aria)",
+          "url": "/dreamz/issue-05-audiobook.mp3"
         }
       ]
     },

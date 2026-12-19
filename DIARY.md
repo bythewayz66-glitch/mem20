@@ -2932,3 +2932,8 @@ broke import specifiers (dirs are still openclaw/) and unquoted object
 keys/member access; repaired those only, branding strings untouched.
 yarn.lock committed. Local full build compiled successfully; final
 completion blocked by workspace disk quota, CI officez job builds it.
+CI officez build module-not-found: corepack fetched yarn berry (PnP)
+against a v1 lockfile because packageManager was unpinned. Pinned
+yarn@1.22.22 in officez + agentz web, frozen-lockfile installs, agentz
+web package-lock removed (out of sync, superseded by yarn.lock), CI
+agentz editor build switched npm -> yarn.

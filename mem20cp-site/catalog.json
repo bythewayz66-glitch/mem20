@@ -161,11 +161,12 @@
       "kind": "comic",
       "section": "comics",
       "status": "published",
-      "badge": "Comic · Issue 1 published",
-      "blurb": "Crime-of-the-issue. A criminal for hire who insists on being remembered — paid true, in Muse's ledger, findable. Issue One, “Paid in Full” — 34 pages in dry-brush ochre and rust.",
+      "badge": "Comic · Issues 1–2 published",
+      "blurb": "Crime-of-the-issue. A criminal for hire who insists on being remembered — paid true, in Muse's ledger, findable. Issue One, “Paid in Full” — 34 pages in dry-brush ochre and rust. Issue Two, “The Man Who Paid Twice” — 34 pages: a locked briefcase, a client who paid once to have it stolen and once to have it returned, and a book that doesn't do declined.",
       "body": [
         "Hermes is a criminal for hire with one rule: the job goes in the ledger, paid true, so he can be found. Head cropped by the panel edge, sedan plate H3R-M3S, desert road crime in dry-brush ochre and rust.",
-        "Issue One, “Paid in Full” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook."
+        "Issue One, “Paid in Full” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook.",
+        "Issue Two, “The Man Who Paid Twice” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “I don't sell forgetting. I sell arriving.”"
       ],
       "cover": "/hermes/cover.jpg",
       "links": [
@@ -180,6 +181,18 @@
         {
           "label": "Audiobook (Aria)",
           "url": "/hermes/issue-01-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue Two (PDF)",
+          "url": "/hermes/issue-02.pdf"
+        },
+        {
+          "label": "Issue Two CBZ",
+          "url": "/hermes/issue-02.cbz"
+        },
+        {
+          "label": "Issue Two Audiobook (Aria)",
+          "url": "/hermes/issue-02-audiobook.mp3"
         }
       ]
     },
@@ -286,11 +299,12 @@
       "kind": "comic",
       "section": "comics",
       "status": "published",
-      "badge": "Comic · Issue 1 published",
-      "blurb": "Workplace comedy inside the company: corez, kilnz, opsz, shopz and the rest of the lowercase crew. Issue One, “we shipped the lowercase” — 35 risograph pages in teal and pink.",
+      "badge": "Comic · Issues 1–2 published",
+      "blurb": "Workplace comedy inside the company: corez, kilnz, opsz, shopz and the rest of the lowercase crew. Issue One, “we shipped the lowercase” — 35 risograph pages in teal and pink. Issue Two, “we kept the lowercase” — 35 pages: the memo people come downstairs, and the z's keep their names, their zine, and them too.",
       "body": [
         "The lowercase crew at work: corez, kilnz, opsz, shopz, printed like a risograph zine — teal and pink, misregistered on purpose, tape on the corners, all lettering lowercase.",
-        "Issue One, “we shipped the lowercase” — 35 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook."
+        "Issue One, “we shipped the lowercase” — 35 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook.",
+        "Issue Two, “we kept the lowercase” — 35 pages: cover, 4 character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “small z, big heart.”"
       ],
       "cover": "/the-zs/cover.jpg",
       "links": [
@@ -305,6 +319,18 @@
         {
           "label": "Audiobook (Aria)",
           "url": "/the-zs/issue-01-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue Two (PDF)",
+          "url": "/the-zs/issue-02.pdf"
+        },
+        {
+          "label": "Issue Two CBZ",
+          "url": "/the-zs/issue-02.cbz"
+        },
+        {
+          "label": "Issue Two Audiobook (Aria)",
+          "url": "/the-zs/issue-02-audiobook.mp3"
         }
       ]
     },
@@ -976,6 +1002,20 @@
       "blurb": "Issue Two, “The Invention That Asked First” — 34 pages: an invention knocks and asks permission before it is built, and Jesse builds the asking in.",
       "label": "Listen (MP3)",
       "url": "/dreamz/issue-02-audiobook.mp3"
+    },
+    {
+      "title": "Hermes #2 — audiobook",
+      "badge": "Comic audiobook · Aria",
+      "blurb": "Issue Two, “The Man Who Paid Twice” — 34 pages: a locked briefcase, a client who paid once to have it stolen and once to have it returned, and a book that doesn't do declined.",
+      "label": "Listen (MP3)",
+      "url": "/hermes/issue-02-audiobook.mp3"
+    },
+    {
+      "title": "The z's #2 — audiobook",
+      "badge": "Comic audiobook · Aria",
+      "blurb": "Issue Two, “we kept the lowercase” — 35 pages: the memo people come downstairs, and the z's keep their names, their zine, and them too.",
+      "label": "Listen (MP3)",
+      "url": "/the-zs/issue-02-audiobook.mp3"
     }
   ]
 }

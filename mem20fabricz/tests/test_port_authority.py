@@ -400,8 +400,12 @@ def test_audit_evidence_rejects_a_dir_without_a_scan(tmp_path):
 
 def test_collect_live_scan_reports_real_state(tmp_path):
     import shutil
-    if shutil.which("ss") is None:
-        pytest.skip("no `ss` on this host")
+    # ss (iproute2) is a declared runtime dependency of the live collector
+    # (scan_sockets has no fallback by design) and CI provisions it; a host
+    # without it is a broken environment, not a skip.
+    assert shutil.which("ss") is not None, (
+        "ss not found: install iproute2 (the live port-authority collector "
+        "requires it)")
     result = port_authority.collect(
         evidence_root=tmp_path / "evidence",
         db_path=tmp_path / "evidence.sqlite3",

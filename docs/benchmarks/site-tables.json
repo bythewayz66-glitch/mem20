@@ -1,0 +1,314 @@
+{
+  "_comment": "Published benchmark tables rendered on mem20.com. Dated results of record; update only from a dated report in docs/benchmarks/.",
+  "tables": [
+    {
+      "title": "LoCoMo \u2014 3 Dec 2026 \u00b7 full set, 1,986 questions, 10 conversations",
+      "columns": [
+        "Kind of question",
+        "Score (out of 100)"
+      ],
+      "rows": [
+        [
+          "Overall, with a real AI reader (DeepSeek V4 Flash)",
+          "66.3"
+        ],
+        [
+          "Simple questions \u2014 one fact answers it",
+          "66.5"
+        ],
+        [
+          "Two-step questions \u2014 needs two facts joined",
+          "52.6"
+        ],
+        [
+          "Time questions \u2014 dates and \"yesterday\" worked out",
+          "57.7"
+        ],
+        [
+          "Open questions \u2014 what someone would likely do or be",
+          "34.2"
+        ],
+        [
+          "Trick questions \u2014 right answer is \"I don't know\"",
+          "87.9"
+        ],
+        [
+          "Finding the facts (retrieval @50, out of 100 pieces of evidence)",
+          "97.6"
+        ]
+      ]
+    },
+    {
+      "title": "LongMemEval \u2014 29\u201330 Nov 2026 \u00b7 v4.1 baseline + v5 re-ingest, 100 questions, 20 per ability (subset of 500 \u2014 see note)",
+      "columns": [
+        "Ability",
+        "v4.1 \u2014 29 Nov (out of 100)",
+        "v5 \u2014 30 Nov (out of 100)"
+      ],
+      "rows": [
+        [
+          "Overall, with a real AI reader (DeepSeek V4 Flash)",
+          "47.1",
+          "43.4"
+        ],
+        [
+          "Finding a fact",
+          "37.5",
+          "35.8"
+        ],
+        [
+          "Reasoning across sessions",
+          "27.8",
+          "18.5"
+        ],
+        [
+          "Reasoning about time",
+          "17.0",
+          "19.2"
+        ],
+        [
+          "Picking the updated fact over the stale one",
+          "58.2",
+          "48.6"
+        ],
+        [
+          "Saying \"I don't know\" when the answer is absent",
+          "95.0",
+          "95.0"
+        ],
+        [
+          "Finding the right sessions (retrieval, out of 100)",
+          "93.3",
+          "92.6"
+        ]
+      ]
+    },
+    {
+      "title": "LongMemEval \u2014 2\u20133 Dec 2026 \u00b7 top-k sweep + read-time validity on the v5 stores, 100 questions, 20 per ability",
+      "columns": [
+        "Ability",
+        "k=5",
+        "k=30",
+        "k=50",
+        "Validity",
+        "Ablation",
+        "Headers"
+      ],
+      "rows": [
+        [
+          "Overall, with a real AI reader (DeepSeek V4 Flash)",
+          "34.3",
+          "43.4",
+          "44.0",
+          "34.4",
+          "34.8",
+          "42.0"
+        ],
+        [
+          "Finding a fact",
+          "25.8",
+          "35.8",
+          "35.3",
+          "37.0",
+          "35.8",
+          "34.7"
+        ],
+        [
+          "Reasoning across sessions",
+          "10.8",
+          "18.5",
+          "23.3",
+          "0.0",
+          "8.3",
+          "19.9"
+        ],
+        [
+          "Reasoning about time",
+          "9.0",
+          "19.2",
+          "20.3",
+          "2.1",
+          "6.1",
+          "13.3"
+        ],
+        [
+          "Picking the updated fact over the stale one",
+          "30.6",
+          "48.6",
+          "46.1",
+          "33.1",
+          "28.6",
+          "47.2"
+        ],
+        [
+          "Saying \"I don't know\" when the answer is absent",
+          "95.0",
+          "95.0",
+          "95.0",
+          "100.0",
+          "95.0",
+          "95.0"
+        ]
+      ]
+    },
+    {
+      "title": "BEAM \u2014 30 Nov 2026 \u00b7 full run, 1,800 questions, 90 conversations (100K + 500K + 1M tiers)",
+      "columns": [
+        "Tier",
+        "Score (out of 100)"
+      ],
+      "rows": [
+        [
+          "Overall, full run, with a real AI reader (DeepSeek V4 Flash)",
+          "28.4"
+        ],
+        [
+          "100K tier \u2014 400 questions",
+          "30.4"
+        ],
+        [
+          "500K tier \u2014 700 questions",
+          "29.5"
+        ],
+        [
+          "1M tier \u2014 700 questions",
+          "26.1"
+        ]
+      ]
+    },
+    {
+      "title": "BEAM 100K, worst-two-abilities subset \u2014 30 Nov 2026 \u00b7 80 questions, 20 conversations",
+      "columns": [
+        "Ability",
+        "Score (out of 100)"
+      ],
+      "rows": [
+        [
+          "Following standing instructions \u2014 v5, after the recall fix",
+          "62.5"
+        ],
+        [
+          "Ordering events \u2014 v5 control run (best observed, v4: 22.6)",
+          "21.5"
+        ],
+        [
+          "Subset overall (100K tier with the two retested abilities substituted)",
+          "36.9"
+        ]
+      ]
+    },
+    {
+      "title": "BEAM 100K, ordering + contradiction fix (v6/v6b) \u2014 2\u20133 Dec 2026 \u00b7 160 questions, 40 per ability",
+      "columns": [
+        "Ability",
+        "Subset baseline",
+        "v6",
+        "v6b"
+      ],
+      "rows": [
+        [
+          "Ordering events",
+          "7.8",
+          "15.6",
+          "\u2014"
+        ],
+        [
+          "Following standing instructions",
+          "11.2",
+          "47.5",
+          "\u2014"
+        ],
+        [
+          "Resolving contradictions",
+          "15.3",
+          "21.9",
+          "\u2014"
+        ],
+        [
+          "Reasoning about time",
+          "18.8",
+          "5.0",
+          "8.8"
+        ]
+      ]
+    },
+    {
+      "title": "BEAM 100K, superseded facts excluded outright (v7) \u2014 3 Dec 2026 \u00b7 200 questions, 40 per ability, before/after on the same stamped stores",
+      "columns": [
+        "Ability",
+        "Subset baseline",
+        "v7 before (labelled)",
+        "v7 after (excluded)"
+      ],
+      "rows": [
+        [
+          "Ordering events",
+          "7.8",
+          "15.6",
+          "16.3"
+        ],
+        [
+          "Following standing instructions",
+          "11.2",
+          "47.5",
+          "47.5"
+        ],
+        [
+          "Resolving contradictions",
+          "15.3",
+          "19.1",
+          "20.6"
+        ],
+        [
+          "Reasoning about time",
+          "18.8",
+          "11.9",
+          "9.4"
+        ],
+        [
+          "Updating knowledge",
+          "20.0",
+          "38.8",
+          "43.8"
+        ]
+      ]
+    },
+    {
+      "title": "MemBench \u2014 30 Nov 2026 \u00b7 the paper's own test in full, 1,039 questions, 94,527 turns ingested",
+      "columns": [
+        "Kind of question",
+        "Score (out of 100)"
+      ],
+      "rows": [
+        [
+          "Overall, with a real AI reader (DeepSeek V4 Flash)",
+          "68.6"
+        ],
+        [
+          "Normal-size conversations \u2014 820 questions",
+          "71.2"
+        ],
+        [
+          "Huge (~100K-token) conversations \u2014 219 questions",
+          "58.9"
+        ],
+        [
+          "Straight facts, stated once",
+          "70.8"
+        ],
+        [
+          "Preferences worked out from many small clues",
+          "60.9"
+        ],
+        [
+          "Changed facts \u2014 new answer over the stale one",
+          "91.1"
+        ],
+        [
+          "Finding the facts (retrieval @10, out of 100)",
+          "83.7"
+        ]
+      ]
+    }
+  ]
+}

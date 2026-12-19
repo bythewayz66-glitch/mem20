@@ -52,10 +52,14 @@ def discover_projects(root: Path = REPO_ROOT) -> list[Path]:
 def install_command(python: str, project: Path, editable: bool, with_deps: bool) -> list[str]:
     """Build the pip argv for one project."""
     cmd = [python, "-m", "pip", "install"]
-    if editable:
-        cmd.append("--editable")
     if not with_deps:
         cmd.append("--no-deps")
+    if editable:
+        # --editable takes the project as its argument; any flag after it is
+        # parsed as the editable requirement and current pip rejects it
+        # ("--no-deps is not a valid editable requirement", Sydney clean
+        # install Dec 18, 2026: estate installed 0/66).
+        cmd.append("--editable")
     cmd.append(str(project))
     return cmd
 

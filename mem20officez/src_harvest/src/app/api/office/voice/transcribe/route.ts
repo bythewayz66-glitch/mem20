@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { transcribeVoiceWithOpenClaw } from "@/lib/mem20 claw plugin/voiceTranscription";
+import { transcribeVoiceWithOpenClaw } from "@/lib/openclaw/voiceTranscription";
 
 export const runtime = "nodejs";
 

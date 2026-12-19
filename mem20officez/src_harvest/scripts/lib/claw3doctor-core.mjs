@@ -15,7 +15,7 @@ const VALID_ADAPTER_TYPES = new Set([
 const TUNNEL_HOST_PATTERN =
   /(cloudflare|trycloudflare|ngrok|tailscale|tunnel)/i;
 const DEFAULT_GATEWAY_URL_BY_ADAPTER = {
-  mem20 claw plugin: "ws://localhost:18789",
+  "mem20 claw plugin": "ws://localhost:18789",
   mem20: "ws://localhost:18789",
   demo: "ws://localhost:18789",
   local: "http://localhost:7770",

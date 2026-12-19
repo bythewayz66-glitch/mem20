@@ -61,3 +61,8 @@ jobs:
 
       - name: Fail on stale homepage claims
         run: python3 -m pytest scripts/test_homepage_claims.py -q
+
+      # mem20.com numbers render from docs/site-data.json; fail if the
+      # generated data or sitemap drifts from surface/catalog/audit sources.
+      - name: Fail on site-data drift
+        run: python3 scripts/build_site_data.py --check

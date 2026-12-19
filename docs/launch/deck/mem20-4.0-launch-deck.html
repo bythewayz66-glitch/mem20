@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <title>mem20 4.0 — Auditable Agent Memory (launch deck source)</title>
-<meta name="description" content="Launch deck for mem20 4.0.0 — 487 tools across 129 domains, the auditable memory story, and the 4.0 roadmap. Every figure traceable to a file in this repo.">
+<meta name="description" content="Launch deck for mem20 4.0.0 — 602 tools across 146 domains, the auditable memory story, and the 4.0 roadmap. Every figure traceable to a file in this repo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -122,8 +122,8 @@ pre .c{color:var(--muted)}
     <p class="lede" style="max-width:1240px;margin-top:38px">Grounded facts and simulated hypotheses are separated at the storage layer &mdash; not asked for in a prompt. Every write carries provenance. Every read reports its own drift.</p>
   </div>
   <div class="cover-facts">
-    <div><div class="l">TOOLS</div><div class="v">487</div></div>
-    <div><div class="l">DOMAINS</div><div class="v">129</div></div>
+    <div><div class="l">TOOLS</div><div class="v">602</div></div>
+    <div><div class="l">DOMAINS</div><div class="v">146</div></div>
     <div><div class="l">SUBSYSTEMS</div><div class="v">211</div></div>
     <div><div class="l">TRANSPORT</div><div class="v sm">JSON-RPC 2.0<br>over stdio</div></div>
   </div>
@@ -184,14 +184,14 @@ pre .c{color:var(--muted)}
 <!-- 04 · The surface -->
 <div class="slide" id="slide-04"><div class="s">
   <div class="kicker">03 &middot; THE SURFACE</div>
-  <h2>487 tools across 129 domains.</h2>
+  <h2>602 tools across 146 domains.</h2>
   <div style="margin-top:44px;display:flex;align-items:flex-end;gap:80px">
     <div>
-      <div class="accent" style="font-size:96px;font-weight:700;line-height:1;letter-spacing:-.04em">487</div>
+      <div class="accent" style="font-size:96px;font-weight:700;line-height:1;letter-spacing:-.04em">602</div>
       <div class="mono dim" style="font-size:24px;letter-spacing:.14em;margin-top:10px">TOOLS ON THE WIRE</div>
     </div>
     <div>
-      <div style="font-size:96px;font-weight:700;line-height:1;letter-spacing:-.04em">129</div>
+      <div style="font-size:96px;font-weight:700;line-height:1;letter-spacing:-.04em">146</div>
       <div class="mono dim" style="font-size:24px;letter-spacing:.14em;margin-top:10px">DOMAINS</div>
     </div>
     <div style="padding-bottom:14px;max-width:760px;font-size:32px;line-height:1.5;color:var(--text-2)">
@@ -200,8 +200,8 @@ pre .c{color:var(--muted)}
   </div>
   <div class="tbl">
     <div class="tr hd"><div style="width:760px">DERIVATION STEP</div><div style="width:200px;text-align:right">VALUE</div></div>
-    <div class="tr"><div style="width:760px">Live <span class="mono accent">tools/list</span> &mdash; what a client actually receives</div><div class="n hi" style="width:200px">487</div></div>
-    <div class="tr"><div style="width:760px">AST catalog, wired declarations</div><div class="n hi" style="width:200px">487</div></div>
+    <div class="tr"><div style="width:760px">Live <span class="mono accent">tools/list</span> &mdash; what a client actually receives</div><div class="n hi" style="width:200px">602</div></div>
+    <div class="tr"><div style="width:760px">AST catalog, wired declarations</div><div class="n hi" style="width:200px">602</div></div>
     <div class="tr"><div style="width:760px">Declared in source but not registered by any mixin</div><div class="n" style="width:200px">19</div></div>
     <div class="tr"><div style="width:760px">Names only in <span class="mono">tools/list</span> &middot; names only in AST</div><div class="n hi" style="width:200px">0 &middot; 0</div></div>
   </div>
@@ -322,11 +322,11 @@ pre .c{color:var(--muted)}
       <div style="font-size:32px;line-height:1.55;color:var(--text-2)">The remaining <span class="strong">119 domains</span> cover the long tail: cloud, design, finance, marketing, edge fleet, and a large estate of independently packaged capability modules.</div>
       <div class="card g" style="margin-top:36px;padding:24px 28px">
         <div class="lbl">19 UNWIRED</div>
-        <p style="margin-top:10px">Declared in source but not registered by any inherited mixin. Counted, published, and excluded from the 487.</p>
+        <p style="margin-top:10px">Declared in source but not registered by any inherited mixin. Counted, published, and excluded from the 602.</p>
       </div>
     </div>
   </div>
-  <div class="foot">Source: docs/surface.json &middot; domain_counts &middot; 129 domains, 487 tools</div>
+  <div class="foot">Source: docs/surface.json &middot; domain_counts &middot; 146 domains, 602 tools</div>
 </div></div>
 
 <!-- 10 · Architecture -->
@@ -434,7 +434,7 @@ pre .c{color:var(--muted)}
     <div class="r"><div class="num">3</div><div class="txt">Every subsystem branch merged via PR &mdash; zero unmerged 4.0 branches</div></div>
     <div class="r"><div class="num">4</div><div class="txt">VERSION = 4.0.0, CHANGELOG has a 4.0.0 section, tag v4.0.0 cut</div></div>
     <div class="r"><div class="num">5</div><div class="txt">SUBSTRATE.md public APIs still match what subsystems import</div></div>
-    <div class="r"><div class="num">6</div><div class="txt">README tool count reconciled to 487 / 129 &mdash; retired bands must not reappear</div></div>
+    <div class="r"><div class="num">6</div><div class="txt">README tool count reconciled to 602 / 146 &mdash; retired bands must not reappear</div></div>
   </div>
   <div class="foot">Source: docs/renovation/4.0/RENOVATION_PLAN.md &sect;8 &middot; VERSION on main is 4.0.0; tag v4.0.0 not yet cut</div>
 </div></div>
@@ -459,7 +459,7 @@ pre .c{color:var(--muted)}
   <div class="kicker">15 &middot; CLOSING</div>
   <div style="margin-top:120px">
     <h2 style="font-size:88px;line-height:1.08;margin:0;letter-spacing:-.035em;max-width:1500px">A memory that can<br><span class="accent">show its work.</span></h2>
-    <p class="lede" style="max-width:1300px;margin-top:36px">487 tools across 129 domains. Grounded and simulated separated at the storage layer. An append-only ledger behind every read. And a benchmark that publishes the rows that hurt.</p>
+    <p class="lede" style="max-width:1300px;margin-top:36px">602 tools across 146 domains. Grounded and simulated separated at the storage layer. An append-only ledger behind every read. And a benchmark that publishes the rows that hurt.</p>
   </div>
   <div style="margin-top:64px;display:flex;gap:32px">
     <div class="card g" style="width:560px;padding:26px 30px"><div class="lbl">REPO</div><div class="mono accent" style="font-size:28px;margin-top:12px;line-height:1.4">github.com/<br>bythewayz66-glitch/mem20</div></div>

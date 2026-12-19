@@ -2921,3 +2921,9 @@ siblings (agentz perplexity/pipeline + doctor self-test path under the
 outer shim layout). mem20cviz: braid_ok() read status() raising, but
 status() returns {available: False}; journal unavailability is now recorded
 honestly in metadata instead of failing inference with a 500.
+ccorpz AGS peers live in mem20muse (declared as optional extra); adapters
+name it when absent, audio honest-red assertions updated to the live
+studioz domain. labz ags-* members resolve to mem20muse.ags.*. toolchest
+discovers ags-* dirs; category/runtime tests cross-check reality instead
+of host snapshots. CI provisions iproute2 (fabricz ss), MCP deps (C++
+live_surface), and a mem20officez Next build job (yarn, per AGENTS.md).

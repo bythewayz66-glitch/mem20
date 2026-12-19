@@ -143,7 +143,9 @@ def lab_host() -> dict:
         from mem20labz.domain import probe_all
         r = probe_all()
         return {"ok": bool(r.get("ok")), "subsystem": "mem20labz",
-                "members": r.get("total"), "healthy": r.get("healthy")}
+                "members": r.get("total"), "healthy": r.get("healthy"),
+                "unhealthy": [m.get("name") for m in r.get("members", [])
+                              if not m.get("ok")]}
     except Exception as exc:
         return _fail("mem20labz", exc)
 

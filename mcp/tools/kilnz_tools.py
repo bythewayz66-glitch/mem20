@@ -508,7 +508,7 @@ class KilnzToolsMixin:
                 "Run one v5 slice 14 grooming op (groom_preset_apply, "
                 "groom_coverage_report, groom_bald_report, groom_gate, "
                 "fur_shell_bake, groom_repair_pass, and the rest of "
-                "the 35-op family) in the kiln engine. Hair direction/"
+                "the 41-op family) in the kiln engine. Hair direction/"
                 "length/density fields bound to parts; coverage, flow, "
                 "bald spots and direction breaks measured and named; "
                 "shell/fin fur baked with silhouette softness vs the "
@@ -516,7 +516,12 @@ class KilnzToolsMixin:
                 "instruments census real strand nodes by prefix, "
                 "audit/share their materials, judge and solve "
                 "alpha hair-card readiness, measure root density "
-                "and batch-detach strands world-preserved. "
+                "and batch-detach strands world-preserved; v9 "
+                "hair cards generate/verify alpha strips and "
+                "strand_batch_solve/strand_cost_report/"
+                "strand_lod_solve batch strands into one node, "
+                "measure node vs geometry cost, and keep a "
+                "declared-distance LOD fraction. "
                 "setup_ops build the scene first; "
                 "params are the op's arguments."
             ),
@@ -1734,6 +1739,9 @@ class KilnzToolsMixin:
         "hair_card_generate_solve",
         "hair_card_uv_report",
         "hair_card_render_verify",
+        "strand_batch_solve",
+        "strand_cost_report",
+        "strand_lod_solve",
     )
 
     async def _kilnz_groom(self, args: Dict[str, Any]) -> str:

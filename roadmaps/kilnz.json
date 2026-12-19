@@ -393,6 +393,11 @@
    "name": "v9 slice 1 \u2014 hair cards: generation + alpha rendering (depth run)",
    "status": "built",
    "notes": "v9 depth run slice 1 (Jesse approved start Dec 17, 2026; kilnz-v9-plan.md): hair-card generation + alpha rendering deepening v8 slice 11 readiness/material. 3 native instruments: hair_card_generate_solve (declared guides -> tapered strips in one mesh node, count/area/width/taper measured, u-across/v-root-to-tip UVs), hair_card_uv_report (v-flow alignment, seam phase), hair_card_render_verify (alpha coverage + transparent gaps counted in isolated renders vs forced-opaque footprint). Software renderer samples texture alpha (mask discard, blend composite stated); texture_create colours accept RGBA. Limits: flat strips, declared facing, no billboarding/per-strand shadow, path-tracer alpha discard not yet. 3 own-design ops, 1590->1593, AI-only 1320->1323 (tests/test_v9_haircards.py). No layout change, incremental deploy."
+  },
+  {
+   "name": "v9 slice 2 \u2014 strand density cost: batching + shared geometry (depth run)",
+   "status": "built_on_branch_kilnz_v9_slice2_strandcost",
+   "notes": "v9 depth run slice 2 (Jesse approved v9 Dec 17, 2026; kilnz-v9-plan.md): strand density cost deepening v8 slice 11 strand-node instruments and v9 slice 1 hair cards. 3 native instruments: strand_batch_solve (strand nodes merged into one mesh node, world transforms baked, geometry equivalence measured before/after, per-strand colour as strand_color vertex attribute layer under one shared material, materials vs budget, remove_sources), strand_cost_report (node-traversal vs geometry-traversal timed separately, labelled linear curve to 350/1000 strands batched vs unbatched, draw-call proxy), strand_lod_solve (declared-distance density fraction kept as one batch node, silhouette deviation named as bbox/footprint change + dropped-root gap). Limits: shared non-albedo material parameters (divergence refuses by name unless overridden), per-strand edit after batch is re-batch, strand_color is stored attribute data not shading (no vertex colours), cost extrapolation labelled, LOD silhouette is a geometric proxy. 3 own-design ops, 1593->1596, AI-only 1323->1326 (tests/test_v9_strandcost.py). No layout change, incremental deploy."
   }
  ],
  "created": "1789604765.3759632"

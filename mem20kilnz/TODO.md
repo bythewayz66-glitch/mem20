@@ -12404,3 +12404,89 @@ Family I rigi ops); deepen/verify, never duplicate.
   guide strands are declared JSON, deriving guides from strand
   tube nodes is not claimed. Next slices per plan: strand density
   cost/batching, hair material realism, likeness instruments.
+
+## v9 slice 2 — strand density cost: batching + shared geometry (Dec 18, 2026)
+
+- [x] **Jesse approved v9 (Dec 17, 2026); slice 2 per plan**
+  `kilnz-v9-plan.md`: kill per-op cost growth with node count
+  (350 strands ≈ 6 min/build in the Playto sculpt). Deepens v8
+  slice 11 strand-node instruments (census/material audit/share,
+  card readiness/material, density, detach) and v9 slice 1 hair
+  cards; no existing op duplicated (checked by grep — none of the
+  three candidates existed). All three candidates stood; none
+  struck.
+- [x] **strand_batch_solve:** strand nodes (name prefix) merged
+  into ONE mesh node, world/parent transforms baked into
+  positions; geometry equivalence measured before vs after
+  (vertices, faces, triangles, surface area, signed volume, world
+  bbox + deviations); per-strand colour kept as the
+  `strand_color` 3-component vertex attribute layer (source
+  material albedo per vertex) and `strand_index` names the source
+  ordinal; one shared material (most-used, or named), distinct
+  materials before/after vs declared `material_budget`;
+  `remove_sources` deletes the strand nodes (children parented to
+  a strand refuse by name; orphaned meshes/materials stay, not
+  deleted). Corner UVs/normals carried per strand (missing corners
+  filled `has_uv=false` so other strands keep UVs).
+- [x] **strand_cost_report:** node-traversal cost (prefix match
+  over all scene nodes — the term that grows with node count) and
+  geometry-traversal cost (world transform of every strand
+  vertex — the term batching keeps) timed separately over
+  `repeats` on the live scene; per-strand µs terms named; curve
+  at 1/10/50/100/350/1,000 strands, unbatched vs batched,
+  draw-call proxy N -> 1; materials vs budget, issues named.
+  Measured vs stated labelled: timings are measured on this
+  machine at the live count, other curve counts are a stated
+  linear extrapolation, render cost is the draw-call/triangle
+  proxy, not a timed render.
+- [x] **strand_lod_solve:** declared viewing `distance` ->
+  keep_fraction = clamp((reference_distance/distance)^2,
+  min_keep_fraction, 1) (screen-area falloff, declared-intent
+  model labelled; explicit `keep_fraction` overrides); kept
+  strands are an evenly spaced stride over roots sorted by
+  x/z/name, merged into one batch node via the batch core;
+  silhouette deviation named and measured: union-bbox deviation,
+  xz footprint before/after + deviation fraction, dropped-root
+  gap max/mean, triangle reduction fraction. Source strands left
+  in place.
+- [x] **Acceptance (tests/test_v9_strandcost.py):** planted strand
+  scene -> batch vertex/triangle delta 0, area/volume/bbox
+  deviation ~0, census after = 1 node / 1 material / same
+  triangles, colour attribute rows = vertex count and not stale;
+  deterministic re-batch identical geometry; cost curve monotone,
+  batched ≤ unbatched, budget verdict flips after batching; LOD
+  at 2x reference keeps exactly 1/4 with silhouette deviation
+  named; 1,000-strand batch vs 350-node baseline measured:
+  building 350 strand nodes node-by-node took 35.4 s on the build
+  host (per-op undo snapshot grows with scene size), one
+  strand_batch_solve over a replicated 1,000-strand scene took
+  0.077 s (350-strand batch 0.013 s, bbox deviation 0.0, 12,000
+  triangles preserved, materials 1,000 -> 1); the in-test
+  assertion is batch1000 cheaper than a 60-node node-by-node
+  build, with the 350/1,000 scenes planted by scene-JSON
+  replication in one open (planting them node-by-node in CI
+  would recreate the cost being killed); refusals by name (too few
+  strands, existing node, unknown material, non-albedo material
+  divergence, bad distance/keep_fraction/repeats); DSL verbs
+  reach all three ops.
+- [x] **Counts:** 3 own-design ops, 1593 -> **1596**, AI-only
+  1323 -> **1326**, V1 no-verb stays 42. Usage workflow
+  `v9-slice2-strand-cost` (+14 steps, 858 total).
+- [ ] **Limits (stated):** batch strands share topology/material
+  parameters — the shared material's non-albedo parameters must
+  agree across strands (divergence refuses by name unless a
+  shared `material` is named as an explicit override, counted);
+  per-strand edit after batching is a re-batch (`strand_index`
+  names the source ordinal; geometry is not split back out);
+  Kilnz has no vertex colours, so `strand_color` is
+  stored/serialized attribute data — the shared material is what
+  shades, per-strand colour does not render yet; skinned,
+  shape-key, modifier or LOD strand meshes refuse (a merge would
+  silently drop that state); cost curve beyond the measured count
+  is labelled linear extrapolation and timings vary by machine;
+  LOD silhouette deviation is a measured geometric proxy
+  (bbox/footprint/root gap), not a rendered silhouette; a batch
+  or LOD node named inside the strand prefix joins the next
+  prefix census/batch (prefix is the definition — name LOD nodes
+  outside the prefix, as the usage workflow does). Next
+  slices per plan: hair material realism, likeness instruments.

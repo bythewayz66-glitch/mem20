@@ -75,7 +75,7 @@ def _two_actors(kiln):
 # -- op surface ------------------------------------------------------
 
 def test_collab_op_surface_is_808(kiln):
-    assert kiln.ping()["ops"] == 1593
+    assert kiln.ping()["ops"] == 1596
     names = kiln.op_names()
     for name in OPS:
         assert name in names, name
@@ -251,7 +251,7 @@ def test_submit_validation_refusals(kiln):
     with pytest.raises(OpFailed):
         _submit(kiln, "alice", base, [
             {"op": "create", "primitive": "cube", "name": "X"}],
-            base_hash="fnv1a:83472ff4def81bec")
+            base_hash="fnv1a:39e5c60f3c71cad0")
     # Correct base hash passes. The hash at base is the head hash
     # from when base was the head; recompute it from a fresh scene
     # is not possible here, so pin the current head instead.

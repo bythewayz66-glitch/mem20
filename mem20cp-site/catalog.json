@@ -202,11 +202,12 @@
       "kind": "comic",
       "section": "comics",
       "status": "published",
-      "badge": "Comic · Issue 1 published",
-      "blurb": "One bong, one rating, one truth per issue. Issue One, “Entry One: The Kettle That Sang” — 36 pages in fine crosshatch, plum, cream, and copper.",
+      "badge": "Comic · Issues 1–2 published",
+      "blurb": "One bong, one rating, one truth per issue. Issue One, “Entry One: The Kettle That Sang” — 36 pages in fine crosshatch, plum, cream, and copper. Issue Two, “Entry Two: The Rating That Moved” — 35 pages: a rating in Muse's ledger moves one point higher overnight, in paler ink, in a hand that is almost hers. They read the book aloud and write the truth under it, not over it.",
       "body": [
         "Muse keeps the ledger of Gabe's bongs — one bong, one rating, one truth per issue, and the ratings never reach ten. Candlelit crosshatch in plum, cream, and copper, with the ledger's ruled margins running down every page.",
-        "Issue One, “Entry One: The Kettle That Sang” — 36 pages: cover, character model pages, 30 story pages, and a back page, published with PDF, CBZ, and an Aria audiobook."
+        "Issue One, “Entry One: The Kettle That Sang” — 36 pages: cover, character model pages, 30 story pages, and a back page, published with PDF, CBZ, and an Aria audiobook.",
+        "Issue Two, “Entry Two: The Rating That Moved” — 35 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Ratings are never ten. Ten is where checking stops. We don't stop.”"
       ],
       "cover": "/muse-keeps-the-ledger/cover.jpg",
       "links": [
@@ -221,6 +222,18 @@
         {
           "label": "Audiobook (Aria)",
           "url": "/muse-keeps-the-ledger/issue-01-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue Two (PDF)",
+          "url": "/muse-keeps-the-ledger/issue-02.pdf"
+        },
+        {
+          "label": "Issue Two CBZ",
+          "url": "/muse-keeps-the-ledger/issue-02.cbz"
+        },
+        {
+          "label": "Issue Two Audiobook (Aria)",
+          "url": "/muse-keeps-the-ledger/issue-02-audiobook.mp3"
         }
       ]
     },
@@ -1036,6 +1049,13 @@
       "blurb": "Issue Two, “The Second Offer” — 34 pages: Longcat offers to keep one memory perfectly forever if Spacebunny stops waving at the cursor. She counter-offers.",
       "label": "Listen (MP3)",
       "url": "/longcat/issue-02-audiobook.mp3"
+    },
+    {
+      "title": "Muse Keeps the Ledger #2 — audiobook",
+      "badge": "Comic audiobook · Aria",
+      "blurb": "Issue Two, “Entry Two: The Rating That Moved” — 35 pages: a rating in Muse's ledger moves one point higher overnight, in paler ink, in a hand that is almost hers. They read the book aloud and write the truth under it, not over it.",
+      "label": "Listen (MP3)",
+      "url": "/muse-keeps-the-ledger/issue-02-audiobook.mp3"
     }
   ]
 }

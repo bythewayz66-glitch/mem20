@@ -244,8 +244,15 @@ def test_registered_as_mcp_tools_and_callable():
     import subprocess
     import sys
 
-    repo_root = Path(__file__).resolve().parents[3]
-    if not (repo_root / "mcp" / "tools" / "civilization_tools.py").is_file():
+    # Walk up to the estate root: after relocation under
+    # mem20selfz/absorbed/<pkg>/<pkg>/tests, a fixed parents[3] lands
+    # inside the absorbed tree and this test always skipped.
+    repo_root = next(
+        (a for a in Path(__file__).resolve().parents
+         if (a / "mcp" / "tools" / "civilization_tools.py").is_file()),
+        None,
+    )
+    if repo_root is None:
         pytest.skip("not running inside the mem20 checkout")
 
     probe = (

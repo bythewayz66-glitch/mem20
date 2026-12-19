@@ -619,6 +619,10 @@ class GatewayBridge(_Bridge):
         gw.GATEWAY_DIR = self.state_dir
         gw.NAMES_FILE = self.state_dir / "agent_names.json"
         gw.MESSAGES_FILE = self.state_dir / "messages.jsonl"
+        # register_agent also touches the namespaces file; without
+        # redirecting it, announce() writes to the gateway module's
+        # hardcoded production path and fails outside /opt/mem20.
+        gw.NAMESPACES_FILE = self.state_dir / "agent_namespaces.json"
 
     def state_files(self) -> Dict[str, Path]:
         """The real paths the gateway module is using (for verification)."""

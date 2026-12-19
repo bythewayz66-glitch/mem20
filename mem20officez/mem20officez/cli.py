@@ -57,7 +57,7 @@ def _cmd_build(args) -> int:
         # Use existing node_modules if present, otherwise install
         if not (HARVEST / "node_modules").exists():
             print("Installing dependencies...")
-            subprocess.run(["yarn", "install", "--non-interactive"], cwd=HARVEST, check=True)
+            subprocess.run(["yarn", "install", "--non-interactive", "--frozen-lockfile"], cwd=HARVEST, check=True)
         subprocess.run(["yarn", "build"], cwd=HARVEST, check=True)
         # Copy build output to build_dir
         build_dir = DEFAULT_CONFIG.build_dir

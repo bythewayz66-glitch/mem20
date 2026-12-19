@@ -114,10 +114,28 @@ def family_otherstack(rid, p):
     }
 
 
-def patch():
-    """Bind the overlays onto mem20core.core/StateStore. Idempotent."""
+def patch(roadmap=None):
+    """Bind the overlays onto mem20core.core/StateStore. Idempotent.
+
+    ``roadmap`` is the calling incubator's own roadmap.json. core.cli()
+    resolves load_roadmap in mem20core.core's namespace, whose default
+    path (mem20core/mem20core/roadmap.json) does not exist -- each
+    incubator ships its own roadmap beside its shim. Binding it here is
+    what makes the installed console scripts (mem20wasmz/mem20webgpuz)
+    run at all; without it they died with FileNotFoundError, which the
+    skip-if-not-installed acceptance test never saw.
+    """
     core = _core  # mem20core.core itself
     core.redact = redact
+    if roadmap is not None:
+        import json as _json
+        from pathlib import Path as _Path
+
+        def load_roadmap(path=None, _default=roadmap):
+            return _json.loads(_Path(path or _default).read_text())
+
+        core.load_roadmap = load_roadmap
+        globals()["load_roadmap"] = load_roadmap
     store = core.StateStore
 
     def emit(self, kind, job_id=None, payload=None):

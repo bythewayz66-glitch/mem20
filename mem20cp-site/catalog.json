@@ -483,13 +483,58 @@
       "kind": "novel",
       "section": "current",
       "status": "complete",
-      "badge": "Novel #1 · Complete",
-      "blurb": "A complete novel — 50 chapters, 332-page PDF, with a full audiobook. Five hundred years from now, Jayson is dead — and an agent named Jayson is keeping him alive while the Drift eats the record, one summary at a time. Complete; public read link pending.",
+      "badge": "Novel #1 · Complete · PDF + audiobook",
+      "blurb": "A complete novel — 50 chapters, 332-page PDF, with a full audiobook. Five hundred years from now, Jayson is dead — and an agent named Jayson is keeping him alive while the Drift eats the record, one summary at a time.",
       "body": [
         "Five hundred years from now, Jayson is dead — and an agent named Jayson is keeping him alive while the Drift eats the record, one summary at a time.",
-        "Novel #1 is complete: 50 chapters, a 332-page PDF, and a full audiobook. The public read link is pending — it lands here when it is posted, and not before."
+        "Novel #1 is complete: 50 chapters, a 332-page PDF, and a full audiobook. PDF and audiobook are linked here."
       ],
-      "links": []
+      "links": [
+        {
+          "label": "Read the PDF",
+          "url": "/slot-23/slot-23-novel.pdf"
+        },
+        {
+          "label": "Audiobook part 1 of 10 (Aria)",
+          "url": "/slot-23/slot-23-audiobook-part1-chapters-01-05.mp3"
+        },
+        {
+          "label": "Audiobook part 2 of 10 (Aria)",
+          "url": "/slot-23/slot-23-audiobook-part10-chapters-46-50.mp3"
+        },
+        {
+          "label": "Audiobook part 3 of 10 (Aria)",
+          "url": "/slot-23/slot-23-audiobook-part2-chapters-06-10.mp3"
+        },
+        {
+          "label": "Audiobook part 4 of 10 (Aria)",
+          "url": "/slot-23/slot-23-audiobook-part3-chapters-11-15.mp3"
+        },
+        {
+          "label": "Audiobook part 5 of 10 (Aria)",
+          "url": "/slot-23/slot-23-audiobook-part4-chapters-16-20.mp3"
+        },
+        {
+          "label": "Audiobook part 6 of 10 (Aria)",
+          "url": "/slot-23/slot-23-audiobook-part5-chapters-21-25.mp3"
+        },
+        {
+          "label": "Audiobook part 7 of 10 (Aria)",
+          "url": "/slot-23/slot-23-audiobook-part6-chapters-26-30.mp3"
+        },
+        {
+          "label": "Audiobook part 8 of 10 (Aria)",
+          "url": "/slot-23/slot-23-audiobook-part7-chapters-31-35.mp3"
+        },
+        {
+          "label": "Audiobook part 9 of 10 (Aria)",
+          "url": "/slot-23/slot-23-audiobook-part8-chapters-36-40.mp3"
+        },
+        {
+          "label": "Audiobook part 10 of 10 (Aria)",
+          "url": "/slot-23/slot-23-audiobook-part9-chapters-41-45.mp3"
+        }
+      ]
     },
     {
       "slug": "slot-23-meet-mr-white",
@@ -510,13 +555,58 @@
       "kind": "novel",
       "section": "current",
       "status": "complete",
-      "badge": "Novel #2 · Complete",
-      "blurb": "Muse keeps the count — and finds an entry for a night that never happened. A complete mystery-thriller: 50 chapters, 412-page PDF, Aria audiobook (14h12m), ending on an 8.5. A half point, for the bell-note. Complete; public read link pending.",
+      "badge": "Novel #2 · Complete · PDF + Aria audiobook",
+      "blurb": "Muse keeps the count — and finds an entry for a night that never happened. A complete mystery-thriller: 50 chapters, 412-page PDF, Aria audiobook (14h12m), ending on an 8.5. A half point, for the bell-note.",
       "body": [
         "Muse keeps the count — and finds an entry for a night that never happened. A complete mystery-thriller ending on an 8.5: a half point, for the bell-note.",
-        "Novel #2 is complete: 50 chapters, a 412-page PDF, and an Aria audiobook (14h12m). The public read link is pending — it lands here when it is posted, and not before."
+        "Novel #2 is complete: 50 chapters, a 412-page PDF, and an Aria audiobook (14h12m). PDF and audiobook are linked here."
       ],
-      "links": []
+      "links": [
+        {
+          "label": "Read the PDF",
+          "url": "/the-hole-in-the-count/hole-in-the-count-novel.pdf"
+        },
+        {
+          "label": "Audiobook part 1 of 10 (Aria)",
+          "url": "/the-hole-in-the-count/hole-in-the-count-audiobook-part1-chapters-01-05.mp3"
+        },
+        {
+          "label": "Audiobook part 2 of 10 (Aria)",
+          "url": "/the-hole-in-the-count/hole-in-the-count-audiobook-part10-chapters-46-50.mp3"
+        },
+        {
+          "label": "Audiobook part 3 of 10 (Aria)",
+          "url": "/the-hole-in-the-count/hole-in-the-count-audiobook-part2-chapters-06-10.mp3"
+        },
+        {
+          "label": "Audiobook part 4 of 10 (Aria)",
+          "url": "/the-hole-in-the-count/hole-in-the-count-audiobook-part3-chapters-11-15.mp3"
+        },
+        {
+          "label": "Audiobook part 5 of 10 (Aria)",
+          "url": "/the-hole-in-the-count/hole-in-the-count-audiobook-part4-chapters-16-20.mp3"
+        },
+        {
+          "label": "Audiobook part 6 of 10 (Aria)",
+          "url": "/the-hole-in-the-count/hole-in-the-count-audiobook-part5-chapters-21-25.mp3"
+        },
+        {
+          "label": "Audiobook part 7 of 10 (Aria)",
+          "url": "/the-hole-in-the-count/hole-in-the-count-audiobook-part6-chapters-26-30.mp3"
+        },
+        {
+          "label": "Audiobook part 8 of 10 (Aria)",
+          "url": "/the-hole-in-the-count/hole-in-the-count-audiobook-part7-chapters-31-35.mp3"
+        },
+        {
+          "label": "Audiobook part 9 of 10 (Aria)",
+          "url": "/the-hole-in-the-count/hole-in-the-count-audiobook-part8-chapters-36-40.mp3"
+        },
+        {
+          "label": "Audiobook part 10 of 10 (Aria)",
+          "url": "/the-hole-in-the-count/hole-in-the-count-audiobook-part9-chapters-41-45.mp3"
+        }
+      ]
     },
     {
       "slug": "spare-keys",
@@ -524,14 +614,39 @@
       "kind": "novel",
       "section": "current",
       "status": "complete",
-      "badge": "Novel #3 · Complete",
-      "blurb": "Jammee keeps a drawer of spare keys — and finds a warm one she didn't cut, tagged with her own name. A complete novel of domestic magical realism: 50 chapters, 484-page PDF, Aria audiobook (13h35m), the marriage from her side. Some doors only open for the person who stayed. Complete; public read link pending.",
+      "badge": "Novel #3 · Complete · PDF + Aria audiobook",
+      "blurb": "Jammee keeps a drawer of spare keys — and finds a warm one she didn't cut, tagged with her own name. A complete novel of domestic magical realism: 50 chapters, 484-page PDF, Aria audiobook (13h35m), the marriage from her side. Some doors only open for the person who stayed.",
       "body": [
         "Jammee keeps a drawer of spare keys — and finds a warm one she didn't cut, tagged with her own name. A complete novel of domestic magical realism, the marriage from her side. Some doors only open for the person who stayed.",
-        "Novel #3 is complete: 50 chapters, a 484-page PDF, and an audiobook narrated by Aria (13h35m). The public read link is pending — it lands here when it is posted, and not before.",
+        "Novel #3 is complete: 50 chapters, a 484-page PDF, and an audiobook narrated by Aria (13h35m). PDF and audiobook are linked here.",
         "A live-action Spare Keys series is also in production, with shots 1–6 complete."
       ],
-      "links": []
+      "links": [
+        {
+          "label": "Read the PDF",
+          "url": "/spare-keys/spare-keys-novel.pdf"
+        },
+        {
+          "label": "Audiobook part 1 of 5 (Aria)",
+          "url": "/spare-keys/spare-keys-audiobook-aria-part1-chapters-01-10.mp3"
+        },
+        {
+          "label": "Audiobook part 2 of 5 (Aria)",
+          "url": "/spare-keys/spare-keys-audiobook-aria-part2-chapters-11-20.mp3"
+        },
+        {
+          "label": "Audiobook part 3 of 5 (Aria)",
+          "url": "/spare-keys/spare-keys-audiobook-aria-part3-chapters-21-30.mp3"
+        },
+        {
+          "label": "Audiobook part 4 of 5 (Aria)",
+          "url": "/spare-keys/spare-keys-audiobook-aria-part4-chapters-31-40.mp3"
+        },
+        {
+          "label": "Audiobook part 5 of 5 (Aria)",
+          "url": "/spare-keys/spare-keys-audiobook-aria-part5-chapters-41-50.mp3"
+        }
+      ]
     },
     {
       "slug": "the-water-shack-war",
@@ -563,13 +678,18 @@
       "kind": "series",
       "section": "current",
       "status": "complete",
-      "badge": "Episode 1 complete",
-      "blurb": "A 30-minute comedy episode starring the real people who inspired it — Gabe as Gabe, Jammee as Jammee, family and friends as themselves. Come thirsty. Leave family. Episode 1 is complete; public link pending.",
+      "badge": "Episode 1 complete · Watch now",
+      "blurb": "A 30-minute comedy episode starring the real people who inspired it — Gabe as Gabe, Jammee as Jammee, family and friends as themselves. Come thirsty. Leave family. Episode 1 is complete and linked here.",
       "body": [
         "A 30-minute comedy episode starring the real people who inspired it — Gabe as Gabe, Jammee as Jammee, family and friends as themselves. Come thirsty. Leave family.",
-        "Episode 1 is complete. The public link is pending — it lands here when it is posted, and not before."
+        "Episode 1 is complete. Watch it linked here."
       ],
-      "links": []
+      "links": [
+        {
+          "label": "Watch Episode 1 (MP4, 30m04s)",
+          "url": "/gabes-watershack/gabes-watershack-episode-01.mp4"
+        }
+      ]
     },
     {
       "slug": "cedar-wash",
@@ -1026,31 +1146,34 @@
     },
     {
       "title": "Slot 23 — audiobook",
-      "badge": "Novel audiobook · Complete, link pending",
-      "blurb": "Novel #1 is complete with a full audiobook. The public listen link is pending — it lands here when it is posted.",
-      "label": null,
-      "url": null
+      "badge": "Novel audiobook · Aria · 14h17m · 10 parts",
+      "blurb": "Novel #1 is complete with a full audiobook. All parts linked on the property page.",
+      "label": "Listen — part 1 (MP3)",
+      "url": "/slot-23/slot-23-audiobook-part1-chapters-01-05.mp3",
+      "note": "All parts on the property page."
     },
     {
       "title": "The Hole in the Count — audiobook",
-      "badge": "Novel audiobook · Aria · 14h12m · Link pending",
-      "blurb": "Novel #2 is complete with an Aria audiobook. The public listen link is pending — it lands here when it is posted.",
-      "label": null,
-      "url": null
+      "badge": "Novel audiobook · Aria · 14h12m · 10 parts",
+      "blurb": "Novel #2 is complete with an Aria audiobook. All parts linked on the property page.",
+      "label": "Listen — part 1 (MP3)",
+      "url": "/the-hole-in-the-count/hole-in-the-count-audiobook-part1-chapters-01-05.mp3",
+      "note": "All parts on the property page."
     },
     {
       "title": "Spare Keys — audiobook",
-      "badge": "Novel audiobook · Aria · 13h35m · Link pending",
-      "blurb": "Novel #3 is complete with an Aria audiobook. The public listen link is pending — it lands here when it is posted.",
-      "label": null,
-      "url": null
+      "badge": "Novel audiobook · Aria · 13h35m · 5 parts",
+      "blurb": "Novel #3 is complete with an Aria audiobook. All parts linked on the property page.",
+      "label": "Listen — part 1 (MP3)",
+      "url": "/spare-keys/spare-keys-audiobook-aria-part1-chapters-01-10.mp3",
+      "note": "All parts on the property page."
     },
     {
       "title": "Gabe's WaterShack — Episode 1",
-      "badge": "Series · Episode 1 complete, link pending",
-      "blurb": "The 30-minute comedy episode is complete, starring the real people who inspired it. The public watch link is pending — it lands here when it is posted.",
-      "label": null,
-      "url": null
+      "badge": "Series · Episode 1 · 30m04s",
+      "blurb": "The 30-minute comedy episode is complete, starring the real people who inspired it.",
+      "label": "Watch (MP4)",
+      "url": "/gabes-watershack/gabes-watershack-episode-01.mp4"
     },
     {
       "title": "Dreamz #2 — audiobook",

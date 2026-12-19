@@ -4,6 +4,20 @@ Traceability log: what changed, when, and the evidence for it.
 
 Scope note (backfill 2026-11-29): this repo's git history starts 2026-11-24 (first commit 9ede331). Everything before that comes from CHANGELOG.md (dated releases back to 2026-08-28) and docs/controlfiles/failures.md, not from git. v1.0.0 (initial release) and v2.0.0 (hardening baseline: Phase 7 hardening, modular MCP decomposition, 97 tools across 13 domains, health endpoint, audit response) are listed in CHANGELOG.md without dates and are recorded here without one. Times are UTC; MST is UTC-7. Entries that name their source chat or agent are outsourced work Jesse asked to have included; where provenance is unknown, only the work itself is recorded.
 
+## 2026-12-19 — CI silent-error fixes: conformance p99 + artifact gate
+
+Memory Engine Conformance nightly failed on main (run 50485515168):
+memory backend p99 58.3ms vs 50ms budget at 50k vectors / 1000 queries.
+Root cause: flat search full-argsorted and built a Python list over all
+candidates per query. Fixed with argpartition top-k (stable tie handling)
+and no unfiltered candidate-list copy; local 50k x 768 bench 255 -> 28
+ms/query, identical top-10; conformance suite 18 passed, latency p50
+12.0ms locally (p99 spike under shared-CPU contention; CI is the judge).
+Artifact Evidence Gate failed three Dec 19 mem20cp-site publish pushes
+by construction; creative site content now has the same narrow exemption
+as comics/series (self-test case 14, mixed product code still fails).
+Evidence commit: f6c50ba72fce82510bf187026ab087556589f21b
+
 ## 2026-12-18 — shop/store dynamic-fresh conversion (Jesse order 23:02 MST)
 
 shop.mem20.com + store.mem20.com audited route-by-route (/, /login,

@@ -320,7 +320,11 @@ jobs:
           PYTHONPATH="$PWD" python3 -m mem20officez.cli build
           cd ..
           NO_PROXY=localhost,127.0.0.1 no_proxy=localhost,127.0.0.1 \
-            python3 -m pytest mem20officez -q -p no:cacheprovider
+            python3 -m pytest mem20officez -q -p no:cacheprovider -rs \
+            2>&1 | tee /tmp/officez-tests.log
+          # The build above exists so TestBuildOutput executes; a skip
+          # here means provisioning silently failed (green = never ran).
+          ! grep -q "^SKIPPED" /tmp/officez-tests.log
 
   tests:
     name: Tests
@@ -498,7 +502,12 @@ jobs:
       - name: Run the OREO integration slice
         env:
           PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
-        run: python3 -m pytest -q mem20agentz/tests/test_oreo.py mem20agentz/tests/test_oreditor.py mem20agentz/tests/test_graphstore.py
+        run: |
+          set -o pipefail
+          python3 -m pytest -q -rs mem20agentz/tests/test_oreo.py mem20agentz/tests/test_oreditor.py mem20agentz/tests/test_graphstore.py 2>&1 | tee /tmp/oreo-tests.log
+          # web/ was built above so test_react_editor_build_served
+          # executes; a skip means the build silently did not land.
+          ! grep -q "^SKIPPED" /tmp/oreo-tests.log
 
   controlz-desktop:
     name: controlz desktop wiring

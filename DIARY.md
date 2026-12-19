@@ -4,6 +4,21 @@ Traceability log: what changed, when, and the evidence for it.
 
 Scope note (backfill 2026-11-29): this repo's git history starts 2026-11-24 (first commit 9ede331). Everything before that comes from CHANGELOG.md (dated releases back to 2026-08-28) and docs/controlfiles/failures.md, not from git. v1.0.0 (initial release) and v2.0.0 (hardening baseline: Phase 7 hardening, modular MCP decomposition, 97 tools across 13 domains, health endpoint, audit response) are listed in CHANGELOG.md without dates and are recorded here without one. Times are UTC; MST is UTC-7. Entries that name their source chat or agent are outsourced work Jesse asked to have included; where provenance is unknown, only the work itself is recorded.
 
+## 2026-12-18 — artifact evidence for Dec 18 deliveries (remainder-to-green slice C)
+
+Evidence entry covering the four most recent authored deliveries, whose
+pushes carried no committed artifact SHA (Artifact Evidence Gate red at
+b7b20422 and at 3fdf7e38, run 50412354060):
+
+- 77ed17b1b70637877c6f382bd886759b1ff8abc7 — docs(pricing): regenerate
+  pricing/finance docs at live 602/146 surface
+- 868bd574729ba77397e9a2f99818bdfde83a1811 — fix(tests): unhide failures
+  CI selection/skips were masking
+- b7b20422c97b713879314ba9f4d8ca2caf6c743f — fix(tests): preimport skip
+  conftest packages; langz shim module identity
+- 3fdf7e389e39ab08b7850a4c3c2427a8815860db — cp: THE Z CORPS (27 issues)
+  + Chronicles (37 installments) status and read links; catalog count 31
+
 ## 2026-12-18 — every-test inventory: hidden failures fixed (batch 1)
 
 Jesse: "100% tests passing none skipped", "every test we have run and

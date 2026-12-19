@@ -65,9 +65,9 @@
             <button class="btn btn-primary" id="login-submit" type="submit">Log in</button>
           </div>
           <p class="muted small" style="margin: 0">
-            Five wrong passwords lock the account for 15 minutes. Your password is
-            never stored by this page — only the session token is kept, in this
-            browser tab, until you log out or close it.
+            <span id="lockout-note">Repeated wrong passwords lock the account for a while.</span>
+            Your password is never stored by this page — only the session token is
+            kept, in this browser tab, until you log out or close it.
           </p>
         </div>
       </form>
@@ -118,8 +118,8 @@
         </div>
         <p class="muted small" style="margin: 0">
           Treat this token like a password — anyone holding it can use your hosted
-          mem20 until it expires (30 days). Logging out here does not revoke it;
-          it simply stops this tab from using it.
+          mem20 until it expires<span id="token-ttl-note"></span>. Logging out here
+          does not revoke it; it simply stops this tab from using it.
         </p>
       </div>
     </section>

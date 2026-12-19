@@ -53,7 +53,7 @@ def test_sitemap_uses_the_configured_public_url(client, monkeypatch):
     res = client.get("/sitemap.xml")
     assert res.status_code == 200
     assert "application/xml" in res.headers["content-type"]
-    assert _locs(res.text) == ["https://shop.mem20.com/"]
+    assert _locs(res.text) == ["https://shop.mem20.com/", "https://shop.mem20.com/login"]
 
 
 def test_sitemap_never_emits_a_loopback_url(client, monkeypatch):
@@ -61,8 +61,8 @@ def test_sitemap_never_emits_a_loopback_url(client, monkeypatch):
     res = client.get("/sitemap.xml")
     assert res.status_code == 200
     locs = _locs(res.text)
-    assert len(locs) == 1
-    assert "127.0.0.1" not in locs[0]
+    assert len(locs) == 2
+    assert all("127.0.0.1" not in loc for loc in locs)
     assert locs[0].endswith("/")
 
 

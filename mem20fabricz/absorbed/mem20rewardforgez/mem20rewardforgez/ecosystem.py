@@ -57,8 +57,20 @@ def impact_rewards()->dict:
     except Exception as exc: return {"ok":False,"subsystem":"mem20realworldimpactrewardsz","error":f"{type(exc).__name__}: {exc}"}
 def counterfactual_shaping(state:Mapping)->dict:
     try:
-        from mem20muse.ags.simz.domain import counterfactual,compare
-        o={"state":dict(state)}; cf=counterfactual(o,{"change":{"bonus":1}}); return {"ok":True,"subsystem":"ags-simz","diff_keys":len(compare(o,cf))}
+        o={"state":dict(state)}
+        try:
+            from mem20muse.ags.simz.domain import counterfactual,compare
+            cf=counterfactual(o,{"change":{"bonus":1}})
+            return {"ok":True,"subsystem":"ags-simz","source":"mem20muse.ags.simz","diff_keys":len(compare(o,cf))}
+        except ImportError:
+            # Local fallback: apply the bonus change to a copy of the state
+            # and diff it against the original, key by key.
+            cf_state=dict(state); cf_state["bonus"]=cf_state.get("bonus",0)+1
+            cf={"state":cf_state}
+            diff={k:(o["state"].get(k),cf_state.get(k))
+                  for k in set(o["state"])|set(cf_state)
+                  if o["state"].get(k)!=cf_state.get(k)}
+            return {"ok":True,"subsystem":"ags-simz","source":"local-fallback","counterfactual":cf,"diff":diff,"diff_keys":len(diff)}
     except Exception as exc: return {"ok":False,"subsystem":"ags-simz","error":f"{type(exc).__name__}: {exc}"}
 def reward_events(name:str,payload:Mapping)->dict:
     try:

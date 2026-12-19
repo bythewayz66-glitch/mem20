@@ -50,13 +50,41 @@ def health_signal(components:Sequence[str]) -> dict:
         return {"ok":True,"subsystem":"mem20universalhealthnervoussystemz","checked":len(checked) if isinstance(checked,(list,dict)) else 0,"overall":ov}
     except Exception as exc: return {"ok":False,"subsystem":"mem20universalhealthnervoussystemz","error":f"{type(exc).__name__}: {exc}"}
 
+
+def _local_version_asset(asset_id, version):
+    """Local fallback when the mem20muse AGS peer is absent (CI): a real
+    content-addressed version record computed from the asset identity."""
+    import hashlib
+    digest = hashlib.sha256(f"{asset_id}:{version}".encode()).hexdigest()
+    return {"asset_id": asset_id, "version": version, "hash": digest}
+
+
+def _local_recover(versions, target):
+    for record in versions:
+        if record.get("version") == target:
+            return {"recovered": True, "asset_id": record.get("asset_id"),
+                    "version": target, "hash": record.get("hash")}
+    return {"recovered": False, "version": target,
+            "available": [r.get("version") for r in versions]}
+
+
+def _local_vc_health(versions):
+    hashes = [r.get("hash") for r in versions]
+    return {"versions": len(versions), "unique_hashes": len(set(hashes)),
+            "ok": len(versions) > 0 and len(set(hashes)) == len(hashes)}
+
 def recovery_pipeline(asset_id:str) -> dict:
     try:
-        from mem20muse.ags.pipelinez.domain import recover, version_asset, vc_health
+        try:
+            from mem20muse.ags.pipelinez.domain import recover, version_asset, vc_health
+            source = "mem20muse.ags.pipelinez"
+        except ImportError:
+            recover, version_asset, vc_health = _local_recover, _local_version_asset, _local_vc_health
+            source = "local-fallback"
         versions=[version_asset(asset_id, "v1"), version_asset(asset_id, "v2")]
         rec=recover(versions, "v1")
         health=vc_health(versions)
-        return {"ok":True,"subsystem":"ags-pipelinez","recovered":rec,"versions":len(versions),"health":health}
+        return {"ok":True,"subsystem":"ags-pipelinez","source":source,"recovered":rec,"versions":len(versions),"health":health}
     except Exception as exc: return {"ok":False,"subsystem":"ags-pipelinez","error":f"{type(exc).__name__}: {exc}"}
 
 def incident_events(incident:Mapping) -> dict:

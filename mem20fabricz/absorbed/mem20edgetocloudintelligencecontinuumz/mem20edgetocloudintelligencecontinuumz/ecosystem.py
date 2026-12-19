@@ -86,9 +86,56 @@ def federated_plan(targets: Sequence[Mapping[str, Any]], workload: Mapping[str, 
         return {"ok": False, "subsystem": "mem20federatedresearchgridz", "error": f"{type(exc).__name__}: {exc}"}
 
 
+def _local_stage_cost(stage, size):
+    return float(stage.get("cost", 0.0)) * float(size) / max(1.0, float(stage.get("parallelism", 1.0)))
+
+
+def _local_pipeline_cost(stages, size):
+    return sum(_local_stage_cost(s, size) for s in stages)
+
+
+def _local_bottleneck(stages, throughputs):
+    if not stages:
+        return None
+    # The bottleneck stage id: callers key score bonuses by it.
+    return min((str(s.get("id")) for s in stages),
+               key=lambda i: throughputs.get(i, float("inf")))
+
+
+def _local_optimize_throughput(stages, budget):
+    """Greedy budget allocation: cheapest cost-per-parallelism first."""
+    remaining = float(budget)
+    allocation = []
+    for stage in sorted(stages, key=lambda s: float(s.get("cost", 0.0)) / max(1.0, float(s.get("parallelism", 1.0)))):
+        unit = _local_stage_cost(stage, 1.0)
+        units = remaining / unit if unit > 0 else 0.0
+        spend = min(remaining, units * unit)
+        allocation.append({"id": stage.get("id"), "spend": spend,
+                           "parallelism": stage.get("parallelism")})
+        remaining -= spend
+        if remaining <= 0:
+            break
+    return {"budget": float(budget), "spent": float(budget) - remaining,
+            "allocation": allocation}
+
+
+def _local_cost_breakdown(stages, size):
+    total = _local_pipeline_cost(stages, size)
+    return [{"id": s.get("id"), "cost": _local_stage_cost(s, size),
+             "share": (_local_stage_cost(s, size) / total) if total else 0.0}
+            for s in stages]
+
+
 def cost_plan(targets: Sequence[Mapping[str, Any]], workload: Mapping[str, Any]) -> dict:
     try:
-        from mem20muse.ags.pipelinez.domain import stage_cost, pipeline_cost, bottleneck, optimize_throughput, cost_breakdown
+        try:
+            from mem20muse.ags.pipelinez.domain import stage_cost, pipeline_cost, bottleneck, optimize_throughput, cost_breakdown
+            source = "mem20muse.ags.pipelinez"
+        except ImportError:
+            stage_cost, pipeline_cost = _local_stage_cost, _local_pipeline_cost
+            bottleneck, optimize_throughput = _local_bottleneck, _local_optimize_throughput
+            cost_breakdown = _local_cost_breakdown
+            source = "local-fallback"
 
         stages = []
         throughputs = {}
@@ -106,7 +153,7 @@ def cost_plan(targets: Sequence[Mapping[str, Any]], workload: Mapping[str, Any])
         breakdown = cost_breakdown(stages, workload_size) if stages else []
         per_stage = [stage_cost(s, workload_size) for s in stages[:5]]
         return {
-            "ok": True, "subsystem": "ags-pipelinez",
+            "ok": True, "subsystem": "ags-pipelinez", "source": source,
             "pipeline_cost": total, "bottleneck": bneck, "optimize": plan,
             "breakdown": breakdown, "sample_stage_costs": per_stage,
         }
@@ -145,7 +192,7 @@ def transport_plan(targets: Sequence[Mapping[str, Any]], source_id: str | None, 
 
 def migration_semantics(workload: Mapping[str, Any], feasible: bool) -> dict:
     try:
-        from mem20causalroutingbrainz.domain import (
+        from mem20causalroutingbrainz.brains.mem20zerodowntimemigrationbrainz.domain import (
             ZeroDowntimeMigrationBrain, MigrationNotVerified,
         )
 

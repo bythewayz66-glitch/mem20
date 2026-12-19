@@ -727,6 +727,30 @@
       ]
     },
     {
+      "slug": "the-water-shack-war-part-2",
+      "title": "The Water Shack War Part 2",
+      "kind": "novel",
+      "section": "current",
+      "status": "complete",
+      "badge": "Sequel to Novel #4 · Complete",
+      "blurb": "Gabe. The count settled — and now the witnesses who saved the shack are being summarized in their own lives. A complete novel: 15 chapters, 97 pages. Gabe holds the door for everybody who once held it for him. Complete with PDF and audiobook, narrated by Aria.",
+      "body": [
+        "The count settled on the true account, and a settled count is a published one. Now Drift works the other direction: not erasing the shack, summarizing the people who stood in it. Muse mirrors her ledger word for word, Sabrina cashes out a dollar of coins, Jammee holds the door again, and Gabe signs the guest book as host.",
+        "Part 2 is complete: 15 chapters, 97 pages, PDF and an Aria audiobook (2h37m), both linked here."
+      ],
+      "cover": "/the-water-shack-war-part-2/cover.webp",
+      "links": [
+        {
+          "label": "Read the PDF",
+          "url": "/the-water-shack-war-part-2/the-water-shack-war-part-2.pdf"
+        },
+        {
+          "label": "Audiobook (Aria, 2h37m)",
+          "url": "/the-water-shack-war-part-2/the-water-shack-war-part-2-audiobook-aria.mp3"
+        }
+      ]
+    },
+    {
       "slug": "gabes-watershack",
       "title": "Gabe's WaterShack",
       "kind": "series",

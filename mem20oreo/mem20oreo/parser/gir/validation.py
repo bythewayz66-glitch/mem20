@@ -134,6 +134,24 @@ class GraphValidator:
                         code="UNREACHABLE_NODE"
                     )
         
+        # Every edge endpoint must resolve. Graph.add_edge refuses dangling
+        # edges at construction, but direct mutation of graph.nodes can
+        # strand an edge afterwards; re-check here (the port pass below
+        # skips missing endpoints on the assumption this pass caught them).
+        for edge in self.graph.edges:
+            if edge.source not in self.graph.nodes:
+                self.result.add_error(
+                    f"Edge source '{edge.source}' does not resolve to a node",
+                    edge_id=edge.id,
+                    code="DANGLING_EDGE_SOURCE"
+                )
+            if edge.target not in self.graph.nodes:
+                self.result.add_error(
+                    f"Edge target '{edge.target}' does not resolve to a node",
+                    edge_id=edge.id,
+                    code="DANGLING_EDGE_TARGET"
+                )
+
         # Check for duplicate node IDs (shouldn't happen with UUIDs)
         seen_ids = set()
         for node_id in self.graph.nodes:

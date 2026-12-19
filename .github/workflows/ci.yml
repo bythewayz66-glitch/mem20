@@ -258,6 +258,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # live_surface spawns the real MCP server with python3; without the
+      # mcp package it exits 77 and ctest reports SKIPPED, so the one test
+      # that proves the SDK against a running server never ran in CI.
+      # Provision the same deps the tests job uses so it actually runs.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install MCP server deps for live_surface
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install \
+            "mcp>=1.0" \
+            cryptography \
+            httpx \
+            aiohttp \
+            PyYAML \
+            "pydantic>=2" \
+            numpy \
+            rank-bm25 \
+            faiss-cpu
       - name: Configure
         run: cmake -S sdk/cpp -B build/cpp -DCMAKE_BUILD_TYPE=Release
       - name: Build
@@ -274,6 +294,33 @@ jobs:
       # nothing compared them: on 2026-11-01 they read 4.0.0, 3.0.0 and 3.1.0.
       - name: Version consistency
         run: python3 scripts/check_version_consistency.py
+
+  officez:
+    name: mem20officez Next build + tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      # build/ is gitignored, so a clean checkout has no Next output and
+      # TestBuildOutput cannot pass until the frontend is actually built.
+      # Build it here (yarn, per AGENTS.md) via the package's own CLI,
+      # which copies .next + public into mem20officez/build.
+      - name: Build Next frontend and run officez tests
+        run: |
+          set -euo pipefail
+          corepack enable
+          python3 -m pip install --upgrade pip
+          python3 -m pip install pytest PyYAML httpx aiohttp watchdog
+          cd mem20officez
+          PYTHONPATH="$PWD" python3 -m mem20officez.cli build
+          cd ..
+          NO_PROXY=localhost,127.0.0.1 no_proxy=localhost,127.0.0.1 \
+            python3 -m pytest mem20officez -q -p no:cacheprovider
 
   tests:
     name: Tests
@@ -298,6 +345,9 @@ jobs:
             numpy \
             rank-bm25 \
             faiss-cpu
+          # mem20fabricz live port-authority scan requires ss (iproute2);
+          # without it that green-set test skipped instead of running.
+          sudo apt-get update -qq && sudo apt-get install -y -qq iproute2
 
       - name: Unit-marked MCP tests (issue #5)
         run: |

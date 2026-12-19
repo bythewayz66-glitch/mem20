@@ -8,6 +8,12 @@ description = "mem20 Creative Corps master subsystem: orchestrates and absorbs e
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
+# The AGS peers (studioz/simz/pipelinez/enginez) live in the mem20muse
+# repo, not this one. Adapters report ok:false naming mem20muse when it is
+# not seated; install the extra (or put a mem20muse checkout on PYTHONPATH)
+# for the live peer values.
+[project.optional-dependencies]
+ags = ["mem20muse @ git+https://github.com/bythewayz66-glitch/mem20muse.git"]
 [project.scripts]
 mem20ccorpz = "mem20ccorpz.runtime:main"
 [tool.setuptools]

@@ -202,12 +202,20 @@ def test_corps_report_has_six_peers():
     }
     for key, peer in rep["peers"].items():
         assert "ok" in peer and "subsystem" in peer, key
-    # Verified healthy in this checkout: sim, lab, engine, dream.
-    for key in ("sim_host", "lab_host", "engine_host", "dream_host"):
-        assert rep["peers"][key]["ok"] is True, key
-    # studio_host and pipe_host report the pre-existing estate state
-    # (studioz audio peer broken, pipez probe red); the Corps reports it
-    # honestly instead of hiding it, so only structure is asserted here.
+    # dream_host is in-repo and must be healthy. sim/engine call
+    # mem20muse.ags.* and lab_host's ags-simz member does too: healthy
+    # where mem20muse is seated, otherwise the failure must name it (lab
+    # via its unhealthy member list) rather than fail silently.
+    assert rep["peers"]["dream_host"]["ok"] is True
+    for key in ("sim_host", "engine_host"):
+        peer = rep["peers"][key]
+        if not peer["ok"]:
+            assert "mem20muse" in peer["error"], (key, peer)
+    lab = rep["peers"]["lab_host"]
+    if not lab["ok"]:
+        assert set(lab["unhealthy"]) <= {"ags-simz"}, lab
+    # studio_host and pipe_host likewise report the estate state honestly
+    # instead of hiding it, so only structure is asserted here.
     assert rep["peers"]["studio_host"]["subsystem"] == "ags-studioz"
     assert rep["peers"]["pipe_host"]["subsystem"] == "ags-pipelinez"
 

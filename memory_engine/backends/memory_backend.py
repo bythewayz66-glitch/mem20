@@ -192,16 +192,23 @@ class MemoryBackend(VectorBackend):
             qvec = query.vector
             k = min(query.k, len(self._records))
 
-            # Apply metadata filter first
-            candidates = self._filter_records(query.filter)
-            if query.filter_expr is not None:
-                candidates = [r for r in candidates
-                              if evaluate_filter_expr(query.filter_expr, r.metadata)]
+            # Apply metadata filter first. No filter at all is the hot
+            # path: candidates=None means "every record", avoiding a
+            # 50k-element list copy per query at nightly scale.
+            if query.filter is None and query.filter_expr is None:
+                candidates = None
+            else:
+                candidates = self._filter_records(query.filter)
+                if query.filter_expr is not None:
+                    candidates = [r for r in candidates
+                                  if evaluate_filter_expr(query.filter_expr, r.metadata)]
+                if not candidates:
+                    return []
 
-            if not candidates:
-                return []
-
-            if self._mode == "hnsw" and self._hnsw_index is not None and len(candidates) > 100:
+            n_candidates = len(self._records) if candidates is None else len(candidates)
+            if self._mode == "hnsw" and self._hnsw_index is not None and n_candidates > 100:
+                if candidates is None:
+                    candidates = list(self._records.values())
                 return await self._search_hnsw(qvec, k, candidates, query)
             else:
                 return self._search_flat(qvec, k, candidates, query)
@@ -225,10 +232,11 @@ class MemoryBackend(VectorBackend):
         self,
         qvec: np.ndarray,
         k: int,
-        candidates: list[VectorRecord],
+        candidates: Optional[list[VectorRecord]],
         query: SearchQuery,
     ) -> list[SearchResult]:
-        # Brute-force cosine similarity
+        # Brute-force cosine similarity. candidates=None means every
+        # record (the unfiltered hot path).
         qnorm = np.linalg.norm(qvec)
         if qnorm == 0:
             return []
@@ -236,23 +244,39 @@ class MemoryBackend(VectorBackend):
         # Vectorized cosine over the candidate matrix: the per-record
         # Python loop cost ~50ms at 5k x 768, blowing the conformance
         # latency budget; one matmul lands in single-digit ms.
+        all_records = candidates is None or len(candidates) == len(self._records)
         cache = self._matrix_cache
-        if (cache is not None and cache[0] == self._version
-                and len(candidates) == len(self._records)):
+        if cache is not None and cache[0] == self._version and all_records:
             _, cand_list, normalized, valid = cache
         else:
-            cand_list = candidates
+            cand_list = list(self._records.values()) if candidates is None else candidates
             matrix = np.stack([r.vector for r in cand_list]).astype(np.float32)
             norms = np.linalg.norm(matrix, axis=1)
             valid = norms > 0
             normalized = matrix / np.where(valid, norms, 1.0)[:, None]
-            if len(candidates) == len(self._records):
+            if all_records:
                 self._matrix_cache = (self._version, cand_list, normalized, valid)
         if not valid.any():
             return []
         sims = normalized @ (qvec / qnorm).astype(np.float32)
-        order = np.argsort(-sims, kind="stable")
-        scores = [(float(sims[i]), cand_list[i]) for i in order if valid[i]]
+        # Top-k only: a full argsort plus a Python list over every
+        # candidate cost more than the matmul at 50k x 768 (nightly
+        # conformance p99 58.3ms vs the 50ms budget, Dec 19 2026).
+        # argpartition finds the k-th score; ties at the boundary are
+        # resolved by earliest index, matching the old stable argsort.
+        if not valid.all():
+            sims = np.where(valid, sims, -np.inf)
+        n_valid = int(valid.sum())
+        take = min(k, n_valid)
+        if take < len(sims):
+            threshold = np.partition(sims, len(sims) - take)[len(sims) - take]
+            above = np.flatnonzero(sims > threshold)
+            tied = np.flatnonzero(sims == threshold)[: take - len(above)]
+            top = np.concatenate([above, tied])
+        else:
+            top = np.flatnonzero(valid)
+        order = top[np.lexsort((top, -sims[top]))]
+        scores = [(float(sims[i]), cand_list[i]) for i in order]
 
         results = []
         for rank, (score, record) in enumerate(scores[:k]):

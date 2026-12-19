@@ -1981,8 +1981,8 @@
   },
   {
    "path": "site/README.md",
-   "sha256": "29926b668e0ca0bdda9872a96fb67aeef856aaa03f0ed717c72159a0ddc9107f",
-   "lines": 28,
+   "sha256": "7df644afa128d7e12bba15aa8cde0ab2eb2cbe76ba445bad6113b3591c442a7c",
+   "lines": 36,
    "sections": [
     {
      "level": 1,
@@ -1991,6 +1991,10 @@
     {
      "level": 2,
      "title": "Redeploy the Worker"
+    },
+    {
+     "level": 2,
+     "title": "Dynamic status (18 Dec 2026)"
     }
    ]
   },

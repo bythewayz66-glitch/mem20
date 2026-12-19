@@ -47,6 +47,7 @@
 <script defer data-domain="mem20.com" src="https://plausible.io/js/script.js"></script>
 <script src="gh-exp-001/per-visitor-randomization.js" defer></script>
 <script src="assets/mem20-fx.js" defer></script>
+<script src="assets/site-data.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -98,10 +99,12 @@
       <div class="legend"><span class="lg-g">grounded</span><span class="lg-s">simulated</span></div>
     </div>
     <div class="facts">
-      <div class="fact reveal" style="--i:0"><div class="v" data-stamp><span class="badge">v4.0.0</span></div><div class="l">Version</div></div>
-      <div class="fact reveal" style="--i:1"><div class="v" id="tile-tools" data-count>602</div><div class="l">MCP tools</div></div>
-      <div class="fact reveal" style="--i:2"><div class="v" id="tile-domains" data-count>146</div><div class="l">Domains</div></div>
+      <div class="fact reveal" style="--i:0"><div class="v" data-stamp><span class="badge">v<span data-bind="version">4.0.0</span></span></div><div class="l">Version</div></div>
+      <div class="fact reveal" style="--i:1"><div class="v" id="tile-tools" data-count data-bind="surface.tools">602</div><div class="l">MCP tools</div></div>
+      <div class="fact reveal" style="--i:2"><div class="v" id="tile-domains" data-count data-bind="surface.domains">146</div><div class="l">Domains</div></div>
       <div class="fact reveal" style="--i:3"><div class="v" data-stamp>Apache-2.0</div><div class="l">License</div></div>
+      <div class="fact reveal" style="--i:4"><div class="v" data-count data-bind="health.agent_count">363</div><div class="l">Agents · role call <span data-bind="health.date_label">18 Dec 2026</span></div></div>
+      <div class="fact reveal" style="--i:5"><div class="v"><span data-bind="health.health_percent">55</span>%</div><div class="l">Estate health · audit <span data-bind="health.date_label">18 Dec 2026</span></div></div>
     </div>
   </div>
 </header>
@@ -154,7 +157,7 @@
     <p class="fig">FIG 02</p>
     <h2 class="sec">The surface, measured</h2>
     <p class="sec-lede">
-      The MCP server registers <strong>602 tools across 146 domains</strong>. That is not a marketing
+      The MCP server registers <strong><span data-bind="surface.tools">602</span> tools across <span data-bind="surface.domains">146</span> domains</strong>. That is not a marketing
       figure: it is the count returned by the live JSON-RPC <span class="mono">tools/list</span> call,
       cross-checked against the AST catalog of the tool modules, and pinned in
       <span class="mono">docs/surface.json</span> so the number on this page and the number the server
@@ -163,21 +166,21 @@
     <div class="surface">
       <div class="big reveal">
         <div class="row">
-          <div class="n" id="big-tools" data-count>602</div>
+          <div class="n" id="big-tools" data-count data-bind="surface.tools">602</div>
           <div>
             <div class="cap">MCP tools</div>
             <div class="sub">Registered on the server and reachable over stdio JSON-RPC 2.0.</div>
           </div>
         </div>
         <div class="row">
-          <div class="n alt" id="big-domains" data-count>146</div>
+          <div class="n alt" id="big-domains" data-count data-bind="surface.domains">146</div>
           <div>
             <div class="cap">Domains</div>
             <div class="sub">Independently packaged capability modules, each with its own tests.</div>
           </div>
         </div>
         <div class="row">
-          <div class="n sim" id="big-unwired" data-count>0</div>
+          <div class="n sim" id="big-unwired" data-count data-bind="surface.unwired">0</div>
           <div>
             <div class="cap">Unwired tools</div>
             <div class="sub">No tool is registered without a domain surface. The count is zero, published, not hidden.</div>
@@ -214,7 +217,7 @@
     <p class="src">
       <span class="stamp" aria-hidden="true">✓</span><span>
       Source of truth: <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/docs/surface.json">docs/surface.json</a>
-      — generated from <span class="mono">tools/list</span>; <span id="crosscheck">cross-check 602 tools / 146 domains in both the live response and the AST catalog</span>,
+      — generated from <span class="mono">tools/list</span>; <span id="crosscheck">cross-check <span data-bind="surface.tools">602</span> tools / <span data-bind="surface.domains">146</span> domains in both the live response and the AST catalog</span>,
       with no tool present in one catalog and missing from the other.
       </span>
     </p>
@@ -239,14 +242,14 @@
         <span class="num" aria-hidden="true">02</span>
         <span class="k">Layer 02</span>
         <h3>MCP server</h3>
-        <p>Exposes the engine and the wider estate as 602 MCP tools over stdio, with an HTTP
+        <p>Exposes the engine and the wider estate as <span data-bind="surface.tools">602</span> MCP tools over stdio, with an HTTP
            health/metrics endpoint.</p>
       </div>
       <div class="card reveal" style="--i:5">
         <span class="num" aria-hidden="true">03</span>
         <span class="k">Layer 03</span>
         <h3>Subsystems</h3>
-        <p>146 domains of independently packaged capability, each with its own tool module
+        <p><span data-bind="surface.domains">146</span> domains of independently packaged capability, each with its own tool module
            and its own tests.</p>
       </div>
     </div>
@@ -258,7 +261,7 @@
     <p class="fig">FIG 04</p>
     <h2 class="sec">The estate</h2>
     <p class="sec-lede">
-      The memory engine is the core, not the whole product. The 146 domains group into nine families —
+      The memory engine is the core, not the whole product. The <span data-bind="surface.domains">146</span> domains group into <span data-bind="family_count">9</span> families —
       every domain is listed below, grouped editorially; the membership comes from
       <span class="mono">docs/TOOL-DOMAINS.md</span>.
     </p>
@@ -267,16 +270,16 @@
       <label class="search"><span class="sr-only">Search domains</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" placeholder="Search domains" autocomplete="off" spellcheck="false"></label>
       <p id="estate-status" class="sr-only" aria-live="polite"></p>
     </div>
-    <div class="fam">
+    <div class="fam" data-families>
       <div class="fam-card fx-card">
         <h3>Memory &amp; cognition</h3>
         <p>The core thesis: grounded facts and simulated hypotheses, kept apart at the storage layer, plus the world-model, reasoning and verification around them.</p>
-        <div class="chips"><span class="chip">memory</span><span class="chip">memory_engine</span><span class="chip">cognitive</span><span class="chip">thought_process</span><span class="chip">world</span><span class="chip">lie</span><span class="chip">dreamz</span><span class="chip">lattice</span><span class="chip">temporal</span><span class="chip">verify</span><span class="chip">procedural</span><span class="chip">mem20predictiverecallenginez</span><span class="chip">mem20counterfactualmemorysimulatorz</span><span class="chip">mem20contextcompressionforgez</span><span class="chip">mem20personalcognitivesearchz</span><span class="chip">mem20sensorymemoryingestz</span><span class="chip">mem20skillmemorytransferz</span></div>
+        <div class="chips"><span class="chip">memory</span><span class="chip">memory_engine</span><span class="chip">cognitive</span><span class="chip">thought_process</span><span class="chip">world</span><span class="chip">lie</span><span class="chip">dreamz</span><span class="chip">lattice</span><span class="chip">temporal</span><span class="chip">verify</span><span class="chip">procedural</span><span class="chip">mem20predictiverecallenginez</span><span class="chip">mem20counterfactualmemorysimulatorz</span><span class="chip">mem20contextcompressionforgez</span><span class="chip">mem20personalcognitivesearchz</span><span class="chip">mem20sensorymemoryingestz</span><span class="chip">mem20skillmemorytransferz</span><span class="chip">mem20episodicmemorygraphz</span><span class="chip">mem20memorytimemachinez</span></div>
       </div>
       <div class="fam-card fx-card">
         <h3>Agents &amp; crews</h3>
         <p>The agents themselves: single agents, crews, agent-to-agent protocol, and the assistants that work alongside them.</p>
-        <div class="chips"><span class="chip">agentz</span><span class="chip">crewz</span><span class="chip">a2a</span><span class="chip">corez</span><span class="chip">mem20assistz</span><span class="chip">mem20selfz</span><span class="chip">mem20twinz</span><span class="chip">toolchest</span><span class="chip">mem20styleguideagentz</span><span class="chip">mem20visualagentblackboardz</span><span class="chip">mem20collectivemodelintelligencez</span><span class="chip">mem20specialistmodelforgez</span><span class="chip">mem20autonomousworkcellsz</span><span class="chip">mem20personalmodelevolutionz</span></div>
+        <div class="chips"><span class="chip">agentz</span><span class="chip">crewz</span><span class="chip">a2a</span><span class="chip">corez</span><span class="chip">mem20assistz</span><span class="chip">mem20selfz</span><span class="chip">mem20twinz</span><span class="chip">toolchest</span><span class="chip">mem20styleguideagentz</span><span class="chip">mem20visualagentblackboardz</span><span class="chip">mem20collectivemodelintelligencez</span><span class="chip">mem20specialistmodelforgez</span><span class="chip">mem20autonomousworkcellsz</span><span class="chip">mem20personalmodelevolutionz</span><span class="chip">mem20betaz</span></div>
       </div>
       <div class="fam-card fx-card">
         <h3>3D &amp; creative</h3>
@@ -291,12 +294,12 @@
       <div class="fam-card fx-card">
         <h3>Commerce &amp; finance</h3>
         <p>Selling, pricing and money: deal desks, sales labs, business-model simulators, revenue hunting, and the customer lifecycle.</p>
-        <div class="chips"><span class="chip">finance</span><span class="chip">marketing</span><span class="chip">mem20autonomousdealdeskz</span><span class="chip">mem20autonomousmicrosaasfoundryz</span><span class="chip">mem20autonomoussaleslaboratoryz</span><span class="chip">mem20autonomoussoftwarefoundryz</span><span class="chip">mem20businessmodelsimulatorz</span><span class="chip">mem20productledgrowthsimulatorz</span><span class="chip">mem20revenueleakhunterz</span><span class="chip">mem20uniteconomicsautopilotz</span><span class="chip">mem20offerassemblyfabricz</span><span class="chip">mem20offergenomeenginez</span><span class="chip">mem20opportunityradarz</span><span class="chip">mem20servicebundlingenginez</span><span class="chip">mem20customerlifecycleenginez</span><span class="chip">mem20customerdigitaltwinlabz</span><span class="chip">mem20crossproductloyaltygraphz</span><span class="chip">mem20realtimebusinesstwinz</span><span class="chip">mem20compoundingproductecosystemz</span><span class="chip">mem20resourceexchangemarketz</span><span class="chip">mem20realworldimpactrewardsz</span><span class="chip">mem20rewardforgez</span></div>
+        <div class="chips"><span class="chip">finance</span><span class="chip">marketing</span><span class="chip">mem20autonomousdealdeskz</span><span class="chip">mem20autonomousmicrosaasfoundryz</span><span class="chip">mem20autonomoussaleslaboratoryz</span><span class="chip">mem20autonomoussoftwarefoundryz</span><span class="chip">mem20businessmodelsimulatorz</span><span class="chip">mem20productledgrowthsimulatorz</span><span class="chip">mem20revenueleakhunterz</span><span class="chip">mem20uniteconomicsautopilotz</span><span class="chip">mem20offerassemblyfabricz</span><span class="chip">mem20offergenomeenginez</span><span class="chip">mem20opportunityradarz</span><span class="chip">mem20servicebundlingenginez</span><span class="chip">mem20customerlifecycleenginez</span><span class="chip">mem20customerdigitaltwinlabz</span><span class="chip">mem20crossproductloyaltygraphz</span><span class="chip">mem20realtimebusinesstwinz</span><span class="chip">mem20compoundingproductecosystemz</span><span class="chip">mem20resourceexchangemarketz</span><span class="chip">mem20realworldimpactrewardsz</span><span class="chip">mem20rewardforgez</span><span class="chip">mem20ccorpz</span></div>
       </div>
       <div class="fam-card fx-card">
         <h3>Control &amp; ops</h3>
         <p>Keeping the estate running: scheduling, recovery, self-tuning, identity, secure compute, and the planners that orchestrate it all.</p>
-        <div class="chips"><span class="chip">ops</span><span class="chip">roadmap</span><span class="chip">job</span><span class="chip">productivity</span><span class="chip">mem20autonomousrecoverydirectorz</span><span class="chip">mem20autonomoustrafficcontrollerz</span><span class="chip">mem20batteryawareagentschedulerz</span><span class="chip">mem20roamingworkloadschedulerz</span><span class="chip">mem20selfoptimizingkernelz</span><span class="chip">mem20selftuningresourcegovernorz</span><span class="chip">mem20runtimecompatibilityenginez</span><span class="chip">mem20runtimepromptoptimizerz</span><span class="chip">mem20secretslessworkloadidentityz</span><span class="chip">mem20securecomputecapsulesz</span><span class="chip">mem20zerotouchnodeswarmz</span><span class="chip">mem20zerodowntimemigrationbrainz</span><span class="chip">mem20deterministicconfigurationgraphz</span><span class="chip">mem20dynamicphasereplannerz</span><span class="chip">mem20milestoneriskpredictorz</span><span class="chip">mem20prioritycollisionresolverz</span><span class="chip">mem20speculativeworkflowenginez</span><span class="chip">mem20productionplanningandtaskorchestrationpipelinez</span><span class="chip">mem20personalautomationcanvasz</span><span class="chip">mem20personalworkflowtwinz</span><span class="chip">mem20selfhealingplansz</span><span class="chip">mem20datalocalityoptimizerz</span><span class="chip">mem20devicecapabilitycompilerz</span><span class="chip">mem20universalhealthnervoussystemz</span><span class="chip">mem20planetarybatchfabricz</span><span class="chip">mem20realtimeeventautopilotz</span><span class="chip">mem20causalroutingbrainz</span><span class="chip">mem20protocolautodiscoveryenginez</span><span class="chip">mem20universalintegrationcompilerz</span></div>
+        <div class="chips"><span class="chip">ops</span><span class="chip">roadmap</span><span class="chip">job</span><span class="chip">productivity</span><span class="chip">mem20autonomousrecoverydirectorz</span><span class="chip">mem20autonomoustrafficcontrollerz</span><span class="chip">mem20batteryawareagentschedulerz</span><span class="chip">mem20roamingworkloadschedulerz</span><span class="chip">mem20selfoptimizingkernelz</span><span class="chip">mem20selftuningresourcegovernorz</span><span class="chip">mem20runtimecompatibilityenginez</span><span class="chip">mem20runtimepromptoptimizerz</span><span class="chip">mem20secretslessworkloadidentityz</span><span class="chip">mem20securecomputecapsulesz</span><span class="chip">mem20zerotouchnodeswarmz</span><span class="chip">mem20zerodowntimemigrationbrainz</span><span class="chip">mem20deterministicconfigurationgraphz</span><span class="chip">mem20dynamicphasereplannerz</span><span class="chip">mem20milestoneriskpredictorz</span><span class="chip">mem20prioritycollisionresolverz</span><span class="chip">mem20speculativeworkflowenginez</span><span class="chip">mem20productionplanningandtaskorchestrationpipelinez</span><span class="chip">mem20personalautomationcanvasz</span><span class="chip">mem20personalworkflowtwinz</span><span class="chip">mem20selfhealingplansz</span><span class="chip">mem20datalocalityoptimizerz</span><span class="chip">mem20devicecapabilitycompilerz</span><span class="chip">mem20universalhealthnervoussystemz</span><span class="chip">mem20planetarybatchfabricz</span><span class="chip">mem20realtimeeventautopilotz</span><span class="chip">mem20causalroutingbrainz</span><span class="chip">mem20protocolautodiscoveryenginez</span><span class="chip">mem20universalintegrationcompilerz</span><span class="chip">gates</span><span class="chip">mem20faultcontainmentcellsz</span><span class="chip">mem20retrycircuitbreakerz</span><span class="chip">orphan_runner_detector</span></div>
       </div>
       <div class="fam-card fx-card">
         <h3>Communication</h3>
@@ -306,34 +309,20 @@
       <div class="fam-card fx-card">
         <h3>Games &amp; simulation</h3>
         <p>Quests, rewards, player models, and the simulators used to try a world before committing to it.</p>
-        <div class="chips"><span class="chip">mem20dynamicquestrewardcomposerz</span><span class="chip">mem20simz</span><span class="chip">mem20outcomesimulationlabz</span><span class="chip">mem20architecturesimulationsandboxz</span></div>
+        <div class="chips"><span class="chip">mem20dynamicquestrewardcomposerz</span><span class="chip">mem20simz</span><span class="chip">mem20outcomesimulationlabz</span><span class="chip">mem20architecturesimulationsandboxz</span><span class="chip">mem20executablegameconceptandscopepipelinez</span><span class="chip">mem20gamebalancesimulatorz</span></div>
       </div>
       <div class="fam-card fx-card">
         <h3>Infrastructure</h3>
         <p>The substrate everything else stands on: storage, version control, cloud, search, scraping, and the protocol surface.</p>
-        <div class="chips"><span class="chip">cloudservice</span><span class="chip">cloudstorage</span><span class="chip">database</span><span class="chip">filesystem</span><span class="chip">versioncontrol</span><span class="chip">dev</span><span class="chip">edgefleet</span><span class="chip">search</span><span class="chip">webscraping</span><span class="chip">braid</span><span class="chip">integration</span><span class="chip">shapeshift</span><span class="chip">mem20alternativedatabaseplaygroundz</span><span class="chip">mem20crossplatformmicrokernelz</span><span class="chip">mem20pipelinez</span><span class="chip">mem20ambientdevicecompanionz</span><span class="chip">rm052</span><span class="chip">rm239</span></div>
+        <div class="chips"><span class="chip">cloudservice</span><span class="chip">cloudstorage</span><span class="chip">database</span><span class="chip">filesystem</span><span class="chip">versioncontrol</span><span class="chip">dev</span><span class="chip">edgefleet</span><span class="chip">search</span><span class="chip">webscraping</span><span class="chip">braid</span><span class="chip">integration</span><span class="chip">shapeshift</span><span class="chip">mem20alternativedatabaseplaygroundz</span><span class="chip">mem20crossplatformmicrokernelz</span><span class="chip">mem20pipelinez</span><span class="chip">mem20ambientdevicecompanionz</span><span class="chip">rm052</span><span class="chip">rm239</span><span class="chip">port_authority</span></div>
       </div>
     </div>
     <div class="notes">
     <p class="note">
-      <strong>Two different counts.</strong> The estate is also 161 package directories
-      (74 at the repo root, 87 in <span class="mono">candy/</span>). That is a different taxonomy
-      from the 146 domains above — domain names and package-directory names are not one-to-one
-      (<span class="mono">agentz</span> ↔ <span class="mono">mem20agentz</span>,
-      <span class="mono">irc</span> ↔ <span class="mono">mem20ircz</span>), and many
-      <span class="mono">mem20*</span> domains are tool modules whose subsystem lives in
-      <span class="mono">candy/absorbed/</span>. Do not read 146 and 161 as the same thing.
+      <strong>Two different counts.</strong> The estate is also <span data-bind="packages.packaged_dirs">67</span> packaged directories at the repo root (top-level directories carrying <span class="mono">pyproject.toml</span> or <span class="mono">setup.py</span>, out of <span data-bind="packages.top_level_dirs">117</span> top-level directories). That is a different taxonomy from the <span data-bind="surface.domains">146</span> domains above — domain names and package-directory names are not one-to-one (<span class="mono">agentz</span> ↔ <span class="mono">mem20agentz</span>, <span class="mono">irc</span> ↔ <span class="mono">mem20ircz</span>), and many <span class="mono">mem20*</span> domains are tool modules whose subsystem lives in an absorbed package. Do not read the two counts as the same thing. Both are generated into <span class="mono">docs/site-data.json</span> by <span class="mono">scripts/build_site_data.py</span>.
     </p>
     <p class="note">
-      <strong>Verified live 4 Dec 2026.</strong> Three domains —
-      <span class="mono chip s">mem20sensorymemoryingestz</span>,
-      <span class="mono chip s">mem20skillmemorytransferz</span> and
-      <span class="mono chip s">mem20personalcognitivesearchz</span> — had their status checks
-      re-verified live on 4 Dec 2026: every status, doctor and health check returns ok, and
-      search returns real results. Their thirteen tools are in the live surface and the three domains
-      are listed in the Memory &amp; cognition family above. A further 18 capability areas still exist only as empty stub files
-      in <span class="mono">candy/mcp_tools/</span> and are not listed anywhere on this page; one more,
-      <span class="mono chip s">mixedinitiativefocusenginez</span>, now has real wrapper code but no live tools yet, so it is not listed either.
+      <strong>Agents and health, dated.</strong> <span data-bind="health.agent_count">363</span> agents answered the role call on <span data-bind="health.date_label">18 Dec 2026</span>, and the estate health audit that day scored <span data-bind="health.health_percent">55</span>%. Those figures are published only with their dated source record (<span class="mono" data-bind="health.record">docs/audit/estate-health-2026-12-18.json</span>) and are replaced when a newer audit lands — never estimated between audits.
     </p>
     </div>
   </div>
@@ -352,58 +341,58 @@
     <div class="lobby">
       <div class="card tile reveal" style="--i:0">
         <div class="tb">
-        <span class="k badge live">Live</span>
+        <span class="k badge live" data-product-status="mem20muse">Live</span>
         <h3>mem20muse</h3>
-        <p>mem20muse — the unified agent system, approved 16 Dec 2026 with flying colors. Teamz harvest needz, with 8 opportunity hounds out looking for openings; Dreamz dreams; fleetz builds. The three run in harmony, and a 10-second bounty rule keeps work moving: a job that sits parked is offered to the fleet, and the first claim wins.</p>
+        <p>mem20muse — the unified agent system built by Jesse and Playto, running the mem20 estate day to day.</p>
         </div>
         <div class="tile-facts" aria-hidden="true"><span>mem20muse</span><span>approved 16 Dec 2026</span></div>
       </div>
       <div class="card tile reveal" style="--i:0">
         <div class="tb">
-        <span class="k badge live">Live</span>
+        <span class="k badge live" data-product-status="control">Live</span>
         <h3>Control plane</h3>
         <p>mem20controlz — the control plane frontend, live and answering on port 8890.</p>
         <p><a class="btn btn-sm btn-ghost" href="https://control.mem20.com">control.mem20.com →</a></p>
         </div>
-        <div class="tile-facts" aria-hidden="true"><span class="pt">port 8890</span><span>mem20controlz</span></div>
+        <div class="tile-facts" aria-hidden="true"><span class="pt" data-product-port="control">port 8890</span><span>mem20controlz</span></div>
       </div>
       <div class="card tile reveal" style="--i:1">
         <div class="tb">
-        <span class="k badge live">Live</span>
+        <span class="k badge live" data-product-status="shop">Live</span>
         <h3>Shop</h3>
-        <p>mem20shopz — the shop for companies and corps: 19 products, $1,500–$80,000, from a single Foundation install to the Enterprise annual plan. Every product lists what it actually offers.</p>
+        <p>mem20shopz — the shop for companies and corps: <span data-bind="shop.count">19</span> products, <span data-bind="shop.range">$1,500–$80,000</span>, from a single Foundation install to the Enterprise annual plan. Every product lists what it actually offers.</p>
         <p><a class="btn btn-sm btn-ghost" href="https://shop.mem20.com">shop.mem20.com →</a></p>
         </div>
-        <div class="tile-facts" aria-hidden="true"><span class="pt">port 8891</span><span>mem20shopz</span></div>
+        <div class="tile-facts" aria-hidden="true"><span class="pt" data-product-port="shop">port 8891</span><span>mem20shopz</span></div>
       </div>
       <div class="card tile reveal" style="--i:2">
         <div class="tb">
-        <span class="k badge live">Live</span>
+        <span class="k badge live" data-product-status="store">Live</span>
         <h3>Store</h3>
-        <p>mem20shopz, second instance — the store for individuals and small teams: 27 products, $14.99–$199, plus a hosted mem20 at $29/mo. Every product lists what it actually offers.</p>
+        <p>mem20shopz, second instance — the store for individuals and small teams: <span data-bind="store.count">27</span> products, <span data-bind="store.range">$14.99–$199</span>, including a hosted mem20 at <span data-bind="store.by_id.hosted-personal.price">$29</span>/mo. Every product lists what it actually offers.</p>
         <p><a class="btn btn-sm btn-ghost" href="https://store.mem20.com">store.mem20.com →</a></p>
         </div>
-        <div class="tile-facts" aria-hidden="true"><span class="pt">port 8893</span><span>mem20shopz</span></div>
+        <div class="tile-facts" aria-hidden="true"><span class="pt" data-product-port="store">port 8893</span><span>mem20shopz</span></div>
       </div>
       <div class="card tile reveal" style="--i:2">
         <div class="tb">
-        <span class="k badge live">Live</span>
+        <span class="k badge live" data-product-status="chat">Live</span>
         <h3>Chat</h3>
         <p>mem20-chat — live on the server on port 3000.</p>
         </div>
-        <div class="tile-facts" aria-hidden="true"><span class="pt">port 3000</span><span>mem20-chat</span></div>
+        <div class="tile-facts" aria-hidden="true"><span class="pt" data-product-port="chat">port 3000</span><span>mem20-chat</span></div>
       </div>
       <div class="card tile reveal" style="--i:3">
         <div class="tb">
-        <span class="k badge live">Live</span>
+        <span class="k badge live" data-product-status="gateway">Live</span>
         <h3>Gateway</h3>
         <p>mem20-gateway — the API gateway, live on the server on port 4000.</p>
         </div>
-        <div class="tile-facts" aria-hidden="true"><span class="pt">port 4000</span><span>mem20-gateway</span></div>
+        <div class="tile-facts" aria-hidden="true"><span class="pt" data-product-port="gateway">port 4000</span><span>mem20-gateway</span></div>
       </div>
       <div class="card tile reveal" style="--i:0">
         <div class="tb">
-        <span class="k badge live">Live</span>
+        <span class="k badge live" data-product-status="gamez">Live</span>
         <h3>Gamez</h3>
         <p>mem20gamez — the game harness and game frontend, running on the server.</p>
         </div>
@@ -411,7 +400,7 @@
       </div>
       <div class="card tile reveal" style="--i:1">
         <div class="tb">
-        <span class="k badge live">Live</span>
+        <span class="k badge live" data-product-status="kanban">Live</span>
         <h3>Kanban</h3>
         <p>mem20-kanban — the kanban board, running on the server.</p>
         </div>
@@ -419,7 +408,7 @@
       </div>
       <div class="card tile reveal" style="--i:2">
         <div class="tb">
-        <span class="k badge live">Live</span>
+        <span class="k badge live" data-product-status="messenger">Live</span>
         <h3>Messenger</h3>
         <p>mem20-messenger — the messenger frontend, running on the server.</p>
         </div>
@@ -427,7 +416,7 @@
       </div>
       <div class="card tile reveal" style="--i:3">
         <div class="tb">
-        <span class="k badge live">Live</span>
+        <span class="k badge live" data-product-status="irc">Live</span>
         <h3>IRC</h3>
         <p>mem20ircz — the IRC service, running on the server.</p>
         </div>
@@ -451,19 +440,19 @@
         <div class="tb">
         <span class="k badge live">Live</span>
         <h3>Shop — companies &amp; corps</h3>
-        <p>19 products, $1,500–$80,000. Annual tiers: Team $6,000, Business $18,000, Scale $36,000, Enterprise $80,000. Services: Foundation $1,500, Fleet Starter $6,000, Agent Fleet Build $18,000, Managed Hosting $1,500/mo, and more.</p>
+        <p><span data-bind="shop.count">19</span> products, <span data-bind="shop.range">$1,500–$80,000</span>. Annual tiers: Team <span data-bind="shop.by_id.team.price">$6,000</span>, Business <span data-bind="shop.by_id.business.price">$18,000</span>, Scale <span data-bind="shop.by_id.scale.price">$36,000</span>, Enterprise <span data-bind="shop.by_id.enterprise.price">$80,000</span>. Services: Foundation <span data-bind="shop.by_id.foundation-single.price">$1,500</span>, Fleet Starter <span data-bind="shop.by_id.fleet-starter.price">$6,000</span>, Agent Fleet Build <span data-bind="shop.by_id.agent-fleet-build.price">$18,000</span>, Managed Hosting <span data-bind="shop.by_id.hosting-monthly.price">$1,500</span>/mo, and more.</p>
         <p><a class="btn btn-sm btn-ghost" href="https://shop.mem20.com">shop.mem20.com →</a></p>
         </div>
-        <div class="tile-facts" aria-hidden="true"><span class="pt">19 products</span><span>$1,500–$80,000</span></div>
+        <div class="tile-facts" aria-hidden="true"><span class="pt"><span data-bind="shop.count">19</span> products</span><span data-bind="shop.range">$1,500–$80,000</span></div>
       </div>
       <div class="card tile reveal" style="--i:1">
         <div class="tb">
         <span class="k badge live">Live</span>
         <h3>Store — individuals &amp; small teams</h3>
-        <p>27 products, $14.99–$199. Personal Memory Vault $14.99, Code Memory $59, Team Memory Namespace $79, Cartoon Episode Starter $199 — plus 4 bundles that are genuinely cheaper than their members, and a hosted mem20 at $29/mo.</p>
+        <p><span data-bind="store.count">27</span> products, <span data-bind="store.range">$14.99–$199</span>. Personal Memory Vault <span data-bind="store.by_id.personal-vault.price">$14.99</span>, Code Memory <span data-bind="store.by_id.code-memory.price">$59</span>, Team Memory Namespace <span data-bind="store.by_id.team-namespace.price">$79</span>, Cartoon Episode Starter <span data-bind="store.by_id.cartoon-starter.price">$199</span> — including <span data-bind="store.bundles">4</span> bundles that are genuinely cheaper than their members, and a hosted mem20 at <span data-bind="store.by_id.hosted-personal.price">$29</span>/mo.</p>
         <p><a class="btn btn-sm btn-ghost" href="https://store.mem20.com">store.mem20.com →</a></p>
         </div>
-        <div class="tile-facts" aria-hidden="true"><span class="pt">27 products</span><span>$14.99–$199</span></div>
+        <div class="tile-facts" aria-hidden="true"><span class="pt"><span data-bind="store.count">27</span> products</span><span data-bind="store.range">$14.99–$199</span></div>
       </div>
     </div>
   </div>
@@ -555,7 +544,7 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
     </div>
     <p class="note">
       <strong>On the numbers.</strong> Every figure on this page is re-derivable. The tool and domain
-      counts come from <span class="mono">docs/surface.json</span>, which is generated from the live
+      counts come from <span class="mono">docs/site-data.json</span>, generated by <span class="mono">scripts/build_site_data.py</span> from <span class="mono">docs/surface.json</span> (itself generated from the live
       <span class="mono">tools/list</span> response and checked in CI by the doc-count drift gate — a
       retired count in a live doc fails the build. The tiles, the big numbers and the
       largest-domains table on this page are also filled from
@@ -636,7 +625,7 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       scored, with the reader and the sample stated next to each score, so the numbers mean
       something. The weak spots are listed too, not hidden.
     </p>
-    <div class="tbl-wrap reveal">
+    <div class="tbl-wrap reveal" data-benchmark-table="0">
       <div class="hd">LoCoMo — 3 Dec 2026 · full set, 1,986 questions, 10 conversations</div>
       <table class="spec">
         <thead>
@@ -758,7 +747,7 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/docs/benchmarks/locomo-2026-11-29.md">LoCoMo, 29 Nov 2026</a>.
       </span>
     </p>
-    <div class="tbl-wrap reveal" style="--i:1">
+    <div class="tbl-wrap reveal" data-benchmark-table="1" style="--i:1">
       <div class="hd">LongMemEval — 29–30 Nov 2026 · v4.1 baseline + v5 re-ingest, 100 questions, 20 per ability (subset of 500 — see note)</div>
       <table class="spec">
         <thead>
@@ -775,7 +764,7 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
         </tbody>
       </table>
     </div>
-    <div class="tbl-wrap reveal" style="--i:1">
+    <div class="tbl-wrap reveal" data-benchmark-table="2" style="--i:1">
       <div class="hd">LongMemEval — 2–3 Dec 2026 · top-k sweep + read-time validity on the v5 stores, 100 questions, 20 per ability</div>
       <table class="spec">
         <thead>
@@ -836,7 +825,7 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/docs/benchmarks/longmemeval-2026-11-29.md">LongMemEval, 29 Nov 2026</a>.
       </span>
     </p>
-    <div class="tbl-wrap reveal" style="--i:2">
+    <div class="tbl-wrap reveal" data-benchmark-table="3" style="--i:2">
       <div class="hd">BEAM — 30 Nov 2026 · full run, 1,800 questions, 90 conversations (100K + 500K + 1M tiers)</div>
       <table class="spec">
         <thead>
@@ -850,7 +839,7 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
         </tbody>
       </table>
     </div>
-    <div class="tbl-wrap reveal" style="--i:3">
+    <div class="tbl-wrap reveal" data-benchmark-table="4" style="--i:3">
       <div class="hd">BEAM 100K, worst-two-abilities subset — 30 Nov 2026 · 80 questions, 20 conversations</div>
       <table class="spec">
         <thead>
@@ -863,7 +852,7 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
         </tbody>
       </table>
     </div>
-    <div class="tbl-wrap reveal" style="--i:3">
+    <div class="tbl-wrap reveal" data-benchmark-table="5" style="--i:3">
       <div class="hd">BEAM 100K, ordering + contradiction fix (v6/v6b) — 2–3 Dec 2026 · 160 questions, 40 per ability</div>
       <table class="spec">
         <thead>
@@ -877,7 +866,7 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
         </tbody>
       </table>
     </div>
-    <div class="tbl-wrap reveal" style="--i:3">
+    <div class="tbl-wrap reveal" data-benchmark-table="6" style="--i:3">
       <div class="hd">BEAM 100K, superseded facts excluded outright (v7) — 3 Dec 2026 · 200 questions, 40 per ability, before/after on the same stamped stores</div>
       <table class="spec">
         <thead>
@@ -972,7 +961,7 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
       <a href="https://github.com/bythewayz66-glitch/mem20/blob/main/docs/benchmarks/beam-2026-11-30.md">BEAM, 30 Nov 2026</a>.
       </span>
     </p>
-    <div class="tbl-wrap reveal" style="--i:4">
+    <div class="tbl-wrap reveal" data-benchmark-table="7" style="--i:4">
       <div class="hd">MemBench — 30 Nov 2026 · the paper's own test in full, 1,039 questions, 94,527 turns ingested</div>
       <table class="spec">
         <thead>
@@ -1090,33 +1079,6 @@ MEM20_STORE_PATH="$HOME/.mem20/store" .venv/bin/python mcp/mcp_server.py</pre>
   <button class="x" type="button" aria-label="Dismiss">×</button>
 </div>
 
-<script>
-(function () {
-  function setText(id, value) {
-    var el = document.getElementById(id);
-    if (el) el.textContent = String(value);
-  }
-  fetch('surface.json')
-    .then(function (r) { if (!r.ok) throw new Error('surface.json unavailable'); return r.json(); })
-    .then(function (s) {
-      setText('tile-tools', s.tools);
-      setText('tile-domains', s.domains);
-      setText('big-tools', s.tools);
-      setText('big-domains', s.domains);
-      setText('big-unwired', (s.unwired_tools || []).length);
-      var cc = document.getElementById('crosscheck');
-      if (cc) cc.textContent = 'cross-check ' + s.tools + ' tools / ' + s.domains + ' domains in both the live response and the AST catalog';
-      var body = document.getElementById('largest-domains');
-      if (body && s.domain_counts) {
-        var rows = Object.entries(s.domain_counts)
-          .sort(function (a, b) { return b[1] - a[1] || (a[0] < b[0] ? -1 : 1); })
-          .slice(0, 15)
-          .map(function (kv) { return '<tr><td>' + kv[0] + '</td><td>' + kv[1] + '</td></tr>'; });
-        body.innerHTML = rows.join('');
-      }
-    })
-    .catch(function () { /* hard-coded values above are the fallback */ });
-})();
-</script>
+<!-- numbers render from site-data.json via assets/site-data.js -->
 </body>
 </html>

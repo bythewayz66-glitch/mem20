@@ -3254,3 +3254,20 @@ argv order to --no-deps before --editable; tests updated, 4 passed/0 skipped.
 install unresolvable once mcp/mcp-types moved to 2.4 (ResolutionImpossible).
 Dropped the upper bounds; verified full requirements resolution in a scratch
 venv (101 packages: mcp 2.4.0, fastapi 0.168.3, starlette 1.11.1).
+
+## 2026-12-18 — mem20.com dynamic site data (Jesse go-ahead)
+
+Homepage/dashboard numbers now render from docs/site-data.json, generated
+by scripts/build_site_data.py from docs/surface.json, the mem20shopz
+shop/store catalogs, docs/site-families.json (all 146 domains; 11 were
+missing from the homepage chips), docs/site-products.json (status/port),
+docs/benchmarks/site-tables.json, and the dated audit record
+docs/audit/estate-health-2026-12-18.json (363 agents, 55% health — no
+undated estimate published). Static HTML keeps the same values as a
+no-JS fallback; tests/test_site_data.py and the doc-counts workflow fail
+on drift. Fixed: dashboard 559/142 tiles and 602/147 finance row, stale
+candy/161 package wording (now 67 packaged dirs of 117 top-level),
+launch/Product Hunt framing (no launch has happened; conditional),
+Dec 4 Dreamer counts labelled a dated snapshot, deck 487/129 counts,
+sitemap regenerated (9 real public pages; /agentz/ dropped — no such
+page in the tree). Tier prices unchanged: $6k/$18k/$36k/$80k.

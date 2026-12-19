@@ -4,6 +4,30 @@ Traceability log: what changed, when, and the evidence for it.
 
 Scope note (backfill 2026-11-29): this repo's git history starts 2026-11-24 (first commit 9ede331). Everything before that comes from CHANGELOG.md (dated releases back to 2026-08-28) and docs/controlfiles/failures.md, not from git. v1.0.0 (initial release) and v2.0.0 (hardening baseline: Phase 7 hardening, modular MCP decomposition, 97 tools across 13 domains, health endpoint, audit response) are listed in CHANGELOG.md without dates and are recorded here without one. Times are UTC; MST is UTC-7. Entries that name their source chat or agent are outsourced work Jesse asked to have included; where provenance is unknown, only the work itself is recorded.
 
+## 2026-12-18 — remainder-to-green slice C: skips, toolchain, gates
+
+Artifact Evidence Gate was red at b7b20422 and 3fdf7e38 (run
+50412354060): both pushes carried no committed SHA. Evidence entry
+above covers 77ed17b1..3fdf7e38; gate verified locally PASS.
+
+Skip inventory (outside candy/Kilnz): 66 sites at 3fdf7e38, 64 after
+this slice. Both mem20oreo xfails fixed for real (edge subclasses
+hashable via eq=False; validator rejects dangling edges) — 35 passed,
+0 xfail. Provisioned and run locally, then wired into the new
+native-live.yml CI workflow: torch unitiz 58 passed; braid_python
+built (cargo test 5 passed), dreamz prove-gate + signer gate 8
+passed; mem20mktz 42 passed against live seeded UCG + braid ledger;
+cross-encoder rerank 2 passed; mem20ops fleet + incubator console
+scripts 17 passed after fixing mem20wasmz/mem20webgpuz scripts, which
+died on a missing roadmap.json the skip-if-not-installed test hid.
+TypeScript SDK had no CI workflow: typescript-sdk.yml added (jest
+3 passed locally). Ruby SDK verified via CI run 50324664413 (82
+examples, 0 failures, Ruby 3.1/3.2/3.3); braid cargo green in CI run
+50412354190; Kilnz CI run 50323898879 green (1941 passed, 12 skipped,
+reasons not in log). Remaining named skips need a live ollama, the
+real 3.47 GB opencode db, estate host state, or Stripe-generated
+catalog — see slice C report.
+
 ## 2026-12-18 — artifact evidence for Dec 18 deliveries (remainder-to-green slice C)
 
 Evidence entry covering the four most recent authored deliveries, whose

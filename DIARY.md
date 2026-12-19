@@ -2923,3 +2923,16 @@ members registered native:false with homes stated. Live
 gamez/harness cutover after coordinator merge + deploy
 (deploy units in mem20muse). Historical records keep old
 names.
+
+## 2026-12-18 — remainder slice B (genuine failures + skips)
+
+Benchmark leak metric: single-word distinctive markers could never fire in
+the unlabelled fallback (phrase-only match), and the corpus carried no
+adversarial/adversarial_hard queries despite the Query docstring, so the
+runner leak column was never exercised and the markdown leak test had no
+row to mutate. Fixed both; corpus is now 14 facts / 15 queries.
+mem20corez outer package now extends __path__ to the inner package like its
+siblings (agentz perplexity/pipeline + doctor self-test path under the
+outer shim layout). mem20cviz: braid_ok() read status() raising, but
+status() returns {available: False}; journal unavailability is now recorded
+honestly in metadata instead of failing inference with a 500.

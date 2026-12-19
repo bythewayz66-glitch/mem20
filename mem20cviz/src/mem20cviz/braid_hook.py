@@ -42,8 +42,12 @@ def braid_ok() -> bool:
     try:
         if _braid_module is None:
             return False
-        _braid_module.status()
-        return True
+        # status() does not raise when the engine is down; it returns
+        # {"available": False, "error": ...}. Reading only "did it raise"
+        # reported a dead ledger as healthy, and the failure then surfaced
+        # later as a 500 from journal_inference's commit.
+        status = _braid_module.status()
+        return bool(isinstance(status, dict) and status.get("available"))
     except Exception:  # noqa: BLE001
         return False
 

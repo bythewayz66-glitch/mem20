@@ -1,0 +1,56 @@
+name: TypeScript SDK
+
+# CI for the mem20 TypeScript SDK (mem20-sdk-typescript/).
+# Until this workflow existed, no GitHub job ran the SDK's jest suite, so
+# it could regress on main with every check green by absence (the same gap
+# ruby-sdk.yml closed for the Ruby SDK). Lives at the repository root on
+# purpose: GitHub only executes workflows from .github/workflows/ there.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mem20-sdk-typescript/**"
+      - ".github/workflows/typescript-sdk.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "mem20-sdk-typescript/**"
+      - ".github/workflows/typescript-sdk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # package.json engines: node >=18.
+        node: ["18", "20", "22"]
+    defaults:
+      run:
+        working-directory: mem20-sdk-typescript
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: mem20-sdk-typescript/package-lock.json
+
+      - name: Install (lockfile-exact)
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Jest
+        run: npm test

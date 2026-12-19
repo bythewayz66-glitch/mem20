@@ -106,6 +106,65 @@ def _importable(project):
     return None
 
 
+# 4a. Deterministic resolution for namespace-shadowed packages.
+#
+# Pre-import (below) binds the real package only if it finishes inside its
+# 1s time box; under load that races, and the loser is a collection error
+# naming a module that exists (mem20ucgz.graph, mem20oreo.parser and
+# mem20agentz_sdk.agent all flaked this way). For projects whose outer
+# directory has no __init__.py -- exactly the ones Python can match as a
+# namespace portion -- resolve the top-level name straight to the real
+# inner package with a meta-path finder, so the outcome no longer depends
+# on import timing. Projects with an outer __init__.py are left alone:
+# some are deliberate re-export shims whose module identity other code
+# relies on. Submodules resolve through the real package's __path__.
+import importlib.abc as _importlib_abc
+import importlib.util as _importlib_util
+
+
+def _namespace_shadowed_packages():
+    packages = {}
+    for _project in _project_roots():
+        if os.path.isfile(os.path.join(_project, "__init__.py")):
+            continue
+        _found = _importable(_project)
+        if _found:
+            _mod, _parent = _found
+            packages[_mod] = os.path.join(_parent, _mod)
+    return packages
+
+
+class _EstatePackageFinder(_importlib_abc.MetaPathFinder):
+    def __init__(self, packages):
+        self._packages = packages
+
+    def find_spec(self, fullname, path=None, target=None):
+        if "." in fullname:
+            return None
+        package_dir = self._packages.get(fullname)
+        if package_dir is None:
+            return None
+        init = os.path.join(package_dir, "__init__.py")
+        if not os.path.isfile(init):
+            return None
+        return _importlib_util.spec_from_file_location(
+            fullname, init, submodule_search_locations=[package_dir]
+        )
+
+
+_ESTATE_PACKAGES = _namespace_shadowed_packages()
+if _ESTATE_PACKAGES and not any(
+    isinstance(_f, _EstatePackageFinder) for _f in sys.meta_path
+):
+    sys.meta_path.insert(0, _EstatePackageFinder(_ESTATE_PACKAGES))
+    # Evict namespace portions cached before this finder was installed;
+    # the next import then resolves through the finder to the real package.
+    for _name in list(_ESTATE_PACKAGES):
+        _module = sys.modules.get(_name)
+        if _module is not None and getattr(_module, "__file__", None) is None:
+            del sys.modules[_name]
+
+
 def _preimport_with_timeout(mod, timeout_s=None):
     # Pre-importing every package can hang or be very slow in large estates,
     # so each import is time-boxed. Default ON: with it off, namespace
@@ -204,6 +263,32 @@ def pytest_collection(session):
 def pytest_collectstart(collector):
     """Re-assert before every module import: pytest re-inserts the root per module."""
     _reassert_import_paths()
+    # Bind the real package for the project being collected before pytest
+    # imports the test module: in importlib mode pytest itself creates the
+    # parent chain (``mem20ucgz`` for ``mem20ucgz/tests/test_ucg.py``) as a
+    # namespace portion, which then shadows the real package for the test
+    # module's own imports. Importing through the estate finder first makes
+    # the parent lookup a cache hit on the real package. Only the collected
+    # project's package is imported, and only when it is one of the
+    # namespace-shadowed ones; a package that cannot import here still gets
+    # its honest collection error from the test module import itself.
+    _path = getattr(collector, "path", None)
+    if _path is None:
+        return
+    try:
+        _rel = os.path.relpath(str(_path), ROOT)
+    except ValueError:
+        return
+    _mod = _rel.split(os.sep)[0].replace("-", "_")
+    if _mod not in _ESTATE_PACKAGES:
+        return
+    _bound = sys.modules.get(_mod)
+    if _bound is not None and getattr(_bound, "__file__", None) is not None:
+        return
+    try:
+        importlib.import_module(_mod)
+    except Exception:
+        pass
 
 
 # 5. Never let an import-time sys.exit() abort the whole collection session.

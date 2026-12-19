@@ -12,8 +12,8 @@
   "counts": {
     "mcp": 546,
     "cli": 26,
-    "subsystem": 68,
-    "total": 640
+    "subsystem": 67,
+    "total": 639
   },
   "categories": {
     "agent-platform": {
@@ -21321,6 +21321,7 @@
     {
       "id": "subsystem:ags-enginez (mem20muse.ags.enginez)",
       "kind": "subsystem",
+      "name": "ags-enginez",
       "category": "other",
       "subcategory": "native-subsystem",
       "description": "mem20 crew runtime: member registry, probing, compatibility/dispatch planning, durable state, CLI/HTTP API for 30 engine members",
@@ -21642,6 +21643,7 @@
     {
       "id": "subsystem:ags-gamez (mem20muse.ags.gamez)",
       "kind": "subsystem",
+      "name": "ags-gamez",
       "category": "games-3d",
       "subcategory": "native-subsystem",
       "description": "Native mem20 OpenGame absorption \u2014 Game agents, environments, reward shaping, curriculum, multi-agent, replay",
@@ -23343,6 +23345,7 @@
     {
       "id": "subsystem:ags-simz (mem20muse.ags.simz)",
       "kind": "subsystem",
+      "name": "ags-simz",
       "category": "other",
       "subcategory": "native-subsystem",
       "description": "mem20 simulator runtime with 6 peers, HTTP cockpit, MCP",
@@ -23466,6 +23469,7 @@
     {
       "id": "subsystem:ags-studioz (mem20muse.ags.studioz)",
       "kind": "subsystem",
+      "name": "ags-studioz",
       "category": "other",
       "subcategory": "native-subsystem",
       "description": "mem20 studio runtime with 6 peers, HTTP cockpit, MCP",

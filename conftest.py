@@ -36,6 +36,22 @@ import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
+# Hermetic vs the host proxy environment. Sandbox NO_PROXY values carry
+# bracketed IPv6 entries ("[::1]", "[fd8b:...]") that curl accepts but
+# httpx misparses as a URL, raising InvalidURL: Invalid port ':1]' while
+# merely constructing a client. That one env quirk failed mem20agentz
+# telegram (31 tests) and mem20officez routes in whole-estate runs while
+# the same suites passed with a clean env. Drop bracketed entries, keep
+# the rest, and guarantee loopback bypass. Proxy vars themselves stay:
+# only the unparseable no_proxy entries are removed.
+for _var in ("NO_PROXY", "no_proxy"):
+    _entries = [e.strip() for e in os.environ.get(_var, "").split(",")]
+    _entries = [e for e in _entries if e and "[" not in e and "]" not in e]
+    for _loop in ("localhost", "127.0.0.1"):
+        if _loop not in _entries:
+            _entries.append(_loop)
+    os.environ[_var] = ",".join(_entries)
+
 SKIP = {
     ".git", ".venv", "venv", "node_modules", "__pycache__", "site-packages",
     "secrets", "backups", "data", "store", "build", "dist", "mem", "packaging",

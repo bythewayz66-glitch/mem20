@@ -64,7 +64,7 @@ def test_absorbed_member_imports_through_finder():
 
 
 def test_absorbed_member_resolves_to_corps_home():
-    # Wave 2 moved the member out of the candy-absorbed entry into its
+    # Wave 2 moved the member out of the absorbed entry into its
     # Corps home; the absorbed map now points the plain name there, so
     # the finder resolves it to the one copy.
     import mem20dynamicnarrativeenginez.domain as dom

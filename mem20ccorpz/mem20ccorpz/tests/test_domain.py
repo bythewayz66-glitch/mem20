@@ -102,7 +102,7 @@ def test_absorb_checklist_on_a_real_absorbed_member():
     c = d.absorb_checklist("mem20dynamicnarrativeenginez")
     assert c["member"] == "mem20dynamicnarrativeenginez"
     assert len(c["homes"]) == 1
-    # Wave 2 moved the member out of the candy-absorbed entry into its
+    # Wave 2 moved the member out of the absorbed entry into its
     # Corps home; the plain name still resolves there via the finder.
     assert "mem20ccorpz/mem20ccorpz/members/mem20dynamicnarrativeenginez" in c["homes"][0]
     items = c["items"]
@@ -156,7 +156,7 @@ def test_original_removed_ignores_stale_bytecode_husk(tmp_path):
     is not a second copy: the live tree has exactly this husk for
     mem20dynamicnarrativeenginez while the checkout has none."""
     member = "mem20alphaz"
-    home = tmp_path / "candy" / "absorbed" / f"mem20enginez__{member}" / member
+    home = tmp_path / "mem20enginez" / "absorbed" / member / member
     home.mkdir(parents=True)
     (home / "__init__.py").write_text("")
     (home / "domain.py").write_text("def x():\n    return 1\n")
@@ -171,7 +171,7 @@ def test_original_removed_ignores_stale_bytecode_husk(tmp_path):
 
 def test_original_removed_false_when_source_remains(tmp_path):
     member = "mem20alphaz"
-    home = tmp_path / "candy" / "absorbed" / f"mem20enginez__{member}" / member
+    home = tmp_path / "mem20enginez" / "absorbed" / member / member
     home.mkdir(parents=True)
     (home / "__init__.py").write_text("")
     (home / "domain.py").write_text("def x():\n    return 1\n")

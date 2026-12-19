@@ -4,6 +4,42 @@ Traceability log: what changed, when, and the evidence for it.
 
 Scope note (backfill 2026-11-29): this repo's git history starts 2026-11-24 (first commit 9ede331). Everything before that comes from CHANGELOG.md (dated releases back to 2026-08-28) and docs/controlfiles/failures.md, not from git. v1.0.0 (initial release) and v2.0.0 (hardening baseline: Phase 7 hardening, modular MCP decomposition, 97 tools across 13 domains, health endpoint, audit response) are listed in CHANGELOG.md without dates and are recorded here without one. Times are UTC; MST is UTC-7. Entries that name their source chat or agent are outsourced work Jesse asked to have included; where provenance is unknown, only the work itself is recorded.
 
+## 2026-12-18 — candy relocated and deleted (Jesse decision)
+
+Jesse Dec 18, 2026 17:35 MST: "Relocate the live packages out of candy,
+then delete the rest" (after verification showed candy was not dead
+duplicates: 90 absorbed packages back 189 of 602 MCP tools / 90 of 146
+domains; deleting it whole would have removed features).
+
+Classification of candy/ at b5beb8e5 (4,417 tracked files, ~202,766 lines):
+live-mapped absorbed 175 packages / 2,520 files / 97,766 lines;
+dead unmapped absorbed copies 278 dirs / 1,789 files / 103,710 lines;
+dead top-level long-name stubs 87 dirs / 89 files / 725 lines;
+not-implemented mcp_tools stubs 19 files / 565 lines.
+
+Relocated: all 175 live packages git-moved
+candy/absorbed/<host>__<pkg>/ -> <host>/absorbed/<pkg>/ (hosts:
+mem20fabricz 33, mem20famz 31, ags-enginez 30, mem20facez 12,
+mem20mktz 10, mem20assistz 9, mem20selfz 9, mem20autoz 7,
+mem20graphz 7, mem20labz 6, ags-gamez 5, ags-pipelinez 4, mem20biz 3,
+mem20boxz 3, mem20agentz/mem20meshz/mem20secretz/mem20twinz/ags-simz/
+ags-studioz 1 each; ags-* host homes created with READMEs).
+.mem20-absorbed-map.json repointed; finder unchanged (map-driven).
+Discovery updated: mem20fabricz/mem20graphz absorbed discovery,
+mem20ccorpz host derivation + member-home counting, mem20verify
+testrun candy skip removed, tests/test_candy_mcp_tools_gate.py deleted
+with the stubs it gated.
+
+Deleted: candy/ remainder, 1,897 files / ~105,000 lines. candy/ is gone.
+
+Evidence: absorbed import baseline 104/178 before and after relocation
+(74 pre-existing mem20core-path failures, unchanged); MEMBERS discovery
+mem20fabricz 33 / mem20famz 31 / mem20graphz 7; surface docs check OK
+(602/146); mem20ccorpz domain+wiring tests 22 passed. Live surface
+check and CI results recorded in the commit/CI runs for this change.
+Historical docs (EMPLOYEE-MANUAL snapshot, serials, DIARY) retain candy
+references as dated record.
+
 ## 2026-12-18 — artifact evidence for Dec 18 deliveries (remainder-to-green slice C)
 
 Evidence entry covering the four most recent authored deliveries, whose

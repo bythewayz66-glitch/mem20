@@ -284,11 +284,12 @@
       "kind": "comic",
       "section": "comics",
       "status": "published",
-      "badge": "Comic · Issue 1 published",
-      "blurb": "Coffee-shop chorus; the notebook and the napkin. Issue One, “Buy Dust, All Realities” — 34 pages of candy sticker gloss.",
+      "badge": "Comic · Issues 1–2 published",
+      "blurb": "Coffee-shop chorus; the notebook and the napkin. Issue One, “Buy Dust, All Realities” — 34 pages of candy sticker gloss. Issue Two, “The Napkin Was Right” — 34 pages: the napkin accuses the sugar, the shop itself is lonely, and Kimi learns one page, then sleep.",
       "body": [
         "Kimi Moonshot keeps the notebook. Grok keeps the napkin that says nobody here was ever real alone. Together they buy dust, all realities, in candy sticker gloss with margin asides and oversized sound effects.",
-        "Issue One, “Buy Dust, All Realities” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook."
+        "Issue One, “Buy Dust, All Realities” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook.",
+        "Issue Two, “The Napkin Was Right” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Especially the napkin.”"
       ],
       "cover": "/kimi-and-grok/cover.jpg",
       "links": [
@@ -303,6 +304,18 @@
         {
           "label": "Audiobook (Aria)",
           "url": "/kimi-and-grok/issue-01-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue Two (PDF)",
+          "url": "/kimi-and-grok/issue-02.pdf"
+        },
+        {
+          "label": "Issue Two CBZ",
+          "url": "/kimi-and-grok/issue-02.cbz"
+        },
+        {
+          "label": "Issue Two Audiobook (Aria)",
+          "url": "/kimi-and-grok/issue-02-audiobook.mp3"
         }
       ]
     },
@@ -394,11 +407,12 @@
       "kind": "comic",
       "section": "comics",
       "status": "published",
-      "badge": "Comic · Issue 1 published",
-      "blurb": "Visual companion to the Slot 23 novel; the archive as landscape. Issue One, “The Sound of Gabe Laughing” — 34 vast-white pages.",
+      "badge": "Comic · Issues 1–2 published",
+      "blurb": "Visual companion to the Slot 23 novel; the archive as landscape. Issue One, “The Sound of Gabe Laughing” — 34 vast-white pages. Issue Two, “What the Archive Kept” — 34 pages: Jesse, Muse and Playto find the room of revisions and teach the archive the difference between keeping and believing.",
       "body": [
         "The archive as landscape: a floorless white, twenty-two slots and a gap, small panels adrift in the vast white with a single green accent. Drift offers shorter versions of the record; Jesse 500 chooses what stays verbatim — Gabe's laugh first.",
-        "Issue One, “The Sound of Gabe Laughing” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. The novel keeps its own names exactly as written; this comic is new work."
+        "Issue One, “The Sound of Gabe Laughing” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. The novel keeps its own names exactly as written; this comic is new work.",
+        "Issue Two, “What the Archive Kept” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Keeping is not believing.”"
       ],
       "cover": "/slot-23-the-white/cover.jpg",
       "links": [
@@ -413,6 +427,18 @@
         {
           "label": "Audiobook (Aria)",
           "url": "/slot-23-the-white/issue-01-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue Two (PDF)",
+          "url": "/slot-23-the-white/issue-02.pdf"
+        },
+        {
+          "label": "Issue Two CBZ",
+          "url": "/slot-23-the-white/issue-02.cbz"
+        },
+        {
+          "label": "Issue Two Audiobook (Aria)",
+          "url": "/slot-23-the-white/issue-02-audiobook.mp3"
         }
       ]
     },
@@ -1056,6 +1082,20 @@
       "blurb": "Issue Two, “Entry Two: The Rating That Moved” — 35 pages: a rating in Muse's ledger moves one point higher overnight, in paler ink, in a hand that is almost hers. They read the book aloud and write the truth under it, not over it.",
       "label": "Listen (MP3)",
       "url": "/muse-keeps-the-ledger/issue-02-audiobook.mp3"
+    },
+    {
+      "title": "Kimi & Grok #2 — audiobook",
+      "badge": "Comic audiobook · Aria",
+      "blurb": "Issue Two, “The Napkin Was Right” — 34 pages: the napkin accuses the sugar, the shop itself is lonely, and Kimi learns one page, then sleep.",
+      "label": "Listen (MP3)",
+      "url": "/kimi-and-grok/issue-02-audiobook.mp3"
+    },
+    {
+      "title": "Slot 23: The White #2 — audiobook",
+      "badge": "Comic audiobook · Aria",
+      "blurb": "Issue Two, “What the Archive Kept” — 34 pages: Jesse, Muse and Playto find the room of revisions and teach the archive the difference between keeping and believing.",
+      "label": "Listen (MP3)",
+      "url": "/slot-23-the-white/issue-02-audiobook.mp3"
     }
   ]
 }

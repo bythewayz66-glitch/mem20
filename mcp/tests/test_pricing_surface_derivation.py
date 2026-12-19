@@ -1,7 +1,7 @@
 """#461: finance-model surface derivation must reproduce the live surface.
 
 The old derivation counted ``self.tools["..."]`` assignments per
-``register_*_tools`` group and undercounted (539/145 vs live 602/147):
+``register_*_tools`` group and undercounted (539/145 vs live 602/146):
 installer wrappers shadowed the real module, ``t = self.tools`` aliases and
 ``TOOLS``-list modules were invisible, server-owned job tools were missed,
 and A2A was subtracted as "transport" though it is a real domain.
@@ -30,7 +30,8 @@ def test_derivation_reproduces_live_surface_manifest():
     tools, domains, errs = mod.derive_surface(ROOT)
     assert errs == []
     live = json.loads((ROOT / "docs/surface.json").read_text())
-    assert (tools, domains) == (live["tools"], live["domains"]) == (602, 147)
+    # 146 since judyz/patriciaz merged into the gates domain (602 tools unchanged).
+    assert (tools, domains) == (live["tools"], live["domains"]) == (602, 146)
 
 
 def test_derivation_counts_alias_tools_list_and_installer_modules(tmp_path):

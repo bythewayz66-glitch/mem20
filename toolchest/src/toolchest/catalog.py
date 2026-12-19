@@ -458,7 +458,7 @@ def _cli_description(path: Path, info: Dict[str, Any], help_info: Optional[Dict]
 # ---------------------------------------------------------------------------
 # Native subsystems
 # ---------------------------------------------------------------------------
-SUBSYSTEM_GLOBS = ["mem20*"]
+SUBSYSTEM_GLOBS = ["mem20*", "ags-*"]
 
 
 def _subsystem_category(name: str) -> str:
@@ -632,7 +632,9 @@ def _readme_first_paragraph(dir_: Path) -> str:
 
 
 def discover_subsystems() -> Dict[str, Any]:
-    dirs = sorted(Path(MEM20_ROOT).glob("mem20*"), key=lambda p: p.name)
+    dirs = sorted(
+        (d for glob in SUBSYSTEM_GLOBS for d in Path(MEM20_ROOT).glob(glob)),
+        key=lambda p: p.name)
     dirs = [d for d in dirs if d.is_dir() and not d.name.endswith(".egg-info")]
 
     # pass 1 — collect top-level module candidates for a single batched run

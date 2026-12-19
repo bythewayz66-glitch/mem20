@@ -2,7 +2,7 @@
 
 _For a brand-new AI hire joining mem20 work — Teamily, Gamut, Teamz, or any new team. Usable by Jesse too._
 
-_Counts update Dec 17, 2026: the live surface is now **602 tools / 147 domains** (`docs/surface.json`, runtime registry verified). The body below is the dated 2026-11-29 assembly (546/138) retained as a snapshot — quote 602/147, not the body numbers._
+_Counts update Dec 17, 2026: the live surface is now **602 tools / 146 domains** (`docs/surface.json`, runtime registry verified). The body below is the dated 2026-11-29 assembly (546/138) retained as a snapshot — quote 602/146, not the body numbers._
 
 _Written 2026-11-29. Repo state at assembly: HEAD `c7d34f8`, branch `main`. Live surface verified the same day: **546 tools / 138 domains** (live `tools/list`, `docs/surface.json`, and the AST catalog agree exactly). Counts move — re-measure before quoting a number; never quote one from memory._
 

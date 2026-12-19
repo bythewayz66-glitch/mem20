@@ -25,6 +25,7 @@ from memory_engine.backends.base import (
     SearchResult,
     VectorBackend,
     VectorRecord,
+    evaluate_filter_expr,
 )
 
 logger = logging.getLogger(__name__)
@@ -49,6 +50,8 @@ class MemoryBackend(VectorBackend):
         self._id_to_label: dict[str, int] = {}
         self._label_to_id: list[str] = []
         self._build_time = 0.0
+        self._version = 0  # bumped on every mutation; invalidates matrix cache
+        self._matrix_cache: Any = None
 
     @property
     def name(self) -> str:
@@ -60,7 +63,7 @@ class MemoryBackend(VectorBackend):
 
     @property
     def supports_filter_expr(self) -> bool:
-        return False
+        return True
 
     @property
     def supports_payload(self) -> bool:
@@ -152,6 +155,7 @@ class MemoryBackend(VectorBackend):
                         vectors.append(record.vector)
                         labels.append(label)
 
+            self._version += 1
             if vectors and self._hnsw_index is not None:
                 import time
                 start = time.perf_counter()
@@ -160,12 +164,14 @@ class MemoryBackend(VectorBackend):
 
     async def delete(self, ids: list[str]) -> None:
         with self._lock:
+            self._version += 1
             for id_ in ids:
                 self._records.pop(id_, None)
                 # Note: HNSW doesn't support true delete; mark via filter or rebuild on compact
 
     async def update(self, records: list[VectorRecord]) -> None:
         with self._lock:
+            self._version += 1
             for record in records:
                 if record.id not in self._records:
                     raise KeyError(f"Cannot update non-existent ID: {record.id}")
@@ -188,6 +194,9 @@ class MemoryBackend(VectorBackend):
 
             # Apply metadata filter first
             candidates = self._filter_records(query.filter)
+            if query.filter_expr is not None:
+                candidates = [r for r in candidates
+                              if evaluate_filter_expr(query.filter_expr, r.metadata)]
 
             if not candidates:
                 return []
@@ -224,15 +233,26 @@ class MemoryBackend(VectorBackend):
         if qnorm == 0:
             return []
 
-        scores = []
-        for record in candidates:
-            vnorm = np.linalg.norm(record.vector)
-            if vnorm == 0:
-                continue
-            score = float(np.dot(qvec, record.vector) / (qnorm * vnorm))
-            scores.append((score, record))
-
-        scores.sort(key=lambda x: x[0], reverse=True)
+        # Vectorized cosine over the candidate matrix: the per-record
+        # Python loop cost ~50ms at 5k x 768, blowing the conformance
+        # latency budget; one matmul lands in single-digit ms.
+        cache = self._matrix_cache
+        if (cache is not None and cache[0] == self._version
+                and len(candidates) == len(self._records)):
+            _, cand_list, normalized, valid = cache
+        else:
+            cand_list = candidates
+            matrix = np.stack([r.vector for r in cand_list]).astype(np.float32)
+            norms = np.linalg.norm(matrix, axis=1)
+            valid = norms > 0
+            normalized = matrix / np.where(valid, norms, 1.0)[:, None]
+            if len(candidates) == len(self._records):
+                self._matrix_cache = (self._version, cand_list, normalized, valid)
+        if not valid.any():
+            return []
+        sims = normalized @ (qvec / qnorm).astype(np.float32)
+        order = np.argsort(-sims, kind="stable")
+        scores = [(float(sims[i]), cand_list[i]) for i in order if valid[i]]
 
         results = []
         for rank, (score, record) in enumerate(scores[:k]):
@@ -387,6 +407,7 @@ class MemoryBackend(VectorBackend):
                     )
                     self._records[id_] = record
 
+            self._version += 1
             if self._mode == "hnsw":
                 await self.compact()
 

@@ -134,9 +134,9 @@ def test_wiring_report_without_record_does_not_write(store):
 
 
 # ---------------------------------------------------------------------------
-# the live surface pin (546 tools / 138 domains)
+# the live surface pin (602 tools / 146 domains at last regen)
 # ---------------------------------------------------------------------------
-def test_surface_pin_is_the_live_546_tool_138_domain_surface():
+def test_surface_pin_is_the_live_surface():
     """The ported wiring is asserted against the surface main actually ships.
 
     ``docs/surface.json`` is generated from ``tools/list`` on the live server
@@ -145,11 +145,13 @@ def test_surface_pin_is_the_live_546_tool_138_domain_surface():
     the numbers are read from the file, never hardcoded here.
     """
     surface = json.loads(SURFACE_JSON.read_text())
-    assert surface["tools"] == 546
-    assert surface["domains"] == 138
-    assert len(surface["domain_names"]) == 138
-    assert len(surface["domain_counts"]) == 138
-    assert len(surface["domains_detail"]) == 138
+    # Exact current pin (602/146, Dec 18 2026): if the surface moves, update
+    # this pin in the same commit that regenerates docs/surface.json.
+    assert surface["tools"] == 602
+    assert surface["domains"] == 146
+    assert len(surface["domain_names"]) == surface["domains"]
+    assert len(surface["domain_counts"]) == surface["domains"]
+    assert len(surface["domains_detail"]) == surface["domains"]
 
     # The AST catalog and the live tools/list must agree, or the pin is a lie.
     cross = surface["cross_check"]

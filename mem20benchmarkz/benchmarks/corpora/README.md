@@ -2,7 +2,7 @@
 
 | Corpus | Size | Purpose |
 |--------|------|---------|
-| `mem20-agent-kb-v1` | 14 facts / 13 queries | CI regression gate (in `corpus.py`) |
+| `mem20-agent-kb-v1` | 14 facts / 15 queries | CI regression gate (in `corpus.py`) |
 | **`mem20-scale-corpus-v2`** (current) | **2,000 records** (700 grounded / 650 ungrounded / 650 false) + 250 probes | Scale latency + trust + adversarial |
 | `mem20-scale-corpus-v3` | **122,178 records** (40,726 each) / 101,090,449 bytes + 600 probes | ~100 MB load test |
 | `mem20-scale-corpus-v1` | 2000 facts / 40 simulated / 140 queries | Superseded by v2 |

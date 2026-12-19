@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -5285,6 +5286,18 @@ InteropResult interop_multi_target_op(const Scene& scene, const nlohmann::json& 
                      d);
 }
 
+namespace {
+
+// Scratch files honour TMPDIR (the host /tmp can be a small tmpfs;
+// a full one truncates exports and reads as a format failure).
+std::string scratch_dir() {
+    const char* tmp = std::getenv("TMPDIR");
+    std::string dir = tmp && *tmp ? tmp : "/tmp";
+    while (dir.size() > 1 && dir.back() == '/') dir.pop_back();
+    return dir;
+}
+}  // namespace
+
 InteropResult interop_roundtrip_gate_op(const Scene& scene, const nlohmann::json& op) {
     std::vector<std::string> formats = {"glb", "fbx", "obj", "step", "iges",
                                         "usd", "usdz", "abc", "stl", "ply"};
@@ -5294,7 +5307,7 @@ InteropResult interop_roundtrip_gate_op(const Scene& scene, const nlohmann::json
             if (f.is_string()) formats.push_back(lower_str(f.get<std::string>()));
     }
     if (formats.empty()) return fail_result("interop_roundtrip_gate: no formats given");
-    const std::string dir = json_str(op, "dir", "/tmp/kilnz-roundtrip");
+    const std::string dir = json_str(op, "dir", scratch_dir() + "/kilnz-roundtrip");
     // The gate owns its scratch directory: a caller passes a fresh tmp
     // path, and every format failing on a missing directory would make
     // the gate report a format problem that is really a setup problem.

@@ -23,7 +23,7 @@ The existing caveat collapses everything into "different corpora and different m
 
 | Axis | What it means | Why it alone is disqualifying |
 |---|---|---|
-| **A — Corpus** | Which questions were asked, over what history, at what scale. | A hit rate over 13 queries and one over 1,540 answer different questions. Corpus size and question mix set the difficulty ceiling. |
+| **A — Corpus** | Which questions were asked, over what history, at what scale. | A hit rate over 15 queries and one over 1,540 answer different questions. Corpus size and question mix set the difficulty ceiling. |
 | **B — Metric stage** | *Which stage of the pipeline the number measures.* Retrieval hit, or end-to-end answer correctness? | mem20 reports **retrieval** results — did the expected evidence appear in the top-k, with no reader model and no judge. Mem0 and Zep report **end-to-end QA accuracy** — a model read the retrieved context, wrote an answer, and a second model graded it. These are different quantities and neither bounds the other. |
 | **C — Harness** | Answer model, judge model, retrieval budget (top-k), dataset variant/cleaning, prompt. | The same system on the same corpus moves by tens of points across harnesses — demonstrated below. |
 
@@ -100,7 +100,7 @@ And Zep's own limitation statement, which is unusually candid and should be carr
 
 > However, these results must be contextualized: **each conversation contains only 60 messages, easily fitting within current LLM context windows.**
 
-That last sentence is decisive. On a 60-message conversation the *entire history* fits in the context window, so a full-context baseline — no memory system at all — scores **94.4% with gpt-4-turbo** and **98.0% with gpt-4o-mini** in the same table. Zep's 94.8 is +0.4 over simply pasting everything in. DMR therefore measures almost nothing about memory architecture at this scale, which is precisely why Zep's paper pivots to LongMemEval. A DMR number cannot be set against a system evaluated on 13 queries over a 14-fact store — and, more usefully, it cannot be set against *anything* modern.
+That last sentence is decisive. On a 60-message conversation the *entire history* fits in the context window, so a full-context baseline — no memory system at all — scores **94.4% with gpt-4-turbo** and **98.0% with gpt-4o-mini** in the same table. Zep's 94.8 is +0.4 over simply pasting everything in. DMR therefore measures almost nothing about memory architecture at this scale, which is precisely why Zep's paper pivots to LongMemEval. A DMR number cannot be set against a system evaluated on 15 queries over a 14-fact store — and, more usefully, it cannot be set against *anything* modern.
 
 ### 4.4 Zep LongMemEval-S (context row)
 
@@ -132,14 +132,14 @@ From `docs/benchmarks/results-v1.json` (the retired `mem20-agent-kb-v1` run).
 250-probe `mem20-scale-corpus-v2` run, whose `hybrid` row is direct 1.000 /
 multi-hop 0.533 / adversarial 0.167.
 
-- **Corpus:** `mem20-agent-kb-v1` — 14 grounded facts, 3 simulated facts, 13 queries. Per-kind `n` is 2–5.
+- **Corpus:** `mem20-agent-kb-v1` — 14 grounded facts, 3 simulated facts, 15 queries. Per-kind `n` is 1–5.
 - **Metric:** retrieval only. Per `mem20benchmarkz/mem20benchmarkz/bench.py`: `hit@k` is "fraction of answerable queries whose top-k results contain the expected evidence"; `mrr` is mean reciprocal rank; `leak@k` is "for adversarial queries, the fraction that returned any grounded support at all." Default `k=5`.
 - **Measured:** `hybrid` direct 1.000 / multi-hop 0.800 / adversarial 0.000; leak rate 0.000; `semantic` and `keyword` comparable; `graph` on `n=2`.
 
 Three consequences that follow directly:
 
 1. **No answer model, no judge.** mem20's numbers stop at retrieval. Mem0's and Zep's start at retrieval and add two models. Even with a shared corpus these would not be the same quantity.
-2. **13 queries.** At `n=5` a hit rate of 1.000 is five queries, not a confidence interval. The corpus is a CI regression gate by design, and the file says so.
+2. **15 queries.** At `n=5` a hit rate of 1.000 is five queries, not a confidence interval. The corpus is a CI regression gate by design, and the file says so.
 3. **adversarial 0.000 is a real weakness on a 3-query slice.** It stays visible. This document exists to make it impossible to launder that row by pairing it with a competitor number computed *without* an adversarial class.
 
 ---

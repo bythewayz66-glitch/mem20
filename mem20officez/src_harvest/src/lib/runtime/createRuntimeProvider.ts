@@ -2,7 +2,7 @@ import { CustomRuntimeProvider } from "@/lib/runtime/custom/provider";
 import type { GatewayClient } from "@/lib/gateway/GatewayClient";
 import { DemoRuntimeProvider } from "@/lib/runtime/demo/provider";
 import { Mem20RuntimeProvider } from "@/lib/runtime/mem20/provider";
-import { OpenClawRuntimeProvider } from "@/lib/runtime/mem20 claw plugin/provider";
+import { OpenClawRuntimeProvider } from "@/lib/runtime/openclaw/provider";
 import type { RuntimeProvider } from "@/lib/runtime/types";
 import type { StudioGatewayAdapterType } from "@/lib/studio/settings";
 

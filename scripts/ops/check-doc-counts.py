@@ -72,7 +72,7 @@ from pathlib import Path
 # --------------------------------------------------------------------------
 RETIRED_TOOLS = ("257", "258", "259", "260", "265", "268", "270", "306",
                  "487", "527", "546", "559", "566", "577", "581", "601")
-RETIRED_DOMAINS = ("26", "27", "38", "129", "135", "138", "142", "144", "146")
+RETIRED_DOMAINS = ("26", "27", "38", "129", "135", "138", "142", "144", "146", "147")
 
 # A retired band is legal on a line that names it as history. Line-local, so
 # every exemption is auditable by eye.
@@ -202,23 +202,35 @@ def in_scope(rel: str) -> bool:
     return False
 
 
-def line_violates(line: str) -> bool:
+def line_violates(
+    line: str, live_tools: int | None = None, live_domains: int | None = None
+) -> bool:
     """True when a line presents a retired band as current.
 
     A line that names the band as history (a retirement marker) is exempt.
+    A band that is live again is not retired: domain counts can revisit an
+    old value when domains merge (147 -> 146 when judyz/patriciaz merged
+    into gates), so a claim equal to the live pin never violates.
     """
     lowered = line.lower()
     if any(marker in lowered for marker in RETIREMENT_MARKERS):
         return False
-    return bool(
-        TOOL_CLAIM.search(line)
-        or DOMAIN_CLAIM.search(line)
-        or PAIR_CLAIM.search(line)
-        or TABLE_TOOL_CLAIM.search(line)
-    )
+    for pattern in (TOOL_CLAIM, TABLE_TOOL_CLAIM):
+        for match in pattern.finditer(line):
+            if int(match.group(1)) != live_tools:
+                return True
+    for match in DOMAIN_CLAIM.finditer(line):
+        if int(match.group(1)) != live_domains:
+            return True
+    for match in PAIR_CLAIM.finditer(line):
+        if (int(match.group(1)), int(match.group(2))) != (live_tools, live_domains):
+            return True
+    return False
 
 
-def scan(root: Path) -> tuple[list[str], list[str]]:
+def scan(
+    root: Path, live_tools: int | None = None, live_domains: int | None = None
+) -> tuple[list[str], list[str]]:
     """Return (scope, violations). Each violation is 'path:line: text'."""
     scope = [rel for rel in tracked_files(root) if in_scope(rel)]
     violations: list[str] = []
@@ -229,7 +241,7 @@ def scan(root: Path) -> tuple[list[str], list[str]]:
         except OSError:
             continue
         for number, line in enumerate(lines, start=1):
-            if line_violates(line):
+            if line_violates(line, live_tools, live_domains):
                 violations.append("%s:%d: %s" % (rel, number, line.strip()))
     return scope, violations
 
@@ -250,6 +262,14 @@ def self_test() -> int:
         "270 tools was the pre-temporal surface.",
         "| Tool surface | **%d tools / %d domains** |" % (tools, domains),
     ]
+    # A retired band that is live again (146 domains after the judyz/
+    # patriciaz -> gates merge) must pass; the 147 it replaced must fire.
+    if line_violates("602 tools across 146 domains.", 602, 146):
+        print("SELF-TEST FAIL: live band flagged as retired", file=sys.stderr)
+        return 1
+    if not line_violates("602 tools across 147 domains.", 602, 146):
+        print("SELF-TEST FAIL: replaced band not caught", file=sys.stderr)
+        return 1
     failures = 0
     for line in seeded:
         if not line_violates(line):
@@ -277,7 +297,7 @@ def main(argv: list[str] | None = None) -> int:
 
     root = repo_root(args.root)
     tools, domains = live_pin(root)
-    scope, violations = scan(root)
+    scope, violations = scan(root, tools, domains)
 
     if args.list:
         print("live pin: %d tools / %d domains" % (tools, domains))

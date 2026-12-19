@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 
-from . import account_provisioning, accounts_api, catalog, checkout, config, provisioning, public_chat, webhooks
+from . import account_provisioning, accounts_api, catalog, checkout, config, fresh, provisioning, public_chat, webhooks
 from .__init__ import __version__
 from .events import EventStore
 from .webhooks import SIGNATURE_HEADER, WebhookError
@@ -59,6 +59,8 @@ def readiness() -> dict[str, Any]:
     return {
         **checkout.readiness(),
         "catalog": catalog.summary(),
+        "surface": fresh.surface_counts(),
+        "operator": fresh.operator(),
         "events": webhooks.status(store()),
     }
 
@@ -70,6 +72,8 @@ def get_catalog() -> dict[str, Any]:
         "groups": catalog.groups(),
         "summary": catalog.summary(),
         "mode": config.mode(),
+        "surface": fresh.surface_counts(),
+        "operator": fresh.operator(),
     }
 
 
@@ -318,14 +322,17 @@ def _public_base(request: Request) -> str:
 
 @app.get("/sitemap.xml", response_class=Response)
 def sitemap(request: Request) -> Response:
-    """One-URL sitemap: this shop is a single-page storefront, so the
-    catalog root is the only indexable page. Product cards are rendered
-    by JavaScript from /api/catalog, not separate URLs."""
+    """The indexable pages: the catalog root and the login front door.
+    Product cards are rendered by JavaScript from /api/catalog, not
+    separate URLs, so they are not listed."""
     base = _public_base(request)
+    urls = "".join(
+        f"  <url><loc>{base}{path}</loc></url>\n" for path in ("/", "/login")
+    )
     body = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        f"  <url><loc>{base}/</loc></url>\n"
+        f"{urls}"
         "</urlset>\n"
     )
     return Response(content=body, media_type="application/xml")

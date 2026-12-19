@@ -3195,3 +3195,10 @@ members registered native:false with homes stated. Live
 gamez/harness cutover after coordinator merge + deploy
 (deploy units in mem20muse). Historical records keep old
 names.
+
+## 2026-12-18 — Kilnz CI only-green (Jesse: 100% passing, none skipped)
+
+Kilnz test job provisions assimp FBX corpus, Blender 5.2.0 headless,
+and neural backend+weights (cached), fails on any pytest skip, and
+runs run_import_tests.py. Evidence commit:
+edfadf1ee89065293d30a518af2414ad8dbb9efd

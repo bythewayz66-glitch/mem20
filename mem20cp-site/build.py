@@ -14,6 +14,7 @@ is computed here from the catalog.
 import html
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -63,7 +64,7 @@ h2{font-size:clamp(28px,4vw,40px);margin:0 0 8px}
 footer{border-top:1px solid var(--line);margin-top:72px;padding:34px 0 46px;color:var(--muted);font-size:15px}
 footer .wrap{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
 footer .sp{margin-left:auto}"""
-PAGE_CSS = """body{margin:0;background:#0d181d;color:#f5fafa;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;line-height:1.55}.wrap{max-width:900px;margin:0 auto;padding:0 22px}header{border-bottom:1px solid #1e3a44;padding:16px 0}a{color:#2dd4bf;text-decoration:none}.badge{display:inline-block;border:1px solid #148c80;color:#2dd4bf;border-radius:999px;padding:2px 12px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase}h1{font-size:clamp(34px,6vw,56px);line-height:1.05}.muted{color:#a0b9be}.card{background:#12242c;border:1px solid #1e3a44;border-radius:16px;padding:22px;margin:16px 0}footer{border-top:1px solid #1e3a44;margin-top:60px;padding:28px 0;color:#a0b9be}"""
+PAGE_CSS = """body{margin:0;background:#0d181d;color:#f5fafa;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;line-height:1.55}.wrap{max-width:900px;margin:0 auto;padding:0 22px}header{border-bottom:1px solid #1e3a44;padding:16px 0}a{color:#2dd4bf;text-decoration:none}.badge{display:inline-block;border:1px solid #148c80;color:#2dd4bf;border-radius:999px;padding:2px 12px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase}h1{font-size:clamp(34px,6vw,56px);line-height:1.05}.muted{color:#a0b9be}.card{background:#12242c;border:1px solid #1e3a44;border-radius:16px;padding:22px;margin:16px 0}footer{border-top:1px solid #1e3a44;margin-top:60px;padding:28px 0;color:#a0b9be}details.downloads{margin-top:16px;border:1px solid #1e3a44;border-radius:12px;overflow:hidden}details.downloads>summary,details.dl-group>summary{cursor:pointer;list-style:none;min-height:44px;display:flex;align-items:center;gap:8px;padding:10px 14px;font-weight:800;color:#2dd4bf}details.downloads>summary::-webkit-details-marker,details.dl-group>summary::-webkit-details-marker{display:none}details.downloads>summary::after,details.dl-group>summary::after{content:'▾';margin-left:auto}details.downloads[open]>summary::after,details.dl-group[open]>summary::after{transform:rotate(180deg)}details.dl-group{border-top:1px solid #1e3a44}details.dl-group>summary{color:#f5fafa;font-size:15px;padding-left:22px}.dl-list{list-style:none;margin:0;padding:4px 14px 14px 22px;display:grid;gap:8px}.dl-list a{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid #1e3a44;border-radius:10px;background:#0f1f27}.fmt{flex:none;font-size:11px;font-weight:800;letter-spacing:1px;border:1px solid #148c80;border-radius:999px;padding:2px 8px;color:#2dd4bf}@media(max-width:640px){.dl-list{padding-left:14px}.dl-list a{align-items:flex-start;flex-direction:column;gap:4px}}"""
 EXTRA_CSS = """
 .search{width:100%;max-width:560px;padding:13px 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--white);font-size:16px;margin:0 0 22px}
 .search::placeholder{color:var(--muted)}
@@ -85,6 +86,22 @@ nav .links a.active{color:var(--teal);font-weight:800}
 .featured-banner h3{margin:8px 0 6px;font-size:30px}
 .featured-banner p{color:var(--muted)}
 @media(max-width:640px){.featured-banner{grid-template-columns:1fr}}
+details.downloads{margin-top:16px;border:1px solid var(--line);border-radius:12px;background:rgba(13,24,29,.45);overflow:hidden}
+details.downloads>summary,details.dl-group>summary,details.watch-group>summary{cursor:pointer;list-style:none;min-height:44px;display:flex;align-items:center;gap:8px;padding:10px 14px;font-weight:800;color:var(--teal)}
+details.downloads>summary::-webkit-details-marker,details.dl-group>summary::-webkit-details-marker,details.watch-group>summary::-webkit-details-marker{display:none}
+details.downloads>summary::after,details.dl-group>summary::after,details.watch-group>summary::after{content:"▾";margin-left:auto;transition:transform .15s}
+details.downloads[open]>summary::after,details.dl-group[open]>summary::after,details.watch-group[open]>summary::after{transform:rotate(180deg)}
+details.dl-group{border-top:1px solid var(--line)}
+details.dl-group>summary{color:var(--white);font-size:15px;padding-left:22px}
+.dl-list{list-style:none;margin:0;padding:4px 14px 14px 22px;display:grid;gap:8px}
+.dl-list a{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.dl-list a:hover{text-decoration:none;border-color:var(--teal-d)}
+.fmt{flex:none;font-size:11px;font-weight:800;letter-spacing:1px;border:1px solid var(--teal-d);border-radius:999px;padding:2px 8px;color:var(--teal)}
+.watch-groups{display:grid;gap:16px}
+details.watch-group{border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,var(--panel),var(--panel2));overflow:hidden}
+details.watch-group>summary{font-size:20px;padding:18px 22px}
+details.watch-group .watch{padding:0 16px 16px}
+@media(max-width:640px){.dl-list{padding-left:14px}.dl-list a{align-items:flex-start;flex-direction:column;gap:4px}}
 """
 
 
@@ -122,11 +139,70 @@ def badge_class(status):
     return {"planned": "badge planned", "in-production": "badge inprod"}.get(status, "badge")
 
 
-def links_html(links):
+ISSUE_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+               "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+               "eleven": 11, "twelve": 12}
+
+
+def link_format(link):
+    label, url = link["label"].lower(), link["url"].lower()
+    if url.endswith(".pdf") or "pdf" in label:
+        return "PDF"
+    if url.endswith(".cbz") or "cbz" in label:
+        return "CBZ"
+    if url.endswith(".mp3") or "audio" in label:
+        return "AUDIO"
+    if url.endswith(".mp4") or "watch" in label:
+        return "VIDEO"
+    if url.endswith(".apk"):
+        return "APK"
+    if url.endswith(".srt") or "caption" in label:
+        return "SRT"
+    return "LINK"
+
+
+def link_group(link):
+    """Dropdown group for a download: its issue, else its format family."""
+    label, url = link["label"], link["url"]
+    match = re.search(r"issue[- ](\d+)", url, re.I) or re.search(
+        r"issue\s+(\d+|" + "|".join(ISSUE_WORDS) + r")\b", label, re.I)
+    if match:
+        token = match.group(1).lower()
+        number = int(token) if token.isdigit() else ISSUE_WORDS[token]
+        return (0, number, f"Issue {number}")
+    low = label.lower()
+    if "audiobook part" in low:
+        return (2, 0, "Audiobook parts")
+    if "audio" in low or url.lower().endswith(".mp3"):
+        return (2, 1, "Audio")
+    if "watch" in low or url.lower().endswith(".mp4"):
+        return (3, 0, "Watch")
+    if "download" in low or url.lower().endswith(".apk"):
+        return (4, 0, "Download")
+    if link_format(link) in ("PDF", "CBZ"):
+        return (1, 0, "Read")
+    return (5, 0, "More")
+
+
+def links_html(links, heading="Downloads", open_outer=False):
+    """All download links in collapsible dropdowns, grouped by issue/format,
+    so long series and multi-part audiobooks never stretch the page."""
     if not links:
         return ""
-    parts = [f'<a href="{esc(l["url"])}">{esc(l["label"])}</a>' for l in links]
-    return "<p>" + " · ".join(parts) + "</p>"
+    groups = {}
+    for link in links:
+        groups.setdefault(link_group(link), []).append(link)
+    inner = []
+    for (_, _, name), group_links in sorted(groups.items()):
+        items = "".join(
+            f'<li><a href="{esc(l["url"])}"><span class="fmt">{link_format(l)}</span>'
+            f'<span>{esc(l["label"])}</span></a></li>' for l in group_links)
+        inner.append(
+            f'<details class="dl-group"><summary>{esc(name)} '
+            f'({len(group_links)})</summary><ul class="dl-list">{items}</ul></details>')
+    opened = " open" if open_outer else ""
+    return (f'<details class="downloads"{opened}><summary>{esc(heading)} '
+            f'({len(links)})</summary>{"".join(inner)}</details>')
 
 
 def card(p):
@@ -213,6 +289,12 @@ document.querySelectorAll('.search').forEach(function(box){{
     document.querySelectorAll('[data-search]').forEach(function(card){{
       card.style.display = card.dataset.search.includes(q) ? '' : 'none';
     }});
+    document.querySelectorAll('details.watch-group').forEach(function(group){{
+      var hit = Array.from(group.querySelectorAll('[data-search]')).some(
+        function(card){{ return card.style.display !== 'none'; }});
+      group.style.display = hit ? '' : 'none';
+      if (q && hit) group.open = true;
+    }});
   }});
 }});
 </script>
@@ -231,6 +313,36 @@ def watch_card(w):
     return (f'      <div class="card" data-search="{search}">'
             f'<span class="badge">{esc(w["badge"])}</span>'
             f'<h3>{esc(w["title"])}</h3><p>{esc(w["blurb"])}</p>{action}{note}</div>')
+
+
+def watch_group_name(w):
+    badge = w["badge"].lower()
+    if badge.startswith("comic audiobook"):
+        return "Comic audiobooks"
+    if badge.startswith("novel audiobook"):
+        return "Novel audiobooks"
+    if "documentary" in badge or "cartoon" in badge or badge.startswith("series"):
+        return "Watch — documentaries, cartoon & series"
+    return "Commercials, jingles & audio"
+
+
+def watch_groups_html(items):
+    groups = {}
+    for w in items:
+        groups.setdefault(watch_group_name(w), []).append(w)
+    order = ["Comic audiobooks", "Novel audiobooks",
+             "Watch — documentaries, cartoon & series",
+             "Commercials, jingles & audio"]
+    parts = []
+    for name in order:
+        if name not in groups:
+            continue
+        cards = chr(10).join(watch_card(w) for w in groups[name])
+        parts.append(
+            f'    <details class="watch-group"><summary>{esc(name)} '
+            f'({len(groups[name])})</summary><div class="watch">\n{cards}\n'
+            f'    </div></details>')
+    return chr(10).join(parts)
 
 
 def team_card(t):
@@ -328,7 +440,7 @@ def render_sections(cat):
             f'The division, on the record: {c["watch_listen"]} items, '
             f'{c["watch_linked"]} with a public link today. Finished work '
             "whose public link has not landed yet is labeled pending.",
-            chr(10).join(watch_card(w) for w in cat["watch_listen"]), "watch"),
+            watch_groups_html(cat["watch_listen"]), "watch-groups"),
         "planned/index.html": listing(
             cat, "Planned", "/planned/", "Planned",
             "Honestly labeled: planned, not started. Seeds land on schedule; "
@@ -352,8 +464,8 @@ def render_page(cat, title, badge, body, links, cover=None):
     paras = "\n".join(f'<p class="muted" style="font-size:18px">{esc(b)}</p>' for b in body)
     link_block = ""
     if links:
-        parts = [f'<a href="{esc(l["url"])}">{esc(l["label"])}</a>' for l in links]
-        link_block = f'<div class="card"><h3>Read / watch / listen</h3><p class="muted">{" · ".join(parts)}</p></div>'
+        link_block = (f'<div class="card"><h3>Read / watch / listen</h3>'
+                      f'{links_html(links, open_outer=True)}</div>')
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)} — mem20 Creative Productions</title><style>{PAGE_CSS}</style></head><body>
 <header><div class="wrap"><a href="/"><b>mem20</b> Creative Productions</a> · <a href="/comics/">Comics</a> · <a href="/novels/">Novels</a> · <a href="/watch/">Watch / Listen</a> · <a href="/planned/">Planned</a> · <a href="/teams/">Teams</a></div></header>
 <div class="wrap"><p style="margin-top:48px"><span class="badge">{esc(badge)}</span></p><h1>{esc(title)}</h1>

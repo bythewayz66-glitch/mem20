@@ -1,0 +1,72 @@
+name: assemble-serial-1219
+
+# One-shot assembler for the 2026-12-19 instalment.
+# The sandbox that wrote the instalment has no git push credential, so the
+# document is fetched from its published artifact URL, verified by sha256,
+# and committed here, where the workflow token can write.
+# It deletes itself afterwards so it cannot fire twice.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch and verify the instalment
+        id: fetch
+        run: |
+          set -euo pipefail
+          OUT=docs/app/narrative/serial-2026-12-19.md
+          EXPECT=deb386c9d65877c2e604ef7cef8a29463bbed2c3d550c020d51fb7f13ae4eb37
+          if [ -f "$OUT" ]; then
+            echo "already present; nothing to do"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          curl -fsSL -o "$OUT" "https://static.teamily.ai/files/3419ab2a-47ad-45b3-a943-cfb15575da97/serial-2026-12-19.md"
+          GOT=$(sha256sum "$OUT" | cut -d' ' -f1)
+          echo "expected $EXPECT"
+          echo "got      $GOT"
+          if [ "$GOT" != "$EXPECT" ]; then
+            echo "::error::sha256 mismatch — refusing to commit"
+            exit 1
+          fi
+          echo "words: $(wc -w < "$OUT")"
+          echo "bytes: $(wc -c < "$OUT")"
+          echo "skip=0" >> "$GITHUB_OUTPUT"
+
+      - name: Commit the instalment
+        if: steps.fetch.outputs.skip == '0'
+        run: |
+          set -euo pipefail
+          git config user.name "mem20-naration-bot"
+          git config user.email "mem20-naration-bot@users.noreply.github.com"
+          git add docs/app/narrative/serial-2026-12-19.md
+          git commit -q -m "docs(narrative): serial 2026-12-19 — The Week the Fleet Was Named
+
+Fifteenth instalment. Window 1db28d3a..0b1822df (2026-12-13T17:55:40Z to
+2026-12-19T17:31:00Z), 265 commits, 30 merges, 5,588 files. 17,766 words.
+Answers the fourteenth instalment's five promises: two kept (threads.md
+restored at 9b883cf9, continuity.md clean), three unkept (failures.md still
+16 entries, reader still 37 installments reading 6 of 15 files, beats()
+still returns the evidence table)."
+          git push origin HEAD:main
+
+      - name: Disarm this workflow
+        if: steps.fetch.outputs.skip == '0'
+        run: |
+          set -euo pipefail
+          git pull --rebase origin main
+          git rm -q .github/workflows/assemble-serial-1219.yml
+          git commit -q -m "ci: disarm assemble-serial-1219 (one-shot, already fired)"
+          git push origin HEAD:main

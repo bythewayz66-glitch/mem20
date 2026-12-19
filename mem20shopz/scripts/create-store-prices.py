@@ -80,6 +80,13 @@ def main(argv: list[str] | None = None) -> int:
 
     definitions = json.loads(args.products.read_text(encoding="utf-8"))
     skus = definitions["skus"]
+    # Catalog copy carries fresh tokens (counts, bundle arithmetic). Stripe
+    # gets the rendered text; the written catalog keeps the tokens so the
+    # shop re-renders from source data on every request.
+    sys.path.insert(0, str(REPO_SHOP))
+    from mem20shopz import fresh
+
+    amounts = {s["id"]: s.get("amount_cents") for s in skus}
     groups = definitions["groups"]
     client = stripe.StripeClient(api_key=key)
 
@@ -94,12 +101,13 @@ def main(argv: list[str] | None = None) -> int:
     created_products = 0
     created_prices = 0
     for sku in skus:
+        rendered_description = fresh.render(sku["description"], amounts)
         match = by_key.get((sku["name"], STORE, sku["id"]))
         if match is None:
             product = client.v1.products.create(
                 {
                     "name": sku["name"],
-                    "description": sku["description"],
+                    "description": rendered_description,
                     "metadata": {"store": STORE, "sku_id": sku["id"]},
                 }
             )
@@ -110,9 +118,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"reusing product {sku['id']}: {product.id}")
             # Keep Stripe's copy of the description honest: the catalog
             # definitions are the source of truth, and checkout shows it.
-            if (product.description or "") != sku["description"]:
+            if (product.description or "") != rendered_description:
                 product = client.v1.products.update(
-                    product.id, {"description": sku["description"]}
+                    product.id, {"description": rendered_description}
                 )
                 print(f"updated description {sku['id']}")
 

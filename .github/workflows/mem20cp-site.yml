@@ -1,0 +1,29 @@
+name: mem20cp-site
+
+# creative.mem20.com is rendered from mem20cp-site/catalog.json by build.py.
+# This gate fails any push/PR where the committed pages drift from the
+# catalog, or a catalog link points at a file that does not exist.
+
+on:
+  push:
+    paths:
+      - "mem20cp-site/**"
+      - ".github/workflows/mem20cp-site.yml"
+  pull_request:
+    paths:
+      - "mem20cp-site/**"
+      - ".github/workflows/mem20cp-site.yml"
+
+jobs:
+  catalog-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            mem20cp-site
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Rendered pages match catalog and every local link exists
+        run: python3 mem20cp-site/build.py --check

@@ -7,9 +7,9 @@ catalog it becomes grantable, and when a SKU disappears its entitlement stops
 being listed. A SKU id that appears in both catalogs with different names is
 a hard error — one id must mean one thing, or a grant would be ambiguous.
 
-The catalog is loaded from disk on first use and cached for the life of the
-process; a long-running service re-reads it only on restart, which is the
-same staleness the shop catalog itself has.
+The catalog is cached against the files' (mtime, size) signature and
+re-read whenever either catalog changes on disk, so a regenerated catalog
+is live without a restart.
 """
 
 from __future__ import annotations
@@ -48,6 +48,7 @@ class Entitlement:
 
 
 _CACHED: list[Entitlement] | None = None
+_CACHED_SIGNATURE: tuple | None = None
 
 
 def _load_one(path: str, source: str) -> list[Entitlement]:
@@ -80,11 +81,18 @@ def _load_one(path: str, source: str) -> list[Entitlement]:
 
 def load_catalog(catalog_paths: list[str] | None = None) -> list[Entitlement]:
     """All entitlements from the shop and store catalogs, sorted by id."""
+    global _CACHED, _CACHED_SIGNATURE
     global _CACHED
     if catalog_paths is None:
-        if _CACHED is not None:
-            return list(_CACHED)
         paths = estate.default_catalog_paths()
+        signature = tuple(
+            (path, os.stat(path).st_mtime_ns, os.stat(path).st_size)
+            if os.path.isfile(path)
+            else (path, None, None)
+            for path in paths
+        )
+        if _CACHED is not None and signature == _CACHED_SIGNATURE:
+            return list(_CACHED)
         sources = ["shop", "store"]
         if len(paths) != 2:
             raise CatalogError(
@@ -106,12 +114,14 @@ def load_catalog(catalog_paths: list[str] | None = None) -> list[Entitlement]:
     result = [seen[key] for key in sorted(seen)]
     if catalog_paths is None:
         _CACHED = result
+        _CACHED_SIGNATURE = signature
     return list(result)
 
 
 def reset_cache() -> None:
-    global _CACHED
+    global _CACHED, _CACHED_SIGNATURE
     _CACHED = None
+    _CACHED_SIGNATURE = None
 
 
 def all_entitlement_ids(catalog_paths: list[str] | None = None) -> list[str]:

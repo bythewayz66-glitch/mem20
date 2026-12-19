@@ -147,7 +147,7 @@ class OfficeServer:
         harvest_index = self.cfg.harvest_root / "src" / "app" / "page.tsx"
         # For dev, we can't serve TSX directly. Return a helpful message.
         return web.Response(
-            text="mem20officez: Next.js build not found. Run `npm run build` in src_harvest/ first.",
+            text="mem20officez: Next.js build not found. Run `yarn build` in src_harvest/ first.",
             status=503,
             content_type="text/plain"
         )

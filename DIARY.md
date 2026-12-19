@@ -4,6 +4,287 @@ Traceability log: what changed, when, and the evidence for it.
 
 Scope note (backfill 2026-11-29): this repo's git history starts 2026-11-24 (first commit 9ede331). Everything before that comes from CHANGELOG.md (dated releases back to 2026-08-28) and docs/controlfiles/failures.md, not from git. v1.0.0 (initial release) and v2.0.0 (hardening baseline: Phase 7 hardening, modular MCP decomposition, 97 tools across 13 domains, health endpoint, audit response) are listed in CHANGELOG.md without dates and are recorded here without one. Times are UTC; MST is UTC-7. Entries that name their source chat or agent are outsourced work Jesse asked to have included; where provenance is unknown, only the work itself is recorded.
 
+## 2026-12-18 — shop/store dynamic-fresh conversion (Jesse order 23:02 MST)
+
+shop.mem20.com + store.mem20.com audited route-by-route (/, /login,
+/checkout/success|cancel, sitemap, robots, catalog/readiness/health/
+webhooks-status/accounts APIs; 19 shop + 27 store SKUs). Prices unchanged
+(v3 ladder $6k/$18k/$36k/$80k; no Stripe writes, no checkout test).
+Counts/prices/status/links now render at request time from source data
+(mem20shopz/fresh.py): tool/domain counts from docs/surface.json
+(602/146 at audit), bundle arithmetic from catalog amounts via
+{{price}}/{{sum}}/{{saves}} tokens, docs_url from the API, login policy
+numbers from /api/accounts/policy, operator line from operator.json
+(Sandy runs shopz/storez; price/publish/spend/secrets stay Jesse's).
+can_sell now also requires the webhook secret. Subscription cards show
+the /mo price label again; catalog note no longer calls priced products
+buyable while checkout is paused; sitemap lists /login. Entitlement
+catalog cache keyed on file mtime/size. Tests: mem20shopz 137 passed,
+mem20accountz 66 passed, 0 skipped. creative.mem20.com untouched.
+
+## 2026-12-18 — absorbed suites slice F complete (only-green)
+
+All 145 absorbed test files / 17 hosts green: 1333 passed / 0
+failed / 0 skipped / 0 errors, per-host importlib runs re-verified
+at 5f3c9898 (enginez 215, gamez 43, pipelinez 32, simz 7,
+studioz 11, assistz 27, biz 19, boxz 5, fabricz 498, facez 75,
+famz 81, graphz 48, labz 61, meshz 12, mktz 103, selfz 58,
+twinz 38). Baseline was 777/398/12 plus collection errors.
+Root causes beyond batch 1 bootstrap: toolchest/repo-root
+parents[2] paths stale after relocation (walk-up fixes),
+mem20muse.ags peer imports absent in CI (real local fallback
+computation, mem20muse tried first), twinz brain re-exports and
+merged estate_context, facez outer-package shadowing, selfz
+recursive probe and hardcoded /opt path, graphz inventory
+registration via its MCP tool entry, estate-wiring tests'
+stale estate-root detection (the 12 skips, now run). Commits:
+1d55404a bootstrap, d530a6d3..ebe3f6a7 host batches,
+62214b69+4b6fc1bc fabricz, 5f3c9898 ags/famz/mktz. CI now runs
+the whole absorbed partition in the absorbed-suites job,
+enumerated from git ls-files, failing on any SKIPPED line.
+Surface unchanged 602/146; Kilnz/claim/prices untouched.
+
+## 2026-12-18 — absorbed suites slice F batch 1 (import bootstrap)
+
+Jesse's bar: 100% tests passing, none skipped, every test run.
+Absorbed partition enumerated exactly once: 145 test files under
+<host>/absorbed/** across 17 hosts. Baseline at aa69ca2b (per-host
+pytest, importlib mode, continue-on-collection-errors): 777 passed /
+398 failed / 12 skipped, collection errors in most hosts. Root
+cause of the bulk: pytest never loads the estate-root conftest for
+absorbed suites (collected paths share a deeper common ancestor), so
+the absorbed-package finder, namespace-shadow resolution and
+NO_PROXY sanitisation the root conftest installs were all absent.
+Fix: shared _mem20_pytest_bootstrap.py (absorbed finder +
+estate-package finder + project package parents + estate root last
++ NO_PROXY sanitisation), loaded by a new conftest.py in each
+<host>/absorbed/; root conftest also activates the absorbed finder.
+Plus 12 absorbed domain.py _toolchest_inventory_path() fixed
+parents[2] guesses replaced with the walk-up-to-inventory pattern
+already used by sibling packages. After: 1156 passed / 165 failed /
+12 skipped / 0 errors. Remaining failures are peer-ecosystem and
+domain-attribute defects, next batches. Surface unchanged 602/146.
+
+## 2026-12-18 — remainder slice E (agentz/botz/ops/officez leftovers)
+
+Verified at fc7740da, per-package rootdir runs (venv
+.venv-mem20-test, NO_PROXY=localhost,127.0.0.1): agentz 30F/150P/1S,
+botz 1F/159P, ops 1F/108P, officez 11P/1S. All 32 failures, two
+root causes, no test weakened:
+
+- Agentz 30F + botz 1F are the slice-D proxy bug one level down:
+  sandbox no_proxy carries bracketed IPv6 entries ("[::1]") httpx
+  misparses, raising InvalidURL: Invalid port ':1]' on client
+  construction (27 direct + 3 OSV-scan wrappers in agentz: telegram
+  turnstile 6, desktop 9, LLM router 5, auth proxy 3, security 3,
+  web gateway/MCP/MoA/telegram-dry-run 1 each). Slice D sanitized
+  the estate-root and officez conftests, but agentz/botz declare
+  their own pytest rootdir so the root conftest never loads for
+  package runs; botz's failure was the same crash inside the real
+  mem20googlez child process inheriting the env. Both package
+  conftests now apply the identical correction (drop bracketed
+  entries, keep the rest, guarantee loopback).
+- Ops 1F (test_import_does_not_leave_estate_paths_on_sys_path,
+  passed alone): memchecks._load_engine inserted the estate root
+  into sys.path permanently; test_cli's identity-check runs first
+  in suite order, so integrations' bootstrap paths were back on
+  sys.path when the assertion ran. _load_engine now removes REPO
+  after the import binds, the rule integrations.py already states.
+- The two remaining skips are gitignored build output: officez
+  TestBuildOutput (no Next build) and agentz
+  test_react_editor_build_served (no React built/). No yarn on
+  this box (AGENTS.md: yarn, no npm), so they cannot build
+  locally; the CI officez and mem20agentz-oreo jobs already build
+  first and now also fail on any SKIPPED line, so a silently
+  unbuilt frontend cannot stay green there.
+
+After: agentz 180P/1S, botz 160P, ops 109P, officez 11P/1S;
+combined under the raw ambient proxy env 460P/2S, 0F. The 2S
+close in CI as above.
+
+## 2026-12-18 — remainder slice D (non-absorbed failures + skips)
+
+Partition at ea7736cd: agentz 31F, botz 7F, ops 21F, officez 3F,
+kanbanz 1F, AIonbordz 1F, verify 2F/2S, teamz 6 collection errors.
+Root causes, all fixed without weakening a test:
+
+- Sandbox NO_PROXY bracketed IPv6 entries ("[::1]") make httpx raise
+  InvalidURL on client construction: agentz telegram 31F and officez
+  routes 2F in whole-estate runs, green with clean env. Root + officez
+  conftest drop bracketed entries; teamz suite drops proxy vars.
+- teamz/server was a namespace package; mcp/server.py (regular module)
+  beats a namespace portion at any path order, so server.app errored
+  at collection in estate runs. Added teamz/server/__init__.py and
+  bind the package in its conftest. 67 passed alone and combined.
+- mem20kanbanz outer shim re-exported through the inner name, loading
+  door.py twice: two DoorError classes, migrate's uncatchable by
+  callers. Outer package now aliases the inner name to itself.
+- mem20AIonbordz discover_subsystems recorded no fact when /opt/mem20
+  is absent; survey self-consistency failed on a checkout. Fact now
+  always recorded (0 is the honest answer).
+- mem20verify: toolchest inventory AGS entries lacked the required
+  name field and counts read 68/640 against 67/639 entries; both
+  fixed in inventory.json, registry_drift also derives name from id.
+  shadow/dataintegrity default roots were hardcoded /opt/mem20, so
+  live-estate and real-engine tests skipped on every checkout; they
+  now derive from the checkout (MEM20_ROOT override) and execute.
+- mem20ops memchecks REPO hardcoded /opt/mem20 and bare `import
+  memory` (no such top-level module in a checkout): 21F off the
+  deployed box. REPO derives like clicheck; engine aliased as memory.
+  ruff declared as a dependency (lint_delta shells out to it).
+  fleet/clicheck tests provision fs-ops/mem20corez wrappers execing
+  the real CLIs when not pip-installed; CI console-scripts job keeps
+  the installed path and now also runs memchecks/cli/integrations.
+- mem20botz real-runtime tests provision mem20-dream/mem20orcaz
+  wrappers execing the real CLIs when absent from PATH; native-live
+  braid job installs them for real (dream ledger needs braid_python)
+  and runs the botz suite there.
+- officez Next build / agentz React build tests: build output is
+  gitignored, CI jobs (officez, mem20agentz-oreo) build first and
+  execute the assertions; locally a named skip instead of a failure
+  that says nothing about the code. Partial builds still fail.
+
+Skips audit: unitiz torch 31, benchmarkz cross-encoder 1, webgpuz
+console 2 already execute in native-live (torch/cross-encoder and
+console-scripts jobs; webgpuz verified locally in a throwaway venv
+with editable installs). corez + googlez ollama tests skipped
+everywhere: new native-live ollama job installs ollama, pulls
+qwen2.5-coder:0.5b, runs both, and fails if either skips.
+Remaining named gap: mem20ocaskz real opencode DB test -- private
+3.47 GB session history cannot be provisioned in CI honestly;
+closer is running mem20ocaskz/tests on a host with real opencode.
+
+Evidence (venv, ambient proxy env): agentz+botz+ops 449 passed /
+1 named skip; kanbanz+AIonbordz+verify 242 passed / 0 skipped;
+teamz 67 passed combined with kanbanz; officez 11 passed / 1 named
+skip. Commits 2c7d406f, ca5a5938, plus this entry's commit.
+
+## 2026-12-18 — candy relocated and deleted (Jesse decision)
+
+Jesse Dec 18, 2026 17:35 MST: "Relocate the live packages out of candy,
+then delete the rest" (after verification showed candy was not dead
+duplicates: 90 absorbed packages back 189 of 602 MCP tools / 90 of 146
+domains; deleting it whole would have removed features).
+
+Classification of candy/ at b5beb8e5 (4,417 tracked files, ~202,766 lines):
+live-mapped absorbed 175 packages / 2,520 files / 97,766 lines;
+dead unmapped absorbed copies 278 dirs / 1,789 files / 103,710 lines;
+dead top-level long-name stubs 87 dirs / 89 files / 725 lines;
+not-implemented mcp_tools stubs 19 files / 565 lines.
+
+Relocated: all 175 live packages git-moved
+candy/absorbed/<host>__<pkg>/ -> <host>/absorbed/<pkg>/ (hosts:
+mem20fabricz 33, mem20famz 31, ags-enginez 30, mem20facez 12,
+mem20mktz 10, mem20assistz 9, mem20selfz 9, mem20autoz 7,
+mem20graphz 7, mem20labz 6, ags-gamez 5, ags-pipelinez 4, mem20biz 3,
+mem20boxz 3, mem20agentz/mem20meshz/mem20secretz/mem20twinz/ags-simz/
+ags-studioz 1 each; ags-* host homes created with READMEs).
+.mem20-absorbed-map.json repointed; finder unchanged (map-driven).
+Discovery updated: mem20fabricz/mem20graphz absorbed discovery,
+mem20ccorpz host derivation + member-home counting, mem20verify
+testrun candy skip removed, tests/test_candy_mcp_tools_gate.py deleted
+with the stubs it gated.
+
+Deleted: candy/ remainder, 1,897 files / ~105,000 lines. candy/ is gone.
+
+Evidence: absorbed import baseline 104/178 before and after relocation
+(74 pre-existing mem20core-path failures, unchanged); MEMBERS discovery
+mem20fabricz 33 / mem20famz 31 / mem20graphz 7; surface docs check OK
+(602/146); mem20ccorpz domain+wiring tests 22 passed. Live surface
+check and CI results recorded in the commit/CI runs for this change.
+Historical docs (EMPLOYEE-MANUAL snapshot, serials, DIARY) retain candy
+references as dated record.
+
+## 2026-12-18 — artifact evidence for Dec 18 deliveries (remainder-to-green slice C)
+
+Evidence entry covering the four most recent authored deliveries, whose
+pushes carried no committed artifact SHA (Artifact Evidence Gate red at
+b7b20422 and at 3fdf7e38, run 50412354060):
+
+- 77ed17b1b70637877c6f382bd886759b1ff8abc7 — docs(pricing): regenerate
+  pricing/finance docs at live 602/146 surface
+- 868bd574729ba77397e9a2f99818bdfde83a1811 — fix(tests): unhide failures
+  CI selection/skips were masking
+- b7b20422c97b713879314ba9f4d8ca2caf6c743f — fix(tests): preimport skip
+  conftest packages; langz shim module identity
+- 3fdf7e389e39ab08b7850a4c3c2427a8815860db — cp: THE Z CORPS (27 issues)
+  + Chronicles (37 installments) status and read links; catalog count 31
+
+## 2026-12-18 — every-test inventory: hidden failures fixed (batch 1)
+
+Jesse: "100% tests passing none skipped", "every test we have run and
+passing". Full-estate inventory at 77ed17b1 (890 Python test files +
+SDKs + gates + CI workflows) found CI-green hiding real failures.
+Fixed in this batch, each verified by running the test that was
+failing/skipping: counterfactual MCP tools returned ModuleNotFoundError
+standalone (mem20muse domain absent) -- local pure domain fallback,
+19/19; C++ SDK surface pinned 487/129 vs live 602/146 and its live test
+skipped in CI -- constants/README/consumer/live test at 602/146,
+487/129 retired; Perl live-server test skip_all'd in CI and failed when
+run (server now hard-errors rejected epistemic_status) -- test asserts
+hard error, CI sets MEM20_MCP_DIR/MEM20_PYTHON so it runs, 151/151;
+OrKa corpus test skipped outside /opt/mem20 -- defaults to in-repo
+corpus, passes; filter_expr unsupported by both vector backends
+(conformance skipped) -- safe expression evaluator in
+memory_engine.backends.base, wired into memory+FAISS, conformance
+asserts real filtering, FAISS 19/19 zero skipped; memory flat search
+vectorized + cached normalized matrix (p50 54ms -> 6.5ms at 5k x 768);
+latency conformance no longer skips the memory backend; TS SDK
+lockfile regenerated (npm ci was broken); memory_engine surface pin
+546/138 -> 602/146; root conftest preimport default on (namespace
+shadowing collection-errored mem20ops/mem20verify/mem20AIonbordz).
+Surface truth reconciled against the estate census claim of 581/147:
+origin/main docs/surface.json + surface_manifest --check +
+derivation all say 602/146; 581/147 is the stale kilnz/v3.0/h17-alembic
+shared checkout. Base: 77ed17b1.
+
+## 2026-12-18 — pricing/finance docs regenerated at 602/146
+
+Jesse ordered the messed-up docs regenerated. The pricing derivation
+(tier_price_derivation.py) derives the surface from code and emits
+602 tools / 146 domains / 603 declaration sites; tier-price-derivation.csv
+was regenerated from it (was 596/147), both pricing docs updated to the
+emitted figures, and audit_pricing_docs.py hardened: its bare-number
+needles false-passed ("147" matched $147,920 in model output), so surface
+and stale counts are now parsed from the model and checked exactly, with
+602/147 added to the retired-surface patterns. The finance model was
+broken against its own inputs (inputs.json said 146, compute_model.py
+hard-asserted 147); it now reads the expected surface from
+docs/surface.json and its artefacts were regenerated (model_output.json
+602/146, two reconciliation rows appended). tier_sensitivity_model.py
+now writes LF so regeneration does not churn its CSV. No price, tier, or
+house figure changed. Base commit
+7a8875c047cb3f95d3096a8e649754c21aff69ee. Evidence: audit_pricing_docs.py
+PASS (46 figures, exact surface 602/146), compute_model.py --check OK,
+check-doc-counts.py OK at live pin 602/146.
+
+## 2026-12-18 — main CI red after Kilnz v9 slice 1 merge, fixed
+
+Kilnz, CI and Doc counts went red on c46a763. Root causes, all
+pre-existing drift the merge exposed rather than caused: judyz/patriciaz
+merged into the gates domain (e6ae9d5) moved the surface 147 -> 146
+domains with tools unchanged at 602, but the pricing derivation pin,
+SDK surface tables (Ruby/Perl) and several docs still said 147, and the
+doc-count gate flagged the now-live 146 because its retired-band list
+still contained it — the gate now exempts a band equal to the live pin
+and treats 147 as retired. Entitlement domains derived
+'ags-studioz (mem20muse.ags.studioz)' from inventory source stems, so
+grant-all resolved to 139 domains against the 138 pin; stems now strip
+the parenthetical home. requirements.lock editable pins re-pinned to
+c46a763 (mem20agentz had moved since the old pin). Kilnz engine build
+warnings (-Wstringop-overflow on keep.front()/back() in
+curve_simplify_solve / mask_simplify_solve under CI's gcc) fixed with
+explicit size guards and index assignment.
+
+Follow-ups the first push exposed: CI green-set count 21 -> 18 (item 8
+removed mem20enginez/mem20simz/mem20studioz from the set), Ruby SDK
+gemspec/docs still quoting 487/129, published Ruby bundle regenerated
+with manifest, homepage largest-domains table gains the gates row, and
+the mem20selfz branding test now admits native ags-* members
+(ags-pipelinez). Evidence: fix commits
+1d667581c77b5ca582c07640472beee6961d24f0 and
+4b50966c77483ebab8b90484b275b40018df74cc on main.
+
 ## 2026-12-17 — unified pipelines move to AGS pipelinez (fleetz)
 
 Inline merge item 7 (Jesse): the unified pipeline package was
@@ -2833,3 +3114,160 @@ members registered native:false with homes stated. Live
 gamez/harness cutover after coordinator merge + deploy
 (deploy units in mem20muse). Historical records keep old
 names.
+
+## 2026-12-18 — remainder slice B (genuine failures + skips)
+
+Benchmark leak metric: single-word distinctive markers could never fire in
+the unlabelled fallback (phrase-only match), and the corpus carried no
+adversarial/adversarial_hard queries despite the Query docstring, so the
+runner leak column was never exercised and the markdown leak test had no
+row to mutate. Fixed both; corpus is now 14 facts / 15 queries.
+mem20corez outer package now extends __path__ to the inner package like its
+siblings (agentz perplexity/pipeline + doctor self-test path under the
+outer shim layout). mem20cviz: braid_ok() read status() raising, but
+status() returns {available: False}; journal unavailability is now recorded
+honestly in metadata instead of failing inference with a 500.
+ccorpz AGS peers live in mem20muse (declared as optional extra); adapters
+name it when absent, audio honest-red assertions updated to the live
+studioz domain. labz ags-* members resolve to mem20muse.ags.*. toolchest
+discovers ags-* dirs; category/runtime tests cross-check reality instead
+of host snapshots. CI provisions iproute2 (fabricz ss), MCP deps (C++
+live_surface), and a mem20officez Next build job (yarn, per AGENTS.md).
+names.
+
+## 2026-12-18 — Remainder slice A: missing/renamed module collection errors
+
+Per-file pytest collection over 266 non-candy, non-Kilnz test files
+(importlib mode, continue-on-collection-errors): 25 files errored,
+all "module does not exist" for modules that do exist. Three causes,
+fixed at the root, no shims, no test weakened or removed:
+
+1. Own-rootdir packages (mem20_orchestration, mem20AIonbordz,
+   mem20api.http_server, mem20corez.mlp, mem20ops.*, mem20secretz.sweep,
+   mem20verify.*, teamz server.app): each declares its own pytest
+   rootdir, so the estate root conftest never loaded and the outer
+   project directory shadowed the real flat/src-layout package as a
+   namespace portion. Added the established per-package conftest
+   correction to the eight projects.
+2. mem20temporaldatabasefabricz was assimilated (8dbfa937) and has no
+   top-level project; loader_audit, preflight and temporal_tools still
+   put the deleted directory on sys.path, and one test hard-coded the
+   absorbed candy path. All now resolve through the absorbed import
+   finder recorded in .mem20-absorbed-map.json.
+3. mem20ucgz.graph / mem20oreo.parser / mem20agentz_sdk.agent flaked
+   under load: root-conftest pre-import is time-boxed at 1s. The 17
+   namespace-shadowed packages now resolve deterministically via a
+   meta-path finder plus collectstart binding; outer-__init__ shim
+   projects untouched.
+
+After: the 25 erroring files plus oreo/ucgz/agentz_sdk recollect
+28/28 clean. Surface check OK: 602 tools / 146 domains. Remaining
+non-collection failures in the touched suites are named in the slice
+report (host/venv-dependent mem20ops + AIonbordz survey, toolchest
+inventory drift in mem20verify integrations, sandbox proxy env for
+teamz routing/streaming, which passes with proxy vars unset).
+
+## 2026-12-18 — remainder batches landed (A+B+C partial)
+
+Landed to main: artifact-evidence diary (2ff2b160), TypeScript SDK CI
+workflow (970bfd9b, first run 50419031390 success), OREO edge hashability
++ dangling-edge validator with both xfails dropped (30f23c97), slice A
+collection-error fixes (923e8a6f, a47f261b, af6f8e8f, diary b5beb8e5),
+slice B benchmarkz/agentz/cviz + ccorpz/toolchest/CI provisioning
+(94f64b74, 1ca7e0a4), incubator console scripts (880384e7). CI at
+30f23c97 all green (CI 50419031360, MCP 50419031273, Artifact
+50419031290, Doc counts 50419031242, PR Gate 50419031229, TS SDK
+50419031390). Follow-on CI exposed officez Next build module-not-found
+and stale lock pins; lock repinned, officez fix in progress.
+
+mem20officez Next build: the openclaw -> "mem20 claw plugin" rename sweep
+broke import specifiers (dirs are still openclaw/) and unquoted object
+keys/member access; repaired those only, branding strings untouched.
+yarn.lock committed. Local full build compiled successfully; final
+completion blocked by workspace disk quota, CI officez job builds it.
+CI officez build module-not-found: corepack fetched yarn berry (PnP)
+against a v1 lockfile because packageManager was unpinned. Pinned
+yarn@1.22.22 in officez + agentz web, frozen-lockfile installs, agentz
+web package-lock removed (out of sync, superseded by yarn.lock), CI
+agentz editor build switched npm -> yarn.
+mem20gamez/README.md, SITEMAP.md, and
+docs/renovation/4.0/subsystem-assignments.csv (owner
+Mem20-naration -> AGS; mem20dynamicquestrewardcomposerz
+owner -> AGS/mem20gamez, its home). Sandy's registry in
+mem20muse carries owner=ags, home=AGS/mem20gamez,
+superseding Dec 16 access-only append-only. Captain/fleet
+notified: game-lane mem20gamez work routes through AGS;
+mem20CP creative runtimes are a different animal.
+
+## 2026-12-17 — Judy + Patricia inline-merged into fleetz (item 4 of 12)
+
+Jesse, Dec 17, 2026 11:27 MST: full 100% treatment, all refs
+updated, no shims, cleanup behind. Judy FSMER attestation and
+Patricia Gate A/B + repair-to-100% + sole roadmap-registry
+authority now live natively in fleetz (mem20muse:
+judy_attest.py, patricia_gates.py, patricia_repair.py,
+patricia_registry.py, gates_model.py, gates_cli.py, docs/gates.md),
+beside the already-live 600-item Judy checklist (verified live
+FSMER-00..09, 60 each = 600/600) and Sandy's fail-closed Patricia
+registration. The two standalone subsystem directories and their
+MCP tool modules are removed from this repo; the 11 MCP tools keep
+their names/handlers in mcp/tools/gates_tools.py, backed by fleetz.
+Gateway registry collapsed to one fleetz-gates entry. Surface
+regenerated from live tools/list: 602 tools, domains 147 -> 146
+(the two gate domains collapse to one: gates); surface check OK.
+Estate data unmoved: .governance/ attestation/registry formats and
+roadmaps/ keep exact paths (live counts Dec 17: 0 attestations,
+0 certifications, 55 roadmap files). Migrated tests 39/39
+(34 gate + 5 MCP) plus new fleetz edge/integration tests.
+Historical mentions above and in docs/app/narrative/ stay as
+history; zero live references to the old locations.
+
+## 2026-12-17 — Item 8: gamez/studioz/enginez/simz native in AGS
+
+Inline merge item 8 (Jesse, Dec 17, 2026): mem20gamez,
+mem20studioz, mem20enginez and mem20simz rebuilt natively as
+AGS siblings in mem20muse (mem20muse.ags.gamez|studioz|
+enginez|simz) and removed from this repo, no shims. Live
+references updated (gateway ags-* entries, MCP tools to
+mem20muse.ags.*, CI green set, sitemap/inventories, candy
+absorbed parents renamed ags-<sibling>__*, 55 dirs). External
+members registered native:false with homes stated. Live
+gamez/harness cutover after coordinator merge + deploy
+(deploy units in mem20muse). Historical records keep old
+names.
+
+## 2026-12-18 — Kilnz CI only-green (Jesse: 100% passing, none skipped)
+
+Kilnz test job provisions assimp FBX corpus, Blender 5.2.0 headless,
+and neural backend+weights (cached), fails on any pytest skip, and
+runs run_import_tests.py. Evidence commit:
+edfadf1ee89065293d30a518af2414ad8dbb9efd
+
+## 2026-12-18 — Sydney clean-install fixes (estate argv + requirements pins)
+
+First real clean-machine install (Sydney, main 25f618b, v4.0.0) found two
+bugs jnet1's built-up venv never hit: (1) scripts/install_estate.py built
+`pip install --editable --no-deps <project>`; current pip parses --no-deps
+as the editable requirement and rejects it — estate installed 0/66. Fixed
+argv order to --no-deps before --editable; tests updated, 4 passed/0 skipped.
+(2) requirements.txt fastapi<0.163 / starlette<0.47 upper caps made a clean
+install unresolvable once mcp/mcp-types moved to 2.4 (ResolutionImpossible).
+Dropped the upper bounds; verified full requirements resolution in a scratch
+venv (101 packages: mcp 2.4.0, fastapi 0.168.3, starlette 1.11.1).
+
+## 2026-12-18 — mem20.com dynamic site data (Jesse go-ahead)
+
+Homepage/dashboard numbers now render from docs/site-data.json, generated
+by scripts/build_site_data.py from docs/surface.json, the mem20shopz
+shop/store catalogs, docs/site-families.json (all 146 domains; 11 were
+missing from the homepage chips), docs/site-products.json (status/port),
+docs/benchmarks/site-tables.json, and the dated audit record
+docs/audit/estate-health-2026-12-18.json (363 agents, 55% health — no
+undated estimate published). Static HTML keeps the same values as a
+no-JS fallback; tests/test_site_data.py and the doc-counts workflow fail
+on drift. Fixed: dashboard 559/142 tiles and 602/147 finance row, stale
+candy/161 package wording (now 67 packaged dirs of 117 top-level),
+launch/Product Hunt framing (no launch has happened; conditional),
+Dec 4 Dreamer counts labelled a dated snapshot, deck 487/129 counts,
+sitemap regenerated (9 real public pages; /agentz/ dropped — no such
+page in the tree). Tier prices unchanged: $6k/$18k/$36k/$80k.

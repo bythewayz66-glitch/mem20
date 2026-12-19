@@ -15,7 +15,9 @@ class TestBranding(unittest.TestCase):
         import mem20selfz as pkg
         self.assertTrue(pkg.MEMBERS)
         self.assertGreaterEqual(len(pkg.MEMBERS), 1)
-        self.assertTrue(all(m.startswith("mem20") and m.endswith("z") for m in pkg.MEMBERS))
+        # Members are mem20*z packages, plus native AGS members (ags-*) since
+        # the inline merges moved pipelines into fleetz as ags-pipelinez.
+        self.assertTrue(all((m.startswith("mem20") or m.startswith("ags-")) and m.endswith("z") for m in pkg.MEMBERS))
 
 
 class TestCli(unittest.TestCase):

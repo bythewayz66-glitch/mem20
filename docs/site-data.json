@@ -1,0 +1,1086 @@
+{
+  "_generated_by": "scripts/build_site_data.py — do not hand-edit; edit the source files it reads and regenerate",
+  "version": "4.0.0",
+  "surface": {
+    "tools": 602,
+    "domains": 146,
+    "unwired": 0,
+    "domain_counts": {
+      "a2a": 5,
+      "agentz": 4,
+      "blender": 7,
+      "braid": 9,
+      "cloudservice": 10,
+      "cloudstorage": 8,
+      "cognitive": 19,
+      "communication": 9,
+      "corez": 4,
+      "crewz": 4,
+      "database": 10,
+      "design": 8,
+      "dev": 9,
+      "dreamz": 4,
+      "edgefleet": 8,
+      "eventstream": 5,
+      "filesystem": 10,
+      "finance": 8,
+      "gates": 11,
+      "integration": 3,
+      "irc": 5,
+      "job": 2,
+      "kilnz": 25,
+      "lattice": 5,
+      "lie": 10,
+      "marketing": 9,
+      "mem20alternativedatabaseplaygroundz": 1,
+      "mem20ambientdevicecompanionz": 1,
+      "mem20ambientteamradioz": 1,
+      "mem20architecturesimulationsandboxz": 1,
+      "mem20assetremixstudioz": 1,
+      "mem20assistz": 2,
+      "mem20asynccollaborationcapsulesz": 1,
+      "mem20audiovoiceandmusicpipelinez": 4,
+      "mem20autonomousdealdeskz": 3,
+      "mem20autonomousmicrosaasfoundryz": 2,
+      "mem20autonomousrecoverydirectorz": 2,
+      "mem20autonomoussaleslaboratoryz": 2,
+      "mem20autonomoussoftwarefoundryz": 2,
+      "mem20autonomoustrafficcontrollerz": 1,
+      "mem20autonomousworkcellsz": 2,
+      "mem20batteryawareagentschedulerz": 1,
+      "mem20betaz": 4,
+      "mem20businessmodelsimulatorz": 2,
+      "mem20causalroutingbrainz": 2,
+      "mem20ccorpz": 3,
+      "mem20collectivemodelintelligencez": 2,
+      "mem20communitychallengeenginez": 2,
+      "mem20compoundingproductecosystemz": 2,
+      "mem20contextcompressionforgez": 2,
+      "mem20counterfactualmemorysimulatorz": 7,
+      "mem20crdtcollaborationenginez": 1,
+      "mem20crossplatformmicrokernelz": 2,
+      "mem20crossproductloyaltygraphz": 2,
+      "mem20customerdigitaltwinlabz": 2,
+      "mem20customerlifecycleenginez": 2,
+      "mem20datalocalityoptimizerz": 2,
+      "mem20deterministicconfigurationgraphz": 2,
+      "mem20devicecapabilitycompilerz": 2,
+      "mem20dynamicnarrativeenginez": 2,
+      "mem20dynamicphasereplannerz": 1,
+      "mem20dynamicquestrewardcomposerz": 2,
+      "mem20dynamicskillgraphz": 2,
+      "mem20episodicmemorygraphz": 2,
+      "mem20executablegameconceptandscopepipelinez": 3,
+      "mem20faultcontainmentcellsz": 2,
+      "mem20gamebalancesimulatorz": 3,
+      "mem20memorytimemachinez": 3,
+      "mem20milestoneriskpredictorz": 1,
+      "mem20offerassemblyfabricz": 2,
+      "mem20offergenomeenginez": 2,
+      "mem20opportunityradarz": 2,
+      "mem20outcomesimulationlabz": 2,
+      "mem20personalautomationcanvasz": 2,
+      "mem20personalcognitivesearchz": 4,
+      "mem20personalmodelevolutionz": 2,
+      "mem20personalworkflowtwinz": 2,
+      "mem20pipelinez": 2,
+      "mem20planetarybatchfabricz": 2,
+      "mem20playermotivationtwinz": 2,
+      "mem20predictiverecallenginez": 2,
+      "mem20prioritycollisionresolverz": 1,
+      "mem20productionplanningandtaskorchestrationpipelinez": 2,
+      "mem20productledgrowthsimulatorz": 2,
+      "mem20protocolautodiscoveryenginez": 2,
+      "mem20realitytosoftwarecompilerz": 2,
+      "mem20realtimebusinesstwinz": 2,
+      "mem20realtimeeventautopilotz": 2,
+      "mem20realtimeteampresencez": 2,
+      "mem20realworldimpactrewardsz": 2,
+      "mem20remoteexperimentlabz": 2,
+      "mem20resourceexchangemarketz": 2,
+      "mem20retrycircuitbreakerz": 6,
+      "mem20revenueleakhunterz": 2,
+      "mem20rewardforgez": 2,
+      "mem20rigginganimationandmotionpipelinez": 2,
+      "mem20roamingworkloadschedulerz": 2,
+      "mem20runtimecompatibilityenginez": 2,
+      "mem20runtimepromptoptimizerz": 2,
+      "mem20schoolz": 19,
+      "mem20secretslessworkloadidentityz": 2,
+      "mem20securecomputecapsulesz": 2,
+      "mem20selfhealingplansz": 2,
+      "mem20selfoptimizingkernelz": 2,
+      "mem20selftuningresourcegovernorz": 2,
+      "mem20selfz": 2,
+      "mem20sensorymemoryingestz": 2,
+      "mem20servicebundlingenginez": 2,
+      "mem20simz": 2,
+      "mem20skillbasedprogressionbrainz": 2,
+      "mem20skillmemorytransferz": 7,
+      "mem20spatialcommanduniversez": 2,
+      "mem20specialistmodelforgez": 2,
+      "mem20speculativeworkflowenginez": 2,
+      "mem20studioz": 2,
+      "mem20styleguideagentz": 2,
+      "mem20syntheticevaluatorarenaz": 2,
+      "mem20twinz": 2,
+      "mem20uniteconomicsautopilotz": 2,
+      "mem20universalhealthnervoussystemz": 2,
+      "mem20universalintegrationcompilerz": 2,
+      "mem20visualagentblackboardz": 2,
+      "mem20visualdataflowcomposerz": 2,
+      "mem20zerodowntimemigrationbrainz": 1,
+      "mem20zerotouchnodeswarmz": 2,
+      "memory": 55,
+      "memory_engine": 6,
+      "ops": 3,
+      "orphan_runner_detector": 1,
+      "port_authority": 4,
+      "procedural": 6,
+      "productivity": 10,
+      "rm052": 1,
+      "rm239": 1,
+      "roadmap": 4,
+      "search": 7,
+      "shapeshift": 3,
+      "temporal": 5,
+      "thought_process": 9,
+      "toolchest": 2,
+      "unity": 5,
+      "verify": 4,
+      "versioncontrol": 11,
+      "webhook": 5,
+      "webscraping": 8,
+      "world": 14
+    },
+    "largest_domains": [
+      {
+        "domain": "memory",
+        "tools": 55
+      },
+      {
+        "domain": "kilnz",
+        "tools": 25
+      },
+      {
+        "domain": "cognitive",
+        "tools": 19
+      },
+      {
+        "domain": "mem20schoolz",
+        "tools": 19
+      },
+      {
+        "domain": "world",
+        "tools": 14
+      },
+      {
+        "domain": "gates",
+        "tools": 11
+      },
+      {
+        "domain": "versioncontrol",
+        "tools": 11
+      },
+      {
+        "domain": "cloudservice",
+        "tools": 10
+      },
+      {
+        "domain": "database",
+        "tools": 10
+      },
+      {
+        "domain": "filesystem",
+        "tools": 10
+      },
+      {
+        "domain": "lie",
+        "tools": 10
+      },
+      {
+        "domain": "productivity",
+        "tools": 10
+      },
+      {
+        "domain": "braid",
+        "tools": 9
+      },
+      {
+        "domain": "communication",
+        "tools": 9
+      },
+      {
+        "domain": "dev",
+        "tools": 9
+      }
+    ]
+  },
+  "families": [
+    {
+      "name": "Memory & cognition",
+      "blurb": "The core thesis: grounded facts and simulated hypotheses, kept apart at the storage layer, plus the world-model, reasoning and verification around them.",
+      "domains": [
+        "memory",
+        "memory_engine",
+        "cognitive",
+        "thought_process",
+        "world",
+        "lie",
+        "dreamz",
+        "lattice",
+        "temporal",
+        "verify",
+        "procedural",
+        "mem20predictiverecallenginez",
+        "mem20counterfactualmemorysimulatorz",
+        "mem20contextcompressionforgez",
+        "mem20personalcognitivesearchz",
+        "mem20sensorymemoryingestz",
+        "mem20skillmemorytransferz",
+        "mem20episodicmemorygraphz",
+        "mem20memorytimemachinez"
+      ]
+    },
+    {
+      "name": "Agents & crews",
+      "blurb": "The agents themselves: single agents, crews, agent-to-agent protocol, and the assistants that work alongside them.",
+      "domains": [
+        "agentz",
+        "crewz",
+        "a2a",
+        "corez",
+        "mem20assistz",
+        "mem20selfz",
+        "mem20twinz",
+        "toolchest",
+        "mem20styleguideagentz",
+        "mem20visualagentblackboardz",
+        "mem20collectivemodelintelligencez",
+        "mem20specialistmodelforgez",
+        "mem20autonomousworkcellsz",
+        "mem20personalmodelevolutionz",
+        "mem20betaz"
+      ]
+    },
+    {
+      "name": "3D & creative",
+      "blurb": "The native AI 3D modeler Kiln, Blender and Unity bridges, design tooling, and the audio, studio and animation pipelines.",
+      "domains": [
+        "kilnz",
+        "blender",
+        "unity",
+        "design",
+        "mem20audiovoiceandmusicpipelinez",
+        "mem20assetremixstudioz",
+        "mem20studioz",
+        "mem20rigginganimationandmotionpipelinez",
+        "mem20dynamicnarrativeenginez",
+        "mem20realitytosoftwarecompilerz",
+        "mem20spatialcommanduniversez",
+        "mem20visualdataflowcomposerz"
+      ]
+    },
+    {
+      "name": "Learning",
+      "blurb": "Courses, exams, hash-verified credentials, mentors, skill levels and progression — the schoolz training and certification surface.",
+      "domains": [
+        "mem20schoolz",
+        "mem20skillbasedprogressionbrainz",
+        "mem20dynamicskillgraphz",
+        "mem20communitychallengeenginez",
+        "mem20remoteexperimentlabz",
+        "mem20syntheticevaluatorarenaz",
+        "mem20playermotivationtwinz"
+      ]
+    },
+    {
+      "name": "Commerce & finance",
+      "blurb": "Selling, pricing and money: deal desks, sales labs, business-model simulators, revenue hunting, and the customer lifecycle.",
+      "domains": [
+        "finance",
+        "marketing",
+        "mem20autonomousdealdeskz",
+        "mem20autonomousmicrosaasfoundryz",
+        "mem20autonomoussaleslaboratoryz",
+        "mem20autonomoussoftwarefoundryz",
+        "mem20businessmodelsimulatorz",
+        "mem20productledgrowthsimulatorz",
+        "mem20revenueleakhunterz",
+        "mem20uniteconomicsautopilotz",
+        "mem20offerassemblyfabricz",
+        "mem20offergenomeenginez",
+        "mem20opportunityradarz",
+        "mem20servicebundlingenginez",
+        "mem20customerlifecycleenginez",
+        "mem20customerdigitaltwinlabz",
+        "mem20crossproductloyaltygraphz",
+        "mem20realtimebusinesstwinz",
+        "mem20compoundingproductecosystemz",
+        "mem20resourceexchangemarketz",
+        "mem20realworldimpactrewardsz",
+        "mem20rewardforgez",
+        "mem20ccorpz"
+      ]
+    },
+    {
+      "name": "Control & ops",
+      "blurb": "Keeping the estate running: scheduling, recovery, self-tuning, identity, secure compute, and the planners that orchestrate it all.",
+      "domains": [
+        "ops",
+        "roadmap",
+        "job",
+        "productivity",
+        "mem20autonomousrecoverydirectorz",
+        "mem20autonomoustrafficcontrollerz",
+        "mem20batteryawareagentschedulerz",
+        "mem20roamingworkloadschedulerz",
+        "mem20selfoptimizingkernelz",
+        "mem20selftuningresourcegovernorz",
+        "mem20runtimecompatibilityenginez",
+        "mem20runtimepromptoptimizerz",
+        "mem20secretslessworkloadidentityz",
+        "mem20securecomputecapsulesz",
+        "mem20zerotouchnodeswarmz",
+        "mem20zerodowntimemigrationbrainz",
+        "mem20deterministicconfigurationgraphz",
+        "mem20dynamicphasereplannerz",
+        "mem20milestoneriskpredictorz",
+        "mem20prioritycollisionresolverz",
+        "mem20speculativeworkflowenginez",
+        "mem20productionplanningandtaskorchestrationpipelinez",
+        "mem20personalautomationcanvasz",
+        "mem20personalworkflowtwinz",
+        "mem20selfhealingplansz",
+        "mem20datalocalityoptimizerz",
+        "mem20devicecapabilitycompilerz",
+        "mem20universalhealthnervoussystemz",
+        "mem20planetarybatchfabricz",
+        "mem20realtimeeventautopilotz",
+        "mem20causalroutingbrainz",
+        "mem20protocolautodiscoveryenginez",
+        "mem20universalintegrationcompilerz",
+        "gates",
+        "mem20faultcontainmentcellsz",
+        "mem20retrycircuitbreakerz",
+        "orphan_runner_detector"
+      ]
+    },
+    {
+      "name": "Communication",
+      "blurb": "Talking to people and to other systems: chat primitives, IRC, webhooks, event streams, and collaboration capsules.",
+      "domains": [
+        "communication",
+        "irc",
+        "webhook",
+        "eventstream",
+        "mem20ambientteamradioz",
+        "mem20asynccollaborationcapsulesz",
+        "mem20crdtcollaborationenginez",
+        "mem20realtimeteampresencez"
+      ]
+    },
+    {
+      "name": "Games & simulation",
+      "blurb": "Quests, rewards, player models, and the simulators used to try a world before committing to it.",
+      "domains": [
+        "mem20dynamicquestrewardcomposerz",
+        "mem20simz",
+        "mem20outcomesimulationlabz",
+        "mem20architecturesimulationsandboxz",
+        "mem20executablegameconceptandscopepipelinez",
+        "mem20gamebalancesimulatorz"
+      ]
+    },
+    {
+      "name": "Infrastructure",
+      "blurb": "The substrate everything else stands on: storage, version control, cloud, search, scraping, and the protocol surface.",
+      "domains": [
+        "cloudservice",
+        "cloudstorage",
+        "database",
+        "filesystem",
+        "versioncontrol",
+        "dev",
+        "edgefleet",
+        "search",
+        "webscraping",
+        "braid",
+        "integration",
+        "shapeshift",
+        "mem20alternativedatabaseplaygroundz",
+        "mem20crossplatformmicrokernelz",
+        "mem20pipelinez",
+        "mem20ambientdevicecompanionz",
+        "rm052",
+        "rm239",
+        "port_authority"
+      ]
+    }
+  ],
+  "family_count": 9,
+  "packages": {
+    "top_level_dirs": 117,
+    "packaged_dirs": 67,
+    "definition": "top-level directories carrying pyproject.toml or setup.py"
+  },
+  "products": [
+    {
+      "id": "mem20muse",
+      "name": "mem20muse",
+      "port": null,
+      "service": "mem20muse",
+      "status": "Live",
+      "url": null
+    },
+    {
+      "id": "control",
+      "name": "Control plane",
+      "port": 8890,
+      "service": "mem20controlz",
+      "status": "Live",
+      "url": "https://control.mem20.com"
+    },
+    {
+      "id": "shop",
+      "name": "Shop",
+      "port": 8891,
+      "service": "mem20shopz",
+      "status": "Live",
+      "url": "https://shop.mem20.com"
+    },
+    {
+      "id": "store",
+      "name": "Store",
+      "port": 8893,
+      "service": "mem20shopz",
+      "status": "Live",
+      "url": "https://store.mem20.com"
+    },
+    {
+      "id": "chat",
+      "name": "Chat",
+      "port": 3000,
+      "service": "mem20-chat",
+      "status": "Live",
+      "url": null
+    },
+    {
+      "id": "gateway",
+      "name": "Gateway",
+      "port": 4000,
+      "service": "mem20-gateway",
+      "status": "Live",
+      "url": null
+    },
+    {
+      "id": "gamez",
+      "name": "Gamez",
+      "port": null,
+      "service": "mem20gamez",
+      "status": "Live",
+      "url": null
+    },
+    {
+      "id": "kanban",
+      "name": "Kanban",
+      "port": null,
+      "service": "mem20-kanban",
+      "status": "Live",
+      "url": null
+    },
+    {
+      "id": "messenger",
+      "name": "Messenger",
+      "port": null,
+      "service": "mem20-messenger",
+      "status": "Live",
+      "url": null
+    },
+    {
+      "id": "irc",
+      "name": "IRC",
+      "port": null,
+      "service": "mem20ircz",
+      "status": "Live",
+      "url": null
+    }
+  ],
+  "shop": {
+    "count": 19,
+    "min_price": "$1,500",
+    "max_price": "$80,000",
+    "range": "$1,500–$80,000",
+    "by_id": {
+      "foundation-single": {
+        "name": "Foundation",
+        "price": "$1,500",
+        "group": "foundations"
+      },
+      "fleet-starter": {
+        "name": "Fleet Starter",
+        "price": "$6,000",
+        "group": "foundations"
+      },
+      "hosting-monthly": {
+        "name": "Managed Hosting",
+        "price": "$1,500",
+        "group": "foundations"
+      },
+      "ops-audit": {
+        "name": "Operations Audit",
+        "price": "$1,500",
+        "group": "operations"
+      },
+      "control-plane-setup": {
+        "name": "Control Plane Setup",
+        "price": "$6,000",
+        "group": "operations"
+      },
+      "oncall-monthly": {
+        "name": "On-Call",
+        "price": "$1,500",
+        "group": "operations"
+      },
+      "memory-tiering": {
+        "name": "Memory Tiering",
+        "price": "$6,000",
+        "group": "intelligence"
+      },
+      "agent-fleet-build": {
+        "name": "Agent Fleet Build",
+        "price": "$18,000",
+        "group": "intelligence"
+      },
+      "intelligence-monthly": {
+        "name": "Intelligence Retainer",
+        "price": "$6,000",
+        "group": "intelligence"
+      },
+      "asset-pipeline": {
+        "name": "Asset Pipeline",
+        "price": "$6,000",
+        "group": "creative"
+      },
+      "game-vertical": {
+        "name": "Game Vertical",
+        "price": "$18,000",
+        "group": "creative"
+      },
+      "studio-monthly": {
+        "name": "Studio Retainer",
+        "price": "$6,000",
+        "group": "creative"
+      },
+      "migration": {
+        "name": "Migration",
+        "price": "$6,000",
+        "group": "support"
+      },
+      "training": {
+        "name": "Team Training",
+        "price": "$1,500",
+        "group": "support"
+      },
+      "priority-support-monthly": {
+        "name": "Priority Support",
+        "price": "$1,500",
+        "group": "support"
+      },
+      "team": {
+        "name": "Team",
+        "price": "$6,000",
+        "group": "tiers"
+      },
+      "business": {
+        "name": "Business",
+        "price": "$18,000",
+        "group": "tiers"
+      },
+      "scale": {
+        "name": "Scale",
+        "price": "$36,000",
+        "group": "tiers"
+      },
+      "enterprise": {
+        "name": "Enterprise",
+        "price": "$80,000",
+        "group": "tiers"
+      }
+    },
+    "bundles": 0
+  },
+  "store": {
+    "count": 27,
+    "min_price": "$14.99",
+    "max_price": "$199",
+    "range": "$14.99–$199",
+    "by_id": {
+      "personal-vault": {
+        "name": "Personal Memory Vault",
+        "price": "$14.99",
+        "group": "personal"
+      },
+      "journal-memory": {
+        "name": "Journal Memory",
+        "price": "$19.99",
+        "group": "personal"
+      },
+      "reading-memory": {
+        "name": "Reading Memory",
+        "price": "$24.99",
+        "group": "personal"
+      },
+      "photo-memory": {
+        "name": "Photo Memory",
+        "price": "$29.99",
+        "group": "personal"
+      },
+      "voice-memory": {
+        "name": "Voice Memory",
+        "price": "$29.99",
+        "group": "personal"
+      },
+      "life-timeline": {
+        "name": "Life Timeline",
+        "price": "$39",
+        "group": "personal"
+      },
+      "mcp-starter": {
+        "name": "MCP Starter Kit",
+        "price": "$49",
+        "group": "developers"
+      },
+      "code-memory": {
+        "name": "Code Memory",
+        "price": "$59",
+        "group": "developers"
+      },
+      "agent-template-pack": {
+        "name": "Agent Template Pack",
+        "price": "$34.99",
+        "group": "developers"
+      },
+      "prompt-pack": {
+        "name": "Prompt Pack",
+        "price": "$19.99",
+        "group": "developers"
+      },
+      "skill-transfer": {
+        "name": "Skill Transfer",
+        "price": "$44.99",
+        "group": "developers"
+      },
+      "personal-search": {
+        "name": "Personal Cognitive Search",
+        "price": "$39",
+        "group": "developers"
+      },
+      "what-if-sim": {
+        "name": "What-If Simulator",
+        "price": "$54.99",
+        "group": "developers"
+      },
+      "team-namespace": {
+        "name": "Team Memory Namespace",
+        "price": "$79",
+        "group": "teams"
+      },
+      "standup-memory": {
+        "name": "Standup Memory",
+        "price": "$59",
+        "group": "teams"
+      },
+      "team-onboarding": {
+        "name": "Team Onboarding Pack",
+        "price": "$89",
+        "group": "teams"
+      },
+      "team-graph": {
+        "name": "Team Knowledge Graph",
+        "price": "$99",
+        "group": "teams"
+      },
+      "team-audit": {
+        "name": "Team Memory Audit",
+        "price": "$149",
+        "group": "teams"
+      },
+      "team-agent": {
+        "name": "Team Agent, monthly",
+        "price": "$99",
+        "group": "teams"
+      },
+      "kiln-starter": {
+        "name": "Kiln 3D Starter",
+        "price": "$49",
+        "group": "creative"
+      },
+      "zcorps-comics": {
+        "name": "Z Corps Comic Bundle",
+        "price": "$14.99",
+        "group": "creative"
+      },
+      "cartoon-starter": {
+        "name": "Cartoon Episode Starter",
+        "price": "$199",
+        "group": "creative"
+      },
+      "pack-solo": {
+        "name": "Solo Bundle",
+        "price": "$49",
+        "group": "packages"
+      },
+      "pack-developer": {
+        "name": "Developer Bundle",
+        "price": "$129",
+        "group": "packages"
+      },
+      "pack-team": {
+        "name": "Small Team Bundle",
+        "price": "$199",
+        "group": "packages"
+      },
+      "pack-creator": {
+        "name": "Creator Bundle",
+        "price": "$74.99",
+        "group": "packages"
+      },
+      "hosted-personal": {
+        "name": "Hosted mem20",
+        "price": "$29",
+        "group": "hosted"
+      }
+    },
+    "bundles": 4
+  },
+  "benchmarks": [
+    {
+      "title": "LoCoMo — 3 Dec 2026 · full set, 1,986 questions, 10 conversations",
+      "columns": [
+        "Kind of question",
+        "Score (out of 100)"
+      ],
+      "rows": [
+        [
+          "Overall, with a real AI reader (DeepSeek V4 Flash)",
+          "66.3"
+        ],
+        [
+          "Simple questions — one fact answers it",
+          "66.5"
+        ],
+        [
+          "Two-step questions — needs two facts joined",
+          "52.6"
+        ],
+        [
+          "Time questions — dates and \"yesterday\" worked out",
+          "57.7"
+        ],
+        [
+          "Open questions — what someone would likely do or be",
+          "34.2"
+        ],
+        [
+          "Trick questions — right answer is \"I don't know\"",
+          "87.9"
+        ],
+        [
+          "Finding the facts (retrieval @50, out of 100 pieces of evidence)",
+          "97.6"
+        ]
+      ]
+    },
+    {
+      "title": "LongMemEval — 29–30 Nov 2026 · v4.1 baseline + v5 re-ingest, 100 questions, 20 per ability (subset of 500 — see note)",
+      "columns": [
+        "Ability",
+        "v4.1 — 29 Nov (out of 100)",
+        "v5 — 30 Nov (out of 100)"
+      ],
+      "rows": [
+        [
+          "Overall, with a real AI reader (DeepSeek V4 Flash)",
+          "47.1",
+          "43.4"
+        ],
+        [
+          "Finding a fact",
+          "37.5",
+          "35.8"
+        ],
+        [
+          "Reasoning across sessions",
+          "27.8",
+          "18.5"
+        ],
+        [
+          "Reasoning about time",
+          "17.0",
+          "19.2"
+        ],
+        [
+          "Picking the updated fact over the stale one",
+          "58.2",
+          "48.6"
+        ],
+        [
+          "Saying \"I don't know\" when the answer is absent",
+          "95.0",
+          "95.0"
+        ],
+        [
+          "Finding the right sessions (retrieval, out of 100)",
+          "93.3",
+          "92.6"
+        ]
+      ]
+    },
+    {
+      "title": "LongMemEval — 2–3 Dec 2026 · top-k sweep + read-time validity on the v5 stores, 100 questions, 20 per ability",
+      "columns": [
+        "Ability",
+        "k=5",
+        "k=30",
+        "k=50",
+        "Validity",
+        "Ablation",
+        "Headers"
+      ],
+      "rows": [
+        [
+          "Overall, with a real AI reader (DeepSeek V4 Flash)",
+          "34.3",
+          "43.4",
+          "44.0",
+          "34.4",
+          "34.8",
+          "42.0"
+        ],
+        [
+          "Finding a fact",
+          "25.8",
+          "35.8",
+          "35.3",
+          "37.0",
+          "35.8",
+          "34.7"
+        ],
+        [
+          "Reasoning across sessions",
+          "10.8",
+          "18.5",
+          "23.3",
+          "0.0",
+          "8.3",
+          "19.9"
+        ],
+        [
+          "Reasoning about time",
+          "9.0",
+          "19.2",
+          "20.3",
+          "2.1",
+          "6.1",
+          "13.3"
+        ],
+        [
+          "Picking the updated fact over the stale one",
+          "30.6",
+          "48.6",
+          "46.1",
+          "33.1",
+          "28.6",
+          "47.2"
+        ],
+        [
+          "Saying \"I don't know\" when the answer is absent",
+          "95.0",
+          "95.0",
+          "95.0",
+          "100.0",
+          "95.0",
+          "95.0"
+        ]
+      ]
+    },
+    {
+      "title": "BEAM — 30 Nov 2026 · full run, 1,800 questions, 90 conversations (100K + 500K + 1M tiers)",
+      "columns": [
+        "Tier",
+        "Score (out of 100)"
+      ],
+      "rows": [
+        [
+          "Overall, full run, with a real AI reader (DeepSeek V4 Flash)",
+          "28.4"
+        ],
+        [
+          "100K tier — 400 questions",
+          "30.4"
+        ],
+        [
+          "500K tier — 700 questions",
+          "29.5"
+        ],
+        [
+          "1M tier — 700 questions",
+          "26.1"
+        ]
+      ]
+    },
+    {
+      "title": "BEAM 100K, worst-two-abilities subset — 30 Nov 2026 · 80 questions, 20 conversations",
+      "columns": [
+        "Ability",
+        "Score (out of 100)"
+      ],
+      "rows": [
+        [
+          "Following standing instructions — v5, after the recall fix",
+          "62.5"
+        ],
+        [
+          "Ordering events — v5 control run (best observed, v4: 22.6)",
+          "21.5"
+        ],
+        [
+          "Subset overall (100K tier with the two retested abilities substituted)",
+          "36.9"
+        ]
+      ]
+    },
+    {
+      "title": "BEAM 100K, ordering + contradiction fix (v6/v6b) — 2–3 Dec 2026 · 160 questions, 40 per ability",
+      "columns": [
+        "Ability",
+        "Subset baseline",
+        "v6",
+        "v6b"
+      ],
+      "rows": [
+        [
+          "Ordering events",
+          "7.8",
+          "15.6",
+          "—"
+        ],
+        [
+          "Following standing instructions",
+          "11.2",
+          "47.5",
+          "—"
+        ],
+        [
+          "Resolving contradictions",
+          "15.3",
+          "21.9",
+          "—"
+        ],
+        [
+          "Reasoning about time",
+          "18.8",
+          "5.0",
+          "8.8"
+        ]
+      ]
+    },
+    {
+      "title": "BEAM 100K, superseded facts excluded outright (v7) — 3 Dec 2026 · 200 questions, 40 per ability, before/after on the same stamped stores",
+      "columns": [
+        "Ability",
+        "Subset baseline",
+        "v7 before (labelled)",
+        "v7 after (excluded)"
+      ],
+      "rows": [
+        [
+          "Ordering events",
+          "7.8",
+          "15.6",
+          "16.3"
+        ],
+        [
+          "Following standing instructions",
+          "11.2",
+          "47.5",
+          "47.5"
+        ],
+        [
+          "Resolving contradictions",
+          "15.3",
+          "19.1",
+          "20.6"
+        ],
+        [
+          "Reasoning about time",
+          "18.8",
+          "11.9",
+          "9.4"
+        ],
+        [
+          "Updating knowledge",
+          "20.0",
+          "38.8",
+          "43.8"
+        ]
+      ]
+    },
+    {
+      "title": "MemBench — 30 Nov 2026 · the paper's own test in full, 1,039 questions, 94,527 turns ingested",
+      "columns": [
+        "Kind of question",
+        "Score (out of 100)"
+      ],
+      "rows": [
+        [
+          "Overall, with a real AI reader (DeepSeek V4 Flash)",
+          "68.6"
+        ],
+        [
+          "Normal-size conversations — 820 questions",
+          "71.2"
+        ],
+        [
+          "Huge (~100K-token) conversations — 219 questions",
+          "58.9"
+        ],
+        [
+          "Straight facts, stated once",
+          "70.8"
+        ],
+        [
+          "Preferences worked out from many small clues",
+          "60.9"
+        ],
+        [
+          "Changed facts — new answer over the stale one",
+          "91.1"
+        ],
+        [
+          "Finding the facts (retrieval @10, out of 100)",
+          "83.7"
+        ]
+      ]
+    }
+  ],
+  "health": {
+    "agent_count": 363,
+    "agent_count_note": "role call 363/363 answered, 18 Dec 2026",
+    "date": "2026-12-18",
+    "date_label": "18 Dec 2026",
+    "health_components": {
+      "completion": 34,
+      "deployed": 75,
+      "fleet": 70,
+      "gates": 38,
+      "hygiene": 50,
+      "money": 33,
+      "tests": 72
+    },
+    "health_percent": 55,
+    "source": "estate health audit, 18 Dec 2026",
+    "record": "docs/audit/estate-health-2026-12-18.json"
+  }
+}

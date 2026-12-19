@@ -47,6 +47,12 @@ def registry() -> Dict[str, Any]:
 
 
 def _import_member(name: str):
+    # AGS members are not top-level packages: ags-simz is the domain at
+    # mem20muse.ags.simz (likewise studioz/pipelinez/enginez/gamez). The
+    # hyphenated name can never import as a module, so probe_member always
+    # reported ags-simz unhealthy even on a host where mem20muse is seated.
+    if name.startswith("ags-"):
+        return importlib.import_module(f"mem20muse.ags.{name[4:]}.domain")
     # member layouts in this estate: <name>/<name>/domain.py
     try:
         return importlib.import_module(f"{name}.domain")

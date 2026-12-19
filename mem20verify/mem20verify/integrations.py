@@ -231,7 +231,16 @@ def registry_drift(root: Optional[Path] = None) -> Dict[str, Any]:
         raise IntegrationUnavailable(f"toolchest inventory not found at {path}")
     inventory = catalog.load_inventory(path)
 
-    claimed = {e["name"] for e in inventory.get("entries", [])
+    def _entry_name(e):
+        # Relocated AGS entries were written without the required "name"
+        # field; their id still carries it ("subsystem:ags-enginez
+        # (mem20muse.ags.enginez)"). Derive it rather than crash: drift
+        # reporting must survive the drift it exists to report.
+        if e.get("name"):
+            return e["name"]
+        return str(e.get("id", "")).split(":", 1)[-1].split(" (")[0]
+
+    claimed = {_entry_name(e) for e in inventory.get("entries", [])
                if e.get("kind") == "subsystem"}
     on_disk = {d.name for d in root.iterdir()
                if d.is_dir() and not d.name.startswith(".")

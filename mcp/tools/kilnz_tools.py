@@ -1731,6 +1731,9 @@ class KilnzToolsMixin:
         "strand_material_share_solve",
         "hair_card_material_solve",
         "strand_detach_solve",
+        "hair_card_generate_solve",
+        "hair_card_uv_report",
+        "hair_card_render_verify",
     )
 
     async def _kilnz_groom(self, args: Dict[str, Any]) -> str:

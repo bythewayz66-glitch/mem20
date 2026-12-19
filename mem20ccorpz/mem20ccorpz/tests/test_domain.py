@@ -102,7 +102,7 @@ def test_absorb_checklist_on_a_real_absorbed_member():
     c = d.absorb_checklist("mem20dynamicnarrativeenginez")
     assert c["member"] == "mem20dynamicnarrativeenginez"
     assert len(c["homes"]) == 1
-    # Wave 2 moved the member out of the candy-absorbed entry into its
+    # Wave 2 moved the member out of the absorbed entry into its
     # Corps home; the plain name still resolves there via the finder.
     assert "mem20ccorpz/mem20ccorpz/members/mem20dynamicnarrativeenginez" in c["homes"][0]
     items = c["items"]
@@ -156,7 +156,7 @@ def test_original_removed_ignores_stale_bytecode_husk(tmp_path):
     is not a second copy: the live tree has exactly this husk for
     mem20dynamicnarrativeenginez while the checkout has none."""
     member = "mem20alphaz"
-    home = tmp_path / "candy" / "absorbed" / f"mem20enginez__{member}" / member
+    home = tmp_path / "mem20enginez" / "absorbed" / member / member
     home.mkdir(parents=True)
     (home / "__init__.py").write_text("")
     (home / "domain.py").write_text("def x():\n    return 1\n")
@@ -171,7 +171,7 @@ def test_original_removed_ignores_stale_bytecode_husk(tmp_path):
 
 def test_original_removed_false_when_source_remains(tmp_path):
     member = "mem20alphaz"
-    home = tmp_path / "candy" / "absorbed" / f"mem20enginez__{member}" / member
+    home = tmp_path / "mem20enginez" / "absorbed" / member / member
     home.mkdir(parents=True)
     (home / "__init__.py").write_text("")
     (home / "domain.py").write_text("def x():\n    return 1\n")
@@ -202,12 +202,20 @@ def test_corps_report_has_six_peers():
     }
     for key, peer in rep["peers"].items():
         assert "ok" in peer and "subsystem" in peer, key
-    # Verified healthy in this checkout: sim, lab, engine, dream.
-    for key in ("sim_host", "lab_host", "engine_host", "dream_host"):
-        assert rep["peers"][key]["ok"] is True, key
-    # studio_host and pipe_host report the pre-existing estate state
-    # (studioz audio peer broken, pipez probe red); the Corps reports it
-    # honestly instead of hiding it, so only structure is asserted here.
+    # dream_host is in-repo and must be healthy. sim/engine call
+    # mem20muse.ags.* and lab_host's ags-simz member does too: healthy
+    # where mem20muse is seated, otherwise the failure must name it (lab
+    # via its unhealthy member list) rather than fail silently.
+    assert rep["peers"]["dream_host"]["ok"] is True
+    for key in ("sim_host", "engine_host"):
+        peer = rep["peers"][key]
+        if not peer["ok"]:
+            assert "mem20muse" in peer["error"], (key, peer)
+    lab = rep["peers"]["lab_host"]
+    if not lab["ok"]:
+        assert set(lab["unhealthy"]) <= {"ags-simz"}, lab
+    # studio_host and pipe_host likewise report the estate state honestly
+    # instead of hiding it, so only structure is asserted here.
     assert rep["peers"]["studio_host"]["subsystem"] == "ags-studioz"
     assert rep["peers"]["pipe_host"]["subsystem"] == "ags-pipelinez"
 

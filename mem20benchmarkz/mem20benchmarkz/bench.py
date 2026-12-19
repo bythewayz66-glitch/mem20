@@ -236,9 +236,22 @@ def _leak(hits: list[dict], forbidden: tuple[str, ...]) -> bool:
         blob = " ".join(str(h.get("content", "")).lower().split())
         if not blob:
             continue
+        words = {w.strip(".,;:!?\"'()[]{}") for w in blob.split()}
         for f in forbidden:
             needle = " ".join(f.lower().split())
-            if needle and len(needle.split()) > 1 and needle in blob:
+            if not needle:
+                continue
+            # A multi-word marker is a phrase; a single-word marker is a
+            # distinctive token (see _distinctive) and must match as a whole
+            # word. The previous fallback required >1 word, so every
+            # single-word marker -- the common case -- could never fire and
+            # an unlabelled simulated hit read as clean. Labelled grounded
+            # hits are already skipped above, which is what keeps this from
+            # re-creating the scale false-positive rate.
+            if len(needle.split()) > 1:
+                if needle in blob:
+                    return True
+            elif needle in words:
                 return True
     return False
 

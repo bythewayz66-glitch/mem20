@@ -161,14 +161,6 @@ def test_equality_follows_the_id_not_the_field_values():
     assert graph.remove_edge(again.id) is True
 
 
-@pytest.mark.xfail(
-    strict=False,
-    reason="KNOWN INCONSISTENCY: Edge defines __hash__ and __eq__ for use in sets "
-    "and dicts, but the concrete subclasses are @dataclass, which regenerates "
-    "__eq__ and sets __hash__ to None. So Edge is hashable while DataEdge is not. "
-    "Fix: @dataclass(eq=False) on the subclasses, or functools.total_ordering-style "
-    "explicit __hash__.",
-)
 def test_concrete_edge_subclasses_should_be_hashable_like_their_base():
     edge = DataEdge(source="x", target="y")
     assert hash(edge) == hash(edge)
@@ -315,14 +307,6 @@ def test_validation_is_repeatable():
     )
 
 
-@pytest.mark.xfail(
-    strict=False,
-    reason="KNOWN GAP: Graph.add_edge refuses to create a dangling edge, but no "
-    "validation pass re-checks edge endpoints. Mutating graph.nodes directly "
-    "leaves an edge pointing at a missing node and validate_graph() reports a "
-    "clean result. Fix: add a well-formedness pass asserting every edge's "
-    "source and target resolve, mirroring BraidLog::verify_whole_log.",
-)
 def test_a_graph_whose_edge_dangles_should_be_rejected_by_the_validator():
     graph = _graph_with_module()
     a, b = LiteralNode(name="a"), LiteralNode(name="b")
@@ -338,12 +322,17 @@ def test_a_graph_whose_edge_dangles_should_be_rejected_by_the_validator():
     )
 
 
-def test_no_validation_pass_looks_for_dangling_edges_today():
-    """Documents the current gap explicitly, so removing the xfail is deliberate."""
+def test_validation_pass_looks_for_dangling_edges():
+    """The structure pass re-checks edge endpoints (gap closed Dec 18 2026).
+
+    Formerly test_no_validation_pass_looks_for_dangling_edges_today, which
+    documented the gap and instructed: when fixed, make the xfail above a
+    real assertion and add the DANGLING_EDGE code to the expected set.
+    """
     import inspect
 
     source = inspect.getsource(GraphValidator)
-    assert "DANGLING" not in source.upper()
+    assert "DANGLING_EDGE" in source
     graph = _graph_with_module()
     a, b = LiteralNode(name="a"), LiteralNode(name="b")
     graph.add_node(a)
@@ -351,10 +340,9 @@ def test_no_validation_pass_looks_for_dangling_edges_today():
     edge = DataEdge(source=a.id, target=b.id)
     graph.add_edge(edge)
     graph.nodes.pop(b.id)
-    assert validate_graph(graph).has_errors() is False, (
-        "if this now fails, the gap was fixed - update the xfail above to a "
-        "real assertion and add the DANGLING_EDGE code to the expected set"
-    )
+    result = validate_graph(graph)
+    assert result.has_errors() is True
+    assert "DANGLING_EDGE_TARGET" in {i.code for i in result.errors()}
 
 
 def test_validate_graph_and_the_class_agree():

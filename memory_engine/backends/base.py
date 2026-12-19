@@ -10,6 +10,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 import math
+import re
 from typing import Any, Optional
 import numpy as np
 
@@ -53,6 +54,146 @@ def _require_dict(value: Any, name: str) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValueError(f"{name} must be a dict, got {type(value).__name__}")
     return dict(value)
+
+
+# ---------------------------------------------------------------------------
+# filter_expr: a small safe expression language over record metadata.
+#
+# Grammar (keywords case-insensitive):
+#   expr       := or_expr
+#   or_expr    := and_expr (OR and_expr)*
+#   and_expr   := not_expr (AND not_expr)*
+#   not_expr   := NOT not_expr | primary
+#   primary    := '(' expr ')' | comparison
+#   comparison := IDENT OP literal
+#   OP         := = | != | <> | < | <= | > | >=
+#   literal    := 'string' | "string" | number | true | false | null
+#
+# A missing metadata key compares as null. Ordering comparisons against
+# null or mismatched types are False (never an exception); a malformed
+# expression raises ValueError. No eval(), no attribute access.
+# ---------------------------------------------------------------------------
+
+_FILTER_TOKEN = re.compile(
+    r'\s*(?:(?P<op><=|>=|!=|<>|=|<|>|\(|\))'
+    r"|(?P<string>'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\")"
+    r'|(?P<number>-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)'
+    r'|(?P<ident>[A-Za-z_][A-Za-z0-9_.]*))'
+)
+
+
+def _tokenize_filter_expr(expr: str) -> list[tuple[str, Any]]:
+    tokens: list[tuple[str, Any]] = []
+    pos = 0
+    while pos < len(expr):
+        if expr[pos].isspace():
+            pos += 1
+            continue
+        m = _FILTER_TOKEN.match(expr, pos)
+        if not m:
+            raise ValueError(f"invalid filter_expr near {expr[pos:pos + 20]!r}")
+        pos = m.end()
+        if m.group("op"):
+            tokens.append(("op", m.group("op")))
+        elif m.group("string") is not None:
+            raw = m.group("string")
+            quote = raw[0]
+            tokens.append(("literal", raw[1:-1].replace(quote * 2, quote)))
+        elif m.group("number") is not None:
+            raw = m.group("number")
+            tokens.append(("literal", float(raw) if any(c in raw for c in ".eE") else int(raw)))
+        else:
+            word = m.group("ident")
+            upper = word.upper()
+            if upper in ("AND", "OR", "NOT"):
+                tokens.append(("op", upper))
+            elif upper == "TRUE":
+                tokens.append(("literal", True))
+            elif upper == "FALSE":
+                tokens.append(("literal", False))
+            elif upper == "NULL":
+                tokens.append(("literal", None))
+            else:
+                tokens.append(("ident", word))
+    tokens.append(("end", None))
+    return tokens
+
+
+def evaluate_filter_expr(expr: str, metadata: dict[str, Any]) -> bool:
+    """Evaluate a filter_expr against one record's metadata dict."""
+    if not isinstance(expr, str) or not expr.strip():
+        raise ValueError("filter_expr must be a non-empty string")
+    tokens = _tokenize_filter_expr(expr)
+    pos = 0
+
+    def peek() -> tuple[str, Any]:
+        return tokens[pos]
+
+    def take() -> tuple[str, Any]:
+        nonlocal pos
+        tok = tokens[pos]
+        pos += 1
+        return tok
+
+    def parse_or() -> bool:
+        value = parse_and()
+        while peek() == ("op", "OR"):
+            take()
+            rhs = parse_and()
+            value = value or rhs
+        return value
+
+    def parse_and() -> bool:
+        value = parse_not()
+        while peek() == ("op", "AND"):
+            take()
+            rhs = parse_not()
+            value = value and rhs
+        return value
+
+    def parse_not() -> bool:
+        if peek() == ("op", "NOT"):
+            take()
+            return not parse_not()
+        return parse_primary()
+
+    def parse_primary() -> bool:
+        if peek() == ("op", "("):
+            take()
+            value = parse_or()
+            if take() != ("op", ")"):
+                raise ValueError("filter_expr: missing closing parenthesis")
+            return value
+        kind, name = take()
+        if kind != "ident":
+            raise ValueError(f"filter_expr: expected a field name, got {name!r}")
+        kind, op = take()
+        if kind != "op" or op in ("(", ")", "AND", "OR", "NOT"):
+            raise ValueError(f"filter_expr: expected a comparison operator after {name!r}")
+        kind, literal = take()
+        if kind != "literal":
+            raise ValueError(f"filter_expr: expected a literal after {name} {op}")
+        actual = metadata.get(name)
+        if op in ("=", "!=" , "<>"):
+            equal = actual == literal
+            return equal if op == "=" else not equal
+        if actual is None or literal is None:
+            return False
+        try:
+            if op == "<":
+                return actual < literal
+            if op == "<=":
+                return actual <= literal
+            if op == ">":
+                return actual > literal
+            return actual >= literal
+        except TypeError:
+            return False
+
+    result = parse_or()
+    if peek()[0] != "end":
+        raise ValueError(f"filter_expr: trailing tokens after expression: {peek()[1]!r}")
+    return result
 
 
 @dataclass(frozen=True, slots=True)

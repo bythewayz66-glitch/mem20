@@ -6,7 +6,7 @@ import {
   normalizeVoiceMimeType,
   sanitizeVoiceFileName,
   shouldIgnoreVoiceTranscription,
-} from "@/lib/mem20 claw plugin/voiceTranscription";
+} from "@/lib/openclaw/voiceTranscription";
 
 describe("voiceTranscription", () => {
   it("normalizes supported audio mime types", () => {

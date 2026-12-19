@@ -91,7 +91,13 @@ class Readiness:
 
     @property
     def can_sell(self) -> bool:
-        return self.secret_present and self.catalog_configured
+        # Selling without a webhook secret would take money the service
+        # cannot verify or provision from, so it is not selling at all.
+        return (
+            self.secret_present
+            and self.webhook_present
+            and self.catalog_configured
+        )
 
     @property
     def can_provision(self) -> bool:

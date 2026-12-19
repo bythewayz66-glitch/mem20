@@ -154,7 +154,7 @@ jobs:
           # first use (make_fixtures) into a temp dir.
           python3 mem20kilnz/tests/run_import_tests.py \
             "$PWD/mem20kilnz/engine/kiln" /tmp/kilnz-import-fixtures
-      - name: Full Kilnz pytest suite (only-green: zero skips)
+      - name: "Full Kilnz pytest suite (only-green: zero skips)"
         run: |
           # pyyaml + numpy + pillow: ecosystem/factory tests import
           # mem20 subsystems that need them (CI runs 48944771458 /

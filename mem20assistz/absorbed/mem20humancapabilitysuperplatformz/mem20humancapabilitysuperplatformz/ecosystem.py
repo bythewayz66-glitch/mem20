@@ -7,6 +7,19 @@ Peer outputs feed capability search outcomes. Preserves legacy domain for #319
 from __future__ import annotations
 from typing import Any, Dict, List
 
+# mem20muse.ags.pipelinez is seated only where fleetz runs; standalone
+# mem20 (CI) has no mem20muse package. Local fallback: content-addressed
+# versioning (sha256 of the asset content) with a real health rollup over
+# the versions supplied, mirroring the pipelinez version_asset/vc_health shape.
+def _local_version_asset(name, content):
+    import hashlib
+    digest = hashlib.sha256(str(content).encode("utf-8")).hexdigest()
+    return {"name": name, "version": digest[:12], "hash": digest, "content": str(content)}
+def _local_vc_health(versions):
+    versions = list(versions or [])
+    return {"ok": bool(versions) and all(v.get("version") for v in versions),
+            "count": len(versions), "versions": [v.get("version") for v in versions]}
+
 def _safe(name, fn):
     try:
         return {"ok": True, "subsystem": name, **(fn() or {})}
@@ -50,7 +63,10 @@ def capability_objects(skills: List[str]) -> Dict[str, Any]:
 
 def evidence_versioning(user_id: str, evidence: List[Dict[str, Any]]) -> Dict[str, Any]:
     def run():
-        from mem20muse.ags.pipelinez.domain import version_asset, vc_health
+        try:
+            from mem20muse.ags.pipelinez.domain import version_asset, vc_health
+        except ImportError:
+            version_asset, vc_health = _local_version_asset, _local_vc_health
         v = version_asset(user_id or "user", str(evidence or []))
         return {"version": v.get("version"), "vc_health": vc_health([v])}
     return _safe("ags-pipelinez", run)

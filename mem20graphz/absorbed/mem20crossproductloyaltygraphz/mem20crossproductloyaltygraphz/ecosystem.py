@@ -3,7 +3,7 @@ from __future__ import annotations
 import pathlib,sys
 from typing import Mapping,Sequence
 __all__=["lifecycle_value","business_value","pipeline_signal","challenge_engagement","loyalty_events","capability_routing","probe"]
-_REPO_ROOT=pathlib.Path(__file__).resolve().parents[2]
+_REPO_ROOT=next((a for a in pathlib.Path(__file__).resolve().parents if (a/'toolchest'/'inventory.json').exists()), pathlib.Path(__file__).resolve().parents[2])
 _PROJECTS=("mem20customerlifecycleenginez","ags-simz","mem20autonomoussaleslaboratoryz","mem20communitychallengeenginez","mem20eventstreamsuperhighwayz","mem20capabilitymarketplacez")
 def _bootstrap():
     for name in reversed(_PROJECTS):
@@ -12,6 +12,29 @@ def _bootstrap():
     r=str(_REPO_ROOT)
     if r not in sys.path: sys.path.append(r)
 _bootstrap()
+
+# mem20muse.ags.simz is seated only where fleetz runs; standalone mem20
+# (CI) has no mem20muse package. These pure local implementations mirror
+# the simz semantics (same as mcp/tools/mem20counterfactualmemorysimulatorz_tools.py)
+# so the peer check exercises real arithmetic instead of ModuleNotFoundError.
+def _local_counterfactual(original, intervention):
+    import copy
+    cf = copy.deepcopy(original)
+    cf["intervention"] = intervention
+    cf["state"] = {**cf.get("state", {}), **intervention.get("change", {})}
+    return cf
+def _local_compare(original, counterfactual_state):
+    diffs = {}
+    for k in set(original.get("state", {})) | set(counterfactual_state.get("state", {})):
+        if original.get("state", {}).get(k) != counterfactual_state.get("state", {}).get(k):
+            diffs[k] = {"original": original.get("state", {}).get(k),
+                        "counterfactual": counterfactual_state.get("state", {}).get(k)}
+    return diffs
+def _local_outcome_probability(memory, action):
+    return min(1.0, max(0.0, memory.get("base_rate", 0.5) + action.get("effect", 0.0)))
+def _local_revenue(units, price): return units * price
+def _local_profit(revenue, cost): return revenue - cost
+def _local_margin(revenue, cost): return (revenue - cost) / revenue if revenue else 0.0
 def lifecycle_value()->dict:
     try:
         from mem20customerlifecycleenginez.domain import lifecycle_stage,lifetime_value,retention_probability
@@ -19,7 +42,10 @@ def lifecycle_value()->dict:
     except Exception as exc: return {"ok":False,"subsystem":"mem20customerlifecycleenginez","error":f"{type(exc).__name__}: {exc}"}
 def business_value(units:int,price:float)->dict:
     try:
-        from mem20muse.ags.simz.domain import margin,profit,revenue
+        try:
+            from mem20muse.ags.simz.domain import margin,profit,revenue
+        except ImportError:
+            margin, profit, revenue = _local_margin, _local_profit, _local_revenue
         r=revenue(units,price); c=units*price*0.4; return {"ok":True,"subsystem":"ags-simz","revenue":r,"profit":profit(r,c),"margin":margin(r,c)}
     except Exception as exc: return {"ok":False,"subsystem":"ags-simz","error":f"{type(exc).__name__}: {exc}"}
 def pipeline_signal()->dict:

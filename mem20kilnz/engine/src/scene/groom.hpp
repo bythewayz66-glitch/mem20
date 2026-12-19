@@ -143,5 +143,11 @@ GroomResult strand_detach_solve_op(Scene& s, const nlohmann::json& op);
 GroomResult hair_card_generate_solve_op(Scene& s, const nlohmann::json& op);
 GroomResult hair_card_uv_report_op(Scene& s, const nlohmann::json& op);
 GroomResult hair_card_render_verify_op(Scene& s, const nlohmann::json& op);
+// v9 slice 2 — strand density cost: batch merge into one node with
+// per-strand colour attribute, measured node/geometry cost curve,
+// declared-distance LOD batch with silhouette deviation named.
+GroomResult strand_batch_solve_op(Scene& s, const nlohmann::json& op);
+GroomResult strand_cost_report_op(Scene& s, const nlohmann::json& op);
+GroomResult strand_lod_solve_op(Scene& s, const nlohmann::json& op);
 
 }  // namespace kiln

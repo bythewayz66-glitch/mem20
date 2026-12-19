@@ -5,12 +5,16 @@
  "docs": [
   {
    "path": "CHANGELOG.md",
-   "sha256": "7ed04bf88b25187c81447c434e9b645fc23a83b3463c1f3df4affeecfff4da66",
-   "lines": 661,
+   "sha256": "c6797435328ffb5154a57b8a3edd25e34038925d94a4c1ba3bb2b847608ed51c",
+   "lines": 668,
    "sections": [
     {
      "level": 1,
      "title": "Kilnz changelog"
+    },
+    {
+     "level": 2,
+     "title": "Unreleased \u2014 v9 slice 2 strand density cost (Dec 18, 2026)"
     },
     {
      "level": 2,
@@ -597,8 +601,8 @@
   },
   {
    "path": "README.md",
-   "sha256": "f0c1ea77c8c77181a676725325eec0c3e98836fcb78552a96145308f9ad64b9a",
-   "lines": 1565,
+   "sha256": "44d95eaa0b5d372ed875ab3f327765a1b6177b19c5b6e42e8395231976a8e07d",
+   "lines": 1583,
    "sections": [
     {
      "level": 1,
@@ -902,8 +906,8 @@
   },
   {
    "path": "TEAM.md",
-   "sha256": "70638e5af5495cfaf2fe436b6113bd9823e44f9b9847848d0e023c3e35f7fe86",
-   "lines": 830,
+   "sha256": "9f0303a081313554a55de121f8dea7d2836588375a51f8e7f9ebbd04b78f751d",
+   "lines": 832,
    "sections": [
     {
      "level": 1,
@@ -961,8 +965,8 @@
   },
   {
    "path": "TODO.md",
-   "sha256": "d5a915e95508c5b5d1bdd0869c2e1eba074207adb7af2e5ea99522553b018b5b",
-   "lines": 12407,
+   "sha256": "20013ef20458940d76a8de1482741db8641391bbf0761b0c7555ea19613ac035",
+   "lines": 12493,
    "sections": [
     {
      "level": 1,
@@ -1603,6 +1607,10 @@
     {
      "level": 2,
      "title": "v9 slice 1 \u2014 hair cards: generation + alpha rendering (Dec 17, 2026)"
+    },
+    {
+     "level": 2,
+     "title": "v9 slice 2 \u2014 strand density cost: batching + shared geometry (Dec 18, 2026)"
     }
    ]
   },
@@ -1788,8 +1796,8 @@
   },
   {
    "path": "engine/docs/RPC.md",
-   "sha256": "7ce6ee0de2ca5cb22d9d3fe2ed7c3557197d22a7dfcf44a0db4e76b281422648",
-   "lines": 2510,
+   "sha256": "6e9bd996fa95cb64194d52b90eb50c30ceb9851ec55a211183f191071eb54648",
+   "lines": 2513,
    "sections": [
     {
      "level": 1,

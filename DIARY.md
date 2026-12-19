@@ -3024,3 +3024,9 @@ slice B benchmarkz/agentz/cviz + ccorpz/toolchest/CI provisioning
 50419031290, Doc counts 50419031242, PR Gate 50419031229, TS SDK
 50419031390). Follow-on CI exposed officez Next build module-not-found
 and stale lock pins; lock repinned, officez fix in progress.
+
+mem20officez Next build: the openclaw -> "mem20 claw plugin" rename sweep
+broke import specifiers (dirs are still openclaw/) and unquoted object
+keys/member access; repaired those only, branding strings untouched.
+yarn.lock committed. Local full build compiled successfully; final
+completion blocked by workspace disk quota, CI officez job builds it.

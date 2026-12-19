@@ -9,7 +9,7 @@ import {
   sendAgentHandoffViaRuntime,
   sendDirectedAgentMessageViaRuntime,
 } from "@/lib/runtime/agentMessaging";
-import { normalizeGatewayEvent } from "@/lib/runtime/mem20 claw plugin/normalizeGatewayEvent";
+import { normalizeGatewayEvent } from "@/lib/runtime/openclaw/normalizeGatewayEvent";
 import type { RuntimeCapability, RuntimeEvent, RuntimeProvider } from "@/lib/runtime/types";
 
 const MEM20_RUNTIME_CAPABILITIES: ReadonlySet<RuntimeCapability> = new Set([

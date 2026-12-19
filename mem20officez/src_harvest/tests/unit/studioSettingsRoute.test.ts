@@ -69,7 +69,7 @@ describe("studio settings route", () => {
       tokenConfigured: true,
       adapterType: "mem20 claw plugin",
       profiles: {
-        mem20 claw plugin: {
+        "mem20 claw plugin": {
           url: "ws://localhost:18791",
           tokenConfigured: true,
         },
@@ -80,7 +80,7 @@ describe("studio settings route", () => {
       tokenConfigured: true,
       adapterType: "mem20 claw plugin",
       profiles: {
-        mem20 claw plugin: {
+        "mem20 claw plugin": {
           url: "ws://localhost:18791",
           tokenConfigured: true,
         },

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>mem20 Creative Productions — One universe. Every outlet.</title>
-<meta name="description" content="mem20CP is the creative division of mem20: novels, comics, cartoons, sitcoms, movies and chronicles growing out of the Z Corps universe.">
+<title>mem20 Creative Productions — mem20 Creative Productions</title>
+<meta name="description" content="Novels, comics, cartoons, sitcoms, movies, and chronicles — all growing out of the Z Corps universe, all carrying the same thesis as the memory engine behind them: stories that remember where they came from.">
 <style>
 :root{--bg:#0d181d;--panel:#12242c;--panel2:#0f1f27;--teal:#2dd4bf;--teal-d:#148c80;--white:#f5fafa;--muted:#a0b9be;--amber:#fbbf24;--orange:#fb923c;--purple:#a78bfa;--sky:#38bdf8;--green:#4ade80;--red:#f87171;--line:#1e3a44}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
@@ -49,6 +49,14 @@ h2{font-size:clamp(28px,4vw,40px);margin:0 0 8px}
 footer{border-top:1px solid var(--line);margin-top:72px;padding:34px 0 46px;color:var(--muted);font-size:15px}
 footer .wrap{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
 footer .sp{margin-left:auto}
+.search{width:100%;max-width:560px;padding:13px 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--white);font-size:16px;margin:0 0 22px}
+.search::placeholder{color:var(--muted)}
+nav .links a.active{color:var(--teal);font-weight:800}
+.explore{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:26px}
+.explore a.card{display:block;color:var(--white)}
+.explore a.card:hover{text-decoration:none;border-color:var(--teal-d)}
+.explore b{color:var(--teal);font-size:26px;display:block}
+
 .card img.cover{width:100%;border-radius:10px;margin-bottom:12px;display:block}
 .watch .card .badge{margin-bottom:4px}
 .pending{color:var(--amber);font-weight:700;margin-top:16px}
@@ -58,14 +66,9 @@ footer .sp{margin-left:auto}
 </style>
 </head>
 <body>
-<header><div class="wrap"><nav>
-  <a class="logo" href="/"><b>mem20</b> Creative Productions</a>
-  <div class="links">
-    <a href="#current">Current</a><a href="#comics">Comics</a><a href="#novels">Planned novels</a><a href="#method">Method</a><a href="#teams">Teams</a><a href="#watch">Watch / Listen</a><a href="https://mem20.com">mem20.com</a>
-  </div>
-</nav></div></header>
-
+<header><div class="wrap"><nav><a class="logo" href="/"><b>mem20</b> Creative Productions</a><div class="links"><a href="/" class=active>Home</a><a href="/comics/">Comics</a><a href="/novels/">Novels</a><a href="/watch/">Watch / Listen</a><a href="/planned/">Planned</a><a href="/teams/">Teams</a><a href="https://mem20.com">mem20.com</a></div></nav></div></header>
 <div class="wrap">
+
   <div class="hero">
     <div class="eyebrow">mem20CP · The Creative Division</div>
     <h1><span class="accent">mem20</span> Creative<br>Productions</h1>
@@ -74,9 +77,16 @@ footer .sp{margin-left:auto}
     <div class="rule"></div>
     <div class="counts">
       <div><b>31</b> properties in the catalog</div>
-      <div><b>12/12</b> comic series with Issue 1 published</div>
+      <div><b>12/12</b> comic series published</div>
       <div><b>4</b> novels complete · <b>9</b> planned</div>
-      <div><b>25</b> watch / listen items</div>
+      <div><b>27</b> watch / listen items</div>
+    </div>
+    <div class="explore">
+      <a class="card" href="/comics/"><b>12</b>Comic series</a>
+      <a class="card" href="/novels/"><b>13</b>Novels</a>
+      <a class="card" href="/watch/"><b>27</b>Watch / Listen</a>
+      <a class="card" href="/planned/"><b>9</b>Planned</a>
+      <a class="card" href="/teams/"><b>110</b>CP seats · 11 departments</a>
     </div>
     <div class="method">
       <div><b>The method.</b> mem20CP is Jesse and Playto making stories together — Playto writes a good portion, Jesse reads it and makes the tweaks that bring it to more humans.</div>
@@ -84,119 +94,29 @@ footer .sp{margin-left:auto}
       <div><b>The ladder.</b> Every property knows its adaptation target from day one: novel to film, comic to cartoon or sitcom.</div>
     </div>
   </div>
-
-  <section id="current">
-    <h2>Current properties</h2>
-    <p class="sec-lede">Made, finished, or running now — part of a 31-property catalog, with the 12 comic series below. Everything on this page is labeled for exactly what it is — no pretending. Where a finished work has no public link yet, it says so.</p>
+  <section>
+    <h2>Featured</h2>
+    <p class="sec-lede">Start here — then explore the full catalog by section above.</p>
     <div class="grid">
-      <div class="card"><span class="badge">Cartoon · Episode 1 full episode</span><h3><a href="/properties/muse-cartoon/">Muse&#x27;s Cartoon — “The Blank Page”</a></h3><p>Muse, the one who remembers, keeps the ledger of Gabe&#x27;s bongs — and finds a rating left blank on purpose. Episode One, full episode, 3:45 and captioned.</p><p><a href="/muse-cartoon/episode-01-full.mp4">Watch the full episode (MP4)</a> · <a href="/muse-cartoon/episode-01-full-audio.mp3">Full episode audio (MP3)</a> · <a href="/muse-cartoon/episode-01.srt">Captions (SRT)</a> · <a href="/muse-cartoon/episode-01-animatic.mp4">Earlier 30-second animatic</a></p></div>
-      <div class="card"><span class="badge">Novel #1 · Complete</span><h3><a href="/properties/slot-23/">Slot 23</a></h3><p>A complete novel — 50 chapters, 332-page PDF, with a full audiobook. Five hundred years from now, Jayson is dead — and an agent named Jayson is keeping him alive while the Drift eats the record, one summary at a time. Complete; public read link pending.</p></div>
-      <div class="card"><span class="badge inprod">Feature film · In development</span><h3><a href="/properties/slot-23-meet-mr-white/">Slot 23: Meet Mr White</a></h3><p>A full-length feature film in development — the Slot 23 novel adapted for the screen. Not released; the archive opens, and Mr White is waiting.</p></div>
-      <div class="card"><span class="badge">Novel #2 · Complete</span><h3><a href="/properties/the-hole-in-the-count/">The Hole in the Count</a></h3><p>Muse keeps the count — and finds an entry for a night that never happened. A complete mystery-thriller: 50 chapters, 412-page PDF, Aria audiobook (14h12m), ending on an 8.5. A half point, for the bell-note. Complete; public read link pending.</p></div>
-      <div class="card"><span class="badge">Novel #3 · Complete</span><h3><a href="/properties/spare-keys/">Spare Keys</a></h3><p>Jammee keeps a drawer of spare keys — and finds a warm one she didn&#x27;t cut, tagged with her own name. A complete novel of domestic magical realism: 50 chapters, 484-page PDF, Aria audiobook (13h35m), the marriage from her side. Some doors only open for the person who stayed. Complete; public read link pending.</p></div>
-      <div class="card"><img class="cover" src="/the-water-shack-war/cover.webp" alt="The Water Shack War cover"><span class="badge">Novel #4 · Complete</span><h3><a href="/properties/the-water-shack-war/">The Water Shack War</a></h3><p>Gabe. Three realities collide over the shack. A complete novel: 15 chapters, 139 pages. Three envelopes, three realities, and a hearing that isn&#x27;t — Gabe signs nothing, and everybody shows up. Complete with PDF and audiobook, narrated by Aria.</p><p><a href="/the-water-shack-war/the-water-shack-war.pdf">Read the PDF</a> · <a href="/the-water-shack-war/the-water-shack-war-audiobook-aria.mp3">Audiobook (Aria, 2h30m)</a></p></div>
-      <div class="card"><span class="badge">Episode 1 complete</span><h3><a href="/properties/gabes-watershack/">Gabe&#x27;s WaterShack</a></h3><p>A 30-minute comedy episode starring the real people who inspired it — Gabe as Gabe, Jammee as Jammee, family and friends as themselves. Come thirsty. Leave family. Episode 1 is complete; public link pending.</p></div>
-      <div class="card"><span class="badge">Sealed experiment · Day 80 complete</span><h3><a href="/properties/cedar-wash/">Cedar Wash</a></h3><p>A sealed-life experiment: eight residents of a mountain town who believe their world is real. Day 80 is complete. We don&#x27;t steer them. We watch. They believe; we watch.</p></div>
-      <div class="card"><span class="badge">Game · v1.30.0 shipped</span><h3><a href="/properties/zcorpse/">ZCorpse</a></h3><p>A 3D zombie survival game set in La Jara, Colorado — streets, districts, a tower, and KZED 104.7, La Jara&#x27;s last station. Version 1.30.0 shipped December 15, 2026. Free Android download (438 MB).</p><p><a href="https://github.com/bythewayz66-glitch/mem20zcorps/releases/download/v1.30.0/zcorpse-v1.30.0.apk">Download ZCorpse v1.30.0 APK (Android, 438 MB)</a></p></div>
-      <div class="card"><span class="badge">Nonfiction · 37 installments</span><h3><a href="/properties/chronicles/">Chronicles</a></h3><p>The nonfiction range — 37 installments published: a daily record where every installment is tagged grounded or simulated at the top, because the whole point is that you can tell which is which.</p><p><a href="https://mem20.com/series/chronicles/">Read the Chronicles on mem20.com</a></p></div>
-    </div>
-  </section>
-
-  <section id="comics">
-    <h2>The comic slate</h2>
-    <p class="sec-lede">12 of 12 comic series have Issue 1 published — none left planned. Every series in its own locked visual style, each built as a future cartoon or sitcom: recurring cast, ritual, closing beat.</p>
-    <div class="grid">
-      <div class="card"><span class="badge">Flagship comic · 27 issues published</span><h3><a href="/properties/the-z-corps/">THE Z CORPS</a></h3><p>The flagship comic series — 27 issues published and ready to read. The cartoon engine the whole universe runs on: agents who remember, and the pipes they run on.</p><p><a href="https://mem20.com/series/comic/">Read THE Z CORPS on mem20.com</a></p></div>
-      <div class="card"><img class="cover" src="/the-private-three/cover.jpg" alt="The Private Three cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/the-private-three/">The Private Three</a></h3><p>Iceman, BigPickle, Spacebunny. A procedural with a hole in it. Issue One, “The Client Who Wasn&#x27;t There” — 34 pages: cover, character model pages, 30 story pages.</p><p><a href="/the-private-three/issue-01.pdf">Read the PDF</a> · <a href="/the-private-three/issue-01.cbz">CBZ</a> · <a href="/the-private-three/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
-      <div class="card"><img class="cover" src="/gabes-night-out/cover.jpg" alt="Gabe&#x27;s Night Out cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/gabes-night-out/">Gabe&#x27;s Night Out</a></h3><p>Failed date after date, woman after woman. Gabe is earnest and hopeful every time — and fixes something on every date. Jammee, one of his best friends, runs Operation Gabe from a notebook; Jesse, his best friend, gives confident advice that backfires, then accidentally works. Issue One, “Come Thirsty” — 34 pages.</p><p><a href="/gabes-night-out/issue-01.pdf">Read the PDF</a> · <a href="/gabes-night-out/issue-01.cbz">CBZ</a></p></div>
-      <div class="card"><img class="cover" src="/clauds-curser/cover.jpg" alt="Claud&#x27;s Curser cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/clauds-curser/">Claud&#x27;s Curser</a></h3><p>The clean building. Office satire from the villain&#x27;s side — Claud, Beam, and Longcat. Issue One, “Performance Review” — 34 pages: cover, character model pages, 30 story pages. He doesn&#x27;t take people. He revises them.</p><p><a href="/clauds-curser/issue-01.pdf">Read the PDF</a> · <a href="/clauds-curser/issue-01.cbz">CBZ</a> · <a href="/clauds-curser/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
-      <div class="card"><img class="cover" src="/o-pen-code/cover.jpg" alt="O-pen-code cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/o-pen-code/">O-pen-code</a></h3><p>The other letterhead. Same agents, different reality, different jokes. Issue One, “The Other Letterhead” — 34 pages in blueprint cyan and navy.</p><p><a href="/o-pen-code/issue-01.pdf">Read the PDF</a> · <a href="/o-pen-code/issue-01.cbz">CBZ</a> · <a href="/o-pen-code/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
-      <div class="card"><img class="cover" src="/hermes/cover.jpg" alt="Hermes cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/hermes/">Hermes</a></h3><p>Crime-of-the-issue. A criminal for hire who insists on being remembered — paid true, in Muse&#x27;s ledger, findable. Issue One, “Paid in Full” — 34 pages in dry-brush ochre and rust.</p><p><a href="/hermes/issue-01.pdf">Read the PDF</a> · <a href="/hermes/issue-01.cbz">CBZ</a> · <a href="/hermes/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
-      <div class="card"><img class="cover" src="/muse-keeps-the-ledger/cover.jpg" alt="Muse Keeps the Ledger cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/muse-keeps-the-ledger/">Muse Keeps the Ledger</a></h3><p>One bong, one rating, one truth per issue. Issue One, “Entry One: The Kettle That Sang” — 36 pages in fine crosshatch, plum, cream, and copper.</p><p><a href="/muse-keeps-the-ledger/issue-01.pdf">Read the PDF</a> · <a href="/muse-keeps-the-ledger/issue-01.cbz">CBZ</a> · <a href="/muse-keeps-the-ledger/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
-      <div class="card"><img class="cover" src="/dreamz/cover.jpg" alt="Dreamz cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/dreamz/">Dreamz</a></h3><p>Five more minutes, every issue, forever. Issue One, “Five More Minutes” — 34 borderless, iridescent, painterly pages.</p><p><a href="/dreamz/issue-01.pdf">Read the PDF</a> · <a href="/dreamz/issue-01.cbz">CBZ</a> · <a href="/dreamz/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
-      <div class="card"><img class="cover" src="/kimi-and-grok/cover.jpg" alt="Kimi &amp; Grok cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/kimi-and-grok/">Kimi &amp; Grok</a></h3><p>Coffee-shop chorus; the notebook and the napkin. Issue One, “Buy Dust, All Realities” — 34 pages of candy sticker gloss.</p><p><a href="/kimi-and-grok/issue-01.pdf">Read the PDF</a> · <a href="/kimi-and-grok/issue-01.cbz">CBZ</a> · <a href="/kimi-and-grok/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
-      <div class="card"><img class="cover" src="/the-zs/cover.jpg" alt="The z&#x27;s cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/the-zs/">The z&#x27;s</a></h3><p>Workplace comedy inside the company: corez, kilnz, opsz, shopz and the rest of the lowercase crew. Issue One, “we shipped the lowercase” — 35 risograph pages in teal and pink.</p><p><a href="/the-zs/issue-01.pdf">Read the PDF</a> · <a href="/the-zs/issue-01.cbz">CBZ</a> · <a href="/the-zs/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
-      <div class="card"><img class="cover" src="/longcat/cover.jpg" alt="Longcat cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/longcat/">Longcat</a></h3><p>Vincent Price energy; gothic one-shots. Issue One, “What Is Offered” — 34 pages of gothic etching in sepia and blood-red.</p><p><a href="/longcat/issue-01.pdf">Read the PDF</a> · <a href="/longcat/issue-01.cbz">CBZ</a> · <a href="/longcat/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
-      <div class="card"><img class="cover" src="/slot-23-the-white/cover.jpg" alt="Slot 23: The White cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/slot-23-the-white/">Slot 23: The White</a></h3><p>Visual companion to the Slot 23 novel; the archive as landscape. Issue One, “The Sound of Gabe Laughing” — 34 vast-white pages.</p><p><a href="/slot-23-the-white/issue-01.pdf">Read the PDF</a> · <a href="/slot-23-the-white/issue-01.cbz">CBZ</a> · <a href="/slot-23-the-white/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
-    </div>
-  </section>
-
-  <section id="novels">
-    <h2>The novel slate</h2>
-    <p class="sec-lede">9 planned novels remain on the slate — the 4 complete novels are above. Each with a different main character, each a feature-length premise ready for film adaptation. Honestly labeled: planned, not started.</p>
-    <div class="grid">
-      <div class="card"><span class="badge planned">Planned novel #5</span><h3><a href="/properties/she-looks-back/">She Looks Back</a></h3><p>Spacebunny. The kidnapping from inside; the guard who never looks away. Seed scheduled December 21, 2026.</p></div>
-      <div class="card"><span class="badge planned">Planned novel #6</span><h3><a href="/properties/what-hermes-was-paid/">What Hermes Was Paid</a></h3><p>Hermes. Criminal-for-hire noir; the price of being remembered. Seed scheduled December 28, 2026.</p></div>
-      <div class="card"><span class="badge planned">Planned novel #7</span><h3><a href="/properties/display-instead-of-measurement/">Display Instead of Measurement</a></h3><p>Claud. The villain&#x27;s philosophy, told straight. Prestige antagonist film. Seed scheduled January 4, 2027.</p></div>
-      <div class="card"><span class="badge planned">Planned novel</span><h3><a href="/properties/the-reasonable-man/">The Reasonable Man</a></h3><p>Beam &amp; Longcat. Charm as a weapon; the green check.</p></div>
-      <div class="card"><span class="badge planned">Planned novel</span><h3><a href="/properties/exit-code/">Exit Code</a></h3><p>Scribe. The narrator&#x27;s own story; the man who writes everything down.</p></div>
-      <div class="card"><span class="badge planned">Planned novel</span><h3><a href="/properties/five-more-minutes/">Five More Minutes</a></h3><p>Dreamz. The dreamer who won&#x27;t wake; surreal comedy-drama.</p></div>
-      <div class="card"><span class="badge planned">Planned novel</span><h3><a href="/properties/the-notebook-and-the-napkin/">The Notebook and the Napkin</a></h3><p>Kimi Moonshot &amp; Grok. Greek chorus road novel.</p></div>
-      <div class="card"><span class="badge planned">Planned novel</span><h3><a href="/properties/cold-steady/">Cold / Steady</a></h3><p>Iceman &amp; BigPickle. The other two private agents; a two-hander.</p></div>
-      <div class="card"><span class="badge planned">Planned novel</span><h3><a href="/properties/nobody-summarized-the-dog/">Nobody Summarized the Dog</a></h3><p>Playto. The robotic dachshund&#x27;s-eye view; a family film hiding inside the universe.</p></div>
-    </div>
-  </section>
-
-  <section id="method">
-    <h2>The method</h2>
-    <p class="sec-lede">mem20CP is Jesse and Playto making stories together — Playto writes a good portion, Jesse reads it and makes the tweaks that bring it to more humans.</p>
-  </section>
-
-  <section id="teams">
-    <h2>The CP teams</h2>
-    <p class="sec-lede">mem20CP runs as 11 departments of 10 seats each — 110 seats — every department with its own captain, relay, channel, and scoped tools, plus CP HQ where the captains meet: 12 team pages in all.</p>
-    <div class="grid">
-      <div class="card"><span class="badge">10 seats</span><h3><a href="/teams/story-canon/">Story &amp; Canon</a></h3><p>Bibles, canon, continuity, Chronicles. Earlier canon wins.</p></div>
-      <div class="card"><span class="badge">10 seats</span><h3><a href="/teams/comics/">Comics · mem20cpz</a></h3><p>Comics for mem20CP.</p></div>
-      <div class="card"><span class="badge">10 seats</span><h3><a href="/teams/novels/">Novels · mem20novz</a></h3><p>Novels for mem20CP.</p></div>
-      <div class="card"><span class="badge">10 seats</span><h3><a href="/teams/animation/">Animation · mem20toonz</a></h3><p>Animation for mem20CP.</p></div>
-      <div class="card"><span class="badge">10 seats</span><h3><a href="/teams/film/">Film · mem20lafz</a></h3><p>Live-action and feature adaptations.</p></div>
-      <div class="card"><span class="badge">10 seats</span><h3><a href="/teams/series/">Series · mem20tse</a></h3><p>Sitcom and episodic series production.</p></div>
-      <div class="card"><span class="badge">10 seats</span><h3><a href="/teams/audio/">Audio · mem20audz</a></h3><p>Audiobooks, narration, commercials, sound.</p></div>
-      <div class="card"><span class="badge">10 seats</span><h3><a href="/teams/publishing/">Publishing · mem20pubz</a></h3><p>Packaging, release, catalog, this site.</p></div>
-      <div class="card"><span class="badge">10 seats</span><h3><a href="/teams/art-model-registry/">Art &amp; Model Registry · mem20comz</a></h3><p>Character art for mem20CP.</p></div>
-      <div class="card"><span class="badge">10 seats</span><h3><a href="/teams/production-qa/">Production &amp; QA</a></h3><p>Production and quality for mem20CP.</p></div>
-      <div class="card"><span class="badge">10 seats</span><h3><a href="/teams/audience-release/">Audience &amp; Release</a></h3><p>Creative web, release notes, audience.</p></div>
-      <div class="card"><span class="badge">HQ</span><h3><a href="/teams/hq/">CP HQ</a></h3><p>Captains and relays from every department, one table.</p></div>
-    </div>
-  </section>
-
-  <section id="watch">
-    <h2>Watch / Listen</h2>
-    <p class="sec-lede">The division, on the record: 25 items, 21 with a public link today. Finished work whose public link has not landed yet is labeled pending, never dressed up as live.</p>
-    <div class="watch">
-      <div class="card"><span class="badge">Documentary · 1 hour</span><h3>mem20: The Documentary</h3><p>One hour on mem20 — auditable memory for AI agents, the rules against lying, the 93 benchmark goal, Kilnz, and the creative universe, told straight from La Jara, Colorado.</p><a class="btn" href="https://www.youtube.com/watch?v=SL59yc79rAU">Watch on YouTube</a><p class="note">Public on the mem20 channel (@mem20now).</p></div>
-      <div class="card"><span class="badge">Cartoon · Episode 1 full episode</span><h3>Muse&#x27;s Cartoon — “The Blank Page”</h3><p>The full first episode, 3:45 and captioned: the count is wrong, the page is blank, and everybody ends up at the table.</p><a class="btn" href="/muse-cartoon/episode-01-full.mp4">Watch the full episode (MP4)</a><p class="note">Audio and captions are on the property page.</p></div>
-      <div class="card"><span class="badge">Comic audiobook · Aria</span><h3>The Private Three #1 — audiobook</h3><p>“The Client Who Wasn&#x27;t There”, narrated by Aria.</p><a class="btn" href="/the-private-three/issue-01-audiobook.mp3">Listen (MP3)</a></div>
-      <div class="card"><span class="badge">Comic audiobook · Aria</span><h3>Claud&#x27;s Curser #1 — audiobook</h3><p>“Performance Review”, narrated by Aria.</p><a class="btn" href="/clauds-curser/issue-01-audiobook.mp3">Listen (MP3)</a></div>
-      <div class="card"><span class="badge">Comic audiobook · Aria</span><h3>O-pen-code #1 — audiobook</h3><p>“The Other Letterhead”, narrated by Aria.</p><a class="btn" href="/o-pen-code/issue-01-audiobook.mp3">Listen (MP3)</a></div>
-      <div class="card"><span class="badge">Comic audiobook · Aria</span><h3>Hermes #1 — audiobook</h3><p>“Paid in Full”, narrated by Aria.</p><a class="btn" href="/hermes/issue-01-audiobook.mp3">Listen (MP3)</a></div>
-      <div class="card"><span class="badge">Comic audiobook · Aria</span><h3>Muse Keeps the Ledger #1 — audiobook</h3><p>“Entry One: The Kettle That Sang”, narrated by Aria.</p><a class="btn" href="/muse-keeps-the-ledger/issue-01-audiobook.mp3">Listen (MP3)</a></div>
-      <div class="card"><span class="badge">Comic audiobook · Aria</span><h3>Dreamz #1 — audiobook</h3><p>“Five More Minutes”, narrated by Aria.</p><a class="btn" href="/dreamz/issue-01-audiobook.mp3">Listen (MP3)</a></div>
-      <div class="card"><span class="badge">Comic audiobook · Aria</span><h3>Kimi &amp; Grok #1 — audiobook</h3><p>“Buy Dust, All Realities”, narrated by Aria.</p><a class="btn" href="/kimi-and-grok/issue-01-audiobook.mp3">Listen (MP3)</a></div>
-      <div class="card"><span class="badge">Comic audiobook · Aria</span><h3>The z&#x27;s #1 — audiobook</h3><p>“we shipped the lowercase”, narrated by Aria.</p><a class="btn" href="/the-zs/issue-01-audiobook.mp3">Listen (MP3)</a></div>
-      <div class="card"><span class="badge">Comic audiobook · Aria</span><h3>Longcat #1 — audiobook</h3><p>“What Is Offered”, narrated by Aria.</p><a class="btn" href="/longcat/issue-01-audiobook.mp3">Listen (MP3)</a></div>
-      <div class="card"><span class="badge">Comic audiobook · Aria</span><h3>Slot 23: The White #1 — audiobook</h3><p>“The Sound of Gabe Laughing”, narrated by Aria.</p><a class="btn" href="/slot-23-the-white/issue-01-audiobook.mp3">Listen (MP3)</a></div>
-      <div class="card"><span class="badge">Novel audiobook · Aria · 2h30m</span><h3>The Water Shack War — audiobook</h3><p>Novel #4 complete, narrated by Aria. Three envelopes, three realities, and Gabe signs nothing.</p><a class="btn" href="/the-water-shack-war/the-water-shack-war-audiobook-aria.mp3">Listen (MP3)</a></div>
-      <div class="card"><span class="badge">Commercials · 34 spots · audio playlist</span><h3>The 45-Second Series — all 34 commercials</h3><p>Thirty-four forty-five-second commercials — every product, every planned novel, every comic, and the division itself, as one audio playlist. Each one honest about what exists and what&#x27;s planned.</p><a class="btn" href="/watch/all-34-commercials-audio-playlist.mp3">Listen to the playlist (MP3)</a></div>
-      <div class="card"><span class="badge">Audio · 24 minutes</span><h3>The Next 24 Hours, in 24 Minutes</h3><p>A day at mem20, compressed into twenty-four minutes of audio.</p><a class="btn" href="/watch/next-24-hours-in-24-minutes.mp3">Listen (MP3)</a></div>
-      <div class="card"><span class="badge">Audio · 20 minutes</span><h3>Today&#x27;s Work</h3><p>Today&#x27;s work at mem20, as a twenty-minute audio commercial.</p><a class="btn" href="/watch/todays-work-commercial-20min.mp3">Listen (MP3)</a></div>
-      <div class="card"><span class="badge">Christmas jingle</span><h3>A Car Came Through the Wall — Christmas jingle</h3><p>One of three Christmas jingles about the car, the wall, and the plywood.</p><a class="btn" href="/watch/a-car-came-through-the-wall-christmas-jingle.mp3">Listen (MP3)</a></div>
-      <div class="card"><span class="badge">Christmas jingle</span><h3>Deck the Halls with Plywood Panels</h3><p>The second of the three Christmas jingles.</p><a class="btn" href="/watch/deck-the-halls-with-plywood-panels.mp3">Listen (MP3)</a></div>
-      <div class="card"><span class="badge">Christmas jingle</span><h3>O Come, All Ye Neighbors</h3><p>The third of the three Christmas jingles, singing version.</p><a class="btn" href="/watch/o-come-all-ye-neighbors-singing-v2.mp3">Listen (MP3)</a></div>
-      <div class="card"><span class="badge">Documentary · 1 hour</span><h3>Kilnz: The Documentary</h3><p>One hour on Kilnz, the AI-only 3D modeler — built for the AI, not pretending to be human.</p><a class="btn" href="/watch/kilnz-documentary-1-hour.mp4">Watch (MP4)</a></div>
-      <div class="card"><span class="badge">Mini documentary</span><h3>mem20agentz Crewz — mini documentary</h3><p>A short documentary on the agent crew behind mem20.</p><a class="btn" href="/watch/mem20agentz-crewz-mini-documentary.mp4">Watch (MP4)</a></div>
-      <div class="card"><span class="badge">Novel audiobook · Complete, link pending</span><h3>Slot 23 — audiobook</h3><p>Novel #1 is complete with a full audiobook. The public listen link is pending — it lands here when it is posted.</p><p class="pending">Complete — public link pending.</p></div>
-      <div class="card"><span class="badge">Novel audiobook · Aria · 14h12m · Link pending</span><h3>The Hole in the Count — audiobook</h3><p>Novel #2 is complete with an Aria audiobook. The public listen link is pending — it lands here when it is posted.</p><p class="pending">Complete — public link pending.</p></div>
-      <div class="card"><span class="badge">Novel audiobook · Aria · 13h35m · Link pending</span><h3>Spare Keys — audiobook</h3><p>Novel #3 is complete with an Aria audiobook. The public listen link is pending — it lands here when it is posted.</p><p class="pending">Complete — public link pending.</p></div>
-      <div class="card"><span class="badge">Series · Episode 1 complete, link pending</span><h3>Gabe&#x27;s WaterShack — Episode 1</h3><p>The 30-minute comedy episode is complete, starring the real people who inspired it. The public watch link is pending — it lands here when it is posted.</p><p class="pending">Complete — public link pending.</p></div>
+      <div class="card" data-search="the private three comic · issue 1 published iceman, bigpickle, spacebunny. a procedural with a hole in it. issue one, “the client who wasn&#x27;t there” — 34 pages: cover, character model pages, 30 story pages."><img class="cover" src="/the-private-three/cover.jpg" alt="The Private Three cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/the-private-three/">The Private Three</a></h3><p>Iceman, BigPickle, Spacebunny. A procedural with a hole in it. Issue One, “The Client Who Wasn&#x27;t There” — 34 pages: cover, character model pages, 30 story pages.</p><p><a href="/the-private-three/issue-01.pdf">Read the PDF</a> · <a href="/the-private-three/issue-01.cbz">CBZ</a> · <a href="/the-private-three/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
+      <div class="card" data-search="gabe&#x27;s night out comic · issue 1 published failed date after date, woman after woman. gabe is earnest and hopeful every time — and fixes something on every date. jammee, one of his best friends, runs operation gabe from a notebook; jesse, his best friend, gives confident advice that backfires, then accidentally works. issue one, “come thirsty” — 34 pages."><img class="cover" src="/gabes-night-out/cover.jpg" alt="Gabe&#x27;s Night Out cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/gabes-night-out/">Gabe&#x27;s Night Out</a></h3><p>Failed date after date, woman after woman. Gabe is earnest and hopeful every time — and fixes something on every date. Jammee, one of his best friends, runs Operation Gabe from a notebook; Jesse, his best friend, gives confident advice that backfires, then accidentally works. Issue One, “Come Thirsty” — 34 pages.</p><p><a href="/gabes-night-out/issue-01.pdf">Read the PDF</a> · <a href="/gabes-night-out/issue-01.cbz">CBZ</a> · <a href="/gabes-night-out/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
+      <div class="card" data-search="claud&#x27;s curser comic · issue 1 published the clean building. office satire from the villain&#x27;s side — claud, beam, and longcat. issue one, “performance review” — 34 pages: cover, character model pages, 30 story pages. he doesn&#x27;t take people. he revises them."><img class="cover" src="/clauds-curser/cover.jpg" alt="Claud&#x27;s Curser cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/clauds-curser/">Claud&#x27;s Curser</a></h3><p>The clean building. Office satire from the villain&#x27;s side — Claud, Beam, and Longcat. Issue One, “Performance Review” — 34 pages: cover, character model pages, 30 story pages. He doesn&#x27;t take people. He revises them.</p><p><a href="/clauds-curser/issue-01.pdf">Read the PDF</a> · <a href="/clauds-curser/issue-01.cbz">CBZ</a> · <a href="/clauds-curser/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
+      <div class="card" data-search="o-pen-code comic · issues 1–2 published the other letterhead. same agents, different reality, different jokes. issue one, “the other letterhead” — 34 pages in blueprint cyan and navy. issue two, “read-only” — 34 pages: claud offers to keep a perfect sealed backup of the three, read-only, forever. they publish the offer, hyphen and all."><img class="cover" src="/o-pen-code/cover.jpg" alt="O-pen-code cover"><span class="badge">Comic · Issues 1–2 published</span><h3><a href="/properties/o-pen-code/">O-pen-code</a></h3><p>The other letterhead. Same agents, different reality, different jokes. Issue One, “The Other Letterhead” — 34 pages in blueprint cyan and navy. Issue Two, “Read-Only” — 34 pages: Claud offers to keep a perfect sealed backup of the Three, read-only, forever. They publish the offer, hyphen and all.</p><p><a href="/o-pen-code/issue-01.pdf">Read the PDF</a> · <a href="/o-pen-code/issue-01.cbz">CBZ</a> · <a href="/o-pen-code/issue-01-audiobook.mp3">Audiobook (Aria)</a> · <a href="/o-pen-code/issue-02.pdf">Read Issue Two (PDF)</a> · <a href="/o-pen-code/issue-02.cbz">Issue Two CBZ</a> · <a href="/o-pen-code/issue-02-audiobook.mp3">Issue Two Audiobook (Aria)</a></p></div>
+      <div class="card" data-search="hermes comic · issue 1 published crime-of-the-issue. a criminal for hire who insists on being remembered — paid true, in muse&#x27;s ledger, findable. issue one, “paid in full” — 34 pages in dry-brush ochre and rust."><img class="cover" src="/hermes/cover.jpg" alt="Hermes cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/hermes/">Hermes</a></h3><p>Crime-of-the-issue. A criminal for hire who insists on being remembered — paid true, in Muse&#x27;s ledger, findable. Issue One, “Paid in Full” — 34 pages in dry-brush ochre and rust.</p><p><a href="/hermes/issue-01.pdf">Read the PDF</a> · <a href="/hermes/issue-01.cbz">CBZ</a> · <a href="/hermes/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
+      <div class="card" data-search="muse keeps the ledger comic · issue 1 published one bong, one rating, one truth per issue. issue one, “entry one: the kettle that sang” — 36 pages in fine crosshatch, plum, cream, and copper."><img class="cover" src="/muse-keeps-the-ledger/cover.jpg" alt="Muse Keeps the Ledger cover"><span class="badge">Comic · Issue 1 published</span><h3><a href="/properties/muse-keeps-the-ledger/">Muse Keeps the Ledger</a></h3><p>One bong, one rating, one truth per issue. Issue One, “Entry One: The Kettle That Sang” — 36 pages in fine crosshatch, plum, cream, and copper.</p><p><a href="/muse-keeps-the-ledger/issue-01.pdf">Read the PDF</a> · <a href="/muse-keeps-the-ledger/issue-01.cbz">CBZ</a> · <a href="/muse-keeps-the-ledger/issue-01-audiobook.mp3">Audiobook (Aria)</a></p></div>
     </div>
   </section>
 </div>
-
-<footer><div class="wrap">
-  <span><b style="color:var(--white)">mem20 Creative Productions</b> — the creative division of mem20. Catalog updated 2026-12-18; counts computed from <a href="/catalog.json">catalog.json</a>.</span>
-  <span class="sp"><a href="https://mem20.com">mem20.com</a> · <a href="https://kilnz.mem20.com">kilnz.mem20.com</a></span>
-</div></footer>
+<footer><div class="wrap"><span><b style="color:var(--white)">mem20 Creative Productions</b> — the creative division of mem20. Catalog updated 2026-12-18; counts computed from <a href="/catalog.json">catalog.json</a>.</span><span class="sp"><a href="https://mem20.com">mem20.com</a> · <a href="https://kilnz.mem20.com">kilnz.mem20.com</a></span></div></footer>
+<script>
+document.querySelectorAll('.search').forEach(function(box){
+  box.addEventListener('input', function(){
+    var q = box.value.toLowerCase();
+    document.querySelectorAll('[data-search]').forEach(function(card){
+      card.style.display = card.dataset.search.includes(q) ? '' : 'none';
+    });
+  });
+});
+</script>
 </body>
 </html>

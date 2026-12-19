@@ -52,14 +52,7 @@ jobs:
           git config user.name "mem20-naration-bot"
           git config user.email "mem20-naration-bot@users.noreply.github.com"
           git add docs/app/narrative/serial-2026-12-19.md
-          git commit -q -m "docs(narrative): serial 2026-12-19 — The Week the Fleet Was Named
-
-Fifteenth instalment. Window 1db28d3a..0b1822df (2026-12-13T17:55:40Z to
-2026-12-19T17:31:00Z), 265 commits, 30 merges, 5,588 files. 17,766 words.
-Answers the fourteenth instalment's five promises: two kept (threads.md
-restored at 9b883cf9, continuity.md clean), three unkept (failures.md still
-16 entries, reader still 37 installments reading 6 of 15 files, beats()
-still returns the evidence table)."
+          git commit -q -m "docs(narrative): serial 2026-12-19 — The Week the Fleet Was Named (fifteenth instalment, 17,766 words, window 1db28d3a..0b1822df, 265 commits)"
           git push origin HEAD:main
 
       - name: Disarm this workflow

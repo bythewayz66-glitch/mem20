@@ -8926,6 +8926,208 @@
      ]
     }
    ]
+  },
+  {
+   "goal": "v9 slice 2 strand density cost: measure node vs geometry cost, keep a declared-distance LOD batch, merge strands into one node with equivalence measured and materials within budget",
+   "id": "v9-slice2-strand-cost",
+   "steps": [
+    {
+     "call": {
+      "op": "new"
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Hair1",
+      "size": [
+       0.02,
+       0.5,
+       0.1
+      ],
+      "translation": [
+       0.0,
+       1.5,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "set_material",
+      "target": "Hair1",
+      "albedo": [
+       0.2,
+       0.1,
+       0.05
+      ],
+      "roughness": 0.6
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Hair2",
+      "size": [
+       0.02,
+       0.5,
+       0.1
+      ],
+      "translation": [
+       0.1,
+       1.5,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "set_material",
+      "target": "Hair2",
+      "albedo": [
+       0.2,
+       0.1,
+       0.05
+      ],
+      "roughness": 0.6
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Hair3",
+      "size": [
+       0.02,
+       0.5,
+       0.1
+      ],
+      "translation": [
+       0.2,
+       1.5,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "set_material",
+      "target": "Hair3",
+      "albedo": [
+       0.2,
+       0.1,
+       0.05
+      ],
+      "roughness": 0.6
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "create",
+      "primitive": "cube",
+      "name": "Hair4",
+      "size": [
+       0.02,
+       0.5,
+       0.1
+      ],
+      "translation": [
+       0.30000000000000004,
+       1.5,
+       0
+      ]
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "set_material",
+      "target": "Hair4",
+      "albedo": [
+       0.2,
+       0.1,
+       0.05
+      ],
+      "roughness": 0.6
+     },
+     "expect_ok": true
+    },
+    {
+     "call": {
+      "op": "strand_cost_report",
+      "prefix": "Hair",
+      "material_budget": 1
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "strand_count",
+      "measured_node_us_per_strand",
+      "curve",
+      "materials_within_budget"
+     ]
+    },
+    {
+     "call": {
+      "op": "strand_lod_solve",
+      "prefix": "Hair",
+      "name": "StrandLOD",
+      "distance": 2.0
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "kept_strands",
+      "silhouette_bbox_deviation",
+      "dropped_root_gap_max"
+     ]
+    },
+    {
+     "call": {
+      "op": "strand_batch_solve",
+      "prefix": "Hair",
+      "name": "HairBatch",
+      "remove_sources": true
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "strand_count",
+      "nodes_after",
+      "distinct_materials_after",
+      "bbox_deviation",
+      "materials_within_budget"
+     ]
+    },
+    {
+     "call": {
+      "op": "strand_census_report",
+      "prefix": "Hair"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "strand_count",
+      "draw_call_proxy"
+     ]
+    },
+    {
+     "call": {
+      "op": "strand_cost_report",
+      "prefix": "HairBatch"
+     },
+     "expect_ok": true,
+     "expect_data_keys": [
+      "healthy",
+      "materials_within_budget"
+     ]
+    }
+   ]
   }
  ]
 }

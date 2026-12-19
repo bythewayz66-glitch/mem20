@@ -32,7 +32,7 @@ agent skill ships in the package and at `skills/kilnz/SKILL.md`.
 Everything below is exercised by the test suite or the CLI in this repo. It is
 not a roadmap.
 
-- **1593 ops** on the C++ kernel, with an automated drift guard
+- **1596 ops** on the C++ kernel, with an automated drift guard
   (`tests/check_op_sync.py`) that fails if the advertised list and the
   dispatcher ever disagree.
 
@@ -42,7 +42,7 @@ not a roadmap.
   `usage.json` (executable workflows, verified step-by-step by
   `tools/verify_usage.py`), `docs_index.json` (structured index of
   every Kilnz doc with source hashes). North star: 1,000 AI-only ops
-  (1000 of 1270 after v6 slice 10, Dec 14, 2026 — the mark, reached by gap audit, not padding; v7 real-solvers run adds depth, 1003 of 1273 after slice 1 daylight raycast, 1004 of 1274 after slice 2 fracture shards, 1006 of 1276 after slice 3 heightfield water, 1008 of 1278 after slice 4 debris contact, 1025 of 1295 after slice 5 rigging domain (first audit-domain slice), 1041 of 1311 after slice 6 physics & simulation caches domain, 1059 of 1329 after slice 7 mesh editing domain, 1075 of 1345 after slice 8 curves/text/metaballs domain, 1093 of 1363 after slice 9 objects & transforms domain, 1108 of 1378 after slice 10 node graphs domain, 1123 of 1393 after slice 11 animation depth domain, 1138 of 1408 after slice 12 motion tracking & masking domain, 1153 of 1423 after slice 13 materials/textures/rendering domain, 1169 of 1439 after slice 14 sequencer + grease pencil domains, 1185 of 1455 after slice 15 final domains — sculpting/painting/text & scripting/extensions/spreadsheet, closing the domain run at +177 of the honest ~188, Dec 15, 2026; v8 real-solvers run, 1187 of 1457 after slice 1 cloth self-collision, 1190 of 1460 after slice 2 vegetation feedback, 1193 of 1463 after slice 3 transmission optics, 1196 of 1466 after slice 4 loft repair + tube-sweep, 1212 of 1482 after slice 5 rigging round 2, 1227 of 1497 after slice 6 objects & transforms round 2, 1241 of 1511 after slice 7 curves/text/metaballs round 2, 1256 of 1526 after slice 8 animation + node graphs round 2, 1272 of 1542 after slice 9 physics/caches + mesh round 2, 1288 of 1558 after slice 10 tracking/masking + materials/rendering round 2, 1304 of 1574 after slice 11 sequencer/grease-pencil round 2 + hair/grooming, 1320 of 1590 after slice 12 remainder domains; v8 complete after slice 13 capstone — verification sweep + Blender re-audit, real gaps 645 -> 537 -> 487, no capstone ops, Dec 16, 2026; v9 depth run, 1323 of 1593 after slice 1 hair cards, Dec 17, 2026). Version
+  (1000 of 1270 after v6 slice 10, Dec 14, 2026 — the mark, reached by gap audit, not padding; v7 real-solvers run adds depth, 1003 of 1273 after slice 1 daylight raycast, 1004 of 1274 after slice 2 fracture shards, 1006 of 1276 after slice 3 heightfield water, 1008 of 1278 after slice 4 debris contact, 1025 of 1295 after slice 5 rigging domain (first audit-domain slice), 1041 of 1311 after slice 6 physics & simulation caches domain, 1059 of 1329 after slice 7 mesh editing domain, 1075 of 1345 after slice 8 curves/text/metaballs domain, 1093 of 1363 after slice 9 objects & transforms domain, 1108 of 1378 after slice 10 node graphs domain, 1123 of 1393 after slice 11 animation depth domain, 1138 of 1408 after slice 12 motion tracking & masking domain, 1153 of 1423 after slice 13 materials/textures/rendering domain, 1169 of 1439 after slice 14 sequencer + grease pencil domains, 1185 of 1455 after slice 15 final domains — sculpting/painting/text & scripting/extensions/spreadsheet, closing the domain run at +177 of the honest ~188, Dec 15, 2026; v8 real-solvers run, 1187 of 1457 after slice 1 cloth self-collision, 1190 of 1460 after slice 2 vegetation feedback, 1193 of 1463 after slice 3 transmission optics, 1196 of 1466 after slice 4 loft repair + tube-sweep, 1212 of 1482 after slice 5 rigging round 2, 1227 of 1497 after slice 6 objects & transforms round 2, 1241 of 1511 after slice 7 curves/text/metaballs round 2, 1256 of 1526 after slice 8 animation + node graphs round 2, 1272 of 1542 after slice 9 physics/caches + mesh round 2, 1288 of 1558 after slice 10 tracking/masking + materials/rendering round 2, 1304 of 1574 after slice 11 sequencer/grease-pencil round 2 + hair/grooming, 1320 of 1590 after slice 12 remainder domains; v8 complete after slice 13 capstone — verification sweep + Blender re-audit, real gaps 645 -> 537 -> 487, no capstone ops, Dec 16, 2026; v9 depth run, 1323 of 1593 after slice 1 hair cards, Dec 17, 2026, 1326 of 1596 after slice 2 strand density cost, Dec 18, 2026). Version
   **6.0.0** (Jesse, Dec 14, 2026): v5 complete, v6 is the run to
   1,000 across 10 planned slices (animation depth,
   environment/world, audio-reactive, destruction, vegetation,
@@ -709,6 +709,24 @@ not a roadmap.
   per-strand shadow; path-tracer alpha discard not yet, stated.
   3 new own-design ops, 1590 → 1593 (AI-only 1320 → 1323).
   Evidence in `tests/test_v9_haircards.py`.
+  Strand density cost (v9 slice 2, depth run): batching + shared
+  geometry deepening v8 slice 11 strand nodes and v9 slice 1
+  cards — `strand_batch_solve` (strand nodes merged into ONE mesh
+  node, world transforms baked, geometry equivalence measured:
+  vertices/triangles/area/signed volume/bbox before vs after;
+  per-strand colour kept as the `strand_color` vertex attribute
+  layer, stored data the shared material shades over;
+  `strand_index` names the source ordinal; materials vs budget),
+  `strand_cost_report` (node-traversal vs geometry-traversal cost
+  timed separately, labelled linear curve to 350/1,000 strands
+  batched vs unbatched), `strand_lod_solve` (declared-distance
+  density fraction kept as one batch node, silhouette deviation
+  named as bbox/footprint change + dropped-root gap, geometric
+  proxy stated). Batch strands share the shared material's
+  non-albedo parameters (divergence refuses by name unless a
+  shared material overrides); per-strand edit after batching is a
+  re-batch. 3 new own-design ops, 1593 → 1596 (AI-only
+  1323 → 1326). Evidence in `tests/test_v9_strandcost.py`.
 - **Surface detail fields (v5 slice 7):** procedural
   wrinkle/scale/feather/spot/fur/stripe fields bound to parts with a
   declared world feature size (`detail_field_create`,

@@ -126,15 +126,15 @@ Mem20.configure { |c| c.cwd = "/opt/mem20/mem20" }
 client = Mem20.client
 
 puts client.transport.initialize_session.protocol_version  # "2025-06-18"
-puts client.tool_names.size                                 # 487
-puts client.tools.dig("tools").size                        # 487
-puts Mem20::Surface.summary                                 # 487 tools across 129 domains
+puts client.tool_names.size                                 # 602
+puts client.tools.dig("tools").size                        # 602
+puts Mem20::Surface.summary                                 # 602 tools across 146 domains
 puts client.healthy?                                       # true when :8080/health answers 200
 
 client.close
 ```
 
-The live surface is **487 tools across 129 domains**. `docs/surface.json` is the
+The live surface is **602 tools across 146 domains**. `docs/surface.json` is the
 authoritative manifest: `scripts/surface_manifest.py` generates it from a live
 `tools/list` response and cross-checks it against the AST catalog in
 `web/src/data/tools.json`. `Mem20::Surface` encodes those numbers and

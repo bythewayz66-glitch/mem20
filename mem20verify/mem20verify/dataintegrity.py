@@ -74,7 +74,23 @@ def _load_engine(engine_dir: str):
     return memory
 
 
-def check(engine_dir: str = "/opt/mem20/memory_engine") -> IntegrityResult:
+def _default_engine_dir() -> str:
+    """memory_engine beside this checkout (MEM20_ROOT overrides).
+
+    The hardcoded /opt/mem20 path made the real-engine roundtrip skip on
+    every non-deployed checkout.
+    """
+    root = os.environ.get("MEM20_ROOT")
+    if not root:
+        here = os.path.dirname(os.path.abspath(__file__))
+        candidate = os.path.dirname(os.path.dirname(here))
+        root = candidate if os.path.isdir(
+            os.path.join(candidate, "memory_engine")) else "/opt/mem20"
+    return os.path.join(root, "memory_engine")
+
+
+def check(engine_dir: str | None = None) -> IntegrityResult:
+    engine_dir = engine_dir or _default_engine_dir()
     result = IntegrityResult(engine=engine_dir)
     try:
         memory = _load_engine(engine_dir)

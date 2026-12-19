@@ -25,7 +25,7 @@ type OfficeFloorNavProps = {
 
 const PROVIDER_LABEL: Record<FloorProvider, string> = {
   demo: "Demo",
-  mem20 claw plugin: "mem20 claw plugin",
+  "mem20 claw plugin": "mem20 claw plugin",
   mem20: "Mem20",
   paperclip: "Paperclip",
   custom: "Custom",

@@ -297,7 +297,8 @@ int texture_budget_cap(const std::string& role) {
 }
 
 std::vector<uint8_t> make_checker_png(int size, Vec3 a, Vec3 b, int cells,
-                                      std::string& err) {
+                                      std::string& err, float alpha_a,
+                                      float alpha_b) {
     if (size < 1 || size > 4096) {
         err = "texture size must be 1..4096, got " + std::to_string(size);
         return {};
@@ -316,7 +317,7 @@ std::vector<uint8_t> make_checker_png(int size, Vec3 a, Vec3 b, int cells,
             rgba[o] = to_byte(c.x);
             rgba[o + 1] = to_byte(c.y);
             rgba[o + 2] = to_byte(c.z);
-            rgba[o + 3] = 255;
+            rgba[o + 3] = to_byte(even ? alpha_a : alpha_b);
         }
     }
     std::vector<uint8_t> out;
@@ -324,7 +325,9 @@ std::vector<uint8_t> make_checker_png(int size, Vec3 a, Vec3 b, int cells,
     return out;
 }
 
-std::vector<uint8_t> make_gradient_png(int size, Vec3 a, Vec3 b, std::string& err) {
+std::vector<uint8_t> make_gradient_png(int size, Vec3 a, Vec3 b,
+                                       std::string& err, float alpha_a,
+                                       float alpha_b) {
     if (size < 1 || size > 4096) {
         err = "texture size must be 1..4096, got " + std::to_string(size);
         return {};
@@ -337,7 +340,7 @@ std::vector<uint8_t> make_gradient_png(int size, Vec3 a, Vec3 b, std::string& er
             rgba[o] = to_byte(a.x + (b.x - a.x) * t);
             rgba[o + 1] = to_byte(a.y + (b.y - a.y) * t);
             rgba[o + 2] = to_byte(a.z + (b.z - a.z) * t);
-            rgba[o + 3] = 255;
+            rgba[o + 3] = to_byte(alpha_a + (alpha_b - alpha_a) * t);
         }
     }
     std::vector<uint8_t> out;

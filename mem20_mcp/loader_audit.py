@@ -53,20 +53,30 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
-# The estate uses two layouts: ``mem20ops`` and ``mem20temporaldatabasefabricz``
-# are src-layout (``<project>/src/<package>/``); the rest are flat
+# The estate uses two layouts: ``mem20ops`` is src-layout
+# (``<project>/src/<package>/``); the rest are flat
 # (``<project>/<package>/``). None is installed in a bare clone, so the project
 # roots go on sys.path here and the packages are imported by their real names.
 # That keeps the import identical whether the caller is pytest, the CLI, or a
 # plain ``python3`` from the repo root -- and it keeps the AST import names the
 # conformance gate counts.
+#
+# ``mem20temporaldatabasefabricz`` has no top-level project any more: it was
+# assimilated into a short runtime and its canonical home is recorded in
+# ``.mem20-absorbed-map.json``. Install the absorbed import finder (via
+# ``mem20_absorbed``) so the real package resolves from that recorded home
+# instead of a project directory that no longer exists.
 _REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.append(str(_REPO_ROOT))
+import mem20_absorbed as _mem20_absorbed
+
+_mem20_absorbed.ensure_import_paths(_REPO_ROOT)
 for _project in (
     "mem20ops",
     "mem20verify",
     "mem20liez",
     "mem20ircz",
-    "mem20temporaldatabasefabricz",
     "mem20dreamz",
 ):
     for _candidate in (_REPO_ROOT / _project / "src", _REPO_ROOT / _project):

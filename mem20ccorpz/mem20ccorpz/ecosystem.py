@@ -44,7 +44,7 @@ def _purge_inner_shadows():
 def _ensure_absorbed_finder():
     """Install the estate absorbed-package finder so peer subsystems resolve.
 
-    Peers live in candy/absorbed and are only importable through the finder
+    Peers live in <host>/absorbed and are only importable through the finder
     (see _mem20_absorbed_finder.py at the repo root). Without this, every
     peer call that touches an absorbed package returns ok=False.
     """

@@ -55,7 +55,7 @@ def _rebase(loc):
     return p
 
 def _member_dir(name):
-    """Resolved on-disk dir for a member: local absorbed/ copy, repo-root dir, or candy via the finder map."""
+    """Resolved on-disk dir for a member: local absorbed/ copy, repo-root dir, or the finder map."""
     local = ABSORBED_ROOT / name
     if local.is_dir():
         return local
@@ -70,13 +70,11 @@ def _member_dir(name):
 
 
 def _is_absorbed(name):
-    """True when the member lives under an absorbed/ tree (candy or package-local).
+    """True when the member lives under an absorbed/ tree.
 
-    The absorbed subsystems were rehomed from mem20fabricz/absorbed/ into
-    candy/absorbed/<runtime>__<member>/ (commit df78c415); the package-local
-    absorbed/ dir no longer exists, so testing only that path always returns
-    False. The finder map (.mem20-absorbed-map.json) is the index of the
-    canonical absorbed location.
+    Canonical location is mem20fabricz/absorbed/<member>/ (relocated out of
+    candy/ Dec 18, 2026). The finder map (.mem20-absorbed-map.json) is the
+    index of the canonical absorbed location.
     """
     if (ABSORBED_ROOT / name).is_dir():
         return True
@@ -92,12 +90,8 @@ def _discover_absorbed():
     found = []
     if ABSORBED_ROOT.is_dir():
         found += [p.name for p in ABSORBED_ROOT.iterdir() if p.is_dir() and p.name.startswith('mem20') and p.name.endswith('z')]
-    # canonical absorbed location: subsystems were rehomed into candy/ (df78c415);
-    # the package-local absorbed/ dir no longer exists.
-    candy = ESTATE_ROOT / "candy" / "absorbed"
-    if candy.is_dir():
-        prefix = "mem20fabricz__"
-        found += [p.name[len(prefix):] for p in candy.iterdir() if p.is_dir() and p.name.startswith(prefix)]
+    # canonical absorbed location: mem20fabricz/absorbed/<member>/ (relocated
+    # out of candy/ Dec 18, 2026; candy/ deleted).
     return tuple(sorted(set(found)))
 
 MEMBERS = _discover_absorbed() or (

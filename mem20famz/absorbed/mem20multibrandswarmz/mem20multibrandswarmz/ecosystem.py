@@ -29,7 +29,9 @@ def compounding_product_signal(ctx:Mapping[str,Any])->Dict[str,Any]:
 def business_model_signal(ctx:Mapping[str,Any])->Dict[str,Any]:
  def run():
   try: from mem20muse.ags.simz.domain import simulate_model, revenue, profit
-  except Exception: from ags-simz.ags-simz.domain import simulate_model, revenue, profit
+  except Exception:
+   import importlib as _il
+   _d=_il.import_module("ags-simz.domain"); simulate_model, revenue, profit = _d.simulate_model, _d.revenue, _d.profit
   sim=simulate_model({"price":10,"customers":100,"cost":3}); rev=revenue({"price":10,"customers":100}); prof=profit({"revenue":1000,"cost":300})
   return {"simulation":sim,"revenue":rev,"profit":prof}
  return _safe("ags-simz", run)

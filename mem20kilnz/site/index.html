@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kilnz — the AI-only 3D modeler</title>
-<meta name="description" content="Kilnz is an AI-only 3D modeler: 1,593 ops, 1,323 with no Blender equivalent, v8 run complete. Built for agents, not humans.">
+<meta name="description" content="Kilnz is an AI-only 3D modeler: 1,593 ops, 1,323 with no Blender equivalent, v9 slice 1 live. Built for agents, not humans.">
 <style>
   body { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background:#101014; color:#e8e6df;
          max-width: 46rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; line-height: 1.55; }
@@ -27,9 +27,14 @@
 <div class="counts">
   <div><b id="op-count">1,593</b><span>total ops</span></div>
   <div><b id="ai-only-count">1,323</b><span>ops with no Blender equivalent</span></div>
-  <div><b>v8</b><span>run complete 16 Dec 2026</span></div>
+  <div><b>v9</b><span>slice 1 live (hair cards); v8 run complete 16 Dec 2026</span></div>
   <div><b id="kilnz-version">6.0.0</b><span>current version</span></div>
 </div>
+
+<p class="note">CI, 18 Dec 2026: 1,953 passed / 0 failed / 0 skipped.
+Live counts above are read from <a href="/features.json">features.json</a>
+at page load; machine status at <a href="/status.json">/status.json</a>,
+estate status at <a href="https://status.mem20.com">status.mem20.com</a>.</p>
 
 <p>Kilnz has no viewport and no human frontend, on purpose. The agent
 using it never has to pretend to be a person at a desk. It declares

@@ -398,7 +398,7 @@ describe("studio settings normalization", () => {
           token: "",
           adapterType: "mem20",
           profiles: {
-            mem20 claw plugin: { url: "ws://localhost:18789", token: "open-token" },
+            "mem20 claw plugin": { url: "ws://localhost:18789", token: "open-token" },
             demo: { url: "ws://localhost:38789", token: "" },
           },
         },
@@ -413,7 +413,7 @@ describe("studio settings normalization", () => {
     });
     expect(resolved.profiles).toEqual(
       expect.objectContaining({
-        mem20 claw plugin: { url: "ws://localhost:18789", token: "open-token" },
+        "mem20 claw plugin": { url: "ws://localhost:18789", token: "open-token" },
         mem20: { url: "ws://localhost:28789", token: "" },
         demo: { url: "ws://localhost:38789", token: "" },
       }),

@@ -54,6 +54,10 @@ def _domain_of(entry: dict[str, Any]) -> str:
         stem = stem[: -len("_tools.py")]
     elif stem.endswith(".py"):
         stem = stem[: -len(".py")]
+    # Inventory sources for native AGS domains carry a parenthetical home,
+    # e.g. 'ags-studioz (mem20muse.ags.studioz)'; the domain is the stem
+    # before it, matching the entitlement mapping's names.
+    stem = stem.split(" (", 1)[0].strip()
     if not stem:
         raise DomainError(f"tool entry {entry.get('name')!r} has no domain")
     return stem

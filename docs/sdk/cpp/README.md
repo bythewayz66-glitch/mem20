@@ -1,15 +1,14 @@
 # mem20 C++ SDK
 
 > **Status:** first-class (`mem20_sdk` 0.1.0) · **Server baseline:** `mem20` 4.0.0  
-> **Tool surface:** **487 tools across 129 domains** (`mem20::surface::summary()`)  
+> **Tool surface:** **602 tools across 146 domains** (`mem20::surface::summary()`)  
 > **Implementation:** [`sdk/cpp/`](../../../sdk/cpp/) · **Canonical repo:** https://github.com/bythewayz66-glitch/mem20  
 > **License:** Apache-2.0
 
 Library headers, sources, CMake, and tests live under **`sdk/cpp/`**.  
 This directory keeps protocol docs, API reference, and the `store_recall_audit` example.
 
-The server this release was verified against advertises **487 tools across 129
-domains** over `tools/list`. The figure is stated in exactly one place in code —
+The server this release was verified against advertises **602 tools across 146 domains** over `tools/list`. The figure is stated in exactly one place in code —
 `include/mem20/surface.hpp`, where `static_assert`s pin it — and is
 cross-checked against `docs/surface.json` (generated from a live `tools/list` by
 `scripts/surface_manifest.py`). It is guarded by the `surface_docs` test (greps

@@ -36,6 +36,8 @@ def sys_path_entries() -> List[str]:
         repo_root / "gateway",
         repo_root / "toolchest" / "src",
         repo_root / "mem20selfhealingruntimecivilizationz",
+        # absorbed relocation: project root holding the inner package
+        repo_root / "mem20selfz" / "absorbed" / "mem20selfhealingruntimecivilizationz",
     ]
     added = []
     for path in candidates:

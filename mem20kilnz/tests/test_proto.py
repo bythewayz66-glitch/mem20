@@ -25,7 +25,7 @@ Ground truth recorded here so a regression has to argue with a number:
 - A default unit sphere (segments 24) is 528 triangles, 288 stored
   faces, 266 vertices. A default unit cube is 12 triangles, 8
   vertices, volume 1.0.
-- The opset version is ``1:1590:fnv1a:336955e706341a91``.
+- The opset version is ``1:1593:fnv1a:83472ff4def81bec``.
 - The error taxonomy has 10 classes: E_NOT_FOUND, E_VALIDATION,
   E_PRECONDITION, E_LOCK, E_LEASE, E_READONLY, E_BUDGET, E_IO,
   E_TIMEOUT, E_INTERNAL.
@@ -129,7 +129,7 @@ def test_d_registry_counts(kiln):
 
 
 def test_d_op_surface_502(kiln):
-    assert kiln.ping()["ops"] == 1590
+    assert kiln.ping()["ops"] == 1593
     # v6.0.0 (Dec 14, 2026): product version rides ping/initialize as
     # engine_version; wire-protocol version stays 1.
     assert kiln.ping()["engine_version"] == "6.0.0"
@@ -151,13 +151,13 @@ def test_d01_schema_for_create_is_full(kiln):
     assert data["schema"]["properties"]["primitive"]["type"] == "string"
     assert "name" in data["schema"]["properties"]
     cov = data["coverage"]
-    assert cov == {"ops_generic": 1542, "ops_with_tables": 48, "total_ops": 1590}
+    assert cov == {"ops_generic": 1545, "ops_with_tables": 48, "total_ops": 1593}
 
 
 def test_d01_schema_for_unknown_op_is_generic(kiln):
     data = kiln.op({"op": "proto_schema", "name": "boolean"})["data"]
     assert data["schema"]["parameter_coverage"] == "generic"
-    assert data["coverage"]["total_ops"] == 1590
+    assert data["coverage"]["total_ops"] == 1593
 
 
 def test_d02_capabilities_split_supported_and_missing(kiln):
@@ -165,8 +165,8 @@ def test_d02_capabilities_split_supported_and_missing(kiln):
                     "requested": ["create", "fly", "decimat"]})["data"]
     assert "create" in data["supported"]
     assert data["missing"] == ["fly", "decimat"]
-    assert data["opset_ops"] == 1590
-    assert data["opset_hash"] == "fnv1a:336955e706341a91"
+    assert data["opset_ops"] == 1593
+    assert data["opset_hash"] == "fnv1a:83472ff4def81bec"
     sug = {s["name"]: s["suggestion"] for s in data["suggestions"]}
     assert sug["decimat"] == "decimate"
     assert sug["fly"] == "fill"
@@ -866,17 +866,17 @@ def test_d29_cost_benefit_unknown_route_is_a_lower_bound(kiln):
 
 def test_d30_opset_version_reports_the_live_set(kiln):
     data = kiln.op({"op": "proto_opset_version"})["data"]
-    assert data["version"] == "1:1590:fnv1a:336955e706341a91"
-    assert data["ops"] == 1590
-    assert data["hash"] == "fnv1a:336955e706341a91"
+    assert data["version"] == "1:1593:fnv1a:83472ff4def81bec"
+    assert data["ops"] == 1593
+    assert data["hash"] == "fnv1a:83472ff4def81bec"
 
 
 def test_d30_opset_version_seen_comparison(kiln):
     same = kiln.op({"op": "proto_opset_version",
-                    "seen": "1:1590:fnv1a:336955e706341a91"})["data"]
+                    "seen": "1:1593:fnv1a:83472ff4def81bec"})["data"]
     assert same["changed"] is False
     old = kiln.op({"op": "proto_opset_version",
-                   "seen": "1:240:fnv1a:0000000000000000"})["data"]
+                   "seen": "1:240:fnv1a:83472ff4def81bec"})["data"]
     assert old["changed"] is True
     assert "cannot name what changed" in old["note"]
 

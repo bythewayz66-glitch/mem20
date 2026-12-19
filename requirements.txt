@@ -33,14 +33,17 @@ stripe>=17.1.0
 # dependency the gate fails closed with "coverage module not installed".
 coverage>=7.16.2
 
-# FastAPI/Starlette compatibility pin (issue #179/#180).
+# FastAPI/Starlette compatibility (issue #179/#180, Sydney clean install
+# Dec 18, 2026).
 #
-# fastapi 0.162.x requires starlette>=0.46; the older <0.42 pin made a clean
-# `pip install -r requirements.txt` resolve to an impossible pair (pip exited
-# with ResolutionImpossible). Keep the fastapi range and move starlette to the
-# line its own metadata requires.
-fastapi>=0.162.5,<0.163
-starlette>=0.46,<0.47
+# No upper bounds here: the previous fastapi<0.163 / starlette<0.47 caps made
+# a clean `pip install -r requirements.txt` unresolvable once mcp/mcp-types
+# moved to 2.4 (pip exited with ResolutionImpossible on a fresh machine;
+# core install resolved fastapi 0.168.3 + starlette 1.11.1 alongside
+# mcp 2.4.0). Lower bounds only, so the resolver can pick the compatible
+# line each package's own metadata requires.
+fastapi>=0.162.5
+starlette>=0.46
 
 # mem20autouez imports websockets at module scope (connection.py:12).
 websockets>=16.1.1

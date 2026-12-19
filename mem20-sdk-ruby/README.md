@@ -117,7 +117,7 @@ ruby -Ilib examples/quickstart.rb
 - Transport: **stdio**, one JSON-RPC 2.0 message per line.
 - Handshake: `initialize` → `notifications/initialized`, then `tools/list` / `tools/call`.
 - Protocol revision: **`2025-06-18`**, as negotiated in `initialize`.
-- The server registers **602 tools across 147 domains** (verified Dec 17, 2026). `docs/surface.json` is the
+- The server registers **602 tools across 146 domains** (verified Dec 18, 2026). `docs/surface.json` is the
   authoritative manifest: `scripts/surface_manifest.py` generates it from a live
   `tools/list` response and cross-checks it against the AST catalog in
   `web/src/data/tools.json`, refusing to emit unless the two are identical sets.
@@ -166,7 +166,7 @@ The build, test and packaging rows below were produced on this checkout
 [`docs/EVIDENCE.md`](docs/EVIDENCE.md). The live stdio round-trip row is the
 earlier capture from a Kali Linux host with Ruby 3.3.8; that host has since been
 retired and no longer exists, so the measurement stands as recorded. The surface
-has been re-verified to **602 tools across 147 domains** (Dec 17, 2026) against
+has been re-verified to **602 tools across 146 domains** (Dec 18, 2026) against
 `docs/surface.json` (see [`docs/EVIDENCE.md`](docs/EVIDENCE.md) § 0).
 
 | Check | Result |

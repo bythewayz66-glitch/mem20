@@ -5,7 +5,7 @@ import {
   GatewayBrowserClient,
   clearGatewayBrowserSessionStorage,
   type GatewayHelloOk,
-} from "./mem20 claw plugin/GatewayBrowserClient";
+} from "./openclaw/GatewayBrowserClient";
 import type {
   StudioGatewayProfilePublic,
   StudioGatewayAdapterType,

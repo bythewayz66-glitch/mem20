@@ -69,7 +69,7 @@ class Edge:
         return self.id == other.id
 
 
-@dataclass
+@dataclass(eq=False)
 class DataEdge(Edge):
     """Value flows from source output to target input."""
     value_type: Optional[str] = None  # type of data flowing
@@ -78,7 +78,7 @@ class DataEdge(Edge):
         self.kind = EdgeKind.DATA
 
 
-@dataclass
+@dataclass(eq=False)
 class ControlEdge(Edge):
     """Execution flows from source to target."""
     is_conditional: bool = False
@@ -88,7 +88,7 @@ class ControlEdge(Edge):
         self.kind = EdgeKind.CONTROL
 
 
-@dataclass
+@dataclass(eq=False)
 class DependencyEdge(Edge):
     """Compile-time dependency (e.g., module imports, type dependencies)."""
     dependency_kind: str = ""  # import, type_dep, const_dep
@@ -97,7 +97,7 @@ class DependencyEdge(Edge):
         self.kind = EdgeKind.DEPENDENCY
 
 
-@dataclass
+@dataclass(eq=False)
 class CompositionEdge(Edge):
     """Structural containment - parent contains child."""
     is_owning: bool = True  # parent owns child lifecycle
@@ -106,7 +106,7 @@ class CompositionEdge(Edge):
         self.kind = EdgeKind.COMPOSITION
 
 
-@dataclass
+@dataclass(eq=False)
 class AnnotationEdge(Edge):
     """Metadata attachment."""
     annotation_key: str = ""
@@ -116,7 +116,7 @@ class AnnotationEdge(Edge):
         self.kind = EdgeKind.ANNOTATION
 
 
-@dataclass
+@dataclass(eq=False)
 class TypeEdge(Edge):
     """Type relationship."""
     type_relationship: str = ""  # type_of, subtype_of, implements
@@ -125,7 +125,7 @@ class TypeEdge(Edge):
         self.kind = EdgeKind.TYPE_OF
 
 
-@dataclass
+@dataclass(eq=False)
 class ScopeEdge(Edge):
     """Scope/binding relationship."""
     scope_kind: str = ""  # defines, uses, captures
@@ -134,7 +134,7 @@ class ScopeEdge(Edge):
         self.kind = EdgeKind.DEFINES
 
 
-@dataclass
+@dataclass(eq=False)
 class EffectEdge(Edge):
     """Effect relationship."""
     effect_kind: str = ""  # has_effect, handles_effect
@@ -144,7 +144,7 @@ class EffectEdge(Edge):
         self.kind = EdgeKind.HAS_EFFECT
 
 
-@dataclass
+@dataclass(eq=False)
 class ContractEdge(Edge):
     """Contract relationship."""
     contract_kind: str = ""  # requires, ensures, invariant

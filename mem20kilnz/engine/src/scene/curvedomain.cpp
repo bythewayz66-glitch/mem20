@@ -1829,10 +1829,12 @@ CurveDomainResult curve_simplify_solve_op(Scene& s, const json& op) {
         return fail("curve_simplify_solve needs positive tolerance");
     const int n = samples_arg(op, 1024);
     const auto pts = sample_curve(*c, n);
+    if (pts.size() < 2)
+        return fail("curve_simplify_solve: degenerate curve '" + name + "'");
     // Douglas-Peucker on the dense samples (iterative stack).
     std::vector<char> keep(pts.size(), 0);
-    keep.front() = 1;
-    keep.back() = 1;
+    keep[0] = 1;
+    keep[keep.size() - 1] = 1;
     std::vector<std::pair<size_t, size_t>> stack{{0, pts.size() - 1}};
     while (!stack.empty()) {
         const auto range = stack.back();

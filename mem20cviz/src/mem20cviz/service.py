@@ -23,6 +23,20 @@ def _elapsed_ms(start: float) -> int:
     return int((time.monotonic() - start) * 1000)
 
 
+def _journal(result: dict[str, Any], payload: dict[str, Any]) -> dict[str, Any]:
+    """Journal to braid, recording unavailability honestly.
+
+    The inference result is real whether or not the ledger is up; failing
+    the whole request because provenance could not be mirrored turns a
+    working engine into a 500. Same caller policy as mem20ucgz: never
+    fabricate a receipt, record ``ok: False`` with the reason instead.
+    """
+    try:
+        return braid_hook.journal_inference(result, payload)
+    except braid_hook.BraidUnavailable as e:
+        return {"ok": False, "status": "unavailable", "error": str(e)}
+
+
 def run_inference(payload: dict[str, Any], journal: bool = True) -> dict[str, Any]:
     """Run one cv.infer request. Returns the typed result dict.
 
@@ -44,7 +58,7 @@ def run_inference(payload: dict[str, Any], journal: bool = True) -> dict[str, An
         result["metadata"]["capability"] = CAPABILITY_ID
         result["metadata"]["engine_version"] = CAPABILITY_VERSION
         if journal:
-            result["metadata"]["_braid"] = braid_hook.journal_inference(result, payload)
+            result["metadata"]["_braid"] = _journal(result, payload)
         return result
 
     # real mode
@@ -73,5 +87,5 @@ def run_inference(payload: dict[str, Any], journal: bool = True) -> dict[str, An
         },
     }
     if journal:
-        result["metadata"]["_braid"] = braid_hook.journal_inference(result, payload)
+        result["metadata"]["_braid"] = _journal(result, payload)
     return result

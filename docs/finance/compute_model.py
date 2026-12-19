@@ -132,12 +132,24 @@ def build(d):
         "on 6K/18K/36K/80K reconciles to 14,000 exactly")
 
     # --- Tool surface ----------------------------------------------------
-    if surf["tools"] != 602 or surf["domains"] != 147:
-        fail("tool surface must be the live 602/147, got %r/%r"
-             % (surf["tools"], surf["domains"]))
+    # Expected surface is read from the generated manifest, never hardcoded:
+    # a hardcoded pin here went stale (147) when judyz/patriciaz merged into
+    # the gates domain (146) and broke the model against its own inputs.
+    manifest_path = os.path.join(HERE, "..", "surface.json")
+    try:
+        with open(manifest_path) as fh:
+            manifest = json.load(fh)
+        exp_tools, exp_domains = manifest["tools"], manifest["domains"]
+    except (OSError, KeyError, ValueError) as exc:
+        fail("cannot read live surface from docs/surface.json: %r" % (exc,))
+    if surf["tools"] != exp_tools or surf["domains"] != exp_domains:
+        fail("tool surface must be the live %d/%d (docs/surface.json), got %r/%r"
+             % (exp_tools, exp_domains, surf["tools"], surf["domains"]))
     log.append({
-        "item": "Tool surface (tools/domains)", "implied_by_model": "602 / 147",
-        "house_value": "602 / 147", "delta": 0, "delta_pct": 0.0, "unit": "count",
+        "item": "Tool surface (tools/domains)",
+        "implied_by_model": "%d / %d" % (exp_tools, exp_domains),
+        "house_value": "%d / %d" % (exp_tools, exp_domains),
+        "delta": 0, "delta_pct": 0.0, "unit": "count",
         "status": "RECONCILED",
         "note": "487/129 and 257/26 are retired; the finance model no longer depends on the "
                 "tool count for any revenue figure - it is carried as context only",

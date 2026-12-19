@@ -1507,14 +1507,14 @@ TrackingDomainResult mask_simplify_solve_op(Scene& s, const json& op) {
         return fail("mask_simplify_solve: mask '" + dest +
                     "' already exists; pass replace to overwrite");
     std::vector<std::pair<double, double>> poly;
-    if (!polygon_of(s.seq.masks[name], poly))
+    if (!polygon_of(s.seq.masks[name], poly) || poly.size() < 3)
         return fail("mask_simplify_solve: mask '" + name + "' is malformed");
     // Douglas-Peucker on the closed chain (first point repeated).
     std::vector<std::pair<double, double>> chain = poly;
     chain.push_back(poly.front());
     std::vector<char> keep(chain.size(), 0);
-    keep.front() = 1;
-    keep.back() = 1;
+    keep[0] = 1;
+    keep[keep.size() - 1] = 1;
     std::vector<std::pair<size_t, size_t>> stack{{0, chain.size() - 1}};
     while (!stack.empty()) {
         auto [lo, hi] = stack.back();

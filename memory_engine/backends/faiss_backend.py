@@ -22,6 +22,7 @@ from memory_engine.backends.base import (
     SearchResult,
     VectorBackend,
     VectorRecord,
+    evaluate_filter_expr,
 )
 
 logger = logging.getLogger(__name__)
@@ -67,7 +68,8 @@ class FaissBackend(VectorBackend):
 
     @property
     def supports_filter_expr(self) -> bool:
-        return False
+        # Post-filtered over the full index, like exact-match filter.
+        return True
 
     @property
     def supports_payload(self) -> bool:
@@ -483,11 +485,6 @@ class FaissBackend(VectorBackend):
                     f"Query dimension mismatch: expected {self._dimension}, "
                     f"got {query.vector.shape[0]}"
                 )
-            if query.filter_expr is not None:
-                raise ValueError(
-                    "FaissBackend does not support filter_expr; "
-                    "use the exact-match filter instead"
-                )
             if self._index.ntotal == 0:
                 return []
 
@@ -500,7 +497,8 @@ class FaissBackend(VectorBackend):
 
             # With a filter, scan the whole index: oversampling k*10
             # silently missed matches ranked beyond the oversample.
-            search_k = self._index.ntotal if query.filter else min(query.k, self._index.ntotal)
+            search_k = (self._index.ntotal if (query.filter or query.filter_expr)
+                        else min(query.k, self._index.ntotal))
             scores, indices = self._index.search(qvec, search_k)
 
             results = []
@@ -511,6 +509,10 @@ class FaissBackend(VectorBackend):
                 if query.filter and any(
                     meta.get("metadata", {}).get(key) != value
                     for key, value in query.filter.items()
+                ):
+                    continue
+                if query.filter_expr is not None and not evaluate_filter_expr(
+                    query.filter_expr, meta.get("metadata", {})
                 ):
                     continue
                 record = VectorRecord(

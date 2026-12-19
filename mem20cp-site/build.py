@@ -1,0 +1,579 @@
+#!/usr/bin/env python3
+"""Render creative.mem20.com from catalog.json — the single source of truth.
+
+Usage:
+    python3 build.py           # render index, property/team pages, sitemap.xml
+    python3 build.py --check   # fail if rendered output drifts from disk,
+                               # or any local catalog link has no file
+
+Publish flow: edit catalog.json, drop asset files in this folder, run this
+script, commit and push. The Cloudflare Worker serves whatever is on main;
+no worker redeploy and no hand-maintained counts — every count on the site
+is computed here from the catalog.
+"""
+import html
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CATALOG = os.path.join(HERE, "catalog.json")
+BASE = "https://creative.mem20.com"
+
+HOME_CSS = """:root{--bg:#0d181d;--panel:#12242c;--panel2:#0f1f27;--teal:#2dd4bf;--teal-d:#148c80;--white:#f5fafa;--muted:#a0b9be;--amber:#fbbf24;--orange:#fb923c;--purple:#a78bfa;--sky:#38bdf8;--green:#4ade80;--red:#f87171;--line:#1e3a44}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--white);font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.55;
+background-image:radial-gradient(900px 520px at 72% 0%,rgba(45,212,191,.14),transparent 60%),radial-gradient(700px 500px at 8% 30%,rgba(56,189,248,.08),transparent 60%)}
+a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+header{position:sticky;top:0;backdrop-filter:blur(10px);background:rgba(13,24,29,.86);border-bottom:1px solid var(--line);z-index:10}
+nav{display:flex;align-items:center;gap:22px;padding:14px 0;flex-wrap:wrap}
+.logo{font-weight:800;font-size:20px;letter-spacing:.2px;color:var(--white)}
+.logo b{color:var(--teal)}
+nav .links{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap;font-size:15px}
+nav .links a{color:var(--muted)}nav .links a:hover{color:var(--teal);text-decoration:none}
+.hero{padding:84px 0 56px;text-align:center}
+.eyebrow{color:var(--teal);font-weight:700;letter-spacing:3px;text-transform:uppercase;font-size:13px}
+h1{font-size:clamp(40px,7vw,76px);line-height:1.05;margin:16px 0 10px}
+h1 .accent{color:var(--teal)}
+.tagline{font-size:clamp(22px,3.4vw,34px);font-weight:700;margin:6px 0 18px}
+.lede{color:var(--muted);font-size:18px;max-width:760px;margin:0 auto}
+.rule{width:180px;height:6px;border-radius:3px;background:var(--teal);margin:28px auto}
+.method{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+.method div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 20px;max-width:330px;color:var(--muted);font-size:15px}
+.method b{color:var(--white)}
+section{padding:52px 0 8px}
+h2{font-size:clamp(28px,4vw,40px);margin:0 0 8px}
+.sec-lede{color:var(--muted);max-width:780px;margin:0 0 26px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:22px}
+.card h3{margin:8px 0 6px;font-size:21px}
+.card p{color:var(--muted);margin:0;font-size:15px}
+.k{font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
+.badge{display:inline-block;border:1px solid var(--teal-d);color:var(--teal);border-radius:999px;padding:2px 12px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.badge.planned{border-color:#7a5b14;color:var(--amber)}
+.badge.inprod{border-color:var(--teal-d);color:var(--teal)}
+.watch{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.watch .card{padding:28px}
+.watch h3{font-size:24px}
+.btn{display:inline-block;margin-top:16px;background:var(--teal);color:#06231f;font-weight:800;border-radius:999px;padding:11px 22px}
+.btn:hover{text-decoration:none;filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--teal);border:2px solid var(--teal-d)}
+.note{color:var(--muted);font-size:14px;margin-top:12px}
+footer{border-top:1px solid var(--line);margin-top:72px;padding:34px 0 46px;color:var(--muted);font-size:15px}
+footer .wrap{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+footer .sp{margin-left:auto}"""
+PAGE_CSS = """body{margin:0;background:#0d181d;color:#f5fafa;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;line-height:1.55}.wrap{max-width:900px;margin:0 auto;padding:0 22px}header{border-bottom:1px solid #1e3a44;padding:16px 0}a{color:#2dd4bf;text-decoration:none}.badge{display:inline-block;border:1px solid #148c80;color:#2dd4bf;border-radius:999px;padding:2px 12px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase}h1{font-size:clamp(34px,6vw,56px);line-height:1.05}.muted{color:#a0b9be}.card{background:#12242c;border:1px solid #1e3a44;border-radius:16px;padding:22px;margin:16px 0}footer{border-top:1px solid #1e3a44;margin-top:60px;padding:28px 0;color:#a0b9be}details.downloads{margin-top:16px;border:1px solid #1e3a44;border-radius:12px;overflow:hidden}details.downloads>summary,details.dl-group>summary{cursor:pointer;list-style:none;min-height:44px;display:flex;align-items:center;gap:8px;padding:10px 14px;font-weight:800;color:#2dd4bf}details.downloads>summary::-webkit-details-marker,details.dl-group>summary::-webkit-details-marker{display:none}details.downloads>summary::after,details.dl-group>summary::after{content:'▾';margin-left:auto}details.downloads[open]>summary::after,details.dl-group[open]>summary::after{transform:rotate(180deg)}details.dl-group{border-top:1px solid #1e3a44}details.dl-group>summary{color:#f5fafa;font-size:15px;padding-left:22px}.dl-list{list-style:none;margin:0;padding:4px 14px 14px 22px;display:grid;gap:8px}.dl-list a{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid #1e3a44;border-radius:10px;background:#0f1f27}.fmt{flex:none;font-size:11px;font-weight:800;letter-spacing:1px;border:1px solid #148c80;border-radius:999px;padding:2px 8px;color:#2dd4bf}@media(max-width:640px){.dl-list{padding-left:14px}.dl-list a{align-items:flex-start;flex-direction:column;gap:4px}}"""
+EXTRA_CSS = """
+.search{width:100%;max-width:560px;padding:13px 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--white);font-size:16px;margin:0 0 22px}
+.search::placeholder{color:var(--muted)}
+nav .links a.active{color:var(--teal);font-weight:800}
+.explore{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:26px}
+.explore a.card{display:block;color:var(--white)}
+.explore a.card:hover{text-decoration:none;border-color:var(--teal-d)}
+.explore b{color:var(--teal);font-size:26px;display:block}
+
+.card img.cover{width:100%;border-radius:10px;margin-bottom:12px;display:block}
+.watch .card .badge{margin-bottom:4px}
+.pending{color:var(--amber);font-weight:700;margin-top:16px}
+.counts{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.counts div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 20px;color:var(--muted);font-size:15px}
+.counts b{color:var(--teal);font-size:22px}
+.badge.featured{border-color:var(--amber);color:var(--amber);margin-right:8px}
+.featured-banner{display:grid;grid-template-columns:minmax(180px,300px) 1fr;gap:24px;align-items:center;background:linear-gradient(180deg,var(--panel),var(--panel2));border:2px solid var(--amber);border-radius:16px;padding:24px;margin:0 0 26px}
+.featured-banner img.cover{width:100%;border-radius:10px;display:block}
+.featured-banner h3{margin:8px 0 6px;font-size:30px}
+.featured-banner p{color:var(--muted)}
+@media(max-width:640px){.featured-banner{grid-template-columns:1fr}}
+details.downloads{margin-top:16px;border:1px solid var(--line);border-radius:12px;background:rgba(13,24,29,.45);overflow:hidden}
+details.downloads>summary,details.dl-group>summary,details.watch-group>summary{cursor:pointer;list-style:none;min-height:44px;display:flex;align-items:center;gap:8px;padding:10px 14px;font-weight:800;color:var(--teal)}
+details.downloads>summary::-webkit-details-marker,details.dl-group>summary::-webkit-details-marker,details.watch-group>summary::-webkit-details-marker{display:none}
+details.downloads>summary::after,details.dl-group>summary::after,details.watch-group>summary::after{content:"▾";margin-left:auto;transition:transform .15s}
+details.downloads[open]>summary::after,details.dl-group[open]>summary::after,details.watch-group[open]>summary::after{transform:rotate(180deg)}
+details.dl-group{border-top:1px solid var(--line)}
+details.dl-group>summary{color:var(--white);font-size:15px;padding-left:22px}
+.dl-list{list-style:none;margin:0;padding:4px 14px 14px 22px;display:grid;gap:8px}
+.dl-list a{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.dl-list a:hover{text-decoration:none;border-color:var(--teal-d)}
+.fmt{flex:none;font-size:11px;font-weight:800;letter-spacing:1px;border:1px solid var(--teal-d);border-radius:999px;padding:2px 8px;color:var(--teal)}
+.watch-groups{display:grid;gap:16px}
+details.watch-group{border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,var(--panel),var(--panel2));overflow:hidden}
+details.watch-group>summary{font-size:20px;padding:18px 22px}
+details.watch-group .watch{padding:0 16px 16px}
+@media(max-width:640px){.dl-list{padding-left:14px}.dl-list a{align-items:flex-start;flex-direction:column;gap:4px}}
+"""
+
+
+def esc(text):
+    return html.escape(text, quote=True)
+
+
+def load():
+    with open(CATALOG, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def counts(cat):
+    props = cat["properties"]
+    comics = [p for p in props if p["kind"] == "comic"]
+    return {
+        "properties": len(props),
+        "current": len([p for p in props if p["section"] == "current"]),
+        "comics": len(comics),
+        "comics_published": len([p for p in comics if p["status"] == "published"]),
+        "comics_planned": len([p for p in comics if p["status"] == "planned"]),
+        "novels_planned": len([p for p in props
+                                if p["kind"] == "novel" and p["status"] == "planned"]),
+        "novels_complete": len([p for p in props
+                                 if p["kind"] == "novel" and p["status"] == "complete"]),
+        "teams": len(cat["teams"]),
+        "departments": len([t for t in cat["teams"] if t.get("seats")]),
+        "seats": sum(t["seats"] for t in cat["teams"] if t.get("seats")),
+        "watch_listen": len(cat["watch_listen"]),
+        "watch_linked": len([w for w in cat["watch_listen"] if w.get("url")]),
+    }
+
+
+def badge_class(status):
+    return {"planned": "badge planned", "in-production": "badge inprod"}.get(status, "badge")
+
+
+ISSUE_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+               "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+               "eleven": 11, "twelve": 12}
+
+
+def link_format(link):
+    label, url = link["label"].lower(), link["url"].lower()
+    if url.endswith(".pdf") or "pdf" in label:
+        return "PDF"
+    if url.endswith(".cbz") or "cbz" in label:
+        return "CBZ"
+    if url.endswith(".mp3") or "audio" in label:
+        return "AUDIO"
+    if url.endswith(".mp4") or "watch" in label:
+        return "VIDEO"
+    if url.endswith(".apk"):
+        return "APK"
+    if url.endswith(".srt") or "caption" in label:
+        return "SRT"
+    return "LINK"
+
+
+def link_group(link):
+    """Dropdown group for a download: its issue, else its format family."""
+    label, url = link["label"], link["url"]
+    match = re.search(r"issue[- ](\d+)", url, re.I) or re.search(
+        r"issue\s+(\d+|" + "|".join(ISSUE_WORDS) + r")\b", label, re.I)
+    if match:
+        token = match.group(1).lower()
+        number = int(token) if token.isdigit() else ISSUE_WORDS[token]
+        return (0, number, f"Issue {number}")
+    low = label.lower()
+    if "audiobook part" in low:
+        return (2, 0, "Audiobook parts")
+    if "audio" in low or url.lower().endswith(".mp3"):
+        return (2, 1, "Audio")
+    if "watch" in low or url.lower().endswith(".mp4"):
+        return (3, 0, "Watch")
+    if "download" in low or url.lower().endswith(".apk"):
+        return (4, 0, "Download")
+    if link_format(link) in ("PDF", "CBZ"):
+        return (1, 0, "Read")
+    return (5, 0, "More")
+
+
+def links_html(links, heading="Downloads", open_outer=False):
+    """All download links in collapsible dropdowns, grouped by issue/format,
+    so long series and multi-part audiobooks never stretch the page."""
+    if not links:
+        return ""
+    groups = {}
+    for link in links:
+        groups.setdefault(link_group(link), []).append(link)
+    inner = []
+    for (_, _, name), group_links in sorted(groups.items()):
+        items = "".join(
+            f'<li><a href="{esc(l["url"])}"><span class="fmt">{link_format(l)}</span>'
+            f'<span>{esc(l["label"])}</span></a></li>' for l in group_links)
+        inner.append(
+            f'<details class="dl-group"><summary>{esc(name)} '
+            f'({len(group_links)})</summary><ul class="dl-list">{items}</ul></details>')
+    opened = " open" if open_outer else ""
+    return (f'<details class="downloads"{opened}><summary>{esc(heading)} '
+            f'({len(links)})</summary>{"".join(inner)}</details>')
+
+
+def card(p):
+    cover = ""
+    if p.get("cover"):
+        cover = f'<img class="cover" src="{esc(p["cover"])}" alt="{esc(p["title"])} cover">'
+    search = esc((p["title"] + " " + p["badge"] + " " + p["blurb"]).lower())
+    feat = (f'<span class="badge featured">{esc(p.get("featured_label", "★ Featured"))}</span>'
+            if p.get("featured") else "")
+    return (
+        f'      <div class="card" data-search="{search}">{cover}{feat}'
+        f'<span class="{badge_class(p["status"])}">{esc(p["badge"])}</span>'
+        f'<h3><a href="/properties/{p["slug"]}/">{esc(p["title"])}</a></h3>'
+        f'<p>{esc(p["blurb"])}</p>{links_html(p.get("links", []))}</div>'
+    )
+
+
+def featured_banner(p):
+    """Wide featured/winner placement (homepage + comics page)."""
+    cover = ""
+    if p.get("cover"):
+        cover = f'<img class="cover" src="{esc(p["cover"])}" alt="{esc(p["title"])} cover">'
+    label = esc(p.get("featured_label", "★ Featured"))
+    return (
+        f'    <div class="featured-banner">{cover}<div>'
+        f'<span class="badge featured">{label}</span>'
+        f'<span class="{badge_class(p["status"])}">{esc(p["badge"])}</span>'
+        f'<h3><a href="/properties/{p["slug"]}/">{esc(p["title"])}</a></h3>'
+        f'<p>{esc(p["blurb"])}</p>{links_html(p.get("links", []))}</div></div>'
+    )
+
+
+def featured_props(cat):
+    return [p for p in cat["properties"] if p.get("featured")]
+
+
+NAV = [("/", "Home"), ("/comics/", "Comics"), ("/novels/", "Novels"),
+       ("/watch/", "Watch / Listen"), ("/planned/", "Planned"),
+       ("/teams/", "Teams")]
+
+
+def nav_html(active):
+    links = "".join(
+        f'<a href="{href}"{" class=active" if href == active else ""}>{label}</a>'
+        for href, label in NAV)
+    return (f'<header><div class="wrap"><nav>'
+            f'<a class="logo" href="/"><b>mem20</b> Creative Productions</a>'
+            f'<div class="links">{links}'
+            f'<a href="https://mem20.com">mem20.com</a></div>'
+            f'</nav></div></header>')
+
+
+def footer_html(cat):
+    return (f'<footer><div class="wrap">'
+            f'<span><b style="color:var(--white)">mem20 Creative Productions</b> '
+            f'— the creative division of mem20. Catalog updated {esc(cat["meta"]["updated"])}; '
+            f'counts computed from <a href="/catalog.json">catalog.json</a>.</span>'
+            f'<span class="sp"><a href="https://mem20.com">mem20.com</a> · '
+            f'<a href="https://kilnz.mem20.com">kilnz.mem20.com</a></span>'
+            f'</div></footer>')
+
+
+def shell(cat, title, active, body, description=""):
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(title)} — mem20 Creative Productions</title>
+<meta name="description" content="{esc(description or cat['meta']['lede'])}">
+<style>
+{HOME_CSS}{EXTRA_CSS}</style>
+</head>
+<body>
+{nav_html(active)}
+<div class="wrap">
+{body}
+</div>
+{footer_html(cat)}
+<script>
+document.querySelectorAll('.search').forEach(function(box){{
+  box.addEventListener('input', function(){{
+    var q = box.value.toLowerCase();
+    document.querySelectorAll('[data-search]').forEach(function(card){{
+      card.style.display = card.dataset.search.includes(q) ? '' : 'none';
+    }});
+    document.querySelectorAll('details.watch-group').forEach(function(group){{
+      var hit = Array.from(group.querySelectorAll('[data-search]')).some(
+        function(card){{ return card.style.display !== 'none'; }});
+      group.style.display = hit ? '' : 'none';
+      if (q && hit) group.open = true;
+    }});
+  }});
+}});
+</script>
+</body>
+</html>
+"""
+
+
+def watch_card(w):
+    if w.get("url"):
+        action = f'<a class="btn" href="{esc(w["url"])}">{esc(w["label"])}</a>'
+    else:
+        action = '<p class="pending">Complete — public link pending.</p>'
+    note = f'<p class="note">{esc(w["note"])}</p>' if w.get("note") else ""
+    search = esc((w["title"] + " " + w["badge"] + " " + w["blurb"]).lower())
+    return (f'      <div class="card" data-search="{search}">'
+            f'<span class="badge">{esc(w["badge"])}</span>'
+            f'<h3>{esc(w["title"])}</h3><p>{esc(w["blurb"])}</p>{action}{note}</div>')
+
+
+def watch_group_name(w):
+    badge = w["badge"].lower()
+    if badge.startswith("comic audiobook"):
+        return "Comic audiobooks"
+    if badge.startswith("novel audiobook"):
+        return "Novel audiobooks"
+    if "documentary" in badge or "cartoon" in badge or badge.startswith("series"):
+        return "Watch — documentaries, cartoon & series"
+    return "Commercials, jingles & audio"
+
+
+def watch_groups_html(items):
+    groups = {}
+    for w in items:
+        groups.setdefault(watch_group_name(w), []).append(w)
+    order = ["Comic audiobooks", "Novel audiobooks",
+             "Watch — documentaries, cartoon & series",
+             "Commercials, jingles & audio"]
+    parts = []
+    for name in order:
+        if name not in groups:
+            continue
+        cards = chr(10).join(watch_card(w) for w in groups[name])
+        parts.append(
+            f'    <details class="watch-group"><summary>{esc(name)} '
+            f'({len(groups[name])})</summary><div class="watch">\n{cards}\n'
+            f'    </div></details>')
+    return chr(10).join(parts)
+
+
+def team_card(t):
+    badge = f'{t["seats"]} seats' if t.get("seats") else "HQ"
+    search = esc((t["title"] + " " + t["blurb"]).lower())
+    return (f'      <div class="card" data-search="{search}">'
+            f'<span class="badge">{badge}</span>'
+            f'<h3><a href="/teams/{t["slug"]}/">{esc(t["title"])}</a></h3>'
+            f'<p>{esc(t["blurb"])}</p></div>')
+
+
+def listing(cat, title, active, heading, lede, cards_html, grid_class="grid", banner_html=""):
+    body = f"""
+  <section>
+    <h2>{esc(heading)}</h2>
+    <p class="sec-lede">{esc(lede)}</p>
+    <input class="search" type="search" placeholder="Search…" aria-label="Search {esc(heading)}">
+{banner_html}    <div class="{grid_class}">
+{cards_html}
+    </div>
+  </section>"""
+    return shell(cat, title, active, body)
+
+
+def render_index(cat):
+    c = counts(cat)
+    meta = cat["meta"]
+    winners = featured_props(cat)
+    featured = winners + [p for p in cat["properties"]
+                          if p.get("cover") and p not in winners][:max(0, 6 - len(winners))]
+    banner = chr(10).join(featured_banner(p) for p in winners)
+    body = f"""
+  <div class="hero">
+    <div class="eyebrow">mem20CP · The Creative Division</div>
+    <h1><span class="accent">mem20</span> Creative<br>Productions</h1>
+    <div class="tagline">{esc(meta["tagline"])}</div>
+    <p class="lede">{esc(meta["lede"])}</p>
+    <div class="rule"></div>
+    <div class="counts">
+      <div><b>{c["properties"]}</b> properties in the catalog</div>
+      <div><b>{c["comics_published"]}/{c["comics"]}</b> comic series published</div>
+      <div><b>{c["novels_complete"]}</b> novels complete · <b>{c["novels_planned"]}</b> planned</div>
+      <div><b>{c["watch_listen"]}</b> watch / listen items</div>
+    </div>
+    <div class="explore">
+      <a class="card" href="/comics/"><b>{c["comics"]}</b>Comic series</a>
+      <a class="card" href="/novels/"><b>{c["novels_complete"] + c["novels_planned"]}</b>Novels</a>
+      <a class="card" href="/watch/"><b>{c["watch_listen"]}</b>Watch / Listen</a>
+      <a class="card" href="/planned/"><b>{c["novels_planned"]}</b>Planned</a>
+      <a class="card" href="/teams/"><b>{c["seats"]}</b>CP seats · {c["departments"]} departments</a>
+    </div>
+    <div class="method">
+      <div><b>The method.</b> {esc(meta["method"])}</div>
+      <div><b>The proof.</b> {esc(meta["proof"])}</div>
+      <div><b>The ladder.</b> {esc(meta["ladder"])}</div>
+    </div>
+  </div>
+  <section>
+    <h2>Featured</h2>
+    <p class="sec-lede">Start here — then explore the full catalog by section above.</p>
+{banner}
+    <div class="grid">
+{chr(10).join(card(p) for p in featured)}
+    </div>
+  </section>"""
+    return shell(cat, meta["title"], "/", body)
+
+
+def render_sections(cat):
+    c = counts(cat)
+    comics = sorted((p for p in cat["properties"] if p["section"] == "comics"),
+                    key=lambda p: not p.get("featured"))
+    comics_banner = chr(10).join(featured_banner(p) for p in comics if p.get("featured"))
+    if comics_banner:
+        comics_banner += chr(10)
+    novels = [p for p in cat["properties"]
+              if p["kind"] == "novel" and p["status"] == "complete"]
+    current_other = [p for p in cat["properties"]
+                     if p["section"] == "current" and p["kind"] != "novel"]
+    planned = [p for p in cat["properties"] if p["status"] == "planned"]
+    return {
+        "comics/index.html": listing(
+            cat, "Comics", "/comics/", "The comic slate",
+            f'{c["comics_published"]} of {c["comics"]} comic series published, '
+            "each in its own locked visual style, each built as a future "
+            "cartoon or sitcom: recurring cast, ritual, closing beat.",
+            chr(10).join(card(p) for p in comics), banner_html=comics_banner),
+        "novels/index.html": listing(
+            cat, "Novels", "/novels/", "The novels",
+            f'{c["novels_complete"]} complete novels, each with its PDF and '
+            "audiobook where posted. Planned novels live on the Planned page.",
+            chr(10).join(card(p) for p in novels + current_other)),
+        "watch/index.html": listing(
+            cat, "Watch / Listen", "/watch/", "Watch / Listen",
+            f'The division, on the record: {c["watch_listen"]} items, '
+            f'{c["watch_linked"]} with a public link today. Finished work '
+            "whose public link has not landed yet is labeled pending.",
+            watch_groups_html(cat["watch_listen"]), "watch-groups"),
+        "planned/index.html": listing(
+            cat, "Planned", "/planned/", "Planned",
+            "Honestly labeled: planned, not started. Seeds land on schedule; "
+            "nothing here pretends to exist yet.",
+            chr(10).join(card(p) for p in planned)),
+        "teams/index.html": listing(
+            cat, "Teams", "/teams/", "The CP teams",
+            f'mem20CP runs as {c["departments"]} departments of 10 seats '
+            f'each — {c["seats"]} seats — every department with its own '
+            f'captain, relay, channel, and scoped tools, plus CP HQ: '
+            f'{c["teams"]} team pages in all.',
+            chr(10).join(team_card(t) for t in cat["teams"])),
+    }
+
+
+def render_page(cat, title, badge, body, links, cover=None):
+    cover_html = ""
+    if cover:
+        cover_html = (f'<p><img src="{esc(cover)}" alt="{esc(title)} cover" '
+                      f'style="max-width:420px;width:100%;border-radius:12px"></p>')
+    paras = "\n".join(f'<p class="muted" style="font-size:18px">{esc(b)}</p>' for b in body)
+    link_block = ""
+    if links:
+        link_block = (f'<div class="card"><h3>Read / watch / listen</h3>'
+                      f'{links_html(links, open_outer=True)}</div>')
+    return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)} — mem20 Creative Productions</title><style>{PAGE_CSS}</style></head><body>
+<header><div class="wrap"><a href="/"><b>mem20</b> Creative Productions</a> · <a href="/comics/">Comics</a> · <a href="/novels/">Novels</a> · <a href="/watch/">Watch / Listen</a> · <a href="/planned/">Planned</a> · <a href="/teams/">Teams</a></div></header>
+<div class="wrap"><p style="margin-top:48px"><span class="badge">{esc(badge)}</span></p><h1>{esc(title)}</h1>
+{cover_html}{paras}
+{link_block}
+<div class="card"><h3>The method</h3><p class="muted">{esc(cat["meta"]["method"])}</p></div>
+</div><footer><div class="wrap">mem20 Creative Productions — the creative division of mem20. <a href="https://mem20.com">mem20.com</a></div></footer></body></html>
+"""
+
+
+def render_sitemap(cat):
+    urls = ["/", "/comics/", "/novels/", "/watch/", "/planned/", "/teams/"] + [f'/properties/{p["slug"]}/' for p in cat["properties"]] \
+        + [f'/teams/{t["slug"]}/' for t in cat["teams"]]
+    entries = "\n".join(
+        f"  <url><loc>{BASE}{u}</loc><lastmod>{cat['meta']['updated']}</lastmod></url>"
+        for u in urls)
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            f"{entries}\n</urlset>\n")
+
+
+def outputs(cat):
+    """Map of site-relative path -> rendered content."""
+    out = {"index.html": render_index(cat), "sitemap.xml": render_sitemap(cat)}
+    out.update(render_sections(cat))
+    for p in cat["properties"]:
+        out[f'properties/{p["slug"]}/index.html'] = render_page(
+            cat, p["title"], p["badge"], p["body"], p.get("links", []), p.get("cover"))
+    for t in cat["teams"]:
+        badge = f'CP department · {t["seats"]} seats' if t.get("seats") else "CP HQ"
+        body = list(t["body"])
+        if t.get("seats"):
+            body.append(f'{t["seats"]}-seat team with captain, relay, its own channel '
+                        "and scoped tools.")
+        out[f'teams/{t["slug"]}/index.html'] = render_page(cat, t["title"], badge, body, [])
+    return out
+
+
+def local_links(cat):
+    """Every site-local URL the catalog points at (must exist as a file)."""
+    urls = set()
+    for p in cat["properties"]:
+        if p.get("cover"):
+            urls.add(p["cover"])
+        for link in p.get("links", []):
+            urls.add(link["url"])
+    for w in cat["watch_listen"]:
+        if w.get("url"):
+            urls.add(w["url"])
+    return sorted(u for u in urls if u.startswith("/"))
+
+
+def validate(cat):
+    problems = []
+    slugs = [p["slug"] for p in cat["properties"]]
+    if len(slugs) != len(set(slugs)):
+        problems.append("duplicate property slug")
+    tslugs = [t["slug"] for t in cat["teams"]]
+    if len(tslugs) != len(set(tslugs)):
+        problems.append("duplicate team slug")
+    for url in local_links(cat):
+        path = os.path.join(HERE, url.lstrip("/"))
+        if url.endswith("/"):
+            path = os.path.join(path, "index.html")
+        if not os.path.isfile(path):
+            problems.append(f"catalog link has no file: {url}")
+    return problems
+
+
+def main(argv):
+    cat = load()
+    problems = validate(cat)
+    rendered = outputs(cat)
+    if "--check" in argv:
+        for rel, content in sorted(rendered.items()):
+            path = os.path.join(HERE, rel)
+            if not os.path.isfile(path):
+                problems.append(f"missing rendered file: {rel} (run build.py)")
+            elif open(path, encoding="utf-8").read() != content:
+                problems.append(f"drift: {rel} differs from catalog render (run build.py)")
+        if problems:
+            print("mem20cp-site check FAILED:")
+            for problem in problems:
+                print(f"  - {problem}")
+            return 1
+        c = counts(cat)
+        print(f"mem20cp-site check OK: {c['properties']} properties, "
+              f"{c['comics_published']}/{c['comics']} comics published, "
+              f"{c['novels_planned']} planned novels, {c['teams']} team pages, "
+              f"{c['watch_listen']} watch/listen items, "
+              f"{len(local_links(cat))} local links verified.")
+        return 0
+    if problems:
+        print("refusing to render; catalog problems:")
+        for problem in problems:
+            print(f"  - {problem}")
+        return 1
+    for rel, content in rendered.items():
+        path = os.path.join(HERE, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(content)
+    c = counts(cat)
+    print(f"rendered {len(rendered)} pages: {c['properties']} properties, "
+          f"{c['comics_published']}/{c['comics']} comics published, "
+          f"{c['novels_planned']} planned novels, {c['watch_listen']} watch/listen.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

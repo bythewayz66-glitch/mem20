@@ -5170,7 +5170,9 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "strand_census_report" ||
         kind == "strand_material_audit" ||
         kind == "hair_card_readiness_report" ||
-        kind == "strand_density_report") {
+        kind == "strand_density_report" ||
+        kind == "hair_card_uv_report" ||
+        kind == "hair_card_render_verify") {
         mutates = false;
     } else if (        kind == "groom_field_create" ||
         kind == "groom_field_remove" ||
@@ -5189,7 +5191,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "groom_repair_pass" ||
         kind == "strand_material_share_solve" ||
         kind == "hair_card_material_solve" ||
-        kind == "strand_detach_solve") {
+        kind == "strand_detach_solve" ||
+        kind == "hair_card_generate_solve") {
         mutates = true;
     }
     // v5 slice 14 — hair, fur & grooming intelligence.
@@ -5227,7 +5230,10 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "strand_density_report" ||
         kind == "strand_material_share_solve" ||
         kind == "hair_card_material_solve" ||
-        kind == "strand_detach_solve") {
+        kind == "strand_detach_solve" ||
+        kind == "hair_card_generate_solve" ||
+        kind == "hair_card_uv_report" ||
+        kind == "hair_card_render_verify") {
         GroomResult r;
         if (kind == "groom_field_list") r = groom_field_list_op(s, op);
         else if (kind == "groom_field_inspect") r = groom_field_inspect_op(s, op);
@@ -5264,6 +5270,9 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "strand_material_share_solve") r = strand_material_share_solve_op(s, op);
         else if (kind == "hair_card_material_solve") r = hair_card_material_solve_op(s, op);
         else if (kind == "strand_detach_solve") r = strand_detach_solve_op(s, op);
+        else if (kind == "hair_card_generate_solve") r = hair_card_generate_solve_op(s, op);
+        else if (kind == "hair_card_uv_report") r = hair_card_uv_report_op(s, op);
+        else if (kind == "hair_card_render_verify") r = hair_card_render_verify_op(s, op);
         else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_groom(r);
@@ -11358,13 +11367,19 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
                         std::to_string(cap) + " for role '" + role + "'");
         }
         Vec3 a{1, 1, 1}, b{0, 0, 0};
+        float alpha_a = 1.0f, alpha_b = 1.0f;
         if (op.contains("colors") && op["colors"].is_array() && op["colors"].size() >= 2) {
-            // colours arrive as [[r,g,b],[r,g,b]]; read them positionally.
+            // colours arrive as [[r,g,b],[r,g,b]] (a 4th component is
+            // alpha, v9 slice 1 hair-card masks); read positionally.
             const auto& cs = op["colors"];
-            if (cs[0].is_array() && cs[0].size() >= 3)
+            if (cs[0].is_array() && cs[0].size() >= 3) {
                 a = {cs[0][0].get<float>(), cs[0][1].get<float>(), cs[0][2].get<float>()};
-            if (cs[1].is_array() && cs[1].size() >= 3)
+                if (cs[0].size() >= 4) alpha_a = cs[0][3].get<float>();
+            }
+            if (cs[1].is_array() && cs[1].size() >= 3) {
                 b = {cs[1][0].get<float>(), cs[1][1].get<float>(), cs[1][2].get<float>()};
+                if (cs[1].size() >= 4) alpha_b = cs[1][3].get<float>();
+            }
         } else {
             a = colour_from_op(op, "color_a", a);
             b = colour_from_op(op, "color_b", b);
@@ -11376,7 +11391,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         std::string noise_mode = "fbm";
         if (kind_name == "checker") {
             const int cells = static_cast<int>(require_f(op, "cells", 8.0f));
-            bytes = make_checker_png(size, a, b, cells, err);
+            bytes = make_checker_png(size, a, b, cells, err, alpha_a, alpha_b);
         } else if (kind_name == "noise") {
             // Procedural noise texture (v2.0 P10 slice 2): fBm value noise
             // through the a -> b ramp, deterministic for a given seed.
@@ -11387,7 +11402,7 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
             bytes = make_noise_png(size, a, b, noise_seed, noise_octaves, noise_frequency,
                                    noise_mode, err);
         } else {
-            bytes = make_gradient_png(size, a, b, err);
+            bytes = make_gradient_png(size, a, b, err, alpha_a, alpha_b);
         }
         if (bytes.empty()) {
             if (mutates) doc.undo_once();

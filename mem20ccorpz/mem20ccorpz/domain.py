@@ -87,7 +87,7 @@ def _is_implementation_dir(path: Path) -> bool:
     if not (path.name.startswith("mem20") and path.name.endswith("z")):
         return False
     # A real package has an __init__.py. The absorbed host directories
-    # (candy/absorbed/<host>__<member>/) hold a capability.py and the
+    # (<host>/absorbed/<member>/) hold a capability.py and the
     # nested member package but no __init__.py of their own; without this
     # check the same implementation is counted twice, once as the host
     # directory (whose rglob includes the nested files) and once as the
@@ -192,6 +192,11 @@ def find_member_homes(name: str, root: Path | None = None) -> list[str]:
             if d not in _SKIP_DIRS and not d.startswith(".")
         ]
         d = Path(dirpath)
+        # <host>/absorbed/<member>/ is the container (capability.py etc.);
+        # the home is the inner <member>/<member>/ package. Counting both
+        # would fake a second copy after the Dec 18 candy relocation.
+        if d.parent.name == "absorbed" and (d / name / "__init__.py").is_file():
+            continue
         if d.name == name and any(f.endswith(".py") for f in filenames):
             homes.append(str(d))
     return sorted(homes)
@@ -221,16 +226,17 @@ def absorb_checklist(member: str, root: Path | None = None) -> dict:
     # The gateway lists HOSTS only (SUBSYSTEMS), never per-member entries.
     # A member's gateway coverage is therefore its host's registration:
     # Corps members are reached through mem20ccorpz, absorbed members
-    # through their candy host. Wave 0 scored this False for every member
+    # through their absorbed host. Wave 0 scored this False for every member
     # (and the checklist could never reach ok=True); Wave 1 decides the
     # host entry is the coverage, so derive the host from the home path.
     def _host_of(home_path, member_name):
         parts = home_path.parts
         if len(parts) >= 2 and parts[-2] == "members":
             return "mem20ccorpz"
-        for part in parts:
-            if "__" in part and (part.startswith("mem20") or part.startswith("ags-")):
-                return part.split("__", 1)[0]
+        # <host>/absorbed/<member>/<member> (relocated out of candy/
+        # Dec 18, 2026; candy/ deleted)
+        if len(parts) >= 4 and parts[-3] == "absorbed":
+            return parts[-4]
         return member_name
 
     host = _host_of(home, member) if home is not None else member

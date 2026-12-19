@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
+#include <cstdlib>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
@@ -19,6 +20,15 @@
 
 namespace kiln {
 namespace {
+
+// Scratch files honour TMPDIR (the host /tmp can be a small tmpfs;
+// a full one truncates exports and reads as a format failure).
+std::string scratch_dir() {
+    const char* tmp = std::getenv("TMPDIR");
+    std::string dir = tmp && *tmp ? tmp : "/tmp";
+    while (dir.size() > 1 && dir.back() == '/') dir.pop_back();
+    return dir;
+}
 
 const char* kSettlement = "not settled — no payment rail connected";
 constexpr size_t kMaxPayloadBytes = 64u * 1024u * 1024u;
@@ -324,7 +334,7 @@ bool prune_subtree(const Scene& scene, int root, Scene& out,
 /// path-based). The temp file is removed on every path out.
 bool export_glb_bytes(const Scene& scene, std::vector<uint8_t>& bytes,
                       std::string& err) {
-    std::string path = "/tmp/kiln-market-" +
+    std::string path = scratch_dir() + "/kiln-market-" +
                        std::to_string(static_cast<long long>(getpid())) +
                        ".glb";
     bool good = export_gltf(scene, path, err);

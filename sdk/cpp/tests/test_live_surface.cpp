@@ -47,7 +47,7 @@ namespace {
 // repository (bythewayz66-glitch/mem20, main). If the server's registered tool
 // table changes, this number must change with it -- that is the point of the
 // assertion.
-constexpr std::size_t kExpectedToolCount = 487;
+constexpr std::size_t kExpectedToolCount = 602;
 
 constexpr int kExitOk = 0;
 constexpr int kExitFail = 1;

@@ -61,7 +61,7 @@ const readOpenclawGatewayDefaults = (): StudioGatewaySettings | null => {
       url,
       token,
       profiles: {
-        mem20 claw plugin: buildLocalProfile(url, token),
+        "mem20 claw plugin": buildLocalProfile(url, token),
       },
     });
   } catch {

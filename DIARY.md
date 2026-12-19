@@ -3035,3 +3035,48 @@ against a v1 lockfile because packageManager was unpinned. Pinned
 yarn@1.22.22 in officez + agentz web, frozen-lockfile installs, agentz
 web package-lock removed (out of sync, superseded by yarn.lock), CI
 agentz editor build switched npm -> yarn.
+mem20gamez/README.md, SITEMAP.md, and
+docs/renovation/4.0/subsystem-assignments.csv (owner
+Mem20-naration -> AGS; mem20dynamicquestrewardcomposerz
+owner -> AGS/mem20gamez, its home). Sandy's registry in
+mem20muse carries owner=ags, home=AGS/mem20gamez,
+superseding Dec 16 access-only append-only. Captain/fleet
+notified: game-lane mem20gamez work routes through AGS;
+mem20CP creative runtimes are a different animal.
+
+## 2026-12-17 — Judy + Patricia inline-merged into fleetz (item 4 of 12)
+
+Jesse, Dec 17, 2026 11:27 MST: full 100% treatment, all refs
+updated, no shims, cleanup behind. Judy FSMER attestation and
+Patricia Gate A/B + repair-to-100% + sole roadmap-registry
+authority now live natively in fleetz (mem20muse:
+judy_attest.py, patricia_gates.py, patricia_repair.py,
+patricia_registry.py, gates_model.py, gates_cli.py, docs/gates.md),
+beside the already-live 600-item Judy checklist (verified live
+FSMER-00..09, 60 each = 600/600) and Sandy's fail-closed Patricia
+registration. The two standalone subsystem directories and their
+MCP tool modules are removed from this repo; the 11 MCP tools keep
+their names/handlers in mcp/tools/gates_tools.py, backed by fleetz.
+Gateway registry collapsed to one fleetz-gates entry. Surface
+regenerated from live tools/list: 602 tools, domains 147 -> 146
+(the two gate domains collapse to one: gates); surface check OK.
+Estate data unmoved: .governance/ attestation/registry formats and
+roadmaps/ keep exact paths (live counts Dec 17: 0 attestations,
+0 certifications, 55 roadmap files). Migrated tests 39/39
+(34 gate + 5 MCP) plus new fleetz edge/integration tests.
+Historical mentions above and in docs/app/narrative/ stay as
+history; zero live references to the old locations.
+
+## 2026-12-17 — Item 8: gamez/studioz/enginez/simz native in AGS
+
+Inline merge item 8 (Jesse, Dec 17, 2026): mem20gamez,
+mem20studioz, mem20enginez and mem20simz rebuilt natively as
+AGS siblings in mem20muse (mem20muse.ags.gamez|studioz|
+enginez|simz) and removed from this repo, no shims. Live
+references updated (gateway ags-* entries, MCP tools to
+mem20muse.ags.*, CI green set, sitemap/inventories, candy
+absorbed parents renamed ags-<sibling>__*, 55 dirs). External
+members registered native:false with homes stated. Live
+gamez/harness cutover after coordinator merge + deploy
+(deploy units in mem20muse). Historical records keep old
+names.

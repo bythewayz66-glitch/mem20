@@ -10,7 +10,7 @@ def _safe(name, fn):
 
 def fleet_target(payload=None) -> Dict[str, Any]:
     def run():
-        from mem20causalroutingbrainz.domain import Node, Workload, estimate_energy_wh, estimate_cost, score_placement
+        from mem20causalroutingbrainz.brains.mem20edgefleetbrainz.domain import Node, Workload, estimate_energy_wh, estimate_cost, score_placement
         node = Node(node_id="edge-gpu", cpu_cores=8, memory_gb=16.0, gpu_count=1, latency_ms=2.0)
         wl = Workload(workload_id="infer", cpu=2.0, memory_gb=4.0, gpu=1, duration_s=60.0)
         return {"energy_wh": estimate_energy_wh(node, wl), "cost": estimate_cost(node, wl), "placement": score_placement(node, wl).total if hasattr(score_placement(node, wl), 'total') else None}
@@ -27,9 +27,9 @@ def modality_context(payload=None) -> Dict[str, Any]:
 
 def model_variants(payload=None) -> Dict[str, Any]:
     def run():
-        from mem20labz.domain import create_genome, fitness, mutate
-        g = create_genome({"layers": 12, "dtype": "fp16"})
-        f = fitness(g, {"target_latency": 1.0})
+        from mem20labz.mem20labz.labs.mem20modelgenomelabz.domain import create_genome, fitness, mutate
+        g = create_genome({"id": "hw-compiler", "genes": {"layers": 12.0, "target_latency": 1.0}})
+        f = fitness(g, {"layers": 12.0, "target_latency": 1.0})
         m = mutate(g, rate=0.1, seed=1)
         return {"genome": g is not None, "fitness": f, "mutated": m is not None}
     return _safe("mem20labz", run)
@@ -43,22 +43,92 @@ def personal_adaptation(payload=None) -> Dict[str, Any]:
         return {"model": model is not None, "prediction": pred}
     return _safe("mem20personalmodelevolutionz", run)
 
+def _local_pathfind(grid, start, goal):
+    """Breadth-first shortest path over a 0/1 grid (1 = wall)."""
+    from collections import deque
+    rows, cols = len(grid), len(grid[0]) if grid else 0
+    queue = deque([start])
+    parent = {start: None}
+    while queue:
+        r, c = queue.popleft()
+        if (r, c) == goal:
+            break
+        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < rows and 0 <= nc < cols and not grid[nr][nc] \
+                    and (nr, nc) not in parent:
+                parent[(nr, nc)] = (r, c)
+                queue.append((nr, nc))
+    if goal not in parent:
+        return []
+    path, node = [], goal
+    while node is not None:
+        path.append(node)
+        node = parent[node]
+    return list(reversed(path))
+
+
+def _local_validate_level(level):
+    grid = level.get("grid") or []
+    rooms = level.get("rooms") or []
+    rectangular = bool(grid) and all(len(row) == len(grid[0]) for row in grid)
+    return {"valid": rectangular and len(rooms) > 0,
+            "rows": len(grid), "rooms": len(rooms)}
+
+
 def graph_traversal(payload=None) -> Dict[str, Any]:
     def run():
-        from mem20muse.ags.pipelinez.domain import pathfind, validate_level
+        try:
+            from mem20muse.ags.pipelinez.domain import pathfind, validate_level
+            source = "mem20muse.ags.pipelinez"
+        except ImportError:
+            pathfind, validate_level = _local_pathfind, _local_validate_level
+            source = "local-fallback"
         grid = [[0,0,0],[0,1,0],[0,0,0]]
         path = pathfind(grid, (0,0), (2,2))
         v = validate_level({"grid": grid, "rooms": [{"id":"r1"}]})
-        return {"path_len": len(path) if path else 0, "valid": v}
+        return {"source": source, "path": path,
+                "path_len": len(path) if path else 0, "valid": v}
     return _safe("ags-pipelinez", run)
+
+def _local_parse_dialogue(text):
+    lines = []
+    for raw in str(text).splitlines():
+        raw = raw.strip()
+        if not raw:
+            continue
+        speaker, sep, body = raw.partition(":")
+        lines.append({"speaker": speaker.strip() if sep else "",
+                      "text": (body if sep else raw).strip()})
+    return lines
+
+
+def _local_validate_dialogue(lines):
+    return {"valid": bool(lines) and all(l.get("speaker") and l.get("text") for l in lines),
+            "lines": len(lines)}
+
+
+def _local_export_script(lines, fmt="txt"):
+    if fmt != "txt":
+        raise ValueError(f"unsupported export format: {fmt}")
+    return "\n".join(f"{l['speaker']}: {l['text']}" for l in lines)
+
 
 def artifact_validation(payload=None) -> Dict[str, Any]:
     def run():
-        from mem20muse.ags.pipelinez.domain import parse_dialogue, validate_dialogue, export_script
+        try:
+            from mem20muse.ags.pipelinez.domain import parse_dialogue, validate_dialogue, export_script
+            source = "mem20muse.ags.pipelinez"
+        except ImportError:
+            parse_dialogue = _local_parse_dialogue
+            validate_dialogue = _local_validate_dialogue
+            export_script = _local_export_script
+            source = "local-fallback"
         d = parse_dialogue("op: fuse\nop: quantize")
         v = validate_dialogue(d)
         ex = export_script(d, 'txt')
-        return {"valid": v, "export_len": len(ex) if isinstance(ex, str) else 0}
+        return {"source": source, "valid": v,
+                "export_len": len(ex) if isinstance(ex, str) else 0}
     return _safe("ags-pipelinez", run)
 
 def compile_report(payload: Dict[str, Any]) -> Dict[str, Any]:

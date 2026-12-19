@@ -67,9 +67,15 @@ class ConnectorMarketplace:
 
 
 def _toolchest_inventory_path() -> Path:
-    root = Path(__file__).resolve().parents[2]
-    p = root / "toolchest" / "inventory.json"
-    return p if p.exists() else root / "toolchest" / "src" / "toolchest" / "inventory.json"
+    # Walk up to the ancestor that actually contains
+    # toolchest/inventory.json; a fixed parents[2] lands inside the
+    # absorbed tree, where no inventory exists.
+    here = Path(__file__).resolve()
+    for ancestor in here.parents:
+        p = ancestor / "toolchest" / "inventory.json"
+        if p.exists():
+            return p
+    return here.parents[2] / "toolchest" / "inventory.json"
 
 
 def estate_context(store_path: str | Path | None = None) -> dict:

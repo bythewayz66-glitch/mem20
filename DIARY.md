@@ -2975,3 +2975,16 @@ non-collection failures in the touched suites are named in the slice
 report (host/venv-dependent mem20ops + AIonbordz survey, toolchest
 inventory drift in mem20verify integrations, sandbox proxy env for
 teamz routing/streaming, which passes with proxy vars unset).
+
+## 2026-12-18 — remainder batches landed (A+B+C partial)
+
+Landed to main: artifact-evidence diary (2ff2b160), TypeScript SDK CI
+workflow (970bfd9b, first run 50419031390 success), OREO edge hashability
++ dangling-edge validator with both xfails dropped (30f23c97), slice A
+collection-error fixes (923e8a6f, a47f261b, af6f8e8f, diary b5beb8e5),
+slice B benchmarkz/agentz/cviz + ccorpz/toolchest/CI provisioning
+(94f64b74, 1ca7e0a4), incubator console scripts (880384e7). CI at
+30f23c97 all green (CI 50419031360, MCP 50419031273, Artifact
+50419031290, Doc counts 50419031242, PR Gate 50419031229, TS SDK
+50419031390). Follow-on CI exposed officez Next build module-not-found
+and stale lock pins; lock repinned, officez fix in progress.

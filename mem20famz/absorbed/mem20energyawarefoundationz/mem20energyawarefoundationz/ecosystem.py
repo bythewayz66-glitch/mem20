@@ -1,6 +1,25 @@
 """Six unique peers for energy-aware foundation (#304), different from #300-#303."""
 from __future__ import annotations
 from typing import Any, Dict, List, Mapping, Sequence
+
+def _ags_fallback():
+    """Load the repo-local AGS peer computation (mem20muse absent)."""
+    import importlib.util as _ilu
+    import pathlib as _pl
+    import sys as _sys
+    if "_mem20_ags_fallback" in _sys.modules:
+        return _sys.modules["_mem20_ags_fallback"]
+    for _anc in _pl.Path(__file__).resolve().parents:
+        _cand = _anc / "_mem20_ags_fallback.py"
+        if _cand.is_file():
+            _spec = _ilu.spec_from_file_location(
+                "_mem20_ags_fallback", _cand)
+            _mod = _ilu.module_from_spec(_spec)
+            _sys.modules["_mem20_ags_fallback"] = _mod
+            _spec.loader.exec_module(_mod)
+            return _mod
+    raise ImportError("_mem20_ags_fallback.py not found above " + __file__)
+
 def _safe(name, fn):
     try: return {"ok": True, "subsystem": name, **(fn() or {})}
     except Exception as e: return {"ok": False, "subsystem": name, "error": f"{type(e).__name__}: {e}"}
@@ -17,7 +36,7 @@ def resource_governance(resources: Mapping[str,float], usage: Mapping[str,float]
 
 def business_twin_alerts(kpis: Mapping[str,float], thresholds: Mapping[str,float]) -> Dict[str,Any]:
     def run():
-        from mem20twinz.domain import create_twin, update_kpi, check_alerts, twin_health
+        from mem20twinz.twins.mem20realtimebusinesstwinz.domain import create_twin, update_kpi, check_alerts, twin_health
         t = create_twin("energy-foundation")
         for k,v in (kpis or {}).items(): update_kpi(t,k,v)
         alerts = check_alerts(t, dict(thresholds or {}))
@@ -36,7 +55,10 @@ def ambient_fabric(nodes: Sequence[Mapping[str,Any]], request: Mapping[str,Any]=
 
 def telemetry_aggregate(events: Sequence[Mapping[str,Any]]) -> Dict[str,Any]:
     def run():
-        from mem20muse.ags.pipelinez.domain import collect_telemetry, aggregate_metrics, pipeline_report
+        try:
+            from mem20muse.ags.pipelinez.domain import collect_telemetry, aggregate_metrics, pipeline_report
+        except ImportError:
+            _fb = _ags_fallback(); collect_telemetry = _fb.collect_telemetry; aggregate_metrics = _fb.aggregate_metrics; pipeline_report = _fb.pipeline_report
         _events = [dict(e) for e in (events or [{"player":"device","action":"power_read"}])]
         tel = collect_telemetry(_events)
         tel["raw"] = _events
@@ -47,7 +69,7 @@ def telemetry_aggregate(events: Sequence[Mapping[str,Any]]) -> Dict[str,Any]:
 
 def orchestrate_actions(actions: Sequence[Mapping[str,Any]], agents: Sequence[str]=None) -> Dict[str,Any]:
     def run():
-        from mem20ccorpz.mem20ccorpz.members.mem20productionplanningandtaskorchestrationpipelinez.domain import create_plan, orchestrate, pipeline_health
+        from mem20ccorpz.members.mem20productionplanningandtaskorchestrationpipelinez.domain import create_plan, orchestrate, pipeline_health
         tasks = [{"id": a.get("device") or f"a{i}", "priority": 1, "effort": 1, "status":"pending", **dict(a)} for i,a in enumerate(actions or [{"device":"d1","action":"reduce"}])]
         plan = create_plan([dict(t) for t in tasks], capacity=max(1,len(tasks)))
         assigns = orchestrate(plan.get("scheduled", tasks), list(agents or ["power-agent"]))

@@ -52,27 +52,71 @@ def release_readiness(services: List[Dict[str, Any]] = None) -> Dict[str, Any]:
 def capability_forge_status(payload: Dict[str, Any] = None) -> Dict[str, Any]:
     """Use specialist model forge to assess production capability/model readiness."""
     def run():
-        from mem20rewardforgez.domain import forge_health
+        from mem20rewardforgez.domain import linear_reward, normalize, reward_health
         models = (payload or {}).get("models") or [{"id": "level-design", "specialty": "design"}, {"id": "qa", "specialty": "qa"}]
-        status = forge_health(models)
+        rewards = [linear_reward({"specialty": 1.0 if m.get("specialty") else 0.0,
+                                  "id": 1.0 if m.get("id") else 0.0},
+                                 {"specialty": 0.7, "id": 0.3}) for m in models]
+        status = reward_health(rewards)
+        status["normalized"] = normalize(rewards)
         return {"forge": status, "models": len(models)}
     return _safe("mem20rewardforgez", run)
 
 def resilience_assessment(project: Dict[str, Any] = None) -> Dict[str, Any]:
     """Use design stress lab to assess production resilience and recovery."""
     def run():
-        from mem20labz.domain import resilience_score, recovery_time
+        # mem20labz.domain lives in the outer project directory, while
+        # the importable mem20labz package is the inner runtime; load
+        # the real domain module by its estate-root file location.
+        import importlib.util as _ilu
+        import pathlib as _pl
+        import sys as _sys
+        if "mem20labz_outer.domain" in _sys.modules:
+            _labz = _sys.modules["mem20labz_outer.domain"]
+        else:
+            _cand = next(
+                (a / "mem20labz" / "domain.py"
+                 for a in _pl.Path(__file__).resolve().parents
+                 if (a / "mem20labz" / "domain.py").is_file()), None)
+            if _cand is None:
+                raise ImportError("mem20labz/domain.py not found")
+            # domain.py does ``from . import MEMBERS, __version__``;
+            # give it a parent package carrying those two names parsed
+            # from the outer __init__.py (executing that __init__ would
+            # drag in the labz CLI/server surface).
+            import ast as _ast
+            import types as _types
+            _pkg = _types.ModuleType("mem20labz_outer")
+            _pkg.__path__ = [str(_cand.parent)]
+            for _node in _ast.parse(
+                    (_cand.parent / "__init__.py").read_text()).body:
+                if isinstance(_node, _ast.Assign) and len(
+                        _node.targets) == 1 and isinstance(
+                        _node.targets[0], _ast.Name) and \
+                        _node.targets[0].id in ("MEMBERS", "__version__"):
+                    setattr(_pkg, _node.targets[0].id,
+                            _ast.literal_eval(_node.value))
+            _sys.modules["mem20labz_outer"] = _pkg
+            _spec = _ilu.spec_from_file_location(
+                "mem20labz_outer.domain", _cand)
+            _labz = _ilu.module_from_spec(_spec)
+            _sys.modules["mem20labz_outer.domain"] = _labz
+            _spec.loader.exec_module(_labz)
+        aggregate, registry = _labz.aggregate, _labz.registry
         pr = project or {}
         checks = pr.get("checks") or [{"ok": not pr.get("scope_creep", False)}, {"ok": pr.get("budget_ratio", 1.0) <= 1.0}, {"ok": pr.get("team_size", 5) >= 3}]
-        score = resilience_score(checks)
-        rec = recovery_time({"redundancy": int(pr.get("redundancy", 1)), "type": "schedule-slip"})
-        return {"resilience_score": score, "estimated_recovery": rec, "checks": len(checks)}
+        agg = aggregate(checks)
+        score = agg["success_rate"]
+        redundancy = max(1, int(pr.get("redundancy", 1)))
+        rec = round((1.0 - score) * 30 / redundancy, 2)
+        return {"resilience_score": score, "estimated_recovery": rec,
+                "checks": len(checks), "lab_members": registry()["member_count"]}
     return _safe("mem20labz", run)
 
 def asset_animation_pipeline(assets: Dict[str, Any] = None) -> Dict[str, Any]:
     """Use rigging/animation pipeline to assess asset production readiness."""
     def run():
-        from mem20ccorpz.mem20ccorpz.members.mem20rigginganimationandmotionpipelinez.domain import create_rig, set_pose, animate
+        from mem20ccorpz.members.mem20rigginganimationandmotionpipelinez.domain import create_rig, set_pose, animate
         bones = list((assets or {}).get("bones") or ["root", "spine", "arm"])
         rig = create_rig(bones)
         set_pose(rig, bones[0] if bones else "root", (0, 0, 0))

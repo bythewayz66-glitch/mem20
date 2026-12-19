@@ -2,6 +2,25 @@
 from __future__ import annotations
 from typing import Any, Dict, List
 
+
+def _ags_fallback():
+    """Load the repo-local AGS peer computation (mem20muse absent)."""
+    import importlib.util as _ilu
+    import pathlib as _pl
+    import sys as _sys
+    if "_mem20_ags_fallback" in _sys.modules:
+        return _sys.modules["_mem20_ags_fallback"]
+    for _anc in _pl.Path(__file__).resolve().parents:
+        _cand = _anc / "_mem20_ags_fallback.py"
+        if _cand.is_file():
+            _spec = _ilu.spec_from_file_location(
+                "_mem20_ags_fallback", _cand)
+            _mod = _ilu.module_from_spec(_spec)
+            _sys.modules["_mem20_ags_fallback"] = _mod
+            _spec.loader.exec_module(_mod)
+            return _mod
+    raise ImportError("_mem20_ags_fallback.py not found above " + __file__)
+
 def _safe(name, fn):
     try:
         return {"ok": True, "subsystem": name, **(fn() or {})}
@@ -63,7 +82,10 @@ def optimize_listing_query(query: str = "capability") -> Dict[str, Any]:
 def remix_variants(listing: Dict[str, Any] = None) -> Dict[str, Any]:
     """Produce capability/asset variants for marketplace listings."""
     def run():
-        from mem20muse.ags.studioz.domain import remix_variants, transform_asset
+        try:
+            from mem20muse.ags.studioz.domain import remix_variants, transform_asset
+        except ImportError:
+            _fb = _ags_fallback(); remix_variants = _fb.remix_variants; transform_asset = _fb.transform_asset
         asset = listing or {"id": "cap-1", "type": "workflow"}
         vars_ = remix_variants(asset, count=2)
         tr = transform_asset(asset, {"op": "tag", "value": "portable"})

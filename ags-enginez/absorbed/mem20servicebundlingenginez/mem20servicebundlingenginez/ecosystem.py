@@ -5,6 +5,25 @@ from typing import Mapping,Sequence
 __all__=["deal_pricing","plg_sim","bundle_market","bundle_events","bundle_health_peer","revenue_check","probe"]
 _REPO_ROOT=pathlib.Path(__file__).resolve().parents[2]
 _PROJECTS=("mem20autonomousdealdeskz","ags-simz","mem20capabilitymarketplacez","mem20eventstreamsuperhighwayz","mem20universalhealthnervoussystemz","mem20revenueleakhunterz")
+
+def _ags_fallback():
+    """Load the repo-local AGS peer computation (mem20muse absent)."""
+    import importlib.util as _ilu
+    import pathlib as _pl
+    import sys as _sys
+    if "_mem20_ags_fallback" in _sys.modules:
+        return _sys.modules["_mem20_ags_fallback"]
+    for _anc in _pl.Path(__file__).resolve().parents:
+        _cand = _anc / "_mem20_ags_fallback.py"
+        if _cand.is_file():
+            _spec = _ilu.spec_from_file_location(
+                "_mem20_ags_fallback", _cand)
+            _mod = _ilu.module_from_spec(_spec)
+            _sys.modules["_mem20_ags_fallback"] = _mod
+            _spec.loader.exec_module(_mod)
+            return _mod
+    raise ImportError("_mem20_ags_fallback.py not found above " + __file__)
+
 def _bootstrap():
     for name in reversed(_PROJECTS):
         p=str(_REPO_ROOT/name)
@@ -20,7 +39,10 @@ def deal_pricing(price:float)->dict:
     except Exception as exc: return {"ok":False,"subsystem":"mem20autonomousdealdeskz","error":f"{type(exc).__name__}: {exc}"}
 def plg_sim()->dict:
     try:
-        from mem20muse.ags.simz.domain import simulate
+        try:
+            from mem20muse.ags.simz.domain import simulate
+        except ImportError:
+            _fb = _ags_fallback(); simulate = _fb.simulate
         r=simulate({"users":100,"churn":0.1}, seed=0)
         return {"ok":True,"subsystem":"ags-simz","simulated":r is not None}
     except Exception as exc: return {"ok":False,"subsystem":"ags-simz","error":f"{type(exc).__name__}: {exc}"}

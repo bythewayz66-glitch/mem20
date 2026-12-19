@@ -11,6 +11,25 @@ __all__ = ["economics", "demand_signal", "build_schedule", "launch_pipeline", "c
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 _PROJECTS = ("ags-simz","mem20causalroutingbrainz","ags-studioz","mem20autonomoussaleslaboratoryz","mem20loreragcontentgeneratorz","mem20capabilitymarketplacez")
 
+
+def _ags_fallback():
+    """Load the repo-local AGS peer computation (mem20muse absent)."""
+    import importlib.util as _ilu
+    import pathlib as _pl
+    import sys as _sys
+    if "_mem20_ags_fallback" in _sys.modules:
+        return _sys.modules["_mem20_ags_fallback"]
+    for _anc in _pl.Path(__file__).resolve().parents:
+        _cand = _anc / "_mem20_ags_fallback.py"
+        if _cand.is_file():
+            _spec = _ilu.spec_from_file_location(
+                "_mem20_ags_fallback", _cand)
+            _mod = _ilu.module_from_spec(_spec)
+            _sys.modules["_mem20_ags_fallback"] = _mod
+            _spec.loader.exec_module(_mod)
+            return _mod
+    raise ImportError("_mem20_ags_fallback.py not found above " + __file__)
+
 def _bootstrap():
     for name in reversed(_PROJECTS):
         path = str(_REPO_ROOT / name)
@@ -22,7 +41,10 @@ _bootstrap()
 
 def economics(users:int, price:float, fixed:float=200.0, variable:float=1.0) -> dict:
     try:
-        from mem20muse.ags.simz.domain import margin, profit, revenue, scenario_sim
+        try:
+            from mem20muse.ags.simz.domain import margin, profit, revenue, scenario_sim
+        except ImportError:
+            _fb = _ags_fallback(); margin = _fb.margin; profit = _fb.profit; revenue = _fb.revenue; scenario_sim = _fb.scenario_sim
         rev=revenue(users,price); cst=fixed+variable*users; prof=profit(rev,cst); mar=margin(rev,cst)
         scen=scenario_sim(max(1,users),price,fixed,variable,growth=0.1,periods=3)
         return {"ok":True,"subsystem":"ags-simz","revenue":rev,"profit":prof,"margin":mar,"scenario_periods":len(scen)}
@@ -41,7 +63,10 @@ def demand_signal(observations: Sequence[float]) -> dict:
 
 def build_schedule(features: Sequence[str], capacity:int=3) -> dict:
     try:
-        from mem20muse.ags.studioz.domain import resource_allocation, schedule_projects, studio_health
+        try:
+            from mem20muse.ags.studioz.domain import resource_allocation, schedule_projects, studio_health
+        except ImportError:
+            _fb = _ags_fallback(); resource_allocation = _fb.resource_allocation; schedule_projects = _fb.schedule_projects; studio_health = _fb.studio_health
         projects=[{"id":f,"effort":1} for f in (features or ["core","auth","billing"])]
         sched=schedule_projects(projects, capacity)
         alloc=resource_allocation({f"slot-{i}":1 for i in range(max(1,capacity))}, [{"id":p["id"],"resource":"slot-0","amount":1,"priority":0} for p in projects])

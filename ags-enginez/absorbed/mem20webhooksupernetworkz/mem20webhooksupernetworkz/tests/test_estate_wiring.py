@@ -286,8 +286,8 @@ class TestMcpRegistration:
         import sys as _sys
 
         mcp_dir = estate.REPO_ROOT / "mcp"
-        if not (mcp_dir / "server.py").is_file():
-            pytest.skip("mcp/server.py not present")
+        assert (mcp_dir / "server.py").is_file(), \
+            "mcp/server.py must exist at the estate root"
         monkeypatch.setenv("MEM20_WEBHOOK_SECRET", SECRET)
         if str(mcp_dir) not in _sys.path:
             _sys.path.insert(0, str(mcp_dir))
@@ -312,8 +312,8 @@ class TestMcpRegistration:
         import sys as _sys
 
         mcp_tools = estate.REPO_ROOT / "mcp" / "tools"
-        if not (mcp_tools / "webhook_tools.py").is_file():
-            pytest.skip("mcp/tools/webhook_tools.py not present")
+        assert (mcp_tools / "webhook_tools.py").is_file(), \
+            "mcp/tools/webhook_tools.py must exist at the estate root"
         if str(mcp_tools) not in _sys.path:
             _sys.path.insert(0, str(mcp_tools))
         return importlib.import_module("webhook_tools")

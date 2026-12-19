@@ -35,8 +35,21 @@ __all__ = [
     "verify_store", "identity", "tool_inventory",
 ]
 
-# <repo>/mem20webhooksupernetworkz/mem20webhooksupernetworkz/estate.py
-REPO_ROOT = Path(__file__).resolve().parents[2]
+# This package now lives at
+# <repo>/ags-enginez/absorbed/mem20webhooksupernetworkz/
+# mem20webhooksupernetworkz/estate.py, so a fixed parents[2] lands
+# inside the absorbed tree. Walk up to the estate root: the ancestor
+# that actually contains mcp/server.py and toolchest/inventory.json.
+def _estate_root() -> Path:
+    here = Path(__file__).resolve()
+    for ancestor in here.parents:
+        if (ancestor / "mcp" / "server.py").is_file() and \
+                (ancestor / "toolchest" / "inventory.json").is_file():
+            return ancestor
+    return here.parents[2]
+
+
+REPO_ROOT = _estate_root()
 
 _FLAT = ("memory_engine", "gateway", "mem20liez", "mem20ircz", "mem20dreamz")
 _NESTED = ("mem20verify",)

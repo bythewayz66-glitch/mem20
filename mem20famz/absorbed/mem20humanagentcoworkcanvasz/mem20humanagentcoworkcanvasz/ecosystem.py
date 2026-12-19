@@ -7,6 +7,25 @@ Peer outputs feed canvas sync outcomes. Preserves legacy domain for #320
 from __future__ import annotations
 from typing import Any, Dict, List
 
+
+def _ags_fallback():
+    """Load the repo-local AGS peer computation (mem20muse absent)."""
+    import importlib.util as _ilu
+    import pathlib as _pl
+    import sys as _sys
+    if "_mem20_ags_fallback" in _sys.modules:
+        return _sys.modules["_mem20_ags_fallback"]
+    for _anc in _pl.Path(__file__).resolve().parents:
+        _cand = _anc / "_mem20_ags_fallback.py"
+        if _cand.is_file():
+            _spec = _ilu.spec_from_file_location(
+                "_mem20_ags_fallback", _cand)
+            _mod = _ilu.module_from_spec(_spec)
+            _sys.modules["_mem20_ags_fallback"] = _mod
+            _spec.loader.exec_module(_mod)
+            return _mod
+    raise ImportError("_mem20_ags_fallback.py not found above " + __file__)
+
 def _safe(name, fn):
     try:
         return {"ok": True, "subsystem": name, **(fn() or {})}
@@ -37,7 +56,10 @@ def collaboration_capsule(canvas_name: str, items: List[Dict[str, Any]]) -> Dict
 
 def artifact_versioning(artifact_id: str, content: str) -> Dict[str, Any]:
     def run():
-        from mem20muse.ags.pipelinez.domain import version_asset, diff_versions, recover, vc_health
+        try:
+            from mem20muse.ags.pipelinez.domain import version_asset, diff_versions, recover, vc_health
+        except ImportError:
+            _fb = _ags_fallback(); version_asset = _fb.version_asset; diff_versions = _fb.diff_versions; recover = _fb.recover; vc_health = _fb.vc_health
         v1 = version_asset(artifact_id, content or "v1")
         v2 = version_asset(artifact_id, (content or "v1") + "-live")
         diff = diff_versions(v1, v2)

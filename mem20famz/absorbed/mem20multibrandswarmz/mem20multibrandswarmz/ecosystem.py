@@ -1,6 +1,25 @@
 """6 unique peers for Multi-Brand Swarm (#337)."""
 from __future__ import annotations
 from typing import Any, Callable, Dict, Mapping
+
+def _ags_fallback():
+    """Load the repo-local AGS peer computation (mem20muse absent)."""
+    import importlib.util as _ilu
+    import pathlib as _pl
+    import sys as _sys
+    if "_mem20_ags_fallback" in _sys.modules:
+        return _sys.modules["_mem20_ags_fallback"]
+    for _anc in _pl.Path(__file__).resolve().parents:
+        _cand = _anc / "_mem20_ags_fallback.py"
+        if _cand.is_file():
+            _spec = _ilu.spec_from_file_location(
+                "_mem20_ags_fallback", _cand)
+            _mod = _ilu.module_from_spec(_spec)
+            _sys.modules["_mem20_ags_fallback"] = _mod
+            _spec.loader.exec_module(_mod)
+            return _mod
+    raise ImportError("_mem20_ags_fallback.py not found above " + __file__)
+
 def _safe(name:str,fn:Callable[[],Dict[str,Any]])->Dict[str,Any]:
  try:
   res=fn(); out={"ok":True,"subsystem":name}
@@ -29,10 +48,9 @@ def compounding_product_signal(ctx:Mapping[str,Any])->Dict[str,Any]:
 def business_model_signal(ctx:Mapping[str,Any])->Dict[str,Any]:
  def run():
   try: from mem20muse.ags.simz.domain import simulate_model, revenue, profit
-  except Exception:
-   import importlib as _il
-   _d=_il.import_module("ags-simz.domain"); simulate_model, revenue, profit = _d.simulate_model, _d.revenue, _d.profit
-  sim=simulate_model({"price":10,"customers":100,"cost":3}); rev=revenue({"price":10,"customers":100}); prof=profit({"revenue":1000,"cost":300})
+  except ImportError:
+   _fb = _ags_fallback(); simulate_model = _fb.simulate_model; revenue = _fb.revenue; profit = _fb.profit
+  sim=simulate_model({"price":10,"customers":100,"cost":3}); rev=revenue(100,10); prof=profit(1000,300)
   return {"simulation":sim,"revenue":rev,"profit":prof}
  return _safe("ags-simz", run)
 

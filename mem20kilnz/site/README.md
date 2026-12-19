@@ -25,3 +25,11 @@ Only needed when `worker.js` itself changes:
          zone_id: <mem20.com zone id>, environment: "production"}
 
 The custom-domain call creates the DNS record and certificate.
+
+## Dynamic status (18 Dec 2026)
+
+The landing counts are read live from `/features.json` at page load.
+The Worker also generates `/status.json` (alias `/health`) at request
+time from that same generated `features.json` — version, op count,
+AI-only count — plus `/robots.txt` and `/sitemap.xml`. Estate-wide
+live status: https://status.mem20.com (source: `mem20statusz/site/`).

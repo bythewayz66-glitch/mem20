@@ -34,3 +34,21 @@ _mod = sys.modules.get("mem20agentz")
 if (_mod is not None and getattr(_mod, "__file__", None) is None
         and getattr(_mod, "__path__", None) is not None):
     del sys.modules["mem20agentz"]
+
+
+# 4. Hermetic vs the host proxy environment. Sandbox NO_PROXY values carry
+#    bracketed IPv6 entries ("[::1]") that httpx misparses as a URL,
+#    raising InvalidURL: Invalid port ':1]' while merely constructing a
+#    client. That failed 30 tests here (telegram turnstile, desktop,
+#    gateway, MCP, LLM router, auth proxy, MoA, OSV scan) whenever this
+#    package was the pytest rootdir, because the estate root conftest --
+#    which already sanitizes this -- does not load then. Same correction
+#    as the root and mem20officez conftests: drop bracketed entries, keep
+#    the rest, guarantee loopback bypass. Proxy vars themselves stay.
+for _var in ("NO_PROXY", "no_proxy"):
+    _entries = [e.strip() for e in os.environ.get(_var, "").split(",")]
+    _entries = [e for e in _entries if e and "[" not in e and "]" not in e]
+    for _loop in ("localhost", "127.0.0.1"):
+        if _loop not in _entries:
+            _entries.append(_loop)
+    os.environ[_var] = ",".join(_entries)

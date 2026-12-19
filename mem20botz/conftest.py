@@ -52,3 +52,19 @@ if os.path.isdir(_ESTATE_DIR):
                 if _root not in sys.path:
                     sys.path.insert(0, _root)
                 break
+
+
+# 5. Hermetic vs the host proxy environment, same correction as the root,
+#    mem20officez and mem20agentz conftests. Sandbox NO_PROXY values carry
+#    bracketed IPv6 entries ("[::1]") that httpx misparses, raising
+#    InvalidURL: Invalid port ':1]' while merely constructing a client.
+#    test_adk_health_answers_from_the_real_runtime runs the real
+#    mem20googlez CLI as a child process, so it inherits this environment
+#    and crashed the same way. Sanitizing here fixes parent and child.
+for _var in ("NO_PROXY", "no_proxy"):
+    _entries = [e.strip() for e in os.environ.get(_var, "").split(",")]
+    _entries = [e for e in _entries if e and "[" not in e and "]" not in e]
+    for _loop in ("localhost", "127.0.0.1"):
+        if _loop not in _entries:
+            _entries.append(_loop)
+    os.environ[_var] = ",".join(_entries)

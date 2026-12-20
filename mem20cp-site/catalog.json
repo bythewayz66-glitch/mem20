@@ -16,12 +16,13 @@
    "kind": "comic",
    "section": "comics",
    "status": "published",
-   "badge": "Flagship comic · Reboot Issue 1 published · 27 original issues",
+   "badge": "Flagship comic · Reboot Issues 1–2 published · 27 original issues",
    "blurb": "The flagship comic series — 27 issues published and ready to read. The cartoon engine the whole universe runs on: agents who remember, and the pipes they run on.",
    "body": [
     "The flagship comic series — 27 issues published and ready to read. The cartoon engine the whole universe runs on: agents who remember, and the pipes they run on.",
     "All 27 issues live on mem20.com, each at its own URL.",
-    "Reboot Issue One, “The First Chair” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. Gabe places the first empty chair; Playto guards it and will not sit."
+    "Reboot Issue One, “The First Chair” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. Gabe places the first empty chair; Playto guards it and will not sit.",
+    "Reboot Issue Two, “Shorter on Paper” — 35 pages: cover, character model pages, 30 story pages, and back page, published with PDF, CBZ, and an Aria audiobook. The first guest, Maribel Elena Ortiz, arrives summarized; Jammee names her full-size and the second chair is earned."
    ],
    "links": [
     {
@@ -39,6 +40,18 @@
     {
      "label": "Read THE Z CORPS on mem20.com",
      "url": "https://mem20.com/series/comic/"
+    },
+    {
+     "label": "Read Reboot Issue Two PDF",
+     "url": "/the-z-corps/issue-02.pdf"
+    },
+    {
+     "label": "Reboot Issue Two CBZ",
+     "url": "/the-z-corps/issue-02.cbz"
+    },
+    {
+     "label": "Reboot Issue Two Audiobook (Aria)",
+     "url": "/the-z-corps/issue-02-audiobook.mp3"
     }
    ],
    "cover": "/the-z-corps/cover.jpg"

@@ -46,7 +46,7 @@ ROOT = Path(__file__).resolve().parents[2]
 KILNZ = ROOT / "mem20kilnz"
 ENGINE = KILNZ / "engine"
 
-MAX_OPS_WITHOUT_DSL_VERB = 42
+MAX_OPS_WITHOUT_DSL_VERB = 0
 MAX_GUI_CPP_LINES = 800
 
 # Phrases that would mean "copy / rebrand Blender" has become a goal.

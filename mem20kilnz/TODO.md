@@ -174,7 +174,26 @@ phase; the last open item was documentation parity, now closed too.
 - [x] `docs/RPC.md` now documents all **126** ops. It previously covered 78
       and claimed 79; 48 live ops were absent from the reference. Closed
       2026-12-03 — see the P1 closure entry below.
-- [ ] **DSL verb gap (open).** 42 dispatched ops have no same-name `c == "…"`
+- [x] **DSL verb gap — CLOSED 2026-12-20 (S3, branch `kilnz/s3/dsl-passthrough-land`).**
+      `dsl_passthrough()` + `dsl_passthrough_verb()` in `src/agent/agent.cpp`
+      (applied from `mem20kilnz/patches/2026-12-11-dsl-passthrough.patch`,
+      PR #537 head `d5ec7aad`), consulted AFTER `nl_intent` so it cannot
+      shadow the intent layer. `MAX_OPS_WITHOUT_DSL_VERB` lowered 42 → 0 in
+      `tests/check_vision_gates.py` in the same commit. Evidence (built
+      binary, g++ 12.2.0, 0 errors):
+      `python3 mem20kilnz/tests/check_op_sync.py mem20kilnz/engine` → exit 0,
+      `apply_op dispatches 1596 / rpc.hpp advertises 1596 / initialize lists
+      1596 / ping reports count 1596 / docs/RPC.md documents 1596 / DSL verbs
+      in agent.cpp 1631 names`; `check_vision_gates.py` → exit 0,
+      `op surface: 1596 dispatched, 0 without a same-name DSL verb (cap 0)`;
+      `check_doc_sync.py` → exit 0, `docs in sync — op count 1596`.
+      pytest: 17 failed, 1926 passed, 12 skipped, 7 errors — the failures are
+      the pre-existing FBX/assimp set plus `memory_engine`/`mem20videoz`
+      ModuleNotFoundError (other subsystems not installed in this sandbox),
+      none in the DSL path. mesh_metrics sphere: 0 non-finite, 0 degenerate,
+      0 non-manifold, signed_volume +0.5088; determinism: 3 exports, 1 unique
+      sha256 `40965f03…4659`.
+- [ ] **DSL verb gap (historical, closed above).** 42 dispatched ops had no same-name `c == "…"`
       verb in `src/agent/agent.cpp`, so they are reachable over JSON-RPC but
       not from the DSL. `check_op_sync.py` now prints this list as an advisory
       on every run. Assigned to S3. The 42: `boolean`, `clip_create`,

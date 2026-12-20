@@ -398,6 +398,11 @@
    "name": "v9 slice 2 \u2014 strand density cost: batching + shared geometry (depth run)",
    "status": "built_on_branch_kilnz_v9_slice2_strandcost",
    "notes": "v9 depth run slice 2 (Jesse approved v9 Dec 17, 2026; kilnz-v9-plan.md): strand density cost deepening v8 slice 11 strand-node instruments and v9 slice 1 hair cards. 3 native instruments: strand_batch_solve (strand nodes merged into one mesh node, world transforms baked, geometry equivalence measured before/after, per-strand colour as strand_color vertex attribute layer under one shared material, materials vs budget, remove_sources), strand_cost_report (node-traversal vs geometry-traversal timed separately, labelled linear curve to 350/1000 strands batched vs unbatched, draw-call proxy), strand_lod_solve (declared-distance density fraction kept as one batch node, silhouette deviation named as bbox/footprint change + dropped-root gap). Limits: shared non-albedo material parameters (divergence refuses by name unless overridden), per-strand edit after batch is re-batch, strand_color is stored attribute data not shading (no vertex colours), cost extrapolation labelled, LOD silhouette is a geometric proxy. 3 own-design ops, 1593->1596, AI-only 1323->1326 (tests/test_v9_strandcost.py). No layout change, incremental deploy."
+  },
+  {
+   "name": "S3 DSL passthrough \u2014 close the 42-op DSL verb gap (Dec 20, 2026)",
+   "status": "done",
+   "notes": "dsl_passthrough() + dsl_passthrough_verb() in engine/src/agent/agent.cpp (from PR #537 head d5ec7aad patch), consulted after nl_intent; MAX_OPS_WITHOUT_DSL_VERB 42 -> 0 in tests/check_vision_gates.py in the same commit. Gates on built binary: check_op_sync exit 0 (1596/1596/1596/1596/1596, DSL verbs 1631), check_vision_gates exit 0 (0 without a same-name DSL verb, cap 0), check_doc_sync exit 0 (op count 1596). pytest 17 failed / 1926 passed / 12 skipped / 7 errors (pre-existing FBX/assimp + missing memory_engine/mem20videoz modules, none in DSL path). mesh_metrics sphere 0 non-finite / 0 degenerate / 0 non-manifold, signed_volume +0.5088; determinism 3 exports 1 unique sha256 40965f03...4659. No new ops (1596 unchanged)."
   }
  ],
  "created": "1789604765.3759632"

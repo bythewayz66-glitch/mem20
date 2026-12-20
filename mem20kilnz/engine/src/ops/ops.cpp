@@ -5172,7 +5172,8 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "hair_card_readiness_report" ||
         kind == "strand_density_report" ||
         kind == "hair_card_uv_report" ||
-        kind == "hair_card_render_verify") {
+        kind == "hair_card_render_verify" ||
+        kind == "strand_cost_report") {
         mutates = false;
     } else if (        kind == "groom_field_create" ||
         kind == "groom_field_remove" ||
@@ -5192,7 +5193,9 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "strand_material_share_solve" ||
         kind == "hair_card_material_solve" ||
         kind == "strand_detach_solve" ||
-        kind == "hair_card_generate_solve") {
+        kind == "hair_card_generate_solve" ||
+        kind == "strand_batch_solve" ||
+        kind == "strand_lod_solve") {
         mutates = true;
     }
     // v5 slice 14 — hair, fur & grooming intelligence.
@@ -5233,7 +5236,10 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         kind == "strand_detach_solve" ||
         kind == "hair_card_generate_solve" ||
         kind == "hair_card_uv_report" ||
-        kind == "hair_card_render_verify") {
+        kind == "hair_card_render_verify" ||
+        kind == "strand_batch_solve" ||
+        kind == "strand_cost_report" ||
+        kind == "strand_lod_solve") {
         GroomResult r;
         if (kind == "groom_field_list") r = groom_field_list_op(s, op);
         else if (kind == "groom_field_inspect") r = groom_field_inspect_op(s, op);
@@ -5273,6 +5279,9 @@ OpResult apply_op_impl(Document& doc, const nlohmann::json& op) {
         else if (kind == "hair_card_generate_solve") r = hair_card_generate_solve_op(s, op);
         else if (kind == "hair_card_uv_report") r = hair_card_uv_report_op(s, op);
         else if (kind == "hair_card_render_verify") r = hair_card_render_verify_op(s, op);
+        else if (kind == "strand_batch_solve") r = strand_batch_solve_op(s, op);
+        else if (kind == "strand_cost_report") r = strand_cost_report_op(s, op);
+        else if (kind == "strand_lod_solve") r = strand_lod_solve_op(s, op);
         else { if (mutates) doc.undo.pop_back(); return fail("unknown op: " + kind); }
         if (!r.ok && mutates) doc.undo.pop_back();
         return from_groom(r);

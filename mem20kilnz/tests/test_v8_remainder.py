@@ -48,7 +48,7 @@ def _cube(kiln, name="Cube", size=2.0):
 
 
 def test_op_surface(kiln):
-    assert kiln.ping()["ops"] == 1593
+    assert kiln.ping()["ops"] == 1596
     names = kiln.op_names()
     for name in OPS:
         assert name in names
@@ -200,7 +200,7 @@ def test_script_manifest_tags(kiln):
     assert dep["unknown_verbs"] == ["bogus_verb"]
     assert dep["consecutive_duplicates"] == 1
     assert dep["longest_same_verb_run"] == 2
-    assert dep["surface_ops"] == 1593
+    assert dep["surface_ops"] == 1596
     with pytest.raises(OpFailed):
         kiln.op({"op": "script_dependency_report", "text": "# only\n"})
 
@@ -251,4 +251,4 @@ def test_audio_frame_cache_and_remainder_audit(kiln):
     assert audit["mesh_nodes_with_uv"] == 1
     assert audit["audio_tracks"] == 1
     assert audit["healthy"] is True
-    assert audit["surface_ops"] == 1593
+    assert audit["surface_ops"] == 1596

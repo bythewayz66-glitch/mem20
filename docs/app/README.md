@@ -1,13 +1,13 @@
 # App / product narrative — `docs/app/`
 
-Entry point for the `docs/app/` documentation set. **160 tracked file(s).**
+Entry point for the `docs/app/` documentation set. **161 tracked file(s).**
 
 ## Contents
 
 - [`.nojekyll`](.nojekyll)
 - [`ambient-computing-fabric/index.html`](ambient-computing-fabric/index.html)
-- [`assets/index-BJdyroU-.js`](assets/index-BJdyroU-.js)
 - [`assets/index-BMgU54DU.css`](assets/index-BMgU54DU.css)
+- [`assets/index-tO-ifK-i.js`](assets/index-tO-ifK-i.js)
 - [`audiovoiceandmusicpipelinez/index.html`](audiovoiceandmusicpipelinez/index.html)
 - [`autonomousdealdeskz/index.html`](autonomousdealdeskz/index.html)
 - [`autonomousmicrosaasfoundryz/index.html`](autonomousmicrosaasfoundryz/index.html)
@@ -112,6 +112,7 @@ Entry point for the `docs/app/` documentation set. **160 tracked file(s).**
 - [`narrative/serial-2026-12-10.md`](narrative/serial-2026-12-10.md)
 - [`narrative/serial-2026-12-12.md`](narrative/serial-2026-12-12.md)
 - [`narrative/serial-2026-12-13.md`](narrative/serial-2026-12-13.md)
+- [`narrative/serial-2026-12-19.md`](narrative/serial-2026-12-19.md)
 - [`narrativedialogueandlocalizationpipelinez/index.html`](narrativedialogueandlocalizationpipelinez/index.html)
 - [`offerassemblyfabricz/index.html`](offerassemblyfabricz/index.html)
 - [`offergenomeenginez/index.html`](offergenomeenginez/index.html)

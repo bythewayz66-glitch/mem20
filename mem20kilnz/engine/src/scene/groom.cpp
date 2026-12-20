@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <map>
 #include <set>
@@ -2748,6 +2749,703 @@ GroomResult hair_card_render_verify_op(Scene& s, const json& op) {
                 "coverage = kept/footprint pixels, gaps counted "
                 "not assumed; declared defaults to the texture "
                 "texel fraction passing the material cutoff"}});
+}
+
+
+// ------------------------------------------------------------------
+// v9 slice 2 — strand density cost: batching + shared geometry.
+//
+// v8 slice 11 censused strand nodes and shared one material across
+// them; v9 slice 1 generated cards into one node. Tube strands still
+// cost one node (and one undo-snapshot entry, one draw-call proxy)
+// each — the Dec 16 sculptor finding (350 strands, minutes per
+// build). This slice merges strand nodes into ONE mesh node with
+// geometry equivalence measured (vertices/triangles/area/signed
+// volume/world bbox before vs after), per-strand colour kept as a
+// named 3-component vertex attribute layer (Kilnz has no vertex
+// colours: the layer is stored/serialized data, the shared material
+// is what shades — stated, not hidden), a measured cost curve that
+// separates the node-count term batching kills from the geometry
+// term it does not, and an LOD solve that keeps a declared-distance
+// fraction of strands in one batch node with the silhouette-proxy
+// deviation named (union bbox, xz footprint, dropped-root gap).
+//
+// Stated limits: batch strands share the chosen material's non-
+// albedo parameters (divergence refuses by name unless a shared
+// material is named as an explicit override); per-strand edit after
+// batching is a re-batch (strand_index attribute names the source
+// ordinal, geometry is not split back out); skinned/shape-key/
+// modifier/LOD strand meshes refuse (merging would silently drop
+// that state); cost projections beyond the measured count are a
+// stated linear extrapolation, labelled as such in every result.
+
+namespace {
+
+struct BatchGeom {
+    long vertices = 0, faces = 0, triangles = 0;
+    double area = 0, volume = 0;
+    bool has_bbox = false;
+    Vec3 bbox_min{0, 0, 0}, bbox_max{0, 0, 0};
+};
+
+void batch_geom_add_tri(BatchGeom& g, const Vec3& a, const Vec3& b,
+                        const Vec3& c) {
+    ++g.triangles;
+    g.area += 0.5 * length(cross(b - a, c - a));
+    g.volume += dot(a, cross(b, c)) / 6.0;
+    for (const Vec3& p : {a, b, c}) {
+        if (!g.has_bbox) {
+            g.bbox_min = p;
+            g.bbox_max = p;
+            g.has_bbox = true;
+        }
+        g.bbox_min.x = std::min(g.bbox_min.x, p.x);
+        g.bbox_min.y = std::min(g.bbox_min.y, p.y);
+        g.bbox_min.z = std::min(g.bbox_min.z, p.z);
+        g.bbox_max.x = std::max(g.bbox_max.x, p.x);
+        g.bbox_max.y = std::max(g.bbox_max.y, p.y);
+        g.bbox_max.z = std::max(g.bbox_max.z, p.z);
+    }
+}
+
+BatchGeom batch_geom_of_strands(Scene& s,
+                                const std::vector<Strand>& v) {
+    BatchGeom g;
+    for (const Strand& st : v) {
+        const Mesh& m = s.meshes[size_t(st.mesh)];
+        const Mat4 world = s.world_matrix(st.node);
+        g.vertices += long(m.positions.size());
+        g.faces += long(m.faces.size());
+        for (const Face& f : m.faces) {
+            if (f.v.size() < 3) continue;
+            for (size_t k = 1; k + 1 < f.v.size(); ++k)
+                batch_geom_add_tri(
+                    g, transform_point(world, m.positions[f.v[0]]),
+                    transform_point(world, m.positions[f.v[k]]),
+                    transform_point(world, m.positions[f.v[k + 1]]));
+        }
+    }
+    return g;
+}
+
+BatchGeom batch_geom_of_mesh(const Mesh& m) {
+    BatchGeom g;
+    g.vertices = long(m.positions.size());
+    g.faces = long(m.faces.size());
+    for (const Face& f : m.faces) {
+        if (f.v.size() < 3) continue;
+        for (size_t k = 1; k + 1 < f.v.size(); ++k)
+            batch_geom_add_tri(g, m.positions[f.v[0]],
+                               m.positions[f.v[k]],
+                               m.positions[f.v[k + 1]]);
+    }
+    return g;
+}
+
+json batch_geom_json(const BatchGeom& g) {
+    return {{"vertices", g.vertices},
+            {"faces", g.faces},
+            {"triangles", g.triangles},
+            {"surface_area", g.area},
+            {"signed_volume", g.volume},
+            {"bbox_min", {g.bbox_min.x, g.bbox_min.y, g.bbox_min.z}},
+            {"bbox_max", {g.bbox_max.x, g.bbox_max.y, g.bbox_max.z}}};
+}
+
+// Same stored parameters except albedo: colour divergence is what
+// the per-strand colour attribute carries, everything else must
+// agree (or be explicitly overridden by naming a shared material).
+bool material_same_but_albedo(const Material& a, const Material& b) {
+    Material a2 = a, b2 = b;
+    a2.albedo = b2.albedo = Vec3{0, 0, 0};
+    return material_same_params(a2, b2);
+}
+
+struct BatchPlan {
+    Mesh mesh;
+    int material = -1;
+    int distinct_materials_before = 0;
+    int distinct_colours = 0;
+    int overridden = 0;
+    int strands_without_material = 0;
+    bool uv_preserved = false;
+    BatchGeom before, after;
+};
+
+// Validate + build the merged mesh for `v` (a subset of strands is
+// the LOD case). Nothing in the scene is mutated here; on failure
+// `err` names the strand and the reason.
+bool build_batch(Scene& s, const std::vector<Strand>& v,
+                 const std::string& op_name, const std::string& name,
+                 const std::string& wanted_material, BatchPlan& plan,
+                 std::string& err) {
+    for (const Strand& st : v) {
+        if (st.mesh < 0 || st.mesh >= int(s.meshes.size())) {
+            err = op_name + ": strand '" + st.name +
+                  "' has no mesh to batch";
+            return false;
+        }
+        const Mesh& m = s.meshes[size_t(st.mesh)];
+        if (m.positions.empty() || m.faces.empty()) {
+            err = op_name + ": strand '" + st.name +
+                  "' has no geometry to batch";
+            return false;
+        }
+        if (!m.skin.empty() || !m.joints.empty() ||
+            !m.shapes.empty() || !m.modifiers.empty() ||
+            !m.lods.empty()) {
+            err = op_name + ": strand '" + st.name +
+                  "' carries skin/shape-key/modifier/LOD state a "
+                  "merge would silently drop; nothing batched";
+            return false;
+        }
+        for (const Face& f : m.faces)
+            for (uint32_t idx : f.v)
+                if (idx >= m.positions.size()) {
+                    err = op_name + ": strand '" + st.name +
+                          "' has a face index out of range; "
+                          "nothing batched";
+                    return false;
+                }
+    }
+    int target = -1;
+    const bool explicit_material = !wanted_material.empty();
+    if (explicit_material) {
+        for (size_t i = 0; i < s.materials.size(); ++i)
+            if (s.materials[i].name == wanted_material)
+                target = int(i);
+        if (target < 0) {
+            err = op_name + ": no material named '" +
+                  wanted_material + "'";
+            return false;
+        }
+    } else {
+        target = most_used_material(v);
+    }
+    std::set<int> before_mats;
+    std::set<std::array<long long, 3>> colours;
+    for (const Strand& st : v) {
+        if (st.material >= 0 &&
+            st.material < int(s.materials.size())) {
+            before_mats.insert(st.material);
+            const Vec3 c = s.materials[size_t(st.material)].albedo;
+            colours.insert({llround(c.x * 1e6), llround(c.y * 1e6),
+                            llround(c.z * 1e6)});
+            if (target >= 0 && st.material != target &&
+                !material_same_but_albedo(
+                    s.materials[size_t(st.material)],
+                    s.materials[size_t(target)])) {
+                if (!explicit_material) {
+                    err = op_name + ": strand '" + st.name +
+                          "' material '" +
+                          s.materials[size_t(st.material)].name +
+                          "' differs from the shared material '" +
+                          s.materials[size_t(target)].name +
+                          "' beyond albedo (roughness/metallic/"
+                          "alpha/texture slots); batch strands share "
+                          "topology/material parameters — share one "
+                          "material first or name a shared 'material' "
+                          "to override explicitly; nothing batched";
+                    return false;
+                }
+                ++plan.overridden;
+            }
+        } else {
+            ++plan.strands_without_material;
+        }
+    }
+    plan.material = target;
+    plan.distinct_materials_before = int(before_mats.size());
+    plan.distinct_colours = int(colours.size());
+    plan.before = batch_geom_of_strands(s, v);
+
+    Mesh mesh;
+    mesh.name = name;
+    MeshAttribute colour;
+    colour.name = "strand_color";
+    colour.domain = "vertex";
+    colour.components = 3;
+    colour.source = op_name + ":per-strand material albedo";
+    MeshAttribute index_attr;
+    index_attr.name = "strand_index";
+    index_attr.domain = "vertex";
+    index_attr.components = 1;
+    index_attr.source = op_name + ":source strand ordinal";
+    bool any_uv = false;
+    for (size_t si = 0; si < v.size(); ++si) {
+        const Strand& st = v[si];
+        const Mesh& m = s.meshes[size_t(st.mesh)];
+        const Mat4 world = s.world_matrix(st.node);
+        const uint32_t base = uint32_t(mesh.positions.size());
+        Vec3 c{0.72f, 0.73f, 0.76f};
+        if (st.material >= 0 &&
+            st.material < int(s.materials.size()))
+            c = s.materials[size_t(st.material)].albedo;
+        for (const Vec3& p : m.positions) {
+            mesh.positions.push_back(transform_point(world, p));
+            colour.values.push_back(c.x);
+            colour.values.push_back(c.y);
+            colour.values.push_back(c.z);
+            index_attr.values.push_back(double(si));
+        }
+        for (const Face& f : m.faces) {
+            Face nf;
+            for (uint32_t idx : f.v) nf.v.push_back(base + idx);
+            mesh.faces.push_back(std::move(nf));
+        }
+        // Corner attributes: copy when they line up with this
+        // strand's triangulated faces, else fill has_uv=false
+        // corners so other strands keep their UVs.
+        long tris = 0;
+        for (const Face& f : m.faces)
+            if (f.v.size() >= 3) tris += long(f.v.size() - 2);
+        const bool corners_ok =
+            long(m.corner_attr.size()) == tris * 3;
+        if (corners_ok) {
+            for (const CornerAttr& ca : m.corner_attr) {
+                CornerAttr out = ca;
+                if (ca.has_normal) {
+                    Vec3 n{
+                        world.at(0, 0) * ca.n.x +
+                            world.at(0, 1) * ca.n.y +
+                            world.at(0, 2) * ca.n.z,
+                        world.at(1, 0) * ca.n.x +
+                            world.at(1, 1) * ca.n.y +
+                            world.at(1, 2) * ca.n.z,
+                        world.at(2, 0) * ca.n.x +
+                            world.at(2, 1) * ca.n.y +
+                            world.at(2, 2) * ca.n.z};
+                    if (length(n) > 1e-12f) out.n = normalize(n);
+                }
+                if (out.has_uv) any_uv = true;
+                mesh.corner_attr.push_back(out);
+            }
+        } else {
+            for (long i = 0; i < tris * 3; ++i) {
+                CornerAttr out;
+                out.has_uv = false;
+                out.has_normal = false;
+                mesh.corner_attr.push_back(out);
+            }
+        }
+        if (m.smooth) mesh.smooth = true;
+    }
+    mesh.has_uv = any_uv;
+    plan.uv_preserved = any_uv;
+    mesh.attributes.push_back(std::move(colour));
+    mesh.attributes.push_back(std::move(index_attr));
+    mesh_sync_render(mesh);
+    plan.after = batch_geom_of_mesh(mesh);
+    plan.mesh = std::move(mesh);
+    return true;
+}
+
+double bbox_deviation(const BatchGeom& a, const BatchGeom& b) {
+    double d = 0;
+    const float av[6] = {a.bbox_min.x, a.bbox_min.y, a.bbox_min.z,
+                         a.bbox_max.x, a.bbox_max.y, a.bbox_max.z};
+    const float bv[6] = {b.bbox_min.x, b.bbox_min.y, b.bbox_min.z,
+                         b.bbox_max.x, b.bbox_max.y, b.bbox_max.z};
+    for (int i = 0; i < 6; ++i)
+        d = std::max(d, double(std::fabs(av[i] - bv[i])));
+    return d;
+}
+
+}  // namespace
+
+GroomResult strand_batch_solve_op(Scene& s, const json& op) {
+    const std::string prefix = strand_prefix(op);
+    const std::string name = str(op, "name", "HairBatch");
+    const std::string wanted = str(op, "material", "");
+    const bool remove_sources = boolean(op, "remove_sources", false);
+    const double budget = num(op, "material_budget", 1);
+    if (prefix.empty() || name.empty())
+        return fail("strand_batch_solve: 'prefix' and 'name' must "
+                    "not be empty");
+    if (!(budget >= 0) || budget != std::floor(budget))
+        return fail("strand_batch_solve: 'material_budget' must be "
+                    "a non-negative integer");
+    if (s.find_node(name) >= 0)
+        return fail("strand_batch_solve: node '" + name +
+                    "' already exists (remove it first; batching "
+                    "never overwrites)");
+    const auto v = strands_of(s, prefix);
+    if (v.size() < 2)
+        return fail("strand_batch_solve: need at least 2 strand "
+                    "nodes with prefix '" + prefix + "', found " +
+                    std::to_string(v.size()));
+    if (remove_sources) {
+        std::set<int> strand_nodes;
+        for (const Strand& st : v) strand_nodes.insert(st.node);
+        for (size_t i = 0; i < s.nodes.size(); ++i)
+            if (s.nodes[i].parent >= 0 &&
+                strand_nodes.count(s.nodes[i].parent) &&
+                !strand_nodes.count(int(i)))
+                return fail("strand_batch_solve: node '" +
+                            s.nodes[i].name +
+                            "' is parented to a strand; removing "
+                            "sources would orphan it — reparent it "
+                            "first; nothing batched");
+    }
+    BatchPlan plan;
+    std::string err;
+    if (!build_batch(s, v, "strand_batch_solve", name, wanted, plan,
+                     err))
+        return fail(err);
+    const int materials_after = plan.material >= 0 ? 1 : 0;
+    s.meshes.push_back(std::move(plan.mesh));
+    Node node;
+    node.name = name;
+    node.type = NodeType::Mesh;
+    node.mesh = int(s.meshes.size()) - 1;
+    node.material = plan.material;
+    s.add_node(node);
+    int removed = 0;
+    if (remove_sources) {
+        std::vector<int> idx;
+        for (const Strand& st : v) idx.push_back(st.node);
+        std::sort(idx.begin(), idx.end(), std::greater<int>());
+        for (int i : idx)
+            if (s.remove_node_at(i)) ++removed;
+    }
+    return okm(std::to_string(v.size()) + " strands batched as '" +
+                  name + "' (1 node, " +
+                  std::to_string(materials_after) + " material)",
+              {{"prefix", prefix},
+               {"name", name},
+               {"strand_count", int(v.size())},
+               {"nodes_before", int(v.size())},
+               {"nodes_after", 1},
+               {"draw_call_proxy_before", int(v.size())},
+               {"draw_call_proxy_after", 1},
+               {"sources_removed", removed},
+               {"distinct_materials_before",
+                plan.distinct_materials_before},
+               {"distinct_materials_after", materials_after},
+               {"material_budget", int(budget)},
+               {"materials_within_budget",
+                materials_after <= int(budget)},
+               {"material",
+                plan.material >= 0
+                    ? s.materials[size_t(plan.material)].name
+                    : ""},
+               {"distinct_strand_colours", plan.distinct_colours},
+               {"colour_attribute", "strand_color"},
+               {"index_attribute", "strand_index"},
+               {"strands_without_material",
+                plan.strands_without_material},
+               {"material_overridden_strands", plan.overridden},
+               {"uv_preserved", plan.uv_preserved},
+               {"geometry_before", batch_geom_json(plan.before)},
+               {"geometry_after", batch_geom_json(plan.after)},
+               {"vertex_delta",
+                plan.after.vertices - plan.before.vertices},
+               {"triangle_delta",
+                plan.after.triangles - plan.before.triangles},
+               {"area_deviation",
+                std::fabs(plan.after.area - plan.before.area)},
+               {"volume_deviation",
+                std::fabs(plan.after.volume - plan.before.volume)},
+               {"bbox_deviation",
+                bbox_deviation(plan.before, plan.after)},
+               {"model",
+                "world-space merge of every strand mesh into one "
+                "node/mesh (parent transforms baked); equivalence "
+                "is measured before vs after (vertices, triangles, "
+                "area, signed volume, world bbox); per-strand "
+                "colour is the strand_color vertex attribute layer "
+                "(stored data — Kilnz has no vertex colours, the "
+                "shared material shades) and strand_index names "
+                "the source ordinal; batch strands share the "
+                "shared material's non-albedo parameters, "
+                "per-strand edit after batching is a re-batch; "
+                "orphaned source meshes/materials are left in the "
+                "scene when sources are removed, not deleted"}});
+}
+
+GroomResult strand_cost_report_op(Scene& s, const json& op) {
+    const std::string prefix = strand_prefix(op);
+    const double budget = num(op, "material_budget", 1);
+    const int repeats = int(num(op, "repeats", 20));
+    if (prefix.empty())
+        return fail("strand_cost_report: 'prefix' must not be empty");
+    if (!(budget >= 0) || budget != std::floor(budget))
+        return fail("strand_cost_report: 'material_budget' must be "
+                    "a non-negative integer");
+    if (repeats < 1 || repeats > 1000)
+        return fail("strand_cost_report: 'repeats' must be in "
+                    "[1, 1000]");
+    const auto v = strands_of(s, prefix);
+    if (v.empty())
+        return fail("strand_cost_report: no strand nodes with "
+                    "prefix '" + prefix + "'");
+    long verts = 0, tris = 0;
+    std::set<int> mats, meshes;
+    for (const Strand& st : v) {
+        verts += st.vertices;
+        tris += st.triangles;
+        if (st.material >= 0) mats.insert(st.material);
+        if (st.mesh >= 0) meshes.insert(st.mesh);
+    }
+    // Measured terms, timed separately so the curve can name what
+    // batching kills: (a) node traversal — matching strand nodes by
+    // prefix over the whole scene, the per-op cost that grows with
+    // node count; (b) geometry traversal — world bbox over every
+    // strand vertex, which a batch keeps (same vertices, one node).
+    volatile long sink = 0;
+    const auto t0 = std::chrono::steady_clock::now();
+    for (int r = 0; r < repeats; ++r) {
+        long matched = 0;
+        for (size_t i = 0; i < s.nodes.size(); ++i)
+            if (s.nodes[i].type == NodeType::Mesh &&
+                s.nodes[i].name.rfind(prefix, 0) == 0)
+                ++matched;
+        sink += matched;
+    }
+    const auto t1 = std::chrono::steady_clock::now();
+    for (int r = 0; r < repeats; ++r) {
+        double acc = 0;
+        for (const Strand& st : v) {
+            if (st.mesh < 0 || st.mesh >= int(s.meshes.size()))
+                continue;
+            const Mesh& m = s.meshes[size_t(st.mesh)];
+            const Mat4 world = s.world_matrix(st.node);
+            for (const Vec3& p : m.positions) {
+                const Vec3 w = transform_point(world, p);
+                acc += w.x + w.y + w.z;
+            }
+        }
+        sink += long(acc);
+    }
+    const auto t2 = std::chrono::steady_clock::now();
+    (void)sink;
+    const double node_ms =
+        std::chrono::duration<double, std::milli>(t1 - t0).count() /
+        repeats;
+    const double geom_ms =
+        std::chrono::duration<double, std::milli>(t2 - t1).count() /
+        repeats;
+    const double n = double(v.size());
+    const double node_us_per_strand = node_ms * 1000.0 / n;
+    const double geom_us_per_strand = geom_ms * 1000.0 / n;
+    json curve = json::array();
+    for (int count : {1, 10, 50, 100, 350, 1000}) {
+        const double unbatched_ms =
+            (node_us_per_strand + geom_us_per_strand) * count /
+            1000.0;
+        // Batched: one node term, geometry term unchanged.
+        const double batched_ms =
+            (node_us_per_strand + geom_us_per_strand * count) /
+            1000.0;
+        curve.push_back(
+            {{"strands", count},
+             {"unbatched_projected_ms", unbatched_ms},
+             {"batched_projected_ms", batched_ms},
+             {"unbatched_draw_call_proxy", count},
+             {"batched_draw_call_proxy", 1}});
+    }
+    json issues = json::array();
+    if (int(mats.size()) > int(budget))
+        issues.push_back("materials_over_budget");
+    if (v.size() > 1) issues.push_back("node_per_strand");
+    return okm(std::to_string(v.size()) + " strands: node term " +
+                  std::to_string(node_us_per_strand) +
+                  " us/strand, geometry term " +
+                  std::to_string(geom_us_per_strand) + " us/strand",
+              {{"prefix", prefix},
+               {"strand_count", int(v.size())},
+               {"scene_node_count", int(s.nodes.size())},
+               {"distinct_meshes", int(meshes.size())},
+               {"distinct_materials", int(mats.size())},
+               {"material_budget", int(budget)},
+               {"materials_within_budget",
+                int(mats.size()) <= int(budget)},
+               {"total_vertices", verts},
+               {"total_triangles", tris},
+               {"draw_call_proxy", int(v.size())},
+               {"repeats", repeats},
+               {"measured_node_traversal_ms", node_ms},
+               {"measured_geometry_traversal_ms", geom_ms},
+               {"measured_node_us_per_strand",
+                node_us_per_strand},
+               {"measured_geometry_us_per_strand",
+                geom_us_per_strand},
+               {"measured_total_ms_at_count", node_ms + geom_ms},
+               {"curve", curve},
+               {"issues", issues},
+               {"healthy", issues.empty()},
+               {"model",
+                "measured: node traversal (prefix match over all "
+                "scene nodes) and geometry traversal (world "
+                "transform of every strand vertex), each timed "
+                "over 'repeats' runs on this machine — timings "
+                "vary, counts do not; curve counts other than the "
+                "measured strand_count are a stated linear "
+                "extrapolation of the measured per-strand terms; "
+                "batching kills the node term and the draw-call "
+                "proxy (N -> 1), the geometry term stays; render "
+                "cost is the draw-call/triangle proxy, not a "
+                "timed render"}});
+}
+
+GroomResult strand_lod_solve_op(Scene& s, const json& op) {
+    const std::string prefix = strand_prefix(op);
+    const std::string name = str(op, "name", "HairLOD");
+    const std::string wanted = str(op, "material", "");
+    const double distance = num(op, "distance", 0);
+    const double reference = num(op, "reference_distance", 1.0);
+    const double min_keep = num(op, "min_keep_fraction", 0.05);
+    const bool has_keep = op.contains("keep_fraction") &&
+                          op["keep_fraction"].is_number();
+    const double declared_keep = num(op, "keep_fraction", 0);
+    if (prefix.empty() || name.empty())
+        return fail("strand_lod_solve: 'prefix' and 'name' must "
+                    "not be empty");
+    if (!(distance > 0) || !std::isfinite(distance))
+        return fail("strand_lod_solve: 'distance' must be > 0 "
+                    "(declared viewing distance)");
+    if (!(reference > 0) || !std::isfinite(reference))
+        return fail("strand_lod_solve: 'reference_distance' must "
+                    "be > 0");
+    if (!(min_keep > 0) || min_keep > 1)
+        return fail("strand_lod_solve: 'min_keep_fraction' must "
+                    "be in (0, 1]");
+    if (has_keep && (!(declared_keep > 0) || declared_keep > 1))
+        return fail("strand_lod_solve: 'keep_fraction' must be "
+                    "in (0, 1]");
+    if (s.find_node(name) >= 0)
+        return fail("strand_lod_solve: node '" + name +
+                    "' already exists (remove it first; LOD "
+                    "generation never overwrites)");
+    const auto v = strands_of(s, prefix);
+    if (v.size() < 2)
+        return fail("strand_lod_solve: need at least 2 strand "
+                    "nodes with prefix '" + prefix + "', found " +
+                    std::to_string(v.size()));
+    // Declared-intent density model: screen area falls with the
+    // square of distance, so kept density does too, floored at
+    // min_keep_fraction; an explicit keep_fraction overrides.
+    double keep_fraction = has_keep
+        ? declared_keep
+        : clampd((reference / distance) * (reference / distance),
+                 min_keep, 1.0);
+    long keep_n = long(std::ceil(keep_fraction * double(v.size())));
+    keep_n = std::max(1L, std::min(long(v.size()), keep_n));
+    // Deterministic spatial stride: sort by root (world translation)
+    // x, then z, then name, and pick evenly spaced entries so kept
+    // strands cover the footprint instead of clustering.
+    std::vector<size_t> order(v.size());
+    for (size_t i = 0; i < v.size(); ++i) order[i] = i;
+    std::vector<Vec3> roots(v.size());
+    for (size_t i = 0; i < v.size(); ++i) {
+        const Mat4 world = s.world_matrix(v[i].node);
+        roots[i] = {world.at(0, 3), world.at(1, 3), world.at(2, 3)};
+    }
+    std::sort(order.begin(), order.end(), [&](size_t a, size_t b) {
+        if (roots[a].x != roots[b].x) return roots[a].x < roots[b].x;
+        if (roots[a].z != roots[b].z) return roots[a].z < roots[b].z;
+        return v[a].name < v[b].name;
+    });
+    std::vector<Strand> kept;
+    std::vector<char> is_kept(v.size(), 0);
+    for (long k = 0; k < keep_n; ++k) {
+        const size_t pos = keep_n == 1
+            ? 0
+            : size_t(std::llround(double(k) *
+                                  double(v.size() - 1) /
+                                  double(keep_n - 1)));
+        const size_t idx = order[pos];
+        if (!is_kept[idx]) {
+            is_kept[idx] = 1;
+            kept.push_back(v[idx]);
+        }
+    }
+    // Silhouette proxy, measured: union bbox + xz footprint of all
+    // strands vs kept, and the worst dropped-root gap to a kept
+    // root (the hole a viewer at the declared distance could see).
+    BatchGeom all_geom = batch_geom_of_strands(s, v);
+    BatchGeom kept_geom = batch_geom_of_strands(s, kept);
+    const double footprint_before =
+        double(all_geom.bbox_max.x - all_geom.bbox_min.x) *
+        double(all_geom.bbox_max.z - all_geom.bbox_min.z);
+    const double footprint_after =
+        double(kept_geom.bbox_max.x - kept_geom.bbox_min.x) *
+        double(kept_geom.bbox_max.z - kept_geom.bbox_min.z);
+    double max_gap = 0, gap_sum = 0;
+    long dropped = 0;
+    for (size_t i = 0; i < v.size(); ++i) {
+        if (is_kept[i]) continue;
+        ++dropped;
+        double best = 1e30;
+        for (size_t k = 0; k < v.size(); ++k)
+            if (is_kept[k])
+                best = std::min(best, double(length(roots[i] -
+                                                    roots[k])));
+        max_gap = std::max(max_gap, best);
+        gap_sum += best;
+    }
+    BatchPlan plan;
+    std::string err;
+    if (!build_batch(s, kept, "strand_lod_solve", name, wanted,
+                     plan, err))
+        return fail(err);
+    s.meshes.push_back(std::move(plan.mesh));
+    Node node;
+    node.name = name;
+    node.type = NodeType::Mesh;
+    node.mesh = int(s.meshes.size()) - 1;
+    node.material = plan.material;
+    s.add_node(node);
+    return okm(std::to_string(kept.size()) + "/" +
+                  std::to_string(v.size()) + " strands kept at "
+                  "distance " + std::to_string(distance) + " as '" +
+                  name + "'",
+              {{"prefix", prefix},
+               {"name", name},
+               {"distance", distance},
+               {"reference_distance", reference},
+               {"keep_fraction", keep_fraction},
+               {"keep_fraction_source",
+                has_keep ? "declared" : "distance_model"},
+               {"strand_count", int(v.size())},
+               {"kept_strands", int(kept.size())},
+               {"dropped_strands", dropped},
+               {"nodes_after", 1},
+               {"distinct_materials_after",
+                plan.material >= 0 ? 1 : 0},
+               {"triangles_before", all_geom.triangles},
+               {"triangles_after", kept_geom.triangles},
+               {"triangle_reduction_fraction",
+                all_geom.triangles > 0
+                    ? 1.0 - double(kept_geom.triangles) /
+                                double(all_geom.triangles)
+                    : 0.0},
+               {"silhouette_bbox_deviation",
+                bbox_deviation(all_geom, kept_geom)},
+               {"silhouette_footprint_before", footprint_before},
+               {"silhouette_footprint_after", footprint_after},
+               {"silhouette_footprint_deviation_fraction",
+                footprint_before > 0
+                    ? std::fabs(footprint_before - footprint_after) /
+                          footprint_before
+                    : 0.0},
+               {"dropped_root_gap_max", max_gap},
+               {"dropped_root_gap_mean",
+                dropped ? gap_sum / dropped : 0.0},
+               {"colour_attribute", "strand_color"},
+               {"uv_preserved", plan.uv_preserved},
+               {"model",
+                "declared-intent density: keep_fraction = "
+                "clamp((reference_distance/distance)^2, "
+                "min_keep_fraction, 1) unless keep_fraction is "
+                "declared (screen-area falloff, stated model); "
+                "kept strands are an evenly spaced stride over "
+                "roots sorted by x/z/name, merged into one batch "
+                "node (strand_batch_solve geometry); silhouette "
+                "deviation is the measured union-bbox/footprint "
+                "change plus dropped-root gap — a geometric "
+                "proxy, not a rendered silhouette; source strands "
+                "are left in place"}});
 }
 
 }  // namespace kiln

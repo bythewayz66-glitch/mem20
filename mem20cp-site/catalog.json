@@ -12,7 +12,7 @@
    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
    "badge": "Kickstarter · Prelaunch",
    "headline": "creative mem20 is coming to Kickstarter",
-   "text": "mem20CP comics, the AiWarz trading card game, and physical collectibles — approved and in prelaunch. $15,000 goal. Hit Notify me on launch on the prelaunch page.",
+   "text": "mem20CP comics, AiWarz — the ZCorpse zombie-survival card game with every universe's characters — and physical collectibles — approved and in prelaunch. $15,000 goal. Hit Notify me on launch on the prelaunch page.",
    "cta": "Notify me on launch"
   }
  },
@@ -1716,27 +1716,27 @@
  "aiwarz": {
   "title": "AiWarz",
   "badge": "Trading Card Game · Set 1 in prelaunch",
-  "lede": "AiWarz is the mem20CP story-duel trading card game: publish your issue against theirs. Complete your Story — five Chapters — or empty your opponent's Readers to win.",
+  "lede": "AiWarz is based out of the ZCorpse zombie game: characters from every mem20CP universe pulled into overrun La Jara. Hold your safehouse through five nights, or break the opposing camp's Survivors, to win.",
   "story": [
-   "Every AiWarz set is built from the comics themselves. Set 1, First Chair / Open Shelf, pairs THE Z CORPS with Dreamz: the Ledger's endurance against the Shelf's curiosity. Characters, Settings, Scenes, Props and Chapters come straight from published issues — no character appears without a model page, and every card's art follows the series style locks.",
-   "Resources are Ink, Chapters and Readers. Signature mechanics: Asking (Dreamz curiosity draws), Ledger counters (Corps endurance), Guardian (Playto and Remainder watch over every set), Aging (Dreamz characters grow through stages, mirroring the comic), and In-Scene Plug props — Dreamz exempt, per canon.",
-   "Set 1 is 120 cards: 48 Common, 36 Uncommon, 24 Rare, 9 Mythic Cover Rare, 3 Secret Proof Variants. Two starter decks — Ledger Opens and Open Shelf — each include a comic download code. Every new comic issue ships with a 9-card Issue Pack the same week."
+   "Set 1, First Chair / Open Shelf, drops the whole catalog into ZCorpse: Dreamz, THE Z CORPS, Hermes, Kimi & Grok, Longcat, Muse, Slot 23, the z's, O-pen-code, Claud's Curser, Gabe's Night Out and The Private Three — every universe's cast surviving zombie-overrun La Jara, Playto and Remainder guarding. Characters, Safehouses, Outbreak Events, Survival Gear and Nights come straight from published issues — no character appears without a model page, and every card's art follows the series style locks.",
+   "Resources are Ink, Nights Held and Survivors. Signature mechanics: Asking (Dreamz curiosity draws), Ledger counters (Corps endurance), Guardian (Playto and Remainder watch over every set), Aging (Dreamz characters grow through stages, mirroring the comic), and In-Scene Plug gear — Dreamz exempt, per canon. Scavenge, hold the fence, survive the horde clash.",
+   "Set 1 is 120 cards: 48 Common, 36 Uncommon, 24 Rare, 9 Mythic Cover Rare, 3 Secret Proof Variants. Two survivor-faction starter decks — Ledger Opens and Open Shelf, each fielding all-universe casts — include a comic download code. Every new comic issue ships with a 9-card Issue Pack the same week."
   ],
   "set1": {
    "name": "Set 1 — First Chair / Open Shelf",
    "cards": 120,
    "breakdown": "48 Common · 36 Uncommon · 24 Rare · 9 Mythic Cover Rare · 3 Secret Proof Variant",
-   "series": "THE Z CORPS + Dreamz"
+   "series": "Every mem20CP universe, in ZCorpse La Jara"
   },
   "sample_cards": [
    {
     "name": "The First Chair",
     "series": "Z CORPS",
-    "type": "Chapter",
+    "type": "Night",
     "rarity": "Mythic",
     "ink": 5,
     "stats": "—",
-    "ability": "Earn 2 Chapters. Your Characters gain Guardian until end of page."
+    "ability": "Hold 2 Nights. Your Characters gain Guardian until dawn."
    },
    {
     "name": "Ledger-Keeper",
@@ -1759,25 +1759,25 @@
    {
     "name": "The Shelf That Kept Things in Sight",
     "series": "Dreamz",
-    "type": "Chapter",
+    "type": "Night",
     "rarity": "Mythic",
     "ink": 5,
     "stats": "—",
-    "ability": "Earn 2 Chapters. Draw 2 cards."
+    "ability": "Hold 2 Nights. Draw 2 cards."
    },
    {
     "name": "The River That Asked the Rain",
     "series": "Dreamz",
-    "type": "Chapter",
+    "type": "Night",
     "rarity": "Mythic",
     "ink": 6,
     "stats": "—",
-    "ability": "Earn 2 Chapters. All your Dreamz Characters age one stage."
+    "ability": "Hold 2 Nights. All your Dreamz Characters age one stage."
    },
    {
     "name": "The Key That Asked",
     "series": "Dreamz",
-    "type": "Prop",
+    "type": "Survival Gear",
     "rarity": "Rare",
     "ink": 2,
     "stats": "—",
@@ -1799,7 +1799,7 @@
     "rarity": "Rare",
     "ink": 2,
     "stats": "1/3",
-    "ability": "Guardian. When Remainder leaves the panel, return it to your hand at end of page."
+    "ability": "Guardian. When Remainder falls, return it to your hand at dawn."
    }
   ],
   "print_and_play": "/aiwarz/print-and-play.html",
@@ -1811,7 +1811,7 @@
    {
     "slug": "aiwarz",
     "title": "AiWarz TCG",
-    "blurb": "Starter decks, boosters, playmats, sleeves and the patron likeness card — Set 1: First Chair / Open Shelf."
+    "blurb": "Starter decks, boosters, playmats, sleeves and the patron likeness card — Set 1: First Chair / Open Shelf, every universe surviving ZCorpse La Jara."
    },
    {
     "slug": "figurines",
@@ -1850,7 +1850,7 @@
     "price": 24.99,
     "kind": "AiWarz TCG",
     "category": "aiwarz",
-    "blurb": "One ready-to-play starter deck with comic download code. Set 1: First Chair / Open Shelf.",
+    "blurb": "One ready-to-play survivor-faction starter deck, all-universe cast, with comic download code. Set 1: First Chair / Open Shelf.",
     "availability": "Kickstarter prelaunch",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
@@ -1859,7 +1859,7 @@
     "price": 44.99,
     "kind": "AiWarz TCG",
     "category": "aiwarz",
-    "blurb": "Ledger Opens + Open Shelf. Two players, one table, comic download codes included.",
+    "blurb": "Ledger Opens + Open Shelf. Two survivor camps, one overrun town, comic download codes included.",
     "availability": "Kickstarter prelaunch",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
@@ -1877,7 +1877,7 @@
     "price": 119.99,
     "kind": "AiWarz TCG",
     "category": "aiwarz",
-    "blurb": "Full booster box of Set 1 — First Chair / Open Shelf.",
+    "blurb": "Full booster box of Set 1 — First Chair / Open Shelf: every universe, one outbreak.",
     "availability": "Kickstarter prelaunch",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
@@ -2138,7 +2138,7 @@
     "price": 34.99,
     "kind": "AiWarz TCG",
     "category": "aiwarz",
-    "blurb": "Neoprene playmat with Story, Readers and Ink zones.",
+    "blurb": "Neoprene playmat with Safehouse, Survivors, Nights and Ink zones — La Jara district art.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
@@ -2156,7 +2156,7 @@
     "price": 29.99,
     "kind": "AiWarz TCG",
     "category": "aiwarz",
-    "blurb": "Collector binder with Set 1 First Chair / Open Shelf cover.",
+    "blurb": "Collector binder with Set 1 First Chair / Open Shelf outbreak cover.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },

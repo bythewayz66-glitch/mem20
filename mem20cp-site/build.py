@@ -631,10 +631,17 @@ def height_label(f):
     return "14-inch" if f["kind"] == "building" else "6-1/2-inch"
 
 
+def fig_price(f, variant):
+    """Multi-figure sets carry their own set_price (Jesse Dec 20, 2026 23:26:
+    Private Three trio $45 for all three, never 3-for-the-price-of-1)."""
+    return f.get("set_price", variant["price"])
+
+
 def product_card(p):
     return (
         f'      <div class="card" data-search="{esc((p["name"]+" "+p["kind"]).lower())}">'
-        f'<span class="badge">{esc(p["kind"])}</span><h3><a href="/store/{p["category"]}/{p["comic"]}/{p["slug"]}/">{esc(p["name"])}</a></h3>'
+        + (f'<img class="cover" src="{esc(p["image"])}" alt="{esc(p["name"])} product photo" loading="lazy">' if p.get("image") else '')
+        + f'<span class="badge">{esc(p["kind"])}</span><h3><a href="/store/{p["category"]}/{p["comic"]}/{p["slug"]}/">{esc(p["name"])}</a></h3>'
         f'<p>{esc(p["blurb"])}</p><div class="price">${p["price"]:.2f}</div>'
         f'<p class="avail">{esc(p["availability"])}</p>'
         + (f'<a class="btn" href="{esc(p["buy_url"])}" target="_blank" rel="noopener">Buy now — Stripe checkout \u2197</a> '
@@ -714,6 +721,11 @@ def render_store_category(cat, category):
                  '<img src="/store/lunch-boxes-backpacks/sample-sheet.webp" '
                  'alt="Lunch boxes and backpacks sample designs" loading="lazy">'
                  '<h3>Sample designs — Playto/Remainder, Dreamz, Z CORPS</h3></div></div>')
+    sample_map = {"aiwarz":"/store/sample-aiwarz.jpg","watches-jewelry":"/store/sample-watches-jewelry.jpg","apparel":"/store/sample-apparel.jpg","novelty":"/store/sample-novelty.jpg","print-posters":"/store/sample-print.jpg","personalized":"/store/sample-personalized.jpg","lunch-boxes-backpacks":"/store/lunch-boxes-backpacks/sample-sheet.webp","coloring-books":"/store/coloring-books/sample-sheet.jpg"}
+    if category["slug"] in sample_map and category["slug"] not in ("coloring-books","lunch-boxes-backpacks"):
+        extra += (f'\n    <div class="grid"><div class="card"><img src="{sample_map[category["slug"]]}" '
+                  f'alt="{esc(category["title"])} sample product photos" loading="lazy">'
+                  f'<h3>Sample product photos — every item and variant has its own photo on its page</h3></div></div>')
     siblings = "".join(
         f'<a href="/store/{c["slug"]}/">{esc(c["title"])} '
         f'({store_category_count(cat, c["slug"])})</a>'
@@ -757,12 +769,15 @@ def render_store_comic(cat, category, comic, title):
 
 def render_store_product(cat, category, p):
     variants = chr(10).join(
-        f'      <div class="card"><h3>{esc(v["label"])}</h3>'
+        f'      <div class="card">'
+        + (f'<img class="cover" src="{esc(v["image"])}" alt="{esc(v["label"])} product photo" loading="lazy">' if v.get("image") else '')
+        + f'<h3>{esc(v["label"])}</h3>'
         f'<p>{esc(v["design"])}</p>'
         + (f'<p>{esc(v["material"])}</p>' if v.get("material") else '')
         + f'<div class="price">${v["price"]:.2f}</div>'
         + (f'<a class="btn" href="{esc(v["buy_url"])}" target="_blank" rel="noopener">'
-           f'Buy this design — ${v["price"]:.2f} \u2197</a>' if v.get("buy_url") else '')
+           f'Buy this design — ${v["price"]:.2f} \u2197</a>' if v.get("buy_url") else
+           '<a class="btn" href="/store/coloring-books/coloring-sampler-free.pdf">Download free digital edition</a>' if v["price"] == 0 else '')
         + '</div>'
         for v in p.get("variants", []))
     buy = (f'<a class="btn" href="{esc(p["buy_url"])}" target="_blank" rel="noopener">'
@@ -776,6 +791,7 @@ def render_store_product(cat, category, p):
     <span class="badge">{esc(p["comic_title"])} · {esc(p["kind"])}</span>
     <h2>{esc(p["name"])}</h2>
     <p class="sec-lede">{esc(p["blurb"])}</p>
+    {f'<p><img src="{esc(p["image"])}" alt="{esc(p["name"])} product photo" style="width:100%;max-width:640px;border-radius:16px"></p>' if p.get("image") else ''}
     <div class="price">from ${p["price"]:.2f}</div>
     <p class="avail">{esc(p["availability"])}</p>
     <p>{buy}<a class="btn ghost" href="{esc(p["url"])}" target="_blank" rel="noopener">Also on Kickstarter ↗</a></p>
@@ -791,10 +807,12 @@ def render_store_product(cat, category, p):
 
 
 def fig_card(f):
+    price = f.get("set_price", 13.99)
+    label = f'${price:.2f} for all {f["set_size"]}' if "set_price" in f else f'from ${price:.2f}'
     return (f'      <a class="card" data-search="{esc((f["name"]+" "+f["comic_title"]).lower())}" '
             f'href="/store/figurines/{f["comic"]}/{f["slug"]}/">'
             f'<img src="{esc(f["image"])}" alt="{esc(f["name"])} figurine" loading="lazy">'
-            f'<h3>{esc(f["name"])}</h3><p>{height_label(f)} {esc(f["kind"])} · from $13.99</p></a>')
+            f'<h3>{esc(f["name"])}</h3><p>{height_label(f)} {esc(f["kind"])} · {label}</p></a>')
 
 
 def render_figurines_index(cat):
@@ -813,7 +831,8 @@ def render_figurines_index(cat):
     <p class="sec-lede">{len(figs)} pieces sorted by comic — 47 figures and 3 buildings,
     150 pose choices. Figures stand 6-1/2 inches tall; buildings stand 14 inches.
     Three different poses: 3D printed Pose A $13.99, hand painted Pose B $19.99,
-    ceramic Pose C $23.99.</p>
+    ceramic Pose C $23.99. Multi-figure sets are priced as sets — the Private
+    Three trio is $45 for all three, and each figure is also sold separately.</p>
     <div class="explore">
 {tiles}
     </div>
@@ -832,7 +851,8 @@ def render_figurine_comic(cat, group):
   <section>
     <h2>{esc(group["title"])} figurines</h2>
     <p class="sec-lede">{esc(group["blurb"])} {len(figs)} pieces — figures 6-1/2 inches,
-    buildings 14 inches. Pose A 3D printed $13.99 · Pose B hand painted $19.99 · Pose C ceramic $23.99.</p>
+    buildings 14 inches. Pose A 3D printed $13.99 · Pose B hand painted $19.99 · Pose C ceramic $23.99.
+    Sets priced as sets (Private Three trio $45 for all three; singles sold separately).</p>
     <input class="search" type="search" placeholder="Search {esc(group["title"])}…" aria-label="Search figurines">
     <div class="fig-grid">
 {cards}
@@ -844,20 +864,32 @@ def render_figurine_comic(cat, group):
 
 def render_figurine(cat, f):
     variants = chr(10).join(
-        f'      <div class="variant"><span>{esc(v["pose"])} · {esc(v["name"])} — {height_label(f)}</span>'
-        f'<b>${v["price"]:.2f}</b></div>'
+        f'      <div class="variant"><span>{esc(v["pose"])} · {esc(v["name"])} — {height_label(f)}'
+        + (f' · set of {f["set_size"]}' if "set_price" in f else '')
+        + f'</span><b>${fig_price(f, v):.2f}</b></div>'
         for v in cat["store"].get("figurine_variants", []))
     pose_cards = chr(10).join(
         f'      <div class="card"><img src="{esc(f["poses"][k])}" '
         f'alt="{esc(f["name"])} {esc(v["pose"])} {esc(v["name"])}" loading="lazy">'
         f'<h3>{esc(v["pose"])} — {esc(v["name"])}</h3>'
-        f'<div class="price">${v["price"]:.2f}</div>'
-        f'<p>{height_label(f)} tall · different pose, not the same figure recolored</p>'
+        f'<div class="price">${fig_price(f, v):.2f}</div>'
+        + (f'<p>Complete set of {f["set_size"]} figures — ${fig_price(f, v):.2f} for all {f["set_size"]}</p>'
+           if "set_price" in f else
+           f'<p>{height_label(f)} tall · different pose, not the same figure recolored</p>')
         + (f'<a class="btn" href="{esc(f["buy_urls"][k])}" target="_blank" rel="noopener">'
-           f'Buy {esc(v["pose"])} — ${v["price"]:.2f} \u2197</a>'
+           f'Buy {esc(v["pose"])} — ${fig_price(f, v):.2f} \u2197</a>'
            if f.get("buy_urls", {}).get(k) else '')
         + '</div>'
         for k, v in zip("abc", cat["store"].get("figurine_variants", [])))
+    singles = ""
+    if f.get("also_sold_separately"):
+        links = chr(10).join(
+            f'      <a class="card" href="/store/figurines/{s["comic"]}/{s["slug"]}/">'
+            f'<h3>{esc(s["name"])}</h3><p>Sold separately · from $13.99</p></a>'
+            for s in f["also_sold_separately"])
+        singles = ('    <h3>Also sold separately</h3>\n'
+                   '    <p class="sec-lede">Want just one? Each figure has its own page and price.</p>\n'
+                   f'    <div class="fig-grid">\n{links}\n    </div>\n')
     body = f"""
 {crumbs(("/", "Home"), ("/store/", "Store"), ("/store/figurines/", "Figurines"),
         (f'/store/figurines/{f["comic"]}/', f["comic_title"]),
@@ -880,7 +912,7 @@ def render_figurine(cat, f):
     <div class="pose-grid">
 {pose_cards}
     </div>
-    <div class="cat-links"><a href="/store/figurines/{f["comic"]}/">More {esc(f["comic_title"])}</a><a href="/store/figurines/">All figurines by comic</a></div>
+{singles}    <div class="cat-links"><a href="/store/figurines/{f["comic"]}/">More {esc(f["comic_title"])}</a><a href="/store/figurines/">All figurines by comic</a></div>
   </section>"""
     return shell(cat, f'{f["name"]} figurine', "/store/", body, f["blurb"])
 
@@ -1013,14 +1045,18 @@ def validate(cat):
         if slug in ("figurines", "novels"):
             continue
         prods = store_products(cat, slug)
-        if len(prods) != 50:
-            problems.append(f"store category {slug} must have 50 products, got {len(prods)}")
+        expected = {"novelty": 44, "personalized": 40}.get(slug, 50)
+        if len(prods) != expected:
+            problems.append(f"store category {slug} must have {expected} products, got {len(prods)}")
         pslugs = [p["slug"] for p in prods]
         if len(pslugs) != len(set(pslugs)):
             problems.append(f"duplicate product slug in {slug}")
         for p in prods:
             if len(p.get("variants", [])) != 3:
                 problems.append(f'product needs 3 variants: {p["name"]}')
+            for v in p.get("variants", []):
+                if not v.get("image"):
+                    problems.append(f'variant needs own photo: {p["name"]} / {v["label"]}')
     fslugs = [(f["comic"], f["slug"]) for f in cat["store"].get("figurines", [])]
     if len(fslugs) != len(set(fslugs)):
         problems.append("duplicate figurine slug")
@@ -1040,6 +1076,15 @@ def validate(cat):
             problems.append(f'figurine missing pose variants: {f["name"]}')
     if prices != {"3D Printed": 13.99, "Hand Painted": 19.99, "Ceramic": 23.99}:
         problems.append(f"figurine variant prices wrong: {prices}")
+    # Multi-figure sets are never 3-for-the-price-of-1 (Jesse Dec 20, 2026
+    # 23:26): Private Three trio is $45 for all three, singles sold separately.
+    trio = [f for f in figs if f["slug"] == "private-three-trio"]
+    if not trio or trio[0].get("set_price") != 45.0 or trio[0].get("set_size") != 3:
+        problems.append("Private Three trio must be $45 for all three (set_price/set_size)")
+    fig_slugs = {f["slug"] for f in figs}
+    for s in (trio[0].get("also_sold_separately", []) if trio else []):
+        if s["slug"] not in fig_slugs:
+            problems.append(f"trio single missing its own figurine page: {s['slug']}")
     # Premium files live in private storage, not public HEAD: their catalog
     # links are exempt from the on-disk check, and no rendered page may ever
     # carry a direct premium href (dropdowns show Issue 1 free, rest locked).

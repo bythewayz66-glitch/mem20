@@ -103,6 +103,10 @@ details.dl-group>summary{color:var(--white);font-size:15px;padding-left:22px}
 .dl-list a{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 .dl-list a:hover{text-decoration:none;border-color:var(--teal-d)}
 .fmt{flex:none;font-size:11px;font-weight:800;letter-spacing:1px;border:1px solid var(--teal-d);border-radius:999px;padding:2px 8px;color:var(--teal)}
+.price{color:var(--amber);font-size:26px;font-weight:900;margin:10px 0 4px}
+.avail{color:var(--green);font-weight:700;font-size:14px}
+.tcg-card{border:2px solid var(--teal-d)}
+.tcg-card .stats{color:var(--amber);font-weight:800}
 .watch-groups{display:grid;gap:16px}
 details.watch-group{border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,var(--panel),var(--panel2));overflow:hidden}
 details.watch-group>summary{font-size:20px;padding:18px 22px}
@@ -246,6 +250,7 @@ def featured_props(cat):
 
 
 NAV = [("/", "Home"), ("/comics/", "Comics"), ("/novels/", "Novels"),
+       ("/aiwarz/", "AiWarz TCG"), ("/store/", "Store"),
        ("/watch/", "Watch / Listen"), ("/planned/", "Planned"),
        ("/teams/", "Teams")]
 
@@ -408,6 +413,8 @@ def render_index(cat):
       <a class="card" href="/novels/"><b>{c["novels_complete"] + c["novels_planned"]}</b>Novels</a>
       <a class="card" href="/watch/"><b>{c["watch_listen"]}</b>Watch / Listen</a>
       <a class="card" href="/planned/"><b>{c["novels_planned"]}</b>Planned</a>
+      <a class="card" href="/aiwarz/"><b>{cat["aiwarz"]["set1"]["cards"]}</b>AiWarz Set 1 cards</a>
+      <a class="card" href="/store/"><b>{len(cat["store"]["products"])}</b>Store collectibles</a>
       <a class="card" href="/teams/"><b>{c["seats"]}</b>CP seats · {c["departments"]} departments</a>
     </div>
     <div class="method">
@@ -492,8 +499,65 @@ def render_page(cat, title, badge, body, links, cover=None):
 """
 
 
+def render_aiwarz(cat):
+    a = cat["aiwarz"]
+    cards = chr(10).join(
+        f'      <div class="card tcg-card" data-search="{esc((cd["name"]+" "+cd["series"]+" "+cd["type"]+" "+cd["rarity"]).lower())}">'
+        f'<span class="badge">{esc(cd["series"])} · {esc(cd["rarity"])}</span>'
+        f'<h3>{esc(cd["name"])}</h3>'
+        f'<p class="stats">{esc(cd["type"])} · Ink {cd["ink"]} · {esc(cd["stats"])}</p>'
+        f'<p>{esc(cd["ability"])}</p></div>' for cd in a["sample_cards"])
+    paras = chr(10).join(f'    <p class="sec-lede">{esc(p)}</p>' for p in a["story"])
+    body = f"""
+  <section>
+    <span class="badge">{esc(a["badge"])}</span>
+    <h2>{esc(a["title"])}</h2>
+    <p class="sec-lede">{esc(a["lede"])}</p>
+{paras}
+    <div class="counts">
+      <div><b>{a["set1"]["cards"]}</b> cards in {esc(a["set1"]["name"])}</div>
+      <div>{esc(a["set1"]["breakdown"])}</div>
+      <div>{esc(a["set1"]["series"])}</div>
+    </div>
+    <p><a class="btn" href="{esc(a["print_and_play"])}">Print-and-play sample — free</a>
+    <a class="btn ghost" href="{esc(a["kickstarter"])}" target="_blank" rel="noopener">Notify me on launch \u2197</a></p>
+    <p class="note">Print-and-play: print the sample cards, cut them out, and play this week. The printed set funds on Kickstarter — approved and in prelaunch, not yet in stock.</p>
+  </section>
+  <section>
+    <h2>Sample cards</h2>
+    <p class="sec-lede">From the 60-card sample list for Set 1.</p>
+    <input class="search" type="search" placeholder="Search cards…" aria-label="Search AiWarz cards">
+    <div class="grid">
+{cards}
+    </div>
+  </section>"""
+    return shell(cat, "AiWarz TCG", "/aiwarz/", body, a["lede"])
+
+
+def render_store(cat):
+    st = cat["store"]
+    cards = chr(10).join(
+        f'      <div class="card" data-search="{esc((p["name"]+" "+p["kind"]).lower())}">'
+        f'<span class="badge">{esc(p["kind"])}</span><h3>{esc(p["name"])}</h3>'
+        f'<p>{esc(p["blurb"])}</p><div class="price">${p["price"]:.2f}</div>'
+        f'<p class="avail">{esc(p["availability"])}</p>'
+        f'<a class="btn" href="{esc(p["url"])}" target="_blank" rel="noopener">Back it on Kickstarter \u2197</a></div>'
+        for p in st["products"])
+    body = f"""
+  <section>
+    <h2>The store</h2>
+    <p class="sec-lede">{esc(st["lede"])}</p>
+    <input class="search" type="search" placeholder="Search collectibles…" aria-label="Search store">
+    <div class="grid">
+{cards}
+    </div>
+    <p class="note">Checkout today is the Kickstarter prelaunch page — these are unreleased collectibles, honestly labeled, with no fake stock counts. Digital comics and audiobooks are already free to download from each series page.</p>
+  </section>"""
+    return shell(cat, "Store", "/store/", body, st["lede"])
+
+
 def render_sitemap(cat):
-    urls = ["/", "/comics/", "/novels/", "/watch/", "/planned/", "/teams/"] + [f'/properties/{p["slug"]}/' for p in cat["properties"]] \
+    urls = ["/", "/comics/", "/novels/", "/aiwarz/", "/store/", "/watch/", "/planned/", "/teams/"] + [f'/properties/{p["slug"]}/' for p in cat["properties"]] \
         + [f'/teams/{t["slug"]}/' for t in cat["teams"]]
     entries = "\n".join(
         f"  <url><loc>{BASE}{u}</loc><lastmod>{cat['meta']['updated']}</lastmod></url>"
@@ -507,6 +571,8 @@ def outputs(cat):
     """Map of site-relative path -> rendered content."""
     out = {"index.html": render_index(cat), "sitemap.xml": render_sitemap(cat)}
     out.update(render_sections(cat))
+    out["aiwarz/index.html"] = render_aiwarz(cat)
+    out["store/index.html"] = render_store(cat)
     for p in cat["properties"]:
         out[f'properties/{p["slug"]}/index.html'] = render_page(
             cat, p["title"], p["badge"], p["body"], p.get("links", []), p.get("cover"))
@@ -528,6 +594,8 @@ def local_links(cat):
             urls.add(p["cover"])
         for link in p.get("links", []):
             urls.add(link["url"])
+    if cat.get("aiwarz", {}).get("print_and_play"):
+        urls.add(cat["aiwarz"]["print_and_play"])
     for w in cat["watch_listen"]:
         if w.get("url"):
             urls.add(w["url"])

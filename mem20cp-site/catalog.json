@@ -1712,5 +1712,215 @@
    "label": "Listen (MP3)",
    "url": "/dreamz/issue-04-special-audiobook.mp3"
   }
- ]
+ ],
+ "aiwarz": {
+  "title": "AiWarz",
+  "badge": "Trading Card Game · Set 1 in prelaunch",
+  "lede": "AiWarz is the mem20CP story-duel trading card game: publish your issue against theirs. Complete your Story — five Chapters — or empty your opponent's Readers to win.",
+  "story": [
+   "Every AiWarz set is built from the comics themselves. Set 1, First Chair / Open Shelf, pairs THE Z CORPS with Dreamz: the Ledger's endurance against the Shelf's curiosity. Characters, Settings, Scenes, Props and Chapters come straight from published issues — no character appears without a model page, and every card's art follows the series style locks.",
+   "Resources are Ink, Chapters and Readers. Signature mechanics: Asking (Dreamz curiosity draws), Ledger counters (Corps endurance), Guardian (Playto and Remainder watch over every set), Aging (Dreamz characters grow through stages, mirroring the comic), and In-Scene Plug props — Dreamz exempt, per canon.",
+   "Set 1 is 120 cards: 48 Common, 36 Uncommon, 24 Rare, 9 Mythic Cover Rare, 3 Secret Proof Variants. Two starter decks — Ledger Opens and Open Shelf — each include a comic download code. Every new comic issue ships with a 9-card Issue Pack the same week."
+  ],
+  "set1": {
+   "name": "Set 1 — First Chair / Open Shelf",
+   "cards": 120,
+   "breakdown": "48 Common · 36 Uncommon · 24 Rare · 9 Mythic Cover Rare · 3 Secret Proof Variant",
+   "series": "THE Z CORPS + Dreamz"
+  },
+  "sample_cards": [
+   {
+    "name": "The First Chair",
+    "series": "Z CORPS",
+    "type": "Chapter",
+    "rarity": "Mythic",
+    "ink": 5,
+    "stats": "—",
+    "ability": "Earn 2 Chapters. Your Characters gain Guardian until end of page."
+   },
+   {
+    "name": "Ledger-Keeper",
+    "series": "Z CORPS",
+    "type": "Character",
+    "rarity": "Common",
+    "ink": 2,
+    "stats": "2/3",
+    "ability": "Ledger: when this survives a clash, gain 1 Ledger counter."
+   },
+   {
+    "name": "Maribel, Guest of the Ledger",
+    "series": "Z CORPS",
+    "type": "Character",
+    "rarity": "Rare",
+    "ink": 3,
+    "stats": "3/2",
+    "ability": "Asking."
+   },
+   {
+    "name": "The Shelf That Kept Things in Sight",
+    "series": "Dreamz",
+    "type": "Chapter",
+    "rarity": "Mythic",
+    "ink": 5,
+    "stats": "—",
+    "ability": "Earn 2 Chapters. Draw 2 cards."
+   },
+   {
+    "name": "The River That Asked the Rain",
+    "series": "Dreamz",
+    "type": "Chapter",
+    "rarity": "Mythic",
+    "ink": 6,
+    "stats": "—",
+    "ability": "Earn 2 Chapters. All your Dreamz Characters age one stage."
+   },
+   {
+    "name": "The Key That Asked",
+    "series": "Dreamz",
+    "type": "Prop",
+    "rarity": "Rare",
+    "ink": 2,
+    "stats": "—",
+    "ability": "Attached Character gains Asking and +1/+1. When it ages, draw a card."
+   },
+   {
+    "name": "Playto, Guardian Witness",
+    "series": "Neutral",
+    "type": "Character",
+    "rarity": "Mythic",
+    "ink": 3,
+    "stats": "2/4",
+    "ability": "Guardian. When damage is redirected to Playto, gain 1 Ink. (In every set.)"
+   },
+   {
+    "name": "Remainder",
+    "series": "Neutral",
+    "type": "Character",
+    "rarity": "Rare",
+    "ink": 2,
+    "stats": "1/3",
+    "ability": "Guardian. When Remainder leaves the panel, return it to your hand at end of page."
+   }
+  ],
+  "print_and_play": "/aiwarz/print-and-play.html",
+  "kickstarter": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+ },
+ "store": {
+  "lede": "Physical collectibles and AiWarz, honestly labeled. Everything below is in Kickstarter prelaunch — not yet in stock, no fake inventory. Back it on Kickstarter and it ships when funded; print copies unlock the PDF and multi-voice audiobook free via barcode.",
+  "products": [
+   {
+    "name": "AiWarz Starter Deck — Ledger Opens or Open Shelf",
+    "price": 24.99,
+    "kind": "AiWarz TCG",
+    "blurb": "One ready-to-play starter deck with comic download code. Set 1: First Chair / Open Shelf.",
+    "availability": "Kickstarter prelaunch",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "AiWarz Starter Pair — both decks",
+    "price": 44.99,
+    "kind": "AiWarz TCG",
+    "blurb": "Ledger Opens + Open Shelf. Two players, one table, comic download codes included.",
+    "availability": "Kickstarter prelaunch",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "AiWarz Booster Pack",
+    "price": 5.99,
+    "kind": "AiWarz TCG",
+    "blurb": "10 cards. Ink Foil 1 in 6 packs, Secret Proof Variant 1 in 72.",
+    "availability": "Kickstarter prelaunch",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "AiWarz Booster Box",
+    "price": 119.99,
+    "kind": "AiWarz TCG",
+    "blurb": "Full booster box of Set 1 — First Chair / Open Shelf.",
+    "availability": "Kickstarter prelaunch",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "AiWarz Collector Slipcase",
+    "price": 149.99,
+    "kind": "AiWarz TCG",
+    "blurb": "Collector slipcase edition of Set 1.",
+    "availability": "Kickstarter prelaunch",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Patron Likeness Card",
+    "price": 499,
+    "kind": "AiWarz TCG",
+    "blurb": "Your likeness as an AiWarz card. 15 slots only.",
+    "availability": "Kickstarter prelaunch · 15 slots",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Print Comic — single issue",
+    "price": 29,
+    "kind": "Print",
+    "blurb": "Reader tier: physical comic plus digital. Barcode unlocks PDF + multi-voice audiobook free.",
+    "availability": "Kickstarter prelaunch",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Collector Edition",
+    "price": 59,
+    "kind": "Print",
+    "blurb": "Collector print edition with extras. Signed bookplate editions capped at 100.",
+    "availability": "Kickstarter prelaunch",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Dreamz Special — 300-page print",
+    "price": 59,
+    "kind": "Print",
+    "blurb": "The River That Asked the Rain, standard comic trim, numbered edition n/300 planned.",
+    "availability": "Kickstarter prelaunch",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Poster / Art Print 11×17 or 18×24",
+    "price": 29,
+    "kind": "Collectible",
+    "blurb": "Key art and model-page studio sheet prints.",
+    "availability": "Kickstarter prelaunch",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Shelf Package",
+    "price": 129,
+    "kind": "Collectible",
+    "blurb": "Shelf/display collectible package — print, poster and AiWarz together.",
+    "availability": "Kickstarter prelaunch",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Playto Figure",
+    "price": 199,
+    "kind": "Figure",
+    "blurb": "Wave 1 figure, sculpted in Kilnz. Playto first, then Remainder and Z CORPS.",
+    "availability": "Kickstarter prelaunch",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Painted Playto Figure",
+    "price": 399,
+    "kind": "Figure",
+    "blurb": "Hand-painted Playto figure, available day one of the campaign.",
+    "availability": "Kickstarter prelaunch",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Founder Package",
+    "price": 999,
+    "kind": "Collectible",
+    "blurb": "Everything: print, AiWarz, painted figure, likeness card, founder recognition.",
+    "availability": "Kickstarter prelaunch",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   }
+  ],
+  "kickstarter": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+ }
 }

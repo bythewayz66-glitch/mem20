@@ -324,7 +324,7 @@ def footer_html(cat):
             f'</div></footer>')
 
 
-def shell(cat, title, active, body, description=""):
+def shell(cat, title, active, body, description="", noindex=False):
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -332,6 +332,7 @@ def shell(cat, title, active, body, description=""):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)} — mem20 Creative Productions</title>
 <meta name="description" content="{esc(description or cat['meta']['lede'])}">
+{'<meta name="robots" content="noindex,nofollow">' if noindex else ''}
 <style>
 {HOME_CSS}{EXTRA_CSS}</style>
 </head>
@@ -613,8 +614,10 @@ def product_card(p):
         f'<p>{esc(p["blurb"])}</p><div class="price">${p["price"]:.2f}</div>'
         f'<p class="avail">{esc(p["availability"])}</p>'
         + (f'<a class="btn" href="{esc(p["buy_url"])}" target="_blank" rel="noopener">Buy now — Stripe checkout \u2197</a> '
-           if p.get("buy_url") else '')
-        + f'<a class="btn ghost" href="{esc(p["url"])}" target="_blank" rel="noopener">Kickstarter \u2197</a></div>')
+           if p.get("buy_url") and p["category"] not in AGE_GATED else '')
+        + (f'<span class="badge">21+ · age verified checkout</span></div>'
+           if p["category"] in AGE_GATED else
+           f'<a class="btn ghost" href="{esc(p["url"])}" target="_blank" rel="noopener">Kickstarter \u2197</a></div>'))
 
 
 def crumbs(*trail):
@@ -630,6 +633,51 @@ STORE_NOTE = ('Buy now runs through secure Stripe checkout; Kickstarter '
               'allow 6-10 weeks, US shipping $8 flat at checkout. Digital '
               'Start free, own the rest: Issue 1 and novel 20-page previews are '
               'free; premium issues unlock with your product barcode.')
+
+
+AGE_GATED = {"adults-only", "adults-comics", "adults-cartoons"}
+ADULT_NOTE = ("Adults 21+ only. Age verification is required before viewing or "
+              "buying anything in this section, and ID is checked again at "
+              "checkout and delivery (adult signature). Accessories and media "
+              "only — no cannabis, tobacco or consumables are sold. No explicit "
+              "samples are shown publicly. Ships only where lawful.")
+
+def age_gate_wrap(body):
+    """21+ gate: worker enforces server-side (content not served until the
+    age cookie is set); this client gate is the fallback layer."""
+    return f"""
+  <section id="age-gate">
+    <span class="badge">Adults Only · 21+</span>
+    <h2>Age verification required</h2>
+    <p class="sec-lede">This section is for adults 21 and older. Enter your
+    date of birth to verify your age before viewing or buying. Accessories
+    and adult media only — no cannabis, tobacco or consumables are sold, and
+    no explicit samples are shown publicly.</p>
+    <form method="post" action="/age-verify" id="age-form">
+      <label>Date of birth <input type="date" name="dob" required
+        style="padding:12px;border-radius:10px"></label>
+      <p><button class="btn" type="submit">Verify I am 21+</button>
+      <a class="btn ghost" href="/store/">Leave — back to the store</a></p>
+      <p class="note" id="age-error"></p>
+    </form>
+  </section>
+  <div id="age-gated-content" hidden>
+{body}
+  </div>
+<script>
+(function(){{
+  function show(){{document.getElementById('age-gate').hidden=true;
+    document.getElementById('age-gated-content').hidden=false;}}
+  if(sessionStorage.getItem('mcp_age21')==='1'){{show();return;}}
+  document.getElementById('age-form').addEventListener('submit',function(e){{
+    var dob=new Date(e.target.dob.value),now=new Date();
+    var age=now.getFullYear()-dob.getFullYear()-((now<new Date(now.getFullYear(),dob.getMonth(),dob.getDate()))?1:0);
+    if(!(age>=21)){{e.preventDefault();
+      document.getElementById('age-error').textContent='You must be 21 or older to enter this section.';}}
+    else{{sessionStorage.setItem('mcp_age21','1');}}
+  }});
+}})();
+</script>"""
 
 
 def render_store(cat):
@@ -672,6 +720,17 @@ def render_store_category(cat, category):
     extra = ""
     if category["slug"] == "personalized" and st.get("personalization"):
         extra = f'\n    <p class="sec-lede">{esc(st["personalization"])}</p>'
+    if category["slug"] == "adults-only":
+        extra = ('\n    <p class="sec-lede">Sample designs — accessories only, '
+                 'no cannabis or consumables. ID verified at checkout and delivery.</p>'
+                 '\n    <div class="grid">'
+                 + "".join(f'<div class="card"><img src="/store/adults-only/samples/{f}" alt="{t}" loading="lazy"><h3>{t}</h3></div>'
+                           for f, t in [("adults-first-bong.webp", "First Bong water pipe"),
+                                        ("adults-rolling-tray.webp", "Rolling tray"),
+                                        ("adults-lighter-set.webp", "Lighter set"),
+                                        ("adults-dab-tool-set.webp", "Dabberz + mat"),
+                                        ("adults-cigarette-roller-jar.webp", "Cigarette roller + jar")])
+                 + '</div>')
     if category["slug"] == "coloring-books":
         extra = ('\n    <p class="sec-lede">Digital edition FREE, print paid — different pictures in each. '
                  'Print preview below shows the first 3 pictures only.</p>'
@@ -699,6 +758,9 @@ def render_store_category(cat, category):
     <p class="note">{STORE_NOTE}</p>
     <div class="cat-links"><a href="/store/">All categories</a>{siblings}</div>
   </section>"""
+    if category["slug"] in AGE_GATED:
+        return shell(cat, f'Store — {category["title"]}', "/store/",
+                     age_gate_wrap(body.replace(STORE_NOTE, ADULT_NOTE)), category["blurb"], noindex=True)
     return shell(cat, f'Store — {category["title"]}', "/store/", body,
                  category["blurb"])
 
@@ -720,6 +782,9 @@ def render_store_comic(cat, category, comic, title):
     <p class="note">{STORE_NOTE}</p>
     <div class="cat-links"><a href="/store/{category["slug"]}/">All comics</a></div>
   </section>"""
+    if category["slug"] in AGE_GATED:
+        return shell(cat, f'{title} — {category["title"]}', "/store/",
+                     age_gate_wrap(body.replace(STORE_NOTE, ADULT_NOTE)), category["blurb"], noindex=True)
     return shell(cat, f'{title} — {category["title"]}', "/store/", body, category["blurb"])
 
 
@@ -730,11 +795,12 @@ def render_store_product(cat, category, p):
         + (f'<p>{esc(v["material"])}</p>' if v.get("material") else '')
         + f'<div class="price">${v["price"]:.2f}</div>'
         + (f'<a class="btn" href="{esc(v["buy_url"])}" target="_blank" rel="noopener">'
-           f'Buy this design — ${v["price"]:.2f} \u2197</a>' if v.get("buy_url") else '')
+           f'Buy this design — ${v["price"]:.2f} \u2197</a>' if v.get("buy_url") and p["category"] not in AGE_GATED else '')
         + '</div>'
         for v in p.get("variants", []))
+    gated = category["slug"] in AGE_GATED
     buy = (f'<a class="btn" href="{esc(p["buy_url"])}" target="_blank" rel="noopener">'
-           f'Buy now — Stripe checkout ↗</a> ' if p.get("buy_url") else '')
+           f'Buy now — Stripe checkout ↗</a> ' if p.get("buy_url") and not gated else '')
     body = f"""
 {crumbs(("/", "Home"), ("/store/", "Store"),
         (f'/store/{category["slug"]}/', category["title"]),
@@ -746,7 +812,7 @@ def render_store_product(cat, category, p):
     <p class="sec-lede">{esc(p["blurb"])}</p>
     <div class="price">from ${p["price"]:.2f}</div>
     <p class="avail">{esc(p["availability"])}</p>
-    <p>{buy}<a class="btn ghost" href="{esc(p["url"])}" target="_blank" rel="noopener">Kickstarter ↗</a></p>
+    <p>{buy}{'<span class="badge">21+ · ID verified at checkout &amp; delivery</span>' if gated else f'<a class="btn ghost" href="{esc(p["url"])}" target="_blank" rel="noopener">Kickstarter ↗</a>'}</p>
     <h3>Choose your design</h3>
     <div class="grid">
 {variants}
@@ -754,6 +820,9 @@ def render_store_product(cat, category, p):
     <p class="note">{STORE_NOTE}</p>
     <div class="cat-links"><a href="/store/{category["slug"]}/{p["comic"]}/">More {esc(p["comic_title"])}</a><a href="/store/{category["slug"]}/">All comics</a></div>
   </section>"""
+    if category["slug"] in AGE_GATED:
+        return shell(cat, p["name"], "/store/", age_gate_wrap(body.replace(STORE_NOTE, ADULT_NOTE)),
+                     p["blurb"], noindex=True)
     return shell(cat, p["name"], "/store/", body, p["blurb"])
 
 
@@ -855,13 +924,15 @@ def render_figurine(cat, f):
 
 def render_sitemap(cat):
     urls = ["/", "/comics/", "/novels/", "/aiwarz/", "/store/", "/watch/", "/planned/", "/teams/"] \
-        + [f'/store/{c["slug"]}/' for c in cat["store"]["categories"]] \
+        + [f'/store/{c["slug"]}/' for c in cat["store"]["categories"]
+           if c["slug"] not in AGE_GATED] \
         + [f'/store/figurines/{g["slug"]}/' for g in cat["store"].get("figurine_comics", [])] \
         + [f'/store/figurines/{f["comic"]}/{f["slug"]}/' for f in cat["store"].get("figurines", [])] \
         + [f'/store/{c["slug"]}/{comic}/' for c in cat["store"]["categories"]
-           if c["slug"] != "figurines" for comic, _ in store_comics(cat, c["slug"])] \
+           if c["slug"] != "figurines" and c["slug"] not in AGE_GATED
+           for comic, _ in store_comics(cat, c["slug"])] \
         + [f'/store/{p["category"]}/{p["comic"]}/{p["slug"]}/'
-           for p in cat["store"]["products"]] \
+           for p in cat["store"]["products"] if p["category"] not in AGE_GATED] \
         + ["/unlock/"] \
         + [f'/properties/{p["slug"]}/' for p in cat["properties"]] \
         + [f'/teams/{t["slug"]}/' for t in cat["teams"]]
@@ -897,6 +968,18 @@ def outputs(cat):
             out["store/figurines/index.html"] = render_figurines_index(cat)
         else:
             out[f'store/{category["slug"]}/index.html'] = render_store_category(cat, category)
+    out["store/age-verify/index.html"] = shell(
+        cat, "Age verification — Adults Only 21+", "/store/",
+        age_gate_wrap(f"""
+{crumbs(("/", "Home"), ("/store/", "Store"), ("/store/age-verify/", "Age verification"))}
+  <section>
+    <h2>Verified — welcome</h2>
+    <p class="sec-lede">{ADULT_NOTE}</p>
+    <p><a class="btn" href="/store/adults-only/">Accessories</a>
+    <a class="btn" href="/store/adults-comics/">Adult comics</a>
+    <a class="btn" href="/store/adults-cartoons/">Adult cartoons</a></p>
+  </section>"""),
+        "Adults only 21+. Age verification required.", noindex=True)
     out["unlock/index.html"] = shell(
         cat, "Unlock premium issues", "/comics/",
         f"""
@@ -988,6 +1071,11 @@ def validate(cat):
         for p in prods:
             if len(p.get("variants", [])) != 3:
                 problems.append(f'product needs 3 variants: {p["name"]}')
+            if slug in AGE_GATED:
+                if p.get("age_restriction") != "21+":
+                    problems.append(f'adults product missing 21+: {p["name"]}')
+                if p.get("buy_url") or any(v.get("buy_url") for v in p.get("variants", [])):
+                    problems.append(f'adults product must not carry Stripe buy_url: {p["name"]}')
     fslugs = [(f["comic"], f["slug"]) for f in cat["store"].get("figurines", [])]
     if len(fslugs) != len(set(fslugs)):
         problems.append("duplicate figurine slug")

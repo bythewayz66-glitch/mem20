@@ -547,6 +547,7 @@ def render_store(cat):
   <section>
     <h2>The store</h2>
     <p class="sec-lede">{esc(st["lede"])}</p>
+    <p class="sec-lede">{esc(st.get("personalization",""))}</p>
     <input class="search" type="search" placeholder="Search collectibles…" aria-label="Search store">
     <div class="grid">
 {cards}

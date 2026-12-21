@@ -1298,6 +1298,9 @@ def validate(cat):
     zs = [f for f in figs if f["comic"] == "the-zs" and "set_price" not in f]
     if len(zs) < 30:
         problems.append(f"The z's must have 30+ single figures (Jesse Dec 20 23:44 more beyond 15), got {len(zs)}")
+    gb = [f for f in figs if f["comic"] == "gabes-bongs"]
+    if len(gb) != 50:
+        problems.append(f"Gabe's Bongs must have exactly 50 display figurines (Jesse Dec 21 07:44), got {len(gb)}")
     # Every comic at least 15 figures x 3 poses = 45 variants (Jesse Dec 20,
     # 2026 23:26-23:27); THE Z CORPS 18, Private Three 15 singles + trio set.
     from collections import Counter as _Counter

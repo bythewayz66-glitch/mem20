@@ -18328,6 +18328,11 @@
         "slug": "mem20cp-originals",
         "title": "mem20CP Originals",
         "blurb": "Beloved originals from across the universes."
+      },
+      {
+        "slug": "gabes-bongs",
+        "title": "Gabe's Bongs",
+        "blurb": "Fifty solid display figurines from Gabe's shelf — sealed resin collectibles, Beam smashing two of them."
       }
     ],
     "figurines": [
@@ -24137,6 +24142,1356 @@
           "a": "MCP-FIG-PRIVATE-THREE-CLIENT-WITH-THE-PHOTOGRAPH-A",
           "b": "MCP-FIG-PRIVATE-THREE-CLIENT-WITH-THE-PHOTOGRAPH-B",
           "c": "MCP-FIG-PRIVATE-THREE-CLIENT-WITH-THE-PHOTOGRAPH-C"
+        }
+      },
+      {
+        "name": "First Bong",
+        "slug": "gabes-bongs-first-bong",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-first-bong-pose-a.webp",
+        "blurb": "6-1/2-inch First Bong solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-first-bong-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-first-bong-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-first-bong-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/fZu8wP2Xt1gH08fh0ybwt24",
+          "b": "https://buy.stripe.com/28E9AT0Pl4sT2gnaCabwt25",
+          "c": "https://buy.stripe.com/00w5kDeGb2kL8ELfWubwt26"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-FIRST-BONG-A",
+          "b": "MCP-FIG-GABES-BONGS-FIRST-BONG-B",
+          "c": "MCP-FIG-GABES-BONGS-FIRST-BONG-C"
+        }
+      },
+      {
+        "name": "The Kettle",
+        "slug": "gabes-bongs-the-kettle",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-the-kettle-pose-a.webp",
+        "blurb": "6-1/2-inch The Kettle solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-the-kettle-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-the-kettle-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-the-kettle-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/14A28rcy32kL1cjfWubwt27",
+          "b": "https://buy.stripe.com/8x25kDfKfgbBcV16lUbwt28",
+          "c": "https://buy.stripe.com/00w8wPdC7gbB8EL4dMbwt29"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-THE-KETTLE-A",
+          "b": "MCP-FIG-GABES-BONGS-THE-KETTLE-B",
+          "c": "MCP-FIG-GABES-BONGS-THE-KETTLE-C"
+        }
+      },
+      {
+        "name": "Gabe's Night Out",
+        "slug": "gabes-bongs-gabes-night-out",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-gabes-night-out-pose-a.webp",
+        "blurb": "6-1/2-inch Gabe's Night Out solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-gabes-night-out-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-gabes-night-out-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-gabes-night-out-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/dRm3cveGbf7x6wDfWubwt2a",
+          "b": "https://buy.stripe.com/7sY3cv7dJ8J93kr4dMbwt2b",
+          "c": "https://buy.stripe.com/14A6oH1Tp3oP9IPh0ybwt2c"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-GABES-NIGHT-OUT-A",
+          "b": "MCP-FIG-GABES-BONGS-GABES-NIGHT-OUT-B",
+          "c": "MCP-FIG-GABES-BONGS-GABES-NIGHT-OUT-C"
+        }
+      },
+      {
+        "name": "Drift",
+        "slug": "gabes-bongs-drift",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-drift-pose-a.webp",
+        "blurb": "6-1/2-inch Drift solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-drift-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-drift-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-drift-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/7sY9ATfKf9Ndf39cKibwt2d",
+          "b": "https://buy.stripe.com/6oU4gz8hNgbBaMT6lUbwt2e",
+          "c": "https://buy.stripe.com/dRm4gz1TpbVl7AH7pYbwt2f"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-DRIFT-A",
+          "b": "MCP-FIG-GABES-BONGS-DRIFT-B",
+          "c": "MCP-FIG-GABES-BONGS-DRIFT-C"
+        }
+      },
+      {
+        "name": "La Jara Sunrise",
+        "slug": "gabes-bongs-la-jara-sunrise",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-la-jara-sunrise-pose-a.webp",
+        "blurb": "6-1/2-inch La Jara Sunrise solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-la-jara-sunrise-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-la-jara-sunrise-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-la-jara-sunrise-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/cNieVd8hN7F5cV1bGebwt2g",
+          "b": "https://buy.stripe.com/8x25kDeGbaRhg7d11Abwt2h",
+          "c": "https://buy.stripe.com/cNi7sLgOj4sT1cj7pYbwt2i"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-LA-JARA-SUNRISE-A",
+          "b": "MCP-FIG-GABES-BONGS-LA-JARA-SUNRISE-B",
+          "c": "MCP-FIG-GABES-BONGS-LA-JARA-SUNRISE-C"
+        }
+      },
+      {
+        "name": "River Bend",
+        "slug": "gabes-bongs-river-bend",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-river-bend-pose-a.webp",
+        "blurb": "6-1/2-inch River Bend solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-river-bend-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-river-bend-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-river-bend-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/8x24gz0Pl9Nd1cjaCabwt2j",
+          "b": "https://buy.stripe.com/3cI9AT1Tp8J96wDaCabwt2k",
+          "c": "https://buy.stripe.com/bJe8wP2XtgbBbQXdOmbwt2l"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-RIVER-BEND-A",
+          "b": "MCP-FIG-GABES-BONGS-RIVER-BEND-B",
+          "c": "MCP-FIG-GABES-BONGS-RIVER-BEND-C"
+        }
+      },
+      {
+        "name": "Pine Hollow",
+        "slug": "gabes-bongs-pine-hollow",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-pine-hollow-pose-a.webp",
+        "blurb": "6-1/2-inch Pine Hollow solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-pine-hollow-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-pine-hollow-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-pine-hollow-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/5kQdR92Xt5wX3kr4dMbwt2m",
+          "b": "https://buy.stripe.com/dRmcN5cy30cD9IPaCabwt2n",
+          "c": "https://buy.stripe.com/8x26oH7dJe3t5szfWubwt2o"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-PINE-HOLLOW-A",
+          "b": "MCP-FIG-GABES-BONGS-PINE-HOLLOW-B",
+          "c": "MCP-FIG-GABES-BONGS-PINE-HOLLOW-C"
+        }
+      },
+      {
+        "name": "Snowcap",
+        "slug": "gabes-bongs-snowcap",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-snowcap-pose-a.webp",
+        "blurb": "6-1/2-inch Snowcap solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-snowcap-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-snowcap-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-snowcap-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/6oUeVd69Fe3t6wD11Abwt2p",
+          "b": "https://buy.stripe.com/3cI14n69FaRh08f11Abwt2q",
+          "c": "https://buy.stripe.com/7sY5kD1TpgbBdZ5bGebwt2r"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-SNOWCAP-A",
+          "b": "MCP-FIG-GABES-BONGS-SNOWCAP-B",
+          "c": "MCP-FIG-GABES-BONGS-SNOWCAP-C"
+        }
+      },
+      {
+        "name": "Ember Glow",
+        "slug": "gabes-bongs-ember-glow",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-ember-glow-pose-a.webp",
+        "blurb": "6-1/2-inch Ember Glow solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-ember-glow-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-ember-glow-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-ember-glow-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/3cI6oH8hN5wX7AH39Ibwt2s",
+          "b": "https://buy.stripe.com/9B6cN5btZe3tcV14dMbwt2t",
+          "c": "https://buy.stripe.com/cNi6oH9lR9Nd1cj11Abwt2u"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-EMBER-GLOW-A",
+          "b": "MCP-FIG-GABES-BONGS-EMBER-GLOW-B",
+          "c": "MCP-FIG-GABES-BONGS-EMBER-GLOW-C"
+        }
+      },
+      {
+        "name": "Midnight Ledger",
+        "slug": "gabes-bongs-midnight-ledger",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-midnight-ledger-pose-a.webp",
+        "blurb": "6-1/2-inch Midnight Ledger solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-midnight-ledger-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-midnight-ledger-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-midnight-ledger-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/aFaaEXapVbVldZ5aCabwt2v",
+          "b": "https://buy.stripe.com/dRmbJ1fKf0cD1cj7pYbwt2w",
+          "c": "https://buy.stripe.com/3cIbJ17dJaRhcV1h0ybwt2x"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-MIDNIGHT-LEDGER-A",
+          "b": "MCP-FIG-GABES-BONGS-MIDNIGHT-LEDGER-B",
+          "c": "MCP-FIG-GABES-BONGS-MIDNIGHT-LEDGER-C"
+        }
+      },
+      {
+        "name": "Copper Canyon",
+        "slug": "gabes-bongs-copper-canyon",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-copper-canyon-pose-a.webp",
+        "blurb": "6-1/2-inch Copper Canyon solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-copper-canyon-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-copper-canyon-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-copper-canyon-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/3cIbJ1cy31gH1cjh0ybwt2y",
+          "b": "https://buy.stripe.com/cNi9ATfKf4sT2gn4dMbwt2z",
+          "c": "https://buy.stripe.com/cNi5kDdC71gHcV1eSqbwt2A"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-COPPER-CANYON-A",
+          "b": "MCP-FIG-GABES-BONGS-COPPER-CANYON-B",
+          "c": "MCP-FIG-GABES-BONGS-COPPER-CANYON-C"
+        }
+      },
+      {
+        "name": "Beam Smash",
+        "slug": "gabes-bongs-beam-smash",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-beam-smash-pose-a.webp",
+        "blurb": "6-1/2-inch Beam Smash solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only. Beam is smashing it.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-beam-smash-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-beam-smash-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-beam-smash-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/7sY7sLfKfcZpcV14dMbwt2B",
+          "b": "https://buy.stripe.com/bJe00j1Tpf7x5sz39Ibwt2C",
+          "c": "https://buy.stripe.com/3cI28r41xe3t8EL39Ibwt2D"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-BEAM-SMASH-A",
+          "b": "MCP-FIG-GABES-BONGS-BEAM-SMASH-B",
+          "c": "MCP-FIG-GABES-BONGS-BEAM-SMASH-C"
+        }
+      },
+      {
+        "name": "Desert Rose",
+        "slug": "gabes-bongs-desert-rose",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-desert-rose-pose-a.webp",
+        "blurb": "6-1/2-inch Desert Rose solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-desert-rose-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-desert-rose-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-desert-rose-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/3cIcN5btZbVlg7d8u2bwt2E",
+          "b": "https://buy.stripe.com/28EeVd0Pl5wX6wD11Abwt2F",
+          "c": "https://buy.stripe.com/5kQ28r69F5wX3kr9y6bwt2G"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-DESERT-ROSE-A",
+          "b": "MCP-FIG-GABES-BONGS-DESERT-ROSE-B",
+          "c": "MCP-FIG-GABES-BONGS-DESERT-ROSE-C"
+        }
+      },
+      {
+        "name": "Storm Glass",
+        "slug": "gabes-bongs-storm-glass",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-storm-glass-pose-a.webp",
+        "blurb": "6-1/2-inch Storm Glass solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-storm-glass-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-storm-glass-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-storm-glass-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/8x28wP0PlbVlaMTbGebwt2H",
+          "b": "https://buy.stripe.com/7sY5kD9lR4sTaMT9y6bwt2I",
+          "c": "https://buy.stripe.com/bJedR9fKf4sTcV19y6bwt2J"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-STORM-GLASS-A",
+          "b": "MCP-FIG-GABES-BONGS-STORM-GLASS-B",
+          "c": "MCP-FIG-GABES-BONGS-STORM-GLASS-C"
+        }
+      },
+      {
+        "name": "Honeycomb",
+        "slug": "gabes-bongs-honeycomb",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-honeycomb-pose-a.webp",
+        "blurb": "6-1/2-inch Honeycomb solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-honeycomb-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-honeycomb-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-honeycomb-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/7sYaEX7dJ5wX3kr4dMbwt2K",
+          "b": "https://buy.stripe.com/9B67sL69F3oPdZ5cKibwt2L",
+          "c": "https://buy.stripe.com/eVqcN57dJ7F55sz5hQbwt2M"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-HONEYCOMB-A",
+          "b": "MCP-FIG-GABES-BONGS-HONEYCOMB-B",
+          "c": "MCP-FIG-GABES-BONGS-HONEYCOMB-C"
+        }
+      },
+      {
+        "name": "Obsidian",
+        "slug": "gabes-bongs-obsidian",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-obsidian-pose-a.webp",
+        "blurb": "6-1/2-inch Obsidian solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-obsidian-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-obsidian-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-obsidian-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/4gMbJ1cy32kL5szfWubwt2N",
+          "b": "https://buy.stripe.com/5kQ3cv7dJe3t9IP4dMbwt2O",
+          "c": "https://buy.stripe.com/8x200japV5wXaMT9y6bwt2P"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-OBSIDIAN-A",
+          "b": "MCP-FIG-GABES-BONGS-OBSIDIAN-B",
+          "c": "MCP-FIG-GABES-BONGS-OBSIDIAN-C"
+        }
+      },
+      {
+        "name": "Aurora",
+        "slug": "gabes-bongs-aurora",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-aurora-pose-a.webp",
+        "blurb": "6-1/2-inch Aurora solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-aurora-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-aurora-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-aurora-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/6oU8wPeGbe3t6wDeSqbwt2Q",
+          "b": "https://buy.stripe.com/8x27sLdC72kL6wD5hQbwt2R",
+          "c": "https://buy.stripe.com/28E4gz2Xt3oPbQX11Abwt2S"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-AURORA-A",
+          "b": "MCP-FIG-GABES-BONGS-AURORA-B",
+          "c": "MCP-FIG-GABES-BONGS-AURORA-C"
+        }
+      },
+      {
+        "name": "Brick Lane",
+        "slug": "gabes-bongs-brick-lane",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-brick-lane-pose-a.webp",
+        "blurb": "6-1/2-inch Brick Lane solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-brick-lane-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-brick-lane-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-brick-lane-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/9B6bJ1fKf6B19IPeSqbwt2T",
+          "b": "https://buy.stripe.com/eVqeVdbtZbVl5szbGebwt2U",
+          "c": "https://buy.stripe.com/6oUcN541x6B13kr6lUbwt2V"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-BRICK-LANE-A",
+          "b": "MCP-FIG-GABES-BONGS-BRICK-LANE-B",
+          "c": "MCP-FIG-GABES-BONGS-BRICK-LANE-C"
+        }
+      },
+      {
+        "name": "Cactus Bloom",
+        "slug": "gabes-bongs-cactus-bloom",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-cactus-bloom-pose-a.webp",
+        "blurb": "6-1/2-inch Cactus Bloom solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-cactus-bloom-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-cactus-bloom-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-cactus-bloom-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/dRm7sL7dJ7F5g7dfWubwt2W",
+          "b": "https://buy.stripe.com/eVqbJ169F4sT8ELdOmbwt2X",
+          "c": "https://buy.stripe.com/aFaeVd69F9Nd5sz9y6bwt2Y"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-CACTUS-BLOOM-A",
+          "b": "MCP-FIG-GABES-BONGS-CACTUS-BLOOM-B",
+          "c": "MCP-FIG-GABES-BONGS-CACTUS-BLOOM-C"
+        }
+      },
+      {
+        "name": "Deep Water",
+        "slug": "gabes-bongs-deep-water",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-deep-water-pose-a.webp",
+        "blurb": "6-1/2-inch Deep Water solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-deep-water-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-deep-water-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-deep-water-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/6oUeVd69FgbBg7ddOmbwt2Z",
+          "b": "https://buy.stripe.com/eVq00japV4sT4ov25Ebwt30",
+          "c": "https://buy.stripe.com/4gM7sL8hNcZp7AHfWubwt31"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-DEEP-WATER-A",
+          "b": "MCP-FIG-GABES-BONGS-DEEP-WATER-B",
+          "c": "MCP-FIG-GABES-BONGS-DEEP-WATER-C"
+        }
+      },
+      {
+        "name": "Beam vs The Kettle",
+        "slug": "gabes-bongs-beam-vs-the-kettle",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-beam-vs-the-kettle-pose-a.webp",
+        "blurb": "6-1/2-inch Beam vs The Kettle solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only. Beam is smashing it.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-beam-vs-the-kettle-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-beam-vs-the-kettle-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-beam-vs-the-kettle-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/4gM5kD69F7F5aMTdOmbwt32",
+          "b": "https://buy.stripe.com/8x2dR9dC77F5aMT6lUbwt33",
+          "c": "https://buy.stripe.com/9B614ndC71gHg7dh0ybwt34"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-BEAM-VS-THE-KETTLE-A",
+          "b": "MCP-FIG-GABES-BONGS-BEAM-VS-THE-KETTLE-B",
+          "c": "MCP-FIG-GABES-BONGS-BEAM-VS-THE-KETTLE-C"
+        }
+      },
+      {
+        "name": "Golden Hour",
+        "slug": "gabes-bongs-golden-hour",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-golden-hour-pose-a.webp",
+        "blurb": "6-1/2-inch Golden Hour solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-golden-hour-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-golden-hour-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-golden-hour-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/14A8wPapVaRh2gn8u2bwt35",
+          "b": "https://buy.stripe.com/3cI8wPcy32kLdZ55hQbwt36",
+          "c": "https://buy.stripe.com/dRmdR90Plf7x08ffWubwt37"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-GOLDEN-HOUR-A",
+          "b": "MCP-FIG-GABES-BONGS-GOLDEN-HOUR-B",
+          "c": "MCP-FIG-GABES-BONGS-GOLDEN-HOUR-C"
+        }
+      },
+      {
+        "name": "Harbor Lights",
+        "slug": "gabes-bongs-harbor-lights",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-harbor-lights-pose-a.webp",
+        "blurb": "6-1/2-inch Harbor Lights solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-harbor-lights-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-harbor-lights-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-harbor-lights-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/fZu00j69FcZp2gndOmbwt38",
+          "b": "https://buy.stripe.com/8x26oHdC75wX3kr39Ibwt39",
+          "c": "https://buy.stripe.com/9B600j2Xtf7xf39dOmbwt3a"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-HARBOR-LIGHTS-A",
+          "b": "MCP-FIG-GABES-BONGS-HARBOR-LIGHTS-B",
+          "c": "MCP-FIG-GABES-BONGS-HARBOR-LIGHTS-C"
+        }
+      },
+      {
+        "name": "Ironwood",
+        "slug": "gabes-bongs-ironwood",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-ironwood-pose-a.webp",
+        "blurb": "6-1/2-inch Ironwood solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-ironwood-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-ironwood-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-ironwood-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/28E9AT0Pl4sTbQX9y6bwt3b",
+          "b": "https://buy.stripe.com/9B6dR9apVbVl3kr4dMbwt3c",
+          "c": "https://buy.stripe.com/aFa8wP2Xt4sTcV1cKibwt3d"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-IRONWOOD-A",
+          "b": "MCP-FIG-GABES-BONGS-IRONWOOD-B",
+          "c": "MCP-FIG-GABES-BONGS-IRONWOOD-C"
+        }
+      },
+      {
+        "name": "Jade Garden",
+        "slug": "gabes-bongs-jade-garden",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-jade-garden-pose-a.webp",
+        "blurb": "6-1/2-inch Jade Garden solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-jade-garden-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-jade-garden-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-jade-garden-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/00w9ATeGb7F58EL6lUbwt3e",
+          "b": "https://buy.stripe.com/5kQ3cveGb1gHf39eSqbwt3f",
+          "c": "https://buy.stripe.com/00w6oH55B6B15szaCabwt3g"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-JADE-GARDEN-A",
+          "b": "MCP-FIG-GABES-BONGS-JADE-GARDEN-B",
+          "c": "MCP-FIG-GABES-BONGS-JADE-GARDEN-C"
+        }
+      },
+      {
+        "name": "Kiln Fire",
+        "slug": "gabes-bongs-kiln-fire",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-kiln-fire-pose-a.webp",
+        "blurb": "6-1/2-inch Kiln Fire solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-kiln-fire-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-kiln-fire-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-kiln-fire-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/5kQ4gzcy3bVlbQX39Ibwt3h",
+          "b": "https://buy.stripe.com/eVq9AT69F8J97AH8u2bwt3i",
+          "c": "https://buy.stripe.com/eVq4gz69F4sTf394dMbwt3j"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-KILN-FIRE-A",
+          "b": "MCP-FIG-GABES-BONGS-KILN-FIRE-B",
+          "c": "MCP-FIG-GABES-BONGS-KILN-FIRE-C"
+        }
+      },
+      {
+        "name": "Lunar Tide",
+        "slug": "gabes-bongs-lunar-tide",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-lunar-tide-pose-a.webp",
+        "blurb": "6-1/2-inch Lunar Tide solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-lunar-tide-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-lunar-tide-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-lunar-tide-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/aFa00jgOjcZpbQXcKibwt3k",
+          "b": "https://buy.stripe.com/5kQ6oHcy3cZp08f9y6bwt3l",
+          "c": "https://buy.stripe.com/6oU3cv9lRgbB5sz6lUbwt3m"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-LUNAR-TIDE-A",
+          "b": "MCP-FIG-GABES-BONGS-LUNAR-TIDE-B",
+          "c": "MCP-FIG-GABES-BONGS-LUNAR-TIDE-C"
+        }
+      },
+      {
+        "name": "Marble Arch",
+        "slug": "gabes-bongs-marble-arch",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-marble-arch-pose-a.webp",
+        "blurb": "6-1/2-inch Marble Arch solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-marble-arch-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-marble-arch-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-marble-arch-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/5kQ7sLdC78J91cj4dMbwt3n",
+          "b": "https://buy.stripe.com/4gM00jbtZ8J97AHh0ybwt3o",
+          "c": "https://buy.stripe.com/bJe00j8hN4sTdZ5bGebwt3p"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-MARBLE-ARCH-A",
+          "b": "MCP-FIG-GABES-BONGS-MARBLE-ARCH-B",
+          "c": "MCP-FIG-GABES-BONGS-MARBLE-ARCH-C"
+        }
+      },
+      {
+        "name": "Neon Alley",
+        "slug": "gabes-bongs-neon-alley",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-neon-alley-pose-a.webp",
+        "blurb": "6-1/2-inch Neon Alley solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-neon-alley-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-neon-alley-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-neon-alley-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/dRm9AT69F5wXdZ56lUbwt3q",
+          "b": "https://buy.stripe.com/28EcN52Xt5wX3kr5hQbwt3r",
+          "c": "https://buy.stripe.com/cNi7sLbtZe3t8ELcKibwt3s"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-NEON-ALLEY-A",
+          "b": "MCP-FIG-GABES-BONGS-NEON-ALLEY-B",
+          "c": "MCP-FIG-GABES-BONGS-NEON-ALLEY-C"
+        }
+      },
+      {
+        "name": "Old Mill",
+        "slug": "gabes-bongs-old-mill",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-old-mill-pose-a.webp",
+        "blurb": "6-1/2-inch Old Mill solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-old-mill-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-old-mill-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-old-mill-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/14A5kDfKfcZpcV1eSqbwt3t",
+          "b": "https://buy.stripe.com/4gM7sLfKf1gH7AH6lUbwt3u",
+          "c": "https://buy.stripe.com/14A28r55B6B1cV1fWubwt3v"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-OLD-MILL-A",
+          "b": "MCP-FIG-GABES-BONGS-OLD-MILL-B",
+          "c": "MCP-FIG-GABES-BONGS-OLD-MILL-C"
+        }
+      },
+      {
+        "name": "Prairie Wind",
+        "slug": "gabes-bongs-prairie-wind",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-prairie-wind-pose-a.webp",
+        "blurb": "6-1/2-inch Prairie Wind solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-prairie-wind-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-prairie-wind-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-prairie-wind-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/eVq28rgOjbVl5sz11Abwt3w",
+          "b": "https://buy.stripe.com/9B6aEXeGbcZpcV1aCabwt3x",
+          "c": "https://buy.stripe.com/00wcN541x9NdcV14dMbwt3y"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-PRAIRIE-WIND-A",
+          "b": "MCP-FIG-GABES-BONGS-PRAIRIE-WIND-B",
+          "c": "MCP-FIG-GABES-BONGS-PRAIRIE-WIND-C"
+        }
+      },
+      {
+        "name": "Quartz Vein",
+        "slug": "gabes-bongs-quartz-vein",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-quartz-vein-pose-a.webp",
+        "blurb": "6-1/2-inch Quartz Vein solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-quartz-vein-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-quartz-vein-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-quartz-vein-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/cNidR955B7F52gn7pYbwt3z",
+          "b": "https://buy.stripe.com/7sY4gzapVaRhbQXbGebwt3A",
+          "c": "https://buy.stripe.com/5kQ4gz9lRcZp4ov5hQbwt3B"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-QUARTZ-VEIN-A",
+          "b": "MCP-FIG-GABES-BONGS-QUARTZ-VEIN-B",
+          "c": "MCP-FIG-GABES-BONGS-QUARTZ-VEIN-C"
+        }
+      },
+      {
+        "name": "Red Mesa",
+        "slug": "gabes-bongs-red-mesa",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-red-mesa-pose-a.webp",
+        "blurb": "6-1/2-inch Red Mesa solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-red-mesa-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-red-mesa-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-red-mesa-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/aFa5kD7dJcZp9IP8u2bwt3C",
+          "b": "https://buy.stripe.com/bJe28rdC7gbB3kr8u2bwt3D",
+          "c": "https://buy.stripe.com/aFa9AT2Xt0cD6wD11Abwt3E"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-RED-MESA-A",
+          "b": "MCP-FIG-GABES-BONGS-RED-MESA-B",
+          "c": "MCP-FIG-GABES-BONGS-RED-MESA-C"
+        }
+      },
+      {
+        "name": "Sagebrush",
+        "slug": "gabes-bongs-sagebrush",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-sagebrush-pose-a.webp",
+        "blurb": "6-1/2-inch Sagebrush solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-sagebrush-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-sagebrush-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-sagebrush-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/bJe7sL55B8J96wD39Ibwt3F",
+          "b": "https://buy.stripe.com/4gMfZh69F2kLbQX39Ibwt3G",
+          "c": "https://buy.stripe.com/5kQfZheGb6B19IPaCabwt3H"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-SAGEBRUSH-A",
+          "b": "MCP-FIG-GABES-BONGS-SAGEBRUSH-B",
+          "c": "MCP-FIG-GABES-BONGS-SAGEBRUSH-C"
+        }
+      },
+      {
+        "name": "Twilight",
+        "slug": "gabes-bongs-twilight",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-twilight-pose-a.webp",
+        "blurb": "6-1/2-inch Twilight solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-twilight-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-twilight-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-twilight-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/5kQ5kDcy3f7xaMT11Abwt3I",
+          "b": "https://buy.stripe.com/00wfZh9lRbVl7AH25Ebwt3J",
+          "c": "https://buy.stripe.com/bJebJ155BcZpcV16lUbwt3K"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-TWILIGHT-A",
+          "b": "MCP-FIG-GABES-BONGS-TWILIGHT-B",
+          "c": "MCP-FIG-GABES-BONGS-TWILIGHT-C"
+        }
+      },
+      {
+        "name": "Umber Trail",
+        "slug": "gabes-bongs-umber-trail",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-umber-trail-pose-a.webp",
+        "blurb": "6-1/2-inch Umber Trail solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-umber-trail-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-umber-trail-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-umber-trail-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/dRm4gzcy34sT3kr11Abwt3L",
+          "b": "https://buy.stripe.com/4gMfZh1Tpe3t1cjdOmbwt3M",
+          "c": "https://buy.stripe.com/14AeVdgOj3oP6wDh0ybwt3N"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-UMBER-TRAIL-A",
+          "b": "MCP-FIG-GABES-BONGS-UMBER-TRAIL-B",
+          "c": "MCP-FIG-GABES-BONGS-UMBER-TRAIL-C"
+        }
+      },
+      {
+        "name": "Violet Haze",
+        "slug": "gabes-bongs-violet-haze",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-violet-haze-pose-a.webp",
+        "blurb": "6-1/2-inch Violet Haze solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-violet-haze-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-violet-haze-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-violet-haze-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/28E6oH41x5wX1cj39Ibwt3O",
+          "b": "https://buy.stripe.com/7sY8wPapV8J9bQX8u2bwt3P",
+          "c": "https://buy.stripe.com/7sYdR91Tpf7xf39bGebwt3U"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-VIOLET-HAZE-A",
+          "b": "MCP-FIG-GABES-BONGS-VIOLET-HAZE-B",
+          "c": "MCP-FIG-GABES-BONGS-VIOLET-HAZE-C"
+        }
+      },
+      {
+        "name": "Willow Creek",
+        "slug": "gabes-bongs-willow-creek",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-willow-creek-pose-a.webp",
+        "blurb": "6-1/2-inch Willow Creek solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-willow-creek-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-willow-creek-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-willow-creek-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/aFa14ndC7e3t8ELh0ybwt3Y",
+          "b": "https://buy.stripe.com/14A28rbtZ5wX9IPh0ybwt42",
+          "c": "https://buy.stripe.com/7sYaEX8hN7F5aMT6lUbwt46"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-WILLOW-CREEK-A",
+          "b": "MCP-FIG-GABES-BONGS-WILLOW-CREEK-B",
+          "c": "MCP-FIG-GABES-BONGS-WILLOW-CREEK-C"
+        }
+      },
+      {
+        "name": "Xanadu",
+        "slug": "gabes-bongs-xanadu",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-xanadu-pose-a.webp",
+        "blurb": "6-1/2-inch Xanadu solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-xanadu-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-xanadu-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-xanadu-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/6oU00japVbVl1cj7pYbwu02",
+          "b": "https://buy.stripe.com/28EcN5apV2kLdZ5bGebwu06",
+          "c": "https://buy.stripe.com/14A5kDfKff7xdZ539Ibwu0a"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-XANADU-A",
+          "b": "MCP-FIG-GABES-BONGS-XANADU-B",
+          "c": "MCP-FIG-GABES-BONGS-XANADU-C"
+        }
+      },
+      {
+        "name": "Yellow Pine",
+        "slug": "gabes-bongs-yellow-pine",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-yellow-pine-pose-a.webp",
+        "blurb": "6-1/2-inch Yellow Pine solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-yellow-pine-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-yellow-pine-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-yellow-pine-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/5kQ9AT55B0cD6wD5hQbwu0e",
+          "b": "https://buy.stripe.com/aFa3cvcy32kLaMT4dMbwu0i",
+          "c": "https://buy.stripe.com/bJe9AT41x6B13kr39Ibwu0k"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-YELLOW-PINE-A",
+          "b": "MCP-FIG-GABES-BONGS-YELLOW-PINE-B",
+          "c": "MCP-FIG-GABES-BONGS-YELLOW-PINE-C"
+        }
+      },
+      {
+        "name": "Zinc Roof",
+        "slug": "gabes-bongs-zinc-roof",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-zinc-roof-pose-a.webp",
+        "blurb": "6-1/2-inch Zinc Roof solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-zinc-roof-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-zinc-roof-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-zinc-roof-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/fZubJ12Xt7F59IPbGebwt3R",
+          "b": "https://buy.stripe.com/eVqcN5eGbbVlaMT8u2bwt3W",
+          "c": "https://buy.stripe.com/eVqdR97dJ5wX9IPh0ybwt40"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-ZINC-ROOF-A",
+          "b": "MCP-FIG-GABES-BONGS-ZINC-ROOF-B",
+          "c": "MCP-FIG-GABES-BONGS-ZINC-ROOF-C"
+        }
+      },
+      {
+        "name": "Adobe",
+        "slug": "gabes-bongs-adobe",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-adobe-pose-a.webp",
+        "blurb": "6-1/2-inch Adobe solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-adobe-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-adobe-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-adobe-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/00w8wPfKf9Nd08f5hQbwt44",
+          "b": "https://buy.stripe.com/cNibJ1eGb9Nd6wD7pYbwu01",
+          "c": "https://buy.stripe.com/7sY00j41xbVl3krbGebwu04"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-ADOBE-A",
+          "b": "MCP-FIG-GABES-BONGS-ADOBE-B",
+          "c": "MCP-FIG-GABES-BONGS-ADOBE-C"
+        }
+      },
+      {
+        "name": "Blue Corn",
+        "slug": "gabes-bongs-blue-corn",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-blue-corn-pose-a.webp",
+        "blurb": "6-1/2-inch Blue Corn solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-blue-corn-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-blue-corn-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-blue-corn-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/dRmcN5cy31gHdZ56lUbwu07",
+          "b": "https://buy.stripe.com/6oU6oHapVcZp3kr39Ibwu0d",
+          "c": "https://buy.stripe.com/fZucN57dJbVl08f4dMbwu0g"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-BLUE-CORN-A",
+          "b": "MCP-FIG-GABES-BONGS-BLUE-CORN-B",
+          "c": "MCP-FIG-GABES-BONGS-BLUE-CORN-C"
+        }
+      },
+      {
+        "name": "Canyon Echo",
+        "slug": "gabes-bongs-canyon-echo",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-canyon-echo-pose-a.webp",
+        "blurb": "6-1/2-inch Canyon Echo solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-canyon-echo-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-canyon-echo-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-canyon-echo-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/7sYaEXeGb8J93kraCabwu0j",
+          "b": "https://buy.stripe.com/14AcN5cy36B108faCabwu0l",
+          "c": "https://buy.stripe.com/14AbJ169F6B12gnfWubwu0m"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-CANYON-ECHO-A",
+          "b": "MCP-FIG-GABES-BONGS-CANYON-ECHO-B",
+          "c": "MCP-FIG-GABES-BONGS-CANYON-ECHO-C"
+        }
+      },
+      {
+        "name": "Dust Devil",
+        "slug": "gabes-bongs-dust-devil",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-dust-devil-pose-a.webp",
+        "blurb": "6-1/2-inch Dust Devil solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-dust-devil-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-dust-devil-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-dust-devil-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/eVqaEX2Xt4sT7AHh0ybwt3T",
+          "b": "https://buy.stripe.com/4gM28r69Ff7x08fdOmbwt3X",
+          "c": "https://buy.stripe.com/9B67sLgOj9NddZ55hQbwt41"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-DUST-DEVIL-A",
+          "b": "MCP-FIG-GABES-BONGS-DUST-DEVIL-B",
+          "c": "MCP-FIG-GABES-BONGS-DUST-DEVIL-C"
+        }
+      },
+      {
+        "name": "Elk Meadow",
+        "slug": "gabes-bongs-elk-meadow",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-elk-meadow-pose-a.webp",
+        "blurb": "6-1/2-inch Elk Meadow solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-elk-meadow-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-elk-meadow-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-elk-meadow-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/aFabJ1apV1gHbQXbGebwt45",
+          "b": "https://buy.stripe.com/9B6eVd41xgbB6wD8u2bwu00",
+          "c": "https://buy.stripe.com/bJe14n7dJ9Nd4ov7pYbwu05"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-ELK-MEADOW-A",
+          "b": "MCP-FIG-GABES-BONGS-ELK-MEADOW-B",
+          "c": "MCP-FIG-GABES-BONGS-ELK-MEADOW-C"
+        }
+      },
+      {
+        "name": "Frost Line",
+        "slug": "gabes-bongs-frost-line",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-frost-line-pose-a.webp",
+        "blurb": "6-1/2-inch Frost Line solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-frost-line-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-frost-line-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-frost-line-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/00weVdcy37F57AH7pYbwu09",
+          "b": "https://buy.stripe.com/00wbJ1eGb3oPdZ57pYbwu0b",
+          "c": "https://buy.stripe.com/28E5kDcy30cD8ELdOmbwu0f"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-FROST-LINE-A",
+          "b": "MCP-FIG-GABES-BONGS-FROST-LINE-B",
+          "c": "MCP-FIG-GABES-BONGS-FROST-LINE-C"
+        }
+      },
+      {
+        "name": "Granite",
+        "slug": "gabes-bongs-granite",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-granite-pose-a.webp",
+        "blurb": "6-1/2-inch Granite solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-granite-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-granite-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-granite-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/28E14n41x3oPg7dh0ybwt3S",
+          "b": "https://buy.stripe.com/fZueVdeGb3oP4ovaCabwt3V",
+          "c": "https://buy.stripe.com/dRm5kDgOj9NdaMTfWubwt3Z"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-GRANITE-A",
+          "b": "MCP-FIG-GABES-BONGS-GRANITE-B",
+          "c": "MCP-FIG-GABES-BONGS-GRANITE-C"
+        }
+      },
+      {
+        "name": "High Desert",
+        "slug": "gabes-bongs-high-desert",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-high-desert-pose-a.webp",
+        "blurb": "6-1/2-inch High Desert solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-high-desert-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-high-desert-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-high-desert-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/eVqeVdbtZ9NdcV15hQbwt43",
+          "b": "https://buy.stripe.com/14AaEXapV6B16wDeSqbwt47",
+          "c": "https://buy.stripe.com/28E4gz2Xte3taMT9y6bwu03"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-HIGH-DESERT-A",
+          "b": "MCP-FIG-GABES-BONGS-HIGH-DESERT-B",
+          "c": "MCP-FIG-GABES-BONGS-HIGH-DESERT-C"
+        }
+      },
+      {
+        "name": "Inkwell",
+        "slug": "gabes-bongs-inkwell",
+        "comic": "gabes-bongs",
+        "comic_title": "Gabe's Bongs",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-bongs-inkwell-pose-a.webp",
+        "blurb": "6-1/2-inch Inkwell solid sealed resin display figurine from Gabe's Bongs, on a mem20CP display base. Display collectible only.",
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "poses": {
+          "a": "/store/figurines/img/gabes-bongs-inkwell-pose-a.webp",
+          "b": "/store/figurines/img/gabes-bongs-inkwell-pose-b.webp",
+          "c": "/store/figurines/img/gabes-bongs-inkwell-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/7sY6oH2XtcZpaMTh0ybwu08",
+          "b": "https://buy.stripe.com/dRm8wP8hN0cD6wD39Ibwu0c",
+          "c": "https://buy.stripe.com/28E7sL8hN9Ndf39eSqbwu0h"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-BONGS-INKWELL-A",
+          "b": "MCP-FIG-GABES-BONGS-INKWELL-B",
+          "c": "MCP-FIG-GABES-BONGS-INKWELL-C"
         }
       }
     ],

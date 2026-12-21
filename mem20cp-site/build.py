@@ -510,7 +510,8 @@ def render_aiwarz(cat):
     a = cat["aiwarz"]
     cards = chr(10).join(
         f'      <div class="card tcg-card" data-search="{esc((cd["name"]+" "+cd["series"]+" "+cd["type"]+" "+cd["rarity"]).lower())}">'
-        f'<span class="badge">{esc(cd["series"])} · {esc(cd["rarity"])}</span>'
+        + (f'<img class="cover" src="{esc(cd["image"])}" alt="{esc(cd["name"])} AiWarz card">' if cd.get("image") else '')
+        + f'<span class="badge">{esc(cd["series"])} · {esc(cd["rarity"])}</span>'
         f'<h3>{esc(cd["name"])}</h3>'
         f'<p class="stats">{esc(cd["type"])} · Ink {cd["ink"]} · {esc(cd["stats"])}</p>'
         f'<p>{esc(cd["ability"])}</p></div>' for cd in a["sample_cards"])
@@ -526,9 +527,10 @@ def render_aiwarz(cat):
       <div>{esc(a["set1"]["breakdown"])}</div>
       <div>{esc(a["set1"]["series"])}</div>
     </div>
-    <p><a class="btn" href="{esc(a["print_and_play"])}">Print-and-play sample — free</a>
+    <p><a class="btn" href="{esc(a.get("print_and_play_pdf", a["print_and_play"]))}">Print-and-play PDF — free (60 cards + rules)</a>
+    <a class="btn ghost" href="{esc(a["print_and_play"])}">See all 60 cards</a>
     <a class="btn ghost" href="{esc(a["kickstarter"])}" target="_blank" rel="noopener">Notify me on launch \u2197</a></p>
-    <p class="note">Print-and-play: print the sample cards, cut them out, and play this week. The printed set funds on Kickstarter — approved and in prelaunch, not yet in stock.</p>
+    <p class="note">Print-and-play: real cards with art and stats, 9-up print sheets, card backs, rules and both starter deck lists. Print at 100%, cut on the guides, play this week. The printed set funds on Kickstarter — approved and in prelaunch, not yet in stock.</p>
   </section>
   <section>
     <h2>Sample cards</h2>

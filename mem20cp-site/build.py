@@ -64,8 +64,8 @@ h2{font-size:clamp(28px,4vw,40px);margin:0 0 8px}
 footer{border-top:1px solid var(--line);margin-top:72px;padding:34px 0 46px;color:var(--muted);font-size:15px}
 footer .wrap{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
 footer .sp{margin-left:auto}"""
-PAGE_CSS = """body{margin:0;background:#0d181d;color:#f5fafa;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;line-height:1.55}.wrap{max-width:900px;margin:0 auto;padding:0 22px}header{border-bottom:1px solid #1e3a44;padding:16px 0}a{color:#2dd4bf;text-decoration:none}.badge{display:inline-block;border:1px solid #148c80;color:#2dd4bf;border-radius:999px;padding:2px 12px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase}h1{font-size:clamp(34px,6vw,56px);line-height:1.05}.muted{color:#a0b9be}.card{background:#12242c;border:1px solid #1e3a44;border-radius:16px;padding:22px;margin:16px 0}footer{border-top:1px solid #1e3a44;margin-top:60px;padding:28px 0;color:#a0b9be}details.downloads{margin-top:16px;border:1px solid #1e3a44;border-radius:12px;overflow:hidden}details.downloads>summary,details.dl-group>summary{cursor:pointer;list-style:none;min-height:44px;display:flex;align-items:center;gap:8px;padding:10px 14px;font-weight:800;color:#2dd4bf}details.downloads>summary::-webkit-details-marker,details.dl-group>summary::-webkit-details-marker{display:none}details.downloads>summary::after,details.dl-group>summary::after{content:'▾';margin-left:auto}details.downloads[open]>summary::after,details.dl-group[open]>summary::after{transform:rotate(180deg)}details.dl-group{border-top:1px solid #1e3a44}details.dl-group>summary{color:#f5fafa;font-size:15px;padding-left:22px}.dl-list{list-style:none;margin:0;padding:4px 14px 14px 22px;display:grid;gap:8px}.dl-list a{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid #1e3a44;border-radius:10px;background:#0f1f27}.fmt{flex:none;font-size:11px;font-weight:800;letter-spacing:1px;border:1px solid #148c80;border-radius:999px;padding:2px 8px;color:#2dd4bf}@media(max-width:640px){.dl-list{padding-left:14px}.dl-list a{align-items:flex-start;flex-direction:column;gap:4px}}"""
 EXTRA_CSS = """
+.muted{color:var(--muted)}
 .search{width:100%;max-width:560px;padding:13px 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--white);font-size:16px;margin:0 0 22px}
 .search::placeholder{color:var(--muted)}
 nav .links a.active{color:var(--teal);font-weight:800}
@@ -308,10 +308,13 @@ NAV = [("/", "Home"), ("/comics/", "Comics"), ("/novels/", "Novels"),
        ("/teams/", "Teams")]
 
 
-def nav_html(active):
+def nav_html(active=None):
+    # Navbar is identical on every page (Jesse Dec 20, 2026 23:10 MST):
+    # same links, same order, same big amber Store pill, no per-page
+    # active-state variation in the markup.
     links = "".join(
-        f'<a href="{href}" class="{"store-link" if href == "/store/" else ""}'
-        f'{" active" if href == active else ""}">{label}</a>'
+        f'<a href="{href}" class="store-link">{label}</a>'
+        if href == "/store/" else f'<a href="{href}">{label}</a>'
         for href, label in NAV)
     return (f'<header><div class="wrap"><nav>'
             f'<a class="logo" href="/"><b>mem20</b> Creative Productions</a>'
@@ -369,8 +372,15 @@ document.querySelectorAll('.search').forEach(function(box){{
 """
 
 
+def premium_paths():
+    manifest = os.path.join(HERE, "premium-manifest.json")
+    if os.path.isfile(manifest):
+        return set(json.load(open(manifest))["premium_paths"])
+    return set()
+
+
 def watch_card(w):
-    if w.get("url") and is_premium({"url": w["url"], "label": w.get("label", "")}):
+    if w.get("url") in premium_paths():
         action = ('<a class="btn ghost" href="/unlock/">Premium — unlock with '
                   'your product barcode</a>')
     elif w.get("url"):
@@ -396,6 +406,11 @@ def watch_group_name(w):
 
 
 def watch_groups_html(items):
+    # Watch/Listen public page shows Issue 1s and free marketing only
+    # (Jesse Dec 20 23:12): paid/premium items are not listed here at all;
+    # owners reach them through barcode unlock on each series page.
+    locked = premium_paths()
+    items = [w for w in items if w.get("url") not in locked]
     groups = {}
     for w in items:
         groups.setdefault(watch_group_name(w), []).append(w)
@@ -520,9 +535,9 @@ def render_sections(cat):
             chr(10).join(card(p) for p in novels + current_other)),
         "watch/index.html": listing(
             cat, "Watch / Listen", "/watch/", "Watch / Listen",
-            f'The division, on the record: {c["watch_listen"]} items, '
-            f'{c["watch_linked"]} with a public link today. Finished work '
-            "whose public link has not landed yet is labeled pending.",
+            "Issue 1 audiobooks and free films, commercials and jingles. "
+            "Premium issues and full novels are owner-only — unlock with "
+            "your product barcode on each series page.",
             watch_groups_html(cat["watch_listen"]), "watch-groups"),
         "planned/index.html": listing(
             cat, "Planned", "/planned/", "Planned",
@@ -549,14 +564,12 @@ def render_page(cat, title, badge, body, links, cover=None):
     if links:
         link_block = (f'<div class="card"><h3>Read / watch / listen</h3>'
                       f'{links_html(links, open_outer=True)}</div>')
-    return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)} — mem20 Creative Productions</title><style>{PAGE_CSS}</style></head><body>
-<header><div class="wrap"><a href="/"><b>mem20</b> Creative Productions</a> · <a href="/comics/">Comics</a> · <a href="/novels/">Novels</a> · <a href="/watch/">Watch / Listen</a> · <a href="/planned/">Planned</a> · <a href="/teams/">Teams</a></div></header>
-<div class="wrap"><p style="margin-top:48px"><span class="badge">{esc(badge)}</span></p><h1>{esc(title)}</h1>
+    # Same shell (and identical navbar) as every other page.
+    page_body = f"""<p style="margin-top:48px"><span class="badge">{esc(badge)}</span></p><h1>{esc(title)}</h1>
 {cover_html}{paras}
 {link_block}
-<div class="card"><h3>The method</h3><p class="muted">{esc(cat["meta"]["method"])}</p></div>
-</div><footer><div class="wrap">mem20 Creative Productions — the creative division of mem20. <a href="https://mem20.com">mem20.com</a></div></footer></body></html>
-"""
+<div class="card"><h3>The method</h3><p class="note">{esc(cat["meta"]["method"])}</p></div>"""
+    return shell(cat, title, "", page_body)
 
 
 def render_aiwarz(cat):
@@ -1030,12 +1043,9 @@ def validate(cat):
     # Premium files live in private storage, not public HEAD: their catalog
     # links are exempt from the on-disk check, and no rendered page may ever
     # carry a direct premium href (dropdowns show Issue 1 free, rest locked).
-    manifest = os.path.join(HERE, "premium-manifest.json")
-    premium_paths = set()
-    if os.path.isfile(manifest):
-        premium_paths = set(json.load(open(manifest))["premium_paths"])
+    premium_paths_set = premium_paths()
     for url in local_links(cat):
-        if url in premium_paths:
+        if url in premium_paths_set:
             continue
         path = os.path.join(HERE, url.lstrip("/"))
         if url.endswith("/"):
@@ -1043,9 +1053,16 @@ def validate(cat):
         if not os.path.isfile(path):
             problems.append(f"catalog link has no file: {url}")
     for rel, content in outputs(cat).items():
-        for url in premium_paths:
+        for url in premium_paths_set:
             if f'href="{url}"' in content:
                 problems.append(f"premium direct link rendered in {rel}: {url}")
+        # Navbar identical on every page, big amber Store pill included.
+        if not rel.endswith(".html"):
+            continue
+        if nav_html() not in content:
+            problems.append(f"navbar differs from site navbar in {rel}")
+        if "a.store-link{background:var(--amber)" not in content:
+            problems.append(f"amber Store pill CSS missing in {rel}")
     return problems
 
 

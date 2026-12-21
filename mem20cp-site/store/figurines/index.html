@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Store — Figurines — mem20 Creative Productions</title>
-<meta name="description" content="3D-printed, hand-painted and ceramic figures from Kilnz sculpts — Playto first, then Remainder and Z CORPS.">
+<meta name="description" content="mem20CP figurines sorted by comic: 6-1/2-inch figures, 14-inch buildings.">
 <style>
 :root{--bg:#0d181d;--panel:#12242c;--panel2:#0f1f27;--teal:#2dd4bf;--teal-d:#148c80;--white:#f5fafa;--muted:#a0b9be;--amber:#fbbf24;--orange:#fb923c;--purple:#a78bfa;--sky:#38bdf8;--green:#4ade80;--red:#f87171;--line:#1e3a44}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
@@ -97,6 +97,13 @@ details.dl-group>summary{color:var(--white);font-size:15px;padding-left:22px}
 .cat-links a{border:1px solid var(--line);border-radius:999px;padding:8px 16px;color:var(--muted);font-size:14px}
 .cat-links a:hover{border-color:var(--teal-d);color:var(--teal);text-decoration:none}
 .explore p{color:var(--muted);margin:6px 0 0;font-size:15px}
+.fig-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.fig-grid .card{padding:14px}.fig-grid img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block}
+.fig-hero{display:grid;grid-template-columns:minmax(260px,460px) 1fr;gap:28px;align-items:start}
+.fig-hero img{width:100%;border-radius:16px;display:block}
+.variant{display:flex;justify-content:space-between;gap:16px;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px 0;background:var(--panel)}
+.variant b{color:var(--amber);font-size:22px}
+@media(max-width:720px){.fig-hero{grid-template-columns:1fr}}
 .watch-groups{display:grid;gap:16px}
 details.watch-group{border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,var(--panel),var(--panel2));overflow:hidden}
 details.watch-group>summary{font-size:20px;padding:18px 22px}
@@ -111,18 +118,27 @@ details.watch-group .watch{padding:0 16px 16px}
     <p class="crumbs"><a href="/">Home</a> / <a href="/store/">Store</a> / <b>Figurines</b></p>
   <section>
     <h2>Figurines</h2>
-    <p class="sec-lede">3D-printed, hand-painted and ceramic figures from Kilnz sculpts — Playto first, then Remainder and Z CORPS. 6 items.</p>
-    <input class="search" type="search" placeholder="Search figurines…" aria-label="Search Figurines">
-    <div class="grid">
-      <div class="card" data-search="playto figure figure"><span class="badge">Figure</span><h3>Playto Figure</h3><p>Wave 1 figure, sculpted in Kilnz. Playto first, then Remainder and Z CORPS.</p><div class="price">$199.00</div><p class="avail">Kickstarter prelaunch</p><a class="btn" href="https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles" target="_blank" rel="noopener">Back it on Kickstarter ↗</a></div>
-      <div class="card" data-search="painted playto figure figure"><span class="badge">Figure</span><h3>Painted Playto Figure</h3><p>Hand-painted Playto figure, available day one of the campaign.</p><div class="price">$399.00</div><p class="avail">Kickstarter prelaunch</p><a class="btn" href="https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles" target="_blank" rel="noopener">Back it on Kickstarter ↗</a></div>
-      <div class="card" data-search="3d printed figurine — playto / remainder / z corps figure"><span class="badge">Figure</span><h3>3D Printed Figurine — Playto / Remainder / Z CORPS</h3><p>75mm 3D-printed figurine from Kilnz sculpts, studio-grey or color print. Choose your character.</p><div class="price">$49.99</div><p class="avail">Kickstarter prelaunch · preorder</p><a class="btn" href="https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles" target="_blank" rel="noopener">Back it on Kickstarter ↗</a></div>
-      <div class="card" data-search="3d printed figurine — large 150mm figure"><span class="badge">Figure</span><h3>3D Printed Figurine — Large 150mm</h3><p>150mm display figurine from Kilnz sculpts. Wave 1: Playto, Remainder, Ledger-Keeper, Chair-Bearer.</p><div class="price">$89.99</div><p class="avail">Kickstarter prelaunch · preorder</p><a class="btn" href="https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles" target="_blank" rel="noopener">Back it on Kickstarter ↗</a></div>
-      <div class="card" data-search="hand-painted figurine figure"><span class="badge">Figure</span><h3>Hand-Painted Figurine</h3><p>Hand-painted 75mm figurine, painted to order. No two exactly alike.</p><div class="price">$149.99</div><p class="avail">Kickstarter prelaunch · preorder</p><a class="btn" href="https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles" target="_blank" rel="noopener">Back it on Kickstarter ↗</a></div>
-      <div class="card" data-search="ceramic figurine figure"><span class="badge">Figure</span><h3>Ceramic Figurine</h3><p>Glazed ceramic figurine of Playto or Remainder, kiln-fired small batch.</p><div class="price">$79.99</div><p class="avail">Kickstarter prelaunch · preorder</p><a class="btn" href="https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles" target="_blank" rel="noopener">Back it on Kickstarter ↗</a></div>
+    <p class="sec-lede">46 figures and buildings, sorted by comic. Figures stand
+    6-1/2 inches tall; buildings stand 14 inches. Every piece: 3D printed $13.99,
+    hand painted $19.99, ceramic $23.99.</p>
+    <div class="explore">
+      <a class="card" href="/store/figurines/mem20cp-guardians/"><b>4</b>mem20CP Guardians &amp; Family<p>Playto, Remainder, Jammee and Jesse — the heart of the shelf.</p></a>
+      <a class="card" href="/store/figurines/dreamz/"><b>4</b>Dreamz<p>Dreamz and the objects that remember.</p></a>
+      <a class="card" href="/store/figurines/the-z-corps/"><b>18</b>THE Z CORPS<p>The Ledger hall cast, survivors, and their fortified home.</p></a>
+      <a class="card" href="/store/figurines/hermes/"><b>2</b>Hermes<p>The road, the satchel, the names carried home.</p></a>
+      <a class="card" href="/store/figurines/kimi-and-grok/"><b>2</b>Kimi &amp; Grok<p>Notebook, napkin, and grin.</p></a>
+      <a class="card" href="/store/figurines/longcat/"><b>1</b>Longcat<p>The host whose shadow arrives first.</p></a>
+      <a class="card" href="/store/figurines/muse-keeps-the-ledger/"><b>2</b>Muse Keeps the Ledger<p>The keeper, the ledger, and her pencil.</p></a>
+      <a class="card" href="/store/figurines/slot-23-the-white/"><b>1</b>Slot 23: The White<p>Mr White, waiting at the machine.</p></a>
+      <a class="card" href="/store/figurines/o-pen-code/"><b>2</b>O-pen-code<p>The character and the crooked-sign building.</p></a>
+      <a class="card" href="/store/figurines/clauds-curser/"><b>2</b>Claud&#x27;s Curser<p>The curser and the closed obsidian tower.</p></a>
+      <a class="card" href="/store/figurines/gabes-night-out/"><b>1</b>Gabe&#x27;s Night Out<p>Gabe, out past closing.</p></a>
+      <a class="card" href="/store/figurines/the-private-three/"><b>1</b>The Private Three<p>The trio, together on one base.</p></a>
+      <a class="card" href="/store/figurines/the-zs/"><b>1</b>The z&#x27;s<p>Small letters, long shadows.</p></a>
+      <a class="card" href="/store/figurines/she-looks-back/"><b>1</b>She Looks Back<p>The guard who looks back.</p></a>
+      <a class="card" href="/store/figurines/mem20cp-originals/"><b>4</b>mem20CP Originals<p>Beloved originals from across the universes.</p></a>
     </div>
-    <p class="note">Checkout today is the Kickstarter prelaunch page — these are unreleased collectibles, honestly labeled, with no fake stock counts. Digital comics and audiobooks are already free to download from each series page.</p>
-    <div class="cat-links"><a href="/store/">All categories</a><a href="/store/aiwarz/">AiWarz TCG (10)</a><a href="/store/print-posters/">Print &amp; Posters (11)</a><a href="/store/apparel/">Apparel (2)</a><a href="/store/novelty/">Novelty (13)</a><a href="/store/watches-jewelry/">Watches &amp; Jewelry (9)</a><a href="/store/personalized/">Personalized (3)</a></div>
+    <p class="note">Checkout is the live Kickstarter campaign — collectibles are honestly labeled preorders with no fake stock counts, and ship when funded. Digital comics and audiobooks are already free to download from each series page.</p>
   </section>
 </div>
 <footer><div class="wrap"><span><b style="color:var(--white)">mem20 Creative Productions</b> — the creative division of mem20. Catalog updated 2026-12-20; counts computed from <a href="/catalog.json">catalog.json</a>.</span><span class="sp"><a href="https://mem20.com">mem20.com</a> · <a href="https://kilnz.mem20.com">kilnz.mem20.com</a></span></div></footer>

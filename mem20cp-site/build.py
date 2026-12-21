@@ -114,6 +114,13 @@ details.dl-group>summary{color:var(--white);font-size:15px;padding-left:22px}
 .cat-links a{border:1px solid var(--line);border-radius:999px;padding:8px 16px;color:var(--muted);font-size:14px}
 .cat-links a:hover{border-color:var(--teal-d);color:var(--teal);text-decoration:none}
 .explore p{color:var(--muted);margin:6px 0 0;font-size:15px}
+.fig-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.fig-grid .card{padding:14px}.fig-grid img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block}
+.fig-hero{display:grid;grid-template-columns:minmax(260px,460px) 1fr;gap:28px;align-items:start}
+.fig-hero img{width:100%;border-radius:16px;display:block}
+.variant{display:flex;justify-content:space-between;gap:16px;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px 0;background:var(--panel)}
+.variant b{color:var(--amber);font-size:22px}
+@media(max-width:720px){.fig-hero{grid-template-columns:1fr}}
 .watch-groups{display:grid;gap:16px}
 details.watch-group{border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,var(--panel),var(--panel2));overflow:hidden}
 details.watch-group>summary{font-size:20px;padding:18px 22px}
@@ -421,7 +428,7 @@ def render_index(cat):
       <a class="card" href="/watch/"><b>{c["watch_listen"]}</b>Watch / Listen</a>
       <a class="card" href="/planned/"><b>{c["novels_planned"]}</b>Planned</a>
       <a class="card" href="/aiwarz/"><b>{cat["aiwarz"]["set1"]["cards"]}</b>AiWarz Set 1 cards</a>
-      <a class="card" href="/store/"><b>{len(cat["store"]["products"])}</b>Store collectibles</a>
+      <a class="card" href="/store/"><b>{store_total(cat)}</b>Store collectibles</a>
       <a class="card" href="/teams/"><b>{c["seats"]}</b>CP seats · {c["departments"]} departments</a>
     </div>
     <div class="method">
@@ -529,8 +536,8 @@ def render_aiwarz(cat):
     </div>
     <p><a class="btn" href="{esc(a.get("print_and_play_pdf", a["print_and_play"]))}">Print-and-play PDF — free (60 cards + rules)</a>
     <a class="btn ghost" href="{esc(a["print_and_play"])}">See all 60 cards</a>
-    <a class="btn ghost" href="{esc(a["kickstarter"])}" target="_blank" rel="noopener">Notify me on launch \u2197</a></p>
-    <p class="note">Print-and-play: real cards with art and stats, 9-up print sheets, card backs, rules and both starter deck lists. Print at 100%, cut on the guides, play this week. The printed set funds on Kickstarter — approved and in prelaunch, not yet in stock.</p>
+    <a class="btn ghost" href="{esc(a["kickstarter"])}" target="_blank" rel="noopener">Back it on Kickstarter \u2197</a></p>
+    <p class="note">Print-and-play: real cards with art and stats, 9-up print sheets, card backs, rules and both starter deck lists. Print at 100%, cut on the guides, play this week. The printed set funds on Kickstarter — live on Kickstarter, not yet in stock.</p>
   </section>
   <section>
     <h2>Sample cards</h2>
@@ -545,6 +552,24 @@ def render_aiwarz(cat):
 
 def store_products(cat, slug):
     return [p for p in cat["store"]["products"] if p["category"] == slug]
+
+
+def store_category_count(cat, slug):
+    if slug == "figurines":
+        return len(cat["store"].get("figurines", []))
+    return len(store_products(cat, slug))
+
+
+def store_total(cat):
+    return len(cat["store"]["products"]) + len(cat["store"].get("figurines", []))
+
+
+def figurines_of(cat, comic_slug):
+    return [f for f in cat["store"].get("figurines", []) if f["comic"] == comic_slug]
+
+
+def height_label(f):
+    return "14-inch" if f["kind"] == "building" else "6-1/2-inch"
 
 
 def product_card(p):
@@ -563,9 +588,9 @@ def crumbs(*trail):
     return f'    <p class="crumbs">{" / ".join(parts)}</p>'
 
 
-STORE_NOTE = ('Checkout today is the Kickstarter prelaunch page — these are '
-              'unreleased collectibles, honestly labeled, with no fake stock '
-              'counts. Digital comics and audiobooks are already free to '
+STORE_NOTE = ('Checkout is the live Kickstarter campaign — collectibles are '
+              'honestly labeled preorders with no fake stock counts, and ship '
+              'when funded. Digital comics and audiobooks are already free to '
               'download from each series page.')
 
 
@@ -574,7 +599,7 @@ def render_store(cat):
     st = cat["store"]
     tiles = chr(10).join(
         f'      <a class="card" href="/store/{c["slug"]}/">'
-        f'<b>{len(store_products(cat, c["slug"]))}</b>{esc(c["title"])}'
+        f'<b>{store_category_count(cat, c["slug"])}</b>{esc(c["title"])}'
         f'<p>{esc(c["blurb"])}</p></a>'
         for c in st["categories"])
     body = f"""
@@ -599,7 +624,7 @@ def render_store_category(cat, category):
         extra = f'\n    <p class="sec-lede">{esc(st["personalization"])}</p>'
     siblings = "".join(
         f'<a href="/store/{c["slug"]}/">{esc(c["title"])} '
-        f'({len(store_products(cat, c["slug"]))})</a>'
+        f'({store_category_count(cat, c["slug"])})</a>'
         for c in st["categories"] if c["slug"] != category["slug"])
     body = f"""
 {crumbs(("/", "Home"), ("/store/", "Store"),
@@ -618,9 +643,91 @@ def render_store_category(cat, category):
                  category["blurb"])
 
 
+
+def fig_card(f):
+    return (f'      <a class="card" data-search="{esc((f["name"]+" "+f["comic_title"]).lower())}" '
+            f'href="/store/figurines/{f["comic"]}/{f["slug"]}/">'
+            f'<img src="{esc(f["image"])}" alt="{esc(f["name"])} figurine" loading="lazy">'
+            f'<h3>{esc(f["name"])}</h3><p>{height_label(f)} {esc(f["kind"])} · from $13.99</p></a>')
+
+
+def render_figurines_index(cat):
+    """Figurines category index: comic tiles only — short page."""
+    st = cat["store"]
+    figs = st.get("figurines", [])
+    tiles = chr(10).join(
+        f'      <a class="card" href="/store/figurines/{g["slug"]}/">'
+        f'<b>{len(figurines_of(cat, g["slug"]))}</b>{esc(g["title"])}'
+        f'<p>{esc(g["blurb"])}</p></a>'
+        for g in st.get("figurine_comics", []))
+    body = f"""
+{crumbs(("/", "Home"), ("/store/", "Store"), ("/store/figurines/", "Figurines"))}
+  <section>
+    <h2>Figurines</h2>
+    <p class="sec-lede">{len(figs)} figures and buildings, sorted by comic. Figures stand
+    6-1/2 inches tall; buildings stand 14 inches. Every piece: 3D printed $13.99,
+    hand painted $19.99, ceramic $23.99.</p>
+    <div class="explore">
+{tiles}
+    </div>
+    <p class="note">{STORE_NOTE}</p>
+  </section>"""
+    return shell(cat, "Store — Figurines", "/store/", body,
+                 "mem20CP figurines sorted by comic: 6-1/2-inch figures, 14-inch buildings.")
+
+
+def render_figurine_comic(cat, group):
+    figs = figurines_of(cat, group["slug"])
+    cards = chr(10).join(fig_card(f) for f in figs)
+    body = f"""
+{crumbs(("/", "Home"), ("/store/", "Store"), ("/store/figurines/", "Figurines"),
+        (f'/store/figurines/{group["slug"]}/', group["title"]))}
+  <section>
+    <h2>{esc(group["title"])} figurines</h2>
+    <p class="sec-lede">{esc(group["blurb"])} {len(figs)} pieces — figures 6-1/2 inches,
+    buildings 14 inches. 3D printed $13.99 · hand painted $19.99 · ceramic $23.99.</p>
+    <input class="search" type="search" placeholder="Search {esc(group["title"])}…" aria-label="Search figurines">
+    <div class="fig-grid">
+{cards}
+    </div>
+    <div class="cat-links"><a href="/store/figurines/">All comics</a></div>
+  </section>"""
+    return shell(cat, f'Figurines — {group["title"]}', "/store/", body, group["blurb"])
+
+
+def render_figurine(cat, f):
+    variants = chr(10).join(
+        f'      <div class="variant"><span>{esc(v["name"])} — {height_label(f)}</span>'
+        f'<b>${v["price"]:.2f}</b></div>'
+        for v in cat["store"].get("figurine_variants", []))
+    body = f"""
+{crumbs(("/", "Home"), ("/store/", "Store"), ("/store/figurines/", "Figurines"),
+        (f'/store/figurines/{f["comic"]}/', f["comic_title"]),
+        (f'/store/figurines/{f["comic"]}/{f["slug"]}/', f["name"]))}
+  <section>
+    <div class="fig-hero">
+      <img src="{esc(f["image"])}" alt="{esc(f["name"])} — {height_label(f)} {esc(f["kind"])}">
+      <div>
+        <span class="badge">{esc(f["comic_title"])}</span>
+        <h2>{esc(f["name"])}</h2>
+        <p class="sec-lede">{esc(f["blurb"])}</p>
+        <p><b>Height:</b> {height_label(f)} tall</p>
+{variants}
+        <p class="avail">{esc(f["availability"])}</p>
+        <a class="btn" href="{esc(f["url"])}" target="_blank" rel="noopener">Back it on Kickstarter \u2197</a>
+        <p class="note">{STORE_NOTE}</p>
+      </div>
+    </div>
+    <div class="cat-links"><a href="/store/figurines/{f["comic"]}/">More {esc(f["comic_title"])}</a><a href="/store/figurines/">All figurines by comic</a></div>
+  </section>"""
+    return shell(cat, f'{f["name"]} figurine', "/store/", body, f["blurb"])
+
+
 def render_sitemap(cat):
     urls = ["/", "/comics/", "/novels/", "/aiwarz/", "/store/", "/watch/", "/planned/", "/teams/"] \
         + [f'/store/{c["slug"]}/' for c in cat["store"]["categories"]] \
+        + [f'/store/figurines/{g["slug"]}/' for g in cat["store"].get("figurine_comics", [])] \
+        + [f'/store/figurines/{f["comic"]}/{f["slug"]}/' for f in cat["store"].get("figurines", [])] \
         + [f'/properties/{p["slug"]}/' for p in cat["properties"]] \
         + [f'/teams/{t["slug"]}/' for t in cat["teams"]]
     entries = "\n".join(
@@ -638,7 +745,14 @@ def outputs(cat):
     out["aiwarz/index.html"] = render_aiwarz(cat)
     out["store/index.html"] = render_store(cat)
     for category in cat["store"]["categories"]:
-        out[f'store/{category["slug"]}/index.html'] = render_store_category(cat, category)
+        if category["slug"] == "figurines":
+            out["store/figurines/index.html"] = render_figurines_index(cat)
+        else:
+            out[f'store/{category["slug"]}/index.html'] = render_store_category(cat, category)
+    for group in cat["store"].get("figurine_comics", []):
+        out[f'store/figurines/{group["slug"]}/index.html'] = render_figurine_comic(cat, group)
+    for f in cat["store"].get("figurines", []):
+        out[f'store/figurines/{f["comic"]}/{f["slug"]}/index.html'] = render_figurine(cat, f)
     for p in cat["properties"]:
         out[f'properties/{p["slug"]}/index.html'] = render_page(
             cat, p["title"], p["badge"], p["body"], p.get("links", []), p.get("cover"))
@@ -662,6 +776,8 @@ def local_links(cat):
             urls.add(link["url"])
     if cat.get("aiwarz", {}).get("print_and_play"):
         urls.add(cat["aiwarz"]["print_and_play"])
+    for f in cat["store"].get("figurines", []):
+        urls.add(f["image"])
     for w in cat["watch_listen"]:
         if w.get("url"):
             urls.add(w["url"])
@@ -683,8 +799,21 @@ def validate(cat):
         if p.get("category") not in cslugs:
             problems.append(f'store product has unknown category: {p["name"]}')
     for slug in cslugs:
-        if not store_products(cat, slug):
+        if not store_category_count(cat, slug):
             problems.append(f"store category has no products: {slug}")
+    fslugs = [(f["comic"], f["slug"]) for f in cat["store"].get("figurines", [])]
+    if len(fslugs) != len(set(fslugs)):
+        problems.append("duplicate figurine slug")
+    gslugs = [g["slug"] for g in cat["store"].get("figurine_comics", [])]
+    for f in cat["store"].get("figurines", []):
+        if f["comic"] not in gslugs:
+            problems.append(f'figurine has unknown comic: {f["name"]}')
+        want = 14 if f["kind"] == "building" else 6.5
+        if f.get("height_inches") != want:
+            problems.append(f'figurine height wrong: {f["name"]}')
+    prices = {v["name"]: v["price"] for v in cat["store"].get("figurine_variants", [])}
+    if prices != {"3D Printed": 13.99, "Hand Painted": 19.99, "Ceramic": 23.99}:
+        problems.append(f"figurine variant prices wrong: {prices}")
     for url in local_links(cat):
         path = os.path.join(HERE, url.lstrip("/"))
         if url.endswith("/"):
@@ -715,7 +844,7 @@ def main(argv):
               f"{c['comics_published']}/{c['comics']} comics published, "
               f"{c['novels_planned']} planned novels, {c['teams']} team pages, "
               f"{c['watch_listen']} watch/listen items, "
-              f"{len(cat['store']['products'])} store products in "
+              f"{store_total(cat)} store products in "
               f"{len(cat['store']['categories'])} categories, "
               f"{len(local_links(cat))} local links verified.")
         return 0

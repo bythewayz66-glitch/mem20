@@ -10,10 +10,10 @@
   "updated": "2026-12-20",
   "kickstarter": {
    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
-   "badge": "Kickstarter · Prelaunch",
-   "headline": "creative mem20 is coming to Kickstarter",
-   "text": "mem20CP comics, AiWarz — the ZCorpse zombie-survival card game with every universe's characters — and physical collectibles — approved and in prelaunch. $15,000 goal. Hit Notify me on launch on the prelaunch page.",
-   "cta": "Notify me on launch"
+   "badge": "Kickstarter · Live",
+   "headline": "creative mem20 is live on Kickstarter",
+   "text": "mem20CP comics, AiWarz — the ZCorpse zombie-survival card game with every universe's characters — figurines, and physical collectibles. $15,000 goal. Back it now.",
+   "cta": "Back it on Kickstarter"
   }
  },
  "properties": [
@@ -1816,7 +1816,7 @@
   "sample_image": "/aiwarz/sample-cards.jpg"
  },
  "store": {
-  "lede": "Physical collectibles and AiWarz, honestly labeled. Everything below is in Kickstarter prelaunch — not yet in stock, no fake inventory. Back it on Kickstarter and it ships when funded; print copies unlock the PDF and multi-voice audiobook free via barcode.",
+  "lede": "Physical collectibles and AiWarz, honestly labeled. The Kickstarter is live — back a reward and it ships when funded; print copies unlock the PDF and multi-voice audiobook free via barcode.",
   "categories": [
    {
     "slug": "aiwarz",
@@ -1826,7 +1826,7 @@
    {
     "slug": "figurines",
     "title": "Figurines",
-    "blurb": "3D-printed, hand-painted and ceramic figures from Kilnz sculpts — Playto first, then Remainder and Z CORPS."
+    "blurb": "Every character, sorted by comic — 6-1/2-inch figures and 14-inch buildings. 3D printed $13.99, hand painted $19.99, ceramic $23.99."
    },
    {
     "slug": "print-posters",
@@ -1861,7 +1861,7 @@
     "kind": "AiWarz TCG",
     "category": "aiwarz",
     "blurb": "One ready-to-play survivor-faction starter deck, all-universe cast, with comic download code. Set 1: every universe pulled into the ZCorpse zombie world — survive La Jara.",
-    "availability": "Kickstarter prelaunch",
+    "availability": "Kickstarter live",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -1870,7 +1870,7 @@
     "kind": "AiWarz TCG",
     "category": "aiwarz",
     "blurb": "Ledger Opens + Open Shelf. Two survivor camps, one overrun town, comic download codes included.",
-    "availability": "Kickstarter prelaunch",
+    "availability": "Kickstarter live",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -1879,7 +1879,7 @@
     "kind": "AiWarz TCG",
     "category": "aiwarz",
     "blurb": "10 cards. Ink Foil 1 in 6 packs, Secret Proof Variant 1 in 72.",
-    "availability": "Kickstarter prelaunch",
+    "availability": "Kickstarter live",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -1888,7 +1888,7 @@
     "kind": "AiWarz TCG",
     "category": "aiwarz",
     "blurb": "Full booster box of Set 1 — the ZCorpse outbreak: every universe, one outbreak.",
-    "availability": "Kickstarter prelaunch",
+    "availability": "Kickstarter live",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -1897,7 +1897,7 @@
     "kind": "AiWarz TCG",
     "category": "aiwarz",
     "blurb": "Collector slipcase edition of Set 1.",
-    "availability": "Kickstarter prelaunch",
+    "availability": "Kickstarter live",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -1906,7 +1906,7 @@
     "kind": "AiWarz TCG",
     "category": "aiwarz",
     "blurb": "Your likeness as an AiWarz card. 15 slots only.",
-    "availability": "Kickstarter prelaunch · 15 slots",
+    "availability": "Kickstarter live · 15 slots",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -1915,7 +1915,7 @@
     "kind": "Print",
     "category": "print-posters",
     "blurb": "Reader tier: physical comic plus digital. Barcode unlocks PDF + multi-voice audiobook free.",
-    "availability": "Kickstarter prelaunch",
+    "availability": "Kickstarter live",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -1924,7 +1924,7 @@
     "kind": "Print",
     "category": "print-posters",
     "blurb": "Collector print edition with extras. Signed bookplate editions capped at 100.",
-    "availability": "Kickstarter prelaunch",
+    "availability": "Kickstarter live",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -1933,7 +1933,7 @@
     "kind": "Print",
     "category": "print-posters",
     "blurb": "The River That Asked the Rain, standard comic trim, numbered edition n/300 planned.",
-    "availability": "Kickstarter prelaunch",
+    "availability": "Kickstarter live",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -1942,7 +1942,7 @@
     "kind": "Collectible",
     "category": "print-posters",
     "blurb": "Key art and model-page studio sheet prints.",
-    "availability": "Kickstarter prelaunch",
+    "availability": "Kickstarter live",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -1951,25 +1951,7 @@
     "kind": "Collectible",
     "category": "print-posters",
     "blurb": "Shelf/display collectible package — print, poster and AiWarz together.",
-    "availability": "Kickstarter prelaunch",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
-   },
-   {
-    "name": "Playto Figure",
-    "price": 199,
-    "kind": "Figure",
-    "category": "figurines",
-    "blurb": "Wave 1 figure, sculpted in Kilnz. Playto first, then Remainder and Z CORPS.",
-    "availability": "Kickstarter prelaunch",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
-   },
-   {
-    "name": "Painted Playto Figure",
-    "price": 399,
-    "kind": "Figure",
-    "category": "figurines",
-    "blurb": "Hand-painted Playto figure, available day one of the campaign.",
-    "availability": "Kickstarter prelaunch",
+    "availability": "Kickstarter live",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -1978,43 +1960,7 @@
     "kind": "Collectible",
     "category": "print-posters",
     "blurb": "Everything: print, AiWarz, painted figure, likeness card, founder recognition.",
-    "availability": "Kickstarter prelaunch",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
-   },
-   {
-    "name": "3D Printed Figurine — Playto / Remainder / Z CORPS",
-    "price": 49.99,
-    "kind": "Figure",
-    "category": "figurines",
-    "blurb": "75mm 3D-printed figurine from Kilnz sculpts, studio-grey or color print. Choose your character.",
-    "availability": "Kickstarter prelaunch · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
-   },
-   {
-    "name": "3D Printed Figurine — Large 150mm",
-    "price": 89.99,
-    "kind": "Figure",
-    "category": "figurines",
-    "blurb": "150mm display figurine from Kilnz sculpts. Wave 1: Playto, Remainder, Ledger-Keeper, Chair-Bearer.",
-    "availability": "Kickstarter prelaunch · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
-   },
-   {
-    "name": "Hand-Painted Figurine",
-    "price": 149.99,
-    "kind": "Figure",
-    "category": "figurines",
-    "blurb": "Hand-painted 75mm figurine, painted to order. No two exactly alike.",
-    "availability": "Kickstarter prelaunch · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
-   },
-   {
-    "name": "Ceramic Figurine",
-    "price": 79.99,
-    "kind": "Figure",
-    "category": "figurines",
-    "blurb": "Glazed ceramic figurine of Playto or Remainder, kiln-fired small batch.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2023,7 +1969,7 @@
     "kind": "Novelty",
     "category": "novelty",
     "blurb": "11oz ceramic mug with Dreamz, Z CORPS or Playto art. Personalize with your name.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2032,7 +1978,7 @@
     "kind": "Novelty",
     "category": "novelty",
     "blurb": "Insulated tumbler with AiWarz card-back art.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2041,7 +1987,7 @@
     "kind": "Novelty",
     "category": "novelty",
     "blurb": "Acrylic or metal keychain, double-sided character art.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2050,7 +1996,7 @@
     "kind": "Apparel",
     "category": "apparel",
     "blurb": "Print-on-demand tee: Dreamz Shelf, Z CORPS Ledger, AiWarz First Chair. Sizes S–3XL.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2059,7 +2005,7 @@
     "kind": "Apparel",
     "category": "apparel",
     "blurb": "Print-on-demand hoodie with Playto Guardian Witness art.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2068,7 +2014,7 @@
     "kind": "Novelty",
     "category": "novelty",
     "blurb": "Six pencils stamped with series titles and Ink symbols.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2077,7 +2023,7 @@
     "kind": "Novelty",
     "category": "novelty",
     "blurb": "Plate frame: 'Stories that remember — creative.mem20.com'.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2086,7 +2032,7 @@
     "kind": "Novelty",
     "category": "novelty",
     "blurb": "Die-cut vinyl stickers from model pages across the catalog.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2095,7 +2041,7 @@
     "kind": "Novelty",
     "category": "novelty",
     "blurb": "Hard-enamel pin, Playto Guardian Witness.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2104,7 +2050,7 @@
     "kind": "Novelty",
     "category": "novelty",
     "blurb": "Canvas tote with Dreamz Shelf art.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2113,7 +2059,7 @@
     "kind": "Novelty",
     "category": "novelty",
     "blurb": "Desk mousepad with AiWarz card-back and Ink track.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2122,7 +2068,7 @@
     "kind": "Novelty",
     "category": "novelty",
     "blurb": "Print-on-demand case, pick series and phone model.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2131,7 +2077,7 @@
     "kind": "Novelty",
     "category": "novelty",
     "blurb": "Ruled notebook styled as the Z CORPS Ledger. Personalize cover name.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2140,7 +2086,7 @@
     "kind": "AiWarz TCG",
     "category": "aiwarz",
     "blurb": "Custom dice for Asking rolls and Ledger counters.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2149,7 +2095,7 @@
     "kind": "AiWarz TCG",
     "category": "aiwarz",
     "blurb": "Neoprene playmat with Safehouse, Survivors, Nights and Ink zones — La Jara district art.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2158,7 +2104,7 @@
     "kind": "AiWarz TCG",
     "category": "aiwarz",
     "blurb": "Matte sleeves with AiWarz card-back art.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2167,7 +2113,7 @@
     "kind": "AiWarz TCG",
     "category": "aiwarz",
     "blurb": "Collector binder with Set 1 the ZCorpse outbreak outbreak cover.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2176,7 +2122,7 @@
     "kind": "Concept",
     "category": "novelty",
     "blurb": "Plush Playto concept — funds if the campaign hits its stretch goal. Honestly labeled concept.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2185,7 +2131,7 @@
     "kind": "Concept",
     "category": "novelty",
     "blurb": "Dreamz Shelf snow globe concept — stretch-goal item, not yet in production.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2194,7 +2140,7 @@
     "kind": "Personalized",
     "category": "personalized",
     "blurb": "Your name printed as a Z CORPS roster card, non-tournament collectible.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2203,7 +2149,7 @@
     "kind": "Personalized",
     "category": "personalized",
     "blurb": "Poster with your chosen character and your name in the credits block.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2212,7 +2158,7 @@
     "kind": "Poster",
     "category": "print-posters",
     "blurb": "Dreamz Shelf, Z CORPS Ledger, AiWarz First Chair or any series cover.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2221,7 +2167,7 @@
     "kind": "Poster",
     "category": "print-posters",
     "blurb": "Large key-art poster, matte finish.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2230,7 +2176,7 @@
     "kind": "Poster",
     "category": "print-posters",
     "blurb": "Gallery-size poster for the wall that remembers.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2239,7 +2185,7 @@
     "kind": "Poster",
     "category": "print-posters",
     "blurb": "Stretched canvas of Dreamz key art.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2248,7 +2194,7 @@
     "kind": "Poster",
     "category": "print-posters",
     "blurb": "Framed and ready to hang.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2257,7 +2203,7 @@
     "kind": "Watch",
     "category": "watches-jewelry",
     "blurb": "Character-art watch face, Playto Guardian Witness. Quartz, gift box.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2266,7 +2212,7 @@
     "kind": "Watch",
     "category": "watches-jewelry",
     "blurb": "Dreamz Shelf art dial, numbered edition planned.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2275,7 +2221,7 @@
     "kind": "Watch",
     "category": "watches-jewelry",
     "blurb": "Ledger-styled dial with Chair-Bearer art.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2284,7 +2230,7 @@
     "kind": "Watch",
     "category": "watches-jewelry",
     "blurb": "AiWarz card-back band with downloadable character watch faces.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2293,7 +2239,7 @@
     "kind": "Jewelry",
     "category": "watches-jewelry",
     "blurb": "Playto pendant on chain, engraved name option.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2302,7 +2248,7 @@
     "kind": "Jewelry",
     "category": "watches-jewelry",
     "blurb": "The Key That Asked pendant.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2311,7 +2257,7 @@
     "kind": "Jewelry",
     "category": "watches-jewelry",
     "blurb": "Beaded bracelet in AiWarz Ink colors with charm.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2320,7 +2266,7 @@
     "kind": "Jewelry",
     "category": "watches-jewelry",
     "blurb": "Signet ring with the First Chair mark, sizes 6–13.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2329,7 +2275,7 @@
     "kind": "Jewelry",
     "category": "watches-jewelry",
     "blurb": "Stud earrings, Dreamz Shelf or Z CORPS Ledger.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
    {
@@ -2338,11 +2284,656 @@
     "kind": "Personalized",
     "category": "personalized",
     "blurb": "Add your name or a date engraved on necklace, bracelet or ring.",
-    "availability": "Kickstarter prelaunch · preorder",
+    "availability": "Kickstarter live · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    }
   ],
   "kickstarter": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
-  "personalization": "Personalization: add your name or pick your character on mugs, notebooks, posters, shirts and figurines — tell us at backing survey time. Patron likeness cards (15 slots) put you in AiWarz itself."
+  "personalization": "Personalization: add your name or pick your character on mugs, notebooks, posters, shirts and figurines — tell us at backing survey time. Patron likeness cards (15 slots) put you in AiWarz itself.",
+  "figurine_comics": [
+   {
+    "slug": "mem20cp-guardians",
+    "title": "mem20CP Guardians & Family",
+    "blurb": "Playto, Remainder, Jammee and Jesse — the heart of the shelf."
+   },
+   {
+    "slug": "dreamz",
+    "title": "Dreamz",
+    "blurb": "Dreamz and the objects that remember."
+   },
+   {
+    "slug": "the-z-corps",
+    "title": "THE Z CORPS",
+    "blurb": "The Ledger hall cast, survivors, and their fortified home."
+   },
+   {
+    "slug": "hermes",
+    "title": "Hermes",
+    "blurb": "The road, the satchel, the names carried home."
+   },
+   {
+    "slug": "kimi-and-grok",
+    "title": "Kimi & Grok",
+    "blurb": "Notebook, napkin, and grin."
+   },
+   {
+    "slug": "longcat",
+    "title": "Longcat",
+    "blurb": "The host whose shadow arrives first."
+   },
+   {
+    "slug": "muse-keeps-the-ledger",
+    "title": "Muse Keeps the Ledger",
+    "blurb": "The keeper, the ledger, and her pencil."
+   },
+   {
+    "slug": "slot-23-the-white",
+    "title": "Slot 23: The White",
+    "blurb": "Mr White, waiting at the machine."
+   },
+   {
+    "slug": "o-pen-code",
+    "title": "O-pen-code",
+    "blurb": "The character and the crooked-sign building."
+   },
+   {
+    "slug": "clauds-curser",
+    "title": "Claud's Curser",
+    "blurb": "The curser and the closed obsidian tower."
+   },
+   {
+    "slug": "gabes-night-out",
+    "title": "Gabe's Night Out",
+    "blurb": "Gabe, out past closing."
+   },
+   {
+    "slug": "the-private-three",
+    "title": "The Private Three",
+    "blurb": "The trio, together on one base."
+   },
+   {
+    "slug": "the-zs",
+    "title": "The z's",
+    "blurb": "Small letters, long shadows."
+   },
+   {
+    "slug": "she-looks-back",
+    "title": "She Looks Back",
+    "blurb": "The guard who looks back."
+   },
+   {
+    "slug": "mem20cp-originals",
+    "title": "mem20CP Originals",
+    "blurb": "Beloved originals from across the universes."
+   }
+  ],
+  "figurines": [
+   {
+    "name": "Playto",
+    "slug": "playto",
+    "comic": "mem20cp-guardians",
+    "comic_title": "mem20CP Guardians & Family",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/playto-handpainted.webp",
+    "blurb": "6-1/2-inch Playto figure from mem20CP Guardians & Family, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Jammee",
+    "slug": "jammee",
+    "comic": "mem20cp-guardians",
+    "comic_title": "mem20CP Guardians & Family",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/jammee-handpainted.webp",
+    "blurb": "6-1/2-inch Jammee figure from mem20CP Guardians & Family, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Jesse — Builder",
+    "slug": "jesse-builder",
+    "comic": "mem20cp-guardians",
+    "comic_title": "mem20CP Guardians & Family",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/jesse-builder-handpainted.webp",
+    "blurb": "6-1/2-inch Jesse — Builder figure from mem20CP Guardians & Family, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Remainder",
+    "slug": "remainder",
+    "comic": "mem20cp-guardians",
+    "comic_title": "mem20CP Guardians & Family",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/remainder-handpainted.webp",
+    "blurb": "6-1/2-inch Remainder figure from mem20CP Guardians & Family, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Dreamz — Stage 1",
+    "slug": "dreamz",
+    "comic": "dreamz",
+    "comic_title": "Dreamz",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/dreamz-handpainted.webp",
+    "blurb": "6-1/2-inch Dreamz — Stage 1 figure from Dreamz, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "The First Bong",
+    "slug": "first-bong",
+    "comic": "dreamz",
+    "comic_title": "Dreamz",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/first-bong-handpainted.webp",
+    "blurb": "6-1/2-inch The First Bong figure from Dreamz, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "The Kettle",
+    "slug": "kettle",
+    "comic": "dreamz",
+    "comic_title": "Dreamz",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/kettle-handpainted.webp",
+    "blurb": "6-1/2-inch The Kettle figure from Dreamz, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Drift",
+    "slug": "drift",
+    "comic": "dreamz",
+    "comic_title": "Dreamz",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/drift-handpainted.webp",
+    "blurb": "6-1/2-inch Drift figure from Dreamz, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Ledger-Keeper",
+    "slug": "ledger-keeper",
+    "comic": "the-z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/ledger-keeper-zcorps-handpainted.webp",
+    "blurb": "6-1/2-inch Ledger-Keeper figure from THE Z CORPS, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Chair-Bearer",
+    "slug": "chair-bearer",
+    "comic": "the-z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/chair-bearer-zcorps-handpainted.webp",
+    "blurb": "6-1/2-inch Chair-Bearer figure from THE Z CORPS, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Maribel",
+    "slug": "maribel",
+    "comic": "the-z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/maribel-zcorps-handpainted.webp",
+    "blurb": "6-1/2-inch Maribel figure from THE Z CORPS, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Jesse — Z CORPS",
+    "slug": "zcorps-jesse",
+    "comic": "the-z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/zcorps-jesse-handpainted.webp",
+    "blurb": "6-1/2-inch Jesse — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Jammee — Z CORPS",
+    "slug": "zcorps-jammee",
+    "comic": "the-z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/zcorps-jammee-handpainted.webp",
+    "blurb": "6-1/2-inch Jammee — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Gabe — Z CORPS",
+    "slug": "zcorps-gabe",
+    "comic": "the-z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/zcorps-gabe-handpainted.webp",
+    "blurb": "6-1/2-inch Gabe — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Muse — Z CORPS",
+    "slug": "zcorps-muse",
+    "comic": "the-z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/zcorps-muse-handpainted.webp",
+    "blurb": "6-1/2-inch Muse — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Playto / Remainder — Z CORPS",
+    "slug": "zcorps-playto-remainder",
+    "comic": "the-z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/zcorps-playto-remainder-handpainted.webp",
+    "blurb": "6-1/2-inch Playto / Remainder — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Hermes — Z CORPS",
+    "slug": "zcorps-hermes",
+    "comic": "the-z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/zcorps-hermes-handpainted.webp",
+    "blurb": "6-1/2-inch Hermes — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Beam — Z CORPS",
+    "slug": "zcorps-beam",
+    "comic": "the-z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/zcorps-beam-handpainted.webp",
+    "blurb": "6-1/2-inch Beam — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Longcat — Z CORPS",
+    "slug": "zcorps-longcat",
+    "comic": "the-z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/zcorps-longcat-handpainted.webp",
+    "blurb": "6-1/2-inch Longcat — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Claud — Z CORPS",
+    "slug": "zcorps-claud",
+    "comic": "the-z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/zcorps-claud-handpainted.webp",
+    "blurb": "6-1/2-inch Claud — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Iceman — Z CORPS",
+    "slug": "zcorps-iceman",
+    "comic": "the-z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/zcorps-iceman-handpainted.webp",
+    "blurb": "6-1/2-inch Iceman — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "BigPickle — Z CORPS",
+    "slug": "zcorps-bigpickle",
+    "comic": "the-z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/zcorps-bigpickle-handpainted.webp",
+    "blurb": "6-1/2-inch BigPickle — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Spacebunny — Z CORPS",
+    "slug": "zcorps-spacebunny",
+    "comic": "the-z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/zcorps-spacebunny-handpainted.webp",
+    "blurb": "6-1/2-inch Spacebunny — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Kimi — Z CORPS",
+    "slug": "zcorps-kimi",
+    "comic": "the-z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/zcorps-kimi-handpainted.webp",
+    "blurb": "6-1/2-inch Kimi — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Grok — Z CORPS",
+    "slug": "zcorps-grok",
+    "comic": "the-z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/zcorps-grok-handpainted.webp",
+    "blurb": "6-1/2-inch Grok — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Z CORPS Ledger Hall — Building",
+    "slug": "zcorps-building",
+    "comic": "the-z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "building",
+    "height_inches": 14,
+    "image": "/store/figurines/img/zcorps-building-handpainted.webp",
+    "blurb": "14-inch hand-painted building diorama from THE Z CORPS, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Hermes",
+    "slug": "hermes",
+    "comic": "hermes",
+    "comic_title": "Hermes",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/hermes-handpainted.webp",
+    "blurb": "6-1/2-inch Hermes figure from Hermes, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Vera Sloane",
+    "slug": "vera-sloane",
+    "comic": "hermes",
+    "comic_title": "Hermes",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/vera-sloane-handpainted.webp",
+    "blurb": "6-1/2-inch Vera Sloane figure from Hermes, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Kimi",
+    "slug": "kimi",
+    "comic": "kimi-and-grok",
+    "comic_title": "Kimi & Grok",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/kimi-handpainted.webp",
+    "blurb": "6-1/2-inch Kimi figure from Kimi & Grok, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Grok",
+    "slug": "grok",
+    "comic": "kimi-and-grok",
+    "comic_title": "Kimi & Grok",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/grok-handpainted.webp",
+    "blurb": "6-1/2-inch Grok figure from Kimi & Grok, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Longcat",
+    "slug": "longcat",
+    "comic": "longcat",
+    "comic_title": "Longcat",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/longcat-handpainted.webp",
+    "blurb": "6-1/2-inch Longcat figure from Longcat, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Muse — Ledger Keeper",
+    "slug": "muse-ledger-keeper",
+    "comic": "muse-keeps-the-ledger",
+    "comic_title": "Muse Keeps the Ledger",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/muse-ledger-keeper-figurine.webp",
+    "blurb": "6-1/2-inch Muse — Ledger Keeper figure from Muse Keeps the Ledger, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Muse's Pencil",
+    "slug": "muses-pencil",
+    "comic": "muse-keeps-the-ledger",
+    "comic_title": "Muse Keeps the Ledger",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/muses-pencil-handpainted.webp",
+    "blurb": "6-1/2-inch Muse's Pencil figure from Muse Keeps the Ledger, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Mr White",
+    "slug": "mr-white",
+    "comic": "slot-23-the-white",
+    "comic_title": "Slot 23: The White",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/slot-23-mr-white-figurine.webp",
+    "blurb": "6-1/2-inch Mr White figure from Slot 23: The White, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "O-pen-code",
+    "slug": "o-pen-code",
+    "comic": "o-pen-code",
+    "comic_title": "O-pen-code",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/o-pen-code-character-figurine.webp",
+    "blurb": "6-1/2-inch O-pen-code figure from O-pen-code, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "O-pen-code — Building",
+    "slug": "o-pen-code-building",
+    "comic": "o-pen-code",
+    "comic_title": "O-pen-code",
+    "kind": "building",
+    "height_inches": 14,
+    "image": "/store/figurines/img/open-code-building-handpainted.webp",
+    "blurb": "14-inch hand-painted building diorama from O-pen-code, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Claud's Curser",
+    "slug": "clauds-curser",
+    "comic": "clauds-curser",
+    "comic_title": "Claud's Curser",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/clauds-curser-character-figurine.webp",
+    "blurb": "6-1/2-inch Claud's Curser figure from Claud's Curser, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Claud's Curser — Building",
+    "slug": "clauds-curser-building",
+    "comic": "clauds-curser",
+    "comic_title": "Claud's Curser",
+    "kind": "building",
+    "height_inches": 14,
+    "image": "/store/figurines/img/clauds-curser-building-handpainted.webp",
+    "blurb": "14-inch hand-painted building diorama from Claud's Curser, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Gabe — Night Out",
+    "slug": "gabe-night-out",
+    "comic": "gabes-night-out",
+    "comic_title": "Gabe's Night Out",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/gabe-night-out-handpainted.webp",
+    "blurb": "6-1/2-inch Gabe — Night Out figure from Gabe's Night Out, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "The Private Three — Trio Set",
+    "slug": "private-three-trio",
+    "comic": "the-private-three",
+    "comic_title": "The Private Three",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/private-three-trio-handpainted.webp",
+    "blurb": "6-1/2-inch The Private Three — Trio Set figure from The Private Three, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "The z's",
+    "slug": "the-zs",
+    "comic": "the-zs",
+    "comic_title": "The z's",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/the-zs-handpainted.webp",
+    "blurb": "6-1/2-inch The z's figure from The z's, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "The Guard",
+    "slug": "guard",
+    "comic": "she-looks-back",
+    "comic_title": "She Looks Back",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/she-looks-back-guard-handpainted.webp",
+    "blurb": "6-1/2-inch The Guard figure from She Looks Back, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Ice Man",
+    "slug": "ice-man",
+    "comic": "mem20cp-originals",
+    "comic_title": "mem20CP Originals",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/iceman-handpainted.webp",
+    "blurb": "6-1/2-inch Ice Man figure from mem20CP Originals, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Big Pickle",
+    "slug": "big-pickle",
+    "comic": "mem20cp-originals",
+    "comic_title": "mem20CP Originals",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/bigpickle-handpainted.webp",
+    "blurb": "6-1/2-inch Big Pickle figure from mem20CP Originals, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Beam",
+    "slug": "beam",
+    "comic": "mem20cp-originals",
+    "comic_title": "mem20CP Originals",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/beam-handpainted.webp",
+    "blurb": "6-1/2-inch Beam figure from mem20CP Originals, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Space Bunny",
+    "slug": "space-bunny",
+    "comic": "mem20cp-originals",
+    "comic_title": "mem20CP Originals",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/spacebunny-handpainted.webp",
+    "blurb": "6-1/2-inch Space Bunny figure from mem20CP Originals, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   }
+  ],
+  "figurine_variants": [
+   {
+    "name": "3D Printed",
+    "price": 13.99
+   },
+   {
+    "name": "Hand Painted",
+    "price": 19.99
+   },
+   {
+    "name": "Ceramic",
+    "price": 23.99
+   }
+  ]
  }
 }

@@ -12,7 +12,13 @@ team, and watch/listen item; `build.py` (Python stdlib only) renders
 `comics/`, `novels/`, `watch/`, `planned/`, `teams/` (each with search/filter),
 the store as category tiles at `store/` with one short page per category
 (`store/<category>/`, from `store.categories` + each product's `category`
-in the catalog — never one mile-long product page),
+in the catalog — never one mile-long product page). Figurines
+(`store/figurines/`, Jesse Dec 20, 2026): comic tiles, one short page per
+comic, one page per figure/building (`store.figurines` +
+`store.figurine_comics` in the catalog, images in `store/figurines/img/`).
+Figures are 6-1/2 inches, buildings 14 inches; variants 3D printed $13.99,
+hand painted $19.99, ceramic $23.99 (`store.figurine_variants`, enforced by
+`--check`),
 `properties/<slug>/index.html`, `teams/<slug>/index.html`, and `sitemap.xml` from it. Every count on the site — properties, comics
 published, planned novels, team seats, watch/listen items — is computed from
 the catalog at render time. There are no hand-maintained counts anywhere.

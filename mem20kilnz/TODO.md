@@ -289,9 +289,11 @@ unique hashes: 1
       through a one-shot GitHub Actions job or the GitHub API. A proper
       credential or token is still needed for a normal cycle.
 
-      **Pre-existing pytest failures (not in the DSL path):** the FBX/assimp
-      set plus `memory_engine` / `mem20videoz` ModuleNotFoundError (other
-      subsystems not installed in the sandbox).
+      **Pytest on this run: 1950 passed, 12 skipped, 0 failed** (the 12 skips
+      are the assimp test models not installed on the runner). The 17 failures
+      seen in the 2 GB sandbox were environmental — the FBX/assimp set plus
+      `memory_engine` / `mem20videoz` ModuleNotFoundError — and do not occur
+      on the Actions runner.
 
 ### P1 closure — 2026-12-03, branch `kilnz/worker/rpc-docs-parity`
 

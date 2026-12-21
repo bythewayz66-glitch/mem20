@@ -337,7 +337,7 @@
     "Issue One, “Paid in Full” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook.",
     "Issue Two, “The Man Who Paid Twice” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “I don't sell forgetting. I sell arriving.”",
     "Issue Three, “The Empty Chair” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “He can always be found. That's the product.”",
-    "Issue 4, “The Long Way Round” — 34 pages: cover, character model pages, and 30 story pages, published with PDF and CBZ (multi-voice audiobook in production)."
+    "Issue 4, “The Long Way Round” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and a multi-voice audiobook."
    ],
    "cover": "/hermes/cover.jpg",
    "links": [
@@ -384,6 +384,10 @@
     {
      "label": "Issue 4 CBZ",
      "url": "/hermes/issue-04.cbz"
+    },
+    {
+     "label": "Issue 4 Audiobook (multi-voice)",
+     "url": "/hermes/issue-04-audiobook.mp3"
     }
    ]
   },
@@ -571,7 +575,7 @@
     "Issue One, “Buy Dust, All Realities” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook.",
     "Issue Two, “The Napkin Was Right” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Especially the napkin.”",
     "Issue Three, “The Tip of Every Tongue” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Especially the keeper.”",
-    "Issue 4, “Exact Change” — 34 pages: cover, character model pages, and 30 story pages, published with PDF and CBZ (multi-voice audiobook in production)."
+    "Issue 4, “Exact Change” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and a multi-voice audiobook."
    ],
    "cover": "/kimi-and-grok/cover.jpg",
    "links": [
@@ -618,6 +622,10 @@
     {
      "label": "Issue 4 CBZ",
      "url": "/kimi-and-grok/issue-04.cbz"
+    },
+    {
+     "label": "Issue 4 Audiobook (multi-voice)",
+     "url": "/kimi-and-grok/issue-04-audiobook.mp3"
     }
    ]
   },

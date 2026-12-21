@@ -32,7 +32,10 @@ h1 .accent{color:var(--teal)}
 section{padding:52px 0 8px}
 h2{font-size:clamp(28px,4vw,40px);margin:0 0 8px}
 .sec-lede{color:var(--muted);max-width:780px;margin:0 0 26px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:16px}
+img{max-width:100%;height:auto}
+.card{min-width:0}.card img{width:100%;display:block;border-radius:10px}
+.sample-sheet{max-width:640px;margin:0 0 22px}.sample-sheet .card{padding:12px}.sample-sheet img{width:100%;max-height:420px;object-fit:cover;object-position:top;border-radius:10px}.sample-sheet h3{font-size:16px;margin:10px 4px 2px}
 .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:22px}
 .card h3{margin:8px 0 6px;font-size:21px}
 .card p{color:var(--muted);margin:0;font-size:15px}
@@ -40,7 +43,7 @@ h2{font-size:clamp(28px,4vw,40px);margin:0 0 8px}
 .badge{display:inline-block;border:1px solid var(--teal-d);color:var(--teal);border-radius:999px;padding:2px 12px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
 .badge.planned{border-color:#7a5b14;color:var(--amber)}
 .badge.inprod{border-color:var(--teal-d);color:var(--teal)}
-.watch{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.watch{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px}
 .watch .card{padding:28px}
 .watch h3{font-size:24px}
 .btn{display:inline-block;margin-top:16px;background:var(--teal);color:#06231f;font-weight:800;border-radius:999px;padding:11px 22px}
@@ -59,7 +62,7 @@ nav .links a.store-link:hover{background:#fcd34d;color:#231a00;text-decoration:n
 .hero-store{display:inline-block;margin-top:26px;background:var(--amber);color:#231a00;font-weight:900;font-size:22px;border-radius:999px;padding:17px 44px;box-shadow:0 0 28px rgba(251,191,36,.5)}
 .hero-store:hover{background:#fcd34d;text-decoration:none;filter:brightness(1.05)}
 .hero-store-sub{color:var(--muted);margin-top:10px;font-size:15px}
-.explore{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:26px}
+.explore{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:16px;margin-top:26px}
 .explore a.card{display:block;color:var(--white)}
 .explore a.card:hover{text-decoration:none;border-color:var(--teal-d)}
 .explore b{color:var(--teal);font-size:26px;display:block}
@@ -104,9 +107,9 @@ details.dl-group>summary{color:var(--white);font-size:15px;padding-left:22px}
 .cat-links a{border:1px solid var(--line);border-radius:999px;padding:8px 16px;color:var(--muted);font-size:14px}
 .cat-links a:hover{border-color:var(--teal-d);color:var(--teal);text-decoration:none}
 .explore p{color:var(--muted);margin:6px 0 0;font-size:15px}
-.fig-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.fig-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:16px}
 .fig-grid .card{padding:14px}.fig-grid img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block}
-.pose-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:22px 0}.pose-grid img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;display:block}.fig-hero{display:grid;grid-template-columns:minmax(260px,460px) 1fr;gap:28px;align-items:start}
+.pose-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:16px;margin:22px 0}.pose-grid img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;display:block}.fig-hero{display:grid;grid-template-columns:minmax(260px,460px) 1fr;gap:28px;align-items:start}
 .fig-hero img{width:100%;border-radius:16px;display:block}
 .variant{display:flex;justify-content:space-between;gap:16px;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px 0;background:var(--panel)}
 .variant b{color:var(--amber);font-size:22px}
@@ -116,13 +119,14 @@ details.watch-group{border:1px solid var(--line);border-radius:16px;background:l
 details.watch-group>summary{font-size:20px;padding:18px 22px}
 details.watch-group .watch{padding:0 16px 16px}
 @media(max-width:640px){.dl-list{padding-left:14px}.dl-list a{align-items:flex-start;flex-direction:column;gap:4px}}
+@media(max-width:640px){.wrap{padding:0 16px}section{padding:32px 0 8px}.explore{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.fig-grid{grid-template-columns:1fr 1fr;gap:10px}.pose-grid{grid-template-columns:1fr}.sample-sheet{max-width:100%}.sample-sheet img{max-height:300px}nav{gap:10px}nav .links{gap:12px;margin-left:0}h2{font-size:30px}.variant{flex-direction:column;gap:6px}}
 </style>
 </head>
 <body>
 <header><div class="wrap"><nav><a class="logo" href="/"><b>mem20</b> Creative Productions</a><div class="links"><a href="/">Home</a><a href="/comics/">Comics</a><a href="/novels/">Novels</a><a href="/aiwarz/">AiWarz TCG</a><a href="/store/" class="store-link">Store</a><a href="/watch/">Watch / Listen</a><a href="/planned/">Planned</a><a href="/teams/">Teams</a><a href="https://mem20.com">mem20.com</a></div></nav></div></header>
 <div class="wrap">
 <p style="margin-top:48px"><span class="badge">Novel #3 · Complete · PDF + Aria audiobook</span></p><h1>Spare Keys</h1>
-<p class="muted" style="font-size:18px">Jammee keeps a drawer of spare keys — and finds a warm one she didn&#x27;t cut, tagged with her own name. A complete novel of domestic magical realism, the marriage from her side. Some doors only open for the person who stayed.</p>
+<p><img src="/spare-keys/cover.webp" alt="Spare Keys cover" style="max-width:420px;width:100%;border-radius:12px"></p><p class="muted" style="font-size:18px">Jammee keeps a drawer of spare keys — and finds a warm one she didn&#x27;t cut, tagged with her own name. A complete novel of domestic magical realism, the marriage from her side. Some doors only open for the person who stayed.</p>
 <p class="muted" style="font-size:18px">Novel #3 is complete: 50 chapters, a 484-page PDF, and an audiobook narrated by Aria (13h35m). PDF and audiobook are linked here.</p>
 <p class="muted" style="font-size:18px">A live-action Spare Keys series is also in production, with shots 1–6 complete.</p>
 <div class="card"><h3>Read / watch / listen</h3><details class="downloads" open><summary>Downloads (1 free)</summary><details class="dl-group"><summary>Read (1)</summary><ul class="dl-list"><li><a href="/spare-keys/spare-keys-novel-preview-20pp.pdf"><span class="fmt">PDF</span><span>Free preview — first 20 pages (PDF)</span></a></li></ul></details><div class="dl-group"><p style="padding:10px 14px;margin:0"><b>Premium — 6 owner downloads.</b> Start free. Own the rest. Issue 1 of every series and the first 20 pages of every novel are free. Premium issues, specials and full novels are for owners: enter or scan the product barcode from your print copy, Kickstarter reward or store purchase to unlock the PDF, CBZ and multi-voice audiobook. <a href="/unlock/">Unlock with your product barcode</a> · <a href="/store/">Buy in the store</a></p></div></details></div>

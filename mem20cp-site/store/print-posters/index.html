@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Store — Print &amp; Posters — mem20 Creative Productions</title>
-<meta name="description" content="Print comics, collector editions, posters, canvas and shelf packages. Print barcodes unlock the PDF and audiobook free.">
+<meta name="description" content="Print comics, collector editions, posters, canvas and shelf packages. Print barcodes unlock the PDF and audiobook free. 50 products across 15 comics, three distinct designs each. Prices $19.99–$79.99.">
 
 <style>
 :root{--bg:#0d181d;--panel:#12242c;--panel2:#0f1f27;--teal:#2dd4bf;--teal-d:#148c80;--white:#f5fafa;--muted:#a0b9be;--amber:#fbbf24;--orange:#fb923c;--purple:#a78bfa;--sky:#38bdf8;--green:#4ade80;--red:#f87171;--line:#1e3a44}
@@ -32,10 +32,14 @@ h1 .accent{color:var(--teal)}
 section{padding:52px 0 8px}
 h2{font-size:clamp(28px,4vw,40px);margin:0 0 8px}
 .sec-lede{color:var(--muted);max-width:780px;margin:0 0 26px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:18px;align-items:stretch}
 img{max-width:100%;height:auto}
-.card{min-width:0}.card img{width:100%;display:block;border-radius:10px}
-.sample-sheet{max-width:640px;margin:0 0 22px}.sample-sheet .card{padding:12px}.sample-sheet img{width:100%;max-height:420px;object-fit:cover;object-position:top;border-radius:10px}.sample-sheet h3{font-size:16px;margin:10px 4px 2px}
+.card{min-width:0}.card img{width:100%;display:block;border-radius:10px;object-fit:contain;background:#0a1418}
+.grid>.card,.fig-grid>.card,.pose-grid>.card{display:flex;flex-direction:column}
+.grid>.card img.cover,.pose-grid>.card img{aspect-ratio:1/1;object-fit:contain}
+.grid>.card .btn,.pose-grid>.card .btn{margin-top:auto;align-self:flex-start}
+.tile img{aspect-ratio:4/3;object-fit:contain;margin-bottom:12px}
+.tile .tile-count{color:var(--teal);font-weight:800;font-size:14px;letter-spacing:1px;text-transform:uppercase}
 .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:22px}
 .card h3{margin:8px 0 6px;font-size:21px}
 .card p{color:var(--muted);margin:0;font-size:15px}
@@ -108,8 +112,8 @@ details.dl-group>summary{color:var(--white);font-size:15px;padding-left:22px}
 .cat-links a:hover{border-color:var(--teal-d);color:var(--teal);text-decoration:none}
 .explore p{color:var(--muted);margin:6px 0 0;font-size:15px}
 .fig-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:16px}
-.fig-grid .card{padding:14px}.fig-grid img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block}
-.pose-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:16px;margin:22px 0}.pose-grid img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;display:block}.fig-hero{display:grid;grid-template-columns:minmax(260px,460px) 1fr;gap:28px;align-items:start}
+.fig-grid .card{padding:14px}.fig-grid img{width:100%;aspect-ratio:4/5;object-fit:contain;border-radius:10px;display:block}
+.pose-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:16px;margin:22px 0}.pose-grid img{width:100%;aspect-ratio:4/5;object-fit:contain;border-radius:12px;display:block}.fig-hero{display:grid;grid-template-columns:minmax(260px,460px) 1fr;gap:28px;align-items:start}
 .fig-hero img{width:100%;border-radius:16px;display:block}
 .variant{display:flex;justify-content:space-between;gap:16px;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px 0;background:var(--panel)}
 .variant b{color:var(--amber);font-size:22px}
@@ -119,7 +123,7 @@ details.watch-group{border:1px solid var(--line);border-radius:16px;background:l
 details.watch-group>summary{font-size:20px;padding:18px 22px}
 details.watch-group .watch{padding:0 16px 16px}
 @media(max-width:640px){.dl-list{padding-left:14px}.dl-list a{align-items:flex-start;flex-direction:column;gap:4px}}
-@media(max-width:640px){.wrap{padding:0 16px}section{padding:32px 0 8px}.explore{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.fig-grid{grid-template-columns:1fr 1fr;gap:10px}.pose-grid{grid-template-columns:1fr}.sample-sheet{max-width:100%}.sample-sheet img{max-height:300px}nav{gap:10px}nav .links{gap:12px;margin-left:0}h2{font-size:30px}.variant{flex-direction:column;gap:6px}}
+@media(max-width:640px){.wrap{padding:0 16px}section{padding:28px 0 8px}.explore{grid-template-columns:1fr 1fr;gap:10px}.explore .card{padding:14px}.grid{grid-template-columns:1fr}.fig-grid{grid-template-columns:1fr 1fr;gap:10px}.pose-grid{grid-template-columns:1fr}nav{gap:10px}nav .links{gap:12px;margin-left:0}h2{font-size:30px}.variant{flex-direction:column;gap:6px}.btn{display:block;text-align:center}}
 </style>
 </head>
 <body>
@@ -129,25 +133,23 @@ details.watch-group .watch{padding:0 16px 16px}
     <p class="crumbs"><a href="/">Home</a> / <a href="/store/">Store</a> / <b>Print &amp; Posters</b></p>
   <section>
     <h2>Print &amp; Posters</h2>
-    <p class="sec-lede">Print comics, collector editions, posters, canvas and shelf packages. Print barcodes unlock the PDF and audiobook free. 50 products sorted by comic,
-    three distinct designs each.</p>
-    <div class="sample-sheet"><div class="card"><img src="/store/sample-print.jpg" alt="Print &amp; Posters sample product photos" loading="lazy"><h3>Sample product photos — every item and variant has its own photo on its page</h3></div></div>
+    <p class="sec-lede">Print comics, collector editions, posters, canvas and shelf packages. Print barcodes unlock the PDF and audiobook free. 50 products across 15 comics, three distinct designs each. Prices $19.99–$79.99.</p>
     <div class="explore">
-      <a class="card" href="/store/print-posters/claud/"><b>3</b>Claud<p>Print &amp; Posters for Claud</p></a>
-      <a class="card" href="/store/print-posters/dreamz/"><b>6</b>Dreamz<p>Print &amp; Posters for Dreamz</p></a>
-      <a class="card" href="/store/print-posters/gabe/"><b>3</b>Gabe — Night Out / WaterShack<p>Print &amp; Posters for Gabe — Night Out / WaterShack</p></a>
-      <a class="card" href="/store/print-posters/guardians/"><b>2</b>Guardians<p>Print &amp; Posters for Guardians</p></a>
-      <a class="card" href="/store/print-posters/hermes/"><b>4</b>Hermes<p>Print &amp; Posters for Hermes</p></a>
-      <a class="card" href="/store/print-posters/kimi-and-grok/"><b>4</b>Kimi &amp; Grok<p>Print &amp; Posters for Kimi &amp; Grok</p></a>
-      <a class="card" href="/store/print-posters/longcat/"><b>3</b>Longcat<p>Print &amp; Posters for Longcat</p></a>
-      <a class="card" href="/store/print-posters/muse-ledger/"><b>3</b>Muse Ledger<p>Print &amp; Posters for Muse Ledger</p></a>
-      <a class="card" href="/store/print-posters/o-pen-code/"><b>3</b>O-pen-code<p>Print &amp; Posters for O-pen-code</p></a>
-      <a class="card" href="/store/print-posters/private-three/"><b>3</b>Private Three<p>Print &amp; Posters for Private Three</p></a>
-      <a class="card" href="/store/print-posters/she-looks-back/"><b>3</b>She Looks Back<p>Print &amp; Posters for She Looks Back</p></a>
-      <a class="card" href="/store/print-posters/slot23/"><b>3</b>Slot23<p>Print &amp; Posters for Slot23</p></a>
-      <a class="card" href="/store/print-posters/z-corps/"><b>6</b>THE Z CORPS<p>Print &amp; Posters for THE Z CORPS</p></a>
-      <a class="card" href="/store/print-posters/originals/"><b>2</b>mem20CP Originals<p>Print &amp; Posters for mem20CP Originals</p></a>
-      <a class="card" href="/store/print-posters/zs/"><b>2</b>z&#x27;s<p>Print &amp; Posters for z&#x27;s</p></a>
+      <a class="card tile" href="/store/print-posters/claud/"><img src="/store/img/print-posters/claud-claud-in-profile-framed-poster-18-24-in-a.webp" alt="Claud Print &amp; Posters" loading="lazy"><span class="tile-count">3 items</span><h3>Claud</h3><p>Print &amp; Posters for Claud</p></a>
+      <a class="card tile" href="/store/print-posters/dreamz/"><img src="/store/img/print-posters/dreamz-stage-1-aging-poster-18-24-in-a.webp" alt="Dreamz Print &amp; Posters" loading="lazy"><span class="tile-count">6 items</span><h3>Dreamz</h3><p>Print &amp; Posters for Dreamz</p></a>
+      <a class="card tile" href="/store/print-posters/gabe/"><img src="/store/img/print-posters/gabe-night-out-poster-24-36-in-a.webp" alt="Gabe — Night Out / WaterShack Print &amp; Posters" loading="lazy"><span class="tile-count">3 items</span><h3>Gabe — Night Out / WaterShack</h3><p>Print &amp; Posters for Gabe — Night Out / WaterShack</p></a>
+      <a class="card tile" href="/store/print-posters/guardians/"><img src="/store/img/print-posters/guardians-watchers-at-the-gate-metal-print-12-18-in-a.webp" alt="Guardians Print &amp; Posters" loading="lazy"><span class="tile-count">2 items</span><h3>Guardians</h3><p>Print &amp; Posters for Guardians</p></a>
+      <a class="card tile" href="/store/print-posters/hermes/"><img src="/store/img/print-posters/hermes-winged-courier-poster-18-24-in-a.webp" alt="Hermes Print &amp; Posters" loading="lazy"><span class="tile-count">4 items</span><h3>Hermes</h3><p>Print &amp; Posters for Hermes</p></a>
+      <a class="card tile" href="/store/print-posters/kimi-and-grok/"><img src="/store/img/print-posters/kimi-and-grok-two-minds-one-panel-metal-print-12-18-in-a.webp" alt="Kimi &amp; Grok Print &amp; Posters" loading="lazy"><span class="tile-count">4 items</span><h3>Kimi &amp; Grok</h3><p>Print &amp; Posters for Kimi &amp; Grok</p></a>
+      <a class="card tile" href="/store/print-posters/longcat/"><img src="/store/img/print-posters/longcat-impossibly-long-framed-poster-18-24-in-a.webp" alt="Longcat Print &amp; Posters" loading="lazy"><span class="tile-count">3 items</span><h3>Longcat</h3><p>Print &amp; Posters for Longcat</p></a>
+      <a class="card tile" href="/store/print-posters/muse-ledger/"><img src="/store/img/print-posters/muse-ledger-the-ledger-opens-poster-24-36-in-a.webp" alt="Muse Ledger Print &amp; Posters" loading="lazy"><span class="tile-count">3 items</span><h3>Muse Ledger</h3><p>Print &amp; Posters for Muse Ledger</p></a>
+      <a class="card tile" href="/store/print-posters/o-pen-code/"><img src="/store/img/print-posters/o-pen-code-the-open-pen-poster-24-36-in-a.webp" alt="O-pen-code Print &amp; Posters" loading="lazy"><span class="tile-count">3 items</span><h3>O-pen-code</h3><p>Print &amp; Posters for O-pen-code</p></a>
+      <a class="card tile" href="/store/print-posters/private-three/"><img src="/store/img/print-posters/private-three-three-chairs-framed-poster-18-24-in-a.webp" alt="Private Three Print &amp; Posters" loading="lazy"><span class="tile-count">3 items</span><h3>Private Three</h3><p>Print &amp; Posters for Private Three</p></a>
+      <a class="card tile" href="/store/print-posters/she-looks-back/"><img src="/store/img/print-posters/she-looks-back-the-look-back-art-print-12-18-in-a.webp" alt="She Looks Back Print &amp; Posters" loading="lazy"><span class="tile-count">3 items</span><h3>She Looks Back</h3><p>Print &amp; Posters for She Looks Back</p></a>
+      <a class="card tile" href="/store/print-posters/slot23/"><img src="/store/img/print-posters/slot23-slot-23-hits-framed-poster-18-24-in-a.webp" alt="Slot23 Print &amp; Posters" loading="lazy"><span class="tile-count">3 items</span><h3>Slot23</h3><p>Print &amp; Posters for Slot23</p></a>
+      <a class="card tile" href="/store/print-posters/z-corps/"><img src="/store/img/print-posters/z-corps-the-first-chair-poster-18-24-in-a.webp" alt="THE Z CORPS Print &amp; Posters" loading="lazy"><span class="tile-count">6 items</span><h3>THE Z CORPS</h3><p>Print &amp; Posters for THE Z CORPS</p></a>
+      <a class="card tile" href="/store/print-posters/originals/"><img src="/store/img/print-posters/originals-playto-remainder-poster-18-24-in-a.webp" alt="mem20CP Originals Print &amp; Posters" loading="lazy"><span class="tile-count">2 items</span><h3>mem20CP Originals</h3><p>Print &amp; Posters for mem20CP Originals</p></a>
+      <a class="card tile" href="/store/print-posters/zs/"><img src="/store/img/print-posters/zs-lowercase-heroes-poster-24-36-in-a.webp" alt="z&#x27;s Print &amp; Posters" loading="lazy"><span class="tile-count">2 items</span><h3>z&#x27;s</h3><p>Print &amp; Posters for z&#x27;s</p></a>
     </div>
     <p class="note">Open to everyone — no Kickstarter backing needed. Buy direct through secure Stripe checkout, or back the Kickstarter for campaign rewards. Collectibles are made to order — no fake stock counts, produced after order and shipped in 7–14 days, US shipping $8 flat at checkout. Digital Start free, own the rest: Issue 1 and novel 20-page previews are free; premium issues unlock with your product barcode.</p>
     <div class="cat-links"><a href="/store/">All categories</a><a href="/store/aiwarz/">AiWarz TCG (50)</a><a href="/store/figurines/">Figurines (80)</a><a href="/store/coloring-books/">Coloring Books (50)</a><a href="/store/apparel/">Apparel (50)</a><a href="/store/novelty/">Novelty (44)</a><a href="/store/lunch-boxes-backpacks/">Lunch Boxes &amp; Backpacks (50)</a><a href="/store/watches-jewelry/">Watches &amp; Jewelry (50)</a><a href="/store/personalized/">Personalized (40)</a><a href="/store/novels/">Novels (6)</a></div>

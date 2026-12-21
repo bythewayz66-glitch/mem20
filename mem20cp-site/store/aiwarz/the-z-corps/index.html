@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>THE Z CORPS — AiWarz TCG — mem20 Creative Productions</title>
-<meta name="description" content="Starter decks, boosters, playmats, sleeves and the patron likeness card — Set 1: First Chair / Open Shelf, every universe surviving ZCorpse La Jara.">
+<meta name="description" content="Starter decks, boosters, playmats, sleeves and the patron likeness card — Set 1: First Chair / Open Shelf, every universe surviving ZCorpse La Jara. 50 products across 15 comics, three distinct designs each. Prices $5.99–$499.00.">
 
 <style>
 :root{--bg:#0d181d;--panel:#12242c;--panel2:#0f1f27;--teal:#2dd4bf;--teal-d:#148c80;--white:#f5fafa;--muted:#a0b9be;--amber:#fbbf24;--orange:#fb923c;--purple:#a78bfa;--sky:#38bdf8;--green:#4ade80;--red:#f87171;--line:#1e3a44}
@@ -32,10 +32,14 @@ h1 .accent{color:var(--teal)}
 section{padding:52px 0 8px}
 h2{font-size:clamp(28px,4vw,40px);margin:0 0 8px}
 .sec-lede{color:var(--muted);max-width:780px;margin:0 0 26px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:18px;align-items:stretch}
 img{max-width:100%;height:auto}
-.card{min-width:0}.card img{width:100%;display:block;border-radius:10px}
-.sample-sheet{max-width:640px;margin:0 0 22px}.sample-sheet .card{padding:12px}.sample-sheet img{width:100%;max-height:420px;object-fit:cover;object-position:top;border-radius:10px}.sample-sheet h3{font-size:16px;margin:10px 4px 2px}
+.card{min-width:0}.card img{width:100%;display:block;border-radius:10px;object-fit:contain;background:#0a1418}
+.grid>.card,.fig-grid>.card,.pose-grid>.card{display:flex;flex-direction:column}
+.grid>.card img.cover,.pose-grid>.card img{aspect-ratio:1/1;object-fit:contain}
+.grid>.card .btn,.pose-grid>.card .btn{margin-top:auto;align-self:flex-start}
+.tile img{aspect-ratio:4/3;object-fit:contain;margin-bottom:12px}
+.tile .tile-count{color:var(--teal);font-weight:800;font-size:14px;letter-spacing:1px;text-transform:uppercase}
 .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:22px}
 .card h3{margin:8px 0 6px;font-size:21px}
 .card p{color:var(--muted);margin:0;font-size:15px}
@@ -108,8 +112,8 @@ details.dl-group>summary{color:var(--white);font-size:15px;padding-left:22px}
 .cat-links a:hover{border-color:var(--teal-d);color:var(--teal);text-decoration:none}
 .explore p{color:var(--muted);margin:6px 0 0;font-size:15px}
 .fig-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:16px}
-.fig-grid .card{padding:14px}.fig-grid img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block}
-.pose-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:16px;margin:22px 0}.pose-grid img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;display:block}.fig-hero{display:grid;grid-template-columns:minmax(260px,460px) 1fr;gap:28px;align-items:start}
+.fig-grid .card{padding:14px}.fig-grid img{width:100%;aspect-ratio:4/5;object-fit:contain;border-radius:10px;display:block}
+.pose-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:16px;margin:22px 0}.pose-grid img{width:100%;aspect-ratio:4/5;object-fit:contain;border-radius:12px;display:block}.fig-hero{display:grid;grid-template-columns:minmax(260px,460px) 1fr;gap:28px;align-items:start}
 .fig-hero img{width:100%;border-radius:16px;display:block}
 .variant{display:flex;justify-content:space-between;gap:16px;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px 0;background:var(--panel)}
 .variant b{color:var(--amber);font-size:22px}
@@ -119,7 +123,7 @@ details.watch-group{border:1px solid var(--line);border-radius:16px;background:l
 details.watch-group>summary{font-size:20px;padding:18px 22px}
 details.watch-group .watch{padding:0 16px 16px}
 @media(max-width:640px){.dl-list{padding-left:14px}.dl-list a{align-items:flex-start;flex-direction:column;gap:4px}}
-@media(max-width:640px){.wrap{padding:0 16px}section{padding:32px 0 8px}.explore{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.fig-grid{grid-template-columns:1fr 1fr;gap:10px}.pose-grid{grid-template-columns:1fr}.sample-sheet{max-width:100%}.sample-sheet img{max-height:300px}nav{gap:10px}nav .links{gap:12px;margin-left:0}h2{font-size:30px}.variant{flex-direction:column;gap:6px}}
+@media(max-width:640px){.wrap{padding:0 16px}section{padding:28px 0 8px}.explore{grid-template-columns:1fr 1fr;gap:10px}.explore .card{padding:14px}.grid{grid-template-columns:1fr}.fig-grid{grid-template-columns:1fr 1fr;gap:10px}.pose-grid{grid-template-columns:1fr}nav{gap:10px}nav .links{gap:12px;margin-left:0}h2{font-size:30px}.variant{flex-direction:column;gap:6px}.btn{display:block;text-align:center}}
 </style>
 </head>
 <body>

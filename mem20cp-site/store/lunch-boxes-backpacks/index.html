@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Store — Lunch Boxes &amp; Backpacks — mem20 Creative Productions</title>
-<meta name="description" content="50 lunch boxes and backpacks sorted by comic — 25 of each, three distinct designs per item: character panel, all-over wrap, or pattern/emblem. General store, made to order, ships in 7–14 days.">
+<meta name="description" content="Lunch boxes and backpacks sorted by comic, three distinct designs per item: character panel, all-over wrap, or pattern/emblem. General store, made to order, ships in 7–14 days. 50 products across 15 comics, three distinct designs each. Prices $24.99–$59.99.">
 
 <style>
 :root{--bg:#0d181d;--panel:#12242c;--panel2:#0f1f27;--teal:#2dd4bf;--teal-d:#148c80;--white:#f5fafa;--muted:#a0b9be;--amber:#fbbf24;--orange:#fb923c;--purple:#a78bfa;--sky:#38bdf8;--green:#4ade80;--red:#f87171;--line:#1e3a44}
@@ -32,10 +32,14 @@ h1 .accent{color:var(--teal)}
 section{padding:52px 0 8px}
 h2{font-size:clamp(28px,4vw,40px);margin:0 0 8px}
 .sec-lede{color:var(--muted);max-width:780px;margin:0 0 26px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:18px;align-items:stretch}
 img{max-width:100%;height:auto}
-.card{min-width:0}.card img{width:100%;display:block;border-radius:10px}
-.sample-sheet{max-width:640px;margin:0 0 22px}.sample-sheet .card{padding:12px}.sample-sheet img{width:100%;max-height:420px;object-fit:cover;object-position:top;border-radius:10px}.sample-sheet h3{font-size:16px;margin:10px 4px 2px}
+.card{min-width:0}.card img{width:100%;display:block;border-radius:10px;object-fit:contain;background:#0a1418}
+.grid>.card,.fig-grid>.card,.pose-grid>.card{display:flex;flex-direction:column}
+.grid>.card img.cover,.pose-grid>.card img{aspect-ratio:1/1;object-fit:contain}
+.grid>.card .btn,.pose-grid>.card .btn{margin-top:auto;align-self:flex-start}
+.tile img{aspect-ratio:4/3;object-fit:contain;margin-bottom:12px}
+.tile .tile-count{color:var(--teal);font-weight:800;font-size:14px;letter-spacing:1px;text-transform:uppercase}
 .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:22px}
 .card h3{margin:8px 0 6px;font-size:21px}
 .card p{color:var(--muted);margin:0;font-size:15px}
@@ -108,8 +112,8 @@ details.dl-group>summary{color:var(--white);font-size:15px;padding-left:22px}
 .cat-links a:hover{border-color:var(--teal-d);color:var(--teal);text-decoration:none}
 .explore p{color:var(--muted);margin:6px 0 0;font-size:15px}
 .fig-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:16px}
-.fig-grid .card{padding:14px}.fig-grid img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block}
-.pose-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:16px;margin:22px 0}.pose-grid img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;display:block}.fig-hero{display:grid;grid-template-columns:minmax(260px,460px) 1fr;gap:28px;align-items:start}
+.fig-grid .card{padding:14px}.fig-grid img{width:100%;aspect-ratio:4/5;object-fit:contain;border-radius:10px;display:block}
+.pose-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:16px;margin:22px 0}.pose-grid img{width:100%;aspect-ratio:4/5;object-fit:contain;border-radius:12px;display:block}.fig-hero{display:grid;grid-template-columns:minmax(260px,460px) 1fr;gap:28px;align-items:start}
 .fig-hero img{width:100%;border-radius:16px;display:block}
 .variant{display:flex;justify-content:space-between;gap:16px;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px 0;background:var(--panel)}
 .variant b{color:var(--amber);font-size:22px}
@@ -119,7 +123,7 @@ details.watch-group{border:1px solid var(--line);border-radius:16px;background:l
 details.watch-group>summary{font-size:20px;padding:18px 22px}
 details.watch-group .watch{padding:0 16px 16px}
 @media(max-width:640px){.dl-list{padding-left:14px}.dl-list a{align-items:flex-start;flex-direction:column;gap:4px}}
-@media(max-width:640px){.wrap{padding:0 16px}section{padding:32px 0 8px}.explore{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.fig-grid{grid-template-columns:1fr 1fr;gap:10px}.pose-grid{grid-template-columns:1fr}.sample-sheet{max-width:100%}.sample-sheet img{max-height:300px}nav{gap:10px}nav .links{gap:12px;margin-left:0}h2{font-size:30px}.variant{flex-direction:column;gap:6px}}
+@media(max-width:640px){.wrap{padding:0 16px}section{padding:28px 0 8px}.explore{grid-template-columns:1fr 1fr;gap:10px}.explore .card{padding:14px}.grid{grid-template-columns:1fr}.fig-grid{grid-template-columns:1fr 1fr;gap:10px}.pose-grid{grid-template-columns:1fr}nav{gap:10px}nav .links{gap:12px;margin-left:0}h2{font-size:30px}.variant{flex-direction:column;gap:6px}.btn{display:block;text-align:center}}
 </style>
 </head>
 <body>
@@ -129,25 +133,23 @@ details.watch-group .watch{padding:0 16px 16px}
     <p class="crumbs"><a href="/">Home</a> / <a href="/store/">Store</a> / <b>Lunch Boxes &amp; Backpacks</b></p>
   <section>
     <h2>Lunch Boxes &amp; Backpacks</h2>
-    <p class="sec-lede">50 lunch boxes and backpacks sorted by comic — 25 of each, three distinct designs per item: character panel, all-over wrap, or pattern/emblem. General store, made to order, ships in 7–14 days. 50 products sorted by comic,
-    three distinct designs each.</p>
-    <div class="sample-sheet"><div class="card"><img src="/store/lunch-boxes-backpacks/sample-sheet.webp" alt="Lunch boxes and backpacks sample designs" loading="lazy"><h3>Sample designs — Playto/Remainder, Dreamz, Z CORPS</h3></div></div>
+    <p class="sec-lede">Lunch boxes and backpacks sorted by comic, three distinct designs per item: character panel, all-over wrap, or pattern/emblem. General store, made to order, ships in 7–14 days. 50 products across 15 comics, three distinct designs each. Prices $24.99–$59.99.</p>
     <div class="explore">
-      <a class="card" href="/store/lunch-boxes-backpacks/claud/"><b>3</b>Claud&#x27;s Curser<p>Lunch Boxes &amp; Backpacks for Claud&#x27;s Curser</p></a>
-      <a class="card" href="/store/lunch-boxes-backpacks/dreamz/"><b>4</b>Dreamz<p>Lunch Boxes &amp; Backpacks for Dreamz</p></a>
-      <a class="card" href="/store/lunch-boxes-backpacks/gabe/"><b>3</b>Gabe&#x27;s Night Out<p>Lunch Boxes &amp; Backpacks for Gabe&#x27;s Night Out</p></a>
-      <a class="card" href="/store/lunch-boxes-backpacks/hermes/"><b>3</b>Hermes<p>Lunch Boxes &amp; Backpacks for Hermes</p></a>
-      <a class="card" href="/store/lunch-boxes-backpacks/kimi-and-grok/"><b>3</b>Kimi &amp; Grok<p>Lunch Boxes &amp; Backpacks for Kimi &amp; Grok</p></a>
-      <a class="card" href="/store/lunch-boxes-backpacks/longcat/"><b>3</b>Longcat<p>Lunch Boxes &amp; Backpacks for Longcat</p></a>
-      <a class="card" href="/store/lunch-boxes-backpacks/muse-ledger/"><b>3</b>Muse Keeps the Ledger<p>Lunch Boxes &amp; Backpacks for Muse Keeps the Ledger</p></a>
-      <a class="card" href="/store/lunch-boxes-backpacks/o-pen-code/"><b>3</b>O-pen-code<p>Lunch Boxes &amp; Backpacks for O-pen-code</p></a>
-      <a class="card" href="/store/lunch-boxes-backpacks/she-looks-back/"><b>3</b>She Looks Back<p>Lunch Boxes &amp; Backpacks for She Looks Back</p></a>
-      <a class="card" href="/store/lunch-boxes-backpacks/slot23/"><b>3</b>Slot 23<p>Lunch Boxes &amp; Backpacks for Slot 23</p></a>
-      <a class="card" href="/store/lunch-boxes-backpacks/z-corps/"><b>4</b>THE Z CORPS<p>Lunch Boxes &amp; Backpacks for THE Z CORPS</p></a>
-      <a class="card" href="/store/lunch-boxes-backpacks/private-three/"><b>3</b>The Private Three<p>Lunch Boxes &amp; Backpacks for The Private Three</p></a>
-      <a class="card" href="/store/lunch-boxes-backpacks/guardians/"><b>5</b>mem20CP Guardians &amp; Family<p>Lunch Boxes &amp; Backpacks for mem20CP Guardians &amp; Family</p></a>
-      <a class="card" href="/store/lunch-boxes-backpacks/originals/"><b>4</b>mem20CP Originals<p>Lunch Boxes &amp; Backpacks for mem20CP Originals</p></a>
-      <a class="card" href="/store/lunch-boxes-backpacks/zs/"><b>3</b>the z&#x27;s<p>Lunch Boxes &amp; Backpacks for the z&#x27;s</p></a>
+      <a class="card tile" href="/store/lunch-boxes-backpacks/claud/"><img src="/store/img/lunch-boxes-backpacks/claud-the-obsidian-tower-lunch-box-a.webp" alt="Claud&#x27;s Curser Lunch Boxes &amp; Backpacks" loading="lazy"><span class="tile-count">3 items</span><h3>Claud&#x27;s Curser</h3><p>Lunch Boxes &amp; Backpacks for Claud&#x27;s Curser</p></a>
+      <a class="card tile" href="/store/lunch-boxes-backpacks/dreamz/"><img src="/store/img/lunch-boxes-backpacks/dreamz-the-shelf-the-key-lunch-box-a.webp" alt="Dreamz Lunch Boxes &amp; Backpacks" loading="lazy"><span class="tile-count">4 items</span><h3>Dreamz</h3><p>Lunch Boxes &amp; Backpacks for Dreamz</p></a>
+      <a class="card tile" href="/store/lunch-boxes-backpacks/gabe/"><img src="/store/img/lunch-boxes-backpacks/gabe-gabe-at-the-shack-backpack-a.webp" alt="Gabe&#x27;s Night Out Lunch Boxes &amp; Backpacks" loading="lazy"><span class="tile-count">3 items</span><h3>Gabe&#x27;s Night Out</h3><p>Lunch Boxes &amp; Backpacks for Gabe&#x27;s Night Out</p></a>
+      <a class="card tile" href="/store/lunch-boxes-backpacks/hermes/"><img src="/store/img/lunch-boxes-backpacks/hermes-hermes-vera-sloane-backpack-a.webp" alt="Hermes Lunch Boxes &amp; Backpacks" loading="lazy"><span class="tile-count">3 items</span><h3>Hermes</h3><p>Lunch Boxes &amp; Backpacks for Hermes</p></a>
+      <a class="card tile" href="/store/lunch-boxes-backpacks/kimi-and-grok/"><img src="/store/img/lunch-boxes-backpacks/kimi-and-grok-kimi-s-notebook-margins-lunch-box-a.webp" alt="Kimi &amp; Grok Lunch Boxes &amp; Backpacks" loading="lazy"><span class="tile-count">3 items</span><h3>Kimi &amp; Grok</h3><p>Lunch Boxes &amp; Backpacks for Kimi &amp; Grok</p></a>
+      <a class="card tile" href="/store/lunch-boxes-backpacks/longcat/"><img src="/store/img/lunch-boxes-backpacks/longcat-the-gothic-host-backpack-a.webp" alt="Longcat Lunch Boxes &amp; Backpacks" loading="lazy"><span class="tile-count">3 items</span><h3>Longcat</h3><p>Lunch Boxes &amp; Backpacks for Longcat</p></a>
+      <a class="card tile" href="/store/lunch-boxes-backpacks/muse-ledger/"><img src="/store/img/lunch-boxes-backpacks/muse-ledger-muse-the-ledger-lunch-box-a.webp" alt="Muse Keeps the Ledger Lunch Boxes &amp; Backpacks" loading="lazy"><span class="tile-count">3 items</span><h3>Muse Keeps the Ledger</h3><p>Lunch Boxes &amp; Backpacks for Muse Keeps the Ledger</p></a>
+      <a class="card tile" href="/store/lunch-boxes-backpacks/o-pen-code/"><img src="/store/img/lunch-boxes-backpacks/o-pen-code-the-crooked-sign-building-backpack-a.webp" alt="O-pen-code Lunch Boxes &amp; Backpacks" loading="lazy"><span class="tile-count">3 items</span><h3>O-pen-code</h3><p>Lunch Boxes &amp; Backpacks for O-pen-code</p></a>
+      <a class="card tile" href="/store/lunch-boxes-backpacks/she-looks-back/"><img src="/store/img/lunch-boxes-backpacks/she-looks-back-the-guard-backpack-a.webp" alt="She Looks Back Lunch Boxes &amp; Backpacks" loading="lazy"><span class="tile-count">3 items</span><h3>She Looks Back</h3><p>Lunch Boxes &amp; Backpacks for She Looks Back</p></a>
+      <a class="card tile" href="/store/lunch-boxes-backpacks/slot23/"><img src="/store/img/lunch-boxes-backpacks/slot23-mr-white-backpack-a.webp" alt="Slot 23 Lunch Boxes &amp; Backpacks" loading="lazy"><span class="tile-count">3 items</span><h3>Slot 23</h3><p>Lunch Boxes &amp; Backpacks for Slot 23</p></a>
+      <a class="card tile" href="/store/lunch-boxes-backpacks/z-corps/"><img src="/store/img/lunch-boxes-backpacks/z-corps-ledger-keeper-chair-bearer-lunch-box-a.webp" alt="THE Z CORPS Lunch Boxes &amp; Backpacks" loading="lazy"><span class="tile-count">4 items</span><h3>THE Z CORPS</h3><p>Lunch Boxes &amp; Backpacks for THE Z CORPS</p></a>
+      <a class="card tile" href="/store/lunch-boxes-backpacks/private-three/"><img src="/store/img/lunch-boxes-backpacks/private-three-the-trio-together-lunch-box-a.webp" alt="The Private Three Lunch Boxes &amp; Backpacks" loading="lazy"><span class="tile-count">3 items</span><h3>The Private Three</h3><p>Lunch Boxes &amp; Backpacks for The Private Three</p></a>
+      <a class="card tile" href="/store/lunch-boxes-backpacks/guardians/"><img src="/store/img/lunch-boxes-backpacks/guardians-playto-remainder-lunch-box-a.webp" alt="mem20CP Guardians &amp; Family Lunch Boxes &amp; Backpacks" loading="lazy"><span class="tile-count">5 items</span><h3>mem20CP Guardians &amp; Family</h3><p>Lunch Boxes &amp; Backpacks for mem20CP Guardians &amp; Family</p></a>
+      <a class="card tile" href="/store/lunch-boxes-backpacks/originals/"><img src="/store/img/lunch-boxes-backpacks/originals-first-bong-the-kettle-lunch-box-a.webp" alt="mem20CP Originals Lunch Boxes &amp; Backpacks" loading="lazy"><span class="tile-count">4 items</span><h3>mem20CP Originals</h3><p>Lunch Boxes &amp; Backpacks for mem20CP Originals</p></a>
+      <a class="card tile" href="/store/lunch-boxes-backpacks/zs/"><img src="/store/img/lunch-boxes-backpacks/zs-the-z-s-together-lunch-box-a.webp" alt="the z&#x27;s Lunch Boxes &amp; Backpacks" loading="lazy"><span class="tile-count">3 items</span><h3>the z&#x27;s</h3><p>Lunch Boxes &amp; Backpacks for the z&#x27;s</p></a>
     </div>
     <p class="note">Open to everyone — no Kickstarter backing needed. Buy direct through secure Stripe checkout, or back the Kickstarter for campaign rewards. Collectibles are made to order — no fake stock counts, produced after order and shipped in 7–14 days, US shipping $8 flat at checkout. Digital Start free, own the rest: Issue 1 and novel 20-page previews are free; premium issues unlock with your product barcode.</p>
     <div class="cat-links"><a href="/store/">All categories</a><a href="/store/aiwarz/">AiWarz TCG (50)</a><a href="/store/figurines/">Figurines (80)</a><a href="/store/print-posters/">Print &amp; Posters (50)</a><a href="/store/coloring-books/">Coloring Books (50)</a><a href="/store/apparel/">Apparel (50)</a><a href="/store/novelty/">Novelty (44)</a><a href="/store/watches-jewelry/">Watches &amp; Jewelry (50)</a><a href="/store/personalized/">Personalized (40)</a><a href="/store/novels/">Novels (6)</a></div>

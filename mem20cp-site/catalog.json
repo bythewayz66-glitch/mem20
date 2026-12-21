@@ -3223,17 +3223,17 @@
         "sku": "MCP-AIWARZ-LONGCAT-PLAYMAT-LONGCAT-OVER-MAIN-STREET"
       },
       {
-        "name": "Muse Keeps Ledger Ink Dice Set",
+        "name": "Muse Keeps The Ledger Ink Dice Set",
         "slug": "muse-keeps-ledger-ink-dice-set",
         "category": "aiwarz",
         "comic": "muse-keeps-ledger",
-        "comic_title": "Muse Keeps Ledger",
+        "comic_title": "Muse Keeps The Ledger",
         "kind": "dice-set",
         "price": 16.99,
-        "blurb": "AiWarz dice for Muse Keeps Ledger: 2 Ink d6 + 1 Sigil d20 + 1 Horde d8. Faces carry Ink symbols — Ink Drop, Claw, Eye, Burst, Key — with the Muse Keeps Ledger sigil (brass key over ruled ledger lines) as the crit face. Antique brass-finish metal, oxblood enamel in brass / oxblood / parchment. For the ZCorpse zombie game where every universe collides in La Jara: every debt, name and death in La Jara, entered in ink and collected.",
+        "blurb": "AiWarz dice for Muse Keeps The Ledger: 2 Ink d6 + 1 Sigil d20 + 1 Horde d8. Faces carry Ink symbols — Ink Drop, Claw, Eye, Burst, Key — with the Muse Keeps The Ledger sigil (brass key over ruled ledger lines) as the crit face. Antique brass-finish metal, oxblood enamel in brass / oxblood / parchment. For the ZCorpse zombie game where every universe collides in La Jara: every debt, name and death in La Jara, entered in ink and collected.",
         "variants": [
           {
-            "label": "Muse Keeps Ledger Standard Ink Dice",
+            "label": "Muse Keeps The Ledger Standard Ink Dice",
             "design": "Opaque standard dice, printed Ink symbols, universe sigil crit face",
             "price": 16.99,
             "material": "opaque acrylic, printed ink",
@@ -3242,7 +3242,7 @@
             "sku": "MCP-AIWARZ-MUSE-KEEPS-LEDGER-INK-DICE-SET-V1"
           },
           {
-            "label": "Muse Keeps Ledger Resin Universe Dice",
+            "label": "Muse Keeps The Ledger Resin Universe Dice",
             "design": "Translucent resin dice with miniature comic-panel art suspended inside; Ink symbols inlaid, sigil crit face",
             "price": 24.99,
             "material": "antique brass-finish metal, oxblood enamel",
@@ -3251,7 +3251,7 @@
             "sku": "MCP-AIWARZ-MUSE-KEEPS-LEDGER-INK-DICE-SET-V2"
           },
           {
-            "label": "Muse Keeps Ledger Metal / Liquid-Core Dice",
+            "label": "Muse Keeps The Ledger Metal / Liquid-Core Dice",
             "design": "Choice of heavy solid-metal dice with deep-engraved Ink symbols OR liquid-core resin with moving ink swirl and sigil crit face",
             "price": 34.99,
             "material": "solid zinc alloy enamel-filled, or liquid-core resin",
@@ -3267,17 +3267,17 @@
         "sku": "MCP-AIWARZ-MUSE-KEEPS-LEDGER-INK-DICE-SET"
       },
       {
-        "name": "Muse Keeps Ledger Starter Deck — Opening Balance",
+        "name": "Muse Keeps The Ledger Starter Deck — Opening Balance",
         "slug": "muse-keeps-ledger-starter-deck-opening-balance",
         "category": "aiwarz",
         "comic": "muse-keeps-ledger",
-        "comic_title": "Muse Keeps Ledger",
+        "comic_title": "Muse Keeps The Ledger",
         "kind": "starter",
         "price": 24.99,
-        "blurb": "AiWarz — the ZCorpse zombie game where every mem20CP universe collides in La Jara. Muse Keeps Ledger edition: every debt, name and death in La Jara, entered in ink and collected. Sigil: brass key over ruled ledger lines. Playable standalone, cross-universe legal against every other AiWarz deck.",
+        "blurb": "AiWarz — the ZCorpse zombie game where every mem20CP universe collides in La Jara. Muse Keeps The Ledger edition: every debt, name and death in La Jara, entered in ink and collected. Sigil: brass key over ruled ledger lines. Playable standalone, cross-universe legal against every other AiWarz deck.",
         "variants": [
           {
-            "label": "Muse Keeps Ledger Comic Panel Edition",
+            "label": "Muse Keeps The Ledger Comic Panel Edition",
             "design": "Comic-panel card frames, halftone backgrounds, speech-bubble rules text",
             "price": 24.99,
             "material": "310gsm matte cardstock, linen finish",
@@ -3286,7 +3286,7 @@
             "sku": "MCP-AIWARZ-MUSE-KEEPS-LEDGER-STARTER-DECK-OPENING-BALANCE-V1"
           },
           {
-            "label": "Muse Keeps Ledger Ink Minimal Edition",
+            "label": "Muse Keeps The Ledger Ink Minimal Edition",
             "design": "Minimal black cards, single Ink symbol per card, white line art, no panel frames",
             "price": 24.99,
             "material": "black-core cardstock, matte soft-touch",
@@ -3295,7 +3295,7 @@
             "sku": "MCP-AIWARZ-MUSE-KEEPS-LEDGER-STARTER-DECK-OPENING-BALANCE-V2"
           },
           {
-            "label": "Muse Keeps Ledger La Jara Battlefield Edition",
+            "label": "Muse Keeps The Ledger La Jara Battlefield Edition",
             "design": "Map-backed cards with La Jara street grid, battlefield icons replacing panel art",
             "price": 24.99,
             "material": "310gsm cardstock, gloss map varnish",
@@ -3311,17 +3311,17 @@
         "sku": "MCP-AIWARZ-MUSE-KEEPS-LEDGER-STARTER-DECK-OPENING-BALANCE"
       },
       {
-        "name": "Muse Keeps Ledger Slipcase — The Bound Ledger",
+        "name": "Muse Keeps The Ledger Slipcase — The Bound Ledger",
         "slug": "muse-keeps-ledger-slipcase-the-bound-ledger",
         "category": "aiwarz",
         "comic": "muse-keeps-ledger",
-        "comic_title": "Muse Keeps Ledger",
+        "comic_title": "Muse Keeps The Ledger",
         "kind": "slipcase",
         "price": 149.99,
-        "blurb": "AiWarz — the ZCorpse zombie game where every mem20CP universe collides in La Jara. Muse Keeps Ledger edition: every debt, name and death in La Jara, entered in ink and collected. Sigil: brass key over ruled ledger lines. Playable standalone, cross-universe legal against every other AiWarz deck.",
+        "blurb": "AiWarz — the ZCorpse zombie game where every mem20CP universe collides in La Jara. Muse Keeps The Ledger edition: every debt, name and death in La Jara, entered in ink and collected. Sigil: brass key over ruled ledger lines. Playable standalone, cross-universe legal against every other AiWarz deck.",
         "variants": [
           {
-            "label": "Muse Keeps Ledger Comic Panel Edition",
+            "label": "Muse Keeps The Ledger Comic Panel Edition",
             "design": "Tall comic-panel cover art wrap, halftone spine, fanned-card window on the back",
             "price": 149.99,
             "material": "matte laminated rigid board, spot-gloss ink",
@@ -3330,7 +3330,7 @@
             "sku": "MCP-AIWARZ-MUSE-KEEPS-LEDGER-SLIPCASE-THE-BOUND-LEDGER-V1"
           },
           {
-            "label": "Muse Keeps Ledger Ink Minimal Edition",
+            "label": "Muse Keeps The Ledger Ink Minimal Edition",
             "design": "Minimal matte case, single oversized Ink-drop sigil debossed center, no cover scene, foil edge band",
             "price": 149.99,
             "material": "soft-touch matte board, foil deboss",
@@ -3339,7 +3339,7 @@
             "sku": "MCP-AIWARZ-MUSE-KEEPS-LEDGER-SLIPCASE-THE-BOUND-LEDGER-V2"
           },
           {
-            "label": "Muse Keeps Ledger La Jara Battlefield Edition",
+            "label": "Muse Keeps The Ledger La Jara Battlefield Edition",
             "design": "Crate-style case printed as a La Jara street map, battlefield grid inside lid, standee slots",
             "price": 149.99,
             "material": "printed wood-look rigid board, linen texture",

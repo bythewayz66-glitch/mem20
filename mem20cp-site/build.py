@@ -107,6 +107,13 @@ details.dl-group>summary{color:var(--white);font-size:15px;padding-left:22px}
 .avail{color:var(--green);font-weight:700;font-size:14px}
 .tcg-card{border:2px solid var(--teal-d)}
 .tcg-card .stats{color:var(--amber);font-weight:800}
+.crumbs{color:var(--muted);font-size:14px;margin:28px 0 0}
+.crumbs a{color:var(--muted)}
+.crumbs b{color:var(--teal)}
+.cat-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
+.cat-links a{border:1px solid var(--line);border-radius:999px;padding:8px 16px;color:var(--muted);font-size:14px}
+.cat-links a:hover{border-color:var(--teal-d);color:var(--teal);text-decoration:none}
+.explore p{color:var(--muted);margin:6px 0 0;font-size:15px}
 .watch-groups{display:grid;gap:16px}
 details.watch-group{border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,var(--panel),var(--panel2));overflow:hidden}
 details.watch-group>summary{font-size:20px;padding:18px 22px}
@@ -534,31 +541,85 @@ def render_aiwarz(cat):
     return shell(cat, "AiWarz TCG", "/aiwarz/", body, a["lede"])
 
 
-def render_store(cat):
-    st = cat["store"]
-    cards = chr(10).join(
+def store_products(cat, slug):
+    return [p for p in cat["store"]["products"] if p["category"] == slug]
+
+
+def product_card(p):
+    return (
         f'      <div class="card" data-search="{esc((p["name"]+" "+p["kind"]).lower())}">'
         f'<span class="badge">{esc(p["kind"])}</span><h3>{esc(p["name"])}</h3>'
         f'<p>{esc(p["blurb"])}</p><div class="price">${p["price"]:.2f}</div>'
         f'<p class="avail">{esc(p["availability"])}</p>'
-        f'<a class="btn" href="{esc(p["url"])}" target="_blank" rel="noopener">Back it on Kickstarter \u2197</a></div>'
-        for p in st["products"])
+        f'<a class="btn" href="{esc(p["url"])}" target="_blank" rel="noopener">Back it on Kickstarter \u2197</a></div>')
+
+
+def crumbs(*trail):
+    """Breadcrumb trail: (href, label) pairs; the last one is the current page."""
+    parts = [f'<a href="{href}">{esc(label)}</a>' for href, label in trail[:-1]]
+    parts.append(f'<b>{esc(trail[-1][1])}</b>')
+    return f'    <p class="crumbs">{" / ".join(parts)}</p>'
+
+
+STORE_NOTE = ('Checkout today is the Kickstarter prelaunch page — these are '
+              'unreleased collectibles, honestly labeled, with no fake stock '
+              'counts. Digital comics and audiobooks are already free to '
+              'download from each series page.')
+
+
+def render_store(cat):
+    """Store index: category tiles only — products live on category pages."""
+    st = cat["store"]
+    tiles = chr(10).join(
+        f'      <a class="card" href="/store/{c["slug"]}/">'
+        f'<b>{len(store_products(cat, c["slug"]))}</b>{esc(c["title"])}'
+        f'<p>{esc(c["blurb"])}</p></a>'
+        for c in st["categories"])
     body = f"""
+{crumbs(("/", "Home"), ("/store/", "Store"))}
   <section>
     <h2>The store</h2>
     <p class="sec-lede">{esc(st["lede"])}</p>
-    <p class="sec-lede">{esc(st.get("personalization",""))}</p>
-    <input class="search" type="search" placeholder="Search collectibles…" aria-label="Search store">
-    <div class="grid">
-{cards}
+    <div class="explore">
+{tiles}
     </div>
-    <p class="note">Checkout today is the Kickstarter prelaunch page — these are unreleased collectibles, honestly labeled, with no fake stock counts. Digital comics and audiobooks are already free to download from each series page.</p>
+    <p class="note">{STORE_NOTE}</p>
   </section>"""
     return shell(cat, "Store", "/store/", body, st["lede"])
 
 
+def render_store_category(cat, category):
+    st = cat["store"]
+    products = store_products(cat, category["slug"])
+    cards = chr(10).join(product_card(p) for p in products)
+    extra = ""
+    if category["slug"] == "personalized" and st.get("personalization"):
+        extra = f'\n    <p class="sec-lede">{esc(st["personalization"])}</p>'
+    siblings = "".join(
+        f'<a href="/store/{c["slug"]}/">{esc(c["title"])} '
+        f'({len(store_products(cat, c["slug"]))})</a>'
+        for c in st["categories"] if c["slug"] != category["slug"])
+    body = f"""
+{crumbs(("/", "Home"), ("/store/", "Store"),
+        (f'/store/{category["slug"]}/', category["title"]))}
+  <section>
+    <h2>{esc(category["title"])}</h2>
+    <p class="sec-lede">{esc(category["blurb"])} {len(products)} items.</p>{extra}
+    <input class="search" type="search" placeholder="Search {esc(category["title"].lower())}…" aria-label="Search {esc(category["title"])}">
+    <div class="grid">
+{cards}
+    </div>
+    <p class="note">{STORE_NOTE}</p>
+    <div class="cat-links"><a href="/store/">All categories</a>{siblings}</div>
+  </section>"""
+    return shell(cat, f'Store — {category["title"]}', "/store/", body,
+                 category["blurb"])
+
+
 def render_sitemap(cat):
-    urls = ["/", "/comics/", "/novels/", "/aiwarz/", "/store/", "/watch/", "/planned/", "/teams/"] + [f'/properties/{p["slug"]}/' for p in cat["properties"]] \
+    urls = ["/", "/comics/", "/novels/", "/aiwarz/", "/store/", "/watch/", "/planned/", "/teams/"] \
+        + [f'/store/{c["slug"]}/' for c in cat["store"]["categories"]] \
+        + [f'/properties/{p["slug"]}/' for p in cat["properties"]] \
         + [f'/teams/{t["slug"]}/' for t in cat["teams"]]
     entries = "\n".join(
         f"  <url><loc>{BASE}{u}</loc><lastmod>{cat['meta']['updated']}</lastmod></url>"
@@ -574,6 +635,8 @@ def outputs(cat):
     out.update(render_sections(cat))
     out["aiwarz/index.html"] = render_aiwarz(cat)
     out["store/index.html"] = render_store(cat)
+    for category in cat["store"]["categories"]:
+        out[f'store/{category["slug"]}/index.html'] = render_store_category(cat, category)
     for p in cat["properties"]:
         out[f'properties/{p["slug"]}/index.html'] = render_page(
             cat, p["title"], p["badge"], p["body"], p.get("links", []), p.get("cover"))
@@ -611,6 +674,15 @@ def validate(cat):
     tslugs = [t["slug"] for t in cat["teams"]]
     if len(tslugs) != len(set(tslugs)):
         problems.append("duplicate team slug")
+    cslugs = [c["slug"] for c in cat["store"]["categories"]]
+    if len(cslugs) != len(set(cslugs)):
+        problems.append("duplicate store category slug")
+    for p in cat["store"]["products"]:
+        if p.get("category") not in cslugs:
+            problems.append(f'store product has unknown category: {p["name"]}')
+    for slug in cslugs:
+        if not store_products(cat, slug):
+            problems.append(f"store category has no products: {slug}")
     for url in local_links(cat):
         path = os.path.join(HERE, url.lstrip("/"))
         if url.endswith("/"):
@@ -641,6 +713,8 @@ def main(argv):
               f"{c['comics_published']}/{c['comics']} comics published, "
               f"{c['novels_planned']} planned novels, {c['teams']} team pages, "
               f"{c['watch_listen']} watch/listen items, "
+              f"{len(cat['store']['products'])} store products in "
+              f"{len(cat['store']['categories'])} categories, "
               f"{len(local_links(cat))} local links verified.")
         return 0
     if problems:

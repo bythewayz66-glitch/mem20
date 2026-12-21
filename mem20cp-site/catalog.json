@@ -1807,11 +1807,49 @@
  },
  "store": {
   "lede": "Physical collectibles and AiWarz, honestly labeled. Everything below is in Kickstarter prelaunch — not yet in stock, no fake inventory. Back it on Kickstarter and it ships when funded; print copies unlock the PDF and multi-voice audiobook free via barcode.",
+  "categories": [
+   {
+    "slug": "aiwarz",
+    "title": "AiWarz TCG",
+    "blurb": "Starter decks, boosters, playmats, sleeves and the patron likeness card — Set 1: First Chair / Open Shelf."
+   },
+   {
+    "slug": "figurines",
+    "title": "Figurines",
+    "blurb": "3D-printed, hand-painted and ceramic figures from Kilnz sculpts — Playto first, then Remainder and Z CORPS."
+   },
+   {
+    "slug": "print-posters",
+    "title": "Print & Posters",
+    "blurb": "Print comics, collector editions, posters, canvas and shelf packages. Print barcodes unlock the PDF and audiobook free."
+   },
+   {
+    "slug": "apparel",
+    "title": "Apparel",
+    "blurb": "Print-on-demand shirts and hoodies with mem20CP series art."
+   },
+   {
+    "slug": "novelty",
+    "title": "Novelty",
+    "blurb": "Keychains, mugs, cups, pencils, plate holders, stickers, pins and the rest of the shelf."
+   },
+   {
+    "slug": "watches-jewelry",
+    "title": "Watches & Jewelry",
+    "blurb": "Character-art watch faces, necklaces, bracelets, rings and earrings."
+   },
+   {
+    "slug": "personalized",
+    "title": "Personalized",
+    "blurb": "Your name in the Ledger, on a poster, or engraved — made for one person: you."
+   }
+  ],
   "products": [
    {
     "name": "AiWarz Starter Deck — Ledger Opens or Open Shelf",
     "price": 24.99,
     "kind": "AiWarz TCG",
+    "category": "aiwarz",
     "blurb": "One ready-to-play starter deck with comic download code. Set 1: First Chair / Open Shelf.",
     "availability": "Kickstarter prelaunch",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1820,6 +1858,7 @@
     "name": "AiWarz Starter Pair — both decks",
     "price": 44.99,
     "kind": "AiWarz TCG",
+    "category": "aiwarz",
     "blurb": "Ledger Opens + Open Shelf. Two players, one table, comic download codes included.",
     "availability": "Kickstarter prelaunch",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1828,6 +1867,7 @@
     "name": "AiWarz Booster Pack",
     "price": 5.99,
     "kind": "AiWarz TCG",
+    "category": "aiwarz",
     "blurb": "10 cards. Ink Foil 1 in 6 packs, Secret Proof Variant 1 in 72.",
     "availability": "Kickstarter prelaunch",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1836,6 +1876,7 @@
     "name": "AiWarz Booster Box",
     "price": 119.99,
     "kind": "AiWarz TCG",
+    "category": "aiwarz",
     "blurb": "Full booster box of Set 1 — First Chair / Open Shelf.",
     "availability": "Kickstarter prelaunch",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1844,6 +1885,7 @@
     "name": "AiWarz Collector Slipcase",
     "price": 149.99,
     "kind": "AiWarz TCG",
+    "category": "aiwarz",
     "blurb": "Collector slipcase edition of Set 1.",
     "availability": "Kickstarter prelaunch",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1852,6 +1894,7 @@
     "name": "Patron Likeness Card",
     "price": 499,
     "kind": "AiWarz TCG",
+    "category": "aiwarz",
     "blurb": "Your likeness as an AiWarz card. 15 slots only.",
     "availability": "Kickstarter prelaunch · 15 slots",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1860,6 +1903,7 @@
     "name": "Print Comic — single issue",
     "price": 29,
     "kind": "Print",
+    "category": "print-posters",
     "blurb": "Reader tier: physical comic plus digital. Barcode unlocks PDF + multi-voice audiobook free.",
     "availability": "Kickstarter prelaunch",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1868,6 +1912,7 @@
     "name": "Collector Edition",
     "price": 59,
     "kind": "Print",
+    "category": "print-posters",
     "blurb": "Collector print edition with extras. Signed bookplate editions capped at 100.",
     "availability": "Kickstarter prelaunch",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1876,6 +1921,7 @@
     "name": "Dreamz Special — 300-page print",
     "price": 59,
     "kind": "Print",
+    "category": "print-posters",
     "blurb": "The River That Asked the Rain, standard comic trim, numbered edition n/300 planned.",
     "availability": "Kickstarter prelaunch",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1884,6 +1930,7 @@
     "name": "Poster / Art Print 11×17 or 18×24",
     "price": 29,
     "kind": "Collectible",
+    "category": "print-posters",
     "blurb": "Key art and model-page studio sheet prints.",
     "availability": "Kickstarter prelaunch",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1892,6 +1939,7 @@
     "name": "Shelf Package",
     "price": 129,
     "kind": "Collectible",
+    "category": "print-posters",
     "blurb": "Shelf/display collectible package — print, poster and AiWarz together.",
     "availability": "Kickstarter prelaunch",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1900,6 +1948,7 @@
     "name": "Playto Figure",
     "price": 199,
     "kind": "Figure",
+    "category": "figurines",
     "blurb": "Wave 1 figure, sculpted in Kilnz. Playto first, then Remainder and Z CORPS.",
     "availability": "Kickstarter prelaunch",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1908,6 +1957,7 @@
     "name": "Painted Playto Figure",
     "price": 399,
     "kind": "Figure",
+    "category": "figurines",
     "blurb": "Hand-painted Playto figure, available day one of the campaign.",
     "availability": "Kickstarter prelaunch",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1916,6 +1966,7 @@
     "name": "Founder Package",
     "price": 999,
     "kind": "Collectible",
+    "category": "print-posters",
     "blurb": "Everything: print, AiWarz, painted figure, likeness card, founder recognition.",
     "availability": "Kickstarter prelaunch",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1924,6 +1975,7 @@
     "name": "3D Printed Figurine — Playto / Remainder / Z CORPS",
     "price": 49.99,
     "kind": "Figure",
+    "category": "figurines",
     "blurb": "75mm 3D-printed figurine from Kilnz sculpts, studio-grey or color print. Choose your character.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1932,6 +1984,7 @@
     "name": "3D Printed Figurine — Large 150mm",
     "price": 89.99,
     "kind": "Figure",
+    "category": "figurines",
     "blurb": "150mm display figurine from Kilnz sculpts. Wave 1: Playto, Remainder, Ledger-Keeper, Chair-Bearer.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1940,6 +1993,7 @@
     "name": "Hand-Painted Figurine",
     "price": 149.99,
     "kind": "Figure",
+    "category": "figurines",
     "blurb": "Hand-painted 75mm figurine, painted to order. No two exactly alike.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1948,6 +2002,7 @@
     "name": "Ceramic Figurine",
     "price": 79.99,
     "kind": "Figure",
+    "category": "figurines",
     "blurb": "Glazed ceramic figurine of Playto or Remainder, kiln-fired small batch.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1956,6 +2011,7 @@
     "name": "Ceramic Mug — character art",
     "price": 24.99,
     "kind": "Novelty",
+    "category": "novelty",
     "blurb": "11oz ceramic mug with Dreamz, Z CORPS or Playto art. Personalize with your name.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1964,6 +2020,7 @@
     "name": "Cup / Tumbler — AiWarz Ink",
     "price": 29.99,
     "kind": "Novelty",
+    "category": "novelty",
     "blurb": "Insulated tumbler with AiWarz card-back art.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1972,6 +2029,7 @@
     "name": "Keychain — Playto / Remainder / Ledger",
     "price": 12.99,
     "kind": "Novelty",
+    "category": "novelty",
     "blurb": "Acrylic or metal keychain, double-sided character art.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1980,6 +2038,7 @@
     "name": "T-Shirt — mem20CP series art",
     "price": 29.99,
     "kind": "Apparel",
+    "category": "apparel",
     "blurb": "Print-on-demand tee: Dreamz Shelf, Z CORPS Ledger, AiWarz First Chair. Sizes S–3XL.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1988,6 +2047,7 @@
     "name": "Hoodie — Guardian Playto",
     "price": 54.99,
     "kind": "Apparel",
+    "category": "apparel",
     "blurb": "Print-on-demand hoodie with Playto Guardian Witness art.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -1996,6 +2056,7 @@
     "name": "Pencil Set — AiWarz Ink pencils",
     "price": 9.99,
     "kind": "Novelty",
+    "category": "novelty",
     "blurb": "Six pencils stamped with series titles and Ink symbols.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2004,6 +2065,7 @@
     "name": "License Plate Holder — mem20CP",
     "price": 19.99,
     "kind": "Novelty",
+    "category": "novelty",
     "blurb": "Plate frame: 'Stories that remember — creative.mem20.com'.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2012,6 +2074,7 @@
     "name": "Sticker Pack — 12 characters",
     "price": 9.99,
     "kind": "Novelty",
+    "category": "novelty",
     "blurb": "Die-cut vinyl stickers from model pages across the catalog.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2020,6 +2083,7 @@
     "name": "Enamel Pin — Playto Guardian",
     "price": 14.99,
     "kind": "Novelty",
+    "category": "novelty",
     "blurb": "Hard-enamel pin, Playto Guardian Witness.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2028,6 +2092,7 @@
     "name": "Tote Bag — Open Shelf",
     "price": 24.99,
     "kind": "Novelty",
+    "category": "novelty",
     "blurb": "Canvas tote with Dreamz Shelf art.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2036,6 +2101,7 @@
     "name": "Mousepad — AiWarz playfield",
     "price": 19.99,
     "kind": "Novelty",
+    "category": "novelty",
     "blurb": "Desk mousepad with AiWarz card-back and Ink track.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2044,6 +2110,7 @@
     "name": "Phone Case — series art",
     "price": 29.99,
     "kind": "Novelty",
+    "category": "novelty",
     "blurb": "Print-on-demand case, pick series and phone model.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2052,6 +2119,7 @@
     "name": "Notebook — Ledger edition",
     "price": 16.99,
     "kind": "Novelty",
+    "category": "novelty",
     "blurb": "Ruled notebook styled as the Z CORPS Ledger. Personalize cover name.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2060,6 +2128,7 @@
     "name": "AiWarz Dice Set — Ink dice",
     "price": 16.99,
     "kind": "AiWarz TCG",
+    "category": "aiwarz",
     "blurb": "Custom dice for Asking rolls and Ledger counters.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2068,6 +2137,7 @@
     "name": "AiWarz Playmat",
     "price": 34.99,
     "kind": "AiWarz TCG",
+    "category": "aiwarz",
     "blurb": "Neoprene playmat with Story, Readers and Ink zones.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2076,6 +2146,7 @@
     "name": "AiWarz Card Sleeves — 60 pack",
     "price": 12.99,
     "kind": "AiWarz TCG",
+    "category": "aiwarz",
     "blurb": "Matte sleeves with AiWarz card-back art.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2084,6 +2155,7 @@
     "name": "AiWarz Binder — Set 1",
     "price": 29.99,
     "kind": "AiWarz TCG",
+    "category": "aiwarz",
     "blurb": "Collector binder with Set 1 First Chair / Open Shelf cover.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2092,6 +2164,7 @@
     "name": "Plush — Playto (concept)",
     "price": 39.99,
     "kind": "Concept",
+    "category": "novelty",
     "blurb": "Plush Playto concept — funds if the campaign hits its stretch goal. Honestly labeled concept.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2100,6 +2173,7 @@
     "name": "Snow Globe — The Shelf (concept)",
     "price": 44.99,
     "kind": "Concept",
+    "category": "novelty",
     "blurb": "Dreamz Shelf snow globe concept — stretch-goal item, not yet in production.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2108,6 +2182,7 @@
     "name": "Personalized Card — your name in the Ledger",
     "price": 79.99,
     "kind": "Personalized",
+    "category": "personalized",
     "blurb": "Your name printed as a Z CORPS roster card, non-tournament collectible.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2116,6 +2191,7 @@
     "name": "Personalized Poster — name + character",
     "price": 39.99,
     "kind": "Personalized",
+    "category": "personalized",
     "blurb": "Poster with your chosen character and your name in the credits block.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2124,6 +2200,7 @@
     "name": "Poster 11×17 — series key art",
     "price": 19.99,
     "kind": "Poster",
+    "category": "print-posters",
     "blurb": "Dreamz Shelf, Z CORPS Ledger, AiWarz First Chair or any series cover.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2132,6 +2209,7 @@
     "name": "Poster 18×24 — series key art",
     "price": 29.99,
     "kind": "Poster",
+    "category": "print-posters",
     "blurb": "Large key-art poster, matte finish.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2140,6 +2218,7 @@
     "name": "Poster 24×36 — gallery size",
     "price": 44.99,
     "kind": "Poster",
+    "category": "print-posters",
     "blurb": "Gallery-size poster for the wall that remembers.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2148,6 +2227,7 @@
     "name": "Canvas Print — Dreamz Shelf",
     "price": 79.99,
     "kind": "Poster",
+    "category": "print-posters",
     "blurb": "Stretched canvas of Dreamz key art.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2156,6 +2236,7 @@
     "name": "Framed Poster 18×24",
     "price": 59.99,
     "kind": "Poster",
+    "category": "print-posters",
     "blurb": "Framed and ready to hang.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2164,6 +2245,7 @@
     "name": "Watch — Playto Guardian face",
     "price": 89.99,
     "kind": "Watch",
+    "category": "watches-jewelry",
     "blurb": "Character-art watch face, Playto Guardian Witness. Quartz, gift box.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2172,6 +2254,7 @@
     "name": "Watch — Dreamz Shelf face",
     "price": 89.99,
     "kind": "Watch",
+    "category": "watches-jewelry",
     "blurb": "Dreamz Shelf art dial, numbered edition planned.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2180,6 +2263,7 @@
     "name": "Watch — Z CORPS Ledger face",
     "price": 89.99,
     "kind": "Watch",
+    "category": "watches-jewelry",
     "blurb": "Ledger-styled dial with Chair-Bearer art.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2188,6 +2272,7 @@
     "name": "Smartwatch Band + Face Pack",
     "price": 34.99,
     "kind": "Watch",
+    "category": "watches-jewelry",
     "blurb": "AiWarz card-back band with downloadable character watch faces.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2196,6 +2281,7 @@
     "name": "Necklace — Playto pendant",
     "price": 39.99,
     "kind": "Jewelry",
+    "category": "watches-jewelry",
     "blurb": "Playto pendant on chain, engraved name option.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2204,6 +2290,7 @@
     "name": "Necklace — Ledger Key (Dreamz)",
     "price": 44.99,
     "kind": "Jewelry",
+    "category": "watches-jewelry",
     "blurb": "The Key That Asked pendant.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2212,6 +2299,7 @@
     "name": "Bracelet — Ink / Ledger beads",
     "price": 24.99,
     "kind": "Jewelry",
+    "category": "watches-jewelry",
     "blurb": "Beaded bracelet in AiWarz Ink colors with charm.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2220,6 +2308,7 @@
     "name": "Ring — First Chair signet",
     "price": 49.99,
     "kind": "Jewelry",
+    "category": "watches-jewelry",
     "blurb": "Signet ring with the First Chair mark, sizes 6–13.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2228,6 +2317,7 @@
     "name": "Earrings — Shelf / Ledger studs",
     "price": 24.99,
     "kind": "Jewelry",
+    "category": "watches-jewelry",
     "blurb": "Stud earrings, Dreamz Shelf or Z CORPS Ledger.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
@@ -2236,6 +2326,7 @@
     "name": "Personalized Jewelry Engraving",
     "price": 14.99,
     "kind": "Personalized",
+    "category": "personalized",
     "blurb": "Add your name or a date engraved on necklace, bracelet or ring.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"

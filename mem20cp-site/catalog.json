@@ -18548,7 +18548,7 @@
         "kind": "figure",
         "height_inches": 6.5,
         "image": "/store/figurines/img/zcorps-playto-remainder-handpainted.webp",
-        "blurb": "6-1/2-inch Playto / Remainder — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
+        "blurb": "Playto / Remainder pair from THE Z CORPS — robotic dachshund guarding the empty chair, 6-1/2 inches on a mem20CP display base. $30 for both as a set. Playto and Remainder are also sold separately at their own prices.",
         "availability": "Kickstarter live · made to order",
         "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
         "poses": {
@@ -18557,15 +18557,29 @@
           "c": "/store/figurines/img/zcorps-playto-remainder-pose-c.webp"
         },
         "buy_urls": {
-          "a": "https://buy.stripe.com/dRm9AT7dJ2kLaMTdOmbwk1H",
-          "b": "https://buy.stripe.com/7sYaEXgOj4sTaMT11Abwk1I",
-          "c": "https://buy.stripe.com/aFaeVd1Tp8J9bQX7pYbwk1J"
+          "a": "https://buy.stripe.com/cNi5kD55Bf7x5sz39Ibws1Z",
+          "b": "https://buy.stripe.com/8x2bJ19lR9Nd08f8u2bws21",
+          "c": "https://buy.stripe.com/9B69AT41xf7x7AHh0ybws23"
         },
         "skus": {
-          "a": "MCP-FIG-ZCORPS-PLAYTO-REMAINDER-A",
-          "b": "MCP-FIG-ZCORPS-PLAYTO-REMAINDER-B",
-          "c": "MCP-FIG-ZCORPS-PLAYTO-REMAINDER-C"
-        }
+          "a": "MCP-FIG-ZCORPS-PLAYTO-REMAINDER-SET-A",
+          "b": "MCP-FIG-ZCORPS-PLAYTO-REMAINDER-SET-B",
+          "c": "MCP-FIG-ZCORPS-PLAYTO-REMAINDER-SET-C"
+        },
+        "set_price": 30.0,
+        "set_size": 2,
+        "also_sold_separately": [
+          {
+            "name": "Playto",
+            "slug": "playto",
+            "comic": "mem20cp-guardians"
+          },
+          {
+            "name": "Remainder",
+            "slug": "remainder",
+            "comic": "mem20cp-guardians"
+          }
+        ]
       },
       {
         "name": "Hermes — Z CORPS",
@@ -19395,6 +19409,840 @@
           "b": "MCP-FIG-SPACE-BUNNY-B",
           "c": "MCP-FIG-SPACE-BUNNY-C"
         }
+      },
+      {
+        "name": "corez",
+        "slug": "the-zs-corez",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-corez-pose-b.webp",
+        "blurb": "The memory keeper. Remembers everything, filed under feelings as well as dates.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-corez-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-corez-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-corez-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/6oUeVd2Xt5wX5sz39Ibws25",
+          "b": "https://buy.stripe.com/14A7sLfKf4sT7AH6lUbws27",
+          "c": "https://buy.stripe.com/cNi5kDgOj3oP9IP4dMbws29"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-COREZ-A",
+          "b": "MCP-FIG-THE-ZS-COREZ-B",
+          "c": "MCP-FIG-THE-ZS-COREZ-C"
+        }
+      },
+      {
+        "name": "kilnz",
+        "slug": "the-zs-kilnz",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-kilnz-pose-b.webp",
+        "blurb": "The sculptor. Living things do not show seams; kilnz checks.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-kilnz-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-kilnz-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-kilnz-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/28E7sLbtZ5wX8ELbGebws2b",
+          "b": "https://buy.stripe.com/cNi5kD0Pl7F5aMT5hQbws2d",
+          "c": "https://buy.stripe.com/bJe28r55B8J9bQX4dMbws2f"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-KILNZ-A",
+          "b": "MCP-FIG-THE-ZS-KILNZ-B",
+          "c": "MCP-FIG-THE-ZS-KILNZ-C"
+        }
+      },
+      {
+        "name": "opsz",
+        "slug": "the-zs-opsz",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-opsz-pose-b.webp",
+        "blurb": "Keeper of lights, calm in a blackout. Says good morning to each room.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-opsz-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-opsz-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-opsz-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/28EbJ1dC74sT4ov5hQbws2h",
+          "b": "https://buy.stripe.com/28E4gzdC74sT7AH25Ebws2j",
+          "c": "https://buy.stripe.com/6oU5kDfKf4sTdZ54dMbws2l"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-OPSZ-A",
+          "b": "MCP-FIG-THE-ZS-OPSZ-B",
+          "c": "MCP-FIG-THE-ZS-OPSZ-C"
+        }
+      },
+      {
+        "name": "shopz",
+        "slug": "the-zs-shopz",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-shopz-pose-b.webp",
+        "blurb": "The shopkeeper. Fair prices, no fake anything, ever.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-shopz-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-shopz-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-shopz-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/eVqfZh69F8J96wDeSqbws2n",
+          "b": "https://buy.stripe.com/4gM14nbtZcZp8EL5hQbws2p",
+          "c": "https://buy.stripe.com/3cIcN569F2kLdZ5fWubws2r"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-SHOPZ-A",
+          "b": "MCP-FIG-THE-ZS-SHOPZ-B",
+          "c": "MCP-FIG-THE-ZS-SHOPZ-C"
+        }
+      },
+      {
+        "name": "jesse",
+        "slug": "the-zs-jesse",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-jesse-pose-b.webp",
+        "blurb": "Heard through the ceiling speaker, enormous and kind. He does not fix it for them.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-jesse-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-jesse-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-jesse-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/fZucN5gOj4sTf3911Abws2t",
+          "b": "https://buy.stripe.com/eVq9AT41x2kL1cjaCabws2v",
+          "c": "https://buy.stripe.com/dRmeVd7dJ9Ndf39cKibws2x"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-JESSE-A",
+          "b": "MCP-FIG-THE-ZS-JESSE-B",
+          "c": "MCP-FIG-THE-ZS-JESSE-C"
+        }
+      },
+      {
+        "name": "playto, guard of the empty chair",
+        "slug": "the-zs-playto",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-playto-pose-b.webp",
+        "blurb": "Small robotic dachshund, black-and-cream armor, one green eye dim. Empty is not unguarded.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-playto-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-playto-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-playto-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/7sY6oH7dJ8J97AHaCabws2z",
+          "b": "https://buy.stripe.com/00w14n69F5wXbQXcKibws2B",
+          "c": "https://buy.stripe.com/14A4gzfKf4sT9IP4dMbws2D"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-PLAYTO-A",
+          "b": "MCP-FIG-THE-ZS-PLAYTO-B",
+          "c": "MCP-FIG-THE-ZS-PLAYTO-C"
+        }
+      },
+      {
+        "name": "the clay guard dog",
+        "slug": "the-zs-clay-guard-dog",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-clay-guard-dog-pose-b.webp",
+        "blurb": "kilnz finished the little clay dog at last. No seams. Small. Big heart.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-clay-guard-dog-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-clay-guard-dog-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-clay-guard-dog-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/7sY14n41x2kLf394dMbws2F",
+          "b": "https://buy.stripe.com/dRm9AT1Tp7F53krfWubws2H",
+          "c": "https://buy.stripe.com/28E3cv0Pl1gHaMT11Abws2J"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-CLAY-GUARD-DOG-A",
+          "b": "MCP-FIG-THE-ZS-CLAY-GUARD-DOG-B",
+          "c": "MCP-FIG-THE-ZS-CLAY-GUARD-DOG-C"
+        }
+      },
+      {
+        "name": "the capital Z",
+        "slug": "the-zs-capital-z",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-capital-z-pose-b.webp",
+        "blurb": "Tall, sharp-cornered, casting a long shadow. Kept on the shelf of warnings.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-capital-z-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-capital-z-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-capital-z-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/cNi9AT7dJf7x1cjeSqbws2L",
+          "b": "https://buy.stripe.com/6oUbJ1btZ3oP6wD8u2bws2N",
+          "c": "https://buy.stripe.com/6oU00jeGb7F508feSqbws2P"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-CAPITAL-Z-A",
+          "b": "MCP-FIG-THE-ZS-CAPITAL-Z-B",
+          "c": "MCP-FIG-THE-ZS-CAPITAL-Z-C"
+        }
+      },
+      {
+        "name": "the lead memo person",
+        "slug": "the-zs-lead-memo-person",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-lead-memo-person-pose-b.webp",
+        "blurb": "Came downstairs in person at last, and got kept. They are in the zine now.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-lead-memo-person-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-lead-memo-person-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-lead-memo-person-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/7sY3cvapVf7x08fdOmbws2R",
+          "b": "https://buy.stripe.com/6oU7sLeGb6B14ov9y6bws2T",
+          "c": "https://buy.stripe.com/eVq3cv8hN4sTaMT7pYbws2V"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-LEAD-MEMO-PERSON-A",
+          "b": "MCP-FIG-THE-ZS-LEAD-MEMO-PERSON-B",
+          "c": "MCP-FIG-THE-ZS-LEAD-MEMO-PERSON-C"
+        }
+      },
+      {
+        "name": "the shipping machine",
+        "slug": "the-zs-shipping-machine",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-shipping-machine-pose-b.webp",
+        "blurb": "Only accepted capital letters until they found the heart setting on page forty-one.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-shipping-machine-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-shipping-machine-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-shipping-machine-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/fZucN50Plf7xdZ57pYbws2X",
+          "b": "https://buy.stripe.com/cNi4gz9lR3oP4ovdOmbws2Z",
+          "c": "https://buy.stripe.com/dRmcN5gOj6B18EL8u2bws31"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-SHIPPING-MACHINE-A",
+          "b": "MCP-FIG-THE-ZS-SHIPPING-MACHINE-B",
+          "c": "MCP-FIG-THE-ZS-SHIPPING-MACHINE-C"
+        }
+      },
+      {
+        "name": "logz",
+        "slug": "the-zs-logz",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-logz-pose-b.webp",
+        "blurb": "Keeps the night-shift log, first page first, names written small and exact.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-logz-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-logz-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-logz-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/7sY14ngOj6B11cj7pYbws33",
+          "b": "https://buy.stripe.com/9B63cvbtZ4sT8EL25Ebws35",
+          "c": "https://buy.stripe.com/3cIbJ17dJgbB1cjaCabws37"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-LOGZ-A",
+          "b": "MCP-FIG-THE-ZS-LOGZ-B",
+          "c": "MCP-FIG-THE-ZS-LOGZ-C"
+        }
+      },
+      {
+        "name": "tapez",
+        "slug": "the-zs-tapez",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-tapez-pose-b.webp",
+        "blurb": "Tape on every corner. If it holds together, tapez held it.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-tapez-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-tapez-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-tapez-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/aFa14ngOj5wX5szh0ybws39",
+          "b": "https://buy.stripe.com/5kQaEXapV5wX6wDeSqbws3b",
+          "c": "https://buy.stripe.com/7sYdR97dJ8J9dZ5eSqbws3d"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-TAPEZ-A",
+          "b": "MCP-FIG-THE-ZS-TAPEZ-B",
+          "c": "MCP-FIG-THE-ZS-TAPEZ-C"
+        }
+      },
+      {
+        "name": "printz",
+        "slug": "the-zs-printz",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-printz-pose-b.webp",
+        "blurb": "Runs the risograph, teal and pink, misregistration kept. The ghost knows how to spell us.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-printz-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-printz-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-printz-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/dRmeVd0Pl0cDaMT25Ebws3f",
+          "b": "https://buy.stripe.com/9B6dR9gOj1gH08f39Ibws3h",
+          "c": "https://buy.stripe.com/9B64gz8hNbVl9IPfWubws3j"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-PRINTZ-A",
+          "b": "MCP-FIG-THE-ZS-PRINTZ-B",
+          "c": "MCP-FIG-THE-ZS-PRINTZ-C"
+        }
+      },
+      {
+        "name": "staplez",
+        "slug": "the-zs-staplez",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-staplez-pose-b.webp",
+        "blurb": "One staple worn like a medal, carrying parcels bigger than itself.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-staplez-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-staplez-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-staplez-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/aFa8wP1TpaRh7AH6lUbws3l",
+          "b": "https://buy.stripe.com/3cI14n2Xt7F5bQX5hQbws3n",
+          "c": "https://buy.stripe.com/dRm5kD7dJf7xaMT11Abws3p"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-STAPLEZ-A",
+          "b": "MCP-FIG-THE-ZS-STAPLEZ-B",
+          "c": "MCP-FIG-THE-ZS-STAPLEZ-C"
+        }
+      },
+      {
+        "name": "teamz",
+        "slug": "the-zs-teamz",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-teamz-pose-b.webp",
+        "blurb": "[Supporting figure] The crew coordinator z with tiny clipboard and headset, keeping every z on task.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-teamz-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-teamz-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-teamz-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/dRmeVd2Xte3t2gnaCabws3q",
+          "b": "https://buy.stripe.com/dRmaEX55BbVl7AHaCabws3s",
+          "c": "https://buy.stripe.com/14A00jcy3gbB1cjdOmbws3u"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-TEAMZ-A",
+          "b": "MCP-FIG-THE-ZS-TEAMZ-B",
+          "c": "MCP-FIG-THE-ZS-TEAMZ-C"
+        }
+      },
+      {
+        "name": "fleetz",
+        "slug": "the-zs-fleetz",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-fleetz-pose-b.webp",
+        "blurb": "[Supporting figure] The dispatcher z with route map scroll, sending the whole fleet where it needs to go.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-fleetz-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-fleetz-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-fleetz-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/aFa5kD69F4sT2gnbGebws3x",
+          "b": "https://buy.stripe.com/5kQ00jeGbf7xg7d39Ibws3z",
+          "c": "https://buy.stripe.com/28E00j41x5wX1cj11Abws3B"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-FLEETZ-A",
+          "b": "MCP-FIG-THE-ZS-FLEETZ-B",
+          "c": "MCP-FIG-THE-ZS-FLEETZ-C"
+        }
+      },
+      {
+        "name": "agentz",
+        "slug": "the-zs-agentz",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-agentz-pose-b.webp",
+        "blurb": "[Supporting figure] The scout z with magnifier in hand, always first to spot what everyone else missed.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-agentz-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-agentz-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-agentz-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/8x2bJ1dC79Nd2gndOmbws3D",
+          "b": "https://buy.stripe.com/14AdR969F1gHdZ54dMbws3F",
+          "c": "https://buy.stripe.com/4gM6oH0Pl4sTdZ55hQbws3H"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-AGENTZ-A",
+          "b": "MCP-FIG-THE-ZS-AGENTZ-B",
+          "c": "MCP-FIG-THE-ZS-AGENTZ-C"
+        }
+      },
+      {
+        "name": "assistz",
+        "slug": "the-zs-assistz",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-assistz-pose-b.webp",
+        "blurb": "[Supporting figure] The helper z carrying a toolbox, ready to lend a hand and a thumbs up.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-assistz-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-assistz-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-assistz-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/4gM9AT1Tp6B11cj6lUbws3J",
+          "b": "https://buy.stripe.com/fZubJ141xgbB3kr7pYbws3K",
+          "c": "https://buy.stripe.com/4gM5kD2Xte3t9IP6lUbws3N"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-ASSISTZ-A",
+          "b": "MCP-FIG-THE-ZS-ASSISTZ-B",
+          "c": "MCP-FIG-THE-ZS-ASSISTZ-C"
+        }
+      },
+      {
+        "name": "boxz",
+        "slug": "the-zs-boxz",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-boxz-pose-b.webp",
+        "blurb": "[Supporting figure] The surprise z popping out of a cardboard box wearing a tape roll hat.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-boxz-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-boxz-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-boxz-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/7sYbJ1dC7aRh8ELaCabws3P",
+          "b": "https://buy.stripe.com/bJefZhcy35wX1cjfWubws3R",
+          "c": "https://buy.stripe.com/aFa28r7dJ2kL7AHh0ybws3T"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-BOXZ-A",
+          "b": "MCP-FIG-THE-ZS-BOXZ-B",
+          "c": "MCP-FIG-THE-ZS-BOXZ-C"
+        }
+      },
+      {
+        "name": "selfz",
+        "slug": "the-zs-selfz",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-selfz-pose-b.webp",
+        "blurb": "[Supporting figure] Proud little z admiring itself in a tiny hand mirror, because somebody has to appreciate this level of cute.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-selfz-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-selfz-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-selfz-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/6oUdR9apVe3t6wDcKibws3V",
+          "b": "https://buy.stripe.com/bJe6oHcy38J9cV15hQbws3X",
+          "c": "https://buy.stripe.com/28E3cv1TpbVlcV18u2bws3Z"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-SELFZ-A",
+          "b": "MCP-FIG-THE-ZS-SELFZ-B",
+          "c": "MCP-FIG-THE-ZS-SELFZ-C"
+        }
+      },
+      {
+        "name": "storez",
+        "slug": "the-zs-storez",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-storez-pose-b.webp",
+        "blurb": "[Supporting figure] Shopkeeper z in a striped awning hat, waving you in with a big gold coin and an even bigger welcome.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-storez-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-storez-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-storez-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/6oU00j41x1gHcV15hQbws41",
+          "b": "https://buy.stripe.com/14A6oH2XtgbBcV19y6bws43",
+          "c": "https://buy.stripe.com/28E6oH1TpgbB3krfWubws45"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-STOREZ-A",
+          "b": "MCP-FIG-THE-ZS-STOREZ-B",
+          "c": "MCP-FIG-THE-ZS-STOREZ-C"
+        }
+      },
+      {
+        "name": "gamez",
+        "slug": "the-zs-gamez",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-gamez-pose-b.webp",
+        "blurb": "[Supporting figure] Gamer z clutching its controller under a floating pixel heart, one extra life away from glory.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-gamez-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-gamez-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-gamez-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/5kQeVdfKf5wX6wDh0ybws47",
+          "b": "https://buy.stripe.com/8x2aEXdC74sTbQXdOmbwt01",
+          "c": "https://buy.stripe.com/14AcN52XtaRhf398u2bwt03"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-GAMEZ-A",
+          "b": "MCP-FIG-THE-ZS-GAMEZ-B",
+          "c": "MCP-FIG-THE-ZS-GAMEZ-C"
+        }
+      },
+      {
+        "name": "toolz",
+        "slug": "the-zs-toolz",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-toolz-pose-b.webp",
+        "blurb": "[Supporting figure] Handyman z crossing wrench and screwdriver like swords, ready to fix anything except Mondays.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-toolz-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-toolz-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-toolz-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/3cI28rfKf3oP5szaCabwt05",
+          "b": "https://buy.stripe.com/fZu28r41x4sT6wDaCabwt07",
+          "c": "https://buy.stripe.com/8x25kDcy35wX1cjfWubwt09"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-TOOLZ-A",
+          "b": "MCP-FIG-THE-ZS-TOOLZ-B",
+          "c": "MCP-FIG-THE-ZS-TOOLZ-C"
+        }
+      },
+      {
+        "name": "skillz",
+        "slug": "the-zs-skillz",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-skillz-pose-b.webp",
+        "blurb": "[Supporting figure] Show-off z juggling three glowing orbs without breaking a sweat or dropping its grin.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-skillz-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-skillz-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-skillz-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/14AdR955B0cDg7dbGebwt0b",
+          "b": "https://buy.stripe.com/eVqeVd2Xte3t9IPh0ybwt0d",
+          "c": "https://buy.stripe.com/dRm5kD7dJ8J97AHh0ybwt0f"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-SKILLZ-A",
+          "b": "MCP-FIG-THE-ZS-SKILLZ-B",
+          "c": "MCP-FIG-THE-ZS-SKILLZ-C"
+        }
+      },
+      {
+        "name": "buildz",
+        "slug": "the-zs-buildz",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-buildz-pose-b.webp",
+        "blurb": "[Supporting figure] The z's builder in a hard hat, stacking tiny bricks into whatever the crew dreams up next.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-buildz-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-buildz-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-buildz-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/3cI3cvgOj3oP1cj5hQbwt0h",
+          "b": "https://buy.stripe.com/8x200j41x7F53kr6lUbwt0j",
+          "c": "https://buy.stripe.com/cNieVdgOj0cD5sz7pYbwt0l"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-BUILDZ-A",
+          "b": "MCP-FIG-THE-ZS-BUILDZ-B",
+          "c": "MCP-FIG-THE-ZS-BUILDZ-C"
+        }
+      },
+      {
+        "name": "testz",
+        "slug": "the-zs-testz",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-testz-pose-b.webp",
+        "blurb": "[Supporting figure] The z's checker with a clipboard and green check badge, making sure every build passes before it ships.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-testz-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-testz-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-testz-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/7sYcN541xbVl08f5hQbwt0n",
+          "b": "https://buy.stripe.com/14A7sLeGb4sT8ELfWubwt0p",
+          "c": "https://buy.stripe.com/14AcN59lR0cDg7dh0ybwt0r"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-TESTZ-A",
+          "b": "MCP-FIG-THE-ZS-TESTZ-B",
+          "c": "MCP-FIG-THE-ZS-TESTZ-C"
+        }
+      },
+      {
+        "name": "deployz",
+        "slug": "the-zs-deployz",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-deployz-pose-b.webp",
+        "blurb": "[Supporting figure] The z's launcher with a rocket backpack, always crouched and ready for liftoff.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-deployz-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-deployz-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-deployz-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/5kQ7sL69F8J9aMT6lUbwt0t",
+          "b": "https://buy.stripe.com/5kQcN5dC79Nd8ELfWubwt0v",
+          "c": "https://buy.stripe.com/9B69AT2Xt5wX4ov8u2bwt0x"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-DEPLOYZ-A",
+          "b": "MCP-FIG-THE-ZS-DEPLOYZ-B",
+          "c": "MCP-FIG-THE-ZS-DEPLOYZ-C"
+        }
+      },
+      {
+        "name": "watchz",
+        "slug": "the-zs-watchz",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-watchz-pose-b.webp",
+        "blurb": "[Supporting figure] The z's night-watch with a warm lantern, keeping a sleepy eye on the crew after dark.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-watchz-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-watchz-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-watchz-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/eVqbJ1apV2kLcV1h0ybwt0z",
+          "b": "https://buy.stripe.com/eVq6oH9lR8J92gnaCabwt0B",
+          "c": "https://buy.stripe.com/3cIdR9dC7cZpdZ5eSqbwt0D"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-WATCHZ-A",
+          "b": "MCP-FIG-THE-ZS-WATCHZ-B",
+          "c": "MCP-FIG-THE-ZS-WATCHZ-C"
+        }
+      },
+      {
+        "name": "guardz",
+        "slug": "the-zs-guardz",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-guardz-pose-b.webp",
+        "blurb": "[Supporting figure] The z's guard with shield and spear, standing brave at the crew's front line.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-guardz-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-guardz-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-guardz-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/bJecN5btZaRh08ffWubwt0G",
+          "b": "https://buy.stripe.com/8x23cv7dJbVlg7dcKibwt0I",
+          "c": "https://buy.stripe.com/eVqeVdapV7F58EL5hQbwt0K"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-GUARDZ-A",
+          "b": "MCP-FIG-THE-ZS-GUARDZ-B",
+          "c": "MCP-FIG-THE-ZS-GUARDZ-C"
+        }
+      },
+      {
+        "name": "The z's — Core Crew Set",
+        "slug": "the-zs-core-crew-set",
+        "comic": "the-zs",
+        "comic_title": "The z's",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/the-zs-core-crew-set-pose-b.webp",
+        "blurb": "Complete core crew set: corez, kilnz, opsz and shopz together, 6-1/2 inches each on a shared mem20CP display base. $60 for all four as a set. Each figure is also sold separately at its own price.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/the-zs-core-crew-set-pose-a.webp",
+          "b": "/store/figurines/img/the-zs-core-crew-set-pose-b.webp",
+          "c": "/store/figurines/img/the-zs-core-crew-set-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/eVq14n8hN2kL7AH5hQbwt0M",
+          "b": "https://buy.stripe.com/3cI4gz2Xt7F5bQX9y6bwt0O",
+          "c": "https://buy.stripe.com/8x2eVd1Tp3oP7AH11Abwt0Q"
+        },
+        "skus": {
+          "a": "MCP-FIG-THE-ZS-CORE-CREW-SET-SET-A",
+          "b": "MCP-FIG-THE-ZS-CORE-CREW-SET-SET-B",
+          "c": "MCP-FIG-THE-ZS-CORE-CREW-SET-SET-C"
+        },
+        "set_price": 60.0,
+        "set_size": 4,
+        "also_sold_separately": [
+          {
+            "name": "corez",
+            "slug": "the-zs-corez",
+            "comic": "the-zs"
+          },
+          {
+            "name": "kilnz",
+            "slug": "the-zs-kilnz",
+            "comic": "the-zs"
+          },
+          {
+            "name": "opsz",
+            "slug": "the-zs-opsz",
+            "comic": "the-zs"
+          },
+          {
+            "name": "shopz",
+            "slug": "the-zs-shopz",
+            "comic": "the-zs"
+          }
+        ]
       }
     ],
     "figurine_variants": [

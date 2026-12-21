@@ -1,0 +1,16 @@
+[Unit]
+Description=mem20CP private premium origin (worker-secret only)
+After=network.target
+
+[Service]
+EnvironmentFile=/etc/mem20cp-premium.env
+ExecStart=/usr/bin/python3 /opt/mem20cp-premium/server.py
+Restart=always
+RestartSec=3
+User=nobody
+ProtectSystem=strict
+ReadOnlyPaths=/opt/mem20cp-premium/files
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

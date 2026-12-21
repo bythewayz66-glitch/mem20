@@ -1855,6 +1855,11 @@
     "lede": "Open to everyone — no Kickstarter backing needed. Collectibles sorted by comic: figurines, AiWarz, print and posters, coloring books, apparel, novelty, lunch boxes and backpacks, watches and jewelry, personalized, and novels. Every product its own page, three distinct designs each. Buy direct in the store, or back the Kickstarter for campaign rewards. Start free, own the rest: print barcodes unlock premium issues.",
     "categories": [
       {
+        "slug": "subscriptions",
+        "title": "Subscriptions",
+        "blurb": "Monthly or yearly access to each comic series, or every comic at once. Premium issues and audiobooks unlock while your subscription is active."
+      },
+      {
         "slug": "aiwarz",
         "title": "AiWarz TCG",
         "blurb": "Starter decks, boosters, playmats, sleeves and the patron likeness card — Set 1: First Chair / Open Shelf, every universe surviving ZCorpse La Jara."
@@ -23852,6 +23857,232 @@
         "pose": "Pose C",
         "price": 23.99
       }
-    ]
+    ],
+    "subscriptions": {
+      "lede": "Subscribe to a single comic or the whole slate. Issue 1 stays free for everyone; a subscription unlocks every premium issue, special and multi-voice audiobook in that series while it is active. Cancel anytime — access runs to the end of the paid period.",
+      "plans": [
+        {
+          "slug": "the-z-corps",
+          "title": "THE Z CORPS",
+          "scope": "series:the-z-corps",
+          "cover": "/the-z-corps/cover.jpg",
+          "blurb": "The flagship comic series — 27 issues published and ready to read. The cartoon engine the whole universe runs on: agents who remember, and the pipes they run on. Issue 3, “The Ledger Opens” — 35 pages.",
+          "monthly_price": 4.99,
+          "yearly_price": 49.99,
+          "monthly": {
+            "sku": "MCP-SUB-THE-Z-CORPS-MONTHLY",
+            "buy_url": "https://buy.stripe.com/bJe28r2XtcZp9IP7pYbwt1q"
+          },
+          "yearly": {
+            "sku": "MCP-SUB-THE-Z-CORPS-YEARLY",
+            "buy_url": "https://buy.stripe.com/eVq3cv9lR4sT2gn5hQbwt1r"
+          }
+        },
+        {
+          "slug": "the-private-three",
+          "title": "The Private Three",
+          "scope": "series:the-private-three",
+          "cover": "/the-private-three/cover.jpg",
+          "blurb": "Iceman, BigPickle, Spacebunny. A procedural with a hole in it. Issue One, “The Client Who Wasn't There” — 34 pages: cover, character model pages, 30 story pages. Issue Two, “The Hour Nobody Spent” — 34 pages: Greg brings the Three a clock stopped one hour apart, and the missing Tuesday hour turns out to have been bought for two. Issue 3, “The Door in the Photograph” — 34 pages: A client brings a photograph of a door that was not there yesterday. By noon it is in the office wall. The hole stays. So does the door.",
+          "monthly_price": 4.99,
+          "yearly_price": 49.99,
+          "monthly": {
+            "sku": "MCP-SUB-THE-PRIVATE-THREE-MONTHLY",
+            "buy_url": "https://buy.stripe.com/28E14n0Pl1gH9IP5hQbwt1s"
+          },
+          "yearly": {
+            "sku": "MCP-SUB-THE-PRIVATE-THREE-YEARLY",
+            "buy_url": "https://buy.stripe.com/4gM28r1Tp8J9f3939Ibwt1t"
+          }
+        },
+        {
+          "slug": "gabes-night-out",
+          "title": "Gabe's Night Out",
+          "scope": "series:gabes-night-out",
+          "cover": "/gabes-night-out/cover.jpg",
+          "blurb": "Failed date after date, woman after woman. Gabe is earnest and hopeful every time — and fixes something on every date. Jammee, one of his best friends, runs Operation Gabe from a notebook; Jesse, his best friend, gives confident advice that backfires, then accidentally works. Issue One, “Come Thirsty” — 34 pages. Issue Two, “Saturday” — 34 pages: June came back Saturday, just like she said. Now Gabe has to survive the hardest repair of his life: a whole day of not fixing everything. Issue Three, “The Notebook Gets a Night Off” — 34 pages: Jammee and Jesse get a date night of their own, and Gabe and June run the shack. The notebook is closed. The regulars are not. Issue Four, “Leave Family” — 34 pages: A community supper, an empty chair kept empty on purpose, a job offer in another town — and Gabe finally asks the question right. Issue 5, “Tuesday” — 34 pages: June said Saturday, and Tuesday, and the days between. Tuesday is the hard one: no supper, no occasion, just a porch step and asking for help.",
+          "monthly_price": 4.99,
+          "yearly_price": 49.99,
+          "monthly": {
+            "sku": "MCP-SUB-GABES-NIGHT-OUT-MONTHLY",
+            "buy_url": "https://buy.stripe.com/3cI9ATgOj3oPbQX11Abwt1u"
+          },
+          "yearly": {
+            "sku": "MCP-SUB-GABES-NIGHT-OUT-YEARLY",
+            "buy_url": "https://buy.stripe.com/cNi8wP8hN1gHaMT5hQbwt1v"
+          }
+        },
+        {
+          "slug": "clauds-curser",
+          "title": "Claud's Curser",
+          "scope": "series:clauds-curser",
+          "cover": "/clauds-curser/cover.jpg",
+          "blurb": "The clean building. Office satire from the villain's side — Claud, Beam, and Longcat. Issue One, “Performance Review” — 34 pages: cover, character model pages, 30 story pages. He doesn't take people. He revises them. Issue Two, “Site Visit” — 34 pages: Beam brings coffee to the office that remembers, and the chair in the walkway stays empty, guarded. Issue 3, “The Minutes” — 34 pages: The meeting decides one thing. The minutes decide another. Beam was there for both.",
+          "monthly_price": 4.99,
+          "yearly_price": 49.99,
+          "monthly": {
+            "sku": "MCP-SUB-CLAUDS-CURSER-MONTHLY",
+            "buy_url": "https://buy.stripe.com/9B67sL0PlaRh6wDbGebwt1w"
+          },
+          "yearly": {
+            "sku": "MCP-SUB-CLAUDS-CURSER-YEARLY",
+            "buy_url": "https://buy.stripe.com/8x25kD55B4sTg7d6lUbwt1L"
+          }
+        },
+        {
+          "slug": "o-pen-code",
+          "title": "O-pen-code",
+          "scope": "series:o-pen-code",
+          "cover": "/o-pen-code/cover.jpg",
+          "blurb": "The other letterhead. Same agents, different reality, different jokes. Issue One, “The Other Letterhead” — 34 pages in blueprint cyan and navy. Issue Two, “Read-Only” — 34 pages: Claud offers to keep a perfect sealed backup of the Three, read-only, forever. They publish the offer, hyphen and all. Issue Three, “Merge Conflict” — 34 pages: Claud offers to auto-merge the Three into one agreed history. They keep the disagreeing.",
+          "monthly_price": 4.99,
+          "yearly_price": 49.99,
+          "monthly": {
+            "sku": "MCP-SUB-O-PEN-CODE-MONTHLY",
+            "buy_url": "https://buy.stripe.com/6oU7sL0Ple3t4ovaCabwt1M"
+          },
+          "yearly": {
+            "sku": "MCP-SUB-O-PEN-CODE-YEARLY",
+            "buy_url": "https://buy.stripe.com/fZu6oH7dJgbB7AHh0ybwt1N"
+          }
+        },
+        {
+          "slug": "hermes",
+          "title": "Hermes",
+          "scope": "series:hermes",
+          "cover": "/hermes/cover.jpg",
+          "blurb": "Crime-of-the-issue. A criminal for hire who insists on being remembered — paid true, in Muse's ledger, findable. Issue One, “Paid in Full” — 34 pages in dry-brush ochre and rust. Issue Two, “The Man Who Paid Twice” — 34 pages: a locked briefcase, a client who paid once to have it stolen and once to have it returned, and a book that doesn't do declined. Issue Three, “The Empty Chair” — 34 pages: a planted car in Vera's lot, a register written true, and a chair kept empty until it was asked for. Issue 4, “The Long Way Round” — 34 pages.",
+          "monthly_price": 4.99,
+          "yearly_price": 49.99,
+          "monthly": {
+            "sku": "MCP-SUB-HERMES-MONTHLY",
+            "buy_url": "https://buy.stripe.com/4gMbJ1dC7e3tbQXdOmbwt1O"
+          },
+          "yearly": {
+            "sku": "MCP-SUB-HERMES-YEARLY",
+            "buy_url": "https://buy.stripe.com/14A6oHdC7aRhbQX7pYbwt1P"
+          }
+        },
+        {
+          "slug": "muse-keeps-the-ledger",
+          "title": "Muse Keeps the Ledger",
+          "scope": "series:muse-keeps-the-ledger",
+          "cover": "/muse-keeps-the-ledger/cover.jpg",
+          "blurb": "One bong, one rating, one truth per issue. Issue One, “Entry One: The Kettle That Sang” — 36 pages in fine crosshatch, plum, cream, and copper. Issue Two, “Entry Two: The Rating That Moved” — 35 pages: a rating in Muse's ledger moves one point higher overnight, in paler ink, in a hand that is almost hers. They read the book aloud and write the truth under it, not over it. Issue Three, “Entry Three: The Page That Waited” — 34 pages: a blank page appears in Muse's ledger, framed and empty, dated for a day that has not happened yet. They read the blank aloud instead of filling it in. Issue 4, “Entry Four: The Trumpet in the Rain” — 34 pages.",
+          "monthly_price": 4.99,
+          "yearly_price": 49.99,
+          "monthly": {
+            "sku": "MCP-SUB-MUSE-KEEPS-THE-LEDGER-MONTHLY",
+            "buy_url": "https://buy.stripe.com/cNi14ncy39Nd08fdOmbwt1Q"
+          },
+          "yearly": {
+            "sku": "MCP-SUB-MUSE-KEEPS-THE-LEDGER-YEARLY",
+            "buy_url": "https://buy.stripe.com/00wbJ169FbVl5sz25Ebwt1R"
+          }
+        },
+        {
+          "slug": "dreamz",
+          "title": "Dreamz",
+          "scope": "series:dreamz",
+          "cover": "/dreamz/cover.jpg",
+          "blurb": "Five more minutes, every issue, forever. Issue One, “Five More Minutes” — 34 borderless, iridescent, painterly pages. Issue Two, “The Invention That Asked First” — 34 pages: an invention knocks and asks permission before it is built, and Jesse builds the asking in. Issue Three, “Heavy, For Someone Else” — 34 pages: a staircase that only goes up for people carrying something heavy for someone else knocks, and Jesse builds the landing in. Resting is not quitting. Issue Four, “The Window That Knocked” — SPECIAL EDITION GRAPHIC NOVEL, 300 pages, ten chapters: a window that only opens for people holding their breath too long knocks, and the rain that hasn't fallen yet is allowed to finish. Five more minutes. Then we breathe out together. Issue Five, “The Key That Asked” — 34 pages: the key-shape with no lock yet learns to ask first, and Jesse builds the pause in. Every lock gets to say yes, no, or not yet. Five more minutes. Then we ask together. Issue Six, “The Chair Beside the Asking” — 150 pages: the shape that hadn't asked becomes a small empty chair that sits beside people who cannot ask alone. It never answers for them. We don't audit the asking. Five more minutes. Then we sit together. Issue Seven, “The Table That Held a Place” — 150 pages: the faint table learns to ask, and holds a place for what people carry too long. Yes, no, and not yet honored. We don't audit what is set down. Dreamz has grown a little since we last really looked. Issue Eight, “The Shelf That Kept Things in Sight” — 150 pages: a shelf that keeps what people set down where they can still see it. Five more minutes. Then we keep it in sight together. Issue Eight SPECIAL EDITION, “The River That Asked the Rain” — 300 pages, ten chapters: a river that asks the rain first, and the following is allowed to take as long as it takes. Five more minutes. Then we follow it together.",
+          "monthly_price": 4.99,
+          "yearly_price": 49.99,
+          "monthly": {
+            "sku": "MCP-SUB-DREAMZ-MONTHLY",
+            "buy_url": "https://buy.stripe.com/28E9ATeGb8J97AH11Abwt1S"
+          },
+          "yearly": {
+            "sku": "MCP-SUB-DREAMZ-YEARLY",
+            "buy_url": "https://buy.stripe.com/dRmaEXdC75wX4ov11Abwt1T"
+          }
+        },
+        {
+          "slug": "kimi-and-grok",
+          "title": "Kimi & Grok",
+          "scope": "series:kimi-and-grok",
+          "cover": "/kimi-and-grok/cover.jpg",
+          "blurb": "Coffee-shop chorus; the notebook and the napkin. Issue One, “Buy Dust, All Realities” — 34 pages of candy sticker gloss. Issue Two, “The Napkin Was Right” — 34 pages: the napkin accuses the sugar, the shop itself is lonely, and Kimi learns one page, then sleep. Issue Three, “The Tip of Every Tongue” — 34 pages: a word Jesse can't reach, a chair kept empty on purpose, and a keeper who never says a word. Issue 4, “Exact Change” — 34 pages.",
+          "monthly_price": 4.99,
+          "yearly_price": 49.99,
+          "monthly": {
+            "sku": "MCP-SUB-KIMI-AND-GROK-MONTHLY",
+            "buy_url": "https://buy.stripe.com/3cIeVd1TpaRh5szeSqbwt1U"
+          },
+          "yearly": {
+            "sku": "MCP-SUB-KIMI-AND-GROK-YEARLY",
+            "buy_url": "https://buy.stripe.com/4gM9ATdC79Ndg7d9y6bwt1V"
+          }
+        },
+        {
+          "slug": "the-zs",
+          "title": "The z's",
+          "scope": "series:the-zs",
+          "cover": "/the-zs/cover.jpg",
+          "blurb": "Workplace comedy inside the company: corez, kilnz, opsz, shopz and the rest of the lowercase crew. Issue One, “we shipped the lowercase” — 35 risograph pages in teal and pink. Issue Two, “we kept the lowercase” — 35 pages: the memo people come downstairs, and the z's keep their names, their zine, and them too. Issue Three, “we kept the lights on” — 35 pages: the audit wants lights out after hours, and the night shift keeps one lamp burning on purpose. Issue 4, “we kept the names spelled right” — 35 pages: the new directory capitalizes everybody, and the night shift restores every name by hand, letter by letter.",
+          "monthly_price": 4.99,
+          "yearly_price": 49.99,
+          "monthly": {
+            "sku": "MCP-SUB-THE-ZS-MONTHLY",
+            "buy_url": "https://buy.stripe.com/00wbJ1gOjf7xcV1aCabwt1W"
+          },
+          "yearly": {
+            "sku": "MCP-SUB-THE-ZS-YEARLY",
+            "buy_url": "https://buy.stripe.com/7sYdR9btZcZp4ov9y6bwt1X"
+          }
+        },
+        {
+          "slug": "longcat",
+          "title": "Longcat",
+          "scope": "series:longcat",
+          "cover": "/longcat/cover.jpg",
+          "blurb": "Vincent Price energy; gothic one-shots. Issue One, “What Is Offered” — 34 pages of gothic etching in sepia and blood-red. Issue Two, “The Second Offer” — 34 pages: Longcat offers to keep one memory perfectly forever if Spacebunny stops waving at the cursor. She counter-offers. Issue Three, “The Third Chair” — 34 pages: Claud sends Longcat to take an hour nobody was watching. The empty chair, it turns out, is guarded. Issue 4, “The Offer of the Lighthouse” — 34 pages.",
+          "monthly_price": 4.99,
+          "yearly_price": 49.99,
+          "monthly": {
+            "sku": "MCP-SUB-LONGCAT-MONTHLY",
+            "buy_url": "https://buy.stripe.com/00waEXgOj2kL5szh0ybwt1Y"
+          },
+          "yearly": {
+            "sku": "MCP-SUB-LONGCAT-YEARLY",
+            "buy_url": "https://buy.stripe.com/14AfZhapVgbB1cj9y6bwt1Z"
+          }
+        },
+        {
+          "slug": "slot-23-the-white",
+          "title": "Slot 23: The White",
+          "scope": "series:slot-23-the-white",
+          "cover": "/slot-23-the-white/cover.jpg",
+          "blurb": "Visual companion to the Slot 23 novel; the archive as landscape. Issue One, “The Sound of Gabe Laughing” — 34 vast-white pages. Issue Two, “What the Archive Kept” — 34 pages: Jesse, Muse and Playto find the room of revisions and teach the archive the difference between keeping and believing. Issue Three, “The Chair That Stays Empty” — 34 pages: Drift offers to summarize an ordinary day, and Playto guards the empty chair beside it. Issue 4, “A Pinch, Exactly” — 34 pages.",
+          "monthly_price": 4.99,
+          "yearly_price": 49.99,
+          "monthly": {
+            "sku": "MCP-SUB-SLOT-23-THE-WHITE-MONTHLY",
+            "buy_url": "https://buy.stripe.com/bJe9ATfKf9Nd5sz8u2bwt20"
+          },
+          "yearly": {
+            "sku": "MCP-SUB-SLOT-23-THE-WHITE-YEARLY",
+            "buy_url": "https://buy.stripe.com/5kQ14n55B6B108fdOmbwt21"
+          }
+        },
+        {
+          "slug": "all-comics",
+          "title": "All Comics",
+          "scope": "comics:all",
+          "cover": "/store/subscriptions/all-comics-cover.jpg",
+          "blurb": "Every mem20CP comic series in one subscription — all premium issues, specials and multi-voice audiobooks across the whole slate.",
+          "monthly_price": 9.99,
+          "yearly_price": 99.99,
+          "monthly": {
+            "sku": "MCP-SUB-ALL-COMICS-MONTHLY",
+            "buy_url": "https://buy.stripe.com/cNi5kD1Tp1gH3krfWubwt22"
+          },
+          "yearly": {
+            "sku": "MCP-SUB-ALL-COMICS-YEARLY",
+            "buy_url": "https://buy.stripe.com/6oU7sL55B6B12gn7pYbwt23"
+          }
+        }
+      ]
+    }
   }
 }

@@ -51,32 +51,49 @@ async function hmacHex(secret, text) {
   const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text));
   return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
-// Unlock cookie payload: base64url(scope) + "." + HMAC(scope). Scope is "*"
-// (owner/founder, all premium), "series:<slug>", "novel:<slug>" or an exact
-// premium path. Legacy cookies (bare HMAC of "premium-owner") count as "*".
+// Unlock cookie payload: base64url(scope[|subscription_id|expiry_unix]) +
+// "." + HMAC(payload). Scope is "*" (owner/founder, all premium),
+// "series:<slug>", "novel:<slug>", "comics:all" (All Comics subscription:
+// every comic series, not novels) or an exact premium path. Subscription
+// cookies carry the Stripe subscription id + period-end expiry; the premium
+// origin re-verifies the subscription is still active on every file serve,
+// so renewals keep working and cancellations stop at period end.
+// Legacy cookies (bare HMAC of "premium-owner") count as "*".
+const COMIC_SLUGS = ["the-z-corps", "the-private-three", "gabes-night-out",
+  "clauds-curser", "o-pen-code", "hermes", "muse-keeps-the-ledger", "dreamz",
+  "kimi-and-grok", "the-zs", "longcat", "slot-23-the-white"];
 async function unlockScope(request, env) {
   const cookie = request.headers.get("cookie") || "";
   const m = cookie.match(/mcp_unlock=([A-Za-z0-9_\-.]+)/);
   if (!m || !env.UNLOCK_SECRET) return null;
   if (/^[0-9a-f]+$/.test(m[1])) {
-    return m[1] === await hmacHex(env.UNLOCK_SECRET, "premium-owner") ? "*" : null;
+    return m[1] === await hmacHex(env.UNLOCK_SECRET, "premium-owner")
+      ? { scope: "*" } : null;
   }
   const dot = m[1].lastIndexOf(".");
   if (dot < 1) return null;
-  let scope;
-  try { scope = atob(m[1].slice(0, dot).replace(/-/g, "+").replace(/_/g, "/")); } catch { return null; }
-  return m[1].slice(dot + 1) === await hmacHex(env.UNLOCK_SECRET, "premium:" + scope) ? scope : null;
+  let payload;
+  try { payload = atob(m[1].slice(0, dot).replace(/-/g, "+").replace(/_/g, "/")); } catch { return null; }
+  if (m[1].slice(dot + 1) !== await hmacHex(env.UNLOCK_SECRET, "premium:" + payload)) return null;
+  const [scope, sub, exp] = payload.split("|");
+  if (exp && Number(exp) * 1000 < Date.now()) return null;
+  return { scope, sub: sub || null, exp: exp ? Number(exp) : null };
 }
-function scopeAllows(scope, pathname) {
-  if (!scope) return false;
+function scopeAllows(unlock, pathname) {
+  if (!unlock || !unlock.scope) return false;
+  const scope = unlock.scope;
   if (scope === "*") return true;
+  if (scope === "comics:all")
+    return COMIC_SLUGS.some(slug => pathname.startsWith("/" + slug + "/"));
   if (scope.startsWith("series:") || scope.startsWith("novel:"))
     return pathname.startsWith("/" + scope.split(":")[1] + "/");
   return scope === pathname;
 }
-async function scopeCookie(env, scope) {
-  const payload = btoa(scope).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  return `mcp_unlock=${payload}.${await hmacHex(env.UNLOCK_SECRET, "premium:" + scope)}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`;
+async function scopeCookie(env, scope, sub, exp) {
+  const raw = sub ? `${scope}|${sub}|${exp}` : scope;
+  const payload = btoa(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const maxAge = exp ? Math.max(60, exp - Math.floor(Date.now() / 1000)) : 31536000;
+  return `mcp_unlock=${payload}.${await hmacHex(env.UNLOCK_SECRET, "premium:" + raw)}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
 }
 
 function notFound() {
@@ -150,7 +167,7 @@ export default {
         return Response.json({ revoked: true, scope: rec.scope });
       }
       const scope = (body.scope || "").toString();
-      if (!/^(\*|(series|novel):[a-z0-9-]+|\/[a-z0-9\-\/._]+)$/.test(scope))
+      if (!/^(\*|comics:all|(series|novel):[a-z0-9-]+|\/[a-z0-9\-\/._]+)$/.test(scope))
         return new Response("bad scope\n", { status: 400 });
       const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
       const rand = [...crypto.getRandomValues(new Uint8Array(12))]
@@ -161,6 +178,30 @@ export default {
         issued: new Date().toISOString(), revoked: false }));
       return Response.json({ code, scope });
     }
+    // Subscription return (Jesse Dec 21, 2026 00:20): Stripe Payment Links
+    // redirect here with ?session_id={CHECKOUT_SESSION_ID}. The premium
+    // origin (jnet1, where the Stripe secret lives) verifies the checkout
+    // session + live subscription status and returns scope/sub/expiry;
+    // this worker only signs the unlock cookie. Bookmarking the return
+    // URL re-unlocks on a new device and reflects renewals/cancellation.
+    if (reqUrl.pathname === "/subscribe/unlock" && request.method === "GET") {
+      const sessionId = reqUrl.searchParams.get("session_id") || "";
+      if (!/^cs_[A-Za-z0-9_]+$/.test(sessionId) || !env.PREMIUM_ORIGIN_SECRET
+          || !env.UNLOCK_SECRET)
+        return new Response("Subscription unlock link incomplete. Start from /store/subscriptions/\n",
+          { status: 400, headers: { "content-type": "text/plain; charset=utf-8" } });
+      const verify = await fetch(
+        `https://premium-origin.mem20.com/__verify-subscription?session_id=${encodeURIComponent(sessionId)}`,
+        { headers: { "x-premium-origin-secret": env.PREMIUM_ORIGIN_SECRET } })
+        .catch(() => null);
+      const data = verify && verify.ok ? await verify.json().catch(() => null) : null;
+      if (!data || !data.scope || !data.subscription || !data.expires)
+        return new Response("That subscription is not active. Manage it from your Stripe receipt, or subscribe at /store/subscriptions/\n",
+          { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } });
+      return new Response(null, { status: 303, headers: {
+        location: "/comics/",
+        "set-cookie": await scopeCookie(env, data.scope, data.subscription, data.expires) }});
+    }
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("method not allowed\n", {
         status: 405,
@@ -170,7 +211,8 @@ export default {
     const url = new URL(request.url);
     const rel = resolvePath(url.pathname);
     if (!rel) return notFound();
-    if (PREMIUM.has(url.pathname) && !scopeAllows(await unlockScope(request, env), url.pathname)) {
+    const unlock = PREMIUM.has(url.pathname) ? await unlockScope(request, env) : null;
+    if (PREMIUM.has(url.pathname) && !scopeAllows(unlock, url.pathname)) {
       return new Response(null, { status: 303, headers: { location: "/unlock/" } });
     }
     if (url.pathname === "/catalog.json") {
@@ -210,6 +252,11 @@ export default {
     if (isPremium && env.PREMIUM_ORIGIN_SECRET) {
       upstream = `https://premium-origin.mem20.com/${rel.split("/").map(encodeURIComponent).join("/")}`;
       headers["x-premium-origin-secret"] = env.PREMIUM_ORIGIN_SECRET;
+      if (unlock && unlock.sub) {
+        // Origin re-checks the live Stripe subscription before serving.
+        headers["x-mcp-subscription"] = unlock.sub;
+        headers["x-mcp-scope"] = unlock.scope;
+      }
     }
     const res = await fetch(upstream, {
       method: request.method,

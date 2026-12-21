@@ -47,6 +47,24 @@ def manifest(cat):
                           'category': 'figurines',
                           'image': 'https://creative.mem20.com' + f['poses'][letter],
                           'ref': ('figurine', f['slug'], letter)})
+    # Subscriptions (Jesse Dec 21, 2026 00:20): recurring monthly/yearly
+    # per comic + All Comics bundle. Scope travels in Stripe metadata so
+    # the premium origin can verify access against the live subscription.
+    for plan in cat['store'].get('subscriptions', {}).get('plans', []):
+        for term, interval in (('monthly', 'month'), ('yearly', 'year')):
+            sku = plan[term]['sku']
+            assert sku not in seen, sku; seen.add(sku)
+            items.append({'sku': sku,
+                          'name': f"{plan['title']} subscription — {term}",
+                          'price_cents': round(plan[f'{term}_price'] * 100),
+                          'description': (f"{plan['title']} comic subscription, billed {term}. "
+                                          'Unlocks premium issues, specials and multi-voice '
+                                          'audiobooks at creative.mem20.com while active. '
+                                          'Cancel anytime; access runs to the end of the paid period.'),
+                          'category': 'subscriptions',
+                          'image': 'https://creative.mem20.com' + plan['cover'],
+                          'recurring': interval, 'scope': plan['scope'],
+                          'ref': ('subscription', plan['slug'], term)})
     return items
 
 if __name__ == '__main__':
@@ -68,6 +86,11 @@ if __name__ == '__main__':
                 for p in cat['store']['products']:
                     if p['name'] == it['ref'][1]:
                         p['buy_url'] = m['payment_link']; p['sku'] = it['sku']; n += 1
+            elif it['ref'][0] == 'subscription':
+                for plan in cat['store'].get('subscriptions', {}).get('plans', []):
+                    if plan['slug'] == it['ref'][1]:
+                        plan[it['ref'][2]]['buy_url'] = m['payment_link']
+                        plan[it['ref'][2]]['sku'] = it['sku']; n += 1
             else:
                 for f in cat['store']['figurines']:
                     if f['slug'] == it['ref'][1]:

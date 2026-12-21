@@ -102,3 +102,27 @@ new code once; only its SHA-256 hash + scope (`*`, `series:<slug>`,
 `novel:<slug>`, or exact path) is stored in KV `mem20cp-unlock-codes`.
 `POST /__revoke-code {code}` revokes. Unlock cookies are scope-signed, so a
 Dreamz code opens Dreamz premium only.
+
+### Comic subscriptions (Jesse Dec 21, 2026 00:20)
+
+Every published comic has a monthly ($4.99) and yearly ($49.99)
+subscription in the store (`store/subscriptions/`, one page per series,
+cover photo, both buy buttons), plus an All Comics bundle ($9.99/month,
+$99.99/year). Pricing checked against the market Dec 21, 2026: Marvel
+Unlimited $9.99/mo / $69/yr and DC Universe Infinite $7.99/mo / $74.99/yr
+for whole libraries; indie single-series Patreons cluster at $3–$5/mo.
+Plans live in `catalog.json` under `store.subscriptions.plans` (dynamic
+counts/descriptions, build guards require a plan per published comic plus
+the bundle, each with monthly+yearly Stripe buy buttons and a scope).
+
+Stripe: recurring prices + Payment Links (SKUs `MCP-SUB-<SLUG>-MONTHLY|
+YEARLY`, scope in product/price/link/subscription metadata). Checkout
+redirects to `/subscribe/unlock?session_id={CHECKOUT_SESSION_ID}`; the
+worker asks the premium origin (jnet1, where the Stripe secret lives) to
+verify the session and live subscription, then sets a signed unlock
+cookie scoped `series:<slug>` (or `comics:all` for the bundle — comics
+only, not novels) expiring at period end. The origin re-verifies the
+subscription is still active on every premium file serve, so renewals
+keep access and cancellations stop at the end of the paid period.
+Bookmarking the return URL re-unlocks on a new device. Issue 1 stays
+free for everyone.

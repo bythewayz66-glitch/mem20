@@ -223,9 +223,10 @@ def link_group(link):
 
 PREMIUM_NOTE = ("Start free. Own the rest. Issue 1 of every series and the first "
                 "20 pages of every novel are free. Premium issues, specials and "
-                "full novels are for owners: enter or scan the product barcode "
-                "from your print copy, Kickstarter reward or store purchase to "
-                "unlock the PDF, CBZ and multi-voice audiobook.")
+                "full novels unlock with the product barcode from your print "
+                "copy, Kickstarter reward or store purchase — or subscribe to "
+                "the series in the store for monthly or yearly access to every "
+                "premium issue and multi-voice audiobook while active.")
 
 def is_premium(link):
     """All issues past #1, specials and full novels/audiobooks are premium.
@@ -257,6 +258,7 @@ def links_html(links, heading="Downloads", open_outer=False):
         locked = (f'<div class="dl-group"><p style="padding:10px 14px;margin:0">'
                   f'<b>Premium — {len(premium)} owner downloads.</b> {PREMIUM_NOTE} '
                   f'<a href="/unlock/">Unlock with your product barcode</a> · '
+                  f'<a href="/store/subscriptions/">Subscribe to this series</a> · '
                   f'<a href="/store/">Buy in the store</a></p></div>')
     if not links:
         return f'<details class="downloads" open><summary>{esc(heading)} — premium</summary>{locked}</details>'
@@ -562,7 +564,7 @@ def render_sections(cat):
     }
 
 
-def render_page(cat, title, badge, body, links, cover=None):
+def render_page(cat, title, badge, body, links, cover=None, subscribe_slug=None):
     cover_html = ""
     if cover:
         cover_html = (f'<p><img src="{esc(cover)}" alt="{esc(title)} cover" '
@@ -573,8 +575,20 @@ def render_page(cat, title, badge, body, links, cover=None):
         link_block = (f'<div class="card"><h3>Read / watch / listen</h3>'
                       f'{links_html(links, open_outer=True)}</div>')
     # Same shell (and identical navbar) as every other page.
+    sub_block = ""
+    if subscribe_slug:
+        plan = next((x for x in cat["store"].get("subscriptions", {}).get("plans", [])
+                     if x["slug"] == subscribe_slug), None)
+        if plan:
+            sub_block = (f'<div class="card"><h3>Subscribe to {esc(title)}</h3>'
+                         f'<p>Every premium issue, special and multi-voice audiobook '
+                         f'while your subscription is active. Cancel anytime.</p>'
+                         f'<p><a class="btn" href="{esc(plan["monthly"]["buy_url"])}" target="_blank" rel="noopener">Monthly — ${plan["monthly_price"]:.2f}/month ↗</a> '
+                         f'<a class="btn" href="{esc(plan["yearly"]["buy_url"])}" target="_blank" rel="noopener">Yearly — ${plan["yearly_price"]:.2f}/year ↗</a> '
+                         f'<a class="btn ghost" href="/store/subscriptions/{esc(plan["slug"])}/">Subscription details</a></p></div>')
     page_body = f"""<p style="margin-top:48px"><span class="badge">{esc(badge)}</span></p><h1>{esc(title)}</h1>
 {cover_html}{paras}
+{sub_block}
 {link_block}
 <div class="card"><h3>The method</h3><p class="note">{esc(cat["meta"]["method"])}</p></div>"""
     return shell(cat, title, "", page_body)
@@ -624,7 +638,13 @@ def store_products(cat, slug):
 def store_category_count(cat, slug):
     if slug == "figurines":
         return len(cat["store"].get("figurines", []))
+    if slug == "subscriptions":
+        return len(cat["store"].get("subscriptions", {}).get("plans", []))
     return len(store_products(cat, slug))
+
+
+def subscription_plans(cat):
+    return cat["store"].get("subscriptions", {}).get("plans", [])
 
 
 def store_total(cat):
@@ -678,6 +698,17 @@ def category_description(cat, category):
     counts, prices, heights and set prices can never go stale (Jesse
     Dec 21, 2026 00:00). Catalog blurb is flavor only."""
     slug = category["slug"]
+    if slug == "subscriptions":
+        plans = subscription_plans(cat)
+        singles = [x for x in plans if x["slug"] != "all-comics"]
+        bundle = next((x for x in plans if x["slug"] == "all-comics"), None)
+        txt = (f'{category["blurb"]} {len(singles)} comic series, each '
+               f'${singles[0]["monthly_price"]:.2f}/month or '
+               f'${singles[0]["yearly_price"]:.2f}/year.')
+        if bundle:
+            txt += (f' All Comics bundle ${bundle["monthly_price"]:.2f}/month or '
+                    f'${bundle["yearly_price"]:.2f}/year.')
+        return txt + " Issue 1 free for everyone; cancel anytime."
     if slug == "figurines":
         figs = cat["store"].get("figurines", [])
         variants = cat["store"].get("figurine_variants", [])
@@ -705,6 +736,10 @@ def category_description(cat, category):
 
 def tile_image(cat, category_slug, comic=None):
     """First real product photo for a tile — no sample sheets anywhere."""
+    if category_slug == "subscriptions":
+        plans = subscription_plans(cat)
+        bundle = next((x for x in plans if x["slug"] == "all-comics"), None)
+        return bundle["cover"] if bundle else ""
     if category_slug == "figurines":
         figs = [f for f in cat["store"].get("figurines", [])
                 if comic is None or f["comic"] == comic]
@@ -787,6 +822,73 @@ def render_store_category(cat, category):
   </section>"""
     return shell(cat, f'Store — {category["title"]}', "/store/", body,
                  category_description(cat, category))
+
+
+def subscription_card(plan):
+    return (
+        f'      <div class="card" data-search="{esc((plan["title"] + " subscription").lower())}">'
+        f'<img class="cover" src="{esc(plan["cover"])}" alt="{esc(plan["title"])} cover" loading="lazy">'
+        f'<span class="badge">Subscription</span>'
+        f'<h3><a href="/store/subscriptions/{esc(plan["slug"])}/">{esc(plan["title"])}</a></h3>'
+        f'<p>{esc(plan["blurb"])}</p>'
+        f'<div class="price">${plan["monthly_price"]:.2f}/month · ${plan["yearly_price"]:.2f}/year</div>'
+        f'<p><a class="btn" href="{esc(plan["monthly"]["buy_url"])}" target="_blank" rel="noopener">Subscribe monthly — ${plan["monthly_price"]:.2f} ↗</a></p>'
+        f'<p><a class="btn" href="{esc(plan["yearly"]["buy_url"])}" target="_blank" rel="noopener">Subscribe yearly — ${plan["yearly_price"]:.2f} ↗</a></p>'
+        f'<p><a class="btn ghost" href="/store/subscriptions/{esc(plan["slug"])}/">Details</a></p></div>')
+
+
+def render_subscriptions_index(cat):
+    st = cat["store"]
+    plans = subscription_plans(cat)
+    cards = chr(10).join(subscription_card(x) for x in plans)
+    siblings = "".join(
+        f'<a href="/store/{c["slug"]}/">{esc(c["title"])} '
+        f'({store_category_count(cat, c["slug"])})</a>'
+        for c in st["categories"] if c["slug"] != "subscriptions")
+    body = f"""
+{crumbs(("/", "Home"), ("/store/", "Store"), ("/store/subscriptions/", "Subscriptions"))}
+  <section>
+    <h2>Subscriptions</h2>
+    <p class="sec-lede">{esc(st["subscriptions"]["lede"])}</p>
+    <input class="search" type="search" placeholder="Search comics…" aria-label="Search subscriptions">
+    <div class="grid">
+{cards}
+    </div>
+    <p class="note">Checkout is through Stripe. After subscribing you land back here and your premium issues unlock on this device automatically. Cancel anytime from your Stripe receipt or customer portal link — access continues to the end of the paid period. Issue 1 of every series stays free, subscription or not.</p>
+    <div class="cat-links"><a href="/store/">All categories</a>{siblings}</div>
+  </section>"""
+    cat_row = next(c for c in st["categories"] if c["slug"] == "subscriptions")
+    return shell(cat, "Store — Subscriptions", "/store/", body,
+                 category_description(cat, cat_row))
+
+
+def render_subscription_plan(cat, plan):
+    singles = [x for x in subscription_plans(cat) if x["slug"] != "all-comics"]
+    scope_txt = ("every comic series" if plan["slug"] == "all-comics"
+                 else f'every {plan["title"]} issue past #1')
+    others = "".join(
+        f'<a href="/store/subscriptions/{esc(x["slug"])}/">{esc(x["title"])}</a>'
+        for x in subscription_plans(cat) if x["slug"] != plan["slug"])
+    body = f"""
+{crumbs(("/", "Home"), ("/store/", "Store"), ("/store/subscriptions/", "Subscriptions"),
+        (f'/store/subscriptions/{plan["slug"]}/', plan["title"]))}
+  <section>
+    <span class="badge">Subscription · {esc(plan["title"])}</span>
+    <h2>{esc(plan["title"])} subscription</h2>
+    <p class="sec-lede">{esc(plan["blurb"])}</p>
+    <p><img src="{esc(plan["cover"])}" alt="{esc(plan["title"])} cover" style="width:100%;max-width:640px;border-radius:16px"></p>
+    <div class="grid">
+      <div class="card"><h3>Monthly</h3><div class="price">${plan["monthly_price"]:.2f}/month</div>
+      <p>Unlocks {esc(scope_txt)}: premium PDF, CBZ and multi-voice audiobook downloads while active. Renews monthly until cancelled.</p>
+      <p><a class="btn" href="{esc(plan["monthly"]["buy_url"])}" target="_blank" rel="noopener">Subscribe monthly — ${plan["monthly_price"]:.2f} ↗</a></p></div>
+      <div class="card"><h3>Yearly — best value</h3><div class="price">${plan["yearly_price"]:.2f}/year</div>
+      <p>Same access, billed once a year — about two months free versus monthly. Renews yearly until cancelled.</p>
+      <p><a class="btn" href="{esc(plan["yearly"]["buy_url"])}" target="_blank" rel="noopener">Subscribe yearly — ${plan["yearly_price"]:.2f} ↗</a></p></div>
+    </div>
+    <p class="note">Issue 1 stays free for everyone. After Stripe checkout you return here and premium downloads unlock on this device automatically — bookmark that return page to re-unlock on a new device. Cancel anytime; access runs to the end of the paid period. {len(singles)} series are available individually, or take the All Comics bundle.</p>
+    <div class="cat-links"><a href="/store/subscriptions/">All subscriptions</a>{others}</div>
+  </section>"""
+    return shell(cat, f'{plan["title"]} subscription', "/store/", body, plan["blurb"])
 
 
 def render_store_comic(cat, category, comic, title):
@@ -966,6 +1068,7 @@ def render_sitemap(cat):
            for comic, _ in store_comics(cat, c["slug"])] \
         + [f'/store/{p["category"]}/{p["comic"]}/{p["slug"]}/'
            for p in cat["store"]["products"]] \
+        + [f'/store/subscriptions/{x["slug"]}/' for x in subscription_plans(cat)] \
         + ["/unlock/"] \
         + [f'/properties/{p["slug"]}/' for p in cat["properties"]] \
         + [f'/teams/{t["slug"]}/' for t in cat["teams"]]
@@ -999,6 +1102,11 @@ def outputs(cat):
     for category in cat["store"]["categories"]:
         if category["slug"] == "figurines":
             out["store/figurines/index.html"] = render_figurines_index(cat)
+        elif category["slug"] == "subscriptions":
+            out["store/subscriptions/index.html"] = render_subscriptions_index(cat)
+            for plan in subscription_plans(cat):
+                out[f'store/subscriptions/{plan["slug"]}/index.html'] = \
+                    render_subscription_plan(cat, plan)
         else:
             out[f'store/{category["slug"]}/index.html'] = render_store_category(cat, category)
     out["unlock/index.html"] = shell(
@@ -1013,13 +1121,14 @@ def outputs(cat):
         placeholder="Scan or type your barcode" style="padding:12px;border-radius:10px;width:min(420px,90%)"></label>
       <p><button class="btn" type="submit">Unlock</button></p>
     </form>
-    <p class="note">No barcode yet? <a href="/store/">Buy in the store</a> or back the
+    <p class="note">No barcode yet? <a href="/store/subscriptions/">Subscribe to a series</a>,
+    <a href="/store/">buy in the store</a> or back the
     <a href="https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles">Kickstarter</a> —
     your reward barcode unlocks your premium issues.</p>
   </section>""",
         "Unlock premium mem20CP issues with your product barcode.")
     for category in cat["store"]["categories"]:
-        if category["slug"] == "figurines":
+        if category["slug"] in ("figurines", "subscriptions"):
             continue
         for comic, title in store_comics(cat, category["slug"]):
             out[f'store/{category["slug"]}/{comic}/index.html'] = \
@@ -1033,7 +1142,8 @@ def outputs(cat):
         out[f'store/figurines/{f["comic"]}/{f["slug"]}/index.html'] = render_figurine(cat, f)
     for p in cat["properties"]:
         out[f'properties/{p["slug"]}/index.html'] = render_page(
-            cat, p["title"], p["badge"], p["body"], p.get("links", []), p.get("cover"))
+            cat, p["title"], p["badge"], p["body"], p.get("links", []), p.get("cover"),
+            subscribe_slug=p["slug"] if p["kind"] == "comic" else None)
     for t in cat["teams"]:
         badge = f'CP department · {t["seats"]} seats' if t.get("seats") else "CP HQ"
         body = list(t["body"])
@@ -1081,7 +1191,7 @@ def validate(cat):
         if not store_category_count(cat, slug):
             problems.append(f"store category has no products: {slug}")
     for slug in cslugs:
-        if slug in ("figurines", "novels"):
+        if slug in ("figurines", "novels", "subscriptions"):
             continue
         prods = store_products(cat, slug)
         expected = {"novelty": 44, "personalized": 40}.get(slug, 50)
@@ -1142,6 +1252,24 @@ def validate(cat):
         hit = [f for f in figs if f["slug"] == slug]
         if not hit or hit[0].get("set_price") != price or hit[0].get("set_size") != size:
             problems.append(f"{slug} must be ${price:.0f} set of {size} (set_price/set_size)")
+    # Subscriptions (Jesse Dec 21, 2026 00:20): every published comic has
+    # monthly + yearly Stripe subscription buy buttons, plus All Comics.
+    plans = subscription_plans(cat)
+    comic_slugs = {x["slug"] for x in cat["properties"]
+                   if x["kind"] == "comic" and x["status"] == "published"}
+    if {x["slug"] for x in plans} != comic_slugs | {"all-comics"}:
+        problems.append("subscriptions must cover every published comic plus all-comics")
+    for plan in plans:
+        want_scope = "comics:all" if plan["slug"] == "all-comics" else f'series:{plan["slug"]}'
+        if plan.get("scope") != want_scope:
+            problems.append(f'subscription scope wrong: {plan["slug"]}')
+        for term in ("monthly", "yearly"):
+            if not plan.get(term, {}).get("buy_url", "").startswith("https://buy.stripe.com/"):
+                problems.append(f'subscription missing {term} buy button: {plan["slug"]}')
+            if not plan.get(term, {}).get("sku"):
+                problems.append(f'subscription missing {term} sku: {plan["slug"]}')
+        if not plan.get("cover") or not os.path.isfile(os.path.join(HERE, plan["cover"].lstrip("/"))):
+            problems.append(f'subscription cover missing: {plan["slug"]}')
     fig_slugs = {f["slug"] for f in figs}
     for f in figs:
         for s in f.get("also_sold_separately", []):

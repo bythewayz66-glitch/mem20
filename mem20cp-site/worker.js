@@ -51,6 +51,19 @@ async function hmacHex(secret, text) {
   const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text));
   return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
+// Adults-only 21+ enforcement (Jesse Dec 20 2026): /store/adults-*/ content
+// is NOT served until a DOB age check sets the HMAC-signed mcp_age21 cookie.
+// This is age attestation at the door; government-ID verification is required
+// again at checkout/delivery through a compliant provider before any sale.
+const ADULTS = /^\/store\/adults-(only|comics|cartoons)(\/|$)/;
+async function ageVerified(request, env) {
+  const cookie = request.headers.get("cookie") || "";
+  const m = cookie.match(/mcp_age21=([0-9a-f]+)/);
+  const secret = env.AGE_SECRET || env.UNLOCK_SECRET;
+  if (!m || !secret) return false;
+  return m[1] === await hmacHex(secret, "adults-21-verified");
+}
+
 async function unlocked(request, env) {
   const cookie = request.headers.get("cookie") || "";
   const m = cookie.match(/mcp_unlock=([0-9a-f]+)/);
@@ -106,6 +119,23 @@ export default {
       return new Response("That barcode did not unlock. Check the code and try again, or buy in the store: /store/\n",
         { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } });
     }
+    if (reqUrl.pathname === "/age-verify" && request.method === "POST") {
+      const form = await request.formData().catch(() => null);
+      const dob = new Date(((form && form.get("dob")) || "").toString());
+      const now = new Date();
+      let age = now.getUTCFullYear() - dob.getUTCFullYear();
+      if (now < new Date(Date.UTC(now.getUTCFullYear(), dob.getUTCMonth(), dob.getUTCDate()))) age--;
+      const secret = env.AGE_SECRET || env.UNLOCK_SECRET;
+      if (!isNaN(dob) && age >= 21 && age < 130 && secret) {
+        const token = await hmacHex(secret, "adults-21-verified");
+        return new Response(null, { status: 303, headers: {
+          location: "/store/adults-only/",
+          "set-cookie": `mcp_age21=${token}; Path=/store/; Max-Age=86400; HttpOnly; Secure; SameSite=Lax`,
+        }});
+      }
+      return new Response("Age verification failed: you must be 21 or older. Back to the store: /store/\n",
+        { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } });
+    }
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("method not allowed\n", {
         status: 405,
@@ -115,6 +145,10 @@ export default {
     const url = new URL(request.url);
     const rel = resolvePath(url.pathname);
     if (!rel) return notFound();
+    if (ADULTS.test(url.pathname) && !(await ageVerified(request, env))) {
+      return new Response(null, { status: 303, headers: {
+        location: "/store/age-verify/", "x-robots-tag": "noindex, nofollow" } });
+    }
     if (PREMIUM.has(url.pathname) && !(await unlocked(request, env))) {
       return new Response(null, { status: 303, headers: { location: "/unlock/" } });
     }
@@ -137,7 +171,8 @@ export default {
     }
     const out = new Headers({
       "content-type": TYPES[ext],
-      "cache-control": PREMIUM.has(url.pathname) ? "private, no-store" : "public, max-age=300",
+      "cache-control": (PREMIUM.has(url.pathname) || ADULTS.test(url.pathname)) ? "private, no-store" : "public, max-age=300",
+      ...(ADULTS.test(url.pathname) ? { "x-robots-tag": "noindex, nofollow" } : {}),
       "x-mem20cp-source": upstream,
       "accept-ranges": "bytes",
     });

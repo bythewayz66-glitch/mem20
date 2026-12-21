@@ -404,7 +404,7 @@
     "Issue One, “Entry One: The Kettle That Sang” — 36 pages: cover, character model pages, 30 story pages, and a back page, published with PDF, CBZ, and an Aria audiobook.",
     "Issue Two, “Entry Two: The Rating That Moved” — 35 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Ratings are never ten. Ten is where checking stops. We don't stop.”",
     "Issue Three, “Entry Three: The Page That Waited” — 34 pages: cover, character model pages, and 29 story pages, published with PDF, CBZ, and an Aria audiobook. “Ratings are never ten, and they are never early.”",
-    "Issue 4, “Entry Four: The Trumpet in the Rain” — 34 pages: cover, character model pages, and 30 story pages, published with PDF and CBZ (multi-voice audiobook in production)."
+    "Issue 4, “Entry Four: The Trumpet in the Rain” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and a multi-voice audiobook."
    ],
    "cover": "/muse-keeps-the-ledger/cover.jpg",
    "links": [
@@ -451,6 +451,10 @@
     {
      "label": "Issue 4 CBZ",
      "url": "/muse-keeps-the-ledger/issue-04.cbz"
+    },
+    {
+     "label": "Issue 4 Audiobook (multi-voice)",
+     "url": "/muse-keeps-the-ledger/issue-04-audiobook.mp3"
     }
    ]
   },
@@ -709,7 +713,7 @@
     "Issue One, “What Is Offered” — 34 pages: cover, character model pages, and 30 story pages. Claud sends Longcat for Spacebunny; she sits in the watching chair and watches herself, so he cannot take her. Published with PDF, CBZ, and an Aria audiobook.",
     "Issue Two, “The Second Offer” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Then the calendar's been lonely.”",
     "Issue Three, “The Third Chair” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “The chair stays empty. The chair stays guarded.”",
-    "Issue 4, “The Offer of the Lighthouse” — 34 pages: cover, character model pages, and 30 story pages, published with PDF and CBZ (multi-voice audiobook in production)."
+    "Issue 4, “The Offer of the Lighthouse” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and a multi-voice audiobook."
    ],
    "cover": "/longcat/cover.jpg",
    "links": [
@@ -756,6 +760,10 @@
     {
      "label": "Issue 4 CBZ",
      "url": "/longcat/issue-04.cbz"
+    },
+    {
+     "label": "Issue 4 Audiobook (multi-voice)",
+     "url": "/longcat/issue-04-audiobook.mp3"
     }
    ]
   },
@@ -772,7 +780,7 @@
     "Issue One, “The Sound of Gabe Laughing” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. The novel keeps its own names exactly as written; this comic is new work.",
     "Issue Two, “What the Archive Kept” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Keeping is not believing.”",
     "Issue Three, “The Chair That Stays Empty” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Empty is not unguarded.”",
-    "Issue 4, “A Pinch, Exactly” — 34 pages: cover, character model pages, and 30 story pages, published with PDF and CBZ (multi-voice audiobook in production)."
+    "Issue 4, “A Pinch, Exactly” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and a multi-voice audiobook."
    ],
    "cover": "/slot-23-the-white/cover.jpg",
    "links": [
@@ -819,6 +827,10 @@
     {
      "label": "Issue 4 CBZ",
      "url": "/slot-23-the-white/issue-04.cbz"
+    },
+    {
+     "label": "Issue 4 Audiobook (multi-voice)",
+     "url": "/slot-23-the-white/issue-04-audiobook.mp3"
     }
    ]
   },

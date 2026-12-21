@@ -18,8 +18,8 @@ def manifest(cat):
         sku = 'MCP-' + p['category'].upper().replace('-', '')[:12] + '-' + slugify(p['name']).upper()
         assert sku not in seen, sku; seen.add(sku)
         items.append({'sku': sku, 'name': p['name'], 'price_cents': round(p['price']*100),
-                      'description': (p.get('blurb','') + ' Preorder from creative.mem20.com — '
-                                      'produced after order; allow 6-10 weeks. Shipping calculated at checkout.'),
+                      'description': (p.get('blurb','') + ' Made to order at creative.mem20.com — ships in 7–14 days. '
+                                      'produced after order; ships in 7–14 days. Shipping calculated at checkout.'),
                       'category': p['category'], 'image': p.get('image'), 'ref': ('product', p['name'])})
         for i, v in enumerate(p.get('variants', []), 1):
             vsku = f'{sku}-V{i}'
@@ -27,7 +27,7 @@ def manifest(cat):
             items.append({'sku': vsku, 'name': v['label'],
                           'price_cents': round(v['price']*100),
                           'description': ((v.get('design','') + ' ' + v.get('material','')).strip()
-                                          + ' Preorder from creative.mem20.com — produced after order; allow 6-10 weeks.')[:500],
+                                          + ' Made to order at creative.mem20.com — produced after order and shipped in 7–14 days.')[:500],
                           'category': p['category'], 'image': p.get('image'),
                           'ref': ('variant', p['name'], i-1)})
     variants = cat['store']['figurine_variants']
@@ -43,7 +43,7 @@ def manifest(cat):
                           'name': f"{f['name']} — {v['name']} {v['pose']} ({h})",
                           'price_cents': round(price*100),
                           'description': (f"{h} from {f['comic_title']}, {v['name'].lower()} {v['pose']}. "
-                                          'Preorder from creative.mem20.com — produced after order; allow 6-10 weeks.'),
+                                          'Made to order at creative.mem20.com — produced after order and shipped in 7–14 days.'),
                           'category': 'figurines',
                           'image': 'https://creative.mem20.com' + f['poses'][letter],
                           'ref': ('figurine', f['slug'], letter)})

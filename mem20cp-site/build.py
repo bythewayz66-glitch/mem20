@@ -541,7 +541,7 @@ def render_sections(cat):
             watch_groups_html(cat["watch_listen"]), "watch-groups"),
         "planned/index.html": listing(
             cat, "Planned", "/planned/", "Planned",
-            "Honestly labeled: planned, not started. Seeds land on schedule; "
+            "Planned, not started. Seeds land on schedule; "
             "nothing here pretends to exist yet.",
             chr(10).join(card(p) for p in planned)),
         "teams/index.html": listing(
@@ -658,9 +658,8 @@ def crumbs(*trail):
 
 STORE_NOTE = ('Open to everyone — no Kickstarter backing needed. Buy direct '
               'through secure Stripe checkout, or back the Kickstarter for '
-              'campaign rewards. Collectibles are honestly labeled '
-              'preorders with no fake stock counts — produced after order, '
-              'allow 6-10 weeks, US shipping $8 flat at checkout. Digital '
+              'campaign rewards. Collectibles are made to order — '
+              'no fake stock counts, produced after order and shipped in 7–14 days, US shipping $8 flat at checkout. Digital '
               'Start free, own the rest: Issue 1 and novel 20-page previews are '
               'free; premium issues unlock with your product barcode.')
 
@@ -951,7 +950,7 @@ def outputs(cat):
   <section>
     <h2>Thank you — order received</h2>
     <p class="sec-lede">Stripe has your payment and emailed your receipt.
-    Collectibles are preorders, produced after order — allow 6-10 weeks.
+    Collectibles are made to order — produced after order and shipped in 7–14 days.
     Questions: reply to your receipt email or find us on Kickstarter.</p>
     <p><a class="btn" href="/store/">Back to the store</a>
     <a class="btn ghost" href="https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles" target="_blank" rel="noopener">Also on Kickstarter \u2197</a></p>

@@ -1873,6 +1873,11 @@
     "blurb": "Keychains, mugs, cups, pencils, plate holders, stickers, pins and the rest of the shelf."
    },
    {
+    "slug": "lunch-boxes-backpacks",
+    "title": "Lunch Boxes & Backpacks",
+    "blurb": "50 lunch boxes and backpacks sorted by comic — 25 of each, three distinct designs per item: character panel, all-over wrap, or pattern/emblem. General store, honest preorder."
+   },
+   {
     "slug": "watches-jewelry",
     "title": "Watches & Jewelry",
     "blurb": "Character-art watch faces, necklaces, bracelets, rings and earrings."
@@ -17030,6 +17035,1456 @@
     "availability": "Adults 21+ · age verification required · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
     "age_restriction": "21+"
+   },
+   {
+    "name": "The Shelf & the Key Insulated Lunch Box (Dreamz)",
+    "slug": "dreamz-the-shelf-the-key-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "dreamz",
+    "comic_title": "Dreamz",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "The Shelf & the Key from Dreamz, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: The Shelf & the Key key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: The Shelf & the Key artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating The Shelf & the Key motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Stage 1 Aging Backpack (Dreamz)",
+    "slug": "dreamz-stage-1-aging-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "dreamz",
+    "comic_title": "Dreamz",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "Stage 1 Aging from Dreamz, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: Stage 1 Aging crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: Stage 1 Aging key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: Stage 1 Aging artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "The River That Asked the Rain Insulated Lunch Box (Dreamz)",
+    "slug": "dreamz-the-river-that-asked-the-rain-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "dreamz",
+    "comic_title": "Dreamz",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "The River That Asked the Rain from Dreamz, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: The River That Asked the Rain key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: The River That Asked the Rain artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating The River That Asked the Rain motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Dreamz & Remainder Backpack (Dreamz)",
+    "slug": "dreamz-dreamz-remainder-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "dreamz",
+    "comic_title": "Dreamz",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "Dreamz & Remainder from Dreamz, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: Dreamz & Remainder crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: Dreamz & Remainder key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: Dreamz & Remainder artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Ledger-Keeper & Chair-Bearer Insulated Lunch Box (THE Z CORPS)",
+    "slug": "z-corps-ledger-keeper-chair-bearer-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "Ledger-Keeper & Chair-Bearer from THE Z CORPS, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: Ledger-Keeper & Chair-Bearer key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: Ledger-Keeper & Chair-Bearer artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating Ledger-Keeper & Chair-Bearer motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "First Chair Safehouse Backpack (THE Z CORPS)",
+    "slug": "z-corps-first-chair-safehouse-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "First Chair Safehouse from THE Z CORPS, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: First Chair Safehouse crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: First Chair Safehouse key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: First Chair Safehouse artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Horde Nights in La Jara Insulated Lunch Box (THE Z CORPS)",
+    "slug": "z-corps-horde-nights-in-la-jara-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "Horde Nights in La Jara from THE Z CORPS, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: Horde Nights in La Jara key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: Horde Nights in La Jara artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating Horde Nights in La Jara motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Maribel & the Roster Backpack (THE Z CORPS)",
+    "slug": "z-corps-maribel-the-roster-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "Maribel & the Roster from THE Z CORPS, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: Maribel & the Roster crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: Maribel & the Roster key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: Maribel & the Roster artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Playto & Remainder Insulated Lunch Box (mem20CP Guardians & Family)",
+    "slug": "guardians-playto-remainder-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "guardians",
+    "comic_title": "mem20CP Guardians & Family",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "Playto & Remainder from mem20CP Guardians & Family, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: Playto & Remainder key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: Playto & Remainder artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating Playto & Remainder motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Jammee & the Spare Keys Backpack (mem20CP Guardians & Family)",
+    "slug": "guardians-jammee-the-spare-keys-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "guardians",
+    "comic_title": "mem20CP Guardians & Family",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "Jammee & the Spare Keys from mem20CP Guardians & Family, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: Jammee & the Spare Keys crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: Jammee & the Spare Keys key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: Jammee & the Spare Keys artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Jesse the Builder Insulated Lunch Box (mem20CP Guardians & Family)",
+    "slug": "guardians-jesse-the-builder-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "guardians",
+    "comic_title": "mem20CP Guardians & Family",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "Jesse the Builder from mem20CP Guardians & Family, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: Jesse the Builder key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: Jesse the Builder artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating Jesse the Builder motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Stella, Sabrina & Thorn Backpack (mem20CP Guardians & Family)",
+    "slug": "guardians-stella-sabrina-thorn-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "guardians",
+    "comic_title": "mem20CP Guardians & Family",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "Stella, Sabrina & Thorn from mem20CP Guardians & Family, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: Stella, Sabrina & Thorn crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: Stella, Sabrina & Thorn key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: Stella, Sabrina & Thorn artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Playto the Dog, Guardian Witness Insulated Lunch Box (mem20CP Guardians & Family)",
+    "slug": "guardians-playto-the-dog-guardian-witness-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "guardians",
+    "comic_title": "mem20CP Guardians & Family",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "Playto the Dog, Guardian Witness from mem20CP Guardians & Family, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: Playto the Dog, Guardian Witness key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: Playto the Dog, Guardian Witness artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating Playto the Dog, Guardian Witness motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Hermes & Vera Sloane Backpack (Hermes)",
+    "slug": "hermes-hermes-vera-sloane-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "hermes",
+    "comic_title": "Hermes",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "Hermes & Vera Sloane from Hermes, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: Hermes & Vera Sloane crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: Hermes & Vera Sloane key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: Hermes & Vera Sloane artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Name Tags & Road Coats Insulated Lunch Box (Hermes)",
+    "slug": "hermes-name-tags-road-coats-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "hermes",
+    "comic_title": "Hermes",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "Name Tags & Road Coats from Hermes, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: Name Tags & Road Coats key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: Name Tags & Road Coats artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating Name Tags & Road Coats motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "The Delivery Routes Backpack (Hermes)",
+    "slug": "hermes-the-delivery-routes-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "hermes",
+    "comic_title": "Hermes",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "The Delivery Routes from Hermes, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: The Delivery Routes crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: The Delivery Routes key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: The Delivery Routes artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Kimi's Notebook Margins Insulated Lunch Box (Kimi & Grok)",
+    "slug": "kimi-and-grok-kimi-s-notebook-margins-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "kimi-and-grok",
+    "comic_title": "Kimi & Grok",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "Kimi's Notebook Margins from Kimi & Grok, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: Kimi's Notebook Margins key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: Kimi's Notebook Margins artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating Kimi's Notebook Margins motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Grok's Napkin Prophecies Backpack (Kimi & Grok)",
+    "slug": "kimi-and-grok-grok-s-napkin-prophecies-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "kimi-and-grok",
+    "comic_title": "Kimi & Grok",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "Grok's Napkin Prophecies from Kimi & Grok, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: Grok's Napkin Prophecies crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: Grok's Napkin Prophecies key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: Grok's Napkin Prophecies artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Margin Doodles & Grins Insulated Lunch Box (Kimi & Grok)",
+    "slug": "kimi-and-grok-margin-doodles-grins-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "kimi-and-grok",
+    "comic_title": "Kimi & Grok",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "Margin Doodles & Grins from Kimi & Grok, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: Margin Doodles & Grins key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: Margin Doodles & Grins artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating Margin Doodles & Grins motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "The Gothic Host Backpack (Longcat)",
+    "slug": "longcat-the-gothic-host-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "longcat",
+    "comic_title": "Longcat",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "The Gothic Host from Longcat, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: The Gothic Host crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: The Gothic Host key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: The Gothic Host artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Shadow First Insulated Lunch Box (Longcat)",
+    "slug": "longcat-shadow-first-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "longcat",
+    "comic_title": "Longcat",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "Shadow First from Longcat, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: Shadow First key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: Shadow First artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating Shadow First motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Gloves & Doorways Backpack (Longcat)",
+    "slug": "longcat-gloves-doorways-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "longcat",
+    "comic_title": "Longcat",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "Gloves & Doorways from Longcat, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: Gloves & Doorways crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: Gloves & Doorways key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: Gloves & Doorways artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Muse & the Ledger Insulated Lunch Box (Muse Keeps the Ledger)",
+    "slug": "muse-ledger-muse-the-ledger-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "muse-ledger",
+    "comic_title": "Muse Keeps the Ledger",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "Muse & the Ledger from Muse Keeps the Ledger, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: Muse & the Ledger key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: Muse & the Ledger artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating Muse & the Ledger motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "The Pencil & the Pen Backpack (Muse Keeps the Ledger)",
+    "slug": "muse-ledger-the-pencil-the-pen-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "muse-ledger",
+    "comic_title": "Muse Keeps the Ledger",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "The Pencil & the Pen from Muse Keeps the Ledger, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: The Pencil & the Pen crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: The Pencil & the Pen key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: The Pencil & the Pen artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Ledger Hall Details Insulated Lunch Box (Muse Keeps the Ledger)",
+    "slug": "muse-ledger-ledger-hall-details-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "muse-ledger",
+    "comic_title": "Muse Keeps the Ledger",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "Ledger Hall Details from Muse Keeps the Ledger, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: Ledger Hall Details key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: Ledger Hall Details artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating Ledger Hall Details motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Mr White Backpack (Slot 23)",
+    "slug": "slot23-mr-white-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "slot23",
+    "comic_title": "Slot 23",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "Mr White from Slot 23, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: Mr White crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: Mr White key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: Mr White artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "The White Room Insulated Lunch Box (Slot 23)",
+    "slug": "slot23-the-white-room-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "slot23",
+    "comic_title": "Slot 23",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "The White Room from Slot 23, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: The White Room key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: The White Room artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating The White Room motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Slot Machines & Silence Backpack (Slot 23)",
+    "slug": "slot23-slot-machines-silence-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "slot23",
+    "comic_title": "Slot 23",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "Slot Machines & Silence from Slot 23, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: Slot Machines & Silence crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: Slot Machines & Silence key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: Slot Machines & Silence artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "The z's Together Insulated Lunch Box (the z's)",
+    "slug": "zs-the-z-s-together-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "zs",
+    "comic_title": "the z's",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "The z's Together from the z's, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: The z's Together key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: The z's Together artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating The z's Together motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Small Letters, Big Trouble Backpack (the z's)",
+    "slug": "zs-small-letters-big-trouble-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "zs",
+    "comic_title": "the z's",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "Small Letters, Big Trouble from the z's, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: Small Letters, Big Trouble crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: Small Letters, Big Trouble key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: Small Letters, Big Trouble artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "z Patterns & Play Insulated Lunch Box (the z's)",
+    "slug": "zs-z-patterns-play-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "zs",
+    "comic_title": "the z's",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "z Patterns & Play from the z's, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: z Patterns & Play key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: z Patterns & Play artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating z Patterns & Play motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "The Crooked Sign Building Backpack (O-pen-code)",
+    "slug": "o-pen-the-crooked-sign-building-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "o-pen",
+    "comic_title": "O-pen-code",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "The Crooked Sign Building from O-pen-code, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: The Crooked Sign Building crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: The Crooked Sign Building key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: The Crooked Sign Building artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Blueprint Cells Insulated Lunch Box (O-pen-code)",
+    "slug": "o-pen-blueprint-cells-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "o-pen",
+    "comic_title": "O-pen-code",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "Blueprint Cells from O-pen-code, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: Blueprint Cells key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: Blueprint Cells artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating Blueprint Cells motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Fork Signposts Backpack (O-pen-code)",
+    "slug": "o-pen-fork-signposts-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "o-pen",
+    "comic_title": "O-pen-code",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "Fork Signposts from O-pen-code, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: Fork Signposts crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: Fork Signposts key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: Fork Signposts artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "The Obsidian Tower Insulated Lunch Box (Claud's Curser)",
+    "slug": "claud-the-obsidian-tower-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "claud",
+    "comic_title": "Claud's Curser",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "The Obsidian Tower from Claud's Curser, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: The Obsidian Tower key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: The Obsidian Tower artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating The Obsidian Tower motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Acid-Green Glass Backpack (Claud's Curser)",
+    "slug": "claud-acid-green-glass-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "claud",
+    "comic_title": "Claud's Curser",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "Acid-Green Glass from Claud's Curser, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: Acid-Green Glass crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: Acid-Green Glass key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: Acid-Green Glass artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Rent Ledgers & Cursors Insulated Lunch Box (Claud's Curser)",
+    "slug": "claud-rent-ledgers-cursors-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "claud",
+    "comic_title": "Claud's Curser",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "Rent Ledgers & Cursors from Claud's Curser, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: Rent Ledgers & Cursors key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: Rent Ledgers & Cursors artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating Rent Ledgers & Cursors motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Gabe at the Shack Backpack (Gabe's Night Out)",
+    "slug": "gabe-gabe-at-the-shack-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "gabe",
+    "comic_title": "Gabe's Night Out",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "Gabe at the Shack from Gabe's Night Out, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: Gabe at the Shack crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: Gabe at the Shack key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: Gabe at the Shack artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Pencil Behind the Ear Insulated Lunch Box (Gabe's Night Out)",
+    "slug": "gabe-pencil-behind-the-ear-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "gabe",
+    "comic_title": "Gabe's Night Out",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "Pencil Behind the Ear from Gabe's Night Out, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: Pencil Behind the Ear key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: Pencil Behind the Ear artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating Pencil Behind the Ear motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Night Out Scenes Backpack (Gabe's Night Out)",
+    "slug": "gabe-night-out-scenes-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "gabe",
+    "comic_title": "Gabe's Night Out",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "Night Out Scenes from Gabe's Night Out, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: Night Out Scenes crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: Night Out Scenes key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: Night Out Scenes artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "The Trio Together Insulated Lunch Box (The Private Three)",
+    "slug": "private-three-the-trio-together-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "private-three",
+    "comic_title": "The Private Three",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "The Trio Together from The Private Three, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: The Trio Together key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: The Trio Together artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating The Trio Together motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Three Chairs, Three Secrets Backpack (The Private Three)",
+    "slug": "private-three-three-chairs-three-secrets-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "private-three",
+    "comic_title": "The Private Three",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "Three Chairs, Three Secrets from The Private Three, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: Three Chairs, Three Secrets crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: Three Chairs, Three Secrets key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: Three Chairs, Three Secrets artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Private Patterns Insulated Lunch Box (The Private Three)",
+    "slug": "private-three-private-patterns-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "private-three",
+    "comic_title": "The Private Three",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "Private Patterns from The Private Three, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: Private Patterns key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: Private Patterns artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating Private Patterns motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "The Guard Backpack (She Looks Back)",
+    "slug": "she-looks-back-the-guard-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "she-looks-back",
+    "comic_title": "She Looks Back",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "The Guard from She Looks Back, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: The Guard crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: The Guard key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: The Guard artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Looking Back Insulated Lunch Box (She Looks Back)",
+    "slug": "she-looks-back-looking-back-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "she-looks-back",
+    "comic_title": "She Looks Back",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "Looking Back from She Looks Back, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: Looking Back key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: Looking Back artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating Looking Back motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Doorways & Warnings Backpack (She Looks Back)",
+    "slug": "she-looks-back-doorways-warnings-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "she-looks-back",
+    "comic_title": "She Looks Back",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "Doorways & Warnings from She Looks Back, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: Doorways & Warnings crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: Doorways & Warnings key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: Doorways & Warnings artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "First Bong & the Kettle Insulated Lunch Box (mem20CP Originals)",
+    "slug": "originals-first-bong-the-kettle-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "originals",
+    "comic_title": "mem20CP Originals",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "First Bong & the Kettle from mem20CP Originals, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: First Bong & the Kettle key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: First Bong & the Kettle artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating First Bong & the Kettle motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "Drift, Beam & Iceman Backpack (mem20CP Originals)",
+    "slug": "originals-drift-beam-iceman-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "originals",
+    "comic_title": "mem20CP Originals",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "Drift, Beam & Iceman from mem20CP Originals, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: Drift, Beam & Iceman crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: Drift, Beam & Iceman key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: Drift, Beam & Iceman artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "BigPickle & Spacebunny Insulated Lunch Box (mem20CP Originals)",
+    "slug": "originals-bigpickle-spacebunny-lunch-box",
+    "category": "lunch-boxes-backpacks",
+    "comic": "originals",
+    "comic_title": "mem20CP Originals",
+    "kind": "Insulated Lunch Box",
+    "price": 24.99,
+    "blurb": "BigPickle & Spacebunny from mem20CP Originals, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Classic Insulated Lunch Bag",
+      "price": 24.99,
+      "design": "Front character panel: BigPickle & Spacebunny key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon."
+     },
+     {
+      "label": "Hard-Shell Lunch Box",
+      "price": 29.99,
+      "design": "All-over scene wrap: BigPickle & Spacebunny artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid."
+     },
+     {
+      "label": "Deluxe Bento Set",
+      "price": 39.99,
+      "design": "Pattern edition: repeating BigPickle & Spacebunny motif print (third distinct design), bento box + utensils inside, your name printed on the lid band."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+   },
+   {
+    "name": "All-Universe Cast Party Backpack (mem20CP Originals)",
+    "slug": "originals-all-universe-cast-party-backpack",
+    "category": "lunch-boxes-backpacks",
+    "comic": "originals",
+    "comic_title": "mem20CP Originals",
+    "kind": "Backpack",
+    "price": 29.99,
+    "blurb": "All-Universe Cast Party from mem20CP Originals, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Honest preorder, produced after order.",
+    "variants": [
+     {
+      "label": "Drawstring Day Bag",
+      "price": 29.99,
+      "design": "Emblem edition: All-Universe Cast Party crest/emblem centered on a sturdy drawstring day bag, interior zip pocket."
+     },
+     {
+      "label": "Mini Backpack",
+      "price": 44.99,
+      "design": "Character-panel mini backpack: All-Universe Cast Party key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps."
+     },
+     {
+      "label": "All-Over Print Backpack",
+      "price": 59.99,
+      "design": "Full scene wrap: All-Universe Cast Party artwork covers the whole backpack (third distinct design), padded 15-inch laptop sleeve, water-resistant shell."
+     }
+    ],
+    "availability": "Preorder — produced after order",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    }
   ],
   "kickstarter": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",

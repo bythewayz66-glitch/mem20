@@ -741,6 +741,11 @@ def render_store_category(cat, category):
                  '</div>'
                  '\n    <p><a class="btn" href="/store/coloring-books/coloring-sampler-free.pdf">Free digital sampler PDF</a> '
                  '<a class="btn ghost" href="/store/coloring-books/sample-sheet.jpg">Sample pages sheet</a></p>')
+    if category["slug"] == "lunch-boxes-backpacks":
+        extra = ('\n    <div class="grid"><div class="card">'
+                 '<img src="/store/lunch-boxes-backpacks/sample-sheet.webp" '
+                 'alt="Lunch boxes and backpacks sample designs" loading="lazy">'
+                 '<h3>Sample designs — Playto/Remainder, Dreamz, Z CORPS</h3></div></div>')
     siblings = "".join(
         f'<a href="/store/{c["slug"]}/">{esc(c["title"])} '
         f'({store_category_count(cat, c["slug"])})</a>'

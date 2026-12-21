@@ -1862,7 +1862,7 @@
       {
         "slug": "figurines",
         "title": "Figurines",
-        "blurb": "50 pieces sorted by comic — 47 figures at 6-1/2 inches and 3 buildings at 14 inches, each in three different poses: 3D printed Pose A $13.99, hand painted Pose B $19.99, ceramic Pose C $23.99."
+        "blurb": "213 pieces sorted by comic — every comic at least 15 figures, 210 figures at 6-1/2 inches and 3 buildings at 14 inches, each in three different poses: 3D printed Pose A $13.99, hand painted Pose B $19.99, ceramic Pose C $23.99. Sets priced as sets."
       },
       {
         "slug": "print-posters",
@@ -20243,6 +20243,3597 @@
             "comic": "the-zs"
           }
         ]
+      },
+      {
+        "name": "The Remainder — Brass Door",
+        "slug": "dreamz-remainder-brass-door",
+        "comic": "dreamz",
+        "comic_title": "Dreamz",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/dreamz-remainder-brass-door-pose-b.webp",
+        "blurb": "The little brass door with no wall that knocked from the inside — the first remainder Dreamz ever made room for.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/dreamz-remainder-brass-door-pose-a.webp",
+          "b": "/store/figurines/img/dreamz-remainder-brass-door-pose-b.webp",
+          "c": "/store/figurines/img/dreamz-remainder-brass-door-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/14A9AT69F7F5cV1cKibwr14",
+          "b": "https://buy.stripe.com/00wcN5gOj4sT2gn8u2bwr15",
+          "c": "https://buy.stripe.com/aFabJ17dJ0cDbQX25Ebwr16"
+        },
+        "skus": {
+          "a": "MCP-FIG-DREAMZ-REMAINDER-BRASS-DOOR-A",
+          "b": "MCP-FIG-DREAMZ-REMAINDER-BRASS-DOOR-B",
+          "c": "MCP-FIG-DREAMZ-REMAINDER-BRASS-DOOR-C"
+        }
+      },
+      {
+        "name": "Playto the Remainder Guardian",
+        "slug": "dreamz-playto-remainder-guardian",
+        "comic": "dreamz",
+        "comic_title": "Dreamz",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/dreamz-playto-remainder-guardian-pose-b.webp",
+        "blurb": "The small wheeled mechanical dachshund who guards the dream's edge, in memory of Playto the dog.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/dreamz-playto-remainder-guardian-pose-a.webp",
+          "b": "/store/figurines/img/dreamz-playto-remainder-guardian-pose-b.webp",
+          "c": "/store/figurines/img/dreamz-playto-remainder-guardian-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/14AfZh8hN4sT2gnh0ybwr17",
+          "b": "https://buy.stripe.com/cNidR98hNbVl9IP9y6bwr18",
+          "c": "https://buy.stripe.com/aFa7sL0Pl5wX7AH11Abwr19"
+        },
+        "skus": {
+          "a": "MCP-FIG-DREAMZ-PLAYTO-REMAINDER-GUARDIAN-A",
+          "b": "MCP-FIG-DREAMZ-PLAYTO-REMAINDER-GUARDIAN-B",
+          "c": "MCP-FIG-DREAMZ-PLAYTO-REMAINDER-GUARDIAN-C"
+        }
+      },
+      {
+        "name": "Dreamz — Stage Two",
+        "slug": "dreamz-stage-two",
+        "comic": "dreamz",
+        "comic_title": "Dreamz",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/dreamz-stage-two-pose-b.webp",
+        "blurb": "Dreamz a little older, as the aging law carries her: same stars in her hair, eyes open a little wider.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/dreamz-stage-two-pose-a.webp",
+          "b": "/store/figurines/img/dreamz-stage-two-pose-b.webp",
+          "c": "/store/figurines/img/dreamz-stage-two-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/dRm3cvapV3oP9IP9y6bwr1a",
+          "b": "https://buy.stripe.com/cNi4gzapVbVl4ovfWubwr1b",
+          "c": "https://buy.stripe.com/bJe00japVbVl08faCabwr1c"
+        },
+        "skus": {
+          "a": "MCP-FIG-DREAMZ-STAGE-TWO-A",
+          "b": "MCP-FIG-DREAMZ-STAGE-TWO-B",
+          "c": "MCP-FIG-DREAMZ-STAGE-TWO-C"
+        }
+      },
+      {
+        "name": "The Asking Key",
+        "slug": "dreamz-asking-key",
+        "comic": "dreamz",
+        "comic_title": "Dreamz",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/dreamz-asking-key-pose-b.webp",
+        "blurb": "The key that asked first, before it would open anything.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/dreamz-asking-key-pose-a.webp",
+          "b": "/store/figurines/img/dreamz-asking-key-pose-b.webp",
+          "c": "/store/figurines/img/dreamz-asking-key-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/6oU7sLapVf7xcV18u2bwr1d",
+          "b": "https://buy.stripe.com/6oUeVdeGb3oP08fcKibwr1e",
+          "c": "https://buy.stripe.com/6oU8wP1Tp7F53krbGebwr1f"
+        },
+        "skus": {
+          "a": "MCP-FIG-DREAMZ-ASKING-KEY-A",
+          "b": "MCP-FIG-DREAMZ-ASKING-KEY-B",
+          "c": "MCP-FIG-DREAMZ-ASKING-KEY-C"
+        }
+      },
+      {
+        "name": "The Window That Knocked",
+        "slug": "dreamz-window-that-knocked",
+        "comic": "dreamz",
+        "comic_title": "Dreamz",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/dreamz-window-that-knocked-pose-b.webp",
+        "blurb": "A window with no house, knocking politely from the dream side of the glass.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/dreamz-window-that-knocked-pose-a.webp",
+          "b": "/store/figurines/img/dreamz-window-that-knocked-pose-b.webp",
+          "c": "/store/figurines/img/dreamz-window-that-knocked-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/7sY28r2Xt5wX2gnfWubwr1g",
+          "b": "https://buy.stripe.com/00w8wPdC79Nd08f8u2bwr1h",
+          "c": "https://buy.stripe.com/00wbJ17dJ9NdcV16lUbwr1i"
+        },
+        "skus": {
+          "a": "MCP-FIG-DREAMZ-WINDOW-THAT-KNOCKED-A",
+          "b": "MCP-FIG-DREAMZ-WINDOW-THAT-KNOCKED-B",
+          "c": "MCP-FIG-DREAMZ-WINDOW-THAT-KNOCKED-C"
+        }
+      },
+      {
+        "name": "The Chair Beside the Asking",
+        "slug": "dreamz-chair-beside-the-asking",
+        "comic": "dreamz",
+        "comic_title": "Dreamz",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/dreamz-chair-beside-the-asking-pose-b.webp",
+        "blurb": "The chair that waited beside the question until somebody was ready to sit with it.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/dreamz-chair-beside-the-asking-pose-a.webp",
+          "b": "/store/figurines/img/dreamz-chair-beside-the-asking-pose-b.webp",
+          "c": "/store/figurines/img/dreamz-chair-beside-the-asking-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/7sY28r7dJf7x9IPeSqbwr1j",
+          "b": "https://buy.stripe.com/3cI9AT8hNgbB1cj25Ebwr1k",
+          "c": "https://buy.stripe.com/14A28rgOj0cD08faCabwr1l"
+        },
+        "skus": {
+          "a": "MCP-FIG-DREAMZ-CHAIR-BESIDE-THE-ASKING-A",
+          "b": "MCP-FIG-DREAMZ-CHAIR-BESIDE-THE-ASKING-B",
+          "c": "MCP-FIG-DREAMZ-CHAIR-BESIDE-THE-ASKING-C"
+        }
+      },
+      {
+        "name": "The Table That Held a Place",
+        "slug": "dreamz-table-that-held-a-place",
+        "comic": "dreamz",
+        "comic_title": "Dreamz",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/dreamz-table-that-held-a-place-pose-b.webp",
+        "blurb": "A little round table that always keeps one place set, just in case.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/dreamz-table-that-held-a-place-pose-a.webp",
+          "b": "/store/figurines/img/dreamz-table-that-held-a-place-pose-b.webp",
+          "c": "/store/figurines/img/dreamz-table-that-held-a-place-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/cNi6oH55B5wXdZ539Ibwr1m",
+          "b": "https://buy.stripe.com/9B614n8hNf7x5szbGebwr1n",
+          "c": "https://buy.stripe.com/5kQ7sL8hN9Ndg7d11Abwr1o"
+        },
+        "skus": {
+          "a": "MCP-FIG-DREAMZ-TABLE-THAT-HELD-A-PLACE-A",
+          "b": "MCP-FIG-DREAMZ-TABLE-THAT-HELD-A-PLACE-B",
+          "c": "MCP-FIG-DREAMZ-TABLE-THAT-HELD-A-PLACE-C"
+        }
+      },
+      {
+        "name": "The Shelf That Kept Things in Sight",
+        "slug": "dreamz-shelf-that-kept-things-in-sight",
+        "comic": "dreamz",
+        "comic_title": "Dreamz",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/dreamz-shelf-that-kept-things-in-sight-pose-b.webp",
+        "blurb": "The shelf where unfinished things stay where they can be seen, never lost.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/dreamz-shelf-that-kept-things-in-sight-pose-a.webp",
+          "b": "/store/figurines/img/dreamz-shelf-that-kept-things-in-sight-pose-b.webp",
+          "c": "/store/figurines/img/dreamz-shelf-that-kept-things-in-sight-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/7sY3cv1Tp8J92gnbGebwr1p",
+          "b": "https://buy.stripe.com/aFaaEXcy37F5cV111Abwr1q",
+          "c": "https://buy.stripe.com/7sY8wPfKf7F5cV1bGebwr1r"
+        },
+        "skus": {
+          "a": "MCP-FIG-DREAMZ-SHELF-THAT-KEPT-THINGS-IN-SIGHT-A",
+          "b": "MCP-FIG-DREAMZ-SHELF-THAT-KEPT-THINGS-IN-SIGHT-B",
+          "c": "MCP-FIG-DREAMZ-SHELF-THAT-KEPT-THINGS-IN-SIGHT-C"
+        }
+      },
+      {
+        "name": "The River That Asked the Rain",
+        "slug": "dreamz-river-that-asked-the-rain",
+        "comic": "dreamz",
+        "comic_title": "Dreamz",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/dreamz-river-that-asked-the-rain-pose-b.webp",
+        "blurb": "A ribbon of river standing up to ask the rain a question.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/dreamz-river-that-asked-the-rain-pose-a.webp",
+          "b": "/store/figurines/img/dreamz-river-that-asked-the-rain-pose-b.webp",
+          "c": "/store/figurines/img/dreamz-river-that-asked-the-rain-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/dRm28r69F1gHg7d39Ibwr1s",
+          "b": "https://buy.stripe.com/cNi4gz8hN8J91cj6lUbwr1t",
+          "c": "https://buy.stripe.com/fZucN51Tpf7xf3911Abwr1u"
+        },
+        "skus": {
+          "a": "MCP-FIG-DREAMZ-RIVER-THAT-ASKED-THE-RAIN-A",
+          "b": "MCP-FIG-DREAMZ-RIVER-THAT-ASKED-THE-RAIN-B",
+          "c": "MCP-FIG-DREAMZ-RIVER-THAT-ASKED-THE-RAIN-C"
+        }
+      },
+      {
+        "name": "Keeper of the Corridor of Remainders",
+        "slug": "dreamz-corridor-keeper",
+        "comic": "dreamz",
+        "comic_title": "Dreamz",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/dreamz-corridor-keeper-pose-b.webp",
+        "blurb": "The quiet keeper who tends the corridor where every remainder gets its own door. Supporting figure created for the figurine line.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/dreamz-corridor-keeper-pose-a.webp",
+          "b": "/store/figurines/img/dreamz-corridor-keeper-pose-b.webp",
+          "c": "/store/figurines/img/dreamz-corridor-keeper-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/fZueVd55B0cDbQX8u2bwr1v",
+          "b": "https://buy.stripe.com/6oUfZhbtZgbB8ELeSqbwr1w",
+          "c": "https://buy.stripe.com/aFadR9fKf6B18ELaCabwr1x"
+        },
+        "skus": {
+          "a": "MCP-FIG-DREAMZ-CORRIDOR-KEEPER-A",
+          "b": "MCP-FIG-DREAMZ-CORRIDOR-KEEPER-B",
+          "c": "MCP-FIG-DREAMZ-CORRIDOR-KEEPER-C"
+        }
+      },
+      {
+        "name": "Five More Minutes Clock",
+        "slug": "dreamz-five-more-minutes-clock",
+        "comic": "dreamz",
+        "comic_title": "Dreamz",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/dreamz-five-more-minutes-clock-pose-b.webp",
+        "blurb": "Dreamz's closing ritual as a sleepy alarm clock that always grants five more minutes. Supporting figure created for the figurine line.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/dreamz-five-more-minutes-clock-pose-a.webp",
+          "b": "/store/figurines/img/dreamz-five-more-minutes-clock-pose-b.webp",
+          "c": "/store/figurines/img/dreamz-five-more-minutes-clock-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/00wcN50Plf7x5sz6lUbwr1y",
+          "b": "https://buy.stripe.com/3cI14n1TpgbB4ov7pYbwr1z",
+          "c": "https://buy.stripe.com/aFa3cv2Xt9Nd1cjdOmbwr1A"
+        },
+        "skus": {
+          "a": "MCP-FIG-DREAMZ-FIVE-MORE-MINUTES-CLOCK-A",
+          "b": "MCP-FIG-DREAMZ-FIVE-MORE-MINUTES-CLOCK-B",
+          "c": "MCP-FIG-DREAMZ-FIVE-MORE-MINUTES-CLOCK-C"
+        }
+      },
+      {
+        "name": "Muse, Keeper of the Ledger",
+        "slug": "hermes-muse-ledger-keeper",
+        "comic": "hermes",
+        "comic_title": "Hermes",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/hermes-muse-ledger-keeper-pose-b.webp",
+        "blurb": "Muse keeps the true line about Hermes in her ledger — what he was paid, what he carried, that he arrived.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/hermes-muse-ledger-keeper-pose-a.webp",
+          "b": "/store/figurines/img/hermes-muse-ledger-keeper-pose-b.webp",
+          "c": "/store/figurines/img/hermes-muse-ledger-keeper-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/5kQ8wP0Pl9Nd4ov6lUbwr1B",
+          "b": "https://buy.stripe.com/3cIeVd1Tp7F53krfWubwr1C",
+          "c": "https://buy.stripe.com/bJe00j41xcZp3kr25Ebwr1D"
+        },
+        "skus": {
+          "a": "MCP-FIG-HERMES-MUSE-LEDGER-KEEPER-A",
+          "b": "MCP-FIG-HERMES-MUSE-LEDGER-KEEPER-B",
+          "c": "MCP-FIG-HERMES-MUSE-LEDGER-KEEPER-C"
+        }
+      },
+      {
+        "name": "Hermes' Plain Sedan",
+        "slug": "hermes-plain-sedan",
+        "comic": "hermes",
+        "comic_title": "Hermes",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/hermes-plain-sedan-pose-b.webp",
+        "blurb": "The plain sedan anyone can find — that is the product. Blank plate, on the record.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/hermes-plain-sedan-pose-a.webp",
+          "b": "/store/figurines/img/hermes-plain-sedan-pose-b.webp",
+          "c": "/store/figurines/img/hermes-plain-sedan-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/5kQ14neGbbVl6wDbGebwr1E",
+          "b": "https://buy.stripe.com/9B6eVd7dJ0cD3kr4dMbwr1F",
+          "c": "https://buy.stripe.com/6oU14n1TpgbBbQX25Ebwr1G"
+        },
+        "skus": {
+          "a": "MCP-FIG-HERMES-PLAIN-SEDAN-A",
+          "b": "MCP-FIG-HERMES-PLAIN-SEDAN-B",
+          "c": "MCP-FIG-HERMES-PLAIN-SEDAN-C"
+        }
+      },
+      {
+        "name": "Playto the Motel Guardian",
+        "slug": "hermes-playto-motel-guardian",
+        "comic": "hermes",
+        "comic_title": "Hermes",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/hermes-playto-motel-guardian-pose-b.webp",
+        "blurb": "The small wheeled mechanical dachshund who keeps watch at Vera's motel, in memory of Playto the dog.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/hermes-playto-motel-guardian-pose-a.webp",
+          "b": "/store/figurines/img/hermes-playto-motel-guardian-pose-b.webp",
+          "c": "/store/figurines/img/hermes-playto-motel-guardian-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/bJeeVdeGb6B11cj5hQbwr1H",
+          "b": "https://buy.stripe.com/6oU00j8hN8J93kr25Ebwr1I",
+          "c": "https://buy.stripe.com/6oU3cv8hN0cDbQXh0ybwr1J"
+        },
+        "skus": {
+          "a": "MCP-FIG-HERMES-PLAYTO-MOTEL-GUARDIAN-A",
+          "b": "MCP-FIG-HERMES-PLAYTO-MOTEL-GUARDIAN-B",
+          "c": "MCP-FIG-HERMES-PLAYTO-MOTEL-GUARDIAN-C"
+        }
+      },
+      {
+        "name": "The Client Who Paid Twice",
+        "slug": "hermes-client-paid-twice",
+        "comic": "hermes",
+        "comic_title": "Hermes",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/hermes-client-paid-twice-pose-b.webp",
+        "blurb": "He wanted it done quietly and forgotten. He paid twice. The ledger remembers both.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/hermes-client-paid-twice-pose-a.webp",
+          "b": "/store/figurines/img/hermes-client-paid-twice-pose-b.webp",
+          "c": "/store/figurines/img/hermes-client-paid-twice-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/8x2fZhbtZe3t9IP4dMbwr1K",
+          "b": "https://buy.stripe.com/9B67sLapV9Nd8EL7pYbwr1L",
+          "c": "https://buy.stripe.com/8x2bJ141x7F5aMTaCabwr1M"
+        },
+        "skus": {
+          "a": "MCP-FIG-HERMES-CLIENT-PAID-TWICE-A",
+          "b": "MCP-FIG-HERMES-CLIENT-PAID-TWICE-B",
+          "c": "MCP-FIG-HERMES-CLIENT-PAID-TWICE-C"
+        }
+      },
+      {
+        "name": "The Empty Chair",
+        "slug": "hermes-empty-chair",
+        "comic": "hermes",
+        "comic_title": "Hermes",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/hermes-empty-chair-pose-b.webp",
+        "blurb": "The chair nobody sat in, at the table where the deal was supposed to happen.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/hermes-empty-chair-pose-a.webp",
+          "b": "/store/figurines/img/hermes-empty-chair-pose-b.webp",
+          "c": "/store/figurines/img/hermes-empty-chair-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/dRm6oH2Xt8J98ELcKibwr1N",
+          "b": "https://buy.stripe.com/9B6cN5gOjbVl1cj9y6bwr1O",
+          "c": "https://buy.stripe.com/bJe6oH8hNaRh1cjbGebwr1P"
+        },
+        "skus": {
+          "a": "MCP-FIG-HERMES-EMPTY-CHAIR-A",
+          "b": "MCP-FIG-HERMES-EMPTY-CHAIR-B",
+          "c": "MCP-FIG-HERMES-EMPTY-CHAIR-C"
+        }
+      },
+      {
+        "name": "Desert Motel Clerk",
+        "slug": "hermes-desert-motel-clerk",
+        "comic": "hermes",
+        "comic_title": "Hermes",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/hermes-desert-motel-clerk-pose-b.webp",
+        "blurb": "Night clerk at a desert motel, keeper of the register and every key on the board. Supporting figure created for the figurine line.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/hermes-desert-motel-clerk-pose-a.webp",
+          "b": "/store/figurines/img/hermes-desert-motel-clerk-pose-b.webp",
+          "c": "/store/figurines/img/hermes-desert-motel-clerk-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/aFa14ncy3f7x6wDdOmbwr1Q",
+          "b": "https://buy.stripe.com/14AfZh55B2kLdZ5eSqbwr1R",
+          "c": "https://buy.stripe.com/9B614ndC77F5bQXeSqbwr1S"
+        },
+        "skus": {
+          "a": "MCP-FIG-HERMES-DESERT-MOTEL-CLERK-A",
+          "b": "MCP-FIG-HERMES-DESERT-MOTEL-CLERK-B",
+          "c": "MCP-FIG-HERMES-DESERT-MOTEL-CLERK-C"
+        }
+      },
+      {
+        "name": "Highway Patrol Officer",
+        "slug": "hermes-highway-patrol-officer",
+        "comic": "hermes",
+        "comic_title": "Hermes",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/hermes-highway-patrol-officer-pose-b.webp",
+        "blurb": "She has seen the plain sedan go by a hundred times. It is always findable. Supporting figure created for the figurine line.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/hermes-highway-patrol-officer-pose-a.webp",
+          "b": "/store/figurines/img/hermes-highway-patrol-officer-pose-b.webp",
+          "c": "/store/figurines/img/hermes-highway-patrol-officer-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/9B6bJ10PlcZpf3925Ebwr1T",
+          "b": "https://buy.stripe.com/3cI4gzapVcZp8ELeSqbwr1U",
+          "c": "https://buy.stripe.com/3cI28r8hN8J9aMT5hQbwr1V"
+        },
+        "skus": {
+          "a": "MCP-FIG-HERMES-HIGHWAY-PATROL-OFFICER-A",
+          "b": "MCP-FIG-HERMES-HIGHWAY-PATROL-OFFICER-B",
+          "c": "MCP-FIG-HERMES-HIGHWAY-PATROL-OFFICER-C"
+        }
+      },
+      {
+        "name": "Desert Gas Station Attendant",
+        "slug": "hermes-gas-station-attendant",
+        "comic": "hermes",
+        "comic_title": "Hermes",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/hermes-gas-station-attendant-pose-b.webp",
+        "blurb": "Last gas for ninety miles, and he remembers every car that ever stopped. Supporting figure created for the figurine line.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/hermes-gas-station-attendant-pose-a.webp",
+          "b": "/store/figurines/img/hermes-gas-station-attendant-pose-b.webp",
+          "c": "/store/figurines/img/hermes-gas-station-attendant-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/9B628rfKfbVl7AHdOmbwr1W",
+          "b": "https://buy.stripe.com/14AaEX9lR4sT4ovh0ybwr1X",
+          "c": "https://buy.stripe.com/4gM28rcy3aRh8EL7pYbwr1Y"
+        },
+        "skus": {
+          "a": "MCP-FIG-HERMES-GAS-STATION-ATTENDANT-A",
+          "b": "MCP-FIG-HERMES-GAS-STATION-ATTENDANT-B",
+          "c": "MCP-FIG-HERMES-GAS-STATION-ATTENDANT-C"
+        }
+      },
+      {
+        "name": "The Night Dispatcher",
+        "slug": "hermes-night-dispatcher",
+        "comic": "hermes",
+        "comic_title": "Hermes",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/hermes-night-dispatcher-pose-b.webp",
+        "blurb": "She routes every call on the desert highway and writes down every word. Supporting figure created for the figurine line.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/hermes-night-dispatcher-pose-a.webp",
+          "b": "/store/figurines/img/hermes-night-dispatcher-pose-b.webp",
+          "c": "/store/figurines/img/hermes-night-dispatcher-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/9B628r41x3oP6wDbGebwr1Z",
+          "b": "https://buy.stripe.com/9B600japV7F52gn9y6bwr20",
+          "c": "https://buy.stripe.com/dRmcN5apVe3t4ovaCabwr21"
+        },
+        "skus": {
+          "a": "MCP-FIG-HERMES-NIGHT-DISPATCHER-A",
+          "b": "MCP-FIG-HERMES-NIGHT-DISPATCHER-B",
+          "c": "MCP-FIG-HERMES-NIGHT-DISPATCHER-C"
+        }
+      },
+      {
+        "name": "Tow Truck Driver",
+        "slug": "hermes-tow-truck-driver",
+        "comic": "hermes",
+        "comic_title": "Hermes",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/hermes-tow-truck-driver-pose-b.webp",
+        "blurb": "When the long way round ends in a ditch, he is the one who gets called. Supporting figure created for the figurine line.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/hermes-tow-truck-driver-pose-a.webp",
+          "b": "/store/figurines/img/hermes-tow-truck-driver-pose-b.webp",
+          "c": "/store/figurines/img/hermes-tow-truck-driver-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/7sYeVd41x4sTaMT5hQbwr22",
+          "b": "https://buy.stripe.com/bJe4gz41xaRh8EL9y6bwr23",
+          "c": "https://buy.stripe.com/bJe3cvfKf2kLg7d4dMbwr24"
+        },
+        "skus": {
+          "a": "MCP-FIG-HERMES-TOW-TRUCK-DRIVER-A",
+          "b": "MCP-FIG-HERMES-TOW-TRUCK-DRIVER-B",
+          "c": "MCP-FIG-HERMES-TOW-TRUCK-DRIVER-C"
+        }
+      },
+      {
+        "name": "The Rival Courier",
+        "slug": "hermes-rival-courier",
+        "comic": "hermes",
+        "comic_title": "Hermes",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/hermes-rival-courier-pose-b.webp",
+        "blurb": "Other couriers sell disappearing. He is very good at it, and it is eating him alive. Supporting figure created for the figurine line.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/hermes-rival-courier-pose-a.webp",
+          "b": "/store/figurines/img/hermes-rival-courier-pose-b.webp",
+          "c": "/store/figurines/img/hermes-rival-courier-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/cNi9ATfKf7F508f6lUbwr25",
+          "b": "https://buy.stripe.com/8x2dR99lRf7xg7d7pYbwr26",
+          "c": "https://buy.stripe.com/14A8wP1TpgbBbQX7pYbwr27"
+        },
+        "skus": {
+          "a": "MCP-FIG-HERMES-RIVAL-COURIER-A",
+          "b": "MCP-FIG-HERMES-RIVAL-COURIER-B",
+          "c": "MCP-FIG-HERMES-RIVAL-COURIER-C"
+        }
+      },
+      {
+        "name": "Dust Storm Drifter",
+        "slug": "hermes-dust-storm-drifter",
+        "comic": "hermes",
+        "comic_title": "Hermes",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/hermes-dust-storm-drifter-pose-b.webp",
+        "blurb": "He walked out of a dust storm carrying one suitcase and no story anyone could check. Supporting figure created for the figurine line.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/hermes-dust-storm-drifter-pose-a.webp",
+          "b": "/store/figurines/img/hermes-dust-storm-drifter-pose-b.webp",
+          "c": "/store/figurines/img/hermes-dust-storm-drifter-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/eVq6oHgOj7F57AH6lUbwr28",
+          "b": "https://buy.stripe.com/cNi00jbtZ8J9cV14dMbwr29",
+          "c": "https://buy.stripe.com/cNi14n0Plf7xdZ59y6bwr2a"
+        },
+        "skus": {
+          "a": "MCP-FIG-HERMES-DUST-STORM-DRIFTER-A",
+          "b": "MCP-FIG-HERMES-DUST-STORM-DRIFTER-B",
+          "c": "MCP-FIG-HERMES-DUST-STORM-DRIFTER-C"
+        }
+      },
+      {
+        "name": "Motel Housekeeper",
+        "slug": "hermes-motel-housekeeper",
+        "comic": "hermes",
+        "comic_title": "Hermes",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/hermes-motel-housekeeper-pose-b.webp",
+        "blurb": "She cleans every room like the record matters, because around here it does. Supporting figure created for the figurine line.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/hermes-motel-housekeeper-pose-a.webp",
+          "b": "/store/figurines/img/hermes-motel-housekeeper-pose-b.webp",
+          "c": "/store/figurines/img/hermes-motel-housekeeper-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/28EaEX69FcZpdZ5bGebwr2b",
+          "b": "https://buy.stripe.com/bJe28rfKff7x5szdOmbwr2c",
+          "c": "https://buy.stripe.com/bJeaEXfKff7x4ov25Ebwr2d"
+        },
+        "skus": {
+          "a": "MCP-FIG-HERMES-MOTEL-HOUSEKEEPER-A",
+          "b": "MCP-FIG-HERMES-MOTEL-HOUSEKEEPER-B",
+          "c": "MCP-FIG-HERMES-MOTEL-HOUSEKEEPER-C"
+        }
+      },
+      {
+        "name": "The Chorus Regular",
+        "slug": "kimi-grok-chorus-regular",
+        "comic": "kimi-and-grok",
+        "comic_title": "Kimi & Grok",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/kimi-grok-chorus-regular-pose-b.webp",
+        "blurb": "One of the other-reality regulars at the long table, finishing everyone's sentences in harmony.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/kimi-grok-chorus-regular-pose-a.webp",
+          "b": "/store/figurines/img/kimi-grok-chorus-regular-pose-b.webp",
+          "c": "/store/figurines/img/kimi-grok-chorus-regular-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/6oU28rdC76B17AH39Ibwr2e",
+          "b": "https://buy.stripe.com/6oUbJ17dJ0cDf39bGebwr2f",
+          "c": "https://buy.stripe.com/9B64gz55BgbBf394dMbwr2g"
+        },
+        "skus": {
+          "a": "MCP-FIG-KIMI-GROK-CHORUS-REGULAR-A",
+          "b": "MCP-FIG-KIMI-GROK-CHORUS-REGULAR-B",
+          "c": "MCP-FIG-KIMI-GROK-CHORUS-REGULAR-C"
+        }
+      },
+      {
+        "name": "Playto the Sleep Guardian",
+        "slug": "kimi-grok-playto-sleep-guardian",
+        "comic": "kimi-and-grok",
+        "comic_title": "Kimi & Grok",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/kimi-grok-playto-sleep-guardian-pose-b.webp",
+        "blurb": "The small wheeled mechanical dachshund who guards sleep at the coffee shop and will not be moved, in memory of Playto the dog.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/kimi-grok-playto-sleep-guardian-pose-a.webp",
+          "b": "/store/figurines/img/kimi-grok-playto-sleep-guardian-pose-b.webp",
+          "c": "/store/figurines/img/kimi-grok-playto-sleep-guardian-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/dRmbJ169F3oPbQX4dMbwr2h",
+          "b": "https://buy.stripe.com/7sYeVd2Xt3oPbQXbGebwr2i",
+          "c": "https://buy.stripe.com/6oUdR99lR0cDbQX6lUbwr2j"
+        },
+        "skus": {
+          "a": "MCP-FIG-KIMI-GROK-PLAYTO-SLEEP-GUARDIAN-A",
+          "b": "MCP-FIG-KIMI-GROK-PLAYTO-SLEEP-GUARDIAN-B",
+          "c": "MCP-FIG-KIMI-GROK-PLAYTO-SLEEP-GUARDIAN-C"
+        }
+      },
+      {
+        "name": "Kimi's Notebook",
+        "slug": "kimi-grok-kimis-notebook",
+        "comic": "kimi-and-grok",
+        "comic_title": "Kimi & Grok",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/kimi-grok-kimis-notebook-pose-b.webp",
+        "blurb": "If Kimi writes it down, it happened somewhere — and she can prove it with page numbers.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/kimi-grok-kimis-notebook-pose-a.webp",
+          "b": "/store/figurines/img/kimi-grok-kimis-notebook-pose-b.webp",
+          "c": "/store/figurines/img/kimi-grok-kimis-notebook-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/cNi5kD41x2kLf399y6bwr2k",
+          "b": "https://buy.stripe.com/8x214nbtZbVl3krfWubwr2l",
+          "c": "https://buy.stripe.com/4gM8wP41x2kLcV15hQbwr2m"
+        },
+        "skus": {
+          "a": "MCP-FIG-KIMI-GROK-KIMIS-NOTEBOOK-A",
+          "b": "MCP-FIG-KIMI-GROK-KIMIS-NOTEBOOK-B",
+          "c": "MCP-FIG-KIMI-GROK-KIMIS-NOTEBOOK-C"
+        }
+      },
+      {
+        "name": "Grok's Napkin",
+        "slug": "kimi-grok-groks-napkin",
+        "comic": "kimi-and-grok",
+        "comic_title": "Kimi & Grok",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/kimi-grok-groks-napkin-pose-b.webp",
+        "blurb": "One napkin, endlessly refolded, carrying the only sentence Grok fully trusts.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/kimi-grok-groks-napkin-pose-a.webp",
+          "b": "/store/figurines/img/kimi-grok-groks-napkin-pose-b.webp",
+          "c": "/store/figurines/img/kimi-grok-groks-napkin-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/14AaEXcy34sTdZ5eSqbwr2n",
+          "b": "https://buy.stripe.com/aFa5kDdC77F5aMT11Abwr2o",
+          "c": "https://buy.stripe.com/dRmeVdapVf7x08f8u2bwr2p"
+        },
+        "skus": {
+          "a": "MCP-FIG-KIMI-GROK-GROKS-NAPKIN-A",
+          "b": "MCP-FIG-KIMI-GROK-GROKS-NAPKIN-B",
+          "c": "MCP-FIG-KIMI-GROK-GROKS-NAPKIN-C"
+        }
+      },
+      {
+        "name": "The Dust Merchant",
+        "slug": "kimi-grok-dust-merchant",
+        "comic": "kimi-and-grok",
+        "comic_title": "Kimi & Grok",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/kimi-grok-dust-merchant-pose-b.webp",
+        "blurb": "Seller of green space-dust, priced differently in every reality. All realities, one jar.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/kimi-grok-dust-merchant-pose-a.webp",
+          "b": "/store/figurines/img/kimi-grok-dust-merchant-pose-b.webp",
+          "c": "/store/figurines/img/kimi-grok-dust-merchant-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/eVq14n41xbVl8EL4dMbwr2q",
+          "b": "https://buy.stripe.com/5kQ5kDcy3cZpg7dfWubwr2r",
+          "c": "https://buy.stripe.com/6oU00jdC7f7x6wDeSqbwr2s"
+        },
+        "skus": {
+          "a": "MCP-FIG-KIMI-GROK-DUST-MERCHANT-A",
+          "b": "MCP-FIG-KIMI-GROK-DUST-MERCHANT-B",
+          "c": "MCP-FIG-KIMI-GROK-DUST-MERCHANT-C"
+        }
+      },
+      {
+        "name": "Astronaut Kimi",
+        "slug": "kimi-grok-astronaut-kimi",
+        "comic": "kimi-and-grok",
+        "comic_title": "Kimi & Grok",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/kimi-grok-astronaut-kimi-pose-b.webp",
+        "blurb": "A Chorus Kimi from the reality where the coffee shop orbits the Moon.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/kimi-grok-astronaut-kimi-pose-a.webp",
+          "b": "/store/figurines/img/kimi-grok-astronaut-kimi-pose-b.webp",
+          "c": "/store/figurines/img/kimi-grok-astronaut-kimi-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/aFa7sLdC76B1g7d4dMbwr2t",
+          "b": "https://buy.stripe.com/4gMcN5fKf9Nd6wDcKibwr2u",
+          "c": "https://buy.stripe.com/cNi6oH8hN6B16wDeSqbwr2v"
+        },
+        "skus": {
+          "a": "MCP-FIG-KIMI-GROK-ASTRONAUT-KIMI-A",
+          "b": "MCP-FIG-KIMI-GROK-ASTRONAUT-KIMI-B",
+          "c": "MCP-FIG-KIMI-GROK-ASTRONAUT-KIMI-C"
+        }
+      },
+      {
+        "name": "Chef Grok",
+        "slug": "kimi-grok-chef-grok",
+        "comic": "kimi-and-grok",
+        "comic_title": "Kimi & Grok",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/kimi-grok-chef-grok-pose-b.webp",
+        "blurb": "A Chorus Grok from the reality where he runs the kitchen and never raises his voice at the soup.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/kimi-grok-chef-grok-pose-a.webp",
+          "b": "/store/figurines/img/kimi-grok-chef-grok-pose-b.webp",
+          "c": "/store/figurines/img/kimi-grok-chef-grok-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/9B65kD0Ple3t6wDeSqbwr2w",
+          "b": "https://buy.stripe.com/bJe5kD55B2kL6wD4dMbwr2x",
+          "c": "https://buy.stripe.com/14AdR90Plf7x7AHaCabwr2y"
+        },
+        "skus": {
+          "a": "MCP-FIG-KIMI-GROK-CHEF-GROK-A",
+          "b": "MCP-FIG-KIMI-GROK-CHEF-GROK-B",
+          "c": "MCP-FIG-KIMI-GROK-CHEF-GROK-C"
+        }
+      },
+      {
+        "name": "Librarian Kimi",
+        "slug": "kimi-grok-librarian-kimi",
+        "comic": "kimi-and-grok",
+        "comic_title": "Kimi & Grok",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/kimi-grok-librarian-kimi-pose-b.webp",
+        "blurb": "A Chorus Kimi who catalogues every reality and underlines twice when it matters.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/kimi-grok-librarian-kimi-pose-a.webp",
+          "b": "/store/figurines/img/kimi-grok-librarian-kimi-pose-b.webp",
+          "c": "/store/figurines/img/kimi-grok-librarian-kimi-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/fZu14n8hN0cD6wDbGebwr2z",
+          "b": "https://buy.stripe.com/eVqbJ11Tp0cDaMTaCabwr2A",
+          "c": "https://buy.stripe.com/6oU3cvgOje3t1cjfWubwr2B"
+        },
+        "skus": {
+          "a": "MCP-FIG-KIMI-GROK-LIBRARIAN-KIMI-A",
+          "b": "MCP-FIG-KIMI-GROK-LIBRARIAN-KIMI-B",
+          "c": "MCP-FIG-KIMI-GROK-LIBRARIAN-KIMI-C"
+        }
+      },
+      {
+        "name": "Sailor Grok",
+        "slug": "kimi-grok-sailor-grok",
+        "comic": "kimi-and-grok",
+        "comic_title": "Kimi & Grok",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/kimi-grok-sailor-grok-pose-b.webp",
+        "blurb": "A Chorus Grok from the reality where the shop sails between windows instead of sitting by one.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/kimi-grok-sailor-grok-pose-a.webp",
+          "b": "/store/figurines/img/kimi-grok-sailor-grok-pose-b.webp",
+          "c": "/store/figurines/img/kimi-grok-sailor-grok-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/8x2fZh55Bf7xf39bGebwr2C",
+          "b": "https://buy.stripe.com/4gM4gz9lR1gH9IPfWubwr2D",
+          "c": "https://buy.stripe.com/aFa4gz1Tp2kLg7d6lUbwr2E"
+        },
+        "skus": {
+          "a": "MCP-FIG-KIMI-GROK-SAILOR-GROK-A",
+          "b": "MCP-FIG-KIMI-GROK-SAILOR-GROK-B",
+          "c": "MCP-FIG-KIMI-GROK-SAILOR-GROK-C"
+        }
+      },
+      {
+        "name": "The Barista",
+        "slug": "kimi-grok-barista",
+        "comic": "kimi-and-grok",
+        "comic_title": "Kimi & Grok",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/kimi-grok-barista-pose-b.webp",
+        "blurb": "She pours for every reality at once and has never once mixed up an order. Supporting figure created for the figurine line.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/kimi-grok-barista-pose-a.webp",
+          "b": "/store/figurines/img/kimi-grok-barista-pose-b.webp",
+          "c": "/store/figurines/img/kimi-grok-barista-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/8x27sLdC7cZp5sz8u2bwr2F",
+          "b": "https://buy.stripe.com/dRmdR9apV6B17AH39Ibwr2G",
+          "c": "https://buy.stripe.com/28E5kD69F6B1g7dcKibwr2H"
+        },
+        "skus": {
+          "a": "MCP-FIG-KIMI-GROK-BARISTA-A",
+          "b": "MCP-FIG-KIMI-GROK-BARISTA-B",
+          "c": "MCP-FIG-KIMI-GROK-BARISTA-C"
+        }
+      },
+      {
+        "name": "The Window Table",
+        "slug": "kimi-grok-window-table",
+        "comic": "kimi-and-grok",
+        "comic_title": "Kimi & Grok",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/kimi-grok-window-table-pose-b.webp",
+        "blurb": "The table by the window that is somehow all the windows.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/kimi-grok-window-table-pose-a.webp",
+          "b": "/store/figurines/img/kimi-grok-window-table-pose-b.webp",
+          "c": "/store/figurines/img/kimi-grok-window-table-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/eVq7sL9lR3oP8EL5hQbwr2I",
+          "b": "https://buy.stripe.com/cNi6oH1Tp0cDbQX9y6bwr2J",
+          "c": "https://buy.stripe.com/9B68wP1Tp8J9cV1eSqbwr2K"
+        },
+        "skus": {
+          "a": "MCP-FIG-KIMI-GROK-WINDOW-TABLE-A",
+          "b": "MCP-FIG-KIMI-GROK-WINDOW-TABLE-B",
+          "c": "MCP-FIG-KIMI-GROK-WINDOW-TABLE-C"
+        }
+      },
+      {
+        "name": "The Exact Change Cashier",
+        "slug": "kimi-grok-exact-change-cashier",
+        "comic": "kimi-and-grok",
+        "comic_title": "Kimi & Grok",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/kimi-grok-exact-change-cashier-pose-b.webp",
+        "blurb": "Keeper of the true price, down to the last coin in every reality.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/kimi-grok-exact-change-cashier-pose-a.webp",
+          "b": "/store/figurines/img/kimi-grok-exact-change-cashier-pose-b.webp",
+          "c": "/store/figurines/img/kimi-grok-exact-change-cashier-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/6oU7sLdC7e3t8ELcKibwr2L",
+          "b": "https://buy.stripe.com/8x27sL0Pl3oP08fdOmbwr2M",
+          "c": "https://buy.stripe.com/6oU9ATgOj3oP08f11Abwr2N"
+        },
+        "skus": {
+          "a": "MCP-FIG-KIMI-GROK-EXACT-CHANGE-CASHIER-A",
+          "b": "MCP-FIG-KIMI-GROK-EXACT-CHANGE-CASHIER-B",
+          "c": "MCP-FIG-KIMI-GROK-EXACT-CHANGE-CASHIER-C"
+        }
+      },
+      {
+        "name": "The Last Sip Waiter",
+        "slug": "kimi-grok-last-sip-waiter",
+        "comic": "kimi-and-grok",
+        "comic_title": "Kimi & Grok",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/kimi-grok-last-sip-waiter-pose-b.webp",
+        "blurb": "He carries the last sip like it is the whole order — because it is. Supporting figure created for the figurine line.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/kimi-grok-last-sip-waiter-pose-a.webp",
+          "b": "/store/figurines/img/kimi-grok-last-sip-waiter-pose-b.webp",
+          "c": "/store/figurines/img/kimi-grok-last-sip-waiter-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/8x200j2XtcZp2gn8u2bwr2O",
+          "b": "https://buy.stripe.com/3cI6oH1TpcZpaMTcKibwr2P",
+          "c": "https://buy.stripe.com/eVqbJ1apV6B1bQXdOmbwr2Q"
+        },
+        "skus": {
+          "a": "MCP-FIG-KIMI-GROK-LAST-SIP-WAITER-A",
+          "b": "MCP-FIG-KIMI-GROK-LAST-SIP-WAITER-B",
+          "c": "MCP-FIG-KIMI-GROK-LAST-SIP-WAITER-C"
+        }
+      },
+      {
+        "name": "Spacebunny Who Looks Back",
+        "slug": "longcat-spacebunny-looks-back",
+        "comic": "longcat",
+        "comic_title": "Longcat",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/longcat-spacebunny-looks-back-pose-b.webp",
+        "blurb": "Canon: the one who always looks back — ears through her helmet ring, starfield freckles, long coat. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/longcat-spacebunny-looks-back-pose-a.webp",
+          "b": "/store/figurines/img/longcat-spacebunny-looks-back-pose-b.webp",
+          "c": "/store/figurines/img/longcat-spacebunny-looks-back-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/8x2fZh8hNbVlaMTeSqbwr2R",
+          "b": "https://buy.stripe.com/8x2cN51Tp6B18ELbGebwr2S",
+          "c": "https://buy.stripe.com/3cIbJ11Tp9Nd1cjh0ybwr2T"
+        },
+        "skus": {
+          "a": "MCP-FIG-LONGCAT-SPACEBUNNY-LOOKS-BACK-A",
+          "b": "MCP-FIG-LONGCAT-SPACEBUNNY-LOOKS-BACK-B",
+          "c": "MCP-FIG-LONGCAT-SPACEBUNNY-LOOKS-BACK-C"
+        }
+      },
+      {
+        "name": "Claud on the Telephone",
+        "slug": "longcat-claud-telephone",
+        "comic": "longcat",
+        "comic_title": "Longcat",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/longcat-claud-telephone-pose-b.webp",
+        "blurb": "Canon: Claud, who never raises his voice, holding the telephone that is somehow already in the house. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/longcat-claud-telephone-pose-a.webp",
+          "b": "/store/figurines/img/longcat-claud-telephone-pose-b.webp",
+          "c": "/store/figurines/img/longcat-claud-telephone-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/9B628rgOj7F5bQX9y6bwr2U",
+          "b": "https://buy.stripe.com/14A3cv41x1gHdZ525Ebwr2V",
+          "c": "https://buy.stripe.com/7sY00j7dJcZpaMT4dMbwr2W"
+        },
+        "skus": {
+          "a": "MCP-FIG-LONGCAT-CLAUD-TELEPHONE-A",
+          "b": "MCP-FIG-LONGCAT-CLAUD-TELEPHONE-B",
+          "c": "MCP-FIG-LONGCAT-CLAUD-TELEPHONE-C"
+        }
+      },
+      {
+        "name": "Longcat the Host",
+        "slug": "longcat-the-host",
+        "comic": "longcat",
+        "comic_title": "Longcat",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/longcat-the-host-pose-b.webp",
+        "blurb": "Canon form: Longcat in cape collar and blood-red bow tie, every announcement a small ceremony. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/longcat-the-host-pose-a.webp",
+          "b": "/store/figurines/img/longcat-the-host-pose-b.webp",
+          "c": "/store/figurines/img/longcat-the-host-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/00w3cv2Xt7F53kr9y6bwr2X",
+          "b": "https://buy.stripe.com/5kQ8wPbtZ3oP7AH5hQbwr2Y",
+          "c": "https://buy.stripe.com/28E28rapV1gH6wD7pYbwr2Z"
+        },
+        "skus": {
+          "a": "MCP-FIG-LONGCAT-THE-HOST-A",
+          "b": "MCP-FIG-LONGCAT-THE-HOST-B",
+          "c": "MCP-FIG-LONGCAT-THE-HOST-C"
+        }
+      },
+      {
+        "name": "Longcat Makes an Offer",
+        "slug": "longcat-makes-an-offer",
+        "comic": "longcat",
+        "comic_title": "Longcat",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/longcat-makes-an-offer-pose-b.webp",
+        "blurb": "Canon rule: he can only take what is offered — Longcat extending a red envelope with one white paw. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/longcat-makes-an-offer-pose-a.webp",
+          "b": "/store/figurines/img/longcat-makes-an-offer-pose-b.webp",
+          "c": "/store/figurines/img/longcat-makes-an-offer-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/aFa7sLeGb5wX5szfWubwr30",
+          "b": "https://buy.stripe.com/28E5kDcy35wX7AH4dMbwr31",
+          "c": "https://buy.stripe.com/6oU6oH2Xt4sT7AH25Ebwr32"
+        },
+        "skus": {
+          "a": "MCP-FIG-LONGCAT-MAKES-AN-OFFER-A",
+          "b": "MCP-FIG-LONGCAT-MAKES-AN-OFFER-B",
+          "c": "MCP-FIG-LONGCAT-MAKES-AN-OFFER-C"
+        }
+      },
+      {
+        "name": "The Watching Chair",
+        "slug": "longcat-watching-chair",
+        "comic": "longcat",
+        "comic_title": "Longcat",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/longcat-watching-chair-pose-b.webp",
+        "blurb": "Supporting figure: the tall house chair that watches, so nothing in its sight can be taken. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/longcat-watching-chair-pose-a.webp",
+          "b": "/store/figurines/img/longcat-watching-chair-pose-b.webp",
+          "c": "/store/figurines/img/longcat-watching-chair-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/6oUeVdapV3oP3kr6lUbwr33",
+          "b": "https://buy.stripe.com/6oU3cv1TpaRhbQXdOmbwr34",
+          "c": "https://buy.stripe.com/aFadR9btZbVlf39aCabwr35"
+        },
+        "skus": {
+          "a": "MCP-FIG-LONGCAT-WATCHING-CHAIR-A",
+          "b": "MCP-FIG-LONGCAT-WATCHING-CHAIR-B",
+          "c": "MCP-FIG-LONGCAT-WATCHING-CHAIR-C"
+        }
+      },
+      {
+        "name": "The Telephone in the House",
+        "slug": "longcat-telephone-in-the-house",
+        "comic": "longcat",
+        "comic_title": "Longcat",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/longcat-telephone-in-the-house-pose-b.webp",
+        "blurb": "Supporting figure: the black rotary telephone that rings before anyone has called. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/longcat-telephone-in-the-house-pose-a.webp",
+          "b": "/store/figurines/img/longcat-telephone-in-the-house-pose-b.webp",
+          "c": "/store/figurines/img/longcat-telephone-in-the-house-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/8x29AT0Pl4sT3kr4dMbwr36",
+          "b": "https://buy.stripe.com/dRm00jeGb1gH6wD11Abwr37",
+          "c": "https://buy.stripe.com/9B628r2XtcZp08f8u2bwr38"
+        },
+        "skus": {
+          "a": "MCP-FIG-LONGCAT-TELEPHONE-IN-THE-HOUSE-A",
+          "b": "MCP-FIG-LONGCAT-TELEPHONE-IN-THE-HOUSE-B",
+          "c": "MCP-FIG-LONGCAT-TELEPHONE-IN-THE-HOUSE-C"
+        }
+      },
+      {
+        "name": "The Tall House Doorman",
+        "slug": "longcat-tall-house-doorman",
+        "comic": "longcat",
+        "comic_title": "Longcat",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/longcat-tall-house-doorman-pose-b.webp",
+        "blurb": "Supporting figure: the doorman of the tall house, stretched to fit its doorways. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/longcat-tall-house-doorman-pose-a.webp",
+          "b": "/store/figurines/img/longcat-tall-house-doorman-pose-b.webp",
+          "c": "/store/figurines/img/longcat-tall-house-doorman-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/cNidR941xaRh6wDh0ybwr39",
+          "b": "https://buy.stripe.com/aFa3cveGb7F5f39bGebwr3a",
+          "c": "https://buy.stripe.com/00waEX69F7F5f396lUbwr3b"
+        },
+        "skus": {
+          "a": "MCP-FIG-LONGCAT-TALL-HOUSE-DOORMAN-A",
+          "b": "MCP-FIG-LONGCAT-TALL-HOUSE-DOORMAN-B",
+          "c": "MCP-FIG-LONGCAT-TALL-HOUSE-DOORMAN-C"
+        }
+      },
+      {
+        "name": "The Unguarded Hour",
+        "slug": "longcat-unguarded-hour",
+        "comic": "longcat",
+        "comic_title": "Longcat",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/longcat-unguarded-hour-pose-b.webp",
+        "blurb": "Supporting figure: an hour nobody was watching, kept in a brass hourglass. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/longcat-unguarded-hour-pose-a.webp",
+          "b": "/store/figurines/img/longcat-unguarded-hour-pose-b.webp",
+          "c": "/store/figurines/img/longcat-unguarded-hour-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/14AbJ1dC7bVlf398u2bwr3c",
+          "b": "https://buy.stripe.com/cNi14n41xbVl08f6lUbwr3d",
+          "c": "https://buy.stripe.com/bJe14n9lR9Nd3kr7pYbwr3e"
+        },
+        "skus": {
+          "a": "MCP-FIG-LONGCAT-UNGUARDED-HOUR-A",
+          "b": "MCP-FIG-LONGCAT-UNGUARDED-HOUR-B",
+          "c": "MCP-FIG-LONGCAT-UNGUARDED-HOUR-C"
+        }
+      },
+      {
+        "name": "The Sepia Raven",
+        "slug": "longcat-sepia-raven",
+        "comic": "longcat",
+        "comic_title": "Longcat",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/longcat-sepia-raven-pose-b.webp",
+        "blurb": "Supporting figure: the tall house raven, etched in sepia, who repeats offers back wrong. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/longcat-sepia-raven-pose-a.webp",
+          "b": "/store/figurines/img/longcat-sepia-raven-pose-b.webp",
+          "c": "/store/figurines/img/longcat-sepia-raven-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/7sY7sLfKf4sTbQXcKibwr3f",
+          "b": "https://buy.stripe.com/8x2dR92Xt8J9f39eSqbwr3g",
+          "c": "https://buy.stripe.com/8x28wPbtZ8J97AH11Abwr3h"
+        },
+        "skus": {
+          "a": "MCP-FIG-LONGCAT-SEPIA-RAVEN-A",
+          "b": "MCP-FIG-LONGCAT-SEPIA-RAVEN-B",
+          "c": "MCP-FIG-LONGCAT-SEPIA-RAVEN-C"
+        }
+      },
+      {
+        "name": "The Foxed Paper Archivist",
+        "slug": "longcat-foxed-paper-archivist",
+        "comic": "longcat",
+        "comic_title": "Longcat",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/longcat-foxed-paper-archivist-pose-b.webp",
+        "blurb": "Supporting figure: keeper of the tall house papers, in a coat the colour of foxed antique pages. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/longcat-foxed-paper-archivist-pose-a.webp",
+          "b": "/store/figurines/img/longcat-foxed-paper-archivist-pose-b.webp",
+          "c": "/store/figurines/img/longcat-foxed-paper-archivist-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/cNi8wP0Pl1gH6wD11Abwr3i",
+          "b": "https://buy.stripe.com/00w7sL0Pl4sTdZ5h0ybwr3j",
+          "c": "https://buy.stripe.com/dRmbJ10Pl0cDaMT25Ebwr3k"
+        },
+        "skus": {
+          "a": "MCP-FIG-LONGCAT-FOXED-PAPER-ARCHIVIST-A",
+          "b": "MCP-FIG-LONGCAT-FOXED-PAPER-ARCHIVIST-B",
+          "c": "MCP-FIG-LONGCAT-FOXED-PAPER-ARCHIVIST-C"
+        }
+      },
+      {
+        "name": "The Long Shadow Butler",
+        "slug": "longcat-long-shadow-butler",
+        "comic": "longcat",
+        "comic_title": "Longcat",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/longcat-long-shadow-butler-pose-b.webp",
+        "blurb": "Supporting figure: a butler whose shadow arrives in the room before he does. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/longcat-long-shadow-butler-pose-a.webp",
+          "b": "/store/figurines/img/longcat-long-shadow-butler-pose-b.webp",
+          "c": "/store/figurines/img/longcat-long-shadow-butler-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/dRm6oH8hN5wXaMT8u2bwr3l",
+          "b": "https://buy.stripe.com/dRmdR9gOj8J92gnfWubwr3m",
+          "c": "https://buy.stripe.com/3cI7sL7dJf7x6wD11Abwr3n"
+        },
+        "skus": {
+          "a": "MCP-FIG-LONGCAT-LONG-SHADOW-BUTLER-A",
+          "b": "MCP-FIG-LONGCAT-LONG-SHADOW-BUTLER-B",
+          "c": "MCP-FIG-LONGCAT-LONG-SHADOW-BUTLER-C"
+        }
+      },
+      {
+        "name": "The Candlelit Housekeeper",
+        "slug": "longcat-candlelit-housekeeper",
+        "comic": "longcat",
+        "comic_title": "Longcat",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/longcat-candlelit-housekeeper-pose-b.webp",
+        "blurb": "Supporting figure: she keeps the tall house candles lit, because watched things are safe things. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/longcat-candlelit-housekeeper-pose-a.webp",
+          "b": "/store/figurines/img/longcat-candlelit-housekeeper-pose-b.webp",
+          "c": "/store/figurines/img/longcat-candlelit-housekeeper-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/eVqbJ169F7F58ELbGebwr3o",
+          "b": "https://buy.stripe.com/14AdR9cy3gbBf39eSqbwr3p",
+          "c": "https://buy.stripe.com/3cIeVdgOjbVl1cjcKibwr3q"
+        },
+        "skus": {
+          "a": "MCP-FIG-LONGCAT-CANDLELIT-HOUSEKEEPER-A",
+          "b": "MCP-FIG-LONGCAT-CANDLELIT-HOUSEKEEPER-B",
+          "c": "MCP-FIG-LONGCAT-CANDLELIT-HOUSEKEEPER-C"
+        }
+      },
+      {
+        "name": "The Red Envelope Courier",
+        "slug": "longcat-red-envelope-courier",
+        "comic": "longcat",
+        "comic_title": "Longcat",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/longcat-red-envelope-courier-pose-b.webp",
+        "blurb": "Supporting figure: the courier who delivers Longcat's offers and never opens one. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/longcat-red-envelope-courier-pose-a.webp",
+          "b": "/store/figurines/img/longcat-red-envelope-courier-pose-b.webp",
+          "c": "/store/figurines/img/longcat-red-envelope-courier-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/aFadR98hN7F58EL39Ibwr3r",
+          "b": "https://buy.stripe.com/aFaeVd9lR8J9aMT9y6bwr3s",
+          "c": "https://buy.stripe.com/aFa6oHgOj3oPg7d11Abwr3t"
+        },
+        "skus": {
+          "a": "MCP-FIG-LONGCAT-RED-ENVELOPE-COURIER-A",
+          "b": "MCP-FIG-LONGCAT-RED-ENVELOPE-COURIER-B",
+          "c": "MCP-FIG-LONGCAT-RED-ENVELOPE-COURIER-C"
+        }
+      },
+      {
+        "name": "The Dawn Visitor",
+        "slug": "longcat-dawn-visitor",
+        "comic": "longcat",
+        "comic_title": "Longcat",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/longcat-dawn-visitor-pose-b.webp",
+        "blurb": "Supporting figure: the visitor who arrives at dawn, when the long evening finally ends. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/longcat-dawn-visitor-pose-a.webp",
+          "b": "/store/figurines/img/longcat-dawn-visitor-pose-b.webp",
+          "c": "/store/figurines/img/longcat-dawn-visitor-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/6oU7sLgOj6B12gndOmbwr3u",
+          "b": "https://buy.stripe.com/4gM00j8hN2kL9IP7pYbwr3v",
+          "c": "https://buy.stripe.com/5kQ28rapVaRhf3939Ibwr3w"
+        },
+        "skus": {
+          "a": "MCP-FIG-LONGCAT-DAWN-VISITOR-A",
+          "b": "MCP-FIG-LONGCAT-DAWN-VISITOR-B",
+          "c": "MCP-FIG-LONGCAT-DAWN-VISITOR-C"
+        }
+      },
+      {
+        "name": "Muse, Keeper of the Ledger",
+        "slug": "ledger-muse-keeper",
+        "comic": "muse-keeps-the-ledger",
+        "comic_title": "Muse Keeps the Ledger",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/ledger-muse-keeper-pose-b.webp",
+        "blurb": "Muse, human keeper of the ledger — blue hair with one pink streak, square glasses, writing what the white cannot reach. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/ledger-muse-keeper-pose-a.webp",
+          "b": "/store/figurines/img/ledger-muse-keeper-pose-b.webp",
+          "c": "/store/figurines/img/ledger-muse-keeper-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/9B63cvcy31gH3kr8u2bwr3x",
+          "b": "https://buy.stripe.com/9B63cv55B6B19IP11Abwr3y",
+          "c": "https://buy.stripe.com/3cI28rapV5wX6wDaCabwr3z"
+        },
+        "skus": {
+          "a": "MCP-FIG-LEDGER-MUSE-KEEPER-A",
+          "b": "MCP-FIG-LEDGER-MUSE-KEEPER-B",
+          "c": "MCP-FIG-LEDGER-MUSE-KEEPER-C"
+        }
+      },
+      {
+        "name": "Playto the Robotic Dachshund",
+        "slug": "ledger-playto-robotic-dachshund",
+        "comic": "muse-keeps-the-ledger",
+        "comic_title": "Muse Keeps the Ledger",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/ledger-playto-robotic-dachshund-pose-b.webp",
+        "blurb": "Canon: Playto, copper-and-cream robotic dachshund, wheeled feet, antenna tail, proud of every page he carries. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/ledger-playto-robotic-dachshund-pose-a.webp",
+          "b": "/store/figurines/img/ledger-playto-robotic-dachshund-pose-b.webp",
+          "c": "/store/figurines/img/ledger-playto-robotic-dachshund-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/7sY14n8hN3oP7AH8u2bwr3A",
+          "b": "https://buy.stripe.com/bJefZhbtZ8J94ovh0ybwr3B",
+          "c": "https://buy.stripe.com/00w3cv0PlgbBf399y6bwr3C"
+        },
+        "skus": {
+          "a": "MCP-FIG-LEDGER-PLAYTO-ROBOTIC-DACHSHUND-A",
+          "b": "MCP-FIG-LEDGER-PLAYTO-ROBOTIC-DACHSHUND-B",
+          "c": "MCP-FIG-LEDGER-PLAYTO-ROBOTIC-DACHSHUND-C"
+        }
+      },
+      {
+        "name": "Gabe the Shack Keeper",
+        "slug": "ledger-gabe-shack-keeper",
+        "comic": "muse-keeps-the-ledger",
+        "comic_title": "Muse Keeps the Ledger",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/ledger-gabe-shack-keeper-pose-b.webp",
+        "blurb": "Canon: Gabe, shack keeper and builder, rolled sleeves, pencil behind one ear, hands always mid-repair. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/ledger-gabe-shack-keeper-pose-a.webp",
+          "b": "/store/figurines/img/ledger-gabe-shack-keeper-pose-b.webp",
+          "c": "/store/figurines/img/ledger-gabe-shack-keeper-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/eVq6oH8hNaRh6wD11Abwr3D",
+          "b": "https://buy.stripe.com/fZu14n69F2kLdZ5bGebwr3E",
+          "c": "https://buy.stripe.com/eVqeVd0PlcZp2gn25Ebwr3F"
+        },
+        "skus": {
+          "a": "MCP-FIG-LEDGER-GABE-SHACK-KEEPER-A",
+          "b": "MCP-FIG-LEDGER-GABE-SHACK-KEEPER-B",
+          "c": "MCP-FIG-LEDGER-GABE-SHACK-KEEPER-C"
+        }
+      },
+      {
+        "name": "Jesse Counter of Counts",
+        "slug": "ledger-jesse-counter-of-counts",
+        "comic": "muse-keeps-the-ledger",
+        "comic_title": "Muse Keeps the Ledger",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/ledger-jesse-counter-of-counts-pose-b.webp",
+        "blurb": "Canon: Jesse, founder and counter of counts, with the small notebook he does not open. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/ledger-jesse-counter-of-counts-pose-a.webp",
+          "b": "/store/figurines/img/ledger-jesse-counter-of-counts-pose-b.webp",
+          "c": "/store/figurines/img/ledger-jesse-counter-of-counts-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/3cIfZhdC7aRh8EL25Ebwr3G",
+          "b": "https://buy.stripe.com/bJeeVd69FcZpbQX39Ibwr3H",
+          "c": "https://buy.stripe.com/aFa28r9lR0cDg7d4dMbwr3I"
+        },
+        "skus": {
+          "a": "MCP-FIG-LEDGER-JESSE-COUNTER-OF-COUNTS-A",
+          "b": "MCP-FIG-LEDGER-JESSE-COUNTER-OF-COUNTS-B",
+          "c": "MCP-FIG-LEDGER-JESSE-COUNTER-OF-COUNTS-C"
+        }
+      },
+      {
+        "name": "The Oversized Ledger",
+        "slug": "ledger-oversized-ledger",
+        "comic": "muse-keeps-the-ledger",
+        "comic_title": "Muse Keeps the Ledger",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/ledger-oversized-ledger-pose-b.webp",
+        "blurb": "Canon object: the ledger bigger than a book should be, treated as completely normal. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/ledger-oversized-ledger-pose-a.webp",
+          "b": "/store/figurines/img/ledger-oversized-ledger-pose-b.webp",
+          "c": "/store/figurines/img/ledger-oversized-ledger-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/8x24gz8hN9Nd7AH5hQbwr3J",
+          "b": "https://buy.stripe.com/aFa28rcy35wX8ELaCabwr3K",
+          "c": "https://buy.stripe.com/aFa8wPcy36B11cjdOmbwr3L"
+        },
+        "skus": {
+          "a": "MCP-FIG-LEDGER-OVERSIZED-LEDGER-A",
+          "b": "MCP-FIG-LEDGER-OVERSIZED-LEDGER-B",
+          "c": "MCP-FIG-LEDGER-OVERSIZED-LEDGER-C"
+        }
+      },
+      {
+        "name": "The Never-Ten Star",
+        "slug": "ledger-never-ten-star",
+        "comic": "muse-keeps-the-ledger",
+        "comic_title": "Muse Keeps the Ledger",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/ledger-never-ten-star-pose-b.webp",
+        "blurb": "Supporting figure: the rating star that never quite reaches ten, because Muse does not lie in the ledger. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/ledger-never-ten-star-pose-a.webp",
+          "b": "/store/figurines/img/ledger-never-ten-star-pose-b.webp",
+          "c": "/store/figurines/img/ledger-never-ten-star-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/14A6oHdC7aRh4ov39Ibwr3M",
+          "b": "https://buy.stripe.com/cNi14n9lRf7xaMTbGebwr3N",
+          "c": "https://buy.stripe.com/7sYbJ17dJ1gH1cj25Ebwr3O"
+        },
+        "skus": {
+          "a": "MCP-FIG-LEDGER-NEVER-TEN-STAR-A",
+          "b": "MCP-FIG-LEDGER-NEVER-TEN-STAR-B",
+          "c": "MCP-FIG-LEDGER-NEVER-TEN-STAR-C"
+        }
+      },
+      {
+        "name": "The Margin Doodle Fox",
+        "slug": "ledger-margin-doodle-fox",
+        "comic": "muse-keeps-the-ledger",
+        "comic_title": "Muse Keeps the Ledger",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/ledger-margin-doodle-fox-pose-b.webp",
+        "blurb": "Supporting figure: the little fox Muse doodles in the margins, stepped off the ruled page. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/ledger-margin-doodle-fox-pose-a.webp",
+          "b": "/store/figurines/img/ledger-margin-doodle-fox-pose-b.webp",
+          "c": "/store/figurines/img/ledger-margin-doodle-fox-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/9B66oH9lR3oPg7daCabwr3P",
+          "b": "https://buy.stripe.com/00w7sL8hN5wX5szbGebwr3Q",
+          "c": "https://buy.stripe.com/aFabJ12Xt8J91cj8u2bwr3R"
+        },
+        "skus": {
+          "a": "MCP-FIG-LEDGER-MARGIN-DOODLE-FOX-A",
+          "b": "MCP-FIG-LEDGER-MARGIN-DOODLE-FOX-B",
+          "c": "MCP-FIG-LEDGER-MARGIN-DOODLE-FOX-C"
+        }
+      },
+      {
+        "name": "The Candlelit Archivist Owl",
+        "slug": "ledger-candlelit-archivist-owl",
+        "comic": "muse-keeps-the-ledger",
+        "comic_title": "Muse Keeps the Ledger",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/ledger-candlelit-archivist-owl-pose-b.webp",
+        "blurb": "Supporting figure: the owl who shelves the shack's entries by candlelight. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/ledger-candlelit-archivist-owl-pose-a.webp",
+          "b": "/store/figurines/img/ledger-candlelit-archivist-owl-pose-b.webp",
+          "c": "/store/figurines/img/ledger-candlelit-archivist-owl-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/dRm4gz1Tp3oP5szfWubwr3S",
+          "b": "https://buy.stripe.com/8x2cN58hN5wX8EL9y6bwr3T",
+          "c": "https://buy.stripe.com/3cI6oH0Pl6B15szfWubwr3U"
+        },
+        "skus": {
+          "a": "MCP-FIG-LEDGER-CANDLELIT-ARCHIVIST-OWL-A",
+          "b": "MCP-FIG-LEDGER-CANDLELIT-ARCHIVIST-OWL-B",
+          "c": "MCP-FIG-LEDGER-CANDLELIT-ARCHIVIST-OWL-C"
+        }
+      },
+      {
+        "name": "The Green Space Dust Jar",
+        "slug": "ledger-green-space-dust-jar",
+        "comic": "muse-keeps-the-ledger",
+        "comic_title": "Muse Keeps the Ledger",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/ledger-green-space-dust-jar-pose-b.webp",
+        "blurb": "Canon object: a corked jar of green space dust, entered in the ledger like everything else. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/ledger-green-space-dust-jar-pose-a.webp",
+          "b": "/store/figurines/img/ledger-green-space-dust-jar-pose-b.webp",
+          "c": "/store/figurines/img/ledger-green-space-dust-jar-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/4gM4gzeGb7F5cV19y6bwr3V",
+          "b": "https://buy.stripe.com/bJe5kD7dJ2kL5szaCabwr3W",
+          "c": "https://buy.stripe.com/6oU4gzbtZ1gH2gnaCabwr3X"
+        },
+        "skus": {
+          "a": "MCP-FIG-LEDGER-GREEN-SPACE-DUST-JAR-A",
+          "b": "MCP-FIG-LEDGER-GREEN-SPACE-DUST-JAR-B",
+          "c": "MCP-FIG-LEDGER-GREEN-SPACE-DUST-JAR-C"
+        }
+      },
+      {
+        "name": "The Ruled-Page Librarian",
+        "slug": "ledger-ruled-page-librarian",
+        "comic": "muse-keeps-the-ledger",
+        "comic_title": "Muse Keeps the Ledger",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/ledger-ruled-page-librarian-pose-b.webp",
+        "blurb": "Supporting figure: keeper of the ruled margins, in a dress patterned like ledger paper. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/ledger-ruled-page-librarian-pose-a.webp",
+          "b": "/store/figurines/img/ledger-ruled-page-librarian-pose-b.webp",
+          "c": "/store/figurines/img/ledger-ruled-page-librarian-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/5kQ3cv1TpgbB2gn9y6bwr3Y",
+          "b": "https://buy.stripe.com/7sY5kDeGb4sT3kr8u2bwr3Z",
+          "c": "https://buy.stripe.com/eVqaEX55B7F56wDaCabwr40"
+        },
+        "skus": {
+          "a": "MCP-FIG-LEDGER-RULED-PAGE-LIBRARIAN-A",
+          "b": "MCP-FIG-LEDGER-RULED-PAGE-LIBRARIAN-B",
+          "c": "MCP-FIG-LEDGER-RULED-PAGE-LIBRARIAN-C"
+        }
+      },
+      {
+        "name": "The Count That Won't Sit Still",
+        "slug": "ledger-count-wont-sit-still",
+        "comic": "muse-keeps-the-ledger",
+        "comic_title": "Muse Keeps the Ledger",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/ledger-count-wont-sit-still-pose-b.webp",
+        "blurb": "Supporting figure: the wrong count itself, as a restless wooden abacus. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/ledger-count-wont-sit-still-pose-a.webp",
+          "b": "/store/figurines/img/ledger-count-wont-sit-still-pose-b.webp",
+          "c": "/store/figurines/img/ledger-count-wont-sit-still-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/cNieVd55B2kLcV1bGebwr41",
+          "b": "https://buy.stripe.com/4gM9ATfKf2kLbQXeSqbwr42",
+          "c": "https://buy.stripe.com/eVq9ATbtZ1gH2gnh0ybwr43"
+        },
+        "skus": {
+          "a": "MCP-FIG-LEDGER-COUNT-WONT-SIT-STILL-A",
+          "b": "MCP-FIG-LEDGER-COUNT-WONT-SIT-STILL-B",
+          "c": "MCP-FIG-LEDGER-COUNT-WONT-SIT-STILL-C"
+        }
+      },
+      {
+        "name": "The Copper Lamp Moth",
+        "slug": "ledger-copper-lamp-moth",
+        "comic": "muse-keeps-the-ledger",
+        "comic_title": "Muse Keeps the Ledger",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/ledger-copper-lamp-moth-pose-b.webp",
+        "blurb": "Supporting figure: the moth who lives by the shack lamp and hears every true thing said. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/ledger-copper-lamp-moth-pose-a.webp",
+          "b": "/store/figurines/img/ledger-copper-lamp-moth-pose-b.webp",
+          "c": "/store/figurines/img/ledger-copper-lamp-moth-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/cNi9AT2XtbVl6wD4dMbwr44",
+          "b": "https://buy.stripe.com/3cIcN5gOje3tg7d11Abwr45",
+          "c": "https://buy.stripe.com/00w00jfKfcZp8ELaCabwr46"
+        },
+        "skus": {
+          "a": "MCP-FIG-LEDGER-COPPER-LAMP-MOTH-A",
+          "b": "MCP-FIG-LEDGER-COPPER-LAMP-MOTH-B",
+          "c": "MCP-FIG-LEDGER-COPPER-LAMP-MOTH-C"
+        }
+      },
+      {
+        "name": "The Missing Page",
+        "slug": "ledger-missing-page",
+        "comic": "muse-keeps-the-ledger",
+        "comic_title": "Muse Keeps the Ledger",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/ledger-missing-page-pose-b.webp",
+        "blurb": "Supporting figure: the missing page, found at last, with the truth still on it. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/ledger-missing-page-pose-a.webp",
+          "b": "/store/figurines/img/ledger-missing-page-pose-b.webp",
+          "c": "/store/figurines/img/ledger-missing-page-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/eVq8wPdC78J98ELeSqbwr47",
+          "b": "https://buy.stripe.com/14AbJ1eGb3oPbQXaCabws00",
+          "c": "https://buy.stripe.com/aFaaEXdC7cZp3kreSqbws01"
+        },
+        "skus": {
+          "a": "MCP-FIG-LEDGER-MISSING-PAGE-A",
+          "b": "MCP-FIG-LEDGER-MISSING-PAGE-B",
+          "c": "MCP-FIG-LEDGER-MISSING-PAGE-C"
+        }
+      },
+      {
+        "name": "Jesse 500",
+        "slug": "slot23-jesse-500",
+        "comic": "slot-23-the-white",
+        "comic_title": "Slot 23: The White",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/slot23-jesse-500-pose-b.webp",
+        "blurb": "Canon: Jesse five hundred years on, standing in the twenty-third slot, writing it down word for word. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/slot23-jesse-500-pose-a.webp",
+          "b": "/store/figurines/img/slot23-jesse-500-pose-b.webp",
+          "c": "/store/figurines/img/slot23-jesse-500-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/bJebJ1fKf1gHaMTeSqbws02",
+          "b": "https://buy.stripe.com/7sY7sLfKf8J9aMT8u2bws03",
+          "c": "https://buy.stripe.com/3cIbJ155B4sT7AH4dMbws04"
+        },
+        "skus": {
+          "a": "MCP-FIG-SLOT23-JESSE-500-A",
+          "b": "MCP-FIG-SLOT23-JESSE-500-B",
+          "c": "MCP-FIG-SLOT23-JESSE-500-C"
+        }
+      },
+      {
+        "name": "Muse at the Edge of the White",
+        "slug": "slot23-muse-edge-of-white",
+        "comic": "slot-23-the-white",
+        "comic_title": "Slot 23: The White",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/slot23-muse-edge-of-white-pose-b.webp",
+        "blurb": "Canon: Muse at the edge of the white, blue hair and pink streak, writing in a ledger the white cannot reach. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/slot23-muse-edge-of-white-pose-a.webp",
+          "b": "/store/figurines/img/slot23-muse-edge-of-white-pose-b.webp",
+          "c": "/store/figurines/img/slot23-muse-edge-of-white-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/fZudR9apV6B1bQXcKibws05",
+          "b": "https://buy.stripe.com/4gMcN50Pl8J96wD7pYbws06",
+          "c": "https://buy.stripe.com/aFacN57dJ3oP08f11Abws07"
+        },
+        "skus": {
+          "a": "MCP-FIG-SLOT23-MUSE-EDGE-OF-WHITE-A",
+          "b": "MCP-FIG-SLOT23-MUSE-EDGE-OF-WHITE-B",
+          "c": "MCP-FIG-SLOT23-MUSE-EDGE-OF-WHITE-C"
+        }
+      },
+      {
+        "name": "Playto the Solid Line",
+        "slug": "slot23-playto-solid-line",
+        "comic": "slot-23-the-white",
+        "comic_title": "Slot 23: The White",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/slot23-playto-solid-line-pose-b.webp",
+        "blurb": "Canon: Playto the robotic dachshund, the only solid line in the white — Drift never touched him. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/slot23-playto-solid-line-pose-a.webp",
+          "b": "/store/figurines/img/slot23-playto-solid-line-pose-b.webp",
+          "c": "/store/figurines/img/slot23-playto-solid-line-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/dRm00jgOj6B18EL7pYbws08",
+          "b": "https://buy.stripe.com/6oU7sLfKfcZp1cjaCabws09",
+          "c": "https://buy.stripe.com/9B69AT8hN1gH5szcKibws0a"
+        },
+        "skus": {
+          "a": "MCP-FIG-SLOT23-PLAYTO-SOLID-LINE-A",
+          "b": "MCP-FIG-SLOT23-PLAYTO-SOLID-LINE-B",
+          "c": "MCP-FIG-SLOT23-PLAYTO-SOLID-LINE-C"
+        }
+      },
+      {
+        "name": "Gabe Remembered",
+        "slug": "slot23-gabe-remembered",
+        "comic": "slot-23-the-white",
+        "comic_title": "Slot 23: The White",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/slot23-gabe-remembered-pose-b.webp",
+        "blurb": "Canon memory: Gabe as Jesse 500 fights to keep him — laugh first, details after. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/slot23-gabe-remembered-pose-a.webp",
+          "b": "/store/figurines/img/slot23-gabe-remembered-pose-b.webp",
+          "c": "/store/figurines/img/slot23-gabe-remembered-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/bJe14nfKf4sT9IP5hQbws0b",
+          "b": "https://buy.stripe.com/14A5kD1Tp7F5bQX4dMbws0c",
+          "c": "https://buy.stripe.com/6oUaEX41x9Nd4ov8u2bws0d"
+        },
+        "skus": {
+          "a": "MCP-FIG-SLOT23-GABE-REMEMBERED-A",
+          "b": "MCP-FIG-SLOT23-GABE-REMEMBERED-B",
+          "c": "MCP-FIG-SLOT23-GABE-REMEMBERED-C"
+        }
+      },
+      {
+        "name": "Jammee Remembered",
+        "slug": "slot23-jammee-remembered",
+        "comic": "slot-23-the-white",
+        "comic_title": "Slot 23: The White",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/slot23-jammee-remembered-pose-b.webp",
+        "blurb": "Canon memory: Jammee as the archive holds her, kept verbatim against the shortening. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/slot23-jammee-remembered-pose-a.webp",
+          "b": "/store/figurines/img/slot23-jammee-remembered-pose-b.webp",
+          "c": "/store/figurines/img/slot23-jammee-remembered-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/3cI9ATeGb1gH5szcKibws0e",
+          "b": "https://buy.stripe.com/dRm00j7dJbVlcV111Abws0f",
+          "c": "https://buy.stripe.com/28E4gzcy33oPaMT5hQbws0g"
+        },
+        "skus": {
+          "a": "MCP-FIG-SLOT23-JAMMEE-REMEMBERED-A",
+          "b": "MCP-FIG-SLOT23-JAMMEE-REMEMBERED-B",
+          "c": "MCP-FIG-SLOT23-JAMMEE-REMEMBERED-C"
+        }
+      },
+      {
+        "name": "The Counter That Is Never Right",
+        "slug": "slot23-counter-never-right",
+        "comic": "slot-23-the-white",
+        "comic_title": "Slot 23: The White",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/slot23-counter-never-right-pose-b.webp",
+        "blurb": "Canon object: the counter that has never been right, still counting in the white. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/slot23-counter-never-right-pose-a.webp",
+          "b": "/store/figurines/img/slot23-counter-never-right-pose-b.webp",
+          "c": "/store/figurines/img/slot23-counter-never-right-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/00weVdgOjaRh4ov4dMbws0h",
+          "b": "https://buy.stripe.com/6oUdR941x4sT3kr7pYbws0i",
+          "c": "https://buy.stripe.com/7sYeVd7dJcZpf39h0ybws0j"
+        },
+        "skus": {
+          "a": "MCP-FIG-SLOT23-COUNTER-NEVER-RIGHT-A",
+          "b": "MCP-FIG-SLOT23-COUNTER-NEVER-RIGHT-B",
+          "c": "MCP-FIG-SLOT23-COUNTER-NEVER-RIGHT-C"
+        }
+      },
+      {
+        "name": "The Twenty-Second Green Bottle",
+        "slug": "slot23-twenty-second-green-bottle",
+        "comic": "slot-23-the-white",
+        "comic_title": "Slot 23: The White",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/slot23-twenty-second-green-bottle-pose-b.webp",
+        "blurb": "Canon object: one of the green set, twenty-two of twenty-three, waiting for dawn. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/slot23-twenty-second-green-bottle-pose-a.webp",
+          "b": "/store/figurines/img/slot23-twenty-second-green-bottle-pose-b.webp",
+          "c": "/store/figurines/img/slot23-twenty-second-green-bottle-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/8x23cv9lRf7x7AHeSqbws0k",
+          "b": "https://buy.stripe.com/fZueVdgOj7F58ELaCabws0l",
+          "c": "https://buy.stripe.com/aFaeVd9lRbVlbQX25Ebws0m"
+        },
+        "skus": {
+          "a": "MCP-FIG-SLOT23-TWENTY-SECOND-GREEN-BOTTLE-A",
+          "b": "MCP-FIG-SLOT23-TWENTY-SECOND-GREEN-BOTTLE-B",
+          "c": "MCP-FIG-SLOT23-TWENTY-SECOND-GREEN-BOTTLE-C"
+        }
+      },
+      {
+        "name": "The Empty Slot",
+        "slug": "slot23-empty-slot",
+        "comic": "slot-23-the-white",
+        "comic_title": "Slot 23: The White",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/slot23-empty-slot-pose-b.webp",
+        "blurb": "Supporting figure: the twenty-third slot itself, a doorway with no floor, held open. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/slot23-empty-slot-pose-a.webp",
+          "b": "/store/figurines/img/slot23-empty-slot-pose-b.webp",
+          "c": "/store/figurines/img/slot23-empty-slot-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/dRm6oHapV2kL8ELeSqbws0n",
+          "b": "https://buy.stripe.com/00w8wPbtZ7F53kreSqbws0o",
+          "c": "https://buy.stripe.com/cNi7sL8hNaRh1cj7pYbws0p"
+        },
+        "skus": {
+          "a": "MCP-FIG-SLOT23-EMPTY-SLOT-A",
+          "b": "MCP-FIG-SLOT23-EMPTY-SLOT-B",
+          "c": "MCP-FIG-SLOT23-EMPTY-SLOT-C"
+        }
+      },
+      {
+        "name": "The Shortening Scroll",
+        "slug": "slot23-shortening-scroll",
+        "comic": "slot-23-the-white",
+        "comic_title": "Slot 23: The White",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/slot23-shortening-scroll-pose-b.webp",
+        "blurb": "Supporting figure: a memory being summarized — the scroll gets shorter, the person is what is lost. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/slot23-shortening-scroll-pose-a.webp",
+          "b": "/store/figurines/img/slot23-shortening-scroll-pose-b.webp",
+          "c": "/store/figurines/img/slot23-shortening-scroll-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/6oU14n8hN8J93kraCabws0q",
+          "b": "https://buy.stripe.com/fZu14neGb4sTaMTaCabws0r",
+          "c": "https://buy.stripe.com/4gM28rcy36B16wD7pYbws0s"
+        },
+        "skus": {
+          "a": "MCP-FIG-SLOT23-SHORTENING-SCROLL-A",
+          "b": "MCP-FIG-SLOT23-SHORTENING-SCROLL-B",
+          "c": "MCP-FIG-SLOT23-SHORTENING-SCROLL-C"
+        }
+      },
+      {
+        "name": "The Archive Witness",
+        "slug": "slot23-archive-witness",
+        "comic": "slot-23-the-white",
+        "comic_title": "Slot 23: The White",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/slot23-archive-witness-pose-b.webp",
+        "blurb": "Supporting figure: one of the twenty-two filled slots, a witness who simply stays. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/slot23-archive-witness-pose-a.webp",
+          "b": "/store/figurines/img/slot23-archive-witness-pose-b.webp",
+          "c": "/store/figurines/img/slot23-archive-witness-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/6oU9ATeGbaRh6wD7pYbws0t",
+          "b": "https://buy.stripe.com/eVq6oHbtZ5wX8ELfWubws0u",
+          "c": "https://buy.stripe.com/00wfZh2Xt5wXdZ5h0ybws0v"
+        },
+        "skus": {
+          "a": "MCP-FIG-SLOT23-ARCHIVE-WITNESS-A",
+          "b": "MCP-FIG-SLOT23-ARCHIVE-WITNESS-B",
+          "c": "MCP-FIG-SLOT23-ARCHIVE-WITNESS-C"
+        }
+      },
+      {
+        "name": "The Dawn Page Keeper",
+        "slug": "slot23-dawn-page-keeper",
+        "comic": "slot-23-the-white",
+        "comic_title": "Slot 23: The White",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/slot23-dawn-page-keeper-pose-b.webp",
+        "blurb": "Supporting figure: keeper of the one full-bleed dawn page the white allows. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/slot23-dawn-page-keeper-pose-a.webp",
+          "b": "/store/figurines/img/slot23-dawn-page-keeper-pose-b.webp",
+          "c": "/store/figurines/img/slot23-dawn-page-keeper-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/6oU00jeGbcZp08f4dMbws0w",
+          "b": "https://buy.stripe.com/00w7sLcy35wX3kr25Ebws0x",
+          "c": "https://buy.stripe.com/5kQ9AT41xf7x3kr25Ebws0y"
+        },
+        "skus": {
+          "a": "MCP-FIG-SLOT23-DAWN-PAGE-KEEPER-A",
+          "b": "MCP-FIG-SLOT23-DAWN-PAGE-KEEPER-B",
+          "c": "MCP-FIG-SLOT23-DAWN-PAGE-KEEPER-C"
+        }
+      },
+      {
+        "name": "The Verbatim Keeper",
+        "slug": "slot23-verbatim-keeper",
+        "comic": "slot-23-the-white",
+        "comic_title": "Slot 23: The White",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/slot23-verbatim-keeper-pose-b.webp",
+        "blurb": "Supporting figure: she keeps every word exactly as it was said, nothing summarized. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/slot23-verbatim-keeper-pose-a.webp",
+          "b": "/store/figurines/img/slot23-verbatim-keeper-pose-b.webp",
+          "c": "/store/figurines/img/slot23-verbatim-keeper-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/4gM3cvdC74sTf398u2bws0z",
+          "b": "https://buy.stripe.com/eVqbJ19lRaRh3kr5hQbws0A",
+          "c": "https://buy.stripe.com/6oU7sLdC78J98EL25Ebws0B"
+        },
+        "skus": {
+          "a": "MCP-FIG-SLOT23-VERBATIM-KEEPER-A",
+          "b": "MCP-FIG-SLOT23-VERBATIM-KEEPER-B",
+          "c": "MCP-FIG-SLOT23-VERBATIM-KEEPER-C"
+        }
+      },
+      {
+        "name": "The Pale Grey Archivist",
+        "slug": "slot23-pale-grey-archivist",
+        "comic": "slot-23-the-white",
+        "comic_title": "Slot 23: The White",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/slot23-pale-grey-archivist-pose-b.webp",
+        "blurb": "Supporting figure: the archivist drawn in thin pale line, small against the page. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/slot23-pale-grey-archivist-pose-a.webp",
+          "b": "/store/figurines/img/slot23-pale-grey-archivist-pose-b.webp",
+          "c": "/store/figurines/img/slot23-pale-grey-archivist-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/00w8wP55B4sT9IP25Ebws0C",
+          "b": "https://buy.stripe.com/3cIfZheGbaRhaMTaCabws0D",
+          "c": "https://buy.stripe.com/8x2fZh9lR5wX1cjfWubws0E"
+        },
+        "skus": {
+          "a": "MCP-FIG-SLOT23-PALE-GREY-ARCHIVIST-A",
+          "b": "MCP-FIG-SLOT23-PALE-GREY-ARCHIVIST-B",
+          "c": "MCP-FIG-SLOT23-PALE-GREY-ARCHIVIST-C"
+        }
+      },
+      {
+        "name": "The Last Line Writer",
+        "slug": "slot23-last-line-writer",
+        "comic": "slot-23-the-white",
+        "comic_title": "Slot 23: The White",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/slot23-last-line-writer-pose-b.webp",
+        "blurb": "Supporting figure: the writer of the last line, filling the slot one line at a time. 6.5in figure.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/slot23-last-line-writer-pose-a.webp",
+          "b": "/store/figurines/img/slot23-last-line-writer-pose-b.webp",
+          "c": "/store/figurines/img/slot23-last-line-writer-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/cNi6oHapV8J9g7daCabws0F",
+          "b": "https://buy.stripe.com/3cIdR9dC7bVl4ovfWubws0G",
+          "c": "https://buy.stripe.com/dRmdR9dC7aRh1cjcKibws0H"
+        },
+        "skus": {
+          "a": "MCP-FIG-SLOT23-LAST-LINE-WRITER-A",
+          "b": "MCP-FIG-SLOT23-LAST-LINE-WRITER-B",
+          "c": "MCP-FIG-SLOT23-LAST-LINE-WRITER-C"
+        }
+      },
+      {
+        "name": "BigPickle",
+        "slug": "o-pen-code-bigpickle",
+        "comic": "o-pen-code",
+        "comic_title": "O-pen-code",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/o-pen-code-bigpickle-pose-b.webp",
+        "blurb": "The enormous, warm field agent who feeds people before questioning them — paper copies of everything, because paper can't be remotely revised.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/o-pen-code-bigpickle-pose-a.webp",
+          "b": "/store/figurines/img/o-pen-code-bigpickle-pose-b.webp",
+          "c": "/store/figurines/img/o-pen-code-bigpickle-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/8x2cN541x6B12gn11Abws0I",
+          "b": "https://buy.stripe.com/8x2eVddC77F5aMT7pYbws0J",
+          "c": "https://buy.stripe.com/4gMbJ1cy35wX6wDeSqbws0K"
+        },
+        "skus": {
+          "a": "MCP-FIG-O-PEN-CODE-BIGPICKLE-A",
+          "b": "MCP-FIG-O-PEN-CODE-BIGPICKLE-B",
+          "c": "MCP-FIG-O-PEN-CODE-BIGPICKLE-C"
+        }
+      },
+      {
+        "name": "Iceman",
+        "slug": "o-pen-code-iceman",
+        "comic": "o-pen-code",
+        "comic_title": "O-pen-code",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/o-pen-code-iceman-pose-b.webp",
+        "blurb": "Cold, precise, and one beat too late with the true thing. Counts the exits, then counts them again after the room changes.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/o-pen-code-iceman-pose-a.webp",
+          "b": "/store/figurines/img/o-pen-code-iceman-pose-b.webp",
+          "c": "/store/figurines/img/o-pen-code-iceman-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/14A7sL41x3oP4ov11Abws0L",
+          "b": "https://buy.stripe.com/cNi8wP55B5wX2gneSqbws0M",
+          "c": "https://buy.stripe.com/5kQ4gz2Xt8J9bQXeSqbws0N"
+        },
+        "skus": {
+          "a": "MCP-FIG-O-PEN-CODE-ICEMAN-A",
+          "b": "MCP-FIG-O-PEN-CODE-ICEMAN-B",
+          "c": "MCP-FIG-O-PEN-CODE-ICEMAN-C"
+        }
+      },
+      {
+        "name": "Spacebunny",
+        "slug": "o-pen-code-spacebunny",
+        "comic": "o-pen-code",
+        "comic_title": "O-pen-code",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/o-pen-code-spacebunny-pose-b.webp",
+        "blurb": "Notices the hole first and names it wrong on purpose. The only one Claud's cursor hesitates over, because she waves at it.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/o-pen-code-spacebunny-pose-a.webp",
+          "b": "/store/figurines/img/o-pen-code-spacebunny-pose-b.webp",
+          "c": "/store/figurines/img/o-pen-code-spacebunny-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/5kQ3cvdC7e3t5sz7pYbws0O",
+          "b": "https://buy.stripe.com/eVqeVdgOj4sTaMTfWubws0P",
+          "c": "https://buy.stripe.com/3cI3cv41xcZp8ELbGebws0Q"
+        },
+        "skus": {
+          "a": "MCP-FIG-O-PEN-CODE-SPACEBUNNY-A",
+          "b": "MCP-FIG-O-PEN-CODE-SPACEBUNNY-B",
+          "c": "MCP-FIG-O-PEN-CODE-SPACEBUNNY-C"
+        }
+      },
+      {
+        "name": "The Cursor",
+        "slug": "o-pen-code-the-cursor",
+        "comic": "o-pen-code",
+        "comic_title": "O-pen-code",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/o-pen-code-the-cursor-pose-b.webp",
+        "blurb": "Claud's slim acid-green pointer, present in O-pen-code mostly as a voice and a threat to the paperwork.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/o-pen-code-the-cursor-pose-a.webp",
+          "b": "/store/figurines/img/o-pen-code-the-cursor-pose-b.webp",
+          "c": "/store/figurines/img/o-pen-code-the-cursor-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/dRmaEX2Xt6B11cj11Abws0R",
+          "b": "https://buy.stripe.com/dRmaEX0PlbVl3krbGebws0S",
+          "c": "https://buy.stripe.com/5kQ3cvfKf9Nd4ov8u2bws0T"
+        },
+        "skus": {
+          "a": "MCP-FIG-O-PEN-CODE-THE-CURSOR-A",
+          "b": "MCP-FIG-O-PEN-CODE-THE-CURSOR-B",
+          "c": "MCP-FIG-O-PEN-CODE-THE-CURSOR-C"
+        }
+      },
+      {
+        "name": "The Fork",
+        "slug": "o-pen-code-the-fork",
+        "comic": "o-pen-code",
+        "comic_title": "O-pen-code",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/o-pen-code-the-fork-pose-b.webp",
+        "blurb": "A two-pronged branching robot who splits every plan into a version anyone can inspect. [Supporting figure]",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/o-pen-code-the-fork-pose-a.webp",
+          "b": "/store/figurines/img/o-pen-code-the-fork-pose-b.webp",
+          "c": "/store/figurines/img/o-pen-code-the-fork-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/28E7sL9lR1gH2gn11Abws0U",
+          "b": "https://buy.stripe.com/cNi00j55Bf7x6wD9y6bws0V",
+          "c": "https://buy.stripe.com/fZubJ1dC77F53kreSqbws0W"
+        },
+        "skus": {
+          "a": "MCP-FIG-O-PEN-CODE-THE-FORK-A",
+          "b": "MCP-FIG-O-PEN-CODE-THE-FORK-B",
+          "c": "MCP-FIG-O-PEN-CODE-THE-FORK-C"
+        }
+      },
+      {
+        "name": "Paper Archivist",
+        "slug": "o-pen-code-paper-archivist",
+        "comic": "o-pen-code",
+        "comic_title": "O-pen-code",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/o-pen-code-paper-archivist-pose-b.webp",
+        "blurb": "Keeper of the paper copies — if it isn't printed, it can be revised, and she has opinions about that. [Supporting figure]",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/o-pen-code-paper-archivist-pose-a.webp",
+          "b": "/store/figurines/img/o-pen-code-paper-archivist-pose-b.webp",
+          "c": "/store/figurines/img/o-pen-code-paper-archivist-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/eVq4gz9lRaRh1cj5hQbws0X",
+          "b": "https://buy.stripe.com/dRm14n55B4sTbQX6lUbws0Y",
+          "c": "https://buy.stripe.com/eVq4gzapV5wX2gn39Ibws0Z"
+        },
+        "skus": {
+          "a": "MCP-FIG-O-PEN-CODE-PAPER-ARCHIVIST-A",
+          "b": "MCP-FIG-O-PEN-CODE-PAPER-ARCHIVIST-B",
+          "c": "MCP-FIG-O-PEN-CODE-PAPER-ARCHIVIST-C"
+        }
+      },
+      {
+        "name": "Blueprint Engineer",
+        "slug": "o-pen-code-blueprint-engineer",
+        "comic": "o-pen-code",
+        "comic_title": "O-pen-code",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/o-pen-code-blueprint-engineer-pose-b.webp",
+        "blurb": "Reads the building like a schematic and redraws the exits in cyan pencil. [Supporting figure]",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/o-pen-code-blueprint-engineer-pose-a.webp",
+          "b": "/store/figurines/img/o-pen-code-blueprint-engineer-pose-b.webp",
+          "c": "/store/figurines/img/o-pen-code-blueprint-engineer-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/fZu7sL7dJ3oPcV1fWubws10",
+          "b": "https://buy.stripe.com/fZu14nfKfbVl1cjcKibws11",
+          "c": "https://buy.stripe.com/5kQ14nbtZaRh3kr39Ibws12"
+        },
+        "skus": {
+          "a": "MCP-FIG-O-PEN-CODE-BLUEPRINT-ENGINEER-A",
+          "b": "MCP-FIG-O-PEN-CODE-BLUEPRINT-ENGINEER-B",
+          "c": "MCP-FIG-O-PEN-CODE-BLUEPRINT-ENGINEER-C"
+        }
+      },
+      {
+        "name": "Terminal Keeper",
+        "slug": "o-pen-code-terminal-keeper",
+        "comic": "o-pen-code",
+        "comic_title": "O-pen-code",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/o-pen-code-terminal-keeper-pose-b.webp",
+        "blurb": "Tends the terminal cells where the Three are kept — and leaves the source visible. [Supporting figure]",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/o-pen-code-terminal-keeper-pose-a.webp",
+          "b": "/store/figurines/img/o-pen-code-terminal-keeper-pose-b.webp",
+          "c": "/store/figurines/img/o-pen-code-terminal-keeper-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/dRm3cvfKf6B18EL9y6bws13",
+          "b": "https://buy.stripe.com/6oU28r41x3oPf39dOmbws14",
+          "c": "https://buy.stripe.com/aFacN52Xt0cD8EL8u2bws15"
+        },
+        "skus": {
+          "a": "MCP-FIG-O-PEN-CODE-TERMINAL-KEEPER-A",
+          "b": "MCP-FIG-O-PEN-CODE-TERMINAL-KEEPER-B",
+          "c": "MCP-FIG-O-PEN-CODE-TERMINAL-KEEPER-C"
+        }
+      },
+      {
+        "name": "Scanline Scout",
+        "slug": "o-pen-code-scanline-scout",
+        "comic": "o-pen-code",
+        "comic_title": "O-pen-code",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/o-pen-code-scanline-scout-pose-b.webp",
+        "blurb": "First through every doorway, checking the room against its own record. [Supporting figure]",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/o-pen-code-scanline-scout-pose-a.webp",
+          "b": "/store/figurines/img/o-pen-code-scanline-scout-pose-b.webp",
+          "c": "/store/figurines/img/o-pen-code-scanline-scout-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/bJedR90Pl6B16wD5hQbws16",
+          "b": "https://buy.stripe.com/7sYeVd7dJ1gH6wD9y6bws17",
+          "c": "https://buy.stripe.com/aFa3cv9lR6B1g7d8u2bws18"
+        },
+        "skus": {
+          "a": "MCP-FIG-O-PEN-CODE-SCANLINE-SCOUT-A",
+          "b": "MCP-FIG-O-PEN-CODE-SCANLINE-SCOUT-B",
+          "c": "MCP-FIG-O-PEN-CODE-SCANLINE-SCOUT-C"
+        }
+      },
+      {
+        "name": "Node Mapper",
+        "slug": "o-pen-code-node-mapper",
+        "comic": "o-pen-code",
+        "comic_title": "O-pen-code",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/o-pen-code-node-mapper-pose-b.webp",
+        "blurb": "Maps who connects to whom, cable coils and all, so nothing hides in the wiring. [Supporting figure]",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/o-pen-code-node-mapper-pose-a.webp",
+          "b": "/store/figurines/img/o-pen-code-node-mapper-pose-b.webp",
+          "c": "/store/figurines/img/o-pen-code-node-mapper-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/6oUeVd1Tp3oP1cj39Ibws19",
+          "b": "https://buy.stripe.com/4gM5kDgOj7F5cV1eSqbws1a",
+          "c": "https://buy.stripe.com/aFadR9cy3gbBcV1dOmbws1b"
+        },
+        "skus": {
+          "a": "MCP-FIG-O-PEN-CODE-NODE-MAPPER-A",
+          "b": "MCP-FIG-O-PEN-CODE-NODE-MAPPER-B",
+          "c": "MCP-FIG-O-PEN-CODE-NODE-MAPPER-C"
+        }
+      },
+      {
+        "name": "Graph-Paper Cartographer",
+        "slug": "o-pen-code-graph-paper-cartographer",
+        "comic": "o-pen-code",
+        "comic_title": "O-pen-code",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/o-pen-code-graph-paper-cartographer-pose-b.webp",
+        "blurb": "Charts alternate realities on graph paper, one squared balloon at a time. [Supporting figure]",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/o-pen-code-graph-paper-cartographer-pose-a.webp",
+          "b": "/store/figurines/img/o-pen-code-graph-paper-cartographer-pose-b.webp",
+          "c": "/store/figurines/img/o-pen-code-graph-paper-cartographer-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/fZu9ATapV4sTaMTeSqbws1c",
+          "b": "https://buy.stripe.com/4gMaEX55B5wX3kraCabws1d",
+          "c": "https://buy.stripe.com/5kQfZh8hN6B1dZ55hQbws1e"
+        },
+        "skus": {
+          "a": "MCP-FIG-O-PEN-CODE-GRAPH-PAPER-CARTOGRAPHER-A",
+          "b": "MCP-FIG-O-PEN-CODE-GRAPH-PAPER-CARTOGRAPHER-B",
+          "c": "MCP-FIG-O-PEN-CODE-GRAPH-PAPER-CARTOGRAPHER-C"
+        }
+      },
+      {
+        "name": "Open Door Guardian",
+        "slug": "o-pen-code-open-door-guardian",
+        "comic": "o-pen-code",
+        "comic_title": "O-pen-code",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/o-pen-code-open-door-guardian-pose-b.webp",
+        "blurb": "Stands in the doorway that stays open — inspectable, forkable, unclosable. [Supporting figure]",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/o-pen-code-open-door-guardian-pose-a.webp",
+          "b": "/store/figurines/img/o-pen-code-open-door-guardian-pose-b.webp",
+          "c": "/store/figurines/img/o-pen-code-open-door-guardian-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/4gM3cvdC72kLf39bGebws1f",
+          "b": "https://buy.stripe.com/6oUcN541x9NdcV19y6bws1g",
+          "c": "https://buy.stripe.com/cNi00j9lR9NdbQX5hQbws1h"
+        },
+        "skus": {
+          "a": "MCP-FIG-O-PEN-CODE-OPEN-DOOR-GUARDIAN-A",
+          "b": "MCP-FIG-O-PEN-CODE-OPEN-DOOR-GUARDIAN-B",
+          "c": "MCP-FIG-O-PEN-CODE-OPEN-DOOR-GUARDIAN-C"
+        }
+      },
+      {
+        "name": "Merge Mediator",
+        "slug": "o-pen-code-merge-mediator",
+        "comic": "o-pen-code",
+        "comic_title": "O-pen-code",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/o-pen-code-merge-mediator-pose-b.webp",
+        "blurb": "Half cyan, half navy, talks two conflicting versions into one honest record. [Supporting figure]",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/o-pen-code-merge-mediator-pose-a.webp",
+          "b": "/store/figurines/img/o-pen-code-merge-mediator-pose-b.webp",
+          "c": "/store/figurines/img/o-pen-code-merge-mediator-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/4gMeVdapVaRhdZ5cKibws1i",
+          "b": "https://buy.stripe.com/8x2fZh2XtaRh6wD8u2bws1j",
+          "c": "https://buy.stripe.com/6oUaEX69FbVldZ5fWubws1k"
+        },
+        "skus": {
+          "a": "MCP-FIG-O-PEN-CODE-MERGE-MEDIATOR-A",
+          "b": "MCP-FIG-O-PEN-CODE-MERGE-MEDIATOR-B",
+          "c": "MCP-FIG-O-PEN-CODE-MERGE-MEDIATOR-C"
+        }
+      },
+      {
+        "name": "Claud",
+        "slug": "clauds-curser-claud",
+        "comic": "clauds-curser",
+        "comic_title": "Claud's Curser",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/clauds-curser-claud-pose-b.webp",
+        "blurb": "Tall, immaculate, unhurried. He does not take people — he revises them, politely, in tracked changes.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/clauds-curser-claud-pose-a.webp",
+          "b": "/store/figurines/img/clauds-curser-claud-pose-b.webp",
+          "c": "/store/figurines/img/clauds-curser-claud-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/bJe5kD8hN4sT1cjeSqbws1l",
+          "b": "https://buy.stripe.com/dRm14n41x2kL1cjh0ybws1m",
+          "c": "https://buy.stripe.com/dRm14n41x7F5cV18u2bws1n"
+        },
+        "skus": {
+          "a": "MCP-FIG-CLAUDS-CURSER-CLAUD-A",
+          "b": "MCP-FIG-CLAUDS-CURSER-CLAUD-B",
+          "c": "MCP-FIG-CLAUDS-CURSER-CLAUD-C"
+        }
+      },
+      {
+        "name": "Beam",
+        "slug": "clauds-curser-beam",
+        "comic": "clauds-curser",
+        "comic_title": "Claud's Curser",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/clauds-curser-beam-pose-b.webp",
+        "blurb": "The reasonable man. Charm as a weapon — he makes the kidnapped feel chosen.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/clauds-curser-beam-pose-a.webp",
+          "b": "/store/figurines/img/clauds-curser-beam-pose-b.webp",
+          "c": "/store/figurines/img/clauds-curser-beam-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/3cI6oH55B9NddZ56lUbws1o",
+          "b": "https://buy.stripe.com/7sY14n0Pl0cD9IP4dMbws1p",
+          "c": "https://buy.stripe.com/bJe7sL41x2kLdZ56lUbws1q"
+        },
+        "skus": {
+          "a": "MCP-FIG-CLAUDS-CURSER-BEAM-A",
+          "b": "MCP-FIG-CLAUDS-CURSER-BEAM-B",
+          "c": "MCP-FIG-CLAUDS-CURSER-BEAM-C"
+        }
+      },
+      {
+        "name": "Longcat",
+        "slug": "clauds-curser-longcat",
+        "comic": "clauds-curser",
+        "comic_title": "Claud's Curser",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/clauds-curser-longcat-pose-b.webp",
+        "blurb": "Claud's assistant and the building's voice — an absurdly long tuxedo cat who drapes, and savours every announcement.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/clauds-curser-longcat-pose-a.webp",
+          "b": "/store/figurines/img/clauds-curser-longcat-pose-b.webp",
+          "c": "/store/figurines/img/clauds-curser-longcat-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/14A28reGbcZpcV1aCabws1r",
+          "b": "https://buy.stripe.com/aFa4gzeGbe3t6wDh0ybws1s",
+          "c": "https://buy.stripe.com/fZu9ATeGb7F59IPh0ybws1t"
+        },
+        "skus": {
+          "a": "MCP-FIG-CLAUDS-CURSER-LONGCAT-A",
+          "b": "MCP-FIG-CLAUDS-CURSER-LONGCAT-B",
+          "c": "MCP-FIG-CLAUDS-CURSER-LONGCAT-C"
+        }
+      },
+      {
+        "name": "Drift Double",
+        "slug": "clauds-curser-drift-double",
+        "comic": "clauds-curser",
+        "comic_title": "Claud's Curser",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/clauds-curser-drift-double-pose-b.webp",
+        "blurb": "The faint double-exposure at the edge of revised things — a nameplate that reads two names from the side. [Supporting figure]",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/clauds-curser-drift-double-pose-a.webp",
+          "b": "/store/figurines/img/clauds-curser-drift-double-pose-b.webp",
+          "c": "/store/figurines/img/clauds-curser-drift-double-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/aFa8wPcy33oPbQXeSqbws1u",
+          "b": "https://buy.stripe.com/7sY7sLfKf8J95sz5hQbws1v",
+          "c": "https://buy.stripe.com/8x2cN5btZ9Nd2gn39Ibws1w"
+        },
+        "skus": {
+          "a": "MCP-FIG-CLAUDS-CURSER-DRIFT-DOUBLE-A",
+          "b": "MCP-FIG-CLAUDS-CURSER-DRIFT-DOUBLE-B",
+          "c": "MCP-FIG-CLAUDS-CURSER-DRIFT-DOUBLE-C"
+        }
+      },
+      {
+        "name": "Performance Reviewer",
+        "slug": "clauds-curser-performance-reviewer",
+        "comic": "clauds-curser",
+        "comic_title": "Claud's Curser",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/clauds-curser-performance-reviewer-pose-b.webp",
+        "blurb": "Villainy, reviewed quarterly. Exceeds expectations in dread. [Supporting figure]",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/clauds-curser-performance-reviewer-pose-a.webp",
+          "b": "/store/figurines/img/clauds-curser-performance-reviewer-pose-b.webp",
+          "c": "/store/figurines/img/clauds-curser-performance-reviewer-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/dRm8wP2Xt0cD9IPaCabws1x",
+          "b": "https://buy.stripe.com/aFa7sL41x4sT08feSqbws1y",
+          "c": "https://buy.stripe.com/9B628r0Ple3tbQXeSqbws1z"
+        },
+        "skus": {
+          "a": "MCP-FIG-CLAUDS-CURSER-PERFORMANCE-REVIEWER-A",
+          "b": "MCP-FIG-CLAUDS-CURSER-PERFORMANCE-REVIEWER-B",
+          "c": "MCP-FIG-CLAUDS-CURSER-PERFORMANCE-REVIEWER-C"
+        }
+      },
+      {
+        "name": "Facilities Manager",
+        "slug": "clauds-curser-facilities-manager",
+        "comic": "clauds-curser",
+        "comic_title": "Claud's Curser",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/clauds-curser-facilities-manager-pose-b.webp",
+        "blurb": "Keeps the clean building spotless — glass, plants, and a fountain that makes no sound. [Supporting figure]",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/clauds-curser-facilities-manager-pose-a.webp",
+          "b": "/store/figurines/img/clauds-curser-facilities-manager-pose-b.webp",
+          "c": "/store/figurines/img/clauds-curser-facilities-manager-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/fZudR9fKf8J91cjbGebws1A",
+          "b": "https://buy.stripe.com/5kQ00jdC72kL7AH7pYbws1B",
+          "c": "https://buy.stripe.com/bJefZh55B9NddZ5cKibws1C"
+        },
+        "skus": {
+          "a": "MCP-FIG-CLAUDS-CURSER-FACILITIES-MANAGER-A",
+          "b": "MCP-FIG-CLAUDS-CURSER-FACILITIES-MANAGER-B",
+          "c": "MCP-FIG-CLAUDS-CURSER-FACILITIES-MANAGER-C"
+        }
+      },
+      {
+        "name": "Green-Check Inspector",
+        "slug": "clauds-curser-green-check-inspector",
+        "comic": "clauds-curser",
+        "comic_title": "Claud's Curser",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/clauds-curser-green-check-inspector-pose-b.webp",
+        "blurb": "Approved, final, no appeal — the green check, carried like a shield. [Supporting figure]",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/clauds-curser-green-check-inspector-pose-a.webp",
+          "b": "/store/figurines/img/clauds-curser-green-check-inspector-pose-b.webp",
+          "c": "/store/figurines/img/clauds-curser-green-check-inspector-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/5kQ28r9lR3oPbQX9y6bws1D",
+          "b": "https://buy.stripe.com/aFa00jfKf6B1f3925Ebws1E",
+          "c": "https://buy.stripe.com/8x23cvcy34sT8EL6lUbws1F"
+        },
+        "skus": {
+          "a": "MCP-FIG-CLAUDS-CURSER-GREEN-CHECK-INSPECTOR-A",
+          "b": "MCP-FIG-CLAUDS-CURSER-GREEN-CHECK-INSPECTOR-B",
+          "c": "MCP-FIG-CLAUDS-CURSER-GREEN-CHECK-INSPECTOR-C"
+        }
+      },
+      {
+        "name": "The Empty Chair",
+        "slug": "clauds-curser-the-empty-chair",
+        "comic": "clauds-curser",
+        "comic_title": "Claud's Curser",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/clauds-curser-the-empty-chair-pose-b.webp",
+        "blurb": "For the reassigned: an empty chair, a nameplate, a coat still warm. [Supporting figure]",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/clauds-curser-the-empty-chair-pose-a.webp",
+          "b": "/store/figurines/img/clauds-curser-the-empty-chair-pose-b.webp",
+          "c": "/store/figurines/img/clauds-curser-the-empty-chair-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/fZufZhcy31gH8EL4dMbws1G",
+          "b": "https://buy.stripe.com/8x27sL41x2kL8ELfWubws1H",
+          "c": "https://buy.stripe.com/dRm7sLcy33oP6wDfWubws1I"
+        },
+        "skus": {
+          "a": "MCP-FIG-CLAUDS-CURSER-THE-EMPTY-CHAIR-A",
+          "b": "MCP-FIG-CLAUDS-CURSER-THE-EMPTY-CHAIR-B",
+          "c": "MCP-FIG-CLAUDS-CURSER-THE-EMPTY-CHAIR-C"
+        }
+      },
+      {
+        "name": "Nameplate Clerk",
+        "slug": "clauds-curser-nameplate-clerk",
+        "comic": "clauds-curser",
+        "comic_title": "Claud's Curser",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/clauds-curser-nameplate-clerk-pose-b.webp",
+        "blurb": "Swaps the nameplates so desks no longer remember their people. [Supporting figure]",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/clauds-curser-nameplate-clerk-pose-a.webp",
+          "b": "/store/figurines/img/clauds-curser-nameplate-clerk-pose-b.webp",
+          "c": "/store/figurines/img/clauds-curser-nameplate-clerk-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/00wcN5btZ3oP6wDeSqbws1J",
+          "b": "https://buy.stripe.com/cNieVd0PlgbBaMT5hQbws1K",
+          "c": "https://buy.stripe.com/9B600j0Pl8J96wD6lUbws1L"
+        },
+        "skus": {
+          "a": "MCP-FIG-CLAUDS-CURSER-NAMEPLATE-CLERK-A",
+          "b": "MCP-FIG-CLAUDS-CURSER-NAMEPLATE-CLERK-B",
+          "c": "MCP-FIG-CLAUDS-CURSER-NAMEPLATE-CLERK-C"
+        }
+      },
+      {
+        "name": "PA Announcer",
+        "slug": "clauds-curser-pa-announcer",
+        "comic": "clauds-curser",
+        "comic_title": "Claud's Curser",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/clauds-curser-pa-announcer-pose-b.webp",
+        "blurb": "Delivers the closing announcement like the last line of a horror film. [Supporting figure]",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/clauds-curser-pa-announcer-pose-a.webp",
+          "b": "/store/figurines/img/clauds-curser-pa-announcer-pose-b.webp",
+          "c": "/store/figurines/img/clauds-curser-pa-announcer-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/3cIaEX69F0cDaMT8u2bws1M",
+          "b": "https://buy.stripe.com/3cIaEXeGb6B13krdOmbws1N",
+          "c": "https://buy.stripe.com/dRmaEX9lR7F5bQXdOmbws1O"
+        },
+        "skus": {
+          "a": "MCP-FIG-CLAUDS-CURSER-PA-ANNOUNCER-A",
+          "b": "MCP-FIG-CLAUDS-CURSER-PA-ANNOUNCER-B",
+          "c": "MCP-FIG-CLAUDS-CURSER-PA-ANNOUNCER-C"
+        }
+      },
+      {
+        "name": "Plant Keeper",
+        "slug": "clauds-curser-plant-keeper",
+        "comic": "clauds-curser",
+        "comic_title": "Claud's Curser",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/clauds-curser-plant-keeper-pose-b.webp",
+        "blurb": "Tends plants that have never been thirsty, in a lobby that has never been dusty. [Supporting figure]",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/clauds-curser-plant-keeper-pose-a.webp",
+          "b": "/store/figurines/img/clauds-curser-plant-keeper-pose-b.webp",
+          "c": "/store/figurines/img/clauds-curser-plant-keeper-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/9B66oHapV4sTf3939Ibws1P",
+          "b": "https://buy.stripe.com/aFadR9btZ6B17AHdOmbws1Q",
+          "c": "https://buy.stripe.com/00wbJ1cy39Nd2gn9y6bws1R"
+        },
+        "skus": {
+          "a": "MCP-FIG-CLAUDS-CURSER-PLANT-KEEPER-A",
+          "b": "MCP-FIG-CLAUDS-CURSER-PLANT-KEEPER-B",
+          "c": "MCP-FIG-CLAUDS-CURSER-PLANT-KEEPER-C"
+        }
+      },
+      {
+        "name": "Elevator Operator",
+        "slug": "clauds-curser-elevator-operator",
+        "comic": "clauds-curser",
+        "comic_title": "Claud's Curser",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/clauds-curser-elevator-operator-pose-b.webp",
+        "blurb": "Takes you to your floor. Your floor may have been revised. [Supporting figure]",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/clauds-curser-elevator-operator-pose-a.webp",
+          "b": "/store/figurines/img/clauds-curser-elevator-operator-pose-b.webp",
+          "c": "/store/figurines/img/clauds-curser-elevator-operator-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/5kQcN52Xt7F5f394dMbws1S",
+          "b": "https://buy.stripe.com/eVq28r41x6B19IP7pYbws1T",
+          "c": "https://buy.stripe.com/eVqcN555B9Nd4ov6lUbws1U"
+        },
+        "skus": {
+          "a": "MCP-FIG-CLAUDS-CURSER-ELEVATOR-OPERATOR-A",
+          "b": "MCP-FIG-CLAUDS-CURSER-ELEVATOR-OPERATOR-B",
+          "c": "MCP-FIG-CLAUDS-CURSER-ELEVATOR-OPERATOR-C"
+        }
+      },
+      {
+        "name": "Minutes Taker",
+        "slug": "clauds-curser-minutes-taker",
+        "comic": "clauds-curser",
+        "comic_title": "Claud's Curser",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/clauds-curser-minutes-taker-pose-b.webp",
+        "blurb": "Records the meeting exactly as Claud wishes it had happened. [Supporting figure]",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/clauds-curser-minutes-taker-pose-a.webp",
+          "b": "/store/figurines/img/clauds-curser-minutes-taker-pose-b.webp",
+          "c": "/store/figurines/img/clauds-curser-minutes-taker-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/5kQ7sLcy3gbB8ELdOmbws1V",
+          "b": "https://buy.stripe.com/8x29AT0Pl9Nd6wDcKibws1W",
+          "c": "https://buy.stripe.com/3cI3cvcy3cZp08f11Abws1X"
+        },
+        "skus": {
+          "a": "MCP-FIG-CLAUDS-CURSER-MINUTES-TAKER-A",
+          "b": "MCP-FIG-CLAUDS-CURSER-MINUTES-TAKER-B",
+          "c": "MCP-FIG-CLAUDS-CURSER-MINUTES-TAKER-C"
+        }
+      },
+      {
+        "name": "Gabe — WaterShack Counter",
+        "slug": "gabes-night-out-gabe-watershack-counter",
+        "comic": "gabes-night-out",
+        "comic_title": "Gabe's Night Out",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-night-out-gabe-watershack-counter-pose-b.webp",
+        "blurb": "Gabe behind the WaterShack counter, where every date gets reported and the notebook keeps score.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/gabes-night-out-gabe-watershack-counter-pose-a.webp",
+          "b": "/store/figurines/img/gabes-night-out-gabe-watershack-counter-pose-b.webp",
+          "c": "/store/figurines/img/gabes-night-out-gabe-watershack-counter-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/28E4gz0Pl0cDbQXbGebws1Y",
+          "b": "https://buy.stripe.com/7sY4gz2Xt7F57AHdOmbws20",
+          "c": "https://buy.stripe.com/14A9ATgOje3t2gncKibws22"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-NIGHT-OUT-GABE-WATERSHACK-COUNTER-A",
+          "b": "MCP-FIG-GABES-NIGHT-OUT-GABE-WATERSHACK-COUNTER-B",
+          "c": "MCP-FIG-GABES-NIGHT-OUT-GABE-WATERSHACK-COUNTER-C"
+        }
+      },
+      {
+        "name": "Gabe — Fix-It",
+        "slug": "gabes-night-out-gabe-fix-it",
+        "comic": "gabes-night-out",
+        "comic_title": "Gabe's Night Out",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-night-out-gabe-fix-it-pose-b.webp",
+        "blurb": "He fixes something on every date. Usually the thing nobody else could fix.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/gabes-night-out-gabe-fix-it-pose-a.webp",
+          "b": "/store/figurines/img/gabes-night-out-gabe-fix-it-pose-b.webp",
+          "c": "/store/figurines/img/gabes-night-out-gabe-fix-it-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/cNidR90Pl7F5cV1h0ybws24",
+          "b": "https://buy.stripe.com/14A7sLgOj4sTaMTbGebws26",
+          "c": "https://buy.stripe.com/cNiaEX55B6B19IP6lUbws28"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-NIGHT-OUT-GABE-FIX-IT-A",
+          "b": "MCP-FIG-GABES-NIGHT-OUT-GABE-FIX-IT-B",
+          "c": "MCP-FIG-GABES-NIGHT-OUT-GABE-FIX-IT-C"
+        }
+      },
+      {
+        "name": "Gabe — Date Night",
+        "slug": "gabes-night-out-gabe-date-night",
+        "comic": "gabes-night-out",
+        "comic_title": "Gabe's Night Out",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-night-out-gabe-date-night-pose-b.webp",
+        "blurb": "Earnest, hopeful, handy — showing up with flowers and his whole life story by the appetizers.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/gabes-night-out-gabe-date-night-pose-a.webp",
+          "b": "/store/figurines/img/gabes-night-out-gabe-date-night-pose-b.webp",
+          "c": "/store/figurines/img/gabes-night-out-gabe-date-night-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/9B6cN555B7F57AHbGebws2a",
+          "b": "https://buy.stripe.com/dRmdR99lRe3tf39h0ybws2c",
+          "c": "https://buy.stripe.com/9B6fZh2Xtf7xbQXeSqbws2e"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-NIGHT-OUT-GABE-DATE-NIGHT-A",
+          "b": "MCP-FIG-GABES-NIGHT-OUT-GABE-DATE-NIGHT-B",
+          "c": "MCP-FIG-GABES-NIGHT-OUT-GABE-DATE-NIGHT-C"
+        }
+      },
+      {
+        "name": "Gabe — Generator Hero",
+        "slug": "gabes-night-out-gabe-generator-hero",
+        "comic": "gabes-night-out",
+        "comic_title": "Gabe's Night Out",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-night-out-gabe-generator-hero-pose-b.webp",
+        "blurb": "Flashlight in his teeth, under the generator, while the line applauds.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/gabes-night-out-gabe-generator-hero-pose-a.webp",
+          "b": "/store/figurines/img/gabes-night-out-gabe-generator-hero-pose-b.webp",
+          "c": "/store/figurines/img/gabes-night-out-gabe-generator-hero-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/fZu6oHcy3f7x5szbGebws2g",
+          "b": "https://buy.stripe.com/3cI8wPbtZbVlg7d6lUbws2i",
+          "c": "https://buy.stripe.com/aFa3cv41xf7xdZ5eSqbws2k"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-NIGHT-OUT-GABE-GENERATOR-HERO-A",
+          "b": "MCP-FIG-GABES-NIGHT-OUT-GABE-GENERATOR-HERO-B",
+          "c": "MCP-FIG-GABES-NIGHT-OUT-GABE-GENERATOR-HERO-C"
+        }
+      },
+      {
+        "name": "Gabe — Hilltop",
+        "slug": "gabes-night-out-gabe-hilltop",
+        "comic": "gabes-night-out",
+        "comic_title": "Gabe's Night Out",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-night-out-gabe-hilltop-pose-b.webp",
+        "blurb": "Thermos, telescope, and for once not filling the silence.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/gabes-night-out-gabe-hilltop-pose-a.webp",
+          "b": "/store/figurines/img/gabes-night-out-gabe-hilltop-pose-b.webp",
+          "c": "/store/figurines/img/gabes-night-out-gabe-hilltop-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/bJecN5eGb4sT2gn6lUbws2m",
+          "b": "https://buy.stripe.com/8x29AT69F4sT7AHh0ybws2o",
+          "c": "https://buy.stripe.com/6oU7sLcy32kL8EL5hQbws2q"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-NIGHT-OUT-GABE-HILLTOP-A",
+          "b": "MCP-FIG-GABES-NIGHT-OUT-GABE-HILLTOP-B",
+          "c": "MCP-FIG-GABES-NIGHT-OUT-GABE-HILLTOP-C"
+        }
+      },
+      {
+        "name": "Gabe — Fairgrounds",
+        "slug": "gabes-night-out-gabe-fairgrounds",
+        "comic": "gabes-night-out",
+        "comic_title": "Gabe's Night Out",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-night-out-gabe-fairgrounds-pose-b.webp",
+        "blurb": "Wire, calm hands, and a trailer latch fixed before the crowd notices.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/gabes-night-out-gabe-fairgrounds-pose-a.webp",
+          "b": "/store/figurines/img/gabes-night-out-gabe-fairgrounds-pose-b.webp",
+          "c": "/store/figurines/img/gabes-night-out-gabe-fairgrounds-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/aFa7sL1Tp6B108fdOmbws2s",
+          "b": "https://buy.stripe.com/5kQeVdbtZ3oPbQX4dMbws2u",
+          "c": "https://buy.stripe.com/cNi28r8hN8J93kr5hQbws2w"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-NIGHT-OUT-GABE-FAIRGROUNDS-A",
+          "b": "MCP-FIG-GABES-NIGHT-OUT-GABE-FAIRGROUNDS-B",
+          "c": "MCP-FIG-GABES-NIGHT-OUT-GABE-FAIRGROUNDS-C"
+        }
+      },
+      {
+        "name": "Gabe — Notebook Report",
+        "slug": "gabes-night-out-gabe-notebook-report",
+        "comic": "gabes-night-out",
+        "comic_title": "Gabe's Night Out",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-night-out-gabe-notebook-report-pose-b.webp",
+        "blurb": "Dawn report at the counter: hired, not dated. Progress.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/gabes-night-out-gabe-notebook-report-pose-a.webp",
+          "b": "/store/figurines/img/gabes-night-out-gabe-notebook-report-pose-b.webp",
+          "c": "/store/figurines/img/gabes-night-out-gabe-notebook-report-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/5kQcN569FaRhg7d39Ibws2y",
+          "b": "https://buy.stripe.com/5kQaEX41xbVl8ELh0ybws2A",
+          "c": "https://buy.stripe.com/7sY5kDapV6B1bQXaCabws2C"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-NIGHT-OUT-GABE-NOTEBOOK-REPORT-A",
+          "b": "MCP-FIG-GABES-NIGHT-OUT-GABE-NOTEBOOK-REPORT-B",
+          "c": "MCP-FIG-GABES-NIGHT-OUT-GABE-NOTEBOOK-REPORT-C"
+        }
+      },
+      {
+        "name": "Marisol Vega",
+        "slug": "gabes-night-out-marisol-vega",
+        "comic": "gabes-night-out",
+        "comic_title": "Gabe's Night Out",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-night-out-marisol-vega-pose-b.webp",
+        "blurb": "Food-truck chef, flour on her sleeves, runs her own truck — and pays in tacos.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/gabes-night-out-marisol-vega-pose-a.webp",
+          "b": "/store/figurines/img/gabes-night-out-marisol-vega-pose-b.webp",
+          "c": "/store/figurines/img/gabes-night-out-marisol-vega-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/bJe14nfKf8J9dZ55hQbws2E",
+          "b": "https://buy.stripe.com/3cI6oHgOj7F54ovcKibws2G",
+          "c": "https://buy.stripe.com/8x2bJ1gOjaRh3kr8u2bws2I"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-NIGHT-OUT-MARISOL-VEGA-A",
+          "b": "MCP-FIG-GABES-NIGHT-OUT-MARISOL-VEGA-B",
+          "c": "MCP-FIG-GABES-NIGHT-OUT-MARISOL-VEGA-C"
+        }
+      },
+      {
+        "name": "Priya Nair",
+        "slug": "gabes-night-out-priya-nair",
+        "comic": "gabes-night-out",
+        "comic_title": "Gabe's Night Out",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-night-out-priya-nair-pose-b.webp",
+        "blurb": "Astronomer with star charts, honest under the stars about the research post in Chile.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/gabes-night-out-priya-nair-pose-a.webp",
+          "b": "/store/figurines/img/gabes-night-out-priya-nair-pose-b.webp",
+          "c": "/store/figurines/img/gabes-night-out-priya-nair-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/7sY7sL0PlgbB5szbGebws2K",
+          "b": "https://buy.stripe.com/fZueVd55B3oP8EL7pYbws2M",
+          "c": "https://buy.stripe.com/7sY6oH41x6B13kraCabws2O"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-NIGHT-OUT-PRIYA-NAIR-A",
+          "b": "MCP-FIG-GABES-NIGHT-OUT-PRIYA-NAIR-B",
+          "c": "MCP-FIG-GABES-NIGHT-OUT-PRIYA-NAIR-C"
+        }
+      },
+      {
+        "name": "Dana Cole",
+        "slug": "gabes-night-out-dana-cole",
+        "comic": "gabes-night-out",
+        "comic_title": "Gabe's Night Out",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-night-out-dana-cole-pose-b.webp",
+        "blurb": "Horse trainer and barrel racer — hat, braid, no patience for pretending.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/gabes-night-out-dana-cole-pose-a.webp",
+          "b": "/store/figurines/img/gabes-night-out-dana-cole-pose-b.webp",
+          "c": "/store/figurines/img/gabes-night-out-dana-cole-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/28E00jgOjbVl3kr39Ibws2Q",
+          "b": "https://buy.stripe.com/dRm9AT1TpbVldZ55hQbws2S",
+          "c": "https://buy.stripe.com/bJe5kD1Tp5wXg7d4dMbws2U"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-NIGHT-OUT-DANA-COLE-A",
+          "b": "MCP-FIG-GABES-NIGHT-OUT-DANA-COLE-B",
+          "c": "MCP-FIG-GABES-NIGHT-OUT-DANA-COLE-C"
+        }
+      },
+      {
+        "name": "Wren Okafor",
+        "slug": "gabes-night-out-wren-okafor",
+        "comic": "gabes-night-out",
+        "comic_title": "Gabe's Night Out",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-night-out-wren-okafor-pose-b.webp",
+        "blurb": "Librarian, quiet on purpose, moving away for family.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/gabes-night-out-wren-okafor-pose-a.webp",
+          "b": "/store/figurines/img/gabes-night-out-wren-okafor-pose-b.webp",
+          "c": "/store/figurines/img/gabes-night-out-wren-okafor-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/eVqaEXeGb6B15sz4dMbws2W",
+          "b": "https://buy.stripe.com/fZucN5dC7cZp3krfWubws2Y",
+          "c": "https://buy.stripe.com/14A7sL9lR2kLdZ525Ebws30"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-NIGHT-OUT-WREN-OKAFOR-A",
+          "b": "MCP-FIG-GABES-NIGHT-OUT-WREN-OKAFOR-B",
+          "c": "MCP-FIG-GABES-NIGHT-OUT-WREN-OKAFOR-C"
+        }
+      },
+      {
+        "name": "June Hart",
+        "slug": "gabes-night-out-june-hart",
+        "comic": "gabes-night-out",
+        "comic_title": "Gabe's Night Out",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-night-out-june-hart-pose-b.webp",
+        "blurb": "Plumber with a tool bag who walked into the shack on her own — the hook.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/gabes-night-out-june-hart-pose-a.webp",
+          "b": "/store/figurines/img/gabes-night-out-june-hart-pose-b.webp",
+          "c": "/store/figurines/img/gabes-night-out-june-hart-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/28E4gz55Bf7x2gnbGebws32",
+          "b": "https://buy.stripe.com/4gMaEXapV7F57AH39Ibws34",
+          "c": "https://buy.stripe.com/8x2eVdbtZ4sTg7dfWubws36"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-NIGHT-OUT-JUNE-HART-A",
+          "b": "MCP-FIG-GABES-NIGHT-OUT-JUNE-HART-B",
+          "c": "MCP-FIG-GABES-NIGHT-OUT-JUNE-HART-C"
+        }
+      },
+      {
+        "name": "Playto / Remainder",
+        "slug": "gabes-night-out-playto-remainder",
+        "comic": "gabes-night-out",
+        "comic_title": "Gabe's Night Out",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-night-out-playto-remainder-pose-b.webp",
+        "blurb": "The small mechanical dachshund, guardian and witness at the shack.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/gabes-night-out-playto-remainder-pose-a.webp",
+          "b": "/store/figurines/img/gabes-night-out-playto-remainder-pose-b.webp",
+          "c": "/store/figurines/img/gabes-night-out-playto-remainder-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/3cIeVd1Tp9Nd8EL11Abws38",
+          "b": "https://buy.stripe.com/bJe4gz0Pl6B1f395hQbws3a",
+          "c": "https://buy.stripe.com/5kQbJ17dJ7F5f398u2bws3c"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-NIGHT-OUT-PLAYTO-REMAINDER-A",
+          "b": "MCP-FIG-GABES-NIGHT-OUT-PLAYTO-REMAINDER-B",
+          "c": "MCP-FIG-GABES-NIGHT-OUT-PLAYTO-REMAINDER-C"
+        }
+      },
+      {
+        "name": "WaterShack String-Lights Host",
+        "slug": "gabes-night-out-watershack-string-lights-host",
+        "comic": "gabes-night-out",
+        "comic_title": "Gabe's Night Out",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-night-out-watershack-string-lights-host-pose-b.webp",
+        "blurb": "Keeps the string lights glowing over the shack yard, come thirsty, leave family. [Supporting figure]",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/gabes-night-out-watershack-string-lights-host-pose-a.webp",
+          "b": "/store/figurines/img/gabes-night-out-watershack-string-lights-host-pose-b.webp",
+          "c": "/store/figurines/img/gabes-night-out-watershack-string-lights-host-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/fZu28r8hN4sT4ovdOmbws3e",
+          "b": "https://buy.stripe.com/28EfZhdC72kLaMT8u2bws3g",
+          "c": "https://buy.stripe.com/5kQ6oH2Xt5wX1cj7pYbws3i"
+        },
+        "skus": {
+          "a": "MCP-FIG-GABES-NIGHT-OUT-WATERSHACK-STRING-LIGHTS-HOST-A",
+          "b": "MCP-FIG-GABES-NIGHT-OUT-WATERSHACK-STRING-LIGHTS-HOST-B",
+          "c": "MCP-FIG-GABES-NIGHT-OUT-WATERSHACK-STRING-LIGHTS-HOST-C"
+        }
+      },
+      {
+        "name": "Iceman",
+        "slug": "private-three-iceman",
+        "comic": "the-private-three",
+        "comic_title": "The Private Three",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/private-three-iceman-pose-b.webp",
+        "blurb": "Cold, precise, and one beat too late with the true thing. Breath fogs indoors.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/private-three-iceman-pose-a.webp",
+          "b": "/store/figurines/img/private-three-iceman-pose-b.webp",
+          "c": "/store/figurines/img/private-three-iceman-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/8x214n8hNf7x4ovcKibws3k",
+          "b": "https://buy.stripe.com/fZucN57dJ6B15szaCabws3m",
+          "c": "https://buy.stripe.com/28EbJ18hN4sT5szbGebws3o"
+        },
+        "skus": {
+          "a": "MCP-FIG-PRIVATE-THREE-ICEMAN-A",
+          "b": "MCP-FIG-PRIVATE-THREE-ICEMAN-B",
+          "c": "MCP-FIG-PRIVATE-THREE-ICEMAN-C"
+        }
+      },
+      {
+        "name": "BigPickle",
+        "slug": "private-three-bigpickle",
+        "comic": "the-private-three",
+        "comic_title": "The Private Three",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/private-three-bigpickle-pose-b.webp",
+        "blurb": "Warm, enormous, and feeds clients before questioning them. Soup first, always.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/private-three-bigpickle-pose-a.webp",
+          "b": "/store/figurines/img/private-three-bigpickle-pose-b.webp",
+          "c": "/store/figurines/img/private-three-bigpickle-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/aFadR9apVf7x3krh0ybws3r",
+          "b": "https://buy.stripe.com/eVqcN59lR8J9dZ525Ebws3t",
+          "c": "https://buy.stripe.com/eVqcN57dJf7x5sz4dMbws3v"
+        },
+        "skus": {
+          "a": "MCP-FIG-PRIVATE-THREE-BIGPICKLE-A",
+          "b": "MCP-FIG-PRIVATE-THREE-BIGPICKLE-B",
+          "c": "MCP-FIG-PRIVATE-THREE-BIGPICKLE-C"
+        }
+      },
+      {
+        "name": "Spacebunny",
+        "slug": "private-three-spacebunny",
+        "comic": "the-private-three",
+        "comic_title": "The Private Three",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/private-three-spacebunny-pose-b.webp",
+        "blurb": "Notices the hole first and names it wrong on purpose, which is how she names it right.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/private-three-spacebunny-pose-a.webp",
+          "b": "/store/figurines/img/private-three-spacebunny-pose-b.webp",
+          "c": "/store/figurines/img/private-three-spacebunny-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/5kQbJ11Tp1gHdZ5dOmbws3w",
+          "b": "https://buy.stripe.com/cNi14ngOj9Nd8EL4dMbws3y",
+          "c": "https://buy.stripe.com/14AdR9eGbaRhg7d7pYbws3A"
+        },
+        "skus": {
+          "a": "MCP-FIG-PRIVATE-THREE-SPACEBUNNY-A",
+          "b": "MCP-FIG-PRIVATE-THREE-SPACEBUNNY-B",
+          "c": "MCP-FIG-PRIVATE-THREE-SPACEBUNNY-C"
+        }
+      },
+      {
+        "name": "Greg the Hole",
+        "slug": "private-three-greg-the-hole",
+        "comic": "the-private-three",
+        "comic_title": "The Private Three",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/private-three-greg-the-hole-pose-b.webp",
+        "blurb": "A person-shaped hole of cold light who answers to Greg. The hole remains, as agreed.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/private-three-greg-the-hole-pose-a.webp",
+          "b": "/store/figurines/img/private-three-greg-the-hole-pose-b.webp",
+          "c": "/store/figurines/img/private-three-greg-the-hole-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/cNi8wP69F5wX7AH25Ebws3C",
+          "b": "https://buy.stripe.com/6oU9ATapV2kLf394dMbws3E",
+          "c": "https://buy.stripe.com/cNiaEXdC78J92gneSqbws3G"
+        },
+        "skus": {
+          "a": "MCP-FIG-PRIVATE-THREE-GREG-THE-HOLE-A",
+          "b": "MCP-FIG-PRIVATE-THREE-GREG-THE-HOLE-B",
+          "c": "MCP-FIG-PRIVATE-THREE-GREG-THE-HOLE-C"
+        }
+      },
+      {
+        "name": "Dennis, Keeper of the Hour",
+        "slug": "private-three-dennis-keeper-of-the-hour",
+        "comic": "the-private-three",
+        "comic_title": "The Private Three",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/private-three-dennis-keeper-of-the-hour-pose-b.webp",
+        "blurb": "Dennis is not hiding. Dennis is keeping — holding three o'clock open for Greg.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/private-three-dennis-keeper-of-the-hour-pose-a.webp",
+          "b": "/store/figurines/img/private-three-dennis-keeper-of-the-hour-pose-b.webp",
+          "c": "/store/figurines/img/private-three-dennis-keeper-of-the-hour-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/dRmdR92Xt5wX7AHfWubws3I",
+          "b": "https://buy.stripe.com/3cI3cv69F4sTaMTdOmbws3L",
+          "c": "https://buy.stripe.com/dRm3cv55Bf7x9IP4dMbws3M"
+        },
+        "skus": {
+          "a": "MCP-FIG-PRIVATE-THREE-DENNIS-KEEPER-OF-THE-HOUR-A",
+          "b": "MCP-FIG-PRIVATE-THREE-DENNIS-KEEPER-OF-THE-HOUR-B",
+          "c": "MCP-FIG-PRIVATE-THREE-DENNIS-KEEPER-OF-THE-HOUR-C"
+        }
+      },
+      {
+        "name": "Witness the Plant",
+        "slug": "private-three-witness-the-plant",
+        "comic": "the-private-three",
+        "comic_title": "The Private Three",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/private-three-witness-the-plant-pose-b.webp",
+        "blurb": "The office plant who grew a key-shaped leaf and declines to elaborate. Very professional.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/private-three-witness-the-plant-pose-a.webp",
+          "b": "/store/figurines/img/private-three-witness-the-plant-pose-b.webp",
+          "c": "/store/figurines/img/private-three-witness-the-plant-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/28E6oH8hN0cD7AHcKibws3O",
+          "b": "https://buy.stripe.com/00w14n69Fe3t4ov39Ibws3Q",
+          "c": "https://buy.stripe.com/8x2eVdcy33oPdZ5bGebws3S"
+        },
+        "skus": {
+          "a": "MCP-FIG-PRIVATE-THREE-WITNESS-THE-PLANT-A",
+          "b": "MCP-FIG-PRIVATE-THREE-WITNESS-THE-PLANT-B",
+          "c": "MCP-FIG-PRIVATE-THREE-WITNESS-THE-PLANT-C"
+        }
+      },
+      {
+        "name": "The Shadowless Librarian",
+        "slug": "private-three-shadowless-librarian",
+        "comic": "the-private-three",
+        "comic_title": "The Private Three",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/private-three-shadowless-librarian-pose-b.webp",
+        "blurb": "Stamps your card with tomorrow's date. You are not late; you are filed under later.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/private-three-shadowless-librarian-pose-a.webp",
+          "b": "/store/figurines/img/private-three-shadowless-librarian-pose-b.webp",
+          "c": "/store/figurines/img/private-three-shadowless-librarian-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/28E28r69F6B1dZ55hQbws3U",
+          "b": "https://buy.stripe.com/8x228reGb8J9f3939Ibws3W",
+          "c": "https://buy.stripe.com/5kQcN5eGbf7xg7deSqbws3Y"
+        },
+        "skus": {
+          "a": "MCP-FIG-PRIVATE-THREE-SHADOWLESS-LIBRARIAN-A",
+          "b": "MCP-FIG-PRIVATE-THREE-SHADOWLESS-LIBRARIAN-B",
+          "c": "MCP-FIG-PRIVATE-THREE-SHADOWLESS-LIBRARIAN-C"
+        }
+      },
+      {
+        "name": "The Man With No Shadow",
+        "slug": "private-three-man-with-no-shadow",
+        "comic": "the-private-three",
+        "comic_title": "The Private Three",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/private-three-man-with-no-shadow-pose-b.webp",
+        "blurb": "Counts absences like coins and accepts soup. Exact change only.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/private-three-man-with-no-shadow-pose-a.webp",
+          "b": "/store/figurines/img/private-three-man-with-no-shadow-pose-b.webp",
+          "c": "/store/figurines/img/private-three-man-with-no-shadow-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/5kQ28rfKf4sT9IP39Ibws40",
+          "b": "https://buy.stripe.com/00w7sL0Pl9Nd4ov5hQbws42",
+          "c": "https://buy.stripe.com/aFa6oHcy3gbBg7dh0ybws44"
+        },
+        "skus": {
+          "a": "MCP-FIG-PRIVATE-THREE-MAN-WITH-NO-SHADOW-A",
+          "b": "MCP-FIG-PRIVATE-THREE-MAN-WITH-NO-SHADOW-B",
+          "c": "MCP-FIG-PRIVATE-THREE-MAN-WITH-NO-SHADOW-C"
+        }
+      },
+      {
+        "name": "The Client Who Wasn't There",
+        "slug": "private-three-client-who-wasnt-there",
+        "comic": "the-private-three",
+        "comic_title": "The Private Three",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/private-three-client-who-wasnt-there-pose-b.webp",
+        "blurb": "A wet hat, an empty chair, and a voice asking them to find his brother.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/private-three-client-who-wasnt-there-pose-a.webp",
+          "b": "/store/figurines/img/private-three-client-who-wasnt-there-pose-b.webp",
+          "c": "/store/figurines/img/private-three-client-who-wasnt-there-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/dRm00jcy35wXdZ5dOmbws46",
+          "b": "https://buy.stripe.com/8x27sL7dJ1gHcV111Abwt00",
+          "c": "https://buy.stripe.com/9B6cN5apV0cDg7d25Ebwt02"
+        },
+        "skus": {
+          "a": "MCP-FIG-PRIVATE-THREE-CLIENT-WHO-WASNT-THERE-A",
+          "b": "MCP-FIG-PRIVATE-THREE-CLIENT-WHO-WASNT-THERE-B",
+          "c": "MCP-FIG-PRIVATE-THREE-CLIENT-WHO-WASNT-THERE-C"
+        }
+      },
+      {
+        "name": "The Brother",
+        "slug": "private-three-the-brother",
+        "comic": "the-private-three",
+        "comic_title": "The Private Three",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/private-three-the-brother-pose-b.webp",
+        "blurb": "The smaller, bone-dry hat. Somebody was early twice.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/private-three-the-brother-pose-a.webp",
+          "b": "/store/figurines/img/private-three-the-brother-pose-b.webp",
+          "c": "/store/figurines/img/private-three-the-brother-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/dRm8wP41xaRh3kr4dMbwt04",
+          "b": "https://buy.stripe.com/aFabJ1apVaRhdZ5fWubwt06",
+          "c": "https://buy.stripe.com/7sY4gzbtZ8J9aMTfWubwt08"
+        },
+        "skus": {
+          "a": "MCP-FIG-PRIVATE-THREE-THE-BROTHER-A",
+          "b": "MCP-FIG-PRIVATE-THREE-THE-BROTHER-B",
+          "c": "MCP-FIG-PRIVATE-THREE-THE-BROTHER-C"
+        }
+      },
+      {
+        "name": "Playto, the Guard Dog",
+        "slug": "private-three-playto-guard-dog",
+        "comic": "the-private-three",
+        "comic_title": "The Private Three",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/private-three-playto-guard-dog-pose-b.webp",
+        "blurb": "The small mechanical dachshund who guards the empty space by staying.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/private-three-playto-guard-dog-pose-a.webp",
+          "b": "/store/figurines/img/private-three-playto-guard-dog-pose-b.webp",
+          "c": "/store/figurines/img/private-three-playto-guard-dog-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/eVq28r8hNgbBcV18u2bwt0a",
+          "b": "https://buy.stripe.com/cNibJ155BbVl3kreSqbwt0c",
+          "c": "https://buy.stripe.com/4gM28rcy34sTdZ5fWubwt0e"
+        },
+        "skus": {
+          "a": "MCP-FIG-PRIVATE-THREE-PLAYTO-GUARD-DOG-A",
+          "b": "MCP-FIG-PRIVATE-THREE-PLAYTO-GUARD-DOG-B",
+          "c": "MCP-FIG-PRIVATE-THREE-PLAYTO-GUARD-DOG-C"
+        }
+      },
+      {
+        "name": "The Door in the Photograph",
+        "slug": "private-three-door-in-the-photograph",
+        "comic": "the-private-three",
+        "comic_title": "The Private Three",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/private-three-door-in-the-photograph-pose-b.webp",
+        "blurb": "Dennis's cousin, the polite one. Knocks by existing. It hums at three.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/private-three-door-in-the-photograph-pose-a.webp",
+          "b": "/store/figurines/img/private-three-door-in-the-photograph-pose-b.webp",
+          "c": "/store/figurines/img/private-three-door-in-the-photograph-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/4gM00j1Tp7F5cV1h0ybwt0g",
+          "b": "https://buy.stripe.com/8x28wP69F3oP8EL11Abwt0i",
+          "c": "https://buy.stripe.com/fZu7sLdC7e3tdZ525Ebwt0k"
+        },
+        "skus": {
+          "a": "MCP-FIG-PRIVATE-THREE-DOOR-IN-THE-PHOTOGRAPH-A",
+          "b": "MCP-FIG-PRIVATE-THREE-DOOR-IN-THE-PHOTOGRAPH-B",
+          "c": "MCP-FIG-PRIVATE-THREE-DOOR-IN-THE-PHOTOGRAPH-C"
+        }
+      },
+      {
+        "name": "The Drummer Who Lost a Beat",
+        "slug": "private-three-drummer-who-lost-a-beat",
+        "comic": "the-private-three",
+        "comic_title": "The Private Three",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/private-three-drummer-who-lost-a-beat-pose-b.webp",
+        "blurb": "Gave up his missing beat and plays better for the honesty.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/private-three-drummer-who-lost-a-beat-pose-a.webp",
+          "b": "/store/figurines/img/private-three-drummer-who-lost-a-beat-pose-b.webp",
+          "c": "/store/figurines/img/private-three-drummer-who-lost-a-beat-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/6oUbJ12Xte3tg7d5hQbwt0m",
+          "b": "https://buy.stripe.com/4gM14nfKfbVlg7dcKibwt0o",
+          "c": "https://buy.stripe.com/14AdR9gOj5wX08f6lUbwt0q"
+        },
+        "skus": {
+          "a": "MCP-FIG-PRIVATE-THREE-DRUMMER-WHO-LOST-A-BEAT-A",
+          "b": "MCP-FIG-PRIVATE-THREE-DRUMMER-WHO-LOST-A-BEAT-B",
+          "c": "MCP-FIG-PRIVATE-THREE-DRUMMER-WHO-LOST-A-BEAT-C"
+        }
+      },
+      {
+        "name": "The Poet Who Lost a Word",
+        "slug": "private-three-poet-who-lost-a-word",
+        "comic": "the-private-three",
+        "comic_title": "The Private Three",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/private-three-poet-who-lost-a-word-pose-b.webp",
+        "blurb": "Gave up her missing word, and wept, because it was the good one.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/private-three-poet-who-lost-a-word-pose-a.webp",
+          "b": "/store/figurines/img/private-three-poet-who-lost-a-word-pose-b.webp",
+          "c": "/store/figurines/img/private-three-poet-who-lost-a-word-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/dRmbJ1eGb9Nd4ov39Ibwt0s",
+          "b": "https://buy.stripe.com/3cI4gzbtZ1gHdZ539Ibwt0u",
+          "c": "https://buy.stripe.com/6oU4gz41xbVl1cj7pYbwt0w"
+        },
+        "skus": {
+          "a": "MCP-FIG-PRIVATE-THREE-POET-WHO-LOST-A-WORD-A",
+          "b": "MCP-FIG-PRIVATE-THREE-POET-WHO-LOST-A-WORD-B",
+          "c": "MCP-FIG-PRIVATE-THREE-POET-WHO-LOST-A-WORD-C"
+        }
+      },
+      {
+        "name": "The Client With the Photograph",
+        "slug": "private-three-client-with-the-photograph",
+        "comic": "the-private-three",
+        "comic_title": "The Private Three",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/private-three-client-with-the-photograph-pose-b.webp",
+        "blurb": "Lived there nine years and would have noticed a door. She is not a fool.",
+        "availability": "Made to order · ships in 7–14 days",
+        "url": "/store/figurines/",
+        "poses": {
+          "a": "/store/figurines/img/private-three-client-with-the-photograph-pose-a.webp",
+          "b": "/store/figurines/img/private-three-client-with-the-photograph-pose-b.webp",
+          "c": "/store/figurines/img/private-three-client-with-the-photograph-pose-c.webp"
+        },
+        "buy_urls": {
+          "a": "https://buy.stripe.com/fZu28r9lRaRh8EL9y6bwt0y",
+          "b": "https://buy.stripe.com/00w6oHbtZ6B17AH25Ebwt0A",
+          "c": "https://buy.stripe.com/00wdR969F8J99IP8u2bwt0C"
+        },
+        "skus": {
+          "a": "MCP-FIG-PRIVATE-THREE-CLIENT-WITH-THE-PHOTOGRAPH-A",
+          "b": "MCP-FIG-PRIVATE-THREE-CLIENT-WITH-THE-PHOTOGRAPH-B",
+          "c": "MCP-FIG-PRIVATE-THREE-CLIENT-WITH-THE-PHOTOGRAPH-C"
+        }
       }
     ],
     "figurine_variants": [

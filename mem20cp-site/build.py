@@ -837,7 +837,8 @@ def render_figurines_index(cat):
     Three different poses: 3D printed Pose A $13.99, hand painted Pose B $19.99,
     ceramic Pose C $23.99. Multi-figure sets are priced as sets — Private Three
     trio $45 for all three, Playto / Remainder pair $30 for both, The z's core
-    crew $60 for all four — and each figure is also sold separately.</p>
+    crew $60 for all four — and each figure is also sold separately.
+    Every comic has at least 15 figures.</p>
     <div class="explore">
 {tiles}
     </div>
@@ -1079,9 +1080,22 @@ def validate(cat):
     zs = [f for f in figs if f["comic"] == "the-zs" and "set_price" not in f]
     if len(zs) < 30:
         problems.append(f"The z's must have 30+ single figures (Jesse Dec 20 23:44 more beyond 15), got {len(zs)}")
+    # Every comic at least 15 figures x 3 poses = 45 variants (Jesse Dec 20,
+    # 2026 23:26-23:27); THE Z CORPS 18, Private Three 15 singles + trio set.
+    from collections import Counter as _Counter
+    _counts = _Counter(f["comic"] for f in figs)
+    for _comic in ("dreamz", "the-z-corps", "hermes", "kimi-and-grok", "longcat",
+                   "muse-keeps-the-ledger", "slot-23-the-white", "o-pen-code",
+                   "clauds-curser", "gabes-night-out", "the-private-three", "the-zs"):
+        if _counts[_comic] < 15:
+            problems.append(f"comic {_comic} must have at least 15 figurines, got {_counts[_comic]}")
     for f in figs:
         if set(f.get("poses", {})) != {"a", "b", "c"}:
             problems.append(f'figurine missing pose variants: {f["name"]}')
+        if set(f.get("buy_urls", {})) != {"a", "b", "c"} or not all(f["buy_urls"].values()):
+            problems.append(f'figurine missing buy button: {f["name"]}')
+        if "preorder" in f.get("availability", "").lower():
+            problems.append(f'figurine availability says preorder: {f["name"]}')
     if prices != {"3D Printed": 13.99, "Hand Painted": 19.99, "Ceramic": 23.99}:
         problems.append(f"figurine variant prices wrong: {prices}")
     # Multi-figure sets are never 3-for-the-price-of-1 (Jesse Dec 20, 2026

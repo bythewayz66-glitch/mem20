@@ -16,7 +16,8 @@ in the catalog — never one mile-long product page). Figurines
 (`store/figurines/`, Jesse Dec 20, 2026): comic tiles, one short page per
 comic, one page per figure/building (`store.figurines` +
 `store.figurine_comics` in the catalog, images in `store/figurines/img/`).
-50 pieces (47 figures + 3 buildings), each with 3 different poses = 150 choices.
+213 pieces (210 figures + 3 buildings), each with 3 different poses = 639 choices;
+every comic has at least 15 figures (15 x 3 = 45 variants), The z's 30 singles + core crew set.
 Figures are 6-1/2 inches, buildings 14 inches; Pose A 3D printed $13.99,
 Pose B hand painted $19.99, Pose C ceramic $23.99 (`store.figurine_variants`, enforced by
 `--check`),

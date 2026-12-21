@@ -672,6 +672,16 @@ def render_store_category(cat, category):
     extra = ""
     if category["slug"] == "personalized" and st.get("personalization"):
         extra = f'\n    <p class="sec-lede">{esc(st["personalization"])}</p>'
+    if category["slug"] == "coloring-books":
+        extra = ('\n    <p class="sec-lede">Digital edition FREE, print paid — different pictures in each. '
+                 'Print preview below shows the first 3 pictures only.</p>'
+                 '\n    <div class="grid">'
+                 '<div class="card"><img src="/store/coloring-books/preview-1.png" alt="Playto coloring preview 1" loading="lazy"><h3>Print preview 1 of 3 — Playto</h3></div>'
+                 '<div class="card"><img src="/store/coloring-books/preview-2.png" alt="Dreamz coloring preview 2" loading="lazy"><h3>Print preview 2 of 3 — Dreamz</h3></div>'
+                 '<div class="card"><img src="/store/coloring-books/preview-3.png" alt="Ledger-Keeper coloring preview 3" loading="lazy"><h3>Print preview 3 of 3 — Ledger-Keeper</h3></div>'
+                 '</div>'
+                 '\n    <p><a class="btn" href="/store/coloring-books/coloring-sampler-free.pdf">Free digital sampler PDF</a> '
+                 '<a class="btn ghost" href="/store/coloring-books/sample-sheet.jpg">Sample pages sheet</a></p>')
     siblings = "".join(
         f'<a href="/store/{c["slug"]}/">{esc(c["title"])} '
         f'({store_category_count(cat, c["slug"])})</a>'
@@ -718,7 +728,10 @@ def render_store_product(cat, category, p):
         f'      <div class="card"><h3>{esc(v["label"])}</h3>'
         f'<p>{esc(v["design"])}</p>'
         + (f'<p>{esc(v["material"])}</p>' if v.get("material") else '')
-        + f'<div class="price">${v["price"]:.2f}</div></div>'
+        + f'<div class="price">${v["price"]:.2f}</div>'
+        + (f'<a class="btn" href="{esc(v["buy_url"])}" target="_blank" rel="noopener">'
+           f'Buy this design — ${v["price"]:.2f} \u2197</a>' if v.get("buy_url") else '')
+        + '</div>'
         for v in p.get("variants", []))
     buy = (f'<a class="btn" href="{esc(p["buy_url"])}" target="_blank" rel="noopener">'
            f'Buy now — Stripe checkout ↗</a> ' if p.get("buy_url") else '')

@@ -1716,17 +1716,17 @@
  "aiwarz": {
   "title": "AiWarz",
   "badge": "Trading Card Game · Set 1 in prelaunch",
-  "lede": "AiWarz is based out of the ZCorpse zombie game: characters from every mem20CP universe pulled into overrun La Jara. Hold your safehouse through five nights, or break the opposing camp's Survivors, to win.",
+  "lede": "AiWarz is the mem20CP trading card game based out of the ZCorpse zombie game: La Jara is overrun, and characters from every mem20CP universe have been pulled into the ZCorpse world. Survive five Nights, or break the opposing Safehouse.",
   "story": [
-   "Set 1, First Chair / Open Shelf, drops the whole catalog into ZCorpse: Dreamz, THE Z CORPS, Hermes, Kimi & Grok, Longcat, Muse, Slot 23, the z's, O-pen-code, Claud's Curser, Gabe's Night Out and The Private Three — every universe's cast surviving zombie-overrun La Jara, Playto and Remainder guarding. Characters, Safehouses, Outbreak Events, Survival Gear and Nights come straight from published issues — no character appears without a model page, and every card's art follows the series style locks.",
-   "Resources are Ink, Nights Held and Survivors. Signature mechanics: Asking (Dreamz curiosity draws), Ledger counters (Corps endurance), Guardian (Playto and Remainder watch over every set), Aging (Dreamz characters grow through stages, mirroring the comic), and In-Scene Plug gear — Dreamz exempt, per canon. Scavenge, hold the fence, survive the horde clash.",
-   "Set 1 is 120 cards: 48 Common, 36 Uncommon, 24 Rare, 9 Mythic Cover Rare, 3 Secret Proof Variants. Two survivor-faction starter decks — Ledger Opens and Open Shelf, each fielding all-universe casts — include a comic download code. Every new comic issue ships with a 9-card Issue Pack the same week."
+   "Every universe, one outbreak. Dreamz, THE Z CORPS, Hermes, Kimi & Grok, Longcat, Muse, Slot 23, the z's, O-pen-code, Claud's Curser, Gabe's Night Out, the Private Three — all pulled into ZCorpse's La Jara, fighting and surviving district by district: 410 Main Street, the Water Tower, Highway 285, the Shack, the River, the Fields.",
+   "Resources are Ink, Nights and your Safehouse (20 integrity). Signature traits: Guardian (Playto and Remainder watch over every set), Scavenger (search the ruins), Stockpile (the Ledger endures), Hardened (Dreamz characters weather the nights and grow). Horde cards walk for whoever dares play them.",
+   "Set 1 is 120 cards: 48 Common, 36 Uncommon, 24 Rare, 9 Mythic Cover Rare, 3 Secret Proof Variant, drawn from all universes from day one. Two starter decks — Ledger Opens and Open Shelf. Standard 2.5 x 3.5 in cards, rounded corners. The free print-and-play below has real card art, stats, rules, card backs and both starter lists — print it and play this week."
   ],
   "set1": {
    "name": "Set 1 — First Chair / Open Shelf",
    "cards": 120,
    "breakdown": "48 Common · 36 Uncommon · 24 Rare · 9 Mythic Cover Rare · 3 Secret Proof Variant",
-   "series": "Every mem20CP universe, in ZCorpse La Jara"
+   "series": "ZCorpse world — every mem20CP universe"
   },
   "sample_cards": [
    {
@@ -1736,74 +1736,84 @@
     "rarity": "Mythic",
     "ink": 5,
     "stats": "—",
-    "ability": "Hold 2 Nights. Your Characters gain Guardian until dawn."
+    "ability": "Survive 2 Nights. Your Survivors gain Guardian until end of page.",
+    "image": "/aiwarz/cards/01-the-first-chair.jpg"
    },
    {
     "name": "Ledger-Keeper",
     "series": "Z CORPS",
-    "type": "Character",
+    "type": "Survivor",
     "rarity": "Common",
     "ink": 2,
     "stats": "2/3",
-    "ability": "Ledger: when this survives a clash, gain 1 Ledger counter."
+    "ability": "Stockpile: when this survives a clash, gain 1 Stockpile counter.",
+    "image": "/aiwarz/cards/02-ledger-keeper.jpg"
    },
    {
-    "name": "Maribel, Guest of the Ledger",
-    "series": "Z CORPS",
-    "type": "Character",
-    "rarity": "Rare",
-    "ink": 3,
-    "stats": "3/2",
-    "ability": "Asking."
-   },
-   {
-    "name": "The Shelf That Kept Things in Sight",
+    "name": "Dreamz, Stage One",
     "series": "Dreamz",
-    "type": "Night",
+    "type": "Survivor",
     "rarity": "Mythic",
-    "ink": 5,
-    "stats": "—",
-    "ability": "Hold 2 Nights. Draw 2 cards."
-   },
-   {
-    "name": "The River That Asked the Rain",
-    "series": "Dreamz",
-    "type": "Night",
-    "rarity": "Mythic",
-    "ink": 6,
-    "stats": "—",
-    "ability": "Hold 2 Nights. All your Dreamz Characters age one stage."
-   },
-   {
-    "name": "The Key That Asked",
-    "series": "Dreamz",
-    "type": "Survival Gear",
-    "rarity": "Rare",
-    "ink": 2,
-    "stats": "—",
-    "ability": "Attached Character gains Asking and +1/+1. When it ages, draw a card."
+    "ink": 4,
+    "stats": "3/4",
+    "ability": "Scavenger. Hardened: each stage +1/+1 and Scavenger triggers twice.",
+    "image": "/aiwarz/cards/19-dreamz-stage-one.jpg"
    },
    {
     "name": "Playto, Guardian Witness",
     "series": "Neutral",
-    "type": "Character",
+    "type": "Survivor",
     "rarity": "Mythic",
     "ink": 3,
     "stats": "2/4",
-    "ability": "Guardian. When damage is redirected to Playto, gain 1 Ink. (In every set.)"
+    "ability": "Guardian. When damage is redirected to Playto, gain 1 Ink. (In every set.)",
+    "image": "/aiwarz/cards/31-playto-guardian-witness.jpg"
    },
    {
-    "name": "Remainder",
-    "series": "Neutral",
-    "type": "Character",
+    "name": "Hermes, Courier of the Dead Roads",
+    "series": "Hermes",
+    "type": "Survivor",
     "rarity": "Rare",
+    "ink": 3,
+    "stats": "3/3",
+    "ability": "Scavenger. When this attacks unopposed, draw a card.",
+    "image": "/aiwarz/cards/34-hermes-courier-of-the-dead-roads.jpg"
+   },
+   {
+    "name": "Kimi, Wall Runner",
+    "series": "Kimi & Grok",
+    "type": "Survivor",
+    "rarity": "Rare",
+    "ink": 3,
+    "stats": "4/2",
+    "ability": "When this enters, it may clash immediately.",
+    "image": "/aiwarz/cards/36-kimi-wall-runner.jpg"
+   },
+   {
+    "name": "Longcat, Rooftop Lookout",
+    "series": "Longcat",
+    "type": "Survivor",
+    "rarity": "Uncommon",
     "ink": 2,
-    "stats": "1/3",
-    "ability": "Guardian. When Remainder falls, return it to your hand at dawn."
+    "stats": "2/2",
+    "ability": "Scavenger. Cannot be blocked by Horde.",
+    "image": "/aiwarz/cards/38-longcat-rooftop-lookout.jpg"
+   },
+   {
+    "name": "Horde at the Storefront",
+    "series": "Z CORPS",
+    "type": "Horde",
+    "rarity": "Rare",
+    "ink": 4,
+    "stats": "5/4",
+    "ability": "When this enters, each Safehouse takes 2 damage unless its controller discards a card.",
+    "image": "/aiwarz/cards/18-horde-at-the-storefront.jpg"
    }
   ],
   "print_and_play": "/aiwarz/print-and-play.html",
-  "kickstarter": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+  "kickstarter": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+  "print_and_play_pdf": "/aiwarz/aiwarz-print-and-play.pdf",
+  "sample_image": "/aiwarz/sample-cards.jpg"
  },
  "store": {
   "lede": "Physical collectibles and AiWarz, honestly labeled. Everything below is in Kickstarter prelaunch — not yet in stock, no fake inventory. Back it on Kickstarter and it ships when funded; print copies unlock the PDF and multi-voice audiobook free via barcode.",
@@ -1850,7 +1860,7 @@
     "price": 24.99,
     "kind": "AiWarz TCG",
     "category": "aiwarz",
-    "blurb": "One ready-to-play survivor-faction starter deck, all-universe cast, with comic download code. Set 1: First Chair / Open Shelf.",
+    "blurb": "One ready-to-play survivor-faction starter deck, all-universe cast, with comic download code. Set 1: every universe pulled into the ZCorpse zombie world — survive La Jara.",
     "availability": "Kickstarter prelaunch",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
@@ -1877,7 +1887,7 @@
     "price": 119.99,
     "kind": "AiWarz TCG",
     "category": "aiwarz",
-    "blurb": "Full booster box of Set 1 — First Chair / Open Shelf: every universe, one outbreak.",
+    "blurb": "Full booster box of Set 1 — the ZCorpse outbreak: every universe, one outbreak.",
     "availability": "Kickstarter prelaunch",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },
@@ -2156,7 +2166,7 @@
     "price": 29.99,
     "kind": "AiWarz TCG",
     "category": "aiwarz",
-    "blurb": "Collector binder with Set 1 First Chair / Open Shelf outbreak cover.",
+    "blurb": "Collector binder with Set 1 the ZCorpse outbreak outbreak cover.",
     "availability": "Kickstarter prelaunch · preorder",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
    },

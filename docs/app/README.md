@@ -1,6 +1,6 @@
 # App / product narrative — `docs/app/`
 
-Entry point for the `docs/app/` documentation set. **161 tracked file(s).**
+Entry point for the `docs/app/` documentation set. **162 tracked file(s).**
 
 ## Contents
 
@@ -113,6 +113,7 @@ Entry point for the `docs/app/` documentation set. **161 tracked file(s).**
 - [`narrative/serial-2026-12-12.md`](narrative/serial-2026-12-12.md)
 - [`narrative/serial-2026-12-13.md`](narrative/serial-2026-12-13.md)
 - [`narrative/serial-2026-12-19.md`](narrative/serial-2026-12-19.md)
+- [`narrative/serial-2026-12-20.md`](narrative/serial-2026-12-20.md)
 - [`narrativedialogueandlocalizationpipelinez/index.html`](narrativedialogueandlocalizationpipelinez/index.html)
 - [`offerassemblyfabricz/index.html`](offerassemblyfabricz/index.html)
 - [`offergenomeenginez/index.html`](offergenomeenginez/index.html)

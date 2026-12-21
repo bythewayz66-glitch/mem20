@@ -53,6 +53,11 @@ footer .sp{margin-left:auto}
 .search{width:100%;max-width:560px;padding:13px 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--white);font-size:16px;margin:0 0 22px}
 .search::placeholder{color:var(--muted)}
 nav .links a.active{color:var(--teal);font-weight:800}
+nav .links a.store-link{background:var(--amber);color:#231a00;font-weight:900;border-radius:999px;padding:7px 18px;box-shadow:0 0 18px rgba(251,191,36,.45)}
+nav .links a.store-link:hover{background:#fcd34d;color:#231a00;text-decoration:none}
+.hero-store{display:inline-block;margin-top:26px;background:var(--amber);color:#231a00;font-weight:900;font-size:22px;border-radius:999px;padding:17px 44px;box-shadow:0 0 28px rgba(251,191,36,.5)}
+.hero-store:hover{background:#fcd34d;text-decoration:none;filter:brightness(1.05)}
+.hero-store-sub{color:var(--muted);margin-top:10px;font-size:15px}
 .explore{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:26px}
 .explore a.card{display:block;color:var(--white)}
 .explore a.card:hover{text-decoration:none;border-color:var(--teal-d)}
@@ -113,7 +118,7 @@ details.watch-group .watch{padding:0 16px 16px}
 </style>
 </head>
 <body>
-<header><div class="wrap"><nav><a class="logo" href="/"><b>mem20</b> Creative Productions</a><div class="links"><a href="/" class=active>Home</a><a href="/comics/">Comics</a><a href="/novels/">Novels</a><a href="/aiwarz/">AiWarz TCG</a><a href="/store/">Store</a><a href="/watch/">Watch / Listen</a><a href="/planned/">Planned</a><a href="/teams/">Teams</a><a href="https://mem20.com">mem20.com</a></div></nav></div></header>
+<header><div class="wrap"><nav><a class="logo" href="/"><b>mem20</b> Creative Productions</a><div class="links"><a href="/" class=" active">Home</a><a href="/comics/" class="">Comics</a><a href="/novels/" class="">Novels</a><a href="/aiwarz/" class="">AiWarz TCG</a><a href="/store/" class="store-link">Store</a><a href="/watch/" class="">Watch / Listen</a><a href="/planned/" class="">Planned</a><a href="/teams/" class="">Teams</a><a href="https://mem20.com">mem20.com</a></div></nav></div></header>
 <div class="wrap">
 
   <div class="hero">
@@ -121,6 +126,8 @@ details.watch-group .watch{padding:0 16px 16px}
     <h1><span class="accent">mem20</span> Creative<br>Productions</h1>
     <div class="tagline">One universe. Every outlet.</div>
     <p class="lede">Novels, comics, cartoons, sitcoms, movies, and chronicles — all growing out of the Z Corps universe, all carrying the same thesis as the memory engine behind them: stories that remember where they came from.</p>
+    <a class="hero-store" href="/store/">🛒 Shop the Store</a>
+    <div class="hero-store-sub">Figurines, AiWarz, posters, apparel, coloring books &amp; more — open to everyone</div>
     <div class="rule"></div>
     <div class="counts">
       <div><b>32</b> properties in the catalog</div>

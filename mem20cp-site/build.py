@@ -69,6 +69,11 @@ EXTRA_CSS = """
 .search{width:100%;max-width:560px;padding:13px 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--white);font-size:16px;margin:0 0 22px}
 .search::placeholder{color:var(--muted)}
 nav .links a.active{color:var(--teal);font-weight:800}
+nav .links a.store-link{background:var(--amber);color:#231a00;font-weight:900;border-radius:999px;padding:7px 18px;box-shadow:0 0 18px rgba(251,191,36,.45)}
+nav .links a.store-link:hover{background:#fcd34d;color:#231a00;text-decoration:none}
+.hero-store{display:inline-block;margin-top:26px;background:var(--amber);color:#231a00;font-weight:900;font-size:22px;border-radius:999px;padding:17px 44px;box-shadow:0 0 28px rgba(251,191,36,.5)}
+.hero-store:hover{background:#fcd34d;text-decoration:none;filter:brightness(1.05)}
+.hero-store-sub{color:var(--muted);margin-top:10px;font-size:15px}
 .explore{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:26px}
 .explore a.card{display:block;color:var(--white)}
 .explore a.card:hover{text-decoration:none;border-color:var(--teal-d)}
@@ -305,7 +310,8 @@ NAV = [("/", "Home"), ("/comics/", "Comics"), ("/novels/", "Novels"),
 
 def nav_html(active):
     links = "".join(
-        f'<a href="{href}"{" class=active" if href == active else ""}>{label}</a>'
+        f'<a href="{href}" class="{"store-link" if href == "/store/" else ""}'
+        f'{" active" if href == active else ""}">{label}</a>'
         for href, label in NAV)
     return (f'<header><div class="wrap"><nav>'
             f'<a class="logo" href="/"><b>mem20</b> Creative Productions</a>'
@@ -449,6 +455,8 @@ def render_index(cat):
     <h1><span class="accent">mem20</span> Creative<br>Productions</h1>
     <div class="tagline">{esc(meta["tagline"])}</div>
     <p class="lede">{esc(meta["lede"])}</p>
+    <a class="hero-store" href="/store/">🛒 Shop the Store</a>
+    <div class="hero-store-sub">Figurines, AiWarz, posters, apparel, coloring books &amp; more — open to everyone</div>
     <div class="rule"></div>
     <div class="counts">
       <div><b>{c["properties"]}</b> properties in the catalog</div>
@@ -615,7 +623,7 @@ def product_card(p):
         f'<p class="avail">{esc(p["availability"])}</p>'
         + (f'<a class="btn" href="{esc(p["buy_url"])}" target="_blank" rel="noopener">Buy now — Stripe checkout \u2197</a> '
            if p.get("buy_url") else '')
-        + f'<a class="btn ghost" href="{esc(p["url"])}" target="_blank" rel="noopener">Kickstarter \u2197</a></div>')
+        + f'<a class="btn ghost" href="{esc(p["url"])}" target="_blank" rel="noopener">Also on Kickstarter \u2197</a></div>')
 
 
 def crumbs(*trail):
@@ -625,8 +633,9 @@ def crumbs(*trail):
     return f'    <p class="crumbs">{" / ".join(parts)}</p>'
 
 
-STORE_NOTE = ('Buy now runs through secure Stripe checkout; Kickstarter '
-              'backing is also live. Collectibles are honestly labeled '
+STORE_NOTE = ('Open to everyone — no Kickstarter backing needed. Buy direct '
+              'through secure Stripe checkout, or back the Kickstarter for '
+              'campaign rewards. Collectibles are honestly labeled '
               'preorders with no fake stock counts — produced after order, '
               'allow 6-10 weeks, US shipping $8 flat at checkout. Digital '
               'Start free, own the rest: Issue 1 and novel 20-page previews are '
@@ -753,7 +762,7 @@ def render_store_product(cat, category, p):
     <p class="sec-lede">{esc(p["blurb"])}</p>
     <div class="price">from ${p["price"]:.2f}</div>
     <p class="avail">{esc(p["availability"])}</p>
-    <p>{buy}<a class="btn ghost" href="{esc(p["url"])}" target="_blank" rel="noopener">Kickstarter ↗</a></p>
+    <p>{buy}<a class="btn ghost" href="{esc(p["url"])}" target="_blank" rel="noopener">Also on Kickstarter ↗</a></p>
     <h3>Choose your design</h3>
     <div class="grid">
 {variants}
@@ -897,7 +906,7 @@ def outputs(cat):
     Collectibles are preorders, produced after order — allow 6-10 weeks.
     Questions: reply to your receipt email or find us on Kickstarter.</p>
     <p><a class="btn" href="/store/">Back to the store</a>
-    <a class="btn ghost" href="https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles" target="_blank" rel="noopener">Kickstarter \u2197</a></p>
+    <a class="btn ghost" href="https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles" target="_blank" rel="noopener">Also on Kickstarter \u2197</a></p>
   </section>""",
         "Order received — thank you for backing mem20CP collectibles.")
     for category in cat["store"]["categories"]:

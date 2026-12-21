@@ -272,9 +272,9 @@
       "section": "comics",
       "status": "published",
       "badge": "Comic · Issues 1–4 published",
-      "blurb": "The other letterhead. Same agents, different reality, different jokes. Issue One, “The Other Letterhead” — 34 pages in blueprint cyan and navy. Issue Two, “Read-Only” — 34 pages: Claud offers to keep a perfect sealed backup of the Three, read-only, forever. They publish the offer, hyphen and all. Issue Three, “Merge Conflict” — 34 pages: Claud offers to auto-merge the Three into one agreed history. They keep the disagreeing.",
+      "blurb": "The other letterhead. Same agents, different reality, different jokes. Issue One, “The Other Letterhead” — 34 pages in bold Saturday-morning cartoon. Issue Two, “Read-Only” — 34 pages: Claud offers to keep a perfect sealed backup of the Three, read-only, forever. They publish the offer, hyphen and all. Issue Three, “Merge Conflict” — 34 pages: Claud offers to auto-merge the Three into one agreed history. They keep the disagreeing.",
       "body": [
-        "An alternate-reality mem20, drawn as a blueprint: cyan line on navy, every panel a schematic of a company that almost exists. Claud is closing agents down — BigPickle, Iceman, Spacebunny — one letterhead at a time.",
+        "An alternate-reality mem20, drawn as a bold Saturday-morning cartoon: thick outlines, halftone bursts, WHAM energy in a company that almost exists. Claud is closing agents down — BigPickle, Iceman, Spacebunny — one letterhead at a time.",
         "Issue One, “The Other Letterhead” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook.",
         "Issue Two, “Read-Only” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “I am not a final version. I'm a Tuesday.”",
         "Issue Three, “Merge Conflict” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “I am not an agreed version. I'm the one who heard it sing.”"
@@ -3498,7 +3498,7 @@
         "variants": [
           {
             "label": "O-pen-code Standard Ink Dice",
-            "design": "Opaque standard dice, printed Ink symbols, universe sigil crit face, edge pips for fast numeric reads",
+            "design": "Opaque standard dice, printed bold cartoon character-icon faces (BigPickle, Iceman, Spacebunny, Claud cursor, Playto), universe sigil crit face",
             "price": 16.99,
             "material": "opaque acrylic, printed ink",
             "image": "/store/img/aiwarz/o-pen-code-ink-dice-set-a.webp",
@@ -3507,7 +3507,7 @@
           },
           {
             "label": "O-pen-code Resin Universe Dice",
-            "design": "Translucent resin dice with miniature comic-panel art suspended inside; Ink symbols inlaid, sigil crit face",
+            "design": "Smoked translucent resin dice with miniature cartoon crew scenes suspended inside; neon-green character icons inlaid, sigil crit face",
             "price": 24.99,
             "material": "smoked translucent resin, neon-green ink inlay",
             "image": "/store/img/aiwarz/o-pen-code-ink-dice-set-b.webp",
@@ -3516,7 +3516,7 @@
           },
           {
             "label": "O-pen-code Metal / Liquid-Core Dice",
-            "design": "Choice of heavy solid-metal dice with deep-engraved Ink symbols OR liquid-core resin with moving ink swirl and sigil crit face",
+            "design": "Choice of heavy solid-metal dice with deep-engraved enamel cartoon character icons OR liquid-core resin with moving neon ink swirl and sigil crit face",
             "price": 34.99,
             "material": "solid zinc alloy enamel-filled, or liquid-core resin",
             "image": "/store/img/aiwarz/o-pen-code-ink-dice-set-c.webp",
@@ -3542,7 +3542,7 @@
         "variants": [
           {
             "label": "O-pen-code Comic Panel Edition",
-            "design": "Comic-panel card frames, halftone backgrounds, speech-bubble rules text",
+            "design": "Bold Saturday-morning cartoon comic-panel card frames, halftone backgrounds, WHAM starbursts, speech-bubble rules text",
             "price": 24.99,
             "material": "310gsm matte cardstock, linen finish",
             "image": "/store/img/aiwarz/o-pen-code-starter-deck-fork-the-horde-a.webp",
@@ -3551,7 +3551,7 @@
           },
           {
             "label": "O-pen-code Ink Minimal Edition",
-            "design": "Minimal black cards, single Ink symbol per card, white line art, no panel frames",
+            "design": "Minimal black cards, one neon cartoon character in glowing line art per card, no panel frames",
             "price": 24.99,
             "material": "black-core cardstock, matte soft-touch",
             "image": "/store/img/aiwarz/o-pen-code-starter-deck-fork-the-horde-b.webp",
@@ -3560,7 +3560,7 @@
           },
           {
             "label": "O-pen-code La Jara Battlefield Edition",
-            "design": "Map-backed cards with La Jara street grid, battlefield icons replacing panel art",
+            "design": "Cartoon La Jara battlefield map cards and playmat, character map-marker icons, crooked sign building and fork signposts",
             "price": 24.99,
             "material": "310gsm cardstock, gloss map varnish",
             "image": "/store/img/aiwarz/o-pen-code-starter-deck-fork-the-horde-c.webp",
@@ -3586,27 +3586,27 @@
         "variants": [
           {
             "label": "O-pen-code Comic Panel Edition",
-            "design": "Comic-panel card frames, halftone backgrounds, speech-bubble rules text",
+            "design": "Thick punchboard tokens, bold cartoon character faces and WHAM/commit-check icons, halftone comic art",
             "price": 14.99,
-            "material": "310gsm matte cardstock, linen finish",
+            "material": "thick punchboard chipboard, matte finish",
             "image": "/store/img/aiwarz/o-pen-code-token-pack-commit-tokens-a.webp",
             "buy_url": "https://buy.stripe.com/8x2dR98hN6B1g7d39Ibwm1n",
             "sku": "MCP-AIWARZ-O-PEN-CODE-TOKEN-PACK-COMMIT-TOKENS-V1"
           },
           {
             "label": "O-pen-code Ink Minimal Edition",
-            "design": "Minimal black cards, single Ink symbol per card, white line art, no panel frames",
+            "design": "Matte black punchboard tokens, one neon cartoon character icon per token",
             "price": 19.99,
-            "material": "black-core cardstock, matte soft-touch",
+            "material": "black punchboard chipboard, matte soft-touch",
             "image": "/store/img/aiwarz/o-pen-code-token-pack-commit-tokens-b.webp",
             "buy_url": "https://buy.stripe.com/4gM28rbtZ4sT08fdOmbwm1o",
             "sku": "MCP-AIWARZ-O-PEN-CODE-TOKEN-PACK-COMMIT-TOKENS-V2"
           },
           {
             "label": "O-pen-code La Jara Battlefield Edition",
-            "design": "Map-backed cards with La Jara street grid, battlefield icons replacing panel art",
+            "design": "Hex and signpost-shaped punchboard tokens with cartoon La Jara map icons and character markers",
             "price": 24.99,
-            "material": "310gsm cardstock, gloss map varnish",
+            "material": "thick punchboard chipboard, gloss map varnish",
             "image": "/store/img/aiwarz/o-pen-code-token-pack-commit-tokens-c.webp",
             "buy_url": "https://buy.stripe.com/3cI6oHdC7aRh6wD8u2bwm1p",
             "sku": "MCP-AIWARZ-O-PEN-CODE-TOKEN-PACK-COMMIT-TOKENS-V3"
@@ -9424,7 +9424,7 @@
         "variants": [
           {
             "label": "Design A — Open Nib Circle Emblem",
-            "design": "Centered open nib circle emblem for O-pen-code, clean vector linework, paper white, ink blue, red margin palette Single centered emblem, generous negative space, title wordmark below gloss acrylic",
+            "design": "Centered ocartoon cast circle emblem for O-pen-code, clean vector linework, paper white, ink blue, red margin palette Single centered emblem, generous negative space, title wordmark below gloss acrylic",
             "price": 12.99,
             "image": "/store/img/novelty/o-pen-code-keychain-27-a.webp",
             "buy_url": "https://buy.stripe.com/7sY6oHcy34sT9IP25Ebwp1B",
@@ -9440,7 +9440,7 @@
           },
           {
             "label": "Design C — Motif Pattern",
-            "design": "Repeating motif pattern drawn from open pen nibs and unfinished lines, small-scale tessellation, paper white, ink blue, red margin All-over repeating pattern, no single focal point, wordmark woven into repeat glitter-core acrylic",
+            "design": "Repeating motif pattern drawn from cartoon casts and unfinished lines, small-scale tessellation, paper white, ink blue, red margin All-over repeating pattern, no single focal point, wordmark woven into repeat glitter-core acrylic",
             "price": 15.99,
             "image": "/store/img/novelty/o-pen-code-keychain-27-c.webp",
             "buy_url": "https://buy.stripe.com/dRmdR99lRcZp8EL5hQbwp1D",
@@ -9465,7 +9465,7 @@
         "variants": [
           {
             "label": "Design A — Open Nib Circle Emblem",
-            "design": "Centered open nib circle emblem for O-pen-code, clean vector linework, paper white, ink blue, red margin palette Single centered emblem, generous negative space, title wordmark below gloss ceramic",
+            "design": "Centered ocartoon cast circle emblem for O-pen-code, clean vector linework, paper white, ink blue, red margin palette Single centered emblem, generous negative space, title wordmark below gloss ceramic",
             "price": 24.99,
             "image": "/store/img/novelty/o-pen-code-mug-28-a.webp",
             "buy_url": "https://buy.stripe.com/dRm6oHgOjgbB1cj5hQbwp1E",
@@ -9481,7 +9481,7 @@
           },
           {
             "label": "Design C — Motif Pattern",
-            "design": "Repeating motif pattern drawn from open pen nibs and unfinished lines, small-scale tessellation, paper white, ink blue, red margin All-over repeating pattern, no single focal point, wordmark woven into repeat speckle stoneware",
+            "design": "Repeating motif pattern drawn from cartoon casts and unfinished lines, small-scale tessellation, paper white, ink blue, red margin All-over repeating pattern, no single focal point, wordmark woven into repeat speckle stoneware",
             "price": 27.99,
             "image": "/store/img/novelty/o-pen-code-mug-28-c.webp",
             "buy_url": "https://buy.stripe.com/cNiaEX0PlgbBg7d4dMbwp1G",
@@ -9506,7 +9506,7 @@
         "variants": [
           {
             "label": "Design A — Open Nib Circle Emblem",
-            "design": "Centered open nib circle emblem for O-pen-code, clean vector linework, paper white, ink blue, red margin palette Single centered emblem, generous negative space, title wordmark below powder-coat steel",
+            "design": "Centered ocartoon cast circle emblem for O-pen-code, clean vector linework, paper white, ink blue, red margin palette Single centered emblem, generous negative space, title wordmark below powder-coat steel",
             "price": 29.99,
             "image": "/store/img/novelty/o-pen-code-cup-29-a.webp",
             "buy_url": "https://buy.stripe.com/9B67sL2Xt5wXaMT11Abwp1H",
@@ -9522,7 +9522,7 @@
           },
           {
             "label": "Design C — Motif Pattern",
-            "design": "Repeating motif pattern drawn from open pen nibs and unfinished lines, small-scale tessellation, paper white, ink blue, red margin All-over repeating pattern, no single focal point, wordmark woven into repeat iridescent steel",
+            "design": "Repeating motif pattern drawn from cartoon casts and unfinished lines, small-scale tessellation, paper white, ink blue, red margin All-over repeating pattern, no single focal point, wordmark woven into repeat iridescent steel",
             "price": 34.99,
             "image": "/store/img/novelty/o-pen-code-cup-29-c.webp",
             "buy_url": "https://buy.stripe.com/eVq7sL2XtaRhg7d4dMbwp1J",
@@ -11269,7 +11269,7 @@
         "variants": [
           {
             "label": "Design A — Open Nib Circle Emblem",
-            "design": "Centered open nib circle emblem for O-pen-code, clean vector linework, paper white, ink blue, red margin palette Single centered emblem, generous negative space, title wordmark below stainless steel",
+            "design": "Centered ocartoon cast circle emblem for O-pen-code, clean vector linework, paper white, ink blue, red margin palette Single centered emblem, generous negative space, title wordmark below stainless steel",
             "price": 49.99,
             "image": "/store/img/watches-jewelry/o-pen-code-ring-24-a.webp",
             "buy_url": "https://buy.stripe.com/bJeaEXcy38J93kraCabwm3N",
@@ -11285,7 +11285,7 @@
           },
           {
             "label": "Design C — Motif Pattern",
-            "design": "Repeating motif pattern drawn from open pen nibs and unfinished lines, small-scale tessellation, paper white, ink blue, red margin All-over repeating pattern, no single focal point, wordmark woven into repeat black ceramic inlay",
+            "design": "Repeating motif pattern drawn from cartoon casts and unfinished lines, small-scale tessellation, paper white, ink blue, red margin All-over repeating pattern, no single focal point, wordmark woven into repeat black ceramic inlay",
             "price": 52.99,
             "image": "/store/img/watches-jewelry/o-pen-code-ring-24-c.webp",
             "buy_url": "https://buy.stripe.com/4gMdR91Tp5wXf395hQbwm3R",
@@ -11310,7 +11310,7 @@
         "variants": [
           {
             "label": "Design A — Open Nib Circle Emblem",
-            "design": "Centered open nib circle emblem for O-pen-code, clean vector linework, paper white, ink blue, red margin palette Single centered emblem, generous negative space, title wordmark below stainless steel",
+            "design": "Centered ocartoon cast circle emblem for O-pen-code, clean vector linework, paper white, ink blue, red margin palette Single centered emblem, generous negative space, title wordmark below stainless steel",
             "price": 24.99,
             "image": "/store/img/watches-jewelry/o-pen-code-earrings-25-a.webp",
             "buy_url": "https://buy.stripe.com/8x2eVd0PlgbBcV111Abwm3T",
@@ -11326,7 +11326,7 @@
           },
           {
             "label": "Design C — Motif Pattern",
-            "design": "Repeating motif pattern drawn from open pen nibs and unfinished lines, small-scale tessellation, paper white, ink blue, red margin All-over repeating pattern, no single focal point, wordmark woven into repeat gold-tone",
+            "design": "Repeating motif pattern drawn from cartoon casts and unfinished lines, small-scale tessellation, paper white, ink blue, red margin All-over repeating pattern, no single focal point, wordmark woven into repeat gold-tone",
             "price": 27.99,
             "image": "/store/img/watches-jewelry/o-pen-code-earrings-25-c.webp",
             "buy_url": "https://buy.stripe.com/14A4gzapVbVl1cjcKibwm3X",
@@ -11351,7 +11351,7 @@
         "variants": [
           {
             "label": "Design A — Open Nib Circle Emblem",
-            "design": "Centered open nib circle emblem for O-pen-code, clean vector linework, paper white, ink blue, red margin palette Single centered emblem, generous negative space, title wordmark below stainless case + silicone strap",
+            "design": "Centered ocartoon cast circle emblem for O-pen-code, clean vector linework, paper white, ink blue, red margin palette Single centered emblem, generous negative space, title wordmark below stainless case + silicone strap",
             "price": 59.99,
             "image": "/store/img/watches-jewelry/o-pen-code-watch-26-a.webp",
             "buy_url": "https://buy.stripe.com/28E00jcy38J97AH9y6bwm3Z",
@@ -11367,7 +11367,7 @@
           },
           {
             "label": "Design C — Motif Pattern",
-            "design": "Repeating motif pattern drawn from open pen nibs and unfinished lines, small-scale tessellation, paper white, ink blue, red margin All-over repeating pattern, no single focal point, wordmark woven into repeat brushed gold-tone case + vegan-leather strap",
+            "design": "Repeating motif pattern drawn from cartoon casts and unfinished lines, small-scale tessellation, paper white, ink blue, red margin All-over repeating pattern, no single focal point, wordmark woven into repeat brushed gold-tone case + vegan-leather strap",
             "price": 89.99,
             "image": "/store/img/watches-jewelry/o-pen-code-watch-26-c.webp",
             "buy_url": "https://buy.stripe.com/00w7sLdC73oPdZ539Ibwm43",
@@ -11392,7 +11392,7 @@
         "variants": [
           {
             "label": "Design A — Open Nib Circle Emblem",
-            "design": "Centered open nib circle emblem for O-pen-code, clean vector linework, paper white, ink blue, red margin palette Single centered emblem, generous negative space, title wordmark below stainless steel",
+            "design": "Centered ocartoon cast circle emblem for O-pen-code, clean vector linework, paper white, ink blue, red margin palette Single centered emblem, generous negative space, title wordmark below stainless steel",
             "price": 39.99,
             "image": "/store/img/watches-jewelry/o-pen-code-necklace-27-a.webp",
             "buy_url": "https://buy.stripe.com/3cIaEXcy37F5aMTh0ybwm45",
@@ -11408,7 +11408,7 @@
           },
           {
             "label": "Design C — Motif Pattern",
-            "design": "Repeating motif pattern drawn from open pen nibs and unfinished lines, small-scale tessellation, paper white, ink blue, red margin All-over repeating pattern, no single focal point, wordmark woven into repeat antique brass",
+            "design": "Repeating motif pattern drawn from cartoon casts and unfinished lines, small-scale tessellation, paper white, ink blue, red margin All-over repeating pattern, no single focal point, wordmark woven into repeat antique brass",
             "price": 44.99,
             "image": "/store/img/watches-jewelry/o-pen-code-necklace-27-c.webp",
             "buy_url": "https://buy.stripe.com/fZu5kD55B0cDf39bGebwn01",
@@ -13073,7 +13073,7 @@
         "variants": [
           {
             "label": "Design A — Open Nib Circle Emblem",
-            "design": "Centered open nib circle emblem for O-pen-code, clean vector linework, paper white, ink blue, red margin palette Single centered emblem, generous negative space, title wordmark below stainless steel",
+            "design": "Centered ocartoon cast circle emblem for O-pen-code, clean vector linework, paper white, ink blue, red margin palette Single centered emblem, generous negative space, title wordmark below stainless steel",
             "price": 27.98,
             "image": "/store/img/personalized/o-pen-code-engraved-keychain-22-a.webp",
             "buy_url": "https://buy.stripe.com/dRmfZhapV3oP2gn8u2bwo1U",
@@ -13089,7 +13089,7 @@
           },
           {
             "label": "Design C — Motif Pattern",
-            "design": "Repeating motif pattern drawn from open pen nibs and unfinished lines, small-scale tessellation, paper white, ink blue, red margin All-over repeating pattern, no single focal point, wordmark woven into repeat black-nickel",
+            "design": "Repeating motif pattern drawn from cartoon casts and unfinished lines, small-scale tessellation, paper white, ink blue, red margin All-over repeating pattern, no single focal point, wordmark woven into repeat black-nickel",
             "price": 32.98,
             "image": "/store/img/personalized/o-pen-code-engraved-keychain-22-c.webp",
             "buy_url": "https://buy.stripe.com/dRm14napV5wXcV17pYbwo20",
@@ -13114,7 +13114,7 @@
         "variants": [
           {
             "label": "Design A — Open Nib Circle Emblem",
-            "design": "Centered open nib circle emblem for O-pen-code, clean vector linework, paper white, ink blue, red margin palette Single centered emblem, generous negative space, title wordmark below stainless + silicone strap",
+            "design": "Centered ocartoon cast circle emblem for O-pen-code, clean vector linework, paper white, ink blue, red margin palette Single centered emblem, generous negative space, title wordmark below stainless + silicone strap",
             "price": 74.98,
             "image": "/store/img/personalized/o-pen-code-watch-back-engraving-23-a.webp",
             "buy_url": "https://buy.stripe.com/bJeeVdeGb3oP3kr6lUbwo23",
@@ -13130,7 +13130,7 @@
           },
           {
             "label": "Design C — Motif Pattern",
-            "design": "Repeating motif pattern drawn from open pen nibs and unfinished lines, small-scale tessellation, paper white, ink blue, red margin All-over repeating pattern, no single focal point, wordmark woven into repeat gold-tone + vegan-leather strap",
+            "design": "Repeating motif pattern drawn from cartoon casts and unfinished lines, small-scale tessellation, paper white, ink blue, red margin All-over repeating pattern, no single focal point, wordmark woven into repeat gold-tone + vegan-leather strap",
             "price": 79.98,
             "image": "/store/img/personalized/o-pen-code-watch-back-engraving-23-c.webp",
             "buy_url": "https://buy.stripe.com/aFa4gzdC71gH4ov9y6bwo29",
@@ -13155,7 +13155,7 @@
         "variants": [
           {
             "label": "Design A — Open Nib Circle Emblem",
-            "design": "Centered open nib circle emblem for O-pen-code, clean vector linework, paper white, ink blue, red margin palette Single centered emblem, generous negative space, title wordmark below stainless steel",
+            "design": "Centered ocartoon cast circle emblem for O-pen-code, clean vector linework, paper white, ink blue, red margin palette Single centered emblem, generous negative space, title wordmark below stainless steel",
             "price": 54.98,
             "image": "/store/img/personalized/o-pen-code-pendant-engraving-24-a.webp",
             "buy_url": "https://buy.stripe.com/5kQcN59lR3oP5sz11Abwo2c",
@@ -13171,7 +13171,7 @@
           },
           {
             "label": "Design C — Motif Pattern",
-            "design": "Repeating motif pattern drawn from open pen nibs and unfinished lines, small-scale tessellation, paper white, ink blue, red margin All-over repeating pattern, no single focal point, wordmark woven into repeat antique brass",
+            "design": "Repeating motif pattern drawn from cartoon casts and unfinished lines, small-scale tessellation, paper white, ink blue, red margin All-over repeating pattern, no single focal point, wordmark woven into repeat antique brass",
             "price": 59.98,
             "image": "/store/img/personalized/o-pen-code-pendant-engraving-24-c.webp",
             "buy_url": "https://buy.stripe.com/00w28rfKfcZp4ovfWubwo2i",
@@ -15499,14 +15499,14 @@
         "sku": "MCP-COLORINGBOOK-THE-CROOKED-SIGN-BUILDING-COLORING-BOOK-O-PEN-CODE"
       },
       {
-        "name": "Blueprint Cells Coloring Book (O-pen-code)",
+        "name": "Cartoon Cells Coloring Book (O-pen-code)",
         "slug": "o-pen-code-blueprint-cells-coloring-book",
         "category": "coloring-books",
         "comic": "o-pen-code",
         "comic_title": "O-pen-code",
         "kind": "Coloring Book 8.5×11 in",
         "price": 14.99,
-        "blurb": "Line-art coloring pages from O-pen-code: blueprint cells — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Digital edition is FREE with its own pictures; the print edition is paid and carries different pictures again — collect both sets. Made to order, ships in 7–14 days — sample pages shown, full book art approved before production. Print preview shows the first 3 pictures only.",
+        "blurb": "Line-art coloring pages from O-pen-code: cartoon cells — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Digital edition is FREE with its own pictures; the print edition is paid and carries different pictures again — collect both sets. Made to order, ships in 7–14 days — sample pages shown, full book art approved before production. Print preview shows the first 3 pictures only.",
         "variants": [
           {
             "label": "Digital PDF — FREE",
@@ -17479,12 +17479,12 @@
         "comic_title": "O-pen-code",
         "kind": "Backpack",
         "price": 29.99,
-        "blurb": "The Crooked Sign Building from O-pen-code, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Made to order, ships in 7–14 days, produced after order.",
+        "blurb": "The Crooked Sign Building from O-pen-code, on your back. Three different designs — medallion-scene drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Made to order, ships in 7–14 days, produced after order.",
         "variants": [
           {
             "label": "Drawstring Day Bag",
             "price": 29.99,
-            "design": "Emblem edition: The Crooked Sign Building crest/emblem centered on a sturdy drawstring day bag, interior zip pocket.",
+            "design": "Medallion scene edition: The Crooked Sign Building medallion cartoon scene print centered on a sturdy drawstring day bag, interior zip pocket.",
             "image": "/store/img/lunch-boxes-backpacks/o-pen-code-the-crooked-sign-building-backpack-a.webp",
             "buy_url": "https://buy.stripe.com/aFa00j9lR3oP7AH11Abwq3S",
             "sku": "MCP-LUNCHBOXESBA-THE-CROOKED-SIGN-BUILDING-BACKPACK-O-PEN-CODE-V1"
@@ -17492,7 +17492,7 @@
           {
             "label": "Mini Backpack",
             "price": 44.99,
-            "design": "Character-panel mini backpack: The Crooked Sign Building key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps.",
+            "design": "Character-panel mini backpack: The Crooked Sign Building key art panel with contrast front pocket art — a different composition from the medallion bag, padded straps.",
             "image": "/store/img/lunch-boxes-backpacks/o-pen-code-the-crooked-sign-building-backpack-b.webp",
             "buy_url": "https://buy.stripe.com/5kQbJ1gOj5wX9IP25Ebwq3T",
             "sku": "MCP-LUNCHBOXESBA-THE-CROOKED-SIGN-BUILDING-BACKPACK-O-PEN-CODE-V2"
@@ -17513,19 +17513,19 @@
         "sku": "MCP-LUNCHBOXESBA-THE-CROOKED-SIGN-BUILDING-BACKPACK-O-PEN-CODE"
       },
       {
-        "name": "Blueprint Cells Insulated Lunch Box (O-pen-code)",
+        "name": "WHAM! Cells Insulated Lunch Box (O-pen-code)",
         "slug": "o-pen-code-blueprint-cells-lunch-box",
         "category": "lunch-boxes-backpacks",
         "comic": "o-pen-code",
         "comic_title": "O-pen-code",
         "kind": "Insulated Lunch Box",
         "price": 24.99,
-        "blurb": "Blueprint Cells from O-pen-code, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Made to order, ships in 7–14 days, produced after order.",
+        "blurb": "WHAM! Cells from O-pen-code, on your lunch. Three different designs — character panel, all-over scene wrap, or pattern bento set — never the same picture three ways. Made to order, ships in 7–14 days, produced after order.",
         "variants": [
           {
             "label": "Classic Insulated Lunch Bag",
             "price": 24.99,
-            "design": "Front character panel: Blueprint Cells key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon.",
+            "design": "Front character panel: WHAM! Cells key art on a wipe-clean insulated bag, mesh bottle pocket, top handle. Keeps lunch cold to noon.",
             "image": "/store/img/lunch-boxes-backpacks/o-pen-code-blueprint-cells-lunch-box-a.webp",
             "buy_url": "https://buy.stripe.com/aFa3cv41x2kLaMT8u2bwq3W",
             "sku": "MCP-LUNCHBOXESBA-BLUEPRINT-CELLS-INSULATED-LUNCH-BOX-O-PEN-CODE-V1"
@@ -17533,7 +17533,7 @@
           {
             "label": "Hard-Shell Lunch Box",
             "price": 29.99,
-            "design": "All-over scene wrap: Blueprint Cells artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid.",
+            "design": "All-over scene wrap: WHAM! Cells artwork wraps the whole hard shell — a different composition from the Classic panel, dent-resistant, latch lid.",
             "image": "/store/img/lunch-boxes-backpacks/o-pen-code-blueprint-cells-lunch-box-b.webp",
             "buy_url": "https://buy.stripe.com/dRm00jgOj0cD3kr25Ebwq3X",
             "sku": "MCP-LUNCHBOXESBA-BLUEPRINT-CELLS-INSULATED-LUNCH-BOX-O-PEN-CODE-V2"
@@ -17541,7 +17541,7 @@
           {
             "label": "Deluxe Bento Set",
             "price": 39.99,
-            "design": "Pattern edition: repeating Blueprint Cells motif print (third distinct design), bento box + utensils inside, your name printed on the lid band.",
+            "design": "Pattern edition: repeating WHAM! Cells motif print (third distinct design), bento box + utensils inside, your name printed on the lid band.",
             "image": "/store/img/lunch-boxes-backpacks/o-pen-code-blueprint-cells-lunch-box-c.webp",
             "buy_url": "https://buy.stripe.com/5kQ7sL8hN9Nd5sz9y6bwq3Y",
             "sku": "MCP-LUNCHBOXESBA-BLUEPRINT-CELLS-INSULATED-LUNCH-BOX-O-PEN-CODE-V3"
@@ -17561,12 +17561,12 @@
         "comic_title": "O-pen-code",
         "kind": "Backpack",
         "price": 29.99,
-        "blurb": "Fork Signposts from O-pen-code, on your back. Three different designs — emblem drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Made to order, ships in 7–14 days, produced after order.",
+        "blurb": "Fork Signposts from O-pen-code, on your back. Three different designs — medallion-scene drawstring, character-panel mini, or all-over scene wrap — never the same picture three ways. Made to order, ships in 7–14 days, produced after order.",
         "variants": [
           {
             "label": "Drawstring Day Bag",
             "price": 29.99,
-            "design": "Emblem edition: Fork Signposts crest/emblem centered on a sturdy drawstring day bag, interior zip pocket.",
+            "design": "Medallion scene edition: Fork Signposts medallion cartoon scene print centered on a sturdy drawstring day bag, interior zip pocket.",
             "image": "/store/img/lunch-boxes-backpacks/o-pen-code-fork-signposts-backpack-a.webp",
             "buy_url": "https://buy.stripe.com/00wcN5cy3e3t6wD9y6bwq40",
             "sku": "MCP-LUNCHBOXESBA-FORK-SIGNPOSTS-BACKPACK-O-PEN-CODE-V1"
@@ -17574,7 +17574,7 @@
           {
             "label": "Mini Backpack",
             "price": 44.99,
-            "design": "Character-panel mini backpack: Fork Signposts key art panel with contrast front pocket art — a different composition from the emblem bag, padded straps.",
+            "design": "Character-panel mini backpack: Fork Signposts key art panel with contrast front pocket art — a different composition from the medallion bag, padded straps.",
             "image": "/store/img/lunch-boxes-backpacks/o-pen-code-fork-signposts-backpack-b.webp",
             "buy_url": "https://buy.stripe.com/eVqdR9dC78J9g7dcKibwq41",
             "sku": "MCP-LUNCHBOXESBA-FORK-SIGNPOSTS-BACKPACK-O-PEN-CODE-V2"
@@ -19379,7 +19379,7 @@
         "kind": "figure",
         "height_inches": 6.5,
         "image": "/store/figurines/img/o-pen-code-character-figurine.webp",
-        "blurb": "6-1/2-inch O-pen-code figure from O-pen-code, on a mem20CP display base.",
+        "blurb": "6-1/2-inch cartoon group figure: BigPickle, Iceman and Spacebunny with Playto the robot dachshund, on a mem20CP display base.",
         "availability": "Kickstarter live · made to order",
         "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
         "poses": {
@@ -19406,7 +19406,7 @@
         "kind": "building",
         "height_inches": 14,
         "image": "/store/figurines/img/open-code-building-handpainted.webp",
-        "blurb": "14-inch hand-painted building diorama from O-pen-code, on a mem20CP display base.",
+        "blurb": "14-inch cartoon headquarters building diorama from O-pen-code, on a mem20CP display base.",
         "availability": "Kickstarter live · made to order",
         "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
         "poses": {
@@ -22662,7 +22662,7 @@
         "kind": "figure",
         "height_inches": 6.5,
         "image": "/store/figurines/img/o-pen-code-bigpickle-pose-b.webp",
-        "blurb": "The enormous, warm field agent who feeds people before questioning them — paper copies of everything, because paper can't be remotely revised.",
+        "blurb": "The slim, warm field agent who feeds people before questioning them — paper copies of everything, because paper can't be remotely revised.",
         "availability": "Made to order · ships in 7–14 days",
         "url": "/store/figurines/",
         "poses": {
@@ -22817,14 +22817,14 @@
         }
       },
       {
-        "name": "Blueprint Engineer",
+        "name": "Starburst Engineer",
         "slug": "o-pen-code-blueprint-engineer",
         "comic": "o-pen-code",
         "comic_title": "O-pen-code",
         "kind": "figure",
         "height_inches": 6.5,
         "image": "/store/figurines/img/o-pen-code-blueprint-engineer-pose-b.webp",
-        "blurb": "Reads the building like a schematic and redraws the exits in cyan pencil. [Supporting figure]",
+        "blurb": "Reads the building like a Saturday-morning cartoon set and redraws the exits in bold starburst panels. [Supporting figure]",
         "availability": "Made to order · ships in 7–14 days",
         "url": "/store/figurines/",
         "poses": {
@@ -22925,14 +22925,14 @@
         }
       },
       {
-        "name": "Graph-Paper Cartographer",
+        "name": "Halftone Cartographer",
         "slug": "o-pen-code-graph-paper-cartographer",
         "comic": "o-pen-code",
         "comic_title": "O-pen-code",
         "kind": "figure",
         "height_inches": 6.5,
         "image": "/store/figurines/img/o-pen-code-graph-paper-cartographer-pose-b.webp",
-        "blurb": "Charts alternate realities on graph paper, one squared balloon at a time. [Supporting figure]",
+        "blurb": "Charts alternate realities one halftone burst at a time, compass always spinning toward the interesting part. [Supporting figure]",
         "availability": "Made to order · ships in 7–14 days",
         "url": "/store/figurines/",
         "poses": {
@@ -22986,7 +22986,7 @@
         "kind": "figure",
         "height_inches": 6.5,
         "image": "/store/figurines/img/o-pen-code-merge-mediator-pose-b.webp",
-        "blurb": "Half cyan, half navy, talks two conflicting versions into one true record. [Supporting figure]",
+        "blurb": "Half cyan, half magenta, talks two conflicting versions into one true record. [Supporting figure]",
         "availability": "Made to order · ships in 7–14 days",
         "url": "/store/figurines/",
         "poses": {

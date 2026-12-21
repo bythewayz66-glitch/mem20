@@ -27,22 +27,22 @@ the catalog at render time. There are no hand-maintained counts anywhere.
 ### Publish flow (the whole thing)
 
 1. Edit `catalog.json` (add/flip the property, team, or watch/listen item;
-   set `"updated"` in `meta` to today).
+ set `"updated"` in `meta` to today).
 2. Drop any asset files into this folder, following the existing naming:
-   `<slug>/issue-01.pdf`, `<slug>/issue-01.cbz`,
-   `<slug>/issue-01-audiobook.mp3`, `<slug>/cover.jpg`, or `watch/<file>`
-   for watch/listen media. Keep each file under GitHub's 100 MB limit;
-   anything bigger stays an honest "complete — public link pending" catalog
-   entry (`"url": null`) until it has a real public home.
+ `<slug>/issue-01.pdf`, `<slug>/issue-01.cbz`,
+ `<slug>/issue-01-audiobook.mp3`, `<slug>/cover.jpg`, or `watch/<file>`
+ for watch/listen media. Keep each file under GitHub's 100 MB limit;
+ anything bigger stays a "complete — public link pending" catalog
+ entry (`"url": null`) until it has a real public home.
 3. Run `python3 build.py` (renders the pages), then `python3 build.py --check`
-   (fails on drift or a catalog link with no file behind it).
+ (fails on drift or a catalog link with no file behind it).
 4. Commit and push to `main`. Live in about five minutes (worker cache).
 
 No worker redeploy, no route table to edit, no counts to update by hand.
 GitHub Actions (`.github/workflows/mem20cp-site.yml`) runs the same
 `--check` on every push/PR touching this folder.
 
-Honest-label rule: finished work without a public link is catalogued as
+Label rule: finished work without a public link is catalogued as
 complete with `"url": null` and renders as "public link pending" — never
 invent a link, and never label planned work as started.
 
@@ -63,9 +63,9 @@ Only needed when `worker.js` itself changes. Via the Cloudflare API
 (connector CLI `cloudflare execute`):
 
 1. `PUT /accounts/<account>/workers/scripts/mem20cp-site` — multipart upload
-   of `worker.js` with metadata `{main_module: "worker.js"}`.
+ of `worker.js` with metadata `{main_module: "worker.js"}`.
 2. `PUT /accounts/<account>/workers/domains` with
-   `{hostname: "creative.mem20.com", zone_id: <mem20.com zone>, service: "mem20cp-site", environment: "production"}`.
+ `{hostname: "creative.mem20.com", zone_id: <mem20.com zone>, service: "mem20cp-site", environment: "production"}`.
 
 ### Stripe checkout (Jesse Dec 20, 2026)
 
@@ -77,7 +77,7 @@ $19.99, C ceramic $23.99). `stripe_sync.py` builds the manifest from
 this repo) and is idempotent by `metadata[sku]`. Only `buy_url`/`sku` land in
 the public catalog; the full product/price/link ID mapping is private
 (`stripe-catalog-private.json`, not committed). US shipping $8 flat,
-preorder 6-10 weeks, success page `/store/thanks/`.
+made to order, ships in 7–14 days, success page `/store/thanks/`.
 
 ### Premium private storage + per-copy barcodes (Jesse Dec 20, 2026 22:58)
 

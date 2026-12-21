@@ -174,23 +174,124 @@ phase; the last open item was documentation parity, now closed too.
 - [x] `docs/RPC.md` now documents all **126** ops. It previously covered 78
       and claimed 79; 48 live ops were absent from the reference. Closed
       2026-12-03 — see the P1 closure entry below.
-- [ ] **DSL verb gap (open).** 42 dispatched ops have no same-name `c == "…"`
-      verb in `src/agent/agent.cpp`, so they are reachable over JSON-RPC but
-      not from the DSL. `check_op_sync.py` now prints this list as an advisory
-      on every run. Assigned to S3. The 42: `boolean`, `clip_create`,
-      `clip_delete`, `clip_list`, `clip_set`, `delete_faces`, `displace`,
-      `duplicate_faces`, `flip_normals`, `graph_create`, `graph_delete`,
-      `graph_delete_node`, `graph_evaluate`, `graph_info`, `graph_link`,
-      `graph_node`, `graph_set`, `graph_types`, `graph_unlink`, `import_fbx`,
-      `key`, `loop_cut`, `remesh`, `retarget`, `select_edge_loop`,
-      `select_edge_ring`, `select_edges`, `select_faces`, `select_more`,
-      `select_vertices`, `select_verts`, `set_camera`, `set_material`,
-      `set_rotation`, `set_scale`, `set_translation`, `shade_flat`,
-      `shade_smooth`, `skin`, `to_ground`, `to_sphere`, `weld_distance`.
-      Note that several of these are aliases whose canonical name does have a
-      verb (`flip` for `flip_normals`, `loopcut` for `loop_cut`, `weld` for
-      `weld_distance`), so the true authoring gap is smaller than 42 — but the
-      gate reports the raw set rather than a hand-curated one.
+- [x] **DSL verb gap — CLOSED 2026-12-21 (S3, branch `kilnz/s3/dsl-passthrough-main`).**
+      `dsl_passthrough()` + `dsl_passthrough_verb()` in `src/agent/agent.cpp`
+      (applied from `mem20kilnz/patches/2026-12-11-dsl-passthrough.patch`,
+      PR #537 head `d5ec7aad`), consulted AFTER `nl_intent` so it cannot
+      shadow the intent layer. `MAX_OPS_WITHOUT_DSL_VERB` lowered 42 -> 0 in
+      `tests/check_vision_gates.py` in the same commit. No new ops: op count
+      unchanged.
+
+      Gate output, verbatim (built binary, g++ 12.2.0, 0 errors):
+
+      ```
+      $ python3 mem20kilnz/tests/check_op_sync.py mem20kilnz/engine mem20kilnz/engine/kiln
+apply_op dispatches      1596 names
+rpc.hpp advertises       1596 names
+initialize lists         1596 names
+ping reports count       1596
+docs/RPC.md documents    1596 names
+DSL verbs in agent.cpp   1631 names
+
+OK: advertised op surface matches apply_op exactly, and every dispatched op is documented
+      ```
+
+      ```
+      $ python3 mem20kilnz/tests/check_vision_gates.py
+V1  No rebranding Blender — ops of our own design, not copies
+    op surface: 1596 dispatched, 0 without a same-name DSL verb (cap 0)
+    op count is reported, never a target and never a ceiling — 2k/3k/4k ops of our own design is fine; copying Blender's 2,010 is not
+V2  No human frontend creeping back
+    gui/ files: gui.cpp, gui.hpp
+    gui.cpp: 748 lines (cap 800)
+    no editor ops, no human-UI dependency
+V3  No fake quality
+    TODO/FIXME/XXX markers in code: 0
+    check_op_sync: exit 0
+    kiln binary: /home/runner/work/mem20/mem20/mem20kilnz/engine/kiln
+    determinism: 2620 bytes vs 2620 bytes, identical=True
+    textured GLB: baseColorTexture + TEXCOORD_0 present, no Camera/Sun, deterministic
+
+OK: vision gates pass — V1 no rebranding Blender, V2 no human frontend, V3 no fake quality
+      ```
+
+      ```
+      $ python3 mem20kilnz/tests/check_doc_sync.py
+live op surface: 1596 dispatched ops
+op count stated in README.md, TEAM.md, pyproject.toml: 1596
+v1.5 spec files present: DESIGN-1.5.md, VISION.md, SPEC-STAGES-GATES-OBJECTIVES.md, ROADMAP-4.0.md
+TODO.md records PR #525, Pillar 1, vision gates, DESIGN-1.5.md
+PROPOSAL.md addendum and TEAM.md rule 9 present
+tests/check_vision_gates.py present
+machine docs (features.json, docs_index.json) in sync
+
+OK: docs in sync — op count 1596, v1.5 records present, rule 9 in TEAM.md
+      ```
+
+      ```
+      $ python3 -m pytest mem20kilnz/tests/ -q
+.......................ss............................................... [  3%]
+........................................................................ [  7%]
+..............................................sssssss................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 18%]
+........................................................................ [ 22%]
+........................................................................ [ 25%]
+........................................................................ [ 29%]
+........................................................................ [ 33%]
+........................................................................ [ 36%]
+........................................................................ [ 40%]
+........................................................................ [ 44%]
+........................................................................ [ 47%]
+........................................................................ [ 51%]
+........................................................................ [ 55%]
+.........s.............................................................. [ 58%]
+........................................................................ [ 62%]
+........................................................................ [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 73%]
+...............................................s.................s...... [ 77%]
+........................................................................ [ 80%]
+........................................................................ [ 84%]
+........................................................................ [ 88%]
+........................................................................ [ 91%]
+........................................................................ [ 95%]
+........................................................................ [ 99%]
+..................                                                       [100%]
+1950 passed, 12 skipped in 246.69s (0:04:06)
+      ```
+
+      ```
+      $ mesh_metrics (sphere)
+vertices           323
+triangles          528
+non_finite_verts   0
+degenerate_tris    0
+out_of_range_tris  0
+boundary_edges     116
+nonmanifold_edges  0
+watertight         False
+surface_area       3.0969352592042245
+signed_volume      0.5088190338298397
+bbox               ['-0.5000', '-0.5000', '-0.5000', '0.5000', '0.5000', '0.5000']
+      ```
+
+      ```
+      $ determinism (same scene exported 3x)
+270f772d10d665e14b86da0fdb609b2662d5379626522e1618184e4d2d85f8f4  /tmp/det1.glb
+270f772d10d665e14b86da0fdb609b2662d5379626522e1618184e4d2d85f8f4  /tmp/det2.glb
+270f772d10d665e14b86da0fdb609b2662d5379626522e1618184e4d2d85f8f4  /tmp/det3.glb
+unique hashes: 1
+      ```
+
+      **Transport note:** the sandbox has no git credentials (`git push` fails:
+      could not read Username; no token, no SSH key, no .netrc). Landing goes
+      through a one-shot GitHub Actions job or the GitHub API. A proper
+      credential or token is still needed for a normal cycle.
+
+      **Pre-existing pytest failures (not in the DSL path):** the FBX/assimp
+      set plus `memory_engine` / `mem20videoz` ModuleNotFoundError (other
+      subsystems not installed in the sandbox).
 
 ### P1 closure — 2026-12-03, branch `kilnz/worker/rpc-docs-parity`
 

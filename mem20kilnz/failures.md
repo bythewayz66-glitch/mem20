@@ -121,3 +121,20 @@ neighbour was added and measured. It did not close the surface at res 64
 or 128, because the holes come from a missing fourth cell around an edge,
 not from an isolated cell. The filter was removed rather than shipped as
 dead code.
+
+
+## 17. Merging PR #612 to land the S3 dsl_passthrough fix (2026-12-21)
+
+Rejected. PR #612 (branch `kilnz/s3/dsl-passthrough-land`, head `b41cc8bc`)
+reports `mergeable: false`, `mergeable_state: dirty`: 126 commits and 5068
+changed files against main, because the branch was cut from an older main and
+carried the whole tree. It cannot be merged. The fix was re-landed fresh on
+main from the patch file instead.
+
+## 18. Building the kilnz engine in the 2 GB sandbox (2026-12-21)
+
+Rejected as a way to run the gates. `make -j2` in `mem20kilnz/engine` was
+OOM-killed: one `cc1plus` process reached ~1.5 GB RSS on a single translation
+unit (`src/scene/prov.cpp`), against 1983 MB total RAM, after 13 of 91 objects
+had compiled. `make -j1` was started and also abandoned for the same reason.
+The gates are run on GitHub Actions (ubuntu-22.04, more RAM and cores) instead.

@@ -51,11 +51,32 @@ async function hmacHex(secret, text) {
   const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text));
   return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
-async function unlocked(request, env) {
+// Unlock cookie payload: base64url(scope) + "." + HMAC(scope). Scope is "*"
+// (owner/founder, all premium), "series:<slug>", "novel:<slug>" or an exact
+// premium path. Legacy cookies (bare HMAC of "premium-owner") count as "*".
+async function unlockScope(request, env) {
   const cookie = request.headers.get("cookie") || "";
-  const m = cookie.match(/mcp_unlock=([0-9a-f]+)/);
-  if (!m || !env.UNLOCK_SECRET) return false;
-  return m[1] === await hmacHex(env.UNLOCK_SECRET, "premium-owner");
+  const m = cookie.match(/mcp_unlock=([A-Za-z0-9_\-.]+)/);
+  if (!m || !env.UNLOCK_SECRET) return null;
+  if (/^[0-9a-f]+$/.test(m[1])) {
+    return m[1] === await hmacHex(env.UNLOCK_SECRET, "premium-owner") ? "*" : null;
+  }
+  const dot = m[1].lastIndexOf(".");
+  if (dot < 1) return null;
+  let scope;
+  try { scope = atob(m[1].slice(0, dot).replace(/-/g, "+").replace(/_/g, "/")); } catch { return null; }
+  return m[1].slice(dot + 1) === await hmacHex(env.UNLOCK_SECRET, "premium:" + scope) ? scope : null;
+}
+function scopeAllows(scope, pathname) {
+  if (!scope) return false;
+  if (scope === "*") return true;
+  if (scope.startsWith("series:") || scope.startsWith("novel:"))
+    return pathname.startsWith("/" + scope.split(":")[1] + "/");
+  return scope === pathname;
+}
+async function scopeCookie(env, scope) {
+  const payload = btoa(scope).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return `mcp_unlock=${payload}.${await hmacHex(env.UNLOCK_SECRET, "premium:" + scope)}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`;
 }
 
 function notFound() {
@@ -96,15 +117,49 @@ export default {
       const code = ((form && form.get("code")) || "").toString().trim().toUpperCase();
       const hashes = new Set([OWNER_HASH,
         ...((env.UNLOCK_CODE_HASHES || "").split(",").map(x => x.trim()).filter(Boolean))]);
-      if (code && env.UNLOCK_SECRET && hashes.has(await sha256hex(code))) {
-        const token = await hmacHex(env.UNLOCK_SECRET, "premium-owner");
+      let scope = null;
+      if (code && env.UNLOCK_SECRET && hashes.has(await sha256hex(code))) scope = "*";
+      else if (code && env.UNLOCK_CODES) {
+        const rec = await env.UNLOCK_CODES.get(await sha256hex(code), "json").catch(() => null);
+        if (rec && rec.scope && !rec.revoked) scope = rec.scope;
+      }
+      if (scope) {
         return new Response(null, { status: 303, headers: {
-          location: "/comics/",
-          "set-cookie": `mcp_unlock=${token}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`,
-        }});
+          location: "/comics/", "set-cookie": await scopeCookie(env, scope) }});
       }
       return new Response("That barcode did not unlock. Check the code and try again, or buy in the store: /store/\n",
         { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } });
+    }
+    // Per-copy barcode issuance for fulfillment: POST /__issue-code with the
+    // owner code as x-owner-code header and JSON {scope, sku, order}. Returns
+    // the new code once; only its SHA-256 hash + scope are stored in KV.
+    // POST /__revoke-code {code} revokes. Owner code never leaves headers.
+    if ((reqUrl.pathname === "/__issue-code" || reqUrl.pathname === "/__revoke-code") && request.method === "POST") {
+      const owner = (request.headers.get("x-owner-code") || "").trim().toUpperCase();
+      const hashes = new Set([OWNER_HASH,
+        ...((env.UNLOCK_CODE_HASHES || "").split(",").map(x => x.trim()).filter(Boolean))]);
+      if (!env.UNLOCK_CODES || !hashes.has(await sha256hex(owner)))
+        return new Response("forbidden\n", { status: 403 });
+      const body = await request.json().catch(() => ({}));
+      if (reqUrl.pathname === "/__revoke-code") {
+        const key = await sha256hex((body.code || "").toString().trim().toUpperCase());
+        const rec = await env.UNLOCK_CODES.get(key, "json").catch(() => null);
+        if (!rec) return new Response("unknown code\n", { status: 404 });
+        rec.revoked = true;
+        await env.UNLOCK_CODES.put(key, JSON.stringify(rec));
+        return Response.json({ revoked: true, scope: rec.scope });
+      }
+      const scope = (body.scope || "").toString();
+      if (!/^(\*|(series|novel):[a-z0-9-]+|\/[a-z0-9\-\/._]+)$/.test(scope))
+        return new Response("bad scope\n", { status: 400 });
+      const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+      const rand = [...crypto.getRandomValues(new Uint8Array(12))]
+        .map(b => alphabet[b % alphabet.length]).join("");
+      const code = `MCP-${rand.slice(0, 4)}-${rand.slice(4, 8)}-${rand.slice(8, 12)}`;
+      await env.UNLOCK_CODES.put(await sha256hex(code), JSON.stringify({
+        scope, sku: body.sku || null, order: body.order || null,
+        issued: new Date().toISOString(), revoked: false }));
+      return Response.json({ code, scope });
     }
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("method not allowed\n", {
@@ -115,14 +170,47 @@ export default {
     const url = new URL(request.url);
     const rel = resolvePath(url.pathname);
     if (!rel) return notFound();
-    if (PREMIUM.has(url.pathname) && !(await unlocked(request, env))) {
+    if (PREMIUM.has(url.pathname) && !scopeAllows(await unlockScope(request, env), url.pathname)) {
       return new Response(null, { status: 303, headers: { location: "/unlock/" } });
     }
+    if (url.pathname === "/catalog.json") {
+      // Public catalog never carries direct premium links (Jesse Dec 20):
+      // premium downloads are owner-only behind barcode unlock.
+      const up = await fetch(`${RAW}/catalog.json`, { cf: { cacheTtl: 300, cacheEverything: true } });
+      const cat = await up.json();
+      for (const prop of cat.properties || [])
+        prop.links = (prop.links || []).filter(l => !PREMIUM.has(l.url));
+      for (const item of cat.watch_listen || [])
+        if (PREMIUM.has(item.url)) { item.url = null; item.locked = true; }
+      return new Response(JSON.stringify(cat), { headers: {
+        "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300" } });
+    }
     const ext = rel.split(".").pop().toLowerCase();
-    const upstream = `${RAW}/${rel.split("/").map(encodeURIComponent).join("/")}`;
+    // Premium files live in private storage (jnet1 origin behind the tunnel,
+    // secret-header only; R2-ready: bind PREMIUM_BUCKET once R2 is enabled
+    // and this branch serves from the bucket instead). They are NOT in the
+    // public repo HEAD.
+    const isPremium = PREMIUM.has(url.pathname);
+    let upstream = `${RAW}/${rel.split("/").map(encodeURIComponent).join("/")}`;
     const headers = {};
     const range = request.headers.get("range");
     if (range) headers.range = range;
+    if (isPremium && env.PREMIUM_BUCKET) {
+      const obj = await env.PREMIUM_BUCKET.get(rel, range ? { range: request.headers } : undefined);
+      if (!obj) return notFound();
+      const out = new Headers({ "content-type": TYPES[ext],
+        "cache-control": "private, no-store", "accept-ranges": "bytes",
+        "x-mem20cp-source": "r2-private" });
+      if (obj.range) out.set("content-range",
+        `bytes ${obj.range.offset}-${obj.range.offset + obj.range.length - 1}/${obj.size}`);
+      out.set("content-length", String(obj.range ? obj.range.length : obj.size));
+      return new Response(request.method === "HEAD" ? null : obj.body,
+        { status: obj.range ? 206 : 200, headers: out });
+    }
+    if (isPremium && env.PREMIUM_ORIGIN_SECRET) {
+      upstream = `https://premium-origin.mem20.com/${rel.split("/").map(encodeURIComponent).join("/")}`;
+      headers["x-premium-origin-secret"] = env.PREMIUM_ORIGIN_SECRET;
+    }
     const res = await fetch(upstream, {
       method: request.method,
       headers,
@@ -138,7 +226,7 @@ export default {
     const out = new Headers({
       "content-type": TYPES[ext],
       "cache-control": PREMIUM.has(url.pathname) ? "private, no-store" : "public, max-age=300",
-      "x-mem20cp-source": upstream,
+      "x-mem20cp-source": isPremium ? "private-origin" : upstream,
       "accept-ranges": "bytes",
     });
     for (const h of ["content-length", "content-range", "etag"]) {

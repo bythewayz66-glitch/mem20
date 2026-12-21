@@ -370,7 +370,10 @@ document.querySelectorAll('.search').forEach(function(box){{
 
 
 def watch_card(w):
-    if w.get("url"):
+    if w.get("url") and is_premium({"url": w["url"], "label": w.get("label", "")}):
+        action = ('<a class="btn ghost" href="/unlock/">Premium — unlock with '
+                  'your product barcode</a>')
+    elif w.get("url"):
         action = f'<a class="btn" href="{esc(w["url"])}">{esc(w["label"])}</a>'
     else:
         action = '<p class="pending">Complete — public link pending.</p>'
@@ -1024,12 +1027,25 @@ def validate(cat):
             problems.append(f'figurine missing pose variants: {f["name"]}')
     if prices != {"3D Printed": 13.99, "Hand Painted": 19.99, "Ceramic": 23.99}:
         problems.append(f"figurine variant prices wrong: {prices}")
+    # Premium files live in private storage, not public HEAD: their catalog
+    # links are exempt from the on-disk check, and no rendered page may ever
+    # carry a direct premium href (dropdowns show Issue 1 free, rest locked).
+    manifest = os.path.join(HERE, "premium-manifest.json")
+    premium_paths = set()
+    if os.path.isfile(manifest):
+        premium_paths = set(json.load(open(manifest))["premium_paths"])
     for url in local_links(cat):
+        if url in premium_paths:
+            continue
         path = os.path.join(HERE, url.lstrip("/"))
         if url.endswith("/"):
             path = os.path.join(path, "index.html")
         if not os.path.isfile(path):
             problems.append(f"catalog link has no file: {url}")
+    for rel, content in outputs(cat).items():
+        for url in premium_paths:
+            if f'href="{url}"' in content:
+                problems.append(f"premium direct link rendered in {rel}: {url}")
     return problems
 
 

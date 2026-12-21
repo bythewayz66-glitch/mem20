@@ -16,8 +16,9 @@ in the catalog — never one mile-long product page). Figurines
 (`store/figurines/`, Jesse Dec 20, 2026): comic tiles, one short page per
 comic, one page per figure/building (`store.figurines` +
 `store.figurine_comics` in the catalog, images in `store/figurines/img/`).
-Figures are 6-1/2 inches, buildings 14 inches; variants 3D printed $13.99,
-hand painted $19.99, ceramic $23.99 (`store.figurine_variants`, enforced by
+50 pieces (47 figures + 3 buildings), each with 3 different poses = 150 choices.
+Figures are 6-1/2 inches, buildings 14 inches; Pose A 3D printed $13.99,
+Pose B hand painted $19.99, Pose C ceramic $23.99 (`store.figurine_variants`, enforced by
 `--check`),
 `properties/<slug>/index.html`, `teams/<slug>/index.html`, and `sitemap.xml` from it. Every count on the site — properties, comics
 published, planned novels, team seats, watch/listen items — is computed from

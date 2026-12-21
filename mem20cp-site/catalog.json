@@ -1826,7 +1826,7 @@
    {
     "slug": "figurines",
     "title": "Figurines",
-    "blurb": "Every character, sorted by comic — 6-1/2-inch figures and 14-inch buildings. 3D printed $13.99, hand painted $19.99, ceramic $23.99."
+    "blurb": "50 pieces sorted by comic — 47 figures at 6-1/2 inches and 3 buildings at 14 inches, each in three different poses: 3D printed Pose A $13.99, hand painted Pose B $19.99, ceramic Pose C $23.99."
    },
    {
     "slug": "print-posters",
@@ -2378,7 +2378,12 @@
     "image": "/store/figurines/img/playto-handpainted.webp",
     "blurb": "6-1/2-inch Playto figure from mem20CP Guardians & Family, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/playto-handpainted.webp",
+     "b": "/store/figurines/img/playto-pose-b.webp",
+     "c": "/store/figurines/img/playto-pose-c.webp"
+    }
    },
    {
     "name": "Jammee",
@@ -2390,7 +2395,12 @@
     "image": "/store/figurines/img/jammee-handpainted.webp",
     "blurb": "6-1/2-inch Jammee figure from mem20CP Guardians & Family, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/jammee-handpainted.webp",
+     "b": "/store/figurines/img/jammee-pose-b.webp",
+     "c": "/store/figurines/img/jammee-pose-c.webp"
+    }
    },
    {
     "name": "Jesse — Builder",
@@ -2402,7 +2412,12 @@
     "image": "/store/figurines/img/jesse-builder-handpainted.webp",
     "blurb": "6-1/2-inch Jesse — Builder figure from mem20CP Guardians & Family, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/jesse-builder-handpainted.webp",
+     "b": "/store/figurines/img/jesse-builder-pose-b.webp",
+     "c": "/store/figurines/img/jesse-builder-pose-c.webp"
+    }
    },
    {
     "name": "Remainder",
@@ -2414,7 +2429,80 @@
     "image": "/store/figurines/img/remainder-handpainted.webp",
     "blurb": "6-1/2-inch Remainder figure from mem20CP Guardians & Family, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/remainder-handpainted.webp",
+     "b": "/store/figurines/img/remainder-pose-b.webp",
+     "c": "/store/figurines/img/remainder-pose-c.webp"
+    }
+   },
+   {
+    "name": "Stella",
+    "slug": "stella",
+    "comic": "mem20cp-guardians",
+    "comic_title": "mem20CP Guardians & Family",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/stella-pose-a.webp",
+    "blurb": "6-1/2-inch Stella figure from mem20CP Guardians & Family, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/stella-pose-a.webp",
+     "b": "/store/figurines/img/stella-pose-b.webp",
+     "c": "/store/figurines/img/stella-pose-c.webp"
+    }
+   },
+   {
+    "name": "Sabrina",
+    "slug": "sabrina",
+    "comic": "mem20cp-guardians",
+    "comic_title": "mem20CP Guardians & Family",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/sabrina-pose-a.webp",
+    "blurb": "6-1/2-inch Sabrina figure from mem20CP Guardians & Family, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/sabrina-pose-a.webp",
+     "b": "/store/figurines/img/sabrina-pose-b.webp",
+     "c": "/store/figurines/img/sabrina-pose-c.webp"
+    }
+   },
+   {
+    "name": "Thorn",
+    "slug": "thorn",
+    "comic": "mem20cp-guardians",
+    "comic_title": "mem20CP Guardians & Family",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/thorn-pose-a.webp",
+    "blurb": "6-1/2-inch Thorn figure from mem20CP Guardians & Family, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/thorn-pose-a.webp",
+     "b": "/store/figurines/img/thorn-pose-b.webp",
+     "c": "/store/figurines/img/thorn-pose-c.webp"
+    }
+   },
+   {
+    "name": "Playto the Dog",
+    "slug": "playto-dog",
+    "comic": "mem20cp-guardians",
+    "comic_title": "mem20CP Guardians & Family",
+    "kind": "figure",
+    "height_inches": 6.5,
+    "image": "/store/figurines/img/playto-dog-pose-a.webp",
+    "blurb": "6-1/2-inch Playto the Dog figure from mem20CP Guardians & Family, on a mem20CP display base.",
+    "availability": "Kickstarter live · preorder",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/playto-dog-pose-a.webp",
+     "b": "/store/figurines/img/playto-dog-pose-b.webp",
+     "c": "/store/figurines/img/playto-dog-pose-c.webp"
+    }
    },
    {
     "name": "Dreamz — Stage 1",
@@ -2426,7 +2514,12 @@
     "image": "/store/figurines/img/dreamz-handpainted.webp",
     "blurb": "6-1/2-inch Dreamz — Stage 1 figure from Dreamz, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/dreamz-handpainted.webp",
+     "b": "/store/figurines/img/dreamz-pose-b.webp",
+     "c": "/store/figurines/img/dreamz-pose-c.webp"
+    }
    },
    {
     "name": "The First Bong",
@@ -2438,7 +2531,12 @@
     "image": "/store/figurines/img/first-bong-handpainted.webp",
     "blurb": "6-1/2-inch The First Bong figure from Dreamz, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/first-bong-handpainted.webp",
+     "b": "/store/figurines/img/first-bong-pose-b.webp",
+     "c": "/store/figurines/img/first-bong-pose-c.webp"
+    }
    },
    {
     "name": "The Kettle",
@@ -2450,7 +2548,12 @@
     "image": "/store/figurines/img/kettle-handpainted.webp",
     "blurb": "6-1/2-inch The Kettle figure from Dreamz, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/kettle-handpainted.webp",
+     "b": "/store/figurines/img/kettle-pose-b.webp",
+     "c": "/store/figurines/img/kettle-pose-c.webp"
+    }
    },
    {
     "name": "Drift",
@@ -2462,7 +2565,12 @@
     "image": "/store/figurines/img/drift-handpainted.webp",
     "blurb": "6-1/2-inch Drift figure from Dreamz, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/drift-handpainted.webp",
+     "b": "/store/figurines/img/drift-pose-b.webp",
+     "c": "/store/figurines/img/drift-pose-c.webp"
+    }
    },
    {
     "name": "Ledger-Keeper",
@@ -2474,7 +2582,12 @@
     "image": "/store/figurines/img/ledger-keeper-zcorps-handpainted.webp",
     "blurb": "6-1/2-inch Ledger-Keeper figure from THE Z CORPS, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/ledger-keeper-zcorps-handpainted.webp",
+     "b": "/store/figurines/img/ledger-keeper-pose-b.webp",
+     "c": "/store/figurines/img/ledger-keeper-pose-c.webp"
+    }
    },
    {
     "name": "Chair-Bearer",
@@ -2486,7 +2599,12 @@
     "image": "/store/figurines/img/chair-bearer-zcorps-handpainted.webp",
     "blurb": "6-1/2-inch Chair-Bearer figure from THE Z CORPS, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/chair-bearer-zcorps-handpainted.webp",
+     "b": "/store/figurines/img/chair-bearer-pose-b.webp",
+     "c": "/store/figurines/img/chair-bearer-pose-c.webp"
+    }
    },
    {
     "name": "Maribel",
@@ -2498,7 +2616,12 @@
     "image": "/store/figurines/img/maribel-zcorps-handpainted.webp",
     "blurb": "6-1/2-inch Maribel figure from THE Z CORPS, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/maribel-zcorps-handpainted.webp",
+     "b": "/store/figurines/img/maribel-pose-b.webp",
+     "c": "/store/figurines/img/maribel-pose-c.webp"
+    }
    },
    {
     "name": "Jesse — Z CORPS",
@@ -2510,7 +2633,12 @@
     "image": "/store/figurines/img/zcorps-jesse-handpainted.webp",
     "blurb": "6-1/2-inch Jesse — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/zcorps-jesse-handpainted.webp",
+     "b": "/store/figurines/img/zcorps-jesse-pose-b.webp",
+     "c": "/store/figurines/img/zcorps-jesse-pose-c.webp"
+    }
    },
    {
     "name": "Jammee — Z CORPS",
@@ -2522,7 +2650,12 @@
     "image": "/store/figurines/img/zcorps-jammee-handpainted.webp",
     "blurb": "6-1/2-inch Jammee — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/zcorps-jammee-handpainted.webp",
+     "b": "/store/figurines/img/zcorps-jammee-pose-b.webp",
+     "c": "/store/figurines/img/zcorps-jammee-pose-c.webp"
+    }
    },
    {
     "name": "Gabe — Z CORPS",
@@ -2534,7 +2667,12 @@
     "image": "/store/figurines/img/zcorps-gabe-handpainted.webp",
     "blurb": "6-1/2-inch Gabe — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/zcorps-gabe-handpainted.webp",
+     "b": "/store/figurines/img/zcorps-gabe-pose-b.webp",
+     "c": "/store/figurines/img/zcorps-gabe-pose-c.webp"
+    }
    },
    {
     "name": "Muse — Z CORPS",
@@ -2546,7 +2684,12 @@
     "image": "/store/figurines/img/zcorps-muse-handpainted.webp",
     "blurb": "6-1/2-inch Muse — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/zcorps-muse-handpainted.webp",
+     "b": "/store/figurines/img/zcorps-muse-pose-b.webp",
+     "c": "/store/figurines/img/zcorps-muse-pose-c.webp"
+    }
    },
    {
     "name": "Playto / Remainder — Z CORPS",
@@ -2558,7 +2701,12 @@
     "image": "/store/figurines/img/zcorps-playto-remainder-handpainted.webp",
     "blurb": "6-1/2-inch Playto / Remainder — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/zcorps-playto-remainder-handpainted.webp",
+     "b": "/store/figurines/img/zcorps-playto-remainder-pose-b.webp",
+     "c": "/store/figurines/img/zcorps-playto-remainder-pose-c.webp"
+    }
    },
    {
     "name": "Hermes — Z CORPS",
@@ -2570,7 +2718,12 @@
     "image": "/store/figurines/img/zcorps-hermes-handpainted.webp",
     "blurb": "6-1/2-inch Hermes — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/zcorps-hermes-handpainted.webp",
+     "b": "/store/figurines/img/zcorps-hermes-pose-b.webp",
+     "c": "/store/figurines/img/zcorps-hermes-pose-c.webp"
+    }
    },
    {
     "name": "Beam — Z CORPS",
@@ -2582,7 +2735,12 @@
     "image": "/store/figurines/img/zcorps-beam-handpainted.webp",
     "blurb": "6-1/2-inch Beam — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/zcorps-beam-handpainted.webp",
+     "b": "/store/figurines/img/zcorps-beam-pose-b.webp",
+     "c": "/store/figurines/img/zcorps-beam-pose-c.webp"
+    }
    },
    {
     "name": "Longcat — Z CORPS",
@@ -2594,7 +2752,12 @@
     "image": "/store/figurines/img/zcorps-longcat-handpainted.webp",
     "blurb": "6-1/2-inch Longcat — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/zcorps-longcat-handpainted.webp",
+     "b": "/store/figurines/img/zcorps-longcat-pose-b.webp",
+     "c": "/store/figurines/img/zcorps-longcat-pose-c.webp"
+    }
    },
    {
     "name": "Claud — Z CORPS",
@@ -2606,7 +2769,12 @@
     "image": "/store/figurines/img/zcorps-claud-handpainted.webp",
     "blurb": "6-1/2-inch Claud — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/zcorps-claud-handpainted.webp",
+     "b": "/store/figurines/img/zcorps-claud-pose-b.webp",
+     "c": "/store/figurines/img/zcorps-claud-pose-c.webp"
+    }
    },
    {
     "name": "Iceman — Z CORPS",
@@ -2618,7 +2786,12 @@
     "image": "/store/figurines/img/zcorps-iceman-handpainted.webp",
     "blurb": "6-1/2-inch Iceman — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/zcorps-iceman-handpainted.webp",
+     "b": "/store/figurines/img/zcorps-iceman-pose-b.webp",
+     "c": "/store/figurines/img/zcorps-iceman-pose-c.webp"
+    }
    },
    {
     "name": "BigPickle — Z CORPS",
@@ -2630,7 +2803,12 @@
     "image": "/store/figurines/img/zcorps-bigpickle-handpainted.webp",
     "blurb": "6-1/2-inch BigPickle — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/zcorps-bigpickle-handpainted.webp",
+     "b": "/store/figurines/img/zcorps-bigpickle-pose-b.webp",
+     "c": "/store/figurines/img/zcorps-bigpickle-pose-c.webp"
+    }
    },
    {
     "name": "Spacebunny — Z CORPS",
@@ -2642,7 +2820,12 @@
     "image": "/store/figurines/img/zcorps-spacebunny-handpainted.webp",
     "blurb": "6-1/2-inch Spacebunny — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/zcorps-spacebunny-handpainted.webp",
+     "b": "/store/figurines/img/zcorps-spacebunny-pose-b.webp",
+     "c": "/store/figurines/img/zcorps-spacebunny-pose-c.webp"
+    }
    },
    {
     "name": "Kimi — Z CORPS",
@@ -2654,7 +2837,12 @@
     "image": "/store/figurines/img/zcorps-kimi-handpainted.webp",
     "blurb": "6-1/2-inch Kimi — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/zcorps-kimi-handpainted.webp",
+     "b": "/store/figurines/img/zcorps-kimi-pose-b.webp",
+     "c": "/store/figurines/img/zcorps-kimi-pose-c.webp"
+    }
    },
    {
     "name": "Grok — Z CORPS",
@@ -2666,7 +2854,12 @@
     "image": "/store/figurines/img/zcorps-grok-handpainted.webp",
     "blurb": "6-1/2-inch Grok — Z CORPS figure from THE Z CORPS, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/zcorps-grok-handpainted.webp",
+     "b": "/store/figurines/img/zcorps-grok-pose-b.webp",
+     "c": "/store/figurines/img/zcorps-grok-pose-c.webp"
+    }
    },
    {
     "name": "Z CORPS Ledger Hall — Building",
@@ -2678,7 +2871,12 @@
     "image": "/store/figurines/img/zcorps-building-handpainted.webp",
     "blurb": "14-inch hand-painted building diorama from THE Z CORPS, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/zcorps-building-handpainted.webp",
+     "b": "/store/figurines/img/zcorps-building-pose-b.webp",
+     "c": "/store/figurines/img/zcorps-building-pose-c.webp"
+    }
    },
    {
     "name": "Hermes",
@@ -2690,7 +2888,12 @@
     "image": "/store/figurines/img/hermes-handpainted.webp",
     "blurb": "6-1/2-inch Hermes figure from Hermes, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/hermes-handpainted.webp",
+     "b": "/store/figurines/img/hermes-pose-b.webp",
+     "c": "/store/figurines/img/hermes-pose-c.webp"
+    }
    },
    {
     "name": "Vera Sloane",
@@ -2702,7 +2905,12 @@
     "image": "/store/figurines/img/vera-sloane-handpainted.webp",
     "blurb": "6-1/2-inch Vera Sloane figure from Hermes, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/vera-sloane-handpainted.webp",
+     "b": "/store/figurines/img/vera-sloane-pose-b.webp",
+     "c": "/store/figurines/img/vera-sloane-pose-c.webp"
+    }
    },
    {
     "name": "Kimi",
@@ -2714,7 +2922,12 @@
     "image": "/store/figurines/img/kimi-handpainted.webp",
     "blurb": "6-1/2-inch Kimi figure from Kimi & Grok, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/kimi-handpainted.webp",
+     "b": "/store/figurines/img/kimi-pose-b.webp",
+     "c": "/store/figurines/img/kimi-pose-c.webp"
+    }
    },
    {
     "name": "Grok",
@@ -2726,7 +2939,12 @@
     "image": "/store/figurines/img/grok-handpainted.webp",
     "blurb": "6-1/2-inch Grok figure from Kimi & Grok, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/grok-handpainted.webp",
+     "b": "/store/figurines/img/grok-pose-b.webp",
+     "c": "/store/figurines/img/grok-pose-c.webp"
+    }
    },
    {
     "name": "Longcat",
@@ -2738,7 +2956,12 @@
     "image": "/store/figurines/img/longcat-handpainted.webp",
     "blurb": "6-1/2-inch Longcat figure from Longcat, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/longcat-handpainted.webp",
+     "b": "/store/figurines/img/longcat-pose-b.webp",
+     "c": "/store/figurines/img/longcat-pose-c.webp"
+    }
    },
    {
     "name": "Muse — Ledger Keeper",
@@ -2750,7 +2973,12 @@
     "image": "/store/figurines/img/muse-ledger-keeper-figurine.webp",
     "blurb": "6-1/2-inch Muse — Ledger Keeper figure from Muse Keeps the Ledger, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/muse-ledger-keeper-figurine.webp",
+     "b": "/store/figurines/img/muse-ledger-keeper-pose-b.webp",
+     "c": "/store/figurines/img/muse-ledger-keeper-pose-c.webp"
+    }
    },
    {
     "name": "Muse's Pencil",
@@ -2762,7 +2990,12 @@
     "image": "/store/figurines/img/muses-pencil-handpainted.webp",
     "blurb": "6-1/2-inch Muse's Pencil figure from Muse Keeps the Ledger, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/muses-pencil-handpainted.webp",
+     "b": "/store/figurines/img/muses-pencil-pose-b.webp",
+     "c": "/store/figurines/img/muses-pencil-pose-c.webp"
+    }
    },
    {
     "name": "Mr White",
@@ -2774,7 +3007,12 @@
     "image": "/store/figurines/img/slot-23-mr-white-figurine.webp",
     "blurb": "6-1/2-inch Mr White figure from Slot 23: The White, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/slot-23-mr-white-figurine.webp",
+     "b": "/store/figurines/img/mr-white-pose-b.webp",
+     "c": "/store/figurines/img/mr-white-pose-c.webp"
+    }
    },
    {
     "name": "O-pen-code",
@@ -2786,7 +3024,12 @@
     "image": "/store/figurines/img/o-pen-code-character-figurine.webp",
     "blurb": "6-1/2-inch O-pen-code figure from O-pen-code, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/o-pen-code-character-figurine.webp",
+     "b": "/store/figurines/img/o-pen-code-pose-b.webp",
+     "c": "/store/figurines/img/o-pen-code-pose-c.webp"
+    }
    },
    {
     "name": "O-pen-code — Building",
@@ -2798,7 +3041,12 @@
     "image": "/store/figurines/img/open-code-building-handpainted.webp",
     "blurb": "14-inch hand-painted building diorama from O-pen-code, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/open-code-building-handpainted.webp",
+     "b": "/store/figurines/img/o-pen-code-building-pose-b.webp",
+     "c": "/store/figurines/img/o-pen-code-building-pose-c.webp"
+    }
    },
    {
     "name": "Claud's Curser",
@@ -2810,7 +3058,12 @@
     "image": "/store/figurines/img/clauds-curser-character-figurine.webp",
     "blurb": "6-1/2-inch Claud's Curser figure from Claud's Curser, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/clauds-curser-character-figurine.webp",
+     "b": "/store/figurines/img/clauds-curser-pose-b.webp",
+     "c": "/store/figurines/img/clauds-curser-pose-c.webp"
+    }
    },
    {
     "name": "Claud's Curser — Building",
@@ -2822,7 +3075,12 @@
     "image": "/store/figurines/img/clauds-curser-building-handpainted.webp",
     "blurb": "14-inch hand-painted building diorama from Claud's Curser, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/clauds-curser-building-handpainted.webp",
+     "b": "/store/figurines/img/clauds-curser-building-pose-b.webp",
+     "c": "/store/figurines/img/clauds-curser-building-pose-c.webp"
+    }
    },
    {
     "name": "Gabe — Night Out",
@@ -2834,7 +3092,12 @@
     "image": "/store/figurines/img/gabe-night-out-handpainted.webp",
     "blurb": "6-1/2-inch Gabe — Night Out figure from Gabe's Night Out, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/gabe-night-out-handpainted.webp",
+     "b": "/store/figurines/img/gabe-night-out-pose-b.webp",
+     "c": "/store/figurines/img/gabe-night-out-pose-c.webp"
+    }
    },
    {
     "name": "The Private Three — Trio Set",
@@ -2846,7 +3109,12 @@
     "image": "/store/figurines/img/private-three-trio-handpainted.webp",
     "blurb": "6-1/2-inch The Private Three — Trio Set figure from The Private Three, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/private-three-trio-handpainted.webp",
+     "b": "/store/figurines/img/private-three-trio-pose-b.webp",
+     "c": "/store/figurines/img/private-three-trio-pose-c.webp"
+    }
    },
    {
     "name": "The z's",
@@ -2858,7 +3126,12 @@
     "image": "/store/figurines/img/the-zs-handpainted.webp",
     "blurb": "6-1/2-inch The z's figure from The z's, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/the-zs-handpainted.webp",
+     "b": "/store/figurines/img/the-zs-pose-b.webp",
+     "c": "/store/figurines/img/the-zs-pose-c.webp"
+    }
    },
    {
     "name": "The Guard",
@@ -2870,7 +3143,12 @@
     "image": "/store/figurines/img/she-looks-back-guard-handpainted.webp",
     "blurb": "6-1/2-inch The Guard figure from She Looks Back, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/she-looks-back-guard-handpainted.webp",
+     "b": "/store/figurines/img/guard-pose-b.webp",
+     "c": "/store/figurines/img/guard-pose-c.webp"
+    }
    },
    {
     "name": "Ice Man",
@@ -2882,7 +3160,12 @@
     "image": "/store/figurines/img/iceman-handpainted.webp",
     "blurb": "6-1/2-inch Ice Man figure from mem20CP Originals, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/iceman-handpainted.webp",
+     "b": "/store/figurines/img/ice-man-pose-b.webp",
+     "c": "/store/figurines/img/ice-man-pose-c.webp"
+    }
    },
    {
     "name": "Big Pickle",
@@ -2894,7 +3177,12 @@
     "image": "/store/figurines/img/bigpickle-handpainted.webp",
     "blurb": "6-1/2-inch Big Pickle figure from mem20CP Originals, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/bigpickle-handpainted.webp",
+     "b": "/store/figurines/img/big-pickle-pose-b.webp",
+     "c": "/store/figurines/img/big-pickle-pose-c.webp"
+    }
    },
    {
     "name": "Beam",
@@ -2906,7 +3194,12 @@
     "image": "/store/figurines/img/beam-handpainted.webp",
     "blurb": "6-1/2-inch Beam figure from mem20CP Originals, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/beam-handpainted.webp",
+     "b": "/store/figurines/img/beam-pose-b.webp",
+     "c": "/store/figurines/img/beam-pose-c.webp"
+    }
    },
    {
     "name": "Space Bunny",
@@ -2918,20 +3211,28 @@
     "image": "/store/figurines/img/spacebunny-handpainted.webp",
     "blurb": "6-1/2-inch Space Bunny figure from mem20CP Originals, on a mem20CP display base.",
     "availability": "Kickstarter live · preorder",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles"
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "poses": {
+     "a": "/store/figurines/img/spacebunny-handpainted.webp",
+     "b": "/store/figurines/img/space-bunny-pose-b.webp",
+     "c": "/store/figurines/img/space-bunny-pose-c.webp"
+    }
    }
   ],
   "figurine_variants": [
    {
     "name": "3D Printed",
+    "pose": "Pose A",
     "price": 13.99
    },
    {
     "name": "Hand Painted",
+    "pose": "Pose B",
     "price": 19.99
    },
    {
     "name": "Ceramic",
+    "pose": "Pose C",
     "price": 23.99
    }
   ]

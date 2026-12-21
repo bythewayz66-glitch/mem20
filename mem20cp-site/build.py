@@ -116,7 +116,7 @@ details.dl-group>summary{color:var(--white);font-size:15px;padding-left:22px}
 .explore p{color:var(--muted);margin:6px 0 0;font-size:15px}
 .fig-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
 .fig-grid .card{padding:14px}.fig-grid img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block}
-.fig-hero{display:grid;grid-template-columns:minmax(260px,460px) 1fr;gap:28px;align-items:start}
+.pose-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:22px 0}.pose-grid img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;display:block}.fig-hero{display:grid;grid-template-columns:minmax(260px,460px) 1fr;gap:28px;align-items:start}
 .fig-hero img{width:100%;border-radius:16px;display:block}
 .variant{display:flex;justify-content:space-between;gap:16px;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px 0;background:var(--panel)}
 .variant b{color:var(--amber);font-size:22px}
@@ -664,9 +664,10 @@ def render_figurines_index(cat):
 {crumbs(("/", "Home"), ("/store/", "Store"), ("/store/figurines/", "Figurines"))}
   <section>
     <h2>Figurines</h2>
-    <p class="sec-lede">{len(figs)} figures and buildings, sorted by comic. Figures stand
-    6-1/2 inches tall; buildings stand 14 inches. Every piece: 3D printed $13.99,
-    hand painted $19.99, ceramic $23.99.</p>
+    <p class="sec-lede">{len(figs)} pieces sorted by comic — 47 figures and 3 buildings,
+    150 pose choices. Figures stand 6-1/2 inches tall; buildings stand 14 inches.
+    Three different poses: 3D printed Pose A $13.99, hand painted Pose B $19.99,
+    ceramic Pose C $23.99.</p>
     <div class="explore">
 {tiles}
     </div>
@@ -685,7 +686,7 @@ def render_figurine_comic(cat, group):
   <section>
     <h2>{esc(group["title"])} figurines</h2>
     <p class="sec-lede">{esc(group["blurb"])} {len(figs)} pieces — figures 6-1/2 inches,
-    buildings 14 inches. 3D printed $13.99 · hand painted $19.99 · ceramic $23.99.</p>
+    buildings 14 inches. Pose A 3D printed $13.99 · Pose B hand painted $19.99 · Pose C ceramic $23.99.</p>
     <input class="search" type="search" placeholder="Search {esc(group["title"])}…" aria-label="Search figurines">
     <div class="fig-grid">
 {cards}
@@ -697,9 +698,16 @@ def render_figurine_comic(cat, group):
 
 def render_figurine(cat, f):
     variants = chr(10).join(
-        f'      <div class="variant"><span>{esc(v["name"])} — {height_label(f)}</span>'
+        f'      <div class="variant"><span>{esc(v["pose"])} · {esc(v["name"])} — {height_label(f)}</span>'
         f'<b>${v["price"]:.2f}</b></div>'
         for v in cat["store"].get("figurine_variants", []))
+    pose_cards = chr(10).join(
+        f'      <div class="card"><img src="{esc(f["poses"][k])}" '
+        f'alt="{esc(f["name"])} {esc(v["pose"])} {esc(v["name"])}" loading="lazy">'
+        f'<h3>{esc(v["pose"])} — {esc(v["name"])}</h3>'
+        f'<div class="price">${v["price"]:.2f}</div>'
+        f'<p>{height_label(f)} tall · different pose, not the same figure recolored</p></div>'
+        for k, v in zip("abc", cat["store"].get("figurine_variants", [])))
     body = f"""
 {crumbs(("/", "Home"), ("/store/", "Store"), ("/store/figurines/", "Figurines"),
         (f'/store/figurines/{f["comic"]}/', f["comic_title"]),
@@ -717,6 +725,10 @@ def render_figurine(cat, f):
         <a class="btn" href="{esc(f["url"])}" target="_blank" rel="noopener">Back it on Kickstarter \u2197</a>
         <p class="note">{STORE_NOTE}</p>
       </div>
+    </div>
+    <h3>Choose your pose</h3>
+    <div class="pose-grid">
+{pose_cards}
     </div>
     <div class="cat-links"><a href="/store/figurines/{f["comic"]}/">More {esc(f["comic_title"])}</a><a href="/store/figurines/">All figurines by comic</a></div>
   </section>"""
@@ -778,6 +790,7 @@ def local_links(cat):
         urls.add(cat["aiwarz"]["print_and_play"])
     for f in cat["store"].get("figurines", []):
         urls.add(f["image"])
+        urls.update(f.get("poses", {}).values())
     for w in cat["watch_listen"]:
         if w.get("url"):
             urls.add(w["url"])
@@ -812,6 +825,12 @@ def validate(cat):
         if f.get("height_inches") != want:
             problems.append(f'figurine height wrong: {f["name"]}')
     prices = {v["name"]: v["price"] for v in cat["store"].get("figurine_variants", [])}
+    figs = cat["store"].get("figurines", [])
+    if len(figs) != 50 or sum(f["kind"]=="figure" for f in figs) != 47 or sum(f["kind"]=="building" for f in figs) != 3:
+        problems.append(f"figurine set must be 47 figures + 3 buildings = 50, got {len(figs)}")
+    for f in figs:
+        if set(f.get("poses", {})) != {"a", "b", "c"}:
+            problems.append(f'figurine missing pose variants: {f["name"]}')
     if prices != {"3D Printed": 13.99, "Hand Painted": 19.99, "Ceramic": 23.99}:
         problems.append(f"figurine variant prices wrong: {prices}")
     for url in local_links(cat):

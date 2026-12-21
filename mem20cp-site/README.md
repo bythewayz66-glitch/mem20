@@ -66,3 +66,15 @@ Only needed when `worker.js` itself changes. Via the Cloudflare API
    of `worker.js` with metadata `{main_module: "worker.js"}`.
 2. `PUT /accounts/<account>/workers/domains` with
    `{hostname: "creative.mem20.com", zone_id: <mem20.com zone>, service: "mem20cp-site", environment: "production"}`.
+
+### Stripe checkout (Jesse Dec 20, 2026)
+
+Every store product and figurine pose is a Stripe product/price/payment link
+on the live mem20 account. SKUs: `MCP-<CATEGORY>-<slug>` for products,
+`MCP-FIG-<slug>-A|B|C` for figurine poses (A 3D $13.99, B hand painted
+$19.99, C ceramic $23.99). `stripe_sync.py` builds the manifest from
+`catalog.json`; the sync runs on jnet1 where the secret key lives (never in
+this repo) and is idempotent by `metadata[sku]`. Only `buy_url`/`sku` land in
+the public catalog; the full product/price/link ID mapping is private
+(`stripe-catalog-private.json`, not committed). US shipping $8 flat,
+preorder 6-10 weeks, success page `/store/thanks/`.

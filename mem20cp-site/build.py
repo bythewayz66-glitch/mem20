@@ -208,11 +208,45 @@ def link_group(link):
     return (5, 0, "More")
 
 
+PREMIUM_NOTE = ("Start free. Own the rest. Issue 1 of every series and the first "
+                "20 pages of every novel are free. Premium issues, specials and "
+                "full novels are for owners: enter or scan the product barcode "
+                "from your print copy, Kickstarter reward or store purchase to "
+                "unlock the PDF, CBZ and multi-voice audiobook.")
+
+def is_premium(link):
+    """All issues past #1, specials and full novels/audiobooks are premium.
+    Free: Issue 1, novel 20-page previews, external links."""
+    url, label = link["url"], link["label"].lower()
+    if not url.startswith("/"):
+        return False
+    if "preview" in url or "preview" in label:
+        return False
+    m = re.search(r"issue[- ]0*(\d+)", url, re.I) or re.search(
+        r"issue\s+(\d+|" + "|".join(ISSUE_WORDS) + r")\b", label, re.I)
+    if m:
+        t = m.group(1).lower()
+        return (int(t) if t.isdigit() else ISSUE_WORDS[t]) > 1
+    if url.endswith((".pdf", ".cbz", ".mp3", ".mp4")):
+        return True  # specials, full novels, audiobooks
+    return False
+
+
 def links_html(links, heading="Downloads", open_outer=False):
     """All download links in collapsible dropdowns, grouped by issue/format,
     so long series and multi-part audiobooks never stretch the page."""
     if not links:
         return ""
+    premium = [l for l in links if is_premium(l)]
+    links = [l for l in links if not is_premium(l)]
+    locked = ""
+    if premium:
+        locked = (f'<div class="dl-group"><p style="padding:10px 14px;margin:0">'
+                  f'<b>Premium — {len(premium)} owner downloads.</b> {PREMIUM_NOTE} '
+                  f'<a href="/unlock/">Unlock with your product barcode</a> · '
+                  f'<a href="/store/">Buy in the store</a></p></div>')
+    if not links:
+        return f'<details class="downloads" open><summary>{esc(heading)} — premium</summary>{locked}</details>'
     groups = {}
     for link in links:
         groups.setdefault(link_group(link), []).append(link)
@@ -226,7 +260,7 @@ def links_html(links, heading="Downloads", open_outer=False):
             f'({len(group_links)})</summary><ul class="dl-list">{items}</ul></details>')
     opened = " open" if open_outer else ""
     return (f'<details class="downloads"{opened}><summary>{esc(heading)} '
-            f'({len(links)})</summary>{"".join(inner)}</details>')
+            f'({len(links)} free)</summary>{"".join(inner)}{locked}</details>')
 
 
 def card(p):
@@ -575,10 +609,12 @@ def height_label(f):
 def product_card(p):
     return (
         f'      <div class="card" data-search="{esc((p["name"]+" "+p["kind"]).lower())}">'
-        f'<span class="badge">{esc(p["kind"])}</span><h3>{esc(p["name"])}</h3>'
+        f'<span class="badge">{esc(p["kind"])}</span><h3><a href="/store/{p["category"]}/{p["comic"]}/{p["slug"]}/">{esc(p["name"])}</a></h3>'
         f'<p>{esc(p["blurb"])}</p><div class="price">${p["price"]:.2f}</div>'
         f'<p class="avail">{esc(p["availability"])}</p>'
-        f'<a class="btn" href="{esc(p["url"])}" target="_blank" rel="noopener">Back it on Kickstarter \u2197</a></div>')
+        + (f'<a class="btn" href="{esc(p["buy_url"])}" target="_blank" rel="noopener">Buy now — Stripe checkout \u2197</a> '
+           if p.get("buy_url") else '')
+        + f'<a class="btn ghost" href="{esc(p["url"])}" target="_blank" rel="noopener">Kickstarter \u2197</a></div>')
 
 
 def crumbs(*trail):
@@ -588,10 +624,12 @@ def crumbs(*trail):
     return f'    <p class="crumbs">{" / ".join(parts)}</p>'
 
 
-STORE_NOTE = ('Checkout is the live Kickstarter campaign — collectibles are '
-              'honestly labeled preorders with no fake stock counts, and ship '
-              'when funded. Digital comics and audiobooks are already free to '
-              'download from each series page.')
+STORE_NOTE = ('Buy now runs through secure Stripe checkout; Kickstarter '
+              'backing is also live. Collectibles are honestly labeled '
+              'preorders with no fake stock counts — produced after order, '
+              'allow 6-10 weeks, US shipping $8 flat at checkout. Digital '
+              'Start free, own the rest: Issue 1 and novel 20-page previews are '
+              'free; premium issues unlock with your product barcode.')
 
 
 def render_store(cat):
@@ -615,10 +653,22 @@ def render_store(cat):
     return shell(cat, "Store", "/store/", body, st["lede"])
 
 
+def store_comics(cat, slug):
+    seen = {}
+    for p in store_products(cat, slug):
+        seen.setdefault(p["comic"], p["comic_title"])
+    return sorted(seen.items(), key=lambda kv: kv[1])
+
+
 def render_store_category(cat, category):
+    """Category index: comic tiles only — short page, sorted by comic."""
     st = cat["store"]
     products = store_products(cat, category["slug"])
-    cards = chr(10).join(product_card(p) for p in products)
+    tiles = chr(10).join(
+        f'      <a class="card" href="/store/{category["slug"]}/{comic}/">'
+        f'<b>{sum(1 for p in products if p["comic"] == comic)}</b>{esc(title)}'
+        f'<p>{esc(category["title"])} for {esc(title)}</p></a>'
+        for comic, title in store_comics(cat, category["slug"]))
     extra = ""
     if category["slug"] == "personalized" and st.get("personalization"):
         extra = f'\n    <p class="sec-lede">{esc(st["personalization"])}</p>'
@@ -631,16 +681,67 @@ def render_store_category(cat, category):
         (f'/store/{category["slug"]}/', category["title"]))}
   <section>
     <h2>{esc(category["title"])}</h2>
-    <p class="sec-lede">{esc(category["blurb"])} {len(products)} items.</p>{extra}
-    <input class="search" type="search" placeholder="Search {esc(category["title"].lower())}…" aria-label="Search {esc(category["title"])}">
-    <div class="grid">
-{cards}
+    <p class="sec-lede">{esc(category["blurb"])} {len(products)} products sorted by comic,
+    three distinct designs each.</p>{extra}
+    <div class="explore">
+{tiles}
     </div>
     <p class="note">{STORE_NOTE}</p>
     <div class="cat-links"><a href="/store/">All categories</a>{siblings}</div>
   </section>"""
     return shell(cat, f'Store — {category["title"]}', "/store/", body,
                  category["blurb"])
+
+
+def render_store_comic(cat, category, comic, title):
+    products = [p for p in store_products(cat, category["slug"]) if p["comic"] == comic]
+    cards = chr(10).join(product_card(p) for p in products)
+    body = f"""
+{crumbs(("/", "Home"), ("/store/", "Store"),
+        (f'/store/{category["slug"]}/', category["title"]),
+        (f'/store/{category["slug"]}/{comic}/', title))}
+  <section>
+    <h2>{esc(title)} — {esc(category["title"])}</h2>
+    <p class="sec-lede">{len(products)} products, three distinct designs each.</p>
+    <input class="search" type="search" placeholder="Search {esc(title)}…" aria-label="Search products">
+    <div class="grid">
+{cards}
+    </div>
+    <p class="note">{STORE_NOTE}</p>
+    <div class="cat-links"><a href="/store/{category["slug"]}/">All comics</a></div>
+  </section>"""
+    return shell(cat, f'{title} — {category["title"]}', "/store/", body, category["blurb"])
+
+
+def render_store_product(cat, category, p):
+    variants = chr(10).join(
+        f'      <div class="card"><h3>{esc(v["label"])}</h3>'
+        f'<p>{esc(v["design"])}</p>'
+        + (f'<p>{esc(v["material"])}</p>' if v.get("material") else '')
+        + f'<div class="price">${v["price"]:.2f}</div></div>'
+        for v in p.get("variants", []))
+    buy = (f'<a class="btn" href="{esc(p["buy_url"])}" target="_blank" rel="noopener">'
+           f'Buy now — Stripe checkout ↗</a> ' if p.get("buy_url") else '')
+    body = f"""
+{crumbs(("/", "Home"), ("/store/", "Store"),
+        (f'/store/{category["slug"]}/', category["title"]),
+        (f'/store/{category["slug"]}/{p["comic"]}/', p["comic_title"]),
+        (f'/store/{category["slug"]}/{p["comic"]}/{p["slug"]}/', p["name"]))}
+  <section>
+    <span class="badge">{esc(p["comic_title"])} · {esc(p["kind"])}</span>
+    <h2>{esc(p["name"])}</h2>
+    <p class="sec-lede">{esc(p["blurb"])}</p>
+    <div class="price">from ${p["price"]:.2f}</div>
+    <p class="avail">{esc(p["availability"])}</p>
+    <p>{buy}<a class="btn ghost" href="{esc(p["url"])}" target="_blank" rel="noopener">Kickstarter ↗</a></p>
+    <h3>Choose your design</h3>
+    <div class="grid">
+{variants}
+    </div>
+    <p class="note">{STORE_NOTE}</p>
+    <div class="cat-links"><a href="/store/{category["slug"]}/{p["comic"]}/">More {esc(p["comic_title"])}</a><a href="/store/{category["slug"]}/">All comics</a></div>
+  </section>"""
+    return shell(cat, p["name"], "/store/", body, p["blurb"])
 
 
 
@@ -706,7 +807,11 @@ def render_figurine(cat, f):
         f'alt="{esc(f["name"])} {esc(v["pose"])} {esc(v["name"])}" loading="lazy">'
         f'<h3>{esc(v["pose"])} — {esc(v["name"])}</h3>'
         f'<div class="price">${v["price"]:.2f}</div>'
-        f'<p>{height_label(f)} tall · different pose, not the same figure recolored</p></div>'
+        f'<p>{height_label(f)} tall · different pose, not the same figure recolored</p>'
+        + (f'<a class="btn" href="{esc(f["buy_urls"][k])}" target="_blank" rel="noopener">'
+           f'Buy {esc(v["pose"])} — ${v["price"]:.2f} \u2197</a>'
+           if f.get("buy_urls", {}).get(k) else '')
+        + '</div>'
         for k, v in zip("abc", cat["store"].get("figurine_variants", [])))
     body = f"""
 {crumbs(("/", "Home"), ("/store/", "Store"), ("/store/figurines/", "Figurines"),
@@ -740,6 +845,11 @@ def render_sitemap(cat):
         + [f'/store/{c["slug"]}/' for c in cat["store"]["categories"]] \
         + [f'/store/figurines/{g["slug"]}/' for g in cat["store"].get("figurine_comics", [])] \
         + [f'/store/figurines/{f["comic"]}/{f["slug"]}/' for f in cat["store"].get("figurines", [])] \
+        + [f'/store/{c["slug"]}/{comic}/' for c in cat["store"]["categories"]
+           if c["slug"] != "figurines" for comic, _ in store_comics(cat, c["slug"])] \
+        + [f'/store/{p["category"]}/{p["comic"]}/{p["slug"]}/'
+           for p in cat["store"]["products"]] \
+        + ["/unlock/"] \
         + [f'/properties/{p["slug"]}/' for p in cat["properties"]] \
         + [f'/teams/{t["slug"]}/' for t in cat["teams"]]
     entries = "\n".join(
@@ -756,11 +866,50 @@ def outputs(cat):
     out.update(render_sections(cat))
     out["aiwarz/index.html"] = render_aiwarz(cat)
     out["store/index.html"] = render_store(cat)
+    out["store/thanks/index.html"] = shell(
+        cat, "Thank you", "/store/",
+        f"""
+{crumbs(("/", "Home"), ("/store/", "Store"), ("/store/thanks/", "Thank you"))}
+  <section>
+    <h2>Thank you — order received</h2>
+    <p class="sec-lede">Stripe has your payment and emailed your receipt.
+    Collectibles are preorders, produced after order — allow 6-10 weeks.
+    Questions: reply to your receipt email or find us on Kickstarter.</p>
+    <p><a class="btn" href="/store/">Back to the store</a>
+    <a class="btn ghost" href="https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles" target="_blank" rel="noopener">Kickstarter \u2197</a></p>
+  </section>""",
+        "Order received — thank you for backing mem20CP collectibles.")
     for category in cat["store"]["categories"]:
         if category["slug"] == "figurines":
             out["store/figurines/index.html"] = render_figurines_index(cat)
         else:
             out[f'store/{category["slug"]}/index.html'] = render_store_category(cat, category)
+    out["unlock/index.html"] = shell(
+        cat, "Unlock premium issues", "/comics/",
+        f"""
+{crumbs(("/", "Home"), ("/unlock/", "Unlock"))}
+  <section>
+    <h2>Start free. Own the rest.</h2>
+    <p class="sec-lede">{PREMIUM_NOTE}</p>
+    <form method="post" action="/unlock">
+      <label>Product barcode <input name="code" required autocomplete="off"
+        placeholder="Scan or type your barcode" style="padding:12px;border-radius:10px;width:min(420px,90%)"></label>
+      <p><button class="btn" type="submit">Unlock</button></p>
+    </form>
+    <p class="note">No barcode yet? <a href="/store/">Buy in the store</a> or back the
+    <a href="https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles">Kickstarter</a> —
+    your reward barcode unlocks your premium issues.</p>
+  </section>""",
+        "Unlock premium mem20CP issues with your product barcode.")
+    for category in cat["store"]["categories"]:
+        if category["slug"] == "figurines":
+            continue
+        for comic, title in store_comics(cat, category["slug"]):
+            out[f'store/{category["slug"]}/{comic}/index.html'] = \
+                render_store_comic(cat, category, comic, title)
+        for p in store_products(cat, category["slug"]):
+            out[f'store/{category["slug"]}/{p["comic"]}/{p["slug"]}/index.html'] = \
+                render_store_product(cat, category, p)
     for group in cat["store"].get("figurine_comics", []):
         out[f'store/figurines/{group["slug"]}/index.html'] = render_figurine_comic(cat, group)
     for f in cat["store"].get("figurines", []):
@@ -814,6 +963,18 @@ def validate(cat):
     for slug in cslugs:
         if not store_category_count(cat, slug):
             problems.append(f"store category has no products: {slug}")
+    for slug in cslugs:
+        if slug in ("figurines", "novels"):
+            continue
+        prods = store_products(cat, slug)
+        if len(prods) != 50:
+            problems.append(f"store category {slug} must have 50 products, got {len(prods)}")
+        pslugs = [p["slug"] for p in prods]
+        if len(pslugs) != len(set(pslugs)):
+            problems.append(f"duplicate product slug in {slug}")
+        for p in prods:
+            if len(p.get("variants", [])) != 3:
+                problems.append(f'product needs 3 variants: {p["name"]}')
     fslugs = [(f["comic"], f["slug"]) for f in cat["store"].get("figurines", [])]
     if len(fslugs) != len(set(fslugs)):
         problems.append("duplicate figurine slug")

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Store — Coloring Books — mem20 Creative Productions</title>
-<meta name="description" content="50 line-art coloring books sorted by comic. Digital edition FREE with its own pictures; print edition paid with different pictures again. Print preview shows the first 3 pictures only.">
+<meta name="description" content="Line-art coloring books sorted by comic. Digital edition FREE with its own pictures; print edition paid with different pictures again. Print preview shows the first 3 pictures only. 50 products across 15 comics, three distinct designs each. Prices $14.99–$19.99.">
 
 <style>
 :root{--bg:#0d181d;--panel:#12242c;--panel2:#0f1f27;--teal:#2dd4bf;--teal-d:#148c80;--white:#f5fafa;--muted:#a0b9be;--amber:#fbbf24;--orange:#fb923c;--purple:#a78bfa;--sky:#38bdf8;--green:#4ade80;--red:#f87171;--line:#1e3a44}
@@ -32,10 +32,14 @@ h1 .accent{color:var(--teal)}
 section{padding:52px 0 8px}
 h2{font-size:clamp(28px,4vw,40px);margin:0 0 8px}
 .sec-lede{color:var(--muted);max-width:780px;margin:0 0 26px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:18px;align-items:stretch}
 img{max-width:100%;height:auto}
-.card{min-width:0}.card img{width:100%;display:block;border-radius:10px}
-.sample-sheet{max-width:640px;margin:0 0 22px}.sample-sheet .card{padding:12px}.sample-sheet img{width:100%;max-height:420px;object-fit:cover;object-position:top;border-radius:10px}.sample-sheet h3{font-size:16px;margin:10px 4px 2px}
+.card{min-width:0}.card img{width:100%;display:block;border-radius:10px;object-fit:contain;background:#0a1418}
+.grid>.card,.fig-grid>.card,.pose-grid>.card{display:flex;flex-direction:column}
+.grid>.card img.cover,.pose-grid>.card img{aspect-ratio:1/1;object-fit:contain}
+.grid>.card .btn,.pose-grid>.card .btn{margin-top:auto;align-self:flex-start}
+.tile img{aspect-ratio:4/3;object-fit:contain;margin-bottom:12px}
+.tile .tile-count{color:var(--teal);font-weight:800;font-size:14px;letter-spacing:1px;text-transform:uppercase}
 .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:22px}
 .card h3{margin:8px 0 6px;font-size:21px}
 .card p{color:var(--muted);margin:0;font-size:15px}
@@ -108,8 +112,8 @@ details.dl-group>summary{color:var(--white);font-size:15px;padding-left:22px}
 .cat-links a:hover{border-color:var(--teal-d);color:var(--teal);text-decoration:none}
 .explore p{color:var(--muted);margin:6px 0 0;font-size:15px}
 .fig-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:16px}
-.fig-grid .card{padding:14px}.fig-grid img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block}
-.pose-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:16px;margin:22px 0}.pose-grid img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;display:block}.fig-hero{display:grid;grid-template-columns:minmax(260px,460px) 1fr;gap:28px;align-items:start}
+.fig-grid .card{padding:14px}.fig-grid img{width:100%;aspect-ratio:4/5;object-fit:contain;border-radius:10px;display:block}
+.pose-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:16px;margin:22px 0}.pose-grid img{width:100%;aspect-ratio:4/5;object-fit:contain;border-radius:12px;display:block}.fig-hero{display:grid;grid-template-columns:minmax(260px,460px) 1fr;gap:28px;align-items:start}
 .fig-hero img{width:100%;border-radius:16px;display:block}
 .variant{display:flex;justify-content:space-between;gap:16px;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px 0;background:var(--panel)}
 .variant b{color:var(--amber);font-size:22px}
@@ -119,7 +123,7 @@ details.watch-group{border:1px solid var(--line);border-radius:16px;background:l
 details.watch-group>summary{font-size:20px;padding:18px 22px}
 details.watch-group .watch{padding:0 16px 16px}
 @media(max-width:640px){.dl-list{padding-left:14px}.dl-list a{align-items:flex-start;flex-direction:column;gap:4px}}
-@media(max-width:640px){.wrap{padding:0 16px}section{padding:32px 0 8px}.explore{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.fig-grid{grid-template-columns:1fr 1fr;gap:10px}.pose-grid{grid-template-columns:1fr}.sample-sheet{max-width:100%}.sample-sheet img{max-height:300px}nav{gap:10px}nav .links{gap:12px;margin-left:0}h2{font-size:30px}.variant{flex-direction:column;gap:6px}}
+@media(max-width:640px){.wrap{padding:0 16px}section{padding:28px 0 8px}.explore{grid-template-columns:1fr 1fr;gap:10px}.explore .card{padding:14px}.grid{grid-template-columns:1fr}.fig-grid{grid-template-columns:1fr 1fr;gap:10px}.pose-grid{grid-template-columns:1fr}nav{gap:10px}nav .links{gap:12px;margin-left:0}h2{font-size:30px}.variant{flex-direction:column;gap:6px}.btn{display:block;text-align:center}}
 </style>
 </head>
 <body>
@@ -129,27 +133,26 @@ details.watch-group .watch{padding:0 16px 16px}
     <p class="crumbs"><a href="/">Home</a> / <a href="/store/">Store</a> / <b>Coloring Books</b></p>
   <section>
     <h2>Coloring Books</h2>
-    <p class="sec-lede">50 line-art coloring books sorted by comic. Digital edition FREE with its own pictures; print edition paid with different pictures again. Print preview shows the first 3 pictures only. 50 products sorted by comic,
-    three distinct designs each.</p>
+    <p class="sec-lede">Line-art coloring books sorted by comic. Digital edition FREE with its own pictures; print edition paid with different pictures again. Print preview shows the first 3 pictures only. 50 products across 15 comics, three distinct designs each. Prices $14.99–$19.99.</p>
     <p class="sec-lede">Digital edition FREE, print paid — different pictures in each. Print preview below shows the first 3 pictures only.</p>
     <div class="grid"><div class="card"><img src="/store/coloring-books/preview-1.png" alt="Playto coloring preview 1" loading="lazy"><h3>Print preview 1 of 3 — Playto</h3></div><div class="card"><img src="/store/coloring-books/preview-2.png" alt="Dreamz coloring preview 2" loading="lazy"><h3>Print preview 2 of 3 — Dreamz</h3></div><div class="card"><img src="/store/coloring-books/preview-3.png" alt="Ledger-Keeper coloring preview 3" loading="lazy"><h3>Print preview 3 of 3 — Ledger-Keeper</h3></div></div>
-    <p><a class="btn" href="/store/coloring-books/coloring-sampler-free.pdf">Free digital sampler PDF</a> <a class="btn ghost" href="/store/coloring-books/sample-sheet.jpg">Sample pages sheet</a></p>
+    <p><a class="btn" href="/store/coloring-books/coloring-sampler-free.pdf">Free digital sampler PDF</a></p>
     <div class="explore">
-      <a class="card" href="/store/coloring-books/claud/"><b>3</b>Claud&#x27;s Curser<p>Coloring Books for Claud&#x27;s Curser</p></a>
-      <a class="card" href="/store/coloring-books/dreamz/"><b>4</b>Dreamz<p>Coloring Books for Dreamz</p></a>
-      <a class="card" href="/store/coloring-books/gabe/"><b>3</b>Gabe&#x27;s Night Out<p>Coloring Books for Gabe&#x27;s Night Out</p></a>
-      <a class="card" href="/store/coloring-books/hermes/"><b>3</b>Hermes<p>Coloring Books for Hermes</p></a>
-      <a class="card" href="/store/coloring-books/kimi-and-grok/"><b>3</b>Kimi &amp; Grok<p>Coloring Books for Kimi &amp; Grok</p></a>
-      <a class="card" href="/store/coloring-books/longcat/"><b>3</b>Longcat<p>Coloring Books for Longcat</p></a>
-      <a class="card" href="/store/coloring-books/muse-ledger/"><b>3</b>Muse Keeps the Ledger<p>Coloring Books for Muse Keeps the Ledger</p></a>
-      <a class="card" href="/store/coloring-books/o-pen-code/"><b>3</b>O-pen-code<p>Coloring Books for O-pen-code</p></a>
-      <a class="card" href="/store/coloring-books/she-looks-back/"><b>3</b>She Looks Back<p>Coloring Books for She Looks Back</p></a>
-      <a class="card" href="/store/coloring-books/slot23/"><b>3</b>Slot 23<p>Coloring Books for Slot 23</p></a>
-      <a class="card" href="/store/coloring-books/z-corps/"><b>4</b>THE Z CORPS<p>Coloring Books for THE Z CORPS</p></a>
-      <a class="card" href="/store/coloring-books/private-three/"><b>3</b>The Private Three<p>Coloring Books for The Private Three</p></a>
-      <a class="card" href="/store/coloring-books/guardians/"><b>5</b>mem20CP Guardians &amp; Family<p>Coloring Books for mem20CP Guardians &amp; Family</p></a>
-      <a class="card" href="/store/coloring-books/originals/"><b>4</b>mem20CP Originals<p>Coloring Books for mem20CP Originals</p></a>
-      <a class="card" href="/store/coloring-books/zs/"><b>3</b>the z&#x27;s<p>Coloring Books for the z&#x27;s</p></a>
+      <a class="card tile" href="/store/coloring-books/claud/"><img src="/store/img/coloring-books/claud-the-obsidian-tower-coloring-book-a.webp" alt="Claud&#x27;s Curser Coloring Books" loading="lazy"><span class="tile-count">3 items</span><h3>Claud&#x27;s Curser</h3><p>Coloring Books for Claud&#x27;s Curser</p></a>
+      <a class="card tile" href="/store/coloring-books/dreamz/"><img src="/store/img/coloring-books/dreamz-the-shelf-the-key-coloring-book-a.webp" alt="Dreamz Coloring Books" loading="lazy"><span class="tile-count">4 items</span><h3>Dreamz</h3><p>Coloring Books for Dreamz</p></a>
+      <a class="card tile" href="/store/coloring-books/gabe/"><img src="/store/img/coloring-books/gabe-gabe-at-the-shack-coloring-book-a.webp" alt="Gabe&#x27;s Night Out Coloring Books" loading="lazy"><span class="tile-count">3 items</span><h3>Gabe&#x27;s Night Out</h3><p>Coloring Books for Gabe&#x27;s Night Out</p></a>
+      <a class="card tile" href="/store/coloring-books/hermes/"><img src="/store/img/coloring-books/hermes-hermes-vera-sloane-coloring-book-a.webp" alt="Hermes Coloring Books" loading="lazy"><span class="tile-count">3 items</span><h3>Hermes</h3><p>Coloring Books for Hermes</p></a>
+      <a class="card tile" href="/store/coloring-books/kimi-and-grok/"><img src="/store/img/coloring-books/kimi-and-grok-kimi-s-notebook-margins-coloring-book-a.webp" alt="Kimi &amp; Grok Coloring Books" loading="lazy"><span class="tile-count">3 items</span><h3>Kimi &amp; Grok</h3><p>Coloring Books for Kimi &amp; Grok</p></a>
+      <a class="card tile" href="/store/coloring-books/longcat/"><img src="/store/img/coloring-books/longcat-the-gothic-host-coloring-book-a.webp" alt="Longcat Coloring Books" loading="lazy"><span class="tile-count">3 items</span><h3>Longcat</h3><p>Coloring Books for Longcat</p></a>
+      <a class="card tile" href="/store/coloring-books/muse-ledger/"><img src="/store/img/coloring-books/muse-ledger-muse-the-ledger-coloring-book-a.webp" alt="Muse Keeps the Ledger Coloring Books" loading="lazy"><span class="tile-count">3 items</span><h3>Muse Keeps the Ledger</h3><p>Coloring Books for Muse Keeps the Ledger</p></a>
+      <a class="card tile" href="/store/coloring-books/o-pen-code/"><img src="/store/img/coloring-books/o-pen-code-the-crooked-sign-building-coloring-book-a.webp" alt="O-pen-code Coloring Books" loading="lazy"><span class="tile-count">3 items</span><h3>O-pen-code</h3><p>Coloring Books for O-pen-code</p></a>
+      <a class="card tile" href="/store/coloring-books/she-looks-back/"><img src="/store/img/coloring-books/she-looks-back-the-guard-coloring-book-a.webp" alt="She Looks Back Coloring Books" loading="lazy"><span class="tile-count">3 items</span><h3>She Looks Back</h3><p>Coloring Books for She Looks Back</p></a>
+      <a class="card tile" href="/store/coloring-books/slot23/"><img src="/store/img/coloring-books/slot23-mr-white-coloring-book-a.webp" alt="Slot 23 Coloring Books" loading="lazy"><span class="tile-count">3 items</span><h3>Slot 23</h3><p>Coloring Books for Slot 23</p></a>
+      <a class="card tile" href="/store/coloring-books/z-corps/"><img src="/store/img/coloring-books/z-corps-ledger-keeper-chair-bearer-coloring-book-a.webp" alt="THE Z CORPS Coloring Books" loading="lazy"><span class="tile-count">4 items</span><h3>THE Z CORPS</h3><p>Coloring Books for THE Z CORPS</p></a>
+      <a class="card tile" href="/store/coloring-books/private-three/"><img src="/store/img/coloring-books/private-three-the-trio-together-coloring-book-a.webp" alt="The Private Three Coloring Books" loading="lazy"><span class="tile-count">3 items</span><h3>The Private Three</h3><p>Coloring Books for The Private Three</p></a>
+      <a class="card tile" href="/store/coloring-books/guardians/"><img src="/store/img/coloring-books/guardians-playto-remainder-coloring-book-a.webp" alt="mem20CP Guardians &amp; Family Coloring Books" loading="lazy"><span class="tile-count">5 items</span><h3>mem20CP Guardians &amp; Family</h3><p>Coloring Books for mem20CP Guardians &amp; Family</p></a>
+      <a class="card tile" href="/store/coloring-books/originals/"><img src="/store/img/coloring-books/originals-first-bong-the-kettle-coloring-book-a.webp" alt="mem20CP Originals Coloring Books" loading="lazy"><span class="tile-count">4 items</span><h3>mem20CP Originals</h3><p>Coloring Books for mem20CP Originals</p></a>
+      <a class="card tile" href="/store/coloring-books/zs/"><img src="/store/img/coloring-books/zs-the-z-s-together-coloring-book-a.webp" alt="the z&#x27;s Coloring Books" loading="lazy"><span class="tile-count">3 items</span><h3>the z&#x27;s</h3><p>Coloring Books for the z&#x27;s</p></a>
     </div>
     <p class="note">Open to everyone — no Kickstarter backing needed. Buy direct through secure Stripe checkout, or back the Kickstarter for campaign rewards. Collectibles are made to order — no fake stock counts, produced after order and shipped in 7–14 days, US shipping $8 flat at checkout. Digital Start free, own the rest: Issue 1 and novel 20-page previews are free; premium issues unlock with your product barcode.</p>
     <div class="cat-links"><a href="/store/">All categories</a><a href="/store/aiwarz/">AiWarz TCG (50)</a><a href="/store/figurines/">Figurines (80)</a><a href="/store/print-posters/">Print &amp; Posters (50)</a><a href="/store/apparel/">Apparel (50)</a><a href="/store/novelty/">Novelty (44)</a><a href="/store/lunch-boxes-backpacks/">Lunch Boxes &amp; Backpacks (50)</a><a href="/store/watches-jewelry/">Watches &amp; Jewelry (50)</a><a href="/store/personalized/">Personalized (40)</a><a href="/store/novels/">Novels (6)</a></div>

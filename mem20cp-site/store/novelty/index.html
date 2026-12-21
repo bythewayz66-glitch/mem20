@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Store — Novelty — mem20 Creative Productions</title>
-<meta name="description" content="Keychains, mugs, cups, pencils, plate holders, stickers, pins and the rest of the shelf.">
+<meta name="description" content="Keychains, mugs, cups, pencils, plate holders, stickers, pins and the rest of the shelf. 44 products across 15 comics, three distinct designs each. Prices $9.99–$34.99.">
 
 <style>
 :root{--bg:#0d181d;--panel:#12242c;--panel2:#0f1f27;--teal:#2dd4bf;--teal-d:#148c80;--white:#f5fafa;--muted:#a0b9be;--amber:#fbbf24;--orange:#fb923c;--purple:#a78bfa;--sky:#38bdf8;--green:#4ade80;--red:#f87171;--line:#1e3a44}
@@ -32,10 +32,14 @@ h1 .accent{color:var(--teal)}
 section{padding:52px 0 8px}
 h2{font-size:clamp(28px,4vw,40px);margin:0 0 8px}
 .sec-lede{color:var(--muted);max-width:780px;margin:0 0 26px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:18px;align-items:stretch}
 img{max-width:100%;height:auto}
-.card{min-width:0}.card img{width:100%;display:block;border-radius:10px}
-.sample-sheet{max-width:640px;margin:0 0 22px}.sample-sheet .card{padding:12px}.sample-sheet img{width:100%;max-height:420px;object-fit:cover;object-position:top;border-radius:10px}.sample-sheet h3{font-size:16px;margin:10px 4px 2px}
+.card{min-width:0}.card img{width:100%;display:block;border-radius:10px;object-fit:contain;background:#0a1418}
+.grid>.card,.fig-grid>.card,.pose-grid>.card{display:flex;flex-direction:column}
+.grid>.card img.cover,.pose-grid>.card img{aspect-ratio:1/1;object-fit:contain}
+.grid>.card .btn,.pose-grid>.card .btn{margin-top:auto;align-self:flex-start}
+.tile img{aspect-ratio:4/3;object-fit:contain;margin-bottom:12px}
+.tile .tile-count{color:var(--teal);font-weight:800;font-size:14px;letter-spacing:1px;text-transform:uppercase}
 .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:22px}
 .card h3{margin:8px 0 6px;font-size:21px}
 .card p{color:var(--muted);margin:0;font-size:15px}
@@ -108,8 +112,8 @@ details.dl-group>summary{color:var(--white);font-size:15px;padding-left:22px}
 .cat-links a:hover{border-color:var(--teal-d);color:var(--teal);text-decoration:none}
 .explore p{color:var(--muted);margin:6px 0 0;font-size:15px}
 .fig-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:16px}
-.fig-grid .card{padding:14px}.fig-grid img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block}
-.pose-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:16px;margin:22px 0}.pose-grid img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;display:block}.fig-hero{display:grid;grid-template-columns:minmax(260px,460px) 1fr;gap:28px;align-items:start}
+.fig-grid .card{padding:14px}.fig-grid img{width:100%;aspect-ratio:4/5;object-fit:contain;border-radius:10px;display:block}
+.pose-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:16px;margin:22px 0}.pose-grid img{width:100%;aspect-ratio:4/5;object-fit:contain;border-radius:12px;display:block}.fig-hero{display:grid;grid-template-columns:minmax(260px,460px) 1fr;gap:28px;align-items:start}
 .fig-hero img{width:100%;border-radius:16px;display:block}
 .variant{display:flex;justify-content:space-between;gap:16px;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px 0;background:var(--panel)}
 .variant b{color:var(--amber);font-size:22px}
@@ -119,7 +123,7 @@ details.watch-group{border:1px solid var(--line);border-radius:16px;background:l
 details.watch-group>summary{font-size:20px;padding:18px 22px}
 details.watch-group .watch{padding:0 16px 16px}
 @media(max-width:640px){.dl-list{padding-left:14px}.dl-list a{align-items:flex-start;flex-direction:column;gap:4px}}
-@media(max-width:640px){.wrap{padding:0 16px}section{padding:32px 0 8px}.explore{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.fig-grid{grid-template-columns:1fr 1fr;gap:10px}.pose-grid{grid-template-columns:1fr}.sample-sheet{max-width:100%}.sample-sheet img{max-height:300px}nav{gap:10px}nav .links{gap:12px;margin-left:0}h2{font-size:30px}.variant{flex-direction:column;gap:6px}}
+@media(max-width:640px){.wrap{padding:0 16px}section{padding:28px 0 8px}.explore{grid-template-columns:1fr 1fr;gap:10px}.explore .card{padding:14px}.grid{grid-template-columns:1fr}.fig-grid{grid-template-columns:1fr 1fr;gap:10px}.pose-grid{grid-template-columns:1fr}nav{gap:10px}nav .links{gap:12px;margin-left:0}h2{font-size:30px}.variant{flex-direction:column;gap:6px}.btn{display:block;text-align:center}}
 </style>
 </head>
 <body>
@@ -129,25 +133,23 @@ details.watch-group .watch{padding:0 16px 16px}
     <p class="crumbs"><a href="/">Home</a> / <a href="/store/">Store</a> / <b>Novelty</b></p>
   <section>
     <h2>Novelty</h2>
-    <p class="sec-lede">Keychains, mugs, cups, pencils, plate holders, stickers, pins and the rest of the shelf. 44 products sorted by comic,
-    three distinct designs each.</p>
-    <div class="sample-sheet"><div class="card"><img src="/store/sample-novelty.jpg" alt="Novelty sample product photos" loading="lazy"><h3>Sample product photos — every item and variant has its own photo on its page</h3></div></div>
+    <p class="sec-lede">Keychains, mugs, cups, pencils, plate holders, stickers, pins and the rest of the shelf. 44 products across 15 comics, three distinct designs each. Prices $9.99–$34.99.</p>
     <div class="explore">
-      <a class="card" href="/store/novelty/claud/"><b>3</b>Claud<p>Novelty for Claud</p></a>
-      <a class="card" href="/store/novelty/dreamz/"><b>4</b>Dreamz<p>Novelty for Dreamz</p></a>
-      <a class="card" href="/store/novelty/gabe/"><b>3</b>Gabe<p>Novelty for Gabe</p></a>
-      <a class="card" href="/store/novelty/guardians/"><b>3</b>Guardians<p>Novelty for Guardians</p></a>
-      <a class="card" href="/store/novelty/hermes/"><b>3</b>Hermes<p>Novelty for Hermes</p></a>
-      <a class="card" href="/store/novelty/kimi-and-grok/"><b>3</b>Kimi &amp; Grok<p>Novelty for Kimi &amp; Grok</p></a>
-      <a class="card" href="/store/novelty/longcat/"><b>4</b>Longcat<p>Novelty for Longcat</p></a>
-      <a class="card" href="/store/novelty/muse/"><b>3</b>Muse<p>Novelty for Muse</p></a>
-      <a class="card" href="/store/novelty/o-pen-code/"><b>3</b>O-pen-code<p>Novelty for O-pen-code</p></a>
-      <a class="card" href="/store/novelty/originals/"><b>3</b>Originals<p>Novelty for Originals</p></a>
-      <a class="card" href="/store/novelty/private-three/"><b>2</b>Private Three<p>Novelty for Private Three</p></a>
-      <a class="card" href="/store/novelty/she-looks-back/"><b>3</b>She Looks Back<p>Novelty for She Looks Back</p></a>
-      <a class="card" href="/store/novelty/slot23/"><b>1</b>Slot 23<p>Novelty for Slot 23</p></a>
-      <a class="card" href="/store/novelty/z-corps/"><b>4</b>Z CORPS<p>Novelty for Z CORPS</p></a>
-      <a class="card" href="/store/novelty/zs/"><b>2</b>z&#x27;s<p>Novelty for z&#x27;s</p></a>
+      <a class="card tile" href="/store/novelty/claud/"><img src="/store/img/novelty/claud-pencils-30-a.webp" alt="Claud Novelty" loading="lazy"><span class="tile-count">3 items</span><h3>Claud</h3><p>Novelty for Claud</p></a>
+      <a class="card tile" href="/store/novelty/dreamz/"><img src="/store/img/novelty/dreamz-keychain-01-a.webp" alt="Dreamz Novelty" loading="lazy"><span class="tile-count">4 items</span><h3>Dreamz</h3><p>Novelty for Dreamz</p></a>
+      <a class="card tile" href="/store/novelty/gabe/"><img src="/store/img/novelty/gabe-pin-33-a.webp" alt="Gabe Novelty" loading="lazy"><span class="tile-count">3 items</span><h3>Gabe</h3><p>Novelty for Gabe</p></a>
+      <a class="card tile" href="/store/novelty/guardians/"><img src="/store/img/novelty/guardians-stickers-45-a.webp" alt="Guardians Novelty" loading="lazy"><span class="tile-count">3 items</span><h3>Guardians</h3><p>Novelty for Guardians</p></a>
+      <a class="card tile" href="/store/novelty/hermes/"><img src="/store/img/novelty/hermes-mousepad-09-a.webp" alt="Hermes Novelty" loading="lazy"><span class="tile-count">3 items</span><h3>Hermes</h3><p>Novelty for Hermes</p></a>
+      <a class="card tile" href="/store/novelty/kimi-and-grok/"><img src="/store/img/novelty/kimi-and-grok-keychain-14-a.webp" alt="Kimi &amp; Grok Novelty" loading="lazy"><span class="tile-count">3 items</span><h3>Kimi &amp; Grok</h3><p>Novelty for Kimi &amp; Grok</p></a>
+      <a class="card tile" href="/store/novelty/longcat/"><img src="/store/img/novelty/longcat-pencils-17-a.webp" alt="Longcat Novelty" loading="lazy"><span class="tile-count">4 items</span><h3>Longcat</h3><p>Novelty for Longcat</p></a>
+      <a class="card tile" href="/store/novelty/muse/"><img src="/store/img/novelty/muse-tote-21-a.webp" alt="Muse Novelty" loading="lazy"><span class="tile-count">3 items</span><h3>Muse</h3><p>Novelty for Muse</p></a>
+      <a class="card tile" href="/store/novelty/o-pen-code/"><img src="/store/img/novelty/o-pen-code-keychain-27-a.webp" alt="O-pen-code Novelty" loading="lazy"><span class="tile-count">3 items</span><h3>O-pen-code</h3><p>Novelty for O-pen-code</p></a>
+      <a class="card tile" href="/store/novelty/originals/"><img src="/store/img/novelty/originals-mousepad-48-a.webp" alt="Originals Novelty" loading="lazy"><span class="tile-count">3 items</span><h3>Originals</h3><p>Novelty for Originals</p></a>
+      <a class="card tile" href="/store/novelty/private-three/"><img src="/store/img/novelty/private-three-phone-case-36-a.webp" alt="Private Three Novelty" loading="lazy"><span class="tile-count">2 items</span><h3>Private Three</h3><p>Novelty for Private Three</p></a>
+      <a class="card tile" href="/store/novelty/she-looks-back/"><img src="/store/img/novelty/she-looks-back-cup-42-a.webp" alt="She Looks Back Novelty" loading="lazy"><span class="tile-count">3 items</span><h3>She Looks Back</h3><p>Novelty for She Looks Back</p></a>
+      <a class="card tile" href="/store/novelty/slot23/"><img src="/store/img/novelty/slot23-notebook-24-a.webp" alt="Slot 23 Novelty" loading="lazy"><span class="tile-count">1 items</span><h3>Slot 23</h3><p>Novelty for Slot 23</p></a>
+      <a class="card tile" href="/store/novelty/z-corps/"><img src="/store/img/novelty/z-corps-plate-holder-05-a.webp" alt="Z CORPS Novelty" loading="lazy"><span class="tile-count">4 items</span><h3>Z CORPS</h3><p>Novelty for Z CORPS</p></a>
+      <a class="card tile" href="/store/novelty/zs/"><img src="/store/img/novelty/zs-keychain-40-a.webp" alt="z&#x27;s Novelty" loading="lazy"><span class="tile-count">2 items</span><h3>z&#x27;s</h3><p>Novelty for z&#x27;s</p></a>
     </div>
     <p class="note">Open to everyone — no Kickstarter backing needed. Buy direct through secure Stripe checkout, or back the Kickstarter for campaign rewards. Collectibles are made to order — no fake stock counts, produced after order and shipped in 7–14 days, US shipping $8 flat at checkout. Digital Start free, own the rest: Issue 1 and novel 20-page previews are free; premium issues unlock with your product barcode.</p>
     <div class="cat-links"><a href="/store/">All categories</a><a href="/store/aiwarz/">AiWarz TCG (50)</a><a href="/store/figurines/">Figurines (80)</a><a href="/store/print-posters/">Print &amp; Posters (50)</a><a href="/store/coloring-books/">Coloring Books (50)</a><a href="/store/apparel/">Apparel (50)</a><a href="/store/lunch-boxes-backpacks/">Lunch Boxes &amp; Backpacks (50)</a><a href="/store/watches-jewelry/">Watches &amp; Jewelry (50)</a><a href="/store/personalized/">Personalized (40)</a><a href="/store/novels/">Novels (6)</a></div>

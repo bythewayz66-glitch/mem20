@@ -46,10 +46,14 @@ h1 .accent{color:var(--teal)}
 section{padding:52px 0 8px}
 h2{font-size:clamp(28px,4vw,40px);margin:0 0 8px}
 .sec-lede{color:var(--muted);max-width:780px;margin:0 0 26px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:18px;align-items:stretch}
 img{max-width:100%;height:auto}
-.card{min-width:0}.card img{width:100%;display:block;border-radius:10px}
-.sample-sheet{max-width:640px;margin:0 0 22px}.sample-sheet .card{padding:12px}.sample-sheet img{width:100%;max-height:420px;object-fit:cover;object-position:top;border-radius:10px}.sample-sheet h3{font-size:16px;margin:10px 4px 2px}
+.card{min-width:0}.card img{width:100%;display:block;border-radius:10px;object-fit:contain;background:#0a1418}
+.grid>.card,.fig-grid>.card,.pose-grid>.card{display:flex;flex-direction:column}
+.grid>.card img.cover,.pose-grid>.card img{aspect-ratio:1/1;object-fit:contain}
+.grid>.card .btn,.pose-grid>.card .btn{margin-top:auto;align-self:flex-start}
+.tile img{aspect-ratio:4/3;object-fit:contain;margin-bottom:12px}
+.tile .tile-count{color:var(--teal);font-weight:800;font-size:14px;letter-spacing:1px;text-transform:uppercase}
 .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:22px}
 .card h3{margin:8px 0 6px;font-size:21px}
 .card p{color:var(--muted);margin:0;font-size:15px}
@@ -123,8 +127,8 @@ details.dl-group>summary{color:var(--white);font-size:15px;padding-left:22px}
 .cat-links a:hover{border-color:var(--teal-d);color:var(--teal);text-decoration:none}
 .explore p{color:var(--muted);margin:6px 0 0;font-size:15px}
 .fig-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:16px}
-.fig-grid .card{padding:14px}.fig-grid img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block}
-.pose-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:16px;margin:22px 0}.pose-grid img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;display:block}.fig-hero{display:grid;grid-template-columns:minmax(260px,460px) 1fr;gap:28px;align-items:start}
+.fig-grid .card{padding:14px}.fig-grid img{width:100%;aspect-ratio:4/5;object-fit:contain;border-radius:10px;display:block}
+.pose-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:16px;margin:22px 0}.pose-grid img{width:100%;aspect-ratio:4/5;object-fit:contain;border-radius:12px;display:block}.fig-hero{display:grid;grid-template-columns:minmax(260px,460px) 1fr;gap:28px;align-items:start}
 .fig-hero img{width:100%;border-radius:16px;display:block}
 .variant{display:flex;justify-content:space-between;gap:16px;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px 0;background:var(--panel)}
 .variant b{color:var(--amber);font-size:22px}
@@ -134,7 +138,7 @@ details.watch-group{border:1px solid var(--line);border-radius:16px;background:l
 details.watch-group>summary{font-size:20px;padding:18px 22px}
 details.watch-group .watch{padding:0 16px 16px}
 @media(max-width:640px){.dl-list{padding-left:14px}.dl-list a{align-items:flex-start;flex-direction:column;gap:4px}}
-@media(max-width:640px){.wrap{padding:0 16px}section{padding:32px 0 8px}.explore{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.fig-grid{grid-template-columns:1fr 1fr;gap:10px}.pose-grid{grid-template-columns:1fr}.sample-sheet{max-width:100%}.sample-sheet img{max-height:300px}nav{gap:10px}nav .links{gap:12px;margin-left:0}h2{font-size:30px}.variant{flex-direction:column;gap:6px}}
+@media(max-width:640px){.wrap{padding:0 16px}section{padding:28px 0 8px}.explore{grid-template-columns:1fr 1fr;gap:10px}.explore .card{padding:14px}.grid{grid-template-columns:1fr}.fig-grid{grid-template-columns:1fr 1fr;gap:10px}.pose-grid{grid-template-columns:1fr}nav{gap:10px}nav .links{gap:12px;margin-left:0}h2{font-size:30px}.variant{flex-direction:column;gap:6px}.btn{display:block;text-align:center}}
 """
 
 
@@ -669,13 +673,57 @@ STORE_NOTE = ('Open to everyone — no Kickstarter backing needed. Buy direct '
 
 
 
+def category_description(cat, category):
+    """Category description computed from the catalog at render time —
+    counts, prices, heights and set prices can never go stale (Jesse
+    Dec 21, 2026 00:00). Catalog blurb is flavor only."""
+    slug = category["slug"]
+    if slug == "figurines":
+        figs = cat["store"].get("figurines", [])
+        variants = cat["store"].get("figurine_variants", [])
+        poses = " · ".join(f'{v["pose"]} {v["name"].lower()} ${v["price"]:.2f}'
+                           for v in variants)
+        heights = sorted({f["height_inches"] for f in figs})
+        height_txt = " and ".join(
+            f'{h:g}-inch {"buildings" if h > 10 else "figures"}' for h in heights)
+        sets = "; ".join(
+            f'{f["name"]} ${f["set_price"]:.0f} for all {f["set_size"]}'
+            for f in figs if "set_price" in f)
+        return (f'{category["blurb"]} {len(figs)} pieces sorted by comic — '
+                f'{sum(f["kind"] == "figure" for f in figs)} figures and '
+                f'{sum(f["kind"] == "building" for f in figs)} buildings, '
+                f'{len(figs) * len(variants)} pose choices. {height_txt}. '
+                f'Three different poses: {poses}.'
+                + (f' Sets priced as sets: {sets}; singles sold separately.' if sets else ''))
+    prods = store_products(cat, slug)
+    prices = [v["price"] for p in prods for v in p.get("variants", []) if v["price"] > 0]
+    comics = len(store_comics(cat, slug))
+    price_txt = (f' Prices ${min(prices):.2f}–${max(prices):.2f}.' if prices else '')
+    return (f'{category["blurb"]} {len(prods)} products across {comics} comics, '
+            f'three distinct designs each.{price_txt}')
+
+
+def tile_image(cat, category_slug, comic=None):
+    """First real product photo for a tile — no sample sheets anywhere."""
+    if category_slug == "figurines":
+        figs = [f for f in cat["store"].get("figurines", [])
+                if comic is None or f["comic"] == comic]
+        return figs[0]["image"] if figs else ""
+    prods = [p for p in store_products(cat, category_slug)
+             if comic is None or p["comic"] == comic]
+    return prods[0]["image"] if prods and prods[0].get("image") else ""
+
+
 def render_store(cat):
     """Store index: category tiles only — products live on category pages."""
     st = cat["store"]
     tiles = chr(10).join(
-        f'      <a class="card" href="/store/{c["slug"]}/">'
-        f'<b>{store_category_count(cat, c["slug"])}</b>{esc(c["title"])}'
-        f'<p>{esc(c["blurb"])}</p></a>'
+        f'      <a class="card tile" href="/store/{c["slug"]}/">'
+        + (f'<img src="{esc(tile_image(cat, c["slug"]))}" alt="{esc(c["title"])}" loading="lazy">'
+           if tile_image(cat, c["slug"]) else '')
+        + f'<span class="tile-count">{store_category_count(cat, c["slug"])} items</span>'
+        f'<h3>{esc(c["title"])}</h3>'
+        f'<p>{esc(category_description(cat, c))}</p></a>'
         for c in st["categories"])
     body = f"""
 {crumbs(("/", "Home"), ("/store/", "Store"))}
@@ -702,8 +750,11 @@ def render_store_category(cat, category):
     st = cat["store"]
     products = store_products(cat, category["slug"])
     tiles = chr(10).join(
-        f'      <a class="card" href="/store/{category["slug"]}/{comic}/">'
-        f'<b>{sum(1 for p in products if p["comic"] == comic)}</b>{esc(title)}'
+        f'      <a class="card tile" href="/store/{category["slug"]}/{comic}/">'
+        + (f'<img src="{esc(tile_image(cat, category["slug"], comic))}" alt="{esc(title)} {esc(category["title"])}" loading="lazy">'
+           if tile_image(cat, category["slug"], comic) else '')
+        + f'<span class="tile-count">{sum(1 for p in products if p["comic"] == comic)} items</span>'
+        f'<h3>{esc(title)}</h3>'
         f'<p>{esc(category["title"])} for {esc(title)}</p></a>'
         for comic, title in store_comics(cat, category["slug"]))
     extra = ""
@@ -717,18 +768,7 @@ def render_store_category(cat, category):
                  '<div class="card"><img src="/store/coloring-books/preview-2.png" alt="Dreamz coloring preview 2" loading="lazy"><h3>Print preview 2 of 3 — Dreamz</h3></div>'
                  '<div class="card"><img src="/store/coloring-books/preview-3.png" alt="Ledger-Keeper coloring preview 3" loading="lazy"><h3>Print preview 3 of 3 — Ledger-Keeper</h3></div>'
                  '</div>'
-                 '\n    <p><a class="btn" href="/store/coloring-books/coloring-sampler-free.pdf">Free digital sampler PDF</a> '
-                 '<a class="btn ghost" href="/store/coloring-books/sample-sheet.jpg">Sample pages sheet</a></p>')
-    if category["slug"] == "lunch-boxes-backpacks":
-        extra = ('\n    <div class="sample-sheet"><div class="card">'
-                 '<img src="/store/lunch-boxes-backpacks/sample-sheet.webp" '
-                 'alt="Lunch boxes and backpacks sample designs" loading="lazy">'
-                 '<h3>Sample designs — Playto/Remainder, Dreamz, Z CORPS</h3></div></div>')
-    sample_map = {"aiwarz":"/store/sample-aiwarz.jpg","watches-jewelry":"/store/sample-watches-jewelry.jpg","apparel":"/store/sample-apparel.jpg","novelty":"/store/sample-novelty.jpg","print-posters":"/store/sample-print.jpg","personalized":"/store/sample-personalized.jpg","lunch-boxes-backpacks":"/store/lunch-boxes-backpacks/sample-sheet.webp","coloring-books":"/store/coloring-books/sample-sheet.jpg"}
-    if category["slug"] in sample_map and category["slug"] not in ("coloring-books","lunch-boxes-backpacks"):
-        extra += (f'\n    <div class="sample-sheet"><div class="card"><img src="{sample_map[category["slug"]]}" '
-                  f'alt="{esc(category["title"])} sample product photos" loading="lazy">'
-                  f'<h3>Sample product photos — every item and variant has its own photo on its page</h3></div></div>')
+                 '\n    <p><a class="btn" href="/store/coloring-books/coloring-sampler-free.pdf">Free digital sampler PDF</a></p>')
     siblings = "".join(
         f'<a href="/store/{c["slug"]}/">{esc(c["title"])} '
         f'({store_category_count(cat, c["slug"])})</a>'
@@ -738,8 +778,7 @@ def render_store_category(cat, category):
         (f'/store/{category["slug"]}/', category["title"]))}
   <section>
     <h2>{esc(category["title"])}</h2>
-    <p class="sec-lede">{esc(category["blurb"])} {len(products)} products sorted by comic,
-    three distinct designs each.</p>{extra}
+    <p class="sec-lede">{esc(category_description(cat, category))}</p>{extra}
     <div class="explore">
 {tiles}
     </div>
@@ -747,7 +786,7 @@ def render_store_category(cat, category):
     <div class="cat-links"><a href="/store/">All categories</a>{siblings}</div>
   </section>"""
     return shell(cat, f'Store — {category["title"]}', "/store/", body,
-                 category["blurb"])
+                 category_description(cat, category))
 
 
 def render_store_comic(cat, category, comic, title):
@@ -767,7 +806,7 @@ def render_store_comic(cat, category, comic, title):
     <p class="note">{STORE_NOTE}</p>
     <div class="cat-links"><a href="/store/{category["slug"]}/">All comics</a></div>
   </section>"""
-    return shell(cat, f'{title} — {category["title"]}', "/store/", body, category["blurb"])
+    return shell(cat, f'{title} — {category["title"]}', "/store/", body, category_description(cat, category))
 
 
 def render_store_product(cat, category, p):
@@ -823,28 +862,25 @@ def render_figurines_index(cat):
     st = cat["store"]
     figs = st.get("figurines", [])
     tiles = chr(10).join(
-        f'      <a class="card" href="/store/figurines/{g["slug"]}/">'
-        f'<b>{len(figurines_of(cat, g["slug"]))}</b>{esc(g["title"])}'
+        f'      <a class="card tile" href="/store/figurines/{g["slug"]}/">'
+        + (f'<img src="{esc(tile_image(cat, "figurines", g["slug"]))}" alt="{esc(g["title"])} figurines" loading="lazy">'
+           if tile_image(cat, "figurines", g["slug"]) else '')
+        + f'<span class="tile-count">{len(figurines_of(cat, g["slug"]))} items</span>'
+        f'<h3>{esc(g["title"])}</h3>'
         f'<p>{esc(g["blurb"])}</p></a>'
         for g in st.get("figurine_comics", []))
     body = f"""
 {crumbs(("/", "Home"), ("/store/", "Store"), ("/store/figurines/", "Figurines"))}
   <section>
     <h2>Figurines</h2>
-    <p class="sec-lede">{len(figs)} pieces sorted by comic — {sum(f["kind"]=="figure" for f in figs)} figures
-    and {sum(f["kind"]=="building" for f in figs)} buildings, {len(figs)*3} pose choices.
-    Figures stand 6-1/2 inches tall; buildings stand 14 inches.
-    Three different poses: 3D printed Pose A $13.99, hand painted Pose B $19.99,
-    ceramic Pose C $23.99. Multi-figure sets are priced as sets — Private Three
-    trio $45 for all three, Playto / Remainder pair $30 for both, The z's core
-    crew $60 for all four — and each figure is also sold separately.</p>
+    <p class="sec-lede">{esc(category_description(cat, next(c for c in st["categories"] if c["slug"] == "figurines")))}</p>
     <div class="explore">
 {tiles}
     </div>
     <p class="note">{STORE_NOTE}</p>
   </section>"""
     return shell(cat, "Store — Figurines", "/store/", body,
-                 "mem20CP figurines sorted by comic: 6-1/2-inch figures, 14-inch buildings.")
+                 category_description(cat, next(c for c in st["categories"] if c["slug"] == "figurines")))
 
 
 def render_figurine_comic(cat, group):
@@ -855,9 +891,7 @@ def render_figurine_comic(cat, group):
         (f'/store/figurines/{group["slug"]}/', group["title"]))}
   <section>
     <h2>{esc(group["title"])} figurines</h2>
-    <p class="sec-lede">{esc(group["blurb"])} {len(figs)} pieces — figures 6-1/2 inches,
-    buildings 14 inches. Pose A 3D printed $13.99 · Pose B hand painted $19.99 · Pose C ceramic $23.99.
-    Sets priced as sets (Private Three trio $45 for all three, Playto / Remainder pair $30 for both, The z's core crew $60 for all four; singles sold separately).</p>
+    <p class="sec-lede">{esc(group["blurb"])} {len(figs)} pieces, {len(figs) * 3} pose choices — {' · '.join(f'{v["pose"]} {v["name"].lower()} ${v["price"]:.2f}' for v in cat["store"].get("figurine_variants", []))}. Sets priced as sets; singles sold separately.</p>
     <input class="search" type="search" placeholder="Search {esc(group["title"])}…" aria-label="Search figurines">
     <div class="fig-grid">
 {cards}
@@ -1112,7 +1146,52 @@ def validate(cat):
             path = os.path.join(path, "index.html")
         if not os.path.isfile(path):
             problems.append(f"catalog link has no file: {url}")
+    # Systemic store guards (Jesse Dec 20, 2026 23:54): every item/variant
+    # own photo + buy button, no duplicate photos, no banned wording, no
+    # sample sheets, on EVERY page — not fixed one page at a time.
+    import hashlib
+    seen_hashes = {}
+    def check_photo(owner, url):
+        if not url:
+            problems.append(f"missing photo: {owner}")
+            return
+        path = os.path.join(HERE, url.lstrip("/"))
+        if not os.path.isfile(path) or os.path.getsize(path) == 0:
+            problems.append(f"photo file missing/empty: {owner} {url}")
+            return
+        digest = hashlib.md5(open(path, "rb").read()).hexdigest()
+        if digest in seen_hashes:
+            problems.append(f"duplicate photo: {owner} same file as {seen_hashes[digest]}")
+        seen_hashes[digest] = owner
+    for p in cat["store"]["products"]:
+        check_photo(p["name"], p.get("image"))
+        # base image is variant A by design; don't double-count it
+        seen_hashes.pop(hashlib.md5(open(os.path.join(
+            HERE, p["image"].lstrip("/")), "rb").read()).hexdigest(), None) \
+            if p.get("image") and os.path.isfile(os.path.join(HERE, p["image"].lstrip("/"))) \
+            and os.path.getsize(os.path.join(HERE, p["image"].lstrip("/"))) else None
+        if p.get("price", 0) > 0 and not p.get("buy_url"):
+            problems.append(f"missing buy button: {p['name']}")
+        for v in p.get("variants", []):
+            check_photo(f'{p["name"]} / {v["label"]}', v.get("image"))
+            if v.get("price", 0) > 0 and not v.get("buy_url"):
+                problems.append(f'missing variant buy button: {p["name"]} / {v["label"]}')
+    for f in figs:
+        for pose in "abc":
+            check_photo(f'{f["name"]} pose {pose}', f.get("poses", {}).get(pose))
+            if not f.get("buy_urls", {}).get(pose):
+                problems.append(f'missing figurine buy button: {f["name"]} pose {pose}')
+    for c in cat["store"]["categories"]:
+        if re.search(r"\b\d+ (pieces|books|items|products)\b", c.get("blurb", "")):
+            problems.append(f'static item count in category blurb: {c["slug"]}')
     for rel, content in outputs(cat).items():
+        low = content.lower()
+        for banned in ("preorder", "pre-order", "sample-sheet",
+                       "sample product photos", "sample pages sheet"):
+            if banned in low:
+                problems.append(f"banned wording '{banned}' in {rel}")
+        if re.search(r"\bhonest(ly)?\b", low) and rel.startswith("store/"):
+            problems.append(f"honest wording in store page {rel}")
         for url in premium_paths_set:
             if f'href="{url}"' in content:
                 problems.append(f"premium direct link rendered in {rel}: {url}")

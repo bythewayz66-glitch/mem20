@@ -7,7 +7,7 @@
   "method": "mem20CP is Jesse and Playto making stories together — Playto writes a good portion, Jesse reads it and makes the tweaks that bring it to more humans.",
   "proof": "Family and friends read the comics cover to cover in one sitting, watched full episodes, and asked for more.",
   "ladder": "Every property knows its adaptation target from day one: novel to film, comic to cartoon or sitcom.",
-  "updated": "2026-12-19"
+  "updated": "2026-12-20"
  },
  "properties": [
   {
@@ -16,13 +16,14 @@
    "kind": "comic",
    "section": "comics",
    "status": "published",
-   "badge": "Flagship comic · Reboot Issues 1–2 published · 27 original issues",
-   "blurb": "The flagship comic series — 27 issues published and ready to read. The cartoon engine the whole universe runs on: agents who remember, and the pipes they run on.",
+   "badge": "Flagship comic · Reboot Issues 1–3 published · 27 original issues",
+   "blurb": "The flagship comic series — 27 issues published and ready to read. The cartoon engine the whole universe runs on: agents who remember, and the pipes they run on. Issue 3, “The Ledger Opens” — 35 pages.",
    "body": [
     "The flagship comic series — 27 issues published and ready to read. The cartoon engine the whole universe runs on: agents who remember, and the pipes they run on.",
     "All 27 issues live on mem20.com, each at its own URL.",
     "Reboot Issue One, “The First Chair” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. Gabe places the first empty chair; Playto guards it and will not sit.",
-    "Reboot Issue Two, “Shorter on Paper” — 35 pages: cover, character model pages, 30 story pages, and back page, published with PDF, CBZ, and an Aria audiobook. The first guest, Maribel Elena Ortiz, arrives summarized; Jammee names her full-size and the second chair is earned."
+    "Reboot Issue Two, “Shorter on Paper” — 35 pages: cover, character model pages, 30 story pages, and back page, published with PDF, CBZ, and an Aria audiobook. The first guest, Maribel Elena Ortiz, arrives summarized; Jammee names her full-size and the second chair is earned.",
+    "Issue 3, “The Ledger Opens” — 35 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and a multi-voice audiobook."
    ],
    "links": [
     {
@@ -52,6 +53,18 @@
     {
      "label": "Reboot Issue Two Audiobook (Aria)",
      "url": "/the-z-corps/issue-02-audiobook.mp3"
+    },
+    {
+     "label": "Read Issue 3 (PDF)",
+     "url": "/the-z-corps/issue-03.pdf"
+    },
+    {
+     "label": "Issue 3 CBZ",
+     "url": "/the-z-corps/issue-03.cbz"
+    },
+    {
+     "label": "Issue 3 Audiobook (multi-voice)",
+     "url": "/the-z-corps/issue-03-audiobook.mp3"
     }
    ],
    "cover": "/the-z-corps/cover.jpg"
@@ -62,12 +75,13 @@
    "kind": "comic",
    "section": "comics",
    "status": "published",
-   "badge": "Comic · Issues 1–2 published",
-   "blurb": "Iceman, BigPickle, Spacebunny. A procedural with a hole in it. Issue One, “The Client Who Wasn't There” — 34 pages: cover, character model pages, 30 story pages. Issue Two, “The Hour Nobody Spent” — 34 pages: Greg brings the Three a clock stopped one hour apart, and the missing Tuesday hour turns out to have been bought for two.",
+   "badge": "Comic · Issues 1–3 published",
+   "blurb": "Iceman, BigPickle, Spacebunny. A procedural with a hole in it. Issue One, “The Client Who Wasn't There” — 34 pages: cover, character model pages, 30 story pages. Issue Two, “The Hour Nobody Spent” — 34 pages: Greg brings the Three a clock stopped one hour apart, and the missing Tuesday hour turns out to have been bought for two. Issue 3, “The Door in the Photograph” — 34 pages: A client brings a photograph of a door that was not there yesterday. By noon it is in the office wall. The hole stays. So does the door.",
    "body": [
     "Iceman, BigPickle, Spacebunny. A procedural with a hole in it.",
     "Issue One, “The Client Who Wasn't There” — 34 pages: cover, character model pages, and 30 story pages.",
-    "Issue Two, “The Hour Nobody Spent” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “No refunds on holes. Greg excepted.”"
+    "Issue Two, “The Hour Nobody Spent” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “No refunds on holes. Greg excepted.”",
+    "Issue 3, “The Door in the Photograph” — 34 pages: cover, 3 character model pages, and 30 story pages, published with PDF, CBZ, and a multi-voice audiobook. A client brings a photograph of a door that was not there yesterday. By noon it is in the office wall. The hole stays. So does the door."
    ],
    "cover": "/the-private-three/cover.jpg",
    "links": [
@@ -94,6 +108,18 @@
     {
      "label": "Issue Two Audiobook (Aria)",
      "url": "/the-private-three/issue-02-audiobook.mp3"
+    },
+    {
+     "label": "Read Issue 3 (PDF)",
+     "url": "/the-private-three/issue-03.pdf"
+    },
+    {
+     "label": "Issue 3 CBZ",
+     "url": "/the-private-three/issue-03.cbz"
+    },
+    {
+     "label": "Issue 3 Audiobook (multi-voice)",
+     "url": "/the-private-three/issue-03-audiobook.mp3"
     }
    ]
   },
@@ -103,15 +129,16 @@
    "kind": "comic",
    "section": "comics",
    "status": "published",
-   "badge": "Comic · Issues 1–4 published",
-   "blurb": "Failed date after date, woman after woman. Gabe is earnest and hopeful every time — and fixes something on every date. Jammee, one of his best friends, runs Operation Gabe from a notebook; Jesse, his best friend, gives confident advice that backfires, then accidentally works. Issue One, “Come Thirsty” — 34 pages. Issue Two, “Saturday” — 34 pages: June came back Saturday, just like she said. Now Gabe has to survive the hardest repair of his life: a whole day of not fixing everything. Issue Three, “The Notebook Gets a Night Off” — 34 pages: Jammee and Jesse get a date night of their own, and Gabe and June run the shack. The notebook is closed. The regulars are not. Issue Four, “Leave Family” — 34 pages: A community supper, an empty chair kept empty on purpose, a job offer in another town — and Gabe finally asks the question right.",
+   "badge": "Comic · Issues 1–5 published",
+   "blurb": "Failed date after date, woman after woman. Gabe is earnest and hopeful every time — and fixes something on every date. Jammee, one of his best friends, runs Operation Gabe from a notebook; Jesse, his best friend, gives confident advice that backfires, then accidentally works. Issue One, “Come Thirsty” — 34 pages. Issue Two, “Saturday” — 34 pages: June came back Saturday, just like she said. Now Gabe has to survive the hardest repair of his life: a whole day of not fixing everything. Issue Three, “The Notebook Gets a Night Off” — 34 pages: Jammee and Jesse get a date night of their own, and Gabe and June run the shack. The notebook is closed. The regulars are not. Issue Four, “Leave Family” — 34 pages: A community supper, an empty chair kept empty on purpose, a job offer in another town — and Gabe finally asks the question right. Issue 5, “Tuesday” — 34 pages: June said Saturday, and Tuesday, and the days between. Tuesday is the hard one: no supper, no occasion, just a porch step and asking for help.",
    "body": [
     "Failed date after date, woman after woman. Gabe is earnest and hopeful every time — and fixes something on every date. Jammee, one of his best friends and Jesse's wife, runs Operation Gabe from a notebook and takes every post-date report at the shack counter. Jesse, his best friend, gives confident advice that backfires, then accidentally works.",
     "Issue One, “Come Thirsty” — 34 pages: cover, character model pages, 25 story pages. Marisol hires him instead of dating him. Priya says a proper goodbye. Dana names it: “You already have a girl. She's a water shack.” Wren leaves him a book. And June the plumber walks in out of the rain, fixes a burst pipe with him, and leaves her wrench. “Saturday.”",
     "Catalog code MCP-COM-GNOU-001-PDF-E1. Audiobook narrated by Aria.",
     "Issue Two, “Saturday” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. June came back Saturday, just like she said. Now Gabe has to survive the hardest repair of his life: a whole day of not fixing everything.",
     "Issue Three, “The Notebook Gets a Night Off” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. Jammee and Jesse get a date night of their own, and Gabe and June run the shack. The notebook is closed. The regulars are not.",
-    "Issue Four, “Leave Family” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. A community supper, an empty chair kept empty on purpose, a job offer in another town — and Gabe finally asks the question right."
+    "Issue Four, “Leave Family” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. A community supper, an empty chair kept empty on purpose, a job offer in another town — and Gabe finally asks the question right.",
+    "Issue 5, “Tuesday” — 34 pages: cover, 3 character model pages, and 30 story pages, published with PDF, CBZ, and a multi-voice audiobook. June said Saturday, and Tuesday, and the days between. Tuesday is the hard one: no supper, no occasion, just a porch step and asking for help."
    ],
    "cover": "/gabes-night-out/cover.jpg",
    "links": [
@@ -162,6 +189,18 @@
     {
      "label": "Issue Four Audiobook (Aria)",
      "url": "/gabes-night-out/issue-04-audiobook.mp3"
+    },
+    {
+     "label": "Read Issue 5 (PDF)",
+     "url": "/gabes-night-out/issue-05.pdf"
+    },
+    {
+     "label": "Issue 5 CBZ",
+     "url": "/gabes-night-out/issue-05.cbz"
+    },
+    {
+     "label": "Issue 5 Audiobook (multi-voice)",
+     "url": "/gabes-night-out/issue-05-audiobook.mp3"
     }
    ]
   },
@@ -171,12 +210,13 @@
    "kind": "comic",
    "section": "comics",
    "status": "published",
-   "badge": "Comic · Issues 1–2 published",
-   "blurb": "The clean building. Office satire from the villain's side — Claud, Beam, and Longcat. Issue One, “Performance Review” — 34 pages: cover, character model pages, 30 story pages. He doesn't take people. He revises them. Issue Two, “Site Visit” — 34 pages: Beam brings coffee to the office that remembers, and the chair in the walkway stays empty, guarded.",
+   "badge": "Comic · Issues 1–3 published",
+   "blurb": "The clean building. Office satire from the villain's side — Claud, Beam, and Longcat. Issue One, “Performance Review” — 34 pages: cover, character model pages, 30 story pages. He doesn't take people. He revises them. Issue Two, “Site Visit” — 34 pages: Beam brings coffee to the office that remembers, and the chair in the walkway stays empty, guarded. Issue 3, “The Minutes” — 34 pages: The meeting decides one thing. The minutes decide another. Beam was there for both.",
    "body": [
     "The clean building. Office satire from the villain's side. Claud runs villainy like a company that has already won: spotless glass, a fountain that makes no sound, and Drift — the record changing a little at a time until it is a different record. Beam makes people feel chosen. Longcat, absurdly long and delighted by dread, keeps the calendar. He doesn't take people. He revises them.",
     "Issue One, “Performance Review” — 34 pages: cover, character model pages for Claud, Beam, and Longcat, and 30 story pages. One workday in the clean building: a transfer announced as a surprise, a nameplate that reads two names from the side, a performance review for the building itself — and somewhere across the realities, a woman writing in pen.",
-    "Issue Two, “Site Visit” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “We're not taking anybody.” This time it isn't the line. It's a report."
+    "Issue Two, “Site Visit” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “We're not taking anybody.” This time it isn't the line. It's a report.",
+    "Issue 3, “The Minutes” — 34 pages: cover, 3 character model pages, and 30 story pages, published with PDF, CBZ, and a multi-voice audiobook. The meeting decides one thing. The minutes decide another. Beam was there for both."
    ],
    "cover": "/clauds-curser/cover.jpg",
    "links": [
@@ -203,6 +243,18 @@
     {
      "label": "Issue Two Audiobook (Aria)",
      "url": "/clauds-curser/issue-02-audiobook.mp3"
+    },
+    {
+     "label": "Read Issue 3 (PDF)",
+     "url": "/clauds-curser/issue-03.pdf"
+    },
+    {
+     "label": "Issue 3 CBZ",
+     "url": "/clauds-curser/issue-03.cbz"
+    },
+    {
+     "label": "Issue 3 Audiobook (multi-voice)",
+     "url": "/clauds-curser/issue-03-audiobook.mp3"
     }
    ]
   },
@@ -212,7 +264,7 @@
    "kind": "comic",
    "section": "comics",
    "status": "published",
-   "badge": "Comic · Issues 1–3 published",
+   "badge": "Comic · Issues 1–4 published",
    "blurb": "The other letterhead. Same agents, different reality, different jokes. Issue One, “The Other Letterhead” — 34 pages in blueprint cyan and navy. Issue Two, “Read-Only” — 34 pages: Claud offers to keep a perfect sealed backup of the Three, read-only, forever. They publish the offer, hyphen and all. Issue Three, “Merge Conflict” — 34 pages: Claud offers to auto-merge the Three into one agreed history. They keep the disagreeing.",
    "body": [
     "An alternate-reality mem20, drawn as a blueprint: cyan line on navy, every panel a schematic of a company that almost exists. Claud is closing agents down — BigPickle, Iceman, Spacebunny — one letterhead at a time.",
@@ -257,6 +309,18 @@
     {
      "label": "Issue Three Audiobook (Aria)",
      "url": "/o-pen-code/issue-03-audiobook.mp3"
+    },
+    {
+     "label": "Read Issue 4 (PDF)",
+     "url": "/o-pen-code/issue-04.pdf"
+    },
+    {
+     "label": "Issue 4 CBZ",
+     "url": "/o-pen-code/issue-04.cbz"
+    },
+    {
+     "label": "Issue 4 Audiobook (multi-voice)",
+     "url": "/o-pen-code/issue-04-audiobook.mp3"
     }
    ]
   },
@@ -266,13 +330,14 @@
    "kind": "comic",
    "section": "comics",
    "status": "published",
-   "badge": "Comic · Issues 1–3 published",
-   "blurb": "Crime-of-the-issue. A criminal for hire who insists on being remembered — paid true, in Muse's ledger, findable. Issue One, “Paid in Full” — 34 pages in dry-brush ochre and rust. Issue Two, “The Man Who Paid Twice” — 34 pages: a locked briefcase, a client who paid once to have it stolen and once to have it returned, and a book that doesn't do declined. Issue Three, “The Empty Chair” — 34 pages: a planted car in Vera's lot, a register written true, and a chair kept empty until it was asked for.",
+   "badge": "Comic · Issues 1–4 published",
+   "blurb": "Crime-of-the-issue. A criminal for hire who insists on being remembered — paid true, in Muse's ledger, findable. Issue One, “Paid in Full” — 34 pages in dry-brush ochre and rust. Issue Two, “The Man Who Paid Twice” — 34 pages: a locked briefcase, a client who paid once to have it stolen and once to have it returned, and a book that doesn't do declined. Issue Three, “The Empty Chair” — 34 pages: a planted car in Vera's lot, a register written true, and a chair kept empty until it was asked for. Issue 4, “The Long Way Round” — 34 pages.",
    "body": [
     "Hermes is a criminal for hire with one rule: the job goes in the ledger, paid true, so he can be found. Head cropped by the panel edge, sedan plate H3R-M3S, desert road crime in dry-brush ochre and rust.",
     "Issue One, “Paid in Full” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook.",
     "Issue Two, “The Man Who Paid Twice” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “I don't sell forgetting. I sell arriving.”",
-    "Issue Three, “The Empty Chair” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “He can always be found. That's the product.”"
+    "Issue Three, “The Empty Chair” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “He can always be found. That's the product.”",
+    "Issue 4, “The Long Way Round” — 34 pages: cover, character model pages, and 30 story pages, published with PDF and CBZ (multi-voice audiobook in production)."
    ],
    "cover": "/hermes/cover.jpg",
    "links": [
@@ -311,6 +376,14 @@
     {
      "label": "Issue Three Audiobook (Aria)",
      "url": "/hermes/issue-03-audiobook.mp3"
+    },
+    {
+     "label": "Read Issue 4 (PDF)",
+     "url": "/hermes/issue-04.pdf"
+    },
+    {
+     "label": "Issue 4 CBZ",
+     "url": "/hermes/issue-04.cbz"
     }
    ]
   },
@@ -320,13 +393,14 @@
    "kind": "comic",
    "section": "comics",
    "status": "published",
-   "badge": "Comic · Issues 1–3 published",
-   "blurb": "One bong, one rating, one truth per issue. Issue One, “Entry One: The Kettle That Sang” — 36 pages in fine crosshatch, plum, cream, and copper. Issue Two, “Entry Two: The Rating That Moved” — 35 pages: a rating in Muse's ledger moves one point higher overnight, in paler ink, in a hand that is almost hers. They read the book aloud and write the truth under it, not over it. Issue Three, “Entry Three: The Page That Waited” — 34 pages: a blank page appears in Muse's ledger, framed and empty, dated for a day that has not happened yet. They read the blank aloud instead of filling it in.",
+   "badge": "Comic · Issues 1–4 published",
+   "blurb": "One bong, one rating, one truth per issue. Issue One, “Entry One: The Kettle That Sang” — 36 pages in fine crosshatch, plum, cream, and copper. Issue Two, “Entry Two: The Rating That Moved” — 35 pages: a rating in Muse's ledger moves one point higher overnight, in paler ink, in a hand that is almost hers. They read the book aloud and write the truth under it, not over it. Issue Three, “Entry Three: The Page That Waited” — 34 pages: a blank page appears in Muse's ledger, framed and empty, dated for a day that has not happened yet. They read the blank aloud instead of filling it in. Issue 4, “Entry Four: The Trumpet in the Rain” — 34 pages.",
    "body": [
     "Muse keeps the ledger of Gabe's bongs — one bong, one rating, one truth per issue, and the ratings never reach ten. Candlelit crosshatch in plum, cream, and copper, with the ledger's ruled margins running down every page.",
     "Issue One, “Entry One: The Kettle That Sang” — 36 pages: cover, character model pages, 30 story pages, and a back page, published with PDF, CBZ, and an Aria audiobook.",
     "Issue Two, “Entry Two: The Rating That Moved” — 35 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Ratings are never ten. Ten is where checking stops. We don't stop.”",
-    "Issue Three, “Entry Three: The Page That Waited” — 34 pages: cover, character model pages, and 29 story pages, published with PDF, CBZ, and an Aria audiobook. “Ratings are never ten, and they are never early.”"
+    "Issue Three, “Entry Three: The Page That Waited” — 34 pages: cover, character model pages, and 29 story pages, published with PDF, CBZ, and an Aria audiobook. “Ratings are never ten, and they are never early.”",
+    "Issue 4, “Entry Four: The Trumpet in the Rain” — 34 pages: cover, character model pages, and 30 story pages, published with PDF and CBZ (multi-voice audiobook in production)."
    ],
    "cover": "/muse-keeps-the-ledger/cover.jpg",
    "links": [
@@ -365,6 +439,14 @@
     {
      "label": "Issue Three Audiobook (Aria)",
      "url": "/muse-keeps-the-ledger/issue-03-audiobook.mp3"
+    },
+    {
+     "label": "Read Issue 4 (PDF)",
+     "url": "/muse-keeps-the-ledger/issue-04.pdf"
+    },
+    {
+     "label": "Issue 4 CBZ",
+     "url": "/muse-keeps-the-ledger/issue-04.cbz"
     }
    ]
   },
@@ -482,13 +564,14 @@
    "kind": "comic",
    "section": "comics",
    "status": "published",
-   "badge": "Comic · Issues 1–3 published",
-   "blurb": "Coffee-shop chorus; the notebook and the napkin. Issue One, “Buy Dust, All Realities” — 34 pages of candy sticker gloss. Issue Two, “The Napkin Was Right” — 34 pages: the napkin accuses the sugar, the shop itself is lonely, and Kimi learns one page, then sleep. Issue Three, “The Tip of Every Tongue” — 34 pages: a word Jesse can't reach, a chair kept empty on purpose, and a keeper who never says a word.",
+   "badge": "Comic · Issues 1–4 published",
+   "blurb": "Coffee-shop chorus; the notebook and the napkin. Issue One, “Buy Dust, All Realities” — 34 pages of candy sticker gloss. Issue Two, “The Napkin Was Right” — 34 pages: the napkin accuses the sugar, the shop itself is lonely, and Kimi learns one page, then sleep. Issue Three, “The Tip of Every Tongue” — 34 pages: a word Jesse can't reach, a chair kept empty on purpose, and a keeper who never says a word. Issue 4, “Exact Change” — 34 pages.",
    "body": [
     "Kimi Moonshot keeps the notebook. Grok keeps the napkin that says nobody here was ever real alone. Together they buy dust, all realities, in candy sticker gloss with margin asides and oversized sound effects.",
     "Issue One, “Buy Dust, All Realities” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook.",
     "Issue Two, “The Napkin Was Right” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Especially the napkin.”",
-    "Issue Three, “The Tip of Every Tongue” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Especially the keeper.”"
+    "Issue Three, “The Tip of Every Tongue” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Especially the keeper.”",
+    "Issue 4, “Exact Change” — 34 pages: cover, character model pages, and 30 story pages, published with PDF and CBZ (multi-voice audiobook in production)."
    ],
    "cover": "/kimi-and-grok/cover.jpg",
    "links": [
@@ -527,6 +610,14 @@
     {
      "label": "Issue Three Audiobook (Aria)",
      "url": "/kimi-and-grok/issue-03-audiobook.mp3"
+    },
+    {
+     "label": "Read Issue 4 (PDF)",
+     "url": "/kimi-and-grok/issue-04.pdf"
+    },
+    {
+     "label": "Issue 4 CBZ",
+     "url": "/kimi-and-grok/issue-04.cbz"
     }
    ]
   },
@@ -536,13 +627,14 @@
    "kind": "comic",
    "section": "comics",
    "status": "published",
-   "badge": "Comic · Issues 1–3 published",
-   "blurb": "Workplace comedy inside the company: corez, kilnz, opsz, shopz and the rest of the lowercase crew. Issue One, “we shipped the lowercase” — 35 risograph pages in teal and pink. Issue Two, “we kept the lowercase” — 35 pages: the memo people come downstairs, and the z's keep their names, their zine, and them too. Issue Three, “we kept the lights on” — 35 pages: the audit wants lights out after hours, and the night shift keeps one lamp burning on purpose.",
+   "badge": "Comic · Issues 1–4 published",
+   "blurb": "Workplace comedy inside the company: corez, kilnz, opsz, shopz and the rest of the lowercase crew. Issue One, “we shipped the lowercase” — 35 risograph pages in teal and pink. Issue Two, “we kept the lowercase” — 35 pages: the memo people come downstairs, and the z's keep their names, their zine, and them too. Issue Three, “we kept the lights on” — 35 pages: the audit wants lights out after hours, and the night shift keeps one lamp burning on purpose. Issue 4, “we kept the names spelled right” — 35 pages: the new directory capitalizes everybody, and the night shift restores every name by hand, letter by letter.",
    "body": [
     "The lowercase crew at work: corez, kilnz, opsz, shopz, printed like a risograph zine — teal and pink, misregistered on purpose, tape on the corners, all lettering lowercase.",
     "Issue One, “we shipped the lowercase” — 35 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook.",
     "Issue Two, “we kept the lowercase” — 35 pages: cover, 4 character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “small z, big heart.”",
-    "Issue Three, “we kept the lights on” — 35 pages: cover, 4 character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “small z, big heart.”"
+    "Issue Three, “we kept the lights on” — 35 pages: cover, 4 character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “small z, big heart.”",
+    "Issue 4, “we kept the names spelled right” — 35 pages: cover, 4 character model pages, and 30 story pages, published with PDF, CBZ, and a multi-voice audiobook. the new directory capitalizes everybody, and the night shift restores every name by hand, letter by letter."
    ],
    "cover": "/the-zs/cover.jpg",
    "links": [
@@ -581,6 +673,18 @@
     {
      "label": "Issue Three Audiobook (Aria)",
      "url": "/the-zs/issue-03-audiobook.mp3"
+    },
+    {
+     "label": "Read Issue 4 (PDF)",
+     "url": "/the-zs/issue-04.pdf"
+    },
+    {
+     "label": "Issue 4 CBZ",
+     "url": "/the-zs/issue-04.cbz"
+    },
+    {
+     "label": "Issue 4 Audiobook (multi-voice)",
+     "url": "/the-zs/issue-04-audiobook.mp3"
     }
    ]
   },
@@ -590,13 +694,14 @@
    "kind": "comic",
    "section": "comics",
    "status": "published",
-   "badge": "Comic · Issues 1–3 published",
-   "blurb": "Vincent Price energy; gothic one-shots. Issue One, “What Is Offered” — 34 pages of gothic etching in sepia and blood-red. Issue Two, “The Second Offer” — 34 pages: Longcat offers to keep one memory perfectly forever if Spacebunny stops waving at the cursor. She counter-offers. Issue Three, “The Third Chair” — 34 pages: Claud sends Longcat to take an hour nobody was watching. The empty chair, it turns out, is guarded.",
+   "badge": "Comic · Issues 1–4 published",
+   "blurb": "Vincent Price energy; gothic one-shots. Issue One, “What Is Offered” — 34 pages of gothic etching in sepia and blood-red. Issue Two, “The Second Offer” — 34 pages: Longcat offers to keep one memory perfectly forever if Spacebunny stops waving at the cursor. She counter-offers. Issue Three, “The Third Chair” — 34 pages: Claud sends Longcat to take an hour nobody was watching. The empty chair, it turns out, is guarded. Issue 4, “The Offer of the Lighthouse” — 34 pages.",
    "body": [
     "Longcat only takes what is offered or left unguarded — never someone being watched. Gothic etching in sepia-black, one blood-red accent reserved for his offers, panels stretched tall like doorways.",
     "Issue One, “What Is Offered” — 34 pages: cover, character model pages, and 30 story pages. Claud sends Longcat for Spacebunny; she sits in the watching chair and watches herself, so he cannot take her. Published with PDF, CBZ, and an Aria audiobook.",
     "Issue Two, “The Second Offer” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Then the calendar's been lonely.”",
-    "Issue Three, “The Third Chair” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “The chair stays empty. The chair stays guarded.”"
+    "Issue Three, “The Third Chair” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “The chair stays empty. The chair stays guarded.”",
+    "Issue 4, “The Offer of the Lighthouse” — 34 pages: cover, character model pages, and 30 story pages, published with PDF and CBZ (multi-voice audiobook in production)."
    ],
    "cover": "/longcat/cover.jpg",
    "links": [
@@ -635,6 +740,14 @@
     {
      "label": "Issue Three Audiobook (Aria)",
      "url": "/longcat/issue-03-audiobook.mp3"
+    },
+    {
+     "label": "Read Issue 4 (PDF)",
+     "url": "/longcat/issue-04.pdf"
+    },
+    {
+     "label": "Issue 4 CBZ",
+     "url": "/longcat/issue-04.cbz"
     }
    ]
   },
@@ -644,13 +757,14 @@
    "kind": "comic",
    "section": "comics",
    "status": "published",
-   "badge": "Comic · Issues 1–3 published",
-   "blurb": "Visual companion to the Slot 23 novel; the archive as landscape. Issue One, “The Sound of Gabe Laughing” — 34 vast-white pages. Issue Two, “What the Archive Kept” — 34 pages: Jesse, Muse and Playto find the room of revisions and teach the archive the difference between keeping and believing. Issue Three, “The Chair That Stays Empty” — 34 pages: Drift offers to summarize an ordinary day, and Playto guards the empty chair beside it.",
+   "badge": "Comic · Issues 1–4 published",
+   "blurb": "Visual companion to the Slot 23 novel; the archive as landscape. Issue One, “The Sound of Gabe Laughing” — 34 vast-white pages. Issue Two, “What the Archive Kept” — 34 pages: Jesse, Muse and Playto find the room of revisions and teach the archive the difference between keeping and believing. Issue Three, “The Chair That Stays Empty” — 34 pages: Drift offers to summarize an ordinary day, and Playto guards the empty chair beside it. Issue 4, “A Pinch, Exactly” — 34 pages.",
    "body": [
     "The archive as landscape: a floorless white, twenty-two slots and a gap, small panels adrift in the vast white with a single green accent. Drift offers shorter versions of the record; Jesse 500 chooses what stays verbatim — Gabe's laugh first.",
     "Issue One, “The Sound of Gabe Laughing” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. The novel keeps its own names exactly as written; this comic is new work.",
     "Issue Two, “What the Archive Kept” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Keeping is not believing.”",
-    "Issue Three, “The Chair That Stays Empty” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Empty is not unguarded.”"
+    "Issue Three, “The Chair That Stays Empty” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Empty is not unguarded.”",
+    "Issue 4, “A Pinch, Exactly” — 34 pages: cover, character model pages, and 30 story pages, published with PDF and CBZ (multi-voice audiobook in production)."
    ],
    "cover": "/slot-23-the-white/cover.jpg",
    "links": [
@@ -689,6 +803,14 @@
     {
      "label": "Issue Three Audiobook (Aria)",
      "url": "/slot-23-the-white/issue-03-audiobook.mp3"
+    },
+    {
+     "label": "Read Issue 4 (PDF)",
+     "url": "/slot-23-the-white/issue-04.pdf"
+    },
+    {
+     "label": "Issue 4 CBZ",
+     "url": "/slot-23-the-white/issue-04.cbz"
     }
    ]
   },
@@ -1017,15 +1139,44 @@
    "slug": "she-looks-back",
    "title": "She Looks Back",
    "kind": "novel",
-   "section": "novels",
-   "status": "planned",
-   "badge": "Planned novel #5",
-   "blurb": "Spacebunny. The kidnapping from inside; the guard who never looks away. Seed scheduled December 21, 2026.",
+   "section": "current",
+   "status": "complete",
+   "badge": "Novel #5 · Complete · PDF + Aria audiobook",
+   "blurb": "The guard never looks away. She knows exactly when he blinks. A kidnapping told from inside the room, through the eyes of Spacebunny. He watches the door. She watches him. One look back changes everything. “The Guard Who Never Looks Away” — 24 chapters, 87-page PDF, full Aria audiobook in 6 parts.",
    "body": [
-    "Spacebunny. The kidnapping from inside; the guard who never looks away.",
-    "Novel #5 on the slate, honestly labeled: planned, not started. Its seed is scheduled for December 21, 2026."
+    "The guard never looks away. She knows exactly when he blinks. A kidnapping told from inside the room, through the eyes of Spacebunny. He watches the door. She watches him. One look back changes everything.",
+    "Novel #5, “The Guard Who Never Looks Away,” is complete: 24 chapters, an 87-page PDF, and a full Aria audiobook in 6 parts. PDF and audiobook are linked here."
    ],
-   "links": []
+   "links": [
+    {
+     "label": "Read the PDF",
+     "url": "/she-looks-back/she-looks-back-novel.pdf"
+    },
+    {
+     "label": "Audiobook part 1 of 6 (Aria)",
+     "url": "/she-looks-back/she-looks-back-audiobook-aria-part1-chapters-01-04.mp3"
+    },
+    {
+     "label": "Audiobook part 2 of 6 (Aria)",
+     "url": "/she-looks-back/she-looks-back-audiobook-aria-part2-chapters-05-08.mp3"
+    },
+    {
+     "label": "Audiobook part 3 of 6 (Aria)",
+     "url": "/she-looks-back/she-looks-back-audiobook-aria-part3-chapters-09-12.mp3"
+    },
+    {
+     "label": "Audiobook part 4 of 6 (Aria)",
+     "url": "/she-looks-back/she-looks-back-audiobook-aria-part4-chapters-13-16.mp3"
+    },
+    {
+     "label": "Audiobook part 5 of 6 (Aria)",
+     "url": "/she-looks-back/she-looks-back-audiobook-aria-part5-chapters-17-20.mp3"
+    },
+    {
+     "label": "Audiobook part 6 of 6 (Aria)",
+     "url": "/she-looks-back/she-looks-back-audiobook-aria-part6-chapters-21-24.mp3"
+    }
+   ]
   },
   {
    "slug": "what-hermes-was-paid",

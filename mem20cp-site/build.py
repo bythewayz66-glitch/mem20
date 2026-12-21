@@ -77,6 +77,12 @@ nav .links a.active{color:var(--teal);font-weight:800}
 .card img.cover{width:100%;border-radius:10px;margin-bottom:12px;display:block}
 .watch .card .badge{margin-bottom:4px}
 .pending{color:var(--amber);font-weight:700;margin-top:16px}
+.ks-banner{margin:30px auto 0;max-width:820px;background:linear-gradient(135deg,#052e22,#0d2b1f);border:2px solid #05ce78;border-radius:18px;padding:24px 26px;text-align:center}
+.ks-badge{display:inline-block;background:#05ce78;color:#04241a;border-radius:999px;padding:4px 16px;font-size:13px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase}
+.ks-banner h2{font-size:clamp(24px,4vw,34px);margin:12px 0 8px}
+.ks-banner p{color:#c9e8da;margin:0 auto;max-width:640px}
+.ks-btn{display:inline-block;margin-top:16px;background:#05ce78;color:#04241a;font-weight:900;border-radius:999px;padding:13px 28px;font-size:17px}
+.ks-btn:hover{text-decoration:none;filter:brightness(1.1)}
 .counts{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:22px}
 .counts div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 20px;color:var(--muted);font-size:15px}
 .counts b{color:var(--teal);font-size:22px}
@@ -367,6 +373,15 @@ def listing(cat, title, active, heading, lede, cards_html, grid_class="grid", ba
     return shell(cat, title, active, body)
 
 
+def ks_banner(meta):
+    ks = meta.get("kickstarter")
+    if not ks:
+        return ""
+    return (f'    <div class="ks-banner"><span class="ks-badge">{esc(ks["badge"])}</span>'
+            f'<h2>{esc(ks["headline"])}</h2><p>{esc(ks["text"])}</p>'
+            f'<a class="ks-btn" href="{esc(ks["url"])}" target="_blank" rel="noopener">'
+            f'{esc(ks["cta"])} \u2197</a></div>')
+
 def render_index(cat):
     c = counts(cat)
     meta = cat["meta"]
@@ -387,6 +402,7 @@ def render_index(cat):
       <div><b>{c["novels_complete"]}</b> novels complete · <b>{c["novels_planned"]}</b> planned</div>
       <div><b>{c["watch_listen"]}</b> watch / listen items</div>
     </div>
+{ks_banner(meta)}
     <div class="explore">
       <a class="card" href="/comics/"><b>{c["comics"]}</b>Comic series</a>
       <a class="card" href="/novels/"><b>{c["novels_complete"] + c["novels_planned"]}</b>Novels</a>

@@ -78,3 +78,26 @@ this repo) and is idempotent by `metadata[sku]`. Only `buy_url`/`sku` land in
 the public catalog; the full product/price/link ID mapping is private
 (`stripe-catalog-private.json`, not committed). US shipping $8 flat,
 preorder 6-10 weeks, success page `/store/thanks/`.
+
+### Premium private storage + per-copy barcodes (Jesse Dec 20, 2026 22:58)
+
+Premium files (160, `premium-manifest.json`) are NOT in public HEAD. They
+live in private storage: jnet1 `/opt/mem20cp-premium/files` served by
+`premium-origin/server.py` (systemd `mem20cp-premium`, localhost:8897,
+secret-header only) through the Cloudflare tunnel at
+premium-origin.mem20.com (403 without the worker's secret). The worker
+serves premium paths from that origin only after barcode unlock; dropdowns
+show Issue 1 free and the rest locked, Watch/Listen lists Issue 1s and free
+marketing only, and public `catalog.json` carries no direct premium links.
+R2-ready: R2 is not enabled on the Cloudflare account (dashboard enable is
+Jesse's tap); once enabled, create bucket `mem20cp-premium`, copy the files,
+bind it as `PREMIUM_BUCKET` and the worker serves from R2 instead.
+History note: premium files remain in git history before the removal commit;
+rewriting history is irreversible and is Jesse's decision.
+
+Per-copy barcode issuance for fulfillment: `POST /__issue-code` with the
+owner code in `x-owner-code` header and JSON `{scope, sku, order}` returns a
+new code once; only its SHA-256 hash + scope (`*`, `series:<slug>`,
+`novel:<slug>`, or exact path) is stored in KV `mem20cp-unlock-codes`.
+`POST /__revoke-code {code}` revokes. Unlock cookies are scope-signed, so a
+Dreamz code opens Dreamz premium only.

@@ -152,6 +152,16 @@ export default {
     if (PREMIUM.has(url.pathname) && !(await unlocked(request, env))) {
       return new Response(null, { status: 303, headers: { location: "/unlock/" } });
     }
+    if (url.pathname === "/catalog.json" && !(await ageVerified(request, env))) {
+      const up = await fetch(`${RAW}/catalog.json`, { cf: { cacheTtl: 300, cacheEverything: true } });
+      const cat = await up.json();
+      if (cat.store) {
+        cat.store.products = (cat.store.products || []).filter(p => !/^adults-/.test(p.category || ""));
+        cat.store.categories = (cat.store.categories || []).filter(c => !/^adults-/.test(c.slug || ""));
+      }
+      return new Response(JSON.stringify(cat), { headers: {
+        "content-type": "application/json; charset=utf-8", "cache-control": "private, no-store" } });
+    }
     const ext = rel.split(".").pop().toLowerCase();
     const upstream = `${RAW}/${rel.split("/").map(encodeURIComponent).join("/")}`;
     const headers = {};

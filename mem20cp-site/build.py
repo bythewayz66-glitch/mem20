@@ -604,21 +604,94 @@ def render_aiwarz(cat):
         f'<p class="stats">{esc(cd["type"])} · Ink {cd["ink"]} · {esc(cd["stats"])}</p>'
         f'<p>{esc(cd["ability"])}</p></div>' for cd in a["sample_cards"])
     paras = chr(10).join(f'    <p class="sec-lede">{esc(p)}</p>' for p in a["story"])
+    hype = chr(10).join(f'    <p class="sec-lede">{esc(p)}</p>' for p in a.get("hype", []))
+
+    def tile_grid(items, price=False):
+        return chr(10).join(
+            f'      <div class="card"><h3>{esc(i["name"])}</h3>'
+            + (f'<p class="price">{esc(i["price"])}</p>' if price else '')
+            + f'<p>{esc(i["text"])}</p></div>' for i in items)
+
+    steps = chr(10).join(
+        f'      <div class="card"><span class="badge">Step {n}</span>'
+        f'<h3>{esc(s["step"])}</h3><p>{esc(s["text"])}</p></div>'
+        for n, s in enumerate(a.get("how_to_play", []), 1))
+    downloads = a.get("rules_downloads", [])
+    core_dl = next((d for d in downloads if d.get("kind") == "core"), None)
+    comic_dls = chr(10).join(
+        f'      <div class="card"><span class="badge">{esc(d["sigil"])}</span>'
+        f'<h3>{esc(d["title"])}</h3>'
+        f'<p><b>Hero:</b> {esc(d["hero"])} ({esc(d["hero_class"])}) · '
+        f'<b>Keyword:</b> {esc(d["keyword"])}</p><p>{esc(d["hype"])}</p>'
+        f'<a class="btn" href="{esc(d["url"])}" download>Rules PDF — free</a></div>'
+        for d in downloads if d.get("kind") == "comic")
+    core_btn = (f'<a class="btn" href="{esc(core_dl["url"])}" download>'
+                f'Core Rules PDF — free</a>') if core_dl else ''
     body = f"""
-  <section>
+  <section class="hero">
     <span class="badge">{esc(a["badge"])}</span>
-    <h2>{esc(a["title"])}</h2>
-    <p class="sec-lede">{esc(a["lede"])}</p>
-{paras}
+    <h2>Hold the safehouse. Pick your universe.</h2>
+    <p class="lede">{esc(a["lede"])}</p>
     <div class="counts">
       <div><b>{a["set1"]["cards"]}</b> cards in {esc(a["set1"]["name"])}</div>
-      <div>{esc(a["set1"]["breakdown"])}</div>
-      <div>{esc(a["set1"]["series"])}</div>
+      <div><b>15</b> universes, 15 ways to hold the fence</div>
+      <div><b>5</b> Nights Held wins — or break <b>20</b> Survivors</div>
     </div>
+    <p><a class="hero-store" href="{esc(a.get("store_url", "/store/aiwarz/"))}">Get AiWarz in the Store</a></p>
+    <div class="hero-store-sub">Starter $24.99 · Starter pair $44.99 · Booster $5.99 — or start free tonight</div>
     <p><a class="btn" href="{esc(a.get("print_and_play_pdf", a["print_and_play"]))}">Print-and-play PDF — free (60 cards + rules)</a>
-    <a class="btn ghost" href="{esc(a["print_and_play"])}">See all 60 cards</a>
+    {core_btn}
     <a class="btn ghost" href="{esc(a["kickstarter"])}" target="_blank" rel="noopener">Back it on Kickstarter \u2197</a></p>
-    <p class="note">Print-and-play: real cards with art and stats, 9-up print sheets, card backs, rules and both starter deck lists. Print at 100%, cut on the guides, play this week. The printed set funds on Kickstarter — live on Kickstarter, not yet in stock.</p>
+  </section>
+  <section>
+    <h2>Every comic is a deck waiting to happen</h2>
+{hype}
+{paras}
+    <p class="note">{esc(a["set1"]["breakdown"])} · {esc(a["set1"]["series"])}. Print-and-play: real cards with art and stats, 9-up print sheets, card backs, rules and both starter deck lists. Print at 100%, cut on the guides, play this week. The printed set funds on Kickstarter — live on Kickstarter, not yet in stock.</p>
+  </section>
+  <section>
+    <h2>How to play — one night, five steps</h2>
+    <div class="grid">
+{steps}
+    </div>
+  </section>
+  <section>
+    <h2>Cards decide games. Dice decide moments.</h2>
+    <p class="sec-lede">Every AiWarz player rolls 2 Ink d6, 1 Sigil d20 and 1 Horde d8 — and every die has a job in the rules.</p>
+    <div class="grid">
+{tile_grid(a.get("dice", []))}
+    </div>
+  </section>
+  <section>
+    <h2>Your Hero levels up. Your survivors remember.</h2>
+    <p class="sec-lede">One named Hero leads your deck — class, abilities, levels 1–10, XP and scars across campaign games. Playto and Remainder guard every set.</p>
+    <div class="grid">
+{tile_grid(a.get("hero_classes", []))}
+    </div>
+  </section>
+  <section>
+    <h2>Ways to play</h2>
+    <div class="grid">
+{tile_grid(a.get("modes", []))}
+    </div>
+  </section>
+  <section>
+    <h2>Rules for every comic — free downloads</h2>
+    <p class="sec-lede">One rules sheet per universe: sigil, Hero, keyword, how it plays, how to build it, and how its dice roll. Start with the core rules, then take your comic to the table.</p>
+    <p>{core_btn}</p>
+    <div class="grid">
+{comic_dls}
+    </div>
+  </section>
+  <section>
+    <h2>Get in the game</h2>
+    <div class="grid">
+{tile_grid(a.get("prices", []), price=True)}
+    </div>
+    <p><a class="hero-store" href="{esc(a.get("store_url", "/store/aiwarz/"))}">Shop AiWarz</a></p>
+    <div class="hero-store-sub">Dice sets, starters, boosters and collectibles for every universe</div>
+    <p><a class="btn ghost" href="{esc(a["print_and_play"])}">See all 60 print-and-play cards</a>
+    <a class="btn ghost" href="{esc(a["kickstarter"])}" target="_blank" rel="noopener">Back it on Kickstarter \u2197</a></p>
   </section>
   <section>
     <h2>Sample cards</h2>
@@ -1164,6 +1237,8 @@ def local_links(cat):
             urls.add(link["url"])
     if cat.get("aiwarz", {}).get("print_and_play"):
         urls.add(cat["aiwarz"]["print_and_play"])
+    for d in cat.get("aiwarz", {}).get("rules_downloads", []):
+        urls.add(d["url"])
     for f in cat["store"].get("figurines", []):
         urls.add(f["image"])
         urls.update(f.get("poses", {}).values())

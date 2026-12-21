@@ -1751,8 +1751,8 @@
   ],
   "aiwarz": {
     "title": "AiWarz",
-    "badge": "Trading Card Game · Set 1 in prelaunch",
-    "lede": "AiWarz is the mem20CP trading card game based out of the ZCorpse zombie game: La Jara is overrun, and characters from every mem20CP universe have been pulled into the ZCorpse world. Survive five Nights, or break the opposing Safehouse.",
+    "badge": "Trading Card Game - Cards + Dice - Set 1 in prelaunch",
+    "lede": "Hold the safehouse. Pick your universe. AiWarz is the mem20CP cards-and-dice trading card game based out of the ZCorpse zombie game: La Jara is overrun, every comic is a deck waiting to happen, and your Hero levels up between games. Survive five nights, or break the other camp's 20 Survivors.",
     "story": [
       "Every universe, one outbreak. Dreamz, THE Z CORPS, Hermes, Kimi & Grok, Longcat, Muse, Slot 23, the z's, O-pen-code, Claud's Curser, Gabe's Night Out, the Private Three — all pulled into ZCorpse's La Jara, fighting and surviving district by district: 410 Main Street, the Water Tower, Highway 285, the Shack, the River, the Fields.",
       "Resources are Ink, Nights and your Safehouse (20 integrity). Signature traits: Guardian (Playto and Remainder watch over every set), Scavenger (search the ruins), Stockpile (the Ledger endures), Hardened (Dreamz characters weather the nights and grow). Horde cards walk for whoever dares play them.",
@@ -1849,7 +1849,306 @@
     "print_and_play": "/aiwarz/print-and-play.html",
     "kickstarter": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
     "print_and_play_pdf": "/aiwarz/aiwarz-print-and-play.pdf",
-    "sample_image": "/aiwarz/sample-cards.jpg"
+    "sample_image": "/aiwarz/sample-cards.jpg",
+    "hype": [
+      "Every comic is a deck waiting to happen. Dreamz ages into inevitability, THE Z CORPS files the horde under handled, Slot 23 bets the night on one roll - fifteen universes, fifteen ways to hold the fence, one outbreak.",
+      "Cards decide games. Dice decide moments. Roll the Sigil d20 when the night gets uncertain, bank your Ink when it does not, and pray the Horde d8 does not land on Full Moon.",
+      "Start free tonight with the print-and-play, then take your Hero to campaign: levels, scars, districts of La Jara to claim, and a new Issue Pack with every comic. Your survivors remember what you did."
+    ],
+    "how_to_play": [
+      {
+        "step": "Pick your universe",
+        "text": "Choose a Hero and sigil - Dreamz, THE Z CORPS, Hermes, and twelve more. Your deck is your party."
+      },
+      {
+        "step": "Bank your Ink",
+        "text": "Safehouses produce Ink each night. Spend it on survivors and gear, or bank up to 3 as Dried Ink for the big play."
+      },
+      {
+        "step": "Roll when it matters",
+        "text": "Sigil d20 tests for desperate moments, Ink d6s for damage and scavenging, Horde d8 at Dusk to see what kind of night it is."
+      },
+      {
+        "step": "Hold the fence",
+        "text": "Attackers clash with blockers, Reactions fly, unblocked horde costs Survivors. Win clashes, earn Nights Held."
+      },
+      {
+        "step": "Survive five nights",
+        "text": "5 Nights Held wins. So does breaking the other camp's 20 Survivors. Then level your Hero and go again."
+      }
+    ],
+    "dice": [
+      {
+        "name": "Sigil d20",
+        "text": "The uncertainty die. d20 + ability vs a target. The sigil face crits; a 1 fumbles and the horde notices."
+      },
+      {
+        "name": "Ink d6 x2",
+        "text": "Damage, healing, scavenge yield, and counters - Ledger, Stage, and damage all ride on Ink dice."
+      },
+      {
+        "name": "Horde d8",
+        "text": "Rolled at Dusk on the Night Table, Quiet Night to Full Moon. The player who is behind rolls it - catch-up built in."
+      },
+      {
+        "name": "Edge / Exposed",
+        "text": "Roll two d20s, keep the higher or lower. One situational modifier, no +1 stacking, no math homework."
+      }
+    ],
+    "hero_classes": [
+      {
+        "name": "Bruiser",
+        "text": "Holds the fence. Barricaded, Second Wind, Horde Breaker."
+      },
+      {
+        "name": "Medic",
+        "text": "Nobody falls on their watch. Triage saves a hero once a game."
+      },
+      {
+        "name": "Scout",
+        "text": "Sees the surge coming. Rooftop routes, early warning, light feet."
+      },
+      {
+        "name": "Face",
+        "text": "Talks camps out of Ink and into truces. Last-call comebacks."
+      },
+      {
+        "name": "Tinker",
+        "text": "Gear never dies, it forks. Barricades, traps, jury-rigged miracles."
+      },
+      {
+        "name": "Dreamer",
+        "text": "Asks the deck questions. Ages into the answer."
+      }
+    ],
+    "modes": [
+      {
+        "name": "First Night",
+        "text": "40-card teaching starters. Dice layered in over three games. Print-and-play free."
+      },
+      {
+        "name": "Street War",
+        "text": "60-card versus, max 3 copies, sideboard, best of three. The competitive game."
+      },
+      {
+        "name": "Party Night",
+        "text": "2-4 players co-op against the Horde deck. Win together at 5 Nights."
+      },
+      {
+        "name": "Horde Master",
+        "text": "One player runs the horde and narrates La Jara. Campaigns live here."
+      },
+      {
+        "name": "Campaign",
+        "text": "Linked nights, district map, Heroes level and scar, Issue Packs as comics publish."
+      },
+      {
+        "name": "Draft / Sealed",
+        "text": "Build from boosters at the table. Your first pick anchors your sigil."
+      }
+    ],
+    "prices": [
+      {
+        "name": "Starter deck",
+        "price": "$24.99",
+        "text": "40 cards, Hero sheet, dice set, rulebook, comic download code."
+      },
+      {
+        "name": "Starter pair",
+        "price": "$44.99",
+        "text": "Ledger Opens vs Open Shelf. Two camps, one table, tonight."
+      },
+      {
+        "name": "Booster pack",
+        "price": "$5.99",
+        "text": "10 cards. Rarity odds printed on the pack. Draft it or crack it."
+      },
+      {
+        "name": "Booster box",
+        "price": "$119.99",
+        "text": "24 boosters. Draft night for the whole camp."
+      },
+      {
+        "name": "Collector slipcase",
+        "price": "$149.99",
+        "text": "The full 120-card Set 1 with issue PDFs."
+      }
+    ],
+    "store_url": "/store/aiwarz/",
+    "rules_downloads": [
+      {
+        "slug": "core-rules",
+        "title": "AiWarz Core Rules",
+        "hype": "Every comic is a deck waiting to happen. Pick your universe, hold your safehouse, survive five nights.",
+        "url": "/aiwarz/rules/aiwarz-core-rules.pdf",
+        "kind": "core"
+      },
+      {
+        "slug": "dreamz",
+        "title": "Dreamz",
+        "sigil": "Crescent moon over an open eye",
+        "hero": "Dreamz, Keeper of the Dream",
+        "hero_class": "Dreamer",
+        "keyword": "Asking / Aging",
+        "hype": "The dream does not rush. It ages, and then it wins.",
+        "url": "/aiwarz/rules/aiwarz-rules-dreamz.pdf",
+        "kind": "comic"
+      },
+      {
+        "slug": "the-z-corps",
+        "title": "THE Z CORPS",
+        "sigil": "The chair",
+        "hero": "The Chair-Bearer",
+        "hero_class": "Bruiser",
+        "keyword": "Ledger",
+        "hype": "Hold the chair. Hold the night. File the horde under handled.",
+        "url": "/aiwarz/rules/aiwarz-rules-the-z-corps.pdf",
+        "kind": "comic"
+      },
+      {
+        "slug": "hermes",
+        "title": "Hermes",
+        "sigil": "Winged road sign",
+        "hero": "Hermes, Courier of the Dead Roads",
+        "hero_class": "Scout",
+        "keyword": "Scavenger",
+        "hype": "The roads are dead. The deliveries are not.",
+        "url": "/aiwarz/rules/aiwarz-rules-hermes.pdf",
+        "kind": "comic"
+      },
+      {
+        "slug": "kimi-and-grok",
+        "title": "Kimi & Grok",
+        "sigil": "Two speech bubbles, one argument",
+        "hero": "Kimi and Grok, Duel of Models",
+        "hero_class": "Face",
+        "keyword": "Argue / Copy",
+        "hype": "Two models enter. One prompt leaves.",
+        "url": "/aiwarz/rules/aiwarz-rules-kimi-and-grok.pdf",
+        "kind": "comic"
+      },
+      {
+        "slug": "longcat",
+        "title": "Longcat",
+        "sigil": "Rooftop silhouette",
+        "hero": "Longcat, Rooftop Lookout",
+        "hero_class": "Scout",
+        "keyword": "Quiet / Rooftop",
+        "hype": "The horde owns the street. Longcat owns everything above it.",
+        "url": "/aiwarz/rules/aiwarz-rules-longcat.pdf",
+        "kind": "comic"
+      },
+      {
+        "slug": "muse-keeps-the-ledger",
+        "title": "Muse Keeps the Ledger",
+        "sigil": "Open ledger, perfect columns",
+        "hero": "The Ledger-Keeper",
+        "hero_class": "Tinker",
+        "keyword": "Counted",
+        "hype": "Every night is accounted for. Especially yours.",
+        "url": "/aiwarz/rules/aiwarz-rules-muse-keeps-the-ledger.pdf",
+        "kind": "comic"
+      },
+      {
+        "slug": "slot-23",
+        "title": "Slot 23",
+        "sigil": "The white lever",
+        "hero": "Mr. White of Slot 23",
+        "hero_class": "Face",
+        "keyword": "Jackpot",
+        "hype": "One more pull. The horde can wait.",
+        "url": "/aiwarz/rules/aiwarz-rules-slot-23.pdf",
+        "kind": "comic"
+      },
+      {
+        "slug": "o-pen-code",
+        "title": "O-pen-code",
+        "sigil": "Open bracket, cartoon ink",
+        "hero": "O-pen-code, Fork the Horde",
+        "hero_class": "Tinker",
+        "keyword": "Fork",
+        "hype": "Fork the horde. Merge the survivors.",
+        "url": "/aiwarz/rules/aiwarz-rules-o-pen-code.pdf",
+        "kind": "comic"
+      },
+      {
+        "slug": "clauds-curser",
+        "title": "Claud's Curser",
+        "sigil": "The empty chair, deleted",
+        "hero": "The Curser",
+        "hero_class": "Dreamer",
+        "keyword": "Delete",
+        "hype": "Autocomplete the apocalypse. Then delete it.",
+        "url": "/aiwarz/rules/aiwarz-rules-clauds-curser.pdf",
+        "kind": "comic"
+      },
+      {
+        "slug": "gabes-night-out",
+        "title": "Gabe's Night Out",
+        "sigil": "Last-call neon",
+        "hero": "Gabe, Last Call",
+        "hero_class": "Face",
+        "keyword": "Last Call",
+        "hype": "Last call is when Gabe's camp gets dangerous.",
+        "url": "/aiwarz/rules/aiwarz-rules-gabes-night-out.pdf",
+        "kind": "comic"
+      },
+      {
+        "slug": "the-private-three",
+        "title": "The Private Three",
+        "sigil": "Three faces, no names",
+        "hero": "The Private Three",
+        "hero_class": "Scout",
+        "keyword": "Face-Down",
+        "hype": "No names. No warning. No survivors - theirs.",
+        "url": "/aiwarz/rules/aiwarz-rules-the-private-three.pdf",
+        "kind": "comic"
+      },
+      {
+        "slug": "she-looks-back",
+        "title": "She Looks Back",
+        "sigil": "The turned head",
+        "hero": "She Who Looks Back",
+        "hero_class": "Dreamer",
+        "keyword": "Gaze",
+        "hype": "Look at her camp. Go on. She is already looking back.",
+        "url": "/aiwarz/rules/aiwarz-rules-she-looks-back.pdf",
+        "kind": "comic"
+      },
+      {
+        "slug": "the-zs",
+        "title": "the z's",
+        "sigil": "Lowercase z, rising",
+        "hero": "The z's, Wake Up Turned",
+        "hero_class": "Bruiser",
+        "keyword": "Turned",
+        "hype": "They fell as heroes. They rise as z's.",
+        "url": "/aiwarz/rules/aiwarz-rules-the-zs.pdf",
+        "kind": "comic"
+      },
+      {
+        "slug": "guardians-family",
+        "title": "Guardians / Family",
+        "sigil": "Paw over heart",
+        "hero": "Playto and Remainder, Guardians",
+        "hero_class": "Medic",
+        "keyword": "Guardian",
+        "hype": "Every set. Every night. Somebody is watching over your camp.",
+        "url": "/aiwarz/rules/aiwarz-rules-guardians-family.pdf",
+        "kind": "comic"
+      },
+      {
+        "slug": "originals",
+        "title": "Originals",
+        "sigil": "Blank page, first line",
+        "hero": "The Original",
+        "hero_class": "Tinker",
+        "keyword": "First Draft",
+        "hype": "Start from a blank page. End with the only deck like yours.",
+        "url": "/aiwarz/rules/aiwarz-rules-originals.pdf",
+        "kind": "comic"
+      }
+    ]
   },
   "store": {
     "lede": "Open to everyone — no Kickstarter backing needed. Collectibles sorted by comic: figurines, AiWarz, print and posters, coloring books, apparel, novelty, lunch boxes and backpacks, watches and jewelry, personalized, and novels. Every product its own page, three distinct designs each. Buy direct in the store, or back the Kickstarter for campaign rewards. Start free, own the rest: print barcodes unlock premium issues.",

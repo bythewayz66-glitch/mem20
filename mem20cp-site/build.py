@@ -831,11 +831,13 @@ def render_figurines_index(cat):
 {crumbs(("/", "Home"), ("/store/", "Store"), ("/store/figurines/", "Figurines"))}
   <section>
     <h2>Figurines</h2>
-    <p class="sec-lede">{len(figs)} pieces sorted by comic — 47 figures and 3 buildings,
-    150 pose choices. Figures stand 6-1/2 inches tall; buildings stand 14 inches.
+    <p class="sec-lede">{len(figs)} pieces sorted by comic — {sum(f["kind"]=="figure" for f in figs)} figures
+    and {sum(f["kind"]=="building" for f in figs)} buildings, {len(figs)*3} pose choices.
+    Figures stand 6-1/2 inches tall; buildings stand 14 inches.
     Three different poses: 3D printed Pose A $13.99, hand painted Pose B $19.99,
-    ceramic Pose C $23.99. Multi-figure sets are priced as sets — the Private
-    Three trio is $45 for all three, and each figure is also sold separately.</p>
+    ceramic Pose C $23.99. Multi-figure sets are priced as sets — Private Three
+    trio $45 for all three, Playto / Remainder pair $30 for both, The z's core
+    crew $60 for all four — and each figure is also sold separately.</p>
     <div class="explore">
 {tiles}
     </div>
@@ -855,7 +857,7 @@ def render_figurine_comic(cat, group):
     <h2>{esc(group["title"])} figurines</h2>
     <p class="sec-lede">{esc(group["blurb"])} {len(figs)} pieces — figures 6-1/2 inches,
     buildings 14 inches. Pose A 3D printed $13.99 · Pose B hand painted $19.99 · Pose C ceramic $23.99.
-    Sets priced as sets (Private Three trio $45 for all three; singles sold separately).</p>
+    Sets priced as sets (Private Three trio $45 for all three, Playto / Remainder pair $30 for both, The z's core crew $60 for all four; singles sold separately).</p>
     <input class="search" type="search" placeholder="Search {esc(group["title"])}…" aria-label="Search figurines">
     <div class="fig-grid">
 {cards}
@@ -1072,8 +1074,11 @@ def validate(cat):
             problems.append(f'figurine height wrong: {f["name"]}')
     prices = {v["name"]: v["price"] for v in cat["store"].get("figurine_variants", [])}
     figs = cat["store"].get("figurines", [])
-    if len(figs) != 50 or sum(f["kind"]=="figure" for f in figs) != 47 or sum(f["kind"]=="building" for f in figs) != 3:
-        problems.append(f"figurine set must be 47 figures + 3 buildings = 50, got {len(figs)}")
+    if len(figs) < 50 or sum(f["kind"]=="building" for f in figs) != 3:
+        problems.append(f"figurine set must be 50+ pieces incl. 3 buildings, got {len(figs)}")
+    zs = [f for f in figs if f["comic"] == "the-zs" and "set_price" not in f]
+    if len(zs) < 30:
+        problems.append(f"The z's must have 30+ single figures (Jesse Dec 20 23:44 more beyond 15), got {len(zs)}")
     for f in figs:
         if set(f.get("poses", {})) != {"a", "b", "c"}:
             problems.append(f'figurine missing pose variants: {f["name"]}')
@@ -1084,10 +1089,17 @@ def validate(cat):
     trio = [f for f in figs if f["slug"] == "private-three-trio"]
     if not trio or trio[0].get("set_price") != 45.0 or trio[0].get("set_size") != 3:
         problems.append("Private Three trio must be $45 for all three (set_price/set_size)")
+    # Set pricing (Jesse Dec 20, 2026 23:44): pair $30 both, z's crew $60 all four.
+    for slug, price, size in (("zcorps-playto-remainder", 30.0, 2),
+                              ("the-zs-core-crew-set", 60.0, 4)):
+        hit = [f for f in figs if f["slug"] == slug]
+        if not hit or hit[0].get("set_price") != price or hit[0].get("set_size") != size:
+            problems.append(f"{slug} must be ${price:.0f} set of {size} (set_price/set_size)")
     fig_slugs = {f["slug"] for f in figs}
-    for s in (trio[0].get("also_sold_separately", []) if trio else []):
-        if s["slug"] not in fig_slugs:
-            problems.append(f"trio single missing its own figurine page: {s['slug']}")
+    for f in figs:
+        for s in f.get("also_sold_separately", []):
+            if s["slug"] not in fig_slugs:
+                problems.append(f"set single missing its own figurine page: {s['slug']}")
     # Premium files live in private storage, not public HEAD: their catalog
     # links are exempt from the on-disk check, and no rendered page may ever
     # carry a direct premium href (dropdowns show Issue 1 free, rest locked).

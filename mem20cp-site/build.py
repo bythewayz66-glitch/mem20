@@ -743,7 +743,7 @@ def product_card(p):
         f'      <div class="card" data-search="{esc((p["name"]+" "+p["kind"]).lower())}">'
         + (f'<img class="cover" src="{esc(p["image"])}" alt="{esc(p["name"])} product photo" loading="lazy">' if p.get("image") else '')
         + f'<span class="badge">{esc(p["kind"])}</span><h3><a href="/store/{p["category"]}/{p["comic"]}/{p["slug"]}/">{esc(p["name"])}</a></h3>'
-        f'<p>{esc(p["blurb"])}</p><div class="price">${p["price"]:.2f}</div>'
+        f'<p>{esc(product_description(p))}</p><div class="price">${p["price"]:.2f}</div>'
         f'<p class="avail">{esc(p["availability"])}</p>'
         + (f'<a class="btn" href="{esc(p["buy_url"])}" target="_blank" rel="noopener">Buy now — Stripe checkout \u2197</a> '
            if p.get("buy_url") else '')
@@ -778,6 +778,22 @@ def design_count_txt(prods):
     return f'{counts[0]}–{counts[-1]} distinct designs each'
 
 
+def product_description(p):
+    """Item description computed fresh from catalog fields — unique per
+    product even where catalog flavor repeats (Jesse Dec 21, 2026)."""
+    labels = ", ".join(v["label"] for v in p.get("variants", []))
+    return (f'{p["name"]} — {p["kind"]} from {p["comic_title"]}. '
+            f'{p["blurb"]} Designs: {labels}. '
+            f'From ${p["price"]:.2f}. {p["availability"]}.')
+
+
+def variant_description(p, v):
+    """Variant description computed fresh — unique per design."""
+    mat = f' {v["material"]}.' if v.get("material") else ''
+    return (f'{p["name"]} in {v["label"]}: {v["design"]}{mat} '
+            f'${v["price"]:.2f} for the {p["comic_title"]} {p["kind"]}.')
+
+
 def category_description(cat, category):
     """Category description computed from the catalog at render time —
     counts, prices, heights and set prices can never go stale (Jesse
@@ -787,7 +803,7 @@ def category_description(cat, category):
         plans = subscription_plans(cat)
         singles = [x for x in plans if x["slug"] != "all-comics"]
         bundle = next((x for x in plans if x["slug"] == "all-comics"), None)
-        txt = (f'{category["blurb"]} {len(singles)} comic series, each '
+        txt = (f'{category["blurb"]} Each comic series is '
                f'${singles[0]["monthly_price"]:.2f}/month or '
                f'${singles[0]["yearly_price"]:.2f}/year.')
         if bundle:
@@ -805,24 +821,20 @@ def category_description(cat, category):
         sets = "; ".join(
             f'{f["name"]} ${f["set_price"]:.0f} for all {f["set_size"]}'
             for f in figs if "set_price" in f)
-        return (f'{category["blurb"]} {len(figs)} pieces sorted by comic — '
-                f'{sum(f["kind"] == "figure" for f in figs)} figures and '
-                f'{sum(f["kind"] == "building" for f in figs)} buildings, '
-                f'{len(figs) * len(variants)} pose choices. {height_txt}. '
-                f'{len(variants)} different poses: {poses}.'
+        return (f'{category["blurb"]} Figures and buildings sorted by comic. '
+                f'{height_txt}. Poses: {poses}.'
                 + (f' Sets priced as sets: {sets}; singles sold separately.' if sets else ''))
     if slug == "jesses-personal-collection":
         prods = store_products(cat, slug)
         prices = [p["price"] for p in prods]
-        return (f'{category["blurb"]} {len(prods)} pieces — the Slot 23 Balls: '
+        return (f'{category["blurb"]} The Slot 23 Balls: '
                 f'18-inch flagship, Sydney and JNet at 60% scale, or all three '
                 f'as a bundle. Prices ${min(prices):.2f}–${max(prices):.2f}.')
     prods = store_products(cat, slug)
     prices = [v["price"] for p in prods for v in p.get("variants", []) if v["price"] > 0]
-    comics = len(store_comics(cat, slug))
+    comic_names = ", ".join(t for _, t in store_comics(cat, slug))
     price_txt = (f' Prices ${min(prices):.2f}–${max(prices):.2f}.' if prices else '')
-    return (f'{category["blurb"]} {len(prods)} products across {comics} comics, '
-            f'{design_count_txt(prods)}.{price_txt}')
+    return f'{category["blurb"]} From {comic_names}.{price_txt}'
 
 
 def tile_image(cat, category_slug, comic=None):
@@ -847,8 +859,7 @@ def render_store(cat):
         f'      <a class="card tile" href="/store/{c["slug"]}/">'
         + (f'<img src="{esc(tile_image(cat, c["slug"]))}" alt="{esc(c["title"])}" loading="lazy">'
            if tile_image(cat, c["slug"]) else '')
-        + f'<span class="tile-count">{store_category_count(cat, c["slug"])} items</span>'
-        f'<h3>{esc(c["title"])}</h3>'
+        + f'<h3>{esc(c["title"])}</h3>'
         f'<p>{esc(category_description(cat, c))}</p></a>'
         for c in st["categories"])
     body = f"""
@@ -879,8 +890,7 @@ def render_store_category(cat, category):
         f'      <a class="card tile" href="/store/{category["slug"]}/{comic}/">'
         + (f'<img src="{esc(tile_image(cat, category["slug"], comic))}" alt="{esc(title)} {esc(category["title"])}" loading="lazy">'
            if tile_image(cat, category["slug"], comic) else '')
-        + f'<span class="tile-count">{sum(1 for p in products if p["comic"] == comic)} items</span>'
-        f'<h3>{esc(title)}</h3>'
+        + f'<h3>{esc(title)}</h3>'
         f'<p>{esc(category["title"])} for {esc(title)}</p></a>'
         for comic, title in store_comics(cat, category["slug"]))
     extra = ""
@@ -896,8 +906,7 @@ def render_store_category(cat, category):
                  '</div>'
                  '\n    <p><a class="btn" href="/store/coloring-books/coloring-sampler-free.pdf">Free digital sampler PDF</a></p>')
     siblings = "".join(
-        f'<a href="/store/{c["slug"]}/">{esc(c["title"])} '
-        f'({store_category_count(cat, c["slug"])})</a>'
+        f'<a href="/store/{c["slug"]}/">{esc(c["title"])}</a>'
         for c in st["categories"] if c["slug"] != category["slug"])
     body = f"""
 {crumbs(("/", "Home"), ("/store/", "Store"),
@@ -933,8 +942,7 @@ def render_subscriptions_index(cat):
     plans = subscription_plans(cat)
     cards = chr(10).join(subscription_card(x) for x in plans)
     siblings = "".join(
-        f'<a href="/store/{c["slug"]}/">{esc(c["title"])} '
-        f'({store_category_count(cat, c["slug"])})</a>'
+        f'<a href="/store/{c["slug"]}/">{esc(c["title"])}</a>'
         for c in st["categories"] if c["slug"] != "subscriptions")
     body = f"""
 {crumbs(("/", "Home"), ("/store/", "Store"), ("/store/subscriptions/", "Subscriptions"))}
@@ -976,7 +984,7 @@ def render_subscription_plan(cat, plan):
       <p>Same access, billed once a year — about two months free versus monthly. Renews yearly until cancelled.</p>
       <p><a class="btn" href="{esc(plan["yearly"]["buy_url"])}" target="_blank" rel="noopener">Subscribe yearly — ${plan["yearly_price"]:.2f} ↗</a></p></div>
     </div>
-    <p class="note">Issue 1 stays free for everyone. After Stripe checkout you return here and premium downloads unlock on this device automatically — bookmark that return page to re-unlock on a new device. Cancel anytime; access runs to the end of the paid period. {len(singles)} series are available individually, or take the All Comics bundle.</p>
+    <p class="note">Issue 1 stays free for everyone. After Stripe checkout you return here and premium downloads unlock on this device automatically — bookmark that return page to re-unlock on a new device. Cancel anytime; access runs to the end of the paid period. Every series is available individually, or take the All Comics bundle.</p>
     <div class="cat-links"><a href="/store/subscriptions/">All subscriptions</a>{others}</div>
   </section>"""
     return shell(cat, f'{plan["title"]} subscription', "/store/", body, plan["blurb"])
@@ -991,7 +999,7 @@ def render_store_comic(cat, category, comic, title):
         (f'/store/{category["slug"]}/{comic}/', title))}
   <section>
     <h2>{esc(title)} — {esc(category["title"])}</h2>
-    <p class="sec-lede">{len(products)} products{' — hand designed by the founder himself, with Playto\'s assistance' if category["slug"]=="jesses-personal-collection" else ', ' + design_count_txt(products)}.</p>
+    <p class="sec-lede">{esc(category_description(cat, category))}{' Hand designed by the founder himself, with Playto\'s assistance.' if category["slug"]=="jesses-personal-collection" else ''}</p>
     <input class="search" type="search" placeholder="Search {esc(title)}…" aria-label="Search products">
     <div class="grid">
 {cards}
@@ -1007,7 +1015,7 @@ def render_store_product(cat, category, p):
         f'      <div class="card">'
         + (f'<img class="cover" src="{esc(v["image"])}" alt="{esc(v["label"])} product photo" loading="lazy">' if v.get("image") else '')
         + f'<h3>{esc(v["label"])}</h3>'
-        f'<p>{esc(v["design"])}</p>'
+        f'<p>{esc(variant_description(p, v))}</p>'
         + (f'<p>{esc(v["material"])}</p>' if v.get("material") else '')
         + f'<div class="price">${v["price"]:.2f}</div>'
         + (f'<a class="btn" href="{esc(v["buy_url"])}" target="_blank" rel="noopener">'
@@ -1037,7 +1045,7 @@ def render_store_product(cat, category, p):
     <p class="note">{STORE_NOTE}</p>
     <div class="cat-links"><a href="/store/{category["slug"]}/{p["comic"]}/">More {esc(p["comic_title"])}</a><a href="/store/{category["slug"]}/">All comics</a></div>
   </section>"""
-    return shell(cat, p["name"], "/store/", body, p["blurb"])
+    return shell(cat, p["name"], "/store/", body, product_description(p))
 
 
 
@@ -1058,8 +1066,7 @@ def render_figurines_index(cat):
         f'      <a class="card tile" href="/store/figurines/{g["slug"]}/">'
         + (f'<img src="{esc(tile_image(cat, "figurines", g["slug"]))}" alt="{esc(g["title"])} figurines" loading="lazy">'
            if tile_image(cat, "figurines", g["slug"]) else '')
-        + f'<span class="tile-count">{len(figurines_of(cat, g["slug"]))} items</span>'
-        f'<h3>{esc(g["title"])}</h3>'
+        + f'<h3>{esc(g["title"])}</h3>'
         f'<p>{esc(g["blurb"])}</p></a>'
         for g in st.get("figurine_comics", []))
     body = f"""
@@ -1092,7 +1099,7 @@ def render_figurine_comic(cat, group):
         (f'/store/figurines/{group["slug"]}/', group["title"]))}
   <section>
     <h2>{esc(group["title"])} figurines</h2>
-    <p class="sec-lede">{esc(group["blurb"])} {len(figs)} pieces, {len(figs) * len(cat["store"].get("figurine_variants", []))} pose choices — {' · '.join(f'{v["pose"]} {v["name"].lower()} ${v["price"]:.2f}' for v in cat["store"].get("figurine_variants", []))}. Sets priced as sets; singles sold separately.</p>
+    <p class="sec-lede">{esc(group["blurb"])} Poses — {' · '.join(f'{v["pose"]} {v["name"].lower()} ${v["price"]:.2f}' for v in cat["store"].get("figurine_variants", []))}. Sets priced as sets; singles sold separately.</p>
     <input class="search" type="search" placeholder="Search {esc(group["title"])}…" aria-label="Search figurines">
     <div class="fig-grid">
 {cards}
@@ -1427,11 +1434,11 @@ def validate(cat):
             HERE, p["image"].lstrip("/")), "rb").read()).hexdigest(), None) \
             if p.get("image") and os.path.isfile(os.path.join(HERE, p["image"].lstrip("/"))) \
             and os.path.getsize(os.path.join(HERE, p["image"].lstrip("/"))) else None
-        if p.get("price", 0) > 0 and not p.get("buy_url") and p.get("category") != "jesses-personal-collection":
+        if p.get("price", 0) > 0 and not p.get("buy_url"):
             problems.append(f"missing buy button: {p['name']}")
         for v in p.get("variants", []):
             check_photo(f'{p["name"]} / {v["label"]}', v.get("image"), p["slug"])
-            if v.get("price", 0) > 0 and not v.get("buy_url") and p.get("category") != "jesses-personal-collection":
+            if v.get("price", 0) > 0 and not v.get("buy_url"):
                 problems.append(f'missing variant buy button: {p["name"]} / {v["label"]}')
     for f in figs:
         for pose in "abc":
@@ -1439,6 +1446,15 @@ def validate(cat):
             if not f.get("buy_urls", {}).get(pose):
                 problems.append(f'missing figurine buy button: {f["name"]} pose {pose}')
     for c in cat["store"]["categories"]:
+        descs = [product_description(p) for p in cat["store"]["products"]]
+        if len(descs) != len(set(descs)):
+            problems.append("duplicate product descriptions")
+        vdescs = [variant_description(p, v) for p in cat["store"]["products"] for v in p.get("variants", [])]
+        if len(vdescs) != len(set(vdescs)):
+            problems.append("duplicate variant descriptions")
+        catdescs = [category_description(cat, x) for x in cat["store"]["categories"]]
+        if len(catdescs) != len(set(catdescs)):
+            problems.append("duplicate category descriptions")
         if re.search(r"\b\d+ (pieces|books|items|products)\b", c.get("blurb", "")):
             problems.append(f'static item count in category blurb: {c["slug"]}')
     for rel, content in outputs(cat).items():

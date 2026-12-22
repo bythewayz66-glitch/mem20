@@ -905,9 +905,9 @@
       "section": "current",
       "status": "complete",
       "badge": "Novel #1 · Complete · PDF + audiobook",
-      "blurb": "A complete novel — 50 chapters, 332-page PDF, with a full audiobook. Five hundred years from now, Jayson is dead — and an agent named Jayson is keeping him alive while the Drift eats the record, one summary at a time.",
+      "blurb": "A complete novel — 50 chapters, 332-page PDF, with a full audiobook. Five hundred years from now, Jesse is dead — and an agent named Jesse is keeping him alive while the Drift eats the record, one summary at a time.",
       "body": [
-        "Five hundred years from now, Jayson is dead — and an agent named Jayson is keeping him alive while the Drift eats the record, one summary at a time.",
+        "Five hundred years from now, Jesse is dead — and an agent named Jesse is keeping him alive while the Drift eats the record, one summary at a time.",
         "Novel #1 is complete: 50 chapters, a 332-page PDF, and a full audiobook. PDF and audiobook are linked here."
       ],
       "cover": "/slot-23/cover.webp",
@@ -2151,7 +2151,7 @@
     ]
   },
   "store": {
-    "lede": "Open to everyone — no Kickstarter backing needed. Collectibles sorted by comic: figurines, AiWarz, print and posters, coloring books, apparel, novelty, lunch boxes and backpacks, watches and jewelry, personalized, and novels. Every product its own page, three distinct designs each. Buy direct in the store, or back the Kickstarter for campaign rewards. Start free, own the rest: print barcodes unlock premium issues.",
+    "lede": "Open to everyone — no Kickstarter backing needed. Collectibles sorted by comic: figurines, AiWarz, print and posters, coloring books, apparel, novelty, lunch boxes and backpacks, watches and jewelry, personalized, and novels. Every product its own page, with its own approved designs. Buy direct in the store, or back the Kickstarter for campaign rewards. Start free, own the rest: print barcodes unlock premium issues.",
     "categories": [
       {
         "slug": "subscriptions",
@@ -2181,7 +2181,7 @@
       {
         "slug": "coloring-books",
         "title": "Coloring Books",
-        "blurb": "Line-art coloring books sorted by comic. Digital edition FREE with its own pictures; print edition paid with different pictures again. Print preview shows the first 3 pictures only."
+        "blurb": "Line-art coloring books sorted by comic. One approved cover per book; print preview shows the first pictures only."
       },
       {
         "slug": "apparel",
@@ -2196,7 +2196,7 @@
       {
         "slug": "lunch-boxes-backpacks",
         "title": "Lunch Boxes & Backpacks",
-        "blurb": "Lunch boxes and backpacks sorted by comic, three distinct designs per item: character panel, all-over wrap, or pattern/emblem. General store, made to order, ships in 7–14 days."
+        "blurb": "Lunch boxes and backpacks sorted by comic: character panel, all-over wrap, or pattern/emblem. General store, made to order, ships in 7–14 days."
       },
       {
         "slug": "watches-jewelry",
@@ -13841,7 +13841,7 @@
         "comic_title": "Slot 23",
         "kind": "Novel",
         "price": 19.99,
-        "blurb": "A complete novel — 50 chapters, 332-page PDF, with a full audiobook. Five hundred years from now, Jayson is dead — and an agent named Jayson is keeping him alive while the Drift eats the record, one summary at a time. Full novel $19.99 includes the complete audiobook. Read the first 20 pages free; your product barcode unlocks the full PDF and audiobook.",
+        "blurb": "A complete novel — 50 chapters, 332-page PDF, with a full audiobook. Five hundred years from now, Jesse is dead — and an agent named Jesse is keeping him alive while the Drift eats the record, one summary at a time. Full novel $19.99 includes the complete audiobook. Read the first 20 pages free; your product barcode unlocks the full PDF and audiobook.",
         "variants": [
           {
             "label": "Design A — Digital PDF + Audiobook",
@@ -13891,28 +13891,12 @@
             "image": "/store/img/novels/the-hole-in-the-count-full-novel-a.webp",
             "buy_url": "https://buy.stripe.com/28EeVd69FbVlg7d39Ibwp0T",
             "sku": "MCP-NOVELS-THE-HOLE-IN-THE-COUNT-FULL-NOVEL-AUDIOBOOK-V1"
-          },
-          {
-            "label": "Design B — Print + Digital + Audiobook",
-            "design": "Print copy with barcode unlocking full PDF and complete audiobook.",
-            "price": 19.99,
-            "image": "/store/img/novels/the-hole-in-the-count-full-novel-b.webp",
-            "buy_url": "https://buy.stripe.com/fZu8wP9lRgbB9IPeSqbwp0V",
-            "sku": "MCP-NOVELS-THE-HOLE-IN-THE-COUNT-FULL-NOVEL-AUDIOBOOK-V2"
-          },
-          {
-            "label": "Design C — Collector Print + Digital + Audiobook",
-            "design": "Collector print edition, barcode unlocks full PDF and complete audiobook.",
-            "price": 19.99,
-            "image": "/store/img/novels/the-hole-in-the-count-full-novel-c.webp",
-            "buy_url": "https://buy.stripe.com/8x228rfKff7xcV17pYbwp0X",
-            "sku": "MCP-NOVELS-THE-HOLE-IN-THE-COUNT-FULL-NOVEL-AUDIOBOOK-V3"
           }
         ],
         "availability": "Made to order · barcode unlock",
         "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
         "image": "/store/img/novels/the-hole-in-the-count-full-novel-a.webp",
-        "buy_url": "https://buy.stripe.com/dRm4gzfKf1gH6wD11Abwm1b",
+        "buy_url": "https://buy.stripe.com/28EeVd69FbVlg7d39Ibwp0T",
         "sku": "MCP-NOVELS-THE-HOLE-IN-THE-COUNT-FULL-NOVEL-AUDIOBOOK"
       },
       {
@@ -13932,28 +13916,12 @@
             "image": "/store/img/novels/spare-keys-full-novel-a.webp",
             "buy_url": "https://buy.stripe.com/7sYaEXfKf1gHg7dbGebwp0Z",
             "sku": "MCP-NOVELS-SPARE-KEYS-FULL-NOVEL-AUDIOBOOK-V1"
-          },
-          {
-            "label": "Design B — Print + Digital + Audiobook",
-            "design": "Print copy with barcode unlocking full PDF and complete audiobook.",
-            "price": 19.99,
-            "image": "/store/img/novels/spare-keys-full-novel-b.webp",
-            "buy_url": "https://buy.stripe.com/6oU3cv41x3oP2gn5hQbwp11",
-            "sku": "MCP-NOVELS-SPARE-KEYS-FULL-NOVEL-AUDIOBOOK-V2"
-          },
-          {
-            "label": "Design C — Collector Print + Digital + Audiobook",
-            "design": "Collector print edition, barcode unlocks full PDF and complete audiobook.",
-            "price": 19.99,
-            "image": "/store/img/novels/spare-keys-full-novel-c.webp",
-            "buy_url": "https://buy.stripe.com/00w5kDgOjbVldZ511Abwp13",
-            "sku": "MCP-NOVELS-SPARE-KEYS-FULL-NOVEL-AUDIOBOOK-V3"
           }
         ],
         "availability": "Made to order · barcode unlock",
         "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
         "image": "/store/img/novels/spare-keys-full-novel-a.webp",
-        "buy_url": "https://buy.stripe.com/eVqaEX7dJ2kLf39cKibwm1d",
+        "buy_url": "https://buy.stripe.com/7sYaEXfKf1gHg7dbGebwp0Z",
         "sku": "MCP-NOVELS-SPARE-KEYS-FULL-NOVEL-AUDIOBOOK"
       },
       {
@@ -13973,28 +13941,12 @@
             "image": "/store/img/novels/the-water-shack-war-full-novel-a.webp",
             "buy_url": "https://buy.stripe.com/6oU14n9lRcZp08faCabwp15",
             "sku": "MCP-NOVELS-THE-WATER-SHACK-WAR-FULL-NOVEL-AUDIOBOOK-V1"
-          },
-          {
-            "label": "Design B — Print + Digital + Audiobook",
-            "design": "Print copy with barcode unlocking full PDF and complete audiobook.",
-            "price": 19.99,
-            "image": "/store/img/novels/the-water-shack-war-full-novel-b.webp",
-            "buy_url": "https://buy.stripe.com/28EbJ19lR4sT1cj4dMbwp17",
-            "sku": "MCP-NOVELS-THE-WATER-SHACK-WAR-FULL-NOVEL-AUDIOBOOK-V2"
-          },
-          {
-            "label": "Design C — Collector Print + Digital + Audiobook",
-            "design": "Collector print edition, barcode unlocks full PDF and complete audiobook.",
-            "price": 19.99,
-            "image": "/store/img/novels/the-water-shack-war-full-novel-c.webp",
-            "buy_url": "https://buy.stripe.com/9B628r2XtgbBdZ5eSqbwp19",
-            "sku": "MCP-NOVELS-THE-WATER-SHACK-WAR-FULL-NOVEL-AUDIOBOOK-V3"
           }
         ],
         "availability": "Made to order · barcode unlock",
         "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
         "image": "/store/img/novels/the-water-shack-war-full-novel-a.webp",
-        "buy_url": "https://buy.stripe.com/5kQ7sL41x9Ndf39eSqbwm1f",
+        "buy_url": "https://buy.stripe.com/6oU14n9lRcZp08faCabwp15",
         "sku": "MCP-NOVELS-THE-WATER-SHACK-WAR-FULL-NOVEL-AUDIOBOOK"
       },
       {
@@ -14014,28 +13966,12 @@
             "image": "/store/img/novels/the-water-shack-war-part-2-full-novel-a.webp",
             "buy_url": "https://buy.stripe.com/4gM3cv9lR2kL7AH4dMbwp1b",
             "sku": "MCP-NOVELS-THE-WATER-SHACK-WAR-PART-2-FULL-NOVEL-AUDIOBOOK-V1"
-          },
-          {
-            "label": "Design B — Print + Digital + Audiobook",
-            "design": "Print copy with barcode unlocking full PDF and complete audiobook.",
-            "price": 19.99,
-            "image": "/store/img/novels/the-water-shack-war-part-2-full-novel-b.webp",
-            "buy_url": "https://buy.stripe.com/dRm6oHdC79Nd8EL6lUbwp1d",
-            "sku": "MCP-NOVELS-THE-WATER-SHACK-WAR-PART-2-FULL-NOVEL-AUDIOBOOK-V2"
-          },
-          {
-            "label": "Design C — Collector Print + Digital + Audiobook",
-            "design": "Collector print edition, barcode unlocks full PDF and complete audiobook.",
-            "price": 19.99,
-            "image": "/store/img/novels/the-water-shack-war-part-2-full-novel-c.webp",
-            "buy_url": "https://buy.stripe.com/9B6eVddC7gbB08ffWubwp1f",
-            "sku": "MCP-NOVELS-THE-WATER-SHACK-WAR-PART-2-FULL-NOVEL-AUDIOBOOK-V3"
           }
         ],
         "availability": "Made to order · barcode unlock",
         "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
         "image": "/store/img/novels/the-water-shack-war-part-2-full-novel-a.webp",
-        "buy_url": "https://buy.stripe.com/8x2fZh1Tp7F508fdOmbwm1h",
+        "buy_url": "https://buy.stripe.com/4gM3cv9lR2kL7AH4dMbwp1b",
         "sku": "MCP-NOVELS-THE-WATER-SHACK-WAR-PART-2-FULL-NOVEL-AUDIOBOOK"
       },
       {
@@ -14055,28 +13991,12 @@
             "image": "/store/img/novels/she-looks-back-full-novel-a.webp",
             "buy_url": "https://buy.stripe.com/6oU4gz7dJ8J93krcKibwp1i",
             "sku": "MCP-NOVELS-SHE-LOOKS-BACK-FULL-NOVEL-AUDIOBOOK-V1"
-          },
-          {
-            "label": "Design B — Print + Digital + Audiobook",
-            "design": "Print copy with barcode unlocking full PDF and complete audiobook.",
-            "price": 19.99,
-            "image": "/store/img/novels/she-looks-back-full-novel-b.webp",
-            "buy_url": "https://buy.stripe.com/6oUaEX9lR1gHcV1bGebwp1k",
-            "sku": "MCP-NOVELS-SHE-LOOKS-BACK-FULL-NOVEL-AUDIOBOOK-V2"
-          },
-          {
-            "label": "Design C — Collector Print + Digital + Audiobook",
-            "design": "Collector print edition, barcode unlocks full PDF and complete audiobook.",
-            "price": 19.99,
-            "image": "/store/img/novels/she-looks-back-full-novel-c.webp",
-            "buy_url": "https://buy.stripe.com/00weVd7dJ0cD9IPh0ybwp1l",
-            "sku": "MCP-NOVELS-SHE-LOOKS-BACK-FULL-NOVEL-AUDIOBOOK-V3"
           }
         ],
         "availability": "Made to order · barcode unlock",
         "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
         "image": "/store/img/novels/she-looks-back-full-novel-a.webp",
-        "buy_url": "https://buy.stripe.com/cNi14n41xbVl7AHcKibwm1j",
+        "buy_url": "https://buy.stripe.com/6oU4gz7dJ8J93krcKibwp1i",
         "sku": "MCP-NOVELS-SHE-LOOKS-BACK-FULL-NOVEL-AUDIOBOOK"
       },
       {

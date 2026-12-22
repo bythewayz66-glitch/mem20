@@ -766,6 +766,18 @@ STORE_NOTE = ('Open to everyone — no Kickstarter backing needed. Buy direct '
 
 
 
+def design_count_txt(prods):
+    """Variant/design count computed from the catalog — never hardcoded
+    (Jesse Dec 21, 2026: counts dynamic fresh-from-catalog)."""
+    counts = sorted({len(p.get("variants", [])) for p in prods})
+    if not counts:
+        return "no designs listed"
+    if len(counts) == 1:
+        n = counts[0]
+        return f'{n} distinct design{"s" if n != 1 else ""} each'
+    return f'{counts[0]}–{counts[-1]} distinct designs each'
+
+
 def category_description(cat, category):
     """Category description computed from the catalog at render time —
     counts, prices, heights and set prices can never go stale (Jesse
@@ -797,7 +809,7 @@ def category_description(cat, category):
                 f'{sum(f["kind"] == "figure" for f in figs)} figures and '
                 f'{sum(f["kind"] == "building" for f in figs)} buildings, '
                 f'{len(figs) * len(variants)} pose choices. {height_txt}. '
-                f'Three different poses: {poses}.'
+                f'{len(variants)} different poses: {poses}.'
                 + (f' Sets priced as sets: {sets}; singles sold separately.' if sets else ''))
     if slug == "jesses-personal-collection":
         prods = store_products(cat, slug)
@@ -810,7 +822,7 @@ def category_description(cat, category):
     comics = len(store_comics(cat, slug))
     price_txt = (f' Prices ${min(prices):.2f}–${max(prices):.2f}.' if prices else '')
     return (f'{category["blurb"]} {len(prods)} products across {comics} comics, '
-            f'three distinct designs each.{price_txt}')
+            f'{design_count_txt(prods)}.{price_txt}')
 
 
 def tile_image(cat, category_slug, comic=None):
@@ -979,7 +991,7 @@ def render_store_comic(cat, category, comic, title):
         (f'/store/{category["slug"]}/{comic}/', title))}
   <section>
     <h2>{esc(title)} — {esc(category["title"])}</h2>
-    <p class="sec-lede">{len(products)} products{' — hand designed by the founder himself, with Playto\'s assistance' if category["slug"]=="jesses-personal-collection" else ', three distinct designs each'}.</p>
+    <p class="sec-lede">{len(products)} products{' — hand designed by the founder himself, with Playto\'s assistance' if category["slug"]=="jesses-personal-collection" else ', ' + design_count_txt(products)}.</p>
     <input class="search" type="search" placeholder="Search {esc(title)}…" aria-label="Search products">
     <div class="grid">
 {cards}
@@ -1080,7 +1092,7 @@ def render_figurine_comic(cat, group):
         (f'/store/figurines/{group["slug"]}/', group["title"]))}
   <section>
     <h2>{esc(group["title"])} figurines</h2>
-    <p class="sec-lede">{esc(group["blurb"])} {len(figs)} pieces, {len(figs) * 3} pose choices — {' · '.join(f'{v["pose"]} {v["name"].lower()} ${v["price"]:.2f}' for v in cat["store"].get("figurine_variants", []))}. Sets priced as sets; singles sold separately.</p>
+    <p class="sec-lede">{esc(group["blurb"])} {len(figs)} pieces, {len(figs) * len(cat["store"].get("figurine_variants", []))} pose choices — {' · '.join(f'{v["pose"]} {v["name"].lower()} ${v["price"]:.2f}' for v in cat["store"].get("figurine_variants", []))}. Sets priced as sets; singles sold separately.</p>
     <input class="search" type="search" placeholder="Search {esc(group["title"])}…" aria-label="Search figurines">
     <div class="fig-grid">
 {cards}
@@ -1280,12 +1292,16 @@ def validate(cat):
         if not store_category_count(cat, slug):
             problems.append(f"store category has no products: {slug}")
     for slug in cslugs:
-        if slug in ("figurines", "novels", "subscriptions"):
+        if slug in ("figurines", "subscriptions"):
             continue
         prods = store_products(cat, slug)
-        expected = {"novelty": 44, "personalized": 40, "jesses-personal-collection": 4}.get(slug, 50)
-        if len(prods) != expected:
-            problems.append(f"store category {slug} must have {expected} products, got {len(prods)}")
+        # Novels count is whatever the catalog holds (rendered counts are
+        # computed, never hardcoded); other categories keep Jesse's
+        # ordered sizes as a guard.
+        if slug != "novels":
+            expected = {"novelty": 44, "personalized": 40, "jesses-personal-collection": 4}.get(slug, 50)
+            if len(prods) != expected:
+                problems.append(f"store category {slug} must have {expected} products, got {len(prods)}")
         pslugs = [p["slug"] for p in prods]
         if len(pslugs) != len(set(pslugs)):
             problems.append(f"duplicate product slug in {slug}")
@@ -1296,7 +1312,7 @@ def validate(cat):
             if slug == "coloring-books":
                 if len(p.get("variants", [])) != 1:
                     problems.append(f'coloring book needs exactly 1 variant: {p["name"]}')
-            elif slug in ("jesses-personal-collection", "watches-jewelry"):
+            elif slug in ("jesses-personal-collection", "watches-jewelry", "novels"):
                 if not 1 <= len(p.get("variants", [])) <= 3:
                     problems.append(f'product needs 1-3 variants: {p["name"]}')
             elif len(p.get("variants", [])) != 3:

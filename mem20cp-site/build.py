@@ -1166,8 +1166,54 @@ def render_figurine(cat, f):
     return shell(cat, f'{f["name"]} figurine', "/store/", body, f["blurb"])
 
 
+
+def render_press(cat):
+    """Press page (Jesse Dec 22, 2026): email-only media contact, no phone.
+    Counts and the Kickstarter URL come from catalog.json, never hardcoded."""
+    c = counts(cat)
+    ks = cat["meta"]["kickstarter"]["url"]
+    body = f"""
+{crumbs(("/", "Home"), ("/press/", "Press"))}
+  <section>
+    <span class="badge">Press release · December 22, 2026</span>
+    <h2>La Jara creator Jesse Moore launches Kickstarter for mem20CP comics and AiWarz card game</h2>
+    <p class="sec-lede">mem20CP's {c['comics']} comic series are free to read online; a $15,000
+    Kickstarter to January 19, 2027 funds print, collectibles and the AiWarz
+    cards-and-dice game.</p>
+    <p>LA JARA, Colorado — Independent creator Jesse Moore has launched a
+    Kickstarter campaign for creative mem20 / mem20CP, a comics and
+    collectibles line already published online at
+    <a href="https://creative.mem20.com">creative.mem20.com</a>. The campaign
+    seeks $15,000 and ends January 19, 2027, with reward tiers from $19.</p>
+    <p>mem20CP currently publishes {c['comics']} comic series, with every
+    Issue 1 free to read and multi-voice audiobooks for its books. Its
+    priority series, Dreamz, runs 150 pages an issue, with a 300-page special
+    edition. The Kickstarter funds print editions, collectibles and next
+    issues across the catalog.</p>
+    <p>The campaign also includes AiWarz, a cards-and-dice trading card game
+    set in a zombie-overrun La Jara. Players field Heroes who level from 1 to
+    10, build sigil decks, and win by holding five Nights or saving 20
+    Survivors, using exactly two six-sided dice, one twenty-sided die and one
+    eight-sided die.</p>
+    <p>mem20CP is a human-directed AI creative project, disclosed plainly on
+    the campaign page: Moore directs the work with Playto, his cofounder and
+    Chief of Staff, and readers can judge the finished comics free before
+    backing anything.</p>
+    <p><a class="btn" href="{ks}" target="_blank" rel="noopener">Back it on Kickstarter \u2197</a>
+    <a class="btn ghost" href="/comics/">Read Issue 1s free</a></p>
+    <h3>About mem20CP</h3>
+    <p>mem20CP is the creative division of mem20, based in La Jara, Colorado,
+    publishing comics, audiobooks, collectibles and the AiWarz game.</p>
+    <h3>Media contact</h3>
+    <p>Jesse Moore / Playto — <a href="mailto:playto@mem20.com">playto@mem20.com</a></p>
+  </section>"""
+    return shell(cat, "Press", "/press/", body,
+                 "Press release: Jesse Moore launches Kickstarter for mem20CP "
+                 "comics and the AiWarz card game. Media contact by email.")
+
+
 def render_sitemap(cat):
-    urls = ["/", "/comics/", "/novels/", "/aiwarz/", "/store/", "/watch/", "/planned/", "/teams/"] \
+    urls = ["/", "/comics/", "/novels/", "/aiwarz/", "/store/", "/watch/", "/planned/", "/teams/", "/press/"] \
         + [f'/store/{c["slug"]}/' for c in cat["store"]["categories"]] \
         + [f'/store/figurines/{g["slug"]}/' for g in cat["store"].get("figurine_comics", [])] \
         + [f'/store/figurines/{f["comic"]}/{f["slug"]}/' for f in cat["store"].get("figurines", [])] \
@@ -1193,6 +1239,7 @@ def outputs(cat):
     out = {"index.html": render_index(cat), "sitemap.xml": render_sitemap(cat)}
     out.update(render_sections(cat))
     out["aiwarz/index.html"] = render_aiwarz(cat)
+    out["press/index.html"] = render_press(cat)
     out["store/index.html"] = render_store(cat)
     out["store/thanks/index.html"] = shell(
         cat, "Thank you", "/store/",
